@@ -1,5 +1,19 @@
 # Eyewitness Museum — Changelog
 
+## 2026-11-30 — Stage two: episodes, photos, real planet loader and educational UX (NOT DEPLOYED)
+
+**Branch:** `eyewitness-staged-museum-upgrades-20261130` — continues from the protected, controller-capable `games/the-museum/museum.js` baseline. Live `main` and website left unchanged.
+
+- **Videos:** added eight physical in-room screening surfaces with user-provided YouTube IDs. Uses existing discoverable exhibit markers so keyboard `E` and Xbox `A` can start a documentary; Xbox `B` or Escape closes the theater, resets the iframe URL and stops playback. Added `EPISODES · V` gallery directory plus direct YouTube fallbacks. YouTube embedding permissions/streaming and screen positions NOT yet browser-tested.
+- **Wall pictures:** added selective back-facing picture orientation correction based on nearest-room direction and mesh normals. Logs `window.museumPosterOrientation` for review; correction is heuristic and requires visual QA, not a claim that every photo is correct.
+- **Earth and Moon:** added an optional, fault-tolerant GLB loader, centering and normalizing arbitrary GLB bounds, new Earth pedestal, slow 300-second Earth rotation, 420-second Moon motion and soft exhibit lamps. **Assets NOT uploaded to GitHub yet.** Requires exactly `assets/planet-earth.glb` and `assets/moon.glb` in the protected branch.
+- **Kid-friendly error UX:** now chooses from six museum-themed, playful error stories while preserving the technical error text and retry action.
+- **Coordination:** updated `UPGRADE_CHECKLIST.md`, added `QA_TEST_MATRIX.md` and `PLANET_ASSET_INSTALL.md` so Claude sees what is done and what is still blocked.
+- **Validation performed:** static JavaScript parse checks and source-preservation checks after patches; no full running-site test or physical Xbox test. DO NOT MERGE until QA passes.
+
+**Outstanding:** actual Earth/Moon binary asset commits, all-room picture direction verification, larger aquarium architecture/floor and collisions, visual placement of screens/pedestals/jellyfish/lighting, full Xbox/device QA and approval for the staged PR.
+
+
 ## 2026-11-30 — Staged repairs on a protected GitHub branch (not deployed)
 
 **Branch:** `eyewitness-staged-museum-upgrades-20261130`  
