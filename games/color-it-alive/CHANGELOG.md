@@ -2,6 +2,9 @@
 
 ## 2026-11-29
 
+- Cleaned up the duck’s webbed foot and restored the horse’s rear-left hoof.
+- Increased whale tail and octopus arm movement and animated the whale’s water spray.
+- Kept overlapping critters in a stable front-to-back order while they bob and step.
 - Removed the horse artwork’s extra leg and adjusted its gait to match two front and two back legs, including horses already saved in the world.
 - Gave critters individual tap responses and drew lower critters in front on screen and in scene exports.
 - Expanded the Fireworks coloring page to three designs that burst separately in the Holiday sky.
