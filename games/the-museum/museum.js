@@ -1157,6 +1157,8 @@ function openMuseumEpisode(item){
   title.textContent='Eyewitness · '+item.title;
   fallback.href='https://www.youtube.com/watch?v='+encodeURIComponent(item.video);
   fallback.textContent='Watch '+item.title+' on YouTube if embedding is unavailable';
+  episodeDialog.querySelector('[data-episode-directory]').hidden=true;
+  episodeDialog.querySelector('[data-episode-directory]').style.display='none';
   episodeFrame.title='Eyewitness '+item.title+' episode';
   episodeFrame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(item.video)+'?rel=0&playsinline=1';
   episodeOpen=true;
@@ -1165,7 +1167,7 @@ function openMuseumEpisode(item){
 function showEpisodeDirectory(){
   if(!episodeDialog||!ready)return;
   const dir=episodeDialog.querySelector('[data-episode-directory]');
-  dir.hidden=false;
+  dir.hidden=false;dir.style.display='flex';
   episodeFrame.src='about:blank';
   episodeDialog.querySelector('[data-episode-title]').textContent='Choose an Eyewitness episode';
   episodeDialog.querySelector('[data-episode-link]').textContent='';
@@ -1182,7 +1184,7 @@ function installEpisodeGalleryScreens(){
   const close=document.createElement('button');close.textContent='CLOSE · ESC / B';close.style.cssText='font:600 14px system-ui;padding:12px 18px;cursor:pointer;border-radius:9px;border:1px solid #a5b8c1;background:#e8e1c9;color:#132737';
   close.onclick=closeMuseumEpisode;header.append(title,close);
   const directory=document.createElement('div');directory.dataset.episodeDirectory='';directory.hidden=true;
-  directory.style.cssText='display:flex;flex-wrap:wrap;gap:9px;padding:6px 0';
+  directory.style.cssText='display:none;flex-wrap:wrap;gap:9px;padding:6px 0';
   for(const item of episodeLibrary){
     const button=document.createElement('button');button.textContent=item.title;
     button.style.cssText='padding:12px 15px;border-radius:8px;background:#dae8e8;color:#173c50;border:none;font-weight:700;cursor:pointer';
@@ -1207,11 +1209,11 @@ function installEpisodeGalleryScreens(){
   },true);
   const episodesButton=document.createElement('button');
   episodesButton.textContent='EPISODES · V';episodesButton.type='button';episodesButton.title='Choose a documentary';
-  episodesButton.onclick=()=>{episodeDialog.querySelector('[data-episode-directory]').hidden=false;showEpisodeDirectory();};
+  episodesButton.onclick=showEpisodeDirectory;
   const tools=$('tools');
   if(tools)tools.append(episodesButton);
   document.addEventListener('keydown',event=>{
-    if(event.code==='KeyV'&&!episodeOpen&&!event.repeat)showEpisodeDirectory();
+    if(event.code==='KeyV'&&!episodeOpen&&!discoveryOpen&&!aquariumActive&&!event.repeat)showEpisodeDirectory();
   });
   const mat=new THREE.MeshStandardMaterial({color:0xece7d9,roughness:.64});
   const rim=new THREE.MeshStandardMaterial({color:0x273d4c,roughness:.45});
