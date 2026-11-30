@@ -4,6 +4,7 @@
 
 **Branch:** `eyewitness-staged-museum-upgrades-20261130` — continues from the protected, controller-capable `games/the-museum/museum.js` baseline. Live `main` and website left unchanged.
 
+- **Xbox accessibility:** extended the episode directory with Xbox **X** to open, D-pad to choose an episode, **A** to play and **B** to close (source-level integration; not physical-controller tested).
 - **Videos:** added eight physical in-room screening surfaces with user-provided YouTube IDs. Uses existing discoverable exhibit markers so keyboard `E` and Xbox `A` can start a documentary; Xbox `B` or Escape closes the theater, resets the iframe URL and stops playback. Added `EPISODES · V` gallery directory plus direct YouTube fallbacks. YouTube embedding permissions/streaming and screen positions NOT yet browser-tested.
 - **Wall pictures:** added selective back-facing picture orientation correction based on nearest-room direction and mesh normals. Logs `window.museumPosterOrientation` for review; correction is heuristic and requires visual QA, not a claim that every photo is correct.
 - **Earth and Moon:** added an optional, fault-tolerant GLB loader, centering and normalizing arbitrary GLB bounds, new Earth pedestal, slow 300-second Earth rotation, 420-second Moon motion and soft exhibit lamps. **Assets NOT uploaded to GitHub yet.** Requires exactly `assets/planet-earth.glb` and `assets/moon.glb` in the protected branch.
