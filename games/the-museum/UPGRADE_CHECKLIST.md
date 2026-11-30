@@ -19,12 +19,20 @@ Source of truth: `ChocwitMirk/ChocwitMirk` / `games/the-museum/`, with `main` st
 - [ ] **Test Xbox controller** A / B / sticks / View / Menu on real hardware after changes.
 - [ ] **Test desktop and mobile** and verify exit/return to bookshelf before merging to main.
 
-## Requested — not yet integrated in the protected baseline
-- [ ] Correct mirrored / backwards posters **case-by-case** (no blanket UV flip until wall orientation is visually inspected).
-- [ ] Replace original Earth with uploaded `planet_earth (1).glb` and Moon with `moon.glb`; slowly rotate and float above pedestals with soft light. Models are in conversation uploads but not yet published as versioned site assets.
+## 2026-11-30 continuation pass — branch code integrated, browser QA pending
+- [x] Added eight physical gallery screen meshes, all user-supplied YouTube video mappings, a museum theater, a fallback to YouTube, an `EPISODES · V` directory and `E` / Xbox `A` playback; Xbox `B` and `Escape` close and stop the embedded player. **No live YouTube embedding verification.**
+- [x] Added selective back-facing picture orientation audit/correction based on scene plane normals, with `window.museumPosterOrientation` diagnostics. **Not visually confirmed for each picture.**
+- [x] Added optional real-GLB Earth/Moon loader in Astronomy, with measured auto-centering and scene pivot, a pedestal, slow 300-second/420-second turns, quiet orbit and soft lights. **The GLBs still need to be uploaded to the branch under `assets/planet-earth.glb` and `assets/moon.glb`; this is not a complete visual integration yet.**
+- [x] Added a set of six different child-friendly museum error stories while preserving the technical error text for adults.
+- [ ] Test eight screen placement, look-to-interact prompt, YouTube playback/fallback, modal closure, Xbox controller and mobile-sized dialog.
+- [ ] Publish exact uploaded planet GLBs to GitHub staging branch and visually verify old Earth is replaced in Astronomy only.
+
+## Requested — still uncompleted or awaiting asset/visual verification
+- [ ] Visually inspect **every** mirrored poster; source code now selectively adjusts back-facing UVs but individual photos still require confirmation and possible hand tuning.
+- [ ] Finish the exact uploaded Earth (`planet_earth (1).glb`) and Moon (`moon.glb`) integration: staged JavaScript loader exists, but the two actual binary assets are **not yet in GitHub**.
 - [ ] Test whether existing Earth meshes should be removed/hidden in Astronomy only; preserve Earth & Geography exhibit.
 - [ ] Enlarge the aquarium safely without breaking the hall connections, floors, collision, and audio areas.
-- [ ] Integrate eight YouTube episodes as accessible physical museum screens; keyboard E and controller A, dialog close and pause. YouTube embedding is subject to uploader permissions.
+- [ ] Visually and functionally validate the eight staged episode screens after asset deployment; YouTube embedding is subject to uploader permissions.
 - [ ] Improve kid-accessible UI controls and labels without sacrificing calm educational tone; avoid flashing lights.
 - [ ] Audit pedestal placement against actual pre-existing podium shapes; remove or reposition duplicates only after sight testing.
 - [ ] Fix any remaining protrusions near curved dome after checking actual geometry from multiple angles.
@@ -44,5 +52,5 @@ Source of truth: `ChocwitMirk/ChocwitMirk` / `games/the-museum/`, with `main` st
 ## Deployment instructions
 1. Compare branch with `main` and any more recent local G: drive edits before merge.
 2. Run loading, Xbox, desktop/mobile, museum navigation, all model loads, gallery geometry and video tests.
-3. Update `games/the-museum/CHANGELOG.md`, plus root `CHANGELOG.md` on real website release.
+3. Update `games/the-museum/CHANGELOG.md` and `QA_TEST_MATRIX.md`, plus root `CHANGELOG.md` on real website release.
 4. Merge only after visually reviewing. Never overwrite remote `main` without checking it has not advanced.
