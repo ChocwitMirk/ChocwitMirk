@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#3b201c"><meta name="description" content="Pick a book from the library and play original games at Chocwit Mirk Studios.">
 <title>Chocwit Mirk Studios | Library of Games</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="bookshelf.css">
+<link rel="stylesheet" href="bookshelf.css?v=fullscreen-books-20261129">
 <script>
   if (/iPhone|iPod/i.test(navigator.userAgent) || /^(iPhone|iPod)$/.test(navigator.platform)) {
     document.documentElement.classList.add('direct-arcade');
@@ -50,6 +50,15 @@
   </div>
   <button class="scene-hit bookshelf-secret" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button>
 </section>
+<dialog id="bookPlayer" class="book-player" aria-labelledby="bookPlayerTitle">
+  <div id="bookPlayerScreen" class="book-player-screen">
+    <header class="book-player-bar">
+      <button id="closeBookPlayer" type="button">Back to library</button>
+      <strong id="bookPlayerTitle"></strong>
+    </header>
+    <iframe id="bookGameFrame" title="Selected game" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+  </div>
+</dialog>
 <section class="arcade" id="arcadePlayer" aria-label="Interactive retro arcade gaming room">
   <div class="desktop-scene">
     <img src="assets/arcade-room.webp?v=downhill-art-2" alt="Vintage CRT television next to a custom Chocwit Mirk game console and colorful cartridges" draggable="false" loading="lazy">
@@ -93,7 +102,7 @@
 </section>
 </main>
 <footer>© <span id="year"></span> CHOCWIT MIRK STUDIOS · ORIGINAL GAMES, ORIGINAL CONSOLE</footer>
-<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p class="tv-instructions">Select a book or cartridge to play. In the TV arcade, use <strong>Fullscreen</strong> to expand the screen or <strong>Open Game</strong> to play on its own page.</p><p class="direct-instructions">Tap a book or cartridge to open the game in this tab. Use Back to return to the arcade.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
+<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p class="tv-instructions">Pick a book to open the game in fullscreen or fill your browser window. In the TV arcade, use <strong>Fullscreen</strong> to expand the screen or <strong>Open Game</strong> to play on its own page.</p><p class="direct-instructions">Tap a book or cartridge to open the game in this tab. Use Back to return to the arcade.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
 <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
   <form method="dialog"><button class="account-close" aria-label="Close player account">×</button></form>
   <div class="account-header"><span class="account-icon">▦</span><h2 id="accountTitle">PLAYER ACCOUNT</h2><p id="accountSubtitle">Play as a guest or sign in to your arcade profile.</p></div>
@@ -111,7 +120,7 @@
   <form method="dialog"><button class="sponsor-dismiss">BACK TO THE ARCADE</button></form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=bookshelf-20261129" defer></script>
+<script src="app.js?v=fullscreen-books-20261129" defer></script>
 <script src="sponsor.js" defer></script>
 <script type="module" src="account.js"></script>
 <dialog id="bookDialog" class="help-dialog" aria-labelledby="bookTitle">

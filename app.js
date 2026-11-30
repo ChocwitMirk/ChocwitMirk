@@ -70,10 +70,43 @@ function openGame(gameId=current){
   prepareGame(gameId);
   window.location.assign(catalog[gameId].url);
 }
+const bookPlayer = $('bookPlayer');
+const bookPlayerScreen = $('bookPlayerScreen');
+const bookGameFrame = $('bookGameFrame');
+
+function launchBook(gameId, requestFullscreen) {
+  if (!Object.hasOwn(catalog, gameId) || bookPlayer.open) return;
+  const game = catalog[gameId];
+  if (location.protocol === 'file:' && gameId === 'moonies') {
+    window.location.assign(new URL(game.url, 'https://chocwitmirkgames.com/'));
+    return;
+  }
+  if (document.documentElement.classList.contains('direct-arcade')) {
+    openGame(gameId);
+    return;
+  }
+  prepareGame(gameId);
+  if (current) eject();
+  $('bookPlayerTitle').textContent = game.title;
+  bookGameFrame.title = game.title;
+  bookGameFrame.src = game.url;
+  bookPlayer.showModal();
+  if (requestFullscreen && document.fullscreenEnabled && bookPlayerScreen.requestFullscreen) {
+    // Ask during the original click so the browser can honor user activation.
+    bookPlayerScreen.requestFullscreen({navigationUI:'hide'}).catch(() => {});
+  }
+}
+
+$('closeBookPlayer').addEventListener('click', () => bookPlayer.close());
+bookPlayer.addEventListener('close', () => {
+  if (bookPlayer.open) return;
+  if (bookPlayerScreen.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {});
+  bookGameFrame.removeAttribute('src');
+});
+
 document.querySelectorAll('[data-game]').forEach(button => button.addEventListener('click', () => {
-  if (button.closest('#bookshelf') && !usesDirectPlay()) {
-    $('arcadePlayer').scrollIntoView();
-    selectGame(button.dataset.game);
+  if (button.classList.contains('book-cover')) {
+    launchBook(button.dataset.game, true);
     return;
   }
   selectGame(button.dataset.game, button);
@@ -81,7 +114,7 @@ document.querySelectorAll('[data-game]').forEach(button => button.addEventListen
 $('consoleHit').addEventListener('click',()=>current?eject():toast('Choose a cartridge below'));
 $('desktopFullscreen').addEventListener('click',fullscreen);fullscreenBtn.addEventListener('click',fullscreen);ejectBtn.addEventListener('click',eject);newTabBtn.addEventListener('click',()=>openGame());
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('closeHelp').addEventListener('click',()=>$('helpDialog').close());$('year').textContent=new Date().getFullYear();
-document.addEventListener('keydown',event=>{const t=event.target;if(t?.matches('input, textarea, select')||$('helpDialog').open)return;const keys=Object.keys(catalog);if(/^[1-4]$/.test(event.key))document.querySelector(`.book-cover[data-game="${keys[Number(event.key)-1]}"]`).click();else if(event.key.toLowerCase()==='f'&&current)fullscreen();else if(event.key.toLowerCase()==='e'&&current)eject()});
+document.addEventListener('keydown',event=>{const t=event.target;if(t?.matches('input, textarea, select')||document.querySelector('dialog[open]'))return;const keys=Object.keys(catalog);if(/^[1-4]$/.test(event.key))document.querySelector(`.book-cover[data-game="${keys[Number(event.key)-1]}"]`).click();else if(event.key.toLowerCase()==='f'&&current)fullscreen();else if(event.key.toLowerCase()==='e'&&current)eject()});
 const onLayoutChange=()=>{updateFullscreenSize()};
 if(mq.addEventListener)mq.addEventListener('change',onLayoutChange);else mq.addListener(onLayoutChange);
 window.addEventListener('orientationchange',()=>{updateFullscreenSize();requestAnimationFrame(updateFullscreenSize)});
@@ -91,4 +124,4 @@ document.addEventListener('fullscreenchange',updateFullscreenSize);
 document.addEventListener('webkitfullscreenchange',updateFullscreenSize);
 updateFullscreenSize();
 // Direct-link selections: #moonies, #fish, #color, #museum
-const deepLink=location.hash.slice(1).toLowerCase();if(Object.hasOwn(catalog,deepLink))document.querySelector(`.book-cover[data-game="${deepLink}"]`).click();
+launchBook(location.hash.slice(1).toLowerCase(), false);
