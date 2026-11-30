@@ -625,7 +625,7 @@ window.museumAsset=(id,data)=>{exhibits[id]=data;};
 function assetScript(id) {
   return new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src='assets/'+id+'.js';
+    tag.src=(location.protocol==='file:'?'https://chocwitmirkgames.com/games/the-museum/assets/':'assets/')+id+'.js';
     tag.onload=()=>{tag.remove(); if(exhibits[id])resolve(exhibits[id]);else reject(Error(id+' asset is empty'));};
     tag.onerror=()=>{tag.remove();reject(Error(id+' asset file is unavailable'));};
     document.head.append(tag);
@@ -1078,9 +1078,17 @@ async function installRealEarthAndMoon(loader){
   for(const item of manifest){
     let data;
     try{
-      const response=await fetch('assets/'+item.file,{cache:'no-store'});
-      if(!response.ok)throw Error('HTTP '+response.status);
-      data=await response.arrayBuffer();
+      // The portable HTML carries the exact user-supplied GLBs in gzip/base64
+      // script payloads. Website builds continue to load their normal asset URLs.
+      const embedded=document.getElementById(item.name==='Earth'?'eyewitnessEarthData':'eyewitnessMoonData');
+      if(embedded?.textContent?.trim()){
+        data=await unpack(embedded.textContent.trim());
+      }else{
+        const base=location.protocol==='file:'?'https://chocwitmirkgames.com/games/the-museum/assets/':'assets/';
+        const response=await fetch(base+item.file,{cache:'no-store'});
+        if(!response.ok)throw Error('HTTP '+response.status);
+        data=await response.arrayBuffer();
+      }
     }catch(err){
       status.missing.push(item.file);
       console.info('Eyewitness optional planet asset not installed:',item.file,String(err));
