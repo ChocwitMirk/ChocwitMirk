@@ -324,6 +324,48 @@ function finishGalleryOpenings(portals){
   // Keep original arches/GLB doors; do not add rectangular glass to this curved wall.
 }
 
+
+// Audit and correct mirror-image photo cards ONLY when the original image plane
+// is seen from its back side by a visitor standing in the nearest gallery.
+// No global flip is applied to every image, preventing previously correct cards
+// from being inverted.
+function correctBackFacingPosterMaps(){
+  const audit=[];window.museumPosterOrientation=audit;
+  museum.updateMatrixWorld(true);
+  museum.traverse(face=>{
+    if(!face.isMesh||!face.name.includes('media_surface')||!face.material?.map)return;
+    const normalAttr=face.geometry?.getAttribute('normal');
+    if(!normalAttr||normalAttr.count<1)return;
+    face.updateWorldMatrix(true,false);
+    const c=centerOf(bounds(face));
+    let closest=null,distance=Infinity;
+    for(const room of rooms){
+      const d=(room[1]-c.x)**2+(-room[2]-c.z)**2;
+      if(d<distance){closest=room;distance=d;}
+    }
+    if(!closest)return;
+    const outward=new THREE.Vector3(closest[1]-c.x,0,-closest[2]-c.z);
+    if(outward.lengthSq()<.1)return;
+    outward.normalize();
+    const normal=new THREE.Vector3().fromBufferAttribute(normalAttr,0).transformDirection(face.matrixWorld).normalize();
+    const facing=normal.dot(outward);
+    let mirrored=false;
+    if(facing<-.32){
+      const material=face.material.clone();
+      const tex=material.map.clone();
+      tex.wrapS=THREE.RepeatWrapping;
+      tex.repeat.x*=-1;
+      tex.offset.x=1-tex.offset.x;
+      tex.needsUpdate=true;
+      material.map=tex;material.needsUpdate=true;
+      face.material=material;
+      mirrored=true;
+    }
+    audit.push({name:face.name,nearestRoom:closest[0],facing:Number(facing.toFixed(2)),mirrorCorrected:mirrored});
+  });
+  console.info('Museum picture orientation audit:',audit.filter(item=>item.mirrorCorrected));
+}
+
 function prepareMuseum() {
   const art=[];
   const wallEntries=[];
@@ -373,6 +415,7 @@ function prepareMuseum() {
   const actualWalls=wallEntries.filter(({mesh})=>mesh.parent);
   for(const {mesh,box} of actualWalls){box.source=mesh;walls.push(box);}
   mountArt(art,actualWalls.filter(({mesh})=>/_wall_/i.test(mesh.name) && !/^DOME/.test(mesh.name)));
+  correctBackFacingPosterMaps();
 
   floors.push((x,z)=>Math.hypot(x,z+192)<=26.02);
   for(const [start,end] of necks) {
