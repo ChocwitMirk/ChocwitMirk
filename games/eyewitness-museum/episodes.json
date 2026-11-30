@@ -1,0 +1,48 @@
+{
+  "project": "Eyewitness Museum",
+  "version": "v6-episode-integration",
+  "updated": "2026-11-30",
+  "notes": "The Dog Gallery is represented by the existing Mammals & Predators hall until a dedicated room is constructed. Playback depends on uploader embedding permission.",
+  "episodes": [
+    {
+      "name": "Dog",
+      "room": "Mammals & Predators",
+      "video_id": "3q2A2aBw-nA"
+    },
+    {
+      "name": "Dinosaurs",
+      "room": "T. rex Star Dome",
+      "video_id": "0E0y5D5ab5c"
+    },
+    {
+      "name": "Fish",
+      "room": "Marine Life",
+      "video_id": "gBcPylRyvKs"
+    },
+    {
+      "name": "Birds",
+      "room": "Birds & Jungle",
+      "video_id": "0d_5ppyglJI"
+    },
+    {
+      "name": "Reptiles",
+      "room": "Reptile Hall",
+      "video_id": "WQVHdP7mJbQ"
+    },
+    {
+      "name": "Elephants",
+      "room": "Elephant Great Hall",
+      "video_id": "oaWyNUVt-Ko"
+    },
+    {
+      "name": "Planets",
+      "room": "Astronomy",
+      "video_id": "9OWSmnjPeXw"
+    },
+    {
+      "name": "Volcano",
+      "room": "Geology & Volcanoes",
+      "video_id": "ccAcjgaaQ6A"
+    }
+  ]
+}
