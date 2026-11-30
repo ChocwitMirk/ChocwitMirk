@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — Eyewitness Museum V13 isolated HTML test script
+
+- Added `games/eyewitness-museum/staged-preview/museum-v13.js`, a standalone **test-only** snapshot of the protected Eyewitness museum staging branch code. This is only a separate external JavaScript resource for downloaded V13 HTML tests; it does **not** replace `games/the-museum/museum.js` or the functioning museum's `index.html`.
+- V13 HTML, available separately via ChatGPT, reconstructs the exact original museum base geometry by matching its embedded GLB byte-for-byte (FNV32 `8b7d3d21`) with the GitHub working index, restores its controller/audio/discovery interface, and embeds the user-supplied Earth and Moon GLBs.
+- The test HTML needs internet to load the website's original `engine.js`, `poster-photos.js`, animated animal/fish/audio asset scripts, and the isolated staged-preview script.
+- Source branch and full test plan: `eyewitness-staged-museum-upgrades-20261130`, draft PR #1; interactive browser and Xbox QA remain pending.
+- Working website's existing museum files are unchanged. Base stable revision before preview-script addition: `042621d3f930858c0c70c11437083206a6ca5fa7`.
+
 ## 2026-11-30 — Eyewitness Museum episode library preview
 
 - Published an independent Eyewitness Museum **episode screening preview** at `games/eyewitness-museum/index.html`; does not replace or modify the separate `games/the-museum` horror game or root bookshelf.
