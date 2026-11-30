@@ -909,6 +909,12 @@ function controllerInput(dt){
     if(tapped(0)&&!$('enter').disabled)$('enter').click();
   }else if(episodeOpen){
     if(tapped(1))closeMuseumEpisode();
+    else if(tapped(2))showEpisodeDirectory();
+    else if(episodeDialog?.querySelector('[data-episode-directory]')?.hidden===false){
+      if(tapped(12)||tapped(14)){episodeSelection=(episodeSelection+episodeLibrary.length-1)%episodeLibrary.length;updateEpisodeSelection();}
+      if(tapped(13)||tapped(15)){episodeSelection=(episodeSelection+1)%episodeLibrary.length;updateEpisodeSelection();}
+      if(tapped(0))openMuseumEpisode(episodeLibrary[episodeSelection]);
+    }
   }else if(aquariumActive){
     if(tapped(1))closeAquarium();
     if(tapped(0)||tapped(5))$('nextTank').click();
@@ -935,6 +941,7 @@ function controllerInput(dt){
   }else{
     if(tapped(0))openDiscovery();
     if(tapped(8)){toggleMap();showMapSelection();}
+    if(tapped(2))showEpisodeDirectory();
     if(tapped(3))toggleMusic();
     if(tapped(9))toggleHelp();
     yaw-=lookX*Math.abs(lookX)*2.25*dt;
@@ -1142,7 +1149,7 @@ const episodeLibrary=[
   {title:'Planets',room:'Astronomy',video:'9OWSmnjPeXw',x:49,z:-184,wall:'right'},
   {title:'Volcanoes',room:'Geology & Volcanoes',video:'ccAcjgaaQ6A',x:-49,z:-121,wall:'left'}
 ];
-let episodeDialog=null,episodeFrame=null,episodeOpen=false;
+let episodeDialog=null,episodeFrame=null,episodeOpen=false,episodeSelection=0;
 function closeMuseumEpisode(){
   if(!episodeDialog)return;
   episodeOpen=false;episodeFrame.src='about:blank';episodeDialog.style.display='none';
@@ -1171,7 +1178,15 @@ function showEpisodeDirectory(){
   episodeFrame.src='about:blank';
   episodeDialog.querySelector('[data-episode-title]').textContent='Choose an Eyewitness episode';
   episodeDialog.querySelector('[data-episode-link]').textContent='';
-  episodeOpen=true;episodeDialog.style.display='flex';
+  episodeSelection=0;episodeOpen=true;episodeDialog.style.display='flex';updateEpisodeSelection();
+}
+function updateEpisodeSelection(){
+  const dir=episodeDialog?.querySelector('[data-episode-directory]');
+  if(!dir||dir.hidden)return;
+  [...dir.querySelectorAll('button')].forEach((button,i)=>{
+    button.style.outline=i===episodeSelection?'3px solid #ffd67c':'none';
+    button.setAttribute('aria-pressed',String(i===episodeSelection));
+  });
 }
 function installEpisodeGalleryScreens(){
   if(episodeDialog)return;
@@ -1198,7 +1213,7 @@ function installEpisodeGalleryScreens(){
   frame.style.cssText='align-self:center;width:min(100%,1150px);height:auto;aspect-ratio:16/9;max-height:75vh;border:1px solid #758992;background:#05080a';
   const a=document.createElement('a');a.dataset.episodeLink='';a.target='_blank';a.rel='noopener noreferrer';
   a.style.cssText='color:#aee1ff;align-self:center;text-align:center;padding:7px';
-  const note=document.createElement('small');note.textContent='Videos are streamed from YouTube; some uploaders may restrict embedding. Press B on Xbox or Escape to leave.';note.style.cssText='color:#b5cad2;align-self:center;text-align:center';
+  const note=document.createElement('small');note.textContent='Videos are streamed from YouTube; some uploaders may restrict embedding. Xbox X opens episodes, D-pad chooses, A plays and B closes.';note.style.cssText='color:#b5cad2;align-self:center;text-align:center';
   wrap.append(header,directory,frame,a,note);document.body.append(wrap);
   episodeDialog=wrap;episodeFrame=frame;
   document.addEventListener('keydown',event=>{
@@ -1208,7 +1223,7 @@ function installEpisodeGalleryScreens(){
     }
   },true);
   const episodesButton=document.createElement('button');
-  episodesButton.textContent='EPISODES · V';episodesButton.type='button';episodesButton.title='Choose a documentary';
+  episodesButton.textContent='EPISODES · V / X';episodesButton.type='button';episodesButton.title='Choose a documentary';
   episodesButton.onclick=showEpisodeDirectory;
   const tools=$('tools');
   if(tools)tools.append(episodesButton);
