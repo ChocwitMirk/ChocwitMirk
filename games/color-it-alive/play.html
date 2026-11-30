@@ -18,39 +18,6 @@
 `;
     if(!html.includes('</style></head>'))throw Error('Game stylesheet not found');
     html=html.replace('</style></head>',css+'</style></head>');
-    function replaceBetween(first,last,replacement){
-      const i=html.indexOf(first),j=html.indexOf(last,i);
-      if(i<0||j<=i)throw Error('Game touch controls changed');
-      html=html.slice(0,i)+replacement+html.slice(j);
-    }
-    replaceBetween("paintCanvas.addEventListener('pointerdown'","function paintUndo()",String.raw`
-let paintTouchIdentifier=null;
-function paintStart(point){if(!paintReady)return;paintHistory.push(paintLayer.toDataURL('image/png'));if(paintHistory.length>11)paintHistory.shift();painting=true;paintLast=paintPosition(point);paintSegment(paintLast,paintLast)}
-function paintMove(point){if(!painting||!paintLast)return;const p=paintPosition(point);paintSegment(paintLast,p);paintLast=p}
-function paintEnd(){painting=false;paintLast=null}
-paintCanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!paintReady)return;e.preventDefault();try{paintCanvas.setPointerCapture(e.pointerId)}catch(_){}paintStart(e)});
-paintCanvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!painting)return;e.preventDefault();paintMove(e)});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])paintCanvas.addEventListener(ev,e=>{if(e.pointerType!=='touch')paintEnd()});
-paintCanvas.addEventListener('touchstart',e=>{if(!paintReady)return;e.preventDefault();e.stopPropagation();if(paintTouchIdentifier!==null)return;const touch=e.changedTouches[0];if(!touch)return;paintTouchIdentifier=touch.identifier;const s=window.getSelection?.();if(s?.rangeCount)s.removeAllRanges();paintStart(touch)},{passive:false});
-paintCanvas.addEventListener('touchmove',e=>{if(paintTouchIdentifier===null)return;e.preventDefault();e.stopPropagation();const touch=Array.from(e.changedTouches).find(t=>t.identifier===paintTouchIdentifier);if(touch)paintMove(touch)},{passive:false});
-function paintTouchEnd(e){if(paintTouchIdentifier===null)return;const touch=Array.from(e.changedTouches).find(t=>t.identifier===paintTouchIdentifier);if(!touch)return;e.preventDefault();e.stopPropagation();paintTouchIdentifier=null;paintEnd()}
-paintCanvas.addEventListener('touchend',paintTouchEnd,{passive:false});
-paintCanvas.addEventListener('touchcancel',paintTouchEnd,{passive:false});
-`);
-    replaceBetween("  pageCanvas.addEventListener('pointerdown'","  $('closePagePaint').addEventListener",String.raw`
-  let pageTouchIdentifier=null;
-  function pageStart(point){if(!pageBaseImg)return;pageHistory.push(pageOverlay.toDataURL('image/png'));if(pageHistory.length>12)pageHistory.shift();pagePainting=true;pageLast=pagePos(point);pageSeg(pageLast,pageLast)}
-  function pageMove(point){if(!pagePainting||!pageLast)return;const p=pagePos(point);pageSeg(pageLast,p);pageLast=p}
-  function pageEnd(){pagePainting=false;pageLast=null}
-  pageCanvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!pageBaseImg)return;e.preventDefault();try{pageCanvas.setPointerCapture(e.pointerId)}catch(_){}pageStart(e)});
-  pageCanvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!pagePainting)return;e.preventDefault();pageMove(e)});
-  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>pageCanvas.addEventListener(ev,e=>{if(e.pointerType!=='touch')pageEnd()}));
-  pageCanvas.addEventListener('touchstart',e=>{if(!pageBaseImg)return;e.preventDefault();e.stopPropagation();if(pageTouchIdentifier!==null)return;const touch=e.changedTouches[0];if(!touch)return;pageTouchIdentifier=touch.identifier;const s=window.getSelection?.();if(s?.rangeCount)s.removeAllRanges();pageStart(touch)},{passive:false});
-  pageCanvas.addEventListener('touchmove',e=>{if(pageTouchIdentifier===null)return;e.preventDefault();e.stopPropagation();const touch=Array.from(e.changedTouches).find(t=>t.identifier===pageTouchIdentifier);if(touch)pageMove(touch)},{passive:false});
-  function pageTouchEnd(e){if(pageTouchIdentifier===null)return;const touch=Array.from(e.changedTouches).find(t=>t.identifier===pageTouchIdentifier);if(!touch)return;e.preventDefault();e.stopPropagation();pageTouchIdentifier=null;pageEnd()}
-  pageCanvas.addEventListener('touchend',pageTouchEnd,{passive:false});
-  pageCanvas.addEventListener('touchcancel',pageTouchEnd,{passive:false});
-`);
     html=html.replace('</body></html>','<scr'+'ipt src="iphone-guard.js?v=2"></scr'+'ipt></body></html>');
     document.open();document.write(html);document.close();
   }catch(error){

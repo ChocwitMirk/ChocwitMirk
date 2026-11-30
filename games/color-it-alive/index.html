@@ -19,6 +19,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,1
 #paintStickers button{font-size:20px;min-width:42px;min-height:42px}
 #paintToolHint{margin:6px 0;color:#365f53}
 #paintCanvas{user-select:none;-webkit-touch-callout:none}
+#paintColors [data-crayon="rainbow"]{background:linear-gradient(135deg,#ff416e,#ff8f35,#ffe648,#45d36b,#238df2,#a251ec)}
 </style></head><body>
 <div id="app">
 <header><div class="brand-icon" aria-hidden="true">🎨</div><div class="brand-copy"><h1>Color It Alive!</h1><small>Little Worlds · Chocwit Mirk Studios</small></div><button class="btn sm green" id="quickScan" aria-label="Scan a colored page">📷 Scan</button></header>
@@ -33,9 +34,8 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,1
 <div class="modal" id="scanModal" role="dialog" aria-modal="true" aria-label="Scan your colored page"><div class="modal-inner"><div class="modal-header"><h2>📷 Bring your picture to life!</h2><button class="close" id="closeScan" aria-label="Close scanning dialog">×</button></div><p class="modal-text">Pick the same animal as the printed page. Take a photo of the <b>entire page</b>, including all four colored squares. Bright, even light works best.</p><label class="form-label" for="scanType">Which picture did you color?</label><select class="scan-select" id="scanType"></select><div class="scan-actions"><button class="btn green" id="takePhoto">📷 Take photo</button><button class="btn white" id="pickPhoto">🖼️ Choose photo</button></div><input class="file-in" type="file" id="cameraInput" accept="image/*" capture="environment"><input class="file-in" type="file" id="photoInput" accept="image/*"><div class="scan-view" id="scanView"><canvas id="scanCanvas" width="600" height="700"></canvas><div class="scan-status" id="scanStatus" aria-live="polite">Looking for the colorful corners…</div><div class="scan-actions"><button class="btn white sm" id="retryAuto">✨ Find corners</button><button class="btn white sm" id="manualAlign">👆 Align manually</button><button class="btn white sm" id="rotatePhoto">↻ Rotate</button></div><p class="scan-help" id="manualHint">If the camera cannot find the four squares, tap them manually in the requested order.</p></div><div class="scan-result" id="scanResult"><div class="result-row"><img id="scanImage" alt="Your colored creature cut out from the page"><div class="grow"><label class="form-label" for="scanName">Name your new friend</label><input id="scanName" class="name-input" maxlength="25" placeholder="e.g. Rainbow Rex"></div></div><button class="btn green full" id="addScan" style="margin-top:10px">✨ Send into my world!</button></div><p class="scan-help">Photo processing happens on your device; this app doesn't upload images.</p></div></div>
 <div class="modal" id="paintModal" role="dialog" aria-modal="true" aria-label="Color a creature on your screen"><div class="modal-inner"><div class="modal-header"><h2 id="paintTitle">🖍️ Color on the screen</h2><button class="close" id="closePaint" aria-label="Close digital coloring">×</button></div><p class="modal-text">Color your friend with a finger or mouse, then send it into its world. You can also print this same page and use crayons!</p><canvas id="paintCanvas" class="paint-art" width="600" height="380" aria-label="Drawing surface"></canvas><div class="quick-tools" id="quickTools" role="group" aria-label="Quick Color tools">
 <button type="button" class="btn white sm" data-paint-tool="crayon">🖍️ Crayon</button>
-<button type="button" class="btn white sm" data-paint-tool="drip">🎨 Drippy Can</button>
+<button type="button" class="btn white sm" data-paint-tool="drip">🎨 Paint Can</button>
 <button type="button" class="btn white sm" data-paint-tool="rainbowBrush">🌈 Rainbow Brush</button>
-<button type="button" class="btn white sm" data-paint-tool="rainbowFill">🌈 Rainbow Can</button>
 <button type="button" class="btn white sm" data-paint-tool="sticker">⭐ Stickers</button>
 </div><div class="quick-tools" id="paintStickers" role="group" aria-label="Emoji stickers" hidden></div>
 <p id="paintToolHint" class="painting-help" aria-live="polite"></p><div class="colors" id="paintColors" aria-label="Choose a crayon color"></div><div class="paint-controls"><label for="paintBrush">🖌️ Crayon size</label><input id="paintBrush" type="range" min="7" max="65" value="30"><button class="btn white sm" id="undoPaint">↩ Undo</button><button class="btn white sm" id="clearPaint">🧹 Erase colors</button></div><label class="form-label" for="paintName">Give your friend a name</label><input id="paintName" class="name-input" maxlength="25" placeholder="e.g. Sprinkles"><div class="paint-footer"><button class="btn white" id="printCurrent">🖨️ Print instead</button><button class="btn green" id="addPaint">✨ Bring to life!</button></div><p class="painting-help">Your colors and your creature will be saved on this device.</p></div></div>
@@ -252,7 +252,7 @@ const NEW_ART={"trex":{"art":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgA
 const MARKERS=[{key:'tl',x:100,y:260,color:'#e63c9d'},{key:'tr',x:700,y:260,color:'#08a6d8'},{key:'bl',x:100,y:860,color:'#f5a42e'},{key:'br',x:700,y:860,color:'#42b54d'}];
 const byId=id=>CREATURES.find(d=>d.id===id)||CREATURES[0];
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
-function creatureSvg(d,mode='line'){
+function creatureSvg(d,mode='line',maskStroke=11){
  const raster=NEW_ART[d.id];
  if(raster){const source=raster[mode==='mask'?'mask':mode==='outline'?'lines':mode==='thumb'?'preview':'art'];return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380" viewBox="0 0 600 380"><image x="0" y="0" width="600" height="380" href="${source}"/></svg>`}
  const mask=mode==='mask',thumb=mode==='thumb',outline=mode==='outline';
@@ -262,7 +262,7 @@ function creatureSvg(d,mode='line'){
  const lines=d.lines.map(p=>`<path d="${p}" fill="none" stroke="#263b41" stroke-width="4" stroke-linecap="round"/>`).join('');
  const eye=d.eyes.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6.8" fill="#253b43"/><circle cx="${x-2}" cy="${y-2}" r="2" fill="white"/>`).join('');
  const nose=d.nostrils.map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.4" ry="2.8" fill="#263b41"/>`).join('');
- return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380" viewBox="0 0 600 380"><g fill="${color}" stroke="${stroke}" stroke-width="${mask?11:6}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>${mask?'':`<g>${lines}${eye}${nose}</g>`}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380" viewBox="0 0 600 380"><g fill="${color}" stroke="${stroke}" stroke-width="${mask?maskStroke:6}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>${mask?'':`<g>${lines}${eye}${nose}</g>`}</svg>`;
 }
 function sheetSvg(d){
  const art=creatureSvg(d).replace(/<svg[^>]*>/,'').replace('</svg>','');
@@ -396,6 +396,7 @@ function newPaintLayer() {
 
 const paintLayerCtx = newPaintLayer();
 const paintOutCtx = newPaintLayer();
+const stickerCtx = newPaintLayer();
 const regionMaskCtx = newPaintLayer();
 const pourCtx = newPaintLayer();
 const EMOJI_STICKERS = [
@@ -407,11 +408,11 @@ const TOOL_HINTS = {
   crayon:'Drag to color your creature.',
   drip:'Pick a color and tap inside an outline to pour.',
   rainbowBrush:'Drag to paint a trail that changes color.',
-  rainbowFill:'Tap inside an outline to fill it with a rainbow.',
   sticker:'Tap to place a sticker. Hold for more than 3 seconds to place it behind the outlines.'
 };
-let paintMask, paintLines, fillable;
+let paintMask, paintLines, stickerMask, fillable;
 let paintColor = PALETTE[0], paintTool = 'crayon', stickerIndex = 0, rainbowHue = 0;
+let rainbowPour = false;
 let paintHistory = [], stickers = [], paintGesture = null, currentPour = null;
 let paintReady = false, paintFrame = false, paintSession = 0;
 
@@ -420,13 +421,21 @@ function loadVector(svg) {
 }
 
 function drawStickers(behind) {
-  paintOutCtx.font = '48px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-  paintOutCtx.textAlign = 'center';
-  paintOutCtx.textBaseline = 'middle';
-  paintOutCtx.fillStyle = '#263b41';
-  for (const sticker of stickers) {
-    if (sticker.behind === behind) paintOutCtx.fillText(sticker.emoji,sticker.x,sticker.y);
-  }
+  const layer = stickers.filter(sticker=>sticker.behind === behind);
+  if (!layer.length) return;
+  stickerCtx.clearRect(0,0,PAINT_WIDTH,PAINT_HEIGHT);
+  stickerCtx.font = '48px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+  stickerCtx.textAlign = 'center';
+  stickerCtx.textBaseline = 'middle';
+  stickerCtx.fillStyle = '#263b41';
+  for (const sticker of layer) stickerCtx.fillText(sticker.emoji,sticker.x,sticker.y);
+  stickerCtx.globalCompositeOperation = 'destination-in';
+  stickerCtx.drawImage(stickerMask,0,0);
+  stickerCtx.globalCompositeOperation = 'source-over';
+  // Keep the sprite's edge alpha unchanged when it is scaled or animated.
+  paintOutCtx.globalCompositeOperation = 'source-atop';
+  paintOutCtx.drawImage(stickerCtx.canvas,0,0);
+  paintOutCtx.globalCompositeOperation = 'source-over';
 }
 
 function renderPaint() {
@@ -457,10 +466,21 @@ function selectPaintTool(tool) {
   $('paintToolHint').textContent = TOOL_HINTS[tool];
   $('paintStickers').hidden = tool !== 'sticker';
   $('paintColors').hidden = !['crayon','drip'].includes(tool);
+  $('rainbowPour').hidden = tool !== 'drip';
+  updatePaintColors();
   $('paintBrush').hidden = !['crayon','rainbowBrush'].includes(tool);
   $('paintBrush').labels[0].hidden = $('paintBrush').hidden;
   for (const button of $('quickTools').children) {
     button.setAttribute('aria-pressed',String(button.dataset.paintTool === tool));
+  }
+}
+
+function updatePaintColors() {
+  const selected = paintTool === 'drip' && rainbowPour ? 'rainbow' : paintColor;
+  for (const button of $('paintColors').children) {
+    const active = button.dataset.crayon === selected;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
   }
 }
 
@@ -499,19 +519,20 @@ async function startPaint(species) {
   paintHistory = [];
   stickers = [];
   rainbowHue = 0;
+  $('paintColors').innerHTML = PALETTE.map(c=>
+    `<button type="button" class="color-dot" data-crayon="${c}" style="background:${c}" aria-label="Choose color ${c}"></button>`
+  ).join('') + '<button type="button" class="color-dot" id="rainbowPour" data-crayon="rainbow" aria-label="Choose rainbow paint"></button>';
   selectPaintTool('crayon');
   showModal('paintModal');
-  $('paintColors').innerHTML = PALETTE.map(c=>
-    `<button class="color-dot ${c===paintColor?'selected':''}" data-crayon="${c}" style="background:${c}" aria-label="Choose color ${c}"></button>`
-  ).join('');
   try {
     const raster = NEW_ART[d.id];
-    const [mask,lines] = await Promise.all(raster
+    const [mask,lines,cutout] = await Promise.all(raster
       ? [loadAsset(raster.mask),loadAsset(raster.lines)]
-      : [loadVector(creatureSvg(d,'mask')),loadVector(creatureSvg(d,'outline'))]);
+      : [loadVector(creatureSvg(d,'mask')),loadVector(creatureSvg(d,'outline')),loadVector(creatureSvg(d,'mask',6))]);
     if (session !== paintSession) return;
     paintMask = mask;
     paintLines = lines;
+    stickerMask = cutout || mask;
     buildFillBoundaries(mask,lines);
     paintReady = true;
     renderPaint();
@@ -564,9 +585,11 @@ function findPaintRegion(point) {
 
 function paintPosition(event) {
   const box = paintCanvas.getBoundingClientRect();
+  const borderX = paintCanvas.clientLeft;
+  const borderY = paintCanvas.clientTop;
   return {
-    x:Math.max(0,Math.min(PAINT_WIDTH-0.001,(event.clientX-box.left)/box.width*PAINT_WIDTH)),
-    y:Math.max(0,Math.min(PAINT_HEIGHT-0.001,(event.clientY-box.top)/box.height*PAINT_HEIGHT))
+    x:Math.max(0,Math.min(PAINT_WIDTH-0.001,(event.clientX-box.left-borderX)/(box.width-2*borderX)*PAINT_WIDTH)),
+    y:Math.max(0,Math.min(PAINT_HEIGHT-0.001,(event.clientY-box.top-borderY)/(box.height-2*borderY)*PAINT_HEIGHT))
   };
 }
 
@@ -629,16 +652,16 @@ function paintSegment(gesture,point) {
 }
 
 function drawPour(pour,progress) {
-  const {left,right,top,bottom,color,drips} = pour;
+  const {left,right,top,bottom,color,drips,rainbow} = pour;
   const width = right-left+1, height = bottom-top+1;
   pourCtx.clearRect(0,0,PAINT_WIDTH,PAINT_HEIGHT);
   pourCtx.fillStyle = color;
-  if (!drips) {
-    const rainbow = pourCtx.createLinearGradient(left,top,right+1,bottom+1);
+  if (rainbow) {
+    const gradient = pourCtx.createLinearGradient(left,top,right+1,bottom+1);
     ['#ff416e','#ff8f35','#ffe648','#45d36b','#238df2','#a251ec'].forEach((stop,index)=>
-      rainbow.addColorStop(index/5,stop)
+      gradient.addColorStop(index/5,stop)
     );
-    pourCtx.fillStyle = rainbow;
+    pourCtx.fillStyle = gradient;
   }
   if (progress===1) pourCtx.fillRect(left,top,width,height);
   else {
@@ -674,16 +697,14 @@ function finishPour() {
   currentPour = null;
 }
 
-function pourPaint(point,tool) {
+function pourPaint(point) {
   const region = findPaintRegion(point);
   if (!region) return;
   rememberPaint();
-  const drips = tool==='drip'
-    ? Array.from({length:Math.min(16,Math.max(2,Math.round((region.right-region.left)/13)))},
-      ()=>Math.random()*Math.min(42,(region.bottom-region.top)*.3))
-    : null;
-  const pour = {...region,color:paintColor,drips};
-  if (!drips || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const drips = Array.from({length:Math.min(16,Math.max(2,Math.round((region.right-region.left)/13)))},
+    ()=>Math.random()*Math.min(42,(region.bottom-region.top)*.3));
+  const pour = {...region,color:paintColor,drips,rainbow:rainbowPour};
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     drawPour(pour,1);
     return;
   }
@@ -707,8 +728,8 @@ paintCanvas.addEventListener('pointerdown',event=>{
   finishPour();
   const point = paintPosition(event);
   const tool = paintTool;
-  if (tool==='drip' || tool==='rainbowFill') {
-    pourPaint(point,tool);
+  if (tool==='drip') {
+    pourPaint(point);
     return;
   }
   try {paintCanvas.setPointerCapture(event.pointerId)} catch (_) {}
@@ -794,7 +815,13 @@ document.addEventListener('click',e=>{const btn=e.target.closest('button');if(!b
  if(btn.dataset.paint){startPaint(btn.dataset.paint);return}
  if(btn.dataset.scan){openScan(btn.dataset.scan);return}
  if(btn.dataset.remove){deletePet(btn.dataset.remove);return}
- if(btn.dataset.crayon){paintColor=btn.dataset.crayon;document.querySelectorAll('[data-crayon]').forEach(b=>b.classList.toggle('selected',b.dataset.crayon===paintColor));return}
+ if(btn.dataset.crayon){
+   const color = btn.dataset.crayon;
+   if (color !== 'rainbow') paintColor = color;
+   if (paintTool === 'drip') rainbowPour = color === 'rainbow';
+   updatePaintColors();
+   return;
+ }
 });
 $('quickScan').addEventListener('click',()=>openScan());
 $('printBook').addEventListener('click',()=>printItems(themed(activeTheme)));
