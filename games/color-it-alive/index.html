@@ -494,23 +494,89 @@ const LEFT_FACING = new Set(['triceratops','brachiosaurus','parasaurolophus','wh
 function pictureDirection(species, direction) {
   return LEFT_FACING.has(species) ? -direction : direction;
 }
-function drawPets(theme,t){hitboxes=[];const active=pets.filter(p=>p.theme===theme);const all=demoOn?active.concat(getDemoPets(theme)):active;const sorted=all.slice().sort((a,b)=>(a.lane||0)-(b.lane||0));for(const p of sorted){const img=p.preview?demoSprites.get(p.id):petImgs.get(p.id);if(!img||!img.complete||!img.naturalWidth)continue;const speed=p.speed||14,dir=p.dir||1,seed=p.seed||0;const kind=animationKind(p.species,theme);const lane=p.lane||.5;
- const size=(theme==='ocean'?294:theme==='fantasy'?330:theme==='farm'?295:304)+lane*63;const height=size*380/600;
- const x=((p.x+t*speed*dir+220)%1490+1490)%1490-240;
- const base=theme==='ocean'?255+lane*210:theme==='fantasy'?447+lane*115:theme==='dino'?457+lane*115:470+lane*114;
- const ph=t*(kind==='fly'?7:kind==='gallop'?11:kind==='swim'?4.3:kind==='squiggle'?5.3:6)+seed;
- const floating=['swim','spout','mermaid','fly','squiggle','paddle'].includes(kind);const bob=floating?Math.sin(ph)* (kind==='fly'?18:10):kind==='bounce'?Math.max(0,Math.sin(ph))*14:kind==='peck'?Math.max(0,Math.sin(ph))*7:Math.max(0,Math.sin(ph))*5;
- const y=base+(kind==='fly'?-65:0)+bob;
- ctx.save();ctx.translate(x,y);ctx.scale(pictureDirection(p.species,dir),1);if(floating)ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.042:.025));
- if(!floating)oval(0,0,size*.28,8,'#205e5240');
- drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species);
- drawMagicEffects(kind,size,height,t,seed,p.species);
- ctx.restore();hitboxes.push({id:p.id,x,y:y-height/2,w:size*.74,h:height*.87})
- }}
+function drawPets(theme,t,mealPose){
+  hitboxes=[];
+  const active=pets.filter(p=>p.theme===theme && !isHolidayProp(p.species));
+  const all=demoOn?active.concat(getDemoPets(theme)):active;
+  const poses=[];
+  for(const p of all){
+    const img=p.preview?demoSprites.get(p.id):petImgs.get(p.id); if(!img||!img.complete||!img.naturalWidth) continue;
+    let speed=(p.speed||14),dir=p.dir||1,seed=p.seed||0; const kind=animationKind(p.species,theme); const lane=Number.isFinite(p.lane)?Math.max(0,Math.min(1,p.lane)):.5;
+    if(theme==='ocean') speed*=1.18; else speed*=1.08; if(p.species==='turtle') speed*=1.22;
+    let baseSize=(theme==='ocean'?250:theme==='fantasy'?286:theme==='farm'?260:268);
+    if(p.species==='turtle') baseSize=214; if(p.species==='whale') baseSize=238; if(p.species==='dragon') baseSize=272;
+    const size=baseSize+lane*46; const height=size*380/600;
+    const meal=mealPose?.(p.id,t);
+    const walkTime=meal?.walkTime ?? t;
+    const x=((p.x+walkTime*speed*dir+220)%1490+1490)%1490-240;
+    const base=theme==='ocean'?255+lane*210:theme==='fantasy'?447+lane*115:theme==='dino'?457+lane*115:470+lane*114;
+    const ph=walkTime*(kind==='fly'?7.8:kind==='gallop'?12.2:kind==='swim'?5.4:kind==='squiggle'?6.1:6.8)+seed;
+    const floating=['swim','spout','mermaid','fly','squiggle','paddle'].includes(kind);
+    const bob=floating?Math.sin(ph)*(kind==='fly'?17:kind==='swim'?8:10):kind==='bounce'?Math.max(0,Math.sin(ph))*12:kind==='peck'?Math.max(0,Math.sin(ph))*6:Math.max(0,Math.sin(ph))*4;
+    const y=base+(kind==='fly'?-65:0)+bob;
+    poses.push({p,img,kind,seed,dir,size,height,x,y,ph,floating,walkTime,meal});
+  }
+  // Use the rendered baseline, including flight height, as the depth.
+  poses.sort((a,b)=>a.y-b.y);
+  for(const {p,img,kind,seed,dir,size,height,x,y,ph,floating,walkTime,meal} of poses){
+    ctx.save(); ctx.translate(x,y); ctx.scale(pictureDirection(p.species,dir),1); if(floating) ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.052:.025));
+    if(!floating) oval(0,0,size*.24,7,'#205e5240');
+    if (meal?.chew) {
+      const facing=LEFT_FACING.has(p.species)?-1:1;
+      ctx.translate(facing * meal.chew * 8,meal.chew * 6);
+      ctx.rotate(facing * meal.chew * .16);
+    }
+    drawAnimatedPicture(img,size,height,walkTime,kind,seed,LEFT_FACING.has(p.species),p.species); drawMagicEffects(kind,size,height,t,seed,p.species); ctx.restore();
+    hitboxes.push({id:p.id,x,y:y-height/2,w:size*.72,h:height*.84,feet:y,dir,preview:p.preview});
+  }
+}
 function renderWorld(t){const theme=activeTheme;ctx.save();ctx.setTransform(world.width/1000,0,0,world.height/600,0,0);if(theme==='dino')jungleScene(t);else if(theme==='ocean')oceanScene(t);else if(theme==='fantasy')fantasyScene(t);else farmScene(t);drawPets(theme,t);foreground(theme,t);ctx.restore()}
 function resizeWorld(){const b=world.getBoundingClientRect();if(b.width<50)return;const ratio=Math.min(2,window.devicePixelRatio||1);const w=Math.round(b.width*ratio),h=Math.round(b.height*ratio);if(world.width!==w||world.height!==h){world.width=w;world.height=h}}
 let lastDraw=0;function gameLoop(now){const delta=Math.min(.045,(now-prevFrame)/1000||.016);prevFrame=now;if(!document.hidden){worldTime+=delta;if(activeTab==='world'&&now-lastDraw>32){renderWorld(worldTime);lastDraw=now}}requestAnimationFrame(gameLoop)}
-world.addEventListener('pointerup',e=>{const b=world.getBoundingClientRect();const x=(e.clientX-b.left)/b.width*1000,y=(e.clientY-b.top)/b.height*600;const h=hitboxes.slice().reverse().find(q=>Math.abs(q.x-x)<q.w/2&&Math.abs(q.y-y)<q.h/2);if(h){const p=pets.find(p=>p.id===h.id)||(demoOn?getDemoPets(activeTheme).find(p=>p.id===h.id):null);if(p){const sounds=p.theme==='farm'?' says hello!':p.theme==='ocean'?' says bloop bloop!':p.theme==='fantasy'?' waves a magical hello!':' says ROAR!';const note=$('worldSpeech');note.textContent=`${p.name}${sounds}`;note.classList.add('visible');clearTimeout(speechTimer);speechTimer=setTimeout(()=>note.classList.remove('visible'),2500)}}});
+const creatureReplies = {
+  trex:'says ROAR!',
+  triceratops:'snorts!',
+  stegosaurus:'swishes its tail!',
+  brachiosaurus:'reaches up high!',
+  ankylosaurus:'thumps its tail!',
+  parasaurolophus:'calls Honk!',
+  fish:'blows a bubble!',
+  whale:'sings a whale song!',
+  shark:'swishes its fins!',
+  turtle:'says hello!',
+  octopus:'waves its arms!',
+  seahorse:'blows tiny bubbles!',
+  cow:'says Moo!',
+  pig:'says Oink!',
+  sheep:'says Baa!',
+  horse:'says Neigh!',
+  chicken:'says Cluck!',
+  duck:'says Quack!',
+  unicorn:'says a magical hello!',
+  dragon:'puffs a little smoke!',
+  fairy:'sends a little sparkle!',
+  wizard:'says Abracadabra!',
+  knight:'says Greetings!',
+  mermaid:'says hello from the sea!',
+  turkey:'says Gobble!',
+  santa:'says Ho, ho, ho!',
+  easterbunny:'wiggles its nose!',
+  leprechaun:'wishes you good luck!'
+};
+world.addEventListener('pointerup',event=>{
+  const box=world.getBoundingClientRect();
+  const x=(event.clientX-box.left)/box.width*1000;
+  const y=(event.clientY-box.top)/box.height*600;
+  const hit=hitboxes.slice().reverse().find(h=>Math.abs(h.x-x)<h.w/2 && Math.abs(h.y-y)<h.h/2);
+  if (!hit) return;
+  const pet=pets.find(p=>p.id===hit.id) || (demoOn ? getDemoPets(activeTheme).find(p=>p.id===hit.id) : null);
+  if (!pet) return;
+  const note=$('worldSpeech');
+  note.textContent=`${pet.name} ${creatureReplies[pet.species] || 'says hello!'}`;
+  note.classList.add('visible');
+  clearTimeout(speechTimer);
+  speechTimer=setTimeout(()=>note.classList.remove('visible'),2500);
+});
 window.addEventListener('resize',resizeWorld);window.addEventListener('orientationchange',()=>setTimeout(resizeWorld,400));
 function saveScene(){resizeWorld();renderWorld(worldTime);world.toBlob(blob=>{if(!blob){toast('Could not save the scene');return}downloadBlob(blob,`${THEMES[activeTheme].title.replace(' ','-')}-my-world.png`,'image/png')},'image/png')}
 // Built-in touchscreen coloring station: finger/mouse brush, undo, and local saving.
@@ -1075,38 +1141,6 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
     }
     return ok;
   };
-  drawPets=function(theme,t,mealPose){
-    hitboxes=[];
-    const active=pets.filter(p=>p.theme===theme && !isHolidayProp(p.species));
-    const all=demoOn?active.concat(getDemoPets(theme)):active;
-    const sorted=all.slice().sort((a,b)=>(a.lane||0)-(b.lane||0));
-    for(const p of sorted){
-      const img=p.preview?demoSprites.get(p.id):petImgs.get(p.id); if(!img||!img.complete||!img.naturalWidth) continue;
-      let speed=(p.speed||14),dir=p.dir||1,seed=p.seed||0; const kind=animationKind(p.species,theme); const lane=p.lane||.5;
-      if(theme==='ocean') speed*=1.18; else speed*=1.08; if(p.species==='turtle') speed*=1.22;
-      let baseSize=(theme==='ocean'?250:theme==='fantasy'?286:theme==='farm'?260:268);
-      if(p.species==='turtle') baseSize=214; if(p.species==='whale') baseSize=238; if(p.species==='dragon') baseSize=272;
-      const size=baseSize+lane*46; const height=size*380/600;
-      const meal=mealPose?.(p.id,t);
-      const walkTime=meal?.walkTime ?? t;
-      const x=((p.x+walkTime*speed*dir+220)%1490+1490)%1490-240;
-      const base=theme==='ocean'?255+lane*210:theme==='fantasy'?447+lane*115:theme==='dino'?457+lane*115:470+lane*114;
-      const ph=walkTime*(kind==='fly'?7.8:kind==='gallop'?12.2:kind==='swim'?5.4:kind==='squiggle'?6.1:6.8)+seed;
-      const floating=['swim','spout','mermaid','fly','squiggle','paddle'].includes(kind);
-      const bob=floating?Math.sin(ph)*(kind==='fly'?17:kind==='swim'?8:10):kind==='bounce'?Math.max(0,Math.sin(ph))*12:kind==='peck'?Math.max(0,Math.sin(ph))*6:Math.max(0,Math.sin(ph))*4;
-      const y=base+(kind==='fly'?-65:0)+bob;
-      ctx.save(); ctx.translate(x,y); ctx.scale(pictureDirection(p.species,dir),1); if(floating) ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.052:.025));
-      if(!floating) oval(0,0,size*.24,7,'#205e5240');
-      if (meal?.chew) {
-        const facing=LEFT_FACING.has(p.species)?-1:1;
-        ctx.translate(facing * meal.chew * 8,meal.chew * 6);
-        ctx.rotate(facing * meal.chew * .16);
-      }
-      drawAnimatedPicture(img,size,height,walkTime,kind,seed,LEFT_FACING.has(p.species),p.species); drawMagicEffects(kind,size,height,t,seed,p.species); ctx.restore();
-      hitboxes.push({id:p.id,x,y:y-height/2,w:size*.72,h:height*.84,feet:y,dir,preview:p.preview});
-    }
-  };
-
   // ---------- Scan picker with pictures ----------
   function scanThumbMarkup(themeId){
     return themed(themeId).map(d=>`<button type="button" class="scan-thumb-btn ${selectedSpecies===d.id?'selected':''}" data-scanpick="${d.id}" aria-label="Choose ${esc(d.name)}"><div class="art" style="background:${d.card}">${creatureSvg(d,'thumb')}</div><small>${esc(d.name)}</small></button>`).join('');
