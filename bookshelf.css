@@ -6,6 +6,10 @@
   color: #f5b5c0;
 }
 
+footer a {
+  color: #f5b5c0;
+}
+
 .bookshelf {
   position: relative;
   isolation: isolate;

@@ -4,27 +4,13 @@
 <meta name="theme-color" content="#3b201c"><meta name="description" content="Pick a book from the library and play original games at Chocwit Mirk Studios.">
 <title>Chocwit Mirk Studios | Library of Games</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="bookshelf.css?v=fullscreen-books-20261129">
+<link rel="stylesheet" href="bookshelf.css?v=bookshelf-only-20261129">
 <script>
   if (/iPhone|iPod/i.test(navigator.userAgent) || /^(iPhone|iPod)$/.test(navigator.platform)) {
     document.documentElement.classList.add('direct-arcade');
   }
 </script>
 <style>
-    .direct-arcade .arcade,.direct-arcade .control-strip,.direct-arcade .desktop-helper,.direct-arcade .tv-instructions,.direct-instructions,.direct-book{display:none}
-    .direct-arcade .mobile-cartridges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 4px;max-width:580px;margin:12px auto}
-    .direct-arcade .direct-instructions,.direct-arcade .direct-book{display:block}
-    .direct-arcade .direct-book{margin:16px auto 0;padding:10px 14px;min-height:44px;border:1px solid #cf8359;border-radius:5px;background:#65321f;color:#ffedda;font:inherit}
-    /* Match each recessed label panel in the 1672 × 941 arcade-room image. */
-    .scene-hit .cartridge-art{position:absolute;left:17.3%;top:17.3%;width:75.7%;height:62.2%;object-fit:fill;pointer-events:none;clip-path:polygon(2% 0,93% 0,95.3% 4%,100% 96%,98% 100%,2% 100%,.4% 96%,0 4%);filter:brightness(.89) saturate(.94)}
-    .museum-hit .cartridge-art{left:19.2%;top:19.4%;width:72.1%;height:60%;clip-path:polygon(3% 0,87% 0,90% 5%,100% 96%,98% 100%,7% 100%,4.6% 96%,0 5%)}
-    .mobile-cart .cartridge-shell{box-sizing:border-box;display:block;width:100%;max-width:225px;aspect-ratio:1.65;padding:8% 9% 12%;border-radius:12% 12% 8% 8%;background:linear-gradient(155deg,#ef6453,#a72529 65%,#531216);box-shadow:inset 2px 2px 2px #fff5,inset -3px -5px 3px #0006,0 4px 6px #0009}
-    .mobile-cart .museum-shell{background:linear-gradient(155deg,#9b61cb,#522881 65%,#2a123c)}
-    .mobile-cart .cartridge-shell img{height:100%;object-fit:fill;border-radius:5%;filter:none}
-    .color-hit{left:50.8%;top:72%;width:18.5%;height:20%}
-    .museum-hit{left:70.2%;top:72%;width:20%;height:20%}
-    .secret-book{left:95.1%;top:27.4%;width:2.05%;height:11%;z-index:10}
-    .mobile-secret-book{position:absolute;right:1%;top:-20px;width:34px;height:58px;border:1px solid #73331f;border-radius:3px;z-index:5;background:#a74723 url("assets/arcade-room.webp?v=downhill-art-2") 97.2% 30.9%/5225% 941% no-repeat;box-shadow:0 2px 4px #000a;touch-action:manipulation}
     #bookDialog input{display:block;width:100%;padding:.7rem;background:#170f20;color:inherit;border:1px solid #ca8558;border-radius:4px;font:inherit}
     #bookError{color:#ffad88;min-height:1.2em}
 </style>
@@ -59,69 +45,18 @@
     <iframe id="bookGameFrame" title="Selected game" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
   </div>
 </dialog>
-<section class="arcade" id="arcadePlayer" aria-label="Interactive retro arcade gaming room">
-  <div class="desktop-scene">
-    <img src="assets/arcade-room.webp?v=downhill-art-2" alt="Vintage CRT television next to a custom Chocwit Mirk game console and colorful cartridges" draggable="false" loading="lazy">
-    <!-- Replaceable sponsored wall poster; all positioning scales with the original 1672×941 artwork. -->
-    <a class="wall-sponsor" id="wallSponsor" href="#sponsorInfo" aria-label="Advertisement: sponsor this arcade wall" title="Advertisement — Sponsor this wall">
-      <img src="assets/sponsor-poster.webp" alt="Your Game Here — Sponsor this Arcade Wall" draggable="false">
-      <span class="wall-sponsor-label">AD</span>
-    </a>
-    <div class="desktop-tv-screen tv-screen" id="desktopScreen" role="region" aria-label="TV game screen">
-      <div class="screen-content" id="desktopContent"><div class="idle"><div class="pixel-ghost">▦</div><strong>CHOCWIT MIRK<br>STUDIOS</strong><div class="rule"></div><p>INSERT A CARTRIDGE<br>TO PLAY</p></div></div>
-      <div class="scanlines" aria-hidden="true"></div><div class="static-effect" aria-hidden="true"></div>
-    </div>
-    <button class="scene-hit moonie-hit" data-game="moonies" aria-label="Play Moonie's Fun Farm"></button>
-    <button class="scene-hit fish-hit" data-game="fish" aria-label="Play Fish Is Fish"></button>
-    <button class="scene-hit color-hit" data-game="color" aria-label="Play Color It Alive"><img class="cartridge-art" src="assets/color-it-alive-label.webp" alt="" draggable="false"></button>
-    <button class="scene-hit museum-hit" data-game="museum" aria-label="Play The Museum"><img class="cartridge-art" src="assets/the-museum-label.webp" alt="" draggable="false"></button>
-    <button class="scene-hit console-hit" id="consoleHit" aria-label="Eject game cartridge" title="Eject cartridge"></button>
-    <button class="screen-fs desktop-fs" id="desktopFullscreen" aria-label="Play in fullscreen">⛶ <span>FULLSCREEN</span></button>
-    <button class="scene-hit secret-book" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button>
-    <div class="slot-flash" aria-hidden="true"></div>
-  </div>
-  <div class="mobile-scene">
-    <div class="mobile-tv">
-      <img src="assets/tv.webp" alt="Vintage square CRT television" draggable="false">
-      <div class="mobile-tv-screen tv-screen" id="mobileScreen"><div class="screen-content" id="mobileContent"><div class="idle"><div class="pixel-ghost">▦</div><strong>CHOCWIT MIRK<br>STUDIOS</strong><div class="rule"></div><p>INSERT A CARTRIDGE<br>TO PLAY</p></div></div><div class="scanlines" aria-hidden="true"></div><div class="static-effect" aria-hidden="true"></div></div>
-    </div>
-    <div class="mobile-console"><img src="assets/console.webp" alt="Original Chocwit Mirk game system with a cartridge slot"><div class="mobile-slot-light" aria-hidden="true"></div><button class="mobile-secret-book" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button></div>
-  </div>
-</section>
-<a class="mobile-sponsor" href="#sponsorInfo" aria-label="Advertisement: Sponsor this arcade wall"><img src="assets/sponsor-poster.webp" alt="Sponsor this arcade wall"><span>ADVERTISEMENT · SPONSOR THIS ARCADE</span></a>
-<section class="control-strip" aria-label="Game controls"><div class="now-playing"><span class="power-dot"></span><span id="status" aria-live="polite">SYSTEM READY · SELECT A CARTRIDGE</span></div><div class="control-actions"><button id="ejectBtn" disabled>⏏ EJECT</button><button id="fullscreenBtn" disabled>⛶ FULLSCREEN</button><button id="newTabBtn" disabled>↗ OPEN GAME</button></div></section>
-<section class="library" id="cartridges" aria-labelledby="libraryTitle"><div class="library-heading"><h1 id="libraryTitle">SELECT A GAME CARTRIDGE</h1><p class="tv-instructions">Tap a cartridge to insert it into the system.</p><p class="direct-instructions">Tap a cartridge to open the game.</p></div>
-  <div class="mobile-cartridges" id="mobileCartridges">
-    <button class="mobile-cart" data-game="moonies"><img src="assets/moonies.webp" alt=""/><span>MOONIE'S FUN FARM</span></button>
-    <button class="mobile-cart" data-game="fish"><img src="assets/fish.webp" alt=""/><span>FISH IS FISH</span></button>
-    <button class="mobile-cart" data-game="color"><span class="cartridge-shell color-shell"><img class="cartridge-art" src="assets/color-it-alive-label.webp" alt="" draggable="false"></span><span>COLOR IT ALIVE</span></button>
-    <button class="mobile-cart" data-game="museum"><span class="cartridge-shell museum-shell"><img class="cartridge-art" src="assets/the-museum-label.webp" alt="" draggable="false"></span><span>THE MUSEUM</span></button>
-  </div>
-  <p class="desktop-helper">Pick a book or cartridge, or use <kbd>1</kbd>–<kbd>4</kbd> to select a game. <kbd>F</kbd> fullscreen · <kbd>E</kbd> eject.</p>
-  <button class="direct-book" type="button" data-secret-book aria-haspopup="dialog">Open the orange book</button>
-</section>
 </main>
-<footer>© <span id="year"></span> CHOCWIT MIRK STUDIOS · ORIGINAL GAMES, ORIGINAL CONSOLE</footer>
-<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p class="tv-instructions">Pick a book to open the game in fullscreen or fill your browser window. In the TV arcade, use <strong>Fullscreen</strong> to expand the screen or <strong>Open Game</strong> to play on its own page.</p><p class="direct-instructions">Tap a book or cartridge to open the game in this tab. Use Back to return to the arcade.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
+<footer>© <span id="year"></span> CHOCWIT MIRK STUDIOS · <a href="https://discord.gg/mawjuNT2dh" target="_blank" rel="noopener noreferrer">Join our Discord</a></footer>
+<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p>Pick a book to play. Your game opens in fullscreen or fits your browser window. Choose Back to library when you’re done, or use your browser’s Back button if the game opened on its own page.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
 <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
   <form method="dialog"><button class="account-close" aria-label="Close player account">×</button></form>
-  <div class="account-header"><span class="account-icon">▦</span><h2 id="accountTitle">PLAYER ACCOUNT</h2><p id="accountSubtitle">Play as a guest or sign in to your arcade profile.</p></div>
+  <div class="account-header"><span class="account-icon">▦</span><h2 id="accountTitle">PLAYER ACCOUNT</h2><p id="accountSubtitle">Play as a guest or sign in to your player profile.</p></div>
   <div id="accountSetup" class="account-setup" hidden>Google login is not connected yet. Add your Firebase web-app configuration to <code>firebase-config.js</code> before publishing.</div>
   <div id="guestPanel"><button type="button" id="googleLoginBtn" class="google-login"><span aria-hidden="true" class="google-g">G</span> CONTINUE WITH GOOGLE</button><p class="account-note">Google handles your password. Guest play remains available without signing in.</p></div>
   <div id="playerPanel" hidden><div class="player-identity"><img id="playerPhoto" alt="" referrerpolicy="no-referrer" hidden><div><strong id="playerName"></strong><small id="playerEmail"></small></div></div><p id="profileStatus" class="account-note" role="status"></p><button type="button" id="googleLogoutBtn" class="signout-button">SIGN OUT</button></div>
   <p class="account-error" id="accountError" role="alert" hidden></p>
 </dialog>
-<dialog id="sponsorInfo" class="sponsor-dialog" aria-labelledby="sponsorTitle">
-  <form method="dialog"><button class="sponsor-close" aria-label="Close sponsor details">×</button></form>
-  <p class="sponsor-kicker">ADVERTISEMENT</p><h2 id="sponsorTitle">YOUR GAME HERE</h2>
-  <p>Interested in advertising your indie game or brand on this retro arcade wall?</p>
-  <p id="sponsorContactText">Sponsorship inquiries are coming soon. The studio can add a contact address or sponsor website using the sponsor settings file.</p>
-  <a id="sponsorContactLink" class="sponsor-contact-link" href="#" hidden>CONTACT THE STUDIO</a>
-  <form method="dialog"><button class="sponsor-dismiss">BACK TO THE ARCADE</button></form>
-</dialog>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=fullscreen-books-20261129" defer></script>
-<script src="sponsor.js" defer></script>
+<script src="app.js?v=bookshelf-only-20261129" defer></script>
 <script type="module" src="account.js"></script>
 <dialog id="bookDialog" class="help-dialog" aria-labelledby="bookTitle">
   <h2 id="bookTitle">The orange book</h2>
