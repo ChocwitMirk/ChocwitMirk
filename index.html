@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171020"><meta name="description" content="Pick a cartridge and play original games at Chocwit Mirk Studios.">
-<title>Chocwit Mirk Studios | Cartridge Arcade</title>
+<meta name="theme-color" content="#3b201c"><meta name="description" content="Pick a book from the library and play original games at Chocwit Mirk Studios.">
+<title>Chocwit Mirk Studios | Library of Games</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="bookshelf.css">
 <script>
   if (/iPhone|iPod/i.test(navigator.userAgent) || /^(iPhone|iPod)$/.test(navigator.platform)) {
     document.documentElement.classList.add('direct-arcade');
@@ -28,12 +29,30 @@
     #bookError{color:#ffad88;min-height:1.2em}
 </style>
 </head><body>
-<a class="skip" href="#cartridges">Skip to cartridges</a>
-<header class="site-header"><a href="./" class="brand"><span class="brand-mark">▦</span> CHOCWIT MIRK STUDIOS <span class="brand-tag">CARTRIDGE ARCADE</span></a><div class="header-actions"><div class="account-menu"><button type="button" id="accountBtn" class="account-button" aria-haspopup="dialog" aria-controls="accountDialog">♙ PLAYER LOGIN</button></div><button class="help-button" id="helpBtn" aria-haspopup="dialog">? HOW TO PLAY</button></div></header>
+<a class="skip" href="#bookshelf">Skip to the game library</a>
+<header class="site-header"><a href="./" class="brand"><span class="brand-mark">▦</span> CHOCWIT MIRK STUDIOS <span class="brand-tag">LIBRARY OF GAMES</span></a><div class="header-actions"><div class="account-menu"><button type="button" id="accountBtn" class="account-button" aria-haspopup="dialog" aria-controls="accountDialog">♙ PLAYER LOGIN</button></div><button class="help-button" id="helpBtn" aria-haspopup="dialog">? HOW TO PLAY</button></div></header>
 <main>
-<section class="arcade" aria-label="Interactive retro arcade gaming room">
+<section class="bookshelf" id="bookshelf" aria-label="Library of games">
+  <img class="bookshelf-art" src="assets/bookshelf.png" width="1670" height="941" alt="" fetchpriority="high" draggable="false">
+  <div class="bookshelf-games">
+    <button class="book-cover" type="button" data-game="moonies">
+      <span>Moonie's Fun Farm</span><img src="assets/book-covers/moonies.jpg" alt="" draggable="false">
+    </button>
+    <button class="book-cover" type="button" data-game="color">
+      <span>Color It Alive</span><img src="assets/book-covers/color.jpg" alt="" draggable="false">
+    </button>
+    <button class="book-cover" type="button" data-game="museum">
+      <span>The Museum</span><img src="assets/book-covers/museum.jpg" alt="" draggable="false">
+    </button>
+    <button class="book-cover" type="button" data-game="fish">
+      <span>Fish Is Fish</span><img src="assets/book-covers/fish.jpg" alt="" draggable="false">
+    </button>
+  </div>
+  <button class="scene-hit bookshelf-secret" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button>
+</section>
+<section class="arcade" id="arcadePlayer" aria-label="Interactive retro arcade gaming room">
   <div class="desktop-scene">
-    <img src="assets/arcade-room.webp?v=downhill-art-2" alt="Vintage CRT television next to a custom Chocwit Mirk game console and colorful cartridges" draggable="false" fetchpriority="high">
+    <img src="assets/arcade-room.webp?v=downhill-art-2" alt="Vintage CRT television next to a custom Chocwit Mirk game console and colorful cartridges" draggable="false" loading="lazy">
     <!-- Replaceable sponsored wall poster; all positioning scales with the original 1672×941 artwork. -->
     <a class="wall-sponsor" id="wallSponsor" href="#sponsorInfo" aria-label="Advertisement: sponsor this arcade wall" title="Advertisement — Sponsor this wall">
       <img src="assets/sponsor-poster.webp" alt="Your Game Here — Sponsor this Arcade Wall" draggable="false">
@@ -69,12 +88,12 @@
     <button class="mobile-cart" data-game="color"><span class="cartridge-shell color-shell"><img class="cartridge-art" src="assets/color-it-alive-label.webp" alt="" draggable="false"></span><span>COLOR IT ALIVE</span></button>
     <button class="mobile-cart" data-game="museum"><span class="cartridge-shell museum-shell"><img class="cartridge-art" src="assets/the-museum-label.webp" alt="" draggable="false"></span><span>THE MUSEUM</span></button>
   </div>
-  <p class="desktop-helper">Click a cartridge in the scene above, or use <kbd>1</kbd>–<kbd>4</kbd> to select a game. <kbd>F</kbd> fullscreen · <kbd>E</kbd> eject.</p>
+  <p class="desktop-helper">Pick a book or cartridge, or use <kbd>1</kbd>–<kbd>4</kbd> to select a game. <kbd>F</kbd> fullscreen · <kbd>E</kbd> eject.</p>
   <button class="direct-book" type="button" data-secret-book aria-haspopup="dialog">Open the orange book</button>
 </section>
 </main>
 <footer>© <span id="year"></span> CHOCWIT MIRK STUDIOS · ORIGINAL GAMES, ORIGINAL CONSOLE</footer>
-<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p class="tv-instructions">Select a cartridge to play. In the TV arcade, use <strong>Fullscreen</strong> to expand the screen or <strong>Open Game</strong> to play on its own page.</p><p class="direct-instructions">Tap a cartridge to open the game in this tab. Use Back to return to the arcade.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
+<dialog id="helpDialog" class="help-dialog"><h2>HOW TO PLAY</h2><p class="tv-instructions">Select a book or cartridge to play. In the TV arcade, use <strong>Fullscreen</strong> to expand the screen or <strong>Open Game</strong> to play on its own page.</p><p class="direct-instructions">Tap a book or cartridge to open the game in this tab. Use Back to return to the arcade.</p><div class="dialog-actions"><button id="closeHelp">GOT IT</button></div></dialog>
 <dialog id="accountDialog" class="account-dialog" aria-labelledby="accountTitle">
   <form method="dialog"><button class="account-close" aria-label="Close player account">×</button></form>
   <div class="account-header"><span class="account-icon">▦</span><h2 id="accountTitle">PLAYER ACCOUNT</h2><p id="accountSubtitle">Play as a guest or sign in to your arcade profile.</p></div>
@@ -92,7 +111,7 @@
   <form method="dialog"><button class="sponsor-dismiss">BACK TO THE ARCADE</button></form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=iphone-coloring-fix-20261127" defer></script>
+<script src="app.js?v=bookshelf-20261129" defer></script>
 <script src="sponsor.js" defer></script>
 <script type="module" src="account.js"></script>
 <dialog id="bookDialog" class="help-dialog" aria-labelledby="bookTitle">

@@ -1,0 +1,104 @@
+.site-header {
+  background: #321a1c;
+}
+
+.site-header .brand-tag {
+  color: #f5b5c0;
+}
+
+.bookshelf {
+  position: relative;
+  isolation: isolate;
+  max-width: 1670px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #47241f;
+}
+
+.bookshelf-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Hide the illustrated navigation strip behind the live site header. */
+  margin-top: -4.73%;
+}
+
+.bookshelf-games {
+  position: absolute;
+  inset: 38% 10.5% 37.4% 36.5%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 5%;
+}
+
+.book-cover {
+  --cover: #47613b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5%;
+  min-width: 0;
+  height: 94%;
+  padding: 7% 7% 6% 10%;
+  overflow: hidden;
+  border: 1px solid #e3ad73;
+  border-radius: 8% 6% 6% 8%;
+  background: linear-gradient(90deg, #25100f85 0 6%, #fff3 7%, transparent 9%),
+    linear-gradient(145deg, #fff2, transparent 64%, #0005), var(--cover);
+  box-shadow: inset 0 0 0 2px #35191470, 3px 2px 5px #190b08a0;
+  color: #fff4e5;
+  font: bold clamp(9px, 1.37vw, 22px)/1.1 Georgia, serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #210f10;
+  transition: transform .18s, box-shadow .18s;
+  touch-action: manipulation;
+}
+
+.book-cover[data-game="fish"] { --cover: #315a7d; }
+.book-cover[data-game="color"] { --cover: #9c3d60; }
+.book-cover[data-game="museum"] { --cover: #843c35; }
+
+.book-cover img {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  flex: 1;
+  object-fit: cover;
+  border: 1px solid #ecc69588;
+  border-radius: 4%;
+  pointer-events: none;
+}
+
+.book-cover:hover,
+.book-cover:focus-visible {
+  transform: translateY(-5%);
+}
+
+.book-cover.selected {
+  box-shadow: inset 0 0 0 2px #ffe3b4, 0 0 10px #ffd18b;
+}
+
+.bookshelf-secret {
+  left: 58.3%;
+  top: 76%;
+  width: max(4%, 44px);
+  height: max(14.6%, 44px);
+  translate: -50% -50%;
+}
+
+@media (max-width: 520px) {
+  .bookshelf-games {
+    inset-inline: 30% 5.5%;
+    gap: 4%;
+  }
+
+  .book-cover {
+    height: 100%;
+    min-height: 44px;
+    padding: 4% 4% 4% 7%;
+    font-size: clamp(8px, 2vw, 10px);
+  }
+}

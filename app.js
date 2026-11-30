@@ -70,11 +70,18 @@ function openGame(gameId=current){
   prepareGame(gameId);
   window.location.assign(catalog[gameId].url);
 }
-document.querySelectorAll('[data-game]').forEach(b=>b.addEventListener('click',()=>selectGame(b.dataset.game,b)));
+document.querySelectorAll('[data-game]').forEach(button => button.addEventListener('click', () => {
+  if (button.closest('#bookshelf') && !usesDirectPlay()) {
+    $('arcadePlayer').scrollIntoView();
+    selectGame(button.dataset.game);
+    return;
+  }
+  selectGame(button.dataset.game, button);
+}));
 $('consoleHit').addEventListener('click',()=>current?eject():toast('Choose a cartridge below'));
 $('desktopFullscreen').addEventListener('click',fullscreen);fullscreenBtn.addEventListener('click',fullscreen);ejectBtn.addEventListener('click',eject);newTabBtn.addEventListener('click',()=>openGame());
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('closeHelp').addEventListener('click',()=>$('helpDialog').close());$('year').textContent=new Date().getFullYear();
-document.addEventListener('keydown',event=>{const t=event.target;if(t?.matches('input, textarea, select')||$('helpDialog').open)return;const keys=Object.keys(catalog);if(/^[1-4]$/.test(event.key))selectGame(keys[Number(event.key)-1],document.querySelector(`[data-game="${keys[Number(event.key)-1]}"]`));else if(event.key.toLowerCase()==='f'&&current)fullscreen();else if(event.key.toLowerCase()==='e'&&current)eject()});
+document.addEventListener('keydown',event=>{const t=event.target;if(t?.matches('input, textarea, select')||$('helpDialog').open)return;const keys=Object.keys(catalog);if(/^[1-4]$/.test(event.key))document.querySelector(`.book-cover[data-game="${keys[Number(event.key)-1]}"]`).click();else if(event.key.toLowerCase()==='f'&&current)fullscreen();else if(event.key.toLowerCase()==='e'&&current)eject()});
 const onLayoutChange=()=>{updateFullscreenSize()};
 if(mq.addEventListener)mq.addEventListener('change',onLayoutChange);else mq.addListener(onLayoutChange);
 window.addEventListener('orientationchange',()=>{updateFullscreenSize();requestAnimationFrame(updateFullscreenSize)});
@@ -84,4 +91,4 @@ document.addEventListener('fullscreenchange',updateFullscreenSize);
 document.addEventListener('webkitfullscreenchange',updateFullscreenSize);
 updateFullscreenSize();
 // Direct-link selections: #moonies, #fish, #color, #museum
-const deepLink=location.hash.slice(1).toLowerCase();if(catalog[deepLink])selectGame(deepLink,document.querySelector(`[data-game="${deepLink}"]`));
+const deepLink=location.hash.slice(1).toLowerCase();if(Object.hasOwn(catalog,deepLink))document.querySelector(`.book-cover[data-game="${deepLink}"]`).click();

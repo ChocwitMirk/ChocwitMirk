@@ -1,0 +1,7 @@
+# Chocwit Mirk Studios website
+
+- The root of `main` serves the GitHub Pages site at `chocwitmirkgames.com`. Preserve `CNAME` and check the latest remote revision before deploying.
+- Keep the approved `assets/bookshelf.png` separate from the game covers. To replace a cover, update the corresponding image in `assets/book-covers/` using artwork or a render from that game. The cover buttons in `index.html` use the existing game catalog. `bookshelf.css` positions the buttons and orange-book hotspot relative to the illustration.
+- Preserve direct play on iPhone and the existing iPhone/iPad route for Color It Alive. Fullscreen and rotation may resize the running game iframe but must never move it or assign its URL again.
+- Keep account, sponsor, Discord, keyboard shortcuts, game links, and the More Games dialog working when changing the homepage.
+- For website releases, record the rollback revision, check the relevant desktop and mobile interactions, and update the root `CHANGELOG.md`.
