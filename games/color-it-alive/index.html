@@ -339,16 +339,79 @@ function foreground(theme,t){if(theme==='dino'){palm(-15,639,.75);palm(1023,643,
 // Uncolored preview characters live only in memory: never saved to the child's collection.
 let demoOn=false;const demoSprites=new Map();
 function getDemoPets(theme){const species=themed(theme);return species.map((d,i)=>{const id='demo-'+d.id;if(!demoSprites.has(id)&&NEW_ART[d.id]){const image=new Image();image.src=NEW_ART[d.id].preview;demoSprites.set(id,image)}return{id,species:d.id,theme:d.theme,name:d.name,lane:(i%3)/2,x:(i*181+84)%950,speed:8+i*2.4,dir:i%2?1:-1,seed:i*1.91,preview:true}}).filter(p=>demoSprites.has(p.id))}
-function animationKind(id,theme){if(['dragon','fairy'].includes(id))return 'fly';if(id==='mermaid')return 'mermaid';if(id==='wizard')return 'magic';if(id==='knight')return 'knight';if(id==='unicorn'||id==='horse')return 'gallop';if(id==='octopus')return 'squiggle';if(id==='whale')return 'spout';if(['fish','shark','turtle','seahorse'].includes(id))return 'swim';if(id==='chicken')return 'peck';if(id==='duck')return 'waddle';if(id==='sheep')return 'bounce';if(theme==='ocean')return 'swim';if(theme==='dino')return 'stomp';return 'walk'}
+function animationKind(id,theme){if(['dragon','fairy'].includes(id))return 'fly';if(id==='mermaid')return 'mermaid';if(id==='wizard')return 'magic';if(id==='knight')return 'knight';if(id==='unicorn'||id==='horse')return 'gallop';if(id==='octopus')return 'squiggle';if(id==='whale')return 'spout';if(['fish','shark','seahorse'].includes(id))return 'swim';if(id==='chicken')return 'peck';if(id==='duck')return 'waddle';if(id==='sheep')return 'bounce';if(theme==='ocean')return 'paddle';if(theme==='dino')return 'stomp';return 'walk'}
 function spark(x,y,r,color){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,r*.27);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();ctx.restore()}
-// A strip-based deformation is used for the COLOR REPRODUCTION itself, not a generic replacement sprite:
-// each child's scanned or finger-painted pixels bend along with tail, fins, legs and wing motion.
-function drawAnimatedPicture(img,size,height,t,kind,phase,facesLeft){const vertical=['swim','spout','mermaid','fly','squiggle'].includes(kind);
- if(vertical){const n=24;const sw=img.naturalWidth/n;const amp=kind==='squiggle'?7:kind==='mermaid'?11:kind==='swim'?9:kind==='fly'?5:5;
-  for(let i=0;i<n;i++){let u=i/(n-1),tail=kind==='squiggle'?.7:Math.pow(facesLeft?u:1-u,1.6);let wiggle=Math.sin(t*(kind==='fly'?8:kind==='squiggle'?6.5:4.3)+u*5.4+phase)*amp*tail;ctx.drawImage(img,sw*i,0,sw+1,img.naturalHeight,-size/2+(size/n)*i,-height+wiggle,size/n+1.3,height)}
- }else if(['walk','stomp','gallop','waddle','peck','bounce','knight','magic'].includes(kind)){
-  const n=22;const sw=img.naturalWidth/n;for(let i=0;i<n;i++){const u=i/n;const gait=Math.sin(t*(kind==='gallop'?11:kind==='stomp'?7:kind==='waddle'?5:6)+phase+u*14);const shift=(kind==='gallop'?7:kind==='stomp'?5:kind==='waddle'?4:3)*Math.max(0,gait)*(u>.2&&u<.85?1:.28);ctx.drawImage(img,sw*i,0,sw+1,img.naturalHeight,-size/2+(size/n)*i,-height+shift,size/n+1.3,height)}
- }else ctx.drawImage(img,-size/2,-height,size,height);
+// Leg centers and the top of the moving area in the original 600 × 380 artwork.
+const LEG_RIGS = {
+  trex: [288, 178, [252, 350], 423],
+  triceratops: [305, 111, [174, 258, 340, 401], 469],
+  stegosaurus: [307, 146, [180, 222, 318, 416], 476],
+  brachiosaurus: [320, 96, [157, 225, 279, 330], 374],
+  ankylosaurus: [297, 99, [172, 251, 329, 428], 485],
+  parasaurolophus: [308, 105, [158, 223, 276, 343], 406],
+  cow: [314, 149, [205, 260, 327, 381], 445],
+  pig: [309, 157, [215, 280, 350, 399], 458],
+  sheep: [309, 147, [219, 280, 347, 405], 454],
+  horse: [297, 133, [195, 288, 338, 388], 447],
+  chicken: [307, 194, [278, 362], 435],
+  duck: [309, 151, [241, 328], 398],
+  unicorn: [300, 155, [217, 275, 338, 398], 458],
+  wizard: [328, 181, [224, 274, 323], 347],
+  knight: [306, 208, [259, 350], 407],
+  turkey: [302, 213, [282, 354], 415],
+  santa: [305, 158, [243, 347], 416],
+  leprechaun: [302, 153, [233, 337], 401],
+  turtle: [263, 208, [298, 443], 502]
+};
+const legPose = document.createElement('canvas');
+legPose.width = 600;
+legPose.height = 380;
+const legPoseCtx = legPose.getContext('2d');
+
+function drawLegPose(img, size, height, t, kind, phase, rig) {
+  const [top, left, centers, right] = rig;
+  const stride = Math.sin(t * (kind === 'gallop' ? 8 : kind === 'stomp' ? 5 : 6) + phase);
+  const sourceX = img.naturalWidth / legPose.width;
+  const sourceY = img.naturalHeight / legPose.height;
+  legPoseCtx.clearRect(0, 0, legPose.width, legPose.height);
+  legPoseCtx.drawImage(img, 0, 0, legPose.width, legPose.height);
+
+  // The torso stays in place. Each row below the joints bends a little farther
+  // toward the feet, with neighboring legs stepping in opposite directions.
+  for (let y = top; y < legPose.height; y += 4) {
+    const rows = Math.min(4, legPose.height - y);
+    const swing = 13 * stride * Math.min(1, (y - top) / (357 - top));
+    legPoseCtx.clearRect(left, y, right - left, rows);
+    let from = left, to = left;
+    for (let leg = 0; leg <= centers.length; leg++) {
+      const end = centers[leg] ?? right;
+      const shifted = end === right ? right : end + Math.round(swing * (leg % 2 ? -1 : 1));
+      legPoseCtx.drawImage(img, from * sourceX, y * sourceY, (end - from) * sourceX, rows * sourceY,
+        to, y, shifted - to, rows);
+      from = end;
+      to = shifted;
+    }
+  }
+  ctx.drawImage(legPose, -size / 2, -height, size, height);
+}
+
+function drawAnimatedPicture(img, size, height, t, kind, phase, facesLeft, species) {
+  const rig = LEG_RIGS[species];
+  if (rig) {
+    drawLegPose(img, size, height, t, kind, phase, rig);
+  } else if (kind === 'swim') {
+    const strips = 24;
+    const sw = img.naturalWidth / strips;
+    for (let i = 0; i < strips; i++) {
+      const u = i / (strips - 1);
+      const tail = Math.pow(facesLeft ? u : 1 - u, 2);
+      const wiggle = Math.sin(t * 4.3 + u * 5.4 + phase) * 9 * tail;
+      ctx.drawImage(img, sw * i, 0, sw + 1, img.naturalHeight,
+        -size / 2 + size / strips * i, -height + wiggle, size / strips + 1.3, height);
+    }
+  } else {
+    ctx.drawImage(img, -size / 2, -height, size, height);
+  }
 }
 function drawMagicEffects(kind,sz,h,t,seed){
  if(kind==='spout'){for(let i=0;i<4;i++){const z=(t*.56+i*.23+seed*.1)%1;disk(sz*.07+Math.sin(z*5+i)*10,-h*.79-z*45,2+z*3,'#c7f8ffe8')}}
@@ -366,12 +429,12 @@ function drawPets(theme,t){hitboxes=[];const active=pets.filter(p=>p.theme===the
  const x=((p.x+t*speed*dir+220)%1490+1490)%1490-240;
  const base=theme==='ocean'?255+lane*210:theme==='fantasy'?447+lane*115:theme==='dino'?457+lane*115:470+lane*114;
  const ph=t*(kind==='fly'?7:kind==='gallop'?11:kind==='swim'?4.3:kind==='squiggle'?5.3:6)+seed;
- const floating=['swim','spout','mermaid','fly','squiggle'].includes(kind);const bob=floating?Math.sin(ph)* (kind==='fly'?18:10):kind==='bounce'?Math.max(0,Math.sin(ph))*14:kind==='peck'?Math.max(0,Math.sin(ph))*7:Math.max(0,Math.sin(ph))*5;
+ const floating=['swim','spout','mermaid','fly','squiggle','paddle'].includes(kind);const bob=floating?Math.sin(ph)* (kind==='fly'?18:10):kind==='bounce'?Math.max(0,Math.sin(ph))*14:kind==='peck'?Math.max(0,Math.sin(ph))*7:Math.max(0,Math.sin(ph))*5;
  const y=base+(kind==='fly'?-65:0)+bob;
- ctx.save();ctx.translate(x,y);ctx.scale(pictureDirection(p.species,dir),1);ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.042:kind==='mermaid'?.065:kind==='waddle'?.045:.022));
+ ctx.save();ctx.translate(x,y);ctx.scale(pictureDirection(p.species,dir),1);if(floating)ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.042:.025));
  if(!floating)oval(0,0,size*.28,8,'#205e5240');
  if(kind==='fly'){ctx.save();ctx.globalAlpha=.28+.14*(1+Math.sin(ph))/2;ctx.fillStyle='#fce6ff';ctx.beginPath();ctx.ellipse(-size*.15,-height*.6,size*.26,size*.12,Math.sin(ph)*.25,0,Math.PI*2);ctx.fill();ctx.restore()}
- drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species));
+ drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species);
  drawMagicEffects(kind,size,height,t,seed);
  ctx.restore();hitboxes.push({id:p.id,x,y:y-height/2,w:size*.74,h:height*.87})
  }}
@@ -958,13 +1021,13 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
       const x=((p.x+t*speed*dir+220)%1490+1490)%1490-240;
       const base=theme==='ocean'?255+lane*210:theme==='fantasy'?447+lane*115:theme==='dino'?457+lane*115:470+lane*114;
       const ph=t*(kind==='fly'?7.8:kind==='gallop'?12.2:kind==='swim'?5.4:kind==='squiggle'?6.1:6.8)+seed;
-      const floating=['swim','spout','mermaid','fly','squiggle'].includes(kind);
+      const floating=['swim','spout','mermaid','fly','squiggle','paddle'].includes(kind);
       const bob=floating?Math.sin(ph)*(kind==='fly'?17:kind==='swim'?8:10):kind==='bounce'?Math.max(0,Math.sin(ph))*12:kind==='peck'?Math.max(0,Math.sin(ph))*6:Math.max(0,Math.sin(ph))*4;
       const y=base+(kind==='fly'?-65:0)+bob;
-      ctx.save(); ctx.translate(x,y); ctx.scale(pictureDirection(p.species,dir),1); ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.052:kind==='mermaid'?.065:kind==='waddle'?.045:.022));
+      ctx.save(); ctx.translate(x,y); ctx.scale(pictureDirection(p.species,dir),1); if(floating) ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.052:.025));
       if(!floating) oval(0,0,size*.24,7,'#205e5240');
       if(kind==='fly'){ctx.save();ctx.globalAlpha=.28+.14*(1+Math.sin(ph))/2;ctx.fillStyle='#fce6ff';ctx.beginPath();ctx.ellipse(-size*.15,-height*.6,size*.26,size*.12,Math.sin(ph)*.25,0,Math.PI*2);ctx.fill();ctx.restore()}
-      drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species)); drawMagicEffects(kind,size,height,t,seed); ctx.restore();
+      drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species); drawMagicEffects(kind,size,height,t,seed); ctx.restore();
       hitboxes.push({id:p.id,x,y:y-height/2,w:size*.72,h:height*.84});
     }
   };
@@ -1220,56 +1283,9 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
 .cia-cast-status { background:#e5f4eb; padding:10px 13px; border-radius:12px; margin-bottom:12px; font-weight:900; line-height:1.4; }
 @media(max-width:500px) { .cia-cast-actions{ flex-direction:column; } }
 </style>
-<script>/* Color It Alive! — LAN Cast, stable unicorn gait, automatic photo enhancement */
+<script>/* Color It Alive! — LAN Cast and automatic photo enhancement */
 (function () {
   'use strict';
-
-  // Unicorns must NOT use the fish-style strip/warp deformation.
-  // Draw the exact colored image as a stable body and move only the lower legs.
-  const previousAnimationKind = animationKind;
-  animationKind = function (id, theme) {
-    return id === 'unicorn' ? 'unicorn-step' : previousAnimationKind(id, theme);
-  };
-  const previousAnimatedPicture = drawAnimatedPicture;
-  drawAnimatedPicture = function (img, size, height, t, kind, seed, facesLeft) {
-    if (kind !== 'unicorn-step') return previousAnimatedPicture(img, size, height, t, kind, seed, facesLeft);
-    const x0 = -size / 2, y0 = -height;
-    const xx = a => x0 + a / 600 * size;
-    const yy = a => y0 + a / 380 * height;
-    const hoofY = 273, hoofX0 = 171, hoofX1 = 435;
-
-    // Single stable head, mane, torso and tail: mask the lower-leg band only.
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x0 - 1, y0 - 1, size + 2, height + 2);
-    ctx.rect(xx(hoofX0), yy(hoofY), (hoofX1 - hoofX0) / 600 * size, (380 - hoofY) / 380 * height + 2);
-    ctx.clip('evenodd');
-    ctx.drawImage(img, x0, y0, size, height);
-    ctx.restore();
-
-    const legs = [
-      { x: 175, w: 72, phase: 0, pivot: 218 },
-      { x: 244, w: 60, phase: Math.PI, pivot: 273 },
-      { x: 303, w: 67, phase: Math.PI, pivot: 339 },
-      { x: 370, w: 67, phase: 0, pivot: 402 }
-    ];
-    legs.forEach((leg, i) => {
-      const pivotX = xx(leg.pivot), pivotY = yy(hoofY + 2);
-      const tilt = Math.sin(t * 5.6 + seed + leg.phase) * (i === 1 ? 0.075 : 0.085);
-      const lift = Math.max(0, Math.sin(t * 5.6 + seed + leg.phase)) * height * 0.012;
-      ctx.save();
-      ctx.translate(pivotX, pivotY - lift);
-      ctx.rotate(tilt);
-      const sx = leg.x, sy = hoofY - 4, sw = leg.w, sh = 380 - sy;
-      ctx.drawImage(img, sx, sy, sw, sh,
-        xx(sx) - pivotX, yy(sy) - pivotY, sw / 600 * size, sh / 380 * height);
-      ctx.restore();
-    });
-  };
-  const previousMagicEffects = drawMagicEffects;
-  drawMagicEffects = function (kind, ...args) {
-    return previousMagicEffects(kind === 'unicorn-step' ? 'gallop' : kind, ...args);
-  };
 
   // Brighten the *scanned* picture after alignment and before saving.
   // The correction is luminance-based and intentionally keeps black outlines dark.
