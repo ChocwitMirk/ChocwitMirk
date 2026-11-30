@@ -302,7 +302,7 @@ function storePet(p){if(storageMode==='memory')return Promise.resolve();if(stora
 function removeStored(id){if(storageMode==='memory')return Promise.resolve();if(storageMode==='idb'&&db)return new Promise((resolve,reject)=>{const t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=resolve;t.onerror=()=>reject(t.error)});try{localStorage.setItem('coloritalive_pets_v2',JSON.stringify(pets))}catch(e){}return Promise.resolve()}
 function prepImage(p){const img=new Image();img.src=p.png;petImgs.set(p.id,img)}
 function renderAll(){renderHome();renderBook();renderWorldChrome();renderCollection()}
-async function addPet(species,png,name){if(pets.length>=90){toast('You have 90 friends! Remove a few before adding more.');return false}const d=byId(species);const pet={id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`,species:d.id,theme:d.theme,name:(name||`My ${d.name}`).trim().slice(0,25)||`My ${d.name}`,png,created:Date.now(),x:370+Math.random()*270,lane:Math.random(),speed:10+Math.random()*14,dir:Math.random()<.5?-1:1,seed:Math.random()*50};pets.push(pet);try{await storePet(pet)}catch(e){pets.pop();toast('Storage is full. Export a backup or remove some friends.');return false}prepImage(pet);setTheme(d.theme,'world');toast(species==='fireworks'?'🎆 Look for your fireworks in the Holiday sky!':species==='cake'?'🎂 Your cake is waiting for a Holiday character.':`✨ ${pet.name} joined ${THEMES[d.theme].title}!`);return true}
+async function addPet(species,png,name){if(pets.length>=90){toast('You have 90 friends! Remove a few before adding more.');return false}const d=byId(species);const pet={id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`,species:d.id,theme:d.theme,name:(name||`My ${d.name}`).trim().slice(0,25)||`My ${d.name}`,png,created:Date.now(),x:370+Math.random()*270,lane:Math.random(),speed:10+Math.random()*14,dir:Math.random()<.5?-1:1,seed:Math.random()*50};if(species==='fireworks')pet.fireworkSet=3;pets.push(pet);try{await storePet(pet)}catch(e){pets.pop();toast('Storage is full. Export a backup or remove some friends.');return false}prepImage(pet);setTheme(d.theme,'world');toast(species==='fireworks'?'🎆 Look for your fireworks in the Holiday sky!':species==='cake'?'🎂 Your cake is waiting for a Holiday character.':`✨ ${pet.name} joined ${THEMES[d.theme].title}!`);return true}
 async function deletePet(id){const p=pets.find(x=>x.id===id);if(!p||!confirm(`Remove ${p.name} from your collection?`))return;pets=pets.filter(x=>x.id!==id);try{await removeStored(id)}catch(e){pets.push(p);toast('Could not remove the saved creature.');return}petImgs.delete(id);renderAll();toast('Friend removed from your collection')}
 function exportBackup(){const data=JSON.stringify({app:'Color It Alive!',version:3,exported:new Date().toISOString(),creatures:pets},null,1);downloadBlob(data,'Color-It-Alive-My-Friends.json','application/json')}
 async function importBackup(file){try{if(file.size>20*1024*1024)throw new Error('Backup is too large.');const parsed=JSON.parse(await file.text());if(parsed.app!=='Color It Alive!'||!Array.isArray(parsed.creatures))throw new Error('This is not a Color It Alive! backup.');const newcomers=parsed.creatures.filter(validPet).slice(0,90);let n=0;for(const p of newcomers){if(pets.some(x=>x.id===p.id)||pets.length>=90)continue;pets.push(p);try{await storePet(p)}catch(e){pets.pop();throw e}prepImage(p);n++}renderAll();toast(`${n} friend${n===1?'':'s'} restored!`)}catch(e){toast('Could not restore that backup.')}}
@@ -1145,11 +1145,22 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
   // ---------- Holiday book / world ----------
   THEMES.holiday={id:'holiday',title:'Holiday Book',subtitle:'Color festive friends, fireworks, and cakes',short:'Holiday',emoji:'🎉',color:'#ffd8c7',dark:'#9c4636',accent:'#fff0d8',plural:'holiday friends',home:'holiday village'};
 
-  const fireworkRays = Array.from({length:12},(_,i)=>{
-    const angle=i*Math.PI/6;
-    const point=(distance,offset=0)=>`${(300+Math.cos(angle)*distance-Math.sin(angle)*offset).toFixed(1)} ${(190+Math.sin(angle)*distance+Math.cos(angle)*offset).toFixed(1)}`;
-    const tip=i%2===0?164:140;
-    return `M${point(37)} Q${point(tip-24,-19)} ${point(tip)} Q${point(tip-24,19)} ${point(37)} Z`;
+  const fireworkDesigns = [
+    {x:167,y:105,rays:12,shape:'petal'},
+    {x:433,y:105,rays:8,shape:'diamond'},
+    {x:300,y:274,rays:6,shape:'comet'}
+  ];
+  const legacyFirework = {x:300,y:190,rays:12};
+  const fireworkParts = fireworkDesigns.flatMap(({x,y,rays,shape})=>{
+    const center=`M${x-11} ${y} a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z`;
+    return [center,...Array.from({length:rays},(_,i)=>{
+      const angle=i*2*Math.PI/rays;
+      const point=(distance,offset=0)=>`${(x+Math.cos(angle)*distance-Math.sin(angle)*offset).toFixed(1)} ${(y+Math.sin(angle)*distance+Math.cos(angle)*offset).toFixed(1)}`;
+      if(shape==='diamond') return `M${point(22)} L${point(44,11)} ${point(76)} ${point(44,-11)} Z`;
+      if(shape==='comet') return `M${point(22)} Q${point(42,-26)} ${point(72,-16)} Q${point(79,-6)} ${point(64,-3)} Q${point(40,-11)} ${point(22)} Z`;
+      const tip=i%2===0?77:66;
+      return `M${point(22)} Q${point(tip-13,-10)} ${point(tip)} Q${point(tip-13,10)} ${point(22)} Z`;
+    })];
   });
   const cakeCandles = [
     'M222 115 Q234 109 246 115 L246 178 Q234 188 222 178 Z',
@@ -1214,8 +1225,8 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
     ],lines:[
       'M121 98 L188 98','M147 73 L145 97','M102 110 Q124 120 141 128','M172 128 Q188 121 204 110','M145 150 L158 163','M170 163 L180 151','M150 329 L171 329','M197 324 L219 322'
     ],eyes:[[147,128],[173,128]],nostrils:[[160,140]]},
-    {id:'fireworks',theme:'holiday',name:'Fireworks',subtitle:'Color a burst for the Holiday sky',emoji:'🎆',card:'#e3defb',fill:'#f5a8ce',
-      parts:['M300 164 L308 180 L326 183 L313 196 L316 214 L300 206 L284 214 L287 196 L274 183 L292 180 Z', ...fireworkRays],
+    {id:'fireworks',theme:'holiday',name:'Fireworks',subtitle:'Color three different bursts for the Holiday sky',emoji:'🎆',card:'#e3defb',fill:'#f5a8ce',
+      parts:fireworkParts,
       lines:[],eyes:[],nostrils:[]},
     {id:'cake',theme:'holiday',name:'Cake',subtitle:'Decorate a cake for a hungry character',emoji:'🎂',card:'#ffe4da',fill:'#ffd195',parts:[
       'M107 297 C107 280 191 268 300 268 C409 268 493 280 493 297 L493 318 C493 335 407 348 300 348 C193 348 107 335 107 318 Z',
@@ -1241,19 +1252,24 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
   const holidayWalks = new Map();
   const cakeMeals = new Map();
   let nextBurst = 0, burst = null;
-  let fireworkIndex = 0, newestFirework = null;
+  let fireworkIndex = 0, fireworkVariant = 0, newestFirework = null;
   const fireworkColors = new WeakMap();
 
-  function burstColors(image) {
-    if (fireworkColors.has(image)) return fireworkColors.get(image);
+  function burstColors(image,design) {
+    if (!fireworkColors.has(image)) fireworkColors.set(image,new Map());
+    const cached = fireworkColors.get(image);
+    if (cached.has(design)) return cached.get(design);
     const sample = newPaintLayer();
     sample.drawImage(image,0,0,PAINT_WIDTH,PAINT_HEIGHT);
-    const colors = fireworkRays.map((_,i)=>{
-      const angle=i*Math.PI/6;
-      const [r,g,b] = sample.getImageData(300+Math.cos(angle)*91,190+Math.sin(angle)*91,1,1).data;
+    const colors = Array.from({length:design.rays},(_,i)=>{
+      const angle=i*2*Math.PI/design.rays;
+      const distance=design===legacyFirework?91:45;
+      const offset=design.shape==='comet'?-12:0;
+      const [r,g,b] = sample.getImageData(design.x+Math.cos(angle)*distance-Math.sin(angle)*offset,
+        design.y+Math.sin(angle)*distance+Math.cos(angle)*offset,1,1).data;
       return `rgb(${r},${g},${b})`;
     });
-    fireworkColors.set(image,colors);
+    cached.set(design,colors);
     return colors;
   }
 
@@ -1264,17 +1280,26 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
     }
     const newest = fireworks.at(-1).id;
     if (newest !== newestFirework || t >= nextBurst) {
-      if (newest !== newestFirework) fireworkIndex = fireworks.length - 1;
+      if (newest !== newestFirework) {
+        fireworkIndex = fireworks.length - 1;
+        fireworkVariant = 0;
+      }
       newestFirework = newest;
-      const firework = fireworks[fireworkIndex++ % fireworks.length];
+      const firework = fireworks[fireworkIndex % fireworks.length];
+      const designs = firework.fireworkSet === 3 ? fireworkDesigns : [legacyFirework];
+      const design = designs[fireworkVariant++ % designs.length];
+      if (fireworkVariant >= designs.length) {
+        fireworkVariant = 0;
+        fireworkIndex++;
+      }
       const x = 112 + Math.random() * 776;
-      burst = {id:firework.id, x, y:80 + Math.random()*134, start:t, angle:(Math.random()-.5)*.65};
+      burst = {id:firework.id,design,x,y:98 + Math.random()*116,start:t,angle:(Math.random()-.5)*.65};
       nextBurst = t + 2.3 + Math.random()*1.3;
     }
     const image = burst && petImgs.get(burst.id);
     const age = burst ? t - burst.start : Infinity;
     if (!image?.naturalWidth || age > 1.8) return;
-    const {x,y,angle} = burst;
+    const {x,y,angle,design} = burst;
     ctx.save();
     if (age < .42) {
       const rise = age/.42;
@@ -1284,17 +1309,23 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
       disk(x,tip,3.5,'#fffdf2');
     } else {
       const bloom = (age-.42)/1.38;
-      const size = 42 + 270*(1-(1-bloom)**3);
-      const height = size*380/600;
+      const legacy = design === legacyFirework;
+      const size = 24 + 152*(1-(1-bloom)**3);
       ctx.translate(x,y+12*bloom);
       ctx.rotate(angle+.14*bloom);
       ctx.globalAlpha = Math.min(1,.24+bloom*7)*(1-bloom)**.65;
-      ctx.drawImage(image,-size/2,-height/2,size,height);
+      if (legacy) {
+        const width = size*600/350, height = size*380/350;
+        ctx.drawImage(image,-width/2,-height/2,width,height);
+      } else {
+        const half = 84, sx = image.naturalWidth/600, sy = image.naturalHeight/380;
+        ctx.drawImage(image,(design.x-half)*sx,(design.y-half)*sy,2*half*sx,2*half*sy,-size/2,-size/2,size,size);
+      }
       ctx.globalAlpha *= .85;
       ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      for (const [i,color] of burstColors(image).entries()) {
-        const a=i*Math.PI/6;
-        const radius=size*(i%2===0?.273:.233)+4+22*bloom;
+      for (const [i,color] of burstColors(image,design).entries()) {
+        const a=i*2*Math.PI/design.rays;
+        const radius=size*(design.shape==='petal' && i%2===1?.39:.46)+4+22*bloom;
         ctx.strokeStyle=color;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a)*(radius-4),Math.sin(a)*(radius-4)+8*bloom*bloom);

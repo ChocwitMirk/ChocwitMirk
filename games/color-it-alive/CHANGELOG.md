@@ -2,6 +2,7 @@
 
 ## 2026-11-29
 
+- Expanded the Fireworks coloring page to three designs that burst separately in the Holiday sky.
 - Added Holiday Fireworks and Cake coloring pages. Saved fireworks burst around the village sky, and a passing Holiday character stops to eat a decorated cake.
 - Corrected the pig, sheep, and wizard’s walking direction and removed the horse’s sparkles.
 - Smoothed the fish’s swim cycle and added movement to dinosaur and mermaid tails, fairy and dragon wings, and the knight’s sword.
