@@ -1017,6 +1017,77 @@ function installStageOneMuseumUpgrades() {
   console.info('Eyewitness staged improvements',results);
 }
 
+
+// REAL EARTH / MOON — only activates when both GLBs are installed in assets/.
+async function installRealEarthAndMoon(loader){
+  const manifest=[
+    {file:'planet-earth.glb',name:'Earth',diameter:2.75,position:[49,2.52,-184],seconds:300},
+    {file:'moon.glb',name:'Moon',diameter:.83,position:[52.0,2.28,-184],seconds:420}
+  ];
+  const status={earth:false,moon:false,missing:[]};window.eyewitnessPlanetAssets=status;
+  for(const item of manifest){
+    let data;
+    try{
+      const response=await fetch('assets/'+item.file,{cache:'no-store'});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      data=await response.arrayBuffer();
+    }catch(err){
+      status.missing.push(item.file);
+      console.info('Eyewitness optional planet asset not installed:',item.file,String(err));
+      continue;
+    }
+    try{
+      const gltf=await loader.parseAsync(data,'');
+      const root=gltf.scene;
+      root.updateMatrixWorld(true);
+      const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+      const extent=Math.max(size.x,size.y,size.z);
+      if(!Number.isFinite(extent)||extent<.000001)throw Error('Invalid GLB model bounds');
+      // Meshy's large/offset export is centered on a local pivot before movement.
+      const factor=item.diameter/extent;
+      root.scale.multiplyScalar(factor);
+      root.position.set(-center.x*factor,-center.y*factor,-center.z*factor);
+      const pivot=new THREE.Group();
+      pivot.name='Eyewitness_REAL_'+item.name;
+      pivot.position.set(...item.position);pivot.add(root);
+      scene.add(pivot);exhibitGroups.push(pivot);
+      animatedExhibits.push((t)=>{pivot.rotation.y=(t*2*Math.PI/item.seconds)%(Math.PI*2);});
+      if(item.name==='Earth'){
+        const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.66,.76,40),new THREE.MeshStandardMaterial({color:0x455e6d,metalness:.16,roughness:.45}));
+        pedestal.name='STAGED_EarthPedestal';
+        pedestal.position.set(49,.38,-184);scene.add(pedestal);
+        const rim=new THREE.Mesh(new THREE.CylinderGeometry(1.49,1.49,.04,40),new THREE.MeshStandardMaterial({color:0xb8cbd0,metalness:.34,roughness:.38}));
+        rim.position.set(49,.78,-184);scene.add(rim);
+        const glow=new THREE.PointLight(0xa1d8fc,2.7,9,2);glow.position.set(47.8,5.2,-183.4);scene.add(glow);
+        // Only remove old astronomy Earth objects if confidently identified in
+        // astronomy room — never remove Earth & Geography displays.
+        let removed=0;
+        museum?.traverse(mesh=>{
+          if(!mesh.isMesh||!/EARTH|GLOBE/i.test(mesh.name)||!/PLANET|ASTRO|SOLAR|EARTH/i.test(mesh.name))return;
+          const b=bounds(mesh),c=centerOf(b);
+          if(Math.hypot(c.x-49,c.z+184)>11)return;
+          mesh.visible=false;removed++;
+        });
+        status.hiddenPriorEarth=removed;
+        status.earth=true;
+      }else{
+        const moonGlow=new THREE.PointLight(0xe7ecf2,1.35,5,2);
+        moonGlow.position.set(51.1,4,-184);scene.add(moonGlow);
+        const orbitOrigin=new THREE.Vector3(49,0,-184);
+        const px=item.position[0]-orbitOrigin.x,pz=item.position[2]-orbitOrigin.z;
+        animatedExhibits.push(t=>{
+          // Decorative orbit kept extremely slow to avoid distracting children.
+          const angle=t*2*Math.PI/420;
+          pivot.position.x=orbitOrigin.x+px*Math.cos(angle)-pz*Math.sin(angle);
+          pivot.position.z=orbitOrigin.z+px*Math.sin(angle)+pz*Math.cos(angle);
+        });
+        status.moon=true;
+      }
+    }catch(err){status.missing.push(item.file+' (invalid model)');console.warn('Could not place',item.name,err);}
+  }
+  if(status.earth||status.moon)console.info('Eyewitness planet exhibits:',status);
+}
+
 // EPISODE SCREENS — uses the museum's existing E/A discovery controls.
 const episodeLibrary=[
   {title:'Dogs',room:'Mammals & Predators',video:'3q2A2aBw-nA',x:-49,z:-40,wall:'left'},
@@ -1149,7 +1220,7 @@ function installPlayfulLoading() {
 }
 
 async function loadModel(){const stopEmoji=installPlayfulLoading();try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
- await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();installEpisodeGalleryScreens();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent='OH NO! 🦖 The T. rex escaped with the museum keys! Let’s try again!';$('error').textContent='For grown-ups: '+String(err?.message||err);$('enter').textContent='TRY AGAIN';$('enter').disabled=false;$('enter').onclick=()=>location.reload();}}
+ await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();await installRealEarthAndMoon(loader);installEpisodeGalleryScreens();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent='OH NO! 🦖 The T. rex escaped with the museum keys! Let’s try again!';$('error').textContent='For grown-ups: '+String(err?.message||err);$('enter').textContent='TRY AGAIN';$('enter').disabled=false;$('enter').onclick=()=>location.reload();}}
 if(location.search.includes('verify'))window.museumTest={diagnostics,rooms,scene,player,checkCollision,teleport,renderer,aim(y,p){yaw=y;pitch=p;applyCamera();},get discovery(){return discoveryTarget?.title;}};
 loadModel();
 
