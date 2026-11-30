@@ -1173,6 +1173,8 @@ function openMuseumEpisode(item){
 }
 function showEpisodeDirectory(){
   if(!episodeDialog||!ready)return;
+  document.exitPointerLock?.();
+  inputX=inputZ=0;keys.clear();
   const dir=episodeDialog.querySelector('[data-episode-directory]');
   dir.hidden=false;dir.style.display='flex';
   episodeFrame.src='about:blank';
