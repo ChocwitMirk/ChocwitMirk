@@ -1039,9 +1039,9 @@ function installStageOneMuseumUpgrades() {
       l.mesh.material.color.setRGB(.17+.3*l.power,.23+.39*l.power,.3+.52*l.power);
     }
     // Aquarium and astronomy are darker only when occupied; display lamps remain active.
-    const quiet=Math.hypot(px-49,pz+43)<15||Math.hypot(px-49,pz+184)<15;
-    if(hemi)hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,quiet?1.8:2.75,Math.min(1,dt*.9));
-    if(sun)sun.intensity=THREE.MathUtils.lerp(sun.intensity,quiet?1.2:1.8,Math.min(1,dt*.9));
+    const quiet=aquariumActive||Math.hypot(px-49,pz+43)<15||Math.hypot(px-49,pz+184)<15;
+    if(hemi)hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,quiet?2.45:2.75,Math.min(1,dt*.9));
+    if(sun)sun.intensity=THREE.MathUtils.lerp(sun.intensity,quiet?1.55:1.8,Math.min(1,dt*.9));
   });
   // Translucent ceiling installation, inspired by the supplied airport photos.
   const bellMat=new THREE.MeshPhysicalMaterial({color:0x5bc4db,emissive:0x145879,emissiveIntensity:.24,transparent:true,opacity:.48,roughness:.28,depthWrite:false,side:THREE.DoubleSide});
