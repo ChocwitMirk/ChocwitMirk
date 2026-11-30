@@ -363,64 +363,133 @@ const LEG_RIGS = {
   leprechaun: [302, 153, [233, 337], 401],
   turtle: [263, 208, [298, 443], 502]
 };
-const legPose = document.createElement('canvas');
-legPose.width = 600;
-legPose.height = 380;
-const legPoseCtx = legPose.getContext('2d');
+// Each bend starts at its joint and gains motion toward its tip. The three
+// cross-axis coordinates define the fixed edges and moving center of the bend.
+const APPENDAGE_RIGS = {
+  trex: [['y', 252, 112, 150, 247, 286, 12, 4]],
+  triceratops: [['y', 431, 540, 205, 269, 304, 12, 4]],
+  stegosaurus: [['y', 192, 38, 156, 253, 302, 12, 4]],
+  brachiosaurus: [['y', 375, 520, 229, 294, 352, 12, 4]],
+  ankylosaurus: [['y', 157, 44, 5, 113, 267, 13, 4]],
+  parasaurolophus: [['y', 355, 520, 193, 258, 304, 12, 4]],
+  mermaid: [['y', 340, 552, 96, 200, 375, 16, 4]],
+  fairy: [['y', 283, 125, 93, 186, 289, 17, 10]],
+  dragon: [['y', 211, 84, 162, 222, 286, 22, 7], ['y', 313, 500, 101, 163, 247, 31, 7]],
+  knight: [['x', 174, 61, 369, 418, 465, 17, 4]]
+};
+const pose = document.createElement('canvas');
+pose.width = 600;
+pose.height = 380;
+const poseCtx = pose.getContext('2d');
 
-function drawLegPose(img, size, height, t, kind, phase, rig) {
+function bendLegs(img, t, kind, phase, rig) {
   const [top, left, centers, right] = rig;
   const stride = Math.sin(t * (kind === 'gallop' ? 8 : kind === 'stomp' ? 5 : 6) + phase);
-  const sourceX = img.naturalWidth / legPose.width;
-  const sourceY = img.naturalHeight / legPose.height;
-  legPoseCtx.clearRect(0, 0, legPose.width, legPose.height);
-  legPoseCtx.drawImage(img, 0, 0, legPose.width, legPose.height);
+  const sourceX = img.naturalWidth / pose.width;
+  const sourceY = img.naturalHeight / pose.height;
 
   // The torso stays in place. Each row below the joints bends a little farther
   // toward the feet, with neighboring legs stepping in opposite directions.
-  for (let y = top; y < legPose.height; y += 4) {
-    const rows = Math.min(4, legPose.height - y);
+  for (let y = top; y < pose.height; y += 4) {
+    const rows = Math.min(4, pose.height - y);
     const swing = 13 * stride * Math.min(1, (y - top) / (357 - top));
-    legPoseCtx.clearRect(left, y, right - left, rows);
+    poseCtx.clearRect(left, y, right - left, rows);
     let from = left, to = left;
     for (let leg = 0; leg <= centers.length; leg++) {
       const end = centers[leg] ?? right;
       const shifted = end === right ? right : end + Math.round(swing * (leg % 2 ? -1 : 1));
-      legPoseCtx.drawImage(img, from * sourceX, y * sourceY, (end - from) * sourceX, rows * sourceY,
+      poseCtx.drawImage(img, from * sourceX, y * sourceY, (end - from) * sourceX, rows * sourceY,
         to, y, shifted - to, rows);
       from = end;
       to = shifted;
     }
   }
-  ctx.drawImage(legPose, -size / 2, -height, size, height);
+}
+
+function bendAppendage(img, rig, t, phase) {
+  const [axis, joint, tip, low, center, high, amplitude, speed] = rig;
+  const vertical = axis === 'y';
+  const sourceX = img.naturalWidth / pose.width;
+  const sourceY = img.naturalHeight / pose.height;
+  const limit = Math.max(joint, tip);
+  const swing = Math.sin(t * speed + phase) * amplitude;
+  const position = part => {
+    const depth = (part + .5 - joint) / (tip - joint);
+    return center + Math.round(swing * depth * depth * (3 - 2 * depth));
+  };
+  let part = Math.min(joint, tip);
+  let moving = position(part);
+  for (let end = part + 1; end <= limit; end++) {
+    const next = position(end);
+    if (end < limit && next === moving) continue;
+    const thickness = end - part;
+    if (moving !== center && vertical) {
+      poseCtx.clearRect(part, low, thickness, high - low);
+      poseCtx.drawImage(img, part * sourceX, low * sourceY, thickness * sourceX, (center - low) * sourceY,
+        part, low, thickness, moving - low);
+      poseCtx.drawImage(img, part * sourceX, center * sourceY, thickness * sourceX, (high - center) * sourceY,
+        part, moving, thickness, high - moving);
+    } else if (moving !== center) {
+      poseCtx.clearRect(low, part, high - low, thickness);
+      poseCtx.drawImage(img, low * sourceX, part * sourceY, (center - low) * sourceX, thickness * sourceY,
+        low, part, moving - low, thickness);
+      poseCtx.drawImage(img, center * sourceX, part * sourceY, (high - center) * sourceX, thickness * sourceY,
+        moving, part, high - moving, thickness);
+    }
+    part = end;
+    moving = next;
+  }
+}
+
+function drawFishPose(img, t, phase, facesLeft) {
+  const sourceX = img.naturalWidth / pose.width;
+  const head = facesLeft ? 235 : 365;
+  const reach = facesLeft ? pose.width - head : head;
+  // Move adjacent columns on the same pixel grid, then scale the whole sprite.
+  // The wave grows from the steady head toward the tail without opening seams.
+  const offset = x => {
+    const tail = Math.max(0, (facesLeft ? x - head : head - x) / reach);
+    return Math.round(Math.sin(t * 5.5 - tail * 4.2 + phase) * 39 * tail ** 1.5);
+  };
+  let x = 0, shift = offset(x);
+  for (let end = 1; end <= pose.width; end++) {
+    const next = offset(end);
+    if (end < pose.width && next === shift) continue;
+    const width = end - x;
+    poseCtx.drawImage(img, x * sourceX, 0, width * sourceX, img.naturalHeight,
+      x, shift, width, pose.height);
+    x = end;
+    shift = next;
+  }
 }
 
 function drawAnimatedPicture(img, size, height, t, kind, phase, facesLeft, species) {
-  const rig = LEG_RIGS[species];
-  if (rig) {
-    drawLegPose(img, size, height, t, kind, phase, rig);
-  } else if (kind === 'swim') {
-    const strips = 24;
-    const sw = img.naturalWidth / strips;
-    for (let i = 0; i < strips; i++) {
-      const u = i / (strips - 1);
-      const tail = Math.pow(facesLeft ? u : 1 - u, 2);
-      const wiggle = Math.sin(t * 4.3 + u * 5.4 + phase) * 9 * tail;
-      ctx.drawImage(img, sw * i, 0, sw + 1, img.naturalHeight,
-        -size / 2 + size / strips * i, -height + wiggle, size / strips + 1.3, height);
-    }
-  } else {
+  const legs = LEG_RIGS[species];
+  const appendages = APPENDAGE_RIGS[species];
+  if (kind !== 'swim' && !legs && !appendages) {
     ctx.drawImage(img, -size / 2, -height, size, height);
+    return;
   }
+  poseCtx.clearRect(0, 0, pose.width, pose.height);
+  if (kind === 'swim') {
+    drawFishPose(img, t, phase, facesLeft);
+  } else {
+    poseCtx.drawImage(img, 0, 0, pose.width, pose.height);
+    if (legs) bendLegs(img, t, kind, phase, legs);
+    if (appendages) {
+      for (const rig of appendages) bendAppendage(img, rig, t, phase);
+    }
+  }
+  ctx.drawImage(pose, -size / 2, -height, size, height);
 }
-function drawMagicEffects(kind,sz,h,t,seed){
+function drawMagicEffects(kind,sz,h,t,seed,species){
  if(kind==='spout'){for(let i=0;i<4;i++){const z=(t*.56+i*.23+seed*.1)%1;disk(sz*.07+Math.sin(z*5+i)*10,-h*.79-z*45,2+z*3,'#c7f8ffe8')}}
- if(kind==='fly'||kind==='magic'||kind==='unicorn'||kind==='gallop'){for(let i=0;i<5;i++){const z=(t*.43+i*.19+seed*.07)%1;const x=-sz*.45+(i%3)*sz*.21+Math.sin(t*2+i)*7;const y=-h*.25-z*h*.65;spark(x,y,3+2*(1-z),i%2?'#ffe4ff':'#fff3af')}}
+ if(kind==='fly'||kind==='magic'||species==='unicorn'){for(let i=0;i<5;i++){const z=(t*.43+i*.19+seed*.07)%1;const x=-sz*.45+(i%3)*sz*.21+Math.sin(t*2+i)*7;const y=-h*.25-z*h*.65;spark(x,y,3+2*(1-z),i%2?'#ffe4ff':'#fff3af')}}
  if(kind==='mermaid'||kind==='swim'||kind==='squiggle'){for(let i=0;i<3;i++){const z=(t*.33+i*.31+seed*.04)%1;ctx.strokeStyle='#e2ffff99';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sz*.3+z*23,-h*.3-z*55,3+z*3,0,Math.PI*2);ctx.stroke()}}
  if(kind==='stomp'){const z=(Math.sin(t*7+seed)+1)/2;oval(-sz*.12,0,sz*.22*z,3.2,'#e9c38b77')}
 }
 // Match the sprite’s original nose direction to its world velocity.
-const LEFT_FACING = new Set(['triceratops','brachiosaurus','parasaurolophus','whale','shark','seahorse','duck','dragon','mermaid']);
+const LEFT_FACING = new Set(['triceratops','brachiosaurus','parasaurolophus','whale','shark','seahorse','duck','dragon','mermaid','pig','sheep','wizard']);
 function pictureDirection(species, direction) {
   return LEFT_FACING.has(species) ? -direction : direction;
 }
@@ -433,9 +502,8 @@ function drawPets(theme,t){hitboxes=[];const active=pets.filter(p=>p.theme===the
  const y=base+(kind==='fly'?-65:0)+bob;
  ctx.save();ctx.translate(x,y);ctx.scale(pictureDirection(p.species,dir),1);if(floating)ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.042:.025));
  if(!floating)oval(0,0,size*.28,8,'#205e5240');
- if(kind==='fly'){ctx.save();ctx.globalAlpha=.28+.14*(1+Math.sin(ph))/2;ctx.fillStyle='#fce6ff';ctx.beginPath();ctx.ellipse(-size*.15,-height*.6,size*.26,size*.12,Math.sin(ph)*.25,0,Math.PI*2);ctx.fill();ctx.restore()}
  drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species);
- drawMagicEffects(kind,size,height,t,seed);
+ drawMagicEffects(kind,size,height,t,seed,p.species);
  ctx.restore();hitboxes.push({id:p.id,x,y:y-height/2,w:size*.74,h:height*.87})
  }}
 function renderWorld(t){const theme=activeTheme;ctx.save();ctx.setTransform(world.width/1000,0,0,world.height/600,0,0);if(theme==='dino')jungleScene(t);else if(theme==='ocean')oceanScene(t);else if(theme==='fantasy')fantasyScene(t);else farmScene(t);drawPets(theme,t);foreground(theme,t);ctx.restore()}
@@ -1026,8 +1094,7 @@ buildScanOptions();renderAll();initStorage();requestAnimationFrame(gameLoop);
       const y=base+(kind==='fly'?-65:0)+bob;
       ctx.save(); ctx.translate(x,y); ctx.scale(pictureDirection(p.species,dir),1); if(floating) ctx.rotate(Math.sin(ph*.45)*(kind==='fly'?.075:kind==='swim'?.052:.025));
       if(!floating) oval(0,0,size*.24,7,'#205e5240');
-      if(kind==='fly'){ctx.save();ctx.globalAlpha=.28+.14*(1+Math.sin(ph))/2;ctx.fillStyle='#fce6ff';ctx.beginPath();ctx.ellipse(-size*.15,-height*.6,size*.26,size*.12,Math.sin(ph)*.25,0,Math.PI*2);ctx.fill();ctx.restore()}
-      drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species); drawMagicEffects(kind,size,height,t,seed); ctx.restore();
+      drawAnimatedPicture(img,size,height,t,kind,seed,LEFT_FACING.has(p.species),p.species); drawMagicEffects(kind,size,height,t,seed,p.species); ctx.restore();
       hitboxes.push({id:p.id,x,y:y-height/2,w:size*.72,h:height*.84});
     }
   };

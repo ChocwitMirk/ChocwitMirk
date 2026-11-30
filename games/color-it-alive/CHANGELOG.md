@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- Corrected the pig, sheep, and wizard’s walking direction and removed the horse’s sparkles.
+- Smoothed the fish’s swim cycle and added movement to dinosaur and mermaid tails, fairy and dragon wings, and the knight’s sword.
 - Restored the seahorse’s eye in the coloring page, printable art, and world preview.
 - Replaced whole-body warping on walkers with alternating leg movement. Fish still undulate, the turtle paddles its flippers, and other swimmers and flyers move as a single shape.
 - Combined the fill tools into one Paint Can. Solid and rainbow colors use the drip animation and stay inside the selected region.
