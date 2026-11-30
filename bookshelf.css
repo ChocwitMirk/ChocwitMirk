@@ -76,6 +76,25 @@ footer a {
   pointer-events: none;
 }
 
+.moonie-cover-art {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid #ecc69588;
+  border-radius: 4%;
+}
+
+.moonie-cover-art img {
+  position: absolute;
+  bottom: -10%;
+  height: 172%;
+  object-position: center bottom;
+  border: 0;
+  border-radius: 0;
+}
+
 .book-cover:hover,
 .book-cover:focus-visible {
   transform: translateY(-5%);

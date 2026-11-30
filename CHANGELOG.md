@@ -2,6 +2,8 @@
 
 ## 2026-11-29
 
+- Updated Moonie’s Fun Farm cover with the supplied gameplay screenshot of Moonie in the barnyard.
+
 - Removed the TV arcade, cartridge controls, and arcade sponsor poster from the homepage. The bookshelf is the game launcher on desktop and mobile.
 
 - Books now launch games in fullscreen where supported and in a viewport-filling player otherwise. The player keeps the same game frame through rotation.
