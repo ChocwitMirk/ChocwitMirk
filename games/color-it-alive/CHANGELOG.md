@@ -2,6 +2,7 @@
 
 ## 2026-11-29
 
+- Removed the horse artwork’s extra leg and adjusted its gait to match two front and two back legs, including horses already saved in the world.
 - Gave critters individual tap responses and drew lower critters in front on screen and in scene exports.
 - Expanded the Fireworks coloring page to three designs that burst separately in the Holiday sky.
 - Added Holiday Fireworks and Cake coloring pages. Saved fireworks burst around the village sky, and a passing Holiday character stops to eat a decorated cake.
