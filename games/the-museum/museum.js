@@ -320,9 +320,8 @@ function finishGalleryOpenings(portals){
     const dx=acrossX?.66:0,dz=acrossX?0:.66;
     if(checkCollision(x-dx,z-dz)||checkCollision(x+dx,z+dz))addGalleryWindow(portal);
   }
-  for(const x of [-25.96,25.96]){
-    addGalleryWindow({x,z:-192,acrossX:true,width:4.54,top:6});
-  }
+  // The old square side-window assemblies projected outside the circular T. rex dome.
+  // Keep original arches/GLB doors; do not add rectangular glass to this curved wall.
 }
 
 function prepareMuseum() {
@@ -913,8 +912,128 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('pointerdown',()=>{usingPad=false;});
 
-async function loadModel(){try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
- await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;startMusic();setRoom();lock();};}catch(err){console.error(err);$('progress').textContent='Unable to load museum';$('error').textContent=String(err?.message||err);$('enter').textContent='LOAD FAILED';}}
+
+// STAGED MUSEUM UPGRADES — source-of-truth: working GitHub museum (Nov 28).
+// Intentionally installed after existing real animal models; never replaces them.
+function installStageOneMuseumUpgrades() {
+  const results={pedestals:0,groundedVolcano:false,corridorLights:0,jellyfish:0};
+  window.museumUpgradeStatus=results;
+  const neutral=new THREE.MeshStandardMaterial({color:0xd5dce0,roughness:.82});
+  const edge=new THREE.MeshStandardMaterial({color:0xa0b4bd,roughness:.58});
+  // Match low supporting platforms to the ACTUAL imported models. Flight exhibits stay suspended.
+  const heights={triceratops:.32,shepherd:.18,elephant:.33,crocodile:.25,'sports-car':.28};
+  for(const stand of exhibitGroups) {
+    const id=stand.name.replace(/^Exhibit_/,'');
+    const h=heights[id];
+    if(h==null)continue;
+    stand.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(stand);
+    if(box.isEmpty())continue;
+    const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    if(![size.x,size.z,center.x,center.z,box.min.y].every(Number.isFinite))continue;
+    if(size.x>12||size.z>12)continue;
+    const width=THREE.MathUtils.clamp(size.x+.55,1.3,9.5);
+    const depth=THREE.MathUtils.clamp(size.z+.55,1.3,9.5);
+    const base=block(center.x,h/2,center.z,width,h,depth,neutral);
+    base.name='STAGED_Pedestal_'+id;
+    block(center.x,h+.015,center.z,width+.05,.045,depth+.05,edge).name='STAGED_PedestalTrim_'+id;
+    stand.position.y+=h+.052-box.min.y;
+    stand.updateMatrixWorld(true);
+    // The new plinth is an obstacle for the visitor, not a floor.
+    walls.push(bounds(base));
+    results.pedestals++;
+  }
+  // Ground the source geology cone and lava by moving their shared WORLD-space bounds.
+  const mountain=[];
+  museum.traverse(mesh=>{if(mesh.isMesh&&/^Museum_VOLCANO_(cone|lava)_/i.test(mesh.name)) mountain.push(mesh);});
+  if(mountain.length) {
+    const box=new THREE.Box3();
+    mountain.forEach(mesh=>box.union(bounds(mesh)));
+    const raise=.025-box.min.y;
+    if(Number.isFinite(raise)&&Math.abs(raise)>.03) {
+      const holder=new THREE.Group();holder.name='STAGED_GroundedVolcano';scene.add(holder);
+      for(const mesh of mountain)holder.attach(mesh);
+      holder.position.y+=raise;
+      results.groundedVolcano=true;
+    }
+  }
+  // Subdued museum light with soft proximity-activated ceiling fixtures, no flashing.
+  const hemi=scene.children.find(obj=>obj.isHemisphereLight);
+  const sun=scene.children.find(obj=>obj.isDirectionalLight);
+  if(hemi)hemi.intensity=Math.min(hemi.intensity,2.75);
+  if(sun)sun.intensity=Math.min(sun.intensity,1.8);
+  const discs=new THREE.CylinderGeometry(.44,.44,.065,20);
+  const lamps=[];
+  const palette=[0xa3cff2,0xc9b9d5,0xb4d5ee,0xdcc6b0];
+  function fixture(x,y,z,n) {
+    const material=new THREE.MeshBasicMaterial({color:0x263f53,toneMapped:false});
+    const mesh=new THREE.Mesh(discs,material);
+    mesh.position.set(x,y,z);mesh.name='STAGED_ProximityLight';scene.add(mesh);
+    const lamp=new THREE.PointLight(palette[n%palette.length],0,11,2);
+    lamp.position.set(x,y-.22,z);scene.add(lamp);
+    lamps.push({mesh,lamp,x,z,power:0});
+    results.corridorLights++;
+  }
+  for(let i=0;i<14;i++)fixture(0,7.75,-12-i*10,i);
+  for(const x of [-49,49])for(let i=0;i<5;i++)fixture(x,8.65,-43-i*39,i+(x>0?1:0));
+  animatedExhibits.push((t,dt)=>{
+    const px=player.position.x,pz=player.position.z;
+    for(const l of lamps) {
+      const range=Math.hypot(px-l.x,pz-l.z);
+      const target=THREE.MathUtils.clamp((19-range)/14,0,1);
+      l.power=THREE.MathUtils.lerp(l.power,target,Math.min(1,dt*2.3));
+      l.lamp.intensity=2.0*l.power;
+      l.mesh.material.color.setRGB(.17+.3*l.power,.23+.39*l.power,.3+.52*l.power);
+    }
+    // Aquarium and astronomy are darker only when occupied; display lamps remain active.
+    const quiet=Math.hypot(px-49,pz+43)<15||Math.hypot(px-49,pz+184)<15;
+    if(hemi)hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,quiet?1.8:2.75,Math.min(1,dt*.9));
+    if(sun)sun.intensity=THREE.MathUtils.lerp(sun.intensity,quiet?1.2:1.8,Math.min(1,dt*.9));
+  });
+  // Translucent ceiling installation, inspired by the supplied airport photos.
+  const bellMat=new THREE.MeshPhysicalMaterial({color:0x5bc4db,emissive:0x145879,emissiveIntensity:.24,transparent:true,opacity:.48,roughness:.28,depthWrite:false,side:THREE.DoubleSide});
+  const stringMat=new THREE.LineBasicMaterial({color:0xb4ecf7,transparent:true,opacity:.25});
+  const strandMat=new THREE.MeshBasicMaterial({color:0x79bcd9,transparent:true,opacity:.48});
+  const caps=new THREE.SphereGeometry(.44,12,8,0,Math.PI*2,0,Math.PI*.58);
+  const sway=[];
+  for(let i=0;i<19;i++){
+    const col=i%5,row=Math.floor(i/5),x=49+(col-2)*2.15,z=-43+(row-1.5)*3.0,y=5.0+(i%4)*.34;
+    const group=new THREE.Group();group.name='STAGED_HangingJellyfish';group.position.set(x,y,z);
+    const cap=new THREE.Mesh(caps,bellMat);cap.scale.y=.8;group.add(cap);
+    for(let j=0;j<4;j++){
+      const angle=j*Math.PI/2;
+      const thread=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,.68,5),strandMat);
+      thread.position.set(Math.sin(angle)*.23,-.43,Math.cos(angle)*.23);group.add(thread);
+    }
+    scene.add(group);
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,9.5,z),new THREE.Vector3(x,y+.34,z)]),stringMat));
+    sway.push({group,y,phase:i*.4});results.jellyfish++;
+  }
+  const aquatic=new THREE.PointLight(0x76c4dd,1.5,16,2);aquatic.position.set(49,6,-43);scene.add(aquatic);
+  animatedExhibits.push(t=>{for(const j of sway){j.group.position.y=j.y+Math.sin(t*.24+j.phase)*.048;j.group.rotation.y=Math.sin(t*.13+j.phase)*.055;}});
+  console.info('Eyewitness staged improvements',results);
+}
+function installPlayfulLoading() {
+  const intro=$('intro'),panel=intro?.querySelector('#panel')||intro?.firstElementChild;
+  if(!panel)return ()=>{};
+  const style=document.createElement('style');
+  style.textContent='@keyframes museumEmojiPop{0%{transform:translateY(14px) scale(.55);opacity:0}25%{opacity:1}65%{transform:translateY(-9px) scale(1.08);opacity:1}100%{transform:translateY(-20px) scale(.85);opacity:0}}.museumEmoji{position:absolute;animation:museumEmojiPop 1.75s ease forwards;pointer-events:none;font-size:25px;top:7px}';
+  document.head.append(style);
+  const tray=document.createElement('div');tray.setAttribute('aria-hidden','true');tray.style.cssText='position:relative;margin:5px auto;height:43px;max-width:310px;overflow:hidden';
+  const bar=$('bar');if(bar)bar.insertAdjacentElement('afterend',tray);else panel.append(tray);
+  const icons=['🐶','🦖','✈️','🐠','🪼','🐘','🪐','🌋','🦜','🌕'];
+  let n=0;
+  const timer=setInterval(()=>{
+    if(!intro.isConnected||intro.style.display==='none')return;
+    const item=document.createElement('span');item.className='museumEmoji';
+    item.textContent=icons[n++%icons.length];item.style.left=(12+(n*23)%76)+'%';
+    tray.append(item);setTimeout(()=>item.remove(),1800);
+  },650);
+  return ()=>{clearInterval(timer);};
+}
+
+async function loadModel(){const stopEmoji=installPlayfulLoading();try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
+ await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent='OH NO! 🦖 The T. rex escaped with the museum keys! Let’s try again!';$('error').textContent='For grown-ups: '+String(err?.message||err);$('enter').textContent='TRY AGAIN';$('enter').disabled=false;$('enter').onclick=()=>location.reload();}}
 if(location.search.includes('verify'))window.museumTest={diagnostics,rooms,scene,player,checkCollision,teleport,renderer,aim(y,p){yaw=y;pitch=p;applyCamera();},get discovery(){return discoveryTarget?.title;}};
 loadModel();
 
