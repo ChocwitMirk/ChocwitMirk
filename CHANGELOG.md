@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Eyewitness Museum episode library preview
+
+- Published an independent Eyewitness Museum **episode screening preview** at `games/eyewitness-museum/index.html`; does not replace or modify the separate `games/the-museum` horror game or root bookshelf.
+- Added eight YouTube episode-to-gallery mappings in `games/eyewitness-museum/episodes.json`.
+- Documented local first-person museum v6 improvements and incomplete integration in `games/eyewitness-museum/CHANGELOG.md`. The full 3D HTML is not yet published; the user's G: drive cannot be updated from this session.
+- Rollback revision before changes: `8844f1c7f830c092b4168b92cad6b63fa1aa48ad`.
+
 ## 2026-11-29
 
 - Updated Moonie’s Fun Farm cover with the supplied gameplay screenshot of Moonie in the barnyard.
