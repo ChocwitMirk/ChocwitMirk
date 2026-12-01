@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30
+
+- Added the World Editor v0.47.0 to the orange-book menu. The book code opens the standalone editor page. The page asks search engines to skip indexing and is publicly reachable by URL.
+- The editor release includes the standalone HTML. Animation libraries, separate game projects, and local asset folders were left out of this website update.
+- Verified the two book codes and invalid-code handling with a local form test. Rollback revision is 27e414c8279ef20b43d29af8c882903c5832e3b2.
+
+
 ## 2026-11-30 — Eyewitness Museum V13 isolated HTML test script
 
 - Added `games/eyewitness-museum/staged-preview/museum-v13.js`, a standalone **test-only** snapshot of the protected Eyewitness museum staging branch code. This is only a separate external JavaScript resource for downloaded V13 HTML tests; it does **not** replace `games/the-museum/museum.js` or the functioning museum's `index.html`.

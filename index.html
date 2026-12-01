@@ -83,7 +83,12 @@
   }));
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (code.value.trim().toLowerCase() !== 'moregames') {
+    const enteredCode = code.value.trim().toLowerCase();
+    if (enteredCode === 'chocwitmirkworldeditor') {
+      window.location.assign('tools/world-editor/');
+      return;
+    }
+    if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');
       code.focus();
