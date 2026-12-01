@@ -1899,8 +1899,8 @@ function loadHouse(id) {
   }
   if (id === 'garden') OPENINGS.push(
     { id: 'bath', kind: 'door', axis: 'x', at: 17, c: 2, w: 1, into: 'bath', open: true, name: 'Bathroom door' },
-    { kind: 'arch', axis: 'z', at: 14, c: 10, w: 1.34 },
-    { id: 'backDoor', kind: 'door', axis: 'z', at: 14, c: 16, w: 1.15, into: 'living', open: true, name: 'Back door' }
+    { id: 'yardHallDoor', kind: 'door', axis: 'z', at: 14, c: 10, w: 1.34, into: 'hall', open: false, name: 'Hall back door' },
+    { id: 'backDoor', kind: 'door', axis: 'z', at: 14, c: 16, w: 1.15, into: 'living', open: false, name: 'Living-room back door' }
   );
   const back = id === 'garden' ? 14 : 21;
   for (const r of ROOMS) {
@@ -2277,21 +2277,26 @@ function resetItems() {
   items.length = 0;
   let n = 0;
   for (const p of PICKUPS) items.push({ id: 'i' + (++n), type: p.type, x: p.x, y: p.y, z: p.z, color: p.color, holder: null, ammo: 0 });
-  // weapons for this match: pistol always (one hiding place), sawed-off shotgun 45 % of the time (rare spot)
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const pistolSpots = LOOT_SPOTS.filter(l => !l.pool || l.pool.includes('pistol'));
-  const shotSpots = LOOT_SPOTS.filter(l => l.pool && l.pool.includes('sawed-off shotgun'));
-  // the pistol: hidden in one of the parents' drawers about half the games (search them to find out!)
   for (const d of drawers) { d.openT = 0; d.emptyT = 0; d.stash = null; }
-  const parentDrawers = drawers.filter(d => d.room === 'parents');
-  if (parentDrawers.length) { if (Math.random() < 0.5) pick(parentDrawers).stash = 'pistol'; }
-  else if (pistolSpots.length) { const l = pick(pistolSpots); items.push({ id: 'i' + (++n), type: 'pistol', x: l.x, y: l.y, z: l.z, spot: l.id, holder: null, ammo: COMBAT.pistol.ammo }); }
+  if (match.mode !== 'balloon' && match.mode !== 'keepy' && Math.random() < 0.1) {
+    const parentDrawers = drawers.filter(d => d.room === 'parents');
+    const pistolSpots = LOOT_SPOTS.filter(l => !l.pool || l.pool.includes('pistol'));
+    const shotSpots = LOOT_SPOTS.filter(l => l.pool?.includes('sawed-off shotgun'));
+    const useShotgun = shotSpots.length && ((!parentDrawers.length && !pistolSpots.length) || Math.random() < 0.5);
+    const type = useShotgun ? 'shotgun' : 'pistol';
+    const spots = useShotgun ? shotSpots : pistolSpots;
+    if (!useShotgun && parentDrawers.length) {
+      parentDrawers[Math.floor(Math.random() * parentDrawers.length)].stash = type;
+    } else if (spots.length) {
+      const l = spots[Math.floor(Math.random() * spots.length)];
+      items.push({ id: 'i' + (++n), type, x: l.x, y: l.y, z: l.z, spot: l.id, holder: null, ammo: COMBAT[type].ammo });
+    }
+  }
   if (car.p) {   // car keys: hidden in another room (drawer, counter, shelf…)
     let ks = LOOT_SPOTS.filter(l => l.pool && l.pool.includes('later') && l.room !== car.p.room);
     if (!ks.length) ks = LOOT_SPOTS.filter(l => l.room !== car.p.room);
-    if (ks.length) { const l = pick(ks); items.push({ id: 'i' + (++n), type: 'keys', x: l.x, y: l.y, z: l.z, spot: l.id, holder: null, ammo: 0 }); }
+    if (ks.length) { const l = ks[Math.floor(Math.random() * ks.length)]; items.push({ id: 'i' + (++n), type: 'keys', x: l.x, y: l.y, z: l.z, spot: l.id, holder: null, ammo: 0 }); }
   }
-  if (shotSpots.length && Math.random() < 0.45) { const l = pick(shotSpots); items.push({ id: 'i' + (++n), type: 'shotgun', x: l.x, y: l.y, z: l.z, spot: l.id, holder: null, ammo: COMBAT.shotgun.ammo }); }
   if (match.mode === 'balloon' || match.mode === 'keepy') {
     for (let i = items.length - 1; i >= 0; i--) if (!MELEE[items[i].type]?.thr) items.splice(i, 1);
     for (const d of drawers) d.stash = null;
@@ -4191,7 +4196,7 @@ const Assets = {
     return new Promise((res, rej) => {
       if (window.BBC_ASSETS && window.BBC_ASSETS[name]) return res();
       const s = document.createElement('script');
-      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby796' : '';
+      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby796-crawl2' : '';
       s.src = 'assets/models/' + name + '.js' + version;
       s.onload = () => (window.BBC_ASSETS && window.BBC_ASSETS[name]) ? res() : rej(new Error('empty ' + name));
       s.onerror = () => rej(new Error('missing ' + name));
@@ -4471,15 +4476,86 @@ function makeCleanBathOrCan(name, dims) {
   }
   return root;
 }
+function makeCleanOfficeFurniture(name, dims) {
+  const group = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, i) => value - dims.min[i]);
+  const materials = new Map();
+  const add = (geo, color, x, y, z) => {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    const mesh = new THREE.Mesh(geo, materials.get(color));
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  const box = (x, y, z, color, px, py, pz) => add(new THREE.BoxGeometry(x, y, z), color, px, py, pz);
+  if (name === 'bookshelf') {
+    const oak = 0x785034, trim = 0x956341;
+    box(w * 0.95, h, d * 0.09, 0x513727, 0, h / 2, -d * 0.44);
+    for (const sign of [-1, 0, 1]) box(w * 0.036, h, d, oak, sign * w * 0.48, h / 2, 0);
+    const colors = [0x64453c, 0xa28a63, 0x4d6266, 0x744139, 0x797b55, 0x4d494f];
+    for (let row = 0; row <= 5; row++) {
+      box(w, h * 0.026, d, row === 0 || row === 5 ? trim : oak, 0, h * (0.025 + row * 0.192), 0);
+      if (row === 5) break;
+      for (const side of [-1, 1]) for (let i = 0; i < 8; i++) {
+        const key = (i * 7 + row * 11 + (side + 1) * 3) % 17;
+        const height = h * (0.105 + key * 0.0026);
+        const x = side * w * 0.247 + (i - 3.5) * w * 0.052;
+        const z = d * (0.04 + (key % 3) * 0.07);
+        box(w * (0.037 + (key % 4) * 0.003), height, d * 0.47, colors[key % colors.length],
+          x, h * (0.039 + row * 0.192) + height / 2, z);
+        box(w * 0.025, h * 0.004, d * 0.008, 0xc3aa72, x, h * (0.02 + row * 0.192) + height, z + d * 0.237);
+      }
+    }
+  } else {
+    const fabric = 0x343639, edge = 0x27282a, base = 0x424448;
+    const cushion = (width, depth, height, radius, y, z, rotation) => {
+      const face = new THREE.Shape();
+      roundedFixturePath(face, width, depth, radius);
+      const geometry = new THREE.ExtrudeGeometry(face, { depth: height, curveSegments: 8, bevelEnabled: true,
+        bevelSize: radius * 0.20, bevelThickness: radius * 0.20, bevelSegments: 3 });
+      add(geometry, fabric, 0, y, z).rotation.x = rotation;
+    };
+    cushion(w * 0.72, d * 0.62, h * 0.082, w * 0.085, h * 0.44, d * 0.045, -Math.PI / 2);
+    cushion(w * 0.64, h * 0.45, d * 0.085, w * 0.085, h * 0.75, -d * 0.25, -0.10);
+    add(new THREE.CylinderGeometry(w * 0.035, w * 0.04, h * 0.34, 16), 0x777b7d, 0, h * 0.24, 0);
+    for (const side of [-1, 1]) {
+      box(w * 0.036, h * 0.13, d * 0.045, base, side * w * 0.41, h * 0.55, 0);
+      box(w * 0.09, h * 0.031, d * 0.45, edge, side * w * 0.41, h * 0.63, 0);
+    }
+    for (let i = 0; i < 5; i++) {
+      const angle = i * Math.PI * 2 / 5;
+      const x = Math.sin(angle), z = Math.cos(angle);
+      box(w * 0.054, h * 0.032, d * 0.45, base, x * w * 0.22, h * 0.073, z * d * 0.22).rotation.y = angle;
+      add(new THREE.SphereGeometry(h * 0.035, 12, 8), edge, x * w * 0.43, h * 0.035, z * d * 0.43);
+    }
+  }
+  if (name === 'bookshelf') {
+    const batches = new Map();
+    for (const mesh of [...group.children]) {
+      mesh.updateMatrix();
+      mesh.geometry.applyMatrix4(mesh.matrix);
+      if (!batches.has(mesh.material)) batches.set(mesh.material, []);
+      batches.get(mesh.material).push(mesh.geometry);
+      group.remove(mesh);
+    }
+    for (const [material, parts] of batches) {
+      group.add(new THREE.Mesh(mergeGeometries(parts), material));
+      for (const part of parts) part.dispose();
+    }
+  }
+  return group;
+}
 async function loadPlacement(p, gen) {
   try {
     const guitar = p.model === 'guitar_acoustic' || p.model === 'guitar_golden';
-    const cleanProp = ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
+    const officeProp = p.model === 'bookshelf' || p.model === 'office_chair';
+    const cleanProp = officeProp || ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
     const sc = guitar || cleanProp ? null : (await Assets.get(p.model)).scene;
     if (gen !== World.gen) return;                       // a different map was loaded meanwhile
     const d = C.MODEL_DIMS[p.model];
     const g = guitar ? makeGuitar(p.model === 'guitar_golden') :
       p.model === 'toilet_white' ? makeCleanToilet(d) :
+      officeProp ? makeCleanOfficeFurniture(p.model, d) :
       cleanProp ? makeCleanBathOrCan(p.model, d) : centred(sc, d);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot;
     g.scale.setScalar(p.scale * (guitar ? d.max[1] - d.min[1] : 1));
