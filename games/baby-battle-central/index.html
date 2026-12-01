@@ -504,6 +504,7 @@ const colliders = [];  // axis-aligned boxes
 
 // Dimensions of the optimised GLB models (model units), injected by the asset build step.
 const MODEL_DIMS = /*MODEL_DIMS*/{"aircon":{"min":[-0.9362,-0.6996,-0.4775],"max":[0.9465,0.7073,0.4667],"color":6248015},"amp":{"min":[-0.9482,-0.7971,-0.4719],"max":[0.9447,0.7842,0.4706],"color":3354668},"armchair_blue":{"min":[-0.9314,-0.9615,-0.7988],"max":[0.9286,0.9512,0.7944],"color":3297667},"armchair_brown":{"min":[-0.4941,-0.5,-0.4805],"max":[0.4961,0.5,0.4805],"color":6967085},"baby_a":{"min":[-0.7511295676231384,5.935048452698766e-9,-0.19874998927116394],"max":[0.7511296272277832,1.6999998092651367,0.19874995946884155],"color":4535342},"baby_b":{"min":[-0.7891556620597839,6.684356179675888e-9,-0.2284412682056427],"max":[0.7891556620597839,1.7000000476837158,0.2284412682056427],"color":12688269},"bed_metal":{"min":[-0.5499,-0.4481,-0.9491],"max":[0.5499,0.4442,0.9491],"color":13151355},"books_classic":{"min":[-0.9975,-0.6805,-0.4665],"max":[0.9962,0.6678,0.463],"color":7695202},"books_stack":{"min":[-0.9312,-0.6313,-1.0045],"max":[0.9239,0.6354,1.0012],"color":9527613},"bookshelf":{"min":[-0.9546,-0.9023,-0.2158],"max":[0.9534,0.8858,0.2136],"color":5782568},"boombox":{"min":[-0.9464,-0.5368,-0.3185],"max":[0.9442,0.5304,0.3301],"color":4802887},"chair_wood":{"min":[-0.4354,-0.9591,-0.4997],"max":[0.435,0.9513,0.5013],"color":4664347},"computer":{"min":[-0.9472,-0.7519,-0.9043],"max":[0.9483,0.7496,0.9026],"color":11773831},"door":{"min":[-0.4144,-0.9523,-0.0721],"max":[0.4127,0.95,0.0702],"color":7355431},"fridge":{"min":[-0.4579,-1,-0.5031],"max":[0.4579,1,0.5031],"color":5460819},"gaiwan":{"min":[-0.4369,-0.946,-0.5017],"max":[0.4375,0.9483,0.5049],"color":6172957},"garbage_bags":{"min":[-0.9279,-0.9563,-0.6607],"max":[0.936,0.9385,0.6533],"color":3289907},"guitar_acoustic":{"min":[-0.3468,-0.953,-0.0995],"max":[0.3473,0.9511,0.1012],"color":9657136},"guitar_golden":{"min":[-0.3404,-0.9447,-0.3048],"max":[0.3365,0.9481,0.2705],"color":6835761},"handgun":{"min":[-0.9549,-0.6157,-0.1743],"max":[0.9521,0.6145,0.1758],"color":4999753},"harmony":{"min":[-0.7953,-0.3828,-0.2716],"max":[0.7954,0.3837,0.2857],"color":9135179},"hearth":{"min":[-0.9566,-0.7608,-0.4216],"max":[0.9547,0.7601,0.4219],"color":4994603},"lamp":{"min":[-0.2737,-0.5,-0.2736],"max":[0.2738,0.5009,0.2756],"color":7228974},"memories":{"min":[-0.4636,-0.9508,-0.4592],"max":[0.4619,0.9488,0.4575],"color":13153943},"microwave":{"min":[-0.953,-0.5342,-0.5851],"max":[0.953,0.5342,0.5851],"color":12369084},"music_box":{"min":[-0.9519,-0.9388,-0.9188],"max":[0.9509,0.9436,0.9147],"color":4008216},"office_chair":{"min":[-0.5782,-0.949,-0.5874],"max":[0.6054,0.9537,0.5879],"color":4013630},"owl":{"min":[-0.6296,-0.9526,-0.3438],"max":[0.6299,0.9488,0.319],"color":9921345},"piano":{"min":[-0.9678,-0.7767,-0.4214],"max":[0.96,0.7996,0.4134],"color":6238230},"plant":{"min":[-0.4901,-0.9506,-0.4939],"max":[0.4852,0.9488,0.5039],"color":5406235},"radiator":{"min":[-0.9432,-0.9064,-0.2665],"max":[0.9424,0.9045,0.2771],"color":13347974},"range":{"min":[-0.6568,-0.951,-0.6551],"max":[0.6549,0.9535,0.6499],"color":10129796},"shotgun":{"min":[-3.7227,-0.8664,-0.2336],"max":[3.7136,0.8567,0.2333],"color":3091499},"sink":{"min":[-0.8174,-0.9514,-0.4433],"max":[0.8136,0.939,0.439],"color":15395557},"sofa_plaid":{"min":[-1.0023,-0.4632,-0.4633],"max":[1.0006,0.455,0.4569],"color":5192749},"sofa_teal":{"min":[-0.9489,-0.3772,-0.4095],"max":[0.9469,0.3773,0.4063],"color":1725284},"threshold":{"min":[-0.4844,-0.9969,-0.1474],"max":[0.4844,0.9975,0.1369],"color":8473649},"toilet_dirty":{"min":[-0.3242,-0.5,-0.4844],"max":[0.3242,0.5,0.4844],"color":8024412},"toilet_throne":{"min":[-0.5209,-0.9504,-0.8315],"max":[0.5186,0.9502,0.8336],"color":16514043},"toilet_white":{"min":[-0.4595,-0.952,-0.7706],"max":[0.4587,0.951,0.7681],"color":16777215},"trash_green":{"min":[9.6927,-2.7719,8.2805],"max":[10.5019,-1.9344,8.7652],"color":5459772},"trash_metal":{"min":[-0.575,-0.9507,-0.5647],"max":[0.6117,0.9426,0.5627],"color":8223604},"tub_claw":{"min":[-0.5,-0.1934,-0.2441],"max":[0.5,0.1943,0.2441],"color":10261122},"tub_rect":{"min":[-0.9463,-0.2081,-0.4353],"max":[0.9444,0.2094,0.4336],"color":13287594},"tv":{"min":[-0.9522,-0.718,-0.6972],"max":[0.9516,0.7167,0.7142],"color":2631201},"wardrobe":{"min":[-0.4906,-0.9508,-0.3319],"max":[0.4887,0.9488,0.3207],"color":9002290},"spike_trap":{"min":[-0.9995,-0.1833,-0.9601],"max":[0.9889,0.1831,0.9622],"color":6707800},"cake_rainbow":{"min":[0.23,0,0.79],"max":[0.63,0.2662,1.19],"color":14134646},"cake_chocolate":{"min":[-0.63,0,0.79],"max":[-0.23,0.2662,1.19],"color":5711385},"cake_strawberry":{"min":[-1.06,0,0.79],"max":[-0.66,0.2662,1.19],"color":16087435},"cookie_a":{"min":[-1.1746,0,0.14],"max":[-0.9346,0.0299,0.38],"color":15108176},"cookie_c":{"min":[0.9855,0,0.1402],"max":[1.2252,0.04,0.3798],"color":15439958},"candy_swirl":{"min":[0.74,0,0.3603],"max":[0.98,0.05,0.5997],"color":16491443},"candy_gumdrop":{"min":[1.6796,0,0.5996],"max":[1.9204,0.0656,0.8404],"color":11657277},"candy_cane":{"min":[3.885,0.015,-0.123],"max":[3.9914,0.045,0.29],"color":16351109},"explorer":{"min":[-0.4309536814689636,-3.5847671497890587e-9,-0.24832800030708313],"max":[0.4309536814689636,1.7000000476837158,0.24832798540592194],"color":14196858},"cookie_jar":{"min":[-1.2294,0.01,-0.4248],"max":[-0.6199,0.64,0.1848],"color":13154464},"candy_jar":{"min":[1.6275,0,-0.5125],"max":[1.9525,0.48,-0.1875],"color":13154464},"car_minivan":{"min":[-0.4292379915714264,-0.38786596059799194,-0.9500110149383545],"max":[0.4294559955596924,0.3867639899253845,0.9507359266281128],"color":15000804}}/*END_MODEL_DIMS*/;
+MODEL_DIMS.doghouse = { min: [-0.58, 0, -0.61], max: [0.58, 0.99, 0.61], color: 0xa13d2d };   // built in code (makeCleanDogHouse), not a scan
 const PLACEMENTS = []; // 3D model placements (rendered by the GAME module; colliders are made here)
 let curGroup = null;   // primitives made inside withGroup() are hidden once that model loads
 function withGroup(id, fn) { const g = curGroup; curGroup = id; fn(); curGroup = g; }
@@ -1761,6 +1762,48 @@ const HOUSE_LAYOUTS = {
     ['kitchen', 11, 21, 4, 8], ['living', 11, 21, 8, 14], ['yard', 0, 21, 14, 24]
   ] }
 };
+// Classic cedar privacy fence, drawn only (the yard's fence colliders are separate). axis: the direction the fence
+// runs; at: its outside face; a0..a1: its extent; inward: which way the yard is (+1 / -1 across the run).
+const FENCE_BOARDS = [0xa8784a, 0x9c6c40, 0xb08350, 0xa27245];
+function privacyFence(axis, at, a0, a1, inward) {
+  const part = (s0, s1, y0, y1, d0, d1, color) => {         // s: along the run, d: inward from the outside face
+    const p0 = at + inward * d0, p1 = at + inward * d1;
+    if (axis === 'z') deco('yard', Math.min(p0, p1), Math.max(p0, p1), y0, y1, s0, s1, color);
+    else deco('yard', s0, s1, y0, y1, Math.min(p0, p1), Math.max(p0, p1), color);
+  };
+  const board = 0.14, gap = 0.007, n = Math.floor((a1 - a0) / (board + gap));
+  const step = (a1 - a0) / n;
+  for (let i = 0; i < n; i++) {
+    const s0 = a0 + i * step, s1 = s0 + step - gap, color = FENCE_BOARDS[(i * 7 + Math.floor(a0)) % FENCE_BOARDS.length];
+    part(s0, s1, 0.03, 1.52, 0, 0.022, color);
+    part(s0 + (s1 - s0) * 0.2, s1 - (s1 - s0) * 0.2, 1.52, 1.58, 0, 0.022, color);   // dog-eared top
+  }
+  for (const [y0, y1] of [[0.24, 0.33], [1.18, 1.27]]) part(a0, a1, y0, y1, 0.022, 0.057, 0x8a5f38);   // backer rails
+  const posts = Math.max(1, Math.round((a1 - a0) / 2.4));
+  for (let i = 0; i <= posts; i++) {
+    const c = Math.min(a1 - 0.045, Math.max(a0 + 0.045, a0 + (a1 - a0) * i / posts));
+    part(c - 0.045, c + 0.045, 0, 1.62, 0.022, 0.112, 0x7d5533);
+    part(c - 0.055, c + 0.055, 1.62, 1.66, 0.017, 0.117, 0x6e4a2c);                      // post cap
+  }
+}
+// A big kennel at the back of the yard: babies have to crawl through the arched door, and inside is a hiding spot.
+// Its door faces the house (-z). Walls and a stepped roof collide; the roof is too high to mantle onto from the grass.
+function dogHouse(cx, cz) {
+  place('doghouse', 'doghouse', 'yard', { x: cx, z: cz, s: 1, rot: Math.PI, collide: false, fallback: false });
+  const W = 1.0, D = 1.1, H = 0.62, t = 0.05, tag = 'yard:doghouse';
+  const x0 = cx - W / 2, x1 = cx + W / 2, z0 = cz - D / 2, z1 = cz + D / 2;
+  addCollider(x0, 0, z1 - t, x1, H, z1, tag);                      // back
+  addCollider(x0, 0, z0, x0 + t, H, z1, tag);                      // sides
+  addCollider(x1 - t, 0, z0, x1, H, z1, tag);
+  addCollider(x0, 0, z0, cx - 0.21, H, z0 + t, tag);               // front, either side of the door
+  addCollider(cx + 0.21, 0, z0, x1, H, z0 + t, tag);
+  addCollider(cx - 0.21, 0.45, z0, cx + 0.21, H, z0 + t, tag);     // above the door
+  for (let i = 0; i < 5; i++) {                                    // roof, in steps that follow the two slopes
+    const a = -0.58 + i * 0.232, mid = Math.abs(a + 0.116);
+    addCollider(cx + a, H, z0 - 0.06, cx + a + 0.232, 0.97 - mid / 0.58 * 0.36, z1 + 0.06, tag);
+  }
+  hideZone('the dog house', { minX: x0 + t, maxX: x1 - t, minZ: z0 + t, maxZ: z1 - t }, 0.04);
+}
 function furnishPresetRoom(r, house) {
   const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
   const grand = house === 'grand', garden = house === 'garden';
@@ -1781,12 +1824,14 @@ function furnishPresetRoom(r, house) {
       prop('trash_metal', r.x1 - 0.6, r.z1 - 0.7);
       break;
     case 'living':
-    case 'play':
-      prop(r.id === 'living' && grand ? 'sofa_teal' : 'sofa_plaid', cx - 1.45, cz - 1.35, 0, HALF_PI);
+    case 'play': {
+      const sofa = prop(r.id === 'living' && grand ? 'sofa_teal' : 'sofa_plaid', cx - 1.45, cz - 1.35, 0, HALF_PI);
       table(cx + 0.15, cz - 1.35, 0.44, 'coffeeTableTop');
       prop('armchair_blue', r.x1 - 0.85, r.z1 - 0.85, 0, -HALF_PI);
       prop('plant', r.x1 - 0.65, r.z0 + 0.65);
-      prop('guitar_acoustic', r.x0 + 0.7, r.z1 - 0.65);
+      // guitar stands just past the sofa's end, face to the room, neck resting on the arm
+      const guitar = prop('guitar_acoustic', sofa.x + 0.12, sofa.box.maxZ + 0.21, 0, HALF_PI);
+      guitar.lean = 0.31;
       if (grand && r.id === 'living') {
         rug(r.id, cx - 2.25, cx + 2.1, cz - 2.45, cz + 0.2, 0x788987);
         const console = prop('harmony', r.x1 - 0.45, cz - 1.6, 0, -HALF_PI);
@@ -1804,6 +1849,7 @@ function furnishPresetRoom(r, house) {
         prop('tv', r.x1 - 0.57, cz - 1.25, 0, -HALF_PI);
       }
       break;
+    }
     case 'kitchen':
       cabinet(r.id + '-range', 'range', r.id, { x: r.x0 + 1.15, z: r.z0 + 0.6, h: FURNITURE.range.fit.h, name: 'Oven' });
       prop('fridge', r.x1 - 0.7, r.z0 + 0.56);
@@ -1843,7 +1889,7 @@ function furnishPresetRoom(r, house) {
         for (const [dx, dz, color] of [[-0.28, 0.12, 0x315a3b], [0.22, 0.14, 0x794621], [0.34, -0.03, 0x45686d]]) {
           PICKUPS.push({ x: x + dx, y: top, z: z + dz, type: 'bottle', color });
         }
-        prop('amp', r.x0 + 1.1, r.z1 - 0.7);
+        prop('amp', r.x0 + 1.1, r.z1 - 0.7, 0, Math.PI);     // grille toward the room
       }
       break;
     case 'bath':
@@ -1883,7 +1929,7 @@ function furnishPresetRoom(r, house) {
       break;
     }
     case 'closet':
-      prop('bookshelf', cx, r.z1 - 0.38);
+      prop('bookshelf', cx, r.z1 - 0.38, 0, Math.PI);      // against the back wall, books facing into the closet
       prop('boombox', r.x1 - 0.48, r.z0 + 0.9);
       break;
     case 'yard':
@@ -1947,10 +1993,15 @@ function loadHouse(id) {
   for (const room of ROOMS) furnishPresetRoom(room, id);
   if (id === 'garden') {
     const y = ROOM_BY_ID.yard;
-    const fence = (x0, x1, z0, z1) => box('yard', x0, x1, 0, 1.58, z0, z1, COL.wood, { tex: 'grain', tag: 'yardFence' });
+    // collision stays the plain 12 cm slab it always was; what you see is a cedar privacy fence inside that footprint
+    const fence = (x0, x1, z0, z1) => box('yard', x0, x1, 0, 1.58, z0, z1, COL.wood, { tag: 'yardFence', render: false });
     fence(y.x0, y.x0 + 0.12, y.z0 - 0.08, y.z1);
     fence(y.x1 - 0.12, y.x1, y.z0 - 0.08, y.z1);
     fence(y.x0, y.x1, y.z1 - 0.12, y.z1);
+    privacyFence('z', y.x0, y.z0 - 0.08, y.z1 - 0.12, 1);       // west side, yard to the east
+    privacyFence('z', y.x1, y.z0 - 0.08, y.z1 - 0.12, -1);      // east side, yard to the west
+    privacyFence('x', y.z1, y.x0, y.x1, -1);                    // back fence, yard toward the house
+    dogHouse(y.x1 - 3.4, y.z1 - 0.8);
   }
   buildDoors(false);
   for (const r of ROOMS) {
@@ -4425,6 +4476,8 @@ function softPropMap(source) {
   }
   return softerPropMaps.get(source);
 }
+// Scans whose texture holds up at full resolution: the 96px soft map smears their atlas islands into blotches.
+const FULL_TEXTURE_PROPS = new Set(['amp', 'threshold', 'tub_claw', 'owl', 'memories', 'wardrobe']);
 function applyPropFinish(material) {
   const finish = material.userData.propFinish;
   if (!finish) return;
@@ -4450,7 +4503,7 @@ function toonify(root, room, model) {
         const solid = CLEAN_FINISHES[model];
         t.userData.propFinish = {
           originalMap: t.map, originalColor: t.color.clone(), vertexColors: t.vertexColors,
-          cleanMap: solid ? null : (['amp', 'threshold', 'tub_claw'].includes(model) ? t.map : softPropMap(t.map)),
+          cleanMap: solid ? null : (FULL_TEXTURE_PROPS.has(model) ? t.map : softPropMap(t.map)),
           cleanColor: solid ? new THREE.Color(solid) : t.color.clone()
         };
         applyPropFinish(t);
@@ -4528,50 +4581,177 @@ function splitCabinetFront(g, dims) {
   }
   return front;
 }
+// A scanned cabinet is a closed shell, so cutting its front off leaves the inside of the scan (stray atlas islands,
+// open wall edges) on show. Line the opening with a plain interior and cap the back of the cut-out front.
+const CABINET_INTERIORS = { owl: 0x6a4328, wardrobe: 0x74492b, fridge: 0xe6ebea, memories: 0xe9e1cc };
+function addCabinetLiner(g, front, dims, model, room) {
+  const color = CABINET_INTERIORS[model];
+  if (color == null) return;
+  const [W, H, D] = dims.max.map((value, axis) => value - dims.min[axis]);
+  const t = Math.min(W, D) * 0.07, cut = D * 0.37, back = -D / 2 + t, depth = cut - back;
+  const material = new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT, side: THREE.DoubleSide });
+  material.userData.base = material.color.clone();
+  Mat.register(room, material);
+  const shade = new THREE.MeshToonMaterial({ color: new THREE.Color(color).multiplyScalar(0.8), gradientMap: GRADIENT, side: THREE.DoubleSide });
+  shade.userData.base = shade.color.clone();
+  Mat.register(room, shade);
+  const panel = (parent, w, h, d, x, y, z, m = material) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+  };
+  const thin = t * 0.25, innerW = W - 2 * t, innerH = H - 2 * t;
+  panel(g, innerW, innerH, thin, 0, H / 2, back, shade);                                   // back
+  for (const side of [-1, 1]) panel(g, thin, innerH, depth, side * (W / 2 - t), H / 2, back + depth / 2);
+  panel(g, innerW, thin, depth, 0, t, back + depth / 2);                                    // floor
+  panel(g, innerW, thin, depth, 0, H - t, back + depth / 2);                                // ceiling
+  panel(front, W - t, H - t, thin, 0, H / 2, cut - thin);                                   // inside of the door
+}
+// Procedural wood grain for the guitar (drawn once, shared): fine straight lines with a little drift and figure.
+const guitarTextures = new Map();
+function guitarWood(kind) {
+  if (guitarTextures.has(kind)) return guitarTextures.get(kind);
+  const look = {
+    spruce: { base: '#dcae74', dark: 'rgba(150,96,46,', light: 'rgba(255,232,190,', lines: 70, alpha: 0.32 },
+    golden: { base: '#e3a24f', dark: 'rgba(150,84,30,', light: 'rgba(255,214,150,', lines: 60, alpha: 0.32 },
+    mahogany: { base: '#6d3a22', dark: 'rgba(40,16,8,', light: 'rgba(150,82,48,', lines: 46, alpha: 0.42 },
+    rosewood: { base: '#3a2419', dark: 'rgba(14,6,3,', light: 'rgba(96,58,38,', lines: 40, alpha: 0.45 },
+    tortoise: { base: '#3d1c0f', dark: 'rgba(14,5,2,', light: 'rgba(150,70,28,', lines: 0, alpha: 0.5 }
+  }[kind];
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = look.base; g.fillRect(0, 0, 256, 256);
+  let seed = kind.length * 977;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (kind === 'tortoise') {
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = (rnd() < 0.5 ? look.dark : look.light) + (0.25 + rnd() * 0.4) + ')';
+      g.beginPath(); g.ellipse(rnd() * 256, rnd() * 256, 6 + rnd() * 22, 3 + rnd() * 10, rnd() * Math.PI, 0, Math.PI * 2); g.fill();
+    }
+  } else {
+    for (let i = 0; i < look.lines; i++) {                     // grain runs along the texture's v (the guitar's length)
+      const x = rnd() * 256, w = 0.6 + rnd() * (kind === 'spruce' || kind === 'golden' ? 1.2 : 2.6), drift = (rnd() - 0.5) * 10;
+      g.strokeStyle = (rnd() < 0.7 ? look.dark : look.light) + (look.alpha * (0.4 + rnd() * 0.6)) + ')';
+      g.lineWidth = w;
+      g.beginPath(); g.moveTo(x, 0);
+      for (let y = 32; y <= 256; y += 32) g.lineTo(x + Math.sin(y / 40 + i) * 2 + drift * y / 256, y);
+      g.stroke();
+    }
+    if (kind === 'mahogany' || kind === 'rosewood') for (let i = 0; i < 14; i++) {   // soft ribbon figure
+      g.fillStyle = look.light + (0.05 + rnd() * 0.06) + ')';
+      g.fillRect(0, rnd() * 256, 256, 3 + rnd() * 10);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  guitarTextures.set(kind, tex);
+  return tex;
+}
 function makeGuitar(golden) {
   const guitar = new THREE.Group();
-  const wood = golden ? 0xe5a350 : 0xdeaa71;
-  const edge = golden ? 0x5e2823 : 0x754533;
-  const ebony = 0x352622, ivory = 0xf2daaa, metal = 0xd5d4c7;
+  const top = golden ? 'golden' : 'spruce';
+  const ebony = 0x2a1d18, ivory = 0xf0dcb0, cream = 0xe9d6ae, metal = 0xd5d4c7, nickel = 0xb9bab2;
   const materials = new Map();
-  const add = (geometry, color, x = 0, y = 0, z = 0) => {
-    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
-    const mesh = new THREE.Mesh(geometry, materials.get(color));
+  const mat = (key, make) => { if (!materials.has(key)) materials.set(key, make()); return materials.get(key); };
+  const solid = color => mat(color, () => new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+  const wood = (kind, rx, ry, tint = 0xffffff, turn = 0) => mat([kind, rx, ry, tint, turn].join(), () => {
+    const map = guitarWood(kind).clone();
+    map.repeat.set(rx, ry); map.rotation = turn; map.needsUpdate = true;
+    return new THREE.MeshToonMaterial({ color: tint, map, gradientMap: GRADIENT });
+  });
+  const add = (geometry, material, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geometry, typeof material === 'number' ? solid(material) : material);
     mesh.position.set(x, y, z);
     guitar.add(mesh);
     return mesh;
   };
-  const body = new THREE.Shape();
-  body.moveTo(0, 0);
-  body.bezierCurveTo(0.17, 0, 0.205, 0.06, 0.195, 0.14);
-  body.bezierCurveTo(0.19, 0.21, 0.105, 0.23, 0.131, 0.3);
-  body.bezierCurveTo(0.17, 0.38, 0.13, 0.45, 0, 0.45);
-  body.bezierCurveTo(-0.13, 0.45, -0.17, 0.38, -0.131, 0.3);
-  body.bezierCurveTo(-0.105, 0.23, -0.19, 0.21, -0.195, 0.14);
-  body.bezierCurveTo(-0.205, 0.06, -0.17, 0, 0, 0);
-  const shell = new THREE.ExtrudeGeometry(body, { depth: 0.085, bevelEnabled: false, curveSegments: 10 });
-  guitar.add(new THREE.Mesh(shell, [
-    new THREE.MeshToonMaterial({ color: wood, gradientMap: GRADIENT }),
-    new THREE.MeshToonMaterial({ color: edge, gradientMap: GRADIENT })
-  ]));
-  add(new THREE.CircleGeometry(0.052, 24), ebony, 0, 0.314, 0.086);
-  add(new THREE.RingGeometry(0.053, 0.058, 24), ivory, 0, 0.314, 0.087);
-  add(new THREE.BoxGeometry(0.142, 0.026, 0.016), ebony, 0, 0.165, 0.087);
-  add(new THREE.BoxGeometry(0.061, 0.457, 0.04), edge, 0, 0.624, 0.055);
-  add(new THREE.BoxGeometry(0.052, 0.451, 0.018), ebony, 0, 0.624, 0.084);
-  add(new THREE.BoxGeometry(0.082, 0.147, 0.034), edge, 0, 0.9265, 0.068);
-  const details = [];
+  const box = (w, h, d, material, x, y, z) => add(new THREE.BoxGeometry(w, h, d), material, x, y, z);
+  const disc = (r, material, x, y, z, seg = 16) => add(new THREE.CircleGeometry(r, seg), material, x, y, z);
+  const ring = (r0, r1, material, x, y, z) => add(new THREE.RingGeometry(r0, r1, 40), material, x, y, z);
+  // body outline (unchanged): 0.41 wide, 0.45 long, 8.5 cm deep
+  const outline = (s = 1) => {
+    const b = new THREE.Shape(), cy = 0.225;
+    const P = (x, y) => [x * s, cy + (y - cy) * s];
+    b.moveTo(...P(0, 0));
+    b.bezierCurveTo(...P(0.17, 0), ...P(0.205, 0.06), ...P(0.195, 0.14));
+    b.bezierCurveTo(...P(0.19, 0.21), ...P(0.105, 0.23), ...P(0.131, 0.3));
+    b.bezierCurveTo(...P(0.17, 0.38), ...P(0.13, 0.45), ...P(0, 0.45));
+    b.bezierCurveTo(...P(-0.13, 0.45), ...P(-0.17, 0.38), ...P(-0.131, 0.3));
+    b.bezierCurveTo(...P(-0.105, 0.23), ...P(-0.19, 0.21), ...P(-0.195, 0.14));
+    b.bezierCurveTo(...P(-0.205, 0.06), ...P(-0.17, 0), ...P(0, 0));
+    return b;
+  };
+  // sides and back in figured mahogany; the soundboard, binding and purfling sit on the front as thin layers
+  const shell = new THREE.ExtrudeGeometry(outline(), { depth: 0.085, bevelEnabled: false, curveSegments: 14 });
+  guitar.add(new THREE.Mesh(shell, [wood('mahogany', 2.2, 2.2, golden ? 0xb05048 : 0xffffff), wood('mahogany', 1.4, 12, golden ? 0xb05048 : 0xffffff, Math.PI / 2)]));
+  add(new THREE.ShapeGeometry(outline(), 14), cream, 0, 0, 0.0852);                     // binding
+  add(new THREE.ShapeGeometry(outline(0.985), 14), 0x3b2418, 0, 0, 0.0855);             // purfling
+  add(new THREE.ShapeGeometry(outline(0.975), 14), wood(top, 2.4, 2.2, golden ? 0xffb35c : 0xffffff), 0, 0, 0.0858);  // spruce top
+  const back = add(new THREE.ShapeGeometry(outline(), 14), cream, 0, 0, -0.0004);       // back binding
+  back.rotation.y = Math.PI;
+  const backWood = add(new THREE.ShapeGeometry(outline(0.982), 14), wood('mahogany', 2.2, 2.2, golden ? 0xb05048 : 0xffffff), 0, 0, -0.0008);
+  backWood.rotation.y = Math.PI;
+  box(0.006, 0.43, 0.002, cream, 0, 0.225, -0.0012);                                  // back centre strip
+  // soundhole and rosette
+  const z = 0.0862;
+  disc(0.052, 0x120c0a, 0, 0.314, z, 32);
+  ring(0.053, 0.057, ivory, 0, 0.314, z + 0.0002);
+  ring(0.058, 0.064, 0x5a3424, 0, 0.314, z + 0.0002);
+  ring(0.0645, 0.0665, ivory, 0, 0.314, z + 0.0002);
+  ring(0.068, 0.0695, 0x2c1c15, 0, 0.314, z + 0.0002);
+  // teardrop tortoiseshell pickguard below the soundhole, treble side
+  const guard = new THREE.Shape();
+  guard.moveTo(0.032, 0.262);
+  guard.bezierCurveTo(0.05, 0.236, 0.1, 0.214, 0.12, 0.238);
+  guard.bezierCurveTo(0.138, 0.262, 0.118, 0.31, 0.072, 0.322);
+  guard.bezierCurveTo(0.064, 0.3, 0.05, 0.276, 0.032, 0.262);
+  add(new THREE.ShapeGeometry(guard, 12), wood('tortoise', 6, 6), 0, 0, z + 0.0004);
+  // bridge: rosewood with wings, ivory saddle, six pins
+  box(0.13, 0.026, 0.008, wood('rosewood', 1, 0.3), 0, 0.165, z + 0.004);
+  box(0.07, 0.03, 0.011, wood('rosewood', 1, 0.3), 0, 0.165, z + 0.0055);
+  box(0.074, 0.0035, 0.006, ivory, 0, 0.174, z + 0.012);
   for (let i = 0; i < 6; i++) {
-    const x = (i - 2.5) * 0.006;
-    details.push(x, 0.169, 0.103, x, 0.919 + (i % 3) * 0.02, 0.103);
-    add(new THREE.BoxGeometry(0.028, 0.013, 0.018), metal, (i < 3 ? -1 : 1) * 0.046, 0.884 + (i % 3) * 0.036, 0.07);
+    const pin = add(new THREE.CylinderGeometry(0.0034, 0.0034, 0.004, 8), ivory, (i - 2.5) * 0.0105, 0.158, z + 0.0115);
+    pin.rotation.x = Math.PI / 2;
   }
+  add(new THREE.CylinderGeometry(0.006, 0.006, 0.01, 10), ivory, 0, -0.004, 0.042);                // end pin
+  // neck: mahogany with heel, rosewood fretboard, nickel frets, pearl dots, bone nut
+  box(0.061, 0.457, 0.05, wood('mahogany', 0.4, 2.5), 0, 0.624, 0.06);
+  box(0.05, 0.05, 0.05, wood('mahogany', 0.4, 0.4), 0, 0.455, 0.035);                 // heel
+  box(0.054, 0.451, 0.006, wood('rosewood', 0.4, 3), 0, 0.624, 0.0885);
+  box(0.057, 0.451, 0.0045, cream, 0, 0.624, 0.0875);                                   // fretboard binding
+  const frets = [];
   for (let i = 0, y = 0.836; i < 13; i++) {
-    details.push(-0.025, y, 0.095, 0.025, y, 0.095);
+    frets.push(y);
+    box(0.054, 0.0022, 0.0025, nickel, 0, y, 0.0922);
     y -= 0.043 * 0.945 ** i;
   }
-  const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(details, 3));
-  guitar.add(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: metal })));
+  for (const n of [3, 5, 7, 9]) disc(0.0035, 0xf3efe4, 0, (frets[n - 1] + frets[n]) / 2, 0.0917, 12);
+  for (const x of [-0.011, 0.011]) disc(0.0035, 0xf3efe4, x, (frets[11] + frets[12]) / 2, 0.0917, 12);
+  box(0.054, 0.006, 0.007, ivory, 0, 0.851, 0.091);                                     // nut
+  // headstock: mahogany with an ebony face, posts and tuner buttons
+  box(0.082, 0.147, 0.034, wood('mahogany', 0.6, 0.6), 0, 0.9265, 0.068);
+  box(0.078, 0.141, 0.003, ebony, 0, 0.9275, 0.0855);
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? -1 : 1, y = 0.884 + (i % 3) * 0.036;
+    const post = add(new THREE.CylinderGeometry(0.0035, 0.0035, 0.008, 8), metal, side * 0.022, y, 0.089);
+    post.rotation.x = Math.PI / 2;
+    box(0.018, 0.012, 0.014, nickel, side * 0.048, y, 0.07);                            // gear housing
+    box(0.006, 0.004, 0.004, metal, side * 0.059, y, 0.07);                             // shaft
+    const button = add(new THREE.CylinderGeometry(0.008, 0.008, 0.005, 12), 0xefe6d2, side * 0.066, y, 0.07);
+    button.rotation.z = Math.PI / 2;
+  }
+  // strings: saddle to nut, then to their posts
+  const strings = [];
+  for (let i = 0; i < 6; i++) {
+    const x = (i - 2.5) * 0.0062, side = i < 3 ? -1 : 1, py = 0.884 + (i % 3) * 0.036;
+    strings.push(x * 1.6, 0.176, 0.1015, x, 0.852, 0.0948, x, 0.852, 0.0948, side * 0.022, py, 0.093);
+  }
+  const lines = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(strings, 3));
+  guitar.add(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: 0xe6e3d6 })));
   guitar.position.z = -0.043;
   const root = new THREE.Group();
   root.add(guitar);
@@ -4780,26 +4960,119 @@ function makeCleanRange(dims, hinged) {
   }
   return root;
 }
+// The scanned microwave's texture is a patchwork of black and white slivers, so its window reads as broken glass.
+// Same footprint and look: white cabinet, framed dark window on the left, control strip with display, keypad and dial.
+function makeCleanMicrowave(dims) {
+  const root = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, axis) => value - dims.min[axis]);
+  const white = 0xeeebe4, trim = 0xd9d6ce, glass = 0x1c1e1f, panel = 0xe4e1d9, key = 0xc9c6bd, dark = 0x2d2f30;
+  const materials = new Map();
+  const add = (geo, color, x, y, z) => {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    const mesh = new THREE.Mesh(geo, materials.get(color));
+    mesh.position.set(x, y, z);
+    root.add(mesh);
+    return mesh;
+  };
+  const box = (x, y, z, color, px, py, pz) => add(new THREE.BoxGeometry(x, y, z), color, px, py, pz);
+  const shell = new THREE.Shape();
+  roundedFixturePath(shell, w, h * 0.94, h * 0.07);
+  const body = new THREE.ExtrudeGeometry(shell, { depth: d * 0.94, bevelEnabled: false, curveSegments: 6 });
+  add(body, white, 0, h * 0.53, -d * 0.47);
+  for (const x of [-w * 0.4, w * 0.4]) for (const z of [-d * 0.36, d * 0.36]) box(w * 0.07, h * 0.06, d * 0.07, dark, x, h * 0.03, z);
+  const front = d * 0.47, doorW = w * 0.70, doorX = -w / 2 + doorW / 2 + w * 0.02;
+  box(doorW, h * 0.84, d * 0.03, trim, doorX, h * 0.53, front + d * 0.015);                       // door
+  box(doorW * 0.80, h * 0.58, d * 0.02, glass, doorX - doorW * 0.03, h * 0.54, front + d * 0.035); // window
+  box(doorW * 0.80, h * 0.035, d * 0.022, 0x3f4142, doorX - doorW * 0.03, h * 0.82, front + d * 0.036);
+  box(w * 0.035, h * 0.52, d * 0.05, key, doorX + doorW * 0.44, h * 0.53, front + d * 0.045);        // handle
+  const px = w / 2 - (w - doorW - w * 0.02) / 2 - w * 0.01, pw = w - doorW - w * 0.06;
+  box(pw, h * 0.84, d * 0.02, panel, px, h * 0.53, front + d * 0.01);                              // control strip
+  box(pw * 0.78, h * 0.11, d * 0.02, dark, px, h * 0.83, front + d * 0.025);                       // display
+  box(pw * 0.5, h * 0.05, d * 0.022, 0x6fae8c, px, h * 0.83, front + d * 0.028);
+  for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++)
+    box(pw * 0.2, h * 0.055, d * 0.025, key, px + (col - 1) * pw * 0.26, h * (0.67 - row * 0.085), front + d * 0.028);
+  const dial = new THREE.CylinderGeometry(pw * 0.2, pw * 0.2, d * 0.04, 20);
+  dial.rotateX(Math.PI / 2);
+  add(dial, key, px, h * 0.24, front + d * 0.035);
+  return root;
+}
+// Backyard kennel: red board walls with white corner trim, an arched doorway, shingled gable roof and a food bowl.
+// Local space: origin at the bottom centre, door on +Z (the placement turns it to face the house).
+function makeCleanDogHouse() {
+  const root = new THREE.Group();
+  const W = 1.0, D = 1.1, H = 0.62, ridge = 0.97, t = 0.05;
+  const materials = new Map();
+  const mat = color => {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT, side: THREE.DoubleSide }));
+    return materials.get(color);
+  };
+  const add = (geo, color, x, y, z) => { const m = new THREE.Mesh(geo, mat(color)); m.position.set(x, y, z); root.add(m); return m; };
+  const box = (x, y, z, color, px, py, pz) => add(new THREE.BoxGeometry(x, y, z), color, px, py, pz);
+  const red = 0xa13d2d, board = 0x8e3426, white = 0xefe7d8, shingle = 0x4c4542, floor = 0x86664a;
+  // front and back: wall with its gable in one outline; the front has the arched doorway cut out
+  const end = door => {
+    const s = new THREE.Shape();
+    s.moveTo(-W / 2, 0); s.lineTo(W / 2, 0); s.lineTo(W / 2, H); s.lineTo(0, ridge - 0.04); s.lineTo(-W / 2, H); s.lineTo(-W / 2, 0);
+    if (door) {
+      const hole = new THREE.Path();
+      hole.moveTo(-0.2, 0); hole.lineTo(0.2, 0); hole.lineTo(0.2, 0.25); hole.absarc(0, 0.25, 0.2, 0, Math.PI, false); hole.lineTo(-0.2, 0);
+      s.holes.push(hole);
+    }
+    return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 14 });
+  };
+  add(end(true), red, 0, 0, D / 2 - t);
+  add(end(false), red, 0, 0, -D / 2);
+  for (const side of [-1, 1]) box(t, H, D - 2 * t, red, side * (W / 2 - t / 2), H / 2, 0);
+  // board seams and white corner trim
+  for (const side of [-1, 1]) for (let i = 1; i < 5; i++) box(0.006, H - 0.04, 0.012, board, side * (W / 2 + 0.003), H / 2, -D / 2 + i * D / 5);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.06, H, 0.06, white, sx * (W / 2 - 0.02), H / 2, sz * (D / 2 - 0.02));
+  const arch = new THREE.Shape();                                        // white trim around the doorway
+  arch.moveTo(-0.24, 0); arch.lineTo(-0.2, 0); arch.lineTo(-0.2, 0.25); arch.absarc(0, 0.25, 0.2, Math.PI, 0, true);
+  arch.lineTo(0.2, 0); arch.lineTo(0.24, 0); arch.lineTo(0.24, 0.25); arch.absarc(0, 0.25, 0.24, 0, Math.PI, false); arch.lineTo(-0.24, 0);
+  add(new THREE.ExtrudeGeometry(arch, { depth: 0.012, bevelEnabled: false, curveSegments: 14 }), white, 0, 0, D / 2);
+  box(0.24, 0.07, 0.014, white, 0, 0.555, D / 2 + 0.006);              // name board over the door
+  box(0.16, 0.022, 0.016, 0x6b3a2a, 0, 0.555, D / 2 + 0.008);
+  box(W - 2 * t, 0.02, D - 2 * t, floor, 0, 0.01, 0);                   // plank floor
+  // roof: two shingled slopes meeting at a ridge cap
+  const run = W / 2 + 0.08, rise = ridge - (H - 0.02), slope = Math.hypot(run, rise), angle = Math.atan2(rise, run);
+  for (const side of [-1, 1]) {
+    const panel = box(slope, 0.035, D + 0.14, shingle, side * run / 2, H - 0.02 + rise / 2 + 0.02, 0);
+    panel.rotation.z = -side * angle;
+    for (let i = 1; i < 4; i++) {                                        // shingle courses
+      const k = i / 4, strip = box(0.012, 0.012, D + 0.14, 0x3b3532, side * run * (1 - k), H - 0.02 + rise * k + 0.042, 0);
+      strip.rotation.z = -side * angle;
+    }
+  }
+  box(0.07, 0.05, D + 0.16, 0x3b3532, 0, ridge + 0.005, 0);
+  // food bowl out front
+  add(new THREE.CylinderGeometry(0.095, 0.075, 0.05, 20), 0x3d6db3, 0.36, 0.025, D / 2 + 0.24);
+  add(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 20), 0x7a4e2c, 0.36, 0.046, D / 2 + 0.24);
+  return root;
+}
 async function loadPlacement(p, gen) {
   try {
     const guitar = p.model === 'guitar_acoustic' || p.model === 'guitar_golden';
     const officeProp = p.model === 'bookshelf' || p.model === 'office_chair';
     const audioProp = CLEAN_AUDIO_PROPS.has(p.model);
     const rangeProp = p.model === 'range';
-    const cleanProp = rangeProp || audioProp || officeProp || ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
+    const cleanProp = rangeProp || audioProp || officeProp || ['toilet_white', 'tub_rect', 'trash_metal', 'microwave', 'doghouse'].includes(p.model);
     const sc = guitar || cleanProp ? null : (await Assets.get(p.model)).scene;
     if (gen !== World.gen) return;                       // a different map was loaded meanwhile
     const d = C.MODEL_DIMS[p.model];
     const g = guitar ? makeGuitar(p.model === 'guitar_golden') :
       p.model === 'toilet_white' ? makeCleanToilet(d) :
+      p.model === 'microwave' ? makeCleanMicrowave(d) :
+      p.model === 'doghouse' ? makeCleanDogHouse() :
       officeProp ? makeCleanOfficeFurniture(p.model, d) :
       audioProp ? makeCleanAudioProp(p.model, d) :
       rangeProp ? makeCleanRange(d, p.collide === 'cabinet') :
       cleanProp ? makeCleanBathOrCan(p.model, d) : centred(sc, d);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot;
+    if (p.lean) { g.rotation.order = 'YXZ'; g.rotation.z = -p.lean; }       // tipped sideways onto whatever it rests against
     g.scale.setScalar(p.scale * (guitar ? d.max[1] - d.min[1] : 1));
     toonify(g, p.room, guitar ? null : p.model);
     const front = p.collide === 'cabinet' && !rangeProp ? splitCabinetFront(g, d) : null;
+    if (front) addCabinetLiner(g, front, d, p.model, p.room);
     if (!guitar && !cleanProp && !RESTORED_SCANS.has(p.model) && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
     g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     g.updateMatrixWorld(true);
@@ -4875,10 +5148,29 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
   World.root.add(pivot);
   return { d, pivot, prim, model: d.model || DOOR_MODEL[d.id] || 'threshold' };
 }); }
+// The plain wooden door scan is lumpy (its shading breaks up into dark triangles) and its texture is a patchwork, so the
+// garage and wardrobe doors use this instead: same flat slab, darker rim and black lever handles, in the house's wood grain.
+function makeCleanPlainDoor(d) {
+  const g = new THREE.Group(), t = d.panelThick * 1.2, w = d.w - 0.012, h = d.h - 0.01;
+  const wood = Mat.get(d.room, 0x7c3a20, 'solid', 'grain'), rim = Mat.get(d.room, 0x5e2a17, 'solid', 'grain'), iron = Mat.get(d.room, 0x1f1f1f);
+  const box = (x, y, z, m, px, py, pz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x, y, z), m); b.position.set(px, py, pz); g.add(b); };
+  box(w, h, t, wood, d.w / 2, h / 2, 0);
+  const r = 0.035, hy = Math.min(0.95, d.h * 0.48);
+  for (const side of [-1, 1]) {
+    const z = side * (t / 2 + 0.002);
+    box(w, r, 0.004, rim, d.w / 2, h - r / 2, z); box(w, r, 0.004, rim, d.w / 2, r / 2, z);
+    box(r, h, 0.004, rim, d.w / 2 - w / 2 + r / 2, h / 2, z); box(r, h, 0.004, rim, d.w / 2 + w / 2 - r / 2, h / 2, z);
+    box(0.042, 0.13, 0.008, iron, d.w - 0.075, hy, side * (t / 2 + 0.006));                     // rose plate
+    box(0.016, 0.016, 0.03, iron, d.w - 0.075, hy + 0.025, side * (t / 2 + 0.02));             // lever neck
+    box(0.12, 0.02, 0.02, iron, d.w - 0.125, hy + 0.025, side * (t / 2 + 0.034));           // lever, toward the hinge
+  }
+  return g;
+}
 function loadDoorModels() {
   const gen = World.gen;
   for (const v of doorViews) {
     if (v.d.id === 'kitchenCupboard' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
+    if (v.model === 'door') { v.pivot.add(makeCleanPlainDoor(v.d)); v.prim.visible = false; continue; }
     Assets.get(v.model).then(({ scene: sc }) => {
       if (gen !== World.gen) return;
       const dims = C.MODEL_DIMS[v.model], d = v.d;
@@ -5250,9 +5542,12 @@ function keepArmsClear(sk, v, dt) {
     if (!ua || !fa || !hand) continue;
     const sg = side === 'R' ? 1 : -1;
     hand.getWorldPosition(_cT).sub(_cC);
-    const crossed = _cT.dot(_cR) * sg < -0.012 && _cT.dot(_cF) < -0.008;
+    const out = _cT.dot(_cR) * sg, ahead = _cT.dot(_cF);
+    // crossed over to the other side behind the body, or tucked in at the small of the back (Baby C's idle clip)
+    const crossed = (out < -0.012 && ahead < -0.008) || (out < 0.025 && ahead < 0.025);
     const key = 'clearArm' + side;
-    sk[key] = crossed ? 1 : Math.max(0, (sk[key] || 0) - dt * 8);
+    // ease in quickly and let go slowly, so a clip that hovers near the threshold doesn't flicker
+    sk[key] = crossed ? Math.min(1, (sk[key] || 0) + dt * 14) : Math.max(0, (sk[key] || 0) - dt * 3);
     if (!sk[key]) continue;
     aimBoneWorld(ua, _cB.copy(_cR).multiplyScalar(sg * 0.22).addScaledVector(_cF, 0.16).add(_cP.set(0, -1, 0)), sk[key], fa);
     aimBoneWorld(fa, _cB.copy(_cF).multiplyScalar(0.48).add(_cP.set(0, -1, 0)), sk[key], hand);

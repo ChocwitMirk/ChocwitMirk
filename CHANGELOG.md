@@ -2,6 +2,14 @@
 
 ## 2026-12-01
 
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - Backyard House: a classic cedar privacy fence and a red dog house that babies can crawl into to hide.
+  - Guitar: the preset-house guitars now lean against the sofa arm, and all guitars are more detailed.
+  - Baby C: her arms no longer cross behind her back when idle.
+  - House props: a rebuilt microwave and plain wooden doors, lined cabinet interiors, sharper armoire, fridge and wardrobe textures, and three props turned to face the room instead of the wall.
+  - Collision and gameplay interactions are unchanged apart from the new dog house. Details are in the game's workspace `CHANGELOG.md`.
+- Verified the new build loads and plays at desktop and phone sizes with touch controls and no page errors, and checked doors, furniture, the oven and the Hide & Seek amp disguise in all three houses (headless browser). Rollback revision is 8eaea3fe48d531658ad701476748824dda82a98d.
+
 - Published Fantasy Foozball v0.9.2 (`GAME_VER 2026.12.01c`) at `games/fantasy-foozball/index.html`, replacing the 2026-11-14 build. Details in `games/fantasy-foozball/CHANGELOG.md`.
 - Game player frame on the homepage now also allows `screen-wake-lock`, so games can keep a phone screen awake while played with a controller. No other homepage change.
 - Verified the game page and the homepage frame load the new build without errors (headless browser). Rollback revision is 56860b4a24b8a488d5f97abb166286797b75d12a.
