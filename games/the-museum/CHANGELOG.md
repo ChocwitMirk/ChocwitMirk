@@ -1,5 +1,17 @@
 # Eyewitness Museum — Changelog
 
+## 2026-11-30 — V13 portable HTML test assembled (not merged)
+
+- Rebuilt downloadable HTML from the hosted museum UI and **exactly matching** embedded 3D geometry (9,254,032 base64 characters, FNV-1a32 `8b7d3d21`). Unlike old V10–V12 launchers, it **does not fetch and rewrite the hosted page with document.write**.
+- Added file-origin handling in staged `museum.js` so user HTML opened with `file://` loads the existing animal/fish/audio scripts from the **unchanged production website**.
+- Added an embedded-planet fallback; the downloadable V13 HTML carries the exact user-uploaded `planet_earth (1).glb` and `moon.glb` as gzip/base64 scripts, decoded with existing `unpack()`. GitHub's staging branch still lacks separate raw GLB asset files.
+- Published **only an isolated snapshot** `games/eyewitness-museum/staged-preview/museum-v13.js` on `main` (commit `d8b33600151f9d15346bf254b643facbfa82ea9f`), so HTML tests can use the preview JS without unverified large-repository jsDelivr dependencies. Did **not** replace `games/the-museum/index.html` or production `museum.js` / model assets / gamepad code.
+- Updated root `CHANGELOG.md` on `main` for this isolated test asset (commit `27e414c8279ef20b43d29af8c882903c5832e3b2`).
+- Tested static DOM elements, script path list, inline JavaScript syntax and both GLB gzip payload decompression. An automated Chromium graphical smoke test **did not complete** in this offline tool environment; external network access from local test environment is unavailable. Full Chrome, audio, gamepad, animation, and geometry QA **NOT VERIFIED**.
+- The physical aquarium enlargement remains unimplemented. See `QA_TEST_MATRIX.md` and `UPGRADE_CHECKLIST.md`.
+- Claude/user can inspect and test `Eyewitness_Museum_V13_Correct_Baseline_Test.html` with internet on, then report screenshots/errors before any merge.
+
+
 ## 2026-11-30 — Stage two: episodes, photos, real planet loader and educational UX (NOT DEPLOYED)
 
 **Branch:** `eyewitness-staged-museum-upgrades-20261130` — continues from the protected, controller-capable `games/the-museum/museum.js` baseline. Live `main` and website left unchanged.
