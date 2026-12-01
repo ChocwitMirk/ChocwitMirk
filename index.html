@@ -88,6 +88,10 @@
       window.location.assign('tools/world-editor/');
       return;
     }
+    if (enteredCode === 'bbc') {
+      window.location.assign('games/baby-battle-central/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');

@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+- Added the BBC orange-book code, which opens the existing Baby Battle Central page. Verified all three codes and invalid input locally. Rollback revision is 7d4b50e9e45d263e13656b24fed6f2efd3b6706e.
+
 - Added the World Editor v0.47.0 to the orange-book menu. The book code opens the standalone editor page. The page asks search engines to skip indexing and is publicly reachable by URL.
 - The editor release includes the standalone HTML. Animation libraries, separate game projects, and local asset folders were left out of this website update.
 - Verified the two book codes and invalid-code handling with a local form test. Rollback revision is 27e414c8279ef20b43d29af8c882903c5832e3b2.
