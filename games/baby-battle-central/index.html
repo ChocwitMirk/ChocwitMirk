@@ -74,6 +74,9 @@
   #hideMap{position:absolute;right:12px;top:48px;width:clamp(100px,20vw,156px);padding:7px;box-sizing:border-box;border:1px solid #756987;border-radius:10px;background:rgba(20,16,36,.88);color:#fff;pointer-events:none}
   #propStatus{position:absolute;left:12px;top:48px;padding:8px 11px;border-radius:10px;background:rgba(20,16,36,.87);color:#fff;font:800 13px system-ui;pointer-events:none}
   #propStatus b{display:block;color:#ffdf70;margin-bottom:3px}
+  #seekerWaypoint{position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid currentColor;border-radius:8px;background:#211b32ee;color:#ffd66d;font:800 12px system-ui;white-space:nowrap}
+  #seekerWaypoint.hidden{display:none}
+  #seekerWaypoint span:first-child{display:inline-block}
   #hideMap canvas{display:block;width:100%;height:auto;border-radius:6px}
   #hideMapDistance{text-align:center;margin-top:4px;font:800 12px system-ui;white-space:nowrap}
   #devPanel{padding:10px;margin:10px 0;border:1px solid #a69ab7;border-radius:10px;text-align:left}
@@ -182,6 +185,7 @@
   <div id="aliveBox"></div>
   <div id="modeBar" class="hidden"></div>
   <div id="propStatus" class="hidden"><b id="propName"></b><span id="propTimer"></span></div>
+  <div id="seekerWaypoint" class="hidden" aria-hidden="true"><span>◆</span><span></span></div>
   <aside id="hideMap" class="hidden" aria-label="Seeker proximity">
     <canvas id="hideMapCanvas" width="288" height="216" aria-hidden="true"></canvas>
     <div id="hideMapDistance"></div>
@@ -576,6 +580,7 @@ function cabinet(id, model, room, o) {
                      thick: 0.04, panelThick: 0.04, intoX: fx, intoZ: 0, startOpen: false, color: COL.wardrobe, model: 'front:' + id });
   else makeDoor({ id: 'cab_' + id, name: o.name || 'Wardrobe', room, hx: b.minX + t, hz: fz > 0 ? b.maxZ - 0.02 : b.minZ + 0.02, dirX: 1, dirZ: 0, w: b.maxX - b.minX - 2 * t, h: H - 0.02,
                  thick: 0.04, panelThick: 0.04, intoX: 0, intoZ: fz, startOpen: false, color: COL.wardrobe, model: 'front:' + id });
+  if (model === 'range') doors.at(-1).oven = p;
   return p;
 }
 // Furniture a baby can grab and drag around (to climb on, or to barricade a door)
@@ -598,6 +603,10 @@ function grabFurniture(f, p) {
       !onFurnitureFloor(f.s) || !besideFurnitureBase(f.s, p)) return false;
   for (const g of fighters) if (g.grab === p.id) return false;           // someone else has it
   f.grab = p.id; p.pushable = true; furnitureCols(p);
+  const dx = f.s.x - p.x, dz = f.s.z - p.z;
+  const nx = dx / Math.max(0.01, p.box.maxX - p.box.minX);
+  const nz = dz / Math.max(0.01, p.box.maxZ - p.box.minZ);
+  f.grabSide = Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? 1 : -1) : (nz > 0 ? 2 : -2);
   if (p.collide === 'chair' || p.collide === 'office_chair') f.grabOffset = { x: p.x - f.s.x, z: p.z - f.s.z };
   emit({ type: 'grab', f: f.id, name: PUSHABLE[p.model] });
   return true;
@@ -613,7 +622,7 @@ function shiftPlacement(p, dx, dz) {
   }
   p.x += dx; p.z += dz; p.box.minX += dx; p.box.maxX += dx; p.box.minZ += dz; p.box.maxZ += dz; p.moved = true; p.pushable = true;
 }
-function releaseFurniture(f) { if (!f.grab) return; const id = f.grab; f.grab = null; f.grabOffset = null; emit({ type: 'letGo', f: f.id, id }); }
+function releaseFurniture(f) { if (!f.grab) return; const id = f.grab; f.grab = null; f.grabSide = null; f.grabOffset = null; emit({ type: 'letGo', f: f.id, id }); }
 // each frame: the grabbed thing slides to stay just in front of the baby (if there's room)
 function updateFurniture(dt) {
   for (const f of fighters) {
@@ -1157,10 +1166,35 @@ function buildDoors(includeWardrobe = true) {
   // wardrobe door in the second bedroom (same reusable system)
   if (includeWardrobe) makeDoor({ id: 'wardrobe', name: 'Wardrobe door', room: 'bed2', hx: 8.24, hz: 11.46, dirX: 0, dirZ: 1, w: 1.08, h: 1.94, thick: 0.04, panelThick: 0.035, intoX: -1, intoZ: 0, startOpen: false, color: COL.wardrobe, model: 'door' });
 }
+function ovenContains(d, s) {
+  if (!d.oven) return false;
+  const b = d.oven.box;
+  return s.x > b.minX && s.x < b.maxX && s.z > b.minZ && s.z < b.maxZ && s.y < b.maxY - 0.1;
+}
+function canHeatOven(d, s) {
+  return !!d.oven && d.locked && !d.target && !ovenContains(d, s) &&
+    (s.x - d.cx) * d.intoX + (s.z - d.cz) * d.intoZ > 0;
+}
+function toggleOven(d, f) {
+  if (!f?.alive || !canHeatOven(d, f.s)) return false;
+  d.ovenHeat = d.ovenHeat > 0 ? 0 : 5;
+  emit({ type: 'oven', on: d.ovenHeat > 0, by: f.id });
+  return true;
+}
 function updateDoors(dt) {
   updateDrawers(dt); updateFurniture(dt);
   for (const f of fighters) { const z = f.alive ? zoneAt(f.s) : null; const was = f.hiddenIn; f.hiddenIn = z ? z.name : null; if (f.hiddenIn && f.hiddenIn !== was) emit({ type: 'hidden', f: f.id, name: f.hiddenIn }); }
   for (const d of doors) {
+    if (d.ovenHeat > 0) {
+      d.ovenHeat = Math.max(0, d.ovenHeat - dt);
+      if (!d.locked || d.target) d.ovenHeat = 0;
+      else if (d.ovenHeat === 0) {
+        d.locked = false;
+        d.target = 1;
+        for (const f of fighters) if (f.alive && ovenContains(d, f.s)) stun(f, 1.2, null);
+        emit({ type: 'oven', on: false, timerDone: true });
+      }
+    }
     const goal = d.target ? Math.PI / 2 : 0;
     const sp = 3.4 * dt;
     d.angle += Math.max(-sp, Math.min(sp, goal - d.angle));
@@ -1450,8 +1484,9 @@ function findInteractable(s, yaw) {
   }
   return best;
 }
-function interactLabel(it) {
+function interactLabel(it, state) {
   if (!it) return '';
+  if (it.type === 'door' && state && canHeatOven(it.ref, state)) return it.ref.ovenHeat > 0 ? 'Turn oven off · L unlock' : 'Turn oven on · L unlock';
   if (it.type === 'door') return it.ref.locked && !it.ref.target ? '🔒 Locked (L unlock · kick 3× or shoot the lock)' : (it.ref.target ? 'Close ' : 'Open ') + it.ref.name.toLowerCase() + (it.ref.target ? '' : ' · L lock');
   if (it.type === 'furniture' && it.ref.collide === 'chair') return 'Grab chair at its legs · walk backward to pull it out';
   if (it.type === 'furniture') return 'Grab the ' + PUSHABLE[it.ref.model] + ' (drag it around)';
@@ -1490,7 +1525,7 @@ function resetWorld() {
   for (const d of doors) { d.target = d.startOpen ? 1 : 0; d.angle = d.startOpen ? Math.PI / 2 : 0; d.collider.enabled = !d.startOpen; }
   for (const r of ROOMS) lights[r.id] = true;
   for (const k in brokenLights) delete brokenLights[k];
-  for (const d of doors) { d.locked = false; d.kicks = 0; }
+  for (const d of doors) { d.locked = false; d.kicks = 0; d.ovenHeat = 0; }
   for (const p of PLACEMENTS) if (p.moved && p.homeX != null) shiftPlacement(p, p.homeX - p.x, p.homeZ - p.z);   // put dragged furniture back
 }
 // ---------------------------------------------------------------- SELF TESTS
@@ -1770,7 +1805,7 @@ function furnishPresetRoom(r, house) {
       }
       break;
     case 'kitchen':
-      prop('range', r.x0 + 1.15, r.z0 + 0.6);
+      cabinet(r.id + '-range', 'range', r.id, { x: r.x0 + 1.15, z: r.z0 + 0.6, h: FURNITURE.range.fit.h, name: 'Oven' });
       prop('fridge', r.x1 - 0.7, r.z0 + 0.56);
       box(r.id, r.x0 + 2.05, r.x1 - 1.4, 0, 0.9, r.z0 + 0.08, r.z0 + 0.68, COL.cabinet);
       table(cx + 0.8, cz + 0.2, 0.76, 'kitchenTableTop');
@@ -3505,17 +3540,105 @@ function hideSpots() {
   for (const z of HIDE_ZONES) out.push({ x: z.x, z: z.z, crouch: true, zone: z.name });
   return out;
 }
+function zombieClimbRoute(f, target, failed) {
+  const state = f.s, candidates = [];
+  for (const c of colliders) {
+    const lift = c.maxY - state.y;
+    if (!c.enabled || lift < 0.35 || lift > 0.74 || c.maxY > target.s.y + 0.12 ||
+        c.maxX - c.minX < 0.20 || c.maxZ - c.minZ < 0.20) continue;
+    const surfaceDistance = Math.hypot(
+      target.s.x - Math.max(c.minX, Math.min(c.maxX, target.s.x)),
+      target.s.z - Math.max(c.minZ, Math.min(c.maxZ, target.s.z)));
+    if (surfaceDistance > 2.6) continue;
+    const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2;
+    for (const [nx, nz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const ex = nx < 0 ? c.minX : nx > 0 ? c.maxX : x;
+      const ez = nz < 0 ? c.minZ : nz > 0 ? c.maxZ : z;
+      const ax = ex + nx * (PLAYER.radius + 0.045), az = ez + nz * (PLAYER.radius + 0.045);
+      const key = [ax.toFixed(2), az.toFixed(2)].join(',');
+      if (failed.has(key) || firstOverlap(boxAt(ax, state.y + 0.001, az, PLAYER.height))) continue;
+      const probe = { x: ax, y: state.y, z: az };
+      const ledge = findLedge(probe, -nx, -nz, true) || findLedge(probe, -nx, -nz);
+      if (!ledge?.canClimb || ledge.c !== c) continue;
+      if (state.y > 0.2 && groundHeightBelow(ax, az, state.y + 0.1) < state.y - 0.12) continue;
+      const score = Math.hypot(ax - state.x, az - state.z) + surfaceDistance * 2 + (target.s.y - c.maxY);
+      candidates.push({ ax, az, nx, nz, key, score, t: 5 });
+    }
+  }
+  candidates.sort((a, b) => a.score - b.score);
+  return candidates.slice(0, 8).find(c => state.y > 0.2 || findPath(state.x, state.z, c.ax, c.az)) || null;
+}
+
+function pursueZombieTarget(f, target, dt, inp, goTo) {
+  const b = f.bot, state = f.s;
+  if (state.climb) { b.climbRoute = null; return; }
+  if (state.hang) {
+    inp.jumpPressed = state.hang.canClimb;
+    inp.crouch = !state.hang.canClimb;
+    return;
+  }
+  if (b.climbTarget !== target.id) {
+    b.climbTarget = target.id;
+    b.climbRoute = null;
+    b.climbRetry = 0;
+    b.failedLedges = new Set();
+  }
+  if (target.s.y - state.y > 0.35) {
+    if (b.climbRoute && (b.climbRoute.t -= dt) <= 0) {
+      b.failedLedges.add(b.climbRoute.key);
+      b.climbRoute = null;
+    }
+    b.climbRetry -= dt;
+    if (!b.climbRoute && b.climbRetry <= 0 && state.grounded) {
+      b.climbRoute = zombieClimbRoute(f, target, b.failedLedges);
+      if (!b.climbRoute) b.failedLedges.clear();
+      b.climbRetry = 1;
+    }
+    const route = b.climbRoute;
+    if (route) {
+      const dx = route.ax - state.x, dz = route.az - state.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 0.09) {
+        if (state.y < 0.2 && (distance > 0.55 || raycast(state.x, state.y + 0.2, state.z, dx / distance, 0, dz / distance, distance) < distance - 0.02)) goTo(route.ax, route.az, false);
+        else { inp.dx = dx / distance; inp.dz = dz / distance; }
+      } else {
+        inp.dx = -route.nx; inp.dz = -route.nz;
+        inp.jumpPressed = state.grounded;
+      }
+      if (inp.dx || inp.dz) f.yaw = Math.atan2(-inp.dx, -inp.dz);
+      return;
+    }
+  } else {
+    b.climbRoute = null;
+  }
+  if (canSee(f, target)) chaseBonk(f, target, goTo);
+  else goTo(target.s.x, target.s.z, false);
+}
+
+function hideSpotDoor(spot) {
+  return spot.cab ? doors.find(d => d.id === spot.cab) : null;
+}
+function hideSpotApproach(spot, door) {
+  return door ? { x: door.cx + door.intoX * 0.55, z: door.cz + door.intoZ * 0.55 } : spot;
+}
 function pickHideSpot(f, seeker) {
-  const taken = new Set(fighters.filter(g => g !== f && g.bot && g.bot.hideSpot).map(g => g.bot.hideSpot.cab).filter(Boolean));
-  const cabs = hideSpots().filter(h => !taken.has(h.cab));
-  if (cabs.length && Math.random() < 0.45) return cabs[Math.floor(Math.random() * cabs.length)];
-  let best = null, bd = -1;
-  for (let k = 0; k < 16; k++) {
-    const p = randomNavPoint(); if (!p) break;
+  const taken = fighters.filter(g => g !== f && g.alive && g.bot?.hideSpot).map(g => g.bot.hideSpot);
+  const spots = hideSpots().filter(h => {
+    const door = hideSpotDoor(h);
+    return !h.cab || (door && !door.locked && !door.oven);
+  });
+  for (let k = 0; k < 12; k++) {
+    const p = randomNavPoint();
+    if (p) spots.push(p);
+  }
+  let best = null, bestScore = -Infinity;
+  for (const p of spots) {
     const away = seeker ? Math.hypot(p.x - seeker.s.x, p.z - seeker.s.z) : 5;
-    const crowd = fighters.some(g => g !== f && g.bot && g.bot.hideSpot && Math.hypot(g.bot.hideSpot.x - p.x, g.bot.hideSpot.z - p.z) < 1.5) ? 4 : 0;
-    const sc = away - crowd + Math.random() * 2;
-    if (sc > bd) { bd = sc; best = { x: p.x, z: p.z }; }
+    const travel = Math.hypot(p.x - f.s.x, p.z - f.s.z);
+    const crowd = taken.some(h => Math.hypot(h.x - p.x, h.z - p.z) < 1.5) ? 8 : 0;
+    const cover = p.cab || p.zone || p.crouch ? 4 : 0;
+    const score = Math.min(away, 12) * 0.6 - travel * 0.55 - crowd + cover + Math.random() * 3;
+    if (score > bestScore) { bestScore = score; best = p; }
   }
   return best;
 }
@@ -3569,7 +3692,7 @@ function modeBot(f, b, dt, inp, goTo) {
       let tgt = null, td = Infinity;
       for (const t of fighters) { if (t.zombie || !t.alive) continue; const d = fdist(f, t) * (canSee(f, t) ? 0.6 : 1); if (d < td) { td = d; tgt = t; } }
       if (tgt && tryTagToy(f, tgt, true)) return;
-      if (tgt) chaseBonk(f, tgt, goTo); else wander();
+      if (tgt) pursueZombieTarget(f, tgt, dt, inp, goTo); else wander();
       return;
     }
     let near = null, nd = 7;
@@ -3607,17 +3730,28 @@ function modeBot(f, b, dt, inp, goTo) {
     if (tgt) { b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.memory = 3; chaseBonk(f, tgt, goTo); return; }
     if (b.lastSeen && (b.memory = (b.memory || 0) - dt) > 0) { goTo(b.lastSeen.x, b.lastSeen.z, true); if (Math.hypot(b.lastSeen.x - f.s.x, b.lastSeen.z - f.s.z) < 0.4) b.memory = 0; return; }
     b.searchT = (b.searchT || 0) - dt;
-    if (!b.search || b.searchT <= 0 || Math.hypot(b.search.x - f.s.x, b.search.z - f.s.z) < 0.4) {
-      const spots = hideSpots();
-      b.search = spots.length && Math.random() < 0.35 ? spots[Math.floor(Math.random() * spots.length)] : randomNavPoint();
-      b.searchT = 9;
+    if (b.search && b.searchT > 0) {
+      const door = hideSpotDoor(b.search);
+      const spot = hideSpotApproach(b.search, door);
+      if (Math.hypot(spot.x - f.s.x, spot.z - f.s.z) > 0.4) {
+        goTo(spot.x, spot.z, false);
+        return;
+      }
+      if (door && !door.target && toggleDoor(door, f.s) === 'opening') return;
+      if (door?.target && door.collider.enabled) return;
     }
-    if (b.search) goTo(b.search.x, b.search.z, false);
+    if (!b.checkedHideSpots) b.checkedHideSpots = new Set();
+    if (b.search?.key) b.checkedHideSpots.add(b.search.key);
+    const spots = hideSpots().map(h => ({ ...h, key: h.cab || h.x + ',' + h.z }));
+    const unchecked = spots.filter(h => !b.checkedHideSpots.has(h.key));
+    if (!unchecked.length) b.checkedHideSpots.clear();
+    b.search = unchecked.length && Math.random() < 0.7 ? unchecked[Math.floor(Math.random() * unchecked.length)] : randomNavPoint();
+    b.searchT = 9;
     return;
   }
   const d = it ? fdist(f, it) : 99;
   if (match.phase === 'seek' && it && it.alive && d < 3.5 && canSee(it, f)) {       // spotted! slow the seeker down and run
-    if (f.hidePropTime > 0 || (d > 1.1 && activateHideProp(f))) return;
+    if (f.hidePropTime > 0 && d > 1.2) return;
     const h = f.held && f.held.type;
     if (MELEE[h] && MELEE[h].thr && d > 0.9 && f.cd <= 0) { f.yaw = Math.atan2(-(it.s.x - f.s.x), -(it.s.z - f.s.z)); f.pitch = 0.1; act(f, 'secondary'); return; }
     if (h === 'spikes' && f.cd <= 0) act(f, 'primary');
@@ -3626,16 +3760,27 @@ function modeBot(f, b, dt, inp, goTo) {
   if (!b.hideSpot) { b.hideSpot = pickHideSpot(f, it); b.hideT = 0; }
   const hs = b.hideSpot; if (!hs) { wander(); return; }
   const hd = Math.hypot(hs.x - f.s.x, hs.z - f.s.z);
-  b.hideT = (b.hideT || 0) + dt;
-  if (hd > 0.25 && b.hideT < 14) goTo(hs.x, hs.z, match.phase === 'hide');
-  else {
-    inp.crouch = !hs.cab || !!hs.crouch;                                             // crouch behind things / in the bags; stand in wardrobes
-    if (hs.cab) { const dr = doors.find(q => q.id === hs.cab); if (dr && dr.target && hd < 0.35) toggleDoor(dr, f.s); }  // pull the door shut
+  const door = hideSpotDoor(hs);
+  if (hd > 0.3) {
+    b.hideT = (b.hideT || 0) + dt;
+    if (b.hideT > 14 || door?.locked) { b.hideSpot = null; return; }
+    if (door && door.collider.enabled) {
+      const approach = hideSpotApproach(hs, door);
+      if (Math.hypot(approach.x - f.s.x, approach.z - f.s.z) > 0.4) goTo(approach.x, approach.z, false);
+      else if (!door.target) toggleDoor(door, f.s);
+      return;
+    }
+    goTo(hs.x, hs.z, match.phase === 'hide' && !door);
+    if (door && hs.crouch) inp.crouch = true;
+    return;
   }
+  inp.crouch = !door || hs.crouch;
+  if (door?.target) toggleDoor(door, f.s);
+  if (!door && match.phase === 'seek' && d > 3.5 && d < 6) activateHideProp(f);
 }
 
 // ---- the drivable car in the garage: get in (E), start it with the car keys (F), run babies over
-const CAR = { maxF: 3.4, maxR: 1.6, accel: 2.6, brake: 7, drag: 1.4, wheelBase: 2.6, steerMax: 0.62, killSpeed: 0.7, seatY: 0.5, reach: 0.55 };
+const CAR = { maxF: 3.4, maxR: 1.6, accel: 2.6, brake: 7, drag: 1.4, wheelBase: 2.6, steerMax: 0.62, killSpeed: 0.7, seatY: 0.5, reach: 0.55, pullTime: 1.5 };
 const car = { p: null, col: null, cols: [], x: 0, z: 0, yaw: 0, speed: 0, steer: 0, driver: null, started: false, hl: 1, wl: 0.5, h: 1.3, home: null };
 function setupCar() {
   car.p = PLACEMENTS.find(p => /^car_/.test(p.model) && p.room !== 'outdoor' && ROOM_BY_ID[p.room]) || null;
@@ -3694,7 +3839,9 @@ function canEnterCar(f) {
 }
 function enterCar(f) {
   if (!canEnterCar(f)) return false;
-  car.driver = f; f.inCar = true; seatDriver();
+  car.driver = f; f.inCar = true;
+  for (const player of fighters) player.carPull = 0;
+  seatDriver();
   emit({ type: 'enter', f: f.id });
   return true;
 }
@@ -3710,6 +3857,7 @@ function exitCar(f, forced) {
   if (!spot && !forced) { emit({ type: 'stuck', f: f.id }); return false; }
   spot = spot || { x: car.x, z: car.z };
   car.driver = null; car.started = false; f.inCar = false;
+  for (const player of fighters) player.carPull = 0;
   f.s = newPlayerState({ x: spot.x, z: spot.z }); f.tp = (f.tp || 0) + 1;     // tp: "teleported" counter for online clients
   emit({ type: 'exit', f: f.id });
   return true;
@@ -3720,6 +3868,24 @@ function toggleEngine(f) {
   car.started = !car.started;
   emit({ type: 'engine', f: f.id, on: car.started });
   return true;
+}
+function updateCarPull(dt) {
+  const driver = car.driver;
+  const [fx, fz] = carFwd(car.yaw);
+  for (const f of fighters) {
+    const dx = f.s.x - car.x, dz = f.s.z - car.z;
+    const across = dx * fz - dz * fx;
+    const along = dx * fx + dz * fz;
+    const near = driver && Math.abs(car.speed) < 0.25 && f !== driver &&
+      f.alive && !f.dummy && !f.frozen && !f.inCar && !f.grab && f.down <= 0 && f.stun <= 0 && f.s.grounded && f.s.y < 0.3 &&
+      across <= -car.wl && across >= -car.wl - CAR.reach && Math.abs(along - car.hl * 0.35) < car.hl * 0.3;
+    f.carPull = near ? Math.min(CAR.pullTime, (f.carPull || 0) + dt) : 0;
+    if (f.carPull >= CAR.pullTime && exitCar(driver, false)) {
+      knockDown(driver, f);
+      emit({ type: 'carPull', target: driver.id, by: f.id });
+      break;
+    }
+  }
 }
 // inp: { throttle: -1..1, steer: -1..1 (right +), brake }
 function updateCar(dt, inp) {
@@ -3736,6 +3902,7 @@ function updateCar(dt, inp) {
   }
   car.speed = Math.max(-CAR.maxR, Math.min(CAR.maxF, car.speed));
   car.steer += ((car.driver ? (inp.steer || 0) : 0) * CAR.steerMax - car.steer) * Math.min(1, dt * 6);
+  updateCarPull(dt);
   if (!car.speed) { seatDriver(); return; }
   const steps = Math.max(1, Math.ceil(Math.abs(car.speed) * dt / 0.05));
   for (let k = 0; k < steps; k++) {
@@ -3818,7 +3985,7 @@ global.CORE = {
   specs, colliders, doors, switches, lights,
   overlap, boxAt, playerBox, firstOverlap, depenetrate, stepPlayer, newPlayerState,
   groundHeightBelow, raycast, raycastHit, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, searchDrawer, DRAWER_LOOT,
-  updateDoors, toggleDoor, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
+  updateDoors, toggleDoor, toggleOven, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
   floodReachable, selfTest,
   exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
   COMBAT, ITEM_NAMES, PICKUPS, OUTLETS, fighters, items, projectiles, traps, match, drainEvents, newFighter, eyeOf, aimOf,
@@ -4545,22 +4712,94 @@ function makeCleanOfficeFurniture(name, dims) {
   }
   return group;
 }
+const CLEAN_AUDIO_PROPS = new Set(['amp', 'boombox']);
+function makeCleanAudioProp(name, dims) {
+  const root = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, i) => value - dims.min[i]);
+  const dark = 0x252628, rim = 0x3d3c39, gold = 0xae8849, silver = 0xa4a6a2;
+  const materials = new Map();
+  const add = (geo, color, x, y, z) => {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    const mesh = new THREE.Mesh(geo, materials.get(color));
+    mesh.position.set(x, y, z);
+    root.add(mesh);
+    return mesh;
+  };
+  const box = (x, y, z, color, px, py, pz) => add(new THREE.BoxGeometry(x, y, z), color, px, py, pz);
+  const disc = (r, depth, color, x, y, z) =>
+    add(new THREE.CylinderGeometry(r, r, depth, 24), color, x, y, z).rotation.x = Math.PI / 2;
+  if (name === 'amp') {
+    box(w, h * 0.91, d * 0.94, dark, 0, h * 0.495, 0);
+    box(w * 0.92, h * 0.65, d * 0.042, rim, 0, h * 0.40, d * 0.475);
+    box(w * 0.87, h * 0.60, d * 0.030, 0x524b3c, 0, h * 0.40, d * 0.498);
+    for (let i = 0; i < 15; i++) box(w * 0.86, h * 0.006, d * 0.015, 0x3d382e, 0, h * (0.12 + i * 0.04), d * 0.517);
+    box(w * 0.92, h * 0.145, d * 0.037, gold, 0, h * 0.82, d * 0.499);
+    for (let i = -3; i <= 3; i++) disc(h * 0.026, d * 0.046, dark, w * i * 0.109, h * 0.82, d * 0.53);
+    for (const x of [-w * 0.36, w * 0.36]) box(w * 0.12, h * 0.04, d * 0.38, dark, x, h * 0.02, 0);
+    box(w * 0.24, h * 0.038, d * 0.17, dark, 0, h * 0.981, 0);
+  } else {
+    box(w, h * 0.73, d * 0.93, dark, 0, h * 0.375, 0);
+    box(w * 0.96, h * 0.66, d * 0.05, rim, 0, h * 0.375, d * 0.475);
+    for (const x of [-w * 0.29, w * 0.29]) {
+      const r = Math.min(w * 0.163, h * 0.275);
+      disc(r, d * 0.045, silver, x, h * 0.345, d * 0.50);
+      disc(r * 0.88, d * 0.05, 0x232426, x, h * 0.345, d * 0.522);
+      disc(r * 0.26, d * 0.055, 0x55565a, x, h * 0.345, d * 0.546);
+    }
+    box(w * 0.26, h * 0.27, d * 0.055, 0x17191b, 0, h * 0.33, d * 0.51);
+    box(w * 0.20, h * 0.12, d * 0.025, 0x777c77, 0, h * 0.345, d * 0.552);
+    box(w * 0.30, h * 0.08, d * 0.045, 0x685b45, 0, h * 0.61, d * 0.51);
+    for (const x of [-w * 0.20, w * 0.20]) box(w * 0.045, h * 0.26, d * 0.16, dark, x, h * 0.84, 0);
+    box(w * 0.44, h * 0.065, d * 0.17, dark, 0, h * 0.965, 0);
+  }
+  return root;
+}
+function makeCleanRange(dims, hinged) {
+  const root = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, axis) => value - dims.min[axis]);
+  const cream = 0xe9dcc3, dark = 0x292b2d, steel = 0x777777;
+  const add = (geo, color, x, y, z) => {
+    const mesh = new THREE.Mesh(geo, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    mesh.position.set(x, y, z);
+    root.add(mesh);
+  };
+  const box = (a, b, c, color, x, y, z) => add(new THREE.BoxGeometry(a, b, c), color, x, y, z);
+  box(w, h * 0.83, d * 0.08, cream, 0, h * 0.415, -d * 0.46);
+  for (const x of [-w * 0.465, w * 0.465]) box(w * 0.07, h * 0.83, d, cream, x, h * 0.415, 0);
+  box(w, h * 0.085, d, cream, 0, h * 0.84, 0);
+  box(w, h * 0.12, d * 0.11, cream, 0, h * 0.94, -d * 0.445);
+  box(w * 0.86, h * 0.035, d * 0.84, dark, 0, h * 0.0175, 0);
+  for (const x of [-w * 0.24, w * 0.24]) for (const z of [-d * 0.22, d * 0.22]) {
+    add(new THREE.CylinderGeometry(w * 0.12, w * 0.13, h * 0.03, 20), dark, x, h * 0.90, z);
+    add(new THREE.CylinderGeometry(w * 0.06, w * 0.06, h * 0.01, 16), steel, x, h * 0.92, z);
+  }
+  if (!hinged) {
+    box(w * 0.86, h * 0.79, d * 0.065, cream, 0, h * 0.423, d * 0.47);
+    box(w * 0.62, h * 0.38, d * 0.055, dark, 0, h * 0.43, d * 0.503);
+    box(w * 0.64, h * 0.032, d * 0.07, steel, 0, h * 0.69, d * 0.522);
+  }
+  return root;
+}
 async function loadPlacement(p, gen) {
   try {
     const guitar = p.model === 'guitar_acoustic' || p.model === 'guitar_golden';
     const officeProp = p.model === 'bookshelf' || p.model === 'office_chair';
-    const cleanProp = officeProp || ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
+    const audioProp = CLEAN_AUDIO_PROPS.has(p.model);
+    const rangeProp = p.model === 'range';
+    const cleanProp = rangeProp || audioProp || officeProp || ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
     const sc = guitar || cleanProp ? null : (await Assets.get(p.model)).scene;
     if (gen !== World.gen) return;                       // a different map was loaded meanwhile
     const d = C.MODEL_DIMS[p.model];
     const g = guitar ? makeGuitar(p.model === 'guitar_golden') :
       p.model === 'toilet_white' ? makeCleanToilet(d) :
       officeProp ? makeCleanOfficeFurniture(p.model, d) :
+      audioProp ? makeCleanAudioProp(p.model, d) :
+      rangeProp ? makeCleanRange(d, p.collide === 'cabinet') :
       cleanProp ? makeCleanBathOrCan(p.model, d) : centred(sc, d);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot;
     g.scale.setScalar(p.scale * (guitar ? d.max[1] - d.min[1] : 1));
     toonify(g, p.room, guitar ? null : p.model);
-    const front = p.collide === 'cabinet' ? splitCabinetFront(g, d) : null;
+    const front = p.collide === 'cabinet' && !rangeProp ? splitCabinetFront(g, d) : null;
     if (!guitar && !cleanProp && !RESTORED_SCANS.has(p.model) && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
     g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     g.updateMatrixWorld(true);
@@ -4590,6 +4829,21 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
   const pivot = new THREE.Group();
   pivot.position.set(d.hx, 0, d.hz);
   const prim = new THREE.Group(); pivot.add(prim);
+  if (d.oven) {
+    const panel = (w, h, depth, color, y, z, glow = false) => {
+      const mat = glow ? new THREE.MeshBasicMaterial({ color }) : Mat.get(d.room, color);
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
+      part.position.set(d.w / 2, y, z);
+      prim.add(part);
+      return part;
+    };
+    const outside = Math.sign(d.dirX * d.intoZ - d.dirZ * d.intoX) || 1;
+    panel(d.w, d.h * 0.86, 0.038, 0xe9dcc3, d.h * 0.45, 0);
+    const window = panel(d.w * 0.74, d.h * 0.41, 0.012, 0x252321, d.h * 0.43, outside * 0.023, true);
+    panel(d.w * 0.76, d.h * 0.035, 0.038, 0x777777, d.h * 0.72, outside * 0.039);
+    World.root.add(pivot);
+    return { d, pivot, prim, model: d.model, ovenWindow: window };
+  }
   const cupboard = d.id === 'kitchenCupboard';
   const finish = cupboard ? Mat.get(d.room, C.COL.white) : Mat.get(d.room, 0x9a5a32, 'solid', 'grain');
   const panel = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.01, d.h - 0.01, d.panelThick), finish);
@@ -4651,7 +4905,10 @@ function syncMovedFurniture() {            // dragged furniture: move its model 
 }
 function syncDoorViews() {
   syncMovedFurniture();
-  for (const v of doorViews) v.pivot.rotation.y = v.d.baseYaw + v.d.openSign * v.d.angle;
+  for (const v of doorViews) {
+    v.pivot.rotation.y = v.d.baseYaw + v.d.openSign * v.d.angle;
+    if (v.ovenWindow) v.ovenWindow.material.color.setHex(v.d.ovenHeat > 0 ? 0xdc6229 : 0x252321);
+  }
   for (const v of drawerViews) {
     const t = v.d.openT, k = t > 1.2 ? (1.4 - t) / 0.2 : t > 0.25 ? 1 : t / 0.25;      // slide out fast, hang open, slide back
     const e = Math.max(0, Math.min(1, k)), out = -0.16 + 0.27 * e * e * (3 - 2 * e);
@@ -4884,10 +5141,16 @@ const _aq = new THREE.Quaternion(), _aq2 = new THREE.Quaternion(), _aq3 = new TH
 function poseArms(v, f, dt) {
   const sk = v.active; if (!sk || !sk.bones) return;
   const h = f && f.alive && f.held ? f.held.type : null;
-  const pose = (h && HOLD_POSES[h]) || (f && f.grab ? 'carry' : null);     // dragging furniture: both hands on it
+  const furniture = f?.grab && C.PLACEMENTS.find(p => p.id === f.grab);
+  if (furniture && f.alive && !f.down && !f.inCar) {
+    sk.aimW = 1;
+    carryArms(sk, v, 0, furniture, f.grabSide);
+    return;
+  }
+  const pose = h && HOLD_POSES[h];
   const st = f && f.s;
   const swinging = SWING_ITEMS[h] && f.act === 'blockHit' && f.actT < ACT_CLIP.blockHit && !sk.actions.swing;
-  if (sk.actions.swing && sk.current === 'swing' && f.actT < ACT_CLIP.blockHit) { sk.aimW = 0; return; }
+  if (sk.actions.swing && sk.current === 'swing' && f?.actT < ACT_CLIP.blockHit) { sk.aimW = 0; return; }
   const busy = !f || !f.alive || f.down > 0 || f.inCar || (st && (st.hang || st.climb || st.crouched)) ||
                (!swinging && f.act && f.act !== 'shoot' && ACT_CLIP[f.act] && f.actT < ACT_CLIP[f.act]);
   sk.aimW += ((pose && !busy ? 1 : 0) - sk.aimW) * Math.min(1, dt * 12);
@@ -4895,7 +5158,7 @@ function poseArms(v, f, dt) {
   const use = swinging ? swingPose(f.actT / 0.42) : sk.lastPose;
   if (swinging) sk.aimW = 1;
   if (!use || sk.aimW < 0.01) return;
-  if (use === 'carry') { const w = h ? CARRY[h] : f && f.grab ? 0.14 : null; carryArms(sk, v, w || sk.carryW || 0.05); if (w) sk.carryW = w; return; }
+  if (use === 'carry') { const w = h ? CARRY[h] : null; carryArms(sk, v, w || sk.carryW || 0.05); if (w) sk.carryW = w; return; }
   const gun = h === 'pistol' || h === 'shotgun';
   const recoil = gun && f.act === 'shoot' ? Math.max(0, 1 - f.actT / 0.15) * 0.35 : 0;
   const pitch = gun ? Math.max(-0.9, Math.min(0.9, (f.pitch || 0) * 0.85)) + recoil : 0;
@@ -4916,8 +5179,10 @@ function poseArms(v, f, dt) {
 // Two-bone IK: put both wrists either side of a box held in front of the chest, elbows down and out.
 const _cS = new THREE.Vector3(), _cE = new THREE.Vector3(), _cT = new THREE.Vector3(), _cD = new THREE.Vector3(), _cP = new THREE.Vector3(),
       _cF = new THREE.Vector3(), _cR = new THREE.Vector3(), _cU = new THREE.Vector3(), _cC = new THREE.Vector3(), _cA = new THREE.Vector3(), _cB = new THREE.Vector3();
-function aimBoneWorld(b, dirW, w) {
-  _ay.setFromMatrixColumn(b.matrixWorld, 1).normalize();
+const _aqPos = new THREE.Vector3(), _aqBase = new THREE.Vector3();
+function aimBoneWorld(b, dirW, w, child) {
+  if (child) _ay.subVectors(child.getWorldPosition(_aqPos), b.getWorldPosition(_aqBase)).normalize();
+  else _ay.setFromMatrixColumn(b.matrixWorld, 1).normalize();
   b.getWorldQuaternion(_aq);
   _aq2.setFromUnitVectors(_ay, _cA.copy(dirW).normalize()).multiply(_aq);
   b.parent.getWorldQuaternion(_aq).invert().multiply(_aq2);
@@ -4934,8 +5199,24 @@ function carryFrame(sk, v, half) {
   _cC.addScaledVector(_cF, 0.075 + half).addScaledVector(_cU, -0.07);
   return _cC;
 }
-function carryArms(sk, v, half) {
+function carryArms(sk, v, half, furniture, grabSide) {
   if (!carryFrame(sk, v, half)) return;
+  if (furniture) {
+    const b = furniture.box;
+    const side = grabSide || (Math.abs(v.root.position.x - furniture.x) > Math.abs(v.root.position.z - furniture.z) ?
+      (v.root.position.x >= furniture.x ? 1 : -1) : (v.root.position.z >= furniture.z ? 2 : -2));
+    const alongX = Math.abs(side) === 1, sign = Math.sign(side);
+    const isChair = furniture.collide === 'chair' || furniture.collide === 'office_chair';
+    const isSwivel = furniture.collide === 'office_chair';
+    const height = b.maxY - b.minY;
+    const depth = alongX ? b.maxX - b.minX : b.maxZ - b.minZ;
+    _cF.set(alongX ? -sign : 0, 0, alongX ? 0 : -sign);
+    _cR.set(-_cF.z, 0, _cF.x);
+    _cC.set((b.minX + b.maxX) / 2, b.minY + Math.min(0.29, height * (isSwivel ? 0.44 : isChair ? 0.38 : 0.58)), (b.minZ + b.maxZ) / 2);
+    _cC.addScaledVector(_cF, -depth * (isSwivel ? 0.31 : isChair ? 0.39 : 0.50));
+    const width = alongX ? b.maxZ - b.minZ : b.maxX - b.minX;
+    half = Math.min(isChair && !isSwivel ? 0.16 : 0.10, width * (isSwivel ? 0.09 : isChair ? 0.35 : 0.24));
+  }
   for (const side of ['R', 'L']) {
     const ua = sk.bones['upper_arm' + side], fa = sk.bones['forearm' + side], hd = sk.bones['hand' + side], kn = sk.bones['f_middle01' + side];
     if (!ua || !fa || !hd) continue;
@@ -4950,10 +5231,31 @@ function carryArms(sk, v, half) {
     _cP.copy(_cU).negate().addScaledVector(_cR, sg * 0.6).addScaledVector(_cF, -0.3);          // elbows down, out, a little back
     _cP.addScaledVector(_cD, -_cP.dot(_cD)).normalize();
     _cE.copy(_cS).addScaledVector(_cD, a).addScaledVector(_cP, hh);
-    aimBoneWorld(ua, _cB.subVectors(_cE, _cS), sk.aimW);
+    aimBoneWorld(ua, _cB.subVectors(_cE, _cS), sk.aimW, furniture ? fa : null);
     fa.getWorldPosition(_cE);
-    aimBoneWorld(fa, _cB.subVectors(_cT, _cE), sk.aimW);
+    aimBoneWorld(fa, _cB.subVectors(_cT, _cE), sk.aimW, furniture ? hd : null);
     aimBoneWorld(hd, _cB.copy(_cF).addScaledVector(_cR, -sg * 0.25), sk.aimW);              // fingers forward, curled in a touch
+  }
+}
+function keepArmsClear(sk, v, dt) {
+  v.root.updateMatrixWorld(true);
+  sk.group.getWorldQuaternion(_aq3);
+  _cF.set(0, 0, 1).applyQuaternion(_aq3);
+  _cR.set(-1, 0, 0).applyQuaternion(_aq3);
+  const chest = sk.bones.spine003;
+  if (!chest) return;
+  chest.getWorldPosition(_cC);
+  for (const side of ['R', 'L']) {
+    const ua = sk.bones['upper_arm' + side], fa = sk.bones['forearm' + side], hand = sk.bones['hand' + side];
+    if (!ua || !fa || !hand) continue;
+    const sg = side === 'R' ? 1 : -1;
+    hand.getWorldPosition(_cT).sub(_cC);
+    const crossed = _cT.dot(_cR) * sg < -0.012 && _cT.dot(_cF) < -0.008;
+    const key = 'clearArm' + side;
+    sk[key] = crossed ? 1 : Math.max(0, (sk[key] || 0) - dt * 8);
+    if (!sk[key]) continue;
+    aimBoneWorld(ua, _cB.copy(_cR).multiplyScalar(sg * 0.22).addScaledVector(_cF, 0.16).add(_cP.set(0, -1, 0)), sk[key], fa);
+    aimBoneWorld(fa, _cB.copy(_cF).multiplyScalar(0.48).add(_cP.set(0, -1, 0)), sk[key], hand);
   }
 }
 // Picks and drives the animation for the current movement / fight state.
@@ -5021,6 +5323,7 @@ function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
     const before = a ? a.time / a.getClip().duration : 0;
     sk.mixer.update(dt);
     poseArms(v, f, dt);
+    if (f?.alive && !f.held && !f.grab && ['idle', 'walk', 'run', 'sprint'].includes(want)) keepArmsClear(sk, v, dt);
     // footstep sounds exactly when a foot (or hand + knee) lands in the clip
     if (a && FOOTFALLS[want] && grounded && rate > 0.05) {
       const after = a.time / a.getClip().duration;
@@ -6385,7 +6688,7 @@ const Debug = {
       `Camera     ${Cam.mode === 'fp' ? 'first-person' : 'third-person'}  yaw ${(Cam.yaw * 57.3 % 360).toFixed(0)}°\n` +
       `State      ${s.grounded ? 'grounded' : 'airborne'}${s.crouched ? ', crawling' : ''}${s.standBlocked ? ' (no headroom)' : ''}\n` +
       `Spawn      #${C.SPAWNS.indexOf(sp)} ${C.ROOM_BY_ID[sp.room].name} (${sp.x}, ${sp.z})\n` +
-      `Target     ${target ? C.interactLabel(target) : '-'}\n` +
+      `Target     ${target ? C.interactLabel(target, Player.s) : '-'}\n` +
       `Colliders  ${C.colliders.length}   spawns ${C.SPAWNS.filter(x => x.valid).length}/${C.SPAWNS.length} valid\n` +
       `Models     ${Assets.done - Assets.failed}/${Assets.total} loaded${Assets.failed ? ', ' + Assets.failed + ' failed' : ''}   skin ${baby.active ? baby.wanted : 'placeholder'}\n` +
       `Babies     ${C.fighters.map(f => f.name + ' ' + f.hp + (f.stun > 0 ? '*' : '')).join(', ')}\n` +
@@ -6522,6 +6825,7 @@ const Game = {
     else if (it.type === 'drawer') C.searchDrawer(f, it.ref);
     else if (it.type === 'furniture') { if (f.grab) C.releaseFurniture(f); else if (f.held) { if (me) UI.msg('Drop what you\'re holding first (Q)'); } else C.grabFurniture(f, it.ref); }
     else if (it.type === 'door') {
+      if (C.toggleOven(it.ref, f)) return;
       const r = C.toggleDoor(it.ref, f.s);
       if (r === 'barricaded') { if (me) { UI.msg('Something is blocking it on the other side!'); Sfx.blocked(); } }
       else if (r === 'locked') { if (me) { UI.msg('🔒 Locked! Kick it 3 times or shoot the lock'); Sfx.blocked(); } }
@@ -6698,6 +7002,7 @@ const Game = {
         case 'crash': Sfx.crash(Math.min(1, e.speed / 3)); break;
         case 'enter': if (who === me) { Sfx.door(false); UI.msg(me.hasKeys ? (touchMode ? 'START to start the engine' : 'F to start the engine · E to get out') : 'You need the car keys to start it — they\'re hidden in another room'); } break;
         case 'exit': if (who === me) Sfx.door(true); break;
+        case 'carPull': if (me?.id === e.target || me?.id === e.by) UI.toast(me.id === e.target ? 'Pulled out of the car!' : 'Driver pulled out!'); break;
         case 'nokeys': if (who === me) { Sfx.crank(true); UI.msg('No keys! They\'re hidden somewhere else in the house'); } break;
         case 'engine': if (who === me) { if (e.on) { Sfx.crank(); UI.msg(touchMode ? 'Stick = drive & steer · JUMP = brake' : 'W/S drive · A/D steer · Space brake · E get out'); } else Sfx.thud(0.5); } break;
         case 'stuck': break;
@@ -6791,6 +7096,7 @@ const Game = {
           if (tgt === me) UI.msg('OUCH! Stuck in a spike trap!');
           break;
         }
+        case 'oven': if (e.by === me?.id || e.timerDone) UI.toast(e.timerDone ? 'Oven timer finished' : e.on ? 'Oven on · 5 seconds' : 'Oven off'); break;
         case 'giggle': { const g = byId(e.by); if (g && g !== me) Sfx.giggle(vol(g)); break; }
         case 'left': this.feed(`${esc(e.name)} left the game`); break;
       }
@@ -6833,12 +7139,36 @@ const Game = {
 // ======================================================= COMBAT HUD
 const HideMap = {
   elapsed: 0,
+  point: new THREE.Vector3(),
+  waypoint(seeker, me) {
+    const marker = $('seekerWaypoint');
+    marker.classList.toggle('hidden', !seeker);
+    if (!seeker) return;
+    camera.updateMatrixWorld();
+    this.point.set(seeker.s.x, seeker.s.y + 1.05, seeker.s.z).applyMatrix4(camera.matrixWorldInverse);
+    const behind = this.point.z >= 0;
+    if (behind) this.point.z = -Math.max(0.01, this.point.z);
+    this.point.applyMatrix4(camera.projectionMatrix);
+    const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+    const x = this.point.x * w / 2, y = -this.point.y * h / 2;
+    const edge = Math.max(behind ? 0 : 1, Math.abs(x) / Math.max(1, w / 2 - 78), Math.abs(y) / Math.max(1, h / 2 - 76));
+    marker.style.left = (w / 2 + (edge ? x / edge : 0)) + 'px';
+    marker.style.top = (h / 2 + (edge ? y / edge : h / 2 - 76)) + 'px';
+    const distance = Math.hypot(seeker.s.x - me.s.x, seeker.s.z - me.s.z);
+    marker.style.color = distance < 3 ? '#ff7289' : '#ffd66d';
+    const arrow = marker.firstElementChild;
+    const offscreen = behind || edge > 1;
+    arrow.textContent = offscreen ? '▲' : '◆';
+    arrow.style.transform = offscreen ? 'rotate(' + (Math.atan2(y, x) + Math.PI / 2) + 'rad)' : '';
+    marker.lastElementChild.textContent = 'Seeker · ' + distance.toFixed(1) + ' m';
+  },
   update(dt) {
     const me = Player.f, m = C.match;
-    const seeker = Game.state === 'playing' && m.mode === 'hide' && !m.over && me?.alive && me.id !== m.it &&
+    const seeker = Game.state === 'playing' && m.mode === 'hide' && !m.over && me?.alive && !me.ghost && me.id !== m.it &&
       C.fighters.find(f => f.id === m.it && f.alive);
     const panel = $('hideMap');
     panel.classList.toggle('hidden', !seeker);
+    this.waypoint(seeker, me);
     if (!seeker) { this.elapsed = 0; return; }
     if (this.elapsed > 0) { this.elapsed -= dt; return; }
     this.elapsed = 0.08;
@@ -6941,6 +7271,8 @@ const Hud = {
       held = car.started ? `🚗 ${Math.round(Math.abs(car.speed) * 3.6)} km/h` + (kb ? ' <span>W/S drive · A/D steer · Space brake · F engine off · E get out</span>' : '')
                          : '🚗 Engine off' + (f.hasKeys ? (kb ? ' <span>F start · E get out</span>' : ' <span>START to start</span>') : ' <span>need the car keys</span>');
     }
+    if (f.carPull > 0) held = 'Pulling driver out · ' + Math.round(100 * f.carPull / C.CAR.pullTime) + '%';
+    else if (f.inCar && C.fighters.some(t => t.carPull > 0)) held += ' · Someone is at the driver’s door!';
     if ($('heldBox').innerHTML !== held) $('heldBox').innerHTML = held;
     // game-mode status bar + the seeker's blindfold
     const M = C.match, mm = C.MODES[M.mode] && M.mode !== 'battle' ? M.mode : null;
@@ -6970,6 +7302,15 @@ const Hud = {
       if (M.phase === 'warn') bar = `🔥 The floor turns to <b>LAVA</b> in <b>${Math.ceil(M.left)}</b> — get up on something!`;
       else if (safe > 0) bar = `<b>Floor is safe</b> · Next wave in <b>${Math.ceil(safe)}s</b>`;
       else bar = `🔥 <b>Floor is Lava!</b> ${up} babies left · ${clock(M.left)} <span style="font-size:13px;opacity:.85">(punch & kick to shove)</span>`;
+      if (f.alive && !f.ghost && !M.over) {
+        const height = (Player.gs || f.s).y;
+        const others = C.fighters.filter(g => g !== f && g.alive && !g.ghost);
+        const higher = others.filter(g => g.s.y > height + 0.05).length;
+        const tied = others.some(g => Math.abs(g.s.y - height) <= 0.05);
+        const rank = higher ? higher + (higher === 1 ? ' baby higher than you' : ' babies higher than you') :
+          tied ? 'Tied for highest' : 'You’re the highest baby!';
+        bar += '<div><b>' + rank + '</b></div>';
+      }
       cls = M.phase === 'warn' ? '' : 'it';
     } else if (mm === 'zombie') {
       const hum = C.fighters.filter(x => x.alive && !x.zombie).length, zs = C.fighters.filter(x => x.zombie).length;
@@ -7385,7 +7726,7 @@ const Net = {
   snapshot(ev) {
     const car = C.car;
     return {
-      f: C.fighters.map(f => ({ id: f.id, n: f.name, sk: f.skin, x: r3(f.s.x), y: r3(f.s.y), z: r3(f.s.z), vx: r3(f.s.vx), vz: r3(f.s.vz), yw: r3(f.yaw), pt: r3(f.pitch),
+      f: C.fighters.map(f => ({ id: f.id, n: f.name, sk: f.skin, cp: r3(f.carPull || 0), gr: f.grab ? [f.grab, f.grabSide] : null, x: r3(f.s.x), y: r3(f.s.y), z: r3(f.s.z), vx: r3(f.s.vx), vz: r3(f.s.vz), yw: r3(f.yaw), pt: r3(f.pitch),
         hp: f.hp, a: f.alive ? 1 : 0, st: r3(f.stun), dn: r3(f.down || 0), su: r3(f.sugar || 0), te: r3(f.tagEscape || 0), sg: r3(f.strong || 0), rt: r3(f.root || 0), fz: f.frozen ? 1 : 0, zb: f.zombie ? 1 : 0, hd: f.hiddenIn || '', it: r3(f.itT || 0), ac: f.act || '', at: r3(f.actT), h: f.held ? f.held.id : '', k: f.hasKeys ? 1 : 0, c: f.inCar ? 1 : 0,
         g: f.s.grounded ? 1 : 0, cr: f.s.crouched ? 1 : 0, hg: f.s.hang ? [r3(f.s.hang.nx), r3(f.s.hang.nz)] : 0, cl: f.s.climb ? [r3(f.s.climb.nx), r3(f.s.climb.nz), r3(f.s.climb.ease || 0)] : 0,
         prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null,
@@ -7394,7 +7735,7 @@ const Net = {
       i: C.items.map(i => ({ id: i.id, ty: i.type, x: r3(i.x), y: r3(i.y), z: r3(i.z), ho: i.holder || '', po: i.pocket ? 1 : 0, fl: i.flying ? 1 : 0, am: i.ammo, co: i.color, mo: i.model, pl: i.placed ? 1 : 0, lv: i.live ? 1 : 0, hi: i.hidden ? 1 : 0, ar: i.armed ? 1 : 0, ow: i.owner, sp: i.sprungT ? r3(i.sprungT) : 0 })),
       tr: C.traps.map(t => ({ o: C.OUTLETS.indexOf(t.outlet), lv: t.live ? 1 : 0, ow: t.owner, y: r3(t.y), it: t.item ? t.item.id : '' })),
       ou: C.OUTLETS.map(o => o.used ? 1 : 0),
-      d: C.doors.map(d => d.target), dl: C.doors.map(d => d.locked ? 1 : 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
+      d: C.doors.map(d => d.target), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
       m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
@@ -7495,6 +7836,8 @@ const Net = {
       seen.add(f.id);
       const mine = f.id === me;
       f.hideProp = q.prop?.[0] || null; f.hidePropTime = q.prop?.[1] || 0; f.hidePropCooldown = q.prop?.[2] || 0;
+      f.carPull = q.cp || 0;
+      f.grab = q.gr?.[0] ?? null; f.grabSide = q.gr?.[1] ?? null;
       f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
       if (!f.alive && q.a) f.deadT = 0;
       f.alive = !!q.a;
@@ -7542,6 +7885,7 @@ const Net = {
     S.d.forEach((t, k) => { const d = C.doors[k]; if (d) d.target = t; });
     S.L.forEach((on, k) => { const r = C.ROOMS[k]; if (r) C.lights[r.id] = !!on; });
     if (S.LB) S.LB.forEach((b, k) => { const r = C.ROOMS[k]; if (r) { if (b) C.brokenLights[r.id] = true; else delete C.brokenLights[r.id]; } });
+    if (S.ov) S.ov.forEach((heat, k) => { if (C.doors[k]?.oven) C.doors[k].ovenHeat = heat; });
     if (S.dl) S.dl.forEach((l, k) => { if (C.doors[k]) C.doors[k].locked = !!l; });
     if (S.pm) for (const [i, x, z] of S.pm) { const p = C.PLACEMENTS[i]; if (p) C.shiftPlacement(p, x - p.x, z - p.z); }
     const car = C.car;
@@ -7803,6 +8147,11 @@ const HidePropViews = {
   models: new Map(),
   load(name) {
     if (!this.models.has(name)) {
+      if (CLEAN_AUDIO_PROPS.has(name)) {
+        const model = makeCleanAudioProp(name, C.MODEL_DIMS[name]);
+        this.models.set(name, { model });
+        return model;
+      }
       const entry = { model: null };
       this.models.set(name, entry);
       Assets.get(name).then(({ scene }) => { entry.model = scene; }).catch(() => {});
@@ -7823,7 +8172,7 @@ const HidePropViews = {
       }
       const dims = C.MODEL_DIMS[name];
       const size = dims.max.map((n, i) => n - dims.min[i]);
-      const prop = centred(model, dims);
+      const prop = CLEAN_AUDIO_PROPS.has(name) ? model.clone(true) : centred(model, dims);
       prop.scale.setScalar(Math.min(0.44 / size[0], 0.48 / size[1], 0.44 / size[2]));
       prop.traverse(o => {
         if (!o.isMesh) return;
@@ -7897,7 +8246,9 @@ function updateFighterViews(dt, playerSpeed) {
     v.root.position.set(s.x, s.y, s.z);
     const ledge = s.hang || s.climb;
     let want = null;
+    const grabbed = f.grab && C.PLACEMENTS.find(p => p.id === f.grab);
     if (ledge) want = Math.atan2(-ledge.nx, -ledge.nz);
+    else if (grabbed && f.alive) want = Math.atan2(grabbed.x - s.x, grabbed.z - s.z);
     else if (!f.alive || f.down > 0) want = null;
     else if (isMe) {
       if (Cam.mode === 'fp' || (f.act && f.actT < 0.35)) want = Cam.yaw + Math.PI;
