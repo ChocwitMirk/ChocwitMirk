@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+
+- Published Fantasy Foozball v0.9.2 (`GAME_VER 2026.12.01c`) at `games/fantasy-foozball/index.html`, replacing the 2026-11-14 build. Details in `games/fantasy-foozball/CHANGELOG.md`.
+- Game player frame on the homepage now also allows `screen-wake-lock`, so games can keep a phone screen awake while played with a controller. No other homepage change.
+- Verified the game page and the homepage frame load the new build without errors (headless browser). Rollback revision is 56860b4a24b8a488d5f97abb166286797b75d12a.
+
 ## 2026-11-30
 
 - Added the BBC orange-book code, which opens the existing Baby Battle Central page. Verified all three codes and invalid input locally. Rollback revision is 7d4b50e9e45d263e13656b24fed6f2efd3b6706e.

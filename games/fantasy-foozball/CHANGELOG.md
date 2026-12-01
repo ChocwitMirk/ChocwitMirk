@@ -1,5 +1,14 @@
 # Fantasy Foozball changelog
 
+## 2026-12-01 — Publish v0.9.2 (GAME_VER 2026.12.01c)
+- Contributor: Claude.
+- Starting commit / branch: `56860b4a24b8a488d5f97abb166286797b75d12a` on `main` (rollback revision); work on `claude/fantasy-foozball-v0.9.2`.
+- Files changed: `games/fantasy-foozball/index.html` (4,104,344 → 4,147,591 bytes; SHA-256 `73d47ef540f9bb32d3918607e8885b8721577fad3d3867f02982133327957665`), this changelog, root `index.html` (game frame `allow` gains `screen-wake-lock`), root `CHANGELOG.md`.
+- Changes: replaces the 2026-11-14 build (`GAME_VER 2026.11.14b`) with the owner's current build, identical to `G:\Game Design\FantasyFoozballs\Fantasy_Foozball.html` and `studio-projects` `main` (`cbe020a`). Highlights since the old build: working online multiplayer (host-streamed, up to 8 players, 4 per team), local 4-player, Player FX, Giant Mode, halftime +1 point, out-of-bounds markers, whistle on every dead ball, snow end-zone lines, touch auto-tackle, clearer fight HUD, fight specials restored (controller RB, keyboard O, HP+HK, touch SPECIAL button), graphics auto-scaling, full screen, pause on app switch. Full history: `G:\Game Design\FantasyFoozballs\CHANGELOG.md` and `studio-projects/fantasy-foozball/CHANGELOG.md`.
+- Tests and results: headless browser with stand-in 3D engine and PeerJS stand-in — game page loads at `/games/fantasy-foozball/` (title screen, version 2026.12.01c, no errors) and inside the homepage `#bookGameFrame` (fullscreen and screen-wake-lock allowed). Gameplay suites run on the same build before publishing: online 1v1 (29 checks), 2v2 and 4v4 online, local 4-player, fight specials 21/21, 2.5-minute stress run. Not tested: real devices/controllers, the public PeerJS server, real 3D rendering.
+- Known issues / blockers: quarter-end announcer clip still needs cutting (waiting for the clip script); game loads three.js, PeerJS and fonts from CDNs.
+- Next steps: owner play-test on the live site (online across two networks, phone, Xbox controller).
+
 ## 2026-11-29 — Development coordination baseline
 - Contributor: ChatGPT.
 - Published game path: `games/fantasy-foozball/index.html` on `main`, confirmed by UPDATE_THIS_GAME.txt.
