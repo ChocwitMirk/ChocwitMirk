@@ -72,8 +72,14 @@
   #heldBox span{font-size:12px;opacity:.8;font-weight:700;margin-left:6px}
   #modeBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,16,36,.7);color:#fff;font:800 17px system-ui;padding:6px 16px;border-radius:12px;white-space:nowrap;pointer-events:none}
   #hideMap{position:absolute;right:12px;top:48px;width:clamp(100px,20vw,156px);padding:7px;box-sizing:border-box;border:1px solid #756987;border-radius:10px;background:rgba(20,16,36,.88);color:#fff;pointer-events:none}
+  #propStatus{position:absolute;left:12px;top:48px;padding:8px 11px;border-radius:10px;background:rgba(20,16,36,.87);color:#fff;font:800 13px system-ui;pointer-events:none}
+  #propStatus b{display:block;color:#ffdf70;margin-bottom:3px}
   #hideMap canvas{display:block;width:100%;height:auto;border-radius:6px}
   #hideMapDistance{text-align:center;margin-top:4px;font:800 12px system-ui;white-space:nowrap}
+  #devPanel{padding:10px;margin:10px 0;border:1px solid #a69ab7;border-radius:10px;text-align:left}
+  #devPanel h3{margin:0 0 7px;font-size:16px}
+  #devPanel .row{margin:5px 0}
+  #devStatus{font-size:12px;min-height:1em}
   #modeBar b{color:#ffd54a} #modeBar.it{background:rgba(200,30,70,.85)} #modeBar.zomb{background:rgba(60,120,40,.9)} #modeBar.cold{background:rgba(40,120,200,.85)}
   #blind{position:absolute;inset:0;background:#0b0816;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 30px system-ui;text-align:center;pointer-events:none}
   #blind small{font-size:17px;font-weight:700;opacity:.8;margin-top:8px}
@@ -133,6 +139,8 @@
   #tFull{right:calc(68px + env(safe-area-inset-right))}
   body.touch #hint .kb{display:none} body:not(.touch) #hint .tc{display:none}
   #hint .pd{display:none} body.pad #hint .pd{display:inline} body.pad #hint .kb,body.pad #hint .tc{display:none}
+  .big.skinChoice{display:flex;align-items:center;gap:12px;text-align:left}
+  .skinChoice canvas{display:block;width:40px;height:40px;flex:none;border-radius:9px;background:#f8ebd6;border:1px solid #796787}
   .skinChoice[aria-pressed="true"]{background:#b8f0a8}
   button.padFocus{outline:4px solid #ffd54a;outline-offset:3px;transform:scale(1.04)}
   #padChip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(20,16,36,.8);color:#fff;padding:6px 12px;border-radius:10px;font:700 13px system-ui;z-index:60;pointer-events:none;transition:opacity .4s}
@@ -173,6 +181,7 @@
   <div id="heldBox"></div>
   <div id="aliveBox"></div>
   <div id="modeBar" class="hidden"></div>
+  <div id="propStatus" class="hidden"><b id="propName"></b><span id="propTimer"></span></div>
   <aside id="hideMap" class="hidden" aria-label="Seeker proximity">
     <canvas id="hideMapCanvas" width="288" height="216" aria-hidden="true"></canvas>
     <div id="hideMapDistance"></div>
@@ -208,7 +217,7 @@
     <div class="btnRow"><button class="big yellow" id="btnPractice" style="font-size:16px;padding:9px">Practice <span style="font-size:12px">dummies</span></button><button class="big" id="btnOnline" style="font-size:16px;padding:9px;background:#b8f0a8">Online <span style="font-size:12px">host / join</span></button></div>
     <div class="btnRow"><button class="big" id="btnSettings">Settings</button><button class="big yellow" id="btnFull">Fullscreen</button></div>
     <div class="btnRow"><button class="big" id="btnImport" style="font-size:15px;padding:7px" title="Load a house made in the Chocwit Mirk World Editor">Import map</button><button class="big" id="btnExport" style="font-size:15px;padding:7px" title="Save this house as a .cmworld file for the World Editor">Export map</button></div>
-    <div class="btnRow"><button class="big gray" id="btnDefault" style="font-size:15px;padding:7px">Default house</button><button class="big gray" id="btnCredits" style="font-size:15px;padding:7px">Credits</button></div>
+    <div class="btnRow"><button class="big gray" id="btnDefault" style="font-size:15px;padding:7px">Choose house</button><button class="big gray" id="btnCredits" style="font-size:15px;padding:7px">Credits</button></div>
     <div class="sub" id="mapInfo"></div>
     <input type="file" id="mapFile" accept=".cmworld,.json" class="hidden">
     <div class="sub" id="loadInfo">Loading furniture…</div>
@@ -217,12 +226,21 @@
   </div>
 </div>
 
+<div id="housePicker" class="overlay hidden">
+ <div class="panel">
+  <h2>Choose a house</h2>
+  <button class="big pink" data-house="default">Original House</button>
+  <button class="big" data-house="grand">Grand House · twice the indoor space</button>
+  <button class="big yellow" data-house="garden">Backyard House · fenced yard</button>
+  <button class="big gray" id="houseBack">Back</button>
+ </div>
+</div>
 <div id="skinPicker" class="overlay hidden">
   <div class="panel">
     <h2>Choose your baby</h2>
-    <button class="big skinChoice" data-skin="baby_a" aria-pressed="false">Baby A</button>
-    <button class="big skinChoice" data-skin="baby_b" aria-pressed="false">Baby B</button>
-    <button class="big skinChoice" data-skin="explorer" aria-pressed="false">Little Explorer</button>
+    <button class="big skinChoice" data-skin="baby_a" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby A</span></button>
+    <button class="big skinChoice" data-skin="baby_b" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby B</span></button>
+    <button class="big skinChoice" data-skin="explorer" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span>Baby C</span></button>
     <div class="sub hidden" id="skinStatus" aria-live="polite"></div>
     <button class="big pink" id="skinConfirm" disabled>Continue</button>
     <button class="big gray" id="skinBack">Back</button>
@@ -306,6 +324,17 @@
     <div class="row"><label for="sDebug">Debug overlay (F3)</label><input id="sDebug" type="checkbox"></div>
     <div class="row"><label for="sOutline">Cartoon outlines (after reload)</label><input id="sOutline" type="checkbox"></div>
     <div class="row"><label for="sBots">Bot babies in battle</label><input id="sBots" type="range" min="1" max="7" step="1"><output id="oBots"></output></div>
+    <section class="hidden" id="devPanel" aria-label="Developer tools">
+      <h3>Developer tools</h3>
+      <div class="row"><label for="devCel">Cel shading</label><input id="devCel" type="checkbox"></div>
+      <div class="row"><label for="devClean">Simplified prop textures</label><input id="devClean" type="checkbox"></div>
+      <div class="row"><label for="devInvisible">Invisibility · offline</label><input id="devInvisible" type="checkbox"></div>
+      <div class="row"><label for="devGod">God mode · offline</label><input id="devGod" type="checkbox"></div>
+      <div class="row"><label for="devItem">Spawn item · offline</label><select id="devItem"></select></div>
+      <button class="big" id="devSpawn">Spawn selected item</button>
+      <div class="btnRow"><button class="big" id="devHeal">Refill health</button><button class="big" id="devMarkers">Toggle debug markers</button></div>
+      <div id="devStatus" aria-live="polite"></div>
+    </section>
     <button class="big gray" id="btnSettingsBack">Back</button>
   </div>
 </div>
@@ -470,7 +499,7 @@ const specs = [];      // render descriptions (consumed by the GAME module)
 const colliders = [];  // axis-aligned boxes
 
 // Dimensions of the optimised GLB models (model units), injected by the asset build step.
-const MODEL_DIMS = /*MODEL_DIMS*/{"aircon":{"min":[-0.9362,-0.6996,-0.4775],"max":[0.9465,0.7073,0.4667],"color":6248015},"amp":{"min":[-0.9482,-0.7971,-0.4719],"max":[0.9447,0.7842,0.4706],"color":3354668},"armchair_blue":{"min":[-0.9314,-0.9615,-0.7988],"max":[0.9286,0.9512,0.7944],"color":3297667},"armchair_brown":{"min":[-0.4941,-0.5,-0.4805],"max":[0.4961,0.5,0.4805],"color":6967085},"baby_a":{"min":[-0.7897999882698059,0,-0.22859999537467957],"max":[0.7897999882698059,1.7000000476837158,0.22859999537467957],"color":4535342},"baby_b":{"min":[-0.7508000135421753,0.00039999998989515007,-0.19850000739097595],"max":[0.7505999803543091,1.6999000310897827,0.1981000006198883],"color":12688269},"bed_metal":{"min":[-0.5499,-0.4481,-0.9491],"max":[0.5499,0.4442,0.9491],"color":13151355},"books_classic":{"min":[-0.9975,-0.6805,-0.4665],"max":[0.9962,0.6678,0.463],"color":7695202},"books_stack":{"min":[-0.9312,-0.6313,-1.0045],"max":[0.9239,0.6354,1.0012],"color":9527613},"bookshelf":{"min":[-0.9546,-0.9023,-0.2158],"max":[0.9534,0.8858,0.2136],"color":5782568},"boombox":{"min":[-0.9464,-0.5368,-0.3185],"max":[0.9442,0.5304,0.3301],"color":4802887},"chair_wood":{"min":[-0.4354,-0.9591,-0.4997],"max":[0.435,0.9513,0.5013],"color":4664347},"computer":{"min":[-0.9472,-0.7519,-0.9043],"max":[0.9483,0.7496,0.9026],"color":11773831},"door":{"min":[-0.4144,-0.9523,-0.0721],"max":[0.4127,0.95,0.0702],"color":7355431},"fridge":{"min":[-0.4579,-1,-0.5031],"max":[0.4579,1,0.5031],"color":5460819},"gaiwan":{"min":[-0.4369,-0.946,-0.5017],"max":[0.4375,0.9483,0.5049],"color":6172957},"garbage_bags":{"min":[-0.9279,-0.9563,-0.6607],"max":[0.936,0.9385,0.6533],"color":3289907},"guitar_acoustic":{"min":[-0.3468,-0.953,-0.0995],"max":[0.3473,0.9511,0.1012],"color":9657136},"guitar_golden":{"min":[-0.3404,-0.9447,-0.3048],"max":[0.3365,0.9481,0.2705],"color":6835761},"handgun":{"min":[-0.9549,-0.6157,-0.1743],"max":[0.9521,0.6145,0.1758],"color":4999753},"harmony":{"min":[-0.7953,-0.3828,-0.2716],"max":[0.7954,0.3837,0.2857],"color":9135179},"hearth":{"min":[-0.9566,-0.7608,-0.4216],"max":[0.9547,0.7601,0.4219],"color":4994603},"lamp":{"min":[-0.2737,-0.5,-0.2736],"max":[0.2738,0.5009,0.2756],"color":7228974},"memories":{"min":[-0.4636,-0.9508,-0.4592],"max":[0.4619,0.9488,0.4575],"color":13153943},"microwave":{"min":[-0.953,-0.5342,-0.5851],"max":[0.953,0.5342,0.5851],"color":12369084},"music_box":{"min":[-0.9519,-0.9388,-0.9188],"max":[0.9509,0.9436,0.9147],"color":4008216},"office_chair":{"min":[-0.5782,-0.949,-0.5874],"max":[0.6054,0.9537,0.5879],"color":4013630},"owl":{"min":[-0.6296,-0.9526,-0.3438],"max":[0.6299,0.9488,0.319],"color":9921345},"piano":{"min":[-0.9678,-0.7767,-0.4214],"max":[0.96,0.7996,0.4134],"color":6238230},"plant":{"min":[-0.4901,-0.9506,-0.4939],"max":[0.4852,0.9488,0.5039],"color":5406235},"radiator":{"min":[-0.9432,-0.9064,-0.2665],"max":[0.9424,0.9045,0.2771],"color":13347974},"range":{"min":[-0.6568,-0.951,-0.6551],"max":[0.6549,0.9535,0.6499],"color":10129796},"shotgun":{"min":[-3.7227,-0.8664,-0.2336],"max":[3.7136,0.8567,0.2333],"color":3091499},"sink":{"min":[-0.8174,-0.9514,-0.4433],"max":[0.8136,0.939,0.439],"color":15395557},"sofa_plaid":{"min":[-1.0023,-0.4632,-0.4633],"max":[1.0006,0.455,0.4569],"color":5192749},"sofa_teal":{"min":[-0.9489,-0.3772,-0.4095],"max":[0.9469,0.3773,0.4063],"color":1725284},"threshold":{"min":[-0.4844,-0.9969,-0.1474],"max":[0.4844,0.9975,0.1369],"color":8473649},"toilet_dirty":{"min":[-0.3242,-0.5,-0.4844],"max":[0.3242,0.5,0.4844],"color":8024412},"toilet_throne":{"min":[-0.5209,-0.9504,-0.8315],"max":[0.5186,0.9502,0.8336],"color":16514043},"toilet_white":{"min":[-0.4595,-0.952,-0.7706],"max":[0.4587,0.951,0.7681],"color":16777215},"trash_green":{"min":[9.6927,-2.7719,8.2805],"max":[10.5019,-1.9344,8.7652],"color":5459772},"trash_metal":{"min":[-0.575,-0.9507,-0.5647],"max":[0.6117,0.9426,0.5627],"color":8223604},"tub_claw":{"min":[-0.5,-0.1934,-0.2441],"max":[0.5,0.1943,0.2441],"color":10261122},"tub_rect":{"min":[-0.9463,-0.2081,-0.4353],"max":[0.9444,0.2094,0.4336],"color":13287594},"tv":{"min":[-0.9522,-0.718,-0.6972],"max":[0.9516,0.7167,0.7142],"color":2631201},"wardrobe":{"min":[-0.4906,-0.9508,-0.3319],"max":[0.4887,0.9488,0.3207],"color":9002290},"spike_trap":{"min":[-0.9995,-0.1833,-0.9601],"max":[0.9889,0.1831,0.9622],"color":6707800},"cake_rainbow":{"min":[0.23,0,0.79],"max":[0.63,0.2662,1.19],"color":14134646},"cake_chocolate":{"min":[-0.63,0,0.79],"max":[-0.23,0.2662,1.19],"color":5711385},"cake_strawberry":{"min":[-1.06,0,0.79],"max":[-0.66,0.2662,1.19],"color":16087435},"cookie_a":{"min":[-1.1746,0,0.14],"max":[-0.9346,0.0299,0.38],"color":15108176},"cookie_c":{"min":[0.9855,0,0.1402],"max":[1.2252,0.04,0.3798],"color":15439958},"candy_swirl":{"min":[0.74,0,0.3603],"max":[0.98,0.05,0.5997],"color":16491443},"candy_gumdrop":{"min":[1.6796,0,0.5996],"max":[1.9204,0.0656,0.8404],"color":11657277},"candy_cane":{"min":[3.885,0.015,-0.123],"max":[3.9914,0.045,0.29],"color":16351109},"explorer":{"min":[-0.4309999942779541,0,-0.2483000010251999],"max":[0.4309999942779541,1.7000000476837158,0.2483000010251999],"color":14196858},"cookie_jar":{"min":[-1.2294,0.01,-0.4248],"max":[-0.6199,0.64,0.1848],"color":13154464},"candy_jar":{"min":[1.6275,0,-0.5125],"max":[1.9525,0.48,-0.1875],"color":13154464},"car_minivan":{"min":[-0.4292379915714264,-0.38786596059799194,-0.9500110149383545],"max":[0.4294559955596924,0.3867639899253845,0.9507359266281128],"color":15000804}}/*END_MODEL_DIMS*/;
+const MODEL_DIMS = /*MODEL_DIMS*/{"aircon":{"min":[-0.9362,-0.6996,-0.4775],"max":[0.9465,0.7073,0.4667],"color":6248015},"amp":{"min":[-0.9482,-0.7971,-0.4719],"max":[0.9447,0.7842,0.4706],"color":3354668},"armchair_blue":{"min":[-0.9314,-0.9615,-0.7988],"max":[0.9286,0.9512,0.7944],"color":3297667},"armchair_brown":{"min":[-0.4941,-0.5,-0.4805],"max":[0.4961,0.5,0.4805],"color":6967085},"baby_a":{"min":[-0.7511295676231384,5.935048452698766e-9,-0.19874998927116394],"max":[0.7511296272277832,1.6999998092651367,0.19874995946884155],"color":4535342},"baby_b":{"min":[-0.7891556620597839,6.684356179675888e-9,-0.2284412682056427],"max":[0.7891556620597839,1.7000000476837158,0.2284412682056427],"color":12688269},"bed_metal":{"min":[-0.5499,-0.4481,-0.9491],"max":[0.5499,0.4442,0.9491],"color":13151355},"books_classic":{"min":[-0.9975,-0.6805,-0.4665],"max":[0.9962,0.6678,0.463],"color":7695202},"books_stack":{"min":[-0.9312,-0.6313,-1.0045],"max":[0.9239,0.6354,1.0012],"color":9527613},"bookshelf":{"min":[-0.9546,-0.9023,-0.2158],"max":[0.9534,0.8858,0.2136],"color":5782568},"boombox":{"min":[-0.9464,-0.5368,-0.3185],"max":[0.9442,0.5304,0.3301],"color":4802887},"chair_wood":{"min":[-0.4354,-0.9591,-0.4997],"max":[0.435,0.9513,0.5013],"color":4664347},"computer":{"min":[-0.9472,-0.7519,-0.9043],"max":[0.9483,0.7496,0.9026],"color":11773831},"door":{"min":[-0.4144,-0.9523,-0.0721],"max":[0.4127,0.95,0.0702],"color":7355431},"fridge":{"min":[-0.4579,-1,-0.5031],"max":[0.4579,1,0.5031],"color":5460819},"gaiwan":{"min":[-0.4369,-0.946,-0.5017],"max":[0.4375,0.9483,0.5049],"color":6172957},"garbage_bags":{"min":[-0.9279,-0.9563,-0.6607],"max":[0.936,0.9385,0.6533],"color":3289907},"guitar_acoustic":{"min":[-0.3468,-0.953,-0.0995],"max":[0.3473,0.9511,0.1012],"color":9657136},"guitar_golden":{"min":[-0.3404,-0.9447,-0.3048],"max":[0.3365,0.9481,0.2705],"color":6835761},"handgun":{"min":[-0.9549,-0.6157,-0.1743],"max":[0.9521,0.6145,0.1758],"color":4999753},"harmony":{"min":[-0.7953,-0.3828,-0.2716],"max":[0.7954,0.3837,0.2857],"color":9135179},"hearth":{"min":[-0.9566,-0.7608,-0.4216],"max":[0.9547,0.7601,0.4219],"color":4994603},"lamp":{"min":[-0.2737,-0.5,-0.2736],"max":[0.2738,0.5009,0.2756],"color":7228974},"memories":{"min":[-0.4636,-0.9508,-0.4592],"max":[0.4619,0.9488,0.4575],"color":13153943},"microwave":{"min":[-0.953,-0.5342,-0.5851],"max":[0.953,0.5342,0.5851],"color":12369084},"music_box":{"min":[-0.9519,-0.9388,-0.9188],"max":[0.9509,0.9436,0.9147],"color":4008216},"office_chair":{"min":[-0.5782,-0.949,-0.5874],"max":[0.6054,0.9537,0.5879],"color":4013630},"owl":{"min":[-0.6296,-0.9526,-0.3438],"max":[0.6299,0.9488,0.319],"color":9921345},"piano":{"min":[-0.9678,-0.7767,-0.4214],"max":[0.96,0.7996,0.4134],"color":6238230},"plant":{"min":[-0.4901,-0.9506,-0.4939],"max":[0.4852,0.9488,0.5039],"color":5406235},"radiator":{"min":[-0.9432,-0.9064,-0.2665],"max":[0.9424,0.9045,0.2771],"color":13347974},"range":{"min":[-0.6568,-0.951,-0.6551],"max":[0.6549,0.9535,0.6499],"color":10129796},"shotgun":{"min":[-3.7227,-0.8664,-0.2336],"max":[3.7136,0.8567,0.2333],"color":3091499},"sink":{"min":[-0.8174,-0.9514,-0.4433],"max":[0.8136,0.939,0.439],"color":15395557},"sofa_plaid":{"min":[-1.0023,-0.4632,-0.4633],"max":[1.0006,0.455,0.4569],"color":5192749},"sofa_teal":{"min":[-0.9489,-0.3772,-0.4095],"max":[0.9469,0.3773,0.4063],"color":1725284},"threshold":{"min":[-0.4844,-0.9969,-0.1474],"max":[0.4844,0.9975,0.1369],"color":8473649},"toilet_dirty":{"min":[-0.3242,-0.5,-0.4844],"max":[0.3242,0.5,0.4844],"color":8024412},"toilet_throne":{"min":[-0.5209,-0.9504,-0.8315],"max":[0.5186,0.9502,0.8336],"color":16514043},"toilet_white":{"min":[-0.4595,-0.952,-0.7706],"max":[0.4587,0.951,0.7681],"color":16777215},"trash_green":{"min":[9.6927,-2.7719,8.2805],"max":[10.5019,-1.9344,8.7652],"color":5459772},"trash_metal":{"min":[-0.575,-0.9507,-0.5647],"max":[0.6117,0.9426,0.5627],"color":8223604},"tub_claw":{"min":[-0.5,-0.1934,-0.2441],"max":[0.5,0.1943,0.2441],"color":10261122},"tub_rect":{"min":[-0.9463,-0.2081,-0.4353],"max":[0.9444,0.2094,0.4336],"color":13287594},"tv":{"min":[-0.9522,-0.718,-0.6972],"max":[0.9516,0.7167,0.7142],"color":2631201},"wardrobe":{"min":[-0.4906,-0.9508,-0.3319],"max":[0.4887,0.9488,0.3207],"color":9002290},"spike_trap":{"min":[-0.9995,-0.1833,-0.9601],"max":[0.9889,0.1831,0.9622],"color":6707800},"cake_rainbow":{"min":[0.23,0,0.79],"max":[0.63,0.2662,1.19],"color":14134646},"cake_chocolate":{"min":[-0.63,0,0.79],"max":[-0.23,0.2662,1.19],"color":5711385},"cake_strawberry":{"min":[-1.06,0,0.79],"max":[-0.66,0.2662,1.19],"color":16087435},"cookie_a":{"min":[-1.1746,0,0.14],"max":[-0.9346,0.0299,0.38],"color":15108176},"cookie_c":{"min":[0.9855,0,0.1402],"max":[1.2252,0.04,0.3798],"color":15439958},"candy_swirl":{"min":[0.74,0,0.3603],"max":[0.98,0.05,0.5997],"color":16491443},"candy_gumdrop":{"min":[1.6796,0,0.5996],"max":[1.9204,0.0656,0.8404],"color":11657277},"candy_cane":{"min":[3.885,0.015,-0.123],"max":[3.9914,0.045,0.29],"color":16351109},"explorer":{"min":[-0.4309536814689636,-3.5847671497890587e-9,-0.24832800030708313],"max":[0.4309536814689636,1.7000000476837158,0.24832798540592194],"color":14196858},"cookie_jar":{"min":[-1.2294,0.01,-0.4248],"max":[-0.6199,0.64,0.1848],"color":13154464},"candy_jar":{"min":[1.6275,0,-0.5125],"max":[1.9525,0.48,-0.1875],"color":13154464},"car_minivan":{"min":[-0.4292379915714264,-0.38786596059799194,-0.9500110149383545],"max":[0.4294559955596924,0.3867639899253845,0.9507359266281128],"color":15000804}}/*END_MODEL_DIMS*/;
 const PLACEMENTS = []; // 3D model placements (rendered by the GAME module; colliders are made here)
 let curGroup = null;   // primitives made inside withGroup() are hidden once that model loads
 function withGroup(id, fn) { const g = curGroup; curGroup = id; fn(); curGroup = g; }
@@ -528,7 +557,10 @@ function place(id, model, room, o) {
                collide: o.template || (o.collide === false ? 'none' : 'box') };
   PLACEMENTS.push(p);
   if (o.collide !== false && !o.template && AUTO_COLLIDERS[model] && !/^car_/.test(model)) templateColliders('auto:' + model, p);   // shaped to the model (sofa seats, armrests…)
-  else if (o.collide !== false) addCollider(bx.minX, bx.minY, bx.minZ, bx.maxX, bx.maxY, bx.maxZ, room + ':' + id);
+  else if (o.collide !== false) {
+    const collider = addCollider(bx.minX, bx.minY, bx.minZ, bx.maxX, bx.maxY, bx.maxZ, room + ':' + id);
+    if (model === 'radiator') collider.radiatorTop = true;
+  }
   if (o.fallback !== false) withGroup(p.group, () => deco(room, bx.minX, bx.maxX, bx.minY, bx.maxY, bx.minZ, bx.maxZ, o.color || m.color));
   return p;
 }
@@ -549,11 +581,24 @@ function cabinet(id, model, room, o) {
 // Furniture a baby can grab and drag around (to climb on, or to barricade a door)
 const PUSHABLE = { chair_wood: 'chair', gaiwan: 'chair', office_chair: 'office chair', trash_metal: 'trash can', trash_green: 'bin', plant: 'plant', boombox: 'boombox', amp: 'amp', armchair_brown: 'armchair' };
 function furnitureCols(p) { if (!p.cols) p.cols = colliders.filter(c => c.tag && (c.tag === p.room + ':' + p.id || c.tag.startsWith(p.room + ':' + p.id + ':'))); return p.cols; }
+function onFurnitureFloor(s) {
+  if (!s.grounded || s.hang || s.climb) return false;
+  return colliders.some(c => c.enabled && c.tag === 'floor' && Math.abs(s.y - c.maxY) < 0.035 &&
+    s.x + 0.06 > c.minX && s.x - 0.06 < c.maxX && s.z + 0.06 > c.minZ && s.z - 0.06 < c.maxZ);
+}
+function besideFurnitureBase(s, p) {
+  const b = p.box;
+  const dx = Math.max(b.minX - s.x, s.x - b.maxX, 0);
+  const dz = Math.max(b.minZ - s.z, s.z - b.maxZ, 0);
+  const distance = Math.hypot(dx, dz);
+  return distance > 0 && distance <= 0.45 && Math.abs(s.y - b.minY) < 0.08;
+}
 function grabFurniture(f, p) {
-  if (!f.alive || f.held || f.inCar || !PUSHABLE[p.model]) return false;
+  if (!f.alive || f.held || f.grab || f.down > 0 || f.inCar || !PUSHABLE[p.model] ||
+      !onFurnitureFloor(f.s) || !besideFurnitureBase(f.s, p)) return false;
   for (const g of fighters) if (g.grab === p.id) return false;           // someone else has it
   f.grab = p.id; p.pushable = true; furnitureCols(p);
-  if (p.collide === 'chair') f.grabOffset = { x: p.x - f.s.x, z: p.z - f.s.z };
+  if (p.collide === 'chair' || p.collide === 'office_chair') f.grabOffset = { x: p.x - f.s.x, z: p.z - f.s.z };
   emit({ type: 'grab', f: f.id, name: PUSHABLE[p.model] });
   return true;
 }
@@ -574,7 +619,7 @@ function updateFurniture(dt) {
   for (const f of fighters) {
     if (!f.grab) continue;
     const p = PLACEMENTS.find(q => q.id === f.grab);
-    if (!p || !f.alive || f.down > 0 || f.inCar || f.s.hang || f.s.climb) { releaseFurniture(f); continue; }
+    if (!p || !f.alive || f.down > 0 || f.inCar || !onFurnitureFloor(f.s)) { releaseFurniture(f); continue; }
     const b = p.box, hx = (b.maxX - b.minX) / 2, hz = (b.maxZ - b.minZ) / 2;
     const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw);
     const reach = PLAYER.radius + 0.04 + Math.abs(fx) * hx + Math.abs(fz) * hz;
@@ -642,9 +687,9 @@ function searchDrawer(f, dr) {
 function updateDrawers(dt) { for (const d of drawers) { d.openT = Math.max(0, d.openT - dt); d.emptyT = Math.max(0, d.emptyT - dt); } }
 
 // ---- reusable furniture pieces
-function legsTable(room, x0, x1, z0, z1, top, thick, color, legW, legColor) {
+function legsTable(room, x0, x1, z0, z1, top, thick, color, legW, legColor, topTag) {
   legW = legW || 0.05;
-  box(room, x0, x1, top - thick, top, z0, z1, color);
+  box(room, x0, x1, top - thick, top, z0, z1, color, { tag: topTag });
   const i = 0.02;
   const pts = [[x0 + i, z0 + i], [x1 - i - legW, z0 + i], [x0 + i, z1 - i - legW], [x1 - i - legW, z1 - i - legW]];
   for (const p of pts) box(room, p[0], p[0] + legW, 0, top - thick, p[1], p[1] + legW, legColor || color);
@@ -724,6 +769,7 @@ function ceilingFixture(room, cx, cz) {
 function buildShell() {
   for (const r of ROOMS) {
     box(r.id, r.x0, r.x1, -0.1, 0, r.z0, r.z1, r.floor, { tag: 'floor', tex: r.floorTex });
+    if (r.id === 'yard') continue;
     box(r.id, r.x0, r.x1, H, H + 0.08, r.z0, r.z1, r.ceil, { tag: 'ceiling', tex: 'plaster' });
     const sides = [
       { axis: 'z', at: r.z0, from: r.x0,     to: r.x1,     inward: 1 },
@@ -806,10 +852,10 @@ function furnishKitchen() {
   cabinet('fridge', 'fridge', r, { x: 5.1, z: 0.5, h: 1.75, name: 'Fridge' });  // the nice steel fridge — room for a baby
   place('microwave', 'microwave', r, { x: 4.15, z: 0.27, y: 0.9, w: 0.5 });
   place('cookieJar', 'cookie_jar', r, { x: 1.85, z: 0.3, y: 0.9, h: 0.28, collide: false });   // cookie jar on the counter
-  legsTable(r, 2.6, 4.2, 3.4, 4.3, 0.76, 0.05, COL.wood, 0.06);
-  chairM(r, 3.0, 3.05, 's', 'chair_wood'); chairM(r, 3.8, 3.05, 's', 'chair_wood');
-  chairM(r, 3.0, 4.65, 'n', 'chair_wood'); chairM(r, 3.8, 4.65, 'n', 'chair_wood');
-  chairM(r, 2.2, 3.85, 'e', 'gaiwan');
+  legsTable(r, 2.6, 4.2, 3.4, 4.3, 0.76, 0.05, COL.wood, 0.06, null, 'kitchenTableTop');
+  chairM(r, 3.0, 3.43, 's', 'chair_wood'); chairM(r, 3.8, 3.43, 's', 'chair_wood');
+  chairM(r, 3.0, 4.27, 'n', 'chair_wood'); chairM(r, 3.8, 4.27, 'n', 'chair_wood');
+  chairM(r, 2.57, 3.85, 'e', 'gaiwan');
   place('candyJar', 'candy_jar', r, { x: 3.4, z: 3.85, y: 0.81, h: 0.26, collide: false });   // jar of gumdrops on the table
   place('kitchenTrash', 'trash_green', r, { x: 5.64, z: 1.25, h: 0.5, rot: -HALF_PI });
   // counter + table life
@@ -831,8 +877,8 @@ function furnishLiving() {
   const r = 'living';
   rug(r, 9.6, 11.6, 1.7, 4.3, COL.rug);
   place('sofa', 'sofa_teal', r, { x: 8.98, z: 3.0, w: 2.3, rot: HALF_PI });        // faces the TV
-  legsTable(r, 10.0, 10.9, 2.3, 3.7, 0.44, 0.04, COL.woodDark, 0.05);              // coffee table (crawl under)
-  place('coffeeBooks', 'books_stack', r, { x: 10.45, z: 3.0, y: 0.44, w: 0.22, collide: false });
+  legsTable(r, 10.0, 10.9, 2.3, 3.7, 0.44, 0.04, COL.woodDark, 0.05, null, 'coffeeTableTop');              // coffee table (crawl under)
+  place('coffeeBooks', 'books_stack', r, { x: 10.45, z: 3.28, y: 0.44, w: 0.22, collide: false });
   box(r, 12.44, 12.94, 0, 0.55, 1.5, 4.5, COL.woodDark, { tex: 'grain' });          // TV cabinet
   deco(r, 12.42, 12.44, 0.06, 0.5, 1.6, 2.95, COL.wood); deco(r, 12.42, 12.44, 0.06, 0.5, 3.05, 4.4, COL.wood);
   box(r, 12.54, 12.94, 0, 1.8, 1.15, 1.5, COL.woodDark, { tex: 'grain' });
@@ -849,7 +895,7 @@ function furnishLiving() {
   place('coffeeCookie1', 'cookie_a', r, { x: 10.41, z: 2.57, y: 0.495, w: 0.08, collide: false });
   place('coffeeCookie2', 'cookie_c', r, { x: 10.5, z: 2.65, y: 0.495, w: 0.08, collide: false });
   mug(r, 10.2, 0.48, 3.45, 0xf0f0f0);
-  wallArt(r, 'z', 0.06, 9.2, 10.6, 1.25, 2.05, 0x8a6a3a, 0xa9d4f0, [0x6b9b5a, 0xffe07a]);   // landscape over the sofa side
+  wallArt(r, 'z', 0.06, 8.92, 10.08, 1.25, 2.05, 0x8a6a3a, 0xa9d4f0, [0x6b9b5a, 0xffe07a]);   // landscape over the sofa side
   wallArt(r, 'z', 5.94, 7.7, 8.4, 1.35, 1.95, COL.woodDark, 0xf4b6c2, [0xc94c4c, 0xffffff]);
   bookRow(r, 12.56, 12.92, 0.55, 1.6, 2.4, false);                                          // books on the TV cabinet
   for (const [cx2, cz2, cc] of [[9.25, 2.2, 0xe6b84f], [9.25, 3.8, 0xc94c4c]]) deco(r, cx2 - 0.05, cx2 + 0.05, 0.45, 0.75, cz2 - 0.18, cz2 + 0.18, cc, { collide: false });   // sofa cushions
@@ -866,13 +912,14 @@ function furnishOffice() {
   place('computer', 'computer', r, { x: 15.05, z: 0.45, y: 0.76, w: 0.62 });
   const cx = 15.0, cz = 1.35;
   withGroup('officeChair', () => {
-    box(r, cx - 0.28, cx + 0.28, 0.02, 0.06, cz - 0.04, cz + 0.04, COL.black);
-    box(r, cx - 0.04, cx + 0.04, 0.02, 0.06, cz - 0.28, cz + 0.28, COL.black);
-    cyl(r, cx, cz, 0.03, 0.06, 0.44, COL.metalDark);
-    box(r, cx - 0.26, cx + 0.26, 0.44, 0.52, cz - 0.26, cz + 0.26, 0x2f3a4a);
-    box(r, cx - 0.24, cx + 0.24, 0.52, 1.0, cz + 0.2, cz + 0.27, 0x2f3a4a);
+    deco(r, cx - 0.28, cx + 0.28, 0.02, 0.06, cz - 0.04, cz + 0.04, COL.black);
+    deco(r, cx - 0.04, cx + 0.04, 0.02, 0.06, cz - 0.28, cz + 0.28, COL.black);
+    cyl(r, cx, cz, 0.03, 0.06, 0.44, COL.metalDark, { collide: false });
+    deco(r, cx - 0.26, cx + 0.26, 0.44, 0.52, cz - 0.26, cz + 0.26, 0x2f3a4a);
+    deco(r, cx - 0.24, cx + 0.24, 0.52, 1.0, cz + 0.2, cz + 0.27, 0x2f3a4a);
   });
-  place('officeChair', 'office_chair', r, { x: cx, z: cz, h: 1.0, rot: Math.PI, collide: false, fallback: false, template: 'office_chair' });
+  const officeChair = place('officeChair', 'office_chair', r, { x: cx, z: cz, h: 1.0, rot: Math.PI, collide: false, fallback: false, template: 'office_chair' });
+  templateColliders('office_chair', officeChair);
   place('bookshelf', 'bookshelf', r, { x: 13.286, z: 2.0, w: 2.0, rot: HALF_PI });
   place('plaidSofa', 'sofa_plaid', r, { x: 17.498, z: 1.8, w: 1.9, rot: -HALF_PI });
   box(r, 17.4, 17.94, 0, 1.1, 4.0, 4.5, 0x8d939b);                                    // filing cabinets
@@ -923,7 +970,7 @@ function furnishBath() {
   cylX(r, 3.85, 0.55, 10.05, 0.05, 0.1, COL.white, { collide: false });                    // toilet paper
   deco(r, 3.9, 3.94, 0.53, 0.57, 9.98, 10.12, COL.metal, { collide: false });
   sph(r, 1.4, 0.68, 13.2, 0.05, 0xffd23f, { collide: false }); sph(r, 1.44, 0.74, 13.2, 0.03, 0xffd23f, { collide: false });   // rubber duck on the tub
-  wallArt(r, 'z', 7.66, 1.3, 2.3, 1.3, 1.9, COL.white, 0x9ad0d8, [0x3e6fb0, 0xffffff]);
+  wallArt(r, 'z', 7.66, 0.32, 1.32, 1.3, 1.9, COL.white, 0x9ad0d8, [0x3e6fb0, 0xffffff]);
 }
 function furnishBed2() {
   const r = 'bed2';
@@ -1099,7 +1146,7 @@ function makeDoor(d) {
   doors.push(d);
   return d;
 }
-function buildDoors() {
+function buildDoors(includeWardrobe = true) {
   for (const o of OPENINGS) {
     if (o.kind !== 'door') continue;
     const room = ROOM_BY_ID[o.into];
@@ -1108,7 +1155,7 @@ function buildDoors() {
     else                 makeDoor({ model: o.id.startsWith('garage') ? 'door' : 'threshold', id: o.id, name: o.name, room: o.into, hx: o.c - o.w / 2, hz: o.at, dirX: 1, dirZ: 0, w: o.w, h: DOOR_H, thick: 2 * T, panelThick: 0.04, intoX: 0, intoZ: Math.sign(rcz - o.at), startOpen: !!o.open, color: COL.door });
   }
   // wardrobe door in the second bedroom (same reusable system)
-  makeDoor({ id: 'wardrobe', name: 'Wardrobe door', room: 'bed2', hx: 8.24, hz: 11.46, dirX: 0, dirZ: 1, w: 1.08, h: 1.94, thick: 0.04, panelThick: 0.035, intoX: -1, intoZ: 0, startOpen: false, color: COL.wardrobe, model: 'door' });
+  if (includeWardrobe) makeDoor({ id: 'wardrobe', name: 'Wardrobe door', room: 'bed2', hx: 8.24, hz: 11.46, dirX: 0, dirZ: 1, w: 1.08, h: 1.94, thick: 0.04, panelThick: 0.035, intoX: -1, intoZ: 0, startOpen: false, color: COL.wardrobe, model: 'door' });
 }
 function updateDoors(dt) {
   updateDrawers(dt); updateFurniture(dt);
@@ -1202,14 +1249,20 @@ function depenetrate(s) {
 }
 // ---- ledges: jump at a reachable edge (table, bed, counter...) to grab it, then climb up or drop
 const HANG = { hand: 0.54, reachMin: 0.42, reachMax: 0.64, near: 0.08, inset: 0.24, climbTime: 1.05 };
-function findLedge(s, wx, wz, chairOnly = false) {
+function seatUnderKitchenTable(c) {
+  if (!c.chairSeat || !c.tag.startsWith('kitchen:')) return false;
+  return colliders.some(t => t.enabled && t.tag === 'kitchenTableTop' &&
+    c.maxX + 0.03 > t.minX && c.minX - 0.03 < t.maxX && c.maxZ + 0.03 > t.minZ && c.minZ - 0.03 < t.maxZ);
+}
+function findLedge(s, wx, wz, assistedOnly = false) {
   const R = PLAYER.radius;
   let best = null;
   for (const c of colliders) {
     if (!c.enabled || (c.tag && c.tag.startsWith('door'))) continue;
-    if (chairOnly && !c.chairSeat) continue;
+    const assisted = c.chairSeat || c.sofaSeat || c.radiatorTop || c.tag === 'coffeeTableTop';
+    if ((assistedOnly && !assisted) || seatUnderKitchenTable(c)) continue;
     const top = c.maxY, rel = top - s.y;
-    if (rel < HANG.reachMin || rel > HANG.reachMax) continue;
+    if (rel < (assisted ? 0.35 : HANG.reachMin) || rel > (c.radiatorTop ? 0.73 : HANG.reachMax)) continue;
     if (c.maxX - c.minX < 0.2 || c.maxZ - c.minZ < 0.2) continue;          // no grabbing thin legs / rails
     let nx = 0, nz = 0;
     const inZ = s.z > c.minZ + 0.06 && s.z < c.maxZ - 0.06, inX = s.x > c.minX + 0.06 && s.x < c.maxX - 0.06;   // (under a small overhang is fine)
@@ -1221,13 +1274,17 @@ function findLedge(s, wx, wz, chairOnly = false) {
     if (-(wx * nx + wz * nz) < 0.5) continue;                               // must be pushing into it
     const face = nx < 0 ? c.minX : nx > 0 ? c.maxX : nz < 0 ? c.minZ : c.maxZ;
     const hx = nx ? face + nx * (R + 0.003) : s.x, hz = nz ? face + nz * (R + 0.003) : s.z, hy = top - HANG.hand;
-    if (hy < -0.01 && !c.chairSeat) continue;
+    if (hy < -0.01 && !assisted) continue;
     // hands need air above the edge, and the hanging body must fit
     const ex = nx ? face - nx * 0.08 : s.x, ez = nz ? face - nz * 0.08 : s.z;
     if (firstOverlap({ minX: ex - 0.07, maxX: ex + 0.07, minY: top + 0.01, maxY: top + 0.18, minZ: ez - 0.07, maxZ: ez + 0.07 })) continue;
-    if (firstOverlap(boxAt(hx, Math.max(0, hy), hz, PLAYER.height))) continue;
+    // A jump from the floor can start outside a chair's foot or caster base.
+    if (!assistedOnly && firstOverlap(boxAt(hx, Math.max(0, hy), hz, PLAYER.height))) continue;
+    if (assistedOnly && firstOverlap(boxAt(s.x, s.y + PLAYER.height, s.z, rel))) continue;
     // where a climb would end (standing if it fits, else crawling)
-    const tx = nx ? face - nx * HANG.inset : s.x, tz = nz ? face - nz * HANG.inset : s.z;
+    const depth = nx ? c.maxX - c.minX : c.maxZ - c.minZ;
+    const inset = assisted ? Math.min(HANG.inset, depth * 0.3) : HANG.inset;
+    const tx = nx ? face - nx * inset : s.x, tz = nz ? face - nz * inset : s.z;
     const stand = !firstOverlap(boxAt(tx, top + 0.001, tz, PLAYER.height)), crawl = !firstOverlap(boxAt(tx, top + 0.001, tz, PLAYER.crouchHeight));
     if (!best || top > best.top) best = { c, top, nx, nz, x: hx, y: Math.max(0, hy), z: hz, tx, tz, canClimb: stand || crawl, crouchEnd: !stand };
   }
@@ -1290,11 +1347,11 @@ function stepPlayer(s, inp, dt) {
   s.coyote = s.grounded ? 0.1 : Math.max(0, s.coyote - dt);
   let jumped = false;
   if (s.jumpBuffer > 0 && s.grounded && !s.crouched && !s.grabCD && (inp.dx || inp.dz)) {
-    const seat = findLedge(s, inp.dx, inp.dz, true);
-    if (seat?.canClimb) {
+    const ledge = findLedge(s, inp.dx, inp.dz, true);
+    if (ledge?.canClimb) {
       s.jumpBuffer = 0; s.coyote = 0; s.grounded = false;
-      s.climb = { t: 0, x0: s.x, y0: s.y, z0: s.z, x1: seat.tx, y1: seat.top + 0.001, z1: seat.tz,
-                  crouchEnd: seat.crouchEnd, nx: seat.nx, nz: seat.nz };
+      s.climb = { t: 0, x0: s.x, y0: s.y, z0: s.z, x1: ledge.tx, y1: ledge.top + 0.001, z1: ledge.tz,
+                  crouchEnd: ledge.crouchEnd, nx: ledge.nx, nz: ledge.nz };
       s.vx = s.vy = s.vz = 0;
       return { climbStart: true };
     }
@@ -1382,7 +1439,11 @@ function findInteractable(s, yaw) {
   };
   for (const d of doors) consider('door', d, d.cx, d.cz, 1.25);
   for (const d of drawers) { if ((s.x - d.x) * d.nx + (s.z - d.z) * d.nz > 0.02) consider('drawer', d, d.x, d.z, 0.85); }
-  for (const p of PLACEMENTS) if (PUSHABLE[p.model]) { const b = p.box, ex = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2; consider('furniture', p, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, ex + 0.45); }
+  if (onFurnitureFloor(s)) for (const p of PLACEMENTS) {
+    if (!PUSHABLE[p.model] || !besideFurnitureBase(s, p)) continue;
+    const b = p.box, ex = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2;
+    consider('furniture', p, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, ex + 0.45);
+  }
   for (const w of switches) {
     if ((s.x - w.x) * w.nx + (s.z - w.z) * w.nz <= 0.02) continue; // must be on the switch's side of the wall
     consider('switch', w, w.x, w.z, 0.95);
@@ -1392,7 +1453,7 @@ function findInteractable(s, yaw) {
 function interactLabel(it) {
   if (!it) return '';
   if (it.type === 'door') return it.ref.locked && !it.ref.target ? '🔒 Locked (L unlock · kick 3× or shoot the lock)' : (it.ref.target ? 'Close ' : 'Open ') + it.ref.name.toLowerCase() + (it.ref.target ? '' : ' · L lock');
-  if (it.type === 'furniture' && it.ref.collide === 'chair') return 'Grab chair · walk backward to pull it out';
+  if (it.type === 'furniture' && it.ref.collide === 'chair') return 'Grab chair at its legs · walk backward to pull it out';
   if (it.type === 'furniture') return 'Grab the ' + PUSHABLE[it.ref.model] + ' (drag it around)';
   if (it.type === 'drawer') return it.ref.emptyT > 0 ? 'Empty… (refills soon)' : 'Search the ' + it.ref.name.toLowerCase();
   const room = ROOM_BY_ID[it.ref.room].name;
@@ -1578,8 +1639,9 @@ function templateColliders(name, p) {
       const x = p.x + u * c + w * s, z = p.z - u * s + w * c;
       minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
     }
-    addCollider(minX, p.y + v0 * Hh, minZ, maxX, p.y + v1 * Hh, maxZ, p.room + ':' + p.id);
-    if (name === 'chair' && v0 === 0.44) colliders[colliders.length - 1].chairSeat = true;
+    const collider = addCollider(minX, p.y + v0 * Hh, minZ, maxX, p.y + v1 * Hh, maxZ, p.room + ':' + p.id);
+    if ((name === 'chair' || name === 'office_chair') && v0 === 0.44) collider.chairSeat = true;
+    if ((name === 'auto:sofa_plaid' && v1 === 0.466) || (name === 'auto:sofa_teal' && v1 === 0.536)) collider.sofaSeat = true;
   }
 }
 
@@ -1647,7 +1709,229 @@ function loadDefaultHouse() {
   furnishBed2(); furnishParents(); furnishCloset(); furnishGarage(); buildOutdoors();
   buildDoors();
   finishBuild();
-  Object.assign(mapState, { name: 'Default House', source: 'default', warnings: [] });
+  Object.assign(mapState, { name: 'Original House', source: 'default', house: 'default', warnings: [] });
+}
+
+// Built-in room bounds: [style ID, x min, x max, z min, z max].
+const HOUSE_LAYOUTS = {
+  grand: { name: 'Grand House', rooms: [
+    ['garage', 0, 7, 0, 9], ['living', 7, 16, 0, 9], ['kitchen', 16, 22, 0, 9],
+    ['office', 22, 28, 0, 9], ['hall', 0, 28, 9, 11], ['bath', 0, 5, 11, 21],
+    ['bed2', 5, 12, 11, 21], ['parents', 12, 20, 11, 21], ['play', 20, 25, 11, 21],
+    ['closet', 25, 28, 11, 21]
+  ] },
+  garden: { name: 'Backyard House', rooms: [
+    ['garage', 0, 9, 0, 5], ['office', 0, 9, 5, 9], ['parents', 0, 9, 9, 14],
+    ['hall', 9, 11, 0, 14], ['bed2', 11, 17, 0, 4], ['bath', 17, 21, 0, 4],
+    ['kitchen', 11, 21, 4, 8], ['living', 11, 21, 8, 14], ['yard', 0, 21, 14, 24]
+  ] }
+};
+function furnishPresetRoom(r, house) {
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
+  const grand = house === 'grand', garden = house === 'garden';
+  const prop = (model, x, z, y = 0, rot = 0, template, fit = FURNITURE[model].fit) => {
+    const id = r.id + '-' + model + '-' + PLACEMENTS.length;
+    const p = place(id, model, r.id, { ...fit, x, z, y, rot,
+      ...(template ? { collide: false, template } : {}) });
+    if (template) templateColliders(template, p);
+    return p;
+  };
+  const table = (x, z, top = 0.76, tag) =>
+    legsTable(r.id, x - 0.8, x + 0.8, z - 0.48, z + 0.48, top, 0.05, COL.woodDark, 0.06, null, tag);
+  if (r.id !== 'yard') ceilingFixture(r.id, cx, cz);
+  switch (r.id) {
+    case 'garage':
+      prop('car_minivan', cx - 1, cz, 0, HALF_PI * (r.z1 - r.z0 < 6 ? 1 : 0));
+      prop('amp', r.x1 - 0.55, r.z0 + 0.8);
+      prop('trash_metal', r.x1 - 0.6, r.z1 - 0.7);
+      break;
+    case 'living':
+    case 'play':
+      prop(r.id === 'living' && grand ? 'sofa_teal' : 'sofa_plaid', cx - 1.45, cz - 1.35, 0, HALF_PI);
+      table(cx + 0.15, cz - 1.35, 0.44, 'coffeeTableTop');
+      prop('armchair_blue', r.x1 - 0.85, r.z1 - 0.85, 0, -HALF_PI);
+      prop('plant', r.x1 - 0.65, r.z0 + 0.65);
+      prop('guitar_acoustic', r.x0 + 0.7, r.z1 - 0.65);
+      if (grand && r.id === 'living') {
+        rug(r.id, cx - 2.25, cx + 2.1, cz - 2.45, cz + 0.2, 0x788987);
+        const console = prop('harmony', r.x1 - 0.45, cz - 1.6, 0, -HALF_PI);
+        prop('tv', console.x, console.z, console.box.maxY, -HALF_PI);
+        prop('piano', cx + 1.25, r.z0 + 0.55);
+        floorLamp(r.id, cx - 2.45, cz - 1.5);
+      }
+      if (grand && r.id === 'play') {
+        rug(r.id, cx - 1.3, cx + 1.5, cz - 2.3, cz + 0.05, 0xc68a80);
+        prop('bookshelf', r.x1 - 0.38, r.z0 + 2.25, 0, -HALF_PI);
+        table(cx + 0.55, cz + 1.65, 0.49);
+      }
+      if (garden && r.id === 'living') {
+        rug(r.id, cx - 2, cx + 1.2, cz - 2.2, cz + 0.15, 0x7e7263);
+        prop('tv', r.x1 - 0.57, cz - 1.25, 0, -HALF_PI);
+      }
+      break;
+    case 'kitchen':
+      prop('range', r.x0 + 1.15, r.z0 + 0.6);
+      prop('fridge', r.x1 - 0.7, r.z0 + 0.56);
+      box(r.id, r.x0 + 2.05, r.x1 - 1.4, 0, 0.9, r.z0 + 0.08, r.z0 + 0.68, COL.cabinet);
+      table(cx + 0.8, cz + 0.2, 0.76, 'kitchenTableTop');
+      chairM(r.id, cx + 0.4, cz - 0.25, 's', 'chair_wood');
+      chairM(r.id, cx + 1.2, cz + 0.65, 'n', 'chair_wood');
+      if (grand) {
+        chairM(r.id, cx + 1.2, cz - 0.25, 's', 'chair_wood');
+        chairM(r.id, cx + 0.4, cz + 0.65, 'n', 'chair_wood');
+        prop('microwave', r.x0 + 2.6, r.z0 + 0.31, 0.9);
+        prop('cookie_jar', r.x0 + 3.35, r.z0 + 0.34, 0.9);
+        rug(r.id, cx + 0.63, cx + 2.1, cz + 1.1, cz + 1.65, 0x6b8c7e);
+      }
+      break;
+    case 'office':
+      table(cx, r.z0 + 0.68);
+      prop('computer', cx, r.z0 + 0.48, 0.76);
+      prop('office_chair', cx, r.z0 + 1.55, 0, Math.PI, 'office_chair');
+      prop('bookshelf', r.x0 + 0.38, r.z1 - 1.2, 0, HALF_PI);
+      if (grand) {
+        prop('wardrobe', r.x1 - 0.5, r.z0 + 1.35, 0, -HALF_PI);
+        prop('armchair_brown', r.x0 + 0.9, r.z0 + 1.55, 0, HALF_PI);
+        rug(r.id, cx - 0.85, cx + 1.4, cz - 1.2, cz + 0.55, 0xa79a85);
+      }
+      if (garden) {
+        // Low side table keeps the bottles in pickup range from the floor.
+        const x = cx - 2.1, z = r.z0 + 0.6, top = 0.44;
+        legsTable(r.id, x - 0.47, x + 0.47, z - 0.31, z + 0.31, top, 0.04, COL.woodDark, 0.05);
+        cyl(r.id, x, z - 0.12, 0.123, top, top + 0.022, 0x465052, { collide: false });
+        cyl(r.id, x, z - 0.12, 0.083, top + 0.021, top + 0.024, 0x272a2a, { collide: false });
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          cyl(r.id, x + Math.cos(a) * 0.106, z - 0.12 + Math.sin(a) * 0.106, 0.024,
+            top + 0.019, top + 0.043, 0x667477, { collide: false });
+        }
+        for (const [dx, dz, color] of [[-0.28, 0.12, 0x315a3b], [0.22, 0.14, 0x794621], [0.34, -0.03, 0x45686d]]) {
+          PICKUPS.push({ x: x + dx, y: top, z: z + dz, type: 'bottle', color });
+        }
+        prop('amp', r.x0 + 1.1, r.z1 - 0.7);
+      }
+      break;
+    case 'bath':
+      prop('tub_rect', r.x1 - 1.1, r.z1 - 0.65);
+      prop('toilet_white', r.x0 + 0.75, r.z1 - 0.5, 0, Math.PI);
+      prop('sink', r.x0 + 0.7, r.z0 + 0.55);
+      break;
+    case 'parents':
+    case 'bed2': {
+      const main = grand && r.id === 'parents';
+      const bx = cx - (main ? 0.75 : -0.65), bz = main ? r.z1 - 2.1 : cz + 0.55;
+      const bed = prop('bed_metal', bx, bz, main ? 0.07 : 0, Math.PI, 'bed', { d: main ? 2.95 : 2.2 });
+      prop('boombox', r.x1 - 0.55, r.z0 + 0.55);
+      prop('radiator', r.x0 + 0.75, r.z1 - 0.23, 0, Math.PI);
+      if (grand) {
+        rug(r.id, bed.box.minX - 0.5, bed.box.maxX + 0.65, bed.box.minZ - 0.65, bed.box.maxZ + 0.35, main ? 0x988ba6 : 0x886e8b);
+        for (const side of main ? [-1, 1] : [-1]) {
+          const x = bx + side * ((bed.box.maxX - bed.box.minX) / 2 + 0.49);
+          const z = bed.box.maxZ - 0.38;
+          box(r.id, x - 0.31, x + 0.31, 0, 0.56, z - 0.29, z + 0.29, COL.woodDark, { tex: 'grain' });
+          deco(r.id, x - 0.21, x + 0.21, 0.29, 0.48, z - 0.304, z - 0.29, COL.wood);
+          deco(r.id, x - 0.06, x + 0.06, 0.395, 0.425, z - 0.327, z - 0.304, COL.metal);
+          prop('lamp', x, z, 0.56);
+          drawer('nightstand-' + r.id + '-' + side, r.id, x, 0.41, z - 0.30, 0, -1, 0.42, 'Nightstand drawer');
+        }
+        prop('harmony', r.x1 - 0.46, cz - 1.4, 0, -HALF_PI);
+        prop('wardrobe', r.x0 + 0.42, cz - 1.65, 0, HALF_PI);
+        prop('armchair_brown', r.x1 - 0.85, cz + 1.9, 0, -HALF_PI);
+        if (main) {
+          prop('plant', r.x1 - 0.65, r.z1 - 0.8);
+          floorLamp(r.id, r.x1 - 0.62, cz + 2.85);
+        } else {
+          const bookcase = prop('bookshelf', r.x1 - 0.35, cz + 0.3, 0, -HALF_PI);
+          prop('books_stack', bookcase.x - 0.42, bookcase.z - 0.75, 0, Math.PI);
+        }
+      }
+      break;
+    }
+    case 'closet':
+      prop('bookshelf', cx, r.z1 - 0.38);
+      prop('boombox', r.x1 - 0.48, r.z0 + 0.9);
+      break;
+    case 'yard':
+      prop('plant', r.x0 + 1.2, r.z1 - 1.3);
+      prop('plant', r.x1 - 1.2, r.z1 - 1.3);
+      prop('trash_green', r.x0 + 1.1, r.z0 + 1.2);
+      table(r.x0 + 4, r.z1 - 3);
+      chairM(r.id, r.x0 + 4, r.z1 - 2.28, 'n', 'chair_wood');
+      break;
+  }
+}
+function loadHouse(id) {
+  if (id === 'default') { loadDefaultHouse(); return true; }
+  if (!Object.hasOwn(HOUSE_LAYOUTS, id)) return false;
+  const layout = HOUSE_LAYOUTS[id];
+  clearWorld();
+  ROOMS.length = OPENINGS.length = SWITCH_DEFS.length = SPAWNS.length = LOOT_SPOTS.length = PICKUPS.length = OUTLETS.length = 0;
+  for (const [key, x0, x1, z0, z1] of layout.rooms) {
+    const style = DEFAULT_DATA.rooms.find(r => r.id === key) || DEFAULT_DATA.rooms.find(r => r.id === 'living');
+    const room = { ...style, id: key, x0, x1, z0, z1 };
+    if (key === 'play') room.name = 'Playroom';
+    if (id === 'garden' && ['living', 'office', 'parents'].includes(key)) {
+      room.wall = { living: 0xc4b9a5, office: 0x899195, parents: 0xb2ab9e }[key];
+      room.floor = { living: 0x916c4d, office: 0x777364, parents: 0x8a7b66 }[key];
+      room.wallTex = key === 'office' ? 'stripe' : 'plaster';
+      if (key === 'office') room.floorTex = 'carpet';
+    }
+    if (key === 'yard') Object.assign(room, { name: 'Backyard', floor: 0x739959, floorTex: 'grass' });
+    ROOMS.push(room);
+    ROOM_BY_ID[key] = room;
+  }
+  const hall = ROOM_BY_ID.hall;
+  for (const r of ROOMS) {
+    if (r === hall || r.id === 'yard') continue;
+    const alongX = r.x0 === hall.x1 || r.x1 === hall.x0;
+    const alongZ = r.z0 === hall.z1 || r.z1 === hall.z0;
+    const a = alongX ? Math.max(r.z0, hall.z0) : Math.max(r.x0, hall.x0);
+    const b = alongX ? Math.min(r.z1, hall.z1) : Math.min(r.x1, hall.x1);
+    if ((!alongX && !alongZ) || b - a < 1.7) continue;
+    const c = (a + b) / 2;
+    const at = alongX ? (r.x0 === hall.x1 ? r.x0 : r.x1) : (r.z0 === hall.z1 ? r.z0 : r.z1);
+    const arch = ['living', 'kitchen', 'play'].includes(r.id);
+    OPENINGS.push({ id: r.id, kind: arch ? 'arch' : 'door', axis: alongX ? 'x' : 'z', at, c,
+      w: arch ? 1.6 : 1, into: r.id, open: true, name: r.name + ' door' });
+    const sign = alongX ? Math.sign((r.x0 + r.x1) / 2 - at) : Math.sign((r.z0 + r.z1) / 2 - at);
+    switches.push({ id: 'sw-' + r.id, room: r.id, x: alongX ? at + sign * T : c + 0.85,
+      y: 1, z: alongX ? c + 0.85 : at + sign * T, nx: alongX ? sign : 0, nz: alongX ? 0 : sign });
+  }
+  if (id === 'garden') OPENINGS.push(
+    { id: 'bath', kind: 'door', axis: 'x', at: 17, c: 2, w: 1, into: 'bath', open: true, name: 'Bathroom door' },
+    { kind: 'arch', axis: 'z', at: 14, c: 10, w: 1.34 },
+    { id: 'backDoor', kind: 'door', axis: 'z', at: 14, c: 16, w: 1.15, into: 'living', open: true, name: 'Back door' }
+  );
+  const back = id === 'garden' ? 14 : 21;
+  for (const r of ROOMS) {
+    if (r.id === 'hall' || r.id === 'yard' || (r.z0 !== 0 && r.z1 !== back)) continue;
+    const c = r.id === 'living' && id === 'garden' ? 18.8 : (r.x0 + r.x1) / 2;
+    OPENINGS.push({ kind: 'window', axis: 'z', at: r.z0 === 0 ? 0 : back, c, w: 1.25, y0: 0.9, y1: 2.1 });
+  }
+  buildShell();
+  for (const room of ROOMS) furnishPresetRoom(room, id);
+  if (id === 'garden') {
+    const y = ROOM_BY_ID.yard;
+    const fence = (x0, x1, z0, z1) => box('yard', x0, x1, 0, 1.58, z0, z1, COL.wood, { tex: 'grain', tag: 'yardFence' });
+    fence(y.x0, y.x0 + 0.12, y.z0 - 0.08, y.z1);
+    fence(y.x1 - 0.12, y.x1, y.z0 - 0.08, y.z1);
+    fence(y.x0, y.x1, y.z1 - 0.12, y.z1);
+  }
+  buildDoors(false);
+  for (const r of ROOMS) {
+    const candidates = [];
+    for (const fx of [0.25, 0.5, 0.75]) for (const fz of [0.25, 0.5, 0.75]) {
+      const p = { x: r.x0 + fx * (r.x1 - r.x0), z: r.z0 + fz * (r.z1 - r.z0) };
+      if (spawnValid(p) && candidates.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 0.9)) candidates.push(p);
+    }
+    SPAWNS.push(...candidates);
+    if (!candidates.length) continue;
+    PICKUPS.push({ ...candidates[0], y: 0, type: 'block', color: COL.toyBlue });
+    if (r.id !== 'yard' && r.id !== 'hall') LOOT_SPOTS.push({ ...candidates.at(-1), id: r.id + '-loot', room: r.id, y: 0, pool: ['pistol', 'sawed-off shotgun', 'later'] });
+  }
+  finishBuild();
+  Object.assign(mapState, { name: layout.name, source: 'preset', house: id, warnings: [] });
+  return true;
 }
 
 // ---- helpers
@@ -1697,6 +1981,7 @@ function exportMap(name) {
     }
     const meta = { color: hex(s.color) };
     if (s.tex) meta.tex = s.tex;
+    if (s.tag === 'kitchenTableTop' || s.tag === 'coffeeTableTop') meta.tag = s.tag;
     if (s.kind && s.kind !== 'solid') meta.kind = s.kind;
     if (s.collide === false) meta.collide = false;
     if (s.render === false) meta.visible = false;
@@ -1779,6 +2064,7 @@ function loadMap(input) {
   const roomOf = (x, z) => { const r = roomAt(x, z); return r ? r.id : 'outdoor'; };
   for (const r of ROOMS) {
     box(r.id, r.x0, r.x1, -0.1, 0, r.z0, r.z1, r.floor, { tag: 'floor', tex: r.floorTex });
+    if (r.id === 'yard') continue;
     box(r.id, r.x0, r.x1, H, H + 0.08, r.z0, r.z1, r.ceil, { tag: 'ceiling', tex: 'plaster' });
   }
   // walls (split slabs that straddle two rooms so each face is lit by its own room)
@@ -1819,6 +2105,7 @@ function loadMap(input) {
     const p = pos(o), s = scl(o), m = md(o), q = quarter(rotY(o), warn, 'Primitive');
     const color = unhex(m.color, 0xbfb6a8), room = roomOf(p[0], p[2]);
     const opts = { collide: m.collide !== false && m.collide !== 'false', kind: m.kind || 'solid', tex: m.tex || null, render: m.visible !== false && m.visible !== 'false' };
+    if (m.tag === 'kitchenTableTop' || m.tag === 'coffeeTableTop') opts.tag = m.tag;
     if (opts.kind === 'outdoor') opts.collide = false;
     if (opts.kind === 'fixture' && m.color && unhex(m.color) === COL.bulb) hasFixture.add(room);
     if (o.assetId === 'bbc.box') { const b = pieceBox(p, s, q); box(room, b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, color, opts); }
@@ -1893,7 +2180,7 @@ function loadMap(input) {
     OUTLETS.push({ x: p[0], y: p[1] || 0.3, z: p[2], nx: Math.round(Math.sin(a)), nz: Math.round(Math.cos(a)) });
   }
   for (const o of objs.filter(o => o.assetId === 'bbc.pickup')) {
-    const p = pos(o), m = md(o), type = ['block', 'wire'].includes(m.type) ? m.type : 'block';
+    const p = pos(o), m = md(o), type = ['block', 'wire', 'bottle'].includes(m.type) ? m.type : 'block';
     PICKUPS.push({ type, x: p[0], y: p[1], z: p[2], color: m.color ? unhex(m.color, 0xe94b4b) : (type === 'block' ? [0xe94b4b, 0x3f88e8, 0xf6c63b, 0x4cbb6c][PICKUPS.length % 4] : undefined) });
   }
   // unsupported editor objects are listed once
@@ -1936,8 +2223,9 @@ const MELEE = {
   book:   { name: 'Big book', icon: '📕', hit: 12, thr: 35, reach: 0.44, cd: 0.45 },
   duck:   { name: 'Rubber duck', icon: '🦆', hit: 5, thr: 20, reach: 0.4, cd: 0.35 },
   jar:    { name: 'Cookie jar', icon: '🍪', hit: 15, thr: 45, reach: 0.44, cd: 0.6 },
+  bottle: { name: 'Glass bottle', icon: '🍾', hit: 12, thr: 30, reach: 0.46, cd: 0.56 },
 };
-const ITEM_NAMES = { pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', keys: 'Car keys',
+const ITEM_NAMES = { pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', bottle: 'Glass bottle', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', keys: 'Car keys',
                      spikes: 'Spike trap', candy: 'Candy', cookie: 'Cookie', cake: 'Cake', cupcake: 'Cupcake', poopcake: 'Brown cupcake' };
 // Power-ups are eaten as soon as you pick them up. Tweak freely:
 const POWERUPS = {
@@ -2034,6 +2322,16 @@ function spawnExtra(type, room) {
   if (type === 'block') it.color = [0xe94b4b, 0x3f88e8, 0x4cbb6c, 0xf6c63b][itemSeq % 4];
   items.push(it); return it;
 }
+function spawnDeveloperItem(f, type) {
+  if (!f?.alive || !Object.hasOwn(ITEM_NAMES, type)) return false;
+  const spot = frontOf(f, 0.44);
+  const floor = groundHeightBelow(spot.x, spot.z, f.s.y + 0.06);
+  if (firstOverlap(boxAt(spot.x, floor + 0.01, spot.z, 0.13, 0.09))) return false;
+  const model = POWERUPS[type]?.models[0] || (type === 'spikes' ? 'spike_trap' : null);
+  const ammo = type === 'pistol' || type === 'shotgun' ? COMBAT[type].ammo : 0;
+  items.push({ id: 'i' + (++itemSeq), type, x: spot.x, z: spot.z, y: floor, holder: null, model, ammo });
+  return true;
+}
 function spawnExtras() {
   respawns.length = 0;
   for (const type of ['candy', 'cookie', 'cupcake', 'cake', 'poopcake', 'spikes', 'pan', 'guitar', 'book', 'duck', 'jar']) for (let k = 0; k < SPAWN_EXTRAS[type]; k++) spawnExtra(type);
@@ -2106,15 +2404,17 @@ function dropHeld(f) {
 
 // ---- damage
 function damage(t, amount, src, cause, ruled) {
-  if (!t.alive) return;
+  if (!t.alive || t.devGod) return;
   if (!ruled && ruleHit(t, src, cause) !== 'normal') return;
-  if (match.mode === 'hide' && src && src.id === match.it) amount *= 2;        // the seeker hits hard
+  if (match.mode === 'hide' && src && src.id === match.it) {
+    amount = cause === 'punch' ? COMBAT.hp / 2 : amount * 2;
+  }
   t.hp = Math.max(0, t.hp - amount);
   emit({ type: 'hit', target: t.id, src: src && src.id, amount, cause, hp: t.hp });
   if (t.hp <= 0) kill(t, src, cause, true);
 }
 function kill(t, src, cause, ruled) {
-  if (!t.alive) return;
+  if (!t.alive || t.devGod) return;
   if (!ruled && ruleHit(t, src, cause) !== 'normal') return;
   if (t.inCar) exitCar(t, true);
   t.alive = false; t.hp = 0; t.stun = 0; t.down = 0; t.sugar = 0; t.strong = 0; t.root = 0; t.deadT = 0; t.s.hang = null; t.s.climb = null; t.cause = cause;
@@ -2147,29 +2447,62 @@ const MODES = {
   battle: { name: 'Baby Brawl', blurb: 'Last baby standing' },
   tag:    { name: 'Tag', blurb: 'Bonk or throw a toy to pass IT', limit: 120 },
   freeze: { name: 'Freeze Tag', blurb: 'IT freezes, friends thaw', limit: 150 },
-  zombie: { name: 'Zombie Tag', blurb: 'Infect with hits, throws, or traps', limit: 150 },
+  zombie: { name: 'Zombie Tag', blurb: 'Infect with direct hits or traps', limit: 150 },
   keepy:  { name: 'Keepy Uppy', blurb: 'Keep one shared balloon off the floor. Last touch is safe', limit: 240 },
   balloon: { name: 'Balloon Pop', blurb: 'Throw toys at balloons. Last balloon standing wins', limit: 180 },
-  lava:   { name: 'Floor is Lava', blurb: 'Climb above rising waves! Shove babies in', warn: 10, limit: 180 },
+  lava:   { name: 'Floor is Lava', blurb: 'Climb above rising waves! Shove babies in', warn: 30, limit: 135 },
   hide:   { name: 'Hide & Seek', blurb: 'Hide… or get found and bonked', hideTime: 30, limit: 180 }
 };
-const LAVA_WAVE = { low: 0.07, firstPeak: 0.19, peakStep: 0.08, rise: 8, fall: 8, rest: 4 };
+const LAVA_WAVE = { firstPeak: 0.19, peakStep: 0.08, rise: 5, fall: 5, rest: 10 };
 const LAVA_WAVE_PERIOD = LAVA_WAVE.rise + LAVA_WAVE.fall + LAVA_WAVE.rest;
+function lavaSafeTime(left) {
+  const elapsed = MODES.lava.limit - left;
+  const waveTime = elapsed % LAVA_WAVE_PERIOD;
+  return waveTime >= LAVA_WAVE.rise + LAVA_WAVE.fall ? LAVA_WAVE_PERIOD - waveTime : 0;
+}
 
 const BALLOON_RADIUS = 0.16;
 const KEEPY_RADIUS = 0.21;
-function setupKeepy() {
-  const arena = ROOM_BY_ID.living || ROOMS.find(r => r.id !== 'outdoor');
-  const center = arena && { x: (arena.x0 + arena.x1) / 2, z: (arena.z0 + arena.z1) / 2 };
-  const open = p => spawnValid(p) && !firstOverlap(boxAt(p.x, 0.02, p.z, 1.7, 0.28));
-  const candidates = [];
-  if (center) for (let x = center.x - 2; x <= center.x + 2; x += 0.4) for (let z = center.z - 2; z <= center.z + 2; z += 0.4) {
-    const p = { x, z };
-    if (roomAt(x, z) === arena && open(p)) candidates.push(p);
+const KEEPY_SPAWN_DELAY = 5, KEEPY_FURNITURE_TIMEOUT = 3;
+function keepySpawnSites() {
+  const sites = [];
+  for (const room of ROOMS) {
+    if (room.id === 'outdoor' || room.id === 'yard') continue;
+    for (let x = room.x0 + 0.45; x < room.x1 - 0.4; x += 0.60) {
+      for (let z = room.z0 + 0.45; z < room.z1 - 0.4; z += 0.60) {
+        if (roomAt(x, z) !== room || !spawnValid({ x, z }) || firstOverlap(boxAt(x, 0.02, z, 1.7, 0.28))) continue;
+        sites.push({ x, z });
+      }
+    }
   }
-  candidates.sort((a, b) => Math.hypot(a.x - center.x, a.z - center.z) - Math.hypot(b.x - center.x, b.z - center.z));
-  const launch = candidates[0] || SPAWNS.find(open) || SPAWNS[0];
-  const spots = candidates.filter(p => Math.hypot(p.x - launch.x, p.z - launch.z) > 0.65);
+  return sites;
+}
+function chooseKeepySpawn(b) {
+  const options = b.sites.filter(p => !firstOverlap(boxAt(p.x, 0.02, p.z, 1.7, 0.28)));
+  const previous = b.round ? roomAt(b.homeX, b.homeZ) : null;
+  const nearby = b.round ? options.filter(p => fighters.some(f => f.alive && Math.hypot(f.s.x - p.x, f.s.z - p.z) < 5.5)) : options;
+  const pool = nearby.length ? nearby : options;
+  const rooms = new Map();
+  for (const p of pool) {
+    const room = roomAt(p.x, p.z);
+    if (!rooms.has(room)) rooms.set(room, []);
+    rooms.get(room).push(p);
+  }
+  if (rooms.size > 1) rooms.delete(previous);
+  const choices = [...rooms.values()];
+  const sites = choices[Math.floor(Math.random() * choices.length)] || [];
+  const distinct = sites.filter(p => p.x !== b.homeX || p.z !== b.homeZ);
+  const locations = distinct.length ? distinct : sites;
+  return locations[Math.floor(Math.random() * locations.length)] || SPAWNS.find(p => roomAt(p.x, p.z)?.id !== 'outdoor' &&
+    !firstOverlap(boxAt(p.x, 0.02, p.z, 1.7, 0.28))) || SPAWNS[0];
+}
+function setupKeepy() {
+  const sites = keepySpawnSites();
+  match.keepy = { sites, round: 0 };
+  resetKeepy();
+  const launch = { x: match.keepy.x, z: match.keepy.z };
+  const distance = p => Math.hypot(p.x - launch.x, p.z - launch.z);
+  const spots = sites.filter(p => distance(p) > 0.65).sort((a, b) => distance(a) - distance(b));
   const used = [];
   for (const f of fighters) {
     const p = spots.find(p => used.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 0.65)) || f.spawn;
@@ -2180,17 +2513,16 @@ function setupKeepy() {
     f.yaw = yaw;
     giveKeepyBlock(f);
   }
-  match.keepy = { homeX: launch.x, homeZ: launch.z, round: 0 };
-  resetKeepy(2);
 }
-function resetKeepy(delay) {
-  const b = match.keepy;
-  Object.assign(b, { x: b.homeX, y: 1.45, z: b.homeZ, vx: 0, vy: 0, vz: 0, last: null, ghostBlock: false, delay });
+function resetKeepy() {
+  const b = match.keepy, { x, z } = chooseKeepySpawn(b);
+  Object.assign(b, { homeX: x, homeZ: z, x, y: 1.45, z, vx: 0, vy: 0, vz: 0, last: null, ghostBlock: false,
+                     airTime: 0, restOn: null, restFor: 0, delay: KEEPY_SPAWN_DELAY });
   b.round++;
 }
 function bumpKeepy(f, vx, vz, lift, ghostBlock = false) {
   const b = match.keepy;
-  Object.assign(b, { vx, vy: lift, vz, last: f.id, ghostBlock });
+  Object.assign(b, { vx, vy: lift, vz, last: f.id, ghostBlock, restOn: null, restFor: 0 });
   emit({ type: 'keepyHit', src: f.id, x: b.x, y: b.y, z: b.z });
 }
 function keepyGhostPickup(f) {
@@ -2214,13 +2546,13 @@ function giveKeepyBlock(f) {
   items.push(it);
   f.held = it;
 }
-function popKeepy() {
+function popKeepy(reason = 'floor') {
   const b = match.keepy;
   const last = fighterById(b.last);
   const revive = last && !last.alive && !last.disconnected && b.ghostBlock;
-  const eligible = fighters.filter(f => f.alive && (revive || f !== last));
+  const eligible = fighters.filter(f => f.alive && !f.devGod && (revive || f !== last));
   const count = Math.min(revive ? 2 : 1, eligible.length);
-  emit({ type: 'keepyPop', x: b.x, y: b.y, z: b.z, safe: !revive && last?.alive ? last.id : null, count });
+  emit({ type: 'keepyPop', x: b.x, y: b.y, z: b.z, reason, safe: !revive && last?.alive ? last.id : null, count });
   for (let i = 0; i < count; i++) {
     const victim = eligible.splice(Math.floor(Math.random() * eligible.length), 1)[0];
     kill(victim, null, 'keepy', true);
@@ -2234,20 +2566,29 @@ function popKeepy() {
                           deadT: 0, cd: 0, ghostState: null, tp: (last.tp || 0) + 1 });
     emit({ type: 'keepyReturn', target: last.id, name: last.name, count });
   }
-  resetKeepy(1.75);
+  resetKeepy();
   checkKeepyWinner();
 }
 function checkKeepyWinner() {
   const alive = fighters.filter(f => f.alive);
   if (alive.length <= 1) endMode(alive[0]?.id || null, alive.length ? 'Last baby standing: ' + alive[0].name + '!' : 'Every baby is out!');
 }
+function keepyPace(b) {
+  return 1 + Math.min(1, b.airTime / 25);
+}
 function updateKeepy(dt) {
   const b = match.keepy;
   if (!b || match.over) return;
-  if (b.delay > 0) { b.delay = Math.max(0, b.delay - dt); return; }
-  const r = KEEPY_RADIUS, steps = Math.ceil(dt / 0.015);
+  const countdown = Math.min(b.delay, dt);
+  b.delay -= countdown;
+  dt -= countdown;
+  if (dt <= 0) return;
+  b.airTime += dt;
+  // Advance the full flight faster while keeping collision checks in small steps.
+  const flightTime = dt * keepyPace(b);
+  const r = KEEPY_RADIUS, steps = Math.ceil(flightTime / 0.015);
   for (let i = 0; i < steps; i++) {
-    const h = dt / steps;
+    const h = flightTime / steps;
     b.vy = Math.max(-0.48, b.vy - 1.3 * h);
     b.vx *= 1 - 0.55 * h;
     b.vz *= 1 - 0.55 * h;
@@ -2258,6 +2599,10 @@ function updateKeepy(dt) {
       const block = firstOverlap(boxAt(next.x, Math.max(0.001, next.y - r), next.z, 2 * r, r * 0.82));
       if (block && axis === 'y' && b.vy < 0) {
         b.vy = Math.max(0.55, -b.vy * 0.65);
+        if (block.maxY > 0.09 && block !== b.restOn) {
+          b.restOn = block;
+          b.restFor = 0;
+        }
         if (Math.hypot(b.vx, b.vz) < 0.5) {
           const dx = b.x - (block.minX + block.maxX) / 2, dz = b.z - (block.minZ + block.maxZ) / 2;
           if (Math.abs(dx) >= Math.abs(dz)) b.vx = dx < 0 ? -1 : 1;
@@ -2265,6 +2610,16 @@ function updateKeepy(dt) {
         }
       } else if (block || (axis !== 'y' && !roomAt(next.x, next.z))) b[velocity] *= -0.65;
       else b[axis] = next[axis];
+    }
+    const support = b.restOn;
+    if (support?.enabled && b.y - r <= support.maxY + 0.16 &&
+        b.x >= support.minX - r * 0.5 && b.x <= support.maxX + r * 0.5 &&
+        b.z >= support.minZ - r * 0.5 && b.z <= support.maxZ + r * 0.5) {
+      b.restFor += dt / steps;
+      if (b.restFor >= KEEPY_FURNITURE_TIMEOUT) { popKeepy('furniture'); return; }
+    } else {
+      b.restOn = null;
+      b.restFor = 0;
     }
   }
 }
@@ -2282,7 +2637,7 @@ function updateKeepyBotGhost(f, dt) {
     if (bot.ghostAim < 0.9) return;
     // Lead the falling balloon, leaving some error so ghosts can miss.
     const time = (d - 0.2) / COMBAT.blockThrow.speed;
-    f.pitch = Math.atan2(dy + b.vy * time - 1.2 * time + 4.9 * time * time, d - 0.2) + (Math.random() - 0.5) * 0.12;
+    f.pitch = Math.atan2(dy + b.vy * keepyPace(b) * time - 1.2 * time + 4.9 * time * time, d - 0.2) + (Math.random() - 0.5) * 0.12;
     act(f, 'secondary');
     bot.ghostAim = 0;
   } else bot.ghostAim = 0;
@@ -2313,7 +2668,7 @@ function ruleHit(t, src, cause) {
   const m = match.mode;
   if (m === 'balloon' || m === 'keepy') return cause === 'left' ? 'normal' : 'none';
   if (m === 'tag' || m === 'freeze' || m === 'zombie') {
-    const thrown = (m === 'tag' || m === 'zombie') && /Throw$/.test(cause || '');
+    const thrown = m === 'tag' && /Throw$/.test(cause || '');
     const trap = m === 'zombie' && (cause === 'spikes' || cause === 'trap');
     const tags = TAGGY(cause) || thrown || trap;
     if (src && src !== t && tags && !match.over) tagHit(src, t);
@@ -2365,14 +2720,50 @@ function lavaPerches() {
   for (const c of colliders) {
     if (!c.enabled || (c.tag && c.tag.startsWith('door:'))) continue;
     const top = c.maxY, w = c.maxX - c.minX, d = c.maxZ - c.minZ;
-    if (top < 0.15 || top > 0.95 || w < 0.24 || d < 0.24 || w * d > 6) continue;
-    const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
-    if (firstOverlap({ minX: cx - 0.12, maxX: cx + 0.12, minY: top + 0.02, maxY: top + 0.5, minZ: cz - 0.12, maxZ: cz + 0.12 })) continue;   // no headroom
+    if (top < 0.15 || top > 0.95 || w < (c.radiatorTop ? 0.2 : 0.24) || d < (c.radiatorTop ? 0.2 : 0.24) || w * d > 6) continue;
+    let cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
+    if (c.radiatorTop) {
+      const p = PLACEMENTS.find(p => c.tag === p.room + ':' + p.id);
+      if (p) { cx += Math.sin(p.rot) * 0.05; cz += Math.cos(p.rot) * 0.05; }
+    }
+    if (!c.chairSeat && firstOverlap({ minX: cx - 0.12, maxX: cx + 0.12, minY: top + 0.02, maxY: top + 0.5, minZ: cz - 0.12, maxZ: cz + 0.12 })) continue;   // no headroom
     out.push({ collider: c, x: cx, z: cz, y: top, w, d, minX: c.minX, maxX: c.maxX, minZ: c.minZ, maxZ: c.maxZ });
   }
   return out;
 }
 function thawOut(t, by) { t.frozen = false; t.thaw = 0; t.root = 0; emit({ type: 'thawed', target: t.id, src: by && by.id, name: t.name, by: by ? by.name : '' }); }
+const HIDE_PROPS = {
+  books_stack: 'Stack of books', boombox: 'Boombox', music_box: 'Music box',
+  amp: 'Guitar amp', plant: 'Potted plant', lamp: 'Table lamp'
+};
+const PROP_DURATION = 30, PROP_COOLDOWN = 5;
+function nextHideProp(previous) {
+  const inHouse = Object.keys(HIDE_PROPS).filter(name => PLACEMENTS.some(p => p.model === name));
+  const options = (inHouse.length > 1 ? inHouse : Object.keys(HIDE_PROPS)).filter(name => name !== previous);
+  return options[Math.floor(Math.random() * options.length)];
+}
+function activateHideProp(f) {
+  if (match.mode !== 'hide' || match.over || !f?.alive || f.id === match.it || !f.hideProp ||
+      f.hidePropTime > 0 || f.hidePropCooldown > 0 || f.inCar || f.down > 0 || !f.s.grounded || f.s.hang || f.s.climb) return false;
+  if (f.grab) releaseFurniture(f);
+  if (f.held) dropHeld(f);
+  f.hidePropTime = PROP_DURATION;
+  emit({ type: 'propOn', target: f.id, prop: f.hideProp });
+  return true;
+}
+function updateHideProps(dt) {
+  for (const f of fighters) {
+    if (!f.alive || !f.hideProp) continue;
+    if (f.hidePropTime > 0) {
+      f.hidePropTime = Math.max(0, f.hidePropTime - dt);
+      if (!f.hidePropTime) {
+        f.hideProp = nextHideProp(f.hideProp);
+        f.hidePropCooldown = PROP_COOLDOWN;
+        emit({ type: 'propOff', target: f.id, x: f.s.x, y: f.s.y, z: f.s.z });
+      }
+    } else f.hidePropCooldown = Math.max(0, f.hidePropCooldown - dt);
+  }
+}
 function setupMode() {
   const M = MODES[match.mode] || {};
   match.it = null; match.phase = null; match.left = M.limit || 0;
@@ -2389,7 +2780,12 @@ function setupMode() {
   if (match.mode === 'hide') {
     match.it = fighters[Math.floor(Math.random() * fighters.length)].id;
     match.phase = 'hide'; match.left = M.hideTime;
-    for (const f of fighters) if (f.id !== match.it && f.bot) f.bot.hideSpot = null;
+    for (const f of fighters) {
+      if (f.id === match.it) continue;
+      f.hideProp = nextHideProp();
+      f.hidePropTime = f.hidePropCooldown = 0;
+      if (f.bot) f.bot.hideSpot = null;
+    }
   }
 }
 function endMode(winnerId, text) {
@@ -2430,22 +2826,22 @@ function updateModes(dt) {
     if (match.left <= 0) endMode(null, 'Time! The remaining balloons survived.');
   } else if (m === 'lava') {
     if (match.phase === 'warn') {
-      if (match.left <= 0) { match.phase = 'lava'; match.left = M.limit; match.lavaY = LAVA_WAVE.low; emit({ type: 'lavaOn' }); }
+      if (match.left <= 0) { match.phase = 'lava'; match.left = M.limit; match.lavaY = 0; emit({ type: 'lavaOn' }); }
     } else {
       const elapsed = M.limit - match.left;
       const wave = Math.floor(elapsed / LAVA_WAVE_PERIOD);
       const waveTime = elapsed % LAVA_WAVE_PERIOD;
-      const { low, firstPeak, peakStep, rise, fall } = LAVA_WAVE;
+      const { firstPeak, peakStep, rise, fall } = LAVA_WAVE;
       const peak = firstPeak + wave * peakStep;
       const progress = waveTime < rise ? waveTime / rise : Math.max(0, 1 - (waveTime - rise) / fall);
       const eased = progress * progress * (3 - 2 * progress);
-      match.lavaY = low + (peak - low) * eased;
+      match.lavaY = peak * eased;
       if (match.left > 0 && wave > Math.floor((M.limit - previousLeft) / LAVA_WAVE_PERIOD)) {
         emit({ type: 'lavaRise', y: match.lavaY });
       }
       for (const f of fighters) {
         if (!f.alive) continue;
-        const onFloor = f.s.y < match.lavaY && (f.s.grounded || f.s.y < match.lavaY - 0.1) && !f.inCar;
+        const onFloor = match.lavaY > 0 && f.s.y < match.lavaY && (f.s.grounded || f.s.y < match.lavaY - 0.1) && !f.inCar;
         f.lavaT = onFloor ? (f.lavaT || 0) + dt : 0;
         if (f.lavaT > 0.15) {                               // sizzle
           const sh = f.lastShove && match.time - f.lastShove.t < 4 ? fighterById(f.lastShove.by) : null;
@@ -2461,6 +2857,7 @@ function updateModes(dt) {
     if (!humans.length) endMode(null, 'The horde got everybody! 🧟');
     else if (match.left <= 0) endMode(humans.length === 1 ? humans[0].id : null, 'Time! ' + humans.map(f => f.name).join(', ') + (humans.length === 1 ? ' survived' : ' survived') + ' the zombie horde.');
   } else if (m === 'hide') {
+    updateHideProps(dt);
     if (match.phase === 'hide') {
       if (it) { it.root = 0.25; it.s.vx = it.s.vz = 0; }
       if (match.left <= 0) { match.phase = 'seek'; match.left = M.limit; emit({ type: 'seek', it: match.it, name: it ? it.name : '' }); }
@@ -2495,6 +2892,7 @@ function rayBaby(o, d, f) { // ray vs the baby's body box
   return t1 >= t0 && t1 >= 0 ? Math.max(0, t0) : Infinity;
 }
 function canSee(a, b) {
+  if (a.bot && b.devInvisible) return false;
   if (b.hiddenIn && Math.hypot(a.s.x - b.s.x, a.s.z - b.s.z) > 0.9) return false;   // ducked down in the bags / the tub
   const o = eyeOf(a), e = eyeOf(b);
   const dx = e.x - o.x, dy = e.y - o.y, dz = e.z - o.z, d = Math.hypot(dx, dy, dz);
@@ -2517,6 +2915,7 @@ function meleeTarget(f, reach) {
   return best;
 }
 function act(f, kind) {           // kind: 'primary' (punch / swing / shoot) or 'secondary' (kick / throw)
+  if (f.hidePropTime > 0) return null;
   if (match.mode === 'keepy') return actKeepy(f, kind);
   if (!f.alive || f.down > 0 || f.cd > 0 || f.s.hang || f.s.climb || f.inCar) return null;
   if (f.grab) releaseFurniture(f);                     // let go of the furniture to fight
@@ -2858,6 +3257,23 @@ function randomNavPoint() {
   return null;
 }
 // Returns the movement input for a bot this frame and performs its actions.
+const BOT_STYLES = [
+  { name: 'bold', reaction: 0.18, pathTime: 0.65, runDistance: 1.15, aim: 0.38, fleeRange: 3.8, perchHeight: 0.7 },
+  { name: 'cautious', reaction: 0.36, pathTime: 1.18, runDistance: 2.8, aim: 0.85, fleeRange: 7, perchHeight: -1.8 },
+  { name: 'scavenger', reaction: 0.31, pathTime: 0.92, runDistance: 2, aim: 0.52, fleeRange: 5.4, perchHeight: 0.4 },
+  { name: 'flanker', reaction: 0.24, pathTime: 0.79, runDistance: 1.65, aim: 0.66, fleeRange: 5.8, perchHeight: -0.5 }
+];
+function createBot(index, offset) {
+  return { style: BOT_STYLES[(index + offset) % BOT_STYLES.length], side: index % 2 ? -1 : 1,
+           tempo: 0.85 + Math.random() * 0.30, think: Math.random() * 0.35 };
+}
+function botCrowd(f, x, z) {
+  return fighters.reduce((n, other) => {
+    if (other === f || !other.alive || !other.bot?.goal) return n;
+    const goal = other.bot.goal;
+    return n + (Math.hypot(goal.x - x, goal.z - z) < 0.85 ? 1 : 0);
+  }, 0);
+}
 function botThink(f, dt) {
   syncFighterMovement(f);
   const inp = botThinkRaw(f, dt);
@@ -2871,25 +3287,26 @@ function botThinkRaw(f, dt) {
   b.think = (b.think || 0) - dt; b.repath = (b.repath || 0) - dt;
   // pick a target: nearest visible enemy (memory of the last seen spot for a while)
   if (b.think <= 0) {
-    b.think = 0.25 + Math.random() * 0.2;
+    b.think = b.style.reaction * b.tempo;
     let tgt = null, td = Infinity;
     for (const t of fighters) {
       if (t === f || !t.alive) continue;
       const d = Math.hypot(t.s.x - f.s.x, t.s.z - f.s.z);
-      if (d < 9 && d < td && canSee(f, t)) { td = d; tgt = t; }
+      const score = d + botCrowd(f, t.s.x, t.s.z) * 0.85;
+      if (d < 9 && score < td && canSee(f, t)) { td = score; tgt = t; }
     }
     if (tgt) { b.target = tgt.id; b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.memory = 4; }
     else if ((b.memory = (b.memory || 0) - 0.3) <= 0) b.target = null;
     // want an item? (guns first, then blocks, wires if an outlet is handy)
-    if (!b.target) {                  // empty-handed: anything useful; already holding something: only treats
+    if (!b.target || (b.style.name === 'scavenger' && !f.held)) {
       let it = null, id = 7;
-      for (const c of items) { if (c.holder || c.flying || c.placed || c.type === 'keys' || c.y > f.s.y + 0.4 || (f.held && !POWERUPS[c.type])) continue; const d = Math.hypot(c.x - f.s.x, c.z - f.s.z); const w = c.type === 'pistol' || c.type === 'shotgun' ? d * 0.5 : POWERUPS[c.type] && f.hp < 70 ? d * 0.4 : d; if (w < id) { id = w; it = c; } }
+      for (const c of items) { if (c.holder || c.flying || c.placed || c.type === 'keys' || c.y > f.s.y + 0.4 || (f.held && !POWERUPS[c.type])) continue; const d = Math.hypot(c.x - f.s.x, c.z - f.s.z); const w = (c.type === 'pistol' || c.type === 'shotgun' ? d * 0.5 : POWERUPS[c.type] && f.hp < 70 ? d * 0.4 : d) + botCrowd(f, c.x, c.z) * 1.2; if (w < id) { id = w; it = c; } }
       b.item = it ? it.id : null;
     }
   }
-  const tgt = b.target && fighters.find(t => t.id === b.target && t.alive);
+  const tgt = b.target && fighters.find(t => t.id === b.target && t.alive && !t.devInvisible);
   const goTo = (x, z, run) => {
-    if (!b.path || b.repath <= 0 || !b.goal || Math.hypot(b.goal.x - x, b.goal.z - z) > 0.7) { b.path = findPath(f.s.x, f.s.z, x, z) || []; b.goal = { x, z }; b.repath = 1.0; }
+    if (!b.path || b.repath <= 0 || !b.goal || Math.hypot(b.goal.x - x, b.goal.z - z) > 0.7) { b.path = findPath(f.s.x, f.s.z, x, z) || []; b.goal = { x, z }; b.repath = b.style.pathTime * b.tempo; }
     while (b.path.length && Math.hypot(b.path[0].x - f.s.x, b.path[0].z - f.s.z) < 0.18) b.path.shift();
     const wp = b.path[0] || { x, z };
     const dx = wp.x - f.s.x, dz = wp.z - f.s.z, d = Math.hypot(dx, dz);
@@ -2906,19 +3323,24 @@ function botThinkRaw(f, dt) {
     }
     // stuck? hop
     b.stuck = (Math.hypot(f.s.vx, f.s.vz) < 0.05 && d > 0.2) ? (b.stuck || 0) + dt : 0;
-    if (b.stuck > 0.8) { inp.jumpPressed = true; b.stuck = 0; b.repath = 0; }
+    if (b.stuck > 0.75 * b.tempo) { inp.jumpPressed = true; b.stuck = 0; b.repath = 0; }
   };
   if (match.mode === 'keepy' && !match.over) {
     const balloon = match.keepy, eye = eyeOf(f);
     const dx = balloon.x - eye.x, dy = balloon.y - eye.y, dz = balloon.z - eye.z;
     const d = Math.hypot(dx, dz);
-    if (d > 0.48) goTo(balloon.x, balloon.z, d > 1.65);
+    if (d > 0.48) {
+      const flank = d > 1.1 && (b.style.name === 'flanker' || b.style.name === 'cautious');
+      const x = balloon.x + (flank ? b.side * dz / d * 0.7 : 0);
+      const z = balloon.z - (flank ? b.side * dx / d * 0.7 : 0);
+      goTo(x, z, d > b.style.runDistance);
+    }
     f.yaw = Math.atan2(-dx, -dz);
     f.pitch = Math.atan2(dy, d);
     if (dy > 0.5 && d < 0.65 && dy < 0.95 && f.s.grounded) inp.jumpPressed = true;
     if (!balloon.delay && !f.cd && Math.hypot(d, dy) < 0.83) {
       b.keepyAim = (b.keepyAim || 0) + dt;
-      if (b.keepyAim > 0.20 + Math.random() * 0.20) {
+      if (b.keepyAim > b.style.reaction * b.tempo) {
         act(f, 'primary');
         b.keepyAim = 0;
       }
@@ -2927,23 +3349,42 @@ function botThinkRaw(f, dt) {
   }
   if (match.mode === 'balloon' && !match.over) {
     if (!f.held) {
+      b.balloonAim = 0;
+      b.balloonTarget = null;
       let closest = null, distance = Infinity;
       for (const item of items) {
         if (!MELEE[item.type]?.thr || item.holder || item.flying || item.y > f.s.y + 0.7) continue;
         const d = Math.hypot(item.x - f.s.x, item.z - f.s.z);
-        if (d < distance) { closest = item; distance = d; }
+        const score = d + botCrowd(f, item.x, item.z) * 1.5;
+        if (score < distance) { closest = item; distance = score; }
       }
-      if (closest && distance < 0.5) pickUp(f, closest);
-      else if (closest) goTo(closest.x, closest.z, true);
+      if (closest && Math.hypot(closest.x - f.s.x, closest.z - f.s.z) < 0.5) pickUp(f, closest);
+      else if (closest) goTo(closest.x, closest.z, distance > b.style.runDistance + 1);
       return inp;
     }
-    const goal = tgt || fighters.find(t => t !== f && t.alive);
-    if (!goal) return inp;
+    const goal = tgt && canSee(f, tgt) ? tgt : null;
+    if (!goal) {
+      b.balloonAim = 0;
+      b.balloonTarget = null;
+      if (!b.lastSeen || Math.hypot(b.lastSeen.x - f.s.x, b.lastSeen.z - f.s.z) < 0.5) {
+        b.lastSeen = null;
+        if (!b.wander || Math.hypot(b.wander.x - f.s.x, b.wander.z - f.s.z) < 0.5) b.wander = randomNavPoint();
+      }
+      const destination = b.lastSeen || b.wander;
+      if (destination) goTo(destination.x, destination.z, false);
+      return inp;
+    }
+    if (b.balloonTarget !== goal.id) {
+      b.balloonTarget = goal.id;
+      b.balloonAim = 0;
+    }
     const o = eyeOf(f), target = balloonCenter(goal);
     const dx = target.x - o.x, dz = target.z - o.z, dy = target.y - o.y;
     const distance = Math.hypot(dx, dz);
-    if (distance > 3.5 || !canSee(f, goal)) goTo(target.x, target.z, true);
-    else if (distance > 0.3) {
+    if (distance > 3.5 || distance <= 0.3) {
+      b.balloonAim = 0;
+      if (distance > 3.5) goTo(target.x, target.z, distance > 5 + b.style.runDistance);
+    } else {
       f.yaw = Math.atan2(-dx, -dz);
       let pitch = 0;
       for (let i = 0; i < 3; i++) {
@@ -2951,20 +3392,27 @@ function botThinkRaw(f, dt) {
         pitch = Math.atan2(dy - 1.2 * travel + 4.9 * travel * travel, COMBAT.blockThrow.speed * travel);
       }
       f.pitch = pitch;
-      b.aim = (b.aim || 0) + dt;
-      if (b.aim > 0.65 && f.cd <= 0) { act(f, 'secondary'); b.aim = 0; }
+      b.balloonAim += dt;
+      if (b.balloonAim >= 0.75 + b.style.aim * b.tempo && f.cd <= 0) {
+        f.yaw += (Math.random() * 2 - 1) * 0.21;
+        f.pitch += (Math.random() * 2 - 1) * 0.14;
+        act(f, 'secondary');
+        b.balloonAim = 0;
+      }
     }
     return inp;
   }
   if ((match.mode === 'tag' || match.mode === 'freeze' || match.mode === 'zombie' || match.mode === 'hide' || match.mode === 'lava') && !match.over) { modeBot(f, b, dt, inp, goTo); return inp; }
-  if (tgt) {
+  const seekingGear = b.style.name === 'scavenger' && !f.held && b.item && tgt &&
+    Math.hypot(tgt.s.x - f.s.x, tgt.s.z - f.s.z) > 1.6;
+  if (tgt && !seekingGear) {
     const dx = tgt.s.x - f.s.x, dz = tgt.s.z - f.s.z, d = Math.hypot(dx, dz);
     const face = () => { f.yaw = Math.atan2(-dx, -dz); const e = eyeOf(f), te = eyeOf(tgt); f.pitch = Math.atan2(te.y - 0.12 - e.y, Math.max(0.05, d)); };
     const h = f.held && f.held.type;
     const sees = canSee(f, tgt);
     if ((h === 'pistol' && sees && d < 14) || (h === 'shotgun' && sees && d < COMBAT.shotgun.range * 0.85)) {
       face(); b.aim = (b.aim || 0) + dt;
-      if (b.aim > 0.45 + Math.random() * 0.4 && f.held.ammo > 0) {
+      if (b.aim > b.style.aim * b.tempo && f.held.ammo > 0) {
         const err = h === 'pistol' ? Math.min(0.08, d * 0.006) : 0.04;     // bots aren't perfect
         f.yaw += (Math.random() - 0.5) * err; f.pitch += (Math.random() - 0.5) * err;
         act(f, 'primary'); b.aim = 0;
@@ -2973,11 +3421,14 @@ function botThinkRaw(f, dt) {
       if (h === 'shotgun' && d > 1.2) goTo(tgt.s.x, tgt.s.z, false);
     } else if (MELEE[h] && MELEE[h].thr && sees && d > 1.2 && d < 5) {
       face(); b.aim = (b.aim || 0) + dt;
-      if (b.aim > 0.6) { f.pitch += 0.12; act(f, 'secondary'); b.aim = 0; }
+      if (b.aim > b.style.aim * b.tempo) { f.pitch += 0.12; act(f, 'secondary'); b.aim = 0; }
     } else if (d < 2 * PLAYER.radius + 0.3) {
       face();
       if (f.cd <= 0) act(f, MELEE[h] || Math.random() < 0.75 ? 'primary' : 'secondary');
-    } else goTo(tgt.s.x, tgt.s.z, d > 2);
+    } else {
+      const flank = b.style.name === 'flanker' && d > 1.3 && sees;
+      goTo(tgt.s.x + (flank ? b.side * dz / d : 0), tgt.s.z - (flank ? b.side * dx / d : 0), d > b.style.runDistance);
+    }
   } else if (b.item) {
     const it = items.find(i => i.id === b.item && !i.holder && !i.flying);
     if (!it) b.item = null;
@@ -2991,7 +3442,7 @@ function botThinkRaw(f, dt) {
     if (f.held && f.held.type === 'spikes' && f.cd <= 0 && Math.random() < dt * 0.3) act(f, 'primary');   // drop a trap somewhere along the way
     if (!b.wander || Math.hypot(b.wander.x - f.s.x, b.wander.z - f.s.z) < 0.4 || (b.wanderT = (b.wanderT || 0) - dt) < 0) {
       b.wander = (f.held && f.held.type === 'wire' && !f.held.live && OUTLETS.some(o => !o.used)) ? (() => { const o = OUTLETS.filter(o => !o.used)[0]; return { x: o.x + o.nx * 0.45, z: o.z + o.nz * 0.45 }; })() : randomNavPoint();
-      b.wanderT = 12;
+      b.wanderT = 12 * b.tempo;
     }
     if (b.wander) goTo(b.wander.x, b.wander.z, false);
   }
@@ -2999,7 +3450,7 @@ function botThinkRaw(f, dt) {
 }
 
 // ---- bots in tag / freeze tag / hide & seek
-const fdist = (a, b) => Math.hypot(a.s.x - b.s.x, a.s.z - b.s.z);
+const fdist = (a, b) => a.bot && b.devInvisible ? Infinity : Math.hypot(a.s.x - b.s.x, a.s.z - b.s.z);
 function fleeFrom(f, b, th, dt, goTo) {
   b.fleeT = (b.fleeT || 0) - dt;
   if (!b.flee || b.fleeT <= 0 || Math.hypot(b.flee.x - f.s.x, b.flee.z - f.s.z) < 0.5) {
@@ -3009,10 +3460,10 @@ function fleeFrom(f, b, th, dt, goTo) {
       const away = Math.hypot(p.x - th.s.x, p.z - th.s.z), trip = Math.hypot(p.x - f.s.x, p.z - f.s.z);
       // far from the chaser, not too far to run, and not straight past them
       const past = ((p.x - f.s.x) * (th.s.x - f.s.x) + (p.z - f.s.z) * (th.s.z - f.s.z)) > 0 ? 3 : 0;
-      const sc = away - 0.35 * trip - past;
+      const sc = away - 0.35 * trip - past - botCrowd(f, p.x, p.z) * 1.3;
       if (sc > bd) { bd = sc; best = p; }
     }
-    b.flee = best; b.fleeT = 2.5;
+    b.flee = best; b.fleeT = 2.5 * b.tempo;
   }
   if (b.flee) goTo(b.flee.x, b.flee.z, true);
 }
@@ -3026,7 +3477,7 @@ function chaseBonk(f, t, goTo, lunge) {
 function tryTagToy(f, target, traps) {
   if (f.cd > 0) return false;
   if (!f.held) {
-    const toy = items.find(i => (MELEE[i.type]?.thr || (traps && i.type === 'spikes')) && !i.holder && !i.flying && !i.placed &&
+    const toy = items.find(i => (traps ? i.type === 'spikes' : MELEE[i.type]?.thr) && !i.holder && !i.flying && !i.placed &&
       Math.hypot(f.s.x - i.x, f.s.z - i.z) < 0.5 && Math.abs(f.s.y - i.y) < 0.4);
     if (toy) pickUp(f, toy);
   }
@@ -3035,7 +3486,7 @@ function tryTagToy(f, target, traps) {
     f.yaw = Math.atan2(f.s.x - target.s.x, f.s.z - target.s.z);
     return !!act(f, 'primary');
   }
-  if (!MELEE[f.held?.type]?.thr || d <= 0.9 || d >= 3.5 || !canSee(f, target)) return false;
+  if (traps || !MELEE[f.held?.type]?.thr || d <= 0.9 || d >= 3.5 || !canSee(f, target)) return false;
   const from = eyeOf(f), to = eyeOf(target);
   const time = (d - 0.2) / COMBAT.blockThrow.speed;
   f.yaw = Math.atan2(from.x - to.x, from.z - to.z);
@@ -3066,19 +3517,19 @@ function pickHideSpot(f, seeker) {
 function modeBot(f, b, dt, inp, goTo) {
   const m = match.mode, it = fighterById(match.it), amIt = f.id === match.it;
   const wander = () => {
-    if (!b.wander || Math.hypot(b.wander.x - f.s.x, b.wander.z - f.s.z) < 0.4 || (b.wanderT = (b.wanderT || 0) - dt) < 0) { b.wander = randomNavPoint(); b.wanderT = 8; }
+    if (!b.wander || Math.hypot(b.wander.x - f.s.x, b.wander.z - f.s.z) < 0.4 || (b.wanderT = (b.wanderT || 0) - dt) < 0) { b.wander = randomNavPoint(); b.wanderT = 8 * b.tempo; }
     if (b.wander) goTo(b.wander.x, b.wander.z, false);
   };
   if (m === 'lava') {
-    const lv = match.lavaY || 0.07, P = (match.perches || []).filter(p => p.y > lv + 0.08);
+    const lv = match.lavaY || 0.07, P = (match.perches || []).filter(p => p.y > lv + 0.08 && !seatUnderKitchenTable(p.collider));
     const onTop = f.s.grounded && f.s.y > Math.max(0.1, lv + 0.02);
     if (onTop) {                                          // safe: shove anyone close, and now and then go pick a fight
       let t = null, td = 0.75;
       for (const g of fighters) if (g !== f && g.alive && Math.abs(g.s.y - f.s.y) < 0.3) { const d = fdist(f, g); if (d < td) { td = d; t = g; } }
       if (t && match.phase === 'lava') { f.yaw = Math.atan2(-(t.s.x - f.s.x), -(t.s.z - f.s.z)); f.pitch = 0; if (f.cd <= 0) act(f, Math.random() < 0.6 ? 'secondary' : 'primary'); return; }
-      b.raidT = (b.raidT || 4 + Math.random() * 6) - dt;
+      b.raidT = (b.raidT ?? (5 + Math.random() * 3) * b.style.aim) - dt;
       if (match.phase === 'lava' && b.raidT < 0) {        // hop over to someone else's perch to shove them in
-        b.raidT = 6 + Math.random() * 8;
+        b.raidT = (6 + Math.random() * 5) * (0.6 + b.style.aim);
         const prey = fighters.filter(g => g !== f && g.alive && g.s.y > lv && fdist(f, g) < 1.6 && fdist(f, g) > 0.6);
         if (prey.length) b.raid = prey[Math.floor(Math.random() * prey.length)];
       }
@@ -3092,9 +3543,9 @@ function modeBot(f, b, dt, inp, goTo) {
       return;
     }
     // on the floor: get up onto the nearest perch, fast
-    if (!b.perch || (b.perchT = (b.perchT || 0) - dt) < 0) {
+    if (!P.includes(b.perch) || (b.perchT = (b.perchT || 0) - dt) < 0) {
       let best = null, bd = Infinity;
-      for (const p of P) { const d = Math.hypot(p.x - f.s.x, p.z - f.s.z) + p.y * 1.5 + Math.random() * 0.8; if (d < bd) { bd = d; best = p; } }
+      for (const p of P) { const d = Math.hypot(p.x - f.s.x, p.z - f.s.z) + p.y * b.style.perchHeight + botCrowd(f, p.x, p.z) * 1.8 + Math.random() * 0.45; if (d < bd) { bd = d; best = p; } }
       b.perch = best; b.perchT = 6;
     }
     const p = b.perch; if (!p) { wander(); return; }
@@ -3135,7 +3586,7 @@ function modeBot(f, b, dt, inp, goTo) {
       return;
     }
     const d = it ? fdist(f, it) : 99;
-    if (it && d < 5.5 && (d < 2.5 || canSee(it, f))) { fleeFrom(f, b, it, dt, goTo); return; }
+    if (it && d < b.style.fleeRange && (d < 2.5 || canSee(it, f))) { fleeFrom(f, b, it, dt, goTo); return; }
     if (m === 'freeze') {
       let pal = null, pd = 12;
       for (const t of fighters) if (t !== f && t.alive && t.frozen && fdist(f, t) < pd && (!it || fdist(it, t) > 2)) { pd = fdist(f, t); pal = t; }
@@ -3147,7 +3598,7 @@ function modeBot(f, b, dt, inp, goTo) {
   if (amIt) {
     if (match.phase === 'hide') return;
     let tgt = null, td = 9;
-    for (const t of fighters) { if (t === f || !t.alive) continue; const d = fdist(f, t); if (d < td && canSee(f, t)) { td = d; tgt = t; } }
+    for (const t of fighters) { if (t === f || !t.alive) continue; const d = fdist(f, t); if (t.hidePropTime > 0 && d > 0.8 && Math.hypot(t.s.vx, t.s.vz) < 0.12) continue; if (d < td && canSee(f, t)) { td = d; tgt = t; } }
     if (tgt) { b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.memory = 3; chaseBonk(f, tgt, goTo); return; }
     if (b.lastSeen && (b.memory = (b.memory || 0) - dt) > 0) { goTo(b.lastSeen.x, b.lastSeen.z, true); if (Math.hypot(b.lastSeen.x - f.s.x, b.lastSeen.z - f.s.z) < 0.4) b.memory = 0; return; }
     b.searchT = (b.searchT || 0) - dt;
@@ -3161,6 +3612,7 @@ function modeBot(f, b, dt, inp, goTo) {
   }
   const d = it ? fdist(f, it) : 99;
   if (match.phase === 'seek' && it && it.alive && d < 3.5 && canSee(it, f)) {       // spotted! slow the seeker down and run
+    if (f.hidePropTime > 0 || (d > 1.1 && activateHideProp(f))) return;
     const h = f.held && f.held.type;
     if (MELEE[h] && MELEE[h].thr && d > 0.9 && f.cd <= 0) { f.yaw = Math.atan2(-(it.s.x - f.s.x), -(it.s.z - f.s.z)); f.pitch = 0.1; act(f, 'secondary'); return; }
     if (h === 'spikes' && f.cd <= 0) act(f, 'primary');
@@ -3326,6 +3778,7 @@ function setupMatch(opts) {
     const sp = spawns[(k + 1) % spawns.length];
     const f = newFighter(h.name, sp, {}); f.human = true; f.remote = h.id; f.skin = h.skin || null;
   });
+  const styleOffset = Math.floor(Math.random() * BOT_STYLES.length);
   for (let j = 0; j < n; j++) {
     const i = j, sp = spawns[(j + 1 + humans.length) % spawns.length];
     let pos = sp;
@@ -3338,7 +3791,7 @@ function setupMatch(opts) {
       }
       pos = pos || Object.assign({}, sp, { x: sp.x + 0.4 * (i + 1) });
     }
-    newFighter(match.mode === 'practice' ? 'Dummy ' + (i + 1) : BOT_NAMES[i % BOT_NAMES.length], pos, match.mode === 'practice' ? { dummy: true } : { bot: {} });
+    newFighter(match.mode === 'practice' ? 'Dummy ' + (i + 1) : BOT_NAMES[i % BOT_NAMES.length], pos, match.mode === 'practice' ? { dummy: true } : { bot: createBot(i, styleOffset) });
   }
   if (match.mode === 'balloon') {
     let extraBlocks = 0;
@@ -3362,9 +3815,9 @@ global.CORE = {
   groundHeightBelow, raycast, raycastHit, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, searchDrawer, DRAWER_LOOT,
   updateDoors, toggleDoor, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
   floodReachable, selfTest,
-  exportMap, loadMap, loadDefaultHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
+  exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
   COMBAT, ITEM_NAMES, PICKUPS, OUTLETS, fighters, items, projectiles, traps, match, drainEvents, newFighter, eyeOf, aimOf,
-  MODES, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
+  MODES, lavaSafeTime, spawnDeveloperItem, HIDE_PROPS, activateHideProp, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
   CAR, car, setupCar, canEnterCar, enterCar, exitCar, toggleEngine, updateCar, inCarBox, syncCarCollider
 };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3396,7 +3849,7 @@ const $ = id => document.getElementById(id);
 
 // ======================================================= SETTINGS
 const Settings = {
-  data: { camMode: 'fp', sens: 1, touchSens: 1, fov: 75, volume: 0.6, brightness: 1, invertY: false, headBob: true, autoFull: true, outlines: true, skin: 'random', bots: 4, music: 0.45, mode: 'battle' },
+  data: { camMode: 'fp', sens: 1, touchSens: 1, fov: 75, volume: 0.6, brightness: 1, invertY: false, headBob: true, autoFull: true, outlines: true, celShading: false, cleanProps: true, skin: 'random', bots: 4, music: 0.1, mode: 'battle' },
   load() { try { Object.assign(this.data, JSON.parse(localStorage.getItem('bbc_settings') || '{}')); } catch (e) {} },
   save() { try { localStorage.setItem('bbc_settings', JSON.stringify(this.data)); } catch (e) {} }
 };
@@ -3426,13 +3879,18 @@ function applyBrightness() { hemi.intensity = 1.55 * Settings.data.brightness; s
 applyBrightness();
 
 // ======================================================= ART STYLE: toon shading + procedural textures
-// Everything (primitives and imported models) uses the same 3-band toon ramp so hand-made
-// geometry and the Meshy/Sketchfab models read as one cel-shaded vintage world.
-const GRADIENT = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.RedFormat);
-  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
-  return t;
-})();
+// A shared texture keeps the shading switch live across every toon material.
+const rampData = new Uint8Array(256);
+const GRADIENT = new THREE.DataTexture(rampData, 256, 1, THREE.RedFormat);
+GRADIENT.minFilter = GRADIENT.magFilter = THREE.LinearFilter;
+GRADIENT.generateMipmaps = false;
+function refreshShading() {
+  for (let i = 0; i < rampData.length; i++) {
+    rampData[i] = Settings.data.celShading ? (i < 85 ? 95 : i < 171 ? 175 : 255) : Math.round(62 + i * 193 / 255);
+  }
+  GRADIENT.needsUpdate = true;
+}
+refreshShading();
 const OUTLINE_COLOR = 0x241a30;
 
 // Seeded RNG so textures look the same every run.
@@ -3468,6 +3926,16 @@ function makeTex(kind) {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = gray(0.92 + R() * 0.08); g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); }
     g.fillStyle = gray(0.62);
     for (let i = 0; i <= n; i++) { g.fillRect(i * s - 2, 0, 4, S); g.fillRect(0, i * s - 2, S, 4); }
+  } else if (kind === 'grass') {
+    g.fillStyle = gray(0.76); g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 10000; i++) {
+      const x = R() * S, y = R() * S, length = 1 + R() * 5;
+      g.strokeStyle = gray(0.52 + R() * 0.46);
+      g.lineWidth = 0.45 + R() * 0.65;
+      g.beginPath(); g.moveTo(x, y);
+      g.lineTo(x + (R() - 0.5) * length * 1.5, y - length);
+      g.stroke();
+    }
   } else if (kind === 'carpet') {
     speckle(5000, 0.78, 1.0, 2);
   } else if (kind === 'concrete') {
@@ -3723,7 +4191,8 @@ const Assets = {
     return new Promise((res, rej) => {
       if (window.BBC_ASSETS && window.BBC_ASSETS[name]) return res();
       const s = document.createElement('script');
-      s.src = 'assets/models/' + name + '.js';
+      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby796' : '';
+      s.src = 'assets/models/' + name + '.js' + version;
       s.onload = () => (window.BBC_ASSETS && window.BBC_ASSETS[name]) ? res() : rej(new Error('empty ' + name));
       s.onerror = () => rej(new Error('missing ' + name));
       document.head.appendChild(s);
@@ -3743,7 +4212,38 @@ const Assets = {
   }
 };
 // Convert any imported material to the shared toon look, registered for room light tinting.
-function toonify(root, room) {
+const CLEAN_FINISHES = {
+  tub_rect: 0xf6f1e7, tub_claw: 0xf0ece4, wardrobe: 0x9a6849,
+  memories: 0xae8462, harmony: 0x8d6044
+};
+const softerPropMaps = new WeakMap();
+function softPropMap(source) {
+  if (!source?.image?.width || !source.image.height) return source;
+  if (!softerPropMaps.has(source)) {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 96 / Math.max(source.image.width, source.image.height));
+    canvas.width = Math.max(1, Math.round(source.image.width * scale));
+    canvas.height = Math.max(1, Math.round(source.image.height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source.image, 0, 0, canvas.width, canvas.height);
+    const clean = source.clone();
+    clean.source = new THREE.Source(canvas);
+    clean.needsUpdate = true;
+    softerPropMaps.set(source, clean);
+  }
+  return softerPropMaps.get(source);
+}
+function applyPropFinish(material) {
+  const finish = material.userData.propFinish;
+  if (!finish) return;
+  material.map = Settings.data.cleanProps ? finish.cleanMap : finish.originalMap;
+  material.vertexColors = !Settings.data.cleanProps && finish.vertexColors;
+  material.userData.base.copy(Settings.data.cleanProps ? finish.cleanColor : finish.originalColor);
+  material.color.copy(material.userData.base);
+  material.needsUpdate = true;
+}
+function toonify(root, room, model) {
   root.traverse(o => {
     if (!o.isMesh) return;
     const conv = m => {
@@ -3754,6 +4254,15 @@ function toonify(root, room) {
       });
       if (t.map) t.map.colorSpace = THREE.SRGBColorSpace;
       t.userData.base = t.color.clone();
+      if (model && !model.startsWith('car_') && t.map) {
+        const solid = CLEAN_FINISHES[model];
+        t.userData.propFinish = {
+          originalMap: t.map, originalColor: t.color.clone(), vertexColors: t.vertexColors,
+          cleanMap: solid ? null : softPropMap(t.map),
+          cleanColor: solid ? new THREE.Color(solid) : t.color.clone()
+        };
+        applyPropFinish(t);
+      }
       Mat.register(room, t);
       return t;
     };
@@ -3853,18 +4362,98 @@ function makeGuitar(golden) {
   root.add(guitar);
   return root;
 }
+const CLEAN_HOUSE_PROPS = new Set(['trash_green', 'trash_metal', 'amp', 'tub_rect', 'tub_claw', 'toilet_white']);
+function roundedFixturePath(shape, w, d, r) {
+  const x = w / 2, y = d / 2;
+  shape.moveTo(-x + r, -y);
+  shape.lineTo(x - r, -y); shape.quadraticCurveTo(x, -y, x, -y + r);
+  shape.lineTo(x, y - r); shape.quadraticCurveTo(x, y, x - r, y);
+  shape.lineTo(-x + r, y); shape.quadraticCurveTo(-x, y, -x, y - r);
+  shape.lineTo(-x, -y + r); shape.quadraticCurveTo(-x, -y, -x + r, -y);
+}
+function makeCleanHouseProp(name, dims) {
+  const root = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, axis) => value - dims.min[axis]);
+  const materials = new Map();
+  const add = (geometry, color, x, y, z, rotation = 0) => {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    const mesh = new THREE.Mesh(geometry, materials.get(color));
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = rotation;
+    root.add(mesh);
+  };
+  const box = (width, height, depth, color, x, y, z) => add(new THREE.BoxGeometry(width, height, depth), color, x, y, z);
+  const ceramic = 0xf2eee6, interior = 0xd5dfdf;
+  const fixture = (width, depth, radius, height, color, y, z, inset = 0) => {
+    const face = new THREE.Shape();
+    roundedFixturePath(face, width, depth, radius);
+    if (inset) {
+      const hole = new THREE.Path();
+      roundedFixturePath(hole, width - 2 * inset, depth - 2 * inset, Math.max(0.01, radius - inset));
+      face.holes.push(hole);
+    }
+    add(new THREE.ExtrudeGeometry(face, { depth: height, bevelEnabled: false, curveSegments: 10 }), color, 0, y, z, -Math.PI / 2);
+  };
+  if (name === 'tub_rect' || name === 'tub_claw') {
+    const claw = name === 'tub_claw';
+    const base = h * (claw ? 0.23 : 0.03), radius = d * (claw ? 0.39 : 0.16), inset = d * 0.11;
+    fixture(w * 0.97, d * 0.94, radius, h * 0.14, ceramic, base, 0);
+    fixture(w * 0.97, d * 0.94, radius, h * 0.89 - base, ceramic, base, 0, inset);
+    fixture(w, d, radius, h * 0.11, ceramic, h * 0.89, 0, inset * 1.25);
+    fixture(w * 0.77, d * 0.68, d * 0.16, h * 0.015, interior, base + h * 0.14, 0);
+    if (claw) for (const x of [-w * 0.35, w * 0.35]) for (const z of [-d * 0.3, d * 0.3]) {
+      add(new THREE.SphereGeometry(h * 0.125, 12, 8), 0x8e8368, x, h * 0.125, z);
+    }
+  } else if (name === 'toilet_white') {
+    fixture(w * 0.62, d * 0.50, w * 0.17, h * 0.38, ceramic, 0, d * 0.13);
+    fixture(w * 0.93, d * 0.59, w * 0.27, h * 0.16, ceramic, h * 0.34, d * 0.18);
+    fixture(w * 0.95, d * 0.60, w * 0.28, h * 0.06, 0xfcf9f2, h * 0.5, d * 0.18, w * 0.135);
+    fixture(w * 0.94, d * 0.35, w * 0.07, h * 0.56, ceramic, h * 0.40, -d * 0.32);
+    fixture(w, d * 0.36, w * 0.07, h * 0.04, 0xfcf9f2, h * 0.96, -d * 0.32);
+    fixture(w * 0.63, d * 0.33, w * 0.18, h * 0.01, interior, h * 0.50, d * 0.18);
+  } else if (name === 'amp') {
+    box(w, h * 0.94, d, 0x252222, 0, h * 0.53, 0);
+    box(w * 0.89, h * 0.63, d * 0.025, 0x524a42, 0, h * 0.4, d * 0.505);
+    for (let row = 0; row < 5; row++) box(w * 0.86, h * 0.016, d * 0.028, 0x423b34, 0, h * (0.17 + row * 0.105), d * 0.515);
+    box(w * 0.89, h * 0.15, d * 0.027, 0x9c793c, 0, h * 0.83, d * 0.51);
+    for (let i = -2; i <= 2; i++) add(new THREE.CylinderGeometry(w * 0.025, w * 0.025, d * 0.05, 12), 0x272323, i * w * 0.13, h * 0.83, d * 0.545, Math.PI / 2);
+    box(w * 0.08, h * 0.06, d * 0.55, 0x181818, -w * 0.33, h * 0.03, 0);
+    box(w * 0.08, h * 0.06, d * 0.55, 0x181818, w * 0.33, h * 0.03, 0);
+  } else if (name === 'trash_green') {
+    box(w * 0.87, h * 0.83, d * 0.87, 0x36533b, 0, h * 0.485, 0);
+    box(w, h * 0.09, d, 0x293e2e, 0, h * 0.955, 0);
+    for (const side of [-1, 1]) {
+      const wheel = new THREE.CylinderGeometry(h * 0.085, h * 0.085, w * 0.09, 16);
+      wheel.rotateZ(Math.PI / 2);
+      add(wheel, 0x282825, side * w * 0.44, h * 0.085, -d * 0.27);
+    }
+    for (let i = -1; i <= 1; i++) box(w * 0.055, h * 0.62, d * 0.04, 0x405d45, i * w * 0.23, h * 0.47, d * 0.44);
+  } else {
+    const cylinder = (top, bottom, height, color, y) => {
+      const geo = new THREE.CylinderGeometry(top, bottom, height, 24);
+      geo.scale(w, 1, d);
+      add(geo, color, 0, y, 0);
+    };
+    cylinder(0.46, 0.4, h * 0.88, 0x8b9293, h * 0.44);
+    cylinder(0.5, 0.5, h * 0.08, 0x737c80, h * 0.9);
+    cylinder(0.43, 0.48, h * 0.03, 0xa1a7a8, h * 0.955);
+    box(w * 0.27, h * 0.045, d * 0.12, 0x555b5e, 0, h * 0.9775, 0);
+  }
+  return root;
+}
 async function loadPlacement(p, gen) {
   try {
     const guitar = p.model === 'guitar_acoustic' || p.model === 'guitar_golden';
-    const sc = guitar ? null : (await Assets.get(p.model)).scene;
+    const cleanProp = CLEAN_HOUSE_PROPS.has(p.model);
+    const sc = guitar || cleanProp ? null : (await Assets.get(p.model)).scene;
     if (gen !== World.gen) return;                       // a different map was loaded meanwhile
     const d = C.MODEL_DIMS[p.model];
-    const g = guitar ? makeGuitar(p.model === 'guitar_golden') : centred(sc, d);
+    const g = guitar ? makeGuitar(p.model === 'guitar_golden') : cleanProp ? makeCleanHouseProp(p.model, d) : centred(sc, d);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot;
     g.scale.setScalar(p.scale * (guitar ? d.max[1] - d.min[1] : 1));
-    toonify(g, p.room);
+    toonify(g, p.room, guitar ? null : p.model);
     const front = p.collide === 'cabinet' ? splitCabinetFront(g, d) : null;
-    if (!guitar && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
+    if (!guitar && !cleanProp && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
     g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     g.updateMatrixWorld(true);
     World.root.add(g);
@@ -3892,7 +4481,7 @@ let doorViews = [];
 function buildDoorViews() { doorViews = C.doors.map(d => {
   const pivot = new THREE.Group();
   pivot.position.set(d.hx, 0, d.hz);
-  const prim = new THREE.Group(); pivot.add(prim);           // primitive stand-in until the model loads
+  const prim = new THREE.Group(); pivot.add(prim);
   const cupboard = d.id === 'kitchenCupboard';
   const finish = cupboard ? Mat.get(d.room, C.COL.white) : Mat.get(d.room, 0x9a5a32, 'solid', 'grain');
   const panel = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.01, d.h - 0.01, d.panelThick), finish);
@@ -3902,6 +4491,18 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
     const insert = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.09, d.h - 0.10, 0.008), Mat.get(d.room, 0xf4f1e9));
     insert.position.set(d.w / 2, d.h / 2, side * (d.panelThick / 2 + 0.003));
     prim.add(insert);
+  }
+  if (!cupboard) {
+    const frame = Mat.get(d.room, 0x805036);
+    const inset = Mat.get(d.room, 0xa4724d, 'solid', 'grain');
+    for (const side of [-1, 1]) for (const [center, height] of [[0.29, 0.32], [0.7, 0.40]]) {
+      const backing = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.69, d.h * height, 0.009), frame);
+      backing.position.set(d.w / 2, d.h * center, side * (d.panelThick / 2 + 0.003));
+      prim.add(backing);
+      const detail = new THREE.Mesh(new THREE.BoxGeometry(d.w * 0.58, d.h * height - 0.065, 0.009), inset);
+      detail.position.set(d.w / 2, d.h * center, side * (d.panelThick / 2 + 0.011));
+      prim.add(detail);
+    }
   }
   const knobMat = Mat.get(d.room, cupboard ? C.COL.metal : 0xd4af37);
   for (const side of [-1, 1]) {
@@ -3915,14 +4516,14 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
 function loadDoorModels() {
   const gen = World.gen;
   for (const v of doorViews) {
-    if (v.d.id === 'kitchenCupboard' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
+    if (v.d.id === 'kitchenCupboard' || v.model === 'door' || v.model === 'threshold' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
     Assets.get(v.model).then(({ scene: sc }) => {
       if (gen !== World.gen) return;
       const dims = C.MODEL_DIMS[v.model], d = v.d;
       const g = centred(sc, dims);
       g.scale.set((d.w - 0.012) / (dims.max[0] - dims.min[0]), (d.h - 0.01) / (dims.max[1] - dims.min[1]), (d.panelThick * 1.5) / (dims.max[2] - dims.min[2]));
       g.position.set(d.w / 2, 0, 0);
-      toonify(g, d.room);                                 // (no outline: door panels are too thin, the shell pokes through)
+      toonify(g, d.room, v.model);                                 // (no outline: door panels are too thin, the shell pokes through)
       v.pivot.add(g); v.prim.visible = false;
     }).catch(() => {});
   }
@@ -3988,9 +4589,9 @@ function syncSwitchViews() { for (const v of switchViews) v.nub.position.y = C.l
 // Both babies share one Rigify skeleton and these clips (renamed by the asset build):
 // idle, walk, run, sprint, crawl, jump, tantrum, jab_left, jab_right, kick, death, knockdown, getup.
 // Crawling = the in-place climb clip with the whole body tipped forward onto hands and knees.
-const BABY_SKINS = { baby_a: { name: 'Baby A' }, baby_b: { name: 'Baby B' }, explorer: { name: 'Little Explorer' } };
+const BABY_SKINS = { baby_a: { name: 'Baby A' }, baby_b: { name: 'Baby B' }, explorer: { name: 'Baby C' } };
 const BABY_HEIGHT = 0.5;
-const CRAWL = { pitch: 1.45, lift: 0.128, back: -0.207 };   // measured from the crawl clip
+const PUNCH_CLIPS = ['jab_left', 'jab_right', 'hook_left', 'hook_right'];
 // Ground speed of each clip at timeScale 1 (m/s, measured from the foot bones at baby scale) and
 // where in each cycle a foot lands (fraction of the clip). Playback rate = speed / clip speed.
 const CLIP_SPEED = { walk: 0.33, run: 1.13, sprint: 1.37, crawl: 0.3 };      // base moves: the babies' own clips
@@ -4026,7 +4627,7 @@ const blobGeo = new THREE.CircleGeometry(0.17, 20);
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
 function makeBabyView(outlines, menuOnly = false) {
   const v = { root: new THREE.Group(), pitch: new THREE.Group(), body: new THREE.Group(), mats: [], skins: {}, active: null, wanted: null,
-              phase: 0, crouch: 0, air: 0, airT: 0, emote: false, ledgeK: 0, outlines: outlines !== false, flash: 0, jab: 0, prevActT: 9, onStep: null, tag: null };
+              phase: 0, crouch: 0, air: 0, airT: 0, punchIndex: -1, kickAlt: false, emote: false, ledgeK: 0, outlines: outlines !== false, flash: 0, jab: 0, prevActT: 9, onStep: null, tag: null };
   v.root.add(v.pitch); v.pitch.add(v.body);
   if (!menuOnly) {
     v.prim = makePrimBaby(v.mats);
@@ -4050,13 +4651,23 @@ function attachSkin(v, name) {
   model.traverse(o => {
     // three.js strips '.' from node names ('hand.R' -> 'handR'), so index bones both ways
     if (o.isBone) { bones[o.name] = o; bones[o.name.replace(/\./g, '')] = o; }
-    if (o.isBone && o.name.replace(/\./g, '') === 'handR') hand = o;
+    if (o.isBone && (o.name.replace(/\./g, '') === 'handR' || o.name === 'mixamorigRightHand')) hand = o;
     if (!o.isMesh) return;
     const m = new THREE.MeshToonMaterial({ map: o.material.map || null, color: 0xffffff, gradientMap: GRADIENT });
     if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
     m.userData.base = m.color.clone(); v.mats.push(m);
     o.material = m; o.frustumCulled = false;               // animation moves vertices outside the bind-pose bounds
   });
+  // Baby B's export uses Mixamo names for the joints used by held-item poses.
+  if (bones.mixamorigHips) {
+    bones.spine003 = bones.mixamorigSpine2;
+    for (const [side, prefix] of [['L', 'mixamorigLeft'], ['R', 'mixamorigRight']]) {
+      bones['upper_arm' + side] = bones[prefix + 'Arm'];
+      bones['forearm' + side] = bones[prefix + 'ForeArm'];
+      bones['hand' + side] = bones[prefix + 'Hand'];
+      bones['f_middle01' + side] = bones[prefix + 'HandMiddle1'];
+    }
+  }
   if (v.outlines) addOutlines(g, 0.0045);
   v.ghostA = null;
   v.outlineList = null;
@@ -4066,7 +4677,7 @@ function attachSkin(v, name) {
   const actions = {};
   for (const clip of gltf.animations) {
     const a = mixer.clipAction(clip);
-    if (['jump', 'climb', 'tantrum', 'jab_left', 'jab_right', 'kick', 'death', 'knockdown', 'getup', 'throw', 'zapped', 'hit'].includes(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    if (['jump', 'climb', 'tantrum', 'jab_left', 'jab_right', 'hook_left', 'hook_right', 'kick', 'kick_alt', 'swing', 'death', 'knockdown', 'getup', 'throw', 'zapped', 'hit'].includes(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     actions[clip.name] = a;
   }
   mixer.addEventListener('finished', e => { if (e.action === actions.tantrum) v.emote = false; if (e.action === actions.hit) v.hitT = 0; });
@@ -4107,7 +4718,11 @@ function play(sk, name, fade) {
   return next;
 }
 const baby = makeBabyView();          // you
-const menuBabies = [makeBabyView(undefined, true), makeBabyView(undefined, true)];
+const menuBabies = [0, 0.5].map(danceOffset => {
+  const view = makeBabyView(undefined, true);
+  view.danceOffset = danceOffset;
+  return view;
+});
 let menuSkins = [];
 function chooseMenuBabies() {
   const names = Object.keys(BABY_SKINS);
@@ -4135,7 +4750,7 @@ const HOLD_POSES = {
   block: [['upper_arm.R', nrm(0.2, -0.85, 0.5)], ['forearm.R', nrm(0.15, -0.25, 1)], ['hand.R', nrm(0.1, -0.1, 1)]]
 };
 HOLD_POSES.wire = HOLD_POSES.block; HOLD_POSES.keys = HOLD_POSES.block;
-for (const k of ['pan', 'guitar']) HOLD_POSES[k] = HOLD_POSES.block;
+for (const k of ['pan', 'guitar', 'bottle']) HOLD_POSES[k] = HOLD_POSES.block;
 // long things are swung like a bat (third person: arm keyframes; first person: an arc across the screen)
 const SWING_ITEMS = { pan: 1, guitar: 1 };
 const FP_SCALE = { guitar: 0.45, jar: 0.7, book: 0.8 };
@@ -4163,7 +4778,8 @@ function poseArms(v, f, dt) {
   const h = f && f.alive && f.held ? f.held.type : null;
   const pose = (h && HOLD_POSES[h]) || (f && f.grab ? 'carry' : null);     // dragging furniture: both hands on it
   const st = f && f.s;
-  const swinging = SWING_ITEMS[h] && f.act === 'blockHit' && f.actT < 0.42;
+  const swinging = SWING_ITEMS[h] && f.act === 'blockHit' && f.actT < ACT_CLIP.blockHit && !sk.actions.swing;
+  if (sk.actions.swing && sk.current === 'swing' && f.actT < ACT_CLIP.blockHit) { sk.aimW = 0; return; }
   const busy = !f || !f.alive || f.down > 0 || f.inCar || (st && (st.hang || st.climb || st.crouched)) ||
                (!swinging && f.act && f.act !== 'shoot' && ACT_CLIP[f.act] && f.actT < ACT_CLIP[f.act]);
   sk.aimW += ((pose && !busy ? 1 : 0) - sk.aimW) * Math.min(1, dt * 12);
@@ -4245,12 +4861,13 @@ function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
   // nudge the model toward the edge while hanging (hands on the edge), easing off as it pulls itself up
   const lk = st && st.hang ? 1 : st && st.climb ? 1 - (st.climb.ease || 0) : 0;
   v.ledgeK += (lk - v.ledgeK) * Math.min(1, dt * 14);
-  v.pitch.position.set(0, CRAWL.lift * cr, CRAWL.back * cr + 0.08 * v.ledgeK);
-  v.pitch.rotation.set(CRAWL.pitch * cr, 0, 0);
+  v.pitch.position.set(0, 0, 0.08 * v.ledgeK);
   if (moveSpeed > 0.3 || crouched || !grounded || dead || stunned) v.emote = false;
   // a new attack started this frame?
   let newAct = false;
-  if (f) { newAct = f.act && f.actT < v.prevActT; v.prevActT = f.act ? f.actT : 9; if (newAct && f.act !== 'kick') v.jab ^= 1; }
+  if (f) { newAct = f.act && f.actT < v.prevActT; v.prevActT = f.act ? f.actT : 9; if (newAct && f.act !== 'kick') v.jab ^= 1;
+    if (newAct && f.act === 'punch') v.punchIndex = (v.punchIndex + 1) % PUNCH_CLIPS.length;
+    if (newAct && f.act === 'kick') v.kickAlt = !v.kickAlt; }
   const sk = v.active;
   if (v.hitT > 0) v.hitT = Math.max(0, v.hitT - dt);
   if (sk) {
@@ -4262,11 +4879,16 @@ function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
     else if (stunned) {          // fall flat (Climb_Attempt_and_Fall_2), then stand back up (Stand_Up7)
       const kd = C.COMBAT.knockdown;
       want = f.down > kd.getup ? 'knockdown' : 'getup';
-      rate = want === 'knockdown' ? 1 : (sk.actions.getup ? sk.actions.getup.getClip().duration / kd.getup : 1); fade = 0.12;
+      rate = sk.actions[want] ? sk.actions[want].getClip().duration / (want === 'knockdown' ? kd.fall : kd.getup) : 1; fade = 0.12;
     }
-    else if (st && st.climb) { want = 'climb'; fade = 0.12; }    // mantle clip is authored to the 1.05 s climb
+    else if (st && st.climb) { want = 'climb'; rate = sk.actions.climb ? sk.actions.climb.getClip().duration / C.HANG.climbTime : 1; fade = 0.12; }
     else if (st && st.hang) { want = 'hang'; fade = 0.12; }      // still pose: hanging straight down
-    else if (attacking) { want = f.act === 'kick' ? 'kick' : f.act === 'throw' && sk.actions.throw ? 'throw' : v.jab ? 'jab_left' : 'jab_right'; fade = 0.05;
+    else if (attacking) { if (f.act === 'throw') want = 'throw';
+      else if (f.act === 'kick') want = v.kickAlt ? 'kick' : 'kick_alt';
+      else if (f.act === 'blockHit' && SWING_ITEMS[f.held?.type]) want = 'swing';
+      else if (f.act === 'punch') want = PUNCH_CLIPS[Math.max(0, v.punchIndex)];
+      else want = v.jab ? 'jab_left' : 'jab_right';
+      fade = 0.05;
       rate = sk.actions[want] ? sk.actions[want].getClip().duration / ACT_CLIP[f.act] : 1; }
     else if (v.hitT > 0 && grounded && moveSpeed < 0.6) { want = 'hit'; rate = 2.2; fade = 0.06; }
     else if (v.emote) want = v.emote === 'dance' && sk.actions.dance ? 'dance' : 'tantrum';
@@ -4277,8 +4899,17 @@ function animateBaby(v, dt, grounded, crouched, moveSpeed, st, f) {
     else if (moveSpeed > 0.8) { want = 'run'; rate = moveSpeed / CLIP_SPEED.run; }
     else if (moveSpeed > 0.08) { want = 'walk'; rate = moveSpeed / CLIP_SPEED.walk; }
     if (attacking && newAct && sk.current === want && sk.actions[want]) sk.actions[want].reset().play();
+    if (sk.current === 'climb' && grounded && !ledge && !attacking) fade = 0.15;
+    const startingMenuDance = want === 'dance' && sk.current !== want && v.danceOffset != null;
     const a = play(sk, want, fade);
-    if (a) a.timeScale = rate;
+    if (a) {
+      if (startingMenuDance) {
+        const duration = a.getClip().duration;
+        // Use the menu clock so a late-loading model still enters on its own beat.
+        a.time = (Math.max(0, menuT - dt) + v.danceOffset * duration) % duration;
+      }
+      a.timeScale = rate;
+    }
     const before = a ? a.time / a.getClip().duration : 0;
     sk.mixer.update(dt);
     poseArms(v, f, dt);
@@ -4369,9 +5000,10 @@ const Lava = {
     this.t += dt;
     if (this.tex) this.tex.offset.set(Math.sin(this.t * 0.22) * 0.035, Math.cos(this.t * 0.17) * 0.035);
     const warn = C.match.phase === 'warn';
-    this.mesh.visible = true;
-    this.mesh.material.opacity = warn ? Math.max(0, 0.55 - C.match.left / 10 * 0.55) * (0.6 + 0.4 * Math.sin(this.t * 6)) : 0.93;
-    this.mesh.position.y = Math.max(0.03, (C.match.lavaY || 0.07) - 0.03);
+    this.mesh.visible = warn || C.match.lavaY > 0;
+    if (!this.mesh.visible) return;
+    this.mesh.material.opacity = warn ? Math.max(0, 0.55 - C.match.left / C.MODES.lava.warn * 0.55) * (0.6 + 0.4 * Math.sin(this.t * 6)) : 0.93;
+    this.mesh.position.y = warn ? 0.03 : Math.max(0.003, C.match.lavaY);
     if (!warn && Math.random() < dt * 3) Sfx.noise(0.12, 0.04, 300 + Math.random() * 400);   // bubbling
   }
 };
@@ -4472,6 +5104,54 @@ function splitJaws(g) {
 const POWER_SIZE = type => type === 'spikes' ? 0.34 : (C.POWERUPS[type] ? C.POWERUPS[type].size : 0.1);
 const toonMat = color => { const m = new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }); m.userData.base = m.color.clone(); return m; };
 const lightAt = (x, z) => { const r = C.roomAt(x, z); return r && RoomLight.level[r.id] != null ? RoomLight.level[r.id] : 1; };
+const BLOCK_PALETTE = ['#f084ad', '#6bc1e7', '#ffd85a', '#94bd67', '#bda5ec', '#f8a575'];
+const BLOCK_LETTERS = ['A', 'B', 'C', 'X', 'Y', 'Z'];
+const blockFaces = new Map();
+function blockFace(color, letter) {
+  const key = color + letter;
+  if (!blockFaces.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    const rim = ctx.createLinearGradient(8, 0, 88, 96);
+    rim.addColorStop(0, '#fff1db');
+    rim.addColorStop(0.23, color);
+    rim.addColorStop(0.79, color);
+    rim.addColorStop(1, '#785351');
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, 96, 96);
+    ctx.fillStyle = '#816451';
+    ctx.fillRect(10, 10, 76, 76);
+    ctx.fillStyle = '#fff2d5';
+    ctx.fillRect(12, 12, 72, 72);
+    ctx.strokeStyle = '#fff9e9';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, 68, 68);
+    ctx.font = '900 56px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#674b46';
+    ctx.strokeText(letter, 48, 51);
+    ctx.fillStyle = color;
+    ctx.fillText(letter, 48, 51);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    blockFaces.set(key, texture);
+  }
+  return blockFaces.get(key);
+}
+function blockMaterials(it) {
+  const seed = String(it.id).split('').reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, it.color || 0);
+  const color = BLOCK_PALETTE[seed % BLOCK_PALETTE.length];
+  const letters = [0, 1, 2].map(offset => BLOCK_LETTERS[(Math.floor(seed / BLOCK_PALETTE.length) + offset) % BLOCK_LETTERS.length]);
+  return letters.flatMap(letter => {
+    const material = toonMat(0xffffff);
+    material.map = blockFace(color, letter);
+    return [material, material];
+  });
+}
 const Items = {
   views: new Map(), protos: {},
   WEAPONS: { pistol: { model: 'handgun', len: 0.19 }, shotgun: { model: 'shotgun', len: 0.5 } },
@@ -4565,9 +5245,10 @@ const Items = {
     const v = { it, type: it.type, outer, orient, mats: [], half: 0.02, yaw: Math.random() * Math.PI * 2, glint: null, spin: 0 };
     const add = (geo, color, x, y, z, rx, ry) => { const m = new THREE.Mesh(geo, toonMat(color)); m.position.set(x || 0, y || 0, z || 0); m.rotation.set(rx || 0, ry || 0, 0); orient.add(m); v.mats.push(m.material); return m; };
     if (it.type === 'block') {
-      add(new THREE.BoxGeometry(0.09, 0.09, 0.09), it.color || 0xe94b4b); v.half = 0.045;
-      for (const [x, y, z, rx, ry] of [[0, 0, 0.0455, 0, 0], [0, 0, -0.0455, 0, Math.PI], [0.0455, 0, 0, 0, Math.PI / 2], [-0.0455, 0, 0, 0, -Math.PI / 2], [0, 0.0455, 0, -Math.PI / 2, 0]])
-        add(new THREE.CircleGeometry(0.026, 14), 0xfff8ec, x, y, z, rx, ry);   // dots on the faces like a toy block
+      const faces = blockMaterials(it);
+      orient.add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), faces));
+      v.mats = faces.filter((_, i) => i % 2 === 0);
+      v.half = 0.045;
     } else if (it.type === 'wire') {
       for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.042 - i * 0.004, 0.009, 6, 18), 0xff8a2a, 0, i * 0.012, 0, Math.PI / 2);
       add(new THREE.BoxGeometry(0.03, 0.022, 0.034), 0xf3efe6, 0.05, 0.012, 0);
@@ -4580,7 +5261,14 @@ const Items = {
       v.half = 0.006;
     } else if (C.MELEE[it.type]) {          // stuff to bonk babies with
       const T = it.type; v.half = 0;
-      if (T === 'pan') {
+      if (T === 'bottle') {
+        const glass = it.color || 0x315a3b;
+        add(new THREE.CylinderGeometry(0.036, 0.036, 0.115, 14), glass, 0, 0.0575, 0);
+        add(new THREE.CylinderGeometry(0.015, 0.036, 0.027, 14), glass, 0, 0.1285, 0);
+        add(new THREE.CylinderGeometry(0.015, 0.015, 0.045, 14), glass, 0, 0.1645, 0);
+        add(new THREE.CylinderGeometry(0.018, 0.018, 0.008, 14), 0x4a463c, 0, 0.189, 0);
+        add(new THREE.CylinderGeometry(0.0368, 0.0368, 0.041, 14), 0xe4c68a, 0, 0.066, 0);
+      } else if (T === 'pan') {
         add(new THREE.CylinderGeometry(0.075, 0.062, 0.028, 18), 0x2b2b30, 0, 0.014, 0);
         add(new THREE.CylinderGeometry(0.064, 0.064, 0.004, 18), 0x4a4a52, 0, 0.029, 0);
         add(new THREE.BoxGeometry(0.13, 0.016, 0.028), 0x5a3a22, 0.14, 0.02, 0);
@@ -4809,6 +5497,23 @@ const FX = {
     s.position.set(x, y, z); s.scale.setScalar(size); s.renderOrder = 4; s.material.rotation = Math.random() * 6;
     this.add(s, life, (e, k) => { s.material.opacity = 1 - k; s.scale.setScalar(size * (1 + k)); });
   },
+  smoke(x, y, z) {
+    const puff = new THREE.Group();
+    const material = new THREE.SpriteMaterial({ map: glintTexture(), color: 0xddd8d4, transparent: true, depthWrite: false });
+    puff.position.set(x, y + 0.18, z);
+    for (let i = 0; i < 6; i++) {
+      const bit = new THREE.Sprite(material);
+      bit.position.set(Math.cos(i) * 0.16, i % 3 * 0.065, Math.sin(i) * 0.16);
+      bit.scale.setScalar(0.38);
+      puff.add(bit);
+    }
+    this.add(puff, 0.72, (e, k) => {
+      puff.scale.setScalar(0.8 + k * 1.7);
+      puff.position.y = y + 0.18 + 0.3 * k;
+      material.opacity = 0.85 * (1 - k);
+      if (k >= 1) material.dispose();
+    });
+  },
   zap(x, z) { this.flash(x, 0.25, z, 0x9fd8ff, 0.9, 0.35); for (let i = 0; i < 8; i++) this.flash(x + (Math.random() - 0.5) * 0.4, 0.05 + Math.random() * 0.45, z + (Math.random() - 0.5) * 0.4, 0xe8f6ff, 0.12, 0.25 + Math.random() * 0.2); },
   stars(f) {     // little dizzy stars over a stunned baby
     for (let i = 0; i < 3; i++) {
@@ -5010,7 +5715,7 @@ const Sfx = {
 // ======================================================= INPUT
 const keys = new Set();
 let jumpPressed = false;
-const GAME_KEYS = new Set(['KeyL', 'KeyT', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC', 'KeyE', 'KeyV', 'KeyQ', 'KeyF', 'KeyG', 'KeyY', 'F3']);
+const GAME_KEYS = new Set(['KeyL', 'KeyT', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC', 'KeyE', 'KeyV', 'KeyQ', 'KeyF', 'KeyG', 'KeyY', 'KeyR', 'F3']);
 let mouseDown = false;
 function isLocked() { return document.pointerLockElement === canvas; }
 function lockPointer() {
@@ -5020,6 +5725,7 @@ function lockPointer() {
   } catch (e) { /* pointer lock unsupported: drag-to-look fallback */ }
 }
 window.addEventListener('keydown', e => {
+  if (DevTools.unlock(e)) return;
   if (Game.state === 'playing' && GAME_KEYS.has(e.code)) e.preventDefault();
   if (e.code === 'F3') e.preventDefault();
   if (e.code === 'Escape') {
@@ -5040,6 +5746,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyT') babyTantrum();
   if (e.code === 'KeyG') Game.giggle();
   if (e.code === 'KeyY') babyTantrum('dance');
+  if (e.code === 'KeyR') Game.disguise();
   if (e.code === 'F3') Debug.toggle();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
@@ -5127,7 +5834,7 @@ const Pad = {
       if (down(3)) { if (inCar) Game.engine(); else Game.drop(); }
       if (down(7) && !inCar) Game.attack('primary');
       if (down(6) && !inCar) Game.attack('secondary');
-      if (down(5)) { if (inCar) Game.attack('primary'); else babyTantrum('dance'); }
+      if (down(5)) { if (inCar) Game.attack('primary'); else if (Player.f?.hideProp) Game.disguise(); else babyTantrum('dance'); }
       if (down(4)) Game.giggle();
       if (down(13)) babyTantrum();
       if (down(14)) Game.lock();
@@ -5300,7 +6007,7 @@ const Touch = {
     btn('tCrouch', () => { this.crouch = !this.crouch; $('tCrouch').classList.toggle('on', this.crouch); });
     btn('tUse', () => Game.interact());
     btn('tCam', () => Game.toggleCamera());
-    btn('tEmote', () => babyTantrum());
+    btn('tEmote', () => Player.f?.hideProp ? Game.disguise() : babyTantrum());
     btn('tPause', () => Game.pause());
     btn('tFull', () => Fullscreen.toggle());
   }
@@ -5593,6 +6300,7 @@ const Game = {
     const bots = this.mode === 'practice' ? 3 : online && Net.noBots ? 0 : Settings.data.bots;
     const f = C.setupMatch({ mode: this.mode, bots, name: online ? Net.name : 'You', humans: online ? Net.humans() : [] });
     Player.reset(f);
+    DevTools.applyPlayer();
     this.bindViews();
     if (online) Net.sendStart();
     this.enterPlay();
@@ -5663,7 +6371,7 @@ const Game = {
   toggleCamera() { Cam.toggle(); },
   findTarget(f, yaw) {
     f = f || Player.f; yaw = yaw == null ? Cam.yaw : yaw;
-    if (!f || !f.alive) return null;
+    if (!f || !f.alive || f.hidePropTime > 0) return null;
     if (f.inCar) return { type: 'exitCar' };
     if (f.down > 0 || f.s.hang || f.s.climb) return null;
     if (f.held && f.held.type === 'wire' && !f.held.live) { const o = C.outletNear(f); if (o) return { type: 'outlet', ref: o }; }
@@ -5678,6 +6386,12 @@ const Game = {
     if (t.type === 'item' && t.ref.type === 'wire' && t.ref.live) return 'Pick up the LIVE cord';
     if (t.type === 'item') return 'Pick up ' + (C.ITEM_NAMES[t.ref.type] || t.ref.type).toLowerCase();
     return C.interactLabel(t);
+  },
+  disguise() {
+    const f = Player.f;
+    if (this.state !== 'playing' || !f?.hideProp || !f.alive) return;
+    if (Net.role === 'client') Net.action('disguise');
+    else if (!C.activateHideProp(f) && !f.hidePropTime && !f.hidePropCooldown) UI.msg('Stand on a surface to disguise');
   },
   interact() {
     if (this.mode === 'keepy' && Player.f && !Player.f.alive && Player.gs) {
@@ -5780,7 +6494,7 @@ const Game = {
           else if (e.cause === 'panHit' || e.cause === 'panThrow') Sfx.clang(k);
           else if (e.cause === 'guitarHit') Sfx.strum(k);
           else if (e.cause === 'duckHit' || e.cause === 'duckThrow') Sfx.squeak(k);
-          else if (e.cause === 'bookThrow' || e.cause === 'jarThrow') { Sfx.bonk(k); Sfx.sample('splatWet', 0.4 * k); }
+          else if (e.cause === 'bookThrow' || e.cause === 'jarThrow' || e.cause === 'bottleThrow') { Sfx.bonk(k); Sfx.sample('splatWet', 0.4 * k); }
           else if (e.cause === 'blockThrow') { Sfx.bonk(k); Sfx.sample('splatWet', 0.6 * k); }
           if (tgt && tgt.view) { tgt.view.flash = 0.12; if (tgt.alive && !tgt.down) tgt.view.hitT = 0.45; }
           if (tgt === me) { Hud.hurt(e.amount); }
@@ -5903,7 +6617,7 @@ const Game = {
         case 'keepyPop':
           Sfx.fromPool('balloon', Math.max(0.35, Sfx.volAt(e.x, e.z)), 0);
           FX.flash(e.x, e.y, e.z, 0xffcf62, 0.6, 0.25);
-          UI.toast(e.safe === me?.id ? '🎈 Last touch saved you!' : '🎈 The balloon hit the floor!');
+          UI.toast(e.safe === me?.id ? '🎈 Last touch saved you!' : e.reason === 'furniture' ? '🎈 The balloon got stuck and popped!' : '🎈 The balloon hit the floor!');
           break;
         case 'keepyReturn':
           if (tgt === me) {
@@ -5920,6 +6634,14 @@ const Game = {
           break;
         case 'lavaOn': UI.toast('🔥 THE FLOOR IS LAVA! 🔥'); Sfx.noise(0.8, 0.35, 500); Pad.rumble(400, 0.5); break;
         case 'lavaRise': UI.toast('🔥 The lava is rising!'); Sfx.noise(0.6, 0.3, 400); break;
+        case 'propOn':
+          if (tgt === me) UI.toast('Disguised as ' + C.HIDE_PROPS[e.prop]);
+          break;
+        case 'propOff':
+          FX.smoke(e.x, e.y, e.z);
+          Sfx.noise(0.22, Math.max(0.05, 0.25 * Sfx.volAt(e.x, e.z)), 850);
+          if (tgt === me) UI.toast('Disguise wore off!');
+          break;
         case 'seek': {
           const it = byId(e.it);
           UI.toast(it === me ? '👀 Ready or not, here I come!' : '👀 ' + e.name + ' is coming!');
@@ -6125,7 +6847,8 @@ const Hud = {
     } else if (mm === 'keepy') {
       const b = C.match.keepy, last = b && C.fighters.find(g => g.id === b.last);
       const left = C.fighters.filter(g => g.alive).length;
-      const status = b?.delay > 0 ? 'New balloon in ' + Math.ceil(b.delay) :
+      const range = b && Math.round(Math.hypot(b.x - (Player.gs || f.s).x, b.z - (Player.gs || f.s).z));
+      const status = b?.delay > 0 ? `Balloon spawns in ${Math.ceil(b.delay)}s · ${range} m away` :
         last === f && f.alive ? 'You have last-touch protection' :
         last ? 'Last touch: ' + last.name.replace(/</g, '&lt;') : 'Nobody has touched it';
       bar = `🎈 <b>Keepy Uppy</b> · ${left} left · ${clock(M.left)} · ${status}`;
@@ -6135,11 +6858,14 @@ const Hud = {
       bar = `🎈 <b>Balloon Pop</b> · ${left} left · ${clock(M.left)} · Throw toys at balloons`;
     } else if (mm === 'lava') {
       const up = C.fighters.filter(x => x.alive).length;
-      bar = M.phase === 'warn' ? `🔥 The floor turns to <b>LAVA</b> in <b>${Math.ceil(M.left)}</b> — get up on something!` : `🔥 <b>Floor is Lava!</b> ${up} babies left · ${clock(M.left)} <span style="font-size:13px;opacity:.85">(punch & kick to shove)</span>`;
+      const safe = M.phase === 'lava' ? C.lavaSafeTime(M.left) : 0;
+      if (M.phase === 'warn') bar = `🔥 The floor turns to <b>LAVA</b> in <b>${Math.ceil(M.left)}</b> — get up on something!`;
+      else if (safe > 0) bar = `<b>Floor is safe</b> · Next wave in <b>${Math.ceil(safe)}s</b>`;
+      else bar = `🔥 <b>Floor is Lava!</b> ${up} babies left · ${clock(M.left)} <span style="font-size:13px;opacity:.85">(punch & kick to shove)</span>`;
       cls = M.phase === 'warn' ? '' : 'it';
     } else if (mm === 'zombie') {
       const hum = C.fighters.filter(x => x.alive && !x.zombie).length, zs = C.fighters.filter(x => x.zombie).length;
-      bar = f.zombie ? `🧟 <b>You're a ZOMBIE!</b> Infect with hits, toys, or traps · ${hum} left · ${clock(M.left)}` : `🏃 <b>Survive!</b> ${zs} zombie${zs === 1 ? '' : 's'} · ${hum} babies left · ${clock(M.left)}`;
+      bar = f.zombie ? `🧟 <b>You're a ZOMBIE!</b> Infect with direct hits or traps · ${hum} left · ${clock(M.left)}` : `🏃 <b>Survive!</b> ${zs} zombie${zs === 1 ? '' : 's'} · ${hum} babies left · ${clock(M.left)}`;
       cls = f.zombie ? 'zomb' : '';
     } else if (mm === 'hide') {
       const hid = C.fighters.filter(x => x.alive && x.id !== M.it).length;
@@ -6170,6 +6896,64 @@ const Hud = {
   }
 };
 
+function drawBabyPortrait(canvas, name) {
+  const gltf = BabyGLTF[name], dims = C.MODEL_DIMS[name];
+  const portrait = new THREE.Scene();
+  const model = SkeletonUtils.clone(gltf.scene);
+  const rig = new THREE.Group();
+  const scale = BABY_HEIGHT / (dims.max[1] - dims.min[1]);
+  model.position.set(-(dims.min[0] + dims.max[0]) / 2, -dims.min[1], -(dims.min[2] + dims.max[2]) / 2);
+  rig.add(model);
+  rig.scale.setScalar(scale);
+  portrait.add(rig);
+  const idle = gltf.animations.find(clip => clip.name === 'idle');
+  if (idle) {
+    const mixer = new THREE.AnimationMixer(model);
+    mixer.clipAction(idle).play();
+    mixer.update(0.25);
+  }
+  const materials = new Map();
+  const faceMaterial = source => {
+    if (!materials.has(source)) materials.set(source, new THREE.MeshToonMaterial({
+      map: source.map, color: source.color, gradientMap: GRADIENT, side: source.side,
+      alphaTest: source.alphaTest, vertexColors: source.vertexColors
+    }));
+    return materials.get(source);
+  };
+  model.traverse(node => {
+    if (node.isMesh) {
+      node.material = Array.isArray(node.material) ? node.material.map(faceMaterial) : faceMaterial(node.material);
+      node.frustumCulled = false;
+    }
+  });
+  const camera = new THREE.OrthographicCamera(-0.105, 0.105, 0.105, -0.105, 0.01, 2);
+  camera.position.set(0.035, 0.427, 0.65);
+  camera.lookAt(0, 0.421, 0);
+  portrait.add(new THREE.HemisphereLight(0xffffff, 0xe2c9ad, 2.1));
+  const key = new THREE.DirectionalLight(0xfff5e6, 1.65);
+  key.position.set(-0.35, 0.85, 0.65);
+  portrait.add(key);
+  portrait.background = new THREE.Color(0xf8ebd6);
+
+  const width = canvas.width, height = canvas.height;
+  const target = new THREE.WebGLRenderTarget(width, height);
+  target.texture.colorSpace = THREE.SRGBColorSpace;
+  const savedTarget = renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(target);
+    renderer.render(portrait, camera);
+    const pixels = new Uint8Array(width * height * 4);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    const context = canvas.getContext('2d'), image = context.createImageData(width, height);
+    const row = width * 4;
+    for (let y = 0; y < height; y++) image.data.set(pixels.subarray(y * row, (y + 1) * row), (height - 1 - y) * row);
+    context.putImageData(image, 0, 0);
+  } finally {
+    renderer.setRenderTarget(savedTarget);
+    target.dispose();
+    for (const material of materials.values()) material.dispose();
+  }
+}
 const SkinPicker = {
   pending: null, selected: null, failed: new Set(),
   choices: [...document.querySelectorAll('#skinPicker [data-skin]')],
@@ -6186,6 +6970,11 @@ const SkinPicker = {
       const name = button.dataset.skin;
       button.setAttribute('aria-pressed', String(name === this.selected));
       button.disabled = this.failed.has(name);
+      if (this.pending && BabyGLTF[name] && !button.dataset.portrait) {
+        button.dataset.portrait = 'drawn';
+        try { drawBabyPortrait(button.querySelector('canvas'), name); }
+        catch (error) { console.warn('[BBC] Portrait unavailable:', name, error); }
+      }
     }
     const waiting = this.selected && !BabyGLTF[this.selected] && !this.failed.has(this.selected);
     const failed = this.selected && this.failed.has(this.selected);
@@ -6241,11 +7030,59 @@ showBots();
 $('btnPractice').onclick = () => { Sfx.init(); SkinPicker.open('menu', () => Game.startMatch('practice')); };
 $('btnAgain').onclick = () => SkinPicker.open('endScreen', () => Game.startMatch(Net.role === 'host' && Net.lobbyMode === 'practice' ? 'practice' : undefined));
 $('btnEndMenu').onclick = () => Game.toMenu();
-$('btnSettings').onclick = () => { settingsReturn = 'menu'; UI.hide('menu'); UI.show('settings'); };
+$('btnSettings').onclick = () => { settingsReturn = 'menu'; UI.hide('menu'); UI.show('settings'); DevTools.refresh(); };
 $('btnResume').onclick = () => Game.resume();
 $('btnRestart').onclick = () => { if (Net.role !== 'client') SkinPicker.open('pause', () => Game.startMatch()); };
-$('btnPauseSettings').onclick = () => { settingsReturn = 'pause'; UI.hide('pause'); UI.show('settings'); };
+$('btnPauseSettings').onclick = () => { settingsReturn = 'pause'; UI.hide('pause'); UI.show('settings'); DevTools.refresh(); };
 $('btnMainMenu').onclick = () => Game.toMenu();
+const DevTools = {
+  typed: '', invisible: false, god: false,
+  unlock(e) {
+    if ($('settings').classList.contains('hidden') || e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.key.length !== 1) return false;
+    this.typed = (this.typed + e.key.toLowerCase()).slice(-9);
+    if (this.typed !== 'developer') return false;
+    this.typed = '';
+    UI.show('devPanel');
+    this.refresh();
+    e.preventDefault();
+    return true;
+  },
+  refresh() {
+    const offline = !Net.role;
+    $('devCel').checked = Settings.data.celShading;
+    $('devClean').checked = Settings.data.cleanProps;
+    $('devInvisible').checked = this.invisible && offline;
+    $('devGod').checked = this.god && offline;
+    for (const id of ['devInvisible', 'devGod', 'devItem', 'devSpawn', 'devHeal']) $(id).disabled = !offline;
+    $('devStatus').textContent = offline ? 'Start an offline match to spawn items or refill health.' : 'Gameplay tools are available in offline matches.';
+  },
+  applyPlayer() {
+    if (!Player.f) return;
+    Player.f.devInvisible = !Net.role && this.invisible;
+    Player.f.devGod = !Net.role && this.god;
+  },
+  usePlayer(action) {
+    if (Net.role || !Player.f?.alive || !['playing', 'paused'].includes(Game.state)) {
+      $('devStatus').textContent = 'Start an offline match first.';
+      return;
+    }
+    $('devStatus').textContent = action(Player.f);
+  }
+};
+for (const [type, label] of Object.entries(C.ITEM_NAMES)) $('devItem').append(new Option(label, type));
+$('devCel').onchange = e => { Settings.data.celShading = e.target.checked; Settings.save(); refreshShading(); };
+$('devClean').onchange = e => {
+  Settings.data.cleanProps = e.target.checked; Settings.save();
+  scene.traverse(obj => {
+    if (!obj.isMesh) return;
+    for (const material of [].concat(obj.material)) applyPropFinish(material);
+  });
+};
+$('devInvisible').onchange = e => { DevTools.invisible = e.target.checked; DevTools.applyPlayer(); };
+$('devGod').onchange = e => { DevTools.god = e.target.checked; DevTools.applyPlayer(); };
+$('devSpawn').onclick = () => DevTools.usePlayer(f => C.spawnDeveloperItem(f, $('devItem').value) ? 'Item spawned in front of you.' : 'There is no room to spawn the item here.');
+$('devHeal').onclick = () => DevTools.usePlayer(f => { f.hp = C.COMBAT.hp; return 'Health refilled.'; });
+$('devMarkers').onclick = () => Debug.toggle();
 $('btnSettingsBack').onclick = () => { UI.hide('settings'); UI.show(settingsReturn); };
 $('btnFull').onclick = () => Fullscreen.toggle();
 $('btnCredits').onclick = () => { UI.hide('menu'); UI.show('credits'); };
@@ -6278,13 +7115,20 @@ const MapIO = {
   restoreLast() {
     let t = null; try { t = localStorage.getItem(this.KEY); } catch (e) { /* no storage */ }
     if (!t) return false;
-    try { this.apply(t, false); return true; } catch (e) { try { localStorage.removeItem(this.KEY); } catch (e2) {} C.loadDefaultHouse(); return false; }
+    try { if (t.startsWith('house:') && C.loadHouse(t.slice(6))) rebuildWorld(); else this.apply(t, false); return true; } catch (e) { try { localStorage.removeItem(this.KEY); } catch (e2) {} C.loadDefaultHouse(); return false; }
   }
 };
 $('btnImport').onclick = () => $('mapFile').click();
 $('mapFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) MapIO.importFile(f); e.target.value = ''; };
 $('btnExport').onclick = () => MapIO.exportFile();
-$('btnDefault').onclick = () => { C.loadDefaultHouse(); try { localStorage.removeItem(MapIO.KEY); } catch (e) {} rebuildWorld(); };
+$('btnDefault').onclick = () => { UI.hide('menu'); UI.show('housePicker'); };
+$('houseBack').onclick = () => { UI.hide('housePicker'); UI.show('menu'); };
+for (const button of document.querySelectorAll('#housePicker [data-house]')) button.onclick = () => {
+  if (!C.loadHouse(button.dataset.house)) return;
+  try { localStorage.setItem(MapIO.KEY, 'house:' + button.dataset.house); } catch (e) {}
+  rebuildWorld();
+  $('houseBack').click();
+};
 // drag a .cmworld onto the menu to load it
 window.addEventListener('dragover', e => { if (Game.state === 'menu') e.preventDefault(); });
 window.addEventListener('drop', e => { if (Game.state !== 'menu') return; e.preventDefault(); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) MapIO.importFile(f); });
@@ -6299,6 +7143,21 @@ const r3 = v => Math.round(v * 1000) / 1000;
 const Net = {
   role: null, peer: null, code: '', name: '', conns: new Map(), players: new Map(), host: null,
   youId: null, noBots: false, lobbyMode: 'battle', sendT: 0, outEv: [], inputs: new Map(), seq: 0, joinedAt: 0,
+  heartbeatTimer: null, lastHostMessage: null, guestHeartbeats: new Map(),
+  startHeartbeat() {
+    clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = setInterval(() => {
+      const now = performance.now();
+      if (this.role === 'host') {
+        for (const [id, last] of this.guestHeartbeats) {
+          if (now - last > 12000) this.guestLeft(id);
+          else this.conns.get(id)?.send({ t: 'ping' });
+        }
+      } else if (this.role === 'client' && this.lastHostMessage !== null && now - this.lastHostMessage > 12000) {
+        this.lostHost();
+      }
+    }, 2000);
+  },
   async lib() {
     if (window.Peer) return window.Peer;
     await new Promise((ok, bad) => {
@@ -6331,6 +7190,7 @@ const Net = {
       this.peer.on('connection', c => this.onGuest(c));
       this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (e) {} });
       this.peer.on('error', e => this.status('Network: ' + (e.type || e.message), true));
+      this.startHeartbeat();
       this.showRoom();
       this.status('Room open! Share the code — friends click <b>Online → Join</b>.');
     } catch (e) { this.status(String(e.message || e), true); this.leave(true); }
@@ -6349,9 +7209,11 @@ const Net = {
   },
   fromGuest(c, m) {
     if (!m || !m.t) return;
+    if (this.guestHeartbeats.has(c.peer)) this.guestHeartbeats.set(c.peer, performance.now());
     if (m.t === 'hello') {
+      if (m.heartbeat) this.guestHeartbeats.set(c.peer, performance.now());
       this.players.set(c.peer, { id: c.peer, name: String(m.name || 'Baby').slice(0, 14), skin: BABY_SKINS[m.skin] ? m.skin : null });
-      c.send({ t: 'welcome', code: this.code, inMatch: Game.state !== 'menu' });
+      c.send({ t: 'welcome', code: this.code, inMatch: Game.state !== 'menu', heartbeat: true });
       this.lobbyChanged();
       return;
     }
@@ -6375,6 +7237,7 @@ const Net = {
     } else if (m.t === 'act') {
       f.yaw = m.yaw; f.pitch = m.pitch;
       if (m.k === 'primary' || m.k === 'secondary') C.act(f, m.k);
+      else if (m.k === 'disguise') C.activateHideProp(f);
       else if (m.k === 'interact') { if (!f.alive && C.match.mode === 'keepy') C.keepyGhostPickup(f); else if (f.grab) C.releaseFurniture(f); else Game.doInteract(f, Game.findTarget(f, m.yaw)); }
       else if (m.k === 'drop' && f.alive) C.dropHeld(f);
       else if (m.k === 'lock') { const t = Game.findTarget(f, m.yaw); if (t && t.type === 'door') C.lockDoor(t.ref, f); }
@@ -6386,7 +7249,9 @@ const Net = {
   guestLeft(id) {
     if (!this.conns.has(id) && !this.players.has(id)) return;
     const p = this.players.get(id);
-    this.conns.delete(id); this.players.delete(id);
+    const connection = this.conns.get(id);
+    this.conns.delete(id); this.players.delete(id); this.guestHeartbeats.delete(id);
+    connection?.close();
     const f = C.fighters.find(x => x.remote === id);
     if (f) { f.remote = null; f.disconnected = true; if (!f.alive && f.held) C.dropHeld(f); if (f.alive) { C.kill(f, null, 'left'); } this.extra({ type: 'left', name: p ? p.name : f.name }); Game.feed(`${(p ? p.name : f.name).replace(/</g, '&lt;')} left the game`); }
     this.lobbyChanged();
@@ -6401,10 +7266,11 @@ const Net = {
     this.renderPlayers(list.map(p => p.name));
   },
   sendStart() {
-    const doc = C.mapState.source === 'default' ? null : C.exportMap(C.mapState.name);
+    const house = C.mapState.source === 'preset' ? C.mapState.house : null;
+    const doc = house || C.mapState.source === 'default' ? null : C.exportMap(C.mapState.name);
     for (const [id, c] of this.conns) {
       const f = C.fighters.find(x => x.remote === id);
-      if (f && c.open) c.send({ t: 'start', you: f.id, mode: C.match.mode, map: doc, snap: this.snapshot([]) });
+      if (f && c.open) c.send({ t: 'start', you: f.id, mode: C.match.mode, house, map: doc, snap: this.snapshot([]) });
     }
     this.outEv = [];
   },
@@ -6414,6 +7280,7 @@ const Net = {
       f: C.fighters.map(f => ({ id: f.id, n: f.name, sk: f.skin, x: r3(f.s.x), y: r3(f.s.y), z: r3(f.s.z), vx: r3(f.s.vx), vz: r3(f.s.vz), yw: r3(f.yaw), pt: r3(f.pitch),
         hp: f.hp, a: f.alive ? 1 : 0, st: r3(f.stun), dn: r3(f.down || 0), su: r3(f.sugar || 0), te: r3(f.tagEscape || 0), sg: r3(f.strong || 0), rt: r3(f.root || 0), fz: f.frozen ? 1 : 0, zb: f.zombie ? 1 : 0, hd: f.hiddenIn || '', it: r3(f.itT || 0), ac: f.act || '', at: r3(f.actT), h: f.held ? f.held.id : '', k: f.hasKeys ? 1 : 0, c: f.inCar ? 1 : 0,
         g: f.s.grounded ? 1 : 0, cr: f.s.crouched ? 1 : 0, hg: f.s.hang ? [r3(f.s.hang.nx), r3(f.s.hang.nz)] : 0, cl: f.s.climb ? [r3(f.s.climb.nx), r3(f.s.climb.nz), r3(f.s.climb.ease || 0)] : 0,
+        prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null,
         gh: C.match.mode === 'keepy' && f.ghostState ? [r3(f.ghostState.x), r3(f.ghostState.y), r3(f.ghostState.z), f.ghostState.crouched ? 1 : 0] : null,
         kl: f.kills, ca: f.cause || '', tp: f.tp | 0, hu: f.human || f.isPlayer ? 1 : 0, du: f.dummy ? 1 : 0 })),
       i: C.items.map(i => ({ id: i.id, ty: i.type, x: r3(i.x), y: r3(i.y), z: r3(i.z), ho: i.holder || '', po: i.pocket ? 1 : 0, fl: i.flying ? 1 : 0, am: i.ammo, co: i.color, mo: i.model, pl: i.placed ? 1 : 0, lv: i.live ? 1 : 0, hi: i.hidden ? 1 : 0, ar: i.armed ? 1 : 0, ow: i.owner, sp: i.sprungT ? r3(i.sprungT) : 0 })),
@@ -6449,10 +7316,19 @@ const Net = {
       peer.on('open', () => {
         const c = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' });
         this.host = c;
-        c.on('open', () => { c.send({ t: 'hello', name: this.name, skin: Settings.data.skin }); });
-        c.on('data', m => this.fromHost(m));
-        c.on('close', () => this.lostHost());
-        c.on('error', () => this.lostHost());
+        c.on('open', () => { c.send({ t: 'hello', name: this.name, skin: Settings.data.skin, heartbeat: true }); });
+        c.on('data', m => {
+          if (this.host !== c) return;
+          if (m?.t === 'welcome' && m.heartbeat) {
+            this.lastHostMessage = performance.now();
+            this.startHeartbeat();
+          }
+          if (this.lastHostMessage !== null) this.lastHostMessage = performance.now();
+          if (m?.t === 'ping') c.send({ t: 'pong' });
+          else this.fromHost(m);
+        });
+        c.on('close', () => { if (this.host === c) this.lostHost(); });
+        c.on('error', () => { if (this.host === c) this.lostHost(); });
       });
     } catch (e) { this.status(String(e.message || e), true); this.leave(true); }
   },
@@ -6460,7 +7336,8 @@ const Net = {
     if (this.role !== 'client') return;
     const inGame = Game.state !== 'menu';
     this.leave(true);
-    if (inGame) { Game.toMenu(); UI.hide('menu'); UI.show('lobby'); this.showStart(); }
+    if (inGame) { Game.toMenu(); UI.hide('menu'); UI.show('lobby'); }
+    this.showStart();
     this.status('Disconnected from the host', true);
   },
   fromHost(m) {
@@ -6469,7 +7346,8 @@ const Net = {
     if (m.t === 'welcome') { this.showRoom(); this.status(m.inMatch ? 'Connected! A round is in progress — you\'ll join the next one.' : 'Connected! Waiting for the host to start…'); return; }
     if (m.t === 'lobby') { this.renderPlayers(m.players); return; }
     if (m.t === 'start') {
-      if (m.map) { try { MapIO.apply(JSON.stringify(m.map), false); } catch (e) { console.error(e); } }
+      if (m.house && C.loadHouse(m.house)) rebuildWorld();
+      else if (m.map) { try { MapIO.apply(JSON.stringify(m.map), false); } catch (e) { console.error(e); } }
       else if (C.mapState.source !== 'default') { C.loadDefaultHouse(); rebuildWorld(); }
       Sfx.init();
       C.fighters.length = 0; C.items.length = 0; C.traps.length = 0; C.projectiles.length = 0;
@@ -6508,6 +7386,7 @@ const Net = {
       }
       seen.add(f.id);
       const mine = f.id === me;
+      f.hideProp = q.prop?.[0] || null; f.hidePropTime = q.prop?.[1] || 0; f.hidePropCooldown = q.prop?.[2] || 0;
       f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
       if (!f.alive && q.a) f.deadT = 0;
       f.alive = !!q.a;
@@ -6573,7 +7452,7 @@ const Net = {
     for (const f of C.fighters) {
       if (f.stun > 0) f.stun = Math.max(0, f.stun - dt);
       if (f.down > 0) f.down = Math.max(0, f.down - dt);
-      for (const k of ['sugar', 'strong', 'root', 'tagEscape']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+      for (const k of ['sugar', 'strong', 'root', 'tagEscape', 'hidePropTime', 'hidePropCooldown']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
       if (f === C.fighters[0]) for (const it of C.items) if (it.placed && !it.live) it.sprungT = (it.sprungT || 0) + dt;   // smooth the snap between snapshots
       f.actT += dt; if (!f.alive) f.deadT += dt;
       if (f === me || !f.net || f.net.x == null) continue;
@@ -6608,10 +7487,17 @@ const Net = {
   },
   renderPlayers(names) { $('roomPlayers').innerHTML = names.map(n => '<span class="pl">👶 ' + String(n).replace(/</g, '&lt;') + '</span>').join(''); },
   leave(quiet) {
-    try { if (this.host) this.host.close(); } catch (e) {}
-    for (const c of this.conns.values()) { try { c.close(); } catch (e) {} }
-    try { if (this.peer) this.peer.destroy(); } catch (e) {}
+    const peer = this.peer;
+    const host = this.host;
+    const guests = [...this.conns.values()];
+    clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+    this.lastHostMessage = null;
+    this.guestHeartbeats.clear();
     this.peer = null; this.host = null; this.conns.clear(); this.players.clear(); this.inputs.clear(); this.role = null; this.youId = null; this.outEv = [];
+    try { host?.close(); } catch (e) {}
+    for (const guest of guests) { try { guest.close(); } catch (e) {} }
+    try { peer?.destroy(); } catch (e) {}
     if (!quiet) this.showStart();
   }
 };
@@ -6678,10 +7564,10 @@ function menuView() {
     cam: [11.6, 0.34, 3.6], yaw: Math.PI / 2 + 0.12,
     actors: [
       { x: 10.75, y: 0, z: 4.35, yaw: Math.PI / 2 + 0.35 },
-      { x: 10.30, y: 0.44, z: 2.65, yaw: 0.95 }
+      { x: 10.12, y: 0.44, z: 2.84, yaw: 1.04 }
     ]
   };
-  const r = C.ROOMS.slice().sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))[0];
+  const r = C.ROOM_BY_ID.living || C.ROOMS.slice().sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))[0];
   const bx = (r.x0 + r.x1) / 2, bz = (r.z0 + r.z1) / 2, wide = r.x1 - r.x0 > r.z1 - r.z0;
   const cx = wide ? Math.min(r.x1 - 0.4, bx + 1.3) : bx, cz = wide ? bz : Math.min(r.z1 - 0.4, bz + 1.3);
   const yaw = Math.atan2(cx - bx, cz - bz);
@@ -6703,8 +7589,9 @@ const BalloonViews = {
   model: null, loading: false,
   update() {
     const shared = Game.state !== 'menu' && C.match.mode === 'keepy' && C.match.keepy;
-    const active = Game.state !== 'menu' && (C.match.mode === 'lava' || C.match.mode === 'balloon');
+    const active = Game.state !== 'menu' && C.match.mode === 'balloon';
     if (this.shared) this.shared.visible = false;
+    if (this.waypoint) this.waypoint.visible = false;
     for (const v of babyViews) if (v.balloon) v.balloon.visible = false;
     if (!active && !shared) return;
     if (!this.loading) {
@@ -6724,6 +7611,36 @@ const BalloonViews = {
       }).catch(() => {});
     }
     if (shared) {
+      if (shared.delay > 0 && !C.match.over) {
+        if (!this.waypoint) {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 96;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(48, 48);
+          ctx.beginPath();
+          ctx.moveTo(0, -36); ctx.lineTo(36, 0); ctx.lineTo(0, 36); ctx.lineTo(-36, 0);
+          ctx.closePath();
+          ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#241b36'; ctx.stroke();
+          ctx.fillStyle = '#ffdf70'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, -5, 10, 13, 0, 0, Math.PI * 2);
+          ctx.fillStyle = '#aa3159'; ctx.fill();
+          ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(8, 15, 0, 21);
+          ctx.lineWidth = 3; ctx.strokeStyle = '#aa3159'; ctx.stroke();
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          this.waypoint = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: texture, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false
+          }));
+          this.waypoint.renderOrder = 1000;
+          scene.add(this.waypoint);
+        }
+        const pulse = (1 + Math.sin(performance.now() * 0.012)) / 2;
+        this.waypoint.position.set(shared.x, shared.y, shared.z);
+        this.waypoint.scale.setScalar(0.075 + pulse * 0.025);
+        this.waypoint.material.opacity = 0.55 + pulse * 0.45;
+        this.waypoint.visible = true;
+        return;
+      }
       if (!this.shared) {
         this.shared = new THREE.Group();
         this.shared.add(new THREE.Mesh(new THREE.SphereGeometry(C.KEEPY_RADIUS, 24, 18),
@@ -6748,7 +7665,7 @@ const BalloonViews = {
       }
       this.sharedRound = shared.round;
       this.shared.visible = !C.match.over;
-      this.shared.scale.setScalar(shared.delay > 0 ? 0.78 + 0.07 * Math.sin(performance.now() * 0.012) : 1);
+      this.shared.scale.setScalar(1);
       return;
     }
     for (const f of C.fighters) {
@@ -6774,10 +7691,73 @@ const BalloonViews = {
     }
   }
 };
+const HidePropViews = {
+  models: new Map(),
+  load(name) {
+    if (!this.models.has(name)) {
+      if (CLEAN_HOUSE_PROPS.has(name)) {
+        this.models.set(name, { model: makeCleanHouseProp(name, C.MODEL_DIMS[name]) });
+        return this.models.get(name).model;
+      }
+      const entry = { model: null };
+      this.models.set(name, entry);
+      Assets.get(name).then(({ scene }) => { entry.model = scene; }).catch(() => {});
+    }
+    return this.models.get(name).model;
+  },
+  update(f, v) {
+    const name = C.match.mode === 'hide' && f.alive && f.hidePropTime > 0 ? f.hideProp : null;
+    v.pitch.visible = !name;
+    if (v.propModel) v.propModel.visible = false;
+    if (!name) return;
+    const model = this.load(name);
+    if (!model) return;
+    if (v.propName !== name) {
+      if (v.propModel) {
+        v.propModel.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.dispose(); });
+        v.root.remove(v.propModel);
+      }
+      const dims = C.MODEL_DIMS[name];
+      const size = dims.max.map((n, i) => n - dims.min[i]);
+      const prop = CLEAN_HOUSE_PROPS.has(name) ? model.clone(true) : centred(model, dims);
+      prop.scale.setScalar(Math.min(0.44 / size[0], 0.48 / size[1], 0.44 / size[2]));
+      prop.traverse(o => {
+        if (!o.isMesh) return;
+        const make = m => {
+          const result = new THREE.MeshToonMaterial({ color: m.color, map: m.map, gradientMap: GRADIENT, side: THREE.DoubleSide });
+          result.userData.base = result.color.clone();
+          return result;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(make) : make(o.material);
+      });
+      v.propModel = prop;
+      v.propName = name;
+      v.root.add(prop);
+    }
+    v.propModel.visible = true;
+    const level = lightAt(f.s.x, f.s.z);
+    v.propModel.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.color.copy(m.userData.base).multiplyScalar(level); });
+  }
+};
+function updatePropHud() {
+  const f = Player.f;
+  const hider = Game.state === 'playing' && C.match.mode === 'hide' && !C.match.over && f?.alive && f.hideProp;
+  $('propStatus').classList.toggle('hidden', !hider);
+  $('tEmote').textContent = hider ? 'PROP' : '😤';
+  if (!hider) return;
+  HidePropViews.load(f.hideProp);
+  const name = (f.hidePropTime > 0 ? 'Disguised · ' : 'Next disguise · ') + C.HIDE_PROPS[f.hideProp];
+  const timer = f.hidePropTime > 0 ? 'Revealed in ' + Math.ceil(f.hidePropTime) + 's' :
+    f.hidePropCooldown > 0 ? 'Ready in ' + Math.ceil(f.hidePropCooldown) + 's' :
+    (Pad.active ? 'RB' : touchMode ? 'Tap PROP' : 'R') + ' to disguise';
+  if ($('propName').textContent !== name) $('propName').textContent = name;
+  if ($('propTimer').textContent !== timer) $('propTimer').textContent = timer;
+}
 function updateFighterViews(dt, playerSpeed) {
   const me = Player.f;
   for (const f of C.fighters) {
     const v = f.view; if (!v) continue;
+    HidePropViews.update(f, v);
     const isMe = f === me;
     const ghost = !f.alive && (isMe ? Player.gs : C.match.mode === 'keepy' && f.ghostState);
     if (ghost) {
@@ -6801,6 +7781,11 @@ function updateFighterViews(dt, playerSpeed) {
       const rise = Math.min(0.15, k * 0.15) + Math.max(0, k - 1.5) * 0.5;
       v.root.position.set(s.x, s.y + rise, s.z); v.root.scale.set(1, 1, 1);
       v.root.visible = rise < 3.2 && !(isMe && Player.gs); v.blob.visible = false;
+      if (v.tag) v.tag.sp.visible = false;
+      continue;
+    }
+    if (f.devInvisible) {
+      v.root.visible = v.blob.visible = false;
       if (v.tag) v.tag.sp.visible = false;
       continue;
     }
@@ -6828,7 +7813,7 @@ function updateFighterViews(dt, playerSpeed) {
     if (v.tag) {
       const d = Math.hypot(camera.position.x - s.x, camera.position.z - s.z);
       const M = C.match, me = Player.f;
-      let show = f.alive && !f.inCar && !f.hiddenIn && d < (M.mode === 'hide' && me && me.id === M.it ? 2.5 : 7);   // the seeker doesn't get name tags through the house
+      let show = f.alive && !f.inCar && !f.hiddenIn && !(f.hidePropTime > 0) && d < (M.mode === 'hide' && me && me.id === M.it ? 2.5 : 7);   // the seeker doesn't get name tags through the house
       if (show) { const dx = s.x - camera.position.x, dy = s.y + 0.6 - camera.position.y, dz = s.z - camera.position.z, L = Math.hypot(dx, dy, dz); show = C.raycast(camera.position.x, camera.position.y, camera.position.z, dx / L, dy / L, dz / L, L) >= L - 0.05; }
       v.tag.sp.visible = show;
       const nm = (M.mode === 'tag' || M.mode === 'freeze') && f.id === M.it ? '🏷️ IT · ' + f.name : f.frozen ? '🧊 ' + f.name : f.zombie ? '🧟 ' + f.name : M.mode === 'hide' && f.id === M.it ? '👀 ' + f.name : f.name;
@@ -6913,6 +7898,7 @@ function tick(fixedDt) {
   } else if (Game.state === 'paused') Sfx.setEngine(false, 0, 0);
   BalloonViews.update();
   HideMap.update(dt);
+  updatePropHud();
   if (Net.role && Game.state === 'menu') Net.menuTick && Net.menuTick(dt);
   syncDoorViews(); syncSwitchViews();
   UI.update(dt);
