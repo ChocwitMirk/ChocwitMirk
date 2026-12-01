@@ -4213,9 +4213,28 @@ const Assets = {
 };
 // Convert any imported material to the shared toon look, registered for room light tinting.
 const CLEAN_FINISHES = {
-  tub_rect: 0xf6f1e7, tub_claw: 0xf0ece4, wardrobe: 0x9a6849,
-  memories: 0xae8462, harmony: 0x8d6044
+  trash_green: 0x476244,
+  harmony: 0x8d6044
 };
+// Keep the imported shapes and suppress the outline shell on scans with irregular topology.
+const RESTORED_SCANS = new Set(['amp', 'door', 'threshold', 'tub_claw', 'trash_green', 'wardrobe', 'owl', 'range', 'fridge', 'memories', 'aircon', 'boombox', 'computer', 'hearth', 'lamp', 'microwave', 'music_box', 'radiator', 'toilet_dirty', 'toilet_throne', 'tv', 'sofa_teal']);
+const scanNormals = new WeakMap();
+function smoothScanGeometry(geometry) {
+  if (scanNormals.has(geometry)) return scanNormals.get(geometry);
+  const smooth = geometry.clone();
+  if (outlineNormals(smooth)) {
+    const averaged = smooth.getAttribute('olNormal');
+    const original = smooth.getAttribute('normal');
+    // Smooth normals across UV seams while preserving hard edges.
+    for (let i = 0; i < original.count; i++) {
+      const x = averaged.getX(i), y = averaged.getY(i), z = averaged.getZ(i);
+      if (x * original.getX(i) + y * original.getY(i) + z * original.getZ(i) > 0.72) original.setXYZ(i, x, y, z);
+    }
+    smooth.deleteAttribute('olNormal');
+  }
+  scanNormals.set(geometry, smooth);
+  return smooth;
+}
 const softerPropMaps = new WeakMap();
 function softPropMap(source) {
   if (!source?.image?.width || !source.image.height) return source;
@@ -4246,6 +4265,7 @@ function applyPropFinish(material) {
 function toonify(root, room, model) {
   root.traverse(o => {
     if (!o.isMesh) return;
+    if (RESTORED_SCANS.has(model)) o.geometry = smoothScanGeometry(o.geometry);
     const conv = m => {
       const t = new THREE.MeshToonMaterial({
         color: m.color ? m.color.clone() : new THREE.Color(0xffffff), map: m.map || null, gradientMap: GRADIENT,
@@ -4258,7 +4278,7 @@ function toonify(root, room, model) {
         const solid = CLEAN_FINISHES[model];
         t.userData.propFinish = {
           originalMap: t.map, originalColor: t.color.clone(), vertexColors: t.vertexColors,
-          cleanMap: solid ? null : softPropMap(t.map),
+          cleanMap: solid ? null : (['amp', 'threshold', 'tub_claw'].includes(model) ? t.map : softPropMap(t.map)),
           cleanColor: solid ? new THREE.Color(solid) : t.color.clone()
         };
         applyPropFinish(t);
@@ -4288,28 +4308,51 @@ function splitCabinetFront(g, dims) {
     const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     const pos = src.attributes.position;
     M.multiplyMatrices(inv, o.matrixWorld);               // mesh -> g (model space, before g's own scale/rotation)
-    const keepA = [], keepB = [];
-    for (let t = 0; t < pos.count; t += 3) {
-      let z = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, t + k).applyMatrix4(M); z += v.z; }
-      // g's child is offset so model space min..max is centred; undo that by comparing against the centred depth
-      (z / 3 + (dims.min[2] + dims.max[2]) / 2 > cut ? keepB : keepA).push(t);
-    }
-    const take = list => {
-      const out = new THREE.BufferGeometry();
-      for (const name of Object.keys(src.attributes)) {
-        const a = src.attributes[name], n = a.itemSize, arr = new a.array.constructor(list.length * 3 * n);
-        const get = [a.getX, a.getY, a.getZ, a.getW];
-        list.forEach((t, i) => { for (let k = 0; k < 3; k++) for (let c = 0; c < n; c++) arr[(i * 3 + k) * n + c] = get[c].call(a, t + k); });
-        out.setAttribute(name, new THREE.BufferAttribute(arr, n, a.normalized));
+    const attrs = Object.entries(src.attributes);
+    const component = ['getX', 'getY', 'getZ', 'getW'];
+    const [body, panel] = [new Map(), new Map()].map(out => {
+      for (const [name] of attrs) out.set(name, []);
+      return out;
+    });
+    const offset = (dims.min[2] + dims.max[2]) / 2 - cut;
+    const depth = i => v.fromBufferAttribute(pos, i).applyMatrix4(M).z + offset;
+    const emit = (out, polygon) => {
+      for (let j = 1; j + 1 < polygon.length; j++) for (const [i, k, t] of [polygon[0], polygon[j], polygon[j + 1]]) {
+        for (const [name, attr] of attrs) {
+          const values = out.get(name);
+          for (let c = 0; c < attr.itemSize; c++) {
+            const start = attr[component[c]](i);
+            values.push(t === 0 ? start : start + (attr[component[c]](k) - start) * t);
+          }
+        }
       }
+    };
+    for (let t = 0; t < pos.count; t += 3) {
+      const z = [depth(t), depth(t + 1), depth(t + 2)];
+      const back = [], fore = [];
+      for (let j = 0; j < 3; j++) {
+        const k = (j + 1) % 3, ahead = z[j] > 0;
+        (ahead ? fore : back).push([t + j, t + j, 0]);
+        if (ahead !== (z[k] > 0)) {
+          const intersection = [t + j, t + k, z[j] / (z[j] - z[k])];
+          back.push(intersection);
+          fore.push(intersection);
+        }
+      }
+      emit(body, back); emit(panel, fore);
+    }
+    const take = data => {
+      const out = new THREE.BufferGeometry();
+      for (const [name, attr] of attrs) out.setAttribute(name, new THREE.Float32BufferAttribute(data.get(name), attr.itemSize));
       return out;
     };
-    if (!keepB.length) continue;
+    if (!panel.get('position').length) { src.dispose(); continue; }
     const mats = [].concat(o.material); mats.forEach(m => { m.side = THREE.DoubleSide; });
-    const door = new THREE.Mesh(take(keepB), o.material);
+    const door = new THREE.Mesh(take(panel), o.material);
     door.matrixAutoUpdate = false; door.matrix.copy(M); door.matrix.decompose(door.position, door.quaternion, door.scale); door.matrixAutoUpdate = true;
     front.add(door);
-    o.geometry = take(keepA);
+    o.geometry = take(body);
+    src.dispose();
   }
   return front;
 }
@@ -4362,7 +4405,6 @@ function makeGuitar(golden) {
   root.add(guitar);
   return root;
 }
-const CLEAN_HOUSE_PROPS = new Set(['trash_green', 'trash_metal', 'amp', 'tub_rect', 'tub_claw', 'toilet_white']);
 function roundedFixturePath(shape, w, d, r) {
   const x = w / 2, y = d / 2;
   shape.moveTo(-x + r, -y);
@@ -4371,18 +4413,9 @@ function roundedFixturePath(shape, w, d, r) {
   shape.lineTo(-x + r, y); shape.quadraticCurveTo(-x, y, -x, y - r);
   shape.lineTo(-x, -y + r); shape.quadraticCurveTo(-x, -y, -x + r, -y);
 }
-function makeCleanHouseProp(name, dims) {
+function makeCleanToilet(dims) {
   const root = new THREE.Group();
   const [w, h, d] = dims.max.map((value, axis) => value - dims.min[axis]);
-  const materials = new Map();
-  const add = (geometry, color, x, y, z, rotation = 0) => {
-    if (!materials.has(color)) materials.set(color, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
-    const mesh = new THREE.Mesh(geometry, materials.get(color));
-    mesh.position.set(x, y, z);
-    mesh.rotation.x = rotation;
-    root.add(mesh);
-  };
-  const box = (width, height, depth, color, x, y, z) => add(new THREE.BoxGeometry(width, height, depth), color, x, y, z);
   const ceramic = 0xf2eee6, interior = 0xd5dfdf;
   const fixture = (width, depth, radius, height, color, y, z, inset = 0) => {
     const face = new THREE.Shape();
@@ -4392,68 +4425,67 @@ function makeCleanHouseProp(name, dims) {
       roundedFixturePath(hole, width - 2 * inset, depth - 2 * inset, Math.max(0.01, radius - inset));
       face.holes.push(hole);
     }
-    add(new THREE.ExtrudeGeometry(face, { depth: height, bevelEnabled: false, curveSegments: 10 }), color, 0, y, z, -Math.PI / 2);
+    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(face, { depth: height, bevelEnabled: false, curveSegments: 10 }),
+      new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    mesh.position.set(0, y, z);
+    mesh.rotation.x = -Math.PI / 2;
+    root.add(mesh);
   };
-  if (name === 'tub_rect' || name === 'tub_claw') {
-    const claw = name === 'tub_claw';
-    const base = h * (claw ? 0.23 : 0.03), radius = d * (claw ? 0.39 : 0.16), inset = d * 0.11;
-    fixture(w * 0.97, d * 0.94, radius, h * 0.14, ceramic, base, 0);
-    fixture(w * 0.97, d * 0.94, radius, h * 0.89 - base, ceramic, base, 0, inset);
-    fixture(w, d, radius, h * 0.11, ceramic, h * 0.89, 0, inset * 1.25);
-    fixture(w * 0.77, d * 0.68, d * 0.16, h * 0.015, interior, base + h * 0.14, 0);
-    if (claw) for (const x of [-w * 0.35, w * 0.35]) for (const z of [-d * 0.3, d * 0.3]) {
-      add(new THREE.SphereGeometry(h * 0.125, 12, 8), 0x8e8368, x, h * 0.125, z);
-    }
-  } else if (name === 'toilet_white') {
-    fixture(w * 0.62, d * 0.50, w * 0.17, h * 0.38, ceramic, 0, d * 0.13);
-    fixture(w * 0.93, d * 0.59, w * 0.27, h * 0.16, ceramic, h * 0.34, d * 0.18);
-    fixture(w * 0.95, d * 0.60, w * 0.28, h * 0.06, 0xfcf9f2, h * 0.5, d * 0.18, w * 0.135);
-    fixture(w * 0.94, d * 0.35, w * 0.07, h * 0.56, ceramic, h * 0.40, -d * 0.32);
-    fixture(w, d * 0.36, w * 0.07, h * 0.04, 0xfcf9f2, h * 0.96, -d * 0.32);
-    fixture(w * 0.63, d * 0.33, w * 0.18, h * 0.01, interior, h * 0.50, d * 0.18);
-  } else if (name === 'amp') {
-    box(w, h * 0.94, d, 0x252222, 0, h * 0.53, 0);
-    box(w * 0.89, h * 0.63, d * 0.025, 0x524a42, 0, h * 0.4, d * 0.505);
-    for (let row = 0; row < 5; row++) box(w * 0.86, h * 0.016, d * 0.028, 0x423b34, 0, h * (0.17 + row * 0.105), d * 0.515);
-    box(w * 0.89, h * 0.15, d * 0.027, 0x9c793c, 0, h * 0.83, d * 0.51);
-    for (let i = -2; i <= 2; i++) add(new THREE.CylinderGeometry(w * 0.025, w * 0.025, d * 0.05, 12), 0x272323, i * w * 0.13, h * 0.83, d * 0.545, Math.PI / 2);
-    box(w * 0.08, h * 0.06, d * 0.55, 0x181818, -w * 0.33, h * 0.03, 0);
-    box(w * 0.08, h * 0.06, d * 0.55, 0x181818, w * 0.33, h * 0.03, 0);
-  } else if (name === 'trash_green') {
-    box(w * 0.87, h * 0.83, d * 0.87, 0x36533b, 0, h * 0.485, 0);
-    box(w, h * 0.09, d, 0x293e2e, 0, h * 0.955, 0);
-    for (const side of [-1, 1]) {
-      const wheel = new THREE.CylinderGeometry(h * 0.085, h * 0.085, w * 0.09, 16);
-      wheel.rotateZ(Math.PI / 2);
-      add(wheel, 0x282825, side * w * 0.44, h * 0.085, -d * 0.27);
-    }
-    for (let i = -1; i <= 1; i++) box(w * 0.055, h * 0.62, d * 0.04, 0x405d45, i * w * 0.23, h * 0.47, d * 0.44);
+  fixture(w * 0.62, d * 0.50, w * 0.17, h * 0.38, ceramic, 0, d * 0.13);
+  fixture(w * 0.93, d * 0.59, w * 0.27, h * 0.16, ceramic, h * 0.34, d * 0.18);
+  fixture(w * 0.95, d * 0.60, w * 0.28, h * 0.06, 0xfcf9f2, h * 0.5, d * 0.18, w * 0.135);
+  fixture(w * 0.94, d * 0.35, w * 0.07, h * 0.56, ceramic, h * 0.40, -d * 0.32);
+  fixture(w, d * 0.36, w * 0.07, h * 0.04, 0xfcf9f2, h * 0.96, -d * 0.32);
+  fixture(w * 0.63, d * 0.33, w * 0.18, h * 0.01, interior, h * 0.50, d * 0.18);
+  return root;
+}
+function makeCleanBathOrCan(name, dims) {
+  const root = new THREE.Group();
+  const [w, h, d] = dims.max.map((value, axis) => value - dims.min[axis]);
+  const add = (geometry, color, y, rotation = 0) => {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshToonMaterial({ color, gradientMap: GRADIENT }));
+    mesh.position.y = y;
+    mesh.rotation.x = rotation;
+    root.add(mesh);
+  };
+  if (name === 'tub_rect') {
+    const rim = new THREE.Shape();
+    roundedFixturePath(rim, w, d, d * 0.16);
+    const opening = new THREE.Path();
+    roundedFixturePath(opening, w - d * 0.25, d * 0.75, d * 0.08);
+    rim.holes.push(opening);
+    add(new THREE.ExtrudeGeometry(rim, { depth: h * 0.84, curveSegments: 10, bevelEnabled: false }), 0xf2eee6, h * 0.16, -Math.PI / 2);
+    const base = new THREE.Shape();
+    roundedFixturePath(base, w, d, d * 0.16);
+    add(new THREE.ExtrudeGeometry(base, { depth: h * 0.16, curveSegments: 10, bevelEnabled: false }), 0xd5dfdf, 0, -Math.PI / 2);
   } else {
     const cylinder = (top, bottom, height, color, y) => {
-      const geo = new THREE.CylinderGeometry(top, bottom, height, 24);
-      geo.scale(w, 1, d);
-      add(geo, color, 0, y, 0);
+      const geometry = new THREE.CylinderGeometry(top, bottom, height, 24);
+      geometry.scale(w, 1, d);
+      add(geometry, color, y);
     };
     cylinder(0.46, 0.4, h * 0.88, 0x8b9293, h * 0.44);
-    cylinder(0.5, 0.5, h * 0.08, 0x737c80, h * 0.9);
-    cylinder(0.43, 0.48, h * 0.03, 0xa1a7a8, h * 0.955);
-    box(w * 0.27, h * 0.045, d * 0.12, 0x555b5e, 0, h * 0.9775, 0);
+    cylinder(0.5, 0.5, h * 0.08, 0x737c80, h * 0.92);
+    cylinder(0.43, 0.48, h * 0.025, 0xa1a7a8, h * 0.9725);
+    add(new THREE.BoxGeometry(w * 0.27, h * 0.035, d * 0.12), 0x555b5e, h * 0.9825);
   }
   return root;
 }
 async function loadPlacement(p, gen) {
   try {
     const guitar = p.model === 'guitar_acoustic' || p.model === 'guitar_golden';
-    const cleanProp = CLEAN_HOUSE_PROPS.has(p.model);
+    const cleanProp = ['toilet_white', 'tub_rect', 'trash_metal'].includes(p.model);
     const sc = guitar || cleanProp ? null : (await Assets.get(p.model)).scene;
     if (gen !== World.gen) return;                       // a different map was loaded meanwhile
     const d = C.MODEL_DIMS[p.model];
-    const g = guitar ? makeGuitar(p.model === 'guitar_golden') : cleanProp ? makeCleanHouseProp(p.model, d) : centred(sc, d);
+    const g = guitar ? makeGuitar(p.model === 'guitar_golden') :
+      p.model === 'toilet_white' ? makeCleanToilet(d) :
+      cleanProp ? makeCleanBathOrCan(p.model, d) : centred(sc, d);
     g.position.set(p.x, p.y, p.z); g.rotation.y = p.rot;
     g.scale.setScalar(p.scale * (guitar ? d.max[1] - d.min[1] : 1));
     toonify(g, p.room, guitar ? null : p.model);
     const front = p.collide === 'cabinet' ? splitCabinetFront(g, d) : null;
-    if (!guitar && !cleanProp && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
+    if (!guitar && !cleanProp && !RESTORED_SCANS.has(p.model) && p.outline && p.collide !== 'cabinet') addOutlines(g, p.room === 'outdoor' ? 0.03 : 0.007);   // hollow wardrobes/fridges: no outline shell to poke through
     g.traverse(o => { o.matrixAutoUpdate = false; o.updateMatrix(); });
     g.updateMatrixWorld(true);
     World.root.add(g);
@@ -4516,7 +4548,7 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
 function loadDoorModels() {
   const gen = World.gen;
   for (const v of doorViews) {
-    if (v.d.id === 'kitchenCupboard' || v.model === 'door' || v.model === 'threshold' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
+    if (v.d.id === 'kitchenCupboard' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
     Assets.get(v.model).then(({ scene: sc }) => {
       if (gen !== World.gen) return;
       const dims = C.MODEL_DIMS[v.model], d = v.d;
@@ -7695,10 +7727,6 @@ const HidePropViews = {
   models: new Map(),
   load(name) {
     if (!this.models.has(name)) {
-      if (CLEAN_HOUSE_PROPS.has(name)) {
-        this.models.set(name, { model: makeCleanHouseProp(name, C.MODEL_DIMS[name]) });
-        return this.models.get(name).model;
-      }
       const entry = { model: null };
       this.models.set(name, entry);
       Assets.get(name).then(({ scene }) => { entry.model = scene; }).catch(() => {});
@@ -7719,7 +7747,7 @@ const HidePropViews = {
       }
       const dims = C.MODEL_DIMS[name];
       const size = dims.max.map((n, i) => n - dims.min[i]);
-      const prop = CLEAN_HOUSE_PROPS.has(name) ? model.clone(true) : centred(model, dims);
+      const prop = centred(model, dims);
       prop.scale.setScalar(Math.min(0.44 / size[0], 0.48 / size[1], 0.44 / size[2]));
       prop.traverse(o => {
         if (!o.isMesh) return;
