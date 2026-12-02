@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 (evening)
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - The host can change mode, bots, house and settings while friends are in the room, and "Back to lobby" keeps the room together after a match.
+  - Online sync hardening: round numbers on snapshots, and stale or removed babies are hidden on guests.
+  - Hide & Seek: disguises match the real prop's size; bots only find a disguised baby they saw change; seekers have a view cone; hider bots pick better cover.
+  - Doors stay solid until almost fully open, so babies can't walk through a swinging door.
+  - First-person fists.
+  - New Nerf blaster item (weak in normal modes) and a new Nerf War mode (five dart hits and you're out).
+- Verified all modes in all three houses, two-tab online tests, and the release file at desktop and phone sizes with no page errors (headless browser). Rollback revision is b944bd0.
+
 ## 2026-12-01 (later)
 
 - Added the MMA orange-book code, which opens Motorcycle Metalhead Apocalypse v0.104 "Forbidden Rituals II" at `games/motorcycle-metalhead/`. Codes are case-insensitive; BBC, the World Editor code and the More Games code are unchanged.

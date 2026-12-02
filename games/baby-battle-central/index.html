@@ -278,9 +278,12 @@
       <div class="btnRow" style="align-items:center;justify-content:center"><div id="roomCode"></div><button class="big gray" id="btnCopyCode" style="width:auto;padding:6px 12px;font-size:14px">Copy</button></div>
       <div id="roomPlayers"></div>
       <div id="roomHost">
-        <div class="row"><label for="netMode">Mode</label><select id="netMode" style="font:700 14px system-ui;padding:4px;border-radius:8px"><option value="battle">Battle + bot babies</option><option value="humans">Battle, people only</option><option value="practice">Practice (dummies)</option></select></div>
+        <div class="btnRow" style="align-items:center;justify-content:center;gap:10px;margin:2px 0"><button class="big gray" id="netModePrev" style="width:46px;padding:4px 0;font-size:20px" title="Previous game mode">◀</button><div style="min-width:180px;text-align:center"><div id="netModeName" style="font:900 19px system-ui;color:#5a3a6a">Baby Brawl</div><div id="netModeBlurb" style="font:700 12px system-ui;color:#7a6a8a">Last baby standing</div></div><button class="big gray" id="netModeNext" style="width:46px;padding:4px 0;font-size:20px" title="Next game mode">▶</button></div>
+        <div class="btnRow" style="align-items:center;justify-content:center;gap:10px;margin:2px 0"><button class="big gray" id="netBotMinus" style="width:46px;padding:4px 0;font-size:20px" title="Fewer bot babies">−</button><div id="netBotCount" style="font:800 16px system-ui;color:#5a3a6a;min-width:150px;text-align:center">4 bot babies</div><button class="big gray" id="netBotPlus" style="width:46px;padding:4px 0;font-size:20px" title="More bot babies">+</button></div>
+        <div class="btnRow"><button class="big gray" id="netHouse" style="font-size:14px;padding:7px">House: Original</button><button class="big" id="netSettings" style="font-size:14px;padding:7px">Settings</button></div>
         <button class="big pink" id="btnNetStart">Start match</button>
       </div>
+      <div class="sub" id="roomSetup" style="font-size:14px;margin-top:2px"></div>
       <div class="sub" id="roomWait" style="font-size:15px">Waiting for the host to start…</div>
     </div>
     <div class="sub" id="netStatus"></div>
@@ -1199,7 +1202,9 @@ function updateDoors(dt) {
     const goal = d.target ? Math.PI / 2 : 0;
     const sp = 3.4 * dt;
     d.angle += Math.max(-sp, Math.min(sp, goal - d.angle));
-    d.collider.enabled = d.angle < 0.25; // blocks only while (nearly) closed
+    // a door blocks the doorway until it has swung nearly all the way open (no slipping through mid-swing);
+    // while closing it only blocks at the very end, so it can't shut on a baby standing in the doorway
+    d.collider.enabled = d.target ? d.angle < Math.PI / 2 - 0.14 : d.angle < 0.25;
   }
 }
 function toggleDoor(d, ps) {
@@ -2298,6 +2303,7 @@ const COMBAT = {
   spikes: { dmg: 40, hold: 1.5, radius: 0.2, cd: 0.6 },                // stepping on a set spike trap: 40 HP + stuck for 1.5 s
   pistol: { range: 30, cd: 0.45, ammo: 8, spread: 0.0 },                 // pinpoint
   shotgun: { range: 4.5, cd: 1.0, ammo: 4, pellets: 12, spread: 0.17 }, // wide, close range
+  nerf: { speed: 13, drop: 3.2, cd: 0.3, ammo: 6, reload: 1.6, dmg: 4, warDmg: 20, life: 2.2 },   // foam darts: a sting in a normal game, 5 hits and you're out in Nerf War
   cone: 0.45,                                           // melee: target must be roughly in front (cos ~63°)
   eye: 0.43, eyeCrouch: 0.2
 };
@@ -2311,7 +2317,7 @@ const MELEE = {
   jar:    { name: 'Cookie jar', icon: '🍪', hit: 15, thr: 45, reach: 0.44, cd: 0.6 },
   bottle: { name: 'Glass bottle', icon: '🍾', hit: 12, thr: 30, reach: 0.46, cd: 0.56 },
 };
-const ITEM_NAMES = { pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', bottle: 'Glass bottle', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', keys: 'Car keys',
+const ITEM_NAMES = { pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', bottle: 'Glass bottle', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', nerf: 'Nerf blaster', keys: 'Car keys',
                      spikes: 'Spike trap', candy: 'Candy', cookie: 'Cookie', cake: 'Cake', cupcake: 'Cupcake', poopcake: 'Brown cupcake' };
 // Power-ups are eaten as soon as you pick them up. Tweak freely:
 const POWERUPS = {
@@ -2321,7 +2327,7 @@ const POWERUPS = {
   cupcake: { models: ['cupcake_pink', 'cupcake_blue', 'cupcake_yellow'], size: 0.09, heal: 25, notRoom: 'kitchen' },        // +25 HP, found around the house
   poopcake: { models: ['cupcake_brown'], size: 0.085, heal: 15, gross: true, spot: { x: -5.863, y: 0.25, z: 1.17 } }       // in the old toilet in the garage. it's chocolate. probably.
 };
-const SPAWN_EXTRAS = { candy: 3, cookie: 3, cupcake: 3, cake: 2, poopcake: 1, spikes: 3, pan: 2, guitar: 1, book: 2, duck: 2, jar: 1, respawn: 20 };   // how many per match; eaten treats come back after 20 s
+const SPAWN_EXTRAS = { candy: 3, cookie: 3, cupcake: 3, cake: 2, poopcake: 1, spikes: 3, pan: 2, guitar: 1, book: 2, duck: 2, jar: 1, nerf: 1, respawn: 20 };   // how many per match; eaten treats come back after 20 s
 let itemSeq = 0;
 // Pickups in the default house (blocks + extension cords); weapons come from LOOT_SPOTS each match.
 const PICKUP_DEFS = [
@@ -2364,7 +2370,7 @@ function resetItems() {
   let n = 0;
   for (const p of PICKUPS) items.push({ id: 'i' + (++n), type: p.type, x: p.x, y: p.y, z: p.z, color: p.color, holder: null, ammo: 0 });
   for (const d of drawers) { d.openT = 0; d.emptyT = 0; d.stash = null; }
-  if (match.mode !== 'balloon' && match.mode !== 'keepy' && Math.random() < 0.1) {
+  if (match.mode !== 'balloon' && match.mode !== 'keepy' && match.mode !== 'nerf' && Math.random() < 0.1) {
     const parentDrawers = drawers.filter(d => d.room === 'parents');
     const pistolSpots = LOOT_SPOTS.filter(l => !l.pool || l.pool.includes('pistol'));
     const shotSpots = LOOT_SPOTS.filter(l => l.pool?.includes('sawed-off shotgun'));
@@ -2409,7 +2415,7 @@ function spawnExtra(type, room) {
   const pu = POWERUPS[type];
   if (pu && pu.spot && (items.some(i => i.type === type) || !PLACEMENTS.some(q => q.id === 'oldToilet'))) return null;   // only in the default house
   const p = pu && pu.spot ? pu.spot : floorSpot(room || pu?.room, pu?.notRoom); if (!p) return null;
-  const it = { id: 'i' + (++itemSeq), type, x: p.x, y: p.y, z: p.z, holder: null, ammo: 0, model: pu ? pu.models[Math.floor(Math.random() * pu.models.length)] : type === 'spikes' ? 'spike_trap' : null };
+  const it = { id: 'i' + (++itemSeq), type, x: p.x, y: p.y, z: p.z, holder: null, ammo: type === 'nerf' ? COMBAT.nerf.ammo : 0, model: pu ? pu.models[Math.floor(Math.random() * pu.models.length)] : type === 'spikes' ? 'spike_trap' : null };
   if (type === 'block') it.color = [0xe94b4b, 0x3f88e8, 0x4cbb6c, 0xf6c63b][itemSeq % 4];
   items.push(it); return it;
 }
@@ -2419,13 +2425,15 @@ function spawnDeveloperItem(f, type) {
   const floor = groundHeightBelow(spot.x, spot.z, f.s.y + 0.06);
   if (firstOverlap(boxAt(spot.x, floor + 0.01, spot.z, 0.13, 0.09))) return false;
   const model = POWERUPS[type]?.models[0] || (type === 'spikes' ? 'spike_trap' : null);
-  const ammo = type === 'pistol' || type === 'shotgun' ? COMBAT[type].ammo : 0;
+  const ammo = type === 'pistol' || type === 'shotgun' || type === 'nerf' ? COMBAT[type].ammo : 0;
   items.push({ id: 'i' + (++itemSeq), type, x: spot.x, z: spot.z, y: floor, holder: null, model, ammo });
   return true;
 }
 function spawnExtras() {
   respawns.length = 0;
   for (const type of ['candy', 'cookie', 'cupcake', 'cake', 'poopcake', 'spikes', 'pan', 'guitar', 'book', 'duck', 'jar']) for (let k = 0; k < SPAWN_EXTRAS[type]; k++) spawnExtra(type);
+  // a nerf blaster turns up now and then in the fighting modes (everyone gets one in Nerf War)
+  if (['battle', 'lava', 'hide', 'tag', 'zombie'].includes(match.mode) && Math.random() < 0.6) for (let k = 0; k < SPAWN_EXTRAS.nerf; k++) spawnExtra('nerf');
 }
 function eat(f, it) {
   const pu = POWERUPS[it.type];
@@ -2542,7 +2550,8 @@ const MODES = {
   keepy:  { name: 'Keepy Uppy', blurb: 'Keep one shared balloon off the floor. Last touch is safe', limit: 240 },
   balloon: { name: 'Balloon Pop', blurb: 'Throw toys at balloons. Last balloon standing wins', limit: 180 },
   lava:   { name: 'Floor is Lava', blurb: 'Climb above rising waves! Shove babies in', warn: 30, limit: 135 },
-  hide:   { name: 'Hide & Seek', blurb: 'Hide… or get found and bonked', hideTime: 30, limit: 180 }
+  hide:   { name: 'Hide & Seek', blurb: 'Hide… or get found and bonked', hideTime: 30, limit: 180 },
+  nerf:   { name: 'Nerf War', blurb: 'Everyone gets a foam blaster. Five dart hits and you\'re out' }
 };
 const LAVA_WAVE = { firstPeak: 0.19, peakStep: 0.08, rise: 5, fall: 5, rest: 10 };
 const LAVA_WAVE_PERIOD = LAVA_WAVE.rise + LAVA_WAVE.fall + LAVA_WAVE.rest;
@@ -2752,7 +2761,7 @@ function balloonCenter(f) {
   return { x: f.s.x, y: f.s.y + (f.s.crouched ? 0.55 : 0.77), z: f.s.z };
 }
 const TAG_ESCAPE_SECONDS = 3, TAG_ESCAPE_SPEED = 1.35;
-const TAGGY = c => c === 'punch' || c === 'kick' || /Hit$/.test(c || '');
+const TAGGY = c => c === 'punch' || c === 'kick' || c === 'nerf' || /Hit$/.test(c || '');
 const fighterById = id => fighters.find(f => f.id === id);
 // what a hit is allowed to do in this mode: 'normal' (hurt), or 'none' (handled here: tag / freeze / slow the seeker)
 function ruleHit(t, src, cause) {
@@ -2833,12 +2842,25 @@ function nextHideProp(previous) {
   const options = (inHouse.length > 1 ? inHouse : Object.keys(HIDE_PROPS)).filter(name => name !== previous);
   return options[Math.floor(Math.random() * options.length)];
 }
+// a disguise is the same size as that prop in this house (or its catalogue size if the house has none)
+function hidePropScale(name) {
+  const placed = PLACEMENTS.find(p => p.model === name);
+  if (placed) return placed.scale;
+  const m = MODEL_DIMS[name], fit = FURNITURE[name]?.fit || {};
+  if (!m) return 1;
+  const size = [0, 1, 2].map(i => m.max[i] - m.min[i]);
+  const s = Math.min(fit.w ? fit.w / size[0] : Infinity, fit.h ? fit.h / size[1] : Infinity, fit.d ? fit.d / size[2] : Infinity);
+  return Number.isFinite(s) ? s : 0.5 / Math.max(...size);
+}
 function activateHideProp(f) {
   if (match.mode !== 'hide' || match.over || !f?.alive || f.id === match.it || !f.hideProp ||
       f.hidePropTime > 0 || f.hidePropCooldown > 0 || f.inCar || f.down > 0 || !f.s.grounded || f.s.hang || f.s.climb) return false;
   if (f.grab) releaseFurniture(f);
   if (f.held) dropHeld(f);
   f.hidePropTime = PROP_DURATION;
+  // bots that watched the change (or had eyes on this baby a moment ago) know which prop it is; nobody else does
+  f.propWitness = new Set(fighters.filter(g => g !== f && g.alive && g.bot &&
+    ((g.bot.lastSeenId === f.id && (g.bot.lastSeenAt ?? -9) > match.time - 3) || (fdist(g, f) < 10 && botFacing(g, f) && canSee(g, f)))).map(g => g.id));
   emit({ type: 'propOn', target: f.id, prop: f.hideProp });
   return true;
 }
@@ -2848,6 +2870,7 @@ function updateHideProps(dt) {
     if (f.hidePropTime > 0) {
       f.hidePropTime = Math.max(0, f.hidePropTime - dt);
       if (!f.hidePropTime) {
+        f.propWitness = null;
         f.hideProp = nextHideProp(f.hideProp);
         f.hidePropCooldown = PROP_COOLDOWN;
         emit({ type: 'propOff', target: f.id, x: f.s.x, y: f.s.y, z: f.s.z });
@@ -2961,7 +2984,7 @@ function updateModes(dt) {
   }
 }
 function checkWinner() {
-  if (match.over || (match.mode !== 'battle' && match.mode !== 'balloon')) return;
+  if (match.over || (match.mode !== 'battle' && match.mode !== 'balloon' && match.mode !== 'nerf')) return;
   const alive = fighters.filter(f => f.alive);
   // over when one baby is left (knocked-out players keep watching: their killer, then whoever gets them, and so on)
   if (alive.length <= 1) {
@@ -3014,6 +3037,7 @@ function act(f, kind) {           // kind: 'primary' (punch / swing / shoot) or 
   if (h === 'spikes') return placeSpikes(f);
   if (kind === 'primary') {
     if (h === 'pistol' || h === 'shotgun') return shoot(f);
+    if (h === 'nerf') return shootDart(f);
     if (MELEE[h]) return swingItem(f, h);
     return melee(f, 'punch');
   }
@@ -3087,6 +3111,57 @@ function shoot(f) {
   for (const t of hits) kill(t, f, it.type);
   return { kind: 'shoot', hits: [...hits].map(t => t.id) };
 }
+// ---- nerf blaster: real little foam darts that fly (and drop a bit), 6 to a clip, reloads by itself
+const darts = [];
+let dartSeq = 0;
+function shootDart(f) {
+  const it = f.held, w = COMBAT.nerf;
+  f.cd = w.cd; f.act = 'shoot'; f.actT = 0;
+  if (it.reloadT > 0) return { kind: 'shoot', empty: true };
+  if (it.ammo <= 0) { startReload(f, it); return { kind: 'shoot', empty: true }; }
+  it.ammo--;
+  const o = eyeOf(f), a = aimOf(f);
+  const d = { id: ++dartSeq, owner: f, x: o.x + a.x * 0.18, y: o.y - 0.02 + a.y * 0.18, z: o.z + a.z * 0.18, vx: a.x * w.speed, vy: a.y * w.speed + 0.25, vz: a.z * w.speed, age: 0 };
+  darts.push(d);
+  emit({ type: 'dart', id: d.id, f: f.id, x: r3c(d.x), y: r3c(d.y), z: r3c(d.z), vx: r3c(d.vx), vy: r3c(d.vy), vz: r3c(d.vz), ammo: it.ammo });
+  if (!it.ammo) startReload(f, it);
+  return { kind: 'shoot', dart: d.id };
+}
+const r3c = v => Math.round(v * 1000) / 1000;
+function startReload(f, it) {
+  if (it.reloadT > 0) return;
+  it.reloadT = COMBAT.nerf.reload;
+  emit({ type: 'reload', f: f.id });
+}
+function updateDarts(dt) {
+  for (const it of items) if (it.type === 'nerf' && it.reloadT > 0 && (it.reloadT -= dt) <= 0) { it.reloadT = 0; it.ammo = COMBAT.nerf.ammo; }
+  const w = COMBAT.nerf;
+  for (let i = darts.length - 1; i >= 0; i--) {
+    const d = darts[i]; d.age += dt;
+    let end = null;
+    for (let k = 0; k < 4 && !end; k++) {
+      const h = dt / 4;
+      d.vy -= w.drop * h; d.x += d.vx * h; d.y += d.vy * h; d.z += d.vz * h;
+      for (const t of fighters) {
+        if (!t.alive || t === d.owner || t.inCar) continue;
+        const b = bodyBox(t);
+        if (d.x > b.minX - 0.03 && d.x < b.maxX + 0.03 && d.y > b.minY - 0.02 && d.y < b.maxY + 0.03 && d.z > b.minZ - 0.03 && d.z < b.maxZ + 0.03) {
+          end = { hit: t };
+          break;
+        }
+      }
+      if (!end && (d.y < 0.01 || d.age > w.life || firstOverlap({ minX: d.x - 0.012, maxX: d.x + 0.012, minY: d.y - 0.012, maxY: d.y + 0.012, minZ: d.z - 0.012, maxZ: d.z + 0.012 }))) end = { wall: true };
+    }
+    if (!end) continue;
+    darts.splice(i, 1);
+    emit({ type: 'dartEnd', id: d.id, x: r3c(d.x), y: r3c(Math.max(0.01, d.y)), z: r3c(d.z), target: end.hit ? end.hit.id : null });
+    if (end.hit) {
+      const t = end.hit;
+      damage(t, match.mode === 'nerf' ? w.warDmg : w.dmg, d.owner, 'nerf');
+      if (t.alive && match.mode === 'lava') shove(t, d.owner, 1.2);
+    }
+  }
+}
 function swingItem(f, h) {
   const m = MELEE[h], cause = h === 'block' ? 'blockHit' : h + 'Hit';
   f.cd = m.cd; f.act = 'blockHit'; f.actT = 0; f.combo.count = 0;
@@ -3159,6 +3234,7 @@ function syncFighterMovement(f) {
 function updateCombat(dt) {
   match.time += dt;
   updateModes(dt);
+  updateDarts(dt);
   for (let i = respawns.length - 1; i >= 0; i--) if ((respawns[i].t -= dt) <= 0) { spawnExtra(respawns[i].type); respawns.splice(i, 1); }
   for (let i = items.length - 1; i >= 0; i--) {         // spike traps: snap shut on the first other baby to step in
     const it = items[i]; if (!it.placed) continue;
@@ -3501,15 +3577,16 @@ function botThinkRaw(f, dt) {
     const face = () => { f.yaw = Math.atan2(-dx, -dz); const e = eyeOf(f), te = eyeOf(tgt); f.pitch = Math.atan2(te.y - 0.12 - e.y, Math.max(0.05, d)); };
     const h = f.held && f.held.type;
     const sees = canSee(f, tgt);
-    if ((h === 'pistol' && sees && d < 14) || (h === 'shotgun' && sees && d < COMBAT.shotgun.range * 0.85)) {
+    if ((h === 'pistol' && sees && d < 14) || (h === 'shotgun' && sees && d < COMBAT.shotgun.range * 0.85) || (h === 'nerf' && sees && d < 9)) {
       face(); b.aim = (b.aim || 0) + dt;
-      if (b.aim > b.style.aim * b.tempo && f.held.ammo > 0) {
-        const err = h === 'pistol' ? Math.min(0.08, d * 0.006) : 0.04;     // bots aren't perfect
+      if (h === 'nerf') { const w = COMBAT.nerf, tt = d / w.speed; f.pitch += Math.atan2(0.5 * w.drop * tt * tt - 0.25 * tt, d); }   // lob a little to beat the drop
+      if (b.aim > b.style.aim * b.tempo * (h === 'nerf' ? 0.6 : 1) && f.held.ammo > 0 && f.cd <= 0) {
+        const err = h === 'pistol' ? Math.min(0.08, d * 0.006) : h === 'nerf' ? 0.05 + d * 0.004 : 0.04;     // bots aren't perfect
         f.yaw += (Math.random() - 0.5) * err; f.pitch += (Math.random() - 0.5) * err;
         act(f, 'primary'); b.aim = 0;
       }
-      if (f.held && f.held.ammo <= 0) dropHeld(f);
-      if (h === 'shotgun' && d > 1.2) goTo(tgt.s.x, tgt.s.z, false);
+      if (f.held && f.held.ammo <= 0 && h !== 'nerf') dropHeld(f);       // a nerf blaster reloads by itself
+      if ((h === 'shotgun' && d > 1.2) || (h === 'nerf' && d > 6)) goTo(tgt.s.x, tgt.s.z, false);
     } else if (MELEE[h] && MELEE[h].thr && sees && d > 1.2 && d < 5) {
       face(); b.aim = (b.aim || 0) + dt;
       if (b.aim > b.style.aim * b.tempo) { f.pitch += 0.12; act(f, 'secondary'); b.aim = 0; }
@@ -3678,17 +3755,20 @@ function pickHideSpot(f, seeker) {
     const door = hideSpotDoor(h);
     return !h.cab || (door && !door.locked && !door.oven);
   });
-  for (let k = 0; k < 12; k++) {
+  for (let k = 0; k < 24; k++) {                    // open floor only counts if it's a tucked-away corner
     const p = randomNavPoint();
-    if (p) spots.push(p);
+    if (p) { p.cover = spotCover(p.x, p.z); if (p.cover >= 0.5) spots.push(p); }
   }
   let best = null, bestScore = -Infinity;
   for (const p of spots) {
     const away = seeker ? Math.hypot(p.x - seeker.s.x, p.z - seeker.s.z) : 5;
     const travel = Math.hypot(p.x - f.s.x, p.z - f.s.z);
-    const crowd = taken.some(h => Math.hypot(h.x - p.x, h.z - p.z) < 1.5) ? 8 : 0;
-    const cover = p.cab || p.zone || p.crouch ? 4 : 0;
-    const score = Math.min(away, 12) * 0.6 - travel * 0.55 - crowd + cover + Math.random() * 3;
+    const crowd = taken.some(h => Math.hypot(h.x - p.x, h.z - p.z) < 1.5) ? 10 : 0;
+    const cover = p.cab ? 1 : p.zone ? 2 : p.crouch ? 2.5 : (p.cover || 0) * 7;
+    // during the seek a spot the seeker can see right now is useless
+    const exposed = seeker && match.phase === 'seek' && Math.hypot(p.x - seeker.s.x, p.z - seeker.s.z) < 9 &&
+      raycast(seeker.s.x, 0.4, seeker.s.z, (p.x - seeker.s.x) / (away || 1), 0, (p.z - seeker.s.z) / (away || 1), away) >= away - 0.1 ? 6 : 0;
+    const score = Math.min(away, 12) * 0.6 - travel * (match.phase === 'hide' ? 0.35 : 0.55) - crowd + cover - exposed + Math.random() * 2;
     if (score > bestScore) { bestScore = score; best = p; }
   }
   return best;
@@ -3777,8 +3857,8 @@ function modeBot(f, b, dt, inp, goTo) {
   if (amIt) {
     if (match.phase === 'hide') return;
     let tgt = null, td = 9;
-    for (const t of fighters) { if (t === f || !t.alive) continue; const d = fdist(f, t); if (t.hidePropTime > 0 && d > 0.8 && Math.hypot(t.s.vx, t.s.vz) < 0.12) continue; if (d < td && canSee(f, t)) { td = d; tgt = t; } }
-    if (tgt) { b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.memory = 3; chaseBonk(f, tgt, goTo); return; }
+    for (const t of fighters) { if (t === f || !t.alive) continue; const d = fdist(f, t); if (!botCanSpot(f, t)) continue; if (d < td && canSee(f, t)) { td = d; tgt = t; } }
+    if (tgt) { b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.lastSeenId = tgt.id; b.lastSeenAt = match.time; b.memory = 3; chaseBonk(f, tgt, goTo); return; }
     if (b.lastSeen && (b.memory = (b.memory || 0) - dt) > 0) { goTo(b.lastSeen.x, b.lastSeen.z, true); if (Math.hypot(b.lastSeen.x - f.s.x, b.lastSeen.z - f.s.z) < 0.4) b.memory = 0; return; }
     b.searchT = (b.searchT || 0) - dt;
     if (b.search && b.searchT > 0) {
@@ -3802,7 +3882,7 @@ function modeBot(f, b, dt, inp, goTo) {
   }
   const d = it ? fdist(f, it) : 99;
   if (match.phase === 'seek' && it && it.alive && d < 3.5 && canSee(it, f)) {       // spotted! slow the seeker down and run
-    if (f.hidePropTime > 0 && d > 1.2) return;
+    if (f.hidePropTime > 0 && (d > 1.2 || !f.propWitness?.has(it.id))) return;   // still a prop to them: freeze, don't give it away
     const h = f.held && f.held.type;
     if (MELEE[h] && MELEE[h].thr && d > 0.9 && f.cd <= 0) { f.yaw = Math.atan2(-(it.s.x - f.s.x), -(it.s.z - f.s.z)); f.pitch = 0.1; act(f, 'secondary'); return; }
     if (h === 'spikes' && f.cd <= 0) act(f, 'primary');
@@ -3827,7 +3907,28 @@ function modeBot(f, b, dt, inp, goTo) {
   }
   inp.crouch = !door || hs.crouch;
   if (door?.target) toggleDoor(door, f.s);
-  if (!door && match.phase === 'seek' && d > 3.5 && d < 6) activateHideProp(f);
+  // out in the open: become a prop as soon as the seek is on, but only while the seeker isn't looking (or it would know)
+  if (!door && !hs.zone && match.phase === 'seek' && it && !(d < 10 && (!it.bot || botFacing(it, f)) && canSee(it, f))) activateHideProp(f);
+}
+// can this bot pick out baby t? A disguised baby only gives itself away to a bot that saw it change
+function botCanSpot(f, t) {
+  if (t.hidePropTime > 0 && match.mode === 'hide') return !!t.propWitness?.has(f.id);
+  return botFacing(f, t);
+}
+// Hide & Seek seekers look where they're facing (about 140°), plus anything right next to them; they can't see behind them
+function botFacing(f, t) {
+  const dx = t.s.x - f.s.x, dz = t.s.z - f.s.z, d = Math.hypot(dx, dz);
+  if (d < 1.2) return true;
+  return (-Math.sin(f.yaw) * dx - Math.cos(f.yaw) * dz) / d > Math.cos(70 * Math.PI / 180);
+}
+// how tucked away a spot is: walls and furniture close around it, at baby eye height (0 open floor … 1 boxed in)
+function spotCover(x, z) {
+  let blocked = 0;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    if (raycast(x, 0.35, z, Math.cos(a), 0, Math.sin(a), 0.9) < 0.85) blocked++;
+  }
+  return blocked / 8;
 }
 
 // ---- the drivable car in the garage: get in (E), start it with the car keys (F), run babies over
@@ -3985,7 +4086,7 @@ function updateCar(dt, inp) {
 // ---- match setup
 const BOT_NAMES = ['Bubbles', 'Captain Drool', 'Sir Naps-a-lot', 'Tiny Tank', 'Gummy', 'Baby Boomer', 'Wiggles', 'Pudding', 'Lil Burp', 'Peanut', 'Diaper Dan', 'Snuggles'];
 function setupMatch(opts) {
-  fighters.length = 0; projectiles.length = 0; traps.length = 0; fighterSeq = 0;
+  fighters.length = 0; projectiles.length = 0; darts.length = 0; traps.length = 0; fighterSeq = 0;
   match.time = 0; match.over = false; match.winner = null; match.events.length = 0; match.mode = opts.mode || 'battle';
   for (const o of OUTLETS) o.used = false;
   resetWorld(); setupCar(); resetItems(); buildNav(); spawnExtras();
@@ -4024,6 +4125,12 @@ function setupMatch(opts) {
     }
     for (let i = extraBlocks; i < fighters.length * 2; i++) spawnExtra('block');
   }
+  if (match.mode === 'nerf') {                 // Nerf War: every baby starts with a loaded blaster
+    for (const f of fighters) {
+      const it = { id: 'i' + (++itemSeq), type: 'nerf', x: f.s.x, y: f.s.y, z: f.s.z, holder: f.id, ammo: COMBAT.nerf.ammo };
+      items.push(it); f.held = it;
+    }
+  }
   setupMode();
   return player;
 }
@@ -4039,8 +4146,8 @@ global.CORE = {
   updateDoors, toggleDoor, toggleOven, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
   floodReachable, selfTest,
   exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
-  COMBAT, ITEM_NAMES, PICKUPS, OUTLETS, fighters, items, projectiles, traps, match, drainEvents, newFighter, eyeOf, aimOf,
-  MODES, lavaSafeTime, spawnDeveloperItem, HIDE_PROPS, activateHideProp, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
+  COMBAT, ITEM_NAMES, PICKUPS, OUTLETS, fighters, items, projectiles, darts, traps, match, drainEvents, newFighter, eyeOf, aimOf,
+  MODES, lavaSafeTime, spawnDeveloperItem, HIDE_PROPS, hidePropScale, activateHideProp, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
   CAR, car, setupCar, canEnterCar, enterCar, exitCar, toggleEngine, updateCar, inCarBox, syncCarCollider
 };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5408,9 +5515,11 @@ const HOLD_POSES = {
 };
 HOLD_POSES.wire = HOLD_POSES.block; HOLD_POSES.keys = HOLD_POSES.block;
 for (const k of ['pan', 'guitar', 'bottle']) HOLD_POSES[k] = HOLD_POSES.block;
+HOLD_POSES.nerf = HOLD_POSES.shotgun;   // the blaster is held in both hands
 // long things are swung like a bat (third person: arm keyframes; first person: an arc across the screen)
 const SWING_ITEMS = { pan: 1, guitar: 1 };
-const FP_SCALE = { guitar: 0.45, jar: 0.7, book: 0.8 };
+const FP_SCALE = { guitar: 0.45, jar: 0.7, book: 0.8, nerf: 0.42 };
+const GUNLIKE = t => t === 'pistol' || t === 'shotgun' || t === 'nerf';
 // right arm directions (model space: +Z forward, +Y up, the right hand is at -X) through a swing
 const SWING_KEYS = [
   [0.0,  nrm(0.2, -0.85, 0.5), nrm(0.15, -0.25, 1), nrm(0.1, -0.1, 1)],      // ready (same as carrying)
@@ -5451,7 +5560,7 @@ function poseArms(v, f, dt) {
   if (swinging) sk.aimW = 1;
   if (!use || sk.aimW < 0.01) return;
   if (use === 'carry') { const w = h ? CARRY[h] : null; carryArms(sk, v, w || sk.carryW || 0.05); if (w) sk.carryW = w; return; }
-  const gun = h === 'pistol' || h === 'shotgun';
+  const gun = GUNLIKE(h);
   const recoil = gun && f.act === 'shoot' ? Math.max(0, 1 - f.actT / 0.15) * 0.35 : 0;
   const pitch = gun ? Math.max(-0.9, Math.min(0.9, (f.pitch || 0) * 0.85)) + recoil : 0;
   v.root.updateMatrixWorld(true);
@@ -5858,10 +5967,67 @@ function blockMaterials(it) {
     return [material, material];
   });
 }
+// Nerf blaster: chunky orange body, blue barrel, yellow slide and rail, darts peeking out of the muzzle (barrel to -X)
+function makeNerfBlaster() {
+  const g = new THREE.Group();
+  const part = (geo, color, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, toonMat(color)); m.position.set(x, y, z); m.rotation.z = rz; g.add(m); return m; };
+  const orange = 0xff8a1f, blue = 0x2e6fd0, yellow = 0xffd23f, slate = 0x2f3b52;
+  part(new THREE.BoxGeometry(0.17, 0.066, 0.05), orange, 0.01, 0, 0);
+  part(new THREE.BoxGeometry(0.06, 0.056, 0.046), slate, 0.12, -0.004, 0);                       // stock
+  part(new THREE.CylinderGeometry(0.017, 0.017, 0.1, 14), blue, -0.12, 0.012, 0, Math.PI / 2);   // barrel
+  part(new THREE.CylinderGeometry(0.021, 0.021, 0.016, 14), orange, -0.168, 0.012, 0, Math.PI / 2);
+  part(new THREE.BoxGeometry(0.13, 0.012, 0.03), yellow, 0.0, 0.039, 0);                         // top rail
+  part(new THREE.BoxGeometry(0.06, 0.022, 0.042), yellow, -0.085, -0.026, 0);                     // pump slide
+  part(new THREE.CylinderGeometry(0.026, 0.026, 0.044, 16), blue, -0.02, -0.01, 0, 0).rotation.x = Math.PI / 2;  // dart drum
+  part(new THREE.BoxGeometry(0.034, 0.078, 0.038), slate, 0.06, -0.064, 0, -0.28);               // grip
+  part(new THREE.BoxGeometry(0.038, 0.008, 0.012), yellow, 0.028, -0.045, 0);                     // trigger guard
+  for (const [y, z] of [[0.012, 0], [0.024, 0.008], [0.001, -0.008]]) part(new THREE.SphereGeometry(0.0055, 8, 6), orange, -0.177, y, z);  // dart tips
+  addOutlines(g, 0.003);
+  return { g, half: 0.025, grip: new THREE.Vector3(0.062, -0.05, 0) };
+}
+// foam darts in flight (the host decides hits; everyone draws the same dart from its 'dart' event)
+const DartFX = {
+  live: new Map(), geo: null, mats: null,
+  mesh() {
+    if (!this.geo) {
+      this.geo = { body: new THREE.CylinderGeometry(0.0075, 0.0075, 0.06, 10), tip: new THREE.SphereGeometry(0.0085, 10, 8) };
+      this.mats = { body: toonMat(0x2e7bd6), tip: toonMat(0xff8a1f) };
+    }
+    const g = new THREE.Group(), body = new THREE.Mesh(this.geo.body, this.mats.body), tip = new THREE.Mesh(this.geo.tip, this.mats.tip);
+    tip.position.y = 0.032; g.add(body, tip);          // the dart's +Y is its nose
+    scene.add(g);
+    return g;
+  },
+  aim(m, vx, vy, vz) { _v.set(vx, vy, vz).normalize(); m.quaternion.setFromUnitVectors(_fw.set(0, 1, 0), _v); },
+  spawn(e) {
+    const m = this.mesh();
+    m.position.set(e.x, e.y, e.z); this.aim(m, e.vx, e.vy, e.vz);
+    this.live.set(e.id, { m, x: e.x, y: e.y, z: e.z, vx: e.vx, vy: e.vy, vz: e.vz, age: 0, stuck: 0 });
+  },
+  end(e) {
+    const d = this.live.get(e.id); if (!d) return;
+    d.x = e.x; d.y = e.y; d.z = e.z; d.m.position.set(e.x, e.y, e.z);
+    if (e.target) { scene.remove(d.m); this.live.delete(e.id); return; }   // bounced off a baby
+    d.stuck = 3;                                                             // lies on the floor / sticks to the wall a moment
+    if (d.y < 0.03) { d.m.rotation.set(Math.PI / 2, Math.random() * 6, 0); d.m.position.y = 0.008; }
+  },
+  update(dt) {
+    const w = C.COMBAT.nerf;
+    for (const [id, d] of this.live) {
+      if (d.stuck) { if ((d.stuck -= dt) <= 0) { scene.remove(d.m); this.live.delete(id); } continue; }
+      d.age += dt;
+      d.vy -= w.drop * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      if (d.age > w.life + 0.5 || d.y < -0.5) { scene.remove(d.m); this.live.delete(id); continue; }
+      d.m.position.set(d.x, d.y, d.z); this.aim(d.m, d.vx, d.vy, d.vz);
+    }
+  },
+  clear() { for (const d of this.live.values()) scene.remove(d.m); this.live.clear(); }
+};
 const Items = {
   views: new Map(), protos: {},
   WEAPONS: { pistol: { model: 'handgun', len: 0.19 }, shotgun: { model: 'shotgun', len: 0.5 } },
   init() {
+    this.protos.nerf = makeNerfBlaster();
     for (const type in this.WEAPONS) {
       const w = this.WEAPONS[type];
       Assets.get(w.model).then(({ scene: sc }) => {
@@ -6005,7 +6171,7 @@ const Items = {
       v.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTexture(), color: it.type === 'cake' ? 0xffd27a : it.type === 'candy' ? 0xff9ec8 : it.type === 'poopcake' ? 0x9a7a3a : 0xffe6b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
       v.halo.scale.setScalar(POWER_SIZE(it.type) * 2.4); v.halo.renderOrder = 2; scene.add(v.halo);
     }
-    if (it.type === 'pistol' || it.type === 'shotgun' || it.type === 'keys') {
+    if (GUNLIKE(it.type) || it.type === 'keys') {
       v.glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTexture(), color: 0xfff2b0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
       v.glint.scale.setScalar(0.16); v.glint.renderOrder = 3; scene.add(v.glint);
     }
@@ -6028,7 +6194,7 @@ const Items = {
       let level = 1;
       if (holder) {
         if (holder.inCar || !holder.alive) { o.visible = false; continue; }
-        const gun = it.type === 'pistol' || it.type === 'shotgun';
+        const gun = GUNLIKE(it.type);
         if (holder === me && Cam.mode === 'fp') {
           // first-person view model, bottom right of the screen
           const swing = holder.act && holder.act !== 'shoot' && holder.actT < 0.3 ? Math.sin(holder.actT / 0.3 * Math.PI) : 0;
@@ -6092,7 +6258,7 @@ const Items = {
         o.position.set(it.x, it.y, it.z); o.rotation.set(v.spin, v.spin * 0.7, 0); v.orient.rotation.set(0, 0, 0);
         level = lightAt(it.x, it.z);
       } else {
-        const lay = it.type === 'pistol' || it.type === 'shotgun';
+        const lay = GUNLIKE(it.type);
         v.orient.position.set(0, 0, 0);
         if (C.POWERUPS[it.type] || it.type === 'spikes') {
           const treat = !!C.POWERUPS[it.type];
@@ -6729,7 +6895,7 @@ function ghostLook(v, a) {
   for (const o of v.outlineList) o.visible = a >= 1;
 }
 // sag: how fast the aim drops (rad/s); wob: how far it wanders (rad)
-const GUN_HEAVY = { pistol: { sag: 0.55, wob: 0.022 }, shotgun: { sag: 0.95, wob: 0.035 } };
+const GUN_HEAVY = { pistol: { sag: 0.55, wob: 0.022 }, shotgun: { sag: 0.95, wob: 0.035 }, nerf: { sag: 0.2, wob: 0.012 } };   // a nerf blaster is light plastic
 const Player = {
   f: null, spawn: null, room: null, stepTimer: 0, carInp: null,
   gs: null, deadClock: 0, ghostF: null,
@@ -6994,8 +7160,8 @@ const Debug = {
 };
 
 // ======================================================= GAME STATE
-const CAUSE_ICON = { panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈' };
-const CAUSE_TEXT = { panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor' };
+const CAUSE_ICON = { panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', nerf: '🎯', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈' };
+const CAUSE_TEXT = { panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', nerf: 'foam darts', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor' };
 const Game = {
   state: 'menu', pausedAt: 0, target: null, mode: 'battle', endT: 0, endShown: false, place: 0,
   startMatch(mode) {
@@ -7003,7 +7169,7 @@ const Game = {
     this.mode = mode || this.mode || 'battle';
     Sfx.init();
     const online = Net.role === 'host';
-    const bots = this.mode === 'practice' ? 3 : online && Net.noBots ? 0 : Settings.data.bots;
+    const bots = this.mode === 'practice' ? 3 : online ? Net.botCount() : Settings.data.bots;
     const f = C.setupMatch({ mode: this.mode, bots, name: online ? Net.name : 'You', humans: online ? Net.humans() : [] });
     Player.reset(f);
     DevTools.applyPlayer();
@@ -7033,7 +7199,7 @@ const Game = {
     Cam.yaw = f.yaw; Cam.pitch = 0; Cam.eye = P.eyeHeight; Cam.dist = 1.2;
     Cam.setMode(Settings.data.camMode === 'tp' ? 'tp' : 'fp', true); UI.camLabel();
     baby.root.rotation.y = f.yaw + Math.PI; baby.crouch = 0; baby.emote = false;
-    Items.clear(); Traps.clear(); FX.clear();
+    Items.clear(); Traps.clear(); FX.clear(); DartFX.clear();
     this.state = 'playing'; this.endT = 0; this.endShown = false; this.place = 0; Music.apply();
     $('feed').innerHTML = '';
     SkinPicker.close(); hideMenuBabies();
@@ -7041,8 +7207,8 @@ const Game = {
     Touch.resetSticks(); Touch.crouch = false; Touch.brake = false; $('tCrouch').classList.remove('on');
     $('touch').classList.toggle('hidden', !touchMode);
     $('hint').style.opacity = 1; clearTimeout(this.hintTimer); this.hintTimer = setTimeout(() => { $('hint').style.opacity = 0; }, 11000);
-    UI.toast(this.mode === 'keepy' ? '🎈 Keepy Uppy!' : this.mode === 'balloon' ? '🎈 Balloon Pop!' : this.mode === 'practice' ? 'Practice!' : 'Last baby standing!');
-    UI.msg(this.mode === 'keepy' ? 'Aim and bat the balloon upward. Last touch is safe if it hits the floor.' : this.mode === 'balloon' ? (touchMode ? 'Use THROW and aim above a baby' : 'Aim at a balloon and right-click to throw') : this.mode === 'practice' ? 'Beat up the dummies — they pop back up' : Net.role ? `${C.fighters.length} babies in this round — last one standing wins` : `${C.fighters.length - 1} bot babies are loose in the house`);
+    UI.toast(this.mode === 'nerf' ? '🎯 Nerf War!' : this.mode === 'keepy' ? '🎈 Keepy Uppy!' : this.mode === 'balloon' ? '🎈 Balloon Pop!' : this.mode === 'practice' ? 'Practice!' : 'Last baby standing!');
+    UI.msg(this.mode === 'nerf' ? (touchMode ? 'SHOOT foam darts — five hits and a baby is out' : 'Left click to fire foam darts — five hits and a baby is out') : this.mode === 'keepy' ? 'Aim and bat the balloon upward. Last touch is safe if it hits the floor.' : this.mode === 'balloon' ? (touchMode ? 'Use THROW and aim above a baby' : 'Aim at a balloon and right-click to throw') : this.mode === 'practice' ? 'Beat up the dummies — they pop back up' : Net.role ? `${C.fighters.length} babies in this round — last one standing wins` : `${C.fighters.length - 1} bot babies are loose in the house`);
     if (touchMode) { if (Settings.data.autoFull) Fullscreen.enter(); }
     else if (!Pad.active) lockPointer();
     onResize();
@@ -7062,7 +7228,19 @@ const Game = {
     if (!touchMode && !Pad.active) lockPointer();
   },
   toMenu() {
+    if (Net.role === 'host') { this.toLobby(); return; }
     if (Net.role) Net.leave();
+    this.resetToMenu();
+  },
+  // online host: end the round and bring everyone back to the room, nobody gets disconnected
+  toLobby() {
+    this.resetToMenu();
+    UI.hide('menu'); UI.show('lobby');
+    Net.showRoom();
+    Net.broadcast({ t: 'lobbyReturn' });
+    Net.lobbyChanged();
+  },
+  resetToMenu() {
     SkinPicker.close();
     this.state = 'menu'; if (isLocked()) document.exitPointerLock(); Music.apply();
     baby.root.visible = baby.blob.visible = false;
@@ -7070,7 +7248,7 @@ const Game = {
     UI.hide('pause'); UI.hide('hud'); UI.hide('settings'); UI.hide('touch'); UI.hide('endScreen'); UI.show('menu');
     for (const v of botViews) { v.root.visible = false; v.blob.visible = false; if (v.tag) v.tag.sp.visible = false; }
     C.fighters.length = 0; C.items.length = 0; C.traps.length = 0; C.projectiles.length = 0;
-    Items.clear(); Traps.clear(); FX.clear(); baby.root.scale.set(1, 1, 1); ghostLook(baby, 1);
+    Items.clear(); Traps.clear(); FX.clear(); DartFX.clear(); baby.root.scale.set(1, 1, 1); ghostLook(baby, 1);
     C.resetWorld(); C.setupCar(); Sfx.setEngine(false, 0, 0);
     onResize();
   },
@@ -7254,6 +7432,20 @@ const Game = {
           if (who === me) { Cam.pitch += e.weapon === 'shotgun' ? 0.09 : 0.035; Cam.clampPitch(); if (e.ammo === 0) UI.msg('Out of ammo — Q to drop it'); }
           break;
         }
+        case 'dart': {
+          DartFX.spawn(e);
+          const k = vol(who); if (k > 0.04) { Sfx.tone(190, 0.07, 'triangle', 0.22 * k, 90); Sfx.noise(0.06, 0.12 * k, 1800); }   // thwup
+          if (who === me) { Cam.pitch += 0.012; Cam.clampPitch(); }
+          break;
+        }
+        case 'dartEnd': {
+          DartFX.end(e);
+          const k = Sfx.volAt(e.x, e.z);
+          if (k > 0.04) { if (e.target) Sfx.tone(620, 0.05, 'sine', 0.12 * k, 900); else Sfx.tone(320, 0.04, 'triangle', 0.08 * k, 200); }
+          if (e.target && e.target === me?.id) { UI.toast('🎯 Hit by a foam dart!'); if (me.view) me.view.flash = 0.15; }
+          break;
+        }
+        case 'reload': if (who === me) { Sfx.tone(700, 0.05, 'square', 0.06, 500); setTimeout(() => Sfx.tone(900, 0.05, 'square', 0.06, 1100), 900); UI.msg('Reloading foam darts…'); } break;
         case 'lightOut': {
           const k = Sfx.volAt(e.x, e.z); if (k > 0.03) { Sfx.noise(0.25, 0.5 * k, 3500); Sfx.tone(1800, 0.05, 'triangle', 0.15 * k, 900); }
           FX.flash(e.x, e.y, e.z, 0xfff6c0, 0.35, 0.18);
@@ -7278,6 +7470,7 @@ const Game = {
             const name = C.ITEM_NAMES[e.item] || e.item;
             if (e.item === 'keys') { UI.toast('🔑 Car keys!'); UI.msg('Get in the garage car and press ' + (touchMode ? 'START' : 'F') + ' to start it'); }
             else UI.toast(name + '!');
+            if (e.item === 'nerf') UI.msg(touchMode ? 'SHOOT to fire foam darts — 6 per clip, reloads by itself' : 'Left click to fire foam darts — 6 per clip, reloads by itself');
             if (e.item === 'pistol' || e.item === 'shotgun') { Sfx.sample('reload'); UI.msg(touchMode ? 'SHOOT to fire — one shot knocks a baby out' : 'Left click to fire — one shot knocks a baby out'); }
             if (e.item === 'block') UI.msg(touchMode ? 'SWING to bonk (20) · THROW it (50)' : 'Left click: bonk (20) · Right click: throw (50)');
             if (e.item === 'wire') UI.msg('Find a wall outlet and plug it in to make a live-wire trap');
@@ -7402,7 +7595,7 @@ const Game = {
     if (isLocked()) document.exitPointerLock();
     UI.hide('touch'); UI.hide('prompt');
     const me = Player.f, total = C.fighters.length;
-    if (C.MODES[this.mode] && this.mode !== 'battle') {
+    if (C.MODES[this.mode] && this.mode !== 'battle' && this.mode !== 'nerf') {
       const m = C.MODES[this.mode], seeker = this.mode === 'hide' && me.id === C.match.it;
       const iWon = this.won || (this.mode === 'freeze' && !C.match.winner && me.id !== C.match.it) || (this.mode === 'zombie' && (C.fighters.some(x => !x.zombie) ? !me.zombie : me.zombie)) || (this.mode === 'hide' && !C.match.winner && !seeker && me.alive);
       $('endTitle').textContent = (iWon ? '🏆 You win! ' : '🏁 ') + m.name;
@@ -7426,7 +7619,7 @@ const Game = {
     const client = Net.role === 'client';
     $('btnAgain').classList.toggle('hidden', client);
     $('endWait').classList.toggle('hidden', !client);
-    $('btnEndMenu').textContent = Net.role ? 'Leave game' : 'Main Menu';
+    $('btnEndMenu').textContent = Net.role === 'host' ? 'Back to lobby' : Net.role ? 'Leave game' : 'Main Menu';
     UI.show('endScreen');
   }
 };
@@ -7541,6 +7734,7 @@ const Hud = {
     const kb = !touchMode;
     let held = '';
     if (h === 'pistol' || h === 'shotgun') held = `${h === 'pistol' ? '🔫 Pistol' : '💥 Shotgun'} <b>${f.held.ammo}</b>` + (kb ? ' <span>LMB fire · Q drop</span>' : '');
+    if (h === 'nerf') held = `🎯 Nerf blaster <b>${f.held.ammo > 0 ? f.held.ammo + '/' + C.COMBAT.nerf.ammo : 'reloading…'}</b>` + (kb ? ' <span>LMB fire · RMB kick' + (Game.mode === 'nerf' ? '' : ' · Q drop') + '</span>' : '');
     else if (C.MELEE[h]) { const m = C.MELEE[h]; held = `${m.icon} ${m.name}` + (kb ? ` <span>LMB ${m.knock ? 'smash' : 'bonk'} (${m.hit})${m.thr ? ` · RMB throw (${m.thr})` : ''} · Q drop</span>` : ''); }
     else if (h === 'wire' && f.held.live) {
       const tr = C.traps.find(t => t.item === f.held && t.live), left = tr ? Math.max(0, C.CORD.len - Math.hypot(f.s.x - tr.outlet.x, f.s.z - tr.outlet.z)) : 0;
@@ -7570,7 +7764,7 @@ const Hud = {
     else if (f.inCar && C.fighters.some(t => t.carPull > 0)) held += ' · Someone is at the driver’s door!';
     if ($('heldBox').innerHTML !== held) $('heldBox').innerHTML = held;
     // game-mode status bar + the seeker's blindfold
-    const M = C.match, mm = C.MODES[M.mode] && M.mode !== 'battle' ? M.mode : null;
+    const M = C.match, mm = C.MODES[M.mode] && M.mode !== 'battle' && M.mode !== 'nerf' ? M.mode : null;
     const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
     let bar = '', cls = '';
     const itF = mm && C.fighters.find(x => x.id === M.it), amIt = itF === f;
@@ -7629,7 +7823,7 @@ const Hud = {
     // touch buttons follow what's in your hands
     if (touchMode) {
       const inCar = f.inCar;
-      $('tHit').textContent = Game.mode === 'keepy' ? 'BAT' : h === 'pistol' || h === 'shotgun' ? 'SHOOT' : C.MELEE[h] ? 'BONK' : h === 'spikes' ? (f.held.armed ? 'SET' : 'ARM') : 'PUNCH';
+      $('tHit').textContent = Game.mode === 'keepy' ? 'BAT' : GUNLIKE(h) ? 'SHOOT' : C.MELEE[h] ? 'BONK' : h === 'spikes' ? (f.held.armed ? 'SET' : 'ARM') : 'PUNCH';
       $('tKick').textContent = Game.mode === 'keepy' ? 'THROW' : C.MELEE[h] ? (C.MELEE[h].thr ? 'THROW' : 'SMASH') : 'KICK';
       $('tHit').classList.toggle('hidden', inCar); $('tKick').classList.toggle('hidden', inCar);
       $('tDrop').classList.toggle('hidden', inCar || !f.held);
@@ -7759,7 +7953,7 @@ $('skinConfirm').onclick = () => SkinPicker.confirm();
 $('skinBack').onclick = () => SkinPicker.cancel();
 $('btnPlay').onclick = () => { Sfx.init(); SkinPicker.open('menu', () => Game.startMatch(Settings.data.mode || 'battle')); };
 // game mode picker
-const MODE_ORDER = ['battle', 'keepy', 'lava', 'balloon', 'tag', 'zombie', 'hide'];
+const MODE_ORDER = ['battle', 'nerf', 'keepy', 'lava', 'balloon', 'tag', 'zombie', 'hide'];
 if (Settings.data.mode === 'freeze') Settings.data.mode = 'zombie';
 function showMode() { const m = C.MODES[Settings.data.mode] ? Settings.data.mode : 'battle'; $('modeName').textContent = C.MODES[m].name; $('modeBlurb').textContent = C.MODES[m].blurb; }
 function stepMode(d) { const i = MODE_ORDER.indexOf(Settings.data.mode); Settings.data.mode = MODE_ORDER[(Math.max(0, i) + d + MODE_ORDER.length) % MODE_ORDER.length]; Settings.save(); showMode(); }
@@ -7772,7 +7966,7 @@ function stepBots(d) { Settings.data.bots = Math.max(1, Math.min(BOTS_MAX, (Sett
 $('botMinus').onclick = () => stepBots(-1); $('botPlus').onclick = () => stepBots(1);
 showBots();
 $('btnPractice').onclick = () => { Sfx.init(); SkinPicker.open('menu', () => Game.startMatch('practice')); };
-$('btnAgain').onclick = () => SkinPicker.open('endScreen', () => Game.startMatch(Net.role === 'host' && Net.lobbyMode === 'practice' ? 'practice' : undefined));
+$('btnAgain').onclick = () => SkinPicker.open('endScreen', () => Game.startMatch(Net.role === 'host' ? Net.lobbyMode : undefined));
 $('btnEndMenu').onclick = () => Game.toMenu();
 $('btnSettings').onclick = () => { settingsReturn = 'menu'; UI.hide('menu'); UI.show('settings'); DevTools.refresh(); };
 $('btnResume').onclick = () => Game.resume();
@@ -7865,8 +8059,10 @@ const MapIO = {
 $('btnImport').onclick = () => $('mapFile').click();
 $('mapFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) MapIO.importFile(f); e.target.value = ''; };
 $('btnExport').onclick = () => MapIO.exportFile();
-$('btnDefault').onclick = () => { UI.hide('menu'); UI.show('housePicker'); };
-$('houseBack').onclick = () => { UI.hide('housePicker'); UI.show('menu'); };
+const HOUSE_NAMES = { default: 'Original House', grand: 'Grand House', garden: 'Backyard House' };
+let housePickerReturn = 'menu';
+$('btnDefault').onclick = () => { housePickerReturn = 'menu'; UI.hide('menu'); UI.show('housePicker'); };
+$('houseBack').onclick = () => { UI.hide('housePicker'); UI.show(housePickerReturn); if (housePickerReturn === 'lobby') Net.lobbyChanged(); };
 for (const button of document.querySelectorAll('#housePicker [data-house]')) button.onclick = () => {
   if (!C.loadHouse(button.dataset.house)) return;
   try { localStorage.setItem(MapIO.KEY, 'house:' + button.dataset.house); } catch (e) {}
@@ -7886,7 +8082,7 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const r3 = v => Math.round(v * 1000) / 1000;
 const Net = {
   role: null, peer: null, code: '', name: '', conns: new Map(), players: new Map(), host: null,
-  youId: null, noBots: false, lobbyMode: 'battle', sendT: 0, outEv: [], inputs: new Map(), seq: 0, joinedAt: 0,
+  youId: null, lobbyMode: 'battle', round: 0, sendT: 0, outEv: [], inputs: new Map(), seq: 0, joinedAt: 0,
   heartbeatTimer: null, lastHostMessage: null, guestHeartbeats: new Map(),
   startHeartbeat() {
     clearInterval(this.heartbeatTimer);
@@ -8006,15 +8202,49 @@ const Net = {
   carInput(f) { const m = this.inputs.get(f.id); return m && m.car ? { throttle: m.car[0], steer: m.car[1], brake: !!m.car[2] } : null; },
   lobbyChanged() {
     const list = [{ name: this.name + ' (host)' }].concat(this.humans());
-    this.broadcast({ t: 'lobby', players: list.map(p => p.name), inMatch: Game.state !== 'menu' });
+    const setup = this.setupText();
+    this.broadcast({ t: 'lobby', players: list.map(p => p.name), inMatch: Game.state !== 'menu', setup });
     this.renderPlayers(list.map(p => p.name));
+    this.showSetup(setup);
+  },
+  // ---- what the host picked for the next round (mode, bots, house), changeable while friends wait in the room
+  LOBBY_MODES: null,
+  botCount() { const n = Settings.data.netBots; return Number.isFinite(n) ? Math.max(0, Math.min(BOTS_MAX, n)) : Settings.data.bots; },
+  houseName() { const h = C.mapState.source === 'preset' ? C.mapState.house : C.mapState.source === 'default' ? 'default' : null; return h ? (HOUSE_NAMES[h] || h) : (C.mapState.name || 'Custom map'); },
+  setupText() {
+    const m = this.lobbyMode, n = this.botCount();
+    const name = m === 'practice' ? 'Practice' : C.MODES[m]?.name || 'Baby Brawl';
+    return `${name} · ${this.houseName()} · ${m === 'practice' ? 'practice dummies' : n ? n + ' bot bab' + (n === 1 ? 'y' : 'ies') : 'people only'}`;
+  },
+  showSetup(text) {
+    $('roomSetup').textContent = this.role === 'host' ? '' : text ? 'Next round: ' + text : '';
+    if (this.role !== 'host') return;
+    const m = this.lobbyMode;
+    $('netModeName').textContent = m === 'practice' ? 'Practice' : C.MODES[m]?.name || 'Baby Brawl';
+    $('netModeBlurb').textContent = m === 'practice' ? 'Beat up dummies, everyone pops back up' : C.MODES[m]?.blurb || '';
+    const n = this.botCount();
+    $('netBotCount').textContent = n ? n + ' bot bab' + (n === 1 ? 'y' : 'ies') : 'No bots · people only';
+    $('netBotMinus').disabled = $('netBotPlus').disabled = m === 'practice';
+    $('netHouse').textContent = 'House: ' + this.houseName();
+  },
+  stepLobbyMode(d) {
+    const order = MODE_ORDER.concat('practice');
+    const i = Math.max(0, order.indexOf(this.lobbyMode));
+    this.lobbyMode = order[(i + d + order.length) % order.length];
+    if (this.lobbyMode !== 'practice') { Settings.data.mode = this.lobbyMode; Settings.save(); showMode(); }
+    this.lobbyChanged();
+  },
+  stepLobbyBots(d) {
+    Settings.data.netBots = Math.max(0, Math.min(BOTS_MAX, this.botCount() + d)); Settings.save();
+    this.lobbyChanged();
   },
   sendStart() {
+    this.round++;
     const house = C.mapState.source === 'preset' ? C.mapState.house : null;
     const doc = house || C.mapState.source === 'default' ? null : C.exportMap(C.mapState.name);
     for (const [id, c] of this.conns) {
       const f = C.fighters.find(x => x.remote === id);
-      if (f && c.open) c.send({ t: 'start', you: f.id, mode: C.match.mode, house, map: doc, snap: this.snapshot([]) });
+      if (f && c.open) c.send({ t: 'start', round: this.round, you: f.id, mode: C.match.mode, house, map: doc, snap: this.snapshot([]) });
     }
     this.outEv = [];
   },
@@ -8043,7 +8273,7 @@ const Net = {
     if ((this.sendT -= dt) > 0 || !this.conns.size) { if (!this.conns.size) this.outEv.length = 0; return; }
     this.sendT = 1 / 20;
     const snap = this.snapshot(this.outEv); this.outEv = [];
-    this.broadcast({ t: 'snap', s: snap });
+    this.broadcast({ t: 'snap', r: this.round, s: snap });
   },
   // ---------- guest
   async joinGame() {
@@ -8088,7 +8318,12 @@ const Net = {
     if (!m || !m.t) return;
     if (m.t === 'full') { this.status('That room is full (8 babies max)', true); return; }
     if (m.t === 'welcome') { this.showRoom(); this.status(m.inMatch ? 'Connected! A round is in progress — you\'ll join the next one.' : 'Connected! Waiting for the host to start…'); return; }
-    if (m.t === 'lobby') { this.renderPlayers(m.players); return; }
+    if (m.t === 'lobby') { this.renderPlayers(m.players); this.showSetup(m.setup); return; }
+    if (m.t === 'lobbyReturn') {
+      if (Game.state !== 'menu') { Game.resetToMenu(); UI.hide('menu'); UI.show('lobby'); }
+      this.showRoom(); this.status('The host is choosing the next round…');
+      return;
+    }
     if (m.t === 'start') {
       if (m.house && C.loadHouse(m.house)) rebuildWorld();
       else if (m.map) { try { MapIO.apply(JSON.stringify(m.map), false); } catch (e) { console.error(e); } }
@@ -8097,9 +8332,9 @@ const Net = {
       C.fighters.length = 0; C.items.length = 0; C.traps.length = 0; C.projectiles.length = 0;
       C.resetWorld(); C.setupCar();
       for (const o of C.OUTLETS) o.used = false;
-      Items.clear(); Traps.clear(); FX.clear();
+      Items.clear(); Traps.clear(); FX.clear(); DartFX.clear();
       Game.mode = m.mode; C.match.mode = m.mode; C.match.over = false;
-      this.youId = m.you;
+      this.youId = m.you; this.round = m.round || 0;
       this.applySnap(m.snap, true);
       const me = C.fighters.find(f => f.id === m.you);
       if (!me) return;
@@ -8110,7 +8345,7 @@ const Net = {
       Game.endT = 0; Game.endShown = false;
       return;
     }
-    if (m.t === 'snap' && Player.f && Game.state !== 'menu') {
+    if (m.t === 'snap' && Player.f && Game.state !== 'menu' && (m.r == null || m.r === this.round)) {   // never mix in another round's babies
       this.applySnap(m.s, false);
       Game.events(m.s.ev || []);
     }
@@ -8159,7 +8394,10 @@ const Net = {
         f.s.climb = q.cl ? { nx: q.cl[0], nz: q.cl[1], ease: q.cl[2] } : null;
       }
     }
-    for (let i = C.fighters.length - 1; i >= 0; i--) if (!seen.has(C.fighters[i].id)) C.fighters.splice(i, 1);
+    for (let i = C.fighters.length - 1; i >= 0; i--) if (!seen.has(C.fighters[i].id)) {
+      const gone = C.fighters.splice(i, 1)[0];
+      if (gone.view && gone.view !== baby) { gone.view.root.visible = gone.view.blob.visible = false; if (gone.view.tag) gone.view.tag.sp.visible = false; }
+    }
     // items (kept as the same objects so their 3D views survive)
     const items = new Map(C.items.map(i => [i.id, i]));
     const list = [];
@@ -8224,13 +8462,14 @@ const Net = {
   },
   action(k) { if (this.host && this.host.open) this.host.send({ t: 'act', k, yaw: r3(Cam.yaw), pitch: r3(Cam.pitch) }); },
   // ---------- lobby UI
-  showStart() { $('lobbyStart').classList.remove('hidden'); $('lobbyRoom').classList.add('hidden'); },
+  showStart() { $('lobbyStart').classList.remove('hidden'); $('lobbyRoom').classList.add('hidden'); $('btnLobbyBack').textContent = 'Back'; },
   showRoom() {
     $('lobbyStart').classList.add('hidden'); $('lobbyRoom').classList.remove('hidden');
     $('roomCode').textContent = this.code;
     $('roomHost').classList.toggle('hidden', this.role !== 'host');
     $('roomWait').classList.toggle('hidden', this.role === 'host');
-    if (this.role === 'host') this.lobbyChanged();
+    $('btnLobbyBack').textContent = this.role === 'host' ? 'Close room' : 'Leave room';
+    if (this.role === 'host') { if (this.lobbyMode !== 'practice') this.lobbyMode = C.MODES[Settings.data.mode] ? Settings.data.mode : 'battle'; this.lobbyChanged(); }
   },
   renderPlayers(names) { $('roomPlayers').innerHTML = names.map(n => '<span class="pl">👶 ' + String(n).replace(/</g, '&lt;') + '</span>').join(''); },
   leave(quiet) {
@@ -8255,17 +8494,23 @@ $('btnJoin').onclick = () => { Sfx.init(); SkinPicker.open('lobby', () => Net.jo
 $('joinCode').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('btnJoin').click(); });
 $('netName').addEventListener('keydown', e => e.stopPropagation());
 $('btnCopyCode').onclick = () => { try { navigator.clipboard.writeText(Net.code); $('btnCopyCode').textContent = 'Copied!'; setTimeout(() => { $('btnCopyCode').textContent = 'Copy'; }, 1200); } catch (e) {} };
-$('netMode').onchange = e => { Net.lobbyMode = e.target.value; Net.noBots = e.target.value === 'humans'; };
+$('netModePrev').onclick = () => Net.stepLobbyMode(-1); $('netModeNext').onclick = () => Net.stepLobbyMode(1);
+$('netBotMinus').onclick = () => Net.stepLobbyBots(-1); $('netBotPlus').onclick = () => Net.stepLobbyBots(1);
+$('netHouse').onclick = () => { housePickerReturn = 'lobby'; UI.hide('lobby'); UI.show('housePicker'); };
+$('netSettings').onclick = () => { settingsReturn = 'lobby'; UI.hide('lobby'); UI.show('settings'); DevTools.refresh(); };
 $('btnNetStart').onclick = () => {
   if (Net.role !== 'host') return;
   if (!Net.humans().length && !confirmSolo()) return;
   SkinPicker.open('lobby', () => {
     UI.hide('lobby');
-    Game.startMatch(Net.lobbyMode === 'practice' ? 'practice' : (Settings.data.mode || 'battle'));
+    Game.startMatch(Net.lobbyMode);
   }, 'Start match');
 };
 function confirmSolo() { Net.status('Nobody has joined yet — starting anyway with bots.'); return true; }
-$('btnLobbyBack').onclick = () => { Net.leave(); UI.hide('lobby'); UI.show('menu'); Net.status(''); };
+$('btnLobbyBack').onclick = () => {
+  if (Net.role === 'host' && Net.humans().length && !confirm('Close the room? Everyone in it will be disconnected.')) return;
+  Net.leave(); UI.hide('lobby'); UI.show('menu'); Net.status('');
+};
 
 $('btnPauseFull').onclick = () => Fullscreen.toggle();
 $('btnPauseCam').onclick = () => Cam.toggle();
@@ -8460,15 +8705,15 @@ const HidePropViews = {
     if (!name) return;
     const model = this.load(name);
     if (!model) return;
-    if (v.propName !== name) {
+    const scale = C.hidePropScale(name);
+    if (v.propName !== name || v.propScale !== scale) {
       if (v.propModel) {
         v.propModel.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.dispose(); });
         v.root.remove(v.propModel);
       }
       const dims = C.MODEL_DIMS[name];
-      const size = dims.max.map((n, i) => n - dims.min[i]);
       const prop = CLEAN_AUDIO_PROPS.has(name) ? model.clone(true) : centred(model, dims);
-      prop.scale.setScalar(Math.min(0.44 / size[0], 0.48 / size[1], 0.44 / size[2]));
+      prop.scale.setScalar(scale);                      // exactly the size of the real one in the house
       prop.traverse(o => {
         if (!o.isMesh) return;
         const make = m => {
@@ -8479,7 +8724,7 @@ const HidePropViews = {
         o.material = Array.isArray(o.material) ? o.material.map(make) : make(o.material);
       });
       v.propModel = prop;
-      v.propName = name;
+      v.propName = name; v.propScale = scale;
       v.root.add(prop);
     }
     v.propModel.visible = true;
@@ -8501,8 +8746,75 @@ function updatePropHud() {
   if ($('propName').textContent !== name) $('propName').textContent = name;
   if ($('propTimer').textContent !== timer) $('propTimer').textContent = timer;
 }
+// ---- first person: your own chubby fists at the bottom of the screen (jab when you punch, step aside for a held item)
+const FP_SKIN_TONE = { baby_a: 0xf4c9a8, baby_b: 0x7a4b34, explorer: 0xf1c3a0 };
+const FPFists = {
+  root: null, hands: [], side: 0, lastAct: null, lastT: 9, phase: 0,
+  build() {
+    this.root = new THREE.Group();
+    const mat = new THREE.MeshToonMaterial({ color: 0xf4c9a8, gradientMap: GRADIENT });
+    mat.userData.base = mat.color.clone();
+    this.mat = mat;
+    for (const sx of [-1, 1]) {
+      const hand = new THREE.Group();
+      const fist = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 12), mat);
+      fist.scale.set(1.12, 0.92, 1.18);
+      const knuckles = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 12, 8), mat);
+      knuckles.position.set(0, 0.008, -0.014); knuckles.scale.set(1.5, 0.75, 0.8);
+      const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), mat);
+      thumb.position.set(-sx * 0.017, 0.004, -0.008); thumb.scale.set(0.9, 0.8, 1.5);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.02, 0.11, 14), mat);
+      arm.rotation.x = Math.PI / 2 - 0.35; arm.position.set(0, -0.016, 0.055);
+      const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.0175, 12, 10), mat);   // a little baby crease at the wrist
+      wrist.position.set(0, -0.004, 0.017); wrist.scale.set(1, 0.95, 0.7);
+      hand.add(fist, knuckles, thumb, wrist, arm);
+      hand.userData.side = sx;
+      hand.scale.setScalar(0.85);
+      this.hands.push(hand);
+      this.root.add(hand);
+    }
+    this.root.visible = false;
+    scene.add(this.root);
+  },
+  update(dt, speed) {
+    if (!this.root) this.build();
+    const f = Player.f;
+    const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
+    this.root.visible = !!show;
+    if (!show) return;
+    const tone = FP_SKIN_TONE[f.skin] ?? 0xf4c9a8;
+    if (this.tone !== tone) { this.tone = tone; this.mat.color.setHex(tone); this.mat.userData.base = this.mat.color.clone(); }
+    this.mat.color.copy(this.mat.userData.base).multiplyScalar(lightAt(f.s.x, f.s.z));
+    // a new punch alternates hands
+    if (f.act === 'punch' && (this.lastAct !== 'punch' || f.actT < this.lastT)) this.side = this.side ? 0 : 1;
+    this.lastAct = f.act; this.lastT = f.actT;
+    const moving = Math.min(1, (speed || 0) / 1.2);
+    this.phase += dt * (3 + moving * 7);
+    const holding = !!f.held, kick = f.act === 'kick' && f.actT < 0.5 ? Math.sin(Math.min(1, f.actT / 0.5) * Math.PI) : 0;
+    this.hands.forEach((hand, i) => {
+      const sx = hand.userData.side;
+      hand.visible = !(holding && sx > 0);                     // the right hand is busy holding the item
+      let x = sx * 0.072, y = -0.074, z = -0.19, rx = 0.25, ry = sx * 0.18, rz = sx * -0.25;
+      y += Math.sin(this.phase + i * Math.PI) * (0.003 + moving * 0.006);   // walk sway
+      x += Math.cos(this.phase * 0.5 + i) * moving * 0.003;
+      y -= kick * 0.03;
+      if (f.act === 'punch' && f.actT < 0.32 && i === this.side) {
+        const p = f.actT / 0.32, out = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65;   // fast jab, slower pull back
+        const e = out * out * (3 - 2 * out);
+        x -= sx * 0.05 * e; y += 0.035 * e; z -= 0.12 * e; rx -= 0.2 * e; rz += sx * 0.25 * e;
+      }
+      _v.set(x, y, z).applyQuaternion(camera.quaternion).add(camera.position);
+      hand.position.copy(_v);
+      hand.quaternion.copy(camera.quaternion);
+      hand.rotateX(rx); hand.rotateY(ry); hand.rotateZ(rz);
+    });
+  }
+};
 function updateFighterViews(dt, playerSpeed) {
   const me = Player.f;
+  // a bot baby is only ever drawn for a fighter in this round (guards against leftovers from another round or a solo game)
+  const bound = new Set(C.fighters.map(f => f.view));
+  for (const v of botViews) if (!bound.has(v) && (v.root.visible || v.blob.visible)) { v.root.visible = v.blob.visible = false; if (v.tag) v.tag.sp.visible = false; }
   for (const f of C.fighters) {
     const v = f.view; if (!v) continue;
     HidePropViews.update(f, v);
@@ -8626,7 +8938,7 @@ function tick(fixedDt) {
     UI.setPrompt(Game.target);
     Cam.update(dt, speed);
     updateFighterViews(dt, speed);
-    Items.update(dt); Traps.update(dt); FX.update(dt); CarView.update(dt); Hud.update(dt);
+    Items.update(dt); Traps.update(dt); FX.update(dt); DartFX.update(dt); CarView.update(dt); Hud.update(dt); FPFists.update(dt, speed);
     Debug.update(dt, Game.target);
   } else if (Game.state === 'menu') {
     menuT += dt;
