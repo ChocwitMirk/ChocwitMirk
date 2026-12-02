@@ -48,7 +48,7 @@
   button.big{display:block;width:100%;margin:11px 0;padding:13px;font:800 21px "Trebuchet MS",system-ui,sans-serif;color:#2b2240;border:3px solid #2b2240;border-radius:14px;background:#8ed1ff;box-shadow:0 5px 0 #2b2240;cursor:pointer}
   button.big:hover{filter:brightness(1.07)}
   button.big:active{transform:translateY(3px);box-shadow:0 2px 0 #2b2240}
-  button.pink{background:#ff9cc0} button.yellow{background:#ffe07a} button.gray{background:#ddd6ea}
+  button.pink{background:#ff9cc0} button.yellow{background:#ffe07a} button.blue{background:#9fd8ff} button.gray{background:#ddd6ea}
   .sub{font-size:12px;color:#7a6b93;margin-top:12px}
   .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-weight:700;text-align:left}
   .row input[type=range]{width:55%}
@@ -238,6 +238,7 @@
   <button class="big pink" data-house="default">Original House</button>
   <button class="big" data-house="grand">Grand House · twice the indoor space</button>
   <button class="big yellow" data-house="garden">Backyard House · fenced yard</button>
+  <button class="big blue" data-house="pool">Pool Party · swim, splash, Shark Attack</button>
   <button class="big gray" id="houseBack">Back</button>
  </div>
 </div>
@@ -378,7 +379,7 @@ const PLAYER = {
   eyeHeight: 0.43,
   crouchEyeHeight: 0.2,
   // matched to the animation clips at baby scale (feet stay planted): walk clip 0.33 m/s, run 1.13 m/s
-  walkSpeed: 0.5, sprintSpeed: 1.25, crouchSpeed: 0.4,
+  walkSpeed: 0.5, sprintSpeed: 1.25, crouchSpeed: 0.4, swimSpeed: 0.62, swimSprint: 0.9,
   accel: 12, airAccel: 3,
   jumpHeight: 0.38, gravity: 12, maxFall: 9,
   stepHeight: 0.13       // can climb toy blocks and shoe piles
@@ -1511,7 +1512,14 @@ function stepPlayer(s, inp, dt) {
   s.standBlocked = !inp.crouch && s.crouched;
   s.height = s.crouched ? P.crouchHeight : P.height;
 
-  const speed = (s.crouched ? P.crouchSpeed : (inp.sprint && !s.walkOnly ? P.sprintSpeed : P.walkSpeed)) * (s.speedMul || 1);
+  s.swim = inPool(s);
+  if (s.waterOnly && POOL) {                                 // sharks stay in the water
+    const m = P.radius + 0.02;
+    s.x = Math.max(POOL.x0 + m, Math.min(POOL.x1 - m, s.x)); s.z = Math.max(POOL.z0 + m, Math.min(POOL.z1 - m, s.z));
+    if (s.y > 0.02) s.y = 0;
+    s.swim = true;
+  }
+  const speed = (s.swim ? (inp.sprint && !s.walkOnly ? P.swimSprint : P.swimSpeed) : s.crouched ? P.crouchSpeed : (inp.sprint && !s.walkOnly ? P.sprintSpeed : P.walkSpeed)) * (s.speedMul || 1);
   const k = Math.min(1, (s.grounded ? P.accel : P.airAccel) * dt);
   s.vx += (inp.dx * speed - s.vx) * k;
   s.vz += (inp.dz * speed - s.vz) * k;
@@ -1835,7 +1843,7 @@ function clearWorld() {
   specs.length = 0; colliders.length = 0; doors.length = 0; switches.length = 0; PLACEMENTS.length = 0; drawers.length = 0; HIDE_DRAWERS.length = 0; FIXTURES.length = 0; HIDE_ZONES.length = 0; HIDE_EXTRA.length = 0;
   for (const k in lights) delete lights[k];
   for (const k in ROOM_BY_ID) delete ROOM_BY_ID[k];
-  chairN = 0; curGroup = null; spawnState.last = -1;
+  chairN = 0; curGroup = null; spawnState.last = -1; POOL = null;
 }
 
 // Skirting boards follow the actual wall pieces that reach the floor, so doorways and arches stay clear.
@@ -2108,8 +2116,57 @@ function furnishPresetRoom(r, house) {
       break;
   }
 }
+// ---- the Pool Party level: a fenced backyard pool. Babies swim at floor height (the water is drawn over them);
+// the long sides are hedges so the only way across is through the water.
+let POOL = null;                                     // the water, when the pool level is loaded: { x0, x1, z0, z1, pads }
+function inPool(s) { return !!POOL && s.y < 0.06 && s.x > POOL.x0 && s.x < POOL.x1 && s.z > POOL.z0 && s.z < POOL.z1; }
+function loadPoolLevel() {
+  clearWorld();
+  ROOMS.length = OPENINGS.length = SWITCH_DEFS.length = SPAWNS.length = LOOT_SPOTS.length = PICKUPS.length = OUTLETS.length = 0;
+  const X1 = 13, Z1 = 8;
+  const style = DEFAULT_DATA.rooms.find(r => r.id === 'living');
+  const room = { ...style, id: 'yard', name: 'Pool', x0: 0, x1: X1, z0: 0, z1: Z1, floor: 0xd8cdb8, floorTex: 'concrete' };
+  ROOMS.push(room); ROOM_BY_ID.yard = room;
+  POOL = { x0: 3, x1: 10, z0: 0.75, z1: 7.25, pads: [] };
+  const r = 'yard', P = POOL;
+  // deck (west and east ends + the strips under the hedges); under the water an invisible floor to swim on
+  box(r, 0, P.x0, -0.1, 0, 0, Z1, room.floor, { tag: 'floor', tex: 'concrete' });
+  box(r, P.x1, X1, -0.1, 0, 0, Z1, room.floor, { tag: 'floor', tex: 'concrete' });
+  box(r, P.x0, P.x1, -0.1, 0, 0, P.z0, room.floor, { tag: 'floor', tex: 'concrete' });
+  box(r, P.x0, P.x1, -0.1, 0, P.z1, Z1, room.floor, { tag: 'floor', tex: 'concrete' });
+  box(r, P.x0, P.x1, -0.1, 0, P.z0, P.z1, 0x2f8fc4, { tag: 'floor', render: false });
+  // fence all round (collision slabs; the boards are drawn by privacyFence)
+  const fence = (x0, x1, z0, z1) => box(r, x0, x1, 0, 1.58, z0, z1, COL.wood, { tag: 'yardFence', render: false });
+  fence(0, 0.12, 0, Z1); fence(X1 - 0.12, X1, 0, Z1); fence(0, X1, 0, 0.12); fence(0, X1, Z1 - 0.12, Z1);
+  privacyFence('z', 0, 0, Z1, 1); privacyFence('z', X1, 0, Z1, -1); privacyFence('x', 0, 0, X1, 1); privacyFence('x', Z1, 0, X1, -1);
+  // hedge planters along the long sides: too tall to climb, so nobody walks round the water
+  for (const [z0, z1] of [[0.12, P.z0], [P.z1, Z1 - 0.12]]) {
+    box(r, P.x0 - 0.1, P.x1 + 0.1, 0, 0.42, z0, z1, 0xb7a58a, { tex: 'concrete' });
+    box(r, P.x0 - 0.05, P.x1 + 0.05, 0.42, 0.95, z0 + 0.05, z1 - 0.05, 0x4f8a3c, { tex: 'grass' });
+  }
+  // foam pads floating in the water: hop on one and the sharks can't get you
+  for (const [x, z, c] of [[5.1, 2.6, 0xff7aa8], [6.5, 5.2, 0x7ad3ff], [7.9, 2.8, 0xffd23f]]) {
+    box(r, x - 0.36, x + 0.36, 0, 0.09, z - 0.36, z + 0.36, c, { tag: 'pad' });
+    P.pads.push({ x, z });
+  }
+  // deck furniture: loungers, a lifeguard chair, a towel table
+  const lounger = (x, z) => { box(r, x - 0.32, x + 0.32, 0, 0.22, z - 0.7, z + 0.7, 0xf4f1ea); box(r, x - 0.32, x + 0.32, 0.22, 0.5, z + 0.45, z + 0.7, 0x5ba8d6); };
+  lounger(1.0, 1.4); lounger(1.0, 6.6); lounger(X1 - 1.0, 1.4); lounger(X1 - 1.0, 6.6);
+  legsTable(r, 11.2, 12.2, 3.5, 4.5, 0.5, 0.04, 0xf4f1ea, 0.05);
+  box(r, 1.5, 1.9, 0, 1.2, 3.8, 4.2, 0xe24a3a); box(r, 1.4, 2.0, 1.2, 1.26, 3.7, 4.3, 0xf4f1ea);   // lifeguard chair
+  // rubber ducks to throw at the sharks (a few on each deck, a couple bobbing in the water)
+  for (const [x, z] of [[2.4, 2.2], [2.4, 4.0], [2.4, 5.8], [10.6, 2.2], [10.6, 4.0], [10.6, 5.8], [4.2, 1.4], [8.8, 6.6], [6.5, 3.4]]) PICKUPS.push({ x, y: 0, z, type: 'duck', color: 0xffd23f });
+  for (let i = 0; i < 6; i++) {
+    const z = P.z0 + 0.7 + i * (P.z1 - P.z0 - 1.4) / 5;
+    SPAWNS.push({ x: 1.6, z, yaw: -Math.PI / 2 }, { x: X1 - 1.6, z, yaw: Math.PI / 2 });
+  }
+  finishBuild();
+  Object.assign(mapState, { name: 'Pool Party', source: 'preset', house: 'pool', warnings: [] });
+  return true;
+}
 function loadHouse(id) {
   if (id === 'default') { loadDefaultHouse(); return true; }
+  if (id === 'pool') return loadPoolLevel();
   if (!Object.hasOwn(HOUSE_LAYOUTS, id)) return false;
   const layout = HOUSE_LAYOUTS[id];
   clearWorld();
@@ -2593,6 +2650,7 @@ function spawnDeveloperItem(f, type) {
   return true;
 }
 function spawnExtras() {
+  if (match.mode === 'shark') return;                 // the pool has its rubber ducks; nothing else
   respawns.length = 0;
   for (const type of ['candy', 'cookie', 'cupcake', 'cake', 'poopcake', 'spikes', 'pan', 'guitar', 'book', 'duck', 'jar']) for (let k = 0; k < SPAWN_EXTRAS[type]; k++) spawnExtra(type);
   // a nerf blaster turns up now and then in the fighting modes (everyone gets one in Nerf War)
@@ -2647,6 +2705,7 @@ function itemNear(f, maxD) {
 }
 function pickUp(f, it) {
   if (!f.alive || f.down > 0 || !it || it.holder || it.placed || f.inCar) return false;
+  if (match.mode === 'shark' && f.shark) return false;           // no hands
   if ((match.mode === 'balloon' || match.mode === 'keepy') && !MELEE[it.type]?.thr && !POWERUPS[it.type]) return false;
   if (POWERUPS[it.type]) return eat(f, it);
   if (it.type === 'keys') { it.holder = f.id; it.pocket = true; f.hasKeys = true; emit({ type: 'pickup', f: f.id, item: 'keys', name: f.name }); return true; }
@@ -2710,6 +2769,7 @@ const MODES = {
   tag:    { name: 'Tag', blurb: 'Bonk or throw a toy to pass IT', limit: 120 },
   freeze: { name: 'Freeze Tag', blurb: 'IT freezes, friends thaw', limit: 150 },
   zombie: { name: 'Zombie Tag', blurb: 'Infect with direct hits or traps', limit: 150 },
+  shark:  { name: 'Shark Attack', blurb: "Swim across the pool without getting eaten. Caught, or too slow? You're a shark!", limit: 600, ready: 4, swim: 22 },
   keepy:  { name: 'Keepy Uppy', blurb: 'Keep one shared balloon off the floor. Last touch is safe', limit: 240 },
   balloon: { name: 'Balloon Pop', blurb: 'Throw toys at balloons. Last balloon standing wins', limit: 180 },
   lava:   { name: 'Floor is Lava', blurb: 'Climb above rising waves! Shove babies in', warn: 30, limit: 135 },
@@ -2730,7 +2790,7 @@ const KEEPY_SPAWN_DELAY = 5, KEEPY_FURNITURE_TIMEOUT = 3;
 function keepySpawnSites() {
   const sites = [];
   for (const room of ROOMS) {
-    if (room.id === 'outdoor' || room.id === 'yard') continue;
+    if (room.id === 'outdoor' || (room.id === 'yard' && ROOMS.length > 1)) continue;
     for (let x = room.x0 + 0.45; x < room.x1 - 0.4; x += 0.60) {
       for (let z = room.z0 + 0.45; z < room.z1 - 0.4; z += 0.60) {
         if (roomAt(x, z) !== room || !spawnValid({ x, z }) || firstOverlap(boxAt(x, 0.02, z, 1.7, 0.28))) continue;
@@ -2930,6 +2990,13 @@ const fighterById = id => fighters.find(f => f.id === id);
 function ruleHit(t, src, cause) {
   const m = match.mode;
   if (m === 'balloon' || m === 'keepy') return cause === 'left' ? 'normal' : 'none';
+  if (m === 'shark') {
+    if (src && t.shark && !src.shark && !match.over) {
+      if (/Throw$/.test(cause || '')) { stun(t, 1.2, src); t.root = Math.max(t.root || 0, 1.1); t.lungeT = 0; t.s.vx = t.s.vz = 0; emit({ type: 'sharkBonk', target: t.id, src: src.id }); }
+      else if (TAGGY(cause)) { t.root = Math.max(t.root || 0, 0.45); t.s.vx = t.s.vz = 0; }
+    }
+    return 'none';
+  }
   if (m === 'tag' || m === 'freeze' || m === 'zombie') {
     const thrown = m === 'tag' && /Throw$/.test(cause || '');
     const trap = m === 'zombie' && (cause === 'spikes' || cause === 'trap');
@@ -3044,13 +3111,14 @@ function updateHideProps(dt) {
 function setupMode() {
   const M = MODES[match.mode] || {};
   match.it = null; match.phase = null; match.left = M.limit || 0;
-  for (const f of fighters) { f.frozen = false; f.zombie = false; f.thaw = 0; f.itT = 0; f.tagEscape = 0; f.hidStun = 0; }
+  for (const f of fighters) { f.frozen = false; f.zombie = false; f.shark = false; f.lungeT = 0; f.thaw = 0; f.itT = 0; f.tagEscape = 0; f.hidStun = 0; if (f.s) f.s.waterOnly = false; }
   if (match.mode === 'tag' || match.mode === 'freeze') match.it = fighters[Math.floor(Math.random() * fighters.length)].id;
   if (match.mode === 'zombie') {                        // patient zero (two of them in big games)
     const pool = fighters.slice().sort(() => Math.random() - 0.5);
     for (const f of pool.slice(0, fighters.length >= 10 ? 2 : 1)) f.zombie = true;
     match.it = pool[0].id;
   }
+  if (match.mode === 'shark') setupShark();
   match.keepy = null;
   if (match.mode === 'keepy') setupKeepy();
   if (match.mode === 'lava') { match.phase = 'warn'; match.left = M.warn; match.lavaY = 0; match.perches = lavaPerches(); for (const f of fighters) f.lavaT = 0; }
@@ -3062,6 +3130,59 @@ function setupMode() {
       f.hideProp = nextHideProp();
       f.hidePropTime = f.hidePropCooldown = 0;
       if (f.bot) f.bot.hideSpot = null;
+    }
+  }
+}
+// ---- Shark Attack: babies swim from one end of the pool to the other; anyone caught (or still not across when time's up)
+// turns into a shark. Rounds go back and forth until one baby is left.
+function setupShark() {
+  const order = fighters.slice().sort(() => Math.random() - 0.5);
+  for (const f of order.slice(0, fighters.length >= 9 ? 2 : 1)) f.shark = true;
+  match.it = order[0].id; match.phase = 'ready'; match.left = MODES.shark.ready; match.side = 'east'; match.round = 1;
+  if (!POOL) return;
+  const babies = fighters.filter(f => !f.shark), sharks = fighters.filter(f => f.shark);
+  babies.forEach((f, i) => { const z = POOL.z0 + 0.5 + (i + 0.5) * (POOL.z1 - POOL.z0 - 1) / babies.length; f.s = newPlayerState({ x: POOL.x0 - 0.9 - (i % 2) * 0.55, z, yaw: -Math.PI / 2 }); f.yaw = -Math.PI / 2; });
+  sharks.forEach((f, i) => { f.s = newPlayerState({ x: (POOL.x0 + POOL.x1) / 2 + i * 0.8, z: (POOL.z0 + POOL.z1) / 2 + (i ? 1 : -0.6), yaw: Math.PI / 2 }); f.yaw = Math.PI / 2; });
+  for (const f of fighters) { f.s.waterOnly = !!f.shark; f.tp = (f.tp | 0) + 1; }
+}
+const sharkAcross = f => !!POOL && f.s.y < 0.4 && (match.side === 'east' ? f.s.x > POOL.x1 + 0.12 : f.s.x < POOL.x0 - 0.12);
+function turnShark(t, by, why) {
+  if (t.shark) return;
+  t.shark = true; t.s.waterOnly = true; t.stun = Math.max(t.stun, 1); t.root = Math.max(t.root || 0, 0.8);
+  if (t.held) dropHeld(t);
+  if (by) { by.root = Math.max(by.root || 0, 0.5); by.lungeT = 0; }               // a mouthful: the biter stops a moment
+  if (POOL && !inPool(t.s)) {                                                       // too slow: dropped into the middle of the pool
+    Object.assign(t.s, { x: (POOL.x0 + POOL.x1) / 2 + (Math.random() - 0.5) * 2, y: 0, z: (POOL.z0 + POOL.z1) / 2 + (Math.random() - 0.5) * 2, vx: 0, vz: 0 });
+    t.tp = (t.tp | 0) + 1;
+  }
+  if (t.bot) { t.bot.lane = null; t.bot.duck = null; }
+  emit({ type: 'sharked', target: t.id, src: by ? by.id : '', name: t.name, by: by ? by.name : '', why: why || 'eaten', left: fighters.filter(g => g.alive && !g.shark).length });
+}
+function updateShark(dt) {
+  const M = MODES.shark;
+  for (const f of fighters) { f.lungeT = Math.max(0, (f.lungeT || 0) - dt); f.s.waterOnly = !!f.shark && f.alive; }
+  if (!POOL) return;
+  const babies = () => fighters.filter(f => f.alive && !f.shark);
+  if (match.phase === 'ready') {
+    for (const f of babies()) f.root = Math.max(f.root || 0, 0.1);              // everyone lines up on the deck
+    if (match.left <= 0) { match.phase = 'swim'; match.left = M.swim; emit({ type: 'sharkGo', side: match.side, round: match.round }); }
+    return;
+  }
+  // chomp: a shark that touches a swimming baby (not one up on a foam pad or out on the deck)
+  for (const sh of fighters) {
+    if (!sh.alive || !sh.shark || sh.root > 0) continue;
+    for (const t of babies()) if (inPool(t.s) && Math.hypot(t.s.x - sh.s.x, t.s.z - sh.s.z) < (sh.lungeT > 0 ? 0.55 : 0.45)) turnShark(t, sh);
+  }
+  const left = babies();
+  if (match.left <= 0 || (left.length && left.every(sharkAcross))) {
+    for (const f of left) if (!sharkAcross(f)) turnShark(f, null, 'time');
+    const still = babies();
+    if (!still.length) endMode(match.it, 'The sharks got everybody! 🦈');
+    else if (still.length === 1 && fighters.length > 1) endMode(still[0].id, still[0].name + ' is the last baby swimming! 🏆');
+    else {
+      match.round++; match.side = match.side === 'east' ? 'west' : 'east'; match.phase = 'ready'; match.left = 3;
+      for (const f of still) if (f.bot) f.bot.lane = null;
+      emit({ type: 'sharkRound', round: match.round, side: match.side, left: still.length });
     }
   }
 }
@@ -3129,6 +3250,8 @@ function updateModes(dt) {
       if (alive.length <= 1) endMode(alive[0] && alive[0].id, alive[0] ? 'Last baby above the lava: ' + alive[0].name + '!' : 'Everybody melted! 🔥');
       else if (match.left <= 0) endMode(alive.length === 1 ? alive[0].id : null, 'Time! ' + alive.map(f => f.name).join(', ') + ' stayed off the lava.');
     }
+  } else if (m === 'shark') {
+    updateShark(dt);
   } else if (m === 'zombie') {
     const humans = fighters.filter(f => f.alive && !f.zombie);
     if (!humans.length) endMode(null, 'The horde got everybody! 🧟');
@@ -3194,6 +3317,12 @@ function meleeTarget(f, reach) {
 function act(f, kind) {           // kind: 'primary' (punch / swing / shoot) or 'secondary' (kick / throw)
   if (f.hidePropTime > 0) return null;
   if (match.mode === 'keepy') return actKeepy(f, kind);
+  if (match.mode === 'shark' && f.shark) {                // sharks don't punch: they lunge
+    if (!f.alive || f.cd > 0 || f.root > 0 || match.phase !== 'swim') return null;
+    f.lungeT = 0.42; f.cd = 2.2;
+    emit({ type: 'lunge', f: f.id, x: f.s.x, z: f.s.z });
+    return 'lunge';
+  }
   if (!f.alive || f.down > 0 || f.cd > 0 || f.s.hang || f.s.climb || f.inCar) return null;
   if (f.grab) releaseFurniture(f);                     // let go of the furniture to fight
   const h = f.held && f.held.type;
@@ -3390,8 +3519,10 @@ function segDist(px, pz, ax, az, bx, bz) {
 function syncFighterMovement(f) {
   const zombie = match.mode === 'zombie' && f.zombie;
   const tagSpeed = match.mode === 'tag' ? (f.tagEscape > 0 ? TAG_ESCAPE_SPEED : f.id === match.it ? 1.1 : 1) : 1;
-  const moveSpeed = zombie ? 1.15 : f.sugar > 0 ? COMBAT.sugarSpeed : 1;
+  const shark = match.mode === 'shark' && f.shark;
+  const moveSpeed = zombie ? 1.15 : shark ? (f.lungeT > 0 ? 2.1 : 1.08) : f.sugar > 0 ? COMBAT.sugarSpeed : 1;
   f.s.walkOnly = !!zombie;
+  f.s.waterOnly = shark && f.alive;
   f.s.speedMul = moveSpeed * tagSpeed * (f.grab ? 0.55 : 1);
 }
 function updateCombat(dt) {
@@ -3732,7 +3863,7 @@ function botThinkRaw(f, dt) {
     }
     return inp;
   }
-  if ((match.mode === 'tag' || match.mode === 'freeze' || match.mode === 'zombie' || match.mode === 'hide' || match.mode === 'lava') && !match.over) { modeBot(f, b, dt, inp, goTo); return inp; }
+  if ((match.mode === 'tag' || match.mode === 'freeze' || match.mode === 'zombie' || match.mode === 'hide' || match.mode === 'lava' || match.mode === 'shark') && !match.over) { modeBot(f, b, dt, inp, goTo); return inp; }
   const seekingGear = b.style.name === 'scavenger' && !f.held && b.item && tgt &&
     Math.hypot(tgt.s.x - f.s.x, tgt.s.z - f.s.z) > 1.6;
   if (tgt && !seekingGear) {
@@ -3984,6 +4115,7 @@ function modeBot(f, b, dt, inp, goTo) {
     }
     return;
   }
+  if (m === 'shark') { sharkBot(f, b, dt, inp, goTo); return; }
   if (m === 'zombie') {
     if (f.zombie) {                                       // shamble after the nearest baby
       let tgt = null, td = Infinity;
@@ -4105,6 +4237,81 @@ function modeBot(f, b, dt, inp, goTo) {
   if (door?.target) toggleDoor(door, f.s);
   // out in the open: become a prop as soon as the seek is on, but only while the seeker isn't looking (or it would know)
   if (!door && !hs.zone && match.phase === 'seek' && it && !(d < 10 && (!it.bot || botFacing(it, f)) && canSee(it, f))) activateHideProp(f);
+}
+// Shark Attack bots. Sharks hunt the nearest swimmer (or wait at the edge nearest the babies); babies grab a duck,
+// pick a lane away from the sharks, swim for the far deck, hop on a foam pad when a shark gets close, and throw ducks.
+function sharkBot(f, b, dt, inp, goTo) {
+  const P = POOL; if (!P) return;
+  const steer = (x, z, sprint) => {
+    const dx = x - f.s.x, dz = z - f.s.z, L = Math.hypot(dx, dz);
+    if (L < 0.08) return;
+    inp.dx = dx / L; inp.dz = dz / L; inp.sprint = sprint;
+    f.yaw = Math.atan2(-inp.dx, -inp.dz);
+  };
+  if (f.shark) {
+    if (f.root > 0 || match.phase !== 'swim') {                     // circle in the middle while the babies line up
+      if (match.phase === 'ready') { const a = match.time * 0.6 + f.id.length; steer((P.x0 + P.x1) / 2 + Math.cos(a) * 1.2, (P.z0 + P.z1) / 2 + Math.sin(a) * 1.2, false); }
+      return;
+    }
+    let tgt = null, best = 99;
+    for (const t of fighters) {
+      if (!t.alive || t.shark) continue;
+      const d = fdist(f, t), w = inPool(t.s) ? d : d + 5 + (t.s.y > 0.05 ? 3 : 0);      // swimmers first
+      if (w < best) { best = w; tgt = t; }
+    }
+    if (!tgt) return;
+    const m = 0.3;
+    let tx = tgt.s.x + tgt.s.vx * 0.35, tz = tgt.s.z + tgt.s.vz * 0.35;                // lead them a little
+    tx = Math.max(P.x0 + m, Math.min(P.x1 - m, tx)); tz = Math.max(P.z0 + m, Math.min(P.z1 - m, tz));
+    const d = fdist(f, tgt);
+    steer(tx, tz, inPool(tgt.s) && d < 3.5);
+    if (inPool(tgt.s) && d < 1.25 && d > 0.4 && f.cd <= 0 && Math.random() < dt * 4) act(f, 'primary');
+    return;
+  }
+  // ---- a baby
+  const sharks = fighters.filter(g => g.alive && g.shark);
+  let sh = null, sd = 99;
+  for (const g of sharks) { const d = fdist(f, g); if (d < sd) { sd = d; sh = g; } }
+  const goalX = match.side === 'east' ? P.x1 + 0.8 : P.x0 - 0.8;
+  if (match.phase !== 'swim' || sharkAcross(f)) {                  // on a deck: grab a rubber duck if there's one close
+    if (!f.held && f.root <= 0) {
+      const duck = items.find(it => it.type === 'duck' && !it.holder && !it.flying && Math.hypot(it.x - f.s.x, it.z - f.s.z) < 2.2 && !inPool({ x: it.x, y: 0, z: it.z }));
+      if (duck) { if (Math.hypot(duck.x - f.s.x, duck.z - f.s.z) < 0.35) pickUp(f, duck); else steer(duck.x, duck.z, false); return; }
+    }
+    if (sharkAcross(f) && Math.abs(f.s.x - goalX) > 0.4) steer(goalX, f.s.z, false);     // step back from the edge
+    return;
+  }
+  // a shark close by: duck at it, or hop up on a pad
+  if (f.held?.type === 'duck' && sh && sd < 2.4 && sd > 0.5 && f.cd <= 0 && sh.root <= 0) {
+    f.yaw = Math.atan2(-(sh.s.x - f.s.x), -(sh.s.z - f.s.z)); f.pitch = 0.12; act(f, 'secondary'); return;
+  }
+  const onPad = f.s.y > 0.05 && f.s.x > P.x0 && f.s.x < P.x1;
+  if (onPad && sh && sd < 2.0 && match.left > 5) return;             // safe up here: wait it out
+  if (sh && sd < 1.7 && inPool(f.s)) {
+    let pad = null, pd = 1.6;
+    for (const q of P.pads) { const d = Math.hypot(q.x - f.s.x, q.z - f.s.z), ds = Math.hypot(q.x - sh.s.x, q.z - sh.s.z); if (d < pd && ds > d * 0.7) { pd = d; pad = q; } }
+    if (pad) { steer(pad.x, pad.z, true); if (pd < 0.6) inp.jumpPressed = true; return; }
+  }
+  // wait on the deck while a shark is lurking right at the edge (unless the clock is running out)
+  if (!inPool(f.s) && !onPad && sh && sd < 1.3 && match.left > 7) return;
+  if (b.lane == null) {                                            // a lane across, away from where the sharks are
+    let bestZ = f.s.z, bestScore = -1e9;
+    for (let k = 0; k < 7; k++) {
+      const z = P.z0 + 0.5 + k * (P.z1 - P.z0 - 1) / 6;
+      const score = Math.min(...sharks.map(g => Math.abs(g.s.z - z)), 9) - Math.abs(z - f.s.z) * 0.3 + Math.random() * 0.6;
+      if (score > bestScore) { bestScore = score; bestZ = z; }
+    }
+    b.lane = bestZ;
+  }
+  let dx = goalX - f.s.x, dz = (b.lane - f.s.z) * 1.5;
+  const L0 = Math.hypot(dx, dz) || 1; dx /= L0; dz /= L0;
+  for (const g of sharks) {                                        // swerve away from sharks
+    const ax = f.s.x - g.s.x, az = f.s.z - g.s.z, d = Math.hypot(ax, az);
+    if (d < 2.4 && d > 0.01) { const k = (2.4 - d) / 2.4 * 1.6; dz += (az / d) * k; dx += (ax / d) * k * 0.4; }
+  }
+  const L = Math.hypot(dx, dz) || 1;
+  inp.dx = dx / L; inp.dz = dz / L; inp.sprint = true; f.yaw = Math.atan2(-inp.dx, -inp.dz);
+  if (onPad && (!sh || sd > 2)) inp.jumpPressed = true;                // hop back in and keep going
 }
 // a lead for a seeker bot: a drawer it watched someone climb into, or a peek it caught out of the corner of its eye
 function seekerTip(f) {
@@ -4361,6 +4568,7 @@ function setupMatch(opts) {
 loadDefaultHouse();
 
 global.CORE = {
+  get POOL() { return POOL; }, inPool, loadPoolLevel, sharkAcross,
   H, T, DOOR_H, EPS, DARK_LEVEL, PLAYER, FLOORS, FUTURE_STAIRS_ZONE, COL, MODEL_DIMS, PLACEMENTS,
   ROOMS, ROOM_BY_ID, OPENINGS, SPAWNS, SWITCH_DEFS, MATCH_CONFIG, WEAPON_TYPES, LOOT_SPOTS, PET_CONFIG,
   specs, colliders, doors, switches, lights,
@@ -6229,6 +6437,106 @@ function makeNerfBlaster() {
   addOutlines(g, 0.003);
   return { g, half: 0.025, grip: new THREE.Vector3(0.062, -0.05, 0) };
 }
+// A cartoon shark (faces +Z like the babies): blue-grey back, white belly, a big fin out of the water, a wagging tail
+function makeShark() {
+  const g = new THREE.Group(), body = new THREE.Group(), tail = new THREE.Group();
+  const grey = toonMat(0x6f8ea8), belly = toonMat(0xf2f4f2), dark = toonMat(0x1b1d22), white = toonMat(0xffffff), gum = toonMat(0xb8475a);
+  const blob = (sx, sy, sz, x, y, z, m, parent = body) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); parent.add(o); return o; };
+  const fin = (r, h, x, y, z, rx, rz, m = grey, parent = body, flat = 0.22) => { const o = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), m); o.scale.z = flat; o.position.set(x, y, z); o.rotation.set(rx, 0, rz); parent.add(o); return o; };
+  blob(0.17, 0.14, 0.46, 0, 0, 0, grey);
+  blob(0.145, 0.095, 0.4, 0, -0.045, 0.03, belly);
+  blob(0.09, 0.075, 0.2, 0, -0.005, 0.3, grey);                             // snout
+  const dorsal = fin(0.1, 0.25, 0, 0.21, -0.03, -0.42, 0); dorsal.scale.set(1, 1, 0.22); dorsal.rotation.y = Math.PI / 2;
+  fin(0.07, 0.2, 0.17, -0.07, 0.08, 0, -1.2).rotation.y = 0.5;               // pectoral fins
+  fin(0.07, 0.2, -0.17, -0.07, 0.08, 0, 1.2).rotation.y = -0.5;
+  tail.position.set(0, 0, -0.42); body.add(tail);
+  blob(0.07, 0.07, 0.14, 0, 0, -0.06, grey, tail);
+  const up = fin(0.08, 0.26, 0, 0.12, -0.15, -0.55, 0, grey, tail); up.rotation.y = Math.PI / 2;
+  const lo = fin(0.06, 0.18, 0, -0.08, -0.13, -2.4, 0, grey, tail); lo.rotation.y = Math.PI / 2;
+  for (const x of [-1, 1]) { blob(0.03, 0.035, 0.02, x * 0.085, 0.045, 0.37, dark); blob(0.01, 0.012, 0.006, x * 0.088, 0.055, 0.388, white); }
+  blob(0.07, 0.022, 0.03, 0, -0.06, 0.4, gum);                              // the grin
+  for (let i = -3; i <= 3; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.028, 5), white); t.position.set(i * 0.019, -0.045, 0.41 - Math.abs(i) * 0.008); t.rotation.x = Math.PI; body.add(t); }
+  g.add(body); addOutlines(g, 0.004);
+  g.userData = { body, tail, phase: Math.random() * 6 };
+  return g;
+}
+const SharkViews = {
+  map: new Map(),
+  get(f) { let g = this.map.get(f.id); if (!g) { g = makeShark(); scene.add(g); this.map.set(f.id, g); } return g; },
+  update(v, f, dt, isMe) {
+    const on = C.match.mode === 'shark' && f.shark && f.alive;
+    const g = on || this.map.has(f.id) ? this.get(f) : null;
+    if (!g) return false;
+    g.visible = on && !(isMe && Cam.mode === 'fp');
+    if (!on) return false;
+    const s = f.s, sp = Math.hypot(s.vx, s.vz), u = g.userData;
+    u.phase += dt * (3 + sp * 9);
+    let want = sp > 0.05 ? Math.atan2(s.vx, s.vz) : (f.yaw + Math.PI), d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+    g.rotation.y += d * Math.min(1, dt * 7);
+    g.position.set(s.x, -0.075 + Math.sin(u.phase * 0.35) * 0.012, s.z);
+    u.tail.rotation.y = Math.sin(u.phase) * (0.25 + Math.min(0.35, sp * 0.4));
+    u.body.rotation.z = Math.sin(u.phase * 0.5) * 0.05;
+    u.body.rotation.x = f.lungeT > 0 ? -0.12 : 0;
+    v.root.visible = false; v.blob.visible = false;
+    return true;
+  },
+  clear() { for (const g of this.map.values()) scene.remove(g); this.map.clear(); }
+};
+// the water, the tiled basin under it, the coping round the edge, and pool toys bobbing about
+const PoolFX = {
+  g: null, water: null, toys: [], goal: null, t: 0,
+  build() {
+    this.g = null; this.toys = []; this.goal = null;
+    const P = C.POOL; if (!P) return;
+    const g = this.g = new THREE.Group(), W = P.x1 - P.x0, D = P.z1 - P.z0, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, depth = 0.55;
+    const box = (sx, sy, sz, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); g.add(o); return o; };
+    const tile = Mat.get('yard', 0x9ad8ec, 'solid', 'tile'), deep = Mat.get('yard', 0x5bbbe0, 'solid', 'tile'), lane = Mat.get('yard', 0x1f5f9e), coping = Mat.get('yard', 0xf3efe6, 'solid', 'concrete');
+    box(W, 0.02, D, cx, -depth, cz, deep);                                                     // floor of the pool
+    for (let k = 1; k <= 3; k++) box(W - 1.2, 0.006, 0.12, cx, -depth + 0.012, P.z0 + k * D / 4, lane);   // lane lines
+    box(W, depth, 0.03, cx, -depth / 2, P.z0 + 0.015, tile); box(W, depth, 0.03, cx, -depth / 2, P.z1 - 0.015, tile);
+    box(0.03, depth, D, P.x0 + 0.015, -depth / 2, cz, tile); box(0.03, depth, D, P.x1 - 0.015, -depth / 2, cz, tile);
+    box(W + 0.36, 0.03, 0.18, cx, 0.012, P.z0 - 0.06, coping); box(W + 0.36, 0.03, 0.18, cx, 0.012, P.z1 + 0.06, coping);
+    box(0.18, 0.03, D, P.x0 - 0.06, 0.012, cz, coping); box(0.18, 0.03, D, P.x1 + 0.06, 0.012, cz, coping);
+    const wg = new THREE.PlaneGeometry(W - 0.02, D - 0.02, 28, 22); wg.rotateX(-Math.PI / 2);
+    this.water = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: 0x2fa6dc, specular: 0x6fa8c8, shininess: 30, transparent: true, opacity: 0.78, depthWrite: false }));
+    this.water.position.set(cx, -0.01, cz); this.water.renderOrder = 2; g.add(this.water);
+    this.base = wg.attributes.position.array.slice();
+    // pool toys: rubber rings, beach balls, noodles, an umbrella on the deck
+    const ring = (x, z, c1, c2) => {
+      const o = new THREE.Group();
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 10, 22), toonMat(c1)); t.rotation.x = Math.PI / 2; o.add(t);
+      for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.072, 10, 4, Math.PI / 8), toonMat(c2)); b.rotation.set(Math.PI / 2, 0, k * Math.PI / 2); o.add(b); }
+      o.position.set(x, 0.02, z); g.add(o); this.toys.push({ o, x, z, y: 0.02, ph: Math.random() * 6, spin: 0.2 }); addOutlines(o, 0.003);
+    };
+    const ball = (x, y, z, r = 0.14, float = true) => {
+      const o = new THREE.Group(), cols = [0xe8423a, 0xffffff, 0x2e7bd6, 0xffd23f, 0xffffff, 0x3cb371];
+      cols.forEach((c, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10, k * Math.PI / 3, Math.PI / 3), toonMat(c)); o.add(m); });
+      o.position.set(x, y + r, z); g.add(o); if (float) this.toys.push({ o, x, z, y: y + r * 0.7, ph: Math.random() * 6, spin: 0.5 }); addOutlines(o, 0.003);
+    };
+    const noodle = (x, z, c, a) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), toonMat(c)); o.rotation.set(0, a, Math.PI / 2); o.position.set(x, 0.0, z); g.add(o); this.toys.push({ o, x, z, y: 0.005, ph: Math.random() * 6, spin: 0, keep: true }); };
+    ring(P.x0 + 1.0, P.z1 - 0.7, 0xff6fa5, 0xffffff); ring(P.x1 - 1.2, P.z0 + 0.6, 0xffd23f, 0xff8a1f); ring(cx + 0.4, P.z1 - 1.0, 0x5fd0ff, 0xffffff);
+    ball(cx - 1.6, -0.03, P.z0 + 1.6); ball(P.x1 + 1.3, 0, P.z1 - 0.2, 0.15, false); ball(P.x0 - 1.4, 0, P.z0 + 0.3, 0.15, false);
+    noodle(cx - 0.4, P.z0 + 0.5, 0x7ed957, 0.3); noodle(P.x1 - 0.8, cz + 1.4, 0xff5fa2, -0.6); noodle(P.x0 + 0.9, cz - 0.4, 0xffb13b, 1.2);
+    // a striped umbrella over the east deck table
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), toonMat(0xf4f1ea)); pole.position.set(11.7, 0.85, 4.0); g.add(pole);
+    for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.35, 8, 1, true, k * Math.PI / 4, Math.PI / 4), toonMat(k % 2 ? 0xffffff : 0xe8423a)); c.material.side = THREE.DoubleSide; c.position.set(11.7, 1.75, 4.0); g.add(c); }
+    // where to swim to: a glowing strip on the far deck (Shark Attack)
+    this.goal = new THREE.Mesh(new THREE.PlaneGeometry(0.55, D - 0.3), new THREE.MeshBasicMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.4, depthWrite: false }));
+    this.goal.rotation.x = -Math.PI / 2; this.goal.position.set(0, 0.015, cz); this.goal.visible = false; g.add(this.goal);
+    World.root.add(g);
+  },
+  update(dt) {
+    if (!this.g) return;
+    this.t += dt; const t = this.t;
+    const a = this.water.geometry.attributes.position, b = this.base;
+    for (let i = 0; i < a.count; i++) { const x = b[i * 3], z = b[i * 3 + 2]; a.array[i * 3 + 1] = Math.sin(x * 2.1 + t * 1.6) * 0.008 + Math.cos(z * 2.7 - t * 1.3) * 0.007; }
+    a.needsUpdate = true; this.water.geometry.computeVertexNormals();
+    for (const y of this.toys) { y.o.position.y = y.y + Math.sin(t * 1.4 + y.ph) * 0.012; if (y.spin) y.o.rotation.y += dt * y.spin * 0.3; if (!y.keep) y.o.rotation.z = Math.sin(t + y.ph) * 0.06; }
+    const M = C.match, P = C.POOL, on = Game.state === 'playing' && M.mode === 'shark' && !M.over && P;
+    this.goal.visible = !!on;
+    if (on) { this.goal.position.x = M.side === 'east' ? P.x1 + 0.45 : P.x0 - 0.45; this.goal.material.opacity = 0.28 + Math.sin(t * 4) * 0.14; }
+  }
+};
 // foam darts in flight (the host decides hits; everyone draws the same dart from its 'dart' event)
 const DartFX = {
   live: new Map(), geo: null, mats: null,
@@ -7208,6 +7516,7 @@ const Player = {
       UI.msg(this.tucked.drawer ? (touchMode ? 'Hiding in the drawer! Hold PEEK to look out · USE or JUMP to climb out' : 'Hiding in the drawer! Hold X or right mouse to peek · E or Space to climb out')
                                 : (touchMode ? 'Hidden! Hold PEEK to ease the door open a crack' : 'Hidden! Hold X or right mouse to ease the door open a crack'));
     } else if (!this.tucked) this.tuckMsg = false;
+    if (C.match.mode === 'shark' && f.shark) jumpPressed = false;
     if (f.inDrawer) {                                 // lying in a drawer: no walking; jump (or use) climbs out
       if (jumpPressed) Game.interact();
       jumpPressed = false; f.pitch = Cam.pitch;
@@ -7273,7 +7582,7 @@ const Cam = {
   },
   update(dt, moveSpeed) {
     const s = Player.s, f = Player.f;
-    const eyeT = s.crouched ? P.crouchEyeHeight : P.eyeHeight;
+    const eyeT = s.crouched || s.swim ? P.crouchEyeHeight : P.eyeHeight;
     this.eye += (eyeT - this.eye) * Math.min(1, dt * 12);
     if (f.inCar) {                       // driving: booster-seat view or chase cam; heading drifts to follow the car
       const car = C.car, fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
@@ -7450,6 +7759,9 @@ const Game = {
     Sfx.init();
     const online = Net.role === 'host';
     const bots = this.mode === 'practice' ? 3 : online ? Net.botCount() : Settings.data.bots;
+    // Shark Attack is played at the pool; going back to another mode puts you back in the house you were in
+    if (this.mode === 'shark' && C.mapState.house !== 'pool') { this.housePrev = C.mapState.source === 'preset' || C.mapState.source === 'default' ? C.mapState.house : null; C.loadHouse('pool'); rebuildWorld(); }
+    else if (this.mode !== 'shark' && C.mapState.house === 'pool' && this.housePrev) { C.loadHouse(this.housePrev); rebuildWorld(); this.housePrev = null; }
     const f = C.setupMatch({ mode: this.mode, bots, name: online ? Net.name : 'You', humans: online ? Net.humans() : [] });
     Player.reset(f);
     DevTools.applyPlayer();
@@ -7721,6 +8033,17 @@ const Game = {
           if (who === me) { Cam.pitch += e.weapon === 'shotgun' ? 0.09 : 0.035; Cam.clampPitch(); if (e.ammo === 0) UI.msg('Out of ammo — Q to drop it'); }
           break;
         }
+        case 'sharked': {
+          const t = byId(e.target), k = t ? Sfx.volAt(t.s.x, t.s.z) : 0.5;
+          Sfx.noise(0.35, 0.18 * Math.max(k, 0.3), 700); Sfx.tone(130, 0.25, 'sawtooth', 0.06, 60);
+          if (t === me) { UI.toast(e.why === 'time' ? '⏰ Too slow — now you\'re a SHARK! 🦈' : '🦈 CHOMP! Now you\'re a shark — catch the swimmers!'); UI.msg(touchMode ? 'LUNGE at swimmers · babies on foam pads or the deck are safe' : 'Click to lunge at swimmers · babies on foam pads or the deck are safe'); }
+          else UI.toast((e.why === 'time' ? '⏰ ' + e.name + ' didn\'t make it' : '🦈 ' + e.name + ' got eaten') + ' · ' + e.left + ' left');
+          break;
+        }
+        case 'sharkGo': UI.toast('🏊 GO! Swim to the ' + (e.side === 'east' ? 'far' : 'other') + ' side!'); Sfx.tone(1250, 0.12, 'square', 0.07, 1250); setTimeout(() => Sfx.tone(1250, 0.35, 'square', 0.07, 1180), 160); break;
+        case 'sharkRound': UI.toast('🔁 Round ' + e.round + ' · ' + e.left + ' babies left — swim back!'); break;
+        case 'sharkBonk': { const t = byId(e.target); Sfx.tone(820, 0.08, 'sine', 0.12, 1400); if (t === me) UI.msg('Bonked by a rubber duck! 🦆'); break; }
+        case 'lunge': { const k = Sfx.volAt(e.x, e.z); if (k > 0.05) Sfx.noise(0.25, 0.12 * k, 900); break; }
         case 'hdrawer': {                                  // a dresser's bottom drawer slides open / shut
           const k = Sfx.volAt(e.x, e.z), by = byId(e.by);
           if (k > 0.04 && !e.hide) { Sfx.noise(0.22, 0.07 * k, 520); Sfx.tone(95, 0.16, 'triangle', 0.05 * k, 80); }
@@ -7896,7 +8219,7 @@ const Game = {
     const me = Player.f, total = C.fighters.length;
     if (C.MODES[this.mode] && this.mode !== 'battle' && this.mode !== 'nerf') {
       const m = C.MODES[this.mode], seeker = this.mode === 'hide' && me.id === C.match.it;
-      const iWon = this.won || (this.mode === 'freeze' && !C.match.winner && me.id !== C.match.it) || (this.mode === 'zombie' && (C.fighters.some(x => !x.zombie) ? !me.zombie : me.zombie)) || (this.mode === 'hide' && !C.match.winner && !seeker && me.alive);
+      const iWon = this.won || (this.mode === 'freeze' && !C.match.winner && me.id !== C.match.it) || (this.mode === 'zombie' && (C.fighters.some(x => !x.zombie) ? !me.zombie : me.zombie)) || (this.mode === 'hide' && !C.match.winner && !seeker && me.alive) || (this.mode === 'shark' && (C.match.winner === me.id || (!C.fighters.some(x => !x.shark) && me.shark)));
       $('endTitle').textContent = (iWon ? '🏆 You win! ' : '🏁 ') + m.name;
       $('endSub').innerHTML = (this.overText || '').replace(/</g, '&lt;') + (this.mode === 'tag' ? `<br>You were IT for <b>${(me.itT || 0).toFixed(1)} s</b>.` : '');
       if (iWon) { Sfx.victory(); setTimeout(() => Sfx.laugh(1), 600); }
@@ -8027,7 +8350,7 @@ const Hud = {
     $('hpFill').style.width = f.hp + '%';
     $('hpFill').style.background = f.hp > 50 ? '#6fdc6f' : f.hp > 25 ? '#ffd54a' : '#ff5a6e';
     $('hpText').textContent = f.hp;
-    const st = !f.alive ? '' : f.frozen ? '🧊 FROZEN 🧊' : C.match.mode === 'hide' && C.match.phase === 'hide' && C.match.it === f.id ? '' : f.down > 0 ? '💥 KNOCKED DOWN 💥' : f.root > 0 ? '🪤 STUCK! 🪤' : f.stun > 0 ? '💫 DAZED 💫' : '';
+    const st = !f.alive ? '' : f.frozen ? '🧊 FROZEN 🧊' : C.match.mode === 'hide' && C.match.phase === 'hide' && C.match.it === f.id ? '' : C.match.mode === 'shark' && C.match.phase === 'ready' ? '' : C.match.mode === 'shark' && f.shark && f.root > 0 ? '🦆 BONKED! 🦆' : f.down > 0 ? '💥 KNOCKED DOWN 💥' : f.root > 0 ? '🪤 STUCK! 🪤' : f.stun > 0 ? '💫 DAZED 💫' : '';
     $('stunned').classList.toggle('hidden', !st); if (st && $('stunned').textContent !== st) $('stunned').textContent = st;
     const h = f.held && f.held.type;
     const kb = !touchMode;
@@ -8100,6 +8423,12 @@ const Hud = {
         bar += '<div><b>' + rank + '</b></div>';
       }
       cls = M.phase === 'warn' ? '' : 'it';
+    } else if (mm === 'shark') {
+      const hum = C.fighters.filter(x => x.alive && !x.shark).length, where = M.side === 'east' ? 'far' : 'other';
+      if (f.shark) bar = `🦈 <b>You're a SHARK!</b> ${touchMode ? 'LUNGE' : 'Click to lunge'} at swimmers · ${hum} left` + (M.phase === 'swim' ? ' · ' + clock(M.left) : ' · get ready');
+      else if (M.phase === 'ready') bar = `🏊 <b>Get ready…</b> swim to the ${where} side · round ${M.round || 1} · ${Math.max(1, Math.ceil(M.left))}`;
+      else bar = C.sharkAcross(f) ? `✅ <b>Made it!</b> wait for the others · ${clock(M.left)}` : `🏊 <b>Swim to the ${where} side!</b> ${clock(M.left)} · ducks stun sharks · foam pads are safe`;
+      cls = f.shark ? 'zomb' : '';
     } else if (mm === 'zombie') {
       const hum = C.fighters.filter(x => x.alive && !x.zombie).length, zs = C.fighters.filter(x => x.zombie).length;
       bar = f.zombie ? `🧟 <b>You're a ZOMBIE!</b> Infect with direct hits or traps · ${hum} left · ${clock(M.left)}` : `🏃 <b>Survive!</b> ${zs} zombie${zs === 1 ? '' : 's'} · ${hum} babies left · ${clock(M.left)}`;
@@ -8117,12 +8446,12 @@ const Hud = {
     $('blind').classList.toggle('hidden', !blind);
     if (blind) { const t = `🙈 Counting… ${Math.ceil(M.left)}<small>Everyone is hiding. No peeking!</small>`; if ($('blind').innerHTML !== t) $('blind').innerHTML = t; }
     const alive = C.fighters.filter(x => x.alive).length;
-    const al = Game.mode === 'practice' ? '🎯 Practice' : mm === 'tag' || mm === 'freeze' ? '👶 ' + C.fighters.length : mm === 'zombie' ? `👶 ${C.fighters.filter(x => !x.zombie).length} · 🧟 ${C.fighters.filter(x => x.zombie).length}` : `👶 ${alive} left`;
+    const al = Game.mode === 'practice' ? '🎯 Practice' : mm === 'tag' || mm === 'freeze' ? '👶 ' + C.fighters.length : mm === 'zombie' ? `👶 ${C.fighters.filter(x => !x.zombie).length} · 🧟 ${C.fighters.filter(x => x.zombie).length}` : mm === 'shark' ? `👶 ${C.fighters.filter(x => !x.shark).length} · 🦈 ${C.fighters.filter(x => x.shark).length}` : `👶 ${alive} left`;
     if ($('aliveBox').textContent !== al) $('aliveBox').textContent = al;
     // touch buttons follow what's in your hands
     if (touchMode) {
       const inCar = f.inCar;
-      $('tHit').textContent = Game.mode === 'keepy' ? 'BAT' : GUNLIKE(h) ? 'SHOOT' : C.MELEE[h] ? 'BONK' : h === 'spikes' ? (f.held.armed ? 'SET' : 'ARM') : 'PUNCH';
+      $('tHit').textContent = Game.mode === 'shark' && f.shark ? 'LUNGE' : Game.mode === 'keepy' ? 'BAT' : GUNLIKE(h) ? 'SHOOT' : C.MELEE[h] ? 'BONK' : h === 'spikes' ? (f.held.armed ? 'SET' : 'ARM') : 'PUNCH';
       $('tKick').textContent = Player.tucked ? 'PEEK' : Game.mode === 'keepy' ? 'THROW' : C.MELEE[h] ? (C.MELEE[h].thr ? 'THROW' : 'SMASH') : 'KICK';
       $('tHit').classList.toggle('hidden', inCar); $('tKick').classList.toggle('hidden', inCar);
       $('tDrop').classList.toggle('hidden', inCar || !f.held);
@@ -8252,7 +8581,7 @@ $('skinConfirm').onclick = () => SkinPicker.confirm();
 $('skinBack').onclick = () => SkinPicker.cancel();
 $('btnPlay').onclick = () => { Sfx.init(); SkinPicker.open('menu', () => Game.startMatch(Settings.data.mode || 'battle')); };
 // game mode picker
-const MODE_ORDER = ['battle', 'nerf', 'keepy', 'lava', 'balloon', 'tag', 'zombie', 'hide'];
+const MODE_ORDER = ['battle', 'nerf', 'keepy', 'lava', 'balloon', 'tag', 'zombie', 'hide', 'shark'];
 if (Settings.data.mode === 'freeze') Settings.data.mode = 'zombie';
 function showMode() { const m = C.MODES[Settings.data.mode] ? Settings.data.mode : 'battle'; $('modeName').textContent = C.MODES[m].name; $('modeBlurb').textContent = C.MODES[m].blurb; }
 function stepMode(d) { const i = MODE_ORDER.indexOf(Settings.data.mode); Settings.data.mode = MODE_ORDER[(Math.max(0, i) + d + MODE_ORDER.length) % MODE_ORDER.length]; Settings.save(); showMode(); }
@@ -8358,7 +8687,7 @@ const MapIO = {
 $('btnImport').onclick = () => $('mapFile').click();
 $('mapFile').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) MapIO.importFile(f); e.target.value = ''; };
 $('btnExport').onclick = () => MapIO.exportFile();
-const HOUSE_NAMES = { default: 'Original House', grand: 'Grand House', garden: 'Backyard House' };
+const HOUSE_NAMES = { default: 'Original House', grand: 'Grand House', garden: 'Backyard House', pool: 'Pool Party' };
 let housePickerReturn = 'menu';
 $('btnDefault').onclick = () => { housePickerReturn = 'menu'; UI.hide('menu'); UI.show('housePicker'); };
 $('houseBack').onclick = () => { UI.hide('housePicker'); UI.show(housePickerReturn); if (housePickerReturn === 'lobby') Net.lobbyChanged(); };
@@ -8510,7 +8839,7 @@ const Net = {
   // ---- what the host picked for the next round (mode, bots, house), changeable while friends wait in the room
   LOBBY_MODES: null,
   botCount() { const n = Settings.data.netBots; return Number.isFinite(n) ? Math.max(0, Math.min(BOTS_MAX, n)) : Settings.data.bots; },
-  houseName() { const h = C.mapState.source === 'preset' ? C.mapState.house : C.mapState.source === 'default' ? 'default' : null; return h ? (HOUSE_NAMES[h] || h) : (C.mapState.name || 'Custom map'); },
+  houseName() { if (this.lobbyMode === 'shark') return HOUSE_NAMES.pool; const h = C.mapState.source === 'preset' ? C.mapState.house : C.mapState.source === 'default' ? 'default' : null; return h ? (HOUSE_NAMES[h] || h) : (C.mapState.name || 'Custom map'); },
   setupText() {
     const m = this.lobbyMode, n = this.botCount();
     const name = m === 'practice' ? 'Practice' : C.MODES[m]?.name || 'Baby Brawl';
@@ -8554,7 +8883,7 @@ const Net = {
       f: C.fighters.map(f => ({ id: f.id, n: f.name, sk: f.skin, cp: r3(f.carPull || 0), gr: f.grab ? [f.grab, f.grabSide] : null, x: r3(f.s.x), y: r3(f.s.y), z: r3(f.s.z), vx: r3(f.s.vx), vz: r3(f.s.vz), yw: r3(f.yaw), pt: r3(f.pitch),
         hp: f.hp, a: f.alive ? 1 : 0, st: r3(f.stun), dn: r3(f.down || 0), su: r3(f.sugar || 0), te: r3(f.tagEscape || 0), sg: r3(f.strong || 0), rt: r3(f.root || 0), fz: f.frozen ? 1 : 0, zb: f.zombie ? 1 : 0, hd: f.hiddenIn || '', it: r3(f.itT || 0), ac: f.act || '', at: r3(f.actT), h: f.held ? f.held.id : '', k: f.hasKeys ? 1 : 0, c: f.inCar ? 1 : 0,
         g: f.s.grounded ? 1 : 0, cr: f.s.crouched ? 1 : 0, hg: f.s.hang ? [r3(f.s.hang.nx), r3(f.s.hang.nz)] : 0, cl: f.s.climb ? [r3(f.s.climb.nx), r3(f.s.climb.nz), r3(f.s.climb.ease || 0)] : 0,
-        prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null, dr: f.inDrawer || '', pk: f.peek ? 1 : 0,
+        prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null, dr: f.inDrawer || '', pk: f.peek ? 1 : 0, sh: f.shark ? 1 : 0, lu: r3(f.lungeT || 0),
         gh: C.match.mode === 'keepy' && f.ghostState ? [r3(f.ghostState.x), r3(f.ghostState.y), r3(f.ghostState.z), f.ghostState.crouched ? 1 : 0] : null,
         kl: f.kills, ca: f.cause || '', tp: f.tp | 0, hu: f.human || f.isPlayer ? 1 : 0, du: f.dummy ? 1 : 0 })),
       i: C.items.map(i => ({ id: i.id, ty: i.type, x: r3(i.x), y: r3(i.y), z: r3(i.z), ho: i.holder || '', po: i.pocket ? 1 : 0, fl: i.flying ? 1 : 0, am: i.ammo, co: i.color, mo: i.model, pl: i.placed ? 1 : 0, lv: i.live ? 1 : 0, hi: i.hidden ? 1 : 0, ar: i.armed ? 1 : 0, ow: i.owner, sp: i.sprungT ? r3(i.sprungT) : 0 })),
@@ -8562,7 +8891,7 @@ const Net = {
       ou: C.OUTLETS.map(o => o.used ? 1 : 0),
       d: C.doors.map(d => d.target), dp: C.doors.map(d => d.peekBy != null ? 1 : 0), hd: C.HIDE_DRAWERS.map(h => [h.goal, h.occ || '', r3(h.closeT)]), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
-      m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
+      sd: [C.match.side || '', C.match.round || 0], m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
         last: C.match.keepy.last, delay: r3(C.match.keepy.delay), round: C.match.keepy.round } : null,
       ev
@@ -8667,6 +8996,7 @@ const Net = {
       const mine = f.id === me;
       f.hideProp = q.prop?.[0] || null; f.hidePropTime = q.prop?.[1] || 0; f.hidePropCooldown = q.prop?.[2] || 0;
       const wasInDrawer = f.inDrawer; f.inDrawer = q.dr || null; if (!mine) f.peek = !!q.pk;
+      f.shark = !!q.sh; f.lungeT = q.lu || 0; f.s.waterOnly = f.shark && C.match.mode === 'shark';
       f.carPull = q.cp || 0;
       f.grab = q.gr?.[0] ?? null; f.grabSide = q.gr?.[1] ?? null;
       f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
@@ -8731,6 +9061,7 @@ const Net = {
       car.speed = S.car[3]; car.started = !!S.car[4]; car.driver = C.fighters.find(f => f.id === S.car[5]) || null;
     }
     C.match.keepy = S.keepy || null;
+    if (S.sd) { C.match.side = S.sd[0] || null; C.match.round = S.sd[1] || 0; }
     C.match.mode = S.m[0]; C.match.over = !!S.m[1]; C.match.winner = S.m[2] || null; C.match.it = S.m[3] || null; C.match.phase = S.m[4] || null; C.match.left = S.m[5] || 0; C.match.lavaY = S.m[6] || 0;
   },
   clientTick(dt) {
@@ -8841,7 +9172,7 @@ function rebuildWorld() {
   RoomLight.level = {};
   World.root = new THREE.Group(); scene.add(World.root);
   buildWorldMeshes(); RoomLight.init();
-  buildDoorViews(); buildDrawerViews(); buildSwitchViews(); loadDoorModels(); buildDebugMarkers();
+  buildDoorViews(); buildDrawerViews(); buildSwitchViews(); loadDoorModels(); buildDebugMarkers(); PoolFX.build();
   // models load progressively (indoors first, outside last); primitives stand in meanwhile
   const gen = World.gen;
   const queue = C.PLACEMENTS.slice().sort((a, b) => (a.room === 'outdoor') - (b.room === 'outdoor'));
@@ -9082,7 +9413,7 @@ const FPFists = {
   update(dt, speed) {
     if (!this.root) this.build();
     const f = Player.f;
-    const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !f.inDrawer && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
+    const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !f.inDrawer && !(C.match.mode === 'shark' && f.shark) && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
     this.root.visible = !!show;
     if (!show) return;
     const tone = FP_SKIN_TONE[f.skin] ?? 0xf4c9a8;
@@ -9167,7 +9498,8 @@ function updateFighterViews(dt, playerSpeed) {
     }
     const sp = isMe ? playerSpeed : Math.hypot(s.vx, s.vz);
     if (v.laid && !f.inDrawer) { v.root.rotation.set(0, v.root.rotation.y, 0); v.laid = false; }
-    v.root.position.set(s.x, s.y, s.z);
+    const swimming = C.inPool(s) || (C.match.mode === 'shark' && f.shark);
+    v.root.position.set(s.x, s.y - (swimming ? 0.13 : 0), s.z);
     const ledge = s.hang || s.climb;
     let want = null;
     const grabbed = f.grab && C.PLACEMENTS.find(p => p.id === f.grab);
@@ -9186,8 +9518,10 @@ function updateFighterViews(dt, playerSpeed) {
     const ducked = !isMe && f.hiddenIn && me && Math.hypot(me.s.x - s.x, me.s.z - s.z) > 0.9 && !(Player.gs && Math.hypot(Player.gs.x - s.x, Player.gs.z - s.z) < 0.9);
     if (!isMe) { v.root.visible = !f.inCar && !ducked; v.blob.visible = !f.inCar && !ducked; }
     else if (f.inCar) { v.root.visible = false; v.blob.visible = false; }
-    animateBaby(v, dt, s.grounded, s.crouched, sp, s, f);
+    animateBaby(v, dt, s.grounded, s.crouched || swimming, sp, s, f);
     if (f.inDrawer) layInDrawer(v, f);
+    if (swimming) v.blob.visible = false;
+    SharkViews.update(v, f, dt, isMe);
     tintBaby(v, lightAt(s.x, s.z), f.frozen, f.zombie);
     v.blob.position.set(s.x, C.groundHeightBelow(s.x, s.z, s.y + 0.02) + 0.004, s.z);
     if (v.tag) {
@@ -9257,7 +9591,7 @@ function tick(fixedDt) {
     UI.setPrompt(Game.target);
     Cam.update(dt, speed);
     updateFighterViews(dt, speed);
-    Items.update(dt); Traps.update(dt); FX.update(dt); DartFX.update(dt); CarView.update(dt); Hud.update(dt); FPFists.update(dt, speed);
+    Items.update(dt); Traps.update(dt); FX.update(dt); DartFX.update(dt); PoolFX.update(dt); CarView.update(dt); Hud.update(dt); FPFists.update(dt, speed);
     Debug.update(dt, Game.target);
   } else if (Game.state === 'menu') {
     menuT += dt;

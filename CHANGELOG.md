@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 (late)
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - New Pool Party level: a fenced pool with foam pads, rubber ducks, rings, beach balls, noodles, loungers and an umbrella.
+  - Babies swim in the water.
+  - New Shark Attack mode: babies swim across before the timer runs out, sharks eat swimmers, rubber ducks stun sharks, and caught or slow babies become sharks.
+- Verified headless: full bot matches, playing as the shark, every mode on the pool level, two-tab online sync, and the release file at desktop and phone sizes with no page errors. Rollback revision is 25bba4c.
+
 ## 2026-12-02
 
 - Updated Baby Battle Central (`games/baby-battle-central/index.html`) — Hide & Seek:
