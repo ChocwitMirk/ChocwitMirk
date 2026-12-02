@@ -468,7 +468,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
     </div>
     <div class="tb-group" id="tb-tools">
       <button data-tool="select" title="Select (Q) — click, Shift-click, drag a box" data-icon="select">Select</button>
-      <button data-tool="move" title="Move (W)" data-icon="move">Move</button>
+      <button data-tool="move" title="Move (Shift+W)" data-icon="move">Move</button>
       <button data-tool="rotate" title="Rotate (E)" data-icon="rotate">Rotate</button>
       <button data-tool="scale" title="Scale (R)" data-icon="scale">Scale</button>
     </div>
@@ -581,7 +581,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.47.0';
+  CM.VERSION = '0.51.0';
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -699,6 +699,40 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
     },
   };
   CM.defaultProfile = 'looting_legends';
+  const bases = Object.keys(CM.profiles);
+  const key = 'cm.customProfiles';
+  function readSaved() {
+    try { return Object.entries(JSON.parse(root.localStorage.getItem(key)) || {}); }
+    catch { return []; }
+  }
+  function restore(id, data) {
+    if (typeof id !== 'string' || !/^custom_[a-z0-9-]{1,64}$/.test(id) ||
+        typeof data?.name !== 'string' || !data.name.trim() || data.name.length > 80 || !bases.includes(data.base)) return false;
+    if (Object.hasOwn(CM.profiles, id)) {
+      return CM.profiles[id].name === data.name && CM.profiles[id].base === data.base;
+    }
+    CM.profiles[id] = { ...CM.profiles[data.base], id, name: data.name, base: data.base };
+    return true;
+  }
+  for (const [id, data] of readSaved()) restore(id, data);
+  CM.CustomProfiles = {
+    bases, restore,
+    create(name, base) {
+      name = name.trim();
+      if (!name || name.length > 80) throw new Error('Enter a game profile name of up to 80 characters.');
+      if (Object.values(CM.profiles).some((profile) => profile.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error('A profile with that name already exists.');
+      }
+      const id = 'custom_' + root.crypto.randomUUID();
+      if (!restore(id, { name, base })) throw new Error('Choose a valid starting profile.');
+      try {
+        const profiles = Object.fromEntries(readSaved());
+        profiles[id] = { name, base };
+        root.localStorage.setItem(key, JSON.stringify(profiles));
+      } catch { CM.log('Save the map to keep its profile. Browser storage is unavailable.', 'warn'); }
+      return id;
+    },
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -3685,6 +3719,12 @@ vec4 cmWallNrm;
     const warnings = applied.length ? ['Upgraded project format: ' + applied.join(', ')] : [];
     const world = defaultWorld({ name: doc.meta && doc.meta.name, profile: doc.meta && doc.meta.profile });
     Object.assign(world.meta, doc.meta || {});
+    if ((world.meta.customProfile && !CM.CustomProfiles.restore(world.meta.profile, world.meta.customProfile)) ||
+        !Object.hasOwn(CM.profiles, world.meta.profile)) {
+      warnings.push('The game profile is unavailable. Using the default profile.');
+      delete world.meta.customProfile;
+      world.meta.profile = CM.defaultProfile;
+    }
     world.settings = Object.assign(world.settings, doc.settings || {});
     world.settings.grid = Object.assign(defaultWorld().settings.grid, (doc.settings || {}).grid || {});
     if (doc.terrain) {
@@ -10404,7 +10444,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     _frame() {
       const dt = Math.min(this.clock.getDelta(), 0.1);
       if (this.fly) this._updateFly(dt);
-      else if (!this.editor.playtest || !this.editor.playtest.active) this._updateArrowPan(dt);
+      else if (!this.editor.playtest || !this.editor.playtest.active) this._updateCameraPan(dt);
       for (const fn of this.frameCallbacks) fn(dt);
       const playing = this.editor.playtest && this.editor.playtest.active;
       if (!this.fly && !playing) this.controls.update();
@@ -10537,12 +10577,12 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       if (this.keys.has('q')) cam.position.y -= speed;
     }
 
-    _updateArrowPan(dt) {
+    _updateCameraPan(dt) {
       let dx = 0, dz = 0;
-      if (this.keys.has('arrowup')) dz -= 1;
-      if (this.keys.has('arrowdown')) dz += 1;
-      if (this.keys.has('arrowleft')) dx -= 1;
-      if (this.keys.has('arrowright')) dx += 1;
+      if (this.keys.has('arrowup') || this.keys.has('w')) dz -= 1;
+      if (this.keys.has('arrowdown') || this.keys.has('s')) dz += 1;
+      if (this.keys.has('arrowleft') || this.keys.has('a')) dx -= 1;
+      if (this.keys.has('arrowright') || this.keys.has('d')) dx += 1;
       if (!dx && !dz) return;
       const cam = this.camera;
       const fwd = cam.getWorldDirection(new THREE.Vector3()); fwd.y = 0;
@@ -10621,7 +10661,13 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     _bindInput() {
       const el = this.renderer.domElement;
       const isTyping = (e) => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); };
-      window.addEventListener('keydown', (e) => { if (!isTyping(e)) this.keys.add(e.key.toLowerCase()); });
+      window.addEventListener('keydown', (e) => {
+        if (isTyping(e) || document.querySelector('.modal-backdrop.open')) return;
+        const key = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey || e.altKey) && ['w', 'a', 's', 'd'].includes(key)) return;
+        if (key === 'w' && e.shiftKey && !this.fly && !this.editor.playtest?.active) return;
+        this.keys.add(key);
+      });
       window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
       window.addEventListener('blur', () => this.keys.clear());
       el.addEventListener('pointerdown', (e) => {
@@ -10904,6 +10950,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       if (e.playtest && e.playtest.active) return;
       if (mode !== 'place') this._clearGhost();
       if (this.mode === 'line' && mode !== 'line' && e.lineTool) e.lineTool.cancel();
+      if (this.mode === 'building' && mode !== 'building') e.buildPanel?.stamp.hide();
       if (mode !== 'place' && CM.Magnets) CM.Magnets.hide();
       this.mode = mode;
       e.viewport.renderer.domElement.classList.toggle('picking-material', mode === 'eyedropper');
@@ -11017,6 +11064,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       if (tc.dragging || (tc.axis && tc.object)) return; // gizmo has the pointer
 
       if (this.mode === 'line') { if (ed.lineTool) ed.lineTool.down(e); return; }
+      if (this.mode === 'building') { ed.buildPanel.stamp.click(e); return; }
       if (this.mode === 'eyedropper') {
         const hit = this._surfaceHit(e, false);
         if (!hit) return;
@@ -11089,6 +11137,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       }
       if (this.mode === 'spawn') { this._spawnMove(e); return; }
       if (this.mode === 'line') { if (ed.lineTool) ed.lineTool.move(e); return; }
+      if (this.mode === 'building') { ed.buildPanel.stamp.move(e); return; }
       if (this.mode === 'terrain') {
         const hit = this._surfaceHit(e, false);
         if (this._stroke && hit) {
@@ -11652,14 +11701,15 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         return;
       }
       if (ed.viewport.fly && 'wasdqe'.includes(k)) return; // movement keys while flying
+      if (k === 'w' && e.shiftKey && !e.altKey && !e.repeat) { e.preventDefault(); this.setMode('move'); return; }
       const map = {
-        q: () => this.setMode('select'), w: () => this.setMode('move'), e: () => this.setMode('rotate'), r: () => this.setMode('scale'),
+        q: () => this.setMode('select'), e: () => this.setMode('rotate'), r: () => this.setMode('scale'),
         t: () => this.setMode('terrain', { tool: this.brush.tool === 'paint' ? 'raise' : this.brush.tool }),
         b: () => this.setMode('terrain', { tool: 'paint' }),
         i: () => this.setMode('eyedropper'),
         escape: () => {
           if (this.mode === 'spawn' && ed.spawns.selected) ed.spawns.select(null);
-          else if (this.mode === 'place' || this.mode === 'terrain' || this.mode === 'spawn' || this.mode === 'eyedropper') this.setMode('select');
+          else if (this.mode === 'place' || this.mode === 'terrain' || this.mode === 'spawn' || this.mode === 'eyedropper' || this.mode === 'building') this.setMode('select');
           else { ed.selection.clear(); ed.spawns.select(null); }
         },
         delete: () => { if (!this.deleteSpawn()) this.deleteSelection(); }, backspace: () => { if (!this.deleteSpawn()) this.deleteSelection(); },
@@ -12885,7 +12935,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         if (!bytes) throw new Error(`"${meta ? meta.file : fileId}" is not in this browser's asset library — import it again.`);
         CM.emit('export:progress', { pct: 50, msg: 'Loading ' + (meta ? meta.name : fileId) + '…' });
         const gltf = await this.parse(bytes);
-        const info = meta && meta.gameMap ? CM.GameImport.prepareGameMap(gltf) : this.prepare(gltf, meta ? meta.maxTexture : 2048);
+        const info = meta && meta.gameMap ? CM.GameImport.prepareGameMap(gltf, { separateNodes: meta.separateNodes }) : this.prepare(gltf, meta ? meta.maxTexture : 2048);
         // animations attached in the Character Studio (retargeted from the animation library)
         if (meta && !meta.gameMap && meta.anims && meta.anims.length && CM.charStudio) {
           try { await CM.charStudio.augmentInfo(meta, info); } catch (err) { CM.log(`Library animations for ${meta.name} could not be applied: ${err.message}`, 'warn'); }
@@ -12979,19 +13029,20 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
           <button class="imp-choice" data-c="folder"><b>A whole folder</b><span>Every .glb inside a folder and its subfolders, sorted into palette categories.</span></button>
           <button class="imp-choice" data-c="tibia"><b>Tibia map (.otbm)</b><span>Convert an OTBM map (Dewral / RME) into a 3D map: terrain, water, roads, walls, trees, items and spawns. Uses the bundled 9.86 item table.</span></button>
           <button class="imp-choice" data-c="game"><b>From a game ★</b><span>Your captured game maps (Motorcycle Metalhead, Downhill Delinquents…), or run any three.js game from its HTML / folder and capture its map as editable pieces. Also .gltf and .obj models.</span></button>
+          <button class="imp-choice" data-c="map-pieces"><b>Map / scene .glb (editable pieces)</b><span>Place separate mesh nodes in their original positions. For static maps with separately exported objects.</span></button>
           <button class="imp-choice" data-c="map"><b>Map / scene .glb (one piece)</b><span>Bring in a complete map .glb as one piece, then move, rotate, scale and ghost it to line it up with this map.</span></button>
         </div>`,
         buttons: [{ label: 'Cancel' }],
         onOpen: (box) => box.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => {
           document.getElementById('modal').classList.remove('open');
           const c = b.dataset.c;
-          if (c === 'characters') this.editor.charStudio.open(); else if (c === 'map') this.importMap(); else if (c === 'tibia') this.editor.tibiaImporter.start(); else if (c === 'game') this.editor.gameImport.menu(); else if (c === 'models') this.editor.gameImport.pickModels(); else this.pickAndImport(c === 'folder');
+          if (c === 'characters') this.editor.charStudio.open(); else if (c === 'map' || c === 'map-pieces') this.importMap(c === 'map-pieces'); else if (c === 'tibia') this.editor.tibiaImporter.start(); else if (c === 'game') this.editor.gameImport.menu(); else if (c === 'models') this.editor.gameImport.pickModels(); else this.pickAndImport(c === 'folder');
         })),
       });
     }
 
     /** Import a complete map/scene GLB as one object, placed at the map centre ready to align. */
-    async importMap() {
+    async importMap(separateNodes = false) {
       const input = document.createElement('input');
       input.type = 'file'; input.accept = '.glb';
       const f = await new Promise((resolve) => { input.onchange = () => resolve(input.files[0] || null); input.click(); });
@@ -13001,6 +13052,10 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       try {
         CM.emit('export:progress', { pct: 20, msg: `Reading ${f.name} (${(f.size / 1048576).toFixed(1)} MB)…` });
         const buf = await f.arrayBuffer();
+        if (separateNodes) {
+          await ed.gameImport.importGameGlb(buf, { name: prettyName(f.name), id: 'map_pieces_' + hashId(f.name, f.size), separateNodes });
+          return;
+        }
         const gltf = await this.parse(buf);
         const id = hashId(f.name, f.size);
         const meta = { id, file: f.name, name: prettyName(f.name), size: f.size, category: 'Imported Maps', split: false, parts: [], skinned: false, maxTexture: 2048, added: new Date().toISOString(), thumbs: {} };
@@ -13589,24 +13644,37 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
   // ------------------------------------------------------------------ captured map → prototypes + placements
   /** Library info for a captured map GLB: one root per prototype (identity transform). */
   function prepareGameMap(gltf, opts = {}) {
-    const scene = gltf.scene || gltf.scenes[0];
+    const scene = gltf.scene || gltf.scenes?.[0];
+    if (!scene) throw new Error('The GLB contains no scene.');
     scene.updateMatrixWorld(true);
     const protos = [], byKey = new Map(), placements = [], markers = [];
     // a map exported as one root (or root → root): use the pieces inside it
     let nodes = scene.children;
     while (nodes.length === 1 && !nodes[0].isMesh && nodes[0].children.length > 1 && !(nodes[0].userData || {}).cmProto) nodes = nodes[0].children;
+    if (opts.separateNodes) {
+      nodes = [];
+      let count = 0;
+      scene.traverseVisible((node) => {
+        if (!node.isMesh || !node.geometry?.attributes?.position) return;
+        if (node.isSkinnedMesh) throw new Error('This map contains a rigged mesh. Export the static map objects separately from characters.');
+        nodes.push(node);
+        count += node.isInstancedMesh ? node.count : 1;
+        if (count > 5000) throw new Error('The map has more than 5,000 pieces. Export it in smaller sections before importing.');
+      });
+      if (count < 2) throw new Error(count ? 'This GLB has one visible mesh. Export the buildings, roads, and trees as separate objects from the source project.' : 'The GLB contains no visible meshes.');
+    }
     const zUp = opts.zUp ? new THREE.Matrix4().makeRotationX(-Math.PI / 2) : null;
     for (const node of nodes) {
       const ud = node.userData || {};
       if (ud.cmMarker) { markers.push({ name: node.name, position: node.position.toArray(), file: ud.file, note: ud.note }); continue; }
       let hasMesh = false; node.traverse((o) => { if (o.isMesh) hasMesh = true; });
       if (!hasMesh) continue;
-      const scatter = node.isInstancedMesh || ud.cmScatter;
-      const shared = node.isMesh && !node.children.length && node.geometry ? 'geo:' + node.geometry.uuid + ':' + [].concat(node.material).map((m) => m && m.uuid).join(',') : null; // the same mesh used again = one asset
-      const key = scatter ? 'scatter:' + placements.length : 'proto:' + (ud.cmProto !== undefined ? ud.cmProto : shared || node.name + placements.length);
+      const scatter = !opts.separateNodes && (node.isInstancedMesh || ud.cmScatter);
+      const shared = node.isMesh && (opts.separateNodes || !node.children.length) && node.geometry ? 'geo:' + node.geometry.uuid + ':' + [].concat(node.material).map((m) => m && m.uuid).join(',') : null; // the same mesh used again = one asset
+      const key = scatter ? 'scatter:' + placements.length : 'proto:' + (!opts.separateNodes && ud.cmProto !== undefined ? ud.cmProto : shared || node.name + placements.length);
       let p = byKey.get(key);
       if (p === undefined) {
-        const tpl = node.clone(true);
+        const tpl = opts.separateNodes && node.isInstancedMesh ? new THREE.Mesh(node.geometry, node.material) : node.clone(!opts.separateNodes);
         tpl.position.set(0, 0, 0); tpl.quaternion.identity(); tpl.scale.set(1, 1, 1);
         tpl.name = (node.name || 'Piece').replace(/[_-]+/g, ' ').replace(/\s+\d+$/, '').trim() || 'Piece';
         tpl.traverse((o) => { o.frustumCulled = !o.isInstancedMesh; });
@@ -13616,10 +13684,19 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         const base = box.isEmpty() ? new THREE.Vector3() : new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
         p = protos.length; protos.push({ obj: tpl, base, uses: 0 }); byKey.set(key, p);
       }
-      protos[p].uses++;
-      const mtx = node.parent === scene ? node.matrix.clone() : node.matrixWorld.clone();
+      const mtx = opts.separateNodes || node.parent !== scene ? node.matrixWorld.clone() : node.matrix.clone();
       if (zUp) mtx.premultiply(zUp);
-      placements.push({ proto: p, matrix: mtx, name: node.name });
+      if (opts.separateNodes && node.isInstancedMesh) {
+        const instance = new THREE.Matrix4();
+        for (let i = 0; i < node.count; i++) {
+          node.getMatrixAt(i, instance);
+          placements.push({ proto: p, matrix: mtx.clone().multiply(instance), name: node.name ? node.name + ' ' + (i + 1) : '' });
+        }
+        protos[p].uses += node.count;
+      } else {
+        placements.push({ proto: p, matrix: mtx, name: node.name });
+        protos[p].uses++;
+      }
     }
     // unique part names (palette shows them)
     const seen = new Map();
@@ -13634,16 +13711,16 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
 
     // ------------------------------------------------------------------ placing a captured map
     /** Register a captured map GLB in the library and place every piece. */
-    async importGameGlb(buf, { name, id, builtin = false, center = false, place = true, zUp = false, extraObjects = null, game = null } = {}) {
+    async importGameGlb(buf, { name, id, builtin = false, center = false, place = true, zUp = false, extraObjects = null, game = null, separateNodes = false } = {}) {
       const imp = this.importer, ed = this.editor;
       const bytes = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf;
       CM.emit('export:progress', { pct: 30, msg: `Reading ${name} (${MB(bytes.length)})…` });
       const gltf = await imp.parse(bytes);
-      const info = prepareGameMap(gltf, { zUp });
+      const info = prepareGameMap(gltf, { zUp, separateNodes });
       const gm = info.gameMap;
       name = name || (gm.capture && gm.capture.name) || 'Game map';
       id = id || CM.Importer.helpers.hashId(name + '.glb', bytes.length);
-      const meta = { id, file: name.replace(/[^\w.-]+/g, '_') + '.glb', name, size: bytes.length, category: 'Game maps', split: true, gameMap: true, builtin,
+      const meta = { id, file: name.replace(/[^\w.-]+/g, '_') + '.glb', name, size: bytes.length, category: 'Game maps', split: true, gameMap: true, builtin, separateNodes,
         parts: info.roots.map((r, index) => ({ index, name: r.name })), skinned: false, maxTexture: 1024, added: new Date().toISOString(), thumbs: {} };
       imp.files.set(id, meta); imp.loaded.set(id, Promise.resolve(info)); imp._ready.set(id, info);
       if (!builtin) { try { await imp._putBytes(id, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); await imp._putMeta(meta); } catch (err) { CM.log('Could not store the map in the library: ' + err.message, 'warn'); } }
@@ -13666,7 +13743,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         pl.matrix.decompose(t, q, s);
         const pos = p.base.clone().applyMatrix4(pl.matrix).sub(off);
         e.setFromQuaternion(q, 'XYZ');
-        const o = ed.objects.create({ assetId: def.id, name: def.name, layer: layer.id, position: pos.toArray(), rotation: [e.x, e.y, e.z], scale: s.toArray(),
+        const o = ed.objects.create({ assetId: def.id, name: separateNodes ? (pl.name || def.name) : def.name, layer: layer.id, position: pos.toArray(), rotation: [e.x, e.y, e.z], scale: s.toArray(),
           snapToGround: false, collision: 'mesh', metadata: { source_game: game || (gm.capture && gm.capture.source) || name } });
         created.push(o);
         if (i % 400 === 399) CM.emit('export:progress', { pct: 40 + Math.round((i / gm.placements.length) * 55), msg: `Placing ${i + 1} / ${gm.placements.length}…` });
@@ -13953,6 +14030,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     async runGame(html, vfs, label) {
       if (!html || !html.trim()) return;
       this._frameError = null;
+      this._captureMessage = '';
       if (!/<html|<script|<body/i.test(html)) html = `<!DOCTYPE html><html><body><script type="module">\n${html}\n<\/script></body></html>`;
       const embedded = this.findEmbedded(html).length;
       let doc;
@@ -13976,7 +14054,8 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
           this._poll = setInterval(() => {
             if (!document.body.contains(fr) || !document.getElementById('modal').classList.contains('open')) { this.stopFrame(); return; }
             const st = box.querySelector('#gm-status'), best = this.bestScene(fr);
-            if (st) st.innerHTML = best ? `Scene found: <b>${best.meshes}</b> meshes` + (best.scenes > 1 ? ` (biggest of ${best.scenes} scenes)` : '') : (this._frameError ? '<span class="err">' + esc(this._frameError) + '</span>' : 'Waiting for the game to draw a three.js scene…');
+            if (st && this._captureMessage) { st.textContent = this._captureMessage; return; }
+            if (st) st.innerHTML = best?.meshes ? `Scene found: <b>${best.meshes}</b> meshes` + (best.scenes > 1 ? ` (biggest of ${best.scenes} scenes)` : '') : (this._frameError ? '<span class="err">' + esc(this._frameError) + '</span>' : 'Waiting for the game to draw a three.js scene…');
           }, 600);
         },
       });
@@ -13985,27 +14064,40 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     _cleanup() { if (this._urls) { for (const u of this._urls) URL.revokeObjectURL(u); this._urls = null; } }
 
     bestScene(fr) {
-      let w; try { w = fr.contentWindow; } catch (e) { return null; }
-      if (!w || !w.__cmScenes) return null;
+      let scenes;
+      try { scenes = fr.contentWindow?.__cmScenes; } catch { return null; }
+      if (!scenes) return null;
       let best = null, n = 0;
-      for (const s of w.__cmScenes) { n++; let c = 0; s.traverse((o) => { if (o.isMesh && o.visible) c++; }); if (!best || c > best.meshes) best = { scene: s, meshes: c }; }
+      for (const s of scenes) { n++; let c = 0; s.traverse((o) => { if (o.isMesh && o.visible) c++; }); if (!best || c > best.meshes) best = { scene: s, meshes: c }; }
       return best && Object.assign(best, { scenes: n });
     }
 
     async captureFrame(label, keep) {
+      if (this._capturing) return;
       const fr = this._frame, best = fr && this.bestScene(fr);
-      if (!best || !best.meshes) { CM.ui.toast ? CM.ui.toast('No 3D scene yet — get the map on screen first.') : CM.log('No 3D scene captured yet — get the map on screen first.', 'warn'); return; }
+      const status = document.getElementById('gm-status');
+      if (!best || !best.meshes) {
+        this._captureMessage = this._frameError || 'No 3D scene found. Open the level in the preview, or select the game folder if it uses separate files.';
+        if (status) status.textContent = this._captureMessage;
+        return;
+      }
+      this._captureMessage = '';
+      this._capturing = true;
       const center = !!(document.getElementById('gm-center2') || {}).checked;
       try {
         CM.emit('export:progress', { pct: 15, msg: 'Capturing the game scene…' });
         this._caps = (this._caps || 0) + 1;
         const nm = keep || this._caps > 1 ? label + ' — map ' + this._caps : label;
         const { glb, stats } = await root.CMSceneCapture.capture(best.scene, { name: nm, source: label });
-        if (!keep) { document.getElementById('modal').classList.remove('open'); this.stopFrame(); this._caps = 0; }
         CM.log(`Captured ${stats.pieces} pieces (${stats.protos} different meshes, ${Math.round(stats.triangles / 1000)}k triangles, ${stats.textures} textures)` + (keep ? ' — keep playing and capture the next map.' : '.'));
         await this.importGameGlb(glb, { name: nm, center, game: label.replace(/\.html?$/i, '') });
+        if (!keep && this._frame === fr) { document.getElementById('modal').classList.remove('open'); this.stopFrame(); this._caps = 0; }
         if (keep) { const st = document.getElementById('gm-status'); if (st) st.insertAdjacentHTML('beforebegin', `<div class="muted small">✔ Captured “${esc(nm)}” (on its own layer)</div>`); }
-      } catch (err) { console.error(err); CM.ui.alert('Capture failed', err.message); }
+      } catch (err) {
+        console.error(err);
+        this._captureMessage = 'Capture failed: ' + err.message;
+        if (status) status.textContent = this._captureMessage;
+      } finally { this._capturing = false; }
     }
 
     /** Build the preview document: hook three.js so the editor can see the game's scene, and serve a folder's files. */
@@ -14027,7 +14119,15 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       imap.imports = imap.imports || {};
       const prefixes = Object.entries(imap.imports).filter(([k, v]) => k.endsWith('/') && !/^[a-z]+:/i.test(v)).map(([k, v]) => [k, norm(entryDir + v) + '/']);
       const moduleUrl = new Map(), inProgress = new Set();
-      const self = this;
+      const threeShims = new Map();
+      const isThreeModule = (spec) => /(?:^|\/)three(?:\.module(?:\.min)?|\.min)?\.m?js(?:[?#].*)?$/i.test(spec);
+      function hookModule(url) {
+        if (!threeShims.has(url)) {
+          const target = JSON.stringify(url);
+          threeShims.set(url, blob(`import * as T from ${target};\nexport * from ${target};\nwindow.__cmHookThree(T);`, 'text/javascript'));
+        }
+        return threeShims.get(url);
+      }
       async function modUrl(path) {
         if (moduleUrl.has(path)) return moduleUrl.get(path);
         const f = files.get(path); if (!f) return null;
@@ -14041,8 +14141,11 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         if (spec === 'three' || spec.startsWith('three/')) return null; // through the (hooked) import map
         for (const [k, v] of prefixes) if (spec.startsWith(k)) return modUrl(v + spec.slice(k.length));
         if (imap.imports[spec] && !/^[a-z]+:/i.test(imap.imports[spec])) return modUrl(norm(entryDir + imap.imports[spec]));
-        const p = resolve(spec, dir); if (p === null) return null;
-        return /\.(m?js)$/i.test(p) || files.has(p) && /\.(m?js)$/i.test(p) ? modUrl(p) : (assetUrl.get(p) || null);
+        const p = resolve(spec, dir);
+        if (p === null) return isThreeModule(spec) && /^https?:\/\//i.test(spec) ? hookModule(spec) : null;
+        if (!/\.(m?js)$/i.test(p)) return assetUrl.get(p) || null;
+        const url = await modUrl(p);
+        return url && isThreeModule(p) ? hookModule(url) : url;
       }
       async function rewriteModule(src, dir, path) {
         const jobs = [];
@@ -14062,9 +14165,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       let threeUrl = threeSpec;
       if (threeSpec && !/^[a-z]+:/i.test(threeSpec)) threeUrl = await modUrl(norm(entryDir + threeSpec)) || threeSpec;
       if (threeUrl) {
-        const shim = `import * as T from ${JSON.stringify(threeUrl)};\nexport * from ${JSON.stringify(threeUrl)};\n` +
-          `window.__cmHookThree && window.__cmHookThree(T);`;
-        imap.imports.three = blob(shim, 'text/javascript');
+        imap.imports.three = hookModule(threeUrl);
         if (!imap.imports['three/addons/'] && /\/build\/three(\.module)?(\.min)?\.js$/.test(threeUrl)) imap.imports['three/addons/'] = threeUrl.replace(/build\/three(\.module)?(\.min)?\.js$/, 'examples/jsm/');
       }
       for (const [k, v] of Object.entries(imap.imports)) if (k !== 'three' && !/^[a-z]+:/i.test(v) && !k.endsWith('/')) { const u = await modUrl(norm(entryDir + v)); if (u) imap.imports[k] = u; }
@@ -14123,7 +14224,10 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       P.onBeforeRender = function (...a) { W.__cmScenes.add(this); return o && o.apply(this, a); };
       P.__cmHooked = true;
     };
-    const tryHook = () => { if (W.THREE) W.__cmHookThree(W.THREE); };
+    const tryHook = () => {
+      try { W.__cmHookThree(W.THREE || (typeof THREE !== 'undefined' ? THREE : null)); }
+      catch { /* A later classic script may still be initializing THREE. */ }
+    };
     const t = setInterval(tryHook, 30); setTimeout(() => clearInterval(t), 60000);
     const report = (msg) => { try { (W.parent.CM.gameImport || {})._frameError = msg; } catch (x) { /* ignore */ } };
     W.addEventListener('error', (e) => report(e.message));
@@ -17104,7 +17208,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           `${placed.toLocaleString()} items · ${d.slabSid.length.toLocaleString()} floor & roof tiles · ${d.region.w}×${d.region.h} tiles`),
         h('div.tib-help', null,
           h('div', null, h('b', null, 'Click'), ' an item in the view to edit it · ', h('b', null, 'drag a box'), ' to edit many'),
-          h('div', null, h('b', null, 'Delete'), ' removes · ', h('b', null, 'W/E/R'), ' move, turn, scale · ', h('b', null, 'Ctrl+Z'), ' undo')),
+          h('div', null, h('b', null, 'Delete'), ' removes · ', h('b', null, 'Shift+W / E / R'), ' move, turn, scale · ', h('b', null, 'Ctrl+Z'), ' undo')),
         h('div.btn-row', { style: { marginTop: '6px' } },
           h('button.btn.small', { onclick: () => ed.tibiaImporter.start() }, 'Import another map…')));
     }
@@ -17372,9 +17476,9 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           <b>Quick start</b>
           <ul class="help-list">
             <li>Pick an asset on the left, click the terrain to place it (<span class="kbd">Space</span> rotates, right-click/<span class="kbd">Esc</span> stops)</li>
-            <li><span class="kbd">Q</span> select · <span class="kbd">W</span> move · <span class="kbd">E</span> rotate · <span class="kbd">R</span> scale</li>
+            <li><span class="kbd">Q</span> select · <span class="kbd">Shift+W</span> move · <span class="kbd">E</span> rotate · <span class="kbd">R</span> scale</li>
             <li><span class="kbd">T</span> sculpt · <span class="kbd">B</span> paint · <span class="kbd">P</span> playtest</li>
-            <li>Right-drag orbit · middle-drag pan · wheel zoom · arrows scroll</li>
+            <li>Right-drag orbit · middle-drag pan · wheel zoom · WASD or arrows pan</li>
             <li><span class="kbd">F</span> focus · <span class="kbd">Ctrl+D</span> duplicate · <span class="kbd">Del</span> delete</li>
             <li><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> perspective / top / iso · <span class="kbd">V</span> fly</li>
           </ul>` }),
@@ -17873,7 +17977,10 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       }));
 
       const ps = document.getElementById('profile-select');
-      for (const p of Object.values(CM.profiles)) ps.append(CM.ui.h('option', { value: p.id }, p.name));
+      const syncProfiles = () => {
+        ps.replaceChildren(...Object.values(CM.profiles).map((p) => CM.ui.h('option', { value: p.id }, p.name)));
+      };
+      syncProfiles();
       ps.addEventListener('change', () => { ed.setProfile(ps.value); });
 
       CM.on('tool:changed', () => this.syncTools());
@@ -17881,7 +17988,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       CM.on('camera:fly', () => this.syncCams());
       CM.on('history:changed', () => this.syncHistory());
       CM.on('settings:changed', () => this.syncCams());
-      CM.on('world:loaded', () => { ps.value = ed.world.meta.profile; this.syncAll(); });
+      CM.on('world:loaded', () => { syncProfiles(); ps.value = ed.world.meta.profile; this.syncAll(); });
       CM.on('profile:changed', () => { ps.value = ed.world.meta.profile; });
       CM.on('playtest', (on) => document.body.classList.toggle('playtesting', on));
       CM.on('tutorial', (on) => { const b = document.querySelector('[data-cmd=tutorial]'); if (b) b.classList.toggle('active', on); });
@@ -17962,12 +18069,18 @@ objects.json         every placed object: asset id, position (m), rotation (radi
 
     async newDialog() {
       const ed = this.editor;
+      const bases = CM.CustomProfiles.bases.map((id) => `<option value="${id}">${U.escapeHtml(CM.profiles[id].name)}</option>`).join('');
       const profiles = Object.values(CM.profiles).map((p) => `<option value="${p.id}" ${p.id === ed.world.meta.profile ? 'selected' : ''}>${U.escapeHtml(p.name)}</option>`).join('');
       await CM.ui.modal({
         title: 'New map',
         body: `
           <div class="row"><span>Name</span><input type="text" id="nm-name" value="New Map"></div>
-          <div class="row"><span>Game profile</span><select id="nm-prof">${profiles}</select></div>
+          <div class="row"><span>Game profile</span><select id="nm-prof">${profiles}<option value="create">Create a game profile…</option></select></div>
+          <div id="nm-custom" hidden>
+            <label class="row"><span>Game profile name</span><input id="nm-custom-name" maxlength="80"></label>
+            <label class="row"><span>Start from</span><select id="nm-custom-base">${bases}</select></label>
+            <p id="nm-profile-error" role="alert"></p>
+          </div>
           <div class="row"><span>Size</span><select id="nm-size">
             <option value="64">64 × 64 m (small)</option><option value="128" selected>128 × 128 m</option>
             <option value="256">256 × 256 m (large)</option><option value="512">512 × 512 m (very large, 2 m cells)</option></select></div>
@@ -17975,12 +18088,31 @@ objects.json         every placed object: asset id, position (m), rotation (radi
             <option value="profile">Profile default</option><option value="flat">Flat</option><option value="hills">Rolling hills</option>
             <option value="valleys">Valleys</option><option value="downhill">Downhill slope</option></select></div>
           ${ed.dirty ? '<p class="muted">Unsaved changes in the current map will be lost.</p>' : ''}`,
+        onOpen: (box) => {
+          const profile = box.querySelector('#nm-prof');
+          profile.addEventListener('change', () => {
+            box.querySelector('#nm-custom').hidden = profile.value !== 'create';
+            box.querySelector('#nm-profile-error').textContent = '';
+            if (profile.value === 'create') box.querySelector('#nm-custom-name').focus();
+          });
+        },
         buttons: [{ label: 'Cancel' }, {
           label: 'Create', primary: true, action: (box) => {
+            let profile = box.querySelector('#nm-prof').value;
+            if (profile === 'create') {
+              const name = box.querySelector('#nm-custom-name');
+              try {
+                profile = CM.CustomProfiles.create(name.value, box.querySelector('#nm-custom-base').value);
+              } catch (error) {
+                box.querySelector('#nm-profile-error').textContent = error.message;
+                name.focus();
+                return false;
+              }
+            }
             const size = parseInt(box.querySelector('#nm-size').value, 10);
             const cellSize = size > 256 ? 2 : 1;
             ed.newWorld({
-              name: box.querySelector('#nm-name').value || 'New Map', profile: box.querySelector('#nm-prof').value,
+              name: box.querySelector('#nm-name').value || 'New Map', profile,
               cells: size / cellSize, cellSize, terrain: box.querySelector('#nm-terr').value,
             });
           },
@@ -18010,9 +18142,9 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       const tab = (name) => CM.ui.showTab(document.getElementById('left'), name);
       this.steps = [
         { title: 'Welcome to the World Editor 👋', text: `A quick tour of the main tools. Use <b>Next</b> and <b>Back</b>; <b>Show me</b> opens the tool for you. Turn the tour off at any time with the <b>Tutorial</b> button at the top.`, target: null },
-        { title: 'Move the camera', text: `<b>Right-drag</b> to orbit, <b>middle-drag</b> to pan, <b>wheel</b> to zoom, arrow keys to scroll. ${kbd('1')} ${kbd('2')} ${kbd('3')} switch between perspective, top-down and isometric; ${kbd('V')} flies; ${kbd('F')} focuses on what's selected.`, target: '.vp-cams' },
+        { title: 'Move the camera', text: `<b>Right-drag</b> to orbit, <b>middle-drag</b> to pan, <b>wheel</b> to zoom, WASD or arrow keys to pan. ${kbd('1')} ${kbd('2')} ${kbd('3')} switch between perspective, top-down and isometric; ${kbd('V')} flies; ${kbd('F')} focuses on what's selected.`, target: '.vp-cams' },
         { title: 'Place things', text: `Pick anything in the <b>Assets</b> tab (search helps), then click the ground to place it. ${kbd('Space')} turns it, keep clicking to place more, ${kbd('Esc')} or right-click to stop. You can also drag an asset into the view.`, target: '#asset-panel', action: () => tab('assets') },
-        { title: 'Select & edit', text: `${kbd('Q')} select, ${kbd('W')} move, ${kbd('E')} rotate, ${kbd('R')} scale. Shift-click or drag a box to select several. Exact numbers, layer, collision and gameplay data are on the right. ${kbd('Ctrl')}+${kbd('D')} duplicates, ${kbd('Del')} deletes, ${kbd('Ctrl')}+${kbd('Z')} undoes.`, target: '#tb-tools', action: () => ed.tools.setMode('select') },
+        { title: 'Select & edit', text: `${kbd('Q')} select, ${kbd('Shift+W')} move, ${kbd('E')} rotate, ${kbd('R')} scale. Shift-click or drag a box to select several. Exact numbers, layer, collision and gameplay data are on the right. ${kbd('Ctrl')}+${kbd('D')} duplicates, ${kbd('Del')} deletes, ${kbd('Ctrl')}+${kbd('Z')} undoes.`, target: '#tb-tools', action: () => ed.tools.setMode('select') },
         { title: 'Shape the land', text: `Open <b>Terrain</b> and drag on the ground: Raise, Lower, Flatten, Smooth, Noise. ${kbd('[')} ${kbd(']')} change the brush size; hold ${kbd('Ctrl')} to lower, ${kbd('Shift')} to smooth.`, target: '#terrain-panel', action: () => { tab('terrain'); ed.tools.setMode('terrain', { tool: 'raise' }); } },
         { title: 'Paint ground & roads', text: `<b>Paint</b> blends grass, dirt, sand, rock, snow… softly. <b>▦ Roads</b> paints tiles (cobblestone, planks, asphalt…) and draws their borders automatically, like Tibia.`, target: '.gswatches', action: () => { tab('terrain'); ed.tools.setMode('terrain', { tool: 'ground' }); } },
         { title: 'Islands & coastlines', text: `<b>🏝 Land/Water</b>: paint land into the sea or water into land — banks, beaches and shallows build themselves (sand on coasts, dirt round ponds, rock on cliffs). <b>〰 Shore</b> forces a style in an area.`, target: '[data-t="coast"]', action: () => { tab('terrain'); ed.tools.setMode('terrain', { tool: 'coast' }); } },
@@ -18807,7 +18939,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       });
       el.addEventListener('dragover', (e) => { e.preventDefault(); });
       el.addEventListener('drop', (e) => { e.preventDefault(); const fs = [...(e.dataTransfer.files || [])]; if (fs.length) this._dropFiles(fs, e.target.closest('.cs-left') ? 'anims' : 'model'); });
-      // keys while open: our shortcuts, and keep the map editor's shortcuts (Delete, Q/W/E/R…) away
+      // keys while open: our shortcuts, and keep the map editor's shortcuts (Delete, Q/Shift+W/E/R…) away
       window.addEventListener('keydown', (e) => {
         if (!this.isOpen) return;
         if (document.getElementById('modal').classList.contains('open')) return;
@@ -21458,12 +21590,102 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   }
   CM.LineTool = LineTool;
 
+  // ================================================================== building stamp
+  class BuildingStamp {
+    constructor(editor) {
+      this.editor = editor;
+      this.options = { width: 10, depth: 10, floors: 1, wall: 'kit.wall.stone', floor: 'kit.floor.stone', roof: true };
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      this.preview = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: 0xffcc65 }));
+      box.dispose();
+      this.preview.name = 'Building stamp preview';
+      this.preview.userData.editorOnly = true;
+      this.preview.visible = false;
+      editor.viewport.scene.add(this.preview);
+      CM.on('world:loaded', () => this.hide());
+    }
+    hide() { this.preview.visible = false; }
+    footprint(event) {
+      const { tools, heightfield, world } = this.editor;
+      const hit = tools._surfaceHit(event, false);
+      if (!hit) return null;
+      const { width, depth } = this.options, snap = world.settings.grid;
+      const x = snap.snap ? U.snap(hit.point.x, snap.size) : hit.point.x;
+      const z = snap.snap ? U.snap(hit.point.z, snap.size) : hit.point.z;
+      if (Math.abs(x) + width / 2 > heightfield.half || Math.abs(z) + depth / 2 > heightfield.half) return null;
+      return [x, heightfield.heightAt(x, z), z];
+    }
+    move(event) {
+      const origin = this.footprint(event);
+      if (!origin || this.editor.viewport.fly) { this.hide(); return; }
+      const [x, y, z] = origin, { width, depth, floors } = this.options, height = floors * STOREY;
+      this.preview.position.set(x, y + height / 2, z);
+      this.preview.scale.set(width, height, depth);
+      this.preview.visible = true;
+    }
+    pieces([x, y, z]) {
+      const { width, depth, floors, wall, floor, roof } = this.options;
+      const wallLength = CM.assets.get(wall).line.len;
+      const id = U.uid('building');
+      const pieces = [];
+      const add = (assetId, px, py, pz, rotation, scale) => {
+        const def = CM.assets.get(assetId);
+        pieces.push({
+          assetId, name: def.name, layer: this.editor.tools._defaultLayerFor(def),
+          position: [px, py, pz], rotation: [0, rotation, 0], scale,
+          snapToGround: false, collision: def.collision,
+          metadata: { ...def.metadata, buildingStamp: id },
+        });
+      };
+      const side = (length, cy, angle, px, pz, alongX) => {
+        const count = Math.ceil(length / wallLength), segment = length / count;
+        for (let i = 0; i < count; i++) {
+          const offset = (i + 0.5) * segment - length / 2;
+          add(wall, px + (alongX ? offset : 0), cy, pz + (alongX ? 0 : offset), angle, [segment / wallLength, 1, 1]);
+        }
+      };
+      for (let storey = 0; storey < floors; storey++) {
+        const cy = y + storey * STOREY;
+        add(floor, x, cy, z, 0, [width / TILE, 1, depth / TILE]);
+        side(width, cy, 0, x, z + depth / 2, true);
+        side(width, cy, Math.PI, x, z - depth / 2, true);
+        side(depth, cy, Math.PI / 2, x + width / 2, z, false);
+        side(depth, cy, -Math.PI / 2, x - width / 2, z, false);
+      }
+      if (roof) {
+        // The kit roof spans 3 m on X and 4 m on Z. Keep a small eave on every side.
+        add('struct.roof', x, y + floors * STOREY, z, 0, [(width + 0.5) / 3, Math.min(4, (depth + 0.5) / 4), (depth + 0.5) / 4]);
+      }
+      return pieces;
+    }
+    click(event) {
+      const origin = this.footprint(event);
+      if (!origin) {
+        CM.emit('build:stamp-status', 'Click on terrain with enough room for the whole footprint.');
+        return;
+      }
+      const ed = this.editor, made = [];
+      try {
+        for (const piece of this.pieces(origin)) made.push(ed.objects.create(piece).userData.cm.uid);
+      } catch (err) {
+        for (const uid of made) ed.objects.remove(uid);
+        CM.emit('build:stamp-status', 'Could not stamp the building: ' + err.message);
+        return;
+      }
+      ed.history.push('Stamp building');
+      CM.emit('world:changed');
+      CM.emit('build:stamp-status', 'Placed building. Click again to repeat, or press Esc to stop.');
+    }
+  }
+
   // ================================================================== Build tab
   const h = (...a) => CM.ui.h(...a);
   class BuildPanel {
     constructor(editor, el) {
       this.editor = editor; this.el = el;
+      this.stamp = new BuildingStamp(editor);
       this.render();
+      CM.on('build:stamp-status', (text) => { this.stampStatus.textContent = text; });
       CM.on('build:status', (t) => { if (this.statusEl) this.statusEl.textContent = t || ''; });
       CM.on('tool:changed', () => this.sync());
       CM.on('magnets:changed', () => this.sync());
@@ -21483,6 +21705,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       this.assetLbl = h('div.muted', { style: { fontSize: '12px' } });
       const magOut = h('span.muted', { style: { minWidth: '40px', textAlign: 'right' } }, Mag.radius.toFixed(1) + ' m');
       el.append(
+        this.renderStamp(),
         h('div.section', null,
           h('h4', null, 'Draw a line'),
           h('div.muted', { style: { fontSize: '12px', marginBottom: '6px' } }, 'Pick a style, then click on the map to add points. Pieces are placed and joined automatically (corners get posts or towers). Double-click, Enter or right-click builds it. Hold Shift for any angle.'),
@@ -21505,6 +21728,31 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         this.kitEl = h('div.section'));
       this.renderKit();
       this.sync();
+    }
+    renderStamp() {
+      const settings = this.stamp.options;
+      const number = (label, key, min, max) => h('label.row', null, h('span.lbl', null, label),
+        h('input', { type: 'number', min, max, step: 1, value: settings[key], onchange: (event) => {
+          const input = event.target;
+          if (Number.isFinite(input.valueAsNumber)) settings[key] = U.clamp(Math.round(input.valueAsNumber), min, max);
+          input.value = settings[key];
+          this.stamp.hide();
+        } }));
+      const select = (label, key, ids) => h('label.row', null, h('span.lbl', null, label),
+        h('select', { onchange: (event) => { settings[key] = event.target.value; } },
+          ids.map((id) => h('option', { value: id, selected: id === settings[key] }, CM.assets.get(id).name))));
+      const walls = CM.assets.list().filter((asset) => asset.kit && asset.line && ['wall', 'window', 'open', 'lamp'].includes(asset.kitPart)).map((asset) => asset.id);
+      this.stampButton = h('button.btn', { type: 'button', onclick: () => {
+        this.editor.tools.setMode('building');
+        this.stampStatus.textContent = 'Click the ground to place the centre of the building.';
+      } }, 'Stamp buildings');
+      this.stampStatus = h('div.build-status', { role: 'status' });
+      return h('div.section', null,
+        h('h4', null, 'Building stamp'),
+        number('Width (m)', 'width', 2, 64), number('Depth (m)', 'depth', 2, 64), number('Floors', 'floors', 1, 8),
+        select('Walls', 'wall', walls), select('Floor surface', 'floor', ['kit.floor.stone', 'kit.floor.wood']),
+        h('label.row', null, h('input', { type: 'checkbox', checked: settings.roof, onchange: (event) => { settings.roof = event.target.checked; } }), 'Add a roof'),
+        this.stampButton, this.stampStatus);
     }
     renderKit() {
       const ed = this.editor;
@@ -21533,6 +21781,10 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       if (this.assetLbl) { const d = lt.opts.asset && CM.assets.get(lt.opts.asset); this.assetLbl.textContent = d ? `Repeating: ${d.name}` : 'Choose an asset in the Assets tab, then come back and draw (it is remembered).'; }
       if (this.magChk) this.magChk.querySelector('input').checked = Mag.enabled;
       if (this.statusEl && !active) this.statusEl.textContent = '';
+      const stamping = ed.tools.mode === 'building';
+      this.stampButton.classList.toggle('active', stamping);
+      this.stampButton.setAttribute('aria-pressed', String(stamping));
+      if (!stamping) this.stampStatus.textContent = '';
       this.el.querySelectorAll('.kit-piece').forEach((b) => b.classList.toggle('active', ed.tools.mode === 'place' && ed.tools.placeAsset === b.dataset.asset));
       // remember the last placed non-kit asset for "Any asset"
       const pa = ed.tools.placeAsset;
@@ -22582,6 +22834,7 @@ void main() {
       const profile = CM.profiles[opts.profile] ? opts.profile : CM.defaultProfile;
       const prof = CM.profiles[profile];
       const world = PF().defaultWorld({ name: opts.name, profile });
+      if (prof.base) world.meta.customProfile = { name: prof.name, base: prof.base };
       const hf = new CM.Heightfield({ cells: opts.cells || 128, cellSize: opts.cellSize || 1 });
       const kind = !opts.terrain || opts.terrain === 'profile' ? prof.defaultTerrain : opts.terrain;
       const amp = kind === 'downhill' ? 7 : kind === 'flat' ? 0 : 6;
@@ -22681,6 +22934,9 @@ void main() {
     setProfile(id) {
       if (!CM.profiles[id]) return;
       this.world.meta.profile = id;
+      const profile = CM.profiles[id];
+      if (profile.base) this.world.meta.customProfile = { name: profile.name, base: profile.base };
+      else delete this.world.meta.customProfile;
       if (this.sky.spec.type === 'gradient') this.sky.set({ type: 'gradient' });
       this.markDirty(true);
       CM.emit('profile:changed', id);

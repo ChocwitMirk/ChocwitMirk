@@ -20,6 +20,8 @@
 
 ## 2026-12-01
 
+- Updated the orange-book World Editor to v0.51.0, with editable GLB map placement, HTML preview detection fixes, custom game profiles, building stamps, and WASD camera movement. The reported HTML file remains untested. Rollback revision is da4ac96d2c97c1ffc1cd5ed958886fb5427d0333.
+
 - Updated Baby Battle Central (`games/baby-battle-central/index.html`):
   - Backyard House: a classic cedar privacy fence and a red dog house that babies can crawl into to hide.
   - Guitar: the preset-house guitars now lean against the sofa arm, and all guitars are more detailed.
