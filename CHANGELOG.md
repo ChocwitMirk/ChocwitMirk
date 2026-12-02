@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 (later)
+
+- Added the MMA orange-book code, which opens Motorcycle Metalhead Apocalypse v0.104 "Forbidden Rituals II" at `games/motorcycle-metalhead/`. Codes are case-insensitive; BBC, the World Editor code and the More Games code are unchanged.
+- The game is a hosted web build: a 7 MB `index.html` (code only) plus 206 model/audio files under `games/motorcycle-metalhead/assets/` (293 MB total, largest file 24 MB). Models are stored as raw DEFLATE, the same bytes the 406 MB standalone embeds; the game's loader inflates them. The page asks search engines not to index it and is publicly reachable by URL.
+- It is a large download (~300 MB on first load), so it is best played on a desktop with Chrome or Edge.
+- Verified the MMA code, the existing codes and invalid input at desktop and phone sizes with no page errors, and that the hosted build boots and enters a raid with all assets loading from files (headless browser). Rollback revision is 05144fd1b04b0951be193e9e9ce3a5df5f1a331a.
+
 ## 2026-12-01
 
 - Updated Baby Battle Central (`games/baby-battle-central/index.html`):
