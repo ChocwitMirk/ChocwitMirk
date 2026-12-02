@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`) — Hide & Seek:
+  - More hiding spots in all three houses: hollow kitchen cupboards, bathroom cabinets, hollow fridges and wardrobes in the Grand and Backyard houses, and dressers in the Backyard bedrooms.
+  - Lie down in a dresser's bottom drawer: it closes to a crack you can see out of.
+  - Hold X or right mouse (PEEK on touch) to ease a cupboard door or drawer open and look out. Seeker bots can notice the movement.
+  - Bots hide in the new spots; seekers sweep nearby spots first.
+- Verified headless: drawer and peek tests, all modes in all three houses, two-tab online sync, and the release file at desktop and phone sizes with no page errors. Rollback revision is 55f313f.
+
 ## 2026-12-01 (evening)
 
 - Updated Baby Battle Central (`games/baby-battle-central/index.html`):

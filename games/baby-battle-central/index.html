@@ -90,6 +90,7 @@
   #feed{position:absolute;right:14px;top:50px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
   #feed .kf{background:rgba(20,16,36,.62);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px;transition:opacity .6s}
   #feed .you{color:#ffd54a} #feed .ic{margin:0 4px}
+  #crackView{position:absolute;inset:0;pointer-events:none;opacity:0;--crack:0%;background:linear-gradient(to bottom,rgba(8,6,4,.96) 0,rgba(8,6,4,.9) calc(var(--crack) - 4%),rgba(8,6,4,0) var(--crack),rgba(8,6,4,0) calc(100% - var(--crack)),rgba(8,6,4,.9) calc(100% - var(--crack) + 4%),rgba(8,6,4,.96) 100%)}
   #vignette{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,40,0) 45%,rgba(255,0,40,.55) 100%)}
   #hitmark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;background:
     linear-gradient(45deg,transparent 45%,#fff 45%,#fff 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#fff 45%,#fff 55%,transparent 55%);
@@ -178,6 +179,7 @@
   <div id="debug" class="hidden"></div>
   <div id="camChip"></div>
   <div id="vignette"></div>
+  <div id="crackView"></div>
   <div id="hitmark"></div>
   <div id="stunned" class="hidden">💫 STUNNED 💫</div>
   <div id="hpBox"><div id="hpBar"><div id="hpFill"></div></div><span id="hpText">100</span></div>
@@ -585,7 +587,39 @@ function cabinet(id, model, room, o) {
   else makeDoor({ id: 'cab_' + id, name: o.name || 'Wardrobe', room, hx: b.minX + t, hz: fz > 0 ? b.maxZ - 0.02 : b.minZ + 0.02, dirX: 1, dirZ: 0, w: b.maxX - b.minX - 2 * t, h: H - 0.02,
                  thick: 0.04, panelThick: 0.04, intoX: 0, intoZ: fz, startOpen: false, color: COL.wardrobe, model: 'front:' + id });
   if (model === 'range') doors.at(-1).oven = p;
+  doors.at(-1).inner = { minX: b.minX + t, maxX: b.maxX - t, minZ: b.minZ + t, maxZ: b.maxZ - t, maxY: b.maxY - t };
   return p;
+}
+// A hollow cupboard (under a counter, a bathroom cabinet…): back, sides and top are solid, the front is a hinged door,
+// and inside there's room for one crouching baby. b = outer box (floor to b.maxY), front = the side the door is on.
+function cupboard(id, name, room, b, front, o = {}) {
+  const t = 0.035, top = b.maxY, col = o.color ?? COL.cabinet, opt = o.tex ? { tex: o.tex } : undefined;
+  const fx = front === '+x' ? 1 : front === '-x' ? -1 : 0, fz = front === '+z' ? 1 : front === '-z' ? -1 : 0;
+  box(room, b.minX, b.maxX, top - t, top, b.minZ, b.maxZ, col, opt);                                     // top
+  if (fz) {
+    box(room, b.minX, b.maxX, 0, top - t, fz > 0 ? b.minZ : b.maxZ - t, fz > 0 ? b.minZ + t : b.maxZ, col, opt);   // back
+    box(room, b.minX, b.minX + t, 0, top - t, b.minZ, b.maxZ, col, opt); box(room, b.maxX - t, b.maxX, 0, top - t, b.minZ, b.maxZ, col, opt);
+    makeDoor({ id, name, room, hx: b.minX + t, hz: fz > 0 ? b.maxZ - 0.016 : b.minZ + 0.016, dirX: 1, dirZ: 0, w: b.maxX - b.minX - 2 * t, h: top - t - 0.006,
+               thick: 0.03, panelThick: 0.024, intoX: 0, intoZ: fz, startOpen: false, model: 'cupboard', finish: o.door ?? COL.white });
+  } else {
+    box(room, fx > 0 ? b.minX : b.maxX - t, fx > 0 ? b.minX + t : b.maxX, 0, top - t, b.minZ, b.maxZ, col, opt);   // back
+    box(room, b.minX, b.maxX, 0, top - t, b.minZ, b.minZ + t, col, opt); box(room, b.minX, b.maxX, 0, top - t, b.maxZ - t, b.maxZ, col, opt);
+    makeDoor({ id, name, room, hx: fx > 0 ? b.maxX - 0.016 : b.minX + 0.016, hz: b.minZ + t, dirX: 0, dirZ: 1, w: b.maxZ - b.minZ - 2 * t, h: top - t - 0.006,
+               thick: 0.03, panelThick: 0.024, intoX: fx, intoZ: 0, startOpen: false, model: 'cupboard', finish: o.door ?? COL.white });
+  }
+  const d = doors.at(-1);
+  d.inner = { minX: b.minX + t, maxX: b.maxX - t, minZ: b.minZ + t, maxZ: b.maxZ - t, maxY: top - t };
+  HIDE_EXTRA.push({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, cab: id, crouch: true });
+  return d;
+}
+// a free-standing bathroom cabinet: painted cupboard with a wooden top, a towel pile and a soap bottle on it
+function bathCabinet(room, id, b, front) {
+  cupboard(id, 'Bathroom cabinet', room, b, front, { color: 0xeee8dc, door: 0xf6f2e9 });
+  box(room, b.minX - 0.015, b.maxX + 0.015, b.maxY, b.maxY + 0.025, b.minZ - 0.015, b.maxZ + 0.015, COL.wood, { tex: 'grain' });
+  const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2, y = b.maxY + 0.025;
+  deco(room, cx - 0.13, cx + 0.07, y, y + 0.05, cz - 0.11, cz + 0.11, 0x8fc7d1, { collide: false });          // folded towels
+  deco(room, cx - 0.12, cx + 0.06, y + 0.05, y + 0.095, cz - 0.1, cz + 0.1, 0xf2d27a, { collide: false });
+  cyl(room, cx + 0.15, cz + 0.07, 0.03, y, y + 0.13, 0xd86b8a, { collide: false });                          // soap bottle
 }
 // Furniture a baby can grab and drag around (to climb on, or to barricade a door)
 const PUSHABLE = { chair_wood: 'chair', gaiwan: 'chair', office_chair: 'office chair', trash_metal: 'trash can', trash_green: 'bin', plant: 'plant', boombox: 'boombox', amp: 'amp', armchair_brown: 'armchair' };
@@ -696,6 +730,88 @@ function searchDrawer(f, dr) {
   emit({ type: 'drawer', id: dr.id, by: f.id, item: type });
   if ((!f.held && !f.grab) || pu) pickUp(f, it);                        // straight into empty hands (treats get eaten)
   return it;
+}
+// The big bottom drawer of every dresser: pull it open, climb in, lie down, and it slides shut to a crack you can see out of.
+const HIDE_DRAWERS = [];
+const HD_CRACK = 0.05, HD_PEEK = 0.13;
+function addHideDrawers() {
+  for (const p of PLACEMENTS) {
+    if (p.model !== 'harmony') continue;
+    const b = p.box, fx = Math.round(Math.sin(p.rot || 0)), fz = Math.round(Math.cos(p.rot || 0));
+    const H = b.maxY - b.minY, depth = fx ? b.maxX - b.minX : b.maxZ - b.minZ, width = fx ? b.maxZ - b.minZ : b.maxX - b.minX;
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    HIDE_DRAWERS.push({ id: 'hd_' + p.id, name: 'bottom drawer', room: p.room, p, nx: fx, nz: fz,
+      x: fx ? (fx > 0 ? b.maxX : b.minX) : cx, z: fz ? (fz > 0 ? b.maxZ : b.minZ) : cz,   // middle of its front
+      y: b.minY + H * 0.07, h: H * 0.27, w: width * 0.88, D: depth - 0.05, ext: 0, goal: 0, occ: null, closeT: 0, peekT: 0 });
+  }
+}
+const hideDrawerById = id => HIDE_DRAWERS.find(h => h.id === id) || null;
+function hdOpenTo(hd) { return hd.D * 0.82; }
+// where a baby lies inside it (middle of the drawer box, wherever the drawer is right now)
+function hdBed(hd) { const k = hd.ext - hd.D / 2; return { x: hd.x + hd.nx * k, y: hd.y + 0.02, z: hd.z + hd.nz * k }; }
+function useHideDrawer(f, hd) {
+  if (!hd || !f || !f.alive) return null;
+  if (f.inDrawer === hd.id) return leaveHideDrawer(f, hd);
+  if (hd.occ && hd.occ !== f.id) {                                   // someone's in there: yank it open
+    const g = fighterById(hd.occ);
+    if (g) leaveHideDrawer(g, hd, f);
+    else hd.occ = null;
+    return 'found';
+  }
+  if (hd.goal < 0.5) { hd.goal = 1; emit({ type: 'hdrawer', id: hd.id, open: true, by: f.id, x: hd.x, z: hd.z }); return 'opening'; }
+  if (hd.ext < hdOpenTo(hd) * 0.6 || f.inCar || f.grab || f.hidePropTime > 0) return 'busy';
+  // climb in: lie down in it, and it slides shut behind you (leaving a crack)
+  f.inDrawer = hd.id; hd.occ = f.id; hd.closeT = 0.45;
+  if (f.bot) f.bot.hideSpot = f.bot.hideSpot || { drawer: hd.id, x: hd.x, z: hd.z };
+  const bed = hdBed(hd);
+  Object.assign(f.s, { x: bed.x, y: bed.y, z: bed.z, vx: 0, vy: 0, vz: 0, grounded: true, crouched: true, height: PLAYER.crouchHeight, hang: null, climb: null });
+  f.drawerWitness = new Set(fighters.filter(g => g.bot && g.alive && g !== f && fdist(g, f) < 10 && botFacing(g, f) && canSee(g, f)).map(g => g.id));
+  emit({ type: 'hdrawer', id: hd.id, hide: true, by: f.id, x: hd.x, z: hd.z });
+  return 'hidden';
+}
+function leaveHideDrawer(f, hd, finder) {
+  hd = hd || hideDrawerById(f.inDrawer);
+  f.inDrawer = null; f.peek = false; f.drawerWitness = null;
+  if (!hd) return 'out';
+  hd.occ = null; hd.goal = 1; hd.closeT = 0;
+  // stand up in front of the open drawer (or as close as there's room)
+  const out = hdOpenTo(hd) + 0.24;
+  let spot = null;
+  for (const k of [out, out + 0.2, 0.3, out + 0.45]) {
+    const x = hd.x + hd.nx * k, z = hd.z + hd.nz * k;
+    if (!firstOverlap(boxAt(x, 0.001, z, PLAYER.height))) { spot = { x, z }; break; }
+  }
+  spot = spot || { x: hd.x + hd.nx * out, z: hd.z + hd.nz * out };
+  Object.assign(f.s, { x: spot.x, y: 0, z: spot.z, vx: 0, vy: 0, vz: 0, grounded: true, crouched: false, height: PLAYER.height });
+  f.tp = (f.tp | 0) + 1;                                            // online: the guest takes this new spot from the host
+  emit({ type: 'hdrawer', id: hd.id, out: true, by: f.id, found: finder ? finder.id : '', x: hd.x, z: hd.z });
+  return finder ? 'found' : 'out';
+}
+function updateHideDrawers(dt) {
+  for (const hd of HIDE_DRAWERS) {
+    const g = hd.occ ? fighterById(hd.occ) : null;
+    if (hd.occ && (!g || !g.alive || g.inDrawer !== hd.id)) { hd.occ = null; if (g && g.inDrawer === hd.id) g.inDrawer = null; }
+    if (hd.occ && (hd.closeT -= dt) <= 0) hd.goal = 0;
+    hd.peekT = Math.max(0, hd.peekT - dt);
+    const peek = hd.occ && g?.peek;
+    if (peek && !hd.peeking) { hd.peekT = 0.6; hd.peekSeq = (hd.peekSeq || 0) + 1; }                        // the moment it slides: a seeker looking this way may notice
+    hd.peeking = !!peek;
+    const want = hd.goal ? hdOpenTo(hd) : hd.occ && hd.closeT <= 0 ? (peek ? HD_PEEK : HD_CRACK) : 0;
+    const sp = 1.3 * dt;
+    hd.ext += Math.max(-sp, Math.min(sp, want - hd.ext));
+    if (g && g.inDrawer === hd.id) { const bed = hdBed(hd); Object.assign(g.s, { x: bed.x, y: bed.y, z: bed.z, vx: 0, vy: 0, vz: 0, grounded: true, crouched: true, height: PLAYER.crouchHeight }); }
+  }
+}
+// the hiding spot a baby is tucked into right now: a dresser drawer, or a cupboard / wardrobe / fridge with its door shut
+function hidingSpotOf(f) {
+  if (!f) return null;
+  if (f.inDrawer) { const hd = hideDrawerById(f.inDrawer); return hd ? { drawer: hd } : null; }
+  const s = f.s;
+  for (const d of doors) {
+    const b = d.inner;
+    if (b && s.x > b.minX && s.x < b.maxX && s.z > b.minZ && s.z < b.maxZ && s.y < b.maxY - 0.2) return d.target ? null : { door: d };
+  }
+  return null;
 }
 function updateDrawers(dt) { for (const d of drawers) { d.openT = Math.max(0, d.openT - dt); d.emptyT = Math.max(0, d.emptyT - dt); } }
 
@@ -843,15 +959,17 @@ function radiator(room, id, x, z, rot) { place(id, 'radiator', room, { x, z, h: 
 function furnishKitchen() {
   const r = 'kitchen';
   // base cabinets + countertop, split around the range
-  box(r, 0.06, 0.7, 0, 0.86, 0.06, 0.62, COL.cabinet);
-  box(r, 1.4, 3.2, 0, 0.86, 0.06, 0.62, COL.cabinet); box(r, 3.8, 4.6, 0, 0.86, 0.06, 0.62, COL.cabinet);
+  cupboard('kitchenCupboardL', 'Cupboard', r, { minX: 0.06, maxX: 0.7, minZ: 0.06, maxZ: 0.62, maxY: 0.86 }, '+z');
+  box(r, 1.4, 2.6, 0, 0.86, 0.06, 0.62, COL.cabinet); box(r, 3.8, 4.6, 0, 0.86, 0.06, 0.62, COL.cabinet);
+  cupboard('kitchenCupboardSink', 'Cupboard under the sink', r, { minX: 2.6, maxX: 3.2, minZ: 0.06, maxZ: 0.62, maxY: 0.86 }, '+z');
   // the cupboard under the counter at 3.2–3.8 is empty inside: a baby-sized hiding spot
   box(r, 3.2, 3.8, 0, 0.86, 0.06, 0.1, COL.cabinet); box(r, 3.2, 3.8, 0.8, 0.86, 0.1, 0.62, COL.cabinet);
   makeDoor({ id: 'kitchenCupboard', name: 'Cupboard', room: r, hx: 3.22, hz: 0.6, dirX: 1, dirZ: 0, w: 0.56, h: 0.78, thick: 0.03, panelThick: 0.025, intoX: 0, intoZ: 1, startOpen: false, color: COL.white });
+  doors.at(-1).inner = { minX: 3.2, maxX: 3.8, minZ: 0.1, maxZ: 0.6, maxY: 0.8 };
   HIDE_EXTRA.push({ x: 3.5, z: 0.33, cab: 'kitchenCupboard', crouch: true });
   box(r, 0.06, 0.72, 0.86, 0.9, 0.06, 0.66, COL.counter);
   box(r, 1.38, 4.62, 0.86, 0.9, 0.06, 0.66, COL.counter);
-  for (const [a, b] of [[0.06, 0.7], [1.4, 2.0], [2.0, 2.6], [2.6, 3.2], [3.8, 4.6]]) {
+  for (const [a, b] of [[1.4, 2.0], [2.0, 2.6], [3.8, 4.6]]) {
     deco(r, a + 0.03, b - 0.03, 0.08, 0.82, 0.62, 0.628, COL.cabinetDoor);
     deco(r, (a + b) / 2 - 0.05, (a + b) / 2 + 0.05, 0.72, 0.74, 0.628, 0.645, COL.metal);
   }
@@ -974,6 +1092,7 @@ function furnishBath() {
   deco(r, 1.2, 1.74, 0.75, 1.95, 12.7, 12.71, 0x9ad0d8);
   place('toilet', 'toilet_white', r, { x: 3.624, z: 10.5, h: 0.78, rot: -HALF_PI });
   place('sink', 'sink', r, { x: 3.74, z: 9.2, h: 0.86, rot: -HALF_PI });
+  bathCabinet(r, 'bathCabinet', { minX: 3.5, maxX: 3.94, minZ: 11.2, maxZ: 11.84, maxY: 0.84 }, '-x');
   deco(r, 3.925, 3.94, 1.1, 1.85, 8.85, 9.55, COL.mirror);
   deco(r, 0.06, 0.09, 1.0, 1.02, 8.6, 9.4, COL.metal);
   deco(r, 0.09, 0.11, 0.55, 1.0, 8.65, 9.35, 0x6ec6c0);
@@ -1188,6 +1307,19 @@ function toggleOven(d, f) {
 function updateDoors(dt) {
   updateDrawers(dt); updateFurniture(dt);
   for (const f of fighters) { const z = f.alive ? zoneAt(f.s) : null; const was = f.hiddenIn; f.hiddenIn = z ? z.name : null; if (f.hiddenIn && f.hiddenIn !== was) emit({ type: 'hidden', f: f.id, name: f.hiddenIn }); }
+  updateHideDrawers(dt);
+  for (const d of doors) d.peekBy = null;
+  for (const f of fighters) {
+    if (!f.alive || !f.peek || f.inDrawer) continue;
+    const h = hidingSpotOf(f);
+    if (h?.door && !h.door.locked) h.door.peekBy = f.id;
+  }
+  for (const d of doors) {
+    if (d.peekBy != null && !d.peekHold) { d.peekT = 0.6; d.peekSeq = (d.peekSeq || 0) + 1; }              // the door just moved: a seeker looking this way may notice
+    if (d.peekBy != null) d.peekHold = true;
+    else if (d.peekHold && d.angle < 0.04) d.peekHold = false;
+    d.peekT = Math.max(0, (d.peekT || 0) - dt);
+  }
   for (const d of doors) {
     if (d.ovenHeat > 0) {
       d.ovenHeat = Math.max(0, d.ovenHeat - dt);
@@ -1199,16 +1331,17 @@ function updateDoors(dt) {
         emit({ type: 'oven', on: false, timerDone: true });
       }
     }
-    const goal = d.target ? Math.PI / 2 : 0;
-    const sp = 3.4 * dt;
+    const goal = d.target ? Math.PI / 2 : d.peekBy != null || d.peekRemote ? 0.3 : 0;
+    const sp = (d.peekBy != null || d.peekHold || d.peekRemote) && !d.target ? 1.6 * dt : 3.4 * dt;      // peeking eases it, slowly
     d.angle += Math.max(-sp, Math.min(sp, goal - d.angle));
     // a door blocks the doorway until it has swung nearly all the way open (no slipping through mid-swing);
     // while closing it only blocks at the very end, so it can't shut on a baby standing in the doorway
-    d.collider.enabled = d.target ? d.angle < Math.PI / 2 - 0.14 : d.angle < 0.25;
+    d.collider.enabled = d.target ? d.angle < Math.PI / 2 - 0.14 : d.angle < 0.25 || d.peekHold || d.peekRemote;
   }
 }
 function toggleDoor(d, ps) {
   if (!d.target && d.locked) return 'locked';
+  d.peekHold = false;
   if (!d.target && doorBarricaded(d)) return 'barricaded';
   if (d.target) {
     if (ps && overlap(playerBox(ps), d.collider)) return 'blocked';
@@ -1479,6 +1612,10 @@ function findInteractable(s, yaw) {
   };
   for (const d of doors) consider('door', d, d.cx, d.cz, 1.25);
   for (const d of drawers) { if ((s.x - d.x) * d.nx + (s.z - d.z) * d.nz > 0.02) consider('drawer', d, d.x, d.z, 0.85); }
+  for (const hd of HIDE_DRAWERS) {
+    const fx = hd.x + hd.nx * hd.ext, fz = hd.z + hd.nz * hd.ext;
+    if ((s.x - hd.x) * hd.nx + (s.z - hd.z) * hd.nz > 0.02) consider('hidedrawer', hd, fx - hd.nx * Math.min(hd.ext, 0.2), fz - hd.nz * Math.min(hd.ext, 0.2), 1.0);
+  }
   if (onFurnitureFloor(s)) for (const p of PLACEMENTS) {
     if (!PUSHABLE[p.model] || !besideFurnitureBase(s, p)) continue;
     const b = p.box, ex = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2;
@@ -1497,6 +1634,7 @@ function interactLabel(it, state) {
   if (it.type === 'furniture' && it.ref.collide === 'chair') return 'Grab chair at its legs · walk backward to pull it out';
   if (it.type === 'furniture') return 'Grab the ' + PUSHABLE[it.ref.model] + ' (drag it around)';
   if (it.type === 'drawer') return it.ref.emptyT > 0 ? 'Empty… (refills soon)' : 'Search the ' + it.ref.name.toLowerCase();
+  if (it.type === 'hidedrawer') { const hd = it.ref; return hd.occ ? 'Pull the bottom drawer open' : hd.goal ? 'Climb in and lie down (hide!)' : 'Open the bottom drawer'; }
   const room = ROOM_BY_ID[it.ref.room].name;
   return (lights[it.ref.room] ? 'Turn off ' : 'Turn on ') + room + ' lights';
 }
@@ -1694,7 +1832,7 @@ const DEFAULT_DATA = {
 const mapState = { name: 'Default House', source: 'default', warnings: [], bounds: null };
 function refill(arr, items) { arr.length = 0; for (const it of items) arr.push(it); }
 function clearWorld() {
-  specs.length = 0; colliders.length = 0; doors.length = 0; switches.length = 0; PLACEMENTS.length = 0; drawers.length = 0; FIXTURES.length = 0; HIDE_ZONES.length = 0; HIDE_EXTRA.length = 0;
+  specs.length = 0; colliders.length = 0; doors.length = 0; switches.length = 0; PLACEMENTS.length = 0; drawers.length = 0; HIDE_DRAWERS.length = 0; FIXTURES.length = 0; HIDE_ZONES.length = 0; HIDE_EXTRA.length = 0;
   for (const k in lights) delete lights[k];
   for (const k in ROOM_BY_ID) delete ROOM_BY_ID[k];
   chairN = 0; curGroup = null; spawnState.last = -1;
@@ -1719,6 +1857,7 @@ function addSkirting() {
   }
 }
 function finishBuild() {
+  addHideDrawers();
   addSkirting();
   resetWorld();
   for (const sp of SPAWNS) {
@@ -1819,6 +1958,7 @@ function furnishPresetRoom(r, house) {
     if (template) templateColliders(template, p);
     return p;
   };
+  const cab = (model, x, z, rot, name) => cabinet(r.id + '-' + model + '-' + PLACEMENTS.length, model, r.id, { ...FURNITURE[model].fit, x, z, rot, name });
   const table = (x, z, top = 0.76, tag) =>
     legsTable(r.id, x - 0.8, x + 0.8, z - 0.48, z + 0.48, top, 0.05, COL.woodDark, 0.06, null, tag);
   if (r.id !== 'yard') ceilingFixture(r.id, cx, cz);
@@ -1857,8 +1997,25 @@ function furnishPresetRoom(r, house) {
     }
     case 'kitchen':
       cabinet(r.id + '-range', 'range', r.id, { x: r.x0 + 1.15, z: r.z0 + 0.6, h: FURNITURE.range.fit.h, name: 'Oven' });
-      prop('fridge', r.x1 - 0.7, r.z0 + 0.56);
-      box(r.id, r.x0 + 2.05, r.x1 - 1.4, 0, 0.9, r.z0 + 0.08, r.z0 + 0.68, COL.cabinet);
+      cab('fridge', r.x1 - 0.7, r.z0 + 0.56, 0, 'Fridge');
+      {                                                    // base cabinets with a countertop; one or two of them are hollow
+        const a0 = r.x0 + 2.05, a1 = r.x1 - 1.4, z0 = r.z0 + 0.08, z1 = r.z0 + 0.68, top = 0.86;
+        const hollow = a1 - a0 > 3 ? [[a0, a0 + 0.62], [a1 - 0.62, a1]] : [[a1 - 0.62, a1]];
+        const run = (x0, x1) => {
+          if (x1 - x0 < 0.05) return;
+          box(r.id, x0, x1, 0, top, z0, z1, COL.cabinet);
+          const n = Math.max(1, Math.round((x1 - x0) / 0.6)), w = (x1 - x0) / n;
+          for (let k = 0; k < n; k++) {
+            const u0 = x0 + k * w, u1 = u0 + w;
+            deco(r.id, u0 + 0.03, u1 - 0.03, 0.08, 0.82, z1, z1 + 0.008, COL.cabinetDoor);
+            deco(r.id, (u0 + u1) / 2 - 0.05, (u0 + u1) / 2 + 0.05, 0.72, 0.74, z1 + 0.008, z1 + 0.025, COL.metal);
+          }
+        };
+        let x = a0;
+        for (const [u0, u1] of hollow) { run(x, u0); cupboard(r.id + '-cupboard-' + Math.round(u0 * 10), 'Cupboard', r.id, { minX: u0, maxX: u1, minZ: z0, maxZ: z1, maxY: top }, '+z'); x = u1; }
+        run(x, a1);
+        box(r.id, a0 - 0.01, a1 + 0.01, top, 0.9, z0, z1 + 0.035, COL.counter);
+      }
       table(cx + 0.8, cz + 0.2, 0.76, 'kitchenTableTop');
       chairM(r.id, cx + 0.4, cz - 0.25, 's', 'chair_wood');
       chairM(r.id, cx + 1.2, cz + 0.65, 'n', 'chair_wood');
@@ -1876,7 +2033,7 @@ function furnishPresetRoom(r, house) {
       prop('office_chair', cx, r.z0 + 1.55, 0, Math.PI, 'office_chair');
       prop('bookshelf', r.x0 + 0.38, r.z1 - 1.2, 0, HALF_PI);
       if (grand) {
-        prop('wardrobe', r.x1 - 0.5, r.z0 + 1.35, 0, -HALF_PI);
+        cab('wardrobe', r.x1 - 0.5, r.z0 + 1.35, -HALF_PI, 'Wardrobe');
         prop('armchair_brown', r.x0 + 0.9, r.z0 + 1.55, 0, HALF_PI);
         rug(r.id, cx - 0.85, cx + 1.4, cz - 1.2, cz + 0.55, 0xa79a85);
       }
@@ -1901,6 +2058,7 @@ function furnishPresetRoom(r, house) {
       prop('tub_rect', r.x1 - 1.1, r.z1 - 0.65);
       prop('toilet_white', r.x0 + 0.75, r.z1 - 0.5, 0, Math.PI);
       prop('sink', r.x0 + 0.7, r.z0 + 0.55);
+      bathCabinet(r.id, r.id + '-cabinet', { minX: r.x1 - 0.5, maxX: r.x1 - 0.06, minZ: cz - 0.32, maxZ: cz + 0.32, maxY: 0.84 }, '-x');
       break;
     case 'parents':
     case 'bed2': {
@@ -1909,6 +2067,10 @@ function furnishPresetRoom(r, house) {
       const bed = prop('bed_metal', bx, bz, main ? 0.07 : 0, Math.PI, 'bed', { d: main ? 2.95 : 2.2 });
       prop('boombox', r.x1 - 0.55, r.z0 + 0.55);
       prop('radiator', r.x0 + 0.75, r.z1 - 0.23, 0, Math.PI);
+      if (garden) {                                       // a dresser on the outside wall (its big bottom drawer is a hiding spot)
+        if (r.id === 'parents') prop('harmony', r.x0 + 0.28, r.z0 + 1.5, 0, HALF_PI);
+        else prop('harmony', r.x0 + 2.1, r.z0 + 0.28, 0, 0);
+      }
       if (grand) {
         rug(r.id, bed.box.minX - 0.5, bed.box.maxX + 0.65, bed.box.minZ - 0.65, bed.box.maxZ + 0.35, main ? 0x988ba6 : 0x886e8b);
         for (const side of main ? [-1, 1] : [-1]) {
@@ -1921,7 +2083,7 @@ function furnishPresetRoom(r, house) {
           drawer('nightstand-' + r.id + '-' + side, r.id, x, 0.41, z - 0.30, 0, -1, 0.42, 'Nightstand drawer');
         }
         prop('harmony', r.x1 - 0.46, cz - 1.4, 0, -HALF_PI);
-        prop('wardrobe', r.x0 + 0.42, cz - 1.65, 0, HALF_PI);
+        cab('wardrobe', r.x0 + 0.42, cz - 1.65, HALF_PI, 'Wardrobe');
         prop('armchair_brown', r.x1 - 0.85, cz + 1.9, 0, -HALF_PI);
         if (main) {
           prop('plant', r.x1 - 0.65, r.z1 - 0.8);
@@ -2370,6 +2532,7 @@ function resetItems() {
   let n = 0;
   for (const p of PICKUPS) items.push({ id: 'i' + (++n), type: p.type, x: p.x, y: p.y, z: p.z, color: p.color, holder: null, ammo: 0 });
   for (const d of drawers) { d.openT = 0; d.emptyT = 0; d.stash = null; }
+  for (const hd of HIDE_DRAWERS) { hd.ext = 0; hd.goal = 0; hd.occ = null; hd.closeT = 0; hd.peekT = 0; }
   if (match.mode !== 'balloon' && match.mode !== 'keepy' && match.mode !== 'nerf' && Math.random() < 0.1) {
     const parentDrawers = drawers.filter(d => d.room === 'parents');
     const pistolSpots = LOOT_SPOTS.filter(l => !l.pool || l.pool.includes('pistol'));
@@ -3666,6 +3829,7 @@ function hideSpots() {
   for (const p of PLACEMENTS) if (p.collide === 'cabinet') out.push({ x: (p.box.minX + p.box.maxX) / 2, z: (p.box.minZ + p.box.maxZ) / 2, cab: 'cab_' + p.id, crouch: p.box.maxY - p.box.minY < 1.2 });
   for (const h of HIDE_EXTRA) out.push(h);
   for (const z of HIDE_ZONES) out.push({ x: z.x, z: z.z, crouch: true, zone: z.name });
+  for (const hd of HIDE_DRAWERS) out.push({ x: hd.x + hd.nx * 0.5, z: hd.z + hd.nz * 0.5, drawer: hd.id });
   return out;
 }
 function zombieClimbRoute(f, target, failed) {
@@ -3752,7 +3916,9 @@ function hideSpotApproach(spot, door) {
 function pickHideSpot(f, seeker) {
   const taken = fighters.filter(g => g !== f && g.alive && g.bot?.hideSpot).map(g => g.bot.hideSpot);
   const spots = hideSpots().filter(h => {
+    if (h.drawer) { const hd = hideDrawerById(h.drawer); return hd && !hd.occ && !taken.some(t => t.drawer === h.drawer); }
     const door = hideSpotDoor(h);
+    if (h.cab && (taken.some(t => t.cab === h.cab) || fighters.some(g => g !== f && g.alive && hidingSpotOf(g)?.door === door))) return false;   // one baby per cupboard
     return !h.cab || (door && !door.locked && !door.oven);
   });
   for (let k = 0; k < 24; k++) {                    // open floor only counts if it's a tucked-away corner
@@ -3764,7 +3930,7 @@ function pickHideSpot(f, seeker) {
     const away = seeker ? Math.hypot(p.x - seeker.s.x, p.z - seeker.s.z) : 5;
     const travel = Math.hypot(p.x - f.s.x, p.z - f.s.z);
     const crowd = taken.some(h => Math.hypot(h.x - p.x, h.z - p.z) < 1.5) ? 10 : 0;
-    const cover = p.cab ? 1 : p.zone ? 2 : p.crouch ? 2.5 : (p.cover || 0) * 7;
+    const cover = p.drawer ? 4 : p.cab ? 3.5 : p.zone ? 2.5 : p.crouch ? 2.5 : (p.cover || 0) * 5;   // shut in a drawer or a cupboard beats a corner
     // during the seek a spot the seeker can see right now is useless
     const exposed = seeker && match.phase === 'seek' && Math.hypot(p.x - seeker.s.x, p.z - seeker.s.z) < 9 &&
       raycast(seeker.s.x, 0.4, seeker.s.z, (p.x - seeker.s.x) / (away || 1), 0, (p.z - seeker.s.z) / (away || 1), away) >= away - 0.1 ? 6 : 0;
@@ -3859,13 +4025,22 @@ function modeBot(f, b, dt, inp, goTo) {
     let tgt = null, td = 9;
     for (const t of fighters) { if (t === f || !t.alive) continue; const d = fdist(f, t); if (!botCanSpot(f, t)) continue; if (d < td && canSee(f, t)) { td = d; tgt = t; } }
     if (tgt) { b.lastSeen = { x: tgt.s.x, z: tgt.s.z }; b.lastSeenId = tgt.id; b.lastSeenAt = match.time; b.memory = 3; chaseBonk(f, tgt, goTo); return; }
+    // it saw someone climb into a drawer, or a cupboard door / drawer it's looking at just moved: go straight there
+    const tip = seekerTip(f);
+    if (tip && b.search?.key !== tip.key) { b.search = tip; b.searchT = 9; b.memory = 0; }
     if (b.lastSeen && (b.memory = (b.memory || 0) - dt) > 0) { goTo(b.lastSeen.x, b.lastSeen.z, true); if (Math.hypot(b.lastSeen.x - f.s.x, b.lastSeen.z - f.s.z) < 0.4) b.memory = 0; return; }
     b.searchT = (b.searchT || 0) - dt;
-    if (b.search && b.searchT > 0) {
+    if (b.search?.drawer && b.searchT > 0) {
+      const hd = hideDrawerById(b.search.drawer);
+      const far = Math.hypot(b.search.x - f.s.x, b.search.z - f.s.z);
+      if (hd && far > 0.4) { goTo(b.search.x, b.search.z, far > 2.5); return; }
+      if (hd && (hd.occ || hd.goal < 0.5)) { f.yaw = Math.atan2(hd.nx, hd.nz); useHideDrawer(f, hd); b.searchT = Math.min(b.searchT, 1.2); return; }
+    } else if (b.search && b.searchT > 0) {
       const door = hideSpotDoor(b.search);
       const spot = hideSpotApproach(b.search, door);
-      if (Math.hypot(spot.x - f.s.x, spot.z - f.s.z) > 0.4) {
-        goTo(spot.x, spot.z, false);
+      const far = Math.hypot(spot.x - f.s.x, spot.z - f.s.z);
+      if (far > 0.4) {
+        goTo(spot.x, spot.z, far > 2.5);                 // jog across the house, creep up on the spot itself
         return;
       }
       if (door && !door.target && toggleDoor(door, f.s) === 'opening') return;
@@ -3873,13 +4048,16 @@ function modeBot(f, b, dt, inp, goTo) {
     }
     if (!b.checkedHideSpots) b.checkedHideSpots = new Set();
     if (b.search?.key) b.checkedHideSpots.add(b.search.key);
-    const spots = hideSpots().map(h => ({ ...h, key: h.cab || h.x + ',' + h.z }));
+    const spots = hideSpots().map(h => ({ ...h, key: h.cab || h.drawer || h.x + ',' + h.z }));
     const unchecked = spots.filter(h => !b.checkedHideSpots.has(h.key));
     if (!unchecked.length) b.checkedHideSpots.clear();
-    b.search = unchecked.length && Math.random() < 0.7 ? unchecked[Math.floor(Math.random() * unchecked.length)] : randomNavPoint();
-    b.searchT = 9;
+    // sweep the house: one of the three closest spots it hasn't checked yet (now and then, a random wander instead)
+    unchecked.sort((p, q) => Math.hypot(p.x - f.s.x, p.z - f.s.z) - Math.hypot(q.x - f.s.x, q.z - f.s.z));
+    b.search = unchecked.length && Math.random() < 0.85 ? unchecked[Math.floor(Math.random() * Math.min(3, unchecked.length))] : randomNavPoint();
+    b.searchT = b.search ? 5 + Math.hypot(b.search.x - f.s.x, b.search.z - f.s.z) * 0.9 : 9;   // time enough to get there
     return;
   }
+  if (f.inDrawer) return;                                              // tucked in a drawer: lie still
   const d = it ? fdist(f, it) : 99;
   if (match.phase === 'seek' && it && it.alive && d < 3.5 && canSee(it, f)) {       // spotted! slow the seeker down and run
     if (f.hidePropTime > 0 && (d > 1.2 || !f.propWitness?.has(it.id))) return;   // still a prop to them: freeze, don't give it away
@@ -3890,9 +4068,27 @@ function modeBot(f, b, dt, inp, goTo) {
   }
   if (!b.hideSpot) { b.hideSpot = pickHideSpot(f, it); b.hideT = 0; }
   const hs = b.hideSpot; if (!hs) { wander(); return; }
+  if (hs.drawer) {
+    const hd = hideDrawerById(hs.drawer);
+    if (!hd || (hd.occ && hd.occ !== f.id)) { b.hideSpot = null; return; }
+    b.hideT = (b.hideT || 0) + dt;
+    if (b.hideT > 16) { b.hideSpot = null; return; }
+    if (Math.hypot(hs.x - f.s.x, hs.z - f.s.z) > 0.35) { goTo(hs.x, hs.z, match.phase === 'hide'); return; }
+    f.yaw = Math.atan2(hd.nx, hd.nz);
+    if (match.phase === 'seek' && it && d < 10 && botFacing(it, f) && canSee(it, f)) { b.hideSpot = null; return; }   // not with the seeker watching
+    useHideDrawer(f, hd);
+    return;
+  }
   const hd = Math.hypot(hs.x - f.s.x, hs.z - f.s.z);
   const door = hideSpotDoor(hs);
-  if (hd > 0.3) {
+  if (door && !door.collider.enabled && hd > 0.09 && hd < 0.8) {      // door's open and we're at it: walk right in, to the middle
+    inp.dx = (hs.x - f.s.x) / hd; inp.dz = (hs.z - f.s.z) / hd; inp.sprint = false;
+    if (hs.crouch) inp.crouch = true;
+    b.hideT = (b.hideT || 0) + dt;
+    if (b.hideT > 14) b.hideSpot = null;
+    return;
+  }
+  if (hd > (door ? 0.09 : 0.3)) {
     b.hideT = (b.hideT || 0) + dt;
     if (b.hideT > 14 || door?.locked) { b.hideSpot = null; return; }
     if (door && door.collider.enabled) {
@@ -3910,8 +4106,35 @@ function modeBot(f, b, dt, inp, goTo) {
   // out in the open: become a prop as soon as the seek is on, but only while the seeker isn't looking (or it would know)
   if (!door && !hs.zone && match.phase === 'seek' && it && !(d < 10 && (!it.bot || botFacing(it, f)) && canSee(it, f))) activateHideProp(f);
 }
+// a lead for a seeker bot: a drawer it watched someone climb into, or a peek it caught out of the corner of its eye
+function seekerTip(f) {
+  for (const t of fighters) {
+    if (!t.alive || !t.inDrawer || !t.drawerWitness?.has(f.id)) continue;
+    const hd = hideDrawerById(t.inDrawer);
+    if (hd) return { drawer: hd.id, x: hd.x + hd.nx * 0.5, z: hd.z + hd.nz * 0.5, key: hd.id };
+  }
+  const sees = (x, z, y) => {
+    const dx = x - f.s.x, dz = z - f.s.z, d = Math.hypot(dx, dz);
+    if (d > 8 || d < 0.3) return false;
+    if ((-Math.sin(f.yaw) * dx - Math.cos(f.yaw) * dz) / d < Math.cos(55 * Math.PI / 180)) return false;
+    const from = f.s.y + PLAYER.height * 0.85;
+    const L = Math.hypot(dx, y - from, dz);
+    return raycast(f.s.x, from, f.s.z, dx / L, (y - from) / L, dz / L, L) >= L - 0.25;
+  };
+  // each peek gets one roll per seeker that can see it move: 3 in 4 times it's noticed
+  const rolled = f.bot.peekRolls ||= new Map();
+  const noticed = (o, x, z, y) => {
+    if (!(o.peekT > 0) || rolled.get(o.id) === o.peekSeq || !sees(x, z, y)) return false;
+    rolled.set(o.id, o.peekSeq);
+    return Math.random() < 0.75;
+  };
+  for (const hd of HIDE_DRAWERS) if (hd.occ && noticed(hd, hd.x, hd.z, hd.y + 0.1)) return { drawer: hd.id, x: hd.x + hd.nx * 0.5, z: hd.z + hd.nz * 0.5, key: hd.id };
+  for (const d of doors) if (d.inner && noticed(d, d.cx, d.cz, Math.min(0.6, d.h / 2))) { const spot = hideSpots().find(h => h.cab === d.id); if (spot) return { ...spot, key: d.id }; }
+  return null;
+}
 // can this bot pick out baby t? A disguised baby only gives itself away to a bot that saw it change
 function botCanSpot(f, t) {
+  if (t.inDrawer) { const hd = hideDrawerById(t.inDrawer); if (!hd || hd.ext < 0.25) return false; }
   if (t.hidePropTime > 0 && match.mode === 'hide') return !!t.propWitness?.has(f.id);
   return botFacing(f, t);
 }
@@ -4142,7 +4365,7 @@ global.CORE = {
   ROOMS, ROOM_BY_ID, OPENINGS, SPAWNS, SWITCH_DEFS, MATCH_CONFIG, WEAPON_TYPES, LOOT_SPOTS, PET_CONFIG,
   specs, colliders, doors, switches, lights,
   overlap, boxAt, playerBox, firstOverlap, depenetrate, stepPlayer, newPlayerState,
-  groundHeightBelow, raycast, raycastHit, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, searchDrawer, DRAWER_LOOT,
+  groundHeightBelow, raycast, raycastHit, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, HIDE_DRAWERS, hideDrawerById, useHideDrawer, leaveHideDrawer, hidingSpotOf, hdBed, hideSpots, searchDrawer, DRAWER_LOOT,
   updateDoors, toggleDoor, toggleOven, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
   floodReachable, selfTest,
   exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
@@ -5224,8 +5447,8 @@ function buildDoorViews() { doorViews = C.doors.map(d => {
     World.root.add(pivot);
     return { d, pivot, prim, model: d.model, ovenWindow: window };
   }
-  const cupboard = d.id === 'kitchenCupboard';
-  const finish = cupboard ? Mat.get(d.room, C.COL.white) : Mat.get(d.room, 0x9a5a32, 'solid', 'grain');
+  const cupboard = d.id === 'kitchenCupboard' || d.model === 'cupboard';
+  const finish = cupboard ? Mat.get(d.room, d.finish ?? C.COL.white) : Mat.get(d.room, 0x9a5a32, 'solid', 'grain');
   const panel = new THREE.Mesh(new THREE.BoxGeometry(d.w - 0.01, d.h - 0.01, d.panelThick), finish);
   panel.position.set(d.w / 2, d.h / 2, 0);
   prim.add(panel);
@@ -5276,7 +5499,7 @@ function makeCleanPlainDoor(d) {
 function loadDoorModels() {
   const gen = World.gen;
   for (const v of doorViews) {
-    if (v.d.id === 'kitchenCupboard' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
+    if (v.d.id === 'kitchenCupboard' || v.model === 'cupboard' || v.model.startsWith('front:')) continue;          // a wardrobe front: cut out of its model by loadPlacement()
     if (v.model === 'door') { v.pivot.add(makeCleanPlainDoor(v.d)); v.prim.visible = false; continue; }
     Assets.get(v.model).then(({ scene: sc }) => {
       if (gen !== World.gen) return;
@@ -5308,6 +5531,11 @@ function syncDoorViews() {
     v.pivot.rotation.y = v.d.baseYaw + v.d.openSign * v.d.angle;
     if (v.ovenWindow) v.ovenWindow.material.color.setHex(v.d.ovenHeat > 0 ? 0xdc6229 : 0x252321);
   }
+  for (const v of hideDrawerViews) {
+    const hd = v.hd, out = hd.ext - hd.D / 2;
+    v.g.position.set(hd.x + hd.nx * out, hd.y, hd.z + hd.nz * out);
+    v.g.visible = hd.ext > 0.004;
+  }
   for (const v of drawerViews) {
     const t = v.d.openT, k = t > 1.2 ? (1.4 - t) / 0.2 : t > 0.25 ? 1 : t / 0.25;      // slide out fast, hang open, slide back
     const e = Math.max(0, Math.min(1, k)), out = -0.16 + 0.27 * e * e * (3 - 2 * e);
@@ -5317,7 +5545,23 @@ function syncDoorViews() {
 }
 // sliding drawers (only drawn while open: closed, the furniture model's own drawer front shows)
 let drawerViews = [];
+let hideDrawerViews = [];
 function buildDrawerViews() {
+  // dresser bottom drawers: a deep box with the dresser's wood front, sized to the dresser (local +Z = out of the dresser)
+  hideDrawerViews = C.HIDE_DRAWERS.map(hd => {
+    const g = new THREE.Group(), wood = Mat.get(hd.room, 0x74452a, 'solid', 'grain'), inner = Mat.get(hd.room, 0xc9ae86, 'solid', 'grain');
+    const w = hd.w, D = hd.D, H = hd.h;
+    const add = (sx, sy, sz, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, y, z); g.add(b); };
+    add(w, 0.014, D, 0, 0.007, 0, inner);                                          // bottom
+    add(0.014, H * 0.8, D, -w / 2, H * 0.4, 0, wood); add(0.014, H * 0.8, D, w / 2, H * 0.4, 0, wood);
+    add(w, H * 0.8, 0.014, 0, H * 0.4, -D / 2, wood);                             // back
+    add(w + 0.03, H, 0.022, 0, H / 2, D / 2 + 0.011, wood);                       // front
+    for (const kx of [-w * 0.3, w * 0.3]) { const k = new THREE.Mesh(knobGeo, Mat.get(hd.room, 0xd4af37)); k.scale.setScalar(0.55); k.position.set(kx, H * 0.55, D / 2 + 0.03); g.add(k); }
+    g.rotation.y = Math.atan2(hd.nx, hd.nz); g.visible = false;
+    addOutlines(g, 0.003);
+    World.root.add(g);
+    return { hd, g };
+  });
   drawerViews = C.drawers.map(d => {
     const g = new THREE.Group(), wood = Mat.get(d.room, 0x9a6a3a, 'solid', 'grain'), inner = Mat.get(d.room, 0xd9c2a0);
     const w = d.w * 0.92, D = 0.3, H = 0.12;
@@ -6587,8 +6831,8 @@ const Sfx = {
 // ======================================================= INPUT
 const keys = new Set();
 let jumpPressed = false;
-const GAME_KEYS = new Set(['KeyL', 'KeyT', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC', 'KeyE', 'KeyV', 'KeyQ', 'KeyF', 'KeyG', 'KeyY', 'KeyR', 'F3']);
-let mouseDown = false;
+const GAME_KEYS = new Set(['KeyL', 'KeyT', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'KeyC', 'KeyE', 'KeyV', 'KeyQ', 'KeyF', 'KeyG', 'KeyY', 'KeyR', 'KeyX', 'F3']);
+let mouseDown = false, rightDown = false;
 function isLocked() { return document.pointerLockElement === canvas; }
 function lockPointer() {
   try {
@@ -6622,14 +6866,15 @@ window.addEventListener('keydown', e => {
   if (e.code === 'F3') Debug.toggle();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
-window.addEventListener('blur', () => { keys.clear(); mouseDown = false; });
+window.addEventListener('blur', () => { keys.clear(); mouseDown = false; rightDown = false; });
 canvas.addEventListener('mousedown', e => {
   mouseDown = true;
   if (Game.state === 'playing' && !isLocked() && !touchMode) { lockPointer(); return; }
+  if (e.button === 2) rightDown = true;
   if (Game.state === 'playing' && isLocked()) { if (e.button === 0) Game.attack('primary'); else if (e.button === 2) Game.attack('secondary'); }
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('mouseup', () => { mouseDown = false; });
+window.addEventListener('mouseup', e => { mouseDown = false; if (e.button === 2) rightDown = false; });
 window.addEventListener('wheel', e => { if (Game.state === 'playing') { e.preventDefault(); Cam.wheel(e.deltaY * (e.deltaMode === 1 ? 33 : 1)); } }, { passive: false });
 canvas.addEventListener('auxclick', e => { if (e.button === 1 && Game.state === 'playing') { e.preventDefault(); Cam.toggle(); } });
 canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // no autoscroll on middle click
@@ -6699,6 +6944,7 @@ const Pad = {
       if (down(10)) this.sprint = !this.sprint;
       if (mag < 0.2) this.sprint = false;                       // stop = sprint off
       this.crouch = b[1];
+      this.peek = !!b[6];
       const f = Player.f, inCar = f && f.inCar;
       this.brake = inCar && b[0];
       if (down(0) && !inCar) jumpPressed = true;
@@ -6873,7 +7119,7 @@ const Touch = {
     };
     btn('tJump', () => { jumpPressed = true; this.brake = true; }, () => { this.brake = false; });
     btn('tHit', () => Game.attack('primary'));
-    btn('tKick', () => Game.attack('secondary'));
+    btn('tKick', () => { if (Player.tucked) this.peek = true; else Game.attack('secondary'); }, () => { this.peek = false; });
     btn('tDrop', () => Game.drop());
     btn('tStart', () => Game.engine());
     btn('tCrouch', () => { this.crouch = !this.crouch; $('tCrouch').classList.toggle('on', this.crouch); });
@@ -6897,7 +7143,7 @@ function ghostLook(v, a) {
 // sag: how fast the aim drops (rad/s); wob: how far it wanders (rad)
 const GUN_HEAVY = { pistol: { sag: 0.55, wob: 0.022 }, shotgun: { sag: 0.95, wob: 0.035 }, nerf: { sag: 0.2, wob: 0.012 } };   // a nerf blaster is light plastic
 const Player = {
-  f: null, spawn: null, room: null, stepTimer: 0, carInp: null,
+  f: null, spawn: null, room: null, stepTimer: 0, carInp: null, tucked: null, tuckMsg: false,
   gs: null, deadClock: 0, ghostF: null,
   get s() { return this.gs || this.f.s; },
   reset(f) { this.f = f; this.spawn = f.spawn; this.room = C.roomAt(f.s.x, f.s.z); this.stepTimer = 0; this.carInp = null; this.gs = null; this.deadClock = 0; ghostLook(baby, 1); baby.tposed = false; },
@@ -6953,6 +7199,21 @@ const Player = {
       Cam.yaw += wy - (this.wobY || 0); Cam.pitch += wp - (this.wobP || 0); this.wobY = wy; this.wobP = wp;
       Cam.clampPitch();
     } else { this.wobY = 0; this.wobP = 0; }
+    // tucked away (a dresser drawer, or a cupboard with its door shut): hold peek to ease it open a crack
+    this.tucked = C.hidingSpotOf(f);
+    const peek = !!this.tucked && (keys.has('KeyX') || rightDown || Touch.peek || (Pad.active && Pad.peek));
+    if (peek !== !!f.peek) { f.peek = peek; if (peek) Sfx.tone(140, 0.12, 'triangle', 0.05, 110); }
+    if (this.tucked && !this.tuckMsg) {
+      this.tuckMsg = true;
+      UI.msg(this.tucked.drawer ? (touchMode ? 'Hiding in the drawer! Hold PEEK to look out · USE or JUMP to climb out' : 'Hiding in the drawer! Hold X or right mouse to peek · E or Space to climb out')
+                                : (touchMode ? 'Hidden! Hold PEEK to ease the door open a crack' : 'Hidden! Hold X or right mouse to ease the door open a crack'));
+    } else if (!this.tucked) this.tuckMsg = false;
+    if (f.inDrawer) {                                 // lying in a drawer: no walking; jump (or use) climbs out
+      if (jumpPressed) Game.interact();
+      jumpPressed = false; f.pitch = Cam.pitch;
+      if (Net.role !== 'client') { const hd = C.hideDrawerById(f.inDrawer); if (hd) { const b = C.hdBed(hd); Object.assign(f.s, { x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0 }); } }
+      return 0;
+    }
     f.yaw = Cam.yaw; f.pitch = Cam.pitch;            // aim where the camera looks
     const stunned = f.down > 0 || f.root > 0, dazed = f.stun > 0;
     C.syncFighterMovement(f);
@@ -7052,8 +7313,27 @@ const Cam = {
       return;
     }
     this.specPos = null; this.specFrom = null;
+    const hd = f.alive && f.inDrawer ? C.hideDrawerById(f.inDrawer) : null;
+    if (!hd) this.drawerId = null;
+    const crack = $('crackView'); if (crack) {                  // dark bars: you're looking out through a gap
+      const want = hd ? (f.peek ? 0.22 : 0.34) : Player.tucked?.door ? (f.peek ? 0.16 : 0.28) : 0;
+      this.crack = (this.crack || 0) + (want - (this.crack || 0)) * Math.min(1, dt * 8);
+      crack.style.setProperty('--crack', (this.crack * 100).toFixed(1) + '%'); crack.style.opacity = this.crack > 0.005 ? 1 : 0;
+    }
+    if (hd) {                                        // looking out of the crack: keep the view pointed out of the drawer
+      const face = Math.atan2(-hd.nx, -hd.nz);
+      let d = this.yaw - face; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) > 1.2) this.yaw = face + Math.sign(d) * 1.2;
+      if (this.drawerId !== hd.id) { this.drawerId = hd.id; this.pitch = 0.02; this.yaw = face; }
+      this.pitch = Math.max(-0.22, Math.min(0.35, this.pitch));
+      camera.rotation.set(this.pitch, this.yaw, 0);
+      const out = hd.ext + 0.045, y = hd.y + hd.h + 0.035;
+      camera.position.set(hd.x + hd.nx * out, y, hd.z + hd.nz * out);
+      baby.root.visible = false; baby.blob.visible = false;
+      return;
+    }
     camera.rotation.set(this.pitch, this.yaw, 0);
-    if (this.mode === 'fp' && (f.alive || Player.gs)) {
+    if ((this.mode === 'fp' || (Player.tucked && f.alive)) && (f.alive || Player.gs)) {
       this.bob += dt * moveSpeed * 22;
       const b = Settings.data.headBob && s.grounded ? Math.sin(this.bob) * 0.006 * Math.min(1, moveSpeed * 2) : 0;
       camera.position.set(s.x, s.y + this.eye + b, s.z);
@@ -7241,6 +7521,7 @@ const Game = {
     Net.lobbyChanged();
   },
   resetToMenu() {
+    { const c = $('crackView'); if (c) c.style.opacity = 0; }
     SkinPicker.close();
     this.state = 'menu'; if (isLocked()) document.exitPointerLock(); Music.apply();
     baby.root.visible = baby.blob.visible = false;
@@ -7257,6 +7538,7 @@ const Game = {
     f = f || Player.f; yaw = yaw == null ? Cam.yaw : yaw;
     if (!f || !f.alive || f.hidePropTime > 0) return null;
     if (f.inCar) return { type: 'exitCar' };
+    if (f.inDrawer) return { type: 'climbOut' };
     if (f.down > 0 || f.s.hang || f.s.climb) return null;
     if (f.held && f.held.type === 'wire' && !f.held.live) { const o = C.outletNear(f); if (o) return { type: 'outlet', ref: o }; }
     const it = C.itemNear(f, 0.5); if (it) return { type: 'item', ref: it };
@@ -7264,6 +7546,7 @@ const Game = {
     return C.findInteractable(f.s, yaw);
   },
   label(t) {
+    if (t.type === 'climbOut') return 'Climb out of the drawer';
     if (t.type === 'exitCar') return 'Get out of the car';
     if (t.type === 'car') return 'Get in the car';
     if (t.type === 'outlet') return 'Plug the cord in (makes it live!)';
@@ -7285,12 +7568,18 @@ const Game = {
     }
     if (Net.role === 'client') { Net.action('interact'); return; }
     if (Player.f && Player.f.grab) { C.releaseFurniture(Player.f); return; }
-    this.doInteract(Player.f, this.target);
+    this.doInteract(Player.f, Player.f?.inDrawer ? null : this.target);
   },
   // runs on the host (or offline) for any baby, local or online
   doInteract(f, it) {
-    if (!it || !f) return;
+    if (!f || (!it && !f.inDrawer)) return;
     const me = f === Player.f, near = me ? 1 : Sfx.volAt(f.s.x, f.s.z);
+    if (f.inDrawer) { C.useHideDrawer(f, C.hideDrawerById(f.inDrawer)); return; }
+    if (it.type === 'hidedrawer') {
+      const r = C.useHideDrawer(f, it.ref);
+      if (me && r === 'busy') UI.msg(f.held && false ? '' : 'Wait for it to slide all the way open');
+      return;
+    }
     if (it.type === 'exitCar') { if (!C.exitCar(f) && me) { UI.msg('No room to get out here!'); Sfx.blocked(); } }
     else if (it.type === 'car') { if (C.enterCar(f) && me) Cam.yaw = C.car.yaw + Math.PI; }
     else if (it.type === 'outlet') C.plugWire(f, it.ref);
@@ -7338,7 +7627,7 @@ const Game = {
 
     if (this.state !== 'playing' || !f || (!f.alive && (this.mode !== 'keepy' || !Player.gs))) return;
     if (f.inCar) { if (kind === 'primary') { Sfx.horn(); if (Net.role) Net.action('horn'); } return; }
-    if (f.down > 0) return;
+    if (f.down > 0 || f.inDrawer || (kind === 'secondary' && Player.tucked)) return;
     if (Net.role === 'client') { Net.action(kind); return; }
     f.yaw = Cam.yaw; f.pitch = Cam.pitch;
     C.act(f, kind);
@@ -7430,6 +7719,16 @@ const Game = {
           if (who === me && Cam.mode === 'fp') { _v.set(0.08, -0.06, -0.34).applyQuaternion(camera.quaternion).add(camera.position); FX.flash(_v.x, _v.y, _v.z, 0xffd27a, 0.12, 0.06); }
           else if (t0) FX.flash(t0.x0, t0.y0, t0.z0, 0xffd27a, 0.14, 0.06);
           if (who === me) { Cam.pitch += e.weapon === 'shotgun' ? 0.09 : 0.035; Cam.clampPitch(); if (e.ammo === 0) UI.msg('Out of ammo — Q to drop it'); }
+          break;
+        }
+        case 'hdrawer': {                                  // a dresser's bottom drawer slides open / shut
+          const k = Sfx.volAt(e.x, e.z), by = byId(e.by);
+          if (k > 0.04 && !e.hide) { Sfx.noise(0.22, 0.07 * k, 520); Sfx.tone(95, 0.16, 'triangle', 0.05 * k, 80); }
+          if (e.hide && by === me) UI.toast('🫣 Tucked in the drawer');
+          if (e.out && e.found) {
+            if (by === me) { UI.toast('😱 Found! Run!'); Sfx.tone(520, 0.12, 'square', 0.08, 300); }
+            else if (me && e.found === me.id) UI.toast('👀 Found ' + (by ? by.name : 'someone') + '!');
+          }
           break;
         }
         case 'dart': {
@@ -7824,7 +8123,7 @@ const Hud = {
     if (touchMode) {
       const inCar = f.inCar;
       $('tHit').textContent = Game.mode === 'keepy' ? 'BAT' : GUNLIKE(h) ? 'SHOOT' : C.MELEE[h] ? 'BONK' : h === 'spikes' ? (f.held.armed ? 'SET' : 'ARM') : 'PUNCH';
-      $('tKick').textContent = Game.mode === 'keepy' ? 'THROW' : C.MELEE[h] ? (C.MELEE[h].thr ? 'THROW' : 'SMASH') : 'KICK';
+      $('tKick').textContent = Player.tucked ? 'PEEK' : Game.mode === 'keepy' ? 'THROW' : C.MELEE[h] ? (C.MELEE[h].thr ? 'THROW' : 'SMASH') : 'KICK';
       $('tHit').classList.toggle('hidden', inCar); $('tKick').classList.toggle('hidden', inCar);
       $('tDrop').classList.toggle('hidden', inCar || !f.held);
       $('tStart').classList.toggle('hidden', !inCar);
@@ -8161,13 +8460,14 @@ const Net = {
     if (!f) return;
     if (m.t === 'in') {
       this.inputs.set(f.id, m);
+      f.peek = !!m.pk && f.alive;
       if (C.match.mode === 'keepy' && !f.alive && f.ghostState && (m.tp | 0) === (f.tp | 0) &&
           Array.isArray(m.ghost) && m.ghost.length === 4 && m.ghost.every(Number.isFinite)) {
         const [x, y, z, crouch] = m.ghost;
         if (C.roomAt(x, z) && y >= -0.2 && y <= C.H) Object.assign(f.ghostState, { x, y, z, crouched: !!crouch });
       }
       // guests are trusted with their own movement (friendly games): take their position unless we moved them
-      if (f.alive && !f.inCar && (m.tp | 0) === (f.tp | 0) && m.s) {
+      if (f.alive && !f.inCar && !f.inDrawer && (m.tp | 0) === (f.tp | 0) && m.s) {
         const s = f.s, q = m.s;
         Object.assign(s, { x: q.x, y: q.y, z: q.z, vx: q.vx, vy: q.vy, vz: q.vz, grounded: !!q.g, crouched: !!q.c, height: q.c ? C.PLAYER.crouchHeight : C.PLAYER.height });
         s.hang = q.hg ? { nx: q.hg[0], nz: q.hg[1] } : null;
@@ -8254,13 +8554,13 @@ const Net = {
       f: C.fighters.map(f => ({ id: f.id, n: f.name, sk: f.skin, cp: r3(f.carPull || 0), gr: f.grab ? [f.grab, f.grabSide] : null, x: r3(f.s.x), y: r3(f.s.y), z: r3(f.s.z), vx: r3(f.s.vx), vz: r3(f.s.vz), yw: r3(f.yaw), pt: r3(f.pitch),
         hp: f.hp, a: f.alive ? 1 : 0, st: r3(f.stun), dn: r3(f.down || 0), su: r3(f.sugar || 0), te: r3(f.tagEscape || 0), sg: r3(f.strong || 0), rt: r3(f.root || 0), fz: f.frozen ? 1 : 0, zb: f.zombie ? 1 : 0, hd: f.hiddenIn || '', it: r3(f.itT || 0), ac: f.act || '', at: r3(f.actT), h: f.held ? f.held.id : '', k: f.hasKeys ? 1 : 0, c: f.inCar ? 1 : 0,
         g: f.s.grounded ? 1 : 0, cr: f.s.crouched ? 1 : 0, hg: f.s.hang ? [r3(f.s.hang.nx), r3(f.s.hang.nz)] : 0, cl: f.s.climb ? [r3(f.s.climb.nx), r3(f.s.climb.nz), r3(f.s.climb.ease || 0)] : 0,
-        prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null,
+        prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null, dr: f.inDrawer || '', pk: f.peek ? 1 : 0,
         gh: C.match.mode === 'keepy' && f.ghostState ? [r3(f.ghostState.x), r3(f.ghostState.y), r3(f.ghostState.z), f.ghostState.crouched ? 1 : 0] : null,
         kl: f.kills, ca: f.cause || '', tp: f.tp | 0, hu: f.human || f.isPlayer ? 1 : 0, du: f.dummy ? 1 : 0 })),
       i: C.items.map(i => ({ id: i.id, ty: i.type, x: r3(i.x), y: r3(i.y), z: r3(i.z), ho: i.holder || '', po: i.pocket ? 1 : 0, fl: i.flying ? 1 : 0, am: i.ammo, co: i.color, mo: i.model, pl: i.placed ? 1 : 0, lv: i.live ? 1 : 0, hi: i.hidden ? 1 : 0, ar: i.armed ? 1 : 0, ow: i.owner, sp: i.sprungT ? r3(i.sprungT) : 0 })),
       tr: C.traps.map(t => ({ o: C.OUTLETS.indexOf(t.outlet), lv: t.live ? 1 : 0, ow: t.owner, y: r3(t.y), it: t.item ? t.item.id : '' })),
       ou: C.OUTLETS.map(o => o.used ? 1 : 0),
-      d: C.doors.map(d => d.target), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
+      d: C.doors.map(d => d.target), dp: C.doors.map(d => d.peekBy != null ? 1 : 0), hd: C.HIDE_DRAWERS.map(h => [h.goal, h.occ || '', r3(h.closeT)]), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
       m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
@@ -8366,6 +8666,7 @@ const Net = {
       seen.add(f.id);
       const mine = f.id === me;
       f.hideProp = q.prop?.[0] || null; f.hidePropTime = q.prop?.[1] || 0; f.hidePropCooldown = q.prop?.[2] || 0;
+      const wasInDrawer = f.inDrawer; f.inDrawer = q.dr || null; if (!mine) f.peek = !!q.pk;
       f.carPull = q.cp || 0;
       f.grab = q.gr?.[0] ?? null; f.grabSide = q.gr?.[1] ?? null;
       f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
@@ -8380,7 +8681,7 @@ const Net = {
       if (q.ac !== (f.act || '') || q.at < f.actT - 0.05) { f.act = q.ac || null; f.actT = q.at; }
       if (mine) {
         // my own position is mine, unless the host moved me (car, respawn, new round)
-        if (first || f.inCar || !f.alive || (q.tp | 0) !== (f.tp | 0)) {
+        if (first || f.inCar || !f.alive || f.inDrawer || (wasInDrawer && !f.inDrawer) || (q.tp | 0) !== (f.tp | 0)) {
           Object.assign(f.s, { x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0, hang: null, climb: null });
           if (first || (q.tp | 0) !== (f.tp | 0)) f.yaw = q.yw;
           f.tp = q.tp | 0;
@@ -8416,6 +8717,8 @@ const Net = {
     }
     S.ou.forEach((u, k) => { if (C.OUTLETS[k]) C.OUTLETS[k].used = !!u; });
     S.d.forEach((t, k) => { const d = C.doors[k]; if (d) d.target = t; });
+    if (S.dp) S.dp.forEach((p, k) => { const d = C.doors[k]; if (d) d.peekRemote = !!p && !d.target; });
+    if (S.hd) S.hd.forEach((q, k) => { const h = C.HIDE_DRAWERS[k]; if (h) { h.goal = q[0]; h.occ = q[1] || null; h.closeT = q[2] || 0; } });
     S.L.forEach((on, k) => { const r = C.ROOMS[k]; if (r) C.lights[r.id] = !!on; });
     if (S.LB) S.LB.forEach((b, k) => { const r = C.ROOMS[k]; if (r) { if (b) C.brokenLights[r.id] = true; else delete C.brokenLights[r.id]; } });
     if (S.ov) S.ov.forEach((heat, k) => { if (C.doors[k]?.oven) C.doors[k].ovenHeat = heat; });
@@ -8454,7 +8757,7 @@ const Net = {
     if ((this.sendT -= dt) > 0 || !this.host || !this.host.open || !me) return;
     this.sendT = 1 / 30;
     const s = me.s, ci = Player.carInp;
-    this.host.send({ t: 'in', tp: me.tp | 0, yaw: r3(Cam.yaw), pitch: r3(Cam.pitch),
+    this.host.send({ t: 'in', tp: me.tp | 0, yaw: r3(Cam.yaw), pitch: r3(Cam.pitch), pk: me.peek ? 1 : 0,
       s: { x: r3(s.x), y: r3(s.y), z: r3(s.z), vx: r3(s.vx), vy: r3(s.vy), vz: r3(s.vz), g: s.grounded ? 1 : 0, c: s.crouched ? 1 : 0,
            hg: s.hang ? [s.hang.nx, s.hang.nz] : 0, cl: s.climb ? [s.climb.nx, s.climb.nz, r3(s.climb.ease || 0)] : 0 },
       ghost: C.match.mode === 'keepy' && Player.gs ? [r3(Player.gs.x), r3(Player.gs.y), r3(Player.gs.z), Player.gs.crouched ? 1 : 0] : null,
@@ -8779,7 +9082,7 @@ const FPFists = {
   update(dt, speed) {
     if (!this.root) this.build();
     const f = Player.f;
-    const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
+    const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !f.inDrawer && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
     this.root.visible = !!show;
     if (!show) return;
     const tone = FP_SKIN_TONE[f.skin] ?? 0xf4c9a8;
@@ -8810,6 +9113,19 @@ const FPFists = {
     });
   }
 };
+// lying on its back in a dresser drawer: head toward one end, face to the ceiling
+const _layM = new THREE.Matrix4(), _layX = new THREE.Vector3(), _layY = new THREE.Vector3(), _layZ = new THREE.Vector3(0, 1, 0);
+function layInDrawer(v, f) {
+  const hd = C.hideDrawerById(f.inDrawer); if (!hd) return;
+  const bed = C.hdBed(hd);
+  _layY.set(hd.nz, 0, -hd.nx);                     // along the drawer
+  _layX.crossVectors(_layY, _layZ);
+  _layM.makeBasis(_layX, _layY, _layZ);
+  v.root.quaternion.setFromRotationMatrix(_layM); v.laid = true;
+  const len = Math.min(0.46, hd.w * 0.8);
+  v.root.position.set(bed.x - _layY.x * len / 2, bed.y + 0.1, bed.z - _layY.z * len / 2);
+  v.blob.visible = false;
+}
 function updateFighterViews(dt, playerSpeed) {
   const me = Player.f;
   // a bot baby is only ever drawn for a fighter in this round (guards against leftovers from another round or a solo game)
@@ -8850,6 +9166,7 @@ function updateFighterViews(dt, playerSpeed) {
       continue;
     }
     const sp = isMe ? playerSpeed : Math.hypot(s.vx, s.vz);
+    if (v.laid && !f.inDrawer) { v.root.rotation.set(0, v.root.rotation.y, 0); v.laid = false; }
     v.root.position.set(s.x, s.y, s.z);
     const ledge = s.hang || s.climb;
     let want = null;
@@ -8870,12 +9187,13 @@ function updateFighterViews(dt, playerSpeed) {
     if (!isMe) { v.root.visible = !f.inCar && !ducked; v.blob.visible = !f.inCar && !ducked; }
     else if (f.inCar) { v.root.visible = false; v.blob.visible = false; }
     animateBaby(v, dt, s.grounded, s.crouched, sp, s, f);
+    if (f.inDrawer) layInDrawer(v, f);
     tintBaby(v, lightAt(s.x, s.z), f.frozen, f.zombie);
     v.blob.position.set(s.x, C.groundHeightBelow(s.x, s.z, s.y + 0.02) + 0.004, s.z);
     if (v.tag) {
       const d = Math.hypot(camera.position.x - s.x, camera.position.z - s.z);
       const M = C.match, me = Player.f;
-      let show = f.alive && !f.inCar && !f.hiddenIn && !(f.hidePropTime > 0) && d < (M.mode === 'hide' && me && me.id === M.it ? 2.5 : 7);   // the seeker doesn't get name tags through the house
+      let show = f.alive && !f.inCar && !f.hiddenIn && !f.inDrawer && !(f.hidePropTime > 0) && d < (M.mode === 'hide' && me && me.id === M.it ? 2.5 : 7);   // the seeker doesn't get name tags through the house
       if (show) { const dx = s.x - camera.position.x, dy = s.y + 0.6 - camera.position.y, dz = s.z - camera.position.z, L = Math.hypot(dx, dy, dz); show = C.raycast(camera.position.x, camera.position.y, camera.position.z, dx / L, dy / L, dz / L, L) >= L - 0.05; }
       v.tag.sp.visible = show;
       const nm = (M.mode === 'tag' || M.mode === 'freeze') && f.id === M.it ? '🏷️ IT · ' + f.name : f.frozen ? '🧊 ' + f.name : f.zombie ? '🧟 ' + f.name : M.mode === 'hide' && f.id === M.it ? '👀 ' + f.name : f.name;
@@ -8917,6 +9235,7 @@ function tick(fixedDt) {
           if (C.match.mode === 'keepy' && f.bot) C.updateKeepyBotGhost(f, dt);
           continue;
         }
+        if (f.inDrawer) continue;                  // lying in a drawer: the drawer holds it
         C.stepPlayer(f.s, C.botThink(f, dt), dt);
       }
       const drv = C.car.driver;
