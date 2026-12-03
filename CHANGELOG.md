@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 · Looting Legends playtest
+
+- The orange book accepts `loot` and opens Looting Legends v0.7.68 in its own hosted folder. The early Looting Legends build still opens from More Games.
+- Packaged 544 matching game assets under the new route. The page requests no search indexing. The orange-book code provides navigation, and the playtest URL is public.
+- Tested the orange-book route at desktop and phone sizes, existing code routes, invalid input, and the legacy link. On desktop, the hosted package loaded its character and entered play without a page exception in local Edge. Full gameplay remains to be playtested.
+- Rollback revision is `62325021f9995fd6787f175ab8023ef2d65ba07d`.
+
 ## 2026-12-02 (late)
 
 - Updated Baby Battle Central (`games/baby-battle-central/index.html`):
