@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 · Moonie's Fun Farm recurring holidays
+
+- Added a modular local-calendar holiday system: Christmas from December 1–25 (animal hats, snowy ground, capped snowfall, barn lights and barn countdown); New Year December 31–January 1 (repeatable ten-second ball drop and confetti); Valentine's Day February 14 (floating hearts around Moonie and all ten farm friends).
+- Effects run only in the active farm hub, restore the original ground and suspend during activities and pause. Optional preview via `?holidayPreview=christmas`, `christmas-day`, `new-year`, `valentine` or `normal`.
+- Kept the November 25 release chunks and existing MooPix loader patches intact; optional holiday injection fails open to the original game if its file or integration anchors are unavailable. For a standalone Android build, embed this module and hooks into the verified editable source rather than relying on the website loader.
+- Verified 52 calendar boundary cases across four years, two countdown cases, unique integration anchors, loader syntax and 2 reconstructed executable script(s). Desktop/iPhone/Fire tablet rendering and gameplay still require visual testing; local Windows source was not accessible from this session.
+- Rollback revision: `93e3ec9f3e5347a5b4d281e3fd41542c88ff6e57`.
+
 ## 2026-12-02 · Looting Legends playtest
 
 - The orange book accepts `loot` and opens Looting Legends v0.7.68 in its own hosted folder. The early Looting Legends build still opens from More Games.

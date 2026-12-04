@@ -25,6 +25,20 @@
     for (const [offset, length, replacement] of updates) {
       source = source.slice(0, offset) + replacement + source.slice(offset + length);
     }
+    // Holiday module is optional; preserve the verified original game if its fetch or hooks fail.
+    try {
+      const response = await fetch('./holiday-events.js?v=20261203a');
+      if (!response.ok) throw new Error('Holiday module unavailable');
+      const holiday = await response.text();
+      if (!holiday.startsWith('/* Moonie\'s Fun Farm')) throw new Error('Unexpected holiday module');
+      const hooks = [["\nrequestAnimationFrame(loop);\n\nconst loadEl","\n__HOLIDAY_MODULE__\nrequestAnimationFrame(loop);\n\nconst loadEl"],["updateBarnBtn();const r0=performance.now();","updateBarnBtn();holidayTick(raw);const r0=performance.now();"],["if(document.hidden||window.__moonieNativePaused||v8panel){last=now;PACE.next=now;return;}","if(document.hidden||window.__moonieNativePaused||v8panel){holidaySuspend();last=now;PACE.next=now;return;}"],["moonie.root.add(inner);moonie.inner=inner;moonie.model=model;","moonie.root.add(inner);moonie.inner=inner;moonie.model=model;holidayRegisterMoonie();"]];
+      let candidate = source;
+      for (const [anchor, replacement] of hooks) {
+        if (candidate.split(anchor).length !== 2) throw new Error('Holiday integration anchor changed');
+        candidate = candidate.replace(anchor, () => replacement.replace('__HOLIDAY_MODULE__', () => holiday));
+      }
+      source = candidate;
+    } catch (error) { console.warn('Holiday update skipped; original farm preserved.', error); }
     document.open();
     document.write(source);
     document.close();
