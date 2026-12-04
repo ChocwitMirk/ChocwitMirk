@@ -170,3 +170,10 @@
 #voyage .bar i { background: linear-gradient(90deg, #ffc548, #f08a12); box-shadow: 0 0 8px rgba(255, 150, 40, .7); }
 #voyage p { display: inline-block; margin: 14px auto 0; padding: 6px 18px; border-radius: 6px; background: var(--ll-paper); color: #3a2614; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532; font: 600 15px var(--ll-serif); opacity: 1; }
 #voyage button { font-size: 14px; padding: 4px 14px; margin: 0 3px; }
+
+/* a drawn gold coin (the 🪙 emoji is missing from Windows 10's emoji font and showed as a box) */
+.coin { display: inline-block; width: .95em; height: .95em; vertical-align: -.12em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c0 0 12%, #ffd34a 35%, #c98a1c 75%, #8a5a10 100%); box-shadow: inset 0 0 0 1.5px rgba(120, 70, 0, .55), 0 1px 1px rgba(0, 0, 0, .4); }
+#inv .skill-progress strong { text-transform: capitalize; }
+#intro .go .btn:not(.primary), #intro .btn:not(.primary) { font: 700 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
