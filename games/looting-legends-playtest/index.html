@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.110 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.111 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3753,7 +3753,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 class Ambience {
   constructor(sfx) {
     this.sfx = sfx;
-    this.musicVolume = 0.12;   // v0.7.110 (owner): barely heard by default this.ambVolume = 0.7;
+    this.musicVolume = 0.2; this.ambVolume = 0.7;   // v0.7.111 (owner): "by default the music should be at 0.2"
     this.layers = {};      // name -> { gain, src, level, want, loading }
     this.buses = null;
   }
@@ -27768,7 +27768,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.110';
+const VERSION = '0.7.111';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -28099,7 +28099,7 @@ class Menu {
           this.slider('s-sfx', 'Spell and rune sounds', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
-          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.12), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
+          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
         ]),
@@ -31669,7 +31669,7 @@ sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume
 // v0.7.43: music and ambient sound (view/ambience.js). Runs on its own timer, so the title screen has music
 // before the game loop starts. Starts once the browser allows audio (the first click / key).
 const ambience = new Ambience(sfx);
-ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.12);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
+ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
 ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
 setInterval(() => {
   if (!sfx.ctx) return;
