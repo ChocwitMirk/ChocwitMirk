@@ -39,6 +39,16 @@
       }
       source = candidate;
     } catch (error) { console.warn('Holiday update skipped; original farm preserved.', error); }
+    // MooPix loads the worksheet as transparent line art for coloring and printing.
+    const activityPage = new Image();
+    activityPage.src = new URL('./moonies-activity-page.svg', document.baseURI).href;
+    const worksheet = "farm1:embeddedImage('kp-farm1.png')";
+    try {
+      await activityPage.decode();
+      if (source.split(worksheet).length === 2) {
+        source = source.replace(worksheet, () => 'farm1:' + JSON.stringify(activityPage.src));
+      }
+    } catch (error) { console.warn('Using the bundled activity worksheet.', error); }
     document.open();
     document.write(source);
     document.close();
