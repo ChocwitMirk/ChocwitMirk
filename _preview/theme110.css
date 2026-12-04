@@ -177,3 +177,4 @@
 #inv .skill-progress strong { text-transform: capitalize; }
 #intro .go .btn:not(.primary), #intro .btn:not(.primary) { font: 700 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
   box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
+#ll-report td:first-child:not(.para) { font-weight: 700; font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; padding-right: 12px; }
