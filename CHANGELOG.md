@@ -1,11 +1,15 @@
 # Changelog
 
-## 2026-12-04 · Looting Legends v0.7.111 playtest: every menu in the Settings style, music at 0.2
+## 2026-12-04 · Looting Legends v0.7.112 playtest: every menu in the Settings style, new music
 
-- `games/looting-legends-playtest/` now serves Looting Legends v0.7.111 (was v0.7.109). Only `index.html` changes; no new assets.
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.112 (was v0.7.109). It adds four music files to `assets/sfx/`: `music_cave.mp3`, `music_battle.mp3`, `music_jungle.mp3` and `music_desert.mp3`.
 - **Menus:** the start screen, inventory (all tabs), NPC talk and shops, quest log and reports, and the voyage screen now share the Settings menu's look: a dark wood frame with gold studs, gold serif titles, stone tabs and parchment pages.
 - **Coin:** a drawn gold coin replaces the 🪙 emoji, which showed as a box on Windows 10.
 - **Music:** the default music volume is now 0.2 (was 0.5).
+- **New music:**
+  - cave music once you're fully underground;
+  - battle music in fights with creatures worth 50 or more experience. It fades in and out like Skyrim's.
+  - jungle and desert songs kept for islands that aren't mapped yet.
 - Rollback revision: `1c485c50a078b47ce3f39eb086923ab405163d24`.
 
 ## 2026-12-04 · Looting Legends v0.7.109 playtest and World Editor v0.62.0

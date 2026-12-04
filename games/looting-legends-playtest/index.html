@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.111 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.112 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3741,12 +3741,27 @@ const LOOPS = {
   windHigh: ['amb_wind_high', 28.0, 0.35],
   title:    ['music_title', 159.4, 0.55],
   forest:   ['music_forest', 209.94, 0.9],
+  // v0.7.112 (owner's songs, made into seamless loops: the last 4 s blend into the start; levels matched to the
+  // music above by measured loudness):
+  cave:     ['music_cave', 195.1188, 0.5],      // fully inside a cave / underground
+  battle:   ['music_battle', 200.3559, 0.55], // fighting something worth 50 experience or more
+  jungle:   ['music_jungle', 195.5982, 0.54], // "Port Hope": for a jungle island, not mapped yet
+  desert:   ['music_desert', 185.9582, 0.63], // "Darashia": for a sand island, not mapped yet
   // v0.7.94 (owner's clips, made into seamless loops): the steady sound under the sea, and the swish of moving
   // through the water (louder the faster you go)
   underwater: ['amb_underwater', 19.4735, 0.9],
   swim:       ['amb_underwater_move', 43.552, 2.2],
 };
-const MUSIC = new Set(['title', 'forest']);
+const MUSIC = new Set(['title', 'forest', 'cave', 'battle', 'jungle', 'desert']);
+// v0.7.112: the music of each area (an area not listed has "Thick Forest"). Jungle and desert are kept for the
+// jungle and sand islands when they're mapped: give their area keys here, e.g. jungleIsland: 'jungle'.
+const AREA_MUSIC = { island: 'title' };
+// v0.7.112 (owner): "the batttle music should fade in and out like skyrim and morrowind does": it swells in over
+// about 2 s when a fight starts, plays on for a few seconds after it ends (main.js holds it), then fades out over
+// about 6 s while the area's music comes back. Fade speeds per second (up, down); the rest use the old speed.
+const FADE = { battle: [1.0, 0.2], cave: [0.5, 0.45] };
+// these start again from the top each time they have faded out completely (a new fight, a new trip underground)
+const RESTART = new Set(['battle', 'cave']);
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -3776,13 +3791,14 @@ class Ambience {
     if (L.src || L.loading) return;
     L.loading = true;
     const [file, period] = LOOPS[name];
-    let buf = null;
-    for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
+    let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
+    if (!buf) for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
       try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
     }
     L.loading = false;
     if (!buf) { L.failed = true; return; }
-    const g = C.createGain(); g.gain.value = 0; g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
+    L.buf = buf;
+    const g = L.gain || C.createGain(); g.gain.value = 0; if (!L.gain) g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
     const s = C.createBufferSource(); s.buffer = buf; s.loop = true;
     s.loopStart = PRE; s.loopEnd = Math.min(buf.duration - 0.01, PRE + period);
     s.connect(g);
@@ -3798,10 +3814,12 @@ class Ambience {
       const L = this.layers[name];
       if (want > 0.001 && !(L && (L.src || L.loading || L.failed))) this._load(name);
       if (!L || !L.gain) continue;
-      const rate = MUSIC.has(name) ? 0.5 : 0.35;          // fades take a few seconds
+      const rate = FADE[name] ? FADE[name][want > L.level ? 0 : 1] : MUSIC.has(name) ? 0.5 : 0.35;   // fades take a few seconds
       L.level += (want - L.level) * Math.min(1, dt * rate * 3);
       if (Math.abs(L.level - want) < 0.002) L.level = want;
       L.gain.gain.value = L.level * LOOPS[name][2];
+      // v0.7.112: silent and not wanted: stop it, so next time it starts from the top
+      if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; }
     }
   }
 }
@@ -3811,8 +3829,14 @@ function ambienceTargets(env) {
   if (env.title) return { title: 1 };
   const t = ambient(env);
   // v0.7.96 (owner): music while you play (menu: "Music while playing", volume on the Music slider): the title
-  // tune on the Home Island, "Thick Forest" everywhere else
-  if (env.music) t[env.area === 'island' ? 'title' : 'forest'] = 0.6;   // a little under the title screen's level
+  // tune on the Home Island, "Thick Forest" everywhere else (v0.7.112: AREA_MUSIC)
+  if (env.music) {
+    // v0.7.112 (owner): "The cave music is for when you fully enter a cave and are underground"; "the battle music is
+    // for when you are engaged in battle with something that gives you 50exp or higher". Battle wins over the cave,
+    // the cave over the area; the others fade out while one of them plays.
+    const song = env.battle ? 'battle' : env.underground ? 'cave' : AREA_MUSIC[env.area] || 'forest';
+    t[song] = 0.6;                                         // a little under the title screen's level
+  }
   return t;
 }
 function ambient(env) {
@@ -3835,7 +3859,7 @@ function ambient(env) {
   return t;
 }
 
-return { get Ambience() { return Ambience; }, get ambienceTargets() { return ambienceTargets; } };
+return { get AREA_MUSIC() { return AREA_MUSIC; }, get Ambience() { return Ambience; }, get ambienceTargets() { return ambienceTargets; } };
 })();
 
 // ===== app/settings.js
@@ -27768,7 +27792,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.111';
+const VERSION = '0.7.112';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31671,15 +31695,42 @@ sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume
 const ambience = new Ambience(sfx);
 ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
 ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
+// v0.7.112 (owner): battle music while you're "engaged in battle with something that gives you 50exp or higher":
+// such a creature (alive, not a pet or a friend) is hunting you within 30 m, or you hit it. It holds 6 s after the
+// fight ends, then fades out (view/ambience.js), like Skyrim and Morrowind.
+const BATTLE_EXP = 50, BATTLE_HOLD = 6;
+let battleHold = 0;
+function inBigFight() {
+  if (!hud.started || health.dead || !creatures || !creatures.list) return false;
+  const p = ctrl.pos;
+  for (const r of creatures.list) {
+    if (!r || r.dead || r.pet || r.friend || !r.aggro) continue;
+    const def = MONSTERS[r.kind]; if (!def || (def.experience | 0) < BATTLE_EXP) continue;
+    if (Math.hypot(r.x - p.x, r.z - p.z) < 30 && Math.abs((r.y || 0) - p.y) < 12) return true;
+  }
+  return false;
+}
+// v0.7.112 (owner): cave music once you're "fully" in a cave: in a burrowed cave with at least 4 m of ground over
+// your head (so not in its mouth), or 3 m or more under the ground anywhere else (cellars, the old caves)
+function deepUnderground(p, ground) {
+  const C = world && world.caves;
+  if (C && C.under && C.under(p.x, p.y + 0.6, p.z)) {
+    const top = world._hf ? world._hf(p.x, p.z) : ground;
+    return top != null && isFinite(top) && top - p.y > 4;
+  }
+  return ground != null && ground > -1e3 && p.y < ground - 3;
+}
 setInterval(() => {
   if (!sfx.ctx) return;
   try {
     const p = ctrl.pos, title = !hud.started;
     const ground = world && world.terrain ? world.terrainHeight(p.x, p.z) : null;
+    battleHold = inBigFight() ? BATTLE_HOLD : Math.max(0, battleHold - 0.1);
     const sea = world && world.waterLevel != null ? world.waterLevel : 0;
     ambience.update(0.1, ambienceTargets({
       title, area: areaKey, hour: sky.hour != null ? sky.hour : 12, rain: !!settings.data.rain,
       music: settings.data.musicInGame !== false,
+      battle: battleHold > 0, underground: !title && deepUnderground(p, ground),
       indoor: ground != null && ground > -1e3 && p.y < ground - 2,
       shore: world && world.terrain && world.shoreDistance ? Math.max(0, world.shoreDistance(p.x, p.z)) : null,
       height: p.y - sea,
