@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.109 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.110 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -642,6 +642,192 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #inv .tree-detail p { margin:5px 0; font-size:.86rem; }
 #inv .tree-detail [role="status"] { font-size:.8rem; color:#f6d39d; }
 </style>
+<style id="ll-theme">
+/* v0.7.110 (owner): "i really want all of the menus to look similar to this (without the bombs and images that relate
+   to the game)": every menu in the Settings menu's style. A carved dark-wood frame with gold studs, a gold serif title,
+   stone tab plates with an orange glow, parchment pages with dark brown Georgia text, gold buttons and gold bars.
+   The start screen, inventory (all tabs), NPC talk and shops, the quest log and reports, the voyage and the prompts. */
+:root {
+  --ll-stud: radial-gradient(circle at 15px 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 15px) 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at 15px calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px);
+  --ll-wood: repeating-linear-gradient(91deg, rgba(255, 230, 180, .035) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(89deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, #4d311d, #301e12 50%, #22150c);
+  --ll-frame-shadow: inset 0 0 0 2px #7a5228, inset 0 0 0 5px #23150c, inset 0 0 0 6px rgba(240, 190, 90, .4), 0 26px 80px rgba(0, 0, 0, .7);
+  --ll-paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .1  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 50% 35%, #f3e5c4 0%, #e6d0a2 55%, #cdb07a 100%);
+  --ll-serif: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --ll-gold-text: linear-gradient(180deg, #fff6c4 0%, #f6cf5a 40%, #c47e1c 72%, #f8d778 100%);
+  --ll-gold-btn: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%);
+}
+/* the pieces, shared */
+#intro .intro-card, #inv .inv-frame, #npc-chat, #ll-report .card, #voyage > * { font-family: var(--ll-serif); }
+#intro .intro-card, #inv .inv-frame, #npc-chat, #ll-report .card {
+  background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); color: #f3e3c0; backdrop-filter: none; }
+#intro .ll-page, #npc-chat .npc-log, #npc-chat .npc-shop, #ll-report .card table, #inv .skill-progress, #inv .inv-tip, #inv .map-note, #inv .ribbon {
+  background: var(--ll-paper); color: #3a2614; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532, inset 0 0 30px rgba(110, 70, 20, .45); }
+
+/* ---------------- start screen ---------------- */
+#intro { background: radial-gradient(ellipse at center, rgba(10, 6, 3, .35), rgba(10, 6, 3, .72)); }
+#intro .intro-card { max-width: 700px; padding: 14px 14px 16px; }
+#intro .intro-card > .eyebrow { text-align: center; font: 700 11px var(--ll-serif); letter-spacing: .2em; color: #d8b26a; margin: 6px 0 2px; }
+#intro .intro-card h1 { text-align: center; font: 700 clamp(38px, 6.5vw, 54px)/1.02 var(--ll-serif); letter-spacing: .02em; color: transparent; text-shadow: none;
+  background: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 12px rgba(255, 170, 60, .35)); margin: 0 0 10px; }
+#intro .ll-page { border-radius: 6px; padding: 14px 22px 16px; }
+#intro .ll-page .lede { color: #3a2614; font: 15px/1.5 var(--ll-serif); margin: 0 0 14px; max-width: none; }
+#intro .ll-page .cols h4, #intro .ll-page .creator h4 { font: 700 17px var(--ll-serif); font-variant: small-caps; letter-spacing: .08em; color: #8a4a0c; text-shadow: 0 1px 0 rgba(255, 245, 210, .7); }
+#intro .ll-page .cols h4::before, #intro .ll-page .creator h4::before { content: "❖"; font-size: 11px; color: #b8792a; margin-right: 8px; vertical-align: 2px; }
+#intro .ll-page .cols ul { font: 600 13.5px var(--ll-serif); color: #3a2614; }
+#intro .ll-page kbd { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
+#intro .ll-page .pad { color: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+#intro .ll-page .pad-stick, #intro .ll-page .pad-lt, #intro .ll-page .pad-r3, #intro .ll-page .pad-l3 { background: #4a3322; }
+#intro .ll-page .note { color: #6e5435; font-style: italic; }
+#intro .name-box, #intro .creator { background: rgba(110, 70, 30, .1); border: 1px solid rgba(110, 70, 30, .35); border-radius: 8px; }
+#intro .name-box label { font: 700 16px var(--ll-serif); font-variant: small-caps; letter-spacing: .06em; color: #8a4a0c; }
+#intro .name-box input { background: #f7ecd2; color: #3a2614; border: 2px solid #8a6532; font: 700 16px var(--ll-serif); box-shadow: inset 0 1px 3px rgba(60, 30, 0, .3); }
+#intro .name-box input:focus { border-color: #c47e1c; box-shadow: 0 0 0 2px rgba(255, 180, 60, .45); }
+#intro .cr-lab { color: #3a2614; font-family: var(--ll-serif); }
+#intro .cr-seg button { font: 600 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; }
+#intro .cr-seg button.on { color: #3a1d05; background: var(--ll-gold-btn); border-color: #6b3d12; }
+#intro .go { justify-content: center; margin-top: 14px; }
+#intro .go .note { color: #d8b26a; font: italic 13px var(--ll-serif); }
+#intro .btn.primary, #ll-report button, #npc-chat .npc-shop .row button, #voyage button {
+  font: 700 20px var(--ll-serif); color: #3a1d05; padding: 8px 30px; border-radius: 10px; background: var(--ll-gold-btn); border: 2px solid #fff3b8;
+  box-shadow: 0 0 0 3px #6b3d12, 0 0 18px rgba(255, 180, 60, .55), inset 0 -3px 0 rgba(120, 60, 0, .35); text-shadow: 0 1px 0 rgba(255, 240, 190, .6); cursor: pointer; }
+#intro .btn.primary:hover, #ll-report button:hover, #npc-chat .npc-shop .row button:hover:not(:disabled), #voyage button:hover { filter: brightness(1.08); }
+#intro .touch-note { color: #ffb08a; text-align: center; }
+
+/* ---------------- inventory ---------------- */
+#inv { font-family: var(--ll-serif); }
+#inv .inv-frame { padding: 16px 14px 16px; }
+#inv .inv-x, #npc-chat header button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #e0a640; background: radial-gradient(circle at 40% 35%, #6b4a2c, #2b1b10); color: #ffe7b0; font: 700 14px var(--ll-serif); box-shadow: 0 0 0 2px #23150c, 0 2px 4px rgba(0, 0, 0, .5); }
+#inv .inv-x { top: 10px; right: 12px; }
+#inv .inv-head { margin: 0 40px 10px 4px; }
+#inv .castle { display: none; }
+#inv .pill { background: none; border: 0; padding: 2px 4px; text-shadow: none; font: 700 19px/1.15 var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406); }
+#inv .pill + .castle + .pill, #inv .castle + .pill { font: 700 12px var(--ll-serif); letter-spacing: .16em; text-transform: uppercase; color: #d8b26a; background-image: none; filter: none; text-align: right; }
+#inv .inv-tabs { gap: 6px; padding: 7px 8px; background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+#inv .inv-tabs button { font: 600 14px var(--ll-serif); color: #e9d6ad; padding: 7px 4px; border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; }
+#inv .inv-tabs button:hover { color: #fff1c8; border-color: #a8763a; }
+#inv .inv-tabs button[aria-pressed="true"] { color: #fff3cc; border-color: #ffb347; background: linear-gradient(180deg, #8a4516, #4f240a); box-shadow: 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .35); }
+/* gold bars on dark tracks (XP, fullness) */
+#inv .inv-xp { height: 24px; border-radius: 7px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
+#inv .inv-xp i { background: linear-gradient(90deg, #ffc548, #f08a12); box-shadow: 0 0 8px rgba(255, 150, 40, .6); }
+#inv .inv-xp span { font: 700 13px var(--ll-serif); color: #ffe7b0; }
+#inv .inv-skill .bar { border-radius: 8px; background: linear-gradient(180deg, #3e2b1d, #22160e); border: 1.5px solid #6b4a26; font: 600 15px var(--ll-serif); color: #f3e3c0; }
+#inv .spend { border-radius: 8px; border: 1.5px solid #6b3d12; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #e9d6ad; font: 700 13.5px var(--ll-serif); }
+#inv .spend.has { color: #3a1d05; background: var(--ll-gold-btn); border-color: #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 14px rgba(255, 180, 60, .6); }
+/* sockets: dark carved wells with a gold rim */
+#inv .islot, #inv .bslot { border-radius: 8px; border: 2px solid #6b4a26; background: radial-gradient(circle at 50% 40%, #3a2618, #1a100a 80%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 220, 150, .12); color: #e9d6ad; }
+#inv .islot.full { background: radial-gradient(circle at 50% 40%, #5a3d22, #24160c 80%); border-color: #a8763a; }
+#inv .islot b { font: 600 11px var(--ll-serif); color: #d8b26a; }
+#inv .bslot.full:hover, #inv .islot:hover { border-color: #ffb347; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8), 0 0 10px rgba(255, 150, 40, .6); }
+#inv .inv-bar { border-radius: 8px; background: linear-gradient(180deg, #3e2b1d, #22160e); border: 1.5px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15); }
+#inv .inv-bar b { font: 700 19px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 1px 0 #2a1406); }
+#inv .inv-bar em { font: 700 13px var(--ll-serif); background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; border-radius: 6px; }
+#inv .inv-hint { font: italic 12.5px var(--ll-serif); color: #d8b26a; }
+#inv .bgrid.chest { background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+#inv .bgrid em { font: italic 12.5px var(--ll-serif); color: #d8b26a; }
+#inv .ribbon { border-radius: 6px; padding: 5px 26px; font: 700 15px var(--ll-serif); font-variant: small-caps; letter-spacing: .08em; color: #8a4a0c; }
+/* character buttons: dark wood plates; the class colour is a glowing stripe on the left */
+#inv .leg { border-radius: 8px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e) !important; box-shadow: inset 4px 0 0 var(--cls, #a8763a), inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; color: #f3e3c0; }
+#inv .leg b { font: 700 16px/1.1 var(--ll-serif); color: #ffe7b0; }
+#inv .leg small { font: 13px var(--ll-serif); color: #d8b26a; }
+#inv .leg.blue { --cls: #4a7ae8; } #inv .leg.gold { --cls: #f2b83a; } #inv .leg.purple { --cls: #9a5ae8; }
+#inv .leg.green { --cls: #4ac85a; } #inv .leg.teal { --cls: #2ac0b8; } #inv .leg.dark { --cls: #8a7aa0; }
+#inv .leg.on { border-color: #ffb347; box-shadow: inset 4px 0 0 var(--cls, #a8763a), 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .3); }
+#inv .inv-tip { border-radius: 6px; }
+#inv .inv-tip p { font: 600 13px/1.35 var(--ll-serif); color: #3a2614; }
+#inv .inv-full { font-family: var(--ll-serif); }
+/* Skills tab: parchment cards, gold bars */
+#inv .skill-progress { border-radius: 6px; }
+#inv .skill-progress strong { font: 700 15px var(--ll-serif); font-variant: small-caps; letter-spacing: .05em; color: #8a4a0c; text-transform: none; }
+#inv .skill-progress span { font: 700 14px var(--ll-serif); color: #3a2614; }
+#inv .skill-progress small { color: #6e5435; font: italic 12px var(--ll-serif); }
+#inv .skill-progress progress { -webkit-appearance: none; appearance: none; height: 10px; border: 0; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; overflow: hidden; }
+#inv .skill-progress progress::-webkit-progress-bar { background: #2b1b10; border-radius: 6px; }
+#inv .skill-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #ffc548, #f08a12); border-radius: 6px; }
+#inv .skill-progress progress::-moz-progress-bar { background: linear-gradient(90deg, #ffc548, #f08a12); border-radius: 6px; }
+/* Skill Tree: the night sky stays, framed like a picture on the wood */
+#inv .constellation { border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532, inset 0 0 30px rgba(0, 0, 0, .6); border-radius: 8px; }
+#inv .tree-heading strong { font: 700 18px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; }
+#inv .tree-heading span, #inv .tree-branches span { font-family: var(--ll-serif); }
+/* map: the black map in a gold-rimmed well; its buttons wood */
+#inv .inv-map { background: #1b120b; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532; border-radius: 8px; }
+#inv .map-tools span { font: 700 12px var(--ll-serif); }
+#inv .map-tools button { font: 700 14px var(--ll-serif); border: 1.5px solid #6b4a26; border-radius: 6px; background: linear-gradient(180deg, #3e2b1d, #22160e); color: #ffe7b0; }
+#inv .map-note { padding: 8px 12px; border-radius: 6px; font: italic 13px/1.4 var(--ll-serif); color: #3a2614; }
+#inv .pfocus { outline: 3px solid #ffe27a; box-shadow: 0 0 16px rgba(255, 150, 40, .8) !important; }
+
+/* ---------------- NPC talk and shops ---------------- */
+#npc-chat { padding: 14px 14px 14px; }
+#npc-chat header { padding: 0 2px 4px; }
+#npc-chat header b { font: 700 24px var(--ll-serif); color: transparent; text-shadow: none; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 8px rgba(255, 170, 60, .3)); }
+#npc-chat .npc-gold { font: 700 14px var(--ll-mono, monospace); padding: 3px 10px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+#npc-chat .npc-log { border-radius: 6px; padding: 9px 12px; }
+#npc-chat .npc-log p { font: 15px/1.4 var(--ll-serif); }
+#npc-chat .npc-log p.them { color: #3a2614; }
+#npc-chat .npc-log p.them b { color: #8a2a0c; }
+#npc-chat .npc-log p.me { color: #4a4a5a; font-style: italic; }
+#npc-chat .npc-log p.me b { color: #2a3a6a; font-style: normal; }
+#npc-chat .npc-choices button { font: 600 14px var(--ll-serif); color: #e9d6ad; padding: 6px 12px; border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; }
+#npc-chat .npc-choices button.sel, #npc-chat .npc-choices button:hover { color: #fff3cc; border-color: #ffb347; background: linear-gradient(180deg, #8a4516, #4f240a); box-shadow: 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .35); }
+#npc-chat .npc-choices button.shop { color: #3a1d05; background: var(--ll-gold-btn); border-color: #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 10px rgba(255, 180, 60, .5); }
+#npc-chat .npc-yn button { border-radius: 8px; font: 700 17px var(--ll-serif); border: 2px solid #23150c; box-shadow: 0 2px 0 #0d0703; }
+#npc-chat .npc-yn button.yes { background: linear-gradient(180deg, #6aa83a, #3a6a1a); }
+#npc-chat .npc-yn button.no { background: linear-gradient(180deg, #a8442a, #6a2214); }
+#npc-chat .npc-yn button.sel, #npc-chat .npc-yn button:hover { border-color: #ffb347; box-shadow: 0 0 12px rgba(255, 150, 40, .65); }
+#npc-chat .npc-type input { border-radius: 6px; border: 2px solid #8a6532; background: #f7ecd2; color: #3a2614; font: 15px var(--ll-serif); box-shadow: inset 0 1px 3px rgba(60, 30, 0, .3); }
+#npc-chat .npc-type input::placeholder { color: #8a6a48; font-style: italic; }
+#npc-chat .npc-type button { border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; font: 700 14px var(--ll-serif); }
+#npc-chat .npc-shop { border-radius: 6px; padding: 6px; gap: 4px; }
+#npc-chat .npc-shop .row { background: rgba(255, 245, 215, .35); border: 1.5px solid rgba(110, 70, 30, .3); border-radius: 6px; }
+#npc-chat .npc-shop .row.sel { border-color: #c47e1c; box-shadow: 0 0 0 1px #c47e1c, 0 0 10px rgba(255, 150, 40, .45); background: rgba(255, 235, 180, .55); }
+#npc-chat .npc-shop .pic { border-radius: 6px; border: 1.5px solid #6b4a26; background: radial-gradient(circle at 50% 40%, #3a2618, #1a100a 80%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8); }
+#npc-chat .npc-shop .nm b { font: 700 15px var(--ll-serif); color: #3a2614; }
+#npc-chat .npc-shop .nm small { font: italic 12px var(--ll-serif); color: #6e5435; }
+#npc-chat .npc-shop .pr { font: 700 14px var(--ll-serif); color: #8a4a0c; }
+#npc-chat .npc-shop .row.poor .pr { color: #a8442a; }
+#npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
+#npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
+#npc-prompt, #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+#npc-prompt kbd { background: var(--ll-gold-btn); color: #3a1d05; font: 700 13px var(--ll-serif); }
+
+/* ---------------- quest log and reports ---------------- */
+#ll-report { background: radial-gradient(ellipse at center, rgba(10, 6, 3, .35), rgba(10, 6, 3, .72)); }
+#ll-report .card { min-width: min(340px, 92vw); max-width: 500px; padding: 16px 14px 18px; }
+#ll-report h3 { text-align: center; font: 700 30px/1.05 var(--ll-serif); letter-spacing: .02em; color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 10px rgba(255, 170, 60, .35)); margin: 2px 0 12px; }
+#ll-report .card table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 6px; padding: 8px 14px; font: 14.5px var(--ll-serif); }
+#ll-report td { border-bottom: 1px solid rgba(110, 70, 30, .25); padding: 6px 0; }
+#ll-report tr:last-child td { border-bottom: 0; }
+#ll-report td:last-child { color: #8a4a0c; }
+#ll-report td.para b { font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; }
+#ll-report p { color: #d8b26a; font: italic 13px var(--ll-serif); opacity: 1; text-align: center; }
+#ll-report button { display: block; width: auto; margin: 14px auto 2px; padding: 7px 40px; }
+
+/* ---------------- voyage ---------------- */
+#voyage h3 { font: 700 34px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 12px rgba(0, 0, 0, .4)); text-shadow: none; }
+#voyage .bar { height: 12px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000, 0 0 0 2px #e0a640; }
+#voyage .bar i { background: linear-gradient(90deg, #ffc548, #f08a12); box-shadow: 0 0 8px rgba(255, 150, 40, .7); }
+#voyage p { display: inline-block; margin: 14px auto 0; padding: 6px 18px; border-radius: 6px; background: var(--ll-paper); color: #3a2614; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532; font: 600 15px var(--ll-serif); opacity: 1; }
+#voyage button { font-size: 14px; padding: 4px 14px; margin: 0 3px; }
+
+/* a drawn gold coin (the 🪙 emoji is missing from Windows 10's emoji font and showed as a box) */
+.coin { display: inline-block; width: .95em; height: .95em; vertical-align: -.12em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c0 0 12%, #ffd34a 35%, #c98a1c 75%, #8a5a10 100%); box-shadow: inset 0 0 0 1.5px rgba(120, 70, 0, .55), 0 1px 1px rgba(0, 0, 0, .4); }
+#inv .skill-progress strong { text-transform: capitalize; }
+#intro .go .btn:not(.primary), #intro .btn:not(.primary) { font: 700 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
+#ll-report td:first-child:not(.para) { font-weight: 700; font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; padding-right: 12px; }
+
+#voyage .ll-voy { padding: 18px 22px 20px; background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); }
+#voyage .ll-voy .sea { border-bottom-color: rgba(240, 190, 90, .6); }
+#voyage .ll-voy h3 { margin-top: 10px; }
+</style>
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Movement Lab 3D view"></canvas>
@@ -666,6 +852,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
   <div class="intro-card">
     <p class="eyebrow">Looting Legends · <span id="intro-ver"></span></p>
     <h1>Home Island</h1>
+    <div class="ll-page">
     <p class="lede">You start on your own small island, north of the big one. Fight, loot and build here: until level 8 you use the practice spells, then your class opens, and from level 10 Captain Seahorse sails you to the Mainland (New Rook). Your island never allows PvP. Bottom left shows what you can do right now; Esc opens the settings.</p>
     <div class="cols">
       <div><h4>Keyboard &amp; mouse</h4><ul>
@@ -725,6 +912,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
       <div class="cr-row"><span class="cr-lab">Body</span><div class="cr-seg" id="cr-build"><button type="button" data-build="-0.85">Skinny</button><button type="button" data-build="0" class="on">Average</button><button type="button" data-build="0.85">Heavy</button></div></div>
       <div class="cr-row"><span class="cr-lab">Skin tone</span><div class="cr-pal" id="cr-skin-pal"></div></div>
       <p class="note">Click or drag on the palette. Brighter colours (ice blues, fire reds, wild greens) are unlocked later by quests; you can change your skin in the settings any time. Your body is set now.</p>
+    </div>
     </div>
     <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note">Esc opens the settings.</p></div>
     <p class="touch-note">This build needs a keyboard and mouse or a controller.</p>
@@ -3565,7 +3753,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 class Ambience {
   constructor(sfx) {
     this.sfx = sfx;
-    this.musicVolume = 0.5; this.ambVolume = 0.7;
+    this.musicVolume = 0.12;   // v0.7.110 (owner): barely heard by default this.ambVolume = 0.7;
     this.layers = {};      // name -> { gain, src, level, want, loading }
     this.buses = null;
   }
@@ -25277,7 +25465,7 @@ class InventoryUI {
         <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
         <div class="inv-skill"><span class="bar">⚔️ Attack skill ${L.attackSkill}</span><button class="spend${L.points ? ' has' : ''}" data-a="spend">K to spend${L.points ? ' (' + L.points + ')' : ''}</button></div>
         <div class="slots">${slots}</div>
-        <div class="inv-bar"><span>🎒</span><b>Backpack</b><em class="gold" title="Gold coins">🪙 ${inv.gold}</em><em>${L.bag.length}/${size}</em></div>
+        <div class="inv-bar"><span>🎒</span><b>Backpack</b><em class="gold" title="Gold coins"><i class="coin" aria-hidden="true"></i> ${inv.gold}</em><em>${L.bag.length}/${size}</em></div>
         <p class="inv-hint">Click or drag to a slot: wear · Right-click: safe pocket · Shift-click: drop</p>
         <div class="bgrid" data-drop="bag:0">${bag}</div>
         ${fullTxt(inv)}
@@ -25612,14 +25800,14 @@ class Npcs {
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
     const pic = (r) => { const u = this.iconFor && this.iconFor(r.item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; };
     this.el.innerHTML = `
-      <header><b>${esc(n.name)} · Shop</b><span class="npc-gold">🪙 ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
+      <header><b>${esc(n.name)} · Shop</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       <div class="npc-shop">${rows.map((r, i) => {
         const name = this.itemName ? this.itemName(r.item) : r.what;
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
           <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>
-          <span class="pr">${r.price.toLocaleString()} 🪙</span>
+          <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
@@ -27580,7 +27768,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.109';
+const VERSION = '0.7.110';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -27911,7 +28099,7 @@ class Menu {
           this.slider('s-sfx', 'Spell and rune sounds', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
-          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.5), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
+          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.12), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
         ]),
@@ -31481,7 +31669,7 @@ sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume
 // v0.7.43: music and ambient sound (view/ambience.js). Runs on its own timer, so the title screen has music
 // before the game loop starts. Starts once the browser allows audio (the first click / key).
 const ambience = new Ambience(sfx);
-ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.5);
+ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.12);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
 ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
 setInterval(() => {
   if (!sfx.ctx) return;
@@ -33254,7 +33442,8 @@ function updateVoyage() {
   let status = `${Math.ceil(left)} s at sea`;
   const destination = v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'Mainland' : AREAS[v.key].name;
   if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : 'Docking…';
-  const html = `<div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p>`;
+  // v0.7.110: in a wood frame like every other menu
+  const html = `<div class="ll-voy"><div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p></div>`;
   if (html !== voyageHtml) { voyageEl.innerHTML = html; voyageHtml = html; }      // only touch the page when it changes
   if (left <= 0 && !v.docking && !v.failed && (v.ready || !AREAS[v.key].async)) {
     v.docking = true;
@@ -34271,6 +34460,8 @@ panelCss.textContent = `
 .hint-title { font: 900 11px var(--f-body, sans-serif); letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-bottom: 2px; }
 `;
 document.head.appendChild(panelCss);
+// v0.7.110: the menu theme (build/shell.html #ll-theme) stays the last stylesheet, so it wins over the older panel styles
+{ const th = document.getElementById('ll-theme'); if (th) document.head.appendChild(th); }
 const mkDiv = (id) => { const d = document.createElement('div'); d.id = id; d.hidden = true; document.body.appendChild(d); return d; };
 const raidBannerEl = mkDiv('raid-banner'), pvpEl = mkDiv('pvp-status'), zmEl = mkDiv('zm-hud'), reportEl = mkDiv('ll-report');
 function raidBanner(p, secs, home) {
