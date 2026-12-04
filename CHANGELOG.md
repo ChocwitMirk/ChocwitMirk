@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03 · Color It Alive test print and play standalone page
+
+- Added `games/color-it-alive/test-print.html`, a letter-landscape printer calibration and kids' activity page with color bars, rainbow/grayscale gradients, registration targets, patterns, line widths and text sizes, plus tic-tac-toe.
+- Included a randomized 4×4 Sudoku generated from a valid filled grid and verified to have exactly one solution. New Puzzle makes another grid; the current grid stays fixed while print preview is open. A separate printable answer key is optional.
+- This is a standalone direct URL; a button in the game itself **has not** been added. An attempted update to the 9.5MB game bundle failed before commit. No local Windows source or visual printer testing was available. No claim of live deployment verification.
+- Rollback revision before the standalone page: `f589468074d6b43289c25922d577df33529289db`; standalone page commit: `647a53321ea8e80bd9d69e55847814bab1e03938`.
+
 ## 2026-12-03 · Moonie's Fun Farm recurring holidays
 
 - Added a modular local-calendar holiday system: Christmas from December 1–25 (animal hats, snowy ground, capped snowfall, barn lights and barn countdown); New Year December 31–January 1 (repeatable ten-second ball drop and confetti); Valentine's Day February 14 (floating hearts around Moonie and all ten farm friends).
