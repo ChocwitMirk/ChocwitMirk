@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-04 · Looting Legends v0.7.109 playtest and World Editor v0.62.0
+
+- **Orange book `loot`:** `games/looting-legends-playtest/` now serves Looting Legends v0.7.109 (was v0.7.68). Same page format as before: the build plus the no-indexing tag.
+  - New in the game since v0.7.68: caves dug with the World Editor, creatures in caves, the Tibia-style map in the inventory, Captain Seahorse's Hunting Island boat, catching nets and soul shards, NPC shop menus, fishing and under-the-sea sounds, the Oracle statue and stash chest, and more (the game's own CHANGELOG has the details).
+  - Added 11 asset files the newer builds load: `assets/creatures/wolf_grey.glb`, `assets/items/soul_shard.glb`, and 9 sounds in `assets/sfx/`. Updated `assets/characters/leafling/leafling_combat.glb`.
+  - The other 543 hosted assets are unchanged: checked against the game's local asset set, they are the same size.
+- **Orange book World Editor:** `tools/world-editor/` now serves Chocwit Mirk World Editor v0.62.0 (was v0.51.0). It keeps the `noindex` tag.
+  - New since v0.51.0: Burrow Caves (tunnels, caverns, Tibia cave things, cave spawns, export for Looting Legends), Cave Builder, building stamps, Captain Seahorse's boat, the Looting Legends roster, Tibia landmark and cave props, and more (the editor's own CHANGELOG).
+- `CNAME`, the homepage, the bookshelf, More Games and the other games are unchanged.
+- Rollback revision: `a1cf05eb75a23e8e952a19faae28b90b22c8e729`.
+
 ## 2026-12-03 · Color It Alive test print and play standalone page
 
 - Added `games/color-it-alive/test-print.html`, a letter-landscape printer calibration and kids' activity page with color bars, rainbow/grayscale gradients, registration targets, patterns, line widths and text sizes, plus tic-tac-toe.
