@@ -586,7 +586,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.64.0';
+  CM.VERSION = '0.65.0';
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -10389,7 +10389,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       this.frameCallbacks = new Set();
       this.keys = new Set();
 
-      const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false }));
+      const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, stencil: true }));   // v0.65.0: stencil for the pits of ladder holes and stairwells
       r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       r.outputColorSpace = THREE.SRGBColorSpace;
       r.shadowMap.enabled = true;
@@ -22522,22 +22522,29 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     //   exit : the matching exit's id. Exits: 384 rope spot (needs a rope to climb up), 1386 ladder, 1385 stairs
     //   tool : what opens it ('dig' a shovel, 'mine' a pick); open: the open hole's id; secs: how long it stays open;
     //   tries: [min, max] shovel uses before it opens (sand tombs); instant: you alone drop, the pile stays shut (quest piles)
+    // v0.7.115: the ladder hole and the stairwell have an inside you can look down into, drawn only through their opening
+    // (open: [x0, z0, x1, z1] at ground level, depth: how far down it goes). walkIn: step into this part of the opening
+    // ([half width, z from, z to], local) and you go down, as in Tibia.
+    const PITS = {
+      428: { open: [-0.6, -0.6, 0.6, 0.6], depth: 3.2 },
+      410: { open: [-0.7, -1.0, 0.7, 1.0], depth: 2.0 },
+    };
     const CAVE_WAYS = {
       383: { role: 'in', way: 'drop', exit: 384, label: 'hole' },
       481: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 482, secs: 300, label: 'loose stone pile' },
       7932: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 7933, instant: true, label: 'large hole (quest)' },
       231: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 489, secs: 30, tries: [2, 5], hidden: true, label: 'sand tomb' },
       354: { role: 'in', way: 'drop', exit: 384, tool: 'mine', open: 392, secs: 300, label: 'muddy floor (pick hole)' },
-      428: { role: 'in', way: 'use', exit: 1386, label: 'ladder down' },
+      428: { role: 'in', way: 'use', exit: 1386, label: 'ladder down', walkIn: [0.42, -0.42, 0.42] },
       430: { role: 'in', way: 'use', exit: 1386, label: 'sewer grate' },
-      410: { role: 'in', way: 'walk', exit: 1385, label: 'stairs down' },
+      410: { role: 'in', way: 'walk', exit: 1385, label: 'stairs down', walkIn: [0.55, -0.9, 0.75] },
       384: { role: 'out', label: 'rope spot', rope: true },
       1386: { role: 'out', label: 'ladder up' },
       1385: { role: 'out', label: 'stairs up' },
     };
 
     /** One model as plain arrays: { pos, nrm, col, idx } (vertex colours in linear RGB). */
-    function landmarkArrays(id) {
+    function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole or stairwell (PITS)
       const A = { pos: [], nrm: [], col: [], idx: [] };
       const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);
       const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -23040,6 +23047,23 @@ objects.json         every placed object: asset id, position (m), rotation (radi
             for (let c = 0; c < 3; c++) A.col[3 * i + c] *= k;
           }
         }
+        // the walls of a pit seen from inside: corners going round, from ground (y0) down to the floor (y1), darkening with depth
+        function pitWalls(C, y0, y1, c) {
+          const rows = [y0, y0 + (y1 - y0) * 0.15, y0 + (y1 - y0) * 0.4, y0 + (y1 - y0) * 0.7, y1], f = [0, 0.12, 0.35, 0.62, 0.92];
+          for (let k = 0; k < C.length; k++) {
+            const a = C[k], b = C[(k + 1) % C.length], n = norm([-(b[1] - a[1]), 0, b[0] - a[0]]);
+            const nn = [n[0], 0, n[2]], ids = rows.map((y, r) => [vert([a[0], y, a[1]], nn, mix3(c, black, f[r])), vert([b[0], y, b[1]], nn, mix3(c, black, f[r]))]);
+            for (let r = 0; r + 1 < rows.length; r++) { const [p, q] = ids[r + 1], [u, v] = ids[r]; tri(p, q, v); tri(p, v, u); }
+          }
+        }
+        // a timber band round the inside of a pit at height y
+        function pitBand(C, y, h, t, c) {
+          for (let k = 0; k < C.length; k++) {
+            const a = C[k], b = C[(k + 1) % C.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * t, nz = dx / l * t;
+            quad([a[0] + nx, y - h / 2, a[1] + nz], [b[0] + nx, y - h / 2, b[1] + nz], [b[0] + nx, y + h / 2, b[1] + nz], [a[0] + nx, y + h / 2, a[1] + nz], c);
+            quad([a[0] + nx, y + h / 2, a[1] + nz], [b[0] + nx, y + h / 2, b[1] + nz], [b[0], y + h / 2, b[1]], [a[0], y + h / 2, a[1]], mix3(c, rgb(0xffffff), 0.1));
+          }
+        }
         function pit(R, rim = rgb(0x2b2116)) { band(R, 0.1, R * 0.62, 0.03, rim, coal, 24); disc(0, 0, 0.03, R * 0.62, black, black, 24); }
         // a pile of stones: rings stacked into a mound
         function pile(R, size) {
@@ -23086,27 +23110,32 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         } else if (id === 384) {                            // rope spot: the cave floor under a hole in the roof, a darker round patch
           disc(0, 0, 0.01, 0.8, rgb(0x2e1a0c), dirt, 24, 0.1);
           for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.4; stone(Math.sin(a) * d, 0.03, Math.cos(a) * d, 0.06, 0.04, 0.05, greys[1 + Math.floor(rnd() * 3)], 0.3); }
+        } else if (id === 428 && part === 'pit') {
+          // v0.7.115 (owner: "it needs to look like the ladder goes all the way down into the pit"): the shaft under the frame,
+          // 3.2 m deep, plank-lined earth darkening to black, and the ladder standing on its floor right up to the frame.
+          // It is drawn only inside the opening (makeLandmark: the stencil), so the ground is still not cut.
+          const S = 0.6, D = PITS[428].depth, rail = rgb(0xb67a3a), rungC = rgb(0xe0aa60), wallC = rgb(0x6a4422), beam = rgb(0x4a2c10);
+          const fade = (c, y) => mix3(c, black, Math.min(0.9, Math.max(0, -y / D) * 0.85));
+          pitWalls([[-S, -S], [S, -S], [S, S], [-S, S]], 0.04, -D, wallC);
+          for (const yb of [-0.7, -1.7, -2.6]) pitBand([[-S, -S], [S, -S], [S, S], [-S, S]], yb, 0.1, 0.035, fade(beam, yb));
+          quad([-S, -D, S], [S, -D, S], [S, -D, -S], [-S, -D, -S], black);
+          const zl = -S + 0.11;
+          for (const x of [-0.22, 0.22]) for (let y = 0.04; y > -D; y -= 0.4) rod([x, Math.max(-D, y - 0.4), zl], [x, y, zl], 0.05, 0.05, fade(rail, y - 0.2), 7);
+          for (let y = -0.25; y > -D + 0.1; y -= 0.32) { box(-0.22, y - 0.03, zl - 0.055, 0.22, y + 0.03, zl + 0.055, fade(rgb(0x8a5a26), y)); box(-0.215, y + 0.03, zl - 0.05, 0.215, y + 0.04, zl + 0.05, fade(rungC, y)); }
         } else if (id === 428) {
-          // ladder down (v0.7.114, cleaned up after the sprite): a bevelled wooden frame round a shaft that darkens to black,
-          // the ladder leaning from the frame's back edge down into the dark
-          const S = 0.6, B = 0.15, Hf = 0.13, inner = 0.5;
-          const frameC = rgb(0xb07838), frameL = rgb(0xd09a58), frameD = rgb(0x6a4218), shaft = rgb(0x5a3a1a);
+          // ladder down (v0.7.115): a bevelled wooden frame round the opening, the ladder's top standing up out of it;
+          // the shaft below is the 'pit' part
+          const S = 0.6, B = 0.15, Hf = 0.13, zl = -S + 0.11;
+          const frameC = rgb(0xb07838), frameL = rgb(0xd09a58), frameD = rgb(0x6a4218), rail = rgb(0xb67a3a), rungC = rgb(0xe0aa60);
           box(-S - B, 0, -S - B, S + B, Hf, -S, frameL); box(-S - B, 0, S, S + B, Hf, S + B, frameC);
           box(-S - B, 0, -S, -S, Hf, S, frameL); box(S, 0, -S, S + B, Hf, S, frameC);
           for (const [x, z] of [[-S - B / 2, -S - B / 2], [S + B / 2, -S - B / 2], [-S - B / 2, S + B / 2], [S + B / 2, S + B / 2]]) box(x - 0.045, Hf, z - 0.045, x + 0.045, Hf + 0.025, z + 0.045, frameD);
-          // the shaft's walls slope in and down to a black floor (the ground is not cut)
-          const sq = (r, y) => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]];
-          const top = sq(S, Hf), bot = [[-S * inner, 0.006, -S * inner], [S * inner, 0.006, -S * inner], [S * inner, 0.006, S * inner], [-S * inner, 0.006, S * inner]];
-          for (let k = 0; k < 4; k++) {
-            const k1 = (k + 1) % 4, n = norm([-(top[k][0] + top[k1][0]), 0.8, -(top[k][2] + top[k1][2])]);
-            const v = [vert(top[k], n, shaft), vert(top[k1], n, shaft), vert(bot[k1], n, black), vert(bot[k], n, black)];
-            tri(v[0], v[2], v[1]); tri(v[0], v[3], v[2]);
-          }
-          quad(bot[3], bot[2], bot[1], bot[0], black);
-          // the ladder: chunky rails and flat rungs, its top resting on the back of the frame
-          const lt = [0, Hf + 0.16, -S + 0.02], lb = [0, 0.01, S * inner * 0.6];
-          for (const x of [-0.2, 0.2]) { rod([x + lb[0], lb[1], lb[2]], [x, lt[1], lt[2]], 0.045, 0.045, frameC, 7); sphere(x, lt[1], lt[2], 0.048, frameL); }
-          for (let k = 1; k <= 3; k++) { const t = k / 3.6, y = lb[1] + (lt[1] - lb[1]) * t, z = lb[2] + (lt[2] - lb[2]) * t; box(-0.2, y - 0.02, z - 0.035, 0.2, y + 0.02, z + 0.035, t > 0.6 ? frameL : mix3(frameC, black, 0.45 - t * 0.5)); }
+          // inside faces of the frame, so its edge looks thick from above
+          quad([-S, -0.12, -S], [S, -0.12, -S], [S, Hf, -S], [-S, Hf, -S], frameD); quad([S, -0.12, S], [-S, -0.12, S], [-S, Hf, S], [S, Hf, S], frameD);
+          quad([S, -0.12, -S], [S, -0.12, S], [S, Hf, S], [S, Hf, -S], frameD); quad([-S, -0.12, S], [-S, -0.12, -S], [-S, Hf, -S], [-S, Hf, S], frameD);
+          for (const x of [-0.22, 0.22]) { rod([x, 0.02, zl], [x, 0.5, zl], 0.05, 0.05, rail, 7); sphere(x, 0.5, zl, 0.055, rgb(0xd8a060)); }
+          box(-0.22, 0.25, zl - 0.055, 0.22, 0.31, zl + 0.055, rgb(0x8a5a26)); box(-0.215, 0.31, zl - 0.05, 0.215, 0.32, zl + 0.05, rungC);
+          box(-0.22, 0.02, zl - 0.055, 0.22, 0.04, zl + 0.055, rgb(0x8a5a26));
         } else if (id === 430) {
           // sewer grate: iron bars over a black drain in a stone frame
           const S = 0.42, B = 0.09;
@@ -23115,22 +23144,31 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           box(-S - B, 0, -S, -S, 0.06, S, iron); box(S, 0, -S, S + B, 0.06, S, iron);
           for (let k = 0; k < 5; k++) { const x = -S + ((k + 0.5) / 5) * 2 * S; box(x - 0.03, 0.02, -S, x + 0.03, 0.055, S, k % 2 ? ironL : rgb(0x6b6b6b)); }
           box(-S, 0.02, -0.03, S, 0.05, 0.03, iron);
-        } else if (id === 410) {
-          // stairs down: a stone doorway in a low mound of stone, steps going down into the dark (you go in at +Z).
-          // The ground is not cut, so the steps darken towards the back, where it is black under the roof.
-          const W = 0.7, L = 1.0, Hw = 1.05, n = 6;
-          box(-W - 0.16, 0, -L, -W, Hw, L, stoneC); box(W, 0, -L, W + 0.16, Hw, L, stoneC);   // side walls
-          box(-W - 0.16, 0, -L - 0.16, W + 0.16, Hw, -L, stoneD);                            // back wall
-          box(-W - 0.16, Hw, -L - 0.16, W + 0.16, Hw + 0.14, 0.1, stoneD);                    // the roof over the back
-          box(-W - 0.2, Hw, 0.1, W + 0.2, Hw + 0.18, 0.32, stoneL);                           // the lintel
+        } else if (id === 410 && part === 'pit') {
+          // v0.7.115 (owner: "the stairs down also need cleaned up, they shouldnt have the wierd ceiling piece on it"): an open
+          // stairwell, no roof: stone steps going down from the entry (+Z) between stone walls to a dark doorway at the bottom.
+          const W = PITS[410].open[2], L = PITS[410].open[3], D = PITS[410].depth, n = 8, run = (2 * L) / n, rise = 0.2;
+          const fade = (c, y) => mix3(c, black, Math.min(0.8, Math.max(0, -y / D) * 0.8));
+          pitWalls([[-W, -L], [W, -L], [W, L], [-W, L]], 0.04, -D, stoneD);
           for (let k = 0; k < n; k++) {
-            const z1 = L - k * (2 * L / n), z0 = z1 - 2 * L / n, t = k / (n - 1), y = 0.06 - k * 0.008;
-            box(-W, 0, z0, W, y, z1, mix3(k % 2 ? stoneC : stoneL, black, Math.min(1, t * 1.15)));
-            quad([-W, y, z1 + 0.002], [W, y, z1 + 0.002], [W, y + 0.004, z1 + 0.002], [-W, y + 0.004, z1 + 0.002], black);
+            const z1 = L - k * run, z0 = z1 - run, y = -rise * (k + 1);
+            box(-W, -D, z0, W, y, z1, fade(k % 2 ? stoneC : stoneL, y));
+            box(-W, y, z1 - 0.05, W, y + 0.015, z1, fade(stoneL, y));                // the worn nose of the step
           }
-          for (const x of [-W + 0.002, W - 0.002]) { quad([x, 0.06, 0.1], [x, 0.06, -L], [x, Hw, -L], [x, Hw, 0.1], black); quad([x, Hw, 0.1], [x, Hw, -L], [x, 0.06, -L], [x, 0.06, 0.1], black); }
-          quad([-W, 0.06, -L + 0.002], [W, 0.06, -L + 0.002], [W, Hw, -L + 0.002], [-W, Hw, -L + 0.002], black);
-          quad([-W, Hw - 0.002, 0.1], [W, Hw - 0.002, 0.1], [W, Hw - 0.002, -L], [-W, Hw - 0.002, -L], black);
+          // the way on: a dark arched doorway at the foot of the stairs
+          const yb = -rise * n, yt = yb + 1.15;
+          quad([-0.42, yb, -L + 0.004], [0.42, yb, -L + 0.004], [0.42, yt - 0.2, -L + 0.004], [-0.42, yt - 0.2, -L + 0.004], black);
+          quad([-0.42, yt - 0.2, -L + 0.004], [0.42, yt - 0.2, -L + 0.004], [0.2, yt, -L + 0.004], [-0.2, yt, -L + 0.004], black);
+          box(-0.55, yt - 0.04, -L, 0.55, yt + 0.1, -L + 0.08, fade(stoneL, yt));   // its lintel stone
+        } else if (id === 410) {
+          // stairs down (v0.7.115): only a low stone kerb round the opening at ground level, the steps are the 'pit' part
+          const W = PITS[410].open[2], L = PITS[410].open[3], K = 0.16;
+          box(-W - K, 0, -L - K, W + K, 0.14, -L, stoneD);                                   // back
+          box(-W - K, 0, -L, -W, 0.14, L, stoneC); box(W, 0, -L, W + K, 0.14, L, stoneC);   // sides
+          box(-W - K, 0, L, W + K, 0.05, L + K, stoneL);                                     // the threshold you step over
+          for (const [x, z] of [[-W - K / 2, -L - K / 2], [W + K / 2, -L - K / 2]]) box(x - 0.1, 0, z - 0.1, x + 0.1, 0.3, z + 0.1, stoneD);   // two corner stones
+          quad([-W, -0.2, -L], [W, -0.2, -L], [W, 0.14, -L], [-W, 0.14, -L], stoneD);       // the kerb's inner faces
+          quad([W, -0.2, -L], [W, -0.2, L], [W, 0.14, L], [W, 0.14, -L], stoneC); quad([-W, -0.2, L], [-W, -0.2, -L], [-W, 0.14, -L], [-W, 0.14, L], stoneC);
         } else if (id === 1386) {
           // ladder up (v0.7.114, cleaned up after the sprite): two chunky round rails with rounded ends and wide flat rungs,
           // light honey wood, leaning on the cave wall up to the hole in the roof
@@ -23174,7 +23212,9 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       for (let k = 0; k < N; k++) { const a = v([Math.sin((k / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos((k / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]), b = v([Math.sin(((k + 1) / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos(((k + 1) / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]); A.idx.push(m, a, b, m, b, a); }
       return A;
     }
-    return { LANDMARKS, landmarkArrays, CAVE_WAYS, shaftArrays };
+
+    function pitArrays(id) { return PITS[id] ? landmarkArrays(id, 'pit') : null; }
+    return { LANDMARKS, landmarkArrays, CAVE_WAYS, shaftArrays, PITS, pitArrays };
   })();
   const landmarkGeo = new Map();
   CM.TibiaLandmarkInfo = TibiaLandmarks.LANDMARKS; CM.TibiaCaveWays = TibiaLandmarks.CAVE_WAYS;   // v0.63.0: for the cave tool
@@ -23196,6 +23236,23 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3)); g.setIndex(A.idx); g.computeBoundingSphere();
       const sh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
       sh.name = 'Light through the hole'; sh.renderOrder = 5; sh.raycast = () => {}; grp.add(sh);
+    }
+    // v0.65.0: the inside of a ladder hole (428) or stairwell (410), seen only through its opening (the game's addPit:
+    // stencil mark, depth reset, inside). The viewport renderer has a stencil buffer for it (src/editor/viewport.js).
+    if (TibiaLandmarks.PITS[id]) {
+      const P = TibiaLandmarks.PITS[id], [x0, z0, x1, z1] = P.open, y = 0.035, q = new THREE.BufferGeometry();
+      q.setAttribute('position', new THREE.Float32BufferAttribute([x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z1, x1, y, z0, x0, y, z0], 3)); q.computeBoundingSphere();
+      const A = TibiaLandmarks.pitArrays(id), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.nrm, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3)); g.setIndex(A.idx); g.computeBoundingSphere();
+      const ref = (B._pitRef = ((B._pitRef || 0) % 250) + 1), K = THREE.KeepStencilOp, st = { stencilWrite: true, stencilRef: ref, stencilFuncMask: 0xff, stencilFail: K, stencilZFail: K };
+      const mark = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ ...st, colorWrite: false, depthWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilWriteMask: 0xff }));
+      const clear = new THREE.Mesh(q, new THREE.ShaderMaterial({ ...st, colorWrite: false, depthWrite: true, depthFunc: THREE.AlwaysDepth, stencilFunc: THREE.EqualStencilFunc, stencilZPass: K, stencilWriteMask: 0,
+        vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999; }', fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }' }));
+      const inside = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...st, vertexColors: true, roughness: 0.9, metalness: 0, stencilFunc: THREE.EqualStencilFunc, stencilZPass: K, stencilWriteMask: 0 }));
+      mark.renderOrder = 900; clear.renderOrder = 901; inside.renderOrder = 902;
+      for (const m of [mark, clear]) m.raycast = () => {};
+      mark.name = 'Pit opening'; inside.name = 'Pit'; grp.add(mark, clear, inside);
     }
     return grp;
   };
@@ -25227,7 +25284,7 @@ function makeCaveVolume(data, heightAt) {
       if (now >= S.cool) for (const w of S.pairs) {
         const A = w.a.position;
         if (w.def.way === 'drop' && isOpen(w) && Math.hypot(P.x - A.x, P.z - A.z) < 0.45 && Math.abs(P.y - A.y) < 0.9) { go(w, true); return; }
-        if (w.def.way === 'walk') { const [lx, lz] = local(w.a); if (Math.abs(lx) < 0.65 && lz < -0.1 && lz > -1 && Math.abs(P.y - A.y) < 1) { go(w, true); return; } }
+        if (w.def.walkIn) { const [hw, z0, z1] = w.def.walkIn, [lx, lz] = local(w.a); if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(P.y - A.y) < 1) { go(w, true, w.def.way === 'walk' ? 'You go down the stairs.' : 'You climb down the ladder.'); return; } }
         if (w.b.userData.cm.metadata.tibiaServerId === 1385) { const [lx, lz] = local(w.b); if (Math.abs(lx) < 0.65 && lz < -0.3 && lz > -1.2 && Math.abs(P.y - w.b.position.y) < 1.2) { go(w, false); return; } }
       }
       // the nearest piece and what E does there

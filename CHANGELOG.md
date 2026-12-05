@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-04 · Looting Legends v0.7.115 playtest and World Editor v0.65.0: ladder hole and stairs down redone
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.115. No new asset files.
+  - The ladder hole (428) shows a deep shaft with the ladder running all the way down.
+  - The stairs down (410) are an open stairwell with no roof.
+  - Both are drawn through their opening with a stencil, so the ground isn't cut. Stepping into either takes you down.
+- `tools/world-editor/` now serves World Editor v0.65.0, with the same models. The viewport renderer now has a stencil buffer. It keeps the `noindex` tag.
+- Rollback revision: 7c32166 (latest `main` when this was pushed).
+
 ## 2026-12-04 · Looting Legends v0.7.114 playtest and World Editor v0.64.0: cave entrances finished
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.114. No new asset files.
