@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-04 · Looting Legends v0.7.115 playtest and World Editor v0.65.0: ladder hole and stairs down redone
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.115. No new asset files.
+  - The ladder hole (428) shows a deep shaft with the ladder running all the way down.
+  - The stairs down (410) are an open stairwell with no roof.
+  - Both are drawn through their opening with a stencil, so the ground isn't cut. Stepping into either takes you down.
+- `tools/world-editor/` now serves World Editor v0.65.0, with the same models. The viewport renderer now has a stencil buffer. It keeps the `noindex` tag.
+- Rollback revision: 7c32166 (latest `main` when this was pushed).
+
+## 2026-12-04 · Looting Legends v0.7.114 playtest and World Editor v0.64.0: cave entrances finished
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.114. No new asset files.
+  - Daylight now shines through the hole onto each rope spot.
+  - The Magic Rope spell (exani tera) is added.
+  - The open-hole and ladder models are cleaned up to look more like their Tibia sprites.
+- `tools/world-editor/` now serves World Editor v0.64.0. It keeps the `noindex` tag.
+  - Playtest uses the cave entrances and exits: you fall into holes, and E climbs, digs and goes up.
+  - Block Caves no longer open the ground; their entrance is a ladder pair.
+- Rollback revision: `7c32166 (latest `main` when this was pushed)`.
+
+## 2026-12-04 · Looting Legends v0.7.113 playtest and World Editor v0.63.0: caves stay underground, Tibia entrances and exits
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.113 (this pull request had v0.7.112). No new asset files.
+  - **Caves never break the surface:** a 1.5 m roof of rock always stays under the ground.
+  - **Ways in and out, after Tibia's sprites and item ids:** holes (383), loose stone piles you dig open with a shovel (481), quest piles that drop only you (7932), hidden sand tombs (231), muddy floors you break with a pick (354), ladders (428 / 1386), sewer grates (430) and stairs (410 / 1385). Rope spots (384) need a rope to climb back up. Light shovel and the Secret Agent multi-tools added.
+- `tools/world-editor/` now serves Chocwit Mirk World Editor v0.63.0 (was v0.62.0). It keeps the `noindex` tag.
+  - Burrowed caves no longer cut holes in the terrain.
+  - The cave tool places entrances and exits in pairs and warns about a missing half.
+- Rollback revision: `d8289611866cd8539b21718b4e3177ee4967e9e9`.
+
+## 2026-12-04 · Looting Legends v0.7.112 playtest: every menu in the Settings style, new music
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.112 (was v0.7.109). It adds four music files to `assets/sfx/`: `music_cave.mp3`, `music_battle.mp3`, `music_jungle.mp3` and `music_desert.mp3`.
+- **Menus:** the start screen, inventory (all tabs), NPC talk and shops, quest log and reports, and the voyage screen now share the Settings menu's look: a dark wood frame with gold studs, gold serif titles, stone tabs and parchment pages.
+- **Coin:** a drawn gold coin replaces the 🪙 emoji, which showed as a box on Windows 10.
+- **Music:** the default music volume is now 0.2 (was 0.5).
+- **New music:**
+  - cave music once you're fully underground;
+  - battle music in fights with creatures worth 50 or more experience. It fades in and out like Skyrim's.
+  - jungle and desert songs kept for islands that aren't mapped yet.
+- Rollback revision: `1c485c50a078b47ce3f39eb086923ab405163d24`.
+
 ## 2026-12-04 · Looting Legends v0.7.109 playtest and World Editor v0.62.0
 
 - **Orange book `loot`:** `games/looting-legends-playtest/` now serves Looting Legends v0.7.109 (was v0.7.68). Same page format as before: the build plus the no-indexing tag.

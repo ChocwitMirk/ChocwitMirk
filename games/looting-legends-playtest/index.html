@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.109 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.115 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -642,6 +642,192 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #inv .tree-detail p { margin:5px 0; font-size:.86rem; }
 #inv .tree-detail [role="status"] { font-size:.8rem; color:#f6d39d; }
 </style>
+<style id="ll-theme">
+/* v0.7.110 (owner): "i really want all of the menus to look similar to this (without the bombs and images that relate
+   to the game)": every menu in the Settings menu's style. A carved dark-wood frame with gold studs, a gold serif title,
+   stone tab plates with an orange glow, parchment pages with dark brown Georgia text, gold buttons and gold bars.
+   The start screen, inventory (all tabs), NPC talk and shops, the quest log and reports, the voyage and the prompts. */
+:root {
+  --ll-stud: radial-gradient(circle at 15px 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 15px) 15px, #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at 15px calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px), #fff0b0 0 2px, #e0a640 3px 5px, #6b3d12 6px, transparent 7px);
+  --ll-wood: repeating-linear-gradient(91deg, rgba(255, 230, 180, .035) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(89deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, #4d311d, #301e12 50%, #22150c);
+  --ll-frame-shadow: inset 0 0 0 2px #7a5228, inset 0 0 0 5px #23150c, inset 0 0 0 6px rgba(240, 190, 90, .4), 0 26px 80px rgba(0, 0, 0, .7);
+  --ll-paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .1  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 50% 35%, #f3e5c4 0%, #e6d0a2 55%, #cdb07a 100%);
+  --ll-serif: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --ll-gold-text: linear-gradient(180deg, #fff6c4 0%, #f6cf5a 40%, #c47e1c 72%, #f8d778 100%);
+  --ll-gold-btn: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%);
+}
+/* the pieces, shared */
+#intro .intro-card, #inv .inv-frame, #npc-chat, #ll-report .card, #voyage > * { font-family: var(--ll-serif); }
+#intro .intro-card, #inv .inv-frame, #npc-chat, #ll-report .card {
+  background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); color: #f3e3c0; backdrop-filter: none; }
+#intro .ll-page, #npc-chat .npc-log, #npc-chat .npc-shop, #ll-report .card table, #inv .skill-progress, #inv .inv-tip, #inv .map-note, #inv .ribbon {
+  background: var(--ll-paper); color: #3a2614; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532, inset 0 0 30px rgba(110, 70, 20, .45); }
+
+/* ---------------- start screen ---------------- */
+#intro { background: radial-gradient(ellipse at center, rgba(10, 6, 3, .35), rgba(10, 6, 3, .72)); }
+#intro .intro-card { max-width: 700px; padding: 14px 14px 16px; }
+#intro .intro-card > .eyebrow { text-align: center; font: 700 11px var(--ll-serif); letter-spacing: .2em; color: #d8b26a; margin: 6px 0 2px; }
+#intro .intro-card h1 { text-align: center; font: 700 clamp(38px, 6.5vw, 54px)/1.02 var(--ll-serif); letter-spacing: .02em; color: transparent; text-shadow: none;
+  background: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 12px rgba(255, 170, 60, .35)); margin: 0 0 10px; }
+#intro .ll-page { border-radius: 6px; padding: 14px 22px 16px; }
+#intro .ll-page .lede { color: #3a2614; font: 15px/1.5 var(--ll-serif); margin: 0 0 14px; max-width: none; }
+#intro .ll-page .cols h4, #intro .ll-page .creator h4 { font: 700 17px var(--ll-serif); font-variant: small-caps; letter-spacing: .08em; color: #8a4a0c; text-shadow: 0 1px 0 rgba(255, 245, 210, .7); }
+#intro .ll-page .cols h4::before, #intro .ll-page .creator h4::before { content: "❖"; font-size: 11px; color: #b8792a; margin-right: 8px; vertical-align: 2px; }
+#intro .ll-page .cols ul { font: 600 13.5px var(--ll-serif); color: #3a2614; }
+#intro .ll-page kbd { background: #f7ecd2; color: #3a2614; border: 1.5px solid #8a6532; box-shadow: 0 2px 0 #8a6532; }
+#intro .ll-page .pad { color: #fff; box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+#intro .ll-page .pad-stick, #intro .ll-page .pad-lt, #intro .ll-page .pad-r3, #intro .ll-page .pad-l3 { background: #4a3322; }
+#intro .ll-page .note { color: #6e5435; font-style: italic; }
+#intro .name-box, #intro .creator { background: rgba(110, 70, 30, .1); border: 1px solid rgba(110, 70, 30, .35); border-radius: 8px; }
+#intro .name-box label { font: 700 16px var(--ll-serif); font-variant: small-caps; letter-spacing: .06em; color: #8a4a0c; }
+#intro .name-box input { background: #f7ecd2; color: #3a2614; border: 2px solid #8a6532; font: 700 16px var(--ll-serif); box-shadow: inset 0 1px 3px rgba(60, 30, 0, .3); }
+#intro .name-box input:focus { border-color: #c47e1c; box-shadow: 0 0 0 2px rgba(255, 180, 60, .45); }
+#intro .cr-lab { color: #3a2614; font-family: var(--ll-serif); }
+#intro .cr-seg button { font: 600 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; }
+#intro .cr-seg button.on { color: #3a1d05; background: var(--ll-gold-btn); border-color: #6b3d12; }
+#intro .go { justify-content: center; margin-top: 14px; }
+#intro .go .note { color: #d8b26a; font: italic 13px var(--ll-serif); }
+#intro .btn.primary, #ll-report button, #npc-chat .npc-shop .row button, #voyage button {
+  font: 700 20px var(--ll-serif); color: #3a1d05; padding: 8px 30px; border-radius: 10px; background: var(--ll-gold-btn); border: 2px solid #fff3b8;
+  box-shadow: 0 0 0 3px #6b3d12, 0 0 18px rgba(255, 180, 60, .55), inset 0 -3px 0 rgba(120, 60, 0, .35); text-shadow: 0 1px 0 rgba(255, 240, 190, .6); cursor: pointer; }
+#intro .btn.primary:hover, #ll-report button:hover, #npc-chat .npc-shop .row button:hover:not(:disabled), #voyage button:hover { filter: brightness(1.08); }
+#intro .touch-note { color: #ffb08a; text-align: center; }
+
+/* ---------------- inventory ---------------- */
+#inv { font-family: var(--ll-serif); }
+#inv .inv-frame { padding: 16px 14px 16px; }
+#inv .inv-x, #npc-chat header button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #e0a640; background: radial-gradient(circle at 40% 35%, #6b4a2c, #2b1b10); color: #ffe7b0; font: 700 14px var(--ll-serif); box-shadow: 0 0 0 2px #23150c, 0 2px 4px rgba(0, 0, 0, .5); }
+#inv .inv-x { top: 10px; right: 12px; }
+#inv .inv-head { margin: 0 40px 10px 4px; }
+#inv .castle { display: none; }
+#inv .pill { background: none; border: 0; padding: 2px 4px; text-shadow: none; font: 700 19px/1.15 var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406); }
+#inv .pill + .castle + .pill, #inv .castle + .pill { font: 700 12px var(--ll-serif); letter-spacing: .16em; text-transform: uppercase; color: #d8b26a; background-image: none; filter: none; text-align: right; }
+#inv .inv-tabs { gap: 6px; padding: 7px 8px; background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+#inv .inv-tabs button { font: 600 14px var(--ll-serif); color: #e9d6ad; padding: 7px 4px; border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; }
+#inv .inv-tabs button:hover { color: #fff1c8; border-color: #a8763a; }
+#inv .inv-tabs button[aria-pressed="true"] { color: #fff3cc; border-color: #ffb347; background: linear-gradient(180deg, #8a4516, #4f240a); box-shadow: 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .35); }
+/* gold bars on dark tracks (XP, fullness) */
+#inv .inv-xp { height: 24px; border-radius: 7px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000; }
+#inv .inv-xp i { background: linear-gradient(90deg, #ffc548, #f08a12); box-shadow: 0 0 8px rgba(255, 150, 40, .6); }
+#inv .inv-xp span { font: 700 13px var(--ll-serif); color: #ffe7b0; }
+#inv .inv-skill .bar { border-radius: 8px; background: linear-gradient(180deg, #3e2b1d, #22160e); border: 1.5px solid #6b4a26; font: 600 15px var(--ll-serif); color: #f3e3c0; }
+#inv .spend { border-radius: 8px; border: 1.5px solid #6b3d12; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #e9d6ad; font: 700 13.5px var(--ll-serif); }
+#inv .spend.has { color: #3a1d05; background: var(--ll-gold-btn); border-color: #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 14px rgba(255, 180, 60, .6); }
+/* sockets: dark carved wells with a gold rim */
+#inv .islot, #inv .bslot { border-radius: 8px; border: 2px solid #6b4a26; background: radial-gradient(circle at 50% 40%, #3a2618, #1a100a 80%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 220, 150, .12); color: #e9d6ad; }
+#inv .islot.full { background: radial-gradient(circle at 50% 40%, #5a3d22, #24160c 80%); border-color: #a8763a; }
+#inv .islot b { font: 600 11px var(--ll-serif); color: #d8b26a; }
+#inv .bslot.full:hover, #inv .islot:hover { border-color: #ffb347; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8), 0 0 10px rgba(255, 150, 40, .6); }
+#inv .inv-bar { border-radius: 8px; background: linear-gradient(180deg, #3e2b1d, #22160e); border: 1.5px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15); }
+#inv .inv-bar b { font: 700 19px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 1px 0 #2a1406); }
+#inv .inv-bar em { font: 700 13px var(--ll-serif); background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; border-radius: 6px; }
+#inv .inv-hint { font: italic 12.5px var(--ll-serif); color: #d8b26a; }
+#inv .bgrid.chest { background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+#inv .bgrid em { font: italic 12.5px var(--ll-serif); color: #d8b26a; }
+#inv .ribbon { border-radius: 6px; padding: 5px 26px; font: 700 15px var(--ll-serif); font-variant: small-caps; letter-spacing: .08em; color: #8a4a0c; }
+/* character buttons: dark wood plates; the class colour is a glowing stripe on the left */
+#inv .leg { border-radius: 8px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e) !important; box-shadow: inset 4px 0 0 var(--cls, #a8763a), inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; color: #f3e3c0; }
+#inv .leg b { font: 700 16px/1.1 var(--ll-serif); color: #ffe7b0; }
+#inv .leg small { font: 13px var(--ll-serif); color: #d8b26a; }
+#inv .leg.blue { --cls: #4a7ae8; } #inv .leg.gold { --cls: #f2b83a; } #inv .leg.purple { --cls: #9a5ae8; }
+#inv .leg.green { --cls: #4ac85a; } #inv .leg.teal { --cls: #2ac0b8; } #inv .leg.dark { --cls: #8a7aa0; }
+#inv .leg.on { border-color: #ffb347; box-shadow: inset 4px 0 0 var(--cls, #a8763a), 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .3); }
+#inv .inv-tip { border-radius: 6px; }
+#inv .inv-tip p { font: 600 13px/1.35 var(--ll-serif); color: #3a2614; }
+#inv .inv-full { font-family: var(--ll-serif); }
+/* Skills tab: parchment cards, gold bars */
+#inv .skill-progress { border-radius: 6px; }
+#inv .skill-progress strong { font: 700 15px var(--ll-serif); font-variant: small-caps; letter-spacing: .05em; color: #8a4a0c; text-transform: none; }
+#inv .skill-progress span { font: 700 14px var(--ll-serif); color: #3a2614; }
+#inv .skill-progress small { color: #6e5435; font: italic 12px var(--ll-serif); }
+#inv .skill-progress progress { -webkit-appearance: none; appearance: none; height: 10px; border: 0; border-radius: 6px; background: #2b1b10; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #6b4a26; overflow: hidden; }
+#inv .skill-progress progress::-webkit-progress-bar { background: #2b1b10; border-radius: 6px; }
+#inv .skill-progress progress::-webkit-progress-value { background: linear-gradient(90deg, #ffc548, #f08a12); border-radius: 6px; }
+#inv .skill-progress progress::-moz-progress-bar { background: linear-gradient(90deg, #ffc548, #f08a12); border-radius: 6px; }
+/* Skill Tree: the night sky stays, framed like a picture on the wood */
+#inv .constellation { border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532, inset 0 0 30px rgba(0, 0, 0, .6); border-radius: 8px; }
+#inv .tree-heading strong { font: 700 18px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; }
+#inv .tree-heading span, #inv .tree-branches span { font-family: var(--ll-serif); }
+/* map: the black map in a gold-rimmed well; its buttons wood */
+#inv .inv-map { background: #1b120b; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532; border-radius: 8px; }
+#inv .map-tools span { font: 700 12px var(--ll-serif); }
+#inv .map-tools button { font: 700 14px var(--ll-serif); border: 1.5px solid #6b4a26; border-radius: 6px; background: linear-gradient(180deg, #3e2b1d, #22160e); color: #ffe7b0; }
+#inv .map-note { padding: 8px 12px; border-radius: 6px; font: italic 13px/1.4 var(--ll-serif); color: #3a2614; }
+#inv .pfocus { outline: 3px solid #ffe27a; box-shadow: 0 0 16px rgba(255, 150, 40, .8) !important; }
+
+/* ---------------- NPC talk and shops ---------------- */
+#npc-chat { padding: 14px 14px 14px; }
+#npc-chat header { padding: 0 2px 4px; }
+#npc-chat header b { font: 700 24px var(--ll-serif); color: transparent; text-shadow: none; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 8px rgba(255, 170, 60, .3)); }
+#npc-chat .npc-gold { font: 700 14px var(--ll-mono, monospace); padding: 3px 10px; border-radius: 6px; background: #2b1b10; border: 1px solid #7a5228; color: #ffd36b; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+#npc-chat .npc-log { border-radius: 6px; padding: 9px 12px; }
+#npc-chat .npc-log p { font: 15px/1.4 var(--ll-serif); }
+#npc-chat .npc-log p.them { color: #3a2614; }
+#npc-chat .npc-log p.them b { color: #8a2a0c; }
+#npc-chat .npc-log p.me { color: #4a4a5a; font-style: italic; }
+#npc-chat .npc-log p.me b { color: #2a3a6a; font-style: normal; }
+#npc-chat .npc-choices button { font: 600 14px var(--ll-serif); color: #e9d6ad; padding: 6px 12px; border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #3e2b1d, #22160e); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 2px 0 #0d0703; }
+#npc-chat .npc-choices button.sel, #npc-chat .npc-choices button:hover { color: #fff3cc; border-color: #ffb347; background: linear-gradient(180deg, #8a4516, #4f240a); box-shadow: 0 0 12px rgba(255, 150, 40, .65), inset 0 0 8px rgba(255, 200, 100, .35); }
+#npc-chat .npc-choices button.shop { color: #3a1d05; background: var(--ll-gold-btn); border-color: #fff3b8; box-shadow: 0 0 0 2px #6b3d12, 0 0 10px rgba(255, 180, 60, .5); }
+#npc-chat .npc-yn button { border-radius: 8px; font: 700 17px var(--ll-serif); border: 2px solid #23150c; box-shadow: 0 2px 0 #0d0703; }
+#npc-chat .npc-yn button.yes { background: linear-gradient(180deg, #6aa83a, #3a6a1a); }
+#npc-chat .npc-yn button.no { background: linear-gradient(180deg, #a8442a, #6a2214); }
+#npc-chat .npc-yn button.sel, #npc-chat .npc-yn button:hover { border-color: #ffb347; box-shadow: 0 0 12px rgba(255, 150, 40, .65); }
+#npc-chat .npc-type input { border-radius: 6px; border: 2px solid #8a6532; background: #f7ecd2; color: #3a2614; font: 15px var(--ll-serif); box-shadow: inset 0 1px 3px rgba(60, 30, 0, .3); }
+#npc-chat .npc-type input::placeholder { color: #8a6a48; font-style: italic; }
+#npc-chat .npc-type button { border-radius: 6px; border: 1.5px solid #6b4a26; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; font: 700 14px var(--ll-serif); }
+#npc-chat .npc-shop { border-radius: 6px; padding: 6px; gap: 4px; }
+#npc-chat .npc-shop .row { background: rgba(255, 245, 215, .35); border: 1.5px solid rgba(110, 70, 30, .3); border-radius: 6px; }
+#npc-chat .npc-shop .row.sel { border-color: #c47e1c; box-shadow: 0 0 0 1px #c47e1c, 0 0 10px rgba(255, 150, 40, .45); background: rgba(255, 235, 180, .55); }
+#npc-chat .npc-shop .pic { border-radius: 6px; border: 1.5px solid #6b4a26; background: radial-gradient(circle at 50% 40%, #3a2618, #1a100a 80%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .8); }
+#npc-chat .npc-shop .nm b { font: 700 15px var(--ll-serif); color: #3a2614; }
+#npc-chat .npc-shop .nm small { font: italic 12px var(--ll-serif); color: #6e5435; }
+#npc-chat .npc-shop .pr { font: 700 14px var(--ll-serif); color: #8a4a0c; }
+#npc-chat .npc-shop .row.poor .pr { color: #a8442a; }
+#npc-chat .npc-shop .row button { font-size: 14px; padding: 5px 16px; box-shadow: 0 0 0 2px #6b3d12, inset 0 -2px 0 rgba(120, 60, 0, .35); }
+#npc-chat .npc-shop .row button:disabled { background: linear-gradient(180deg, #8a7a66, #5e5244); border-color: #a8987e; color: #e0d4c0; box-shadow: 0 0 0 2px #3a2e22; text-shadow: none; }
+#npc-prompt, #lock-hint { background: linear-gradient(180deg, #3e2b1d, #22160e); border: 2px solid #a8763a; box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 4px 14px rgba(0, 0, 0, .45); color: #f3e3c0; font: 600 15px var(--ll-serif); }
+#npc-prompt kbd { background: var(--ll-gold-btn); color: #3a1d05; font: 700 13px var(--ll-serif); }
+
+/* ---------------- quest log and reports ---------------- */
+#ll-report { background: radial-gradient(ellipse at center, rgba(10, 6, 3, .35), rgba(10, 6, 3, .72)); }
+#ll-report .card { min-width: min(340px, 92vw); max-width: 500px; padding: 16px 14px 18px; }
+#ll-report h3 { text-align: center; font: 700 30px/1.05 var(--ll-serif); letter-spacing: .02em; color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 10px rgba(255, 170, 60, .35)); margin: 2px 0 12px; }
+#ll-report .card table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 6px; padding: 8px 14px; font: 14.5px var(--ll-serif); }
+#ll-report td { border-bottom: 1px solid rgba(110, 70, 30, .25); padding: 6px 0; }
+#ll-report tr:last-child td { border-bottom: 0; }
+#ll-report td:last-child { color: #8a4a0c; }
+#ll-report td.para b { font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; }
+#ll-report p { color: #d8b26a; font: italic 13px var(--ll-serif); opacity: 1; text-align: center; }
+#ll-report button { display: block; width: auto; margin: 14px auto 2px; padding: 7px 40px; }
+
+/* ---------------- voyage ---------------- */
+#voyage h3 { font: 700 34px var(--ll-serif); color: transparent; background-image: var(--ll-gold-text); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 2px 0 #2a1406) drop-shadow(0 0 12px rgba(0, 0, 0, .4)); text-shadow: none; }
+#voyage .bar { height: 12px; background: #2b1b10; border: 1.5px solid #6b4a26; box-shadow: inset 0 1px 3px #000, 0 0 0 2px #e0a640; }
+#voyage .bar i { background: linear-gradient(90deg, #ffc548, #f08a12); box-shadow: 0 0 8px rgba(255, 150, 40, .7); }
+#voyage p { display: inline-block; margin: 14px auto 0; padding: 6px 18px; border-radius: 6px; background: var(--ll-paper); color: #3a2614; border: 2px solid #23150c; box-shadow: inset 0 0 0 1px #8a6532; font: 600 15px var(--ll-serif); opacity: 1; }
+#voyage button { font-size: 14px; padding: 4px 14px; margin: 0 3px; }
+
+/* a drawn gold coin (the 🪙 emoji is missing from Windows 10's emoji font and showed as a box) */
+.coin { display: inline-block; width: .95em; height: .95em; vertical-align: -.12em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c0 0 12%, #ffd34a 35%, #c98a1c 75%, #8a5a10 100%); box-shadow: inset 0 0 0 1.5px rgba(120, 70, 0, .55), 0 1px 1px rgba(0, 0, 0, .4); }
+#inv .skill-progress strong { text-transform: capitalize; }
+#intro .go .btn:not(.primary), #intro .btn:not(.primary) { font: 700 13.5px var(--ll-serif); color: #f6e3bc; background: linear-gradient(180deg, #5d3e26, #3a2414); border: 1.5px solid #23140a; border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
+#ll-report td:first-child:not(.para) { font-weight: 700; font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; padding-right: 12px; }
+
+#voyage .ll-voy { padding: 18px 22px 20px; background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); }
+#voyage .ll-voy .sea { border-bottom-color: rgba(240, 190, 90, .6); }
+#voyage .ll-voy h3 { margin-top: 10px; }
+</style>
 </head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Movement Lab 3D view"></canvas>
@@ -666,6 +852,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
   <div class="intro-card">
     <p class="eyebrow">Looting Legends · <span id="intro-ver"></span></p>
     <h1>Home Island</h1>
+    <div class="ll-page">
     <p class="lede">You start on your own small island, north of the big one. Fight, loot and build here: until level 8 you use the practice spells, then your class opens, and from level 10 Captain Seahorse sails you to the Mainland (New Rook). Your island never allows PvP. Bottom left shows what you can do right now; Esc opens the settings.</p>
     <div class="cols">
       <div><h4>Keyboard &amp; mouse</h4><ul>
@@ -725,6 +912,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
       <div class="cr-row"><span class="cr-lab">Body</span><div class="cr-seg" id="cr-build"><button type="button" data-build="-0.85">Skinny</button><button type="button" data-build="0" class="on">Average</button><button type="button" data-build="0.85">Heavy</button></div></div>
       <div class="cr-row"><span class="cr-lab">Skin tone</span><div class="cr-pal" id="cr-skin-pal"></div></div>
       <p class="note">Click or drag on the palette. Brighter colours (ice blues, fire reds, wild greens) are unlocked later by quests; you can change your skin in the settings any time. Your body is set now.</p>
+    </div>
     </div>
     <div class="go"><button class="btn primary" id="play-btn">Play</button><p class="note">Esc opens the settings.</p></div>
     <p class="touch-note">This build needs a keyboard and mouse or a controller.</p>
@@ -2125,13 +2313,18 @@ __M["app/sim/cave-volume.js"] = (() => {
 //   { v: 1, voxel: 0.6, seed: 1, burrows: [ { pts: [[x, y, z, radius], ...], rough: 0.35, flat: 0.55, fill: false } ] }
 // Each burrow is a chain of round tubes through its points (one point: a round chamber). Tubes are joined smoothly,
 // wobble with noise (rough), and have a flat floor (flat: how far below the centre line it sits, in radii).
-// A fill burrow puts rock back. The rock is the ground under the terrain minus the burrows, so where a burrow
-// reaches the surface it opens a cave mouth.
+// A fill burrow puts rock back. The rock is the ground under the terrain minus the burrows.
+// v0.63.0 / v0.7.113 (owner): "the cave tool in the world editor is cutting holes in the surface of the ground wherever
+// im putting the caves and we cannot have that happening. The caves need to stay underground." A skin of rock (data.roof,
+// 1.5 m unless set) always stays under the terrain, so a cave never opens the surface: you get in and out through the
+// Tibia entrances and exits placed with the cave tool (holes, rope spots, ladders, sewer grates, stairs; landmarks.js).
+// Old files can ask for the old cave mouths with data.open = true.
 // carve(x, y, z): about the distance to the cave wall, negative inside the cave (air), positive in rock.
 function makeCaveVolume(data, heightAt) {
   const D = data && Array.isArray(data.burrows) ? data : { burrows: [] };
   const voxel = Math.max(0.3, Math.min(1.5, +D.voxel || 0.6));
   const seed = (D.seed | 0) || 1;
+  const open = D.open === true, roof = Number.isFinite(+D.roof) ? Math.max(0.5, Math.min(6, +D.roof)) : 1.5;
   const segs = [];
   for (const b of D.burrows) {
     const P = (b.pts || []).filter((p) => p && p.length >= 4 && p.every(Number.isFinite));
@@ -2167,7 +2360,12 @@ function makeCaveVolume(data, heightAt) {
   const fbm = (x, y, z) => vnoise(x * 0.22, y * 0.3, z * 0.22) * 0.65 + vnoise(x * 0.61 + 17, y * 0.7, z * 0.61 - 9) * 0.35;
   const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k)); return b + (a - b) * h - k * h * (1 - h); };
 
+  // the cave, kept under its roof of rock (the old cave mouths when data.open)
   function carve(x, y, z) {
+    const d = tubes(x, y, z);
+    return open || d >= 99 ? d : Math.max(d, y - (H(x, z) - roof));
+  }
+  function tubes(x, y, z) {
     if (!box || x < box.min[0] || x > box.max[0] || y < box.min[1] || y > box.max[1] || z < box.min[2] || z > box.max[2]) return 99;
     const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
     if (!list) return 99;
@@ -2193,7 +2391,8 @@ function makeCaveVolume(data, heightAt) {
   const solid = (x, y, z) => y < H(x, z) && carve(x, y, z) > 0;
   const inBox = (x, z, pad = 0) => !!box && x >= box.min[0] - pad && x <= box.max[0] + pad && z >= box.min[2] - pad && z <= box.max[2] + pad;
   // is this spot of the terrain dug away (a cave mouth)? The game and the editor leave the terrain out there.
-  const hole = (x, z) => inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
+  // Never, unless data.open: the roof of rock covers every cave.
+  const hole = (x, z) => open && inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
   // is this point in a cave, under the ground? (for the lights and the sky)
   const under = (x, y, z) => inBox(x, z) && y < H(x, z) - 0.6 && carve(x, y, z) < 0;
 
@@ -2335,7 +2534,7 @@ function makeCaveVolume(data, heightAt) {
     }
     return out;
   }
-  return { data: D, box, segs, voxel, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
+  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
 }
 
 return { get makeCaveVolume() { return makeCaveVolume; } };
@@ -2487,7 +2686,8 @@ function loadHomeIsland(parseDetail) {
       const L = new DataView(buf).getUint32(0, true);
       const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, L)));
       if (side && side.caves) {
-        meta.caves = side.caves; meta.caveProps = side.caveProps || []; if (side.questChests && side.questChests.length) meta.questChests = side.questChests;
+        meta.caves = side.caves; meta.caveProps = side.caveProps || []; meta.caveWays = side.caveWays || [];   // v0.7.113: entrances and exits
+        if (side.questChests && side.questChests.length) meta.questChests = side.questChests;
         // v0.7.107: spawn areas on cave floors (editor v0.62.0) replace the area file's cave spawns
         if (Array.isArray(side.caveSpawns)) meta.spawns = (meta.spawns || []).filter((sp) => !sp.cave).concat(side.caveSpawns);
       }
@@ -3553,19 +3753,34 @@ const LOOPS = {
   windHigh: ['amb_wind_high', 28.0, 0.35],
   title:    ['music_title', 159.4, 0.55],
   forest:   ['music_forest', 209.94, 0.9],
+  // v0.7.112 (owner's songs, made into seamless loops: the last 4 s blend into the start; levels matched to the
+  // music above by measured loudness):
+  cave:     ['music_cave', 195.1188, 0.5],      // fully inside a cave / underground
+  battle:   ['music_battle', 200.3559, 0.55], // fighting something worth 50 experience or more
+  jungle:   ['music_jungle', 195.5982, 0.54], // "Port Hope": for a jungle island, not mapped yet
+  desert:   ['music_desert', 185.9582, 0.63], // "Darashia": for a sand island, not mapped yet
   // v0.7.94 (owner's clips, made into seamless loops): the steady sound under the sea, and the swish of moving
   // through the water (louder the faster you go)
   underwater: ['amb_underwater', 19.4735, 0.9],
   swim:       ['amb_underwater_move', 43.552, 2.2],
 };
-const MUSIC = new Set(['title', 'forest']);
+const MUSIC = new Set(['title', 'forest', 'cave', 'battle', 'jungle', 'desert']);
+// v0.7.112: the music of each area (an area not listed has "Thick Forest"). Jungle and desert are kept for the
+// jungle and sand islands when they're mapped: give their area keys here, e.g. jungleIsland: 'jungle'.
+const AREA_MUSIC = { island: 'title' };
+// v0.7.112 (owner): "the batttle music should fade in and out like skyrim and morrowind does": it swells in over
+// about 2 s when a fight starts, plays on for a few seconds after it ends (main.js holds it), then fades out over
+// about 6 s while the area's music comes back. Fade speeds per second (up, down); the rest use the old speed.
+const FADE = { battle: [1.0, 0.2], cave: [0.5, 0.45] };
+// these start again from the top each time they have faded out completely (a new fight, a new trip underground)
+const RESTART = new Set(['battle', 'cave']);
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 class Ambience {
   constructor(sfx) {
     this.sfx = sfx;
-    this.musicVolume = 0.5; this.ambVolume = 0.7;
+    this.musicVolume = 0.2; this.ambVolume = 0.7;   // v0.7.111 (owner): "by default the music should be at 0.2"
     this.layers = {};      // name -> { gain, src, level, want, loading }
     this.buses = null;
   }
@@ -3588,13 +3803,14 @@ class Ambience {
     if (L.src || L.loading) return;
     L.loading = true;
     const [file, period] = LOOPS[name];
-    let buf = null;
-    for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
+    let buf = L.buf || null;                               // v0.7.112: kept, so a restart doesn't download it again
+    if (!buf) for (const u of [`assets/sfx/${file}.mp3.wasm`, `assets/sfx/${file}.mp3`]) {
       try { const r = await fetch(u); if (!r.ok) continue; buf = await C.decodeAudioData(await r.arrayBuffer()); break; } catch (e) { /* next */ }
     }
     L.loading = false;
     if (!buf) { L.failed = true; return; }
-    const g = C.createGain(); g.gain.value = 0; g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
+    L.buf = buf;
+    const g = L.gain || C.createGain(); g.gain.value = 0; if (!L.gain) g.connect(MUSIC.has(name) ? this.buses.music : this.buses.amb);
     const s = C.createBufferSource(); s.buffer = buf; s.loop = true;
     s.loopStart = PRE; s.loopEnd = Math.min(buf.duration - 0.01, PRE + period);
     s.connect(g);
@@ -3610,10 +3826,12 @@ class Ambience {
       const L = this.layers[name];
       if (want > 0.001 && !(L && (L.src || L.loading || L.failed))) this._load(name);
       if (!L || !L.gain) continue;
-      const rate = MUSIC.has(name) ? 0.5 : 0.35;          // fades take a few seconds
+      const rate = FADE[name] ? FADE[name][want > L.level ? 0 : 1] : MUSIC.has(name) ? 0.5 : 0.35;   // fades take a few seconds
       L.level += (want - L.level) * Math.min(1, dt * rate * 3);
       if (Math.abs(L.level - want) < 0.002) L.level = want;
       L.gain.gain.value = L.level * LOOPS[name][2];
+      // v0.7.112: silent and not wanted: stop it, so next time it starts from the top
+      if (RESTART.has(name) && L.level === 0 && want === 0 && L.src) { try { L.src.stop(); } catch (e) { /* stopped */ } L.src.disconnect(); L.src = null; }
     }
   }
 }
@@ -3623,8 +3841,14 @@ function ambienceTargets(env) {
   if (env.title) return { title: 1 };
   const t = ambient(env);
   // v0.7.96 (owner): music while you play (menu: "Music while playing", volume on the Music slider): the title
-  // tune on the Home Island, "Thick Forest" everywhere else
-  if (env.music) t[env.area === 'island' ? 'title' : 'forest'] = 0.6;   // a little under the title screen's level
+  // tune on the Home Island, "Thick Forest" everywhere else (v0.7.112: AREA_MUSIC)
+  if (env.music) {
+    // v0.7.112 (owner): "The cave music is for when you fully enter a cave and are underground"; "the battle music is
+    // for when you are engaged in battle with something that gives you 50exp or higher". Battle wins over the cave,
+    // the cave over the area; the others fade out while one of them plays.
+    const song = env.battle ? 'battle' : env.underground ? 'cave' : AREA_MUSIC[env.area] || 'forest';
+    t[song] = 0.6;                                         // a little under the title screen's level
+  }
   return t;
 }
 function ambient(env) {
@@ -3647,7 +3871,7 @@ function ambient(env) {
   return t;
 }
 
-return { get Ambience() { return Ambience; }, get ambienceTargets() { return ambienceTargets; } };
+return { get AREA_MUSIC() { return AREA_MUSIC; }, get Ambience() { return Ambience; }, get ambienceTargets() { return ambienceTargets; } };
 })();
 
 // ===== app/settings.js
@@ -7445,10 +7669,54 @@ const LANDMARKS = {
   2229: { name: 'skull', cat: 'Caves', h: 0.2, foot: [0.24, 0.26], walk: true },
   2230: { name: 'bone', cat: 'Caves', h: 0.06, foot: [0.45, 0.08], walk: true },
   2248: { name: 'human remains', cat: 'Caves', h: 0.2, foot: [0.7, 0.6], walk: true },
+  // v0.7.113: the ways into and out of the caves (CAVE_WAYS below), shaped and coloured after their Tibia 9.86 sprites
+  481: { name: 'loose stone pile', cat: 'Entrances', h: 0.5, foot: [1.5, 1.5], walk: true },
+  482: { name: 'hole', note: 'loose stone pile, dug open', cat: 'Entrances', h: 0.3, foot: [1.5, 1.5], walk: true },
+  7932: { name: 'large hole', note: 'loosely covered by stones and earth', cat: 'Entrances', h: 0.4, foot: [1.8, 1.8], walk: true },
+  7933: { name: 'hole', note: 'large hole, dug open', cat: 'Entrances', h: 0.35, foot: [1.8, 1.8], walk: true },
+  231: { name: 'sand', note: 'a hidden tomb under the sand', cat: 'Entrances', h: 0.05, foot: [1.4, 1.4], walk: true },
+  489: { name: 'hole', note: 'dug into the sand', cat: 'Entrances', h: 0.3, foot: [1.5, 1.5], walk: true },
+  354: { name: 'muddy floor', note: 'a pick breaks it open', cat: 'Entrances', h: 0.1, foot: [1.7, 1.7], walk: true },
+  392: { name: 'hole', note: 'muddy floor, picked open', cat: 'Entrances', h: 0.3, foot: [1.7, 1.7], walk: true },
+  383: { name: 'hole', cat: 'Entrances', h: 0.3, foot: [1.7, 1.7], walk: true },
+  428: { name: 'ladder', note: 'leads down', cat: 'Entrances', h: 0.7, foot: [1.4, 1.4], walk: true },
+  430: { name: 'sewer grate', cat: 'Entrances', h: 0.1, foot: [1.1, 1.1], walk: true },
+  410: { name: 'stairs', note: 'lead down', cat: 'Entrances', h: 1.25, foot: [1.7, 2.2], walk: true },
+  384: { name: 'rope spot', note: 'there is a hole in the ceiling', cat: 'Entrances', h: 0.05, foot: [1.6, 1.6], walk: true },
+  1386: { name: 'ladder', note: 'leads up', cat: 'Entrances', h: 3.2, foot: [0.7, 0.4], walk: true },
+  1385: { name: 'stairs', note: 'lead up', cat: 'Entrances', h: 2.6, foot: [1.6, 2.2], walk: true },
+};
+// v0.7.113 (owner): "We also need some sort of solution for entering and exiting the caves either by ladder, stairs, sewer
+// grates. or "holes" and rope hole spots similar to tibia but a 3d version ... include diggable holes like in tibia".
+// Each entrance (on the ground above) pairs with one exit (on the cave floor below); the World Editor's cave tool places
+// them as pairs and warns about a missing half. Ids and timers are the server's (items.xml).
+//   way  : how you go down. 'drop' walk onto the open hole and fall; 'use' climb down (ladder, grate); 'walk' stairs
+//   exit : the matching exit's id. Exits: 384 rope spot (needs a rope to climb up), 1386 ladder, 1385 stairs
+//   tool : what opens it ('dig' a shovel, 'mine' a pick); open: the open hole's id; secs: how long it stays open;
+//   tries: [min, max] shovel uses before it opens (sand tombs); instant: you alone drop, the pile stays shut (quest piles)
+// v0.7.115: the ladder hole and the stairwell have an inside you can look down into, drawn only through their opening
+// (open: [x0, z0, x1, z1] at ground level, depth: how far down it goes). walkIn: step into this part of the opening
+// ([half width, z from, z to], local) and you go down, as in Tibia.
+const PITS = {
+  428: { open: [-0.6, -0.6, 0.6, 0.6], depth: 3.2 },
+  410: { open: [-0.7, -1.0, 0.7, 1.0], depth: 2.0 },
+};
+const CAVE_WAYS = {
+  383: { role: 'in', way: 'drop', exit: 384, label: 'hole' },
+  481: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 482, secs: 300, label: 'loose stone pile' },
+  7932: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 7933, instant: true, label: 'large hole (quest)' },
+  231: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 489, secs: 30, tries: [2, 5], hidden: true, label: 'sand tomb' },
+  354: { role: 'in', way: 'drop', exit: 384, tool: 'mine', open: 392, secs: 300, label: 'muddy floor (pick hole)' },
+  428: { role: 'in', way: 'use', exit: 1386, label: 'ladder down', walkIn: [0.42, -0.42, 0.42] },
+  430: { role: 'in', way: 'use', exit: 1386, label: 'sewer grate' },
+  410: { role: 'in', way: 'walk', exit: 1385, label: 'stairs down', walkIn: [0.55, -0.9, 0.75] },
+  384: { role: 'out', label: 'rope spot', rope: true },
+  1386: { role: 'out', label: 'ladder up' },
+  1385: { role: 'out', label: 'stairs up' },
 };
 
 /** One model as plain arrays: { pos, nrm, col, idx } (vertex colours in linear RGB). */
-function landmarkArrays(id) {
+function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole or stairwell (PITS)
   const A = { pos: [], nrm: [], col: [], idx: [] };
   const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);
   const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -7824,6 +8092,8 @@ function landmarkArrays(id) {
     for (let i = 1; i < A.pos.length; i += 3) A.pos[i] += 0.03;
   } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Caves') {
     caveProp(id);
+  } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Entrances') {
+    wayProp(id);
   }
   return A;
 
@@ -7909,9 +8179,254 @@ function landmarkArrays(id) {
       else { skull(-0.2, 0.1, 1.2, 0.8); long(0.15, -0.05, 0.42, 0.2); long(0.05, 0.25, 0.36, 1.4); long(-0.05, -0.25, 0.3, 2.3); for (let k = 0; k < 5; k++) rod([0.05 + k * 0.05, 0.02, -0.12], [0.1 + k * 0.05, 0.02, 0.08], 0.008, 0.008, bone, 4); }
     }
   }
+
+  // ---- v0.7.113: cave entrances and exits (CAVE_WAYS). The ground is not cut: a hole is a black pit drawn on the
+  // ground inside its rim, as in the sprites, and you go down by falling, climbing or walking (main.js).
+  // a flat disc facing up (wob: a wavy edge), colour from the middle (c0) to the edge (c1)
+  function disc(cx, cz, y, r, c0, c1 = c0, segs = 24, wob = 0) {
+    const n = [0, 1, 0], mid = vert([cx, y, cz], n, c0), ring = [];
+    for (let k = 0; k <= segs; k++) { const a = (k / segs) * Math.PI * 2, rr = r * (1 + wob * Math.sin(a * 5 + id) * 0.5 + wob * Math.sin(a * 3 + 1.7) * 0.5); ring.push(vert([cx + Math.sin(a) * rr, y, cz + Math.cos(a) * rr], n, c1)); }
+    for (let k = 0; k < segs; k++) tri(mid, ring[k], ring[k + 1]);
+  }
+  // a band between two circles facing up and in (the throat of a pit): outer (r0, y0) to inner (r1, y1)
+  function band(r0, y0, r1, y1, c0, c1, segs = 24) {
+    const o = [], i = [];
+    for (let k = 0; k <= segs; k++) {
+      const a = (k / segs) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a), n = norm([-sx * (y0 - y1), r0 - r1, -sz * (y0 - y1)]);
+      o.push(vert([sx * r0, y0, sz * r0], n, c0)); i.push(vert([sx * r1, y1, sz * r1], n, c1));
+    }
+    for (let k = 0; k < segs; k++) { tri(i[k], o[k], o[k + 1]); tri(i[k], o[k + 1], i[k + 1]); }
+  }
+  function wayProp(id) {
+    const black = rgb(0x050403), coal = rgb(0x141210);
+    const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
+    let dark = 0;                                       // 1: the darker greys of a shut pile
+    const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
+    // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
+    function stoneRing(R, count, size, y0 = 0) {
+      for (let k = 0; k < count; k++) {
+        const a = (k / count) * Math.PI * 2 + rnd() * 0.3, d = R * (0.92 + rnd() * 0.18), s = size * (0.75 + rnd() * 0.5);
+        stone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), grey(), 0.35);
+      }
+    }
+    // the black pit: a dark throat sloping into a black middle
+    // sprite-like shading on stones: bright tops (the light from the upper left), near-black undersides
+    function shadeStones(from) {
+      const L = norm([-0.45, 0.8, -0.4]);
+      for (let i = from; i < A.pos.length / 3; i++) {
+        const n = [A.nrm[3 * i], A.nrm[3 * i + 1], A.nrm[3 * i + 2]], d = n[0] * L[0] + n[1] * L[1] + n[2] * L[2];
+        const k = 0.35 + 0.65 * Math.max(0, Math.min(1, d * 0.8 + 0.35)) + (d > 0.75 ? 0.25 : 0);
+        for (let c = 0; c < 3; c++) A.col[3 * i + c] *= k;
+      }
+    }
+    // the walls of a pit seen from inside: corners going round, from ground (y0) down to the floor (y1), darkening with depth
+    function pitWalls(C, y0, y1, c) {
+      const rows = [y0, y0 + (y1 - y0) * 0.15, y0 + (y1 - y0) * 0.4, y0 + (y1 - y0) * 0.7, y1], f = [0, 0.12, 0.35, 0.62, 0.92];
+      for (let k = 0; k < C.length; k++) {
+        const a = C[k], b = C[(k + 1) % C.length], n = norm([-(b[1] - a[1]), 0, b[0] - a[0]]);
+        const nn = [n[0], 0, n[2]], ids = rows.map((y, r) => [vert([a[0], y, a[1]], nn, mix3(c, black, f[r])), vert([b[0], y, b[1]], nn, mix3(c, black, f[r]))]);
+        for (let r = 0; r + 1 < rows.length; r++) { const [p, q] = ids[r + 1], [u, v] = ids[r]; tri(p, q, v); tri(p, v, u); }
+      }
+    }
+    // a timber band round the inside of a pit at height y
+    function pitBand(C, y, h, t, c) {
+      for (let k = 0; k < C.length; k++) {
+        const a = C[k], b = C[(k + 1) % C.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * t, nz = dx / l * t;
+        quad([a[0] + nx, y - h / 2, a[1] + nz], [b[0] + nx, y - h / 2, b[1] + nz], [b[0] + nx, y + h / 2, b[1] + nz], [a[0] + nx, y + h / 2, a[1] + nz], c);
+        quad([a[0] + nx, y + h / 2, a[1] + nz], [b[0] + nx, y + h / 2, b[1] + nz], [b[0], y + h / 2, b[1]], [a[0], y + h / 2, a[1]], mix3(c, rgb(0xffffff), 0.1));
+      }
+    }
+    function pit(R, rim = rgb(0x2b2116)) { band(R, 0.1, R * 0.62, 0.03, rim, coal, 24); disc(0, 0, 0.03, R * 0.62, black, black, 24); }
+    // a pile of stones: rings stacked into a mound
+    function pile(R, size) {
+      stoneRing(R, 12, size); stoneRing(R * 0.62, 8, size * 0.95, size * 0.55); stoneRing(R * 0.28, 4, size * 0.9, size * 1.05);
+      stone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, grey(), 0.3);
+    }
+    const dirt = rgb(0x6e391e), dirtD = rgb(0x4a2410), sand = rgb(0xe2cb8c), sandD = rgb(0xc8b070), mud = rgb(0x6a3a1f), mudL = rgb(0x8a5634);
+    const wood = rgb(0x83511f), woodL = rgb(0xb07838), woodD = rgb(0x3b2402), iron = rgb(0x4b4746), ironL = rgb(0x858585);
+    const stoneC = rgb(0x807b65), stoneL = rgb(0xe8e4ad), stoneD = rgb(0x6d5e3a);
+    if (id === 481) {                                   // loose stone pile: grey stones heaped over the hole
+      dark = 1; disc(0, 0, 0.012, 0.72, dirtD, dirt, 20, 0.12); pile(0.6, 0.2);
+    } else if (id === 482 || id === 489 || id === 392 || id === 383) {
+      // an open hole: a black middle inside a rim of grey stones (482 a dug pile, 489 in sand, 392 in mud, 383 in earth)
+      // v0.7.114 (owner: "clean up ... 482 dug open"): as the sprite, big charcoal stones packed round a wide black middle,
+      // dark gaps between them like the sprite's outlines, the light on their tops; no brown ring
+      disc(0, 0, 0.008, 0.9, rgb(0x101010), rgb(0x1a1a1a), 24, 0.1);
+      band(0.6, 0.07, 0.4, 0.012, rgb(0x202020), black, 24); disc(0, 0, 0.012, 0.4, black, black, 24);
+      dark = 1;
+      const m0 = mark();
+      for (let k = 0; k < 10; k++) {                     // the inner ring: big stones leaning over the black
+        const a = (k / 10) * Math.PI * 2 + rnd() * 0.25, d = 0.62 + rnd() * 0.06, s = 0.2 + rnd() * 0.07;
+        stone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), grey(), 0.3);
+      }
+      for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
+        const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
+        stone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, grey(), 0.3);
+      }
+      shadeStones(m0);
+    } else if (id === 7932 || id === 7933) {
+      // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
+      const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
+      const m0 = mark(); torus(0, 0.12, 0, 0.72, 0.22, rustL, 22); jitter(m0, 0.08, 2);
+      for (let i = m0; i < A.pos.length / 3; i++) { const t = rnd(); const c = t < 0.4 ? rust : t < 0.7 ? rustL : rustD; A.col[3 * i] = c[0]; A.col[3 * i + 1] = c[1]; A.col[3 * i + 2] = c[2]; }
+      if (id === 7932) {
+        const m1 = mark(); ell(0, 0.08, 0, 0.62, 0.16, 0.62, rust, 16, 6); jitter(m1, 0.05, 3);
+        for (let k = 0; k < 16; k++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 0.5, s = 0.06 + rnd() * 0.05; stone(Math.sin(a) * d, 0.22 - d * d * 0.35 + s * 0.2, Math.cos(a) * d, s, s * 0.75, s, greys[Math.floor(rnd() * 4)], 0.3); }
+      } else { pit(0.62, rustD); }
+    } else if (id === 231) {                            // hidden sand: just a sandy patch with a few grains, hard to spot
+      disc(0, 0, 0.008, 0.68, sand, sandD, 20, 0.08);
+      for (let k = 0; k < 5; k++) { const a = rnd() * 6.28, d = rnd() * 0.5; stone(Math.sin(a) * d, 0.012, Math.cos(a) * d, 0.035, 0.02, 0.03, sandD, 0.3); }
+    } else if (id === 354) {                            // muddy floor: a patch of wet brown mud with two lumps
+      disc(0, 0, 0.01, 0.85, mud, mudL, 22, 0.16);
+      stone(0.22, 0.03, -0.18, 0.2, 0.06, 0.15, mudL, 0.3); stone(-0.25, 0.03, 0.22, 0.17, 0.05, 0.13, mudL, 0.3);
+    } else if (id === 384) {                            // rope spot: the cave floor under a hole in the roof, a darker round patch
+      disc(0, 0, 0.01, 0.8, rgb(0x2e1a0c), dirt, 24, 0.1);
+      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.4; stone(Math.sin(a) * d, 0.03, Math.cos(a) * d, 0.06, 0.04, 0.05, greys[1 + Math.floor(rnd() * 3)], 0.3); }
+    } else if (id === 428 && part === 'pit') {
+      // v0.7.115 (owner: "it needs to look like the ladder goes all the way down into the pit"): the shaft under the frame,
+      // 3.2 m deep, plank-lined earth darkening to black, and the ladder standing on its floor right up to the frame.
+      // It is drawn only inside the opening (makeLandmark: the stencil), so the ground is still not cut.
+      const S = 0.6, D = PITS[428].depth, rail = rgb(0xb67a3a), rungC = rgb(0xe0aa60), wallC = rgb(0x6a4422), beam = rgb(0x4a2c10);
+      const fade = (c, y) => mix3(c, black, Math.min(0.9, Math.max(0, -y / D) * 0.85));
+      pitWalls([[-S, -S], [S, -S], [S, S], [-S, S]], 0.04, -D, wallC);
+      for (const yb of [-0.7, -1.7, -2.6]) pitBand([[-S, -S], [S, -S], [S, S], [-S, S]], yb, 0.1, 0.035, fade(beam, yb));
+      quad([-S, -D, S], [S, -D, S], [S, -D, -S], [-S, -D, -S], black);
+      const zl = -S + 0.11;
+      for (const x of [-0.22, 0.22]) for (let y = 0.04; y > -D; y -= 0.4) rod([x, Math.max(-D, y - 0.4), zl], [x, y, zl], 0.05, 0.05, fade(rail, y - 0.2), 7);
+      for (let y = -0.25; y > -D + 0.1; y -= 0.32) { box(-0.22, y - 0.03, zl - 0.055, 0.22, y + 0.03, zl + 0.055, fade(rgb(0x8a5a26), y)); box(-0.215, y + 0.03, zl - 0.05, 0.215, y + 0.04, zl + 0.05, fade(rungC, y)); }
+    } else if (id === 428) {
+      // ladder down (v0.7.115): a bevelled wooden frame round the opening, the ladder's top standing up out of it;
+      // the shaft below is the 'pit' part
+      const S = 0.6, B = 0.15, Hf = 0.13, zl = -S + 0.11;
+      const frameC = rgb(0xb07838), frameL = rgb(0xd09a58), frameD = rgb(0x6a4218), rail = rgb(0xb67a3a), rungC = rgb(0xe0aa60);
+      box(-S - B, 0, -S - B, S + B, Hf, -S, frameL); box(-S - B, 0, S, S + B, Hf, S + B, frameC);
+      box(-S - B, 0, -S, -S, Hf, S, frameL); box(S, 0, -S, S + B, Hf, S, frameC);
+      for (const [x, z] of [[-S - B / 2, -S - B / 2], [S + B / 2, -S - B / 2], [-S - B / 2, S + B / 2], [S + B / 2, S + B / 2]]) box(x - 0.045, Hf, z - 0.045, x + 0.045, Hf + 0.025, z + 0.045, frameD);
+      // inside faces of the frame, so its edge looks thick from above
+      quad([-S, -0.12, -S], [S, -0.12, -S], [S, Hf, -S], [-S, Hf, -S], frameD); quad([S, -0.12, S], [-S, -0.12, S], [-S, Hf, S], [S, Hf, S], frameD);
+      quad([S, -0.12, -S], [S, -0.12, S], [S, Hf, S], [S, Hf, -S], frameD); quad([-S, -0.12, S], [-S, -0.12, -S], [-S, Hf, -S], [-S, Hf, S], frameD);
+      for (const x of [-0.22, 0.22]) { rod([x, 0.02, zl], [x, 0.5, zl], 0.05, 0.05, rail, 7); sphere(x, 0.5, zl, 0.055, rgb(0xd8a060)); }
+      box(-0.22, 0.25, zl - 0.055, 0.22, 0.31, zl + 0.055, rgb(0x8a5a26)); box(-0.215, 0.31, zl - 0.05, 0.215, 0.32, zl + 0.05, rungC);
+      box(-0.22, 0.02, zl - 0.055, 0.22, 0.04, zl + 0.055, rgb(0x8a5a26));
+    } else if (id === 430) {
+      // sewer grate: iron bars over a black drain in a stone frame
+      const S = 0.42, B = 0.09;
+      quad([-S, 0.015, S], [S, 0.015, S], [S, 0.015, -S], [-S, 0.015, -S], black);
+      box(-S - B, 0, -S - B, S + B, 0.06, -S, iron); box(-S - B, 0, S, S + B, 0.06, S + B, iron);
+      box(-S - B, 0, -S, -S, 0.06, S, iron); box(S, 0, -S, S + B, 0.06, S, iron);
+      for (let k = 0; k < 5; k++) { const x = -S + ((k + 0.5) / 5) * 2 * S; box(x - 0.03, 0.02, -S, x + 0.03, 0.055, S, k % 2 ? ironL : rgb(0x6b6b6b)); }
+      box(-S, 0.02, -0.03, S, 0.05, 0.03, iron);
+    } else if (id === 410 && part === 'pit') {
+      // v0.7.115 (owner: "the stairs down also need cleaned up, they shouldnt have the wierd ceiling piece on it"): an open
+      // stairwell, no roof: stone steps going down from the entry (+Z) between stone walls to a dark doorway at the bottom.
+      const W = PITS[410].open[2], L = PITS[410].open[3], D = PITS[410].depth, n = 8, run = (2 * L) / n, rise = 0.2;
+      const fade = (c, y) => mix3(c, black, Math.min(0.8, Math.max(0, -y / D) * 0.8));
+      pitWalls([[-W, -L], [W, -L], [W, L], [-W, L]], 0.04, -D, stoneD);
+      for (let k = 0; k < n; k++) {
+        const z1 = L - k * run, z0 = z1 - run, y = -rise * (k + 1);
+        box(-W, -D, z0, W, y, z1, fade(k % 2 ? stoneC : stoneL, y));
+        box(-W, y, z1 - 0.05, W, y + 0.015, z1, fade(stoneL, y));                // the worn nose of the step
+      }
+      // the way on: a dark arched doorway at the foot of the stairs
+      const yb = -rise * n, yt = yb + 1.15;
+      quad([-0.42, yb, -L + 0.004], [0.42, yb, -L + 0.004], [0.42, yt - 0.2, -L + 0.004], [-0.42, yt - 0.2, -L + 0.004], black);
+      quad([-0.42, yt - 0.2, -L + 0.004], [0.42, yt - 0.2, -L + 0.004], [0.2, yt, -L + 0.004], [-0.2, yt, -L + 0.004], black);
+      box(-0.55, yt - 0.04, -L, 0.55, yt + 0.1, -L + 0.08, fade(stoneL, yt));   // its lintel stone
+    } else if (id === 410) {
+      // stairs down (v0.7.115): only a low stone kerb round the opening at ground level, the steps are the 'pit' part
+      const W = PITS[410].open[2], L = PITS[410].open[3], K = 0.16;
+      box(-W - K, 0, -L - K, W + K, 0.14, -L, stoneD);                                   // back
+      box(-W - K, 0, -L, -W, 0.14, L, stoneC); box(W, 0, -L, W + K, 0.14, L, stoneC);   // sides
+      box(-W - K, 0, L, W + K, 0.05, L + K, stoneL);                                     // the threshold you step over
+      for (const [x, z] of [[-W - K / 2, -L - K / 2], [W + K / 2, -L - K / 2]]) box(x - 0.1, 0, z - 0.1, x + 0.1, 0.3, z + 0.1, stoneD);   // two corner stones
+      quad([-W, -0.2, -L], [W, -0.2, -L], [W, 0.14, -L], [-W, 0.14, -L], stoneD);       // the kerb's inner faces
+      quad([W, -0.2, -L], [W, -0.2, L], [W, 0.14, L], [W, 0.14, -L], stoneC); quad([-W, -0.2, L], [-W, -0.2, -L], [-W, 0.14, -L], [-W, 0.14, L], stoneC);
+    } else if (id === 1386) {
+      // ladder up (v0.7.114, cleaned up after the sprite): two chunky round rails with rounded ends and wide flat rungs,
+      // light honey wood, leaning on the cave wall up to the hole in the roof
+      const H = 3.2, lean = 0.6, W = 0.27, rail = rgb(0xb67a3a), railL = rgb(0xd8a060), rung = rgb(0xe0aa60), rungD = rgb(0x8a5a26);
+      for (const x of [-W, W]) {
+        const m0 = mark(); rod([x, 0, 0], [x, H, -lean], 0.055, 0.05, rail, 8);
+        for (let i = m0; i < A.pos.length / 3; i++) if (A.nrm[3 * i] * -Math.sign(x) + A.nrm[3 * i + 1] * 0.3 > 0.2) { A.col[3 * i] = railL[0]; A.col[3 * i + 1] = railL[1]; A.col[3 * i + 2] = railL[2]; }
+        sphere(x, H, -lean, 0.06, railL); sphere(x, 0.02, 0, 0.06, rail);
+      }
+      for (let y = 0.38; y < H - 0.15; y += 0.42) {
+        const z = -lean * (y / H);
+        box(-W, y - 0.035, z - 0.06, W, y + 0.035, z + 0.06, rungD);           // the rung, its dark sides
+        box(-W + 0.01, y + 0.035, z - 0.055, W - 0.01, y + 0.045, z + 0.055, rung);   // and its light top
+      }
+    } else if (id === 1385) {
+      // stairs up: stone steps climbing to a dark way up (you start at +Z and climb towards -Z)
+      const W = 0.7, n = 7, rise = 0.27, run = 0.3, L = n * run;
+      for (let k = 0; k < n; k++) { const z1 = L / 2 - k * run, z0 = z1 - run; box(-W, 0, z0, W, rise * (k + 1), z1, k % 2 ? stoneC : stoneL); }
+      box(-W - 0.14, 0, -L / 2, -W, rise * n + 0.5, L / 2, stoneD); box(W, 0, -L / 2, W + 0.14, rise * n + 0.5, L / 2, stoneD);
+      quad([-W, rise * n, -L / 2 + 0.002], [W, rise * n, -L / 2 + 0.002], [W, rise * n + 1.4, -L / 2 + 0.002], [-W, rise * n + 1.4, -L / 2 + 0.002], black);
+      box(-W - 0.14, rise * n + 1.4, -L / 2 - 0.1, W + 0.14, rise * n + 1.55, -L / 2 + 0.3, stoneD);
+    }
+    function k2(y) { return Math.round(y * 10) % 2 ? wood : woodD; }
+  }
 }
 
+// v0.7.114 (owner: "There's no light shining down from the hole onto a rope spot"): the daylight falling through the hole in
+// the cave roof over a rope spot, as plain arrays: a soft cone from the roof (y = h) to the floor, both faces, bright at the
+// top and fading out at the floor (drawn additive, so the colours are its brightness), and the hole itself, glowing.
+function shaftArrays(h = 3.2) {
+  const A = { pos: [], nrm: [], col: [], idx: [] }, N = 18, r0 = 0.42, r1 = 0.95;
+  const top = [1.0, 0.94, 0.78], bot = [0.0, 0.0, 0.0], mid = [0.45, 0.42, 0.34];
+  const v = (p, c) => { A.pos.push(p[0], p[1], p[2]); A.nrm.push(0, 1, 0); A.col.push(c[0], c[1], c[2]); return A.pos.length / 3 - 1; };
+  const rows = [[r0, h, top], [r0 + (r1 - r0) * 0.5, h * 0.5, mid], [r1, 0.02, bot]];
+  const ids = rows.map(([r, y, c]) => Array.from({ length: N + 1 }, (_, k) => v([Math.sin((k / N) * Math.PI * 2) * r, y, Math.cos((k / N) * Math.PI * 2) * r], c)));
+  for (let j = 0; j + 1 < ids.length; j++) for (let k = 0; k < N; k++) {
+    const a = ids[j][k], b = ids[j][k + 1], c = ids[j + 1][k], d = ids[j + 1][k + 1];
+    A.idx.push(a, c, b, b, c, d, a, b, c, b, d, c);               // both faces
+  }
+  const m = v([0, h - 0.02, 0], [1, 1, 0.92]);                      // the hole: a bright disc just under the roof
+  for (let k = 0; k < N; k++) { const a = v([Math.sin((k / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos((k / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]), b = v([Math.sin(((k + 1) / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos(((k + 1) / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]); A.idx.push(m, a, b, m, b, a); }
+  return A;
+}
+
+function pitArrays(id) { return PITS[id] ? landmarkArrays(id, 'pit') : null; }
+
 const cache = {};
+/** The light through a rope spot's hole (shaftArrays) as a mesh: additive, no shadows, never hides what is behind it. */
+function makeShaft(h) {
+  const A = shaftArrays(h), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3));
+  g.setIndex(A.idx); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.name = 'light through the hole'; m.renderOrder = 5; m.userData.keep = true;
+  return m;
+}
+// v0.7.115: a pit's inside, seen only through its opening. Three passes with a stencil ref of its own: (1) the opening
+// marks the stencil where you can see it (anything nearer, a hill or you, hides it); (2) there the depth is reset to far,
+// so the ground no longer hides what is under it; (3) the inside draws there, and only there. The ground is never cut.
+let pitRef = 0;
+const pitCache = {};
+function addPit(root, id) {
+  const P = PITS[id];
+  if (!pitCache[id]) {
+    const [x0, z0, x1, z1] = P.open, y = 0.035, q = new THREE.BufferGeometry();
+    q.setAttribute('position', new THREE.Float32BufferAttribute([x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z1, x1, y, z0, x0, y, z0], 3));
+    q.computeBoundingSphere();
+    const A = pitArrays(id), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(A.nrm, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3));
+    g.setIndex(A.idx); g.computeBoundingSphere();
+    pitCache[id] = { q, g };
+  }
+  const { q, g } = pitCache[id], ref = (pitRef = (pitRef % 250) + 1), K = THREE.KeepStencilOp;
+  const st = { stencilWrite: true, stencilRef: ref, stencilFuncMask: 0xff, stencilFail: K, stencilZFail: K };
+  const mark = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ ...st, colorWrite: false, depthWrite: false, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilWriteMask: 0xff }));
+  const clear = new THREE.Mesh(q, new THREE.ShaderMaterial({ ...st, colorWrite: false, depthWrite: true, depthFunc: THREE.AlwaysDepth, stencilFunc: THREE.EqualStencilFunc, stencilZPass: K, stencilWriteMask: 0,
+    vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.999999; }',
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }' }));
+  const inside = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ ...st, vertexColors: true, roughness: 0.9, metalness: 0, stencilFunc: THREE.EqualStencilFunc, stencilZPass: K, stencilWriteMask: 0 }));
+  mark.renderOrder = 900; clear.renderOrder = 901; inside.renderOrder = 902;
+  for (const m of [mark, clear, inside]) { m.castShadow = false; m.receiveShadow = false; m.userData.pit = true; root.add(m); }
+  mark.name = 'pit opening'; inside.name = 'pit';
+}
 /** The model as a THREE.Group (shared geometry; one material with vertex colours). */
 function makeLandmark(id) {
   let g = cache[id];
@@ -7931,12 +8446,13 @@ function makeLandmark(id) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.userData.sharedMapItem = true;
   const root = new THREE.Group(); root.add(mesh);
+  if (PITS[id]) addPit(root, id);
   root.name = LANDMARKS[id] ? LANDMARKS[id].name : 'landmark';
   root.userData.tibiaServerId = id;
   return root;
 }
 
-return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get landmarkArrays() { return landmarkArrays; }, get makeLandmark() { return makeLandmark; } };
+return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get PITS() { return PITS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get shaftArrays() { return shaftArrays; }, get pitArrays() { return pitArrays; }, get makeShaft() { return makeShaft; }, get makeLandmark() { return makeLandmark; } };
 })();
 
 // ===== app/game/diving.js
@@ -14151,6 +14667,12 @@ const SPELLS = {
     sound: 'holy_light',       // v0.7.41 (owner's holy spell clip; v0.7.40 had no sound)
     buff: { kind: 'light', duration: 180, radius: 12 },
   },
+  // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
+  // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
+  magicRope: {
+    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
+    sound: 'holy_light',
+  },
   practiseHealing: {
     healingSound: 'practice',
     name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
@@ -15039,6 +15561,12 @@ const GOODS = [
   { id: 2120, name: 'rope', kind: 'tool', art: 'rope', use: 'rope', weight: 18 },
   { id: 2554, name: 'shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 35 },
   { id: 2553, name: 'pick', kind: 'tool', art: 'pick', use: 'mine', weight: 45 },
+  // v0.7.113: more tools that work as a shovel (Tibia: "A basic Shovel (35 oz) or a Light Shovel (15 oz) will open any
+  // shovel hole"), and the Secret Agent multi-tools: rope, shovel and pick in one, with a small chance to jam for a moment
+  { id: 5710, name: 'light shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 15 },
+  { id: 10511, name: 'sneaky stabber of eliteness', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
+  { id: 10513, name: 'squeezing gear of girlpower', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
+  { id: 10515, name: 'whacking driller of fate', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
   // fishing rods (v0.7.73, Stardew-style tiers). rod: bar = extra size of the green bar, cast = cast length, bait = how
   // much worms speed up bites, reel = how fast the catch meter fills, cap = the hardest a fish can be on this rod.
   // 2580 and 10223 are Tibia's; 40060 and 40061 are new Looting Legends items (custom ids from 40000).
@@ -25277,7 +25805,7 @@ class InventoryUI {
         <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
         <div class="inv-skill"><span class="bar">⚔️ Attack skill ${L.attackSkill}</span><button class="spend${L.points ? ' has' : ''}" data-a="spend">K to spend${L.points ? ' (' + L.points + ')' : ''}</button></div>
         <div class="slots">${slots}</div>
-        <div class="inv-bar"><span>🎒</span><b>Backpack</b><em class="gold" title="Gold coins">🪙 ${inv.gold}</em><em>${L.bag.length}/${size}</em></div>
+        <div class="inv-bar"><span>🎒</span><b>Backpack</b><em class="gold" title="Gold coins"><i class="coin" aria-hidden="true"></i> ${inv.gold}</em><em>${L.bag.length}/${size}</em></div>
         <p class="inv-hint">Click or drag to a slot: wear · Right-click: safe pocket · Shift-click: drop</p>
         <div class="bgrid" data-drop="bag:0">${bag}</div>
         ${fullTxt(inv)}
@@ -25612,14 +26140,14 @@ class Npcs {
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
     const pic = (r) => { const u = this.iconFor && this.iconFor(r.item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; };
     this.el.innerHTML = `
-      <header><b>${esc(n.name)} · Shop</b><span class="npc-gold">🪙 ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
+      <header><b>${esc(n.name)} · Shop</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
       <div class="npc-shop">${rows.map((r, i) => {
         const name = this.itemName ? this.itemName(r.item) : r.what;
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
           <span class="pic">${pic(r)}</span>
           <span class="nm"><b>${esc((r.n > 1 ? r.n + ' × ' : '') + name)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}</span>
-          <span class="pr">${r.price.toLocaleString()} 🪙</span>
+          <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
           <button data-b="${i}"${poor ? ' disabled' : ''}>Buy</button></div>`;
       }).join('')}</div>
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
@@ -27580,7 +28108,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.109';
+const VERSION = '0.7.115';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -27911,7 +28439,7 @@ class Menu {
           this.slider('s-sfx', 'Spell and rune sounds', 0, 1, 0.05, () => (S.sfxVolume != null ? S.sfxVolume : 0.8), (v) => { S.sfxVolume = v; save(); if (this.ctx.onSfxVolume) this.ctx.onSfxVolume(v); }, ''),
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
-          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.5), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
+          this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
         ]),
@@ -28677,6 +29205,15 @@ class Automap {
     let ax = sx, az = sz, bx = sx + W / k, bz = sz + Hh / k;
     const cx0 = Math.max(0, ax), cz0 = Math.max(0, az), cx1 = Math.min(I.w, bx), cz1 = Math.min(I.h, bz);
     if (cx1 > cx0 && cz1 > cz0) ctx.drawImage(I.canvas, cx0, cz0, cx1 - cx0, cz1 - cz0, (cx0 - ax) * k, (cz0 - az) * k, (cx1 - cx0) * k, (cz1 - cz0) * k);
+    // v0.7.113: marks on the map (main.js: cave entrances in yellow, a sand tomb as a grey dot), once you've seen the spot
+    const Lv = cave ? A.cave : A.surf;
+    for (const m of this.marks || []) {
+      if (!!m.under !== !!cave || !Lv) continue;
+      const si = Math.floor((m.x - (cave ? M.x0 : A.map.x0)) / SEEN_CELL), sj = Math.floor((m.z - (cave ? M.z0 : A.map.z0)) / SEEN_CELL);
+      if (si < 0 || sj < 0 || si >= Lv.w || sj >= Lv.h || !Lv.seen[sj * Lv.w + si]) continue;
+      const qx = Math.round((m.x - cx) * scale + W / 2), qz = Math.round((m.z - cz) * scale + Hh / 2), r = Math.max(2, Math.round(scale * 0.9));
+      ctx.fillStyle = m.color; ctx.fillRect(qx - r, qz - r, r * 2, r * 2);
+    }
     // you: Tibia's white cross
     const px = Math.round((A.pos.x - cx) * scale + W / 2), pz = Math.round((A.pos.z - cz) * scale + Hh / 2), s = Math.max(3, Math.round(scale * 1.5));
     ctx.fillStyle = '#fff'; ctx.fillRect(px - s, pz - 1, s * 2 + 1, 3); ctx.fillRect(px - 1, pz - s, 3, s * 2 + 1);
@@ -31125,7 +31662,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
-const { makeLandmark, LANDMARKS, ORACLE_STATUE, SMALL_CHEST } = __M["app/view/landmarks.js"];
+const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
 const { buildUnderwater, UNDERWATER_SPAWN } = __M["app/sim/underwater.js"];
 const { underwaterLook } = __M["app/view/underwater-view.js"];
@@ -31209,7 +31746,7 @@ const ctrl = new Controller(world, MOVE);
 ctrl.reset(SPAWN, SPAWN.facing);
 
 // ---------- renderer
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });   // v0.7.115: stencil for the pits (landmarks.js addPit)
 const TOUCH = isTouchDevice();
 if (TOUCH) document.body.classList.add('touch');
 renderer.setPixelRatio(Math.min(TOUCH ? 1.5 : 2, window.devicePixelRatio || 1));
@@ -31481,17 +32018,44 @@ sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume
 // v0.7.43: music and ambient sound (view/ambience.js). Runs on its own timer, so the title screen has music
 // before the game loop starts. Starts once the browser allows audio (the first click / key).
 const ambience = new Ambience(sfx);
-ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.5);
+ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
 ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
+// v0.7.112 (owner): battle music while you're "engaged in battle with something that gives you 50exp or higher":
+// such a creature (alive, not a pet or a friend) is hunting you within 30 m, or you hit it. It holds 6 s after the
+// fight ends, then fades out (view/ambience.js), like Skyrim and Morrowind.
+const BATTLE_EXP = 50, BATTLE_HOLD = 6;
+let battleHold = 0;
+function inBigFight() {
+  if (!hud.started || health.dead || !creatures || !creatures.list) return false;
+  const p = ctrl.pos;
+  for (const r of creatures.list) {
+    if (!r || r.dead || r.pet || r.friend || !r.aggro) continue;
+    const def = MONSTERS[r.kind]; if (!def || (def.experience | 0) < BATTLE_EXP) continue;
+    if (Math.hypot(r.x - p.x, r.z - p.z) < 30 && Math.abs((r.y || 0) - p.y) < 12) return true;
+  }
+  return false;
+}
+// v0.7.112 (owner): cave music once you're "fully" in a cave: in a burrowed cave with at least 4 m of ground over
+// your head (so not in its mouth), or 3 m or more under the ground anywhere else (cellars, the old caves)
+function deepUnderground(p, ground) {
+  const C = world && world.caves;
+  if (C && C.under && C.under(p.x, p.y + 0.6, p.z)) {
+    const top = world._hf ? world._hf(p.x, p.z) : ground;
+    return top != null && isFinite(top) && top - p.y > 4;
+  }
+  return ground != null && ground > -1e3 && p.y < ground - 3;
+}
 setInterval(() => {
   if (!sfx.ctx) return;
   try {
     const p = ctrl.pos, title = !hud.started;
     const ground = world && world.terrain ? world.terrainHeight(p.x, p.z) : null;
+    battleHold = inBigFight() ? BATTLE_HOLD : Math.max(0, battleHold - 0.1);
     const sea = world && world.waterLevel != null ? world.waterLevel : 0;
     ambience.update(0.1, ambienceTargets({
       title, area: areaKey, hour: sky.hour != null ? sky.hour : 12, rain: !!settings.data.rain,
       music: settings.data.musicInGame !== false,
+      battle: battleHold > 0, underground: !title && deepUnderground(p, ground),
       indoor: ground != null && ground > -1e3 && p.y < ground - 2,
       shore: world && world.terrain && world.shoreDistance ? Math.max(0, world.shoreDistance(p.x, p.z)) : null,
       height: p.y - sea,
@@ -31635,10 +32199,13 @@ function castSpell(slot) {
   const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot;
   const sp = SPELLS[id];
   if (!sp) return;
-  if (classKey() === 'none' && !/^practise/.test(id)) { hud.toast(`A Human only knows Practice Light and Practice Healing. Reach level ${CLASS_LEVEL} and pick a class on your Home Island.`, 2); return; }
+  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. Reach level ${CLASS_LEVEL} and pick a class on your Home Island.`, 2); return; }
   const now = performance.now() / 1000;
   const why = spellBlock(id, kit, spellState());
   if (why) { hud.toast(BLOCK_MSG[why] || (sp.name + ': ' + why.toLowerCase() + (why === 'Needs a melee weapon' ? ' (I: inventory)' : '')), 1.3); return; }
+  // v0.7.114: Magic Rope only works standing on a rope spot (Tibia: "Sorry, not possible." and no mana spent)
+  const ropeSpot = sp.utility === 'rope' ? caveWays.find((w) => w.out.rope && Math.hypot(ctrl.pos.x - w.b.x, ctrl.pos.z - w.b.z) < 1.7 && Math.abs(ctrl.pos.y - w.b.y) < 1.6) : null;
+  if (sp.utility === 'rope' && !ropeSpot) { hud.toast('Sorry, not possible. Stand on a rope spot, under a hole in the roof.', 1.8); return; }
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -31653,6 +32220,7 @@ function castSpell(slot) {
     else sfx.play(sp.sound || spellSound(sp));
   }
 
+  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     const p = chestPos(0);
@@ -31796,7 +32364,7 @@ function wheelEntries() {
     if (h.k === 'item') {
       const it = itemById(+h.id); if (!it) return null;
       const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
-      const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock' })[it.use];
+      const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick' })[it.use];
       return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: it.art ? artIcon(it.art, { tint: it.tint }) : null,
         cost: it.stack ? '×' + n : n ? 'in pack' : 'none', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
     }
@@ -32436,6 +33004,11 @@ function useTool(it) {
   if (it.use === 'net') return toggleNet(it);
   if (it.use === 'till') return useHoe(it);
   if (it.use === 'water') return useWateringCan(it);
+  if (it.use === 'rope' || it.use === 'dig' || it.use === 'mine' || it.use === 'multi') {   // v0.7.113: at a cave entrance or rope spot
+    const r = wayToolUse(it);
+    if (r !== undefined) return r;
+    if (it.use === 'multi') it = { ...it, use: 'dig' };            // elsewhere a multi-tool digs
+  }
   if (it.use === 'rope') {
     // Tibia rope: pulls you up onto a ledge you could not climb (up to about 3 m)
     for (const d of [0.7, 1.0, 1.3]) {
@@ -33254,7 +33827,8 @@ function updateVoyage() {
   let status = `${Math.ceil(left)} s at sea`;
   const destination = v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'Mainland' : AREAS[v.key].name;
   if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : 'Docking…';
-  const html = `<div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p>`;
+  // v0.7.110: in a wood frame like every other menu
+  const html = `<div class="ll-voy"><div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p></div>`;
   if (html !== voyageHtml) { voyageEl.innerHTML = html; voyageHtml = html; }      // only touch the page when it changes
   if (left <= 0 && !v.docking && !v.failed && (v.ready || !AREAS[v.key].async)) {
     v.docking = true;
@@ -33777,9 +34351,10 @@ function attachWorldSystems(key) {
   grinder.attach(world, areaGroup, key, null);
   stash = null;                                                   // a storage chest you build will become the stash
   oracle = null;
+  caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   farm.attach(world, areaGroup, key, home ? starterIsland : null).then(() => {
     if (home && !farm.heaters.some((h) => h.kind === 'campfire')) { const C = (world.plan || ISLAND_PLAN).coop, f = spotNear(C.x + 1, C.z + 7, 6); farm.addHeater('campfire', f.x, f.z); }
-    if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); }
+    if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); placeCaveWays(); }
   }).catch((e) => console.warn('farm', e));
   // other adventurers about Rookgaard, outside the town: one of them a wanted criminal
   adventurers.clear();
@@ -33971,6 +34546,165 @@ function placeCaveProps() {
   }
   if (list.length) world._grid = null;
 }
+// ---- v0.7.113 (owner): "some sort of solution for entering and exiting the caves either by ladder, stairs, sewer grates.
+// or "holes" and rope hole spots similar to tibia but a 3d version ... include diggable holes like in tibia".
+// The World Editor's cave tool places them in pairs (meta.caveWays: [{ link, a: [x, z, y, id, yaw], b: [x, z, y, id, yaw] }],
+// a the entrance on the ground, b its exit on the cave floor). What each does is CAVE_WAYS (view/landmarks.js):
+//   holes (383, and dug-open piles) you walk into and fall; ladders (428) and sewer grates (430) you climb down; stairs
+//   (410) you walk down. Loose stone piles (481) and large holes (7932) open with a shovel, sand tombs (231) after a few
+//   digs, muddy floors (354) with a pick. Rope spots (384) need a rope to climb back up; ladders (1386) and stairs (1385)
+//   take you up. Shovel holes stay open as long as Tibia's (5 min, sand 30 s), then close again.
+let caveWays = [];
+const WAY_TOOLS = { dig: 'a shovel', mine: 'a pick', rope: 'a rope' };
+function hasToolFor(use) {
+  const L = inv.L, ids = L.bag.concat(Object.values(L.equip || {}));
+  return ids.some((id) => { const it = id && itemById(id); return it && (it.use === use || (it.use === 'multi' && use !== 'fish')); });
+}
+function placeCaveWays() {
+  caveWays = [];
+  const M = world.home && world.home.meta, list = (M && Array.isArray(M.caveWays) && M.caveWays) || [];
+  const put = (q, top) => {
+    const [x, z, y, id, yaw] = q, m = makeLandmark(id);
+    m.position.set(x, y, z); m.rotation.y = yaw || 0; m.userData.keep = true; m.userData.surface = top; areaGroup.add(m);   // the ones up top hide underground
+    return { x, z, y, id, yaw: yaw || 0, model: m, top };
+  };
+  for (const w of list) {
+    if (!w || !Array.isArray(w.a) || !Array.isArray(w.b) || !CAVE_WAYS[w.a[3]] || !CAVE_WAYS[w.b[3]]) continue;
+    const a = put(w.a, true), b = put(w.b, false), def = CAVE_WAYS[a.id];
+    // v0.7.114 (owner): "light shining down from the hole onto a rope spot": daylight through the hole in the roof
+    if (CAVE_WAYS[b.id].rope) {
+      const roof = world.caves ? world.caves.ceilingAbove(b.x, b.z, b.y + 0.5, 14) : null, h = roof != null ? Math.max(2.2, roof - b.y + 0.3) : 3.2;
+      const m = makeShaft(h); m.position.set(b.x, b.y, b.z); areaGroup.add(m); b.shaft = m;
+    }
+    caveWays.push({ link: w.link, a, b, def, out: CAVE_WAYS[b.id], openUntil: 0, dug: 0, need: def.tries ? def.tries[0] + Math.floor(Math.random() * (def.tries[1] - def.tries[0] + 1)) : 1, cool: 0 });
+  }
+  // the map: floor changes in yellow as in Tibia, a sand tomb as a single grey dot
+  automap.marks = caveWays.flatMap((w) => [{ x: w.a.x, z: w.a.z, color: w.def.hidden ? '#8c8c8c' : '#ffff00' }, { x: w.b.x, z: w.b.z, color: '#ffff00', under: true }]);
+}
+const wayOpen = (w) => !w.def.tool || (!w.def.instant && performance.now() < w.openUntil);
+function swapWayModel(p, id) {
+  areaGroup.remove(p.model);
+  const m = makeLandmark(id); m.position.set(p.x, p.y, p.z); m.rotation.y = p.yaw; m.userData.keep = true; m.userData.surface = p.top; m.visible = !(p.top && wasUnder); areaGroup.add(m); p.model = m;
+}
+function openWay(w) {
+  if (!w.def.secs) return;
+  w.openUntil = performance.now() + w.def.secs * 1000; w.dug = 0;
+  swapWayModel(w.a, w.def.open);
+}
+// where you come out: on a rope spot itself, in front of a ladder or at the foot of the stairs; up top beside the hole
+function waySpot(p, ahead, around) {
+  const tryAt = (dx, dz) => {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = p.x + dx * c + dz * s, z = p.z - dx * s + dz * c;
+    const h = world.surfaceAt(x, z, p.y + 1.2).h;
+    return h > -Infinity && Math.abs(h - p.y) < 1.3 && !world.isDeepWater(x, z) ? { x, y: h + 0.05, z } : null;
+  };
+  if (!around) return tryAt(0, ahead) || { x: p.x, y: p.y + 0.05, z: p.z };
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const s = tryAt(Math.sin(a) * ahead, Math.cos(a) * ahead); if (s) return s; }
+  return { x: p.x + ahead, y: p.y + 0.05, z: p.z };
+}
+function travelWay(w, down, say) {
+  const now = performance.now();
+  if (now < w.cool) return;
+  let spot;
+  if (down) spot = w.b.id === 384 ? waySpot(w.b, 0) : w.b.id === 1385 ? waySpot(w.b, 1.8) : waySpot(w.b, 0.9);
+  else spot = w.def.way === 'walk' ? waySpot(w.a, 2.0, true) : waySpot(w.a, 1.5, true);   // in front of the stairs first
+  for (const q of caveWays) q.cool = now + 1500;                  // no falling straight back in
+  const face = down ? (w.b.id === 384 ? ctrl.facing : w.b.yaw) : (w.def.way === 'walk' ? w.a.yaw : ctrl.facing);
+  ctrl.reset(spot, face); prev = ctrl.snapshot(); rig.pivotInit = false;
+  runeFx.puff(spot.x, spot.y + 0.2, spot.z, [0x8a6a44, 0x6a4a2a, 0x4a3420], 0, 0.5, 0.8);
+  const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: 'You go down the stairs.' })[w.def.way]
+    : w.b.id === 384 ? 'You climb up with your rope.' : w.b.id === 1386 ? 'You climb up the ladder.' : 'You go up the stairs.';
+  hud.toast(say || how, 1.4);
+}
+// shovel or pick on an entrance (from the use button, the backpack or a hotkey). Returns undefined if none is near.
+const JAM = { at: 0 };
+function jammed(it) {                                             // the secret agent tools jam now and then
+  if (!it || it.use !== 'multi') return null;
+  if (performance.now() < JAM.at) return 'The tool is still jammed.';
+  if (Math.random() < 0.08) { JAM.at = performance.now() + 3000; return 'Your tool jams. Give it a moment.'; }
+  return null;
+}
+function digWay(w, use, it) {
+  const def = w.def, jam = jammed(it);
+  if (jam) return jam;
+  if (it) swingTool(it);
+  if (!def.tool) return 'There is nothing to dig here.';
+  if (wayOpen(w)) return null;
+  if (def.tool !== use) return def.tool === 'mine' ? 'Nothing happens. Maybe a pick would break it open.' : 'Nothing happens. Try a shovel.';
+  runeFx.puff(w.a.x, w.a.y + 0.15, w.a.z, def.hidden ? [0xe2cb8c, 0xc8b070, 0xa08a50] : [0x8a6a44, 0x6a4a2a, 0x7d7d7d], 0, 0.6, 0.8);
+  if (def.instant) { setTimeout(() => travelWay(w, true), 350); return null; }   // quest piles: you alone go down, it stays shut
+  if (def.tries && ++w.dug < w.need) { hud.toast('You dig in the sand.', 1); return null; }
+  openWay(w); w.need = def.tries ? def.tries[0] + Math.floor(Math.random() * (def.tries[1] - def.tries[0] + 1)) : 1;
+  hud.toast(def.tool === 'mine' ? 'You break the muddy floor open!' : def.hidden ? 'You dig a hole in the sand!' : 'You clear the stones away. A dark hole!', 1.6);
+  return null;
+}
+function nearWay(P, r = 1.6) {
+  let best = null, bd = r;
+  for (const w of caveWays) for (const [p, top] of [[w.a, true], [w.b, false]]) {
+    if (Math.abs(P.y - p.y) > (top ? 2.1 : 1.6)) continue;        // entrances can sit on a hillside
+    const d = Math.hypot(P.x - p.x, P.z - p.z);
+    if (d < bd) { bd = d; best = { w, p, top, d }; }
+  }
+  return best;
+}
+function wayToolUse(it) {
+  const n = nearWay(ctrl.pos, 1.7);
+  if (!n) return undefined;
+  const { w, top } = n;
+  if (!top) {
+    if (w.out.rope && (it.use === 'rope' || it.use === 'multi')) { const jam = jammed(it); if (jam) return jam; travelWay(w, false); return null; }
+    return undefined;
+  }
+  if (it.use === 'rope') return undefined;
+  if (it.use === 'multi') return digWay(w, w.def.tool || 'dig', it);
+  return digWay(w, it.use, it);
+}
+function caveWayContext(P) {
+  const n = nearWay(P);
+  if (!n) return null;
+  const { w, top } = n, def = w.def;
+  if (!top) {
+    if (w.out.rope) {
+      if (hasToolFor('rope')) return { label: 'Climb up with your rope', run: () => travelWay(w, false) };
+      // v0.7.114 (owner): Tibia's Magic Rope (exani tera) takes you up without a rope
+      if (syncKit().level >= SPELLS.magicRope.lvl) return { label: 'Cast Magic Rope (exani tera, ' + SPELLS.magicRope.mana + ' mana)', run: () => castSpell('magicRope') };
+      return { label: 'Look up', run: () => hud.toast('There is a hole in the ceiling. You need a rope to climb up (or the Magic Rope spell, from level ' + SPELLS.magicRope.lvl + ').', 2.6) };
+    }
+    return { label: w.b.id === 1385 ? 'Go up the stairs' : 'Climb up the ladder', run: () => travelWay(w, false) };
+  }
+  if (def.way === 'use') return { label: w.a.id === 430 ? 'Climb down the sewer grate' : 'Climb down the ladder', run: () => travelWay(w, true) };
+  if (def.way === 'walk') return { label: 'Go down the stairs', run: () => travelWay(w, true) };
+  if (wayOpen(w)) return { label: 'Climb down the hole', run: () => travelWay(w, true) };
+  const tool = def.tool;
+  if (def.hidden) return hasToolFor('dig') && n.d < 1.1 ? { label: 'Dig in the sand', run: () => { const m = digWay(w, 'dig', bagTool('dig')); if (m) hud.toast(m, 1.6); } } : null;
+  if (hasToolFor(tool)) return { label: tool === 'mine' ? 'Break the muddy floor with your pick' : def.instant ? 'Dig into the large hole' : 'Dig the stones away', run: () => { const m = digWay(w, tool, bagTool(tool)); if (m) hud.toast(m, 1.6); } };
+  return { label: 'Look at the ' + (tool === 'mine' ? 'muddy floor' : def.instant ? 'large hole' : 'stones'), run: () => hud.toast(tool === 'mine' ? 'The floor is soft and muddy. A pick could break it open.' : def.instant ? 'It is loosely covered by some stones and earth. A shovel would clear it.' : 'Loose stones. You need ' + WAY_TOOLS[tool] + ' to clear them away.', 2.4) };
+}
+function bagTool(use) {
+  const L = inv.L, ids = L.bag.concat(Object.values(L.equip || {}));
+  let multi = null;
+  for (const id of ids) { const it = id && itemById(id); if (!it) continue; if (it.use === use) return it; if (it.use === 'multi') multi = it; }
+  return multi;
+}
+// every frame: holes close again; walk onto an open hole and you fall, onto the stairs and you go down (or up)
+function updateCaveWays() {
+  if (!caveWays.length || health.dead) return;
+  const now = performance.now(), P = ctrl.pos;
+  for (const w of caveWays) {
+    if (w.openUntil && now >= w.openUntil) { w.openUntil = 0; swapWayModel(w.a, w.a.id); }
+    if (now < w.cool) continue;
+    const dA = Math.hypot(P.x - w.a.x, P.z - w.a.z), dyA = P.y - w.a.y;
+    if (w.def.way === 'drop' && wayOpen(w) && dA < 0.45 && dyA > -0.6 && dyA < 0.9) { travelWay(w, true); return; }
+    if (w.def.walkIn) {                                           // v0.7.115: step into the ladder hole or the stairwell and down you go
+      const [hw, z0, z1] = w.def.walkIn, c = Math.cos(w.a.yaw), s = Math.sin(w.a.yaw), lx = (P.x - w.a.x) * c - (P.z - w.a.z) * s, lz = (P.x - w.a.x) * s + (P.z - w.a.z) * c;
+      if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(dyA) < 1) { travelWay(w, true); return; }
+    }
+    if (w.b.id === 1385) {                                        // the top of the stairs up
+      const c = Math.cos(w.b.yaw), s = Math.sin(w.b.yaw), lx = (P.x - w.b.x) * c - (P.z - w.b.z) * s, lz = (P.x - w.b.x) * s + (P.z - w.b.z) * c;
+      if (Math.abs(lx) < 0.65 && lz < -0.3 && lz > -1.2 && Math.abs(P.y - w.b.y) < 1.2) { travelWay(w, false); return; }
+    }
+  }
+}
 function nearQuestChest() { return questChests.find((c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 1.9 && Math.abs(c.y - ctrl.pos.y) < 1.6); }
 function openQuestChest(c) {
   const r = openShardChest(inv.L);
@@ -34030,6 +34764,7 @@ function interaction() {
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (way) return way;
+  { const cw = caveWayContext(P); if (cw) return cw; }   // v0.7.113: the World Editor's cave entrances and exits
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
   if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
@@ -34271,6 +35006,8 @@ panelCss.textContent = `
 .hint-title { font: 900 11px var(--f-body, sans-serif); letter-spacing: .1em; text-transform: uppercase; opacity: .85; margin-bottom: 2px; }
 `;
 document.head.appendChild(panelCss);
+// v0.7.110: the menu theme (build/shell.html #ll-theme) stays the last stylesheet, so it wins over the older panel styles
+{ const th = document.getElementById('ll-theme'); if (th) document.head.appendChild(th); }
 const mkDiv = (id) => { const d = document.createElement('div'); d.id = id; d.hidden = true; document.body.appendChild(d); return d; };
 const raidBannerEl = mkDiv('raid-banner'), pvpEl = mkDiv('pvp-status'), zmEl = mkDiv('zm-hud'), reportEl = mkDiv('ll-report');
 function raidBanner(p, secs, home) {
@@ -35162,7 +35899,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateCaveWays(); updateMagicLight(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('sky.update'); sky.update(dt, settings.data, camera.position);
