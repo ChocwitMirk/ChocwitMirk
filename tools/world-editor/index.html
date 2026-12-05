@@ -586,7 +586,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.65.0';
+  CM.VERSION = '0.67.0';
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -16765,7 +16765,91 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         h('option', { value: 'realistic', selected: ed.world.settings.terrainStyle === 'realistic' }, 'Realistic (textured)'));
       el.append(h('div.section', null, h('h4', null, 'Display'), h('div.row', null, h('span.lbl', null, 'Ground'), look), h('div.row', null, h('span.lbl', null, 'Shading'), shade),
         h('div.muted', { style: { fontSize: '12px' } }, `Map ${ed.heightfield.size} × ${ed.heightfield.size} m · ${ed.heightfield.cells}² cells of ${ed.heightfield.cellSize} m · ${ed.terrainView.chunks.length} chunks`)));
+      this.arrangeSections();
       this.sync();
+    }
+
+    // ---- v0.66.0 (owner: "the sections i have selected in red need to be collapsable windows, the menus should be listed in
+    // this order top to bottom: sculpt and paint, Burrow Caves, map size, water. all the sections should be collapseable and
+    // should also be able to be reorgnaized outside of the order i just listed if wanted"). Every section of this tab gets a
+    // header: click it to fold the section away, drag its ⠿ handle to move it. The order and the folded sections are kept
+    // in this browser (localStorage) and survive a re-render, a reload and a new map. Reset order puts the default back.
+    static get SECTION_DEFAULT() { return ['sculpt & paint', 'burrow caves', 'map size', 'water']; }
+    static loadLayout() {
+      try { const v = JSON.parse(localStorage.getItem('cm.terrainSections.v1') || 'null'); if (v && Array.isArray(v.order)) return { order: v.order, closed: v.closed || {} }; } catch (_) { /* private mode */ }
+      return { order: null, closed: {} };
+    }
+    saveLayout() { try { localStorage.setItem('cm.terrainSections.v1', JSON.stringify(this.layout)); } catch (_) { /* private mode */ } }
+    arrangeSections() {
+      const el = this.el;
+      if (!document.getElementById('cm-sec-css')) {
+        const css = document.createElement('style'); css.id = 'cm-sec-css';
+        css.textContent = '.cm-sec > h4.cm-sec-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin-bottom:6px}'
+          + '.cm-sec > h4.cm-sec-head:hover{color:#ffd27a}'
+          + '.cm-sec-caret{display:inline-block;width:10px;transition:transform .15s;opacity:.8}'
+          + '.cm-sec.cm-closed .cm-sec-caret{transform:rotate(-90deg)}'
+          + '.cm-sec.cm-closed > :not(h4){display:none !important}'
+          + '.cm-sec.cm-closed > h4.cm-sec-head{margin-bottom:0}'
+          + '.cm-sec-grip{margin-left:auto;cursor:grab;opacity:.45;padding:0 4px;font-size:13px;letter-spacing:-2px}'
+          + '.cm-sec-grip:hover{opacity:1}'
+          + '.cm-sec.cm-dragging{opacity:.4}'
+          + '.cm-sec.cm-drop-before{box-shadow:0 -3px 0 #ffb44a}'
+          + '.cm-sec.cm-drop-after{box-shadow:0 3px 0 #ffb44a}'
+          + '.cm-sec-tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 10px}';
+        document.head.appendChild(css);
+      }
+      // lift sections out of wrappers (the cave tool hands over Burrow Caves and Block Caves in one div)
+      for (const w of [...el.children]) {
+        if (w.classList.contains('section')) continue;
+        const inner = [...w.children].filter((c) => c.classList.contains('section'));
+        if (!inner.length) continue;
+        for (const sct of inner) el.insertBefore(sct, w);
+        if (!w.children.length) w.remove();
+      }
+      const keyOf = (sct) => { const t = sct.querySelector(':scope > h4'); return t ? t.textContent.split('·')[0].trim().toLowerCase() : null; };
+      const secs = [...el.children].filter((c) => c.classList.contains('section') && keyOf(c));
+      const L = this.layout || (this.layout = TerrainPanel.loadLayout());
+      const keys = secs.map(keyOf), D = TerrainPanel.SECTION_DEFAULT;
+      const order = (L.order || []).filter((k) => keys.includes(k));
+      for (const k of D) if (keys.includes(k) && !order.includes(k)) order.splice(L.order ? order.length : D.indexOf(k), 0, k);
+      for (const k of keys) if (!order.includes(k)) order.push(k);
+      const byKey = new Map(secs.map((sct) => [keyOf(sct), sct]));
+      const tools = h('div.cm-sec-tools', null,
+        h('button.btn.small', { title: 'Fold every section away', onclick: () => { for (const k of order) L.closed[k] = true; this.saveLayout(); this.render(); } }, 'Collapse all'),
+        h('button.btn.small', { title: 'Open every section', onclick: () => { L.closed = {}; this.saveLayout(); this.render(); } }, 'Expand all'),
+        h('button.btn.small', { title: 'Sculpt & paint, Burrow Caves, Map size, Water first, the rest after', onclick: () => { L.order = null; this.saveLayout(); this.render(); } }, 'Reset order'));
+      el.insertBefore(tools, el.firstChild);
+      let after = tools;
+      for (const k of order) { const sct = byKey.get(k); after.after(sct); after = sct; }
+      // headers: click folds, the grip drags
+      for (const [k, sct] of byKey) {
+        const head = sct.querySelector(':scope > h4');
+        sct.classList.add('cm-sec'); sct.dataset.sec = k;
+        sct.classList.toggle('cm-closed', !!L.closed[k]);
+        head.classList.add('cm-sec-head'); head.title = 'Click to fold or open · drag ⠿ to move';
+        head.prepend(h('span.cm-sec-caret', null, '▾'));
+        const grip = h('span.cm-sec-grip', { title: 'Drag to move this section', draggable: 'true' }, '⠿⠿');
+        head.append(grip);
+        head.addEventListener('click', (e) => { if (e.target === grip) return; L.closed[k] = !L.closed[k]; sct.classList.toggle('cm-closed', !!L.closed[k]); this.saveLayout(); });
+        grip.addEventListener('dragstart', (e) => { this._dragSec = k; sct.classList.add('cm-dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', k); e.dataTransfer.setDragImage(head, 10, 10); } catch (_) { /* old browsers */ } });
+        grip.addEventListener('dragend', () => { this._dragSec = null; for (const q of byKey.values()) q.classList.remove('cm-dragging', 'cm-drop-before', 'cm-drop-after'); });
+        sct.addEventListener('dragover', (e) => {
+          if (!this._dragSec || this._dragSec === k) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          const r = sct.getBoundingClientRect(), before = e.clientY < r.top + Math.min(r.height / 2, 24);
+          sct.classList.toggle('cm-drop-before', before); sct.classList.toggle('cm-drop-after', !before);
+        });
+        sct.addEventListener('dragleave', () => sct.classList.remove('cm-drop-before', 'cm-drop-after'));
+        sct.addEventListener('drop', (e) => {
+          const from = this._dragSec; if (!from || from === k) return;
+          e.preventDefault();
+          const before = sct.classList.contains('cm-drop-before'), moving = byKey.get(from);
+          sct.classList.remove('cm-drop-before', 'cm-drop-after');
+          if (before) sct.before(moving); else sct.after(moving);
+          L.order = [...el.children].filter((c) => c.classList.contains('cm-sec')).map((c) => c.dataset.sec);
+          this.saveLayout();
+        });
+      }
     }
 
     async resize() {
@@ -24526,7 +24610,8 @@ function makeCaveVolume(data, heightAt) {
           target.value = this[field];
         } }));
       const arm = (brush) => { this.brush = brush; this.editor.tools.setMode('cave'); this.setCutaway(true); };
-      this.cutawayInput = h('input', { type: 'checkbox', checked: !!this.cutaway, onchange: (event) => this.setCutaway(event.target.checked) });
+      this._cutBoxes = []; this._groundSels = [];   // rebuilt with the panel
+      this.cutawayInput = this._cutawayBox(h);
       this.status = h('div.muted', null, this.data ? 'Cave floor: ' + this.data.floor.toFixed(1) + ' m' : '');
       return h('div', null, this.burrowPanel(h), h('div.section', null, h('h4', null, 'Block Caves (flat grid, older tool)'),
         number('Brush width (m)', 'width', 2, 24), this.data ? null : number('First tunnel depth (m)', 'depth', 3, 40),
@@ -24534,6 +24619,7 @@ function makeCaveVolume(data, heightAt) {
         h('div.btn-row', null, h('button.btn', { onclick: () => arm('tunnel') }, 'Carve tunnel'),
           h('button.btn', { onclick: () => arm('entrance'), title: 'Carve a bit of tunnel and put a ladder down (Tibia 428) on the ground above it, with its ladder up (1386) below. The ground stays whole.' }, 'Ladder entrance')),
         h('label.row', null, this.cutawayInput, 'Show underground cutaway'),
+        h('label.row', null, h('span.lbl', null, 'Ground on top'), this._groundSelect(h)),
         h('p.muted', null, 'Drag to carve. Overlapping strokes join. Ctrl-drag erases. The ground above stays whole (v0.64.0): Ladder entrance puts a ladder down on the ground with a ladder up below it. Block caves are for the editor and its Playtest; Looting Legends uses the burrowed caves.'), this.status));
     }
     setCutaway(on) {
@@ -24541,9 +24627,51 @@ function makeCaveVolume(data, heightAt) {
       if (on && !this.cutaway) this.surfaceVisibility = terrain.visible;
       if (!on && this.cutaway) terrain.visible = this.surfaceVisibility;
       this.cutaway = !!on;
-      if (this.cutaway) terrain.visible = false;
+      // v0.67.0 (owner: "top floor terrain so like the grass etc that disappears when you use the cave tool, that needs to be a
+      // toggle option"): with the cutaway on, the ground above is hidden, see-through or shown, as chosen in Burrow Caves
+      const mode = this.groundMode;
+      if (this.cutaway) terrain.visible = mode !== 'hidden' && this.surfaceVisibility !== false;
+      this._groundSeeThrough(this.cutaway && mode === 'see');
       if (this.roof) this.roof.visible = !this.cutaway;
+      for (const box of this._cutBoxes || []) box.checked = this.cutaway;
       if (this.cutawayInput) this.cutawayInput.checked = this.cutaway;
+    }
+    get groundMode() {
+      if (!this._groundMode) { try { this._groundMode = localStorage.getItem('cm.caveGround') || 'hidden'; } catch (_) { this._groundMode = 'hidden'; } }
+      return this._groundMode;
+    }
+    setGroundMode(mode) {
+      this._groundMode = mode;
+      try { localStorage.setItem('cm.caveGround', mode); } catch (_) { /* private mode */ }
+      for (const sel of this._groundSels || []) sel.value = mode;
+      if (this.cutaway) { this.setCutaway(false); this.setCutaway(true); }   // apply it now
+    }
+    // fade the ground (one shared terrain material) so the caves show through it; puts it back when off
+    _groundSeeThrough(on) {
+      const tv = this.editor.terrainView, mats = new Set();
+      tv.group.traverse((m) => { if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => mats.add(x)); });
+      this._groundOrig = this._groundOrig || new Map();
+      for (const mat of mats) {
+        if (on) {
+          if (!this._groundOrig.has(mat)) this._groundOrig.set(mat, { transparent: mat.transparent, opacity: mat.opacity, depthWrite: mat.depthWrite });
+          mat.transparent = true; mat.opacity = 0.32; mat.depthWrite = false; mat.needsUpdate = true;
+        } else if (this._groundOrig.has(mat)) {
+          Object.assign(mat, this._groundOrig.get(mat)); mat.needsUpdate = true; this._groundOrig.delete(mat);
+        }
+      }
+    }
+    // the cutaway checkbox and the "ground while digging" choice (in Burrow Caves and Block Caves, kept in step)
+    _cutawayBox(h) {
+      const box = h('input', { type: 'checkbox', checked: !!this.cutaway, onchange: (event) => this.setCutaway(event.target.checked) });
+      (this._cutBoxes = this._cutBoxes || []).push(box);
+      return box;
+    }
+    _groundSelect(h) {
+      const sel = h('select', { title: 'What happens to the ground on top (grass, paint, roads) while the underground cutaway is on', onchange: (e) => this.setGroundMode(e.target.value) },
+        h('option', { value: 'hidden' }, 'Hidden (see the caves)'), h('option', { value: 'see' }, 'See-through (ground faded)'), h('option', { value: 'shown' }, 'Shown (normal ground)'));
+      sel.value = this.groundMode;
+      (this._groundSels = this._groundSels || []).push(sel);
+      return sel;
     }
     cellAt(x, z) {
       const hf = this.editor.heightfield;
@@ -24696,7 +24824,7 @@ function makeCaveVolume(data, heightAt) {
     // the same code (sim/cave-volume.js), floors and walls you walk on included.
     get vdata() { return this.editor.world?.settings.caves; }
     _vopts() {
-      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1 };
+      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1, level: false, levelY: null };
       return this.vo;
     }
     burrowPanel(h) {
@@ -24717,12 +24845,15 @@ function makeCaveVolume(data, heightAt) {
         h('div.btn-row', null,
           h('button.btn', { onclick: () => arm('fill'), title: 'Drag to put rock back (or hold Ctrl while burrowing)' }, '🪨 Fill rock'),
           h('button.btn', { onclick: () => arm('dress'), title: 'Drag over cave floors to scatter Tibia cave things' }, '💎 Dress cave')),
+        h('label.row', { title: 'See inside the ground while you dig' }, this._cutawayBox(h), 'Show underground cutaway'),
+        h('label.row', null, h('span.lbl', null, 'Ground on top'), this._groundSelect(h)),
         num('Tunnel radius (m)', 'radius', 1.2, 10, 0.2, 'How wide the tunnel is: about twice this across'),
         num('Dig depth (m)', 'depth', 3, 60, 1, 'How far under the ground a new tunnel runs (it never comes up through the surface)'),
         num('Dive angle (°)', 'dive', 0, 60, 5, 'How steeply a tunnel goes down or up to reach its depth'),
         num('Roughness', 'rough', 0, 1, 0.05, 'Wobble in the walls: 0 smooth tube, 1 very lumpy'),
         num('Floor flatness', 'flat', 0, 0.9, 0.05, 'How flat the floor is: 0 a round tube, 0.55 a walkable floor'),
         num('Cavern radius (m)', 'cavern', 3, 24, 0.5, 'Size of a cavern'),
+        this._levelRows(h),
         num('Dress brush (m)', 'dressRadius', 2, 20, 1, 'Radius of the Dress brush'),
         num('Dress density', 'density', 0.2, 4, 0.1, 'How much the Dress brush puts down'),
         num('Detail (voxel m)', 'voxel', 0.35, 1.2, 0.05, 'Mesh detail: smaller is finer and slower'),
@@ -24752,7 +24883,7 @@ function makeCaveVolume(data, heightAt) {
       const terrainOn = ed.terrainView.group.visible;
       const ter = terrainOn ? ed.tools._surfaceHit(event, false) : null;
       vp.setPointer(event);
-      if (caves && (!ter || caves.distance <= ter.point.distanceTo(vp.camera.position))) {
+      if (caves && (this.cutaway || !ter || caves.distance <= ter.point.distanceTo(vp.camera.position))) {   // v0.67.0: cutaway on, the caves come first
         const n = caves.face ? caves.face.normal.clone() : new THREE.Vector3(0, 1, 0);
         return { point: caves.point.clone(), normal: n, cave: true };
       }
@@ -24784,7 +24915,8 @@ function makeCaveVolume(data, heightAt) {
       // clicked, and the cave keeps a roof of rock under the terrain (cave-volume.js), so the ground is never cut. Ways in
       // and out are the Tibia entrances and exits below (Entrances & exits).
       const minD = this._minDepth(r);
-      if (hit.cave) { y = hit.point.y + r * o.flat + 0.1; depth = Math.max(minD, hf.heightAt(x, z) - y); }   // branch off a cave: keep its level
+      if (o.level && o.levelY != null) { y = this._levelAt(x, z); depth = hf.heightAt(x, z) - y; }           // v0.67.0: one level for every cave
+      else if (hit.cave) { y = hit.point.y + r * o.flat + 0.1; depth = Math.max(minD, hf.heightAt(x, z) - y); }   // branch off a cave: keep its level
       else { depth = Math.max(minD, o.depth); y = hf.heightAt(x, z) - depth; }                               // from the ground: straight down to the dig depth
       if (fill && !hit.cave) y = hit.point.y - Math.max(minD, o.depth);
       this.lastVY = y;
@@ -24812,7 +24944,7 @@ function makeCaveVolume(data, heightAt) {
         const dx = tx - s.head.x, dz = tz - s.head.z, d = Math.hypot(dx, dz);
         if (d < step) break;
         const x = s.head.x + (dx / d) * step, z = s.head.z + (dz / d) * step;
-        const want = hf.heightAt(x, z) - s.depth;
+        const want = o.level && o.levelY != null ? this._levelAt(x, z) : hf.heightAt(x, z) - s.depth;
         const dy = U.clamp(want - s.head.y, -slope * step, slope * step);
         s.head = { x, y: s.head.y + dy, z };
         s.pts.push([x, s.head.y, z, r * (0.86 + s.rnd() * 0.28)]);
@@ -24821,12 +24953,39 @@ function makeCaveVolume(data, heightAt) {
       this.lastVY = s.head.y;
       this._vpreview();
     }
+    // ---- v0.67.0 (owner: "There should also be a selection to keep all caves youre borrowing at the same height (as long as
+    // they are underground)"): Same level puts the middle of every new tunnel at one height (Level, m above sea level).
+    // Where the ground above dips lower than that, the tunnel goes just deep enough to stay under it, then comes back up.
+    _levelAt(x, z) {
+      const o = this._vopts(), hf = this.editor.heightfield;
+      return Math.min(o.levelY, hf.heightAt(x, z) - this._minDepth(o.radius));
+    }
+    _levelRows(h) {
+      const o = this._vopts();
+      const guess = () => U.round(this.lastVY ?? (this.vdata?.burrows?.[0]?.pts?.[0]?.[1]) ?? -6, 1);
+      this._levelInput = h('input', { type: 'number', step: 0.5, value: o.levelY ?? guess(), disabled: !o.level, onchange: ({ target }) => { if (Number.isFinite(target.valueAsNumber)) o.levelY = target.valueAsNumber; target.value = o.levelY; } });
+      const box = h('input', { type: 'checkbox', checked: o.level, onchange: ({ target }) => {
+        o.level = target.checked; this._levelInput.disabled = !o.level;
+        if (o.level && o.levelY == null) { o.levelY = guess(); this._levelInput.value = o.levelY; }
+      } });
+      return h('div', null,
+        h('label.row', { title: 'Every new tunnel and cavern at one height, staying under the ground' }, box, 'Same level for all caves'),
+        h('label.row', { title: 'Height of the middle of the tunnels, in metres (0 = sea level). Mouse wheel while dragging moves it.' }, h('span.lbl', null, 'Level (m)'), this._levelInput,
+          h('button.btn.small', { title: 'Take the level of the last tunnel you dug', onclick: () => { if (this.lastVY != null) { o.levelY = U.round(this.lastVY, 1); this._levelInput.value = o.levelY; } } }, 'Use last tunnel')));
+    }
     // the shallowest a tunnel's middle may run: its radius, its wobble and the roof of rock over it
     _minDepth(r) { return Math.ceil(r * 1.5 + (this.vdata?.roof ?? 1.5) + 0.5); }
     _vwheel(event) {
       const s = this.vstroke;
       if (!s || s.kind !== 'tube') return false;
-      s.depth = U.clamp(s.depth + (event.deltaY > 0 ? 1 : -1), this._minDepth(this._vopts().radius), 80);   // v0.63.0: never up to the surface
+      const o = this._vopts();
+      if (o.level && o.levelY != null) {                      // v0.67.0: with one level, the wheel moves the level
+        o.levelY = U.round(o.levelY + (event.deltaY > 0 ? -1 : 1), 1);
+        if (this._levelInput) this._levelInput.value = o.levelY;
+        this._vstatus('Cave level ' + o.levelY.toFixed(1) + ' m (mouse wheel while dragging).');
+        return true;
+      }
+      s.depth = U.clamp(s.depth + (event.deltaY > 0 ? 1 : -1), this._minDepth(o.radius), 80);   // v0.63.0: never up to the surface
       this._vstatus('Depth ' + s.depth.toFixed(0) + ' m (mouse wheel while dragging).');
       return true;
     }
@@ -24861,7 +25020,11 @@ function makeCaveVolume(data, heightAt) {
     _digCavern(hit) {
       const o = this._vopts(), hf = this.editor.heightfield, R = o.cavern, rnd = U.mulberry32((Date.now() & 0xffff) + 3);
       // the floor: where you clicked in a cave, or the dig depth under the clicked ground
-      const floorY = hit.cave ? hit.point.y : hf.heightAt(hit.point.x, hit.point.z) - o.depth - 1;
+      let floorY = hit.cave ? hit.point.y : hf.heightAt(hit.point.x, hit.point.z) - o.depth - 1;
+      if (o.level && o.levelY != null) {                      // v0.67.0: the cavern's floor on the caves' level, its roof still under the ground
+        floorY = o.levelY - o.radius * o.flat;
+        floorY = Math.min(floorY, hf.heightAt(hit.point.x, hit.point.z) - (this.vdata?.roof ?? 1.5) - 0.5 - R * (1 + Math.max(0.35, o.flat - 0.05)));
+      }
       const cx = hit.point.x, cz = hit.point.z, blobs = [[0, 0, R]];
       for (let k = 0; k < 4; k++) { const a = rnd() * Math.PI * 2, d = R * (0.45 + rnd() * 0.35); blobs.push([Math.sin(a) * d, Math.cos(a) * d, R * (0.5 + rnd() * 0.3)]); }
       const flat = Math.max(0.35, o.flat - 0.05);

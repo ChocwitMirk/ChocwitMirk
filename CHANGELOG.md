@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-04 · World Editor v0.67.0: ground on top while digging, one level for all caves
+
+- `tools/world-editor/` now serves World Editor v0.67.0 (this pull request had v0.66.0). It keeps the `noindex` tag.
+  - **Ground on top:** a new Burrow Caves setting chooses what the ground on top does while the cave cutaway is on: Hidden, See-through or Shown.
+  - **Same level for all caves:** keeps every new tunnel and cavern at one height, going just deeper wherever the ground above dips.
+- Looting Legends is unchanged (v0.7.115).
+- Rollback revision: `2bc0a15`.
+
+## 2026-12-04 · World Editor v0.66.0: Terrain tab sections fold and move
+
+- `tools/world-editor/` now serves Chocwit Mirk World Editor v0.66.0 (was v0.65.0). It keeps the `noindex` tag.
+  - Every section of the Terrain tab folds away when you click its header.
+  - Any section can be dragged by its ⠿ handle into any order.
+  - The default order is Sculpt & paint, Burrow Caves, Map size, Water, then the rest.
+  - Your order and folded sections are remembered in the browser.
+  - Collapse all, Expand all and Reset order buttons are at the top.
+- Looting Legends is unchanged (still v0.7.115).
+- Rollback revision: `2bc0a15` (latest `main` when this was pushed).
+
 ## 2026-12-04 · Looting Legends v0.7.115 playtest and World Editor v0.65.0: ladder hole and stairs down redone
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.115. No new asset files.
