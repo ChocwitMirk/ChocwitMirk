@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 · World Editor v0.67.0: ground on top while digging, one level for all caves
+
+- `tools/world-editor/` now serves World Editor v0.67.0 (this pull request had v0.66.0). It keeps the `noindex` tag.
+  - **Ground on top:** a new Burrow Caves setting chooses what the ground on top does while the cave cutaway is on: Hidden, See-through or Shown.
+  - **Same level for all caves:** keeps every new tunnel and cavern at one height, going just deeper wherever the ground above dips.
+- Looting Legends is unchanged (v0.7.115).
+- Rollback revision: `2bc0a15`.
+
 ## 2026-12-04 · World Editor v0.66.0: Terrain tab sections fold and move
 
 - `tools/world-editor/` now serves Chocwit Mirk World Editor v0.66.0 (was v0.65.0). It keeps the `noindex` tag.
