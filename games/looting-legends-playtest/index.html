@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.112 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.113 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2313,13 +2313,18 @@ __M["app/sim/cave-volume.js"] = (() => {
 //   { v: 1, voxel: 0.6, seed: 1, burrows: [ { pts: [[x, y, z, radius], ...], rough: 0.35, flat: 0.55, fill: false } ] }
 // Each burrow is a chain of round tubes through its points (one point: a round chamber). Tubes are joined smoothly,
 // wobble with noise (rough), and have a flat floor (flat: how far below the centre line it sits, in radii).
-// A fill burrow puts rock back. The rock is the ground under the terrain minus the burrows, so where a burrow
-// reaches the surface it opens a cave mouth.
+// A fill burrow puts rock back. The rock is the ground under the terrain minus the burrows.
+// v0.63.0 / v0.7.113 (owner): "the cave tool in the world editor is cutting holes in the surface of the ground wherever
+// im putting the caves and we cannot have that happening. The caves need to stay underground." A skin of rock (data.roof,
+// 1.5 m unless set) always stays under the terrain, so a cave never opens the surface: you get in and out through the
+// Tibia entrances and exits placed with the cave tool (holes, rope spots, ladders, sewer grates, stairs; landmarks.js).
+// Old files can ask for the old cave mouths with data.open = true.
 // carve(x, y, z): about the distance to the cave wall, negative inside the cave (air), positive in rock.
 function makeCaveVolume(data, heightAt) {
   const D = data && Array.isArray(data.burrows) ? data : { burrows: [] };
   const voxel = Math.max(0.3, Math.min(1.5, +D.voxel || 0.6));
   const seed = (D.seed | 0) || 1;
+  const open = D.open === true, roof = Number.isFinite(+D.roof) ? Math.max(0.5, Math.min(6, +D.roof)) : 1.5;
   const segs = [];
   for (const b of D.burrows) {
     const P = (b.pts || []).filter((p) => p && p.length >= 4 && p.every(Number.isFinite));
@@ -2355,7 +2360,12 @@ function makeCaveVolume(data, heightAt) {
   const fbm = (x, y, z) => vnoise(x * 0.22, y * 0.3, z * 0.22) * 0.65 + vnoise(x * 0.61 + 17, y * 0.7, z * 0.61 - 9) * 0.35;
   const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + (0.5 * (b - a)) / k)); return b + (a - b) * h - k * h * (1 - h); };
 
+  // the cave, kept under its roof of rock (the old cave mouths when data.open)
   function carve(x, y, z) {
+    const d = tubes(x, y, z);
+    return open || d >= 99 ? d : Math.max(d, y - (H(x, z) - roof));
+  }
+  function tubes(x, y, z) {
     if (!box || x < box.min[0] || x > box.max[0] || y < box.min[1] || y > box.max[1] || z < box.min[2] || z > box.max[2]) return 99;
     const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
     if (!list) return 99;
@@ -2381,7 +2391,8 @@ function makeCaveVolume(data, heightAt) {
   const solid = (x, y, z) => y < H(x, z) && carve(x, y, z) > 0;
   const inBox = (x, z, pad = 0) => !!box && x >= box.min[0] - pad && x <= box.max[0] + pad && z >= box.min[2] - pad && z <= box.max[2] + pad;
   // is this spot of the terrain dug away (a cave mouth)? The game and the editor leave the terrain out there.
-  const hole = (x, z) => inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
+  // Never, unless data.open: the roof of rock covers every cave.
+  const hole = (x, z) => open && inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
   // is this point in a cave, under the ground? (for the lights and the sky)
   const under = (x, y, z) => inBox(x, z) && y < H(x, z) - 0.6 && carve(x, y, z) < 0;
 
@@ -2523,7 +2534,7 @@ function makeCaveVolume(data, heightAt) {
     }
     return out;
   }
-  return { data: D, box, segs, voxel, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
+  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
 }
 
 return { get makeCaveVolume() { return makeCaveVolume; } };
@@ -2675,7 +2686,8 @@ function loadHomeIsland(parseDetail) {
       const L = new DataView(buf).getUint32(0, true);
       const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, L)));
       if (side && side.caves) {
-        meta.caves = side.caves; meta.caveProps = side.caveProps || []; if (side.questChests && side.questChests.length) meta.questChests = side.questChests;
+        meta.caves = side.caves; meta.caveProps = side.caveProps || []; meta.caveWays = side.caveWays || [];   // v0.7.113: entrances and exits
+        if (side.questChests && side.questChests.length) meta.questChests = side.questChests;
         // v0.7.107: spawn areas on cave floors (editor v0.62.0) replace the area file's cave spawns
         if (Array.isArray(side.caveSpawns)) meta.spawns = (meta.spawns || []).filter((sp) => !sp.cave).concat(side.caveSpawns);
       }
@@ -7657,6 +7669,43 @@ const LANDMARKS = {
   2229: { name: 'skull', cat: 'Caves', h: 0.2, foot: [0.24, 0.26], walk: true },
   2230: { name: 'bone', cat: 'Caves', h: 0.06, foot: [0.45, 0.08], walk: true },
   2248: { name: 'human remains', cat: 'Caves', h: 0.2, foot: [0.7, 0.6], walk: true },
+  // v0.7.113: the ways into and out of the caves (CAVE_WAYS below), shaped and coloured after their Tibia 9.86 sprites
+  481: { name: 'loose stone pile', cat: 'Entrances', h: 0.5, foot: [1.5, 1.5], walk: true },
+  482: { name: 'hole', note: 'loose stone pile, dug open', cat: 'Entrances', h: 0.3, foot: [1.5, 1.5], walk: true },
+  7932: { name: 'large hole', note: 'loosely covered by stones and earth', cat: 'Entrances', h: 0.4, foot: [1.8, 1.8], walk: true },
+  7933: { name: 'hole', note: 'large hole, dug open', cat: 'Entrances', h: 0.35, foot: [1.8, 1.8], walk: true },
+  231: { name: 'sand', note: 'a hidden tomb under the sand', cat: 'Entrances', h: 0.05, foot: [1.4, 1.4], walk: true },
+  489: { name: 'hole', note: 'dug into the sand', cat: 'Entrances', h: 0.3, foot: [1.5, 1.5], walk: true },
+  354: { name: 'muddy floor', note: 'a pick breaks it open', cat: 'Entrances', h: 0.1, foot: [1.7, 1.7], walk: true },
+  392: { name: 'hole', note: 'muddy floor, picked open', cat: 'Entrances', h: 0.3, foot: [1.7, 1.7], walk: true },
+  383: { name: 'hole', cat: 'Entrances', h: 0.3, foot: [1.7, 1.7], walk: true },
+  428: { name: 'ladder', note: 'leads down', cat: 'Entrances', h: 0.7, foot: [1.4, 1.4], walk: true },
+  430: { name: 'sewer grate', cat: 'Entrances', h: 0.1, foot: [1.1, 1.1], walk: true },
+  410: { name: 'stairs', note: 'lead down', cat: 'Entrances', h: 1.25, foot: [1.7, 2.2], walk: true },
+  384: { name: 'rope spot', note: 'there is a hole in the ceiling', cat: 'Entrances', h: 0.05, foot: [1.6, 1.6], walk: true },
+  1386: { name: 'ladder', note: 'leads up', cat: 'Entrances', h: 3.2, foot: [0.7, 0.4], walk: true },
+  1385: { name: 'stairs', note: 'lead up', cat: 'Entrances', h: 2.6, foot: [1.6, 2.2], walk: true },
+};
+// v0.7.113 (owner): "We also need some sort of solution for entering and exiting the caves either by ladder, stairs, sewer
+// grates. or "holes" and rope hole spots similar to tibia but a 3d version ... include diggable holes like in tibia".
+// Each entrance (on the ground above) pairs with one exit (on the cave floor below); the World Editor's cave tool places
+// them as pairs and warns about a missing half. Ids and timers are the server's (items.xml).
+//   way  : how you go down. 'drop' walk onto the open hole and fall; 'use' climb down (ladder, grate); 'walk' stairs
+//   exit : the matching exit's id. Exits: 384 rope spot (needs a rope to climb up), 1386 ladder, 1385 stairs
+//   tool : what opens it ('dig' a shovel, 'mine' a pick); open: the open hole's id; secs: how long it stays open;
+//   tries: [min, max] shovel uses before it opens (sand tombs); instant: you alone drop, the pile stays shut (quest piles)
+const CAVE_WAYS = {
+  383: { role: 'in', way: 'drop', exit: 384, label: 'hole' },
+  481: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 482, secs: 300, label: 'loose stone pile' },
+  7932: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 7933, instant: true, label: 'large hole (quest)' },
+  231: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 489, secs: 30, tries: [2, 5], hidden: true, label: 'sand tomb' },
+  354: { role: 'in', way: 'drop', exit: 384, tool: 'mine', open: 392, secs: 300, label: 'muddy floor (pick hole)' },
+  428: { role: 'in', way: 'use', exit: 1386, label: 'ladder down' },
+  430: { role: 'in', way: 'use', exit: 1386, label: 'sewer grate' },
+  410: { role: 'in', way: 'walk', exit: 1385, label: 'stairs down' },
+  384: { role: 'out', label: 'rope spot', rope: true },
+  1386: { role: 'out', label: 'ladder up' },
+  1385: { role: 'out', label: 'stairs up' },
 };
 
 /** One model as plain arrays: { pos, nrm, col, idx } (vertex colours in linear RGB). */
@@ -8036,6 +8085,8 @@ function landmarkArrays(id) {
     for (let i = 1; i < A.pos.length; i += 3) A.pos[i] += 0.03;
   } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Caves') {
     caveProp(id);
+  } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Entrances') {
+    wayProp(id);
   }
   return A;
 
@@ -8121,6 +8172,120 @@ function landmarkArrays(id) {
       else { skull(-0.2, 0.1, 1.2, 0.8); long(0.15, -0.05, 0.42, 0.2); long(0.05, 0.25, 0.36, 1.4); long(-0.05, -0.25, 0.3, 2.3); for (let k = 0; k < 5; k++) rod([0.05 + k * 0.05, 0.02, -0.12], [0.1 + k * 0.05, 0.02, 0.08], 0.008, 0.008, bone, 4); }
     }
   }
+
+  // ---- v0.7.113: cave entrances and exits (CAVE_WAYS). The ground is not cut: a hole is a black pit drawn on the
+  // ground inside its rim, as in the sprites, and you go down by falling, climbing or walking (main.js).
+  // a flat disc facing up (wob: a wavy edge), colour from the middle (c0) to the edge (c1)
+  function disc(cx, cz, y, r, c0, c1 = c0, segs = 24, wob = 0) {
+    const n = [0, 1, 0], mid = vert([cx, y, cz], n, c0), ring = [];
+    for (let k = 0; k <= segs; k++) { const a = (k / segs) * Math.PI * 2, rr = r * (1 + wob * Math.sin(a * 5 + id) * 0.5 + wob * Math.sin(a * 3 + 1.7) * 0.5); ring.push(vert([cx + Math.sin(a) * rr, y, cz + Math.cos(a) * rr], n, c1)); }
+    for (let k = 0; k < segs; k++) tri(mid, ring[k], ring[k + 1]);
+  }
+  // a band between two circles facing up and in (the throat of a pit): outer (r0, y0) to inner (r1, y1)
+  function band(r0, y0, r1, y1, c0, c1, segs = 24) {
+    const o = [], i = [];
+    for (let k = 0; k <= segs; k++) {
+      const a = (k / segs) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a), n = norm([-sx * (y0 - y1), r0 - r1, -sz * (y0 - y1)]);
+      o.push(vert([sx * r0, y0, sz * r0], n, c0)); i.push(vert([sx * r1, y1, sz * r1], n, c1));
+    }
+    for (let k = 0; k < segs; k++) { tri(i[k], o[k], o[k + 1]); tri(i[k], o[k + 1], i[k + 1]); }
+  }
+  function wayProp(id) {
+    const black = rgb(0x050403), coal = rgb(0x141210);
+    const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
+    let dark = 0;                                       // 1: the darker greys of a shut pile
+    const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
+    // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
+    function stoneRing(R, count, size, y0 = 0) {
+      for (let k = 0; k < count; k++) {
+        const a = (k / count) * Math.PI * 2 + rnd() * 0.3, d = R * (0.92 + rnd() * 0.18), s = size * (0.75 + rnd() * 0.5);
+        stone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), grey(), 0.35);
+      }
+    }
+    // the black pit: a dark throat sloping into a black middle
+    function pit(R, rim = rgb(0x2b2116)) { band(R, 0.1, R * 0.62, 0.03, rim, coal, 24); disc(0, 0, 0.03, R * 0.62, black, black, 24); }
+    // a pile of stones: rings stacked into a mound
+    function pile(R, size) {
+      stoneRing(R, 12, size); stoneRing(R * 0.62, 8, size * 0.95, size * 0.55); stoneRing(R * 0.28, 4, size * 0.9, size * 1.05);
+      stone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, grey(), 0.3);
+    }
+    const dirt = rgb(0x6e391e), dirtD = rgb(0x4a2410), sand = rgb(0xe2cb8c), sandD = rgb(0xc8b070), mud = rgb(0x6a3a1f), mudL = rgb(0x8a5634);
+    const wood = rgb(0x83511f), woodL = rgb(0xb07838), woodD = rgb(0x3b2402), iron = rgb(0x4b4746), ironL = rgb(0x858585);
+    const stoneC = rgb(0x807b65), stoneL = rgb(0xe8e4ad), stoneD = rgb(0x6d5e3a);
+    if (id === 481) {                                   // loose stone pile: grey stones heaped over the hole
+      dark = 1; disc(0, 0, 0.012, 0.72, dirtD, dirt, 20, 0.12); pile(0.6, 0.2);
+    } else if (id === 482 || id === 489 || id === 392 || id === 383) {
+      // an open hole: a black middle inside a rim of grey stones (482 a dug pile, 489 in sand, 392 in mud, 383 in earth)
+      const base = { 482: [dirtD, dirt], 489: [sandD, sand], 392: [mud, mudL], 383: [dirtD, dirt] }[id];
+      disc(0, 0, 0.01, id === 383 || id === 392 ? 0.85 : 0.78, base[0], base[1], 22, 0.12);
+      pit(0.55); stoneRing(0.64, 13, 0.19); stoneRing(0.78, 9, 0.13);
+    } else if (id === 7932 || id === 7933) {
+      // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
+      const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
+      const m0 = mark(); torus(0, 0.12, 0, 0.72, 0.22, rustL, 22); jitter(m0, 0.08, 2);
+      for (let i = m0; i < A.pos.length / 3; i++) { const t = rnd(); const c = t < 0.4 ? rust : t < 0.7 ? rustL : rustD; A.col[3 * i] = c[0]; A.col[3 * i + 1] = c[1]; A.col[3 * i + 2] = c[2]; }
+      if (id === 7932) {
+        const m1 = mark(); ell(0, 0.08, 0, 0.62, 0.16, 0.62, rust, 16, 6); jitter(m1, 0.05, 3);
+        for (let k = 0; k < 16; k++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 0.5, s = 0.06 + rnd() * 0.05; stone(Math.sin(a) * d, 0.22 - d * d * 0.35 + s * 0.2, Math.cos(a) * d, s, s * 0.75, s, greys[Math.floor(rnd() * 4)], 0.3); }
+      } else { pit(0.62, rustD); }
+    } else if (id === 231) {                            // hidden sand: just a sandy patch with a few grains, hard to spot
+      disc(0, 0, 0.008, 0.68, sand, sandD, 20, 0.08);
+      for (let k = 0; k < 5; k++) { const a = rnd() * 6.28, d = rnd() * 0.5; stone(Math.sin(a) * d, 0.012, Math.cos(a) * d, 0.035, 0.02, 0.03, sandD, 0.3); }
+    } else if (id === 354) {                            // muddy floor: a patch of wet brown mud with two lumps
+      disc(0, 0, 0.01, 0.85, mud, mudL, 22, 0.16);
+      stone(0.22, 0.03, -0.18, 0.2, 0.06, 0.15, mudL, 0.3); stone(-0.25, 0.03, 0.22, 0.17, 0.05, 0.13, mudL, 0.3);
+    } else if (id === 384) {                            // rope spot: the cave floor under a hole in the roof, a darker round patch
+      disc(0, 0, 0.01, 0.8, rgb(0x2e1a0c), dirt, 24, 0.1);
+      for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.4; stone(Math.sin(a) * d, 0.03, Math.cos(a) * d, 0.06, 0.04, 0.05, greys[1 + Math.floor(rnd() * 3)], 0.3); }
+    } else if (id === 428) {
+      // ladder down: a square wooden frame round a black opening, the ladder's top poking up out of it
+      const S = 0.62, B = 0.13;
+      quad([-S, 0.02, S], [S, 0.02, S], [S, 0.02, -S], [-S, 0.02, -S], black);
+      box(-S - B, 0, -S - B, S + B, 0.12, -S, wood); box(-S - B, 0, S, S + B, 0.12, S + B, wood);
+      box(-S - B, 0, -S, -S, 0.12, S, woodL); box(S, 0, -S, S + B, 0.12, S, woodL);
+      for (const [x, z] of [[-S - B / 2, -S - B / 2], [S + B / 2, -S - B / 2], [-S - B / 2, S + B / 2], [S + B / 2, S + B / 2]]) box(x - 0.04, 0.12, z - 0.04, x + 0.04, 0.15, z + 0.04, ironL);
+      for (const x of [-0.24, 0.24]) rod([x, 0.02, 0.25], [x, 0.68, -0.38], 0.035, 0.035, woodL, 6);
+      for (let k = 1; k <= 3; k++) { const t = k / 3.4, y = 0.02 + 0.66 * t, z = 0.25 - 0.63 * t; rod([-0.24, y, z], [0.24, y, z], 0.022, 0.022, wood, 5); }
+    } else if (id === 430) {
+      // sewer grate: iron bars over a black drain in a stone frame
+      const S = 0.42, B = 0.09;
+      quad([-S, 0.015, S], [S, 0.015, S], [S, 0.015, -S], [-S, 0.015, -S], black);
+      box(-S - B, 0, -S - B, S + B, 0.06, -S, iron); box(-S - B, 0, S, S + B, 0.06, S + B, iron);
+      box(-S - B, 0, -S, -S, 0.06, S, iron); box(S, 0, -S, S + B, 0.06, S, iron);
+      for (let k = 0; k < 5; k++) { const x = -S + ((k + 0.5) / 5) * 2 * S; box(x - 0.03, 0.02, -S, x + 0.03, 0.055, S, k % 2 ? ironL : rgb(0x6b6b6b)); }
+      box(-S, 0.02, -0.03, S, 0.05, 0.03, iron);
+    } else if (id === 410) {
+      // stairs down: a stone doorway in a low mound of stone, steps going down into the dark (you go in at +Z).
+      // The ground is not cut, so the steps darken towards the back, where it is black under the roof.
+      const W = 0.7, L = 1.0, Hw = 1.05, n = 6;
+      box(-W - 0.16, 0, -L, -W, Hw, L, stoneC); box(W, 0, -L, W + 0.16, Hw, L, stoneC);   // side walls
+      box(-W - 0.16, 0, -L - 0.16, W + 0.16, Hw, -L, stoneD);                            // back wall
+      box(-W - 0.16, Hw, -L - 0.16, W + 0.16, Hw + 0.14, 0.1, stoneD);                    // the roof over the back
+      box(-W - 0.2, Hw, 0.1, W + 0.2, Hw + 0.18, 0.32, stoneL);                           // the lintel
+      for (let k = 0; k < n; k++) {
+        const z1 = L - k * (2 * L / n), z0 = z1 - 2 * L / n, t = k / (n - 1), y = 0.06 - k * 0.008;
+        box(-W, 0, z0, W, y, z1, mix3(k % 2 ? stoneC : stoneL, black, Math.min(1, t * 1.15)));
+        quad([-W, y, z1 + 0.002], [W, y, z1 + 0.002], [W, y + 0.004, z1 + 0.002], [-W, y + 0.004, z1 + 0.002], black);
+      }
+      for (const x of [-W + 0.002, W - 0.002]) { quad([x, 0.06, 0.1], [x, 0.06, -L], [x, Hw, -L], [x, Hw, 0.1], black); quad([x, Hw, 0.1], [x, Hw, -L], [x, 0.06, -L], [x, 0.06, 0.1], black); }
+      quad([-W, 0.06, -L + 0.002], [W, 0.06, -L + 0.002], [W, Hw, -L + 0.002], [-W, Hw, -L + 0.002], black);
+      quad([-W, Hw - 0.002, 0.1], [W, Hw - 0.002, 0.1], [W, Hw - 0.002, -L], [-W, Hw - 0.002, -L], black);
+    } else if (id === 1386) {
+      // ladder up: a tall wooden ladder leaning on the cave wall up to the hole in the roof
+      const H = 3.2, lean = 0.45;
+      for (const x of [-0.25, 0.25]) rod([x, 0, 0], [x, H, -lean], 0.04, 0.035, woodL, 6);
+      for (let y = 0.3; y < H - 0.1; y += 0.32) { const z = -lean * (y / H); rod([-0.25, y, z], [0.25, y, z], 0.025, 0.025, k2(y), 5); }
+      stone(0, 0.04, 0.05, 0.32, 0.05, 0.12, dirtD, 0.3);
+    } else if (id === 1385) {
+      // stairs up: stone steps climbing to a dark way up (you start at +Z and climb towards -Z)
+      const W = 0.7, n = 7, rise = 0.27, run = 0.3, L = n * run;
+      for (let k = 0; k < n; k++) { const z1 = L / 2 - k * run, z0 = z1 - run; box(-W, 0, z0, W, rise * (k + 1), z1, k % 2 ? stoneC : stoneL); }
+      box(-W - 0.14, 0, -L / 2, -W, rise * n + 0.5, L / 2, stoneD); box(W, 0, -L / 2, W + 0.14, rise * n + 0.5, L / 2, stoneD);
+      quad([-W, rise * n, -L / 2 + 0.002], [W, rise * n, -L / 2 + 0.002], [W, rise * n + 1.4, -L / 2 + 0.002], [-W, rise * n + 1.4, -L / 2 + 0.002], black);
+      box(-W - 0.14, rise * n + 1.4, -L / 2 - 0.1, W + 0.14, rise * n + 1.55, -L / 2 + 0.3, stoneD);
+    }
+    function k2(y) { return Math.round(y * 10) % 2 ? wood : woodD; }
+  }
 }
 
 const cache = {};
@@ -8148,7 +8313,7 @@ function makeLandmark(id) {
   return root;
 }
 
-return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get landmarkArrays() { return landmarkArrays; }, get makeLandmark() { return makeLandmark; } };
+return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get makeLandmark() { return makeLandmark; } };
 })();
 
 // ===== app/game/diving.js
@@ -15251,6 +15416,12 @@ const GOODS = [
   { id: 2120, name: 'rope', kind: 'tool', art: 'rope', use: 'rope', weight: 18 },
   { id: 2554, name: 'shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 35 },
   { id: 2553, name: 'pick', kind: 'tool', art: 'pick', use: 'mine', weight: 45 },
+  // v0.7.113: more tools that work as a shovel (Tibia: "A basic Shovel (35 oz) or a Light Shovel (15 oz) will open any
+  // shovel hole"), and the Secret Agent multi-tools: rope, shovel and pick in one, with a small chance to jam for a moment
+  { id: 5710, name: 'light shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 15 },
+  { id: 10511, name: 'sneaky stabber of eliteness', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
+  { id: 10513, name: 'squeezing gear of girlpower', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
+  { id: 10515, name: 'whacking driller of fate', kind: 'tool', icon: '🔧', use: 'multi', weight: 15, desc: 'A rope, shovel, pick, machete and scythe in one. It jams now and then.' },
   // fishing rods (v0.7.73, Stardew-style tiers). rod: bar = extra size of the green bar, cast = cast length, bait = how
   // much worms speed up bites, reel = how fast the catch meter fills, cap = the hardest a fish can be on this rod.
   // 2580 and 10223 are Tibia's; 40060 and 40061 are new Looting Legends items (custom ids from 40000).
@@ -27792,7 +27963,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.112';
+const VERSION = '0.7.113';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -28889,6 +29060,15 @@ class Automap {
     let ax = sx, az = sz, bx = sx + W / k, bz = sz + Hh / k;
     const cx0 = Math.max(0, ax), cz0 = Math.max(0, az), cx1 = Math.min(I.w, bx), cz1 = Math.min(I.h, bz);
     if (cx1 > cx0 && cz1 > cz0) ctx.drawImage(I.canvas, cx0, cz0, cx1 - cx0, cz1 - cz0, (cx0 - ax) * k, (cz0 - az) * k, (cx1 - cx0) * k, (cz1 - cz0) * k);
+    // v0.7.113: marks on the map (main.js: cave entrances in yellow, a sand tomb as a grey dot), once you've seen the spot
+    const Lv = cave ? A.cave : A.surf;
+    for (const m of this.marks || []) {
+      if (!!m.under !== !!cave || !Lv) continue;
+      const si = Math.floor((m.x - (cave ? M.x0 : A.map.x0)) / SEEN_CELL), sj = Math.floor((m.z - (cave ? M.z0 : A.map.z0)) / SEEN_CELL);
+      if (si < 0 || sj < 0 || si >= Lv.w || sj >= Lv.h || !Lv.seen[sj * Lv.w + si]) continue;
+      const qx = Math.round((m.x - cx) * scale + W / 2), qz = Math.round((m.z - cz) * scale + Hh / 2), r = Math.max(2, Math.round(scale * 0.9));
+      ctx.fillStyle = m.color; ctx.fillRect(qx - r, qz - r, r * 2, r * 2);
+    }
     // you: Tibia's white cross
     const px = Math.round((A.pos.x - cx) * scale + W / 2), pz = Math.round((A.pos.z - cz) * scale + Hh / 2), s = Math.max(3, Math.round(scale * 1.5));
     ctx.fillStyle = '#fff'; ctx.fillRect(px - s, pz - 1, s * 2 + 1, 3); ctx.fillRect(px - 1, pz - s, 3, s * 2 + 1);
@@ -31337,7 +31517,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
-const { makeLandmark, LANDMARKS, ORACLE_STATUE, SMALL_CHEST } = __M["app/view/landmarks.js"];
+const { makeLandmark, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
 const { buildUnderwater, UNDERWATER_SPAWN } = __M["app/sim/underwater.js"];
 const { underwaterLook } = __M["app/view/underwater-view.js"];
@@ -32035,7 +32215,7 @@ function wheelEntries() {
     if (h.k === 'item') {
       const it = itemById(+h.id); if (!it) return null;
       const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
-      const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock' })[it.use];
+      const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick' })[it.use];
       return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: it.art ? artIcon(it.art, { tint: it.tint }) : null,
         cost: it.stack ? '×' + n : n ? 'in pack' : 'none', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
     }
@@ -32675,6 +32855,11 @@ function useTool(it) {
   if (it.use === 'net') return toggleNet(it);
   if (it.use === 'till') return useHoe(it);
   if (it.use === 'water') return useWateringCan(it);
+  if (it.use === 'rope' || it.use === 'dig' || it.use === 'mine' || it.use === 'multi') {   // v0.7.113: at a cave entrance or rope spot
+    const r = wayToolUse(it);
+    if (r !== undefined) return r;
+    if (it.use === 'multi') it = { ...it, use: 'dig' };            // elsewhere a multi-tool digs
+  }
   if (it.use === 'rope') {
     // Tibia rope: pulls you up onto a ledge you could not climb (up to about 3 m)
     for (const d of [0.7, 1.0, 1.3]) {
@@ -34017,9 +34202,10 @@ function attachWorldSystems(key) {
   grinder.attach(world, areaGroup, key, null);
   stash = null;                                                   // a storage chest you build will become the stash
   oracle = null;
+  caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   farm.attach(world, areaGroup, key, home ? starterIsland : null).then(() => {
     if (home && !farm.heaters.some((h) => h.kind === 'campfire')) { const C = (world.plan || ISLAND_PLAN).coop, f = spotNear(C.x + 1, C.z + 7, 6); farm.addHeater('campfire', f.x, f.z); }
-    if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); }
+    if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); placeCaveWays(); }
   }).catch((e) => console.warn('farm', e));
   // other adventurers about Rookgaard, outside the town: one of them a wanted criminal
   adventurers.clear();
@@ -34211,6 +34397,155 @@ function placeCaveProps() {
   }
   if (list.length) world._grid = null;
 }
+// ---- v0.7.113 (owner): "some sort of solution for entering and exiting the caves either by ladder, stairs, sewer grates.
+// or "holes" and rope hole spots similar to tibia but a 3d version ... include diggable holes like in tibia".
+// The World Editor's cave tool places them in pairs (meta.caveWays: [{ link, a: [x, z, y, id, yaw], b: [x, z, y, id, yaw] }],
+// a the entrance on the ground, b its exit on the cave floor). What each does is CAVE_WAYS (view/landmarks.js):
+//   holes (383, and dug-open piles) you walk into and fall; ladders (428) and sewer grates (430) you climb down; stairs
+//   (410) you walk down. Loose stone piles (481) and large holes (7932) open with a shovel, sand tombs (231) after a few
+//   digs, muddy floors (354) with a pick. Rope spots (384) need a rope to climb back up; ladders (1386) and stairs (1385)
+//   take you up. Shovel holes stay open as long as Tibia's (5 min, sand 30 s), then close again.
+let caveWays = [];
+const WAY_TOOLS = { dig: 'a shovel', mine: 'a pick', rope: 'a rope' };
+function hasToolFor(use) {
+  const L = inv.L, ids = L.bag.concat(Object.values(L.equip || {}));
+  return ids.some((id) => { const it = id && itemById(id); return it && (it.use === use || (it.use === 'multi' && use !== 'fish')); });
+}
+function placeCaveWays() {
+  caveWays = [];
+  const M = world.home && world.home.meta, list = (M && Array.isArray(M.caveWays) && M.caveWays) || [];
+  const put = (q, top) => {
+    const [x, z, y, id, yaw] = q, m = makeLandmark(id);
+    m.position.set(x, y, z); m.rotation.y = yaw || 0; m.userData.keep = true; m.userData.surface = top; areaGroup.add(m);   // the ones up top hide underground
+    return { x, z, y, id, yaw: yaw || 0, model: m, top };
+  };
+  for (const w of list) {
+    if (!w || !Array.isArray(w.a) || !Array.isArray(w.b) || !CAVE_WAYS[w.a[3]] || !CAVE_WAYS[w.b[3]]) continue;
+    const a = put(w.a, true), b = put(w.b, false), def = CAVE_WAYS[a.id];
+    caveWays.push({ link: w.link, a, b, def, out: CAVE_WAYS[b.id], openUntil: 0, dug: 0, need: def.tries ? def.tries[0] + Math.floor(Math.random() * (def.tries[1] - def.tries[0] + 1)) : 1, cool: 0 });
+  }
+  // the map: floor changes in yellow as in Tibia, a sand tomb as a single grey dot
+  automap.marks = caveWays.flatMap((w) => [{ x: w.a.x, z: w.a.z, color: w.def.hidden ? '#8c8c8c' : '#ffff00' }, { x: w.b.x, z: w.b.z, color: '#ffff00', under: true }]);
+}
+const wayOpen = (w) => !w.def.tool || (!w.def.instant && performance.now() < w.openUntil);
+function swapWayModel(p, id) {
+  areaGroup.remove(p.model);
+  const m = makeLandmark(id); m.position.set(p.x, p.y, p.z); m.rotation.y = p.yaw; m.userData.keep = true; m.userData.surface = p.top; m.visible = !(p.top && wasUnder); areaGroup.add(m); p.model = m;
+}
+function openWay(w) {
+  if (!w.def.secs) return;
+  w.openUntil = performance.now() + w.def.secs * 1000; w.dug = 0;
+  swapWayModel(w.a, w.def.open);
+}
+// where you come out: on a rope spot itself, in front of a ladder or at the foot of the stairs; up top beside the hole
+function waySpot(p, ahead, around) {
+  const tryAt = (dx, dz) => {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = p.x + dx * c + dz * s, z = p.z - dx * s + dz * c;
+    const h = world.surfaceAt(x, z, p.y + 1.2).h;
+    return h > -Infinity && Math.abs(h - p.y) < 1.3 && !world.isDeepWater(x, z) ? { x, y: h + 0.05, z } : null;
+  };
+  if (!around) return tryAt(0, ahead) || { x: p.x, y: p.y + 0.05, z: p.z };
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const s = tryAt(Math.sin(a) * ahead, Math.cos(a) * ahead); if (s) return s; }
+  return { x: p.x + ahead, y: p.y + 0.05, z: p.z };
+}
+function travelWay(w, down) {
+  const now = performance.now();
+  if (now < w.cool) return;
+  let spot;
+  if (down) spot = w.b.id === 384 ? waySpot(w.b, 0) : w.b.id === 1385 ? waySpot(w.b, 1.8) : waySpot(w.b, 0.9);
+  else spot = w.def.way === 'walk' ? waySpot(w.a, 2.0, true) : waySpot(w.a, 1.5, true);   // in front of the stairs first
+  for (const q of caveWays) q.cool = now + 1500;                  // no falling straight back in
+  const face = down ? (w.b.id === 384 ? ctrl.facing : w.b.yaw) : (w.def.way === 'walk' ? w.a.yaw : ctrl.facing);
+  ctrl.reset(spot, face); prev = ctrl.snapshot(); rig.pivotInit = false;
+  runeFx.puff(spot.x, spot.y + 0.2, spot.z, [0x8a6a44, 0x6a4a2a, 0x4a3420], 0, 0.5, 0.8);
+  const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: 'You go down the stairs.' })[w.def.way]
+    : w.b.id === 384 ? 'You climb up with your rope.' : w.b.id === 1386 ? 'You climb up the ladder.' : 'You go up the stairs.';
+  hud.toast(how, 1.4);
+}
+// shovel or pick on an entrance (from the use button, the backpack or a hotkey). Returns undefined if none is near.
+const JAM = { at: 0 };
+function jammed(it) {                                             // the secret agent tools jam now and then
+  if (!it || it.use !== 'multi') return null;
+  if (performance.now() < JAM.at) return 'The tool is still jammed.';
+  if (Math.random() < 0.08) { JAM.at = performance.now() + 3000; return 'Your tool jams. Give it a moment.'; }
+  return null;
+}
+function digWay(w, use, it) {
+  const def = w.def, jam = jammed(it);
+  if (jam) return jam;
+  if (it) swingTool(it);
+  if (!def.tool) return 'There is nothing to dig here.';
+  if (wayOpen(w)) return null;
+  if (def.tool !== use) return def.tool === 'mine' ? 'Nothing happens. Maybe a pick would break it open.' : 'Nothing happens. Try a shovel.';
+  runeFx.puff(w.a.x, w.a.y + 0.15, w.a.z, def.hidden ? [0xe2cb8c, 0xc8b070, 0xa08a50] : [0x8a6a44, 0x6a4a2a, 0x7d7d7d], 0, 0.6, 0.8);
+  if (def.instant) { setTimeout(() => travelWay(w, true), 350); return null; }   // quest piles: you alone go down, it stays shut
+  if (def.tries && ++w.dug < w.need) { hud.toast('You dig in the sand.', 1); return null; }
+  openWay(w); w.need = def.tries ? def.tries[0] + Math.floor(Math.random() * (def.tries[1] - def.tries[0] + 1)) : 1;
+  hud.toast(def.tool === 'mine' ? 'You break the muddy floor open!' : def.hidden ? 'You dig a hole in the sand!' : 'You clear the stones away. A dark hole!', 1.6);
+  return null;
+}
+function nearWay(P, r = 1.6) {
+  let best = null, bd = r;
+  for (const w of caveWays) for (const [p, top] of [[w.a, true], [w.b, false]]) {
+    if (Math.abs(P.y - p.y) > (top ? 2.1 : 1.6)) continue;        // entrances can sit on a hillside
+    const d = Math.hypot(P.x - p.x, P.z - p.z);
+    if (d < bd) { bd = d; best = { w, p, top, d }; }
+  }
+  return best;
+}
+function wayToolUse(it) {
+  const n = nearWay(ctrl.pos, 1.7);
+  if (!n) return undefined;
+  const { w, top } = n;
+  if (!top) {
+    if (w.out.rope && (it.use === 'rope' || it.use === 'multi')) { const jam = jammed(it); if (jam) return jam; travelWay(w, false); return null; }
+    return undefined;
+  }
+  if (it.use === 'rope') return undefined;
+  if (it.use === 'multi') return digWay(w, w.def.tool || 'dig', it);
+  return digWay(w, it.use, it);
+}
+function caveWayContext(P) {
+  const n = nearWay(P);
+  if (!n) return null;
+  const { w, top } = n, def = w.def;
+  if (!top) {
+    if (w.out.rope) return hasToolFor('rope') ? { label: 'Climb up with your rope', run: () => travelWay(w, false) } : { label: 'Look up', run: () => hud.toast('There is a hole in the ceiling. You need a rope to climb up.', 2.2) };
+    return { label: w.b.id === 1385 ? 'Go up the stairs' : 'Climb up the ladder', run: () => travelWay(w, false) };
+  }
+  if (def.way === 'use') return { label: w.a.id === 430 ? 'Climb down the sewer grate' : 'Climb down the ladder', run: () => travelWay(w, true) };
+  if (def.way === 'walk') return { label: 'Go down the stairs', run: () => travelWay(w, true) };
+  if (wayOpen(w)) return { label: 'Climb down the hole', run: () => travelWay(w, true) };
+  const tool = def.tool;
+  if (def.hidden) return hasToolFor('dig') && n.d < 1.1 ? { label: 'Dig in the sand', run: () => { const m = digWay(w, 'dig', bagTool('dig')); if (m) hud.toast(m, 1.6); } } : null;
+  if (hasToolFor(tool)) return { label: tool === 'mine' ? 'Break the muddy floor with your pick' : def.instant ? 'Dig into the large hole' : 'Dig the stones away', run: () => { const m = digWay(w, tool, bagTool(tool)); if (m) hud.toast(m, 1.6); } };
+  return { label: 'Look at the ' + (tool === 'mine' ? 'muddy floor' : def.instant ? 'large hole' : 'stones'), run: () => hud.toast(tool === 'mine' ? 'The floor is soft and muddy. A pick could break it open.' : def.instant ? 'It is loosely covered by some stones and earth. A shovel would clear it.' : 'Loose stones. You need ' + WAY_TOOLS[tool] + ' to clear them away.', 2.4) };
+}
+function bagTool(use) {
+  const L = inv.L, ids = L.bag.concat(Object.values(L.equip || {}));
+  let multi = null;
+  for (const id of ids) { const it = id && itemById(id); if (!it) continue; if (it.use === use) return it; if (it.use === 'multi') multi = it; }
+  return multi;
+}
+// every frame: holes close again; walk onto an open hole and you fall, onto the stairs and you go down (or up)
+function updateCaveWays() {
+  if (!caveWays.length || health.dead) return;
+  const now = performance.now(), P = ctrl.pos;
+  for (const w of caveWays) {
+    if (w.openUntil && now >= w.openUntil) { w.openUntil = 0; swapWayModel(w.a, w.a.id); }
+    if (now < w.cool) continue;
+    const dA = Math.hypot(P.x - w.a.x, P.z - w.a.z), dyA = P.y - w.a.y;
+    if (w.def.way === 'drop' && wayOpen(w) && dA < 0.45 && dyA > -0.6 && dyA < 0.9) { travelWay(w, true); return; }
+    if (w.def.way === 'walk') {                                   // the dark end of the stairwell
+      const c = Math.cos(w.a.yaw), s = Math.sin(w.a.yaw), lx = (P.x - w.a.x) * c - (P.z - w.a.z) * s, lz = (P.x - w.a.x) * s + (P.z - w.a.z) * c;
+      if (Math.abs(lx) < 0.65 && lz < -0.1 && lz > -1.0 && Math.abs(dyA) < 1) { travelWay(w, true); return; }
+    }
+    if (w.b.id === 1385) {                                        // the top of the stairs up
+      const c = Math.cos(w.b.yaw), s = Math.sin(w.b.yaw), lx = (P.x - w.b.x) * c - (P.z - w.b.z) * s, lz = (P.x - w.b.x) * s + (P.z - w.b.z) * c;
+      if (Math.abs(lx) < 0.65 && lz < -0.3 && lz > -1.2 && Math.abs(P.y - w.b.y) < 1.2) { travelWay(w, false); return; }
+    }
+  }
+}
 function nearQuestChest() { return questChests.find((c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 1.9 && Math.abs(c.y - ctrl.pos.y) < 1.6); }
 function openQuestChest(c) {
   const r = openShardChest(inv.L);
@@ -34270,6 +34605,7 @@ function interaction() {
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (way) return way;
+  { const cw = caveWayContext(P); if (cw) return cw; }   // v0.7.113: the World Editor's cave entrances and exits
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
   if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
@@ -35404,7 +35740,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateCaveWays(); updateMagicLight(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('sky.update'); sky.update(dt, settings.data, camera.position);

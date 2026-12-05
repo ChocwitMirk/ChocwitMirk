@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-04 · Looting Legends v0.7.113 playtest and World Editor v0.63.0: caves stay underground, Tibia entrances and exits
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.113 (this pull request had v0.7.112). No new asset files.
+  - **Caves never break the surface:** a 1.5 m roof of rock always stays under the ground.
+  - **Ways in and out, after Tibia's sprites and item ids:** holes (383), loose stone piles you dig open with a shovel (481), quest piles that drop only you (7932), hidden sand tombs (231), muddy floors you break with a pick (354), ladders (428 / 1386), sewer grates (430) and stairs (410 / 1385). Rope spots (384) need a rope to climb back up. Light shovel and the Secret Agent multi-tools added.
+- `tools/world-editor/` now serves Chocwit Mirk World Editor v0.63.0 (was v0.62.0). It keeps the `noindex` tag.
+  - Burrowed caves no longer cut holes in the terrain.
+  - The cave tool places entrances and exits in pairs and warns about a missing half.
+- Rollback revision: `d8289611866cd8539b21718b4e3177ee4967e9e9`.
+
 ## 2026-12-04 · Looting Legends v0.7.112 playtest: every menu in the Settings style, new music
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.112 (was v0.7.109). It adds four music files to `assets/sfx/`: `music_cave.mp3`, `music_battle.mp3`, `music_jungle.mp3` and `music_desert.mp3`.
