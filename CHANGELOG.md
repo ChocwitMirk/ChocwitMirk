@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-04 · Looting Legends v0.7.114 playtest and World Editor v0.64.0: cave entrances finished
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.114. No new asset files.
+  - Daylight now shines through the hole onto each rope spot.
+  - The Magic Rope spell (exani tera) is added.
+  - The open-hole and ladder models are cleaned up to look more like their Tibia sprites.
+- `tools/world-editor/` now serves World Editor v0.64.0. It keeps the `noindex` tag.
+  - Playtest uses the cave entrances and exits: you fall into holes, and E climbs, digs and goes up.
+  - Block Caves no longer open the ground; their entrance is a ladder pair.
+- Rollback revision: `d8289611866cd8539b21718b4e3177ee4967e9e9`.
+
 ## 2026-12-04 · Looting Legends v0.7.113 playtest and World Editor v0.63.0: caves stay underground, Tibia entrances and exits
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.113 (this pull request had v0.7.112). No new asset files.

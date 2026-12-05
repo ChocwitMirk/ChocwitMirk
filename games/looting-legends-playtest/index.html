@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.113 — 12/04/2026</title>
+<title>Looting Legends Movement Lab — v0.7.114 — 12/04/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8203,6 +8203,15 @@ function landmarkArrays(id) {
       }
     }
     // the black pit: a dark throat sloping into a black middle
+    // sprite-like shading on stones: bright tops (the light from the upper left), near-black undersides
+    function shadeStones(from) {
+      const L = norm([-0.45, 0.8, -0.4]);
+      for (let i = from; i < A.pos.length / 3; i++) {
+        const n = [A.nrm[3 * i], A.nrm[3 * i + 1], A.nrm[3 * i + 2]], d = n[0] * L[0] + n[1] * L[1] + n[2] * L[2];
+        const k = 0.35 + 0.65 * Math.max(0, Math.min(1, d * 0.8 + 0.35)) + (d > 0.75 ? 0.25 : 0);
+        for (let c = 0; c < 3; c++) A.col[3 * i + c] *= k;
+      }
+    }
     function pit(R, rim = rgb(0x2b2116)) { band(R, 0.1, R * 0.62, 0.03, rim, coal, 24); disc(0, 0, 0.03, R * 0.62, black, black, 24); }
     // a pile of stones: rings stacked into a mound
     function pile(R, size) {
@@ -8216,9 +8225,21 @@ function landmarkArrays(id) {
       dark = 1; disc(0, 0, 0.012, 0.72, dirtD, dirt, 20, 0.12); pile(0.6, 0.2);
     } else if (id === 482 || id === 489 || id === 392 || id === 383) {
       // an open hole: a black middle inside a rim of grey stones (482 a dug pile, 489 in sand, 392 in mud, 383 in earth)
-      const base = { 482: [dirtD, dirt], 489: [sandD, sand], 392: [mud, mudL], 383: [dirtD, dirt] }[id];
-      disc(0, 0, 0.01, id === 383 || id === 392 ? 0.85 : 0.78, base[0], base[1], 22, 0.12);
-      pit(0.55); stoneRing(0.64, 13, 0.19); stoneRing(0.78, 9, 0.13);
+      // v0.7.114 (owner: "clean up ... 482 dug open"): as the sprite, big charcoal stones packed round a wide black middle,
+      // dark gaps between them like the sprite's outlines, the light on their tops; no brown ring
+      disc(0, 0, 0.008, 0.9, rgb(0x101010), rgb(0x1a1a1a), 24, 0.1);
+      band(0.6, 0.07, 0.4, 0.012, rgb(0x202020), black, 24); disc(0, 0, 0.012, 0.4, black, black, 24);
+      dark = 1;
+      const m0 = mark();
+      for (let k = 0; k < 10; k++) {                     // the inner ring: big stones leaning over the black
+        const a = (k / 10) * Math.PI * 2 + rnd() * 0.25, d = 0.62 + rnd() * 0.06, s = 0.2 + rnd() * 0.07;
+        stone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), grey(), 0.3);
+      }
+      for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
+        const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
+        stone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, grey(), 0.3);
+      }
+      shadeStones(m0);
     } else if (id === 7932 || id === 7933) {
       // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
       const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
@@ -8238,14 +8259,26 @@ function landmarkArrays(id) {
       disc(0, 0, 0.01, 0.8, rgb(0x2e1a0c), dirt, 24, 0.1);
       for (let k = 0; k < 6; k++) { const a = rnd() * 6.28, d = 0.35 + rnd() * 0.4; stone(Math.sin(a) * d, 0.03, Math.cos(a) * d, 0.06, 0.04, 0.05, greys[1 + Math.floor(rnd() * 3)], 0.3); }
     } else if (id === 428) {
-      // ladder down: a square wooden frame round a black opening, the ladder's top poking up out of it
-      const S = 0.62, B = 0.13;
-      quad([-S, 0.02, S], [S, 0.02, S], [S, 0.02, -S], [-S, 0.02, -S], black);
-      box(-S - B, 0, -S - B, S + B, 0.12, -S, wood); box(-S - B, 0, S, S + B, 0.12, S + B, wood);
-      box(-S - B, 0, -S, -S, 0.12, S, woodL); box(S, 0, -S, S + B, 0.12, S, woodL);
-      for (const [x, z] of [[-S - B / 2, -S - B / 2], [S + B / 2, -S - B / 2], [-S - B / 2, S + B / 2], [S + B / 2, S + B / 2]]) box(x - 0.04, 0.12, z - 0.04, x + 0.04, 0.15, z + 0.04, ironL);
-      for (const x of [-0.24, 0.24]) rod([x, 0.02, 0.25], [x, 0.68, -0.38], 0.035, 0.035, woodL, 6);
-      for (let k = 1; k <= 3; k++) { const t = k / 3.4, y = 0.02 + 0.66 * t, z = 0.25 - 0.63 * t; rod([-0.24, y, z], [0.24, y, z], 0.022, 0.022, wood, 5); }
+      // ladder down (v0.7.114, cleaned up after the sprite): a bevelled wooden frame round a shaft that darkens to black,
+      // the ladder leaning from the frame's back edge down into the dark
+      const S = 0.6, B = 0.15, Hf = 0.13, inner = 0.5;
+      const frameC = rgb(0xb07838), frameL = rgb(0xd09a58), frameD = rgb(0x6a4218), shaft = rgb(0x5a3a1a);
+      box(-S - B, 0, -S - B, S + B, Hf, -S, frameL); box(-S - B, 0, S, S + B, Hf, S + B, frameC);
+      box(-S - B, 0, -S, -S, Hf, S, frameL); box(S, 0, -S, S + B, Hf, S, frameC);
+      for (const [x, z] of [[-S - B / 2, -S - B / 2], [S + B / 2, -S - B / 2], [-S - B / 2, S + B / 2], [S + B / 2, S + B / 2]]) box(x - 0.045, Hf, z - 0.045, x + 0.045, Hf + 0.025, z + 0.045, frameD);
+      // the shaft's walls slope in and down to a black floor (the ground is not cut)
+      const sq = (r, y) => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]];
+      const top = sq(S, Hf), bot = [[-S * inner, 0.006, -S * inner], [S * inner, 0.006, -S * inner], [S * inner, 0.006, S * inner], [-S * inner, 0.006, S * inner]];
+      for (let k = 0; k < 4; k++) {
+        const k1 = (k + 1) % 4, n = norm([-(top[k][0] + top[k1][0]), 0.8, -(top[k][2] + top[k1][2])]);
+        const v = [vert(top[k], n, shaft), vert(top[k1], n, shaft), vert(bot[k1], n, black), vert(bot[k], n, black)];
+        tri(v[0], v[2], v[1]); tri(v[0], v[3], v[2]);
+      }
+      quad(bot[3], bot[2], bot[1], bot[0], black);
+      // the ladder: chunky rails and flat rungs, its top resting on the back of the frame
+      const lt = [0, Hf + 0.16, -S + 0.02], lb = [0, 0.01, S * inner * 0.6];
+      for (const x of [-0.2, 0.2]) { rod([x + lb[0], lb[1], lb[2]], [x, lt[1], lt[2]], 0.045, 0.045, frameC, 7); sphere(x, lt[1], lt[2], 0.048, frameL); }
+      for (let k = 1; k <= 3; k++) { const t = k / 3.6, y = lb[1] + (lt[1] - lb[1]) * t, z = lb[2] + (lt[2] - lb[2]) * t; box(-0.2, y - 0.02, z - 0.035, 0.2, y + 0.02, z + 0.035, t > 0.6 ? frameL : mix3(frameC, black, 0.45 - t * 0.5)); }
     } else if (id === 430) {
       // sewer grate: iron bars over a black drain in a stone frame
       const S = 0.42, B = 0.09;
@@ -8271,11 +8304,19 @@ function landmarkArrays(id) {
       quad([-W, 0.06, -L + 0.002], [W, 0.06, -L + 0.002], [W, Hw, -L + 0.002], [-W, Hw, -L + 0.002], black);
       quad([-W, Hw - 0.002, 0.1], [W, Hw - 0.002, 0.1], [W, Hw - 0.002, -L], [-W, Hw - 0.002, -L], black);
     } else if (id === 1386) {
-      // ladder up: a tall wooden ladder leaning on the cave wall up to the hole in the roof
-      const H = 3.2, lean = 0.45;
-      for (const x of [-0.25, 0.25]) rod([x, 0, 0], [x, H, -lean], 0.04, 0.035, woodL, 6);
-      for (let y = 0.3; y < H - 0.1; y += 0.32) { const z = -lean * (y / H); rod([-0.25, y, z], [0.25, y, z], 0.025, 0.025, k2(y), 5); }
-      stone(0, 0.04, 0.05, 0.32, 0.05, 0.12, dirtD, 0.3);
+      // ladder up (v0.7.114, cleaned up after the sprite): two chunky round rails with rounded ends and wide flat rungs,
+      // light honey wood, leaning on the cave wall up to the hole in the roof
+      const H = 3.2, lean = 0.6, W = 0.27, rail = rgb(0xb67a3a), railL = rgb(0xd8a060), rung = rgb(0xe0aa60), rungD = rgb(0x8a5a26);
+      for (const x of [-W, W]) {
+        const m0 = mark(); rod([x, 0, 0], [x, H, -lean], 0.055, 0.05, rail, 8);
+        for (let i = m0; i < A.pos.length / 3; i++) if (A.nrm[3 * i] * -Math.sign(x) + A.nrm[3 * i + 1] * 0.3 > 0.2) { A.col[3 * i] = railL[0]; A.col[3 * i + 1] = railL[1]; A.col[3 * i + 2] = railL[2]; }
+        sphere(x, H, -lean, 0.06, railL); sphere(x, 0.02, 0, 0.06, rail);
+      }
+      for (let y = 0.38; y < H - 0.15; y += 0.42) {
+        const z = -lean * (y / H);
+        box(-W, y - 0.035, z - 0.06, W, y + 0.035, z + 0.06, rungD);           // the rung, its dark sides
+        box(-W + 0.01, y + 0.035, z - 0.055, W - 0.01, y + 0.045, z + 0.055, rung);   // and its light top
+      }
     } else if (id === 1385) {
       // stairs up: stone steps climbing to a dark way up (you start at +Z and climb towards -Z)
       const W = 0.7, n = 7, rise = 0.27, run = 0.3, L = n * run;
@@ -8288,7 +8329,35 @@ function landmarkArrays(id) {
   }
 }
 
+// v0.7.114 (owner: "There's no light shining down from the hole onto a rope spot"): the daylight falling through the hole in
+// the cave roof over a rope spot, as plain arrays: a soft cone from the roof (y = h) to the floor, both faces, bright at the
+// top and fading out at the floor (drawn additive, so the colours are its brightness), and the hole itself, glowing.
+function shaftArrays(h = 3.2) {
+  const A = { pos: [], nrm: [], col: [], idx: [] }, N = 18, r0 = 0.42, r1 = 0.95;
+  const top = [1.0, 0.94, 0.78], bot = [0.0, 0.0, 0.0], mid = [0.45, 0.42, 0.34];
+  const v = (p, c) => { A.pos.push(p[0], p[1], p[2]); A.nrm.push(0, 1, 0); A.col.push(c[0], c[1], c[2]); return A.pos.length / 3 - 1; };
+  const rows = [[r0, h, top], [r0 + (r1 - r0) * 0.5, h * 0.5, mid], [r1, 0.02, bot]];
+  const ids = rows.map(([r, y, c]) => Array.from({ length: N + 1 }, (_, k) => v([Math.sin((k / N) * Math.PI * 2) * r, y, Math.cos((k / N) * Math.PI * 2) * r], c)));
+  for (let j = 0; j + 1 < ids.length; j++) for (let k = 0; k < N; k++) {
+    const a = ids[j][k], b = ids[j][k + 1], c = ids[j + 1][k], d = ids[j + 1][k + 1];
+    A.idx.push(a, c, b, b, c, d, a, b, c, b, d, c);               // both faces
+  }
+  const m = v([0, h - 0.02, 0], [1, 1, 0.92]);                      // the hole: a bright disc just under the roof
+  for (let k = 0; k < N; k++) { const a = v([Math.sin((k / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos((k / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]), b = v([Math.sin(((k + 1) / N) * Math.PI * 2) * r0 * 0.95, h - 0.02, Math.cos(((k + 1) / N) * Math.PI * 2) * r0 * 0.95], [0.85, 0.8, 0.66]); A.idx.push(m, a, b, m, b, a); }
+  return A;
+}
+
 const cache = {};
+/** The light through a rope spot's hole (shaftArrays) as a mesh: additive, no shadows, never hides what is behind it. */
+function makeShaft(h) {
+  const A = shaftArrays(h), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(A.pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(A.col, 3));
+  g.setIndex(A.idx); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.name = 'light through the hole'; m.renderOrder = 5; m.userData.keep = true;
+  return m;
+}
 /** The model as a THREE.Group (shared geometry; one material with vertex colours). */
 function makeLandmark(id) {
   let g = cache[id];
@@ -8313,7 +8382,7 @@ function makeLandmark(id) {
   return root;
 }
 
-return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get makeLandmark() { return makeLandmark; } };
+return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get LANDMARKS() { return LANDMARKS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get shaftArrays() { return shaftArrays; }, get makeShaft() { return makeShaft; }, get makeLandmark() { return makeLandmark; } };
 })();
 
 // ===== app/game/diving.js
@@ -14527,6 +14596,12 @@ const SPELLS = {
     name: 'Practice Light', words: 'utevo dis lux', group: 'support', lvl: 1, mana: 5, cooldown: 2,
     sound: 'holy_light',       // v0.7.41 (owner's holy spell clip; v0.7.40 had no sound)
     buff: { kind: 'light', duration: 180, radius: 12 },
+  },
+  // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
+  // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
+  magicRope: {
+    name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
+    sound: 'holy_light',
   },
   practiseHealing: {
     healingSound: 'practice',
@@ -27963,7 +28038,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.113';
+const VERSION = '0.7.114';
 const BUILD_DATE = '12/04/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31517,7 +31592,7 @@ const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
-const { makeLandmark, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS } = __M["app/view/landmarks.js"];
+const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS } = __M["app/view/landmarks.js"];
 const { Diving } = __M["app/game/diving.js"];
 const { buildUnderwater, UNDERWATER_SPAWN } = __M["app/sim/underwater.js"];
 const { underwaterLook } = __M["app/view/underwater-view.js"];
@@ -32054,10 +32129,13 @@ function castSpell(slot) {
   const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot;
   const sp = SPELLS[id];
   if (!sp) return;
-  if (classKey() === 'none' && !/^practise/.test(id)) { hud.toast(`A Human only knows Practice Light and Practice Healing. Reach level ${CLASS_LEVEL} and pick a class on your Home Island.`, 2); return; }
+  if (classKey() === 'none' && !/^practise/.test(id) && !sp.anyone) { hud.toast(`A Human only knows Practice Light and Practice Healing. Reach level ${CLASS_LEVEL} and pick a class on your Home Island.`, 2); return; }
   const now = performance.now() / 1000;
   const why = spellBlock(id, kit, spellState());
   if (why) { hud.toast(BLOCK_MSG[why] || (sp.name + ': ' + why.toLowerCase() + (why === 'Needs a melee weapon' ? ' (I: inventory)' : '')), 1.3); return; }
+  // v0.7.114: Magic Rope only works standing on a rope spot (Tibia: "Sorry, not possible." and no mana spent)
+  const ropeSpot = sp.utility === 'rope' ? caveWays.find((w) => w.out.rope && Math.hypot(ctrl.pos.x - w.b.x, ctrl.pos.z - w.b.z) < 1.7 && Math.abs(ctrl.pos.y - w.b.y) < 1.6) : null;
+  if (sp.utility === 'rope' && !ropeSpot) { hud.toast('Sorry, not possible. Stand on a rope spot, under a hole in the roof.', 1.8); return; }
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -32072,6 +32150,7 @@ function castSpell(slot) {
     else sfx.play(sp.sound || spellSound(sp));
   }
 
+  if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     const p = chestPos(0);
@@ -34422,6 +34501,11 @@ function placeCaveWays() {
   for (const w of list) {
     if (!w || !Array.isArray(w.a) || !Array.isArray(w.b) || !CAVE_WAYS[w.a[3]] || !CAVE_WAYS[w.b[3]]) continue;
     const a = put(w.a, true), b = put(w.b, false), def = CAVE_WAYS[a.id];
+    // v0.7.114 (owner): "light shining down from the hole onto a rope spot": daylight through the hole in the roof
+    if (CAVE_WAYS[b.id].rope) {
+      const roof = world.caves ? world.caves.ceilingAbove(b.x, b.z, b.y + 0.5, 14) : null, h = roof != null ? Math.max(2.2, roof - b.y + 0.3) : 3.2;
+      const m = makeShaft(h); m.position.set(b.x, b.y, b.z); areaGroup.add(m); b.shaft = m;
+    }
     caveWays.push({ link: w.link, a, b, def, out: CAVE_WAYS[b.id], openUntil: 0, dug: 0, need: def.tries ? def.tries[0] + Math.floor(Math.random() * (def.tries[1] - def.tries[0] + 1)) : 1, cool: 0 });
   }
   // the map: floor changes in yellow as in Tibia, a sand tomb as a single grey dot
@@ -34448,7 +34532,7 @@ function waySpot(p, ahead, around) {
   for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; const s = tryAt(Math.sin(a) * ahead, Math.cos(a) * ahead); if (s) return s; }
   return { x: p.x + ahead, y: p.y + 0.05, z: p.z };
 }
-function travelWay(w, down) {
+function travelWay(w, down, say) {
   const now = performance.now();
   if (now < w.cool) return;
   let spot;
@@ -34460,7 +34544,7 @@ function travelWay(w, down) {
   runeFx.puff(spot.x, spot.y + 0.2, spot.z, [0x8a6a44, 0x6a4a2a, 0x4a3420], 0, 0.5, 0.8);
   const how = down ? ({ drop: 'You fall down the hole.', use: w.a.id === 430 ? 'You climb down through the sewer grate.' : 'You climb down the ladder.', walk: 'You go down the stairs.' })[w.def.way]
     : w.b.id === 384 ? 'You climb up with your rope.' : w.b.id === 1386 ? 'You climb up the ladder.' : 'You go up the stairs.';
-  hud.toast(how, 1.4);
+  hud.toast(say || how, 1.4);
 }
 // shovel or pick on an entrance (from the use button, the backpack or a hotkey). Returns undefined if none is near.
 const JAM = { at: 0 };
@@ -34510,7 +34594,12 @@ function caveWayContext(P) {
   if (!n) return null;
   const { w, top } = n, def = w.def;
   if (!top) {
-    if (w.out.rope) return hasToolFor('rope') ? { label: 'Climb up with your rope', run: () => travelWay(w, false) } : { label: 'Look up', run: () => hud.toast('There is a hole in the ceiling. You need a rope to climb up.', 2.2) };
+    if (w.out.rope) {
+      if (hasToolFor('rope')) return { label: 'Climb up with your rope', run: () => travelWay(w, false) };
+      // v0.7.114 (owner): Tibia's Magic Rope (exani tera) takes you up without a rope
+      if (syncKit().level >= SPELLS.magicRope.lvl) return { label: 'Cast Magic Rope (exani tera, ' + SPELLS.magicRope.mana + ' mana)', run: () => castSpell('magicRope') };
+      return { label: 'Look up', run: () => hud.toast('There is a hole in the ceiling. You need a rope to climb up (or the Magic Rope spell, from level ' + SPELLS.magicRope.lvl + ').', 2.6) };
+    }
     return { label: w.b.id === 1385 ? 'Go up the stairs' : 'Climb up the ladder', run: () => travelWay(w, false) };
   }
   if (def.way === 'use') return { label: w.a.id === 430 ? 'Climb down the sewer grate' : 'Climb down the ladder', run: () => travelWay(w, true) };
