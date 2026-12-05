@@ -9,7 +9,7 @@
 - `tools/world-editor/` now serves World Editor v0.64.0. It keeps the `noindex` tag.
   - Playtest uses the cave entrances and exits: you fall into holes, and E climbs, digs and goes up.
   - Block Caves no longer open the ground; their entrance is a ladder pair.
-- Rollback revision: `d8289611866cd8539b21718b4e3177ee4967e9e9`.
+- Rollback revision: `7c32166 (latest `main` when this was pushed)`.
 
 ## 2026-12-04 · Looting Legends v0.7.113 playtest and World Editor v0.63.0: caves stay underground, Tibia entrances and exits
 
