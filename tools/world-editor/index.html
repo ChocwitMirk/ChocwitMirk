@@ -586,7 +586,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.67.0';
+  CM.VERSION = '0.68.0';
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -22552,6 +22552,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   // entrances and exits and CAVE_WAYS), so the editor and the game draw the same models.
   const TibiaLandmarks = (function () {
     const ORACLE_STATUE = 1448, SMALL_CHEST = 1740, TREASURE_CHEST = 1746;
+    const FARMERS_CATALOG = 1950;   // v0.7.116: Tibia's book (1950) lying open on a tree stump (8786) by the Home Island fire
     const LANDMARKS = {
       1448: { name: 'oracle statue', note: 'Tibia angel statue (looks like the Oracle)', h: 3.55, foot: [1.6, 1.6] },
       1740: { name: 'chest', note: 'Tibia chest', h: 0.62, foot: [0.76, 0.5] },
@@ -22597,7 +22598,39 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       384: { name: 'rope spot', note: 'there is a hole in the ceiling', cat: 'Entrances', h: 0.05, foot: [1.6, 1.6], walk: true },
       1386: { name: 'ladder', note: 'leads up', cat: 'Entrances', h: 3.2, foot: [0.7, 0.4], walk: true },
       1385: { name: 'stairs', note: 'lead up', cat: 'Entrances', h: 2.6, foot: [1.6, 2.2], walk: true },
+      // v0.7.116 (owner): "should have environment items that match tibia items sprites and item ids for the underwater areas".
+      // Tibia 9.86's sea floor things (items.xml), shaped and coloured after their sprites. sway: plants that move in the current.
+      5411: { name: 'stone', note: 'pointed mossy sea stone', cat: 'Underwater', h: 0.7, foot: [1.6, 0.9] },
+      5412: { name: 'stone', note: 'flat sea stone', cat: 'Underwater', h: 0.5, foot: [1.3, 0.9] },
+      5413: { name: 'coral', note: 'big blue coral boulder', cat: 'Underwater', h: 1.7, foot: [2.0, 1.9] },
+      5414: { name: 'coral', note: 'grey knobbly coral', cat: 'Underwater', h: 0.45, foot: [0.9, 0.7] },
+      5415: { name: 'coral', note: 'blue coral', cat: 'Underwater', h: 0.35, foot: [0.8, 0.6] },
+      5416: { name: 'coral', note: 'dark coral', cat: 'Underwater', h: 0.4, foot: [0.9, 0.6] },
+      5417: { name: 'starfish', cat: 'Underwater', h: 0.06, foot: [0.4, 0.4], walk: true },
+      5418: { name: 'sea anemone', cat: 'Underwater', h: 0.28, foot: [0.45, 0.45], walk: true, sway: true },
+      5421: { name: 'kelp', cat: 'Underwater', h: 2.2, foot: [1.2, 1.0], walk: true, sway: true },
+      5422: { name: 'coral', note: 'yellow brain coral', cat: 'Underwater', h: 1.1, foot: [1.6, 1.4] },
+      5423: { name: 'coral', note: 'green coral', cat: 'Underwater', h: 1.4, foot: [0.9, 0.9] },
+      5444: { name: 'rusty anchor', cat: 'Underwater', h: 1.6, foot: [1.0, 0.4] },
+      15140: { name: 'alga', cat: 'Underwater', h: 0.15, foot: [0.8, 0.8], walk: true, sway: true },
+      15142: { name: 'sponge', cat: 'Underwater', h: 0.55, foot: [0.8, 0.8] },
+      15144: { name: 'tree coral', cat: 'Underwater', h: 0.7, foot: [0.9, 0.7], sway: true },
+      15145: { name: 'white coral', cat: 'Underwater', h: 0.3, foot: [0.8, 0.8] },
+      15146: { name: 'palm lettuce coral', cat: 'Underwater', h: 0.35, foot: [0.7, 0.7] },
+      15147: { name: 'seaweed', cat: 'Underwater', h: 0.18, foot: [0.9, 0.9], walk: true, sway: true },
+      15148: { name: 'small coral', cat: 'Underwater', h: 0.4, foot: [0.6, 0.5], sway: true },
+      15150: { name: 'laminaria', cat: 'Underwater', h: 1.5, foot: [0.8, 0.8], walk: true, sway: true },
+      15158: { name: 'large coral', cat: 'Underwater', h: 1.2, foot: [1.4, 1.2], sway: true },
+      5679: { name: 'shell', cat: 'Underwater', h: 0.07, foot: [0.16, 0.14], walk: true },
+      5680: { name: 'spiral shell', cat: 'Underwater', h: 0.12, foot: [0.2, 0.12], walk: true },
+      5681: { name: 'some shells', cat: 'Underwater', h: 0.08, foot: [0.6, 0.6], walk: true },
+      7551: { name: 'seashell', note: 'a closed mussel', cat: 'Underwater', h: 0.14, foot: [0.5, 0.35], walk: true },
+      7552: { name: 'large seashell', cat: 'Underwater', h: 0.22, foot: [0.5, 0.45], walk: true },
+      // v0.7.116: Farmer John's catalog by the Home Island campfire (main.js): a Tibia book on a Tibia tree stump
+      1950: { name: "farmer's catalog", note: 'Tibia book 1950 on a tree stump (8786)', h: 0.53, foot: [0.6, 0.6] },
     };
+    // the sea things laid out over the underwater area when the map gives none (game: view/underwater-view.js)
+    const UNDERWATER_PROPS = [5411, 5412, 5413, 5414, 5415, 5416, 5417, 5418, 5421, 5422, 5423, 5444, 15140, 15142, 15144, 15145, 15146, 15147, 15148, 15150, 15158, 5679, 5680, 5681, 7551, 7552];
     // v0.7.113 (owner): "We also need some sort of solution for entering and exiting the caves either by ladder, stairs, sewer
     // grates. or "holes" and rope hole spots similar to tibia but a 3d version ... include diggable holes like in tibia".
     // Each entrance (on the ground above) pairs with one exit (on the cave floor below); the World Editor's cave tool places
@@ -23006,8 +23039,158 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         caveProp(id);
       } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Entrances') {
         wayProp(id);
+      } else if (LANDMARKS[id] && LANDMARKS[id].cat === 'Underwater') {
+        seaProp(id);
+      } else if (id === FARMERS_CATALOG) {
+        catalogProp();
       }
       return A;
+
+      // ---- v0.7.116: Farmer John's catalog. The tree stump (8786: a short brown stump, cut flat, a few roots) with the book (1950:
+      // golden-brown cover, pale label, cream pages, red ribbon) lying open on top, a straw-yellow seed packet tucked in it.
+      function catalogProp() {
+        const bark = rgb(0x5a3a1e), barkD = rgb(0x3e2812), cut = rgb(0xc99a62), ring = rgb(0x9a6e3e);
+        const m0 = mark();
+        lathe([[0.27, 0], [0.26, 0.06], [0.23, 0.2], [0.22, 0.42], [0.225, 0.46]], 14, { ripple: 0.07, folds: 9, col: (y) => mix3(barkD, bark, Math.min(1, y / 0.4)) });
+        jitter(m0, 0.02, 4);
+        disc(0, 0, 0.46, 0.225, cut, ring, 16);
+        for (const r of [0.07, 0.13, 0.19]) torus(0, 0.461, 0, r, 0.004, ring, 16);
+        for (let k = 0; k < 4; k++) { const a = k * 1.6 + 0.3; rod([Math.sin(a) * 0.2, 0.08, Math.cos(a) * 0.2], [Math.sin(a) * 0.36, 0.0, Math.cos(a) * 0.36], 0.05, 0.015, barkD, 6); }   // roots
+        // the open book: two covers, a stack of cream pages on each, the spine down the middle, the red ribbon
+        const cover = rgb(0xa8741c), coverD = rgb(0x7a5210), page = rgb(0xf2e4c2), pageE = rgb(0xd9c79a), label = rgb(0xf0c890), red = rgb(0xb01e18);
+        const y0 = 0.466, W = 0.15, D = 0.2;
+        const b0 = mark();
+        for (const sd of [-1, 1]) {
+          box(sd > 0 ? 0 : -W - 0.01, y0, -D, sd > 0 ? W + 0.01 : 0, y0 + 0.012, D, cover);
+          box(sd > 0 ? 0.008 : -W, y0 + 0.012, -D + 0.01, sd > 0 ? W : -0.008, y0 + 0.04, D - 0.01, pageE);
+          box(sd > 0 ? 0.012 : -W + 0.004, y0 + 0.04, -D + 0.014, sd > 0 ? W - 0.004 : -0.012, y0 + 0.044, D - 0.014, page);
+        }
+        // printed lines on the pages and a picture of a pumpkin on the left page
+        for (let k = 0; k < 6; k++) box(0.035, y0 + 0.0445, -0.15 + k * 0.05, 0.13, y0 + 0.046, -0.14 + k * 0.05, pageE);
+        ell(-0.075, y0 + 0.05, -0.05, 0.04, 0.012, 0.035, rgb(0xe07a1a), 10, 4);
+        box(-0.08, y0 + 0.05, -0.09, -0.07, y0 + 0.062, -0.08, rgb(0x3a7a1a));
+        box(-0.13, y0 + 0.0445, 0.06, -0.03, y0 + 0.046, 0.07, pageE); box(-0.13, y0 + 0.0445, 0.1, -0.05, y0 + 0.046, 0.11, pageE);
+        box(-0.012, y0, -D - 0.004, 0.012, y0 + 0.03, D + 0.004, coverD);                     // spine
+        box(-0.006, y0 + 0.044, -0.06, 0.006, y0 + 0.047, D + 0.05, red);                      // ribbon, hanging over the edge
+        box(-0.006, y0 - 0.04, D + 0.045, 0.006, y0 + 0.047, D + 0.055, red);
+        box(0.04, y0 + 0.044, -D - 0.02, 0.1, y0 + 0.05, -D + 0.05, rgb(0xe0c060));            // a seed packet sticking out
+        box(0.055, y0 + 0.05, -D - 0.005, 0.085, y0 + 0.052, -D + 0.02, rgb(0x4a8a2a));
+        box(-0.11, y0 + 0.0445, -0.17, -0.04, y0 + 0.047, -0.13, label);                       // a pale heading box over the picture
+        xf(b0, rotY(0.25));
+      }
+
+      // ---- v0.7.116: the sea floor (Tibia 9.86 sprites, items.xml ids). Corals are clusters of knobs or branching rods,
+      // plants are ribbons and fronds, shells are small lathed shapes. Real size in metres, standing on y = 0.
+      function seaProp(id) {
+        const knobs = (n, cx, cz, R, H, c0, c1, r0, r1) => {          // a lumpy coral head: many small balls heaped into a dome
+          const mc = mark(); ell(cx, 0, cz, R * 0.92, H * 0.9, R * 0.8, mix3(c0, c1, 0.35), 14, 8); jitter(mc, r1 * 0.5, 4);   // the solid core under the knobs
+          for (let k = 0; k < n; k++) {
+            const a = rnd() * 6.283, d = Math.sqrt(rnd()), up = Math.sqrt(Math.max(0, 1 - d * d));
+            const r = r0 + rnd() * (r1 - r0), x = cx + Math.sin(a) * d * R, z = cz + Math.cos(a) * d * R * 0.85, y = Math.max(r * 0.6, up * H);
+            const m0 = mark(); ell(x, y, z, r, r * 0.9, r, mix3(c0, c1, Math.min(1, y / H) * 0.8 + rnd() * 0.2), 8, 5); jitter(m0, r * 0.25, 5);
+          }
+        };
+        const branch = (p, dir, len, r, depth, c0, c1, tip) => {   // a branching coral arm; tip: a coloured ball at each end
+          const d = norm(dir), q = [p[0] + d[0] * len, p[1] + d[1] * len, p[2] + d[2] * len];
+          rod(p, q, r, r * 0.72, mix3(c0, c1, depth ? 0.2 : 0.8), 6);
+          ell(q[0], q[1], q[2], r * 0.72, r * 0.72, r * 0.72, mix3(c0, c1, depth ? 0.2 : 0.8), 6, 4);
+          if (!depth) { if (tip) ell(q[0], q[1], q[2], r * 1.5, r * 1.5, r * 1.5, tip, 8, 5); return; }
+          const k = 2 + (rnd() < 0.4 ? 1 : 0);
+          for (let i = 0; i < k; i++) {
+            const a = rnd() * 6.283, s = 0.55;
+            branch(q, [d[0] + Math.sin(a) * s, d[1] + 0.25, d[2] + Math.cos(a) * s], len * (0.62 + rnd() * 0.2), r * 0.7, depth - 1, c0, c1, tip);
+          }
+        };
+        const ribbon = (x, z, h, w, lean, twist, c0, c1, wave = 0.12) => surf(2, 10, (u, v) => {   // a kelp blade: a wavy strip rising up
+          const a = twist * v + lean[2], sx = Math.cos(a), sz = Math.sin(a), off = (u - 0.5) * w * (1 - v * 0.6);
+          return [x + lean[0] * v * v + sx * off + Math.sin(v * 9 + x * 3) * wave * v, v * h, z + lean[1] * v * v + sz * off + Math.cos(v * 7 + z * 3) * wave * 0.5 * v];
+        }, (u, v) => mix3(c0, c1, v));
+        const frond = (base, dir, len, w, c0, c1, n = 9) => {        // laminaria: a stem with leaflets in pairs, as in the sprite
+          const d = norm(dir), side = Math.hypot(d[0], d[2]) > 1e-3 ? norm([-d[2], 0, d[0]]) : [1, 0, 0];
+          const end = [base[0] + d[0] * len, base[1] + d[1] * len, base[2] + d[2] * len];
+          rod(base, end, 0.018, 0.008, c0, 5);
+          for (let k = 1; k <= n; k++) {
+            const t = k / (n + 1), at = [base[0] + d[0] * len * t, base[1] + d[1] * len * t, base[2] + d[2] * len * t], col = mix3(c0, c1, t);
+            for (const sg of [-1, 1]) plume(at, [d[0] + side[0] * sg * 1.1, d[1] + 0.35, d[2] + side[2] * sg * 1.1], [d[0], d[1], d[2]], w * (1.1 - t * 0.5), w * 0.35, col, 0.03);
+          }
+        };
+        const star = (cx, cz, R, c, cD) => {                        // a starfish: five tapering arms, a raised middle
+          for (let k = 0; k < 5; k++) { const a = k * 1.2566 + 0.3; rod([cx, 0.025, cz], [cx + Math.sin(a) * R, 0.012, cz + Math.cos(a) * R], R * 0.24, R * 0.05, k % 2 ? c : mix3(c, cD, 0.25), 6); }
+          ell(cx, 0.03, cz, R * 0.3, R * 0.15, R * 0.3, cD, 10, 5);
+        };
+        if (id === 5411) {                                          // pointed mossy stone: a long slanted slab, green-grey, pale ridges
+          const m0 = mark(); ell(0, 0.32, 0, 0.75, 0.32, 0.4, rgb(0x6e7a5a), 12, 7); jitter(m0, 0.12, 3);
+          const m1 = mark(); ell(-0.25, 0.55, 0.05, 0.42, 0.18, 0.18, rgb(0xb8c09a), 10, 6); jitter(m1, 0.06, 4); xf(m1, rotZ(0.55), [0.35, 0.05, 0]);
+          const m2 = mark(); ell(0.35, 0.25, 0.1, 0.3, 0.25, 0.28, rgb(0x4e5a3e), 10, 6); jitter(m2, 0.08, 3);
+        } else if (id === 5412) {                                   // flat stone: a low, wide, pinkish-grey rock
+          stone(0, 0.2, 0, 0.62, 0.22, 0.44, rgb(0x8a827e), 0.25); stone(0.2, 0.33, -0.05, 0.32, 0.12, 0.26, rgb(0x9e8c8a), 0.3);
+          for (let k = 0; k < 6; k++) ell(-0.4 + rnd() * 0.8, 0.38 + rnd() * 0.04, -0.2 + rnd() * 0.4, 0.06, 0.02, 0.05, rgb(0xb07a8a), 6, 3);   // pink speckles
+        } else if (id === 5413) {                                   // the big blue coral boulder: two tiles of blue-grey knobs, a dark hollow
+          knobs(130, 0, 0, 0.95, 1.55, rgb(0x1e3a4a), rgb(0x6a9ab0), 0.1, 0.2);
+          ell(0, 0.3, 0.72, 0.32, 0.26, 0.15, rgb(0x0a1418), 10, 6);
+        } else if (id === 5414 || id === 5415 || id === 5416) {     // small knobbly corals: grey-white, blue, dark
+          const [c0, c1] = { 5414: [0x3a3e3a, 0xd0d4c4], 5415: [0x1e3a6a, 0x6aa0e0], 5416: [0x1a1e20, 0x5a646a] }[id].map(rgb);
+          knobs(id === 5415 ? 34 : 40, 0, 0, 0.4, id === 5415 ? 0.3 : 0.38, c0, c1, 0.06, 0.1);
+        } else if (id === 5417) {
+          star(0, 0, 0.18, rgb(0xf0a018), rgb(0xd07010));
+        } else if (id === 5418) {                                   // sea anemone: a pink ribbed column, tentacles round the top
+          const pink = rgb(0xc02e80), pale = rgb(0xf08ac0), dark = rgb(0x6a1040);
+          lathe([[0.16, 0], [0.15, 0.1], [0.13, 0.18], [0.17, 0.2]], 18, { ripple: 0.12, folds: 9, col: (y) => mix3(dark, pink, y / 0.2) });
+          disc(0, 0, 0.2, 0.17, dark, pink, 18);
+          for (let k = 0; k < 18; k++) { const a = k * 0.349, r = 0.09 + (k % 2) * 0.06; rod([Math.sin(a) * r, 0.19, Math.cos(a) * r], [Math.sin(a) * (r + 0.07), 0.28 - (k % 2) * 0.03, Math.cos(a) * (r + 0.07)], 0.018, 0.006, pale, 5); }
+        } else if (id === 5421) {                                   // kelp: a clump of long bright green ribbons
+          const g0 = rgb(0x1e6a10), g1 = rgb(0x6ad83a);
+          for (let k = 0; k < 9; k++) { const a = rnd() * 6.283, d = rnd() * 0.35; ribbon(Math.sin(a) * d, Math.cos(a) * d, 1.3 + rnd() * 0.9, 0.18 + rnd() * 0.07, [Math.sin(a) * 0.4, Math.cos(a) * 0.4, a], 1.5 + rnd(), g0, g1); }
+        } else if (id === 5422) {                                   // yellow brain coral: a big dome of olive and yellow knobs
+          knobs(110, 0, 0, 0.75, 1.0, rgb(0x3a3418), rgb(0xd8c05a), 0.08, 0.15);
+        } else if (id === 5423) {                                   // green coral: a tall clumpy pillar of teal-green knobs
+          knobs(40, 0, 0, 0.42, 0.55, rgb(0x1a3a30), rgb(0x5a9a80), 0.08, 0.14);
+          for (let k = 0; k < 34; k++) { const t = k / 34, a = k * 2.4, r = 0.32 * (1 - t * 0.5); const m0 = mark(); ell(Math.sin(a) * r * rnd(), 0.4 + t * 0.9, Math.cos(a) * r * rnd(), 0.12, 0.11, 0.12, mix3(rgb(0x1e4a3a), rgb(0x8ac8a8), t), 8, 5); jitter(m0, 0.03, 5); }
+        } else if (id === 5444) {                                   // rusty anchor: a grey shank leaning on its arms, a ring at the top
+          const iron = rgb(0x8a8e92), rust = rgb(0x8a4a1e), m0 = mark();
+          rod([0, 0.08, 0], [0, 1.45, 0], 0.045, 0.04, iron, 8);
+          box(-0.28, 1.2, -0.03, 0.28, 1.27, 0.03, iron);                                     // stock
+          const r0 = mark(); torus(0, 0, 0, 0.09, 0.022, rust, 14); xf(r0, rotX(Math.PI / 2), [0, 1.52, 0]);   // the ring stands up
+          for (const sd of [-1, 1]) { rod([0, 0.08, 0], [sd * 0.3, 0.2, 0], 0.04, 0.035, iron, 6); rod([sd * 0.3, 0.2, 0], [sd * 0.42, 0.42, 0], 0.035, 0.012, iron, 6); feather([sd * 0.42, 0.42, 0], [sd * 0.1, 0.12, 0], [0, 0, 1], 0.14, 0.12, iron); }
+          for (let k = 0; k < 8; k++) ell((rnd() - 0.5) * 0.08, 0.1 + rnd() * 1.3, 0.03, 0.03, 0.05, 0.02, rust, 6, 3);   // rust patches
+          // the whole anchor leans on one arm
+          xf(m0, rotZ(0.32), [0.2, 0, 0]);
+        } else if (id === 15140 || id === 15147) {                  // alga and seaweed: low strands of small leaves lying on the sand
+          const c0 = rgb(id === 15140 ? 0x2e4a2a : 0x3a5a2a), c1 = rgb(id === 15140 ? 0x6a8a5a : 0x8aa86a);
+          for (let k = 0; k < (id === 15140 ? 3 : 4); k++) { const a = 0.7 + rnd() * 0.3, x = -0.3 + k * 0.22, z = -0.1 + rnd() * 0.2; frond([x - Math.sin(a) * 0.3, 0.02, z - Math.cos(a) * 0.3], [Math.sin(a), 0.12, Math.cos(a)], 0.55, 0.08, c0, c1, 6); }
+        } else if (id === 15142) {                                  // sponge: a round green ball with pale pores
+          const m0 = mark(); ell(0, 0.27, 0, 0.36, 0.27, 0.34, rgb(0x6aa04a), 14, 8); jitter(m0, 0.03, 6);
+          for (let k = 0; k < 22; k++) { const a = rnd() * 6.283, t = rnd() * 1.3; ell(Math.sin(a) * Math.cos(t) * 0.35, 0.27 + Math.sin(t) * 0.26, Math.cos(a) * Math.cos(t) * 0.33, 0.025, 0.025, 0.025, rgb(0xd8e8c0), 6, 3); }
+        } else if (id === 15144) {                                  // tree coral: teal branches with red tips
+          for (let k = 0; k < 4; k++) { const a = k * 1.7; branch([Math.sin(a) * 0.05, 0, Math.cos(a) * 0.05], [Math.sin(a) * 0.5, 1, Math.cos(a) * 0.5], 0.3, 0.045, 2, rgb(0x2a6a70), rgb(0x6ac0c0), rgb(0xd0201a)); }
+        } else if (id === 15145) {                                  // white coral: a cluster of pale rosettes
+          for (let k = 0; k < 7; k++) { const a = k * 0.9, d = k ? 0.22 : 0, x = Math.sin(a) * d, z = Math.cos(a) * d, h = 0.18 + rnd() * 0.12;
+            lathe([[0.04, 0], [0.05, h * 0.6], [0.12, h * 0.9], [0.13, h], [0.05, h * 0.92], [0.002, h * 0.85]], 14, { cx: x, cz: z, ripple: 0.18, folds: 7, col: (y) => mix3(rgb(0x9a9284), rgb(0xf4f0e4), y / h) }); }
+        } else if (id === 15146) {                                  // palm lettuce coral: a low rosette of ruffled teal leaves
+          for (let k = 0; k < 9; k++) { const a = k * 0.698; feather([0, 0.03, 0], [Math.sin(a), 0.9, Math.cos(a)], [Math.cos(a), 0, -Math.sin(a)], 0.36, 0.24, mix3(rgb(0x1a5a4a), rgb(0x4aa08a), (k % 3) / 2)); }
+        } else if (id === 15148) {                                  // small coral: pale grey-blue thin branches
+          for (let k = 0; k < 5; k++) { const a = k * 1.25; branch([0, 0, 0], [Math.sin(a) * 0.6, 1, Math.cos(a) * 0.4], 0.18, 0.022, 2, rgb(0x6a7e86), rgb(0xb8ccd4), null); }
+        } else if (id === 15150) {                                  // laminaria: a few tall teal fronds, leaning
+          for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; frond([Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12], [Math.sin(a) * 0.35, 1, Math.cos(a) * 0.35], 1.2 + rnd() * 0.4, 0.2, rgb(0x0e5a4a), rgb(0x3ac8a0), 11); }
+        } else if (id === 15158) {                                  // large coral: dark teal branches with glowing yellow tips
+          for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.2; branch([Math.sin(a) * 0.08, 0, Math.cos(a) * 0.08], [Math.sin(a) * 0.55, 1, Math.cos(a) * 0.55], 0.42, 0.06, 3, rgb(0x0a3a40), rgb(0x2a7a80), rgb(0xf0c030)); }
+        } else if (id === 5679 || id === 5681) {                    // a ridged yellow shell; "some shells" scatters several
+          const one = (x, z, s, yaw, c) => { const m0 = mark(); lathe([[0.002, 0], [0.07, 0.01], [0.075, 0.03], [0.05, 0.055], [0.002, 0.065]], 12, { ripple: 0.15, folds: 6, sz: 0.8, col: (y) => mix3(mix3(c, [0, 0, 0], 0.3), c, y / 0.065) }); xf(m0, rotY(yaw)); for (let i = m0; i < A.pos.length / 3; i++) { A.pos[3 * i] = A.pos[3 * i] * s + x; A.pos[3 * i + 1] *= s; A.pos[3 * i + 2] = A.pos[3 * i + 2] * s + z; } };
+          if (id === 5679) one(0, 0, 1, 0.4, rgb(0xe8d080));
+          else for (let k = 0; k < 6; k++) one(-0.22 + rnd() * 0.44, -0.2 + rnd() * 0.4, 0.7 + rnd() * 0.5, rnd() * 6, rgb([0xe8d080, 0xd8d8d0, 0xd8a040][k % 3]));
+        } else if (id === 5680) {                                   // spiral shell: a twisted cone lying on its side
+          const m0 = mark(); lathe([[0.002, 0], [0.06, 0.02], [0.05, 0.08], [0.035, 0.12], [0.018, 0.16], [0.002, 0.19]], 10, { ripple: 0.12, folds: 4, col: (y) => mix3(rgb(0xd88a1a), rgb(0xf0c060), y / 0.19) });
+          xf(m0, rotZ(-1.45), [-0.08, 0.055, 0]);
+        } else if (id === 7551) {                                   // seashell: a closed dark mussel, a little weed round it
+          const m0 = mark(); ell(0, 0.07, 0, 0.22, 0.07, 0.14, rgb(0x3a3a44), 14, 7); for (let i = m0; i < A.pos.length / 3; i++) if (A.pos[3 * i + 1] > 0.07) A.col[3 * i + 2] += 0.03;
+          box(-0.2, 0.065, -0.003, 0.2, 0.075, 0.003, rgb(0x8a8a94));                            // the seam between the two halves
+          for (let k = 0; k < 5; k++) { const a = rnd() * 6.283; feather([Math.sin(a) * 0.15, 0.01, Math.cos(a) * 0.1], [Math.sin(a), 0.4, Math.cos(a)], [Math.cos(a), 0, -Math.sin(a)], 0.14, 0.05, rgb(0x2a8a2a)); }
+        } else if (id === 7552) {                                   // large seashell: an orange scallop fan, ribbed, standing half-open
+          const o0 = rgb(0xc04a10), o1 = rgb(0xf08a3a);
+          surf(16, 6, (u, v) => { const a = (u - 0.5) * 2.6, r = 0.04 + v * 0.2, rib = Math.sin(u * 16 * Math.PI) * 0.008 * v; return [Math.sin(a) * r, 0.02 + Math.cos(a) * r * 0.9 + rib, -0.05 - v * 0.05 + rib]; }, (u, v) => mix3(o0, o1, v * (0.6 + 0.4 * Math.abs(Math.sin(u * 16 * Math.PI)))));
+          surf(16, 6, (u, v) => { const a = (u - 0.5) * 2.6, r = 0.04 + v * 0.2; return [Math.sin(a) * r, 0.01 + v * 0.02, -0.04 + Math.cos(a) * r]; }, (u, v) => mix3(o0, o1, v * 0.8));
+        }
+      }
 
       // ---- v0.7.106 (owner): "There are definitely several cave Assets in tibia with tibia IDs ... attach those assets to
       // the cave stuff inside the map editor as well". Tibia 9.86 cave things, shaped and coloured after their sprites.
@@ -23374,8 +23557,9 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       // v0.61.0: Tibia's cave things go under Caves; the treasure chest is the soul shard quest chest (exported as a quest chest)
       // v0.63.0: the cave entrances and exits go under Caves too, tagged so a search for "hole", "ladder" or "rope spot" finds them
       const way = L.cat === 'Entrances' && TibiaLandmarks.CAVE_WAYS[id], cave = L.cat === 'Caves' || L.cat === 'Entrances', quest = id === 1746 ? 'soul-shard' : null;
-      CM.assets.define({ id: 'tibia.landmark.' + id, name: nm + ' (Tibia ' + id + ')' + (quest ? ' · soul shard quest' : way ? ' · cave ' + (way.role === 'in' ? 'entrance' : 'exit') + (L.note ? ', ' + L.note : '') : ''), category: cave ? 'Caves' : 'Structures',
-        tags: ['tibia', String(id), 'looting legends', L.name].concat(id === 1448 ? ['oracle', 'angel', 'statue', 'vocation', 'class'] : cave ? ['cave', 'underground', 'dungeon'] : ['chest', 'storage', 'stash'].concat(quest ? ['quest', 'treasure', 'soul shard'] : [])),
+      const sea = L.cat === 'Underwater', book = id === 1950;   // v0.68.0: the sea floor (game v0.7.116) and Farmer John's catalog
+      CM.assets.define({ id: 'tibia.landmark.' + id, name: nm + ' (Tibia ' + id + ')' + (quest ? ' · soul shard quest' : way ? ' · cave ' + (way.role === 'in' ? 'entrance' : 'exit') + (L.note ? ', ' + L.note : '') : '') + (sea && L.note ? ', ' + L.note : ''), category: cave ? 'Caves' : sea ? 'Nature' : 'Structures',
+        tags: ['tibia', String(id), 'looting legends', L.name].concat(id === 1448 ? ['oracle', 'angel', 'statue', 'vocation', 'class'] : cave ? ['cave', 'underground', 'dungeon'] : sea ? ['underwater', 'sea', 'ocean', 'seabed', 'reef', 'nature'] : book ? ['farmer', 'catalog', 'book', 'shop', 'farming', 'seeds', 'farmer john'] : ['chest', 'storage', 'stash'].concat(quest ? ['quest', 'treasure', 'soul shard'] : [])),
         collision: L.walk ? 'none' : 'box', groundOffset: 0, metadata: quest ? { tibiaServerId: id, quest } : way ? { tibiaServerId: id, caveWay: way.role } : { tibiaServerId: id }, build: () => B.tibiaLandmark(id) });
     }
     let mat = null;
@@ -24190,6 +24374,7 @@ void main() {
       if (gid === 'looting_legends') {
         kit.append(h('button', { onclick: () => ed.tools.selectAsset('struct.seahorse_boat') }, 'Captain Seahorse’s boat'));
         kit.append(h('button', { onclick: () => GM.place('gameplay.npc', { npc: 'Captain Seahorse', role: 'travel' }) }, 'Captain Seahorse spawn'));
+        kit.append(h('button', { title: 'Farmer John sells seeds and farm tools (game v0.7.116). Without a spot he stands east of the Mainland temple.', onclick: () => GM.place('gameplay.npc', { npc: 'Farmer John', role: 'shop' }) }, 'Farmer John spawn'));
       }
       this.listEl = h('div.gm-list');
       el.append(

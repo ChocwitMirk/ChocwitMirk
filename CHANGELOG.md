@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-05 · Looting Legends v0.7.116 playtest and World Editor v0.68.0: sea floor, backpack, Farmer John, creatures
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.116. No new asset files.
+  - **Under the sea:** no more birdsong; the sea floor is now Tibia's own kelp, laminaria, corals, sponges, anemones, starfish, shells, stones and rusty anchors, each with its Tibia item id.
+  - **Backpack:** 1 slot per level up to 8. A worn bag or backpack adds to it, 20 slots at most. The backpack scrolls like a Tibia container.
+  - **Equipment:** the worn-items panel is laid out like Tibia's equipment window.
+  - **Farming:** Captain Seahorse no longer sells farm things. Farmer John (straw hat, overalls) sells them on the Mainland, and his catalog by the Home Island campfire lets you order before you get there.
+  - **Creatures:** they slide along walls and shores instead of shaking, wait when they can't reach you, fall with gravity and topple the way they were hit.
+- `tools/world-editor/` now serves World Editor v0.68.0, with the same sea floor models (under Nature) and Farmer John's catalog, plus a Farmer John spawn button. It keeps the `noindex` tag.
+- Rollback revision: `c5c373d` (latest `main` when this was pushed).
+
 ## 2026-12-04 · World Editor v0.67.0: ground on top while digging, one level for all caves
 
 - `tools/world-editor/` now serves World Editor v0.67.0 (this pull request had v0.66.0). It keeps the `noindex` tag.
