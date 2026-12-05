@@ -320,9 +320,50 @@ function finishGalleryOpenings(portals){
     const dx=acrossX?.66:0,dz=acrossX?0:.66;
     if(checkCollision(x-dx,z-dz)||checkCollision(x+dx,z+dz))addGalleryWindow(portal);
   }
-  for(const x of [-25.96,25.96]){
-    addGalleryWindow({x,z:-192,acrossX:true,width:4.54,top:6});
-  }
+  // The old square side-window assemblies projected outside the circular T. rex dome.
+  // Keep original arches/GLB doors; do not add rectangular glass to this curved wall.
+}
+
+
+// Audit and correct mirror-image photo cards ONLY when the original image plane
+// is seen from its back side by a visitor standing in the nearest gallery.
+// No global flip is applied to every image, preventing previously correct cards
+// from being inverted.
+function correctBackFacingPosterMaps(){
+  const audit=[];window.museumPosterOrientation=audit;
+  museum.updateMatrixWorld(true);
+  museum.traverse(face=>{
+    if(!face.isMesh||!face.name.includes('media_surface')||!face.material?.map)return;
+    const normalAttr=face.geometry?.getAttribute('normal');
+    if(!normalAttr||normalAttr.count<1)return;
+    face.updateWorldMatrix(true,false);
+    const c=centerOf(bounds(face));
+    let closest=null,distance=Infinity;
+    for(const room of rooms){
+      const d=(room[1]-c.x)**2+(-room[2]-c.z)**2;
+      if(d<distance){closest=room;distance=d;}
+    }
+    if(!closest)return;
+    const outward=new THREE.Vector3(closest[1]-c.x,0,-closest[2]-c.z);
+    if(outward.lengthSq()<.1)return;
+    outward.normalize();
+    const normal=new THREE.Vector3().fromBufferAttribute(normalAttr,0).transformDirection(face.matrixWorld).normalize();
+    const facing=normal.dot(outward);
+    let mirrored=false;
+    if(facing<-.32){
+      const material=face.material.clone();
+      const tex=material.map.clone();
+      tex.wrapS=THREE.RepeatWrapping;
+      tex.repeat.x*=-1;
+      tex.offset.x=1-tex.offset.x;
+      tex.needsUpdate=true;
+      material.map=tex;material.needsUpdate=true;
+      face.material=material;
+      mirrored=true;
+    }
+    audit.push({name:face.name,nearestRoom:closest[0],facing:Number(facing.toFixed(2)),mirrorCorrected:mirrored});
+  });
+  console.info('Museum picture orientation audit:',audit.filter(item=>item.mirrorCorrected));
 }
 
 function prepareMuseum() {
@@ -374,6 +415,7 @@ function prepareMuseum() {
   const actualWalls=wallEntries.filter(({mesh})=>mesh.parent);
   for(const {mesh,box} of actualWalls){box.source=mesh;walls.push(box);}
   mountArt(art,actualWalls.filter(({mesh})=>/_wall_/i.test(mesh.name) && !/^DOME/.test(mesh.name)));
+  correctBackFacingPosterMaps();
 
   floors.push((x,z)=>Math.hypot(x,z+192)<=26.02);
   for(const [start,end] of necks) {
@@ -583,7 +625,7 @@ window.museumAsset=(id,data)=>{exhibits[id]=data;};
 function assetScript(id) {
   return new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src='assets/'+id+'.js';
+    tag.src=(location.protocol==='file:'?'https://chocwitmirkgames.com/games/the-museum/assets/':'assets/')+id+'.js';
     tag.onload=()=>{tag.remove(); if(exhibits[id])resolve(exhibits[id]);else reject(Error(id+' asset is empty'));};
     tag.onerror=()=>{tag.remove();reject(Error(id+' asset file is unavailable'));};
     document.head.append(tag);
@@ -774,19 +816,19 @@ function installDiscoveries(){
   ctx.fillText('i',48,50);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const material=new THREE.SpriteMaterial({map,transparent:true,depthWrite:false});
-  for(const [title,x,y,z,description,tank] of discoveryEntries){
+  for(const [title,x,y,z,description,tank,episode] of discoveryEntries){
     const sprite=new THREE.Sprite(material);
     sprite.position.set(x,y,z);
     sprite.scale.set(.54,.54,1);sprite.visible=false;
     scene.add(sprite);
-    discoveryMarkers.push({title,description,tank,sprite});
+    discoveryMarkers.push({title,description,tank,sprite,episode});
   }
 }
 
 function findDiscovery(){
   let best=null;
   let score=0;
-  if(ready&&!fly&&!aquariumActive&&!discoveryOpen&&!menuOpen()){
+  if(ready&&!fly&&!aquariumActive&&!discoveryOpen&&!menuOpen()&&!episodeOpen){
     cam.updateWorldMatrix(true,false);
     cam.getWorldDirection(viewDirection);
     for(const exhibit of discoveryMarkers){
@@ -817,6 +859,7 @@ const occlusionPoint=new THREE.Vector3();
 function openDiscovery(){
   if(!discoveryTarget||discoveryOpen)return;
   const item=discoveryTarget;
+  if(item.episode){openMuseumEpisode(item.episode);return;}
   discoveries.add(item.title);
   inputX=inputZ=0;
   keys.clear();
@@ -864,6 +907,14 @@ function controllerInput(dt){
   if(buttons.some(Boolean)||Math.abs(x)+Math.abs(y)+Math.abs(lookX)+Math.abs(lookY)>.05)usingPad=true;
   if(!ready){
     if(tapped(0)&&!$('enter').disabled)$('enter').click();
+  }else if(episodeOpen){
+    if(tapped(1))closeMuseumEpisode();
+    else if(tapped(2))showEpisodeDirectory();
+    else if(episodeDialog?.querySelector('[data-episode-directory]')?.hidden===false){
+      if(tapped(12)||tapped(14)){episodeSelection=(episodeSelection+episodeLibrary.length-1)%episodeLibrary.length;updateEpisodeSelection();}
+      if(tapped(13)||tapped(15)){episodeSelection=(episodeSelection+1)%episodeLibrary.length;updateEpisodeSelection();}
+      if(tapped(0))openMuseumEpisode(episodeLibrary[episodeSelection]);
+    }
   }else if(aquariumActive){
     if(tapped(1))closeAquarium();
     if(tapped(0)||tapped(5))$('nextTank').click();
@@ -890,6 +941,7 @@ function controllerInput(dt){
   }else{
     if(tapped(0))openDiscovery();
     if(tapped(8)){toggleMap();showMapSelection();}
+    if(tapped(2))showEpisodeDirectory();
     if(tapped(3))toggleMusic();
     if(tapped(9))toggleHelp();
     yaw-=lookX*Math.abs(lookX)*2.25*dt;
@@ -913,8 +965,339 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('pointerdown',()=>{usingPad=false;});
 
-async function loadModel(){try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
- await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;startMusic();setRoom();lock();};}catch(err){console.error(err);$('progress').textContent='Unable to load museum';$('error').textContent=String(err?.message||err);$('enter').textContent='LOAD FAILED';}}
+
+// STAGED MUSEUM UPGRADES — source-of-truth: working GitHub museum (Nov 28).
+// Intentionally installed after existing real animal models; never replaces them.
+function installStageOneMuseumUpgrades() {
+  const results={pedestals:0,groundedVolcano:false,corridorLights:0,jellyfish:0};
+  window.museumUpgradeStatus=results;
+  const neutral=new THREE.MeshStandardMaterial({color:0xd5dce0,roughness:.82});
+  const edge=new THREE.MeshStandardMaterial({color:0xa0b4bd,roughness:.58});
+  // Match low supporting platforms to the ACTUAL imported models. Flight exhibits stay suspended.
+  const heights={triceratops:.32,shepherd:.18,elephant:.33,crocodile:.25,'sports-car':.28};
+  for(const stand of exhibitGroups) {
+    const id=stand.name.replace(/^Exhibit_/,'');
+    const h=heights[id];
+    if(h==null)continue;
+    stand.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(stand);
+    if(box.isEmpty())continue;
+    const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    if(![size.x,size.z,center.x,center.z,box.min.y].every(Number.isFinite))continue;
+    if(size.x>12||size.z>12)continue;
+    const width=THREE.MathUtils.clamp(size.x+.55,1.3,9.5);
+    const depth=THREE.MathUtils.clamp(size.z+.55,1.3,9.5);
+    const base=block(center.x,h/2,center.z,width,h,depth,neutral);
+    base.name='STAGED_Pedestal_'+id;
+    block(center.x,h+.015,center.z,width+.05,.045,depth+.05,edge).name='STAGED_PedestalTrim_'+id;
+    stand.position.y+=h+.052-box.min.y;
+    stand.updateMatrixWorld(true);
+    // The new plinth is an obstacle for the visitor, not a floor.
+    walls.push(bounds(base));
+    results.pedestals++;
+  }
+  // Ground the source geology cone and lava by moving their shared WORLD-space bounds.
+  const mountain=[];
+  museum.traverse(mesh=>{if(mesh.isMesh&&/^Museum_VOLCANO_(cone|lava)_/i.test(mesh.name)) mountain.push(mesh);});
+  if(mountain.length) {
+    const box=new THREE.Box3();
+    mountain.forEach(mesh=>box.union(bounds(mesh)));
+    const raise=.025-box.min.y;
+    if(Number.isFinite(raise)&&Math.abs(raise)>.03) {
+      const holder=new THREE.Group();holder.name='STAGED_GroundedVolcano';scene.add(holder);
+      for(const mesh of mountain)holder.attach(mesh);
+      holder.position.y+=raise;
+      results.groundedVolcano=true;
+    }
+  }
+  // Subdued museum light with soft proximity-activated ceiling fixtures, no flashing.
+  const hemi=scene.children.find(obj=>obj.isHemisphereLight);
+  const sun=scene.children.find(obj=>obj.isDirectionalLight);
+  if(hemi)hemi.intensity=Math.min(hemi.intensity,2.75);
+  if(sun)sun.intensity=Math.min(sun.intensity,1.8);
+  const discs=new THREE.CylinderGeometry(.44,.44,.065,20);
+  const lamps=[];
+  const palette=[0xa3cff2,0xc9b9d5,0xb4d5ee,0xdcc6b0];
+  function fixture(x,y,z,n) {
+    const material=new THREE.MeshBasicMaterial({color:0x263f53,toneMapped:false});
+    const mesh=new THREE.Mesh(discs,material);
+    mesh.position.set(x,y,z);mesh.name='STAGED_ProximityLight';scene.add(mesh);
+    const lamp=new THREE.PointLight(palette[n%palette.length],0,11,2);
+    lamp.position.set(x,y-.22,z);scene.add(lamp);
+    lamps.push({mesh,lamp,x,z,power:0});
+    results.corridorLights++;
+  }
+  for(let i=0;i<14;i++)fixture(0,7.75,-12-i*10,i);
+  for(const x of [-49,49])for(let i=0;i<5;i++)fixture(x,8.65,-43-i*39,i+(x>0?1:0));
+  animatedExhibits.push((t,dt)=>{
+    const px=player.position.x,pz=player.position.z;
+    for(const l of lamps) {
+      const range=Math.hypot(px-l.x,pz-l.z);
+      const target=THREE.MathUtils.clamp((19-range)/14,0,1);
+      l.power=THREE.MathUtils.lerp(l.power,target,Math.min(1,dt*2.3));
+      l.lamp.intensity=2.0*l.power;
+      l.mesh.material.color.setRGB(.17+.3*l.power,.23+.39*l.power,.3+.52*l.power);
+    }
+    // Aquarium and astronomy are darker only when occupied; display lamps remain active.
+    const quiet=aquariumActive||Math.hypot(px-49,pz+43)<15||Math.hypot(px-49,pz+184)<15;
+    if(hemi)hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,quiet?2.45:2.75,Math.min(1,dt*.9));
+    if(sun)sun.intensity=THREE.MathUtils.lerp(sun.intensity,quiet?1.55:1.8,Math.min(1,dt*.9));
+  });
+  // Translucent ceiling installation, inspired by the supplied airport photos.
+  const bellMat=new THREE.MeshPhysicalMaterial({color:0x5bc4db,emissive:0x145879,emissiveIntensity:.24,transparent:true,opacity:.48,roughness:.28,depthWrite:false,side:THREE.DoubleSide});
+  const stringMat=new THREE.LineBasicMaterial({color:0xb4ecf7,transparent:true,opacity:.25});
+  const strandMat=new THREE.MeshBasicMaterial({color:0x79bcd9,transparent:true,opacity:.48});
+  const caps=new THREE.SphereGeometry(.44,12,8,0,Math.PI*2,0,Math.PI*.58);
+  const sway=[];
+  for(let i=0;i<19;i++){
+    const col=i%5,row=Math.floor(i/5),x=49+(col-2)*2.15,z=-43+(row-1.5)*3.0,y=5.0+(i%4)*.34;
+    const group=new THREE.Group();group.name='STAGED_HangingJellyfish';group.position.set(x,y,z);
+    const cap=new THREE.Mesh(caps,bellMat);cap.scale.y=.8;group.add(cap);
+    for(let j=0;j<4;j++){
+      const angle=j*Math.PI/2;
+      const thread=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,.68,5),strandMat);
+      thread.position.set(Math.sin(angle)*.23,-.43,Math.cos(angle)*.23);group.add(thread);
+    }
+    scene.add(group);
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,9.5,z),new THREE.Vector3(x,y+.34,z)]),stringMat));
+    sway.push({group,y,phase:i*.4});results.jellyfish++;
+  }
+  const aquatic=new THREE.PointLight(0x76c4dd,1.5,16,2);aquatic.position.set(49,6,-43);scene.add(aquatic);
+  animatedExhibits.push(t=>{for(const j of sway){j.group.position.y=j.y+Math.sin(t*.24+j.phase)*.048;j.group.rotation.y=Math.sin(t*.13+j.phase)*.055;}});
+  console.info('Eyewitness staged improvements',results);
+}
+
+
+// REAL EARTH / MOON — only activates when both GLBs are installed in assets/.
+async function installRealEarthAndMoon(loader){
+  const manifest=[
+    {file:'planet-earth.glb',name:'Earth',diameter:2.75,position:[49,2.52,-184],seconds:300},
+    {file:'moon.glb',name:'Moon',diameter:.83,position:[52.0,2.28,-184],seconds:420}
+  ];
+  const status={earth:false,moon:false,missing:[]};window.eyewitnessPlanetAssets=status;
+  for(const item of manifest){
+    let data;
+    try{
+      // The portable HTML carries the exact user-supplied GLBs in gzip/base64
+      // script payloads. Website builds continue to load their normal asset URLs.
+      const embedded=document.getElementById(item.name==='Earth'?'eyewitnessEarthData':'eyewitnessMoonData');
+      if(embedded?.textContent?.trim()){
+        data=await unpack(embedded.textContent.trim());
+      }else{
+        const base=location.protocol==='file:'?'https://chocwitmirkgames.com/games/the-museum/assets/':'assets/';
+        const response=await fetch(base+item.file,{cache:'no-store'});
+        if(!response.ok)throw Error('HTTP '+response.status);
+        data=await response.arrayBuffer();
+      }
+    }catch(err){
+      status.missing.push(item.file);
+      console.info('Eyewitness optional planet asset not installed:',item.file,String(err));
+      continue;
+    }
+    try{
+      const gltf=await loader.parseAsync(data,'');
+      const root=gltf.scene;
+      root.updateMatrixWorld(true);
+      const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+      const extent=Math.max(size.x,size.y,size.z);
+      if(!Number.isFinite(extent)||extent<.000001)throw Error('Invalid GLB model bounds');
+      // Meshy's large/offset export is centered on a local pivot before movement.
+      const factor=item.diameter/extent;
+      root.scale.multiplyScalar(factor);
+      root.position.set(-center.x*factor,-center.y*factor,-center.z*factor);
+      const pivot=new THREE.Group();
+      pivot.name='Eyewitness_REAL_'+item.name;
+      pivot.position.set(...item.position);pivot.add(root);
+      scene.add(pivot);exhibitGroups.push(pivot);
+      animatedExhibits.push((t)=>{pivot.rotation.y=(t*2*Math.PI/item.seconds)%(Math.PI*2);});
+      if(item.name==='Earth'){
+        const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.66,.76,40),new THREE.MeshStandardMaterial({color:0x455e6d,metalness:.16,roughness:.45}));
+        pedestal.name='STAGED_EarthPedestal';
+        pedestal.position.set(49,.38,-184);scene.add(pedestal);
+        const rim=new THREE.Mesh(new THREE.CylinderGeometry(1.49,1.49,.04,40),new THREE.MeshStandardMaterial({color:0xb8cbd0,metalness:.34,roughness:.38}));
+        rim.position.set(49,.78,-184);scene.add(rim);
+        const glow=new THREE.PointLight(0xa1d8fc,2.7,9,2);glow.position.set(47.8,5.2,-183.4);scene.add(glow);
+        // Only remove old astronomy Earth objects if confidently identified in
+        // astronomy room — never remove Earth & Geography displays.
+        let removed=0;
+        museum?.traverse(mesh=>{
+          if(!mesh.isMesh||!/EARTH|GLOBE/i.test(mesh.name)||!/PLANET|ASTRO|SOLAR|EARTH/i.test(mesh.name))return;
+          const b=bounds(mesh),c=centerOf(b);
+          if(Math.hypot(c.x-49,c.z+184)>11)return;
+          mesh.visible=false;removed++;
+        });
+        status.hiddenPriorEarth=removed;
+        status.earth=true;
+      }else{
+        const moonGlow=new THREE.PointLight(0xe7ecf2,1.35,5,2);
+        moonGlow.position.set(51.1,4,-184);scene.add(moonGlow);
+        const orbitOrigin=new THREE.Vector3(49,0,-184);
+        const px=item.position[0]-orbitOrigin.x,pz=item.position[2]-orbitOrigin.z;
+        animatedExhibits.push(t=>{
+          // Decorative orbit kept extremely slow to avoid distracting children.
+          const angle=t*2*Math.PI/420;
+          pivot.position.x=orbitOrigin.x+px*Math.cos(angle)-pz*Math.sin(angle);
+          pivot.position.z=orbitOrigin.z+px*Math.sin(angle)+pz*Math.cos(angle);
+        });
+        status.moon=true;
+      }
+    }catch(err){status.missing.push(item.file+' (invalid model)');console.warn('Could not place',item.name,err);}
+  }
+  if(status.earth||status.moon)console.info('Eyewitness planet exhibits:',status);
+}
+
+// EPISODE SCREENS — uses the museum's existing E/A discovery controls.
+const episodeLibrary=[
+  {title:'Dogs',room:'Mammals & Predators',video:'3q2A2aBw-nA',x:-49,z:-40,wall:'left'},
+  {title:'Dinosaurs',room:'T. rex Star Dome',video:'0E0y5D5ab5c',x:0,z:-181,wall:'dome'},
+  {title:'Fish',room:'Marine Life',video:'gBcPylRyvKs',x:49,z:-43,wall:'right'},
+  {title:'Birds',room:'Birds & Jungle',video:'0d_5ppyglJI',x:-49,z:-216,wall:'left'},
+  {title:'Reptiles',room:'Reptile Hall',video:'WQVHdP7mJbQ',x:49,z:-83,wall:'right'},
+  {title:'Elephants',room:'Elephant Great Hall',video:'oaWyNUVt-Ko',x:-49,z:-80,wall:'left'},
+  {title:'Planets',room:'Astronomy',video:'9OWSmnjPeXw',x:49,z:-184,wall:'right'},
+  {title:'Volcanoes',room:'Geology & Volcanoes',video:'ccAcjgaaQ6A',x:-49,z:-121,wall:'left'}
+];
+let episodeDialog=null,episodeFrame=null,episodeOpen=false,episodeSelection=0;
+function closeMuseumEpisode(){
+  if(!episodeDialog)return;
+  episodeOpen=false;episodeFrame.src='about:blank';episodeDialog.style.display='none';
+  keys.clear();
+}
+function openMuseumEpisode(item){
+  if(!episodeDialog)return;
+  inputX=inputZ=0;keys.clear();
+  document.exitPointerLock?.();
+  const title=episodeDialog.querySelector('[data-episode-title]');
+  const fallback=episodeDialog.querySelector('[data-episode-link]');
+  title.textContent='Eyewitness · '+item.title;
+  fallback.href='https://www.youtube.com/watch?v='+encodeURIComponent(item.video);
+  fallback.textContent='Watch '+item.title+' on YouTube if embedding is unavailable';
+  episodeDialog.querySelector('[data-episode-directory]').hidden=true;
+  episodeDialog.querySelector('[data-episode-directory]').style.display='none';
+  episodeFrame.title='Eyewitness '+item.title+' episode';
+  episodeFrame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(item.video)+'?rel=0&playsinline=1';
+  episodeOpen=true;
+  episodeDialog.style.display='flex';
+}
+function showEpisodeDirectory(){
+  if(!episodeDialog||!ready)return;
+  document.exitPointerLock?.();
+  inputX=inputZ=0;keys.clear();
+  const dir=episodeDialog.querySelector('[data-episode-directory]');
+  dir.hidden=false;dir.style.display='flex';
+  episodeFrame.src='about:blank';
+  episodeDialog.querySelector('[data-episode-title]').textContent='Choose an Eyewitness episode';
+  episodeDialog.querySelector('[data-episode-link]').textContent='';
+  episodeSelection=0;episodeOpen=true;episodeDialog.style.display='flex';updateEpisodeSelection();
+}
+function updateEpisodeSelection(){
+  const dir=episodeDialog?.querySelector('[data-episode-directory]');
+  if(!dir||dir.hidden)return;
+  [...dir.querySelectorAll('button')].forEach((button,i)=>{
+    button.style.outline=i===episodeSelection?'3px solid #ffd67c':'none';
+    button.setAttribute('aria-pressed',String(i===episodeSelection));
+  });
+}
+function installEpisodeGalleryScreens(){
+  if(episodeDialog)return;
+  const wrap=document.createElement('section');
+  wrap.id='museumEpisodeDialog';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
+  wrap.setAttribute('aria-label','Eyewitness episode player');
+  wrap.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(4,12,20,.96);color:#f5f4e9;padding:clamp(12px,3vw,28px);display:none;flex-direction:column;gap:10px;font:16px system-ui,sans-serif;';
+  const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
+  const title=document.createElement('strong');title.dataset.episodeTitle='';title.style.cssText='font:clamp(18px,3vw,30px) Georgia,serif';
+  const close=document.createElement('button');close.textContent='CLOSE · ESC / B';close.style.cssText='font:600 14px system-ui;padding:12px 18px;cursor:pointer;border-radius:9px;border:1px solid #a5b8c1;background:#e8e1c9;color:#132737';
+  close.onclick=closeMuseumEpisode;header.append(title,close);
+  const directory=document.createElement('div');directory.dataset.episodeDirectory='';directory.hidden=true;
+  directory.style.cssText='display:none;flex-wrap:wrap;gap:9px;padding:6px 0';
+  for(const item of episodeLibrary){
+    const button=document.createElement('button');button.textContent=item.title;
+    button.style.cssText='padding:12px 15px;border-radius:8px;background:#dae8e8;color:#173c50;border:none;font-weight:700;cursor:pointer';
+    button.onclick=()=>openMuseumEpisode(item);
+    directory.append(button);
+  }
+  const frame=document.createElement('iframe');frame.id='museumEpisodeFrame';
+  frame.setAttribute('allow','autoplay;encrypted-media;picture-in-picture;fullscreen');
+  frame.setAttribute('allowfullscreen','');
+  frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+  frame.style.cssText='align-self:center;width:min(100%,1150px);height:auto;aspect-ratio:16/9;max-height:75vh;border:1px solid #758992;background:#05080a';
+  const a=document.createElement('a');a.dataset.episodeLink='';a.target='_blank';a.rel='noopener noreferrer';
+  a.style.cssText='color:#aee1ff;align-self:center;text-align:center;padding:7px';
+  const note=document.createElement('small');note.textContent='Videos are streamed from YouTube; some uploaders may restrict embedding. Xbox X opens episodes, D-pad chooses, A plays and B closes.';note.style.cssText='color:#b5cad2;align-self:center;text-align:center';
+  wrap.append(header,directory,frame,a,note);document.body.append(wrap);
+  episodeDialog=wrap;episodeFrame=frame;
+  document.addEventListener('keydown',event=>{
+    if(!episodeOpen)return;
+    if(event.code==='Escape'||event.code==='KeyB'){
+      event.preventDefault();event.stopImmediatePropagation();closeMuseumEpisode();
+    }
+  },true);
+  const episodesButton=document.createElement('button');
+  episodesButton.textContent='EPISODES · V / X';episodesButton.type='button';episodesButton.title='Choose a documentary';
+  episodesButton.onclick=showEpisodeDirectory;
+  const tools=$('tools');
+  if(tools)tools.append(episodesButton);
+  document.addEventListener('keydown',event=>{
+    if(event.code==='KeyV'&&!episodeOpen&&!discoveryOpen&&!aquariumActive&&!event.repeat)showEpisodeDirectory();
+  });
+  const mat=new THREE.MeshStandardMaterial({color:0xece7d9,roughness:.64});
+  const rim=new THREE.MeshStandardMaterial({color:0x273d4c,roughness:.45});
+  for(const item of episodeLibrary){
+    const isDome=item.wall==='dome',right=item.wall==='right';
+    const x=isDome?0:item.x+(right?9:-9);
+    const z=isDome?item.z-12:item.z;
+    const group=new THREE.Group();group.name='EyewitnessScreen_'+item.title.replace(/\s+/g,'_');
+    group.position.set(x,2.48,z);
+    group.rotation.y=isDome?0:right?-Math.PI/2:Math.PI/2;
+    const backing=new THREE.Mesh(new THREE.BoxGeometry(3.0,1.9,.15),rim);
+    group.add(backing);
+    const screen=new THREE.Mesh(new THREE.PlaneGeometry(2.76,1.66),new THREE.MeshBasicMaterial({color:0x173a4c,side:THREE.DoubleSide,toneMapped:false}));
+    screen.position.z=.085;
+    const canvas=document.createElement('canvas');canvas.width=768;canvas.height=448;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#123449';ctx.fillRect(0,0,768,448);
+    ctx.strokeStyle='#c9d3d4';ctx.lineWidth=12;ctx.strokeRect(19,19,730,410);
+    ctx.fillStyle='#d6edeb';ctx.font='bold 31px Georgia';ctx.textAlign='center';ctx.fillText('E Y E W I T N E S S',384,88);
+    ctx.font='bold 76px Georgia';ctx.fillText(item.title.toUpperCase(),384,235);
+    ctx.font='bold 31px sans-serif';ctx.fillStyle='#ffeac3';ctx.fillText('▶  WATCH EPISODE  •  E / A',384,345);
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    screen.material.map=texture;screen.material.needsUpdate=true;
+    group.add(screen);
+    const spacer=new THREE.Mesh(new THREE.BoxGeometry(3.15,.16,.12),mat);spacer.position.y=-1.03;group.add(spacer);
+    scene.add(group);
+    const approach=isDome?{x:0,z:z+2}:{x:x+(right?-2:2),z};
+    discoveryEntries.push(['Video: '+item.title,approach.x,1.8,approach.z,'Watch Eyewitness: '+item.title+' from the gallery wall screen.',undefined,item]);
+  }
+}
+
+function installPlayfulLoading() {
+  const intro=$('intro'),panel=intro?.querySelector('#panel')||intro?.firstElementChild;
+  if(!panel)return ()=>{};
+  const style=document.createElement('style');
+  style.textContent='@keyframes museumEmojiPop{0%{transform:translateY(14px) scale(.55);opacity:0}25%{opacity:1}65%{transform:translateY(-9px) scale(1.08);opacity:1}100%{transform:translateY(-20px) scale(.85);opacity:0}}.museumEmoji{position:absolute;animation:museumEmojiPop 1.75s ease forwards;pointer-events:none;font-size:25px;top:7px}';
+  document.head.append(style);
+  const tray=document.createElement('div');tray.setAttribute('aria-hidden','true');tray.style.cssText='position:relative;margin:5px auto;height:43px;max-width:310px;overflow:hidden';
+  const bar=$('bar');if(bar)bar.insertAdjacentElement('afterend',tray);else panel.append(tray);
+  const icons=['🐶','🦖','✈️','🐠','🪼','🐘','🪐','🌋','🦜','🌕'];
+  let n=0;
+  const timer=setInterval(()=>{
+    if(!intro.isConnected||intro.style.display==='none')return;
+    const item=document.createElement('span');item.className='museumEmoji';
+    item.textContent=icons[n++%icons.length];item.style.left=(12+(n*23)%76)+'%';
+    tray.append(item);setTimeout(()=>item.remove(),1800);
+  },650);
+  return ()=>{clearInterval(timer);};
+}
+
+async function loadModel(){const stopEmoji=installPlayfulLoading();try{$('progress').textContent='Loading museum geometry (optimized for faster startup)…';$('fill').style.width='8%';const str=$('glbdata').textContent.trim();if(!str)throw new Error('Museum data missing');const chunks=[];const step=300000;for(let i=0;i<str.length;i+=step){const txt=atob(str.slice(i,i+step));const a=new Uint8Array(txt.length);for(let j=0;j<txt.length;j++)a[j]=txt.charCodeAt(j);chunks.push(a);if(i%(step*20)===0){$('fill').style.width=`${8+Math.round(40*i/str.length)}%`;await new Promise(r=>setTimeout(r,0));}}const compressed=new Blob(chunks,{type:'application/gzip'});chunks.length=0;$('progress').textContent='Restoring textured 3D museum…';$('fill').style.width='54%';if(!('DecompressionStream' in window))throw new Error('This browser cannot unpack the embedded museum. Use current Chrome, Edge or Firefox.');const glb=await new Response(compressed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();$('progress').textContent='Building galleries, lighting and navigation…';$('fill').style.width='75%';const loader=new GLTFLoader();const gltf=await loader.parseAsync(glb,'');museum=gltf.scene;museum.rotation.x=-Math.PI/2;scene.add(museum);museum.updateMatrixWorld(true);
+ await preparePosters();prepareMuseum();await Promise.all([loadExhibits(loader),prepareAudio()]);installStageOneMuseumUpgrades();await installRealEarthAndMoon(loader);installEpisodeGalleryScreens();installDiscoveries();setRoom();requestAnimationFrame(animate);$('fill').style.width='100%';$('progress').textContent='Museum ready to explore';$('enter').disabled=false;$('enter').textContent='ENTER THE MUSEUM';$('enter').onclick=()=>{$('intro').style.display='none';ready=true;stopEmoji();startMusic();setRoom();lock();};}catch(err){stopEmoji();console.error(err);$('progress').textContent=[
+  'OH NO! 🦖 The T. rex escaped with the museum keys! Try again!',
+  'Who let the tiger borrow the keys? 🐯 We need another try!',
+  'Uh-oh! 🐘 The elephant got grounded for not doing his homework. Try again!',
+  'Oops! 🦜 The macaw flew off with our instructions. Try again!',
+  'Splash! 🪼 The jellyfish threw a surprise pool party in the computer. Try again!',
+  'Yikes! 🐶 A museum puppy hid the loading tickets! Try again!'
+][Math.floor(Math.random()*6)];$('error').textContent='For grown-ups: '+String(err?.message||err);$('enter').textContent='TRY AGAIN';$('enter').disabled=false;$('enter').onclick=()=>location.reload();}}
 if(location.search.includes('verify'))window.museumTest={diagnostics,rooms,scene,player,checkCollision,teleport,renderer,aim(y,p){yaw=y;pitch=p;applyCamera();},get discovery(){return discoveryTarget?.title;}};
 loadModel();
 

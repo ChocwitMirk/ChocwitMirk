@@ -1,0 +1,49 @@
+# Eyewitness Museum — Changelog
+
+## 2026-11-30 — V13 portable HTML test assembled (not merged)
+
+- Rebuilt downloadable HTML from the hosted museum UI and **exactly matching** embedded 3D geometry (9,254,032 base64 characters, FNV-1a32 `8b7d3d21`). Unlike old V10–V12 launchers, it **does not fetch and rewrite the hosted page with document.write**.
+- Added file-origin handling in staged `museum.js` so user HTML opened with `file://` loads the existing animal/fish/audio scripts from the **unchanged production website**.
+- Added an embedded-planet fallback; the downloadable V13 HTML carries the exact user-uploaded `planet_earth (1).glb` and `moon.glb` as gzip/base64 scripts, decoded with existing `unpack()`. GitHub's staging branch still lacks separate raw GLB asset files.
+- Published **only an isolated snapshot** `games/eyewitness-museum/staged-preview/museum-v13.js` on `main` (commit `d8b33600151f9d15346bf254b643facbfa82ea9f`), so HTML tests can use the preview JS without unverified large-repository jsDelivr dependencies. Did **not** replace `games/the-museum/index.html` or production `museum.js` / model assets / gamepad code.
+- Updated root `CHANGELOG.md` on `main` for this isolated test asset (commit `27e414c8279ef20b43d29af8c882903c5832e3b2`).
+- Tested static DOM elements, script path list, inline JavaScript syntax and both GLB gzip payload decompression. An automated Chromium graphical smoke test **did not complete** in this offline tool environment; external network access from local test environment is unavailable. Full Chrome, audio, gamepad, animation, and geometry QA **NOT VERIFIED**.
+- The physical aquarium enlargement remains unimplemented. See `QA_TEST_MATRIX.md` and `UPGRADE_CHECKLIST.md`.
+- Claude/user can inspect and test `Eyewitness_Museum_V13_Correct_Baseline_Test.html` with internet on, then report screenshots/errors before any merge.
+
+
+## 2026-11-30 — Stage two: episodes, photos, real planet loader and educational UX (NOT DEPLOYED)
+
+**Branch:** `eyewitness-staged-museum-upgrades-20261130` — continues from the protected, controller-capable `games/the-museum/museum.js` baseline. Live `main` and website left unchanged.
+
+- **Xbox accessibility:** released browser pointer lock and stopped movement when opening the episode directory, and extended the episode directory with Xbox **X** to open, D-pad to choose an episode, **A** to play and **B** to close (source-level integration; not physical-controller tested).
+- **Videos:** added eight physical in-room screening surfaces with user-provided YouTube IDs. Uses existing discoverable exhibit markers so keyboard `E` and Xbox `A` can start a documentary; Xbox `B` or Escape closes the theater, resets the iframe URL and stops playback. Added `EPISODES · V` gallery directory plus direct YouTube fallbacks. YouTube embedding permissions/streaming and screen positions NOT yet browser-tested.
+- **Wall pictures:** added selective back-facing picture orientation correction based on nearest-room direction and mesh normals. Logs `window.museumPosterOrientation` for review; correction is heuristic and requires visual QA, not a claim that every photo is correct.
+- **Earth and Moon:** added an optional, fault-tolerant GLB loader, centering and normalizing arbitrary GLB bounds, new Earth pedestal, slow 300-second Earth rotation, 420-second Moon motion and soft exhibit lamps. **Assets NOT uploaded to GitHub yet.** Requires exactly `assets/planet-earth.glb` and `assets/moon.glb` in the protected branch.
+- **Lighting refinement:** changed the quiet-room ambient attenuation to a gentler level and included active aquarium camera mode; avoids overly dark whole-museum transitions. Real browser visual review still required.
+- **Kid-friendly error UX:** now chooses from six museum-themed, playful error stories while preserving the technical error text and retry action.
+- **Coordination:** updated `UPGRADE_CHECKLIST.md`, added `QA_TEST_MATRIX.md` and `PLANET_ASSET_INSTALL.md` so Claude sees what is done and what is still blocked.
+- **Validation performed:** static JavaScript parse checks and source-preservation checks after patches; no full running-site test or physical Xbox test. DO NOT MERGE until QA passes.
+
+**Outstanding:** actual Earth/Moon binary asset commits, all-room picture direction verification, larger aquarium architecture/floor and collisions, visual placement of screens/pedestals/jellyfish/lighting, full Xbox/device QA and approval for the staged PR.
+
+
+## 2026-11-30 — Staged repairs on a protected GitHub branch (not deployed)
+
+**Branch:** `eyewitness-staged-museum-upgrades-20261130`  
+**Working main rollback SHA:** `042621d3f930858c0c70c11437083206a6ca5fa7`  
+**File modified:** `games/the-museum/museum.js`
+
+- Rebased the work on the real hosted museum JavaScript; preserved gamepad, asset loading, discovery system, real animals, music, and aquarium.
+- Removed the pair of hardcoded rectangular glass-window assemblies in the circular T. rex dome; GLB arches untouched.
+- Added adaptive pedestal platforms for five imported exhibits, measuring displayed geometry and aligning platform centers to actual bounds.
+- Grounded original volcano cone/lava model components by their world-space bounding box.
+- Added 24 smooth proximity-response ceiling lamps with slightly less overall ambient lighting and gentle room-specific aquarium/planetarium dimming.
+- Added 19 suspended translucent blue jellyfish with subtle animation in Marine Life.
+- Added playful rotating emoji loading effects and a dinosaur-themed loading-failure message, with a reload action.
+
+**Verification:** JavaScript syntax parse passed; source still contains controller, asset library, map and audio routines. **No interactive Chrome or physical Xbox QA yet. Do not claim completion or deploy to main based only on syntax.**
+
+**Unfinished:** mirrored pictures, Earth/Moon model publishing, aquarium architecture enlargement, integrated episodes, precise pedestal/model geometry inspections; see `UPGRADE_CHECKLIST.md`.
+
+**Windows G: drive:** not mounted here; update shared copy for Claude from this GitHub changelog when available.
