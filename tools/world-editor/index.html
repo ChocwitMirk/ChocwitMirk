@@ -586,7 +586,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.65.0';
+  CM.VERSION = '0.66.0';
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -16765,7 +16765,91 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         h('option', { value: 'realistic', selected: ed.world.settings.terrainStyle === 'realistic' }, 'Realistic (textured)'));
       el.append(h('div.section', null, h('h4', null, 'Display'), h('div.row', null, h('span.lbl', null, 'Ground'), look), h('div.row', null, h('span.lbl', null, 'Shading'), shade),
         h('div.muted', { style: { fontSize: '12px' } }, `Map ${ed.heightfield.size} × ${ed.heightfield.size} m · ${ed.heightfield.cells}² cells of ${ed.heightfield.cellSize} m · ${ed.terrainView.chunks.length} chunks`)));
+      this.arrangeSections();
       this.sync();
+    }
+
+    // ---- v0.66.0 (owner: "the sections i have selected in red need to be collapsable windows, the menus should be listed in
+    // this order top to bottom: sculpt and paint, Burrow Caves, map size, water. all the sections should be collapseable and
+    // should also be able to be reorgnaized outside of the order i just listed if wanted"). Every section of this tab gets a
+    // header: click it to fold the section away, drag its ⠿ handle to move it. The order and the folded sections are kept
+    // in this browser (localStorage) and survive a re-render, a reload and a new map. Reset order puts the default back.
+    static get SECTION_DEFAULT() { return ['sculpt & paint', 'burrow caves', 'map size', 'water']; }
+    static loadLayout() {
+      try { const v = JSON.parse(localStorage.getItem('cm.terrainSections.v1') || 'null'); if (v && Array.isArray(v.order)) return { order: v.order, closed: v.closed || {} }; } catch (_) { /* private mode */ }
+      return { order: null, closed: {} };
+    }
+    saveLayout() { try { localStorage.setItem('cm.terrainSections.v1', JSON.stringify(this.layout)); } catch (_) { /* private mode */ } }
+    arrangeSections() {
+      const el = this.el;
+      if (!document.getElementById('cm-sec-css')) {
+        const css = document.createElement('style'); css.id = 'cm-sec-css';
+        css.textContent = '.cm-sec > h4.cm-sec-head{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;margin-bottom:6px}'
+          + '.cm-sec > h4.cm-sec-head:hover{color:#ffd27a}'
+          + '.cm-sec-caret{display:inline-block;width:10px;transition:transform .15s;opacity:.8}'
+          + '.cm-sec.cm-closed .cm-sec-caret{transform:rotate(-90deg)}'
+          + '.cm-sec.cm-closed > :not(h4){display:none !important}'
+          + '.cm-sec.cm-closed > h4.cm-sec-head{margin-bottom:0}'
+          + '.cm-sec-grip{margin-left:auto;cursor:grab;opacity:.45;padding:0 4px;font-size:13px;letter-spacing:-2px}'
+          + '.cm-sec-grip:hover{opacity:1}'
+          + '.cm-sec.cm-dragging{opacity:.4}'
+          + '.cm-sec.cm-drop-before{box-shadow:0 -3px 0 #ffb44a}'
+          + '.cm-sec.cm-drop-after{box-shadow:0 3px 0 #ffb44a}'
+          + '.cm-sec-tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0 10px}';
+        document.head.appendChild(css);
+      }
+      // lift sections out of wrappers (the cave tool hands over Burrow Caves and Block Caves in one div)
+      for (const w of [...el.children]) {
+        if (w.classList.contains('section')) continue;
+        const inner = [...w.children].filter((c) => c.classList.contains('section'));
+        if (!inner.length) continue;
+        for (const sct of inner) el.insertBefore(sct, w);
+        if (!w.children.length) w.remove();
+      }
+      const keyOf = (sct) => { const t = sct.querySelector(':scope > h4'); return t ? t.textContent.split('·')[0].trim().toLowerCase() : null; };
+      const secs = [...el.children].filter((c) => c.classList.contains('section') && keyOf(c));
+      const L = this.layout || (this.layout = TerrainPanel.loadLayout());
+      const keys = secs.map(keyOf), D = TerrainPanel.SECTION_DEFAULT;
+      const order = (L.order || []).filter((k) => keys.includes(k));
+      for (const k of D) if (keys.includes(k) && !order.includes(k)) order.splice(L.order ? order.length : D.indexOf(k), 0, k);
+      for (const k of keys) if (!order.includes(k)) order.push(k);
+      const byKey = new Map(secs.map((sct) => [keyOf(sct), sct]));
+      const tools = h('div.cm-sec-tools', null,
+        h('button.btn.small', { title: 'Fold every section away', onclick: () => { for (const k of order) L.closed[k] = true; this.saveLayout(); this.render(); } }, 'Collapse all'),
+        h('button.btn.small', { title: 'Open every section', onclick: () => { L.closed = {}; this.saveLayout(); this.render(); } }, 'Expand all'),
+        h('button.btn.small', { title: 'Sculpt & paint, Burrow Caves, Map size, Water first, the rest after', onclick: () => { L.order = null; this.saveLayout(); this.render(); } }, 'Reset order'));
+      el.insertBefore(tools, el.firstChild);
+      let after = tools;
+      for (const k of order) { const sct = byKey.get(k); after.after(sct); after = sct; }
+      // headers: click folds, the grip drags
+      for (const [k, sct] of byKey) {
+        const head = sct.querySelector(':scope > h4');
+        sct.classList.add('cm-sec'); sct.dataset.sec = k;
+        sct.classList.toggle('cm-closed', !!L.closed[k]);
+        head.classList.add('cm-sec-head'); head.title = 'Click to fold or open · drag ⠿ to move';
+        head.prepend(h('span.cm-sec-caret', null, '▾'));
+        const grip = h('span.cm-sec-grip', { title: 'Drag to move this section', draggable: 'true' }, '⠿⠿');
+        head.append(grip);
+        head.addEventListener('click', (e) => { if (e.target === grip) return; L.closed[k] = !L.closed[k]; sct.classList.toggle('cm-closed', !!L.closed[k]); this.saveLayout(); });
+        grip.addEventListener('dragstart', (e) => { this._dragSec = k; sct.classList.add('cm-dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', k); e.dataTransfer.setDragImage(head, 10, 10); } catch (_) { /* old browsers */ } });
+        grip.addEventListener('dragend', () => { this._dragSec = null; for (const q of byKey.values()) q.classList.remove('cm-dragging', 'cm-drop-before', 'cm-drop-after'); });
+        sct.addEventListener('dragover', (e) => {
+          if (!this._dragSec || this._dragSec === k) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+          const r = sct.getBoundingClientRect(), before = e.clientY < r.top + Math.min(r.height / 2, 24);
+          sct.classList.toggle('cm-drop-before', before); sct.classList.toggle('cm-drop-after', !before);
+        });
+        sct.addEventListener('dragleave', () => sct.classList.remove('cm-drop-before', 'cm-drop-after'));
+        sct.addEventListener('drop', (e) => {
+          const from = this._dragSec; if (!from || from === k) return;
+          e.preventDefault();
+          const before = sct.classList.contains('cm-drop-before'), moving = byKey.get(from);
+          sct.classList.remove('cm-drop-before', 'cm-drop-after');
+          if (before) sct.before(moving); else sct.after(moving);
+          L.order = [...el.children].filter((c) => c.classList.contains('cm-sec')).map((c) => c.dataset.sec);
+          this.saveLayout();
+        });
+      }
     }
 
     async resize() {
