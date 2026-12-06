@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · World Editor v0.69.10: city assets and a Game picker
+
+- `tools/world-editor/` now serves v0.69.10 (was v0.69.9). Keeps `noindex`.
+  - **Assets → Game:** Looting Legends, 🏙 Cities or All. Cities shows the new city packs (buildings, vehicles, streets, props, trees); Looting Legends hides them.
+  - City packs made from the owner's Slices Pizza Game models, resized to Looting Legends scale (1 unit = 1 m). New folder `tools/world-editor/assets/packs/`: 17 CC-BY packs with credits in `CITY_PACKS_CREDITS.md`. Three packs under the Sketchfab Standard licence (Cartoon Town buildings and vehicles, Amusement Park) are left off the website and kept on the owner's G: drive.
+- Rollback revision: `21041ab`.
+
 ## 2026-12-06 · Looting Legends v0.7.126 playtest and World Editor v0.69.9: rope spots lie on the ground
 
 - `games/looting-legends-playtest/` now serves v0.7.126 (was v0.7.125): the dirt patch of each rope spot is tilted to the slope and laid over the cave floor like a blanket; the round patches of all cave entrances and exits bend over bumps.
