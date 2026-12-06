@@ -3,8 +3,8 @@
 ## 2026-12-06 · World Editor v0.69.13: labelled rig markers
 
 - `tools/world-editor/` now serves v0.69.13 (was v0.69.12). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
-  - Biped auto-rig places 13 labelled markers instead of about 30 joint dots: chin, shoulders, elbows, wrists, groin, knees and ankles (A = model's right, B = left), with a dashed centre line and a colour legend.
-  - Spine, neck, head top, collarbones, hips, hands and toes are worked out from the markers. **⋯ All joints** shows every joint for fine tuning.
+  - Biped auto-rig places 12 labelled markers instead of 27 joint dots: chin, shoulders, elbows, wrists, groin, knees and ankles (A = model's right, B = left), with a dashed centre line and a colour legend.
+  - Spine, neck, head top, collarbones, hips, hands and toes are worked out from the markers. **⋯ All joints** shows every joint for fine tuning. The chin marker starts nearer the real chin.
 - Rollback revision: `b988b5f`.
 
 ## 2026-12-06 · Looting Legends v0.7.132 playtest: 3D torch, more shared in multiplayer
