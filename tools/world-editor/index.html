@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.13: Meshy-style labelled rig markers (13) */
 /* v0.69.12: weights panel, protect-parts list, library remove */
 #cs .cs-wt { width: 320px; max-height: calc(100% - 24px); overflow: auto; }
 #cs .cs-rig select { background: var(--panel2, #22262f); color: var(--text); border: 1px solid var(--line2); border-radius: 5px; padding: 3px 4px; font: inherit; max-width: 100%; }
@@ -610,7 +611,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.12';
+  CM.VERSION = '0.69.13';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -22316,6 +22317,214 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>/* src/editor/rig-markers.js */
+/* v0.69.13 (Claude): Meshy-style labelled markers for the biped auto-rig. Instead of ~30 joint dots the place step shows
+ * 13 labelled markers (chin, shoulders, elbows, wrists, groin, knees, ankles; A = model's right, B = left). Every other
+ * joint (spine, neck, collarbones, hips, hand and toe ends) is worked out from them. "All joints" brings the old dots back. */
+(function (root) {
+  'use strict';
+  const CM = root.CM, AR = CM && CM.AutoRig;
+  if (typeof document === 'undefined' || !CM || !CM.CharacterStudio || !AR) return;
+  const P = CM.CharacterStudio.prototype;
+  const MK = [
+    { k: 'Chin', label: 'Chin', col: '#4ee6ff' },
+    { k: 'RightArm', label: 'Shoulder', tag: 'A', col: '#ffd54a', mirror: 'LeftArm' }, { k: 'LeftArm', label: 'Shoulder', tag: 'B', col: '#ffd54a', mirror: 'RightArm' },
+    { k: 'RightForeArm', label: 'Elbow', tag: 'A', col: '#5be35b', mirror: 'LeftForeArm' }, { k: 'LeftForeArm', label: 'Elbow', tag: 'B', col: '#5be35b', mirror: 'RightForeArm' },
+    { k: 'RightHand', label: 'Wrist', tag: 'A', col: '#ff6fd8', mirror: 'LeftHand' }, { k: 'LeftHand', label: 'Wrist', tag: 'B', col: '#ff6fd8', mirror: 'RightHand' },
+    { k: 'Groin', label: 'Groin', col: '#ffffff' },
+    { k: 'RightLeg', label: 'Knee', tag: 'A', col: '#ff9a3c', mirror: 'LeftLeg' }, { k: 'LeftLeg', label: 'Knee', tag: 'B', col: '#ff9a3c', mirror: 'RightLeg' },
+    { k: 'RightFoot', label: 'Ankle', tag: 'A', col: '#c6ff3c', mirror: 'LeftFoot' }, { k: 'LeftFoot', label: 'Ankle', tag: 'B', col: '#c6ff3c', mirror: 'RightFoot' },
+  ];
+  const BY = new Map(MK.map((m) => [m.k, m]));
+  const LEGEND = [['Chin', '#4ee6ff', ''], ['Shoulders', '#ffd54a', 'A/B'], ['Elbows', '#5be35b', 'A/B'], ['Wrists', '#ff6fd8', 'A/B'], ['Groin', '#ffffff', ''], ['Knees', '#ff9a3c', 'A/B'], ['Ankles', '#c6ff3c', 'A/B']];
+  const on = (R) => R && R.type === 'biped' && R.simple !== false;
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], lerp = (a, b, t) => add(a, mul(sub(b, a), t));
+
+  // markers from the current joints (first time, or after Auto-place / switching from "All joints")
+  function initMarkers(R) {
+    const J = R.joints, mx = R.mirrorX;
+    R.mk = {};
+    for (const m of MK) if (J[m.k]) R.mk[m.k] = J[m.k].slice();
+    R.mk.Chin = [mx, J.Head[1], J.Head[2]];
+    const up = lerp(J.LeftUpLeg, J.RightUpLeg, 0.5), kn = lerp(J.LeftLeg, J.RightLeg, 0.5);
+    R.mk.Groin = [mx, up[1] - 0.06 * (up[1] - kn[1]), up[2]];
+    // keep the estimated shapes of the parts the markers do not cover, relative to their marker
+    R.keep = {
+      top: J.HeadTop_End[1] - J.Head[1],
+      toe: { L: sub(J.LeftToeBase, J.LeftFoot), R: sub(J.RightToeBase, J.RightFoot), LE: sub(J.LeftToe_End, J.LeftFoot), RE: sub(J.RightToe_End, J.RightFoot) },
+    };
+  }
+  // all biped joints from the 13 markers
+  function derive(R) {
+    const J = R.joints, M = R.mk, mx = R.mirrorX, K = R.keep;
+    for (const m of MK) if (m.k !== 'Chin' && m.k !== 'Groin') J[m.k] = M[m.k].slice();
+    const chin = M.Chin, groin = M.Groin;
+    const sh = lerp(M.LeftArm, M.RightArm, 0.5), torso = Math.max(1e-4, sh[1] - groin[1]);
+    const kn = lerp(M.LeftLeg, M.RightLeg, 0.5);
+    J.Hips = [mx, groin[1] + 0.12 * torso, groin[2]];
+    J.Spine2 = [mx, sh[1] - 0.14 * torso, (sh[2] + groin[2]) / 2];
+    J.Spine = lerp(J.Hips, J.Spine2, 1 / 3); J.Spine1 = lerp(J.Hips, J.Spine2, 2 / 3);
+    J.Neck = [mx, sh[1] + 0.3 * Math.max(0, chin[1] - sh[1]), (sh[2] + chin[2]) / 2];
+    J.Head = [mx, chin[1], chin[2]];
+    J.HeadTop_End = [mx, chin[1] + Math.max(K.top, 0.25 * torso), chin[2]];
+    for (const S of ['Left', 'Right']) {
+      const arm = M[S + 'Arm'], fa = M[S + 'ForeArm'], hd = M[S + 'Hand'], knee = M[S + 'Leg'], ft = M[S + 'Foot'];
+      J[S + 'Shoulder'] = [mx + 0.32 * (arm[0] - mx), arm[1] - 0.03 * torso, (arm[2] + J.Spine2[2]) / 2];
+      J[S + 'Hand_End'] = add(hd, mul(sub(hd, fa), 0.42));
+      J[S + 'UpLeg'] = [mx + 0.85 * (knee[0] - mx), groin[1] + 0.06 * Math.max(0, groin[1] - kn[1]), groin[2]];
+      const t = K.toe[S[0]], te = K.toe[S[0] + 'E'];
+      J[S + 'ToeBase'] = add(ft, t); J[S + 'Toe_End'] = add(ft, te);
+    }
+  }
+  AR.deriveBipedFromMarkers = derive;
+
+  function letter(txt, col) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.font = 'bold 44px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(txt, 32, 34); g.fillStyle = col; g.fillText(txt, 32, 34);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    s.renderOrder = 32; s.userData.arHelper = true;
+    return s;
+  }
+
+  const markers = P._arMarkers;
+  P._arMarkers = function () {
+    const R = this.rig;
+    if (!on(R)) return markers.call(this);
+    this._arClearMarkers();
+    if (!R.mk) initMarkers(R);
+    derive(R);
+    const grp = (R.grp = new THREE.Group());
+    const rad = R.size * 0.019, geo = new THREE.SphereGeometry(rad, 18, 14);
+    R.dots = new Map(); R.tags = new Map();
+    for (const m of MK) {
+      const d = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: m.col, depthTest: false, transparent: true, opacity: 0.97 }));
+      d.renderOrder = 31; d.userData.joint = m.k; d.userData.arHelper = true;
+      const ring = new THREE.Mesh(new THREE.SphereGeometry(rad * 1.35, 18, 14), new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true, opacity: 0.55 }));
+      ring.renderOrder = 30; ring.userData.arHelper = true; d.add(ring); ring.position.set(0, 0, 0);
+      grp.add(d); R.dots.set(m.k, d);
+      if (m.tag) { const s = letter(m.tag, m.col); s.scale.setScalar(R.size * 0.05); grp.add(s); R.tags.set(m.k, s); }
+    }
+    // centre line for symmetry
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    R.centre = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: 0x9fe8ff, dashSize: R.size * 0.02, gapSize: R.size * 0.014, depthTest: false, transparent: true, opacity: 0.8 }));
+    R.centre.renderOrder = 29; R.centre.userData.arHelper = true; grp.add(R.centre);
+    // faint skeleton so it is clear what the markers drive
+    const T = AR.TEMPLATES.biped, sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(T.length * 6), 3));
+    R.lines = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.28 }));
+    R.lines.renderOrder = 28; grp.add(R.lines);
+    this.scene.add(grp);
+    this._arSync();
+  };
+  const sync = P._arSync;
+  P._arSync = function () {
+    const R = this.rig;
+    if (!on(R) || !R.tags) return sync.call(this);
+    derive(R);
+    const J = R.joints, M = R.mk;
+    for (const m of MK) {
+      const d = R.dots.get(m.k), p = M[m.k];
+      d.position.fromArray(p);
+      const hot = R.sel === m.k || R.hover === m.k;
+      d.scale.setScalar(hot ? 1.45 : 1);
+      d.children[0].material.color.setHex(R.sel === m.k ? 0xffffff : 0x000000);
+      d.children[0].material.opacity = R.sel === m.k ? 0.9 : 0.55;
+      const s = R.tags.get(m.k);
+      if (s) s.position.set(p[0] + (m.tag === 'A' ? -1 : 1) * R.size * 0.045, p[1] + R.size * 0.03, p[2]);
+    }
+    const ys = [J.HeadTop_End[1], J.LeftFoot[1], J.RightFoot[1]];
+    const a = R.centre.geometry.attributes.position, z = M.Groin[2];
+    a.setXYZ(0, R.mirrorX, Math.min(...ys) - R.size * 0.06, z); a.setXYZ(1, R.mirrorX, Math.max(...ys) + R.size * 0.06, z);
+    a.needsUpdate = true; R.centre.computeLineDistances(); R.centre.geometry.computeBoundingSphere();
+    const T = AR.TEMPLATES.biped, b = R.lines.geometry.attributes.position;
+    T.forEach((t, i) => { const p = J[t.parent] || J[t.name], q = J[t.name]; b.setXYZ(i * 2, p[0], p[1], p[2]); b.setXYZ(i * 2 + 1, q[0], q[1], q[2]); });
+    b.needsUpdate = true; R.lines.geometry.computeBoundingSphere();
+  };
+  let ray = null, ndc = null;
+  const move = P._arMove;
+  P._arMove = function (e) {
+    const R = this.rig;
+    if (!on(R) || !R.tags || !R.drag || R.step !== 'place') return move.call(this, e);
+    const r = this.renderer.domElement.getBoundingClientRect();
+    if (!ray) { ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); }
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, this.camera);
+    const hit = new THREE.Vector3();
+    if (!ray.ray.intersectPlane(R.drag.plane, hit)) return;
+    const m = BY.get(R.drag.name);
+    if (!m) return;
+    const p = hit.toArray();
+    if (!m.mirror) p[0] = R.mirrorX; // chin and groin stay on the centre line
+    R.mk[m.k] = p;
+    if (R.sym && m.mirror) R.mk[m.mirror] = [2 * R.mirrorX - p[0], p[1], p[2]];
+    this._arSync();
+  };
+  P._arHoverLabel = (function (orig) {
+    return function (name) {
+      const R = this.rig;
+      if (!on(R)) return orig.call(this, name);
+      const el = this._arPanel.querySelector('.ar-hover');
+      if (!el) return;
+      const m = BY.get(name) || BY.get(R.sel);
+      el.textContent = m ? (BY.get(name) ? '' : 'Selected: ') + m.label + (m.tag ? ' ' + m.tag + (m.tag === 'A' ? ' (model’s right)' : ' (model’s left)') : '') : 'Hover a marker to see which one it is';
+      el.querySelectorAll && this._arPanel.querySelectorAll('.ar-mk li').forEach((li) => li.classList.toggle('on', !!m && li.dataset.mk === m.label));
+    };
+  })(P._arHoverLabel);
+
+  const render = P._arRender;
+  P._arRender = function () {
+    render.call(this);
+    const R = this.rig, el = this._arPanel;
+    if (!R || R.step !== 'place' || R.type !== 'biped') return;
+    const row = el.querySelector('[data-ar="reset"]');
+    if (row && !el.querySelector('[data-ar="simple"]')) {
+      const b = document.createElement('button');
+      b.dataset.ar = 'simple'; b.className = on(R) ? '' : 'on';
+      b.title = on(R) ? 'Show every joint (spine, neck, collarbones, toes…) for fine tuning' : 'Back to the 13 labelled markers';
+      b.textContent = on(R) ? '⋯ All joints' : '⋯ All joints ✓';
+      row.after(b);
+    }
+    if (!on(R)) return;
+    const p = [...el.querySelectorAll('p')].find((q) => /^Drag the dots/.test(q.textContent));
+    if (p) p.textContent = 'Place markers on the corresponding positions. More precise markers give better animation effects.';
+    const lg = el.querySelector('.ar-legend');
+    if (lg) {
+      lg.outerHTML = `<ul class="ar-mk">${LEGEND.map(([n, c, t]) => `<li data-mk="${n.replace(/s$/, '')}"><i style="background:${c}"></i>${n}${t ? ` <b>${t}</b>` : ''}</li>`).join('')}</ul>
+        <div class="ar-legend muted">A = model’s right, B = model’s left · the dashed line is the centre · orbit with right-drag / scroll</div>`;
+    }
+    const h = el.querySelector('.ar-hover'); if (h) h.textContent = 'Hover a marker to see which one it is';
+  };
+  const action = P._arAction;
+  P._arAction = function (a, x) {
+    const R = this.rig;
+    if (a === 'simple' && R) {
+      if (on(R)) { derive(R); R.simple = false; } else { R.simple = true; initMarkers(R); }
+      R.sel = R.hover = null; this._arMarkers(); return this._arRender();
+    }
+    if (a === 'reset' && R) R.mk = null;
+    if (a === 'to-place' && R && R.estType !== R.type) R.mk = null;
+    return action.call(this, a, x);
+  };
+  const place = P._arPlace;
+  P._arPlace = function (keep) {
+    const R = this.rig;
+    if (R && (!R.joints || R.estType !== R.type || (!keep && !R.mesh))) R.mk = null;
+    return place.call(this, keep);
+  };
+  const st = document.createElement('style');
+  st.textContent = `.ar-mk{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:12px}
+    .ar-mk li{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:4px}
+    .ar-mk li.on{background:rgba(255,255,255,.12)}
+    .ar-mk i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
+    .ar-mk b{margin-left:auto;opacity:.65;font-weight:600}`;
+  document.head.appendChild(st);
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
 <script>/* src/editor/anim-previews.js */
 /* Animation previews on one model: every picture in the Character Studio's animation library shows the same character
  * (e.g. your crash test dummy) doing that motion, in its own colours, instead of a grey copy of whatever model the
