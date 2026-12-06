@@ -22193,7 +22193,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     if (!W) return;
     switch (a) {
       case 'close': return this._wtClose();
-      case 'tab': W.tab = el.dataset.tab; W.mode = W.tab === 'jiggle' ? 'view' : 'paint'; break;
+      case 'tab': W.tab = el.dataset.tab; W.mode = W.tab === 'jiggle' ? 'view' : 'paint'; if (W.ring) W.ring.visible = false; if (!W.testing) this._wtHeat(W.tab === 'weights'); break;
       case 'mode': W.mode = el.dataset.mode; break;
       case 'brush': W.brush = el.dataset.brush; W.mode = 'paint'; break;
       case 'heat': this._wtHeat(!W.heatOn); break;
