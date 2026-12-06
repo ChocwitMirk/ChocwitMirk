@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.125 playtest and World Editor v0.69.8: caves, darkness, building anywhere, steadier menus
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.125 (was v0.7.124). No new asset files.
+  - Start menu fits on one screen (story on the left, name and character on the right; shrinks to fit small windows).
+  - No Captain Seahorse or dive prompts from caves underneath; the dive spot moved off the small start island to the big island's south beach (an editor "dive area" zone can place it).
+  - No sea inside caves: no wading, splashing or sea surface underground, except pools made with the editor's new Cave water tool.
+  - Your character no longer glows: caves are pitch dark and nights much darker without a light source or light spell.
+  - No "Switch character" in the inventory or the pause menu; you change class only at the Oracle.
+  - Build anywhere on dry land (not in the mainland town). Outside building zones creatures hit buildings 3× harder. Buildings wear down and collapse in about 36 hours unless repaired (R / controller Y in build mode).
+  - One NPC talk menu (no extra yellow text over the head while talking).
+  - The pause menu keeps the same size and position on every tab.
+- `tools/world-editor/` now serves World Editor v0.69.8 (was v0.69.7). It keeps the `noindex` tag.
+  - New **Cave water** tool under Burrow Caves; new Zone type **dive area**.
+- Tested before pushing (headless Chrome + node): start menu at six window sizes, cave checks, Oracle flow, building zone/decay/repair, pause menu tab sizes, requirements QA run. Not yet played by hand.
+- Rollback revision: `f164303` (latest `main` when this was pushed).
+
 ## 2026-12-05 · Looting Legends v0.7.124 playtest and World Editor v0.69.7: Oracle back, deer spread, new start screen, editor fixes
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.124 (was v0.7.123). No new asset files.
