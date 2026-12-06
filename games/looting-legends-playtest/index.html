@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.123 — 12/05/2026</title>
+<title>Looting Legends Movement Lab — v0.7.124 — 12/05/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
@@ -890,7 +890,15 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #inv .character-toggle {display:block;margin:7px auto 0;padding:5px 12px;border:0;background:transparent;color:#e1c8a4;cursor:pointer}
 @media(max-width:500px){#inv,#inv.tree-open{width:calc(100vw - 12px);right:6px;top:6px;bottom:6px}#inv .inv-frame{padding:9px}#inv .inv-tabs button{font-size:13px}#inv .slot-name{font-size:9px}}
 </style>
-<style>body.critical-health::after{content:"";position:fixed;inset:0;z-index:12;pointer-events:none;box-shadow:inset 0 0 9vmin 1vmin #a50b17b0}#catch-banner{position:fixed;left:50%;top:19%;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;font:700 18px Georgia,serif;padding:.5em 1em;background:#35261d;color:#ffe1a1;border:1px solid #bc994f;border-radius:.5em;z-index:18;pointer-events:none}.pad-item-info{padding:.45em;color:#ffe4b1}#catch-banner[hidden]{display:none}#catch-banner .catch-fish{width:56px;height:56px;font-size:44px;line-height:56px;text-align:center;object-fit:contain;animation:catch-pop .35s ease-out}@keyframes catch-pop{from{transform:scale(.3) rotate(-25deg)}to{transform:scale(1) rotate(0)}}</style></head>
+<style>body.critical-health::after{content:"";position:fixed;inset:0;z-index:12;pointer-events:none;box-shadow:inset 0 0 9vmin 1vmin #a50b17b0}#catch-banner{position:fixed;left:50%;top:19%;transform:translateX(-50%);display:flex;align-items:center;gap:.6em;font:700 18px Georgia,serif;padding:.5em 1em;background:#35261d;color:#ffe1a1;border:1px solid #bc994f;border-radius:.5em;z-index:18;pointer-events:none}.pad-item-info{padding:.45em;color:#ffe4b1}#catch-banner[hidden]{display:none}#catch-banner .catch-fish{width:56px;height:56px;font-size:44px;line-height:56px;text-align:center;object-fit:contain;animation:catch-pop .35s ease-out}@keyframes catch-pop{from{transform:scale(.3) rotate(-25deg)}to{transform:scale(1) rotate(0)}}</style><style>/* v0.7.124: the start screen's story */
+#intro .story{margin:2px 0 18px;padding:18px 26px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(255,248,226,.55),rgba(240,222,180,.35));box-shadow:inset 0 0 0 1px rgba(122,82,40,.25);color:#3a2412;font:500 19px/1.5 "Cormorant Garamond",Georgia,"Times New Roman",serif;text-align:center}
+#intro .story h3{margin:0 0 10px;font:700 24px/1.2 Cinzel,"Trajan Pro",Georgia,serif;letter-spacing:.06em;color:#7a3d0c;text-shadow:0 1px 0 rgba(255,245,215,.8)}
+#intro .story p{margin:0 0 10px}
+#intro .story .ask{font-style:italic;font-weight:600;font-size:21px;color:#6a2f08}
+#intro .story .motto{font:700 17px Cinzel,Georgia,serif;letter-spacing:.14em;color:#8a4a0c;margin:12px 0}
+#intro .story p:last-child{margin-bottom:0}
+@media (max-width:600px){#intro .story{font-size:17px;padding:14px 14px}#intro .story h3{font-size:20px}}
+</style></head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Movement Lab 3D view"></canvas>
 
@@ -915,55 +923,17 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
     <p class="eyebrow">Looting Legends · <span id="intro-ver"></span></p>
     <h1>Home Island</h1>
     <div class="ll-page">
-    <p class="lede">You start on your own small island, north of the big one. Fight, loot and build here: until level 8 you use the practice spells, then your class opens, and from level 10 Captain Seahorse sails you to the Mainland. Your island never allows PvP. Bottom left shows what you can do right now; Esc opens the settings.</p>
-    <div class="cols">
-      <div><h4>Keyboard &amp; mouse</h4><ul>
-        <li><span class="glyphs"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Move</li>
-        <li><span class="glyphs"><kbd>Mouse</kbd></span>Look</li>
-        <li><span class="glyphs"><kbd>Space</kbd></span>Jump</li>
-        <li><span class="glyphs"><kbd>Shift</kbd></span>Run (hold)</li>
-        <li><span class="glyphs"><kbd>Q</kbd></span>Dodge roll</li>
-        <li><span class="glyphs"><kbd>LMB</kbd></span>Attack</li>
-        <li><span class="glyphs"><kbd>RMB</kbd></span>Heavy attack</li>
-        <li><span class="glyphs"><kbd>R</kbd></span>Attack spell</li>
-        <li><span class="glyphs"><kbd>F</kbd></span>Heal / support spell</li>
-        <li><span class="glyphs"><kbd>G</kbd></span>Use rune</li>
-        <li><span class="glyphs"><kbd>T</kbd></span>Interact: talk, loot, pick up, use</li>
-        <li><span class="glyphs"><kbd>Tab</kbd></span>Spell &amp; hotkey wheel</li>
-        <li><span class="glyphs"><kbd>1</kbd>–<kbd>8</kbd></span>Hotkeys</li>
-        <li><span class="glyphs"><kbd>I</kbd></span>Inventory</li>
-        <li><span class="glyphs"><kbd>B</kbd></span>Build</li>
-        <li><span class="glyphs"><kbd>V</kbd></span>Camera</li>
-        <li><span class="glyphs"><kbd>Esc</kbd></span>Menu &amp; settings</li>
-      </ul></div>
-      <div><h4>Xbox controller</h4><ul>
-        <li><span class="glyphs"><span class="pad pad-stick">LS</span></span>Move</li>
-        <li><span class="glyphs"><span class="pad pad-stick">RS</span></span>Look</li>
-        <li><span class="glyphs"><span class="pad pad-a">A</span></span>Jump</li>
-        <li><span class="glyphs"><span class="pad pad-b">B</span></span>Dodge roll</li>
-        <li><span class="glyphs"><span class="pad pad-stick">L3</span></span>Run</li>
-        <li><span class="glyphs"><span class="pad pad">RT</span></span>Attack (hold: heavy)</li>
-        <li><span class="glyphs"><span class="pad pad-stick">RB</span></span>Attack spell</li>
-        <li><span class="glyphs"><span class="pad pad-x">X</span></span>Heal / support · interact</li>
-        <li><span class="glyphs"><span class="pad pad-y">Y</span></span>Use rune</li>
-        <li><span class="glyphs"><span class="pad pad-stick">LB</span></span>Spell &amp; hotkey wheel (hold)</li>
-        <li><span class="glyphs"><span class="pad pad-stick">LT</span></span>Lock on</li>
-        <li><span class="glyphs"><span class="pad pad-stick">D-pad</span></span>Hotkeys</li>
-        <li><span class="glyphs"><span class="pad pad-stick">R3</span></span>Camera</li>
-        <li><span class="glyphs"><span class="pad pad-stick">View</span></span>Inventory</li>
-        <li><span class="glyphs"><span class="pad pad-stick">☰</span></span>Menu &amp; settings</li>
-      </ul></div>
+    <!-- v0.7.124 (owner, 12/05): the start screen tells the story (his words, exactly) instead of listing the controls -->
+    <div class="story">
+      <h3>Welcome to Looting Legends</h3>
+      <p>You awaken on the shores of a small island. Everything you once had is gone&hellip; even your memories. Your past is a mystery, and your future is yours to shape.</p>
+      <p class="ask">But first, what was your name again?</p>
+      <p>Choose carefully. This name will follow you throughout your adventure, regardless of your class. It is how other players and NPCs will know you.</p>
+      <p>Here, on this humble island, you&rsquo;ll rediscover who you are and discover who you could become.</p>
+      <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
+      <p>Learn to survive, gather resources, hone your skills, and carve out a place in this unfamiliar world.</p>
+      <p>Upon reaching level 8, you&rsquo;ll unlock the ability to choose your class and begin mastering its unique abilities. You may switch between classes throughout your adventure, but each class maintains its own experience, levels, and skills. Your progress is never lost when switching between them.</p>
     </div>
-    <ul class="touch-cols">
-      <li><span class="tb">&#9678;</span>Left thumb: walk</li>
-      <li><span class="tb">&#8596;</span>Drag on the right side: look around</li>
-      <li><span class="tb" style="background:rgba(79,174,69,.7)">Jump</span>Jump (hold for higher)</li>
-      <li><span class="tb" style="background:rgba(217,72,59,.65)">Roll</span>Dodge roll</li>
-      <li><span class="tb">Run</span>Run on / off</li>
-      <li><span class="tb">View</span>First / third person</li>
-      <li><span class="tb">Cam</span>Camera distance: Near, Mid, Far (or pinch on the right)</li>
-      <li><span class="tb">&#9776;</span>Menu, settings and outfits</li>
-    </ul>
     <div class="name-box">
       <label for="pname">Your character's name</label>
       <input id="pname" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Type a name">
@@ -6838,7 +6808,7 @@ function makeLandmark(id) {
   return root;
 }
 
-return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get FARMERS_CATALOG() { return FARMERS_CATALOG; }, get LANDMARKS() { return LANDMARKS; }, get UNDERWATER_PROPS() { return UNDERWATER_PROPS; }, get PITS() { return PITS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get shaftArrays() { return shaftArrays; }, get pitArrays() { return pitArrays; }, get makeShaft() { return makeShaft; }, get makeLandmark() { return makeLandmark; } };
+return { get ORACLE_STATUE() { return ORACLE_STATUE; }, get SMALL_CHEST() { return SMALL_CHEST; }, get TREASURE_CHEST() { return TREASURE_CHEST; }, get FARMERS_CATALOG() { return FARMERS_CATALOG; }, get LANDMARKS() { return LANDMARKS; }, get UNDERWATER_PROPS() { return UNDERWATER_PROPS; }, get PITS() { return PITS; }, get CAVE_WAYS() { return CAVE_WAYS; }, get landmarkArrays() { return landmarkArrays; }, get shaftArrays() { return shaftArrays; }, get pitArrays() { return pitArrays; }, get makeShaft() { return makeShaft; }, get makeLandmark() { return makeLandmark; } };
 })();
 
 // ===== app/view/underwater-view.js
@@ -16358,7 +16328,7 @@ function mapItemServerId(object) {
 const basicIds = new Set([...BASIC_SHARED_ITEMS, 1226,2008,2011,2012,2014,2023,2033,2034,2327,2328,2571,2572,2573,2574,2575,2576,2577,3744,5743,5805,5806,5807,6093,6107,7243,7582,7583,7679,7738,7955,7968,8209,8368,8597,8599,8695,8698,9062,9063,9064,9065,9066,9067,9081,9815,9816,10070,10676,10682,10688,11832,12541,14327,14333,14334,14353,19405,19409,19503]);
 const isBasicSharedItem = (id) => basicIds.has(id);
 
-return { get BASIC_SHARED_ITEMS() { return BASIC_SHARED_ITEMS; }, get BUNDLED_SHARED_ITEMS() { return BUNDLED_SHARED_ITEMS; }, get BLUEBERRY_BUSH() { return BLUEBERRY_BUSH; }, get BERRY_BUSH_IDS() { return BERRY_BUSH_IDS; }, get isSolidCatalogProp() { return isSolidCatalogProp; }, get hasBundledItem() { return hasBundledItem; }, get mapItemServerId() { return mapItemServerId; }, get isBasicSharedItem() { return isBasicSharedItem; } };
+return { get BLUEBERRY_BUSH() { return BLUEBERRY_BUSH; }, get BUSH_PICKED() { return BUSH_PICKED; }, get BLUEBERRY() { return BLUEBERRY; }, get BASIC_SHARED_ITEMS() { return BASIC_SHARED_ITEMS; }, get BUNDLED_SHARED_ITEMS() { return BUNDLED_SHARED_ITEMS; }, get BERRY_BUSH_IDS() { return BERRY_BUSH_IDS; }, get isSolidCatalogProp() { return isSolidCatalogProp; }, get hasBundledItem() { return hasBundledItem; }, get mapItemServerId() { return mapItemServerId; }, get isBasicSharedItem() { return isBasicSharedItem; } };
 })();
 
 // ===== app/view/item-art.js
@@ -16898,10 +16868,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.6.html (editor v0.69.6). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.7.html (editor v0.69.7). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.6";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.6.html";
+const EDITOR_LIBRARY_VERSION = "0.69.7";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.7.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -16914,7 +16884,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.6';
+  CM.VERSION = '0.69.7';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -29683,7 +29653,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.123';
+const VERSION = '0.7.124';
 const BUILD_DATE = '12/05/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -35102,6 +35072,9 @@ inv.onLevelUp = (level, previous) => {
   hud.toast('You advanced to level ' + level + '. Press K to spend your skill point.', 3);
 };
 inv.setLegend(state.outfit);
+// v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
+const DROP_CAP = 200;
+const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
 const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
@@ -35114,8 +35087,15 @@ const invUI = new InventoryUI(inv, {
     const n=it.stack?inv.count(id):1;
     const pile=it.stack && carry.objs.find(o=>o!==carry.held && o.item===id && Math.hypot(o.x-x,o.y-y,o.z-z)<0.6);
     if(pile){pile.n+=n;pile.weight=Math.max(.2,(it.weight||1)*pile.n/35);pile.name=pile.n+' x '+it.name;carry.save();}
-    else if(carry.objs.filter(o=>o.kind==='item').length>=200)return 'Pick up a loose item to make room here.';
-    else if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
+    else {
+      // v0.7.124: items stay on the ground until the area holds DROP_CAP of them; then the oldest loose item crumbles away
+      // (Tibia-style decay), so dropping always works and the area never fills with more than DROP_CAP meshes
+      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held);
+      let crumbled=0;
+      while(loose.length>=DROP_CAP){const old=loose.reduce((a,b)=>dropAge(a)>=dropAge(b)?a:b);loose.splice(loose.indexOf(old),1);carry.remove(old);crumbled++;}
+      if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
+      if(crumbled)hud.toast('The oldest item lying here crumbled away.',1.6);
+    }
     inv.dropFromBag(index);return 'Dropped '+(n>1?n+' × ':'')+it.name+'.';
   },
   canUseClass: allowedClass,
@@ -35554,7 +35534,7 @@ function levelNotices() {
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
-      ['Your class', 'Knight, Paladin, Sorcerer and Druid are open now: wear a class outfit and its spells are yours (the spell wheel shows them).'],
+      ['Your class', 'Knight, Paladin, Sorcerer and Druid are open now. Climb to the Oracle on top of your Home Island and speak to her to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
   }
@@ -35634,6 +35614,25 @@ function attachMapSpawns() {
     return !!s.type;
   });
 }
+// v0.7.124 (owner: "Deer spawns need to be distributed more evenly throughout the island instead of being concentrated in
+// certain areas"): a deer from any deer spawn area appears anywhere on that spawn's island within SPREAD radius, at the
+// open spot farthest from the deer already about (best of 14 tries), so the herds spread out instead of bunching. The map's
+// spawn areas still decide how many deer there are and where the island is.
+const SPREAD_CREATURES = { deer: 120 };
+function spreadSpot(s, P) {
+  const R = SPREAD_CREATURES[String(s.creature).toLowerCase()], side = (z) => (areaKey === 'island' && world.home ? z < CROSSING_Z : true);
+  const mine = side(s.pos[2]), others = creatures.list.filter((c) => !c.dead && c.kind && c.kind.toLowerCase() === String(s.creature).toLowerCase());
+  let best = null, bestD = -1;
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R;
+    const sp = findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
+    if (!sp || sp.fallback || side(sp.z) !== mine || world.isDeepWater(sp.x, sp.z) || Math.hypot(sp.x - P.x, sp.z - P.z) < 12) continue;
+    if (world.caves && world.caves.under(sp.x, (sp.y ?? world.terrainHeight(sp.x, sp.z)) + 0.6, sp.z)) continue;
+    const d = others.reduce((m, c) => Math.min(m, Math.hypot(c.x - sp.x, c.z - sp.z)), 1e9);
+    if (d > bestD) { bestD = d; best = sp; }
+  }
+  return best || findStandSpot(world, s.pos[0], s.pos[2], { area: areaKey, maxR: 6, allowRoof: false });
+}
 function updateMapSpawns(dt) {
   // v0.7.19: nothing spawns until you're in the game with your character loaded, then one at a time
   if (!hud.started || !(hero.loaded || hero.error)) return;
@@ -35653,7 +35652,7 @@ function updateMapSpawns(dt) {
     if (want <= 0 || total >= CAP) continue;
     // a spot inside the spawn circle, on land, out of your sight line if it can be
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (s.r || 10);
-    const spot = s.inCave
+    const spot = !s.inCave && SPREAD_CREATURES[String(s.creature).toLowerCase()] ? spreadSpot(s, P) : s.inCave
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
@@ -35984,6 +35983,16 @@ function attachWorldSystems(key) {
   caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   placeCaveWays();
   farm.attach(world, areaGroup, key, home ? starterIsland : null).then(() => {
+    // v0.7.124: a campfire saved while the stand-in island showed (before the map loaded) sits at the stand-in's coordinates,
+    // which on the map are in the middle of the big island; it, the stash chest, the catalog and the Oracle went there with it.
+    // On the map, a campfire far from the camp is put back by the camp.
+    if (home && world.home) {
+      const C = world.plan.coop, want = spotNear(C.x + 1, C.z + 7, 6);
+      for (const h of farm.heaters.filter((q) => q.kind === 'campfire' && Math.hypot(q.x - want.x, q.z - want.z) > 40)) {
+        if (h.mesh && h.mesh.parent) h.mesh.parent.remove(h.mesh);
+        farm.heaters.splice(farm.heaters.indexOf(h), 1); farm.save();
+      }
+    }
     if (home && !farm.heaters.some((h) => h.kind === 'campfire')) { const C = (world.plan || ISLAND_PLAN).coop, f = spotNear(C.x + 1, C.z + 7, 6); farm.addHeater('campfire', f.x, f.z); }
     if (home) { placeHomeLandmarks(); placeQuestChests(); placeCaveProps(); }
   }).catch((e) => console.warn('farm', e));
@@ -37668,7 +37677,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input };
+window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

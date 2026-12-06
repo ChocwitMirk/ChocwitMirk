@@ -587,7 +587,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.6';
+  CM.VERSION = '0.69.7';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -4324,7 +4324,8 @@ varying vec2 vCmXZ;
 float cmH21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float cmN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cmH21(i), cmH21(i + vec2(1.0, 0.0)), f.x), mix(cmH21(i + vec2(0.0, 1.0)), cmH21(i + vec2(1.0, 1.0)), f.x), f.y); }
-float cmFoamAmt; vec3 cmWN;`;
+float cmFoamAmt; vec3 cmWN;
+`;   // v0.69.7: ends with a line break, so three.js's next #define starts on its own line (the water shader failed to compile)
 
   function hexColor(s) { return new THREE.Color(s); } // THREE.Color takes sRGB hex and stores linear
 
@@ -21011,9 +21012,11 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     });
     a.needsUpdate = true; R.lines.geometry.computeBoundingSphere();
   };
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  // v0.69.7 (Claude): made on first use; this block runs before window.THREE exists ("THREE is not defined" on load)
+  let ray = null, ndc = null;
   P._arPick = function (e) {
     const R = this.rig, r = this.renderer.domElement.getBoundingClientRect();
+    if (!ray) { ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); }
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, this.camera);
     // nearest dot to the pointer on screen (within a few pixels), not just the first hit
@@ -21046,6 +21049,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       return;
     }
     const r = this.renderer.domElement.getBoundingClientRect();
+    if (!ray) { ray = new THREE.Raycaster(); ndc = new THREE.Vector2(); }
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, this.camera);
     const hit = new THREE.Vector3();

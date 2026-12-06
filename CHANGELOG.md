@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-05 · Looting Legends v0.7.124 playtest and World Editor v0.69.7: Oracle back, deer spread, new start screen, editor fixes
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.124 (was v0.7.123). No new asset files.
+  - **Fixed:** the Oracle, the stash chest, Farmer's Catalog and quest chests were missing in every build since about v0.7.106, because of a bundling bug. The Oracle now stands on top of the Home Island's hill, and you change class there.
+  - **Fixed:** a campfire saved before the map finished loading no longer ends up in the middle of the big island.
+  - **Deer** spread out across the Hunting Island instead of bunching at two spots.
+  - **Dropped items** stay on the ground; past 200 in an area, the oldest crumbles away instead of dropping being refused.
+  - **Start screen:** the owner's welcome story in a storybook font. The control lists are gone.
+- `tools/world-editor/` now serves World Editor v0.69.7 (was v0.69.6). It keeps the `noindex` tag.
+  - The water shader compiles again. It was missing a line break, the same in v0.68.0.
+  - The "THREE is not defined" error on load is gone (Auto-rig picker).
+- Tested before pushing (headless Chrome, game started):
+  - Oracle on the hilltop; class change only there.
+  - Level-up refill, low-health edges, corpse, loot prompt, controller drop and settings size.
+  - Deer spread; 200-item cap.
+  - Editor loads without the THREE error.
+  - Not yet played by hand.
+- Rollback revision: `58a0fb8` (latest `main` when this was pushed).
+
 ## 2026-12-05 · Looting Legends v0.7.123 playtest and World Editor v0.69.6: Tutorial Island base map, Magic Rope for all, ChatGPT's item models
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.123 (was v0.7.116). It includes ChatGPT's v0.7.117–v0.7.121 work and Claude's v0.7.122–v0.7.123.
