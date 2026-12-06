@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.131 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.132 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4493,7 +4493,57 @@ function rodOf(el = 'earth', power = 1) {
   return shadowed(g);
 }
 // gear makers the inventory uses to show what you have equipped
-const GEAR = { sword, axe, club, spear, bow, crossbow, wand: wandOf, rod: rodOf, staff, shield, backpack, pouch, hat };
+// v0.7.132: a torch, lamp or candle held in the off hand (shield slot), in 3D. The off-hand socket faces a shield
+// out from the back of the hand, so the light sits in an inner group moved back to the grip, held like a sword.
+// The flame always burns upward whatever the hand does; lit = false shows it out (under the sea).
+const _q = new THREE.Quaternion(), _up = new THREE.Quaternion();
+function flame(size) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+  const core = new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+  const g = new THREE.Group();
+  const outer = new THREE.Mesh(new THREE.ConeGeometry(size * 0.55, size * 1.6, 10), mat); outer.position.y = size * 0.7;
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(size * 0.3, size * 1.0, 8), core); inner.position.y = size * 0.45;
+  g.add(outer, inner);
+  outer.onBeforeRender = () => {
+    const t = performance.now() / 1000;
+    // always upright: undo the hand's turn
+    if (g.parent) { g.parent.getWorldQuaternion(_q); g.quaternion.copy(_up.identity()).premultiply(_q.invert()); }
+    const f = 1 + Math.sin(t * 17) * 0.08 + Math.sin(t * 29 + 1.3) * 0.06;
+    g.scale.set(1 / f ** 0.5, f, 1 / f ** 0.5);
+    mat.opacity = 0.75 + Math.sin(t * 23) * 0.12;
+  };
+  return g;
+}
+function heldLight(kind = 'torch', lit = true) {
+  const g = new THREE.Group(), grip = new THREE.Group(), inner = new THREE.Group();
+  grip.rotation.y = Math.PI / 2; grip.position.set(0, 0.045, -0.13);
+  inner.rotation.x = 0.85;                      // tipped up out of the fist
+  inner.scale.setScalar(1.45);
+  g.add(grip); grip.add(inner);
+  let top = 0.4, fs = 0.07;
+  if (kind === 'torch') {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.48, 8), M(0x6b4424, 0.9)); stick.rotation.x = Math.PI / 2; stick.position.z = 0.12;
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.1, 8), M(0x3a2a1a, 0.95)); wrap.rotation.x = Math.PI / 2; wrap.position.z = 0.38;
+    const ember = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshBasicMaterial({ color: lit ? 0xff6a1a : 0x2a1a10 })); ember.position.z = 0.43;
+    inner.add(stick, wrap, ember); top = 0.44; fs = 0.075;
+  } else if (kind === 'lamp') {
+    const bail = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 6, 16, Math.PI), M(0x3a3a3a, 0.5, 0.6)); bail.position.z = 0.06;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.12, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.35, emissive: lit ? 0xffaa44 : 0, emissiveIntensity: lit ? 0.6 : 0, side: THREE.DoubleSide }));
+    body.rotation.x = Math.PI / 2; body.position.z = -0.04;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.05, 10), M(0x4a4a4a, 0.5, 0.6)); cap.rotation.x = Math.PI / 2; cap.position.z = 0.03;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 10), M(0x4a4a4a, 0.5, 0.6)); base.rotation.x = Math.PI / 2; base.position.z = -0.11;
+    inner.add(bail, body, cap, base); top = -0.06; fs = 0.03;
+  } else {   // candle / candlestick / candelabrum
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 12), M(0xc9a24a, 0.35, 0.8)); dish.rotation.x = Math.PI / 2; dish.position.z = 0.02;
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.12, 8), M(0xf3ead2, 0.7)); wax.rotation.x = Math.PI / 2; wax.position.z = 0.08;
+    inner.add(dish, wax); top = 0.14; fs = 0.025;
+  }
+  shadowed(g);
+  if (lit) { const f = flame(fs); f.position.z = top; inner.add(f); }   // after: a flame casts no shadow
+  g.userData.light = kind;
+  return g;
+}
+const GEAR = { sword, axe, club, spear, bow, crossbow, wand: wandOf, rod: rodOf, staff, shield, backpack, pouch, hat, heldLight };
 
 const SOCKETS = {
   head_top:  { bone: 'spine.005', pos: [0, 0.54, 0.0],   rot: [0, 0, 0],   note: 'hats, crowns, plumes' },
@@ -6137,6 +6187,17 @@ function loadPeerJs() {
     document.head.appendChild(s);
   });
 }
+// v0.7.132: how browsers find a way to each other. STUN servers (free, no account) work for most home networks;
+// a TURN relay carries the game when two networks won't connect directly. A relay needs an account (Open Relay by
+// Metered gives 20 GB a month free), so its address and login are typed into Menu → Multiplayer and kept in this browser.
+const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.relay.metered.ca:80' }];
+function relaySettings() { try { return JSON.parse(localStorage.getItem('ll.net.turn') || 'null'); } catch (_) { return null; } }
+function setRelaySettings(v) { try { if (v && v.url) localStorage.setItem('ll.net.turn', JSON.stringify(v)); else localStorage.removeItem('ll.net.turn'); } catch (_) { /* storage off */ } }
+function peerOptions() {
+  const t = relaySettings(), ice = STUN.slice();
+  if (t && t.url) ice.push({ urls: String(t.url).split(/[\s,]+/).filter(Boolean), username: t.user || '', credential: t.pass || '' });
+  return { debug: 1, config: { iceServers: ice } };
+}
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -6190,7 +6251,7 @@ class Net {
       for (let tries = 0; tries < 4; tries++) {
         const code = makeCode();
         const ok = await new Promise((res) => {
-          const p = new Peer(ROOM_PREFIX + code, { debug: 1 });
+          const p = new Peer(ROOM_PREFIX + code, peerOptions());
           p.on('open', () => { this.peer = p; this.code = code; res(true); });
           p.on('error', (e) => { if (!this.peer) { try { p.destroy(); } catch (_) { /* gone */ } res(e && e.type === 'unavailable-id' ? false : e); } else this._peerError(e); });
         });
@@ -6215,7 +6276,7 @@ class Net {
     try {
       const Peer = await loadPeerJs();
       this.peer = await new Promise((res, rej) => {
-        const p = new Peer({ debug: 1 });
+        const p = new Peer(peerOptions());
         p.on('open', () => res(p));
         p.on('error', (e) => rej(e));
       });
@@ -6291,7 +6352,7 @@ class Net {
       case 'hello': {   // a player's name, look and clothes
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id || id);
-        rp.info = { name: String(m.name || 'Adventurer').slice(0, 24), look: m.look, worn: m.worn, wear: m.wear };
+        rp.info = { name: String(m.name || 'Adventurer').slice(0, 24), look: m.look, worn: m.worn, wear: m.wear, gear: m.gear };
         rp.name = rp.info.name; rp.applyLook = true;
         if (this.isHost) { this._relay(from, m); this._chatLine(null, `${rp.name} joined.`); }
         this._renderUi();
@@ -6333,6 +6394,8 @@ class Net {
       case 'hitres': if (!this.isHost) this._clientHitResult(m); break;
       case 'hurt': if (!this.isHost) this._clientHurt(m); break;
       case 'bops': this._applyBuild(m, from); break;
+      case 'fx': if (this.isHost) { m.id = from; this._relay(from, m); } this._replayFx(m); break;
+      case 'pets': if (this.isHost) { m.id = from; this._relay(from, m); } this._applyPets(m.id, m); break;
       default: break;
     }
   }
@@ -6340,7 +6403,7 @@ class Net {
   // ------------------------------------------------------------------ players
   _me() {
     const c = this.ctx;
-    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes() };
+    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null };
   }
   _remote(id) {
     let rp = this.remotes.get(id);
@@ -6363,6 +6426,7 @@ class Net {
     return rp;
   }
   _dropRemote(id) {
+    this._applyPets(id, { a: null, p: [] });
     const rp = this.remotes.get(id);
     if (!rp) return;
     this.ctx.scene.remove(rp.view.root);
@@ -6404,6 +6468,7 @@ class Net {
         rp.applyLook = false;
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
+        try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, rp.info.gear || {}); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
       else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -6413,6 +6478,8 @@ class Net {
       if (!st) continue;
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
     }
+    this.petT = (this.petT || 0) - dt;
+    if (this.petT <= 0) { this.petT = 0.2; this._sendPets(); }
     if (this.isHost) {
       this.csT -= dt;
       if (this.csT <= 0) { this.csT = 1 / CREATURE_HZ; this._sendCreatures(); }
@@ -6485,8 +6552,7 @@ class Net {
     if (!this.conns.size) return;
     const C = this.ctx.creatures, list = [];
     for (const r of C.list) {
-      if (r.friend || r.pet || r.compiling === undefined && false) continue;
-      if (r.friend || r.pet) continue;
+      if (r.friend || r.pet || r.ghost) continue;
       if (!r.nid) r.nid = this.nid++;
       list.push([r.nid, r.kind, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), Math.round(r.hp), r.maxHp, r.dead ? 1 : 0, r2(r.speed || 0), r.onceN || 0, r.onceName || '', r2(r.onceDur || 0), r2(r.bite || 0)]);
     }
@@ -6518,7 +6584,7 @@ class Net {
   }
   _endMirror(reload) {
     const C = this.ctx.creatures;
-    for (const r of [...C.list]) if (r.mirror) C.despawn(r);
+    for (const r of [...C.list]) if (r.mirror && !r.ghost) C.despawn(r);
     this.mirrors.clear(); this.pendingMirror.clear();
     this.ctx.saveLocal(true);
     if (reload) this.ctx.reloadBuild(null);
@@ -6591,6 +6657,84 @@ class Net {
       const a = (r.def.attacks || []).find((x) => x.name === m.spell) || { name: m.spell };
       if (C.onSpell) C.onSpell(r, a, m.dmg, m.el || 'physical');
     } else if (C.onBite) C.onBite(r, m.dmg, m.special);
+  }
+
+  // ------------------------------------------------------------------ spell and rune effects (v0.7.132)
+  /** main.js: the effects our own character makes are drawn for everyone else too */
+  installFx(spellFx, runeFx) {
+    const self = this, V = (p) => [r2(p.x), r2(p.y), r2(p.z)];
+    let depth = 0;
+    const mine = (p, d = 3) => { const P = self.ctx.myPos(); return p && Math.hypot(p.x - P.x, p.z - P.z) < d; };
+    const wrap = (obj, o, name, ser) => {
+      const orig = obj[name].bind(obj);
+      obj[name] = function (...a) {
+        if (depth === 0 && self.on && !self.replaying) {
+          try { const m = ser(...a); if (m) self._broadcast({ t: 'fx', id: self.myId, ar: self.ctx.areaKey(), o, n: name, a: m }); } catch (e) { /* not shareable */ }
+        }
+        depth++;
+        try { return orig(...a); } finally { depth--; }
+      };
+    };
+    this.fxObj = { s: spellFx, r: runeFx };
+    wrap(spellFx, 's', 'missile', (from, to, el, onHit, speed, opts) => (!opts || !opts.obj) && mine(from) ? [V(from), V(to), el, speed || 16, opts ? { style: opts.style, arc: opts.arc, trail: opts.trail, burst: opts.burst, spin: opts.spin, align: opts.align } : {}] : null);
+    wrap(spellFx, 's', 'burst', (pos, el, n, power, style) => mine(pos) ? [V(pos), el, n, power, style] : null);
+    wrap(spellFx, 's', 'wave', (origin, facing, len, el) => mine(origin) ? [V(origin), facing, len, el] : null);
+    wrap(spellFx, 's', 'heal', (pos, opts) => mine(pos) ? [V(pos), opts || {}] : null);
+    wrap(spellFx, 's', 'darkPuff', (pos, n, power) => mine(pos) ? [V(pos), n, power] : null);
+    wrap(spellFx, 's', 'zaps', (pos, n, spread, cols) => mine(pos) ? [V(pos), n, spread, cols] : null);
+    wrap(runeFx, 'r', 'blast', (tiles, el) => [tiles.map((t) => [r2(t.x), r2(t.z), t.ring || 0]), el]);
+  }
+  _replayFx(m) {
+    if (!this.fxObj || m.ar !== this.ctx.areaKey()) return;
+    const V = (a) => new THREE.Vector3(a[0], a[1], a[2]), S = this.fxObj.s, R = this.fxObj.r, a = m.a;
+    this.replaying = true;
+    try {
+      if (m.n === 'missile') S.missile(V(a[0]), V(a[1]), a[2], null, a[3], a[4] || {});
+      else if (m.n === 'burst') S.burst(V(a[0]), a[1], a[2], a[3], a[4]);
+      else if (m.n === 'wave') S.wave(V(a[0]), a[1], a[2], a[3]);
+      else if (m.n === 'heal') S.heal(V(a[0]), a[1] || {});
+      else if (m.n === 'darkPuff') S.darkPuff(V(a[0]), a[1], a[2]);
+      else if (m.n === 'zaps') S.zaps(V(a[0]), a[1], a[2], a[3]);
+      else if (m.n === 'blast') R.blast(a[0].map(([x, z, ring]) => ({ x, z, ring })), a[1], (x, z) => this.ctx.groundY(x, z));
+    } catch (e) { console.warn('net fx', m.n, e); } finally { this.replaying = false; }
+  }
+
+  // ------------------------------------------------------------------ pets and summons (v0.7.132)
+  _sendPets() {
+    const C = this.ctx.creatures, p = [];
+    for (const r of C.list) {
+      if (!(r.pet || r.friend) || r.ghost || r.mirror) continue;
+      if (!r.lid) r.lid = this.nid++;
+      p.push([r.lid, r.kind, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), r2(r.speed || 0), r.dead ? 1 : 0]);
+    }
+    const sig = p.length ? 1 : 0;
+    if (!p.length && !this._petsSent) return;   // nothing now and nothing before
+    this._petsSent = sig;
+    this._broadcast({ t: 'pets', id: this.myId, a: this.ctx.areaKey(), p });
+  }
+  _applyPets(owner, m) {
+    const C = this.ctx.creatures;
+    const G = (this.ghosts = this.ghosts || new Map());
+    let mine = G.get(owner);
+    if (!mine) { mine = new Map(); G.set(owner, mine); }
+    const here = m.a === this.ctx.areaKey(), seen = new Set();
+    if (here) for (const [lid, kind, x, y, z, yaw, speed, dead] of m.p) {
+      seen.add(lid);
+      let r = mine.get(lid);
+      if (r === 'loading') continue;
+      if (!r) {
+        mine.set(lid, 'loading');
+        C.spawn(kind, x, z, yaw, y).then((g) => {
+          if (mine.get(lid) !== 'loading') { C.despawn(g); return; }
+          g.ghost = owner; g.friend = true; g.friendUntil = Infinity; g.mirror = 'pet:' + owner + ':' + lid; g.net = { x, y, z, yaw, speed: 0 };
+          mine.set(lid, g);
+        }).catch(() => mine.delete(lid));
+        continue;
+      }
+      r.net = { x, y, z, yaw, speed };
+      if (dead && !r.dead) C.hit(r, 1e9, r.x, r.z - 0.01, { by: 'net', blockArmor: false });
+    }
+    for (const [lid, r] of mine) if (!seen.has(lid)) { if (r !== 'loading') C.despawn(r); mine.delete(lid); }
   }
 
   // ------------------------------------------------------------------ buildings
@@ -6710,11 +6854,13 @@ class Net {
     this._renderChat();
     if (this.onChange) this.onChange();
   }
+  relay() { return relaySettings(); }
+  setRelay(v) { setRelaySettings(v); }
   /** for the Multiplayer menu tab */
   players() { return [{ id: this.myId, name: this.ctx.playerName() + ' (you)' }, ...[...this.remotes.values()].map((r) => ({ id: r.id, name: r.name }))]; }
 }
 
-return { get Net() { return Net; } };
+return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; } };
 })();
 
 // ===== app/view/tree-models.js
@@ -30659,7 +30805,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.131';
+const VERSION = '0.7.132';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31048,13 +31194,22 @@ class Menu {
           <p class="note">Peer-to-peer test games: one player hosts, friends join with the room code. You share the world: each other, the host's creatures, buildings, and loot (the killing blow gets the body). Needs an internet connection.</p>
           ${body}
           <p class="note">${esc(N.status || '')}</p>
-          <p class="note">Testing only: some networks block direct connections between players. The Steam version will use proper servers.</p></div>`,
+          <details style="margin-top:8px"><summary>Relay server (if friends can't connect)</summary>
+            <p class="note">Some home and school networks block direct connections. A relay (TURN) server passes the game through instead. Make a free account at Open Relay (metered.ca, 20 GB a month free) and paste what it gives you. Everyone in the game should use the same relay.</p>
+            <div class="row"><span>TURN address(es)</span><input id="mp-turn-url" placeholder="turn:...:443?transport=tcp" style="width:220px" value="${esc((N.relay() || {}).url || '')}"></div>
+            <div class="row"><span>Username</span><input id="mp-turn-user" style="width:220px" value="${esc((N.relay() || {}).user || '')}"></div>
+            <div class="row"><span>Password</span><input id="mp-turn-pass" type="password" style="width:220px" value="${esc((N.relay() || {}).pass || '')}"></div>
+            <button class="btn" id="mp-turn-save">Save relay</button></details>
+          <p class="note">Testing only. The Steam version will use proper servers.</p></div>`,
         bind: () => {
           const h = this.root.querySelector('#mp-host'), j = this.root.querySelector('#mp-join'), c = this.root.querySelector('#mp-code'), l = this.root.querySelector('#mp-leave');
           if (h) h.onclick = () => N.host();
           if (j) j.onclick = () => N.join(c.value);
           if (c) c.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') N.join(c.value); };
           if (l) l.onclick = () => N.leave();
+          this.root.querySelectorAll('#mp-turn-url,#mp-turn-user,#mp-turn-pass').forEach((i) => { i.onkeydown = (e) => e.stopPropagation(); });
+          const ts = this.root.querySelector('#mp-turn-save');
+          if (ts) ts.onclick = () => { N.setRelay({ url: this.root.querySelector('#mp-turn-url').value.trim(), user: this.root.querySelector('#mp-turn-user').value.trim(), pass: this.root.querySelector('#mp-turn-pass').value }); this.ctx.toast && this.ctx.toast('Relay saved — used the next time you host or join', 2); };
         } }];
     }
     // skin colour from the palettes you've unlocked (ui/skin-palette.js)
@@ -37992,7 +38147,11 @@ net = new Net({
     build.attach(world, areaGroup, areaKey);
   },
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
+  gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
+  dressGear: (rig, g) => dressGear(rig, g),
+  groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
 });
+net.installFx(spellFx, runeFx);
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
 // everyone else sees our moves, look and clothes
@@ -38150,9 +38309,17 @@ function setLoadout(i) {
 // what you wear shows on the body: weapon in hand, shield, backpack on the back
 function updateGear() {
   if (!hero.rig) return;
-  hero.rig.clear();
-  const w = inv.equipped('weapon'), sh = inv.equipped('shield'), pk = inv.equipped('pack');
-  if (catchNet && catchNet.out) hero.rig.attach('main_hand', catchNet.model || (catchNet.model = makeCatchNet()));   // v0.7.104: the net is in your hand
+  dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) });
+  try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }
+  // v0.7.132: other players in a multiplayer game see what you hold
+  const sig = [inv.L.equip.weapon, inv.L.equip.shield, inv.L.equip.pack, !!(catchNet && catchNet.out)].join(',');
+  if (net && sig !== updateGear.sig) { updateGear.sig = sig; net.sendLook(); }
+}
+/** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
+function dressGear(rig, g) {
+  rig.clear();
+  const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
+  if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (w) {
     const t = w.weaponType;
     const el = weaponElement(w);
@@ -38160,11 +38327,13 @@ function updateGear() {
       : t === 'distance' ? (/crossbow/.test(w.name) ? GEAR.crossbow : /bow/.test(w.name) ? GEAR.bow : GEAR.spear)
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
-    hero.rig.attach('main_hand', makeArt(weaponArt(w)) || make());
+    rig.attach('main_hand', makeArt(weaponArt(w)) || make());
   }
-  if (sh) hero.rig.attach('off_hand', makeArt(shieldArt(sh)) || GEAR.shield());
-  if (pk) { hero.rig.attach('back', GEAR.backpack()); hero.rig.attach('hip_R', GEAR.pouch()); }
-  try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }
+  // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
+  const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
+  if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
+  else if (sh) rig.attach('off_hand', makeArt(shieldArt(sh)) || GEAR.shield());
+  if (pk) { rig.attach('back', GEAR.backpack()); rig.attach('hip_R', GEAR.pouch()); }
 }
 // experience from the monster file; levels give attack-skill points
 function gainExp(c) {

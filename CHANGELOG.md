@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.132 playtest: 3D torch, more shared in multiplayer
+
+- `games/looting-legends-playtest/` now serves v0.7.132 (was v0.7.131). Keeps `noindex, nofollow`.
+  - Torches, lamps and candles are 3D in the hand, with a burning flame.
+  - Multiplayer test also shares held gear, spell and rune effects, and pets and summons.
+  - A relay (TURN) server can be set in Menu → Multiplayer for networks that block direct connections.
+- Rollback revision: `211cf20`.
+
 ## 2026-12-06 · Looting Legends v0.7.131 playtest: peer-to-peer test multiplayer
 
 - `games/looting-legends-playtest/` now serves v0.7.131 (was v0.7.130). Keeps `noindex, nofollow`.
