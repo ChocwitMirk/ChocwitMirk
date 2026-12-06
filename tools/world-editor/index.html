@@ -587,7 +587,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.8';
+  CM.VERSION = '0.69.9';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -23529,9 +23529,17 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       // ground inside its rim, as in the sprites, and you go down by falling, climbing or walking (main.js).
       // a flat disc facing up (wob: a wavy edge), colour from the middle (c0) to the edge (c1)
       function disc(cx, cz, y, r, c0, c1 = c0, segs = 24, wob = 0) {
-        const n = [0, 1, 0], mid = vert([cx, y, cz], n, c0), ring = [];
-        for (let k = 0; k <= segs; k++) { const a = (k / segs) * Math.PI * 2, rr = r * (1 + wob * Math.sin(a * 5 + id) * 0.5 + wob * Math.sin(a * 3 + 1.7) * 0.5); ring.push(vert([cx + Math.sin(a) * rr, y, cz + Math.cos(a) * rr], n, c1)); }
-        for (let k = 0; k < segs; k++) tri(mid, ring[k], ring[k + 1]);
+        // v0.7.125 (owner: rope spots "should lay on top of the terrain like a blanket"): rings of vertices all the way in,
+        // so a disc laid over a slope or a bumpy cave floor (alignHole) bends with it instead of cutting through
+        const n = [0, 1, 0], mid = vert([cx, y, cz], n, c0), R = 4, rings = [];
+        const lerp = (t) => [0, 1, 2].map((i) => c0[i] + (c1[i] - c0[i]) * t);
+        for (let q = 1; q <= R; q++) {
+          const t = q / R, ring = [];
+          for (let k = 0; k <= segs; k++) { const a = (k / segs) * Math.PI * 2, rr = r * t * (1 + wob * Math.sin(a * 5 + id) * 0.5 + wob * Math.sin(a * 3 + 1.7) * 0.5); ring.push(vert([cx + Math.sin(a) * rr, y, cz + Math.cos(a) * rr], n, q === R ? c1 : lerp(t))); }
+          rings.push(ring);
+        }
+        for (let k = 0; k < segs; k++) tri(mid, rings[0][k], rings[0][k + 1]);
+        for (let q = 1; q < R; q++) for (let k = 0; k < segs; k++) { const a = rings[q - 1], b = rings[q]; tri(a[k], b[k], b[k + 1]); tri(a[k], b[k + 1], a[k + 1]); }
       }
       // a band between two circles facing up and in (the throat of a pit): outer (r0, y0) to inner (r1, y1)
       function band(r0, y0, r1, y1, c0, c1, segs = 24) {
@@ -25846,7 +25854,7 @@ function makeCaveVolume(data, heightAt) {
     }
     alignShovel(o) {
       const d=o.userData.cm, id=Number(d.metadata?.tibiaServerId || d.assetId.split('.').pop());
-      if (![231,383,481,482,489,7932,7933].includes(id)) return;
+      if (![231,383,481,482,489,7932,7933,384,354,392].includes(id)) return;   // v0.69.8: rope spots and pick holes lie on the ground too
       const hf=this.editor.heightfield, y=o.position.y, top=hf.heightAt(o.position.x,o.position.z);
       const sample=(x,z)=> y < top-1.8 ? (this.vFloor(x,z,y+1) ?? y) : hf.heightAt(x,z);
       CM.shovelRules.alignHole(o,sample,o.rotation.y);

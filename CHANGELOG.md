@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.126 playtest and World Editor v0.69.9: rope spots lie on the ground
+
+- `games/looting-legends-playtest/` now serves v0.7.126 (was v0.7.125): the dirt patch of each rope spot is tilted to the slope and laid over the cave floor like a blanket; the round patches of all cave entrances and exits bend over bumps.
+- `tools/world-editor/` now serves v0.69.9 (was v0.69.8): rope spots and pick holes drape over the ground in the editor too. Keeps `noindex`.
+- Tested in headless Chrome (rope spots within 3–4 cm of the floor, the steeper one tilted 30°); not checked by eye.
+- Rollback revision: `96ac196`.
+
 ## 2026-12-06 · Looting Legends v0.7.125 playtest and World Editor v0.69.8: caves, darkness, building anywhere, steadier menus
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.125 (was v0.7.124). No new asset files.
