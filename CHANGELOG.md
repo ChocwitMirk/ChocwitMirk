@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.130 playtest: build mode from the controller
+
+- `games/looting-legends-playtest/` now serves v0.7.130 (was v0.7.129). Keeps `noindex, nofollow`.
+  - On a controller, tap View opens the inventory and hold View turns build mode on or off. Before this, a controller couldn't open build mode at all.
+- Rollback revision: `fe32d3b`.
+
 ## 2026-12-06 · Looting Legends v0.7.129 playtest: underwater rules, torches in hand, greener bushes
 
 - `games/looting-legends-playtest/` now serves v0.7.129 (was v0.7.128). Keeps `noindex, nofollow`.

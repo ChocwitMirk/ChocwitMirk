@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.129 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.130 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3664,8 +3664,21 @@ class Input {
       const L = PAD_LAYOUT;
       const now = pad.buttons.map((x, i) => b(i));
       const edge = (name) => name != null && now[PAD[name]] && !this.prevPad[PAD[name]];
+      // v0.7.130 (owner: "there also needs to be an easier shortcut on the controller for build options"): View is
+      // tap = inventory, hold = build mode on / off. The on-screen help always said "hold View", but nothing opened
+      // build mode from a controller before this. The inventory now opens when View is let go after a tap.
+      const VIEW_HOLD = 0.4, vb = CONTEXT_PAD.build;
+      if (now[PAD[vb]]) {
+        const t = performance.now() / 1000;
+        if (!this.viewAt) this.viewAt = t;
+        if (t - this.viewAt >= VIEW_HOLD && !this.viewFired) { this.viewFired = true; this.latched.buildToggle = true; }
+      } else {
+        if (this.viewAt && !this.viewFired) for (const [a, k] of Object.entries(L)) if (k === vb) this.latched[a] = true;
+        this.viewAt = 0; this.viewFired = false;
+      }
       for (const [action, btn] of Object.entries(L)) {
         if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy') continue;
+        if (btn === vb) continue;   // handled above (tap / hold)
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
         else if (action === 'zoomOut') { f.zoom += 1; this.latched.zoomOut = true; }
@@ -28898,6 +28911,8 @@ class Build {
     else this.render();
   }
   zoneOk() { return this.key !== 'course' && !!this.key; }
+  /** v0.7.130: build mode on / off from the controller (hold View), same checks as the B key */
+  toggle() { if (!this.ready || this.ready()) this.setActive(!this.active); }
   key_(e) {
     if (e.repeat && !(this.bindings().buildDemolish || []).includes(e.code)) return;
     const typing = /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '');
@@ -30012,7 +30027,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.129';
+const VERSION = '0.7.130';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -37802,6 +37817,7 @@ function frameBody(now) {
   }
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
   // when it does something, every other action on the same button is dropped for that press
+  if (input.takeUiEdge('buildToggle')) build.toggle();   // v0.7.130: hold View on a controller
   if (build.active) { build.handleInput(input); curAct = null; }
   else {
     curAct = interaction();
