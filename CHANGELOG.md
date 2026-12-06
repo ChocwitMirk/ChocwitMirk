@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.131 playtest: peer-to-peer test multiplayer
+
+- `games/looting-legends-playtest/` now serves v0.7.131 (was v0.7.130). Keeps `noindex, nofollow`.
+  - Menu → Multiplayer: host a game for a room code, or join one. One player hosts and the others join.
+  - Shared: players, chat, the host's creatures, buildings and loot.
+  - Connections go through the free public PeerJS service (loaded from jsdelivr only when you host or join). This is a test setup; the Steam version will use dedicated servers.
+- Rollback revision: `ae1b16d`.
+
 ## 2026-12-06 · Looting Legends v0.7.130 playtest: build mode from the controller
 
 - `games/looting-legends-playtest/` now serves v0.7.130 (was v0.7.129). Keeps `noindex, nofollow`.
