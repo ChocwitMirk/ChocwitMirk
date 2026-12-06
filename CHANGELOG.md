@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06 · World Editor v0.69.14: GCA V1 game profile; GCA V1 playtest added
+
+- `tools/world-editor/` now serves v0.69.14 (was v0.69.13). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - New game profile **GCA V1**: the Assets panel opens on Cities, **Test in GCA V1** plays the map in the game, and New map can start from the Glitch City starter city.
+  - Opening gzipped game maps (`.cmworld` copies from a game folder) works now.
+- New: `games/gca-v1/` serves GCA V1 v1.0.0 (Glitch City Adventure), with `noindex, nofollow`. Its city models load from the editor's free packs in `tools/world-editor/assets/packs/`; credits in `games/gca-v1/CITY_PACKS_CREDITS.md`.
+- Rollback revision: `5599ad6`.
+
 ## 2026-12-06 · World Editor v0.69.13: labelled rig markers
 
 - `tools/world-editor/` now serves v0.69.13 (was v0.69.12). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.

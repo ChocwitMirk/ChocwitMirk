@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.14: GCA V1 game profile (city assets, Glitch City starter map, Test in GCA V1); gzipped maps open */
 /* v0.69.13: Meshy-style labelled rig markers (12) */
 /* v0.69.12: weights panel, protect-parts list, library remove */
 #cs .cs-wt { width: 320px; max-height: calc(100% - 24px); overflow: auto; }
@@ -611,7 +612,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.13';
+  CM.VERSION = '0.69.14';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -767,8 +768,32 @@ return {holeScore,alignHole,sandFind};})();
       skybox: { type: 'gradient' },
       water: { enabled: false, level: 0 },
     },
+    // v0.69.14 (owner: "There should be a gaming profile called GCA V1 instead of a stand alone program"): Glitch City Adventure,
+    // the GTA-style game made from a copy of Looting Legends. Assets open on the city packs; Test plays the map in GCA V1.
+    gca_v1: {
+      id: 'gca_v1',
+      name: 'GCA V1',
+      categories: ['Road & City', 'Terrain', 'Structures', 'Props', 'Nature', 'Rocks & Mountains', 'Gameplay', 'Creatures', 'Items', 'Skate & Extreme', 'Imported Maps', 'Imported'],
+      defaultTerrain: 'flat',
+      sky: 0x9fd0ff,
+      skybox: { type: 'preset', id: 'anime_sky' },
+      water: { enabled: true, level: 0 },
+      assetGame: 'cities',
+      playtest: { name: 'GCA V1', url: '../../games/gca-v1/index.html' },
+      starterMap: { label: 'Glitch City (the GCA V1 starter city)', urls: ['../../games/gca-v1/assets/areas/tutorial_home_island.cmworld', '../GCA V1/assets/areas/tutorial_home_island.cmworld'] },
+    },
   };
+  CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: '../../games/looting-legends-playtest/index.html' };
   CM.defaultProfile = 'looting_legends';
+  /** v0.69.14: map file → text; game copies of maps are gzipped (they start 1f 8b). */
+  CM.readMapFile = async function (f) {
+    const b = new Uint8Array(await f.arrayBuffer());
+    if (b.length > 2 && b[0] === 0x1f && b[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+      const s = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new TextDecoder().decode(await new Response(s).arrayBuffer());
+    }
+    return new TextDecoder().decode(b);
+  };
   const bases = Object.keys(CM.profiles);
   const key = 'cm.customProfiles';
   function readSaved() {
@@ -12342,17 +12367,17 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         if (window.showOpenFilePicker) {
           [handle] = await window.showOpenFilePicker({ types: [{ description: 'Chocwit Mirk World', accept: { 'application/json': ['.cmworld', '.json'] } }] });
           const f = await handle.getFile();
-          text = await f.text(); name = f.name;
+          text = await CM.readMapFile(f); name = f.name;
         } else {
           const f = await CM.pickFile('.cmworld,.json');
           if (!f) return;
-          text = await f.text(); name = f.name;
+          text = await CM.readMapFile(f); name = f.name;
         }
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         const f = await CM.pickFile('.cmworld,.json');
         if (!f) return;
-        text = await f.text(); name = f.name;
+        text = await CM.readMapFile(f); name = f.name;
       }
       await this.loadText(text, name);
       this.handle = handle;
@@ -16834,11 +16859,20 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       const rerender = CM.util.debounce(() => this.render(), 30);
       CM.on('assets:changed', rerender);
       CM.on('assets:recent', rerender);
-      CM.on('profile:changed', () => { this.category = 'All'; this.render(); });
+      CM.on('profile:changed', () => { this.category = 'All'; this._profileGame(); this.render(); });
+      CM.on('world:loaded', () => { if (this._profileGame()) this.render(); });
       CM.on('tool:changed', () => this.markActive());
     }
 
     profile() { return CM.profiles[this.editor.world.meta.profile]; }
+    /** v0.69.14: a profile with its own asset set (GCA V1 → cities) opens on it; others go back to the saved choice. */
+    _profileGame() {
+      const p = this.profile(), was = this.game;
+      if (p && p.assetGame) this.game = p.assetGame;
+      else if (this._byProfile) { try { this.game = localStorage.getItem('cm.assetGame') || 'all'; } catch (e) { this.game = 'all'; } }
+      this._byProfile = !!(p && p.assetGame);
+      return was !== this.game;
+    }
 
     render() {
       const el = this.el;
@@ -18680,10 +18714,17 @@ objects.json         every placed object: asset id, position (m), rotation (radi
             <option value="256">256 × 256 m (large)</option><option value="512">512 × 512 m (very large, 2 m cells)</option></select></div>
           <div class="row"><span>Starting terrain</span><select id="nm-terr">
             <option value="profile">Profile default</option><option value="flat">Flat</option><option value="hills">Rolling hills</option>
-            <option value="valleys">Valleys</option><option value="downhill">Downhill slope</option></select></div>
+            <option value="valleys">Valleys</option><option value="downhill">Downhill slope</option><option value="starter" hidden></option></select></div>
           ${ed.dirty ? '<p class="muted">Unsaved changes in the current map will be lost.</p>' : ''}`,
         onOpen: (box) => {
-          const profile = box.querySelector('#nm-prof');
+          const profile = box.querySelector('#nm-prof'), terr = box.querySelector('#nm-terr'), st = terr.querySelector('[value=starter]');
+          const starter = () => { // v0.69.14: profiles with a starter map (GCA V1: Glitch City) can start from it
+            const p = CM.profiles[profile.value], sm = p && p.starterMap;
+            st.hidden = !sm; st.textContent = sm ? sm.label : '';
+            if (sm) terr.value = 'starter'; else if (terr.value === 'starter') terr.value = 'profile';
+          };
+          starter();
+          profile.addEventListener('change', starter);
           profile.addEventListener('change', () => {
             box.querySelector('#nm-custom').hidden = profile.value !== 'create';
             box.querySelector('#nm-profile-error').textContent = '';
@@ -18703,6 +18744,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
                 return false;
               }
             }
+            if (box.querySelector('#nm-terr').value === 'starter' && CM.profiles[profile].starterMap) { this.openStarter(profile); return; }
             const size = parseInt(box.querySelector('#nm-size').value, 10);
             const cellSize = size > 256 ? 2 : 1;
             ed.newWorld({
@@ -18714,6 +18756,22 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       });
     }
   }
+
+  /** v0.69.14: open a profile's starter map (GCA V1: Glitch City) from the game's folder. */
+  Toolbar.prototype.openStarter = async function (profileId) {
+    const ed = this.editor, prof = CM.profiles[profileId], sm = prof.starterMap;
+    let text = null;
+    for (const u of sm.urls) {
+      try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { text = await CM.readMapFile(r); break; } } catch (e) { /* next */ }
+    }
+    if (!text) {
+      CM.ui.alert('Starter map not found', `Couldn't load ${sm.label} from here. Use Open and pick the map file instead: in the game folder, assets\\areas\\tutorial_home_island.cmworld.`);
+      return;
+    }
+    ed.markDirty(false);
+    await ed.io.loadText(text, sm.label);
+    if (ed.world.meta.profile !== profileId) { ed.setProfile(profileId); ed.markDirty(false); }
+  };
 
   CM.Toolbar = Toolbar;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -25772,6 +25830,8 @@ void main() {
     { id: 'motorcycle_metalhead', name: 'Motorcycle Metalhead', kit: [['gameplay.spawn'], ['gameplay.vehicle_spawn', { vehicle: 'motorcycle' }], ['gameplay.respawn'], ['gameplay.start'], ['gameplay.checkpoint'], ['gameplay.finish'], ['gameplay.loot_spawn', { kind: 'power-up' }], ['gameplay.zone', { zone: 'kill' }], ['gameplay.portal'], ['gameplay.marker']] },
     { id: 'downhill_delinquents', name: 'Downhill Delinquents', kit: [['gameplay.start'], ['gameplay.checkpoint'], ['gameplay.finish'], ['gameplay.respawn'], ['gameplay.spawn'], ['gameplay.vehicle_spawn', { vehicle: 'skateboard' }], ['gameplay.loot_spawn', { kind: 'collectible' }], ['gameplay.zone', { zone: 'out of bounds' }], ['gameplay.marker']] },
     { id: 'downhill', name: 'Downhill Extreme Sports', kit: [['gameplay.start'], ['gameplay.checkpoint'], ['gameplay.finish'], ['gameplay.respawn'], ['gameplay.spawn'], ['gameplay.vehicle_spawn', { vehicle: 'longboard' }], ['gameplay.zone', { zone: 'out of bounds' }], ['gameplay.marker']] },
+    { id: 'gca_v1', name: 'GCA V1', kit: [['gameplay.spawn'], ['gameplay.respawn'], ['gameplay.vehicle_spawn', { vehicle: 'car' }], ['gameplay.npc'], ['gameplay.loot_spawn'], ['gameplay.zone', { zone: 'safe' }], ['gameplay.marker']],
+      note: 'The game starts you at the first Player Spawn. Any car model you place can be driven (press E next to it). Test plays the map in GCA V1.' },
     { id: 'eyewitness_museum', name: 'Eyewitness Museum', kit: [['gameplay.spawn'], ['gameplay.sound_room'], ['gameplay.info'], ['gameplay.npc', { role: 'guide' }], ['gameplay.portal'], ['gameplay.zone', { zone: 'custom' }], ['gameplay.marker']] },
     { id: 'other', name: 'Other game', kit: Object.keys(GM.TYPES).map((k) => [k]) },
   ];
@@ -25795,7 +25855,8 @@ void main() {
     }
     for (const l of w.layers || []) { if (/metalhead/i.test(l.name)) return 'motorcycle_metalhead'; if (/delinquent/i.test(l.name)) return 'downhill_delinquents'; }
     if (/museum/i.test(m.name || '')) return 'eyewitness_museum';
-    return m.profile === 'downhill' ? 'downhill' : m.profile === 'looting_legends' ? 'looting_legends' : 'other';
+    const base = (CM.profiles[m.profile] && CM.profiles[m.profile].base) || m.profile;
+    return base === 'downhill' ? 'downhill' : base === 'looting_legends' ? 'looting_legends' : base === 'gca_v1' ? 'gca_v1' : 'other';
   };
 
   /** Plain record of one marker for exports. */
@@ -27780,9 +27841,13 @@ function makeCaveVolume(data, heightAt) {
     editor: null,
     async boot() {
       const ed = new Editor();
+      // v0.69.14: Test opens the map in the game of the current profile (GCA V1 → GCA V1, everything else → Looting Legends)
+      const testGame = () => { const p = ed.world && CM.profiles[ed.world.meta.profile]; const b = p && (p.playtest || (CM.profiles[p.base] || {}).playtest); return b || CM.profiles.looting_legends.playtest; };
+      const testLabel = () => { const t = testGame(), b = document.getElementById('ll-map-test'); if (b) { b.textContent = 'Test in ' + t.name; b.title = 'Open this map in ' + t.name + ' with the game settings'; } };
+      CM.on('world:loaded', testLabel); CM.on('profile:changed', testLabel);
       document.getElementById('ll-map-test').onclick = () => {
         const token = crypto.randomUUID(), data = JSON.parse(ed.io.serialize());
-        const game = window.open('../../games/looting-legends-playtest/index.html#editor=' + token,'_blank');
+        const game = window.open(testGame().url + '#editor=' + token,'_blank');
         if (!game) return;
         const send = event => {
           if (event.source !== game || event.data?.ready !== token) return;
