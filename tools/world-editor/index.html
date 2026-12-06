@@ -587,7 +587,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.7';
+  CM.VERSION = '0.69.8';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -24422,7 +24422,7 @@ void main() {
     'gameplay.extraction': { label: 'Extraction Point', icon: '🚁', color: '#7dff9a', type: 'extraction', isNew: true, shape: 'ring',
       fields: [['radius', 'Radius (m)', 'num', 4], ['time', 'Hold time (s)', 'num', 8], ['opens', 'Opens', 'sel', 'always', ['always', 'random', 'after timer', 'with key']], ['notes', 'Notes', 'text', '']] },
     'gameplay.zone': { label: 'Zone', icon: '🛡️', color: '#b48cff', type: 'zone', isNew: true, shape: 'ring',
-      fields: [['zone', 'Zone type', 'sel', 'safe', ['safe', 'out of bounds', 'kill', 'damage', 'objective', 'no build', 'slow', 'custom']], ['radius', 'Radius (m)', 'num', 10], ['height', 'Height (m)', 'num', 6], ['amount', 'Damage / s', 'num', 0], ['tag', 'Tag', 'text', '']] },
+      fields: [['zone', 'Zone type', 'sel', 'safe', ['safe', 'out of bounds', 'kill', 'damage', 'objective', 'no build', 'slow', 'dive area', 'custom']], ['radius', 'Radius (m)', 'num', 10], ['height', 'Height (m)', 'num', 6], ['amount', 'Damage / s', 'num', 0], ['tag', 'Tag', 'text', '']] },
     'gameplay.npc': { label: 'NPC Spot', icon: '🗣️', color: '#ff7ad9', type: 'npc', isNew: true, shape: 'pad',
       fields: [['npc', 'NPC name', 'text', ''], ['role', 'Role', 'sel', 'talk', ['talk', 'shop', 'quest', 'guide', 'guard', 'trainer', 'travel', 'other']], ['dialogue', 'Dialogue id', 'text', '']] },
     'gameplay.portal': { label: 'Portal / Teleport', icon: '🌀', color: '#50e3ff', type: 'portal', isNew: true, shape: 'portal',
@@ -25355,7 +25355,7 @@ function makeCaveVolume(data, heightAt) {
     // the same code (sim/cave-volume.js), floors and walls you walk on included.
     get vdata() { return this.editor.world?.settings.caves; }
     _vopts() {
-      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1, level: false, levelY: null };
+      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1, level: false, levelY: null, waterR: 4, waterDepth: 0.6 };
       return this.vo;
     }
     burrowPanel(h) {
@@ -25376,6 +25376,13 @@ function makeCaveVolume(data, heightAt) {
         h('div.btn-row', null,
           h('button.btn', { onclick: () => arm('fill'), title: 'Drag to put rock back (or hold Ctrl while burrowing)' }, '🪨 Fill rock'),
           h('button.btn', { onclick: () => arm('dress'), title: 'Drag over cave floors to scatter Tibia cave things' }, '💎 Dress cave')),
+        // v0.69.8 (owner: "not to fill the cave with water unless using a 'cave water' tool inside the cave section"):
+        // the game keeps the sea out of every cave; only pools put down with this tool are water underground
+        h('div.btn-row', null,
+          h('button.btn', { onclick: () => arm('water'), title: 'Click a cave floor to flood it: a pool of the radius below, its surface the depth below above where you click. Ctrl-click removes the pool you click in.' }, '💧 Cave water'),
+          h('button.btn', { onclick: () => this.removeLastCaveWater(), disabled: !(this.vdata && this.vdata.water && this.vdata.water.length) }, 'Remove last cave water')),
+        num('Cave water radius (m)', 'waterR', 1, 30, 0.5, 'Size of a cave pool'),
+        num('Cave water depth (m)', 'waterDepth', 0.1, 6, 0.1, 'How far the water surface sits above the floor you click'),
         h('label.row', { title: 'See inside the ground while you dig' }, this._cutawayBox(h), 'Tunnel View (underground cutaway)'),
         h('label.row', null, h('span.lbl', null, 'Ground on top'), this._groundSelect(h)),
         num('Tunnel radius (m)', 'radius', 1.2, 10, 0.2, 'How wide the tunnel is: about twice this across'),
@@ -25401,11 +25408,11 @@ function makeCaveVolume(data, heightAt) {
     }
     _vstatus(extra) {
       if (!this.vStatusEl) return;
-      const tool = { burrow: 'Burrow tunnel', cavern: 'Dig cavern', fill: 'Fill rock', dress: 'Dress cave' }[this.brush];
+      const tool = { burrow: 'Burrow tunnel', cavern: 'Dig cavern', fill: 'Fill rock', dress: 'Dress cave', water: 'Cave water (click a cave floor; Ctrl-click a pool to remove it)' }[this.brush];
       if (this.brush === 'way' && this.vStatusEl) { this.vStatusEl.textContent = this._wayHint() + (extra ? ' ' + extra : ''); return; }
       this.vStatusEl.textContent = (tool ? 'Tool: ' + tool + '. ' : '') + (this.vMeshInfo || '') + (extra ? ' ' + extra : '');
     }
-    isBurrowBrush() { return ['burrow', 'cavern', 'fill', 'dress', 'way'].includes(this.brush); }
+    isBurrowBrush() { return ['burrow', 'cavern', 'fill', 'dress', 'way', 'water'].includes(this.brush); }
     // where the pointer is: the inside of a cave (preferred) or the terrain
     _vhit(event) {
       const ed = this.editor, vp = ed.viewport;
@@ -25432,6 +25439,7 @@ function makeCaveVolume(data, heightAt) {
       const o = this._vopts(), hf = this.editor.heightfield, r = o.radius;
       const vp = this.editor.viewport;
       if (this.brush === 'cavern') { this._digCavern(hit); return; }
+      if (this.brush === 'water') { this._caveWaterAt(hit, event.ctrlKey || event.metaKey); return; }
       if (this.brush === 'way') { this._placeWay(event); return; }
       if (this.brush === 'dress') {
         this.vstroke = { pointerId: event.pointerId, kind: 'dress', made: 0, last: null };
@@ -25459,7 +25467,7 @@ function makeCaveVolume(data, heightAt) {
     _vmove(event) {
       const s = this.vstroke;
       const hit = this._vhit(event);
-      if (hit) this.editor.terrainView.showCursor(hit.point.x, hit.point.z, this.brush === 'way' ? 0.8 : this.brush === 'dress' ? this._vopts().dressRadius : this.brush === 'cavern' ? this._vopts().cavern : this._vopts().radius, this.brush === 'way' ? 0x60e0ff : 0xffa040);
+      if (hit) this.editor.terrainView.showCursor(hit.point.x, hit.point.z, this.brush === 'way' ? 0.8 : this.brush === 'dress' ? this._vopts().dressRadius : this.brush === 'cavern' ? this._vopts().cavern : this.brush === 'water' ? this._vopts().waterR : this._vopts().radius, this.brush === 'way' ? 0x60e0ff : 0xffa040);
       if (!s || s.pointerId !== event.pointerId || !hit) return;
       if (s.kind === 'dress') { if (!s.last || s.last.distanceTo(hit.point) > this._vopts().dressRadius * 0.6) this._dressAt(hit.point); return; }
       // the head follows the pointer across the plane at its own height, so it can't jump onto the surface
@@ -25578,6 +25586,41 @@ function makeCaveVolume(data, heightAt) {
       CM.emit('world:changed');
       this.editor.terrainPanel?.render?.();
     }
+    // ---- v0.69.8: cave water. world.settings.caves.water = [{ x, z, r, y }] (y: the water surface). Looting Legends
+    // (v0.7.125) reads it with the caves: inside a cave only these pools are water, the sea never reaches in.
+    _caveWaterAt(hit, remove) {
+      const d = this.vdata;
+      if (!d || !d.burrows || !d.burrows.length) { this._vstatus('Dig a cave first.'); return; }
+      if (!hit.cave) { this._vstatus('Click on the floor inside a cave (turn on Tunnel View to see in).'); return; }
+      const o = this._vopts(), p = hit.point, list = (d.water || []).slice();
+      if (remove) {
+        const i = list.findIndex((w) => Math.hypot(w.x - p.x, w.z - p.z) < w.r && Math.abs(w.y - p.y) < 6);
+        if (i < 0) { this._vstatus('No cave water there.'); return; }
+        list.splice(i, 1);
+      } else list.push({ x: U.round(p.x, 2), z: U.round(p.z, 2), r: o.waterR, y: U.round(p.y + o.waterDepth, 2) });
+      this.editor.world.settings.caves = { ...d, water: list };
+      this._buildCaveWater(); this.editor.history.push(remove ? 'Remove cave water' : 'Cave water'); CM.emit('world:changed'); this.editor.terrainPanel?.render?.();
+      this._vstatus((remove ? 'Removed a pool. ' : 'Pool added. ') + list.length + ' cave water pool' + (list.length === 1 ? '' : 's') + '.');
+    }
+    removeLastCaveWater() {
+      const d = this.vdata; if (!d || !d.water || !d.water.length) return;
+      this.editor.world.settings.caves = { ...d, water: d.water.slice(0, -1) };
+      this._buildCaveWater(); this.editor.history.push('Remove cave water'); CM.emit('world:changed'); this.editor.terrainPanel?.render?.();
+    }
+    _buildCaveWater() {
+      const vp = this.editor.viewport;
+      if (!this.caveWaterGroup) { this.caveWaterGroup = new THREE.Group(); this.caveWaterGroup.name = 'Cave water'; vp.scene.add(this.caveWaterGroup); }
+      for (const m of [...this.caveWaterGroup.children]) { this.caveWaterGroup.remove(m); m.geometry.dispose(); }
+      const list = (this.vdata && this.vdata.water) || [];
+      if (!list.length) return;
+      if (!this._cwMat) this._cwMat = new THREE.MeshStandardMaterial({ color: 0x1f6f9a, roughness: 0.1, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide });
+      for (const w of list) {
+        const m = new THREE.Mesh(new THREE.CircleGeometry(w.r, 40), this._cwMat);
+        m.rotation.x = -Math.PI / 2; m.position.set(w.x, w.y, w.z); m.renderOrder = 3;
+        m.userData = { cm_role: 'cave-water' };
+        this.caveWaterGroup.add(m);
+      }
+    }
     removeLastBurrow() {
       const d = this.vdata; if (!d || !d.burrows.length) return;
       const burrows = d.burrows.slice(0, -1);
@@ -25590,6 +25633,7 @@ function makeCaveVolume(data, heightAt) {
     }
     rebuildVolume() {
       const hf = this.editor.heightfield;
+      try { this._buildCaveWater(); } catch (e) { CM.log('Cave water: ' + e.message, 'warn'); }   // v0.69.8
       for (const m of [...this.burrowGroup.children]) { this.burrowGroup.remove(m); m.geometry.dispose(); }
       this.vol = this.vdata && this.vdata.burrows?.length ? CM.makeCaveVolume(this.vdata, (x, z) => hf.heightAt(x, z)) : null;
       this.vholes = new Set();

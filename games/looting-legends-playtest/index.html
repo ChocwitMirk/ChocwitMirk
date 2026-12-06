@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.124 — 12/05/2026</title>
+<title>Looting Legends Movement Lab — v0.7.125 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,6 +148,12 @@ body:not(.dev) .chips, body:not(.dev) .speed { display: none; }
 #hints[hidden] { display: none; }
 .help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin: 6px 0 10px; }
 .help-grid .hint { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+/* v0.7.125 (owner: "when switching through the different menus in the pause menu the menu moves all over and changes
+   sizes, the menu needs to stay the same size and location"): one fixed size for every tab; a long tab scrolls inside */
+#menu .menu-card { height: min(760px, calc(100vh - 40px)); width: min(800px, 100%); }
+#menu.dock .menu-card { width: min(470px, 56vw); }
+#menu .menu-card > .menu-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-gutter: stable; }
+#menu .menu-card > header, #menu .menu-card > .tabs { flex: 0 0 auto; }
 #menu.devwin .menu-card { border-color: #e0a63a; box-shadow: 0 0 0 2px rgba(224, 166, 58, .45), 0 20px 60px rgba(0,0,0,.5); }
 #menu.devwin header h2 { color: #ffcf6b; }
 .creator { margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
@@ -898,6 +904,39 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #intro .story .motto{font:700 17px Cinzel,Georgia,serif;letter-spacing:.14em;color:#8a4a0c;margin:12px 0}
 #intro .story p:last-child{margin-bottom:0}
 @media (max-width:600px){#intro .story{font-size:17px;padding:14px 14px}#intro .story h3{font-size:20px}}
+/* v0.7.125 (owner, 12/05): the whole start menu fits on one screen, no scrolling. Wide screens put the story on the left and
+   the name (and character maker) on the right; type scales with the window height; a last-resort zoom shrinks the card if a
+   very small window still can't hold it (see fitIntro below). */
+body #intro{padding-block:10px;overflow:hidden}
+body #intro .intro-card{max-width:min(1180px,96vw);padding:10px 14px 12px}
+body #intro .intro-card > .eyebrow{margin:2px 0 0}
+body #intro .intro-card h1{font-size:clamp(28px,6.2vh,54px)}
+body #intro .ll-page{padding:12px 18px 14px}
+body #intro .story{font-size:clamp(14px,2.25vh,19px);line-height:1.42;padding:clamp(10px,1.8vh,18px) 22px}
+body #intro .story h3{font-size:clamp(17px,2.9vh,24px);margin-bottom:clamp(4px,1vh,10px)}
+body #intro .story p{margin-bottom:clamp(4px,1vh,10px)}
+body #intro .story .ask{font-size:1.1em}
+body #intro .story .motto{font-size:clamp(13px,2.1vh,17px);margin:clamp(6px,1.2vh,12px) 0}
+body #intro .go{margin-top:clamp(6px,1.2vh,14px)}
+@media (min-width:960px){
+  body #intro .ll-page{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+  body #intro .story{grid-column:1;grid-row:1 / span 2;margin:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;font-size:19px}
+  body #intro .name-box{grid-column:2;grid-row:1;margin:0}
+  body #intro .creator{grid-column:2;grid-row:2;margin:0}
+  body #intro .name-box input{max-width:none;width:100%;box-sizing:border-box}
+}
+body #intro .name-box{padding:10px 12px}
+body #intro .name-box .note,body #intro .creator .note{font-size:12px;line-height:1.35;margin-top:6px}
+body #intro .creator{padding:10px 12px}
+body #intro .creator .cr-row{flex-direction:column;gap:4px;margin:6px 0}
+body #intro .creator .cr-lab{width:auto;padding-top:0}
+body #intro .cr-pal{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;width:100%}
+body #intro .skp-set{margin:0}
+body #intro .skp-head{font-size:12.5px;line-height:1.2}
+body #intro .skp-head small{font-size:11px}
+body #intro .skp-pal canvas{height:clamp(22px,3.2vh,34px)}
+body #intro .skp-now{grid-column:1 / -1;margin-top:2px}
+body #intro .skp-sw{width:30px;height:30px}
 </style></head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Movement Lab 3D view"></canvas>
@@ -937,7 +976,7 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
     <div class="name-box">
       <label for="pname">Your character's name</label>
       <input id="pname" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Type a name">
-      <p class="note" id="pname-note">This is the one name your character goes by. It stays the same whichever outfit you wear (Human, Knight, Paladin, Sorcerer, Druid, Monk or Necromancer): switch outfits as often as you like, and NPCs and other players still call you by this name.</p>
+      <p class="note" id="pname-note">This is the one name your character goes by, whatever class you become: NPCs and other players call you by it.</p>
     </div>
     <div class="creator" id="creator" hidden>
       <h4>Make your character</h4>
@@ -951,6 +990,16 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
   </div>
 </div>
 
+<script>
+/* v0.7.125: if the start menu is still taller (or wider) than the window, shrink it to fit rather than scroll */
+(function(){const intro=document.getElementById('intro'),card=intro&&intro.querySelector('.intro-card');if(!card)return;
+function fitIntro(){if(intro.hidden||intro.style.display==='none')return;card.style.zoom='';
+ const h=card.offsetHeight,w=card.offsetWidth,ah=innerHeight-20,aw=innerWidth-16;const z=Math.min(1,ah/h,aw/w);
+ if(z<1)card.style.zoom=String(Math.max(.45,z-.005));}
+window.__fitIntro=fitIntro;addEventListener('resize',fitIntro);
+try{new ResizeObserver(()=>{if(!card.__fitting){card.__fitting=1;requestAnimationFrame(()=>{fitIntro();card.__fitting=0;});}}).observe(card.querySelector('.ll-page')||card);}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitIntro();})();
+</script>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -1788,7 +1837,7 @@ class Controller {
       let target = this.targetSpeed(input, mag);
       if (this.landSlowT > 0) target *= 0.45;
       // wading: deeper water slows you down, and you can't sprint in it
-      const wl = this.world.waterAt && !this.below() ? this.world.waterAt(this.pos.x, this.pos.z) : undefined;
+      const wl = this.waterHere();
       this.wadeDepth = wl !== undefined && this.grounded ? Math.max(0, wl - this.pos.y) : 0;
       if (this.wadeDepth > 0.08) target = Math.min(target, this.t.runSpeed * (this.speedMul || 1)) * (1 - Math.min(0.55, this.wadeDepth * 0.7));
       let tx = 0, tz = 0;
@@ -1907,7 +1956,7 @@ class Controller {
     const g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
     const snap = wasGrounded && !this.jumping ? t.groundSnap : 0;
     // in the water or on its bank you don't slide back: you can always wade back out up a steep shore (v0.7.14)
-    const wl = !this.below() && w.waterAt ? w.waterAt(this.pos.x, this.pos.z) : undefined;
+    const wl = this.waterHere();
     const shoreLip = wl !== undefined && g.h < wl + 0.8 && g.slope < (52 * Math.PI) / 180 && g.src && g.src.kind === 'terrain';   // the bank of the sea or a pond
     const steep = g.slope > (t.maxSlopeDeg * Math.PI) / 180 && !shoreLip;
 
@@ -1980,6 +2029,12 @@ class Controller {
   }
 
   // in a cave or cellar under the ground: the terrain and the sea above don't apply (sim/levels.js)
+  // v0.7.125: the water where you stand: in a World Editor cave only its cave water, under other ground (cellars) none
+  waterHere() {
+    const w = this.world; if (!w.waterAt) return undefined;
+    if (w.caves && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return w.caves.waterAt(this.pos.x, this.pos.z);
+    return this.below() ? undefined : w.waterAt(this.pos.x, this.pos.z);
+  }
   below() { const w = this.world; return !!(w.isUnder && w.isUnder(this.pos.x, this.pos.z, this.pos.y + 0.5)); }
 
   resolveWalls() {
@@ -2185,8 +2240,11 @@ class World {
   }
 
   // Water surface height at (x, z): a pond's own level inside it, else the sea.
-  waterAt(x, z) {
+  // v0.7.125 (owner: "there needs to be something that tells it not to fill the cave with water unless using a 'cave water'
+  // tool"): give y and, inside a World Editor cave, only its cave water counts (sim/caves.js), never the sea above.
+  waterAt(x, z, y) {
     const t = this.terrain;
+    if (y != null && this.caves && this.caves.under(x, y + 0.4, z)) return this.caves.waterAt(x, z);
     if (!t) return undefined;
     for (const p of t.ponds || []) if (((x - p.x) / p.rx) ** 2 + ((z - p.z) / p.rz) ** 2 < 1) return p.waterLevel ?? t.waterLevel;
     return t.waterLevel;
@@ -2697,6 +2755,10 @@ function attachCaves(w, data) {
     const i = Math.floor((x - x0) / R), j = Math.floor((z - z0) / R);
     return i >= 0 && j >= 0 && i < nx && j < nz && holes[j * nx + i] === 1;
   };
+  // v0.7.125: cave water (the World Editor's Cave water tool, editor v0.69.8): pools with their own level, the only water
+  // inside a cave. data.water = [{ x, z, r, y }] (y: the water surface). Elsewhere in a cave there's no water at all.
+  C.water = Array.isArray(data.water) ? data.water.filter((p) => p && [p.x, p.z, p.r, p.y].every(Number.isFinite) && p.r > 0) : [];
+  C.waterAt = (x, z) => { let best; for (const p of C.water) if ((x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r && (best === undefined || p.y > best)) best = p.y; return best; };
   w.caves = C;
   const prevUnder = w.isUnder;
   w.isUnder = (x, z, y) => (prevUnder ? prevUnder(x, z, y) : false) || C.under(x, y + 0.4, z);
@@ -2827,6 +2889,9 @@ function homeFromCmworld(map, convert) {
   else { const { T, dy } = homeTransform(HOME_LAYOUT), [x, z] = T(PLAN.spawn.x, PLAN.spawn.z), h = data.heights; M.spawn = { x, z, y: dy }; }
   M.npcSpawns = objs.filter((o) => o.assetId === 'gameplay.npc' && o.visible !== false && o.metadata?.gm?.npc)
     .map((o) => ({ npc: o.metadata.gm.npc, x: o.position[0], z: o.position[2], yaw: (o.rotation && o.rotation[1]) || 0 }));
+  // v0.7.125: Zone markers set to "dive area" (editor v0.69.8) are where you can dive (game/diving.js)
+  M.diveAreas = objs.filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /dive/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
+    .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(6, +o.metadata.gm.radius || 20) }));
   return { meta: M, heights: data.heights, colors: data.colors, sandAt: data.sandAt, detail: null };
 }
 function loadHomeIsland(parseDetail, convert) {
@@ -7285,7 +7350,20 @@ function buildCaveMesh(C) {
   return mesh;
 }
 
-return { get caveHoleMask() { return caveHoleMask; }, get buildCaveMesh() { return buildCaveMesh; } };
+// v0.7.125: cave water (the World Editor's Cave water tool): a still, dark pool surface per pool, inside the cave only
+function buildCaveWater(C) {
+  if (!C || !C.water || !C.water.length) return null;
+  const g = new THREE.Group(); g.name = 'cave-water';
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0d2a36, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82, depthWrite: false });
+  for (const p of C.water) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(p.r, 48), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set(p.x, p.y, p.z); m.renderOrder = 2;
+    g.add(m);
+  }
+  return g;
+}
+
+return { get caveHoleMask() { return caveHoleMask; }, get buildCaveMesh() { return buildCaveMesh; }, get buildCaveWater() { return buildCaveWater; } };
 })();
 
 // ===== app/view/scene.js
@@ -7296,7 +7374,7 @@ const { makeTibiaTree, addTreeInstances, treeIdAt } = __M["app/view/tree-models.
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
-const { buildCaveMesh, caveHoleMask } = __M["app/view/caves-view.js"];
+const { buildCaveMesh, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
 
 const PALETTE = {
   ground: 0x86c25e, stepA: 0xf0c987, stepB: 0xe3ae6a, platform: 0x9ab8de, sand: 0xf2d29b,
@@ -7621,6 +7699,7 @@ function buildRook(group, world) {
   const first = group.children.length;
   group.add(land);
   if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(mesh); } }
+  if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   // sea
   const seaMat = new THREE.MeshStandardMaterial({ color: 0x3aa6dc, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.8 });
   seaMat.onBeforeCompile = (sh) => {
@@ -7631,7 +7710,7 @@ function buildRook(group, world) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(M.half * 2 + 400, M.half * 2 + 400, 160, 160), seaMat);
   sea.rotation.x = -Math.PI / 2; sea.position.y = M.water;
   sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  group.add(sea);
+  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   if (R.detail) {
     // the map editor's models replace the stand-ins; only upper-storey floors are still drawn here (the editor's own are left out of the file)
     addRookDetail(group, R.detail);
@@ -7669,6 +7748,7 @@ function buildHomeView(group, world) {
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) });   // v0.7.106: cave mouths cut through the ground
   group.add(land);
   if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(cm); }   // v0.7.106: caves dug in the World Editor
+  if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   const seaMat = new THREE.MeshStandardMaterial({ color: 0x3aa6dc, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.8 });
   seaMat.onBeforeCompile = (sh) => {
     sh.uniforms.uT = { value: 0 }; seaMat.userData.sh = sh;
@@ -7678,7 +7758,7 @@ function buildHomeView(group, world) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(M.half * 2 + 600, M.half * 2 + 600, 200, 200), seaMat);
   sea.rotation.x = -Math.PI / 2; sea.position.y = M.water;
   sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  group.add(sea);
+  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   if (H.detail) addRookDetail(group, H.detail);
   else if (M.fromMap) addMapScenery(group, world, M);   // v0.7.123: the map's own trees and scenery (editor models come from view/editor-objects.js)
 }
@@ -7737,7 +7817,7 @@ function buildIsland(group, world) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 120, 120), seaMat);
   sea.rotation.x = -Math.PI / 2; sea.position.y = t.waterLevel;
   sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  group.add(sea);
+  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   // pond surface
   for (const p of t.ponds || []) {
     const pw = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: 0.15, transparent: true, opacity: 0.8 }));
@@ -8872,19 +8952,40 @@ const CSS = `
 // mainland area". A stretch of water off that beach (the arc the owner drew), marked with buoys; you dive from
 // anywhere along its edge or in its shallows. Home Island map coordinates (TutorialHomeIsland.cmworld).
 // TODO (owner): later, dive areas only around the Mainland; this one goes then.
-const HOME_DIVE_AREA = { x: 2, z: -279, r: 26, out: [0, 1], buoys: 7 };
+const HOME_DIVE_AREA = { x: -88, z: 214, r: 26, out: [0, 1], buoys: 7 };
+// v0.7.125 (owner: "the dive spot needs remove from the smaller start island"): on Tutorial_Island.cmworld the old spot
+// (2, -279) sat on the tip of the small start island, so the default moved to the big Home Island's south beach (above).
+// A Zone marker set to "dive area" in the World Editor (editor v0.69.8) replaces the default: put one (or several)
+// where diving should be, with its radius; the buoys face out to sea from the marker.
 function spotsFor(world, key) {
   if (key === 'underwater') return [{ area: key, x: ANCHOR.x, z: ANCHOR.z, r: 2.2, up: true }];
   if (key !== 'island') return [];
   if (world.home) {
-    const A = HOME_DIVE_AREA, base = Math.atan2(A.out[0], A.out[1]), buoys = [];
+    const marked = world.home.meta && world.home.meta.diveAreas;
+    if (marked && marked.length) return marked.map((m) => zoneSpot(world, key, m));
+    return [zoneSpot(world, key, HOME_DIVE_AREA)];
+  }
+  return dockSpot(world, key);
+}
+// which way is open sea from a marker: the direction (of 16) whose ground 40 m out is lowest
+function seaward(world, x, z) {
+  let best = [0, 1], low = Infinity;
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a); let h = 0; for (let d = 10; d <= 40; d += 10) h += world.terrainHeight(x + dx * d, z + dz * d); if (h < low) { low = h; best = [dx, dz]; } }
+  return best;
+}
+function zoneSpot(world, key, m) {
+  const A = { buoys: 7, ...m }; if (!A.out) A.out = seaward(world, A.x, A.z);
+  {
+    const base = Math.atan2(A.out[0], A.out[1]), buoys = [];
     // buoys along the arc, out on the water, from one end of the beach round to the other
     for (let i = 0; i < A.buoys; i++) {
       const a = base + (i / (A.buoys - 1) - 0.5) * 2.3;
       buoys.push([A.x + Math.sin(a) * A.r * 0.8, A.z + Math.cos(a) * A.r * 0.8]);
     }
-    return [{ area: key, x: A.x, z: A.z, r: A.r, zone: true, out: A.out, buoys }];
+    return { area: key, x: A.x, z: A.z, r: A.r, zone: true, out: A.out, buoys };
   }
+}
+function dockSpot(world, key) {
   // the Home Island dock: stand two thirds of the way out along it; the buoy floats beside it
   const out = [];
   for (const b of world.boxes) {
@@ -8938,6 +9039,8 @@ class Diving {
       if (s.zone) {
         // a dive area: on the sea side of the beach, standing in the water or right at its edge
         const w = this.world, sea = w.waterLevel ?? 0;
+        if (w.isUnder && w.isUnder(p.x, p.z, p.y + 0.5)) continue;   // v0.7.125 (owner): not from a cave under the sea
+        if (p.y != null && p.y < sea - 2.5) continue;
         if ((p.x - s.x) * s.out[0] + (p.z - s.z) * s.out[1] < -12) continue;    // not round the back of the island
         if (w.terrainHeight && w.terrainHeight(p.x, p.z) > sea + 0.35) continue;
         return s;
@@ -9221,7 +9324,7 @@ class Blood {
     const w = this.world;
     if (!w) return { h: 0, water: false };
     const s = w.surfaceAt(x, z, y + 0.05);
-    const wl = w.waterAt ? w.waterAt(x, z) : null;
+    const wl = w.waterAt ? w.waterAt(x, z, y) : null;
     if (wl != null && wl > s.h) return { h: wl, water: true };
     return { h: s.h === -Infinity ? -50 : s.h, water: false };
   }
@@ -16868,10 +16971,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.7.html (editor v0.69.7). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.8.html (editor v0.69.8). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.7";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.7.html";
+const EDITOR_LIBRARY_VERSION = "0.69.8";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.8.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -16884,7 +16987,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.7';
+  CM.VERSION = '0.69.8';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -27191,6 +27294,7 @@ class InventoryUI {
     const chest = inv.data.chest;
     const chestGrid = this.chestOpen
       ? `<div class="bgrid chest" data-drop="chest:0">${chest.map((id, i) => `<button class="bslot full" data-a="chest:${i}" draggable="true" data-drag="chest:${i}" title="${tip(id)} (click: to backpack)">${icon(id, itemById(id) && itemById(id).stack ? inv.chestCount(id) : 1)}</button>`).join('') || '<em>Empty. With the chest open, click a backpack item to store it.</em>'}</div>` : '';
+    // v0.7.125 (owner): no "Switch character" in the inventory: the class list shows only while the Oracle is asking (later also the Mainland)
     const legends = LEGENDS.filter((l) => this.canUseClass(l.key)).map((l) => {
       const d = inv.data.legends[l.key];
       const lv = d ? Math.max(1, levelForExp(d.exp)) : 1;
@@ -27221,7 +27325,7 @@ class InventoryUI {
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
-        ${legends ? `<button data-a="characters" class="character-toggle" aria-expanded="${!!this.charactersOpen}">Switch character ${this.charactersOpen ? '−' : '+'}</button>${this.charactersOpen ? '<div class="legends">'+legends+'</div>' : ''}` : ''}`}
+        ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}`}
       </div>`;
     this.drawMaps();
     if (focus) {
@@ -27463,9 +27567,11 @@ class Npcs {
   }
   clear() { this.gen = (this.gen || 0) + 1; this.end(true); for (const n of this.list) if (!n.def.catalog && n.m.root.parent) n.m.root.parent.remove(n.m.root); this.list = []; }
 
-  nearest(px, pz) {
+  nearest(px, pz, py) {
     let best = null, bd = TALK_RANGE;
-    for (const n of this.list) { const d = Math.hypot(n.x - px, n.z - pz) + (n.def.catalog ? 1.4 : 0); if (d < bd) { bd = d; best = n; } }   // v0.7.116: step up close to read the catalog
+    for (const n of this.list) {
+      if (py != null && n.y != null && Math.abs(n.y - py) > 2.6) continue;   // v0.7.125 (owner): not through a cave roof or floor
+      const d = Math.hypot(n.x - px, n.z - pz) + (n.def.catalog ? 1.4 : 0); if (d < bd) { bd = d; best = n; } }   // v0.7.116: step up close to read the catalog
     return best;
   }
 
@@ -27492,7 +27598,9 @@ class Npcs {
     if (vkey && vkey.length !== 0 && this.voice) this.voice(vkey, npc.name);
     text = text.replace(/\|PLAYERNAME\|/g, this.playerName());
     this.log.push({ who: npc.name, text });
-    this.bubble(npc, text);
+    // v0.7.125 (owner: "the talking npc menus there is 2, there should only be the new style menu"): no old Tibia-style
+    // yellow text over the head while the talk panel shows the same line
+    if (this.talking !== npc || this.el.hidden) this.bubble(npc, text);
     this.render();
   }
   // yellow speech over the NPC's head, wrapped, Tibia style
@@ -27705,7 +27813,7 @@ class Npcs {
     if (e.back) this.playerSay('bye');
   }
 
-  update(dt, px, pz) {
+  update(dt, px, pz, py) {
     // v0.7.92 (owner): no NPC speaks up on its own any more (Captain Seahorse used to greet you as you walked up):
     // walk up and press the action button to talk to anyone. (The autoGreet flag in data/npcs.js is now ignored.)
     for (const n of this.list) {
@@ -27719,7 +27827,7 @@ class Npcs {
       n.m.root.rotation.y += a * Math.min(1, dt * 4);
       if (this.talking === n && d > WALKAWAY) { this.npcSay(n, n.def.walkaway); this.end(); }
     }
-    const near = !this.talking && this.nearest(px, pz);
+    const near = !this.talking && this.nearest(px, pz, py);
     this.prompt.hidden = !near;
     if (near) { const t = (near.def.catalog ? 'Read the ' : 'Talk to ') + near.name; if (this.prompt.dataset.t !== t) { this.prompt.dataset.t = t; this.prompt.innerHTML = `<kbd>${this.talkKey ? this.talkKey() : 'T'}</kbd> ${esc(t)}`; } }
   }
@@ -27996,10 +28104,20 @@ const RIN = (k) => (TRIS.has(k) ? CELL / (2 * Math.sqrt(3)) : CELL / 2);   // ce
 const STORE = 'll.build.v1';
 // where you may build: the Home Island everywhere on dry land; Rookgaard outside the town
 // In the main world only on the marked plots (game/zones.js BUILD_PLOTS): creatures around a plot don't stop you.
+// v0.7.125 (owner: "we should allow the players to build anywhere but creatures do significantly more damage outside of
+// the building zones and your buildings break down over time"): build anywhere on dry land (only the mainland town and
+// the test course stay off limits). The building zones are the starter island on the Home Island and the marked plots
+// (green flags) in the main world; outside them creatures hit your buildings OUTSIDE_ZONE_MUL times harder.
 const ZONES = {
   island: { ok: () => null },
-  rookgaard: { ok: (x, z) => (plotAt('rookgaard', x, z) ? null : Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : 'Build only on a marked plot (look for the green flags)') },
+  rookgaard: { ok: (x, z) => (!plotAt('rookgaard', x, z) && Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : null) },
 };
+const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
+// decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
+// as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
+// it cost. PROVISIONAL: the owner asked for "within a day or two of playing".
+const DECAY_HOURS = 36;
+const DECAY_MS = DECAY_HOURS * 3600 * 1000;
 // ---- structure health, damage and fire
 // hit points by material (thatch < wood < stone) times a factor per piece; PROVISIONAL balance values
 const TIER_HP = { thatch: 250, wood: 1000, stone: 3500 };
@@ -28160,7 +28278,8 @@ class Build {
     this.root = new THREE.Group(); this.root.name = 'buildings'; group.add(this.root);
     this.seedNodes();
     for (const s of this.data[key] || []) this.addPiece({ ...s }, false);
-    this.settle();
+    { const now = Date.now(); for (const p of [...this.pieces]) if (this.pieces.includes(p)) this.decay(p, now); }   // v0.7.125: wear while you were away
+    this.settle(); this.decayAt = performance.now() / 1000 + 5;
     this.plotMarks();
     this.inPlot = null;
   }
@@ -28179,17 +28298,16 @@ class Build {
   }
   save() {
     if (!this.key) return;
-    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined,
-      hp: hp < maxHp ? Math.round(hp) : undefined, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined }));
+    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt, rep, hurt }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined,
+      hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined }));
     this.data.__free = this.free || undefined;
     try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
   }
   zoneMsg(x, z) {
-    const Z = ZONES[this.key];
-    if (!Z) return 'You can\'t build in this area';
+    const Z = ZONES[this.key] || { ok: () => null };
+    if (this.key === 'course') return 'No building on the test course';
     const w = this.world, h = w.terrainHeight(x, z), wl = w.waterAt ? w.waterAt(x, z) : w.waterLevel;
     if (!(h > (wl ?? -1e9) + 0.02)) return 'Needs dry land';
-    if (this.key === 'island' && this.homeBuildAllowed && !this.homeBuildAllowed(z)) return 'Build on the starter island';
     return Z.ok(x, z);
   }
 
@@ -28321,7 +28439,7 @@ class Build {
     this.root.add(p.mesh);
     p.boxes = []; p.ramps = [];
     this.collide(p);
-    if (fresh) p.t = performance.now() / 1000;
+    if (fresh) { p.t = performance.now() / 1000; p.rep = Date.now(); }
     this.pieces.push(p);
     return p;
   }
@@ -28598,7 +28716,7 @@ class Build {
     if (!on) { this.clearGhost(); this.gHold = -1; }
     else this.render();
   }
-  zoneOk() { return !!ZONES[this.key]; }
+  zoneOk() { return this.key !== 'course' && !!this.key; }
   key_(e) {
     if (e.repeat && !(this.bindings().buildDemolish || []).includes(e.code)) return;
     const typing = /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '');
@@ -28614,6 +28732,7 @@ class Build {
     else if (is('buildRotL')) { this.rot = (this.rot + 3) % 4; }
     else if (is('buildRotR')) { this.rot = (this.rot + 1) % 4; }
     else if (is('buildDemolish')) { if (!e.repeat) this.gDown(); }
+    else if (e.code === 'KeyR') this.repair();   // v0.7.125
     else if (e.code === 'Escape') { this.setActive(false); used = false; }
     else used = false;
     if (used) { e.stopImmediatePropagation(); e.preventDefault(); }
@@ -28633,6 +28752,7 @@ class Build {
       if (e('LB')) this.rot = (this.rot + 3) % 4;
       if (e('RB')) this.rot = (this.rot + 1) % 4;
       if (e('X')) this.gDown();
+      if (e('Y')) this.repair();   // v0.7.125
       const yHeld = input.padNow && input.padNow.has('X');
       if (!yHeld && this._yWas) this.gUp();
       this._yWas = yHeld;
@@ -28673,11 +28793,17 @@ class Build {
   update(dt, pos) {
     const now = performance.now() / 1000;
     this.updateFire(dt);
+    if (this.pieces.length && now > (this.decayAt || 0)) {   // v0.7.125: buildings wear down (every 5 s)
+      this.decayAt = now + 5; const t = Date.now(); let fell = false;
+      for (const p of [...this.pieces]) if (this.pieces.includes(p) && this.decay(p, t)) fell = true;
+      if (fell) this.settle();
+      if (this.dirty) { this.dirty = false; this.save(); }
+    }
     // walking onto / off a build plot
     const plot = plotAt(this.key, pos.x, pos.z);
     if (plot !== this.inPlot) {
-      if (plot) this.toast('Build plot: ' + plot.name + ' — you may build here' + (plot.near ? ' (watch out: ' + plot.near + ')' : ''));
-      else if (this.inPlot) this.toast('You left the build plot');
+      if (plot) this.toast('Build zone: ' + plot.name + ' — creatures do normal damage to buildings here' + (plot.near ? ' (watch out: ' + plot.near + ')' : ''));
+      else if (this.inPlot) this.toast('You left the build zone: creatures hit buildings out here ' + OUTSIDE_ZONE_MUL + '× harder');
       this.inPlot = plot;
     }
     for (const n of this.nodes) if (n.regrow && n.regrow < now) { n.regrow = 0; if (n.mesh) n.mesh.visible = true; }
@@ -28708,7 +28834,11 @@ class Build {
     }
     this.ghost.position.set(p.x, p.y, p.z); this.ghost.rotation.y = p.a;
     if (p.kind === 'roof' && this.ghostA !== p.a) { this.clearGhost(); this.ghostA = p.a; }
-    if (this.gHold < 0) this.status(why || (this.free ? 'Free building is on' : ''), !!why);
+    if (this.gHold < 0) {
+      // v0.7.125: the condition of the piece you're aiming at, and how to repair it
+      const q = this.aimed(), cond = q && q.hp < q.maxHp - 0.5 ? BY_K[q.kind].name + ' ' + Math.round(q.hp / q.maxHp * 100) + '% · R repair' : '';
+      this.status(why || cond || (this.free ? 'Free building is on' : ''), !!why);
+    }
     this.renderCost();
   }
   place() {
@@ -28771,19 +28901,56 @@ class Build {
     return best;
   }
   /** A hit on a piece. how: { smasher: 0-3 for creatures, fire: true for burning, player: true } */
+  /** v0.7.125: a building zone (see ZONES): the starter island on the Home Island, a marked plot in the main world */
+  inZone(x, z, key = this.key) {
+    if (key === 'island') return this.homeBuildAllowed ? !!this.homeBuildAllowed(z) : true;
+    return !!plotAt(key, x, z);
+  }
+  /** v0.7.125: wear since the piece was last repaired (or placed); returns true if it collapsed */
+  decay(p, now = Date.now()) {
+    if (p.rep == null) { p.rep = now; return false; }
+    const want = p.maxHp * (1 - (now - p.rep) / DECAY_MS) - (p.hurt || 0);
+    if (want >= p.hp - 0.5) return false;
+    const before = p.hp; p.hp = Math.max(0, want);
+    if ((before >= p.maxHp * 0.5) !== (p.hp >= p.maxHp * 0.5)) this.restyle(p);
+    if (p.hp <= 0) { this.destroyPiece(p, 'fell apart: it was never repaired'); return true; }
+    this.dirty = true; return false;
+  }
+  /** v0.7.125: the share of a piece's cost a repair takes: half its cost for a piece worn right down */
+  repairCost(p) {
+    const c = this.cost(p.kind, TIERS.indexOf(p.tier)) || {}, f = 1 - p.hp / p.maxHp, out = {};
+    for (const [m, n] of Object.entries(c)) { const k = Math.ceil(n * f * 0.5); if (k > 0) out[m] = k; }
+    return out;
+  }
+  repair(q = this.aimed()) {
+    if (!q) { this.status('Aim at one of your pieces to repair it', true); return; }
+    if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
+    if (q.hp >= q.maxHp - 0.5) { q.rep = Date.now(); q.hurt = 0; this.save(); this.toast(BY_K[q.kind].name + ' is in good repair'); return; }
+    const c = this.repairCost(q);
+    if (!this.free) {
+      const miss = Object.entries(c).filter(([m, n]) => this.have(m) < n).map(([m, n]) => n + ' ' + m);
+      if (miss.length) { this.toast('To repair it you need ' + miss.join(', ')); return; }
+      this.take(c);
+    }
+    const was = q.hp < q.maxHp * 0.5; q.hp = q.maxHp; q.rep = Date.now(); q.hurt = 0; q.burnt = false;
+    if (was || true) this.restyle(q);
+    this.save(); this.renderCost();
+    this.toast('Repaired ' + BY_K[q.kind].name.toLowerCase() + (this.free ? '' : ': ' + Object.entries(c).map(([m, n]) => n + ' ' + m).join(', ')));
+  }
   damage(p, dmg, how = {}) {
     if (!p || !this.pieces.includes(p)) return 0;
     let k = 1;
+    if (!how.fire && how.smasher != null && !this.inZone(p.x, p.z)) k *= OUTSIDE_ZONE_MUL;   // v0.7.125: outside a building zone
     if (how.fire) k = FIRE[p.tier] ? 1 : 0;
     else if (how.smasher != null) {
       const S = SMASH[Math.max(0, Math.min(3, how.smasher))];
-      k = S[p.tier] || 0;
+      k *= S[p.tier] || 0;
       if (S.weakOnly && !WEAK.has(p.kind) && p.tier !== 'thatch') k = 0;
     }
     const d = Math.round(dmg * k);
     if (d <= 0) return 0;
     const before = p.hp;
-    p.hp = Math.max(0, p.hp - d);
+    p.hp = Math.max(0, p.hp - d); p.hurt = (p.hurt || 0) + d;   // v0.7.125: hits stay on top of the wear until repaired
     if ((before >= p.maxHp * 0.5) !== (p.hp >= p.maxHp * 0.5)) this.restyle(p);
     if (this.fx && !how.fire) this.fx.text({ x: p.x, y: p.y + 1.8, z: p.z }, String(d), '#d8c7a8', { h: 0.18, life: 0.9 });
     if (p.hp <= 0) this.destroyPiece(p, how.fire ? 'burnt down' : 'smashed');
@@ -28864,11 +29031,11 @@ class Build {
     const q = L[i], maxHp = Math.round((TIER_HP[q.tier] || 1000) * (KIND_HP[q.kind] || 1));
     let k = 1;
     if (how.fire) k = FIRE[q.tier] ? 1 : 0;
-    else if (how.smasher != null) { const S = SMASH[Math.max(0, Math.min(3, how.smasher))]; k = S[q.tier] || 0; if (S.weakOnly && !WEAK.has(q.kind) && q.tier !== 'thatch') k = 0; }
+    else if (how.smasher != null) { const S = SMASH[Math.max(0, Math.min(3, how.smasher))]; k = (S[q.tier] || 0) * (this.inZone(q.x, q.z, area) ? 1 : OUTSIDE_ZONE_MUL); if (S.weakOnly && !WEAK.has(q.kind) && q.tier !== 'thatch') k = 0; }
     const d = Math.round(dmg * k); if (d <= 0) return null;
     const hp = Math.max(0, (q.hp ?? maxHp) - d);
     if (hp <= 0) { L.splice(i, 1); this.saveRaw(); return 'destroyed'; }
-    q.hp = hp; if (how.fire) q.burnt = true; this.saveRaw();
+    q.hp = hp; q.hurt = (q.hurt || 0) + d; if (how.fire) q.burnt = true; this.saveRaw();
     return 'damaged';
   }
   saveRaw() { try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ } }
@@ -28912,7 +29079,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const el = document.createElement('div'); el.id = 'build-bar'; el.hidden = true;
     el.innerHTML = '<div class="row pcs"></div><div class="mid"><span class="tier"></span><span class="cost"></span></div><div class="st"></div>'
       + '<div class="tbtns"><button data-b="l">⟲</button><button data-b="r">⟳</button><button class="place" data-b="place">Place</button><button class="rm" data-b="rm">Remove</button><button data-b="done">Done</button></div>'
-      + '<div class="help">Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · B done</div>';
+      + '<div class="help">Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · R repair · B done</div>';
     document.body.appendChild(el); this.el = el;
     const cross = document.createElement('div'); cross.id = 'build-cross'; cross.hidden = true; document.body.appendChild(cross); this.cross = cross;
     // tap a piece or the tier to pick it (touch and mouse alike); on touch, the buttons do what the keys do
@@ -28953,7 +29120,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
 
 const BUILD_GUIDE = `
 <div class="group build-guide"><h4>How building works</h4>
-<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on the Home Island and outside Rookgaard town. Everything you build is saved.</p>
+<p class="note">Build little bases the way ARK: Survival Evolved does it, anywhere on dry land except inside the mainland town. Everything you build is saved.</p>
 <ol style="margin:6px 0 10px 18px;padding:0;line-height:1.55">
 <li><b>Gather materials.</b> Hit trees for wood and thatch, rocks for stone and bushes for fiber (just attack them). Only an axe (hand axe, axe…) gets real wood: 8 axe hits chop a tree down, leaving a stump that grows back after about an hour of play. A pick in your bag gets far more stone.</li>
 <li><b>Open build mode</b> with <kbd>B</kbd>, or the 🔨 button on a touch screen.</li>
@@ -28962,11 +29129,11 @@ const BUILD_GUIDE = `
 <li><b>Place</b> it with left click (Place on touch). The materials come out of your bag.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars, then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
 </div>`;
 
 
-return { Build: Build, BUILD_MATERIALS: MAT, BUILD_GUIDE: BUILD_GUIDE, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP };
+return { Build: Build, BUILD_MATERIALS: MAT, BUILD_GUIDE: BUILD_GUIDE, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP, get OUTSIDE_ZONE_MUL() { return OUTSIDE_ZONE_MUL; }, get DECAY_HOURS() { return DECAY_HOURS; } };
 })();
 
 // ===== app/game/clock.js
@@ -29054,16 +29221,16 @@ const C = (h) => new THREE.Color(h);
 // v0.7.27 (owner: much darker nights, ARK-style): nights are near black with a cool blue moonlight; you need a light
 // to see far. Dusk and dawn go through orange and purple; the sky dome changes with them.
 const KEYS = [
-  [0, C(0x010208), C(0x020409), C(0x6f8cd8), 0.07, 0.06, C(0x000002), C(0x02040c)],
-  [4.5, C(0x010208), C(0x020409), C(0x6f8cd8), 0.07, 0.06, C(0x000002), C(0x02040c)],
+  [0, C(0x010208), C(0x020409), C(0x6f8cd8), 0.035, 0.025, C(0x000002), C(0x02040c)],
+  [4.5, C(0x010208), C(0x020409), C(0x6f8cd8), 0.035, 0.025, C(0x000002), C(0x02040c)],
   [5.4, C(0x161632), C(0x1e1a34), C(0xff8a5a), 0.16, 0.16, C(0x0a0e2c), C(0x5a3352)],
   [6.4, C(0xf0a07a), C(0xffb08a), C(0xffa060), 0.95, 0.7, C(0x4f7fc8), C(0xffb07a)],
   [8.5, C(0xbfe6ff), C(0xcdeeff), C(0xfff2dc), 2.3, 1.25, C(0x6fc3ff), C(0xeaf7ff)],
   [16, C(0xbfe6ff), C(0xcdeeff), C(0xfff2dc), 2.3, 1.25, C(0x6fc3ff), C(0xeaf7ff)],
   [18, C(0xff9a6a), C(0xffb08a), C(0xff9a50), 1.05, 0.75, C(0x3f5a9a), C(0xff9050)],
   [19.3, C(0x2a1636), C(0x301a38), C(0xff6a3a), 0.18, 0.18, C(0x120a2c), C(0x7a2e3a)],
-  [20.4, C(0x010208), C(0x020409), C(0x6f8cd8), 0.07, 0.06, C(0x000002), C(0x02040c)],
-  [24, C(0x010208), C(0x020409), C(0x6f8cd8), 0.07, 0.06, C(0x000002), C(0x02040c)],
+  [20.4, C(0x010208), C(0x020409), C(0x6f8cd8), 0.035, 0.025, C(0x000002), C(0x02040c)],
+  [24, C(0x010208), C(0x020409), C(0x6f8cd8), 0.035, 0.025, C(0x000002), C(0x02040c)],
 ];
 
 const NIGHT_TOP = C(0x000002), NIGHT_BOT = C(0x02040c), NIGHT_FOG = C(0x020409);   // v0.7.48: the darkest night sky
@@ -29211,7 +29378,7 @@ class Sky {
     // the scene's reflected "room" light (scene.environment) lit everything like noon all night: it fades with the
     // daylight too (v0.7.27). Materials are updated when the level changes noticeably, or a new model appears.
     this._envT = (this._envT || 0) - dt;
-    const envK = Math.max(0.04, k.amb / noon.amb) * (1 - (this.cave || 0) * 0.85);
+    const envK = Math.max(0.012, k.amb / noon.amb) * (1 - (this.cave || 0) * 0.97);   // v0.7.125: darker nights and caves
     if (this._envT <= 0 || Math.abs(envK - (this._envK ?? -1)) > 0.02) {
       this._envT = 1; this._envK = envK;
       this.scene.traverse((o) => {
@@ -29224,7 +29391,7 @@ class Sky {
       });
     }
     // the eye adapts less at night: darker overall (ARK-style)
-    if (this.renderer) this.renderer.toneMappingExposure = this.baseExposure * (1 - night * 0.3);
+    if (this.renderer) this.renderer.toneMappingExposure = this.baseExposure * (1 - night * 0.45);   // v0.7.125: very dark nights (was 0.3)
     // stars, moon and sun disc sit on a dome around the camera
     this.stars.position.copy(camPos);
     this.stars.rotation.y = (h / 24) * Math.PI * 2 * 0.25;
@@ -29245,8 +29412,8 @@ class Sky {
       const dk = new THREE.Color(0x0c0a08);
       this.scene.background.lerp(dk, cv);
       if (this.scene.fog) { this.scene.fog.color.lerp(dk, cv); this.scene.fog.near += (4 - this.scene.fog.near) * cv; this.scene.fog.far += (34 - this.scene.fog.far) * cv; }
-      B.sun.intensity *= 1 - cv * 0.97;
-      if (B.hemi) { B.hemi.intensity = B.hemi.intensity * (1 - cv) + 0.35 * cv; B.hemi.color.lerp(new THREE.Color(0xffd9a8), cv); }
+      B.sun.intensity *= 1 - cv * 0.995;
+      if (B.hemi) { B.hemi.intensity = B.hemi.intensity * (1 - cv) + 0.012 * cv;   /* v0.7.125: caves pitch dark without a light (was 0.35) */ B.hemi.color.lerp(new THREE.Color(0xffd9a8), cv); }
       if (cv > 0.5) { this.stars.visible = false; this.moon.visible = false; this.sunDisc.visible = false; }
     }
   }
@@ -29653,8 +29820,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.124';
-const BUILD_DATE = '12/05/26';     // mm/dd/yy
+const VERSION = '0.7.125';
+const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -29762,7 +29929,8 @@ class Menu {
   tabList() {
     if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
     const T = [['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
-    if (this.ctx.classOpen && this.ctx.classOpen()) T.splice(4, 0, ['outfits', 'Class']);   // from level 8: pick your class
+    // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
+    // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
     return T;
   }
   setDev(on) {
@@ -34569,6 +34737,7 @@ function useTool(it) {
     // winds up and casts, hooks the bite and plays the reeling game (view/fishing.js).
     const R = it.rod || {}, skill = (inv.L.skills && inv.L.skills.fishing) || 10;
     if (R.skill && skill < R.skill && !(fishing.mode && fishing.rodDef === R)) return `You need fishing skill ${R.skill} to use the ${it.name} (yours is ${skill}).`;
+    if (!fishing.mode && world.isUnder && world.isUnder(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) return 'There is no open water to fish in down here.';   // v0.7.125
     if (catchNet.out) putNetAway();
     const msg = fishing.toggle(R, it.name);
     if (!msg) hud.toast(`${it.name[0].toUpperCase() + it.name.slice(1)} out. Hold ${attackKeyName()} to cast, let go to throw.`, 2.2);
@@ -35891,7 +36060,7 @@ function useHoe(it) {
 }
 function useWateringCan(it) {
   for (const d of [1.2, 2.0, 0.6]) {
-    const a = aheadPoint(d), w = world && world.waterAt ? world.waterAt(a.x, a.z) : null;
+    const a = aheadPoint(d), w = world && world.waterAt ? world.waterAt(a.x, a.z, ctrl.pos.y + 0.5) : null;
     if (w != null && w > world.terrainHeight(a.x, a.z) + 0.1) { crops.can = CAN_MAX; return `You fill the watering can (${CAN_MAX} waterings).`; }
   }
   if (crops.can <= 0) return 'The watering can is empty. Use it facing water to fill it.';
@@ -36460,7 +36629,7 @@ function interaction() {
   if (health.dead) return null;
   const aimed = caveWayContext(P);
   if (aimed?.label === 'Dig' && !carry.held && !corpses.dragging) return aimed;
-  const npc = npcs.nearest(P.x, P.z);
+  const npc = npcs.nearest(P.x, P.z, P.y);
   if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
   if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
   const held = carry.held;
@@ -36506,7 +36675,7 @@ function interaction() {
   { const qc = nearQuestChest(); if (qc) return { label: 'Open the treasure chest', run: () => openQuestChest(qc) }; }
   if (nearOracle()) return { label: 'Speak to the Oracle', run: () => {
     if (!classOpen()) {hud.toast('Return at level 8 to choose a vocation.',2);return;}
-    oracleChoosing=true;toggleInventory(true);invUI.tab='equipment';invUI.charactersOpen=true;invUI.render();
+    oracleChoosing=true;toggleInventory(true);invUI.tab='equipment';invUI.oracle=true;invUI.render();
   } };
   if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.chestOpen = true; invUI.render(); } };
   return null;
@@ -36557,6 +36726,9 @@ function changeFloor(t, up) {
   hud.toast(up ? (to < 7 ? 'You climb up.' : to === 7 ? 'You climb out into the open.' : 'You climb up a level.') : (to > 7 ? 'You climb down into the dark.' : 'You climb down.'), 1.2);
 }
 // every frame: caves go dark, the world above hides, a torch lights the way
+// v0.7.125: lit light sources (Tibia ids) you can carry in the light (ammo) slot, and how strongly each lights you
+const LIT_LIGHTS = { 2051: 22, 2045: 18, 2042: 16, 2048: 9 };   // lit torch, lit lamp, lit candelabrum, lit candlestick
+function carriedLight() { const id = inv.L && inv.L.equip && inv.L.equip.ammo; return (id && LIT_LIGHTS[id]) || 0; }
 const caveLight = new THREE.PointLight(0xffc27a, 0, 18, 1.6);
 const torchPool = [0, 1, 2].map(() => new THREE.PointLight(0xff9c40, 0, 14, 1.8));
 scene.add(caveLight, ...torchPool);
@@ -36568,11 +36740,15 @@ function updateLevels() {
   const under = (!!LV && underground(world, ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) || inCave;
   if (under !== wasUnder) {
     wasUnder = under;
-    areaGroup.traverse((o) => { if (o.userData && (o.userData.surface || o.userData.skyDome)) o.visible = !under; });
+    areaGroup.traverse((o) => { if (o.userData && (o.userData.surface || o.userData.skyDome || o.userData.sea)) o.visible = !under; });   // v0.7.125: and the sea (scene.js)
   }
   sky.caveTarget = under ? 1 : 0;
+  // v0.7.125 (owner: "make sure the character does not emit light unless they use a spell, i want caves and nighttime to
+  // be very dark without a torch or light source"): the light round you only comes from a lit torch, lamp or candle in
+  // your light (ammo) slot, in caves and at night alike; spells light you through updateMagicLight
+  const carried = carriedLight();
   if (!LV) {
-    caveLight.intensity = inCave ? 22 : 0; caveLight.position.set(ctrl.pos.x, ctrl.pos.y + 2.2, ctrl.pos.z);
+    caveLight.intensity = carried; caveLight.position.set(ctrl.pos.x, ctrl.pos.y + 2.2, ctrl.pos.z);
     torchPool.forEach((l) => { l.intensity = 0; });
     return;
   }
@@ -36583,7 +36759,7 @@ function updateLevels() {
     if (!near) for (const t of LV.trans) if (t.walk && t.type === 'down' && t.z === 7 && Math.abs(t.x - ctrl.pos.x) < 24 && Math.abs(t.zz - ctrl.pos.z) < 24) { near = true; break; }
     G.visible = near;
   }
-  caveLight.intensity = under ? 22 : 0;
+  caveLight.intensity = carried;
   caveLight.position.set(ctrl.pos.x, ctrl.pos.y + 2.2, ctrl.pos.z);
   const lights = (G && G.userData.lights) || [];
   const near = under ? lights.filter((l) => Math.abs(l.y - ctrl.pos.y - 1.6) < 2 && Math.abs(l.x - ctrl.pos.x) < 22 && Math.abs(l.z - ctrl.pos.z) < 22)
@@ -36620,8 +36796,8 @@ function surfaceMix() {
   else if (src && (src.tag && STONE_TAGS[src.tag] || src.rise != null || src.slope != null)) out.stone = 1;
   else if (world.isUnder && world.isUnder(P.x, P.z, P.y + 0.5)) out.stone = 1;          // cave and cellar floors
   else out.carpet = 1;
-  // wading: the water sound fades in with depth (over the first 25 cm)
-  const wl = world.waterAt ? world.waterAt(P.x, P.z) : undefined;
+  // wading: the water sound fades in with depth (over the first 25 cm); v0.7.125: no sea in caves, only cave water
+  const wl = ctrl.waterHere();
   if (wl !== undefined && wl > P.y) {
     const k = Math.min(1, (wl - P.y) / 0.25);
     for (const n in out) out[n] *= 1 - k;
@@ -36898,7 +37074,7 @@ attachWorldSystems(areaKey);
 
 function toggleInventory(on = !invUI.open) {
   invUI.padMode = input.device === 'gamepad';
-  if (!on) {invUI.pickHook=null;oracleChoosing=false;}
+  if (!on) {invUI.pickHook=null;oracleChoosing=false;invUI.oracle=false;}
   invUI.show(on);
   if (on && !TOUCH && document.pointerLockElement) document.exitPointerLock();
   else if (!on && !TOUCH && hud.started && !menu.open) input.requestLock();
@@ -37089,7 +37265,7 @@ function updateLoot(dt) {
       spellFx.spark({ x: c.x + (Math.random() - 0.5) * c.radius, y: c.y + 0.25, z: c.z + (Math.random() - 0.5) * c.radius }, 0xffd34a, { size: 0.035, vel: [0, 0.6, 0], life: 0.5 });
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
-  const act = !npcs.talking && !npcs.nearest(ctrl.pos.x, ctrl.pos.z) && !build.active && !health.dead && curAct && !curAct.door ? curAct : null;
+  const act = !npcs.talking && !npcs.nearest(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y) && !build.active && !health.dead && curAct && !curAct.door ? curAct : null;
   lootPrompt.hidden = !act;
   if(act?.loot){
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
@@ -37166,7 +37342,7 @@ function nameReady() {
   const v = el.value.trim().replace(/\s+/g, ' ');
   if (v.length < 2) {
     el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); el.focus();
-    document.getElementById('pname-note').innerHTML = '<b>Type a name first</b> (2 to 20 letters). This is the one name your character goes by, whichever outfit you wear: Human, Knight, Paladin, Sorcerer, or Druid.';
+    document.getElementById('pname-note').innerHTML = '<b>Type a name first</b> (2 to 20 letters). This is the one name your character goes by, whatever class you become.';
     return false;
   }
   try { localStorage.setItem('ll.playerName', v); } catch (_) { /* storage off */ }
@@ -37623,7 +37799,7 @@ function renderFrame(dt) {
   M('spellFx.update'); spellFx.update(wdt);
   M('updateMagic'); updateMagic(dt);
   M('updateRunes'); updateRunes(wdt);
-  M('npcs.update'); npcs.update(dt, vis.x, vis.z);
+  M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
   M('updateLevels'); updateLevels(); updateCaveWays(); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
@@ -37677,7 +37853,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input };
+window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
