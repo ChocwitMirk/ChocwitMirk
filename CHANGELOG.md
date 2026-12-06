@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.129 playtest: underwater rules, torches in hand, greener bushes
+
+- `games/looting-legends-playtest/` now serves v0.7.129 (was v0.7.128). Keeps `noindex, nofollow`.
+  - Under the sea:
+    - Torches, lamps, candles, fire weapons and the fishing rod can't be used, and lights go out when you arrive.
+    - Fire does 50 % damage, both ways.
+  - Torches, lamps and candles are held in the off hand (shield slot) and light the way in caves and at night.
+  - Berry bushes are a deeper green and foliage reflects less glare.
+- Rollback revision: `c020c58`.
+
 ## 2026-12-06 · World Editor v0.69.12: skin-weight tools, jiggle bones, remove models
 
 - `tools/world-editor/` now serves v0.69.12 (was v0.69.11). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
