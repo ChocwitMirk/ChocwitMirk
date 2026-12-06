@@ -348,7 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
-/* v0.69.13: Meshy-style labelled rig markers (13) */
+/* v0.69.13: Meshy-style labelled rig markers (12) */
 /* v0.69.12: weights panel, protect-parts list, library remove */
 #cs .cs-wt { width: 320px; max-height: calc(100% - 24px); overflow: auto; }
 #cs .cs-rig select { background: var(--panel2, #22262f); color: var(--text); border: 1px solid var(--line2); border-radius: 5px; padding: 3px 4px; font: inherit; max-width: 100%; }
@@ -22319,7 +22319,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
 </script>
 <script>/* src/editor/rig-markers.js */
 /* v0.69.13 (Claude): Meshy-style labelled markers for the biped auto-rig. Instead of ~30 joint dots the place step shows
- * 13 labelled markers (chin, shoulders, elbows, wrists, groin, knees, ankles; A = model's right, B = left). Every other
+ * 12 labelled markers (chin, shoulders, elbows, wrists, groin, knees, ankles; A = model's right, B = left). Every other
  * joint (spine, neck, collarbones, hips, hand and toe ends) is worked out from them. "All joints" brings the old dots back. */
 (function (root) {
   'use strict';
@@ -22346,7 +22346,8 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     const J = R.joints, mx = R.mirrorX;
     R.mk = {};
     for (const m of MK) if (J[m.k]) R.mk[m.k] = J[m.k].slice();
-    R.mk.Chin = [mx, J.Head[1], J.Head[2]];
+    const shY = (J.LeftArm[1] + J.RightArm[1]) / 2;
+    R.mk.Chin = [mx, Math.max(J.Head[1], shY + 0.3 * (J.HeadTop_End[1] - shY)), J.Head[2]];
     const up = lerp(J.LeftUpLeg, J.RightUpLeg, 0.5), kn = lerp(J.LeftLeg, J.RightLeg, 0.5);
     R.mk.Groin = [mx, up[1] - 0.06 * (up[1] - kn[1]), up[2]];
     // keep the estimated shapes of the parts the markers do not cover, relative to their marker
@@ -22355,7 +22356,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       toe: { L: sub(J.LeftToeBase, J.LeftFoot), R: sub(J.RightToeBase, J.RightFoot), LE: sub(J.LeftToe_End, J.LeftFoot), RE: sub(J.RightToe_End, J.RightFoot) },
     };
   }
-  // all biped joints from the 13 markers
+  // all biped joints from the 12 markers
   function derive(R) {
     const J = R.joints, M = R.mk, mx = R.mirrorX, K = R.keep;
     for (const m of MK) if (m.k !== 'Chin' && m.k !== 'Groin') J[m.k] = M[m.k].slice();
@@ -22484,7 +22485,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     if (row && !el.querySelector('[data-ar="simple"]')) {
       const b = document.createElement('button');
       b.dataset.ar = 'simple'; b.className = on(R) ? '' : 'on';
-      b.title = on(R) ? 'Show every joint (spine, neck, collarbones, toes…) for fine tuning' : 'Back to the 13 labelled markers';
+      b.title = on(R) ? 'Show every joint (spine, neck, collarbones, toes…) for fine tuning' : 'Back to the 12 labelled markers';
       b.textContent = on(R) ? '⋯ All joints' : '⋯ All joints ✓';
       row.after(b);
     }
