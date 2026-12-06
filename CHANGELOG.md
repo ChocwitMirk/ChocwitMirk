@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-05 · Looting Legends v0.7.123 playtest and World Editor v0.69.6: Tutorial Island base map, Magic Rope for all, ChatGPT's item models
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.123 (was v0.7.116). It includes ChatGPT's v0.7.117–v0.7.121 work and Claude's v0.7.122–v0.7.123.
+  - **Base map:** the Home Island is now Levi's World Editor map *Tutorial_Island*. It has all 40 spawn areas, 5 caves and 3 linked entrances, including a new sewer grate near the start. Captain Seahorse stays at both of his boats, and the dive area is unchanged.
+  - **Underground:** open holes work at once, and shovel holes must be dug first. Entrances and exits work both ways. A cave with no linked exit lifts you back to the surface. Every class can cast Magic Rope at rope spots from level 9.
+  - **Play:** a level up fills health and mana, and food heals over time. The screen edges go red at critical health. Vocations are limited to their own spells, and you change class at the Oracle on the Home Island peak. Corpses appear at the right height, and wolves ragdoll.
+  - **Controls and menus:** Y on a controller drops items in front of you. There is a controller item-info line and one loot prompt, shown above the health bar. Fishing has a short cooldown, and a catch banner shows the fish. The settings window keeps one size.
+  - **New assets:**
+    - 1,196 item models in `assets/map-items/` (ChatGPT's packaging of the shared catalog, 1,549 in all).
+    - `assets/areas/tutorial_home_island.cmworld` (the base map, gzipped).
+- `tools/world-editor/` now serves World Editor v0.69.6 (was v0.68.0). It keeps the `noindex` tag.
+  - Placing a hole or grate puts its exit on the tunnel floor below, and placement over solid ground is refused.
+  - The cave cutaway is now called Tunnel View.
+  - Shovel holes follow the slope.
+  - Includes ChatGPT's vessel, produce and reused item models.
+  - Playtest in game opens `../../games/looting-legends-playtest/`.
+- Tested before pushing (headless Chrome, served like GitHub Pages):
+  - The game boots with no page errors and the map loads.
+  - Two captains are in place.
+  - Sample new models load (2008, 2673, 5710).
+  - Not yet played by hand on desktop or phone.
+- Rollback revision: `b76b0c7` (latest `main` when this branch was made).
+
 ## 2026-12-05 · Looting Legends v0.7.116 playtest and World Editor v0.68.0: sea floor, backpack, Farmer John, creatures
 
 - `games/looting-legends-playtest/` now serves Looting Legends v0.7.116. No new asset files.
