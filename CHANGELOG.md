@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-06 · World Editor v0.69.12: skin-weight tools, jiggle bones, remove models
+
+- `tools/world-editor/` now serves v0.69.12 (was v0.69.11). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Character Studio **🎨 Weights**: heat map per bone, paint (add / subtract / smooth), give a part or a mesh 100 % to a bone, repair weights, undo. Only skin weights change; geometry and textures are untouched. Library models save as a new copy.
+  - Seams: vertices at the same spot always get the same weights (adjustable weld tolerance).
+  - Auto-rig: protect parts (accessories, custom body parts) from auto-weighting; each follows one bone.
+  - Jiggle: spring bones with stiffness, damping, bounce and gravity, live preview, saved in the GLB; click a part to add a new jiggle bone.
+  - × on model tiles in the studio library and on imported assets in the Assets panel removes them (asks first).
+- Rollback revision: `11ba5d6`.
+
 ## 2026-12-06 · Looting Legends v0.7.128 and World Editor v0.69.11: chest, bushes, gathering, spawn tools
 
 - Game v0.7.128 (was v0.7.127):

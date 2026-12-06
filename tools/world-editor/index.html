@@ -348,6 +348,29 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.12: weights panel, protect-parts list, library remove */
+#cs .cs-wt { width: 320px; max-height: calc(100% - 24px); overflow: auto; }
+#cs .cs-rig select { background: var(--panel2, #22262f); color: var(--text); border: 1px solid var(--line2); border-radius: 5px; padding: 3px 4px; font: inherit; max-width: 100%; }
+#cs .cs-rig .wt-bone { width: 200px; }
+#cs .cs-rig .wt-ex details { margin-top: 8px; border-top: 1px solid var(--line2); padding-top: 6px; }
+#cs .cs-rig .wt-ex summary { cursor: pointer; font-weight: 600; }
+#cs .cs-rig .wt-list { max-height: 190px; overflow: auto; margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+#cs .cs-rig .wt-li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 4px; border-radius: 5px; background: rgba(255,255,255,.03); }
+#cs .cs-rig .wt-li .nm { flex: 1; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cs .cs-rig .wt-li small { color: var(--muted, #9aa3b2); }
+#cs .cs-rig .wt-li select { flex-basis: 100%; }
+#cs .cs-rig .wt-sl { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 6px; margin-top: 4px; }
+#cs .cs-rig .wt-sl output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted, #9aa3b2); }
+#cs .cs-rig .wt-ramp { display: inline-block; width: 70px; height: 9px; border-radius: 4px; background: linear-gradient(90deg, #08124a, #1040ff, #00e0ff, #20ff40, #ffe000, #ff2000); }
+#cs .cs-rig .wt-sp { padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid transparent; }
+#cs .cs-rig .wt-sp.on { border-color: var(--accent); }
+#cs .cs-model { position: relative; }
+#cs .cs-model .cs-mdel { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(20,22,28,.85); color: #ff8a80; font-size: 15px; line-height: 18px; padding: 0; cursor: pointer; opacity: 0; transition: opacity .1s; }
+#cs .cs-model:hover .cs-mdel { opacity: 1; }
+#cs .cs-model .cs-mdel:hover { background: #c62828; color: #fff; }
+.asset .adel { position: absolute; top: 2px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: rgba(20,22,28,.85); color: #ff8a80; font-size: 13px; line-height: 16px; text-align: center; opacity: 0; transition: opacity .1s; }
+.asset:hover .adel { opacity: 1; }
+.asset .adel:hover { background: #c62828; color: #fff; }
 #cs .cs-vtools { position: absolute; right: 12px; top: 12px; display: flex; gap: 2px; padding: 3px; background: rgba(20, 22, 28, .82); border: 1px solid var(--line); border-radius: 8px; }
 #cs .cs-vtools button, #cs .cs-play button { background: transparent; border: 0; border-radius: 5px; padding: 5px 8px; cursor: pointer; color: var(--text); white-space: nowrap; }
 #cs .cs-vtools button:hover, #cs .cs-play button:hover { background: var(--panel3); }
@@ -587,7 +610,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.11';
+  CM.VERSION = '0.69.12';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -16908,8 +16931,23 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         draggable: 'true', 'data-id': def.id,
         onclick: () => this.editor.tools.selectAsset(def.id),
         ondragstart: (e) => { e.dataTransfer.setData('text/cm-asset', def.id); e.dataTransfer.effectAllowed = 'copy'; },
-      }, ph, img, h('div.nm' + (def.lazy && !def.loaded ? '.lazy' : ''), null, def.name), fav);
+      }, ph, img, h('div.nm' + (def.lazy && !def.loaded ? '.lazy' : ''), null, def.name), fav, this._delBtn(def));
       return t;
+    }
+    /** v0.69.12 (owner: "an easy remove option for the models in the library"): × on models you imported */
+    _delBtn(def) {
+      const imp = this.editor.importer, f = def.libraryFile && imp && imp.files.get(def.libraryFile);
+      if (!f || f.builtin) return null;
+      return h('span.adel', {
+        title: 'Remove from the library',
+        onclick: async (e) => {
+          e.stopPropagation(); e.preventDefault();
+          const n = f.split && f.parts ? f.parts.length : 1;
+          if (!(await CM.ui.confirm('Remove model', `Remove “${f.name}” from the library?${n > 1 ? ` It came in one file with ${n} pieces, which all go.` : ''} Anything already placed with it shows as missing until the file is imported again.`, 'Remove'))) return;
+          await imp.removeFile(f.id);
+          CM.log && CM.log(`Removed ${f.name} from the library.`);
+        },
+      }, '×');
     }
 
     markActive() {
@@ -20895,7 +20933,31 @@ objects.json         every placed object: asset id, position (m), rotation (radi
    * doesn't lose its sides to a thin arm), blended only with that bone's parent and children, then smoothed along the
    * surface so joints bend softly. Vertices at the same spot (UV seams) get the same weights.
    */
-  AR.weights = function (type, P, idx, J, onProgress) {
+  /**
+   * v0.69.12 (owner: "preserve mesh integrity: coincident vertices at texture seams receive consistent skin weights"):
+   * for every vertex, the first vertex within tol of it (spatial hash, so points either side of a grid line still
+   * meet). Returns Int32Array rep (rep[i] === i for the one that stands for its group). skip(i) keeps a vertex alone.
+   */
+  AR.weld = function (P, tol, skip) {
+    const n = P.length / 3, rep = new Int32Array(n), cell = new Map(), t2 = tol * tol, inv = 1 / (tol || 1e-9);
+    for (let i = 0; i < n; i++) {
+      rep[i] = i;
+      if (skip && skip(i)) continue;
+      const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], cx = Math.floor(x * inv), cy = Math.floor(y * inv), cz = Math.floor(z * inv);
+      let found = -1;
+      for (let a = -1; a <= 1 && found < 0; a++) for (let b = -1; b <= 1 && found < 0; b++) for (let c = -1; c <= 1 && found < 0; c++) {
+        const list = cell.get((cx + a) + ',' + (cy + b) + ',' + (cz + c));
+        if (list) for (const j of list) { const dx = P[j * 3] - x, dy = P[j * 3 + 1] - y, dz = P[j * 3 + 2] - z; if (dx * dx + dy * dy + dz * dz <= t2) { found = j; break; } }
+      }
+      if (found >= 0) { rep[i] = found; continue; }
+      const k = cx + ',' + cy + ',' + cz; let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i);
+    }
+    return rep;
+  };
+  /** opts (v0.69.12): { weld: seam tolerance as a fraction of the model size (default 0.00001 = exact),
+   *  rigid: Int16Array(n) — a template bone index for vertices kept out of the automatic weights (accessories), -1 = auto } */
+  AR.weights = function (type, P, idx, J, onProgress, opts) {
+    opts = opts || {};
     const T = AR.TEMPLATES[type];
     const names = T.map((b) => b.name), at = new Map(names.map((n, i) => [n, i]));
     const segs = T.map((b, i) => (b.to && J[b.name] && J[b.to] ? { i, a: J[b.name], b: J[b.to] } : null)).filter(Boolean);
@@ -20907,14 +20969,15 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       T.forEach((c, ci) => { if (c.parent === b.name && segOf.has(ci)) set.add(ci); });
       return [...set].map((i) => segOf.get(i));
     });
-    // weld identical positions
-    const n = P.length / 3, bb = bounds(P), q = Math.max(...bb.size) * 1e-5 || 1e-6;
-    const keyOf = new Map(), weld = new Int32Array(n);
+    // weld coincident positions (UV / normal seams, split meshes) so both sides of a seam get the same weights
+    const n = P.length / 3, bb = bounds(P), size = Math.max(...bb.size) || 1;
+    const rigid = opts.rigid && opts.rigid.length === n ? opts.rigid : null;
+    const rep = AR.weld(P, size * (opts.weld > 0 ? opts.weld : 1e-5), rigid ? (i) => rigid[i] >= 0 : null);
+    const weld = new Int32Array(n), uOf = new Map();
     const uniq = [];
     for (let i = 0; i < n; i++) {
-      const k = Math.round(P[i * 3] / q) + ',' + Math.round(P[i * 3 + 1] / q) + ',' + Math.round(P[i * 3 + 2] / q);
-      let u = keyOf.get(k);
-      if (u === undefined) { u = uniq.length; keyOf.set(k, u); uniq.push(i); }
+      let u = uOf.get(rep[i]);
+      if (u === undefined) { u = uniq.length; uOf.set(rep[i], u); uniq.push(rep[i]); }
       weld[i] = u;
     }
     const U = uniq.length, S = segs.length;
@@ -20926,7 +20989,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     for (let u = 0; u < U; u++) { let bs = 0, bd = Infinity; for (let s = 0; s < S; s++) if (D[u * S + s] < bd) { bd = D[u * S + s]; bs = s; } owner[u] = bs; }
     const rad = segs.map((sg, s) => {
       const ds = [];
-      for (let u = 0; u < U; u += 1 + (U >> 16)) if (owner[u] === s) ds.push(D[u * S + s]);
+      for (let u = 0; u < U; u += 1 + (U >> 16)) if (owner[u] === s && !(rigid && rigid[uniq[u]] >= 0)) ds.push(D[u * S + s]);
       ds.sort((a, b) => a - b);
       const len = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1], sg.b[2] - sg.a[2]);
       return Math.max(ds.length ? ds[ds.length >> 1] : len * 0.3, len * 0.15, Math.max(...bb.size) * 0.01);
@@ -20983,6 +21046,8 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       }
     }
     for (let i = 0; i < n; i++) { const i0 = uniq[weld[i]]; if (i0 !== i) for (let k = 0; k < 4; k++) { index[i * 4 + k] = index[i0 * 4 + k]; weight[i * 4 + k] = weight[i0 * 4 + k]; } }
+    // excluded parts (v0.69.12): follow one bone rigidly, untouched by the solve above
+    if (rigid) for (let i = 0; i < n; i++) if (rigid[i] >= 0) { index[i * 4] = rigid[i]; weight[i * 4] = 1; for (let k = 1; k < 4; k++) { index[i * 4 + k] = 0; weight[i * 4 + k] = 0; } }
     return { index, weight, bones: names };
   };
 
@@ -21376,7 +21441,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     try {
       const m = (R.mesh = R.mesh || this._arMeshes());
       const t0 = performance.now();
-      const W = AR.weights(R.type, m.P, m.I, R.joints);
+      const W = AR.weights(R.type, m.P, m.I, R.joints, null, this._arWeightOpts ? this._arWeightOpts() : null);   // v0.69.12: protected parts, seam tolerance
       const T = AR.TEMPLATES[R.type];
       // skeleton: neutral rest rotations, bones placed at the joints
       const bones = T.map((b) => { const bn = new THREE.Bone(); bn.name = b.name; return bn; });
@@ -21496,6 +21561,758 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     el.innerHTML = head + body;
     el.hidden = false;
     const ab = this.el.querySelector('[data-ar=open]'); if (ab) ab.classList.toggle('active', !!R);
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* src/editor/weight-tools.js */
+/* v0.69.12 — Character Studio skin-weight tools (owner: "preserve mesh integrity, manual bone assignment, weight
+ * painting mode, exclude from auto-weighting, jiggle physics, weight repair" + "an easy remove option for the models in
+ * the library on the right hand side").
+ *  · 🎨 Weights panel on any rigged model (auto-rigged or from the library): heat-map of one bone's influence, brush
+ *    add / subtract / smooth, click a part (connected piece) or a whole mesh to give it 100 % to one bone, repair,
+ *    undo. Only skinIndex / skinWeight change: positions, normals, UVs and textures are never touched.
+ *  · Seams: vertices at the same spot (UV / normal seams, meshes split into pieces) are kept in step by every tool.
+ *  · Auto-rig, Joints step: protect parts (accessories, props, custom body parts) from the automatic weights; each one
+ *    follows a single bone rigidly. Seam-weld tolerance.
+ *  · Jiggle: spring bones with stiffness, damping, bounce and gravity, previewed live, saved in the GLB as node extras
+ *    ({ spring: {...} }); "click a part" adds a new jiggle bone for it.
+ *  · Library: × on every model tile removes it from the library (asks first). */
+(function (root) {
+  'use strict';
+  const CM = root.CM, AR = CM.AutoRig;
+  if (typeof document === 'undefined' || !CM.CharacterStudio || !AR) return;
+  const P = CM.CharacterStudio.prototype;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const WT = (CM.WeightTools = {});
+  const SPRING_DEF = { stiffness: 0.45, damping: 0.35, bounce: 0.6, gravity: 0.15 };
+  const WELD_OPTS = [[0.00001, 'Exact'], [0.0005, '0.05 %'], [0.002, '0.2 %'], [0.006, '0.6 %']];
+
+  // ------------------------------------------------------------ helpers (also used from tests)
+  /** Connected pieces of a mesh soup: comp[v] = piece number; rep (from AR.weld) joins pieces that touch at seams. */
+  WT.islands = function (Pos, I, rep) {
+    const n = Pos.length / 3, par = new Int32Array(n);
+    for (let i = 0; i < n; i++) par[i] = rep ? rep[i] : i;
+    const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[a] = b; };
+    for (let t = 0; t + 2 < I.length; t += 3) { uni(I[t], I[t + 1]); uni(I[t + 1], I[t + 2]); }
+    const id = new Map(), comp = new Int32Array(n);
+    for (let i = 0; i < n; i++) { const r = find(i); let c = id.get(r); if (c === undefined) { c = id.size; id.set(r, c); } comp[i] = c; }
+    return { comp, count: id.size };
+  };
+  function segDist(p, a, b) {
+    const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], l2 = abx * abx + aby * aby + abz * abz || 1e-12;
+    let t = ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby + (p[2] - a[2]) * abz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return Math.hypot(p[0] - a[0] - abx * t, p[1] - a[1] - aby * t, p[2] - a[2] - abz * t);
+  }
+  /** Keep the 4 biggest, drop NaN / negative / under `prune`, normalise. map: Map(name → w). Returns a new Map. */
+  WT.clean = function (map, prune) {
+    const e = [...map].filter(([, w]) => Number.isFinite(w) && w > (prune || 0)).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const s = e.reduce((t, [, w]) => t + w, 0);
+    return new Map(s > 0 ? e.map(([k, w]) => [k, w / s]) : []);
+  };
+  const heat = (w, c) => { w = Math.max(0, Math.min(1, w)); c.setHSL((1 - w) * 0.66, 0.95, w > 0.002 ? 0.5 : 0.18); return c; };
+  const smooth01 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+  // ------------------------------------------------------------ hooks
+  const buildDom = P._buildDom;
+  P._buildDom = function () {
+    buildDom.call(this);
+    const vt = this.el.querySelector('.cs-vtools');
+    const b = document.createElement('button');
+    b.dataset.wt = 'open'; b.textContent = '🎨 Weights';
+    b.title = 'Skin weights: see and paint how much each bone moves the surface, give parts to bones, repair weights, add jiggle (spring) bones';
+    const ar = vt.querySelector('[data-ar=open]');
+    if (ar) ar.after(b); else vt.prepend(b);
+    const panel = (this._wtPanel = document.createElement('div'));
+    panel.className = 'cs-rig cs-wt'; panel.hidden = true;
+    this.el.querySelector('#cs-view').appendChild(panel);
+    this.el.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-mdel]');
+      if (d) { e.stopPropagation(); e.preventDefault(); this._removeLibModel(d.dataset.mdel); return; }
+      const x = e.target.closest('[data-wt]');
+      if (x) { e.preventDefault(); e.stopPropagation(); this._wtAction(x.dataset.wt, x); }
+    }, true);
+    panel.addEventListener('input', (e) => this._wtInput(e));
+    panel.addEventListener('change', (e) => this._wtInput(e, true));
+    // auto-rig panel: protect-part checkboxes / bone menus / seam tolerance
+    const arp = this._arPanel;
+    if (arp) arp.addEventListener('change', (e) => this._arExclInput(e));
+    window.addEventListener('keydown', (e) => {
+      if (!this.wt || !this.isOpen) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); this._wtUndo(); }
+    });
+  };
+  const initView = P._initView;
+  P._initView = function () {
+    const first = !this.renderer;
+    initView.call(this);
+    if (!first || !this.renderer) return;
+    const cv = this.renderer.domElement;
+    cv.addEventListener('pointerdown', (e) => this._wtDown(e), true);
+    cv.addEventListener('pointermove', (e) => this._wtMove(e));
+    window.addEventListener('pointerup', () => this._wtUp());
+    // spring bones run right before each studio render (after the animation has posed the skeleton)
+    const r = this.renderer, render = r.render.bind(r), self = this;
+    r.render = function (sc, cam) { if (sc === self.scene) { try { self._springStep(); } catch (err) { console.warn(err); self._springs = []; } } return render(sc, cam); };
+  };
+  const frame = P._frame;
+  P._frame = function () {
+    // put spring bones back where the animation left them, so springs never pile up
+    if (this._springs) for (const st of this._springs) if (st.base) st.bone.quaternion.copy(st.base);
+    return frame.call(this);
+  };
+  const selectModel = P.selectModel;
+  P.selectModel = async function (id) { if (this.wt) await this._wtClose(true, true); this._springs = null; return selectModel.call(this, id); };
+  const close = P.close;
+  P.close = function () { if (this.wt) this._wtClose(true, true); return close.call(this); };
+  const arExit = P._arExit;
+  P._arExit = function () { if (this.wt) this._wtClose(true, true); this._wtExclOverlay(false); const r = arExit.call(this); this._springs = null; return r; };
+  const arUnrig = P._arUnrig;
+  P._arUnrig = function () { if (this.wt) this._wtClose(true, true); const r = arUnrig.call(this); this._springs = null; return r; };
+  const arRig = P._arRig;
+  P._arRig = async function () { this._wtExclOverlay(false); const r = await arRig.call(this); this._springs = null; return r; };
+
+  // ------------------------------------------------------------ library: remove a model
+  const renderModels = P.renderModels;
+  P.renderModels = function () {
+    renderModels.call(this);
+    const body = this.$('#cs-models');
+    if (!body) return;
+    body.querySelectorAll('.cs-model[data-model]').forEach((el) => {
+      if (el.querySelector('.cs-mdel')) return;
+      const b = document.createElement('button');
+      b.className = 'cs-mdel'; b.dataset.mdel = el.dataset.model; b.title = 'Remove this model from the library'; b.textContent = '×';
+      el.appendChild(b);
+    });
+  };
+  P._removeLibModel = async function (id) {
+    const imp = this.editor.importer, meta = imp.files.get(id);
+    if (!meta) return;
+    const n = meta.split && meta.parts ? meta.parts.length : 1;
+    if (!(await CM.ui.confirm('Remove model', `Remove “${meta.name}” from the library?${n > 1 ? ` It holds ${n} assets.` : ''} Anything already placed in a map with it shows as missing until the file is imported again. Animations in the library are kept.`, 'Remove'))) return;
+    if (this.rig && (this.cur.meta.id === id || this.rig.orig && this.rig.orig.meta.id === id)) this._arExit();
+    if (this.cur && this.cur.meta.id === id) {
+      if (this.wt) await this._wtClose(true, true);
+      this._clearModel(); this._showEmpty(); this._setClip && this._setClip(null);
+    }
+    if (this.skels) this.skels.delete(id);
+    this._uncache(id);
+    await imp.removeFile(id);
+    this.renderAll();
+    this.toast(`Removed “${meta.name}”.`);
+  };
+
+  // ------------------------------------------------------------ auto-rig: protect parts, seam tolerance
+  P._arIslands = function () {
+    const R = this.rig, m = (R.mesh = R.mesh || this._arMeshes());
+    if (R.isl && R.isl.mesh === m) return R.isl;
+    const bb = new THREE.Box3(); const v = new THREE.Vector3();
+    for (let i = 0; i < m.P.length; i += 3) bb.expandByPoint(v.set(m.P[i], m.P[i + 1], m.P[i + 2]));
+    const size = Math.max(...bb.getSize(v).toArray()) || 1;
+    const rep = AR.weld(m.P, size * 1e-5);
+    const { comp, count } = WT.islands(m.P, m.I, rep);
+    const list = Array.from({ length: count }, (_, k) => ({ k, verts: 0, c: [0, 0, 0], part: null }));
+    for (let i = 0; i < comp.length; i++) { const L = list[comp[i]]; L.verts++; L.c[0] += m.P[i * 3]; L.c[1] += m.P[i * 3 + 1]; L.c[2] += m.P[i * 3 + 2]; }
+    for (const p of m.parts) for (let i = p.from; i < p.from + p.count; i++) { const L = list[comp[i]]; if (!L.part) L.part = p; }
+    for (const L of list) { L.c = L.c.map((x) => x / (L.verts || 1)); L.name = (L.part && L.part.mesh.name) || 'part'; }
+    // number the pieces of the same mesh
+    const seen = new Map();
+    list.slice().sort((a, b) => b.verts - a.verts).forEach((L) => { const c = (seen.get(L.name) || 0) + 1; seen.set(L.name, c); if (c > 1) L.name += ' #' + c; });
+    R.isl = { mesh: m, comp, count, list, size };
+    if (!R.excl) R.excl = new Map();
+    return R.isl;
+  };
+  /** opts for AR.weights from the Joints-step settings */
+  P._arWeightOpts = function () {
+    const R = this.rig, opts = { weld: R.weldTol || 0.00001 };
+    if (!R.excl || !R.excl.size) return opts;
+    const isl = this._arIslands(), T = AR.TEMPLATES[R.type], n = isl.comp.length;
+    const rigid = new Int16Array(n).fill(-1), boneFor = new Map();
+    for (const [k, bone] of R.excl) {
+      let bi = bone && bone !== 'auto' ? T.findIndex((b) => b.name === bone) : -1;
+      if (bi < 0) { // nearest bone segment to the piece's middle
+        let bd = Infinity; const c = isl.list[k].c;
+        T.forEach((b, i) => { if (!b.to || !R.joints[b.name] || !R.joints[b.to]) return; const d = segDist(c, R.joints[b.name], R.joints[b.to]); if (d < bd) { bd = d; bi = i; } });
+      }
+      boneFor.set(k, Math.max(0, bi));
+    }
+    for (let i = 0; i < n; i++) { const b = boneFor.get(isl.comp[i]); if (b !== undefined) rigid[i] = b; }
+    opts.rigid = rigid;
+    return opts;
+  };
+  P._arExclInput = function (e) {
+    const R = this.rig, t = e.target;
+    if (!R) return;
+    if (t.dataset.arExcl !== undefined) { const k = +t.dataset.arExcl; if (t.checked) R.excl.set(k, R.excl.get(k) || 'auto'); else R.excl.delete(k); this._wtExclOverlay(true); this._arRender(); }
+    else if (t.dataset.arExclBone !== undefined) { const k = +t.dataset.arExclBone; R.excl.set(k, t.value); this._arRender(); }
+    else if (t.dataset.arWeld !== undefined) { R.weldTol = +t.value; }
+  };
+  /** orange see-through copy of the protected pieces, over the x-ray model */
+  P._wtExclOverlay = function (on) {
+    const R = this.rig;
+    if (R && R.exOverlay) { this.scene.remove(R.exOverlay); R.exOverlay.geometry.dispose(); R.exOverlay = null; }
+    if (!on || !R || !R.excl || !R.excl.size || R.step !== 'place') return;
+    const isl = this._arIslands(), m = isl.mesh, tri = [];
+    for (let t = 0; t + 2 < m.I.length; t += 3) if (R.excl.has(isl.comp[m.I[t]])) tri.push(m.I[t], m.I[t + 1], m.I[t + 2]);
+    if (!tri.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(m.P, 3)); g.setIndex(tri);
+    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+    o.userData.arHelper = true; o.renderOrder = 5;
+    this.scene.add(o); R.exOverlay = o;
+  };
+  const arAction = P._arAction;
+  P._arAction = async function (a, el) {
+    const R = this.rig;
+    if (a === 'excl-pick') { R.exPick = !R.exPick; this._arIslands(); return this._arRender(); }
+    if (a === 'excl-clear') { R.excl && R.excl.clear(); this._wtExclOverlay(false); return this._arRender(); }
+    if (a === 'wt-open') return this._wtOpen();
+    if (a === 'back-type' || a === 'rig' || a === 'reset' || a === 'cancel') { if (R) R.exPick = false; this._wtExclOverlay(false); }
+    if (a === 'turn' && R) { R.excl = new Map(); R.isl = null; }
+    const r = await arAction.call(this, a, el);
+    if (a === 'reset' || a === 'to-place' || a === 'adjust') this._wtExclOverlay(true);
+    return r;
+  };
+  const arDown = P._arDown;
+  P._arDown = function (e) {
+    const R = this.rig;
+    if (R && R.step === 'place' && R.exPick && e.button === 0 && !this._arPick(e)) {
+      const objs = []; this.cur.root.traverse((o) => { if (o.isMesh && !o.userData.arHelper) objs.push(o); });
+      const hit = this._wtRay(e, objs);
+      if (hit && hit.face) {
+        const isl = this._arIslands(), part = isl.mesh.parts.find((p) => p.mesh === hit.object);
+        if (part) {
+          const k = isl.comp[part.from + hit.face.a];
+          if (R.excl.has(k)) R.excl.delete(k); else R.excl.set(k, 'auto');
+          this._wtExclOverlay(true); this._arRender();
+          e.stopPropagation(); e.preventDefault();
+          return;
+        }
+      }
+    }
+    return arDown.call(this, e);
+  };
+  const arRender = P._arRender;
+  P._arRender = function () {
+    arRender.call(this);
+    const R = this.rig, el = this._arPanel;
+    if (!R || el.hidden) return;
+    if (this.wt) { el.hidden = true; return; }
+    const foot = el.querySelector('.ar-foot');
+    if (R.step === 'place') {
+      const isl = this._arIslands(), T = AR.TEMPLATES[R.type];
+      const big = isl.list.slice().sort((a, b) => b.verts - a.verts);
+      const shown = big.slice(0, 40);
+      const boneOpts = (sel) => `<option value="auto">Auto (nearest)</option>` + T.filter((b) => b.to).map((b) => `<option value="${b.name}"${sel === b.name ? ' selected' : ''}>${esc(b.label || b.name)}</option>`).join('');
+      const div = document.createElement('div');
+      div.className = 'wt-ex';
+      div.innerHTML = `<details${R.excl && R.excl.size || R.exPick ? ' open' : ''}><summary>🛡 Protect parts from auto-weighting${R.excl && R.excl.size ? ` · ${R.excl.size}` : ''}</summary>
+        <p class="muted">Accessories, props, armour plates or custom body parts: a protected part keeps its shape and follows one bone. ${isl.count < 2 ? 'This model is one connected piece, so there is nothing separate to protect — use 🎨 Weights after rigging to give areas to bones.' : ''}</p>
+        ${isl.count > 1 ? `<div class="ar-row"><button data-ar="excl-pick" class="${R.exPick ? 'on' : ''}" title="Click parts of the model to protect or unprotect them">👆 Click parts</button>${R.excl && R.excl.size ? '<button data-ar="excl-clear">Clear</button>' : ''}</div>
+        <div class="wt-list">${shown.map((L) => `<label class="wt-li"><input type="checkbox" data-ar-excl="${L.k}"${R.excl.has(L.k) ? ' checked' : ''}><span class="nm" title="${esc(L.name)}">${esc(L.name)}</span><small>${L.verts}</small>${R.excl.has(L.k) ? `<select data-ar-excl-bone="${L.k}">${boneOpts(R.excl.get(L.k))}</select>` : ''}</label>`).join('')}${big.length > shown.length ? `<div class="muted">…and ${big.length - shown.length} smaller pieces (click them on the model)</div>` : ''}</div>` : ''}
+        <p>Seam weld <select data-ar-weld>${WELD_OPTS.map(([v, l]) => `<option value="${v}"${(R.weldTol || 0.00001) === v ? ' selected' : ''}>${l}</option>`).join('')}</select> <span class="muted">points this close count as one, so texture seams never tear</span></p></details>`;
+      el.insertBefore(div, foot);
+    } else if (R.step === 'test') {
+      const row = document.createElement('div');
+      row.className = 'ar-row'; row.style.marginTop = '8px';
+      row.innerHTML = `<button data-ar="wt-open" title="Fix weights: paint, give parts to bones, repair, jiggle bones">🎨 Edit weights / jiggle</button>`;
+      el.insertBefore(row, foot);
+    }
+  };
+
+  // ------------------------------------------------------------ weights mode
+  P._wtRay = function (e, objs) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = (this._wtRc = this._wtRc || new THREE.Raycaster());
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, this.camera);
+    const hits = ray.intersectObjects(objs, false);
+    return hits[0] || null;
+  };
+  P._wtOpen = async function () {
+    if (!this._needModel()) return;
+    if (this.wt) return;
+    const R = this.rig;
+    if (R && R.step !== 'test') { this.toast('Finish the auto-rig first (Rig it →), then edit its weights.', 'warn'); return; }
+    const sms = []; this.cur.root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton && o.geometry.attributes.skinWeight) sms.push(o); });
+    if (!sms.length) { this.toast(`${this.cur.meta.name} has no skin weights yet. Use 🦴 Auto-rig first.`, 'warn'); return; }
+    const autoRig = !!(R && R.rigRoot === this.cur.root);
+    this.mixer && this.mixer.stopAllAction(); this._resetPose(); this.playing = false; this._setClip(null, 'Weights'); this._syncPlay && this._syncPlay();
+    this.cur.root.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), meshes = [];
+    let off = 0;
+    for (const sm of sms) {
+      const own = { sm, geo0: null, mat0: sm.material, col0: sm.geometry.getAttribute('color') || null, from: off };
+      if (!autoRig) { own.geo0 = sm.geometry; sm.geometry = sm.geometry.clone(); }
+      const g = sm.geometry, n = g.attributes.position.count;
+      own.count = n;
+      own.pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { sm.getVertexPosition(i, v); v.applyMatrix4(sm.matrixWorld); own.pos[i * 3] = v.x; own.pos[i * 3 + 1] = v.y; own.pos[i * 3 + 2] = v.z; }
+      own.boneIdx = new Map(sm.skeleton.bones.map((b, i) => [b.name, i]));
+      meshes.push(own); off += n;
+    }
+    const Pall = new Float32Array(off * 3); meshes.forEach((m) => Pall.set(m.pos, m.from * 3));
+    const Iall = []; meshes.forEach((m) => { const g = m.sm.geometry; if (g.index) for (const a of g.index.array) Iall.push(a + m.from); else for (let i = 0; i < m.count; i++) Iall.push(i + m.from); });
+    const bb = new THREE.Box3(); for (let i = 0; i < Pall.length; i += 3) bb.expandByPoint(v.set(Pall[i], Pall[i + 1], Pall[i + 2]));
+    const size = Math.max(...bb.getSize(v).toArray()) || 1;
+    // bones: every bone of every skeleton, by name (first skeleton's order)
+    const names = [], boneObj = new Map();
+    for (const m of meshes) for (const b of m.sm.skeleton.bones) if (!boneObj.has(b.name)) { boneObj.set(b.name, b); names.push(b.name); }
+    const W = (this.wt = { autoRig, meshes, P: Pall, I: Iall, size, names, boneObj, tab: 'weights', mode: 'paint', brush: 'add', radius: 0.07, strength: 0.4, weld: 0.00001, undo: [], dirty: false, heat: true });
+    this._wtTopo();
+    // start on the bone with the most influence
+    const tot = new Map();
+    for (const m of meshes) { const si = m.sm.geometry.attributes.skinIndex, sw = m.sm.geometry.attributes.skinWeight; for (let i = 0; i < m.count; i++) for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0) { const nm = m.sm.skeleton.bones[si.getComponent(i, k)]; if (nm) tot.set(nm.name, (tot.get(nm.name) || 0) + w); } } }
+    W.used = new Set(tot.keys());
+    W.bone = [...tot].sort((a, b) => b[1] - a[1])[0]?.[0] || names[0];
+    this.scene.overrideMaterial = null;
+    this._wtHeat(true);
+    if (this._arPanel) this._arPanel.hidden = true;
+    const ob = this.el.querySelector('[data-wt=open]'); if (ob) ob.classList.add('active');
+    if (this.showBones) { this.showBones = false; this._applyBones(); }
+    this._wtRender();
+  };
+  /** seams (weld groups) and neighbours over all meshes */
+  P._wtTopo = function () {
+    const W = this.wt, n = W.P.length / 3;
+    W.rep = AR.weld(W.P, W.size * W.weld);
+    const cnt = new Uint32Array(n + 1);
+    for (let i = 0; i < n; i++) cnt[W.rep[i] + 1]++;
+    for (let i = 0; i < n; i++) cnt[i + 1] += cnt[i];
+    const mem = new Int32Array(n), fill = cnt.slice(0, n);
+    for (let i = 0; i < n; i++) mem[fill[W.rep[i]]++] = i;
+    W.gStart = cnt; W.gMem = mem;
+    const nb = Array.from({ length: n }, () => null);
+    const link = (a, b) => { a = W.rep[a]; b = W.rep[b]; if (a === b) return; (nb[a] || (nb[a] = new Set())).add(b); (nb[b] || (nb[b] = new Set())).add(a); };
+    for (let t = 0; t + 2 < W.I.length; t += 3) { link(W.I[t], W.I[t + 1]); link(W.I[t + 1], W.I[t + 2]); link(W.I[t + 2], W.I[t]); }
+    W.nb = nb;
+    W.isl = WT.islands(W.P, W.I, W.rep);
+  };
+  P._wtMeshOf = function (gv) { const ms = this.wt.meshes; for (let k = ms.length - 1; k >= 0; k--) if (gv >= ms[k].from) return ms[k]; return ms[0]; };
+  P._wtRead = function (gv) {
+    const m = this._wtMeshOf(gv), i = gv - m.from, g = m.sm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = m.sm.skeleton.bones;
+    const map = new Map();
+    for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); const b = bones[si.getComponent(i, k)]; if (b && w !== 0) map.set(b.name, (map.get(b.name) || 0) + w); }
+    return map;
+  };
+  /** write one vertex and every vertex welded to it (seams stay consistent) */
+  P._wtWrite = function (gv, map, prune) {
+    const W = this.wt, clean = WT.clean(map, prune), r = W.rep[gv];
+    for (let a = W.gStart[r]; a < W.gStart[r + 1]; a++) {
+      const v = W.gMem[a], m = this._wtMeshOf(v), i = v - m.from, g = m.sm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      let k = 0; const ent = [...clean].filter(([nm]) => m.boneIdx.has(nm));
+      const s = ent.reduce((t, [, w]) => t + w, 0) || 1;
+      if (!ent.length) continue; // this skeleton has none of those bones: leave it
+      for (; k < ent.length; k++) { si.setComponent(i, k, m.boneIdx.get(ent[k][0])); sw.setComponent(i, k, ent[k][1] / s); }
+      for (; k < 4; k++) { si.setComponent(i, k, 0); sw.setComponent(i, k, 0); }
+      si.needsUpdate = sw.needsUpdate = true;
+      if (W.heatOn) this._wtHeatV(m, i);
+    }
+    W.dirty = true;
+  };
+  P._wtSnap = function () {
+    const W = this.wt;
+    W.undo.push(W.meshes.map((m) => [m.sm.geometry.attributes.skinIndex.array.slice(), m.sm.geometry.attributes.skinWeight.array.slice()]));
+    if (W.undo.length > 25) W.undo.shift();
+  };
+  P._wtUndo = function () {
+    const W = this.wt;
+    if (!W || !W.undo.length) { this.toast('Nothing to undo.'); return; }
+    const s = W.undo.pop();
+    W.meshes.forEach((m, k) => { const g = m.sm.geometry; g.attributes.skinIndex.array.set(s[k][0]); g.attributes.skinWeight.array.set(s[k][1]); g.attributes.skinIndex.needsUpdate = g.attributes.skinWeight.needsUpdate = true; });
+    this._wtHeat(W.heatOn);
+    this._wtRender();
+  };
+
+  // heat map
+  P._wtHeat = function (on) {
+    const W = this.wt;
+    if (!W) return;
+    if (on) {
+      W.heatMat = W.heatMat || new THREE.MeshBasicMaterial({ vertexColors: true });
+      for (const m of W.meshes) {
+        const g = m.sm.geometry, n = m.count;
+        if (!m.heatCol) m.heatCol = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+        g.setAttribute('color', m.heatCol);
+        m.sm.material = W.heatMat;
+      }
+      W.heatOn = true;
+      for (const m of W.meshes) for (let i = 0; i < m.count; i++) this._wtHeatV(m, i);
+    } else {
+      for (const m of W.meshes) { m.sm.material = m.mat0; if (m.col0) m.sm.geometry.setAttribute('color', m.col0); else m.sm.geometry.deleteAttribute('color'); }
+      W.heatOn = false;
+    }
+  };
+  const _c = { r: 0, g: 0, b: 0, setHSL(h, s, l) { const t = new THREE.Color().setHSL(h, s, l); this.r = t.r; this.g = t.g; this.b = t.b; return this; } };
+  P._wtHeatV = function (m, i) {
+    const W = this.wt, bi = m.boneIdx.get(W.bone), g = m.sm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    let w = 0; if (bi !== undefined) for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === bi) w += sw.getComponent(i, k);
+    heat(w, _c);
+    m.heatCol.setXYZ(i, _c.r, _c.g, _c.b); m.heatCol.needsUpdate = true;
+  };
+
+  // brush / click
+  P._wtDown = function (e) {
+    const W = this.wt;
+    if (!W || e.button !== 0 || W.tab === 'jiggle' && W.mode !== 'jbone') return;
+    if (W.testing || this.playing) { if (W.tab === 'weights') this.toast('Stop the motion (■ Stop test) to paint: painting works on the resting pose.', 'warn'); return; }
+    const hit = this._wtRay(e, W.meshes.map((m) => m.sm));
+    if (!hit) return;
+    e.stopPropagation(); e.preventDefault();
+    const m = W.meshes.find((x) => x.sm === hit.object), gv = m.from + hit.face.a;
+    if (W.tab === 'jiggle' && W.mode === 'jbone') { this._wtJiggleBone(gv); return; }
+    if (W.mode === 'part' || W.mode === 'mesh') {
+      this._wtSnap();
+      const map = new Map([[W.bone, 1]]);
+      let n = 0;
+      if (W.mode === 'mesh') { for (let i = 0; i < m.count; i++) { this._wtWrite(m.from + i, map); n++; } }
+      else { const c = W.isl.comp[gv]; for (let v = 0; v < W.isl.comp.length; v++) if (W.isl.comp[v] === c && W.rep[v] === v) { this._wtWrite(v, map); n++; } }
+      this.toast(`${W.mode === 'mesh' ? 'Mesh' : 'Part'} (${n} points) now follows “${W.bone}” 100 %.`);
+      this._wtRender();
+      return;
+    }
+    this.controls.enabled = false;
+    this._wtSnap();
+    W.stroke = { last: hit.point.clone() };
+    this._wtDab(hit.point);
+  };
+  P._wtMove = function (e) {
+    const W = this.wt;
+    if (!W) return;
+    const hit = this._wtRay(e, W.meshes.map((m) => m.sm));
+    this._wtCursor(hit);
+    if (!W.stroke || !hit) return;
+    if (hit.point.distanceTo(W.stroke.last) < W.radius * W.size * 0.25) return;
+    W.stroke.last.copy(hit.point);
+    this._wtDab(hit.point);
+  };
+  P._wtUp = function () { const W = this.wt; if (W && W.stroke) { W.stroke = null; this.controls.enabled = true; this._wtRender(); } };
+  P._wtCursor = function (hit) {
+    const W = this.wt;
+    if (!W.ring) {
+      W.ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+      W.ring.renderOrder = 10; W.ring.userData.arHelper = true; this.scene.add(W.ring);
+    }
+    const show = !!hit && W.tab === 'weights' && W.mode === 'paint';
+    W.ring.visible = show;
+    this.renderer.domElement.style.cursor = hit && !show ? 'pointer' : '';
+    if (!show) return;
+    const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 0, 1);
+    W.ring.position.copy(hit.point).addScaledVector(n, W.size * 0.002);
+    W.ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    W.ring.scale.setScalar(W.radius * W.size);
+  };
+  P._wtDab = function (pt) {
+    const W = this.wt, R = W.radius * W.size, R2 = R * R, n = W.P.length / 3, Pp = W.P, b = W.bone;
+    const hits = [];
+    for (let v = 0; v < n; v++) {
+      if (W.rep[v] !== v) continue;
+      const dx = Pp[v * 3] - pt.x, dy = Pp[v * 3 + 1] - pt.y, dz = Pp[v * 3 + 2] - pt.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < R2) { const f = 1 - d2 / R2; hits.push([v, W.strength * f * f]); }
+    }
+    if (W.brush === 'smooth') {
+      const next = hits.map(([v, f]) => {
+        const own = this._wtRead(v), avg = new Map(), nbs = W.nb[v];
+        if (!nbs || !nbs.size) return null;
+        for (const u of nbs) for (const [k, w] of this._wtRead(u)) avg.set(k, (avg.get(k) || 0) + w / nbs.size);
+        const out = new Map();
+        for (const [k, w] of own) out.set(k, w * (1 - f));
+        for (const [k, w] of avg) out.set(k, (out.get(k) || 0) + w * f);
+        return [v, out];
+      });
+      for (const x of next) if (x) this._wtWrite(x[0], x[1]);
+      return;
+    }
+    const parentOf = (name) => { const o = W.boneObj.get(name); return o && o.parent && o.parent.isBone ? o.parent.name : null; };
+    for (const [v, f] of hits) {
+      const map = this._wtRead(v), cur = map.get(b) || 0;
+      let nw;
+      if (W.brush === 'add') {
+        nw = cur + f * (1 - cur);
+        const rest = 1 - cur, k = rest > 1e-6 ? (1 - nw) / rest : 0;
+        for (const [nm, w] of map) if (nm !== b) map.set(nm, w * k);
+      } else {
+        nw = cur * (1 - f);
+        const freed = cur - nw, others = [...map].filter(([nm]) => nm !== b).reduce((t, [, w]) => t + w, 0);
+        if (others > 1e-6) { for (const [nm, w] of map) if (nm !== b) map.set(nm, w * (others + freed) / others); }
+        else { const p = parentOf(b); if (p) map.set(p, (map.get(p) || 0) + freed); else nw = cur; }
+      }
+      map.set(b, nw);
+      this._wtWrite(v, map);
+    }
+  };
+
+  /** v0.69.12 weight repair: NaN / negative / zero rows fixed, tiny weights (< 1 %) dropped, top 4, normalised, seams made
+   * equal. Positions, normals, UVs and materials are not touched. Returns counts. */
+  P._wtRepair = function () {
+    const W = this.wt, n = W.P.length / 3;
+    this._wtSnap();
+    const before = W.meshes.map((m) => [m.sm.geometry.attributes.skinIndex.array.slice(), m.sm.geometry.attributes.skinWeight.array.slice()]);
+    const bonePos = W.names.map((nm) => [nm, W.boneObj.get(nm).getWorldPosition(new THREE.Vector3())]).filter(([nm]) => !W.used || W.used.has(nm) || W.used.size === 0);
+    let empty = 0;
+    for (let v = 0; v < n; v++) {
+      if (W.rep[v] !== v) continue;
+      // seam group: add the weights of every vertex at this spot
+      const sum = new Map(); let rows = 0;
+      for (let a = W.gStart[v]; a < W.gStart[v + 1]; a++) { const map = this._wtRead(W.gMem[a]); rows++; for (const [k, w] of map) if (Number.isFinite(w) && w > 0) sum.set(k, (sum.get(k) || 0) + w); }
+      let clean = WT.clean(sum, 0.01 * rows);
+      if (!clean.size) {
+        empty++;
+        let best = null, bd = Infinity; const x = W.P[v * 3], y = W.P[v * 3 + 1], z = W.P[v * 3 + 2];
+        for (const [nm, p] of bonePos) { const d = (p.x - x) ** 2 + (p.y - y) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = nm; } }
+        clean = new Map([[best, 1]]);
+      }
+      this._wtWrite(v, clean);
+    }
+    let changed = 0;
+    const asMap = (si, sw, i) => { const o = new Map(); for (let j = 0; j < 4; j++) if (sw[i * 4 + j] > 0) o.set(si[i * 4 + j], (o.get(si[i * 4 + j]) || 0) + sw[i * 4 + j]); return o; };
+    W.meshes.forEach((m, k) => {
+      const si = m.sm.geometry.attributes.skinIndex.array, sw = m.sm.geometry.attributes.skinWeight.array, [bi, bw] = before[k];
+      for (let i = 0; i < m.count; i++) {
+        const a = asMap(si, sw, i), b = asMap(bi, bw, i);
+        let d = a.size !== b.size; if (!d) for (const [x, w] of a) if (Math.abs((b.get(x) || 0) - w) > 1e-4) { d = true; break; }
+        if (d) changed++;
+      }
+    });
+    return { changed, empty, verts: n };
+  };
+
+  // ------------------------------------------------------------ jiggle (spring bones)
+  P._wtJiggleBone = function (gv) {
+    const W = this.wt, c = W.isl.comp[gv], vs = [];
+    for (let v = 0; v < W.isl.comp.length; v++) if (W.isl.comp[v] === c && W.rep[v] === v) vs.push(v);
+    if (vs.length < 3) { this.toast('That piece is too small for a jiggle bone.', 'warn'); return; }
+    // the bone it hangs from: the one moving most of the piece now
+    const tot = new Map(); for (const v of vs) for (const [k, w] of this._wtRead(v)) tot.set(k, (tot.get(k) || 0) + w);
+    const pName = [...tot].sort((a, b) => b[1] - a[1])[0][0], pb = W.boneObj.get(pName);
+    const pp = pb.getWorldPosition(new THREE.Vector3()), q = new THREE.Vector3();
+    let base = null, bd = Infinity;
+    for (const v of vs) { q.fromArray(W.P, v * 3); const d = q.distanceToSquared(pp); if (d < bd) { bd = d; base = q.clone(); } }
+    let tail = null; bd = -1;
+    for (const v of vs) { q.fromArray(W.P, v * 3); const d = q.distanceToSquared(base); if (d > bd) { bd = d; tail = q.clone(); } }
+    const len = base.distanceTo(tail);
+    if (len < W.size * 0.01) { this.toast('That piece is too flat to swing — try painting it onto an existing bone instead.', 'warn'); return; }
+    this._wtSnap();
+    this.cur.root.updateMatrixWorld(true);
+    const nb = new THREE.Bone(), tip = new THREE.Bone();
+    let k = 1; while (W.boneObj.has('jiggle_' + k)) k++;
+    nb.name = 'jiggle_' + k; tip.name = 'jiggle_' + k + '_end';
+    pb.add(nb); nb.position.copy(pb.worldToLocal(base.clone()));
+    nb.updateMatrixWorld(true);
+    nb.add(tip); tip.position.copy(nb.worldToLocal(tail.clone()));
+    nb.userData.spring = { ...SPRING_DEF };
+    nb.updateMatrixWorld(true);
+    // new skeletons: each new bone's inverse makes it start exactly where its parent is (no jump, whatever the bind pose)
+    const done = new Set();
+    for (const m of W.meshes) {
+      const sk = m.sm.skeleton, pi = sk.bones.indexOf(pb);
+      if (done.has(sk) || pi < 0) continue;
+      const bones = sk.bones.slice(), inv = sk.boneInverses.map((x) => x.clone());
+      const pIn = new THREE.Matrix4().multiplyMatrices(pb.matrixWorld, sk.boneInverses[pi]);
+      for (const b of [nb, tip]) { bones.push(b); inv.push(new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(pIn)); }
+      const ns = new THREE.Skeleton(bones, inv);
+      for (const o of W.meshes) if (o.sm.skeleton === sk) { o.sm.bind(ns, o.sm.bindMatrix); o.boneIdx = new Map(bones.map((b, i) => [b.name, i])); }
+      done.add(ns);
+    }
+    W.boneObj.set(nb.name, nb); W.boneObj.set(tip.name, tip); W.names.push(nb.name, tip.name); W.used && W.used.add(nb.name);
+    // weights: blend from the parent at the attached end to the new bone toward the free end
+    const dir = tail.clone().sub(base).normalize();
+    for (const v of vs) {
+      q.fromArray(W.P, v * 3);
+      const t = smooth01(q.clone().sub(base).dot(dir) / len / 0.45);
+      const map = this._wtRead(v);
+      for (const [kk, w] of map) map.set(kk, w * (1 - t));
+      map.set(nb.name, (map.get(nb.name) || 0) + t);
+      this._wtWrite(v, map);
+    }
+    // rest pose list: the new bones reset with the others
+    if (this.cur.rest) for (const b of [nb, tip]) this.cur.rest.push([b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    if (this.cur.skel && this.cur.skel.bones) { try { this.cur.skel = CM.CharacterStudio.captureSkeleton(this.cur.root); this.skels.set(this.cur.meta.id, this.cur.skel); } catch (e) { /* keep the old one */ } }
+    W.bone = nb.name; W.mode = 'paint'; W.jSel = nb.name;
+    this._springs = null;
+    this._wtHeat(W.heatOn);
+    this.toast(`Added “${nb.name}” on ${pName} (${vs.length} points). Tune it below; play an animation or press Shake to see it swing.`);
+    this._wtRender();
+  };
+  /** springs of the model on screen: bones with userData.spring */
+  P._springList = function () {
+    if (this._springs && this._springsRoot === (this.cur && this.cur.root)) return this._springs;
+    const out = [];
+    if (this.cur) this.cur.root.traverse((o) => { if (o.isBone && o.userData && o.userData.spring) out.push({ bone: o, cfg: o.userData.spring }); });
+    this._springs = out; this._springsRoot = this.cur && this.cur.root;
+    return out;
+  };
+  P._springStep = function () {
+    if (!this.cur) return;
+    const list = this._springList();
+    const now = performance.now(), dt0 = Math.min(0.05, ((now - (this._springT || now)) / 1000) || 0); this._springT = now;
+    const r = this.cur.root;
+    // shake test: sway the whole model side to side for a moment
+    if (this._shake) {
+      const s = this._shake; s.t += dt0;
+      const k = Math.max(0, 1 - s.t / 2.2);
+      r.position.x = s.p0.x + Math.sin(s.t * 11) * s.amp * k;
+      r.position.y = s.p0.y + Math.abs(Math.sin(s.t * 7)) * s.amp * 0.4 * k;
+      if (k <= 0) { r.position.copy(s.p0); this._shake = null; }
+    }
+    if (!list.length) return;
+    r.updateMatrixWorld(true);
+    const box = this._springSize || (this._springSize = Math.max(...new THREE.Box3().setFromObject(r).getSize(new THREE.Vector3()).toArray()) || 1);
+    const steps = Math.max(1, Math.ceil(dt0 / (1 / 90))), dt = dt0 / steps;
+    const bp = new THREE.Vector3(), tg = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), dq = new THREE.Quaternion(), wq = new THREE.Quaternion(), pq = new THREE.Quaternion();
+    for (const st of list) {
+      const b = st.bone, c = st.cfg;
+      st.base = b.quaternion.clone();
+      if (!st.tail) { const ch = b.children.find((x) => x.isBone); st.tail = ch ? ch.position.clone() : new THREE.Vector3(0, 0.1, 0); if (st.tail.lengthSq() < 1e-10) st.tail.set(0, 0.1, 0); }
+      b.updateMatrixWorld(true);
+      b.getWorldPosition(bp);
+      tg.copy(st.tail).applyMatrix4(b.matrixWorld);
+      if (!st.pos || dt0 === 0) { st.pos = tg.clone(); st.vel = new THREE.Vector3(); st.prev = tg.clone(); }
+      const len = tg.distanceTo(bp) || 1e-6;
+      const kk = 8 + (c.stiffness ?? 0.45) * 380, damp = (c.damping ?? 0.35) * 24, follow = 1 - Math.min(0.98, Math.max(0, c.bounce ?? 0.6)), grav = (c.gravity ?? 0) * 9.8 * box;
+      st.pos.addScaledVector(tg.clone().sub(st.prev), follow); st.prev.copy(tg);
+      for (let i = 0; i < steps; i++) {
+        const acc = tg.clone().sub(st.pos).multiplyScalar(kk); acc.y -= grav;
+        st.vel.addScaledVector(acc, dt).multiplyScalar(Math.exp(-damp * dt));
+        st.pos.addScaledVector(st.vel, dt);
+      }
+      st.pos.sub(bp).setLength(len).add(bp);
+      from.copy(tg).sub(bp).normalize(); to.copy(st.pos).sub(bp).normalize();
+      dq.setFromUnitVectors(from, to);
+      b.getWorldQuaternion(wq);
+      if (b.parent) b.parent.getWorldQuaternion(pq); else pq.identity();
+      b.quaternion.copy(pq.invert().multiply(dq.multiply(wq)));
+      b.updateMatrixWorld(true);
+    }
+  };
+
+  // ------------------------------------------------------------ panel
+  P._wtAction = async function (a, el) {
+    const W = this.wt;
+    if (a === 'open') { if (W) return this._wtClose(); return this._wtOpen(); }
+    if (!W) return;
+    switch (a) {
+      case 'close': return this._wtClose();
+      case 'tab': W.tab = el.dataset.tab; W.mode = W.tab === 'jiggle' ? 'view' : 'paint'; break;
+      case 'mode': W.mode = el.dataset.mode; break;
+      case 'brush': W.brush = el.dataset.brush; W.mode = 'paint'; break;
+      case 'heat': this._wtHeat(!W.heatOn); break;
+      case 'undo': return this._wtUndo();
+      case 'repair': { const r = this._wtRepair(); this.toast(r.changed ? `Repaired ${r.changed} of ${r.verts} points${r.empty ? ` (${r.empty} had no weights and now follow their nearest bone)` : ''}. Shape and textures untouched.` : 'Weights were already clean: every point sums to 100 %, max 4 bones, seams match.'); break; }
+      case 'normalize': { this._wtSnap(); const n = this.wt.P.length / 3; for (let v = 0; v < n; v++) if (W.rep[v] === v) this._wtWrite(v, this._wtRead(v)); this.toast('Normalised: every point sums to 100 % and seams match.'); break; }
+      case 'test': {
+        const own = this.cur.ownClips || [];
+        if (!own.length) { this.toast('Pick any animation in the library on the left to see it move; come back here to keep painting.'); break; }
+        this._wtHeat(false); W.testing = true; W.stroke = null;
+        if (W.autoRig) this._setClip(own[0], own[0].name); else this.previewOwn(0);
+        this.playing = true; this._syncPlay && this._syncPlay();
+        break;
+      }
+      case 'stop-test': this.mixer && this.mixer.stopAllAction(); this._resetPose(); this.playing = false; W.testing = false; this._setClip(null, 'Weights'); this._wtHeat(true); break;
+      case 'jadd': { const b = W.boneObj.get(W.bone); if (!b) break; if (!b.children.some((x) => x.isBone)) this.toast('That bone has no child bone, so its spring swings a short stub — fine for ends of chains.', 'info'); b.userData.spring = { ...SPRING_DEF }; W.jSel = b.name; this._springs = null; W.dirty = true; break; }
+      case 'jdel': { const b = W.boneObj.get(el.dataset.bone); if (b) { delete b.userData.spring; this._springs = null; W.dirty = true; } break; }
+      case 'jsel': W.jSel = el.dataset.bone; break;
+      case 'shake': { this._springSize = 0; const r = this.cur.root; this._shake = { t: 0, p0: (this._shake && this._shake.p0) || r.position.clone(), amp: Math.max(...new THREE.Box3().setFromObject(r).getSize(new THREE.Vector3()).toArray()) * 0.08 }; break; }
+      case 'save': return this._wtSave();
+    }
+    this._wtRender();
+  };
+  P._wtInput = function (e, committed) {
+    const W = this.wt, t = e.target;
+    if (!W) return;
+    const k = t.dataset.wtIn;
+    if (!k) return;
+    if (k === 'bone') { W.bone = t.value; if (W.heatOn) for (const m of W.meshes) for (let i = 0; i < m.count; i++) this._wtHeatV(m, i); }
+    else if (k === 'radius') W.radius = +t.value;
+    else if (k === 'strength') W.strength = +t.value;
+    else if (k === 'weld') { W.weld = +t.value; this._wtTopo(); }
+    else if (k.startsWith('j:')) {
+      const [, bone, key] = k.split(':'), b = W.boneObj.get(bone);
+      if (b && b.userData.spring) { b.userData.spring[key] = +t.value; W.dirty = true; const o = t.parentElement.querySelector('output'); if (o) o.textContent = (+t.value).toFixed(2); }
+      return;
+    }
+    const o = t.parentElement && t.parentElement.querySelector('output'); if (o) o.textContent = k === 'radius' ? Math.round(+t.value * 100) + ' %' : Math.round(+t.value * 100) + ' %';
+    if (committed && (k === 'bone' || k === 'weld')) this._wtRender();
+  };
+  P._wtRender = function () {
+    const W = this.wt, el = this._wtPanel;
+    if (!W) { el.hidden = true; return; }
+    const used = W.names.filter((n) => !W.used || !W.used.size || W.used.has(n) || W.boneObj.get(n).userData.spring);
+    const other = W.names.filter((n) => !used.includes(n));
+    const opt = (n) => `<option value="${esc(n)}"${n === W.bone ? ' selected' : ''}>${esc(n)}${W.boneObj.get(n).userData.spring ? ' 〰' : ''}</option>`;
+    const boneSel = `<select data-wt-in="bone" class="wt-bone">${used.map(opt).join('')}${other.length ? `<optgroup label="Bones with no weight yet">${other.map(opt).join('')}</optgroup>` : ''}</select>`;
+    const head = `<div class="ar-head"><b>🎨 Weights</b><span class="ar-steps"><span data-wt="tab" data-tab="weights" class="${W.tab === 'weights' ? 'on' : ''}" style="cursor:pointer">Weights</span><span data-wt="tab" data-tab="jiggle" class="${W.tab === 'jiggle' ? 'on' : ''}" style="cursor:pointer">Jiggle</span></span><button class="ar-x" data-wt="close" title="Close the weights tools">✕</button></div>`;
+    let body = '';
+    if (W.tab === 'weights') body = `
+      <p>Bone ${boneSel}</p>
+      <div class="ar-legend"><span class="wt-ramp"></span> none → full influence · seams stay matched</div>
+      <div class="ar-row" style="margin-top:8px">
+        <button data-wt="mode" data-mode="paint" class="${W.mode === 'paint' ? 'on' : ''}" title="Drag on the model to paint">🖌 Paint</button>
+        <button data-wt="mode" data-mode="part" class="${W.mode === 'part' ? 'on' : ''}" title="Click a separate piece (an eye, a buckle, a horn…) to give it 100 % to this bone">🧩 Assign part</button>
+        <button data-wt="mode" data-mode="mesh" class="${W.mode === 'mesh' ? 'on' : ''}" title="Click a mesh to give all of it 100 % to this bone">▣ Assign mesh</button></div>
+      ${W.mode === 'paint' ? `<div class="ar-row" style="margin-top:6px">
+        <button data-wt="brush" data-brush="add" class="${W.brush === 'add' ? 'on' : ''}">＋ Add</button>
+        <button data-wt="brush" data-brush="sub" class="${W.brush === 'sub' ? 'on' : ''}">－ Subtract</button>
+        <button data-wt="brush" data-brush="smooth" class="${W.brush === 'smooth' ? 'on' : ''}">≈ Smooth</button></div>
+        <label class="wt-sl">Size <input type="range" min="0.01" max="0.3" step="0.005" value="${W.radius}" data-wt-in="radius"><output>${Math.round(W.radius * 100)} %</output></label>
+        <label class="wt-sl">Strength <input type="range" min="0.02" max="1" step="0.02" value="${W.strength}" data-wt-in="strength"><output>${Math.round(W.strength * 100)} %</output></label>
+        <p class="muted">Drag on the model. Orbit by dragging off the model, or right-drag. Ctrl+Z undoes.</p>`
+        : `<p class="muted">${W.mode === 'part' ? 'Click a piece of the model: every point of that connected piece follows the bone above, 100 %.' : 'Click a mesh: all of it follows the bone above, 100 %.'}</p>`}
+      <div class="ar-row" style="margin-top:6px">
+        <button data-wt="repair" title="Fix missing, broken, tiny or more-than-4 weights and make seams match. Shape and textures stay exactly as they are.">🩹 Repair weights</button>
+        <button data-wt="normalize" title="Make every point add up to 100 %">Normalise</button>
+        <button data-wt="undo" ${W.undo.length ? '' : 'disabled'}>↶ Undo</button></div>
+      <p>Seam weld <select data-wt-in="weld">${WELD_OPTS.map(([v, l]) => `<option value="${v}"${W.weld === v ? ' selected' : ''}>${l}</option>`).join('')}</select></p>
+      <div class="ar-row">${W.testing ? '<button data-wt="stop-test">■ Stop test</button>' : `<button data-wt="test" title="Play a motion with the real materials">▶ Test motion</button>`}<button data-wt="heat" class="${W.heatOn ? 'on' : ''}">Heat map</button></div>`;
+    else {
+      const springs = W.names.map((n) => W.boneObj.get(n)).filter((b) => b.userData.spring);
+      const sl = (b, key, label, tip) => `<label class="wt-sl" title="${tip}">${label} <input type="range" min="0" max="1" step="0.01" value="${b.userData.spring[key] ?? SPRING_DEF[key]}" data-wt-in="j:${esc(b.name)}:${key}"><output>${(+(b.userData.spring[key] ?? SPRING_DEF[key])).toFixed(2)}</output></label>`;
+      body = `
+      <p class="muted">Spring bones swing on their own: hair, tails, ears, cloth, belly, antennae. They're saved in the model file.</p>
+      <p>Bone ${boneSel} <button data-wt="jadd">〰 Make it jiggle</button></p>
+      <div class="ar-row"><button data-wt="mode" data-mode="jbone" class="${W.mode === 'jbone' ? 'on' : ''}" title="Click a separate piece (ponytail, tail, ear…) to give it its own new jiggle bone">🧩 Click a part → new jiggle bone</button></div>
+      <div class="wt-list">${springs.length ? springs.map((b) => `<div class="wt-sp${W.jSel === b.name ? ' on' : ''}"><div class="ar-head"><span data-wt="jsel" data-bone="${esc(b.name)}" style="cursor:pointer">〰 <b>${esc(b.name)}</b></span><button class="ar-x" data-wt="jdel" data-bone="${esc(b.name)}" title="Remove the spring (the bone stays)">✕</button></div>
+        ${W.jSel === b.name || springs.length < 3 ? sl(b, 'stiffness', 'Stiffness', 'How hard it pulls back to its pose') + sl(b, 'damping', 'Damping', 'How fast the swinging dies down') + sl(b, 'bounce', 'Bounce', 'How much it lags and overshoots when the body moves') + sl(b, 'gravity', 'Gravity', 'How much it droops') : ''}</div>`).join('') : '<p class="muted">No spring bones yet.</p>'}</div>
+      <div class="ar-row" style="margin-top:6px"><button data-wt="shake" title="Sway the model to see the springs">↔ Shake</button>${W.testing ? '<button data-wt="stop-test">■ Stop</button>' : '<button data-wt="test">▶ Play motion</button>'}</div>`;
+    }
+    const foot = W.autoRig
+      ? `<div class="ar-foot"><span class="muted">Saved with “Save rigged model”.</span><button class="primary" data-wt="close">Done</button></div>`
+      : `<div class="ar-foot"><button data-wt="close">${W.dirty ? 'Discard' : 'Close'}</button><button class="primary" data-wt="save" ${W.dirty && !W.busy ? '' : 'disabled'} title="Saves a new copy in the library; the original file stays as it is">${W.busy ? 'Saving…' : 'Save as new copy'}</button></div>`;
+    el.innerHTML = head + body + foot;
+    el.hidden = false;
+  };
+  P._wtSave = async function () {
+    const W = this.wt;
+    if (!W || W.busy) return;
+    W.busy = true; this._wtRender();
+    try {
+      this.mixer && this.mixer.stopAllAction(); this._resetPose();
+      if (this._springs) for (const st of this._springs) if (st.base) st.bone.quaternion.copy(st.base);
+      this._wtHeat(false);
+      this.cur.root.updateMatrixWorld(true);
+      const name = this.cur.meta.name.replace(/\s*\(weights( \d+)?\)$/i, '') + ' (weights)';
+      const file = await this._toGlb(this.cur.root, this.cur.ownClips || [], name);
+      W.dirty = false;
+      await this._wtClose(true);
+      await this.uploadModels([file]);
+      this.toast(`Saved “${name}” as a new model. The original is unchanged.`);
+    } catch (err) { console.error(err); W.busy = false; this._wtHeat(true); this._wtRender(); this.toast('Could not save: ' + err.message, 'error'); }
+  };
+  P._wtClose = async function (force, noReload) {
+    const W = this.wt;
+    if (!W) return;
+    if (!force && W.dirty && !W.autoRig && !(await CM.ui.confirm('Discard weight changes?', 'The changes are not saved. “Save as new copy” keeps them; the original model is never changed.', 'Discard'))) return;
+    this._wtHeat(false);
+    if (W.ring) { this.scene.remove(W.ring); W.ring.geometry.dispose(); }
+    this.controls.enabled = true;
+    this.renderer.domElement.style.cursor = '';
+    this.wt = null;
+    this._wtPanel.hidden = true;
+    const ob = this.el.querySelector('[data-wt=open]'); if (ob) ob.classList.remove('active');
+    this._applyShading();
+    if (W.autoRig) { this._arRender(); return; }
+    // library model: the edits lived on copies of its geometry; reload it clean unless they were just saved
+    if (W.dirty && this.cur && !noReload) { const id = this.cur.meta.id; await selectModel.call(this, id); this._springs = null; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
