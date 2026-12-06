@@ -483,6 +483,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
       <button data-tool="spawn" title="Creature spawn areas (N) — click terrain to add, drag to move, [ ] radius" data-icon="spawn">Spawns</button>
     </div>
     <div class="tb-group">
+      <button id="ll-map-test" title="Open this map in Looting Legends with combat and the game settings">Test in Looting Legends</button>
       <button data-cmd="playtest" title="Playtest (P) — walk the map, Esc to exit" data-icon="play">Test</button>
     </div>
     <div class="tb-group">
@@ -586,7 +587,46 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.68.0';
+  CM.VERSION = '0.69.6';
+CM.shovelRules = (()=>{
+function holeScore(p, yaw, a) {
+  const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  if (Math.abs(a.y-p.y)>1.75 || dx*fx+dz*fz < -0.15) return Infinity;
+  return Math.hypot(dx-0.75*fx, dz-0.75*fz);
+}
+function alignHole(obj, height, yaw) {
+  const {x,z} = obj.position, r = 0.3, h = height(x,z);
+  const dx = (height(x+r,z)-height(x-r,z))/(2*r), dz = (height(x,z+r)-height(x,z-r))/(2*r);
+  if (![dx,dz,h].every(Number.isFinite)) return;
+  const nx = -dx*Math.cos(yaw)+dz*Math.sin(yaw), nz = -dx*Math.sin(yaw)-dz*Math.cos(yaw);
+  obj.rotation.set(Math.atan2(nz,1),yaw,Math.atan2(-nx,Math.hypot(1,nz)),'YXZ');
+  obj.position.y = h;
+  obj.updateWorldMatrix(true,true);
+  obj.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.geometry.attributes.position) return;
+    if (!mesh._holeGeometry) {
+      mesh._holeGeometry = mesh.geometry;
+      mesh.geometry = mesh.geometry.clone();
+    }
+    const source = mesh._holeGeometry.attributes.position, target = mesh.geometry.attributes.position;
+    const v = obj.position.clone(), inverse = mesh.matrixWorld.clone().invert();
+    for (let i=0;i<source.count;i++) {
+      v.fromBufferAttribute(source,i).applyMatrix4(mesh.matrixWorld);
+      const surface = height(v.x,v.z);
+      if (Number.isFinite(surface)) v.y += surface - (h+dx*(v.x-x)+dz*(v.z-z)) + 0.018;
+      v.applyMatrix4(inverse); target.setXYZ(i,v.x,v.y,v.z);
+    }
+    target.needsUpdate = true;
+    mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere(); mesh.geometry.computeBoundingBox();
+  });
+}
+function sandFind(roll) {
+  if (roll < 0.0001) return 'gold';
+  if (roll < 0.00055) return 'bone';
+  if (roll < 0.001) return 'worm';
+  return null;
+}
+return {holeScore,alignHole,sandFind};})();
 
   // ---------------------------------------------------------------- events
   const listeners = new Map();
@@ -4560,6 +4600,7 @@ float cmFoamAmt; vec3 cmWN;`;
         visible: rec.visible !== false,
         metadata: U.deepClone(rec.metadata || (def ? def.metadata : {}) || {}),
       };
+      this.editor.caves?.alignShovel(obj);
       this.byUid.set(uid, obj);
       this.root.add(obj);
       this.applyVisibility(obj);
@@ -15316,7 +15357,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       // v0.61.0: quest chests (Looting Legends: the soul shard chest) and the Tibia cave things placed in burrowed caves
       const md = d.metadata || {};
       if (md.quest && md.tibiaServerId) { (out.questChests || (out.questChests = [])).push(row.concat(md.tibiaServerId, md.quest, r2(o.rotation.y))); continue; }
-      if (md.caveWay) continue;   // v0.63.0: cave entrances and exits go as pairs (out.caveWays below)
+      if (md.caveWay || ed.caves?.shovelId(o)) continue;   // v0.63.0: cave entrances and exits go as pairs (out.caveWays below)
       if (/^tibia\.landmark\./.test(id) && md.tibiaServerId && md.cave) { (out.caveProps || (out.caveProps = [])).push(row.concat(md.tibiaServerId, r2(o.rotation.x), r2(o.rotation.y), sc)); continue; }
       if (/fir|pine|spruce|conifer/.test(key)) out.firs.push(row.concat(sc));
       else if (/dead/.test(key) && /tree/.test(key)) out.dead.push(row.concat(sc));
@@ -15348,6 +15389,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     }
     // v0.61.0: burrowed caves go to the game as their burrows; it builds the same cave (sim/cave-volume.js)
     if (world.settings && world.settings.caves && world.settings.caves.burrows && world.settings.caves.burrows.length) out.caves = CM.util.deepClone(world.settings.caves);
+    if(ed.caves?.data?.cells?.length)out.caves=ed.caves.exportVolume();
     // v0.63.0: the cave entrances and exits, in pairs (an entrance without its exit is left out, with a warning)
     if (ed.caves && ed.caves.wayCheck) { const C = ed.caves.warnWays('Exporting anyway'); if (C.pairs.length) out.caveWays = C.pairs; }
     const ps = world.settings && world.settings.playerStart;
@@ -22203,23 +22245,223 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   }
     return { berryBushArrays, berryBushBerries, BUSH_CY, BUSH_RX, BUSH_RY, BERRY_BLUES };
   })();
-  B.berryBush = function (seed, picked) {
-    const k = K(), M = k.Mesh();
-    let s = seed * 16807 % 2147483647 || 1;
-    const rnd = () => ((s = s * 16807 % 2147483647) / 2147483647);
-    const variant = Math.floor(rnd() * 4); rnd();   // same draws as the game: variant, then its random turn
-    const A = BerryBush.berryBushArrays(variant + 1), base = M.pos.length / 3;
-    for (let i = 0; i < A.pos.length; i++) { M.pos.push(A.pos[i]); M.nor.push(A.nrm[i]); M.col.push(A.col[i]); }
-    for (const i of A.idx) M.idx.push(base + i);
-    const { BUSH_CY, BUSH_RX, BUSH_RY } = BerryBush, core = k.lin(0x2a5e1c);
-    k.append(M, k.icosphere(2), (x, y, z) => [x * BUSH_RX * 0.86, BUSH_CY + y * BUSH_RY * 0.86, z * BUSH_RX * 0.86], () => core);
-    if (!picked) BerryBush.berryBushBerries(rnd).forEach(([x, y, z, sz], i) => {
-      const blue = k.lin(BerryBush.BERRY_BLUES[i % 3]), white = [1, 1, 1], l = Math.hypot(x, y - BUSH_CY, z) || 1;
-      k.append(M, k.icosphere(1), (px, py, pz) => [x + px * sz, y + py * sz * 0.94, z + pz * sz], () => blue);
-      k.append(M, k.icosphere(0), (px, py, pz) => [x + x / l * sz * 0.45 - sz * 0.2 + px * sz * 0.3, y + sz * 0.55 + py * sz * 0.3, z + z / l * sz * 0.45 + pz * sz * 0.3], () => white);
-    });
-    return M;
+  let berryBuilder; B.berryBush = function(seed,picked){ if (!berryBuilder) berryBuilder = (function(){
+
+
+const LEAF_GREENS = [0x275628, 0x3f7831, 0x628d39, 0x83a648];
+const MAT = new THREE.MeshStandardMaterial({ roughness: 0.86, flatShading: true });
+const LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, vertexColors: true });
+const ROCK_MAT = new THREE.MeshStandardMaterial({ roughness: 0.96, vertexColors: true, flatShading: true });
+
+function batch(group, geometry, material, entries) {
+  const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
+  const pose = new THREE.Object3D();
+  for (let i = 0; i < entries.length; i++) {
+    const { position, scale, rotation, color } = entries[i];
+    pose.position.set(...position);
+    pose.scale.set(...scale);
+    pose.rotation.set(...rotation);
+    pose.updateMatrix();
+    mesh.setMatrixAt(i, pose.matrix);
+    mesh.setColorAt(i, new THREE.Color(color));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+function leafGeometry() {
+  const leaf = new THREE.BufferGeometry();
+  const points = [
+    0, 0, 0, -0.3, 0.25, -0.035, -0.43, 0.53, -0.05, -0.23, 0.78, -0.03,
+    0, 1, 0, 0.23, 0.78, -0.03, 0.43, 0.53, -0.05, 0.3, 0.25, -0.035,
+    0, 0.48, 0.11,
+  ];
+  const colors = [];
+  for (const light of [0.62, 0.74, 0.78, 0.84, 1, 1, 0.93, 0.81, 1.15]) colors.push(light, light, light);
+  leaf.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  leaf.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  leaf.setIndex([0,8,1, 1,8,2, 2,8,3, 3,8,4, 4,8,5, 5,8,6, 6,8,7, 7,8,0]);
+  leaf.computeVertexNormals();
+  return leaf;
+}
+
+function addCanopyLeaves(group, crown, rnd) {
+  const leaves = [];
+  for (const [x, y, z, radius] of crown) {
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.39996 + rnd() * 0.3;
+      const h = 0.4 + rnd() * 0.22;
+      leaves.push({
+        position: [x + Math.cos(a) * radius * 0.8, y + (rnd() - 0.35) * radius, z + Math.sin(a) * radius * 0.8],
+        rotation: [0.9 + rnd() * 0.9, -a, (rnd() - 0.5) * 1.8],
+        scale: [h, h, h],
+        color: LEAF_GREENS[i % LEAF_GREENS.length],
+      });
+    }
+  }
+  batch(group, leafGeometry(), LEAF_MAT, leaves);
+}
+
+// v0.7.83 (owner): "make those bushes look better, close to Fortnite bushes": a full, rounded, stylised bush
+// made of a few hundred overlapping leaf cards with soft, rounded shading (each leaf's normal leans out from the
+// bush's centre, so the whole bush lights like one soft ball), deep green at the foot to bright yellow-green on top,
+// with chunky clusters of glossy blue berries.
+// v0.7.82: Tibia 9.86 server ids (items.xml, global.lua): 2785 blueberry bush, 2786 the same bush picked bare (it turns
+// back into 2785 after 5 minutes), 2677 blueberry. Client sprites in Tibia.spr: 4315 (2785), 1049 (2786), 4307 (2677).
+// Berry colours are measured from those sprites.
+const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.27, 0.58, 0.13], BUSH_TOP = [0.64, 0.86, 0.25];
+const BERRY_BLUES = [0x1466e0, 0x1a78f2, 0x0d52b8];
+const BERRY_SHINE = 0xc8e2ff;
+const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
+const BUSH_CORE_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0x2a5e1c });
+const BERRY_MAT = new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.05 });
+const SHINE_MAT = new THREE.MeshBasicMaterial({ color: BERRY_SHINE });
+// the bush's shape: an ellipsoid shell the leaves sit on (centre height, half width, half height)
+const BUSH_CY = 0.38, BUSH_RX = 0.4, BUSH_RY = 0.34;
+const BUSH_VARIANTS = 4;
+const bushGeos = new Map();
+let bushCoreGeo = null;
+
+/** The leaf cards of one bush as plain arrays (positions, normals, colours, triangles). seed picks the variant. */
+function berryBushArrays(seed) {
+  let s = (seed * 9301 + 49297) % 233280 || 1;
+  const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
+  const pos = [], nrm = [], col = [], idx = [];
+  const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  // leaf outline (x across, y along), fan around a raised middle point
+  const OUT = [[0, 0], [-0.36, 0.22], [-0.5, 0.52], [-0.3, 0.84], [0, 1], [0.3, 0.84], [0.5, 0.52], [0.36, 0.22]];
+  const leaf = (shell, el, az, len) => {
+    const d = norm([Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)]);
+    const p = [d[0] * BUSH_RX * shell, BUSH_CY + d[1] * BUSH_RY * shell, d[2] * BUSH_RX * shell];
+    // the leaf lies along the surface like a scale, tip up and a little out, rolled at random; its face looks out
+    // of the bush. Overlapping scales give the full, round outline; on top they point outward instead.
+    const up = norm([-d[0] * d[1], 1 - d[1] * d[1] + 1e-4, -d[2] * d[1]]);
+    const out = 0.25 + r() * 0.3 + 0.45 * Math.max(0, d[1]) ** 3, side = (r() - 0.5) * 0.9;
+    const tng = norm([-d[2], 0, d[0] + 1e-4]);   // sideways along the surface: leaves lean left and right, not all straight up
+    const L = norm([up[0] * (1 - out) + d[0] * out + tng[0] * side, up[1] * (1 - out) + d[1] * out, up[2] * (1 - out) + d[2] * out + tng[2] * side]);
+    let W = cross(L, d); if (Math.hypot(...W) < 1e-3) W = [1, 0, 0]; W = norm(W);
+    const roll = (r() - 0.5) * 1.2, sn = Math.sin(roll);
+    let N = cross(W, L); W = norm(mix(W, N, sn)); N = norm(cross(W, L));
+    if (N[0] * d[0] + N[1] * d[1] + N[2] * d[2] < 0) N = N.map((v) => -v);
+    const w = len * 0.72, base = pos.length / 3, shade = 0.86 + r() * 0.26, warm = r() * 0.08;
+    const vtx = (x, y, bulge) => {
+      const v = [p[0] + W[0] * x * w + L[0] * y * len + N[0] * bulge, p[1] + W[1] * x * w + L[1] * y * len + N[1] * bulge, p[2] + W[2] * x * w + L[2] * y * len + N[2] * bulge];
+      pos.push(...v);
+      // soft, rounded lighting: the normal leans out from the bush's centre
+      const sph = norm([v[0] / BUSH_RX, (v[1] - BUSH_CY) / BUSH_RY, v[2] / BUSH_RX]);
+      nrm.push(...norm(mix(N, sph, 0.8)));
+      // colour: dark at the foot, bright yellow-green on top; leaf bases a touch darker, tips lighter
+      const h = Math.min(1, Math.max(0, (v[1] - 0.02) / (BUSH_CY + BUSH_RY * 1.1)));
+      let k = h < 0.55 ? mix(BUSH_DARK, BUSH_MID, h / 0.55) : mix(BUSH_MID, BUSH_TOP, (h - 0.55) / 0.45);
+      const t = (0.8 + y * 0.32) * shade;
+      col.push(Math.min(1, (k[0] + warm) * t), Math.min(1, k[1] * t), Math.min(1, k[2] * t * 0.9));
+    };
+    for (const [x, y] of OUT) vtx(x, y, 0);
+    vtx(0, 0.5, len * 0.12);
+    const m = base + OUT.length;
+    for (let i = 0; i < OUT.length; i++) idx.push(base + i, m, base + (i + 1) % OUT.length);
   };
+  // outer shell, spread evenly (golden angle), denser on top; an inner layer fills the gaps
+  const OUTER = 230, INNER = 80, sinEl = (u, lo) => Math.asin(Math.min(1, lo + u * (1 - lo)));
+  for (let i = 0; i < OUTER; i++) leaf(0.94 + r() * 0.14, sinEl((i + 0.5) / OUTER, -0.72) + (r() - 0.5) * 0.16, i * 2.39996 + r() * 0.5, 0.18 + r() * 0.1);
+  for (let i = 0; i < INNER; i++) leaf(0.74 + r() * 0.1, sinEl((i + 0.5) / INNER, -0.5), i * 2.39996 + 1.3, 0.21 + r() * 0.05);
+  return { pos, nrm, col, idx };
+}
+function berryBushGeometry(variant) {
+  if (bushGeos.has(variant)) return bushGeos.get(variant);
+  const a = berryBushArrays(variant + 1), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(a.nrm, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
+  g.setIndex(a.idx);
+  g.computeBoundingSphere();
+  bushGeos.set(variant, g);
+  return g;
+}
+/** Berry clusters on the outside of the bush: [x, y, z, size] per berry (shared with the preview tool). */
+function berryBushBerries(rnd) {
+  const out = [];
+  for (let c = 0; c < 8; c++) {
+    const az = c * 2.39996 + rnd() * 0.6, el = -0.05 + rnd() * 0.95;
+    const d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
+    const cx = d[0] * BUSH_RX * 1.34, cy = BUSH_CY + d[1] * BUSH_RY * 1.34, cz = d[2] * BUSH_RX * 1.34;
+    // two or three berries in a little bunch, spread across the bush's surface
+    const t = [-d[2], 0, d[0]], n = 2 + (rnd() < 0.6 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.094 + rnd(), o = 0.055;
+      const s = 0.056 + rnd() * 0.014;
+      out.push([cx + t[0] * Math.cos(a) * o, cy + Math.sin(a) * o, cz + t[2] * Math.cos(a) * o, s]);
+    }
+  }
+  return out;
+}
+/** A Tibia blueberry bush (2785), about 1 m tall. picked = the bare bush (2786): the berries are hidden. */
+function makeBerryBush(rnd, picked = false) {
+  const group = new THREE.Group();
+  group.name = 'Blueberry bush';
+  const variant = Math.floor(rnd() * BUSH_VARIANTS);
+  // a dark core so you never see through the leaves, then the leaves
+  const core = new THREE.Mesh(bushCoreGeo || (bushCoreGeo = new THREE.SphereGeometry(1, 14, 10)), BUSH_CORE_MAT);
+  core.scale.set(BUSH_RX * 0.86, BUSH_RY * 0.86, BUSH_RX * 0.86); core.position.y = BUSH_CY;
+  const leaves = new THREE.Mesh(berryBushGeometry(variant), BUSH_LEAF_MAT);
+  leaves.rotation.y = rnd() * 6.283;
+  for (const m of [core, leaves]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
+  // the berries
+  const berries = new THREE.Group(); berries.name = 'berries';
+  const fruit = [], shine = [];
+  berryBushBerries(rnd).forEach(([x, y, z, s], i) => {
+    fruit.push({ position: [x, y, z], rotation: [0, 0, 0], scale: [s, s * 0.94, s], color: BERRY_BLUES[i % BERRY_BLUES.length] });
+    const l = Math.hypot(x, y - BUSH_CY, z) || 1;
+    shine.push({ position: [x + x / l * s * 0.45 - s * 0.2, y + s * 0.55, z + z / l * s * 0.45], rotation: [0, 0, 0], scale: [s * 0.3, s * 0.3, s * 0.3], color: 0xffffff });
+  });
+  batch(berries, new THREE.IcosahedronGeometry(1, 2), BERRY_MAT, fruit);
+  batch(berries, new THREE.IcosahedronGeometry(1, 1), SHINE_MAT, shine);
+  for (const m of berries.children) m.castShadow = false;
+  group.add(berries);
+  group.userData.berries = berries;
+  setBerryBushPicked(group, picked);
+  return group;
+}
+/** Picked (2786): berries gone. Not picked (2785): berries back. Keeps the server id on the model. */
+function setBerryBushPicked(group, picked) {
+  if (group.userData.berries) group.userData.berries.visible = !picked;
+  group.userData.tibiaServerId = picked ? 2786 : 2785;
+  group.name = picked ? 'Bush' : 'Blueberry bush';
+}
+
+function makeGatheringRock(rnd) {
+  const group = new THREE.Group();
+  const strata = new THREE.IcosahedronGeometry(1, 1);
+  const pts = strata.attributes.position;
+  const rgb = [];
+  const gray = new THREE.Color(0x9d9a91), moss = new THREE.Color(0x66764b), seam = new THREE.Color(0xc6bba8);
+  for (let i = 0; i < pts.count; i++) {
+    const x = pts.getX(i), y = pts.getY(i), z = pts.getZ(i);
+    const ridge = 1 + Math.sin(x * 11 + y * 8 + z * 7) * 0.11;
+    pts.setXYZ(i, x * ridge, Math.max(-0.58, y * ridge), z * ridge);
+    const color = gray.clone().multiplyScalar(0.83 + 0.16 * y + 0.08 * Math.cos(x * 17 + z * 9));
+    const band = y - 0.21 * x + 0.08 * Math.sin(z * 7);
+    color.lerp(seam, Math.max(0, 1 - Math.abs(band - 0.15) * 9) * 0.52);
+    if (y > 0.28 && Math.sin(x * 7 + z * 8) > 0.35) color.lerp(moss, 0.45);
+    rgb.push(color.r, color.g, color.b);
+  }
+  strata.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+  strata.computeVertexNormals();
+  batch(group, strata, ROCK_MAT, [
+    { position: [0, 0.31, 0], rotation: [0.1, rnd() * 6, -0.12], scale: [0.73, 0.5, 0.57], color: 0xffffff },
+    { position: [0.48, 0.14, 0.19], rotation: [0.12, rnd() * 6, 0.12], scale: [0.31, 0.23, 0.27], color: 0xc0b5ac },
+    { position: [-0.49, 0.075, 0.31], rotation: [-0.1, rnd() * 6, 0], scale: [0.19, 0.13, 0.14], color: 0xd4c9b4 },
+    { position: [0.31, 0.04, -0.48], rotation: [0.1, rnd() * 6, 0.1], scale: [0.17, 0.1, 0.13], color: 0xc9c1b7 },
+  ]);
+  return group;
+}
+
+return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerryBush(()=>((state=state*16807%2147483647)/2147483647),picked)};})(); return berryBuilder(seed,picked); };
 
   // ------------------------------------------------------------ v0.56.0: Looting Legends / Tibia trees (tibia.tree.<server id>)
   // The same trees as the game (LootingLegends app\\view\\tree-models.js, v0.7.86): stylised, one look per Tibia 9.86 tree,
@@ -22648,8 +22890,12 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     };
     const CAVE_WAYS = {
       383: { role: 'in', way: 'drop', exit: 384, label: 'hole' },
+    482: { role: 'in', way: 'drop', exit: 384, label: 'open hole' },
+    489: { role: 'in', way: 'drop', exit: 384, label: 'open hole' },
+    392: { role: 'in', way: 'drop', exit: 384, label: 'open hole' },
+    7933: { role: 'in', way: 'drop', exit: 384, label: 'open hole' },
       481: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 482, secs: 300, label: 'loose stone pile' },
-      7932: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 7933, instant: true, label: 'large hole (quest)' },
+      7932: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 7933, secs: 300, label: 'large hole (quest)' },
       231: { role: 'in', way: 'drop', exit: 384, tool: 'dig', open: 489, secs: 30, tries: [2, 5], hidden: true, label: 'sand tomb' },
       354: { role: 'in', way: 'drop', exit: 384, tool: 'mine', open: 392, secs: 300, label: 'muddy floor (pick hole)' },
       428: { role: 'in', way: 'use', exit: 1386, label: 'ladder down', walkIn: [0.42, -0.42, 0.42] },
@@ -24517,6 +24763,99 @@ void main() {
       metadata: { tibiaServerId: serverId }, build: () => S.group(name, make()) });
     return [serverId, id];
   }));
+// Radii run from base to crown. Distances are metres. Each builder returns a ground-centred item.
+const produce = [
+  [2673,'pear',0.039,0.095,[.35,.84,1,.92,.66,.43,.3,.14],0xb4bd44,0x819829],
+  [2675,'orange',0.041,0.077,[.39,.76,.95,1,.96,.79,.48,.17],0xff9925,0xe67a18],
+  [2679,'cherry',0.013,0.025,[.32,.82,.98,1,.91,.68,.31],0xd32233,0xaa1832],
+  [2682,'melon',0.118,0.255,[.27,.68,.89,1,.97,.78,.48,.13],0x679f6c,0x376643],
+  [2683,'pumpkin',0.15,0.218,[.35,.72,.93,1,.97,.84,.56,.2],0xfa8f20,0xd75a13],
+  [2685,'tomato',0.041,0.066,[.34,.73,.93,1,.97,.86,.62,.2],0xdf422c,0xba241e],
+  [8838,'potato',0.041,0.092,[.39,.72,.91,1,.95,.79,.48,.2],0xaa8860,0x846745],
+  [8839,'plum',0.024,0.055,[.3,.73,.91,1,.93,.78,.48,.2],0x705282,0x473649],
+  [8841,'lemon',0.034,0.087,[.12,.37,.75,.96,1,.9,.63,.24,.1],0xf4e546,0xcbbf2d],
+  [8842,'cucumber',0.023,0.213,[.24,.7,.92,1,1,.94,.87,.61,.15],0x478932,0x285e22],
+  [8843,'onion',0.041,0.09,[.28,.78,.98,1,.89,.65,.38,.17,.09],0xe5ce84,0xb79c58]
+];
+function buildProduce(THREE,spec){
+  const [id,name,r,h,profile,skin,shade]=spec,group=new THREE.Group();
+  group.name=name;group.userData.tibiaServerId=id;
+  const geo=new THREE.BufferGeometry(),points=[],colors=[],faces=[];
+  const count=48,last=profile.length-1,base=new THREE.Color(skin),accent=new THREE.Color(shade);
+  const lobes=id===2683?10:id===2685?5:id===2682?9:0;
+  for(let j=0;j<=last;j++)for(let k=0;k<count;k++){
+    const t=j/last,a=k*Math.PI*2/count,groove=(1+Math.cos(lobes*a+(id===2682?.28*Math.sin(t*8):0)))/2;
+    const shape=lobes?1-(id===2683?.17:.04)*groove:1+.025*Math.sin(a*3+t*3);
+    const radius=r*profile[j]*shape, curve=id===8842?r*.65*Math.sin(t*Math.PI):id===8838?r*.12*Math.sin(t*4):0;
+    points.push(Math.cos(a)*radius+curve,t*h,Math.sin(a)*radius*(id===8838?.78:1));
+    const seam=id===8839?Math.pow((1+Math.cos(a-.2*t))/2,60):0;
+    const mix=lobes?Math.pow(groove,id===2682?3:2)*.82:.1+.19*(1+Math.cos(a*5+t))+.42*seam;
+    colors.push(...base.clone().lerp(accent,mix).toArray());
+    if(j<last){const v=j*count+k,n=j*count+(k+1)%count;faces.push(v,v+count,n,n,v+count,n+count)}
+  }
+  for(let k=1;k<count-1;k++)faces.push(0,k,k+1,last*count,last*count+k+1,last*count+k);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(faces);geo.computeVertexNormals();
+  const body=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.83}));group.add(body);
+  function twig(start,end,r1,r2,color){
+    const a=new THREE.Vector3(...start),b=new THREE.Vector3(...end),d=b.clone().sub(a);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),7),new THREE.MeshStandardMaterial({color}));m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(m);
+  }
+  function leaf(x,y,z,length,width,turn,dip){
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,length*.48,length*.12,width,length*.48,length*.18,0,length*.53,length*.08,-width,length,dip,0],3));g.setIndex([0,1,2,0,2,3,1,4,2,2,4,3]);g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x547a2c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.rotation.y=turn;group.add(m);
+  }
+  if(id===2679){twig([0,h,0],[.002,h+.018,0],.0015,.0013,0x688537);twig([.002,h+.018,0],[-.011,h+.037,0],.0013,.001,0x587b36);leaf(-.011,h+.037,0,.021,.006,3.1,-.008)}
+  if(id===2673){twig([0,h,0],[-.008,h+.02,0],.003,.002,0x715331);leaf(-.005,h+.014,0,.029,.009,.45,.017)}
+  if(id===2683||id===2682){twig([0,h-.006,0],[.009,h+.018,0],r*.12,r*.08,0x80713f)}
+  if(id===2685)for(let k=0;k<5;k++)leaf(0,h,0,r*.61,r*.105,k*2*Math.PI/5,-.006);
+  if(id===8843)twig([0,h-.003,0],[.004,h+.009,0],.004,.0015,0x928247);
+  if(id===8838||id===8841||id===8842)group.rotation.z=id===8842?1.47:id===8841?1.17:.82;
+  group.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(group,true),centre=box.getCenter(new THREE.Vector3());
+  group.position.set(-centre.x,-box.min.y,-centre.z);group.updateMatrixWorld(true);
+  return group;
+}
+
+for(const spec of produce){const [id,name]=spec,key='tibia.prop.'+id;
+ CM.assets.define({id:key,name:name+' (Tibia '+id+')',category:'Props',tags:['tibia','produce',name,String(id)],metadata:{tibiaServerId:id,creator:'GPT',modelCredit:'Model created by GPT'},collision:'none',build(){const g=buildProduce(THREE,spec);g.userData.modelCredit='Model created by GPT';return g}});
+ CM.tibiaPropModels[id]=key;
+}
+
+// Studio-scale vessels. Profiles follow the silhouette from foot to lip.
+// Rims turn inward to form a visible interior. Handle paths use the same local scale.
+const silhouettes={
+ bottle:[[0,.28],[.04,.46],[.18,.68],[.46,1],[.60,.92],[.79,.41],[.91,.30],[.94,.40],[1,.40]],
+ amphora:[[0,.22],[.06,.32],[.29,.78],[.57,1],[.75,.89],[.87,.53],[.94,.48],[.96,.59],[1,.59]],
+ jug:[[0,.61],[.08,.79],[.34,1],[.56,.92],[.74,.64],[.94,.59],[1,.68]],
+ mug:[[0,.71],[.07,.82],[.78,.89],[.95,1],[1,1]],
+ bowl:[[0,.43],[.07,.55],[.22,.72],[.60,.94],[.91,1],[1,.97]],
+ ewer:[[0,.61],[.06,.65],[.15,.34],[.28,.38],[.51,.91],[.66,.86],[.80,.53],[.88,.56],[.97,.77],[1,.77]],
+ goblet:[[0,.53],[.07,.56],[.15,.24],[.39,.18],[.45,.39],[.58,.68],[.87,1],[1,.96]],
+ pot:[[0,.62],[.05,.71],[.74,.90],[.78,1],[1,1]]
+};
+const specs=[
+ [2008,'bottle',.12,.37,0x33cdb9,0xa3e7d2,0],[2011,'bottle',.12,.38,0x5263ae,0x9ba7dc,0],
+ [2012,'mug',.042,.10,0x99613a,0x704324,1],[2014,'jug',.079,.20,0xd9925d,0xb97643,1],
+ [2023,'amphora',.19,.54,0xab8650,0x795c36,2],[2033,'mug',.043,.10,0xe8a33d,0xf1bc56,1],
+ [2034,'amphora',.22,.58,0xd57c52,0xedb94c,0],
+ [2571,'bowl',.10,.075,0x626266,0xa9a3a1,0],[2572,'bowl',.10,.075,0x12663d,0x338451,0],[2573,'bowl',.10,.075,0x9b851a,0xcab029,0],
+ [2574,'ewer',.092,.26,0x96999e,0xc3c4c2,1],[2575,'ewer',.092,.26,0xcfa02d,0xf0bf52,1],[2576,'ewer',.092,.26,0x1972aa,0x468ec4,1],[2577,'ewer',.092,.26,0x248c58,0x58c18a,1],
+ [5805,'goblet',.067,.17,0xd2a028,0xf1c94e,2],[5806,'goblet',.067,.17,0x90949b,0xbfc3c7,2],[5807,'goblet',.067,.17,0xad6d36,0xc0864b,2],
+ [7679,'pot',.092,.15,0x9c4d39,0xaf6248,0],[7582,'bottle',.12,.38,0x5263ae,0x9ba7dc,0],[7583,'bottle',.12,.38,0x5263ae,0x9ba7dc,0]];
+function vessel(T,s){
+ const [id,form,r,h,color,trim,handles]=s,group=new T.Group(),profile=silhouettes[form];
+ const material=(c)=>new T.MeshStandardMaterial({color:c,roughness:.69});
+ const wall=profile.map(([y,x])=>new T.Vector2(x*r,y*h)),inside=wall.slice().reverse().map(p=>new T.Vector2(Math.max(.002,p.x-r*.09),Math.max(h*.09,p.y)));
+ const section=[new T.Vector2(0,0),...wall,...inside,new T.Vector2(0,h*.09)];
+ const body=new T.Mesh(new T.LatheGeometry(section,28),material(color));group.add(body);
+ function band(y,x,thickness){const t=new T.Mesh(new T.TorusGeometry(x*r,thickness*r,8,28),material(trim));t.rotation.x=Math.PI/2;t.position.y=y*h;group.add(t)}
+ const lip=profile.at(-1)[1];band(.987,lip,.037);if(form==='amphora'||id===2008){band(.46,form==='bottle'?1:.92,.048);if(id===2034)band(.52,.97,.05)}
+ for(let k=0;k<handles;k++){const sign=k?-1:1,ears=form==='goblet',p=(x,y)=>new T.Vector3(sign*x*r,y*h,0);const curve=new T.CatmullRomCurve3([p(ears?.88:.57,.87),p(1.34,.89),p(1.49,.68),p(1.32,.53),p(ears?.55:.92,.54)]);group.add(new T.Mesh(new T.TubeGeometry(curve,18,r*.105,8,false),material(color)))}
+ if(form==='ewer'){const path=new T.CatmullRomCurve3([new T.Vector3(-r*.66,.6*h,0),new T.Vector3(-r*1.09,.69*h,0),new T.Vector3(-r*1.65,.80*h,0)]);group.add(new T.Mesh(new T.TubeGeometry(path,10,r*.14,9,false),material(color)))}
+ const bounds=new T.Box3().setFromObject(group,true),c=bounds.getCenter(new T.Vector3());group.position.set(-c.x,-bounds.min.y,-c.z);group.updateMatrixWorld(true);return group;
+}
+
+for(const s of specs){const sid=s[0],name={"2008":"vase","2011":"blue amphora","2012":"mug","2014":"jug","2023":"amphora","2033":"golden mug","2034":"large amphora","2571":"bowl","2572":"bowl","2573":"bowl","2574":"white vase","2575":"yellow vase","2576":"blue vase","2577":"green vase","5805":"golden goblet","5806":"silver goblet","5807":"bronze goblet","7582":"fine vase","7583":"elven vase","7679":"empty flower pot"}[sid],id="tibia.prop."+sid; CM.assets.define({id,name:name+" (Tibia "+sid+")",category:"Props",tags:["vessel",String(sid)],collision:"none",metadata:{tibiaServerId:sid,creator:"GPT",modelCredit:"Model created by GPT"},build(){const g=vessel(THREE,s);g.name=name;g.userData={tibiaServerId:sid,modelCredit:"Model created by GPT"};return g}});CM.tibiaPropModels[sid]=id;}
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* src/world/cave-volume.js */
@@ -24783,6 +25122,9 @@ function makeCaveVolume(data, heightAt) {
       this.material = new THREE.MeshStandardMaterial({ color: 0x807668, roughness: 1, side: THREE.DoubleSide });
       this.cells = new Set();
       this.openings = new Set();
+      for (const event of ['terrain:changed','world:changed','world:loaded']) CM.on(event, () => {
+        for (const obj of this.editor.objects.all()) this.alignShovel(obj);
+      });
       CM.on('terrain:changed', () => { if (this.data || this.vdata) this.rebuild(); });
       CM.on('playtest', (active) => { if (active) this.setCutaway(false); });
       window.addEventListener('pointercancel', (event) => { if (this.stroke?.pointerId === event.pointerId) this.cancel(); });
@@ -24803,7 +25145,7 @@ function makeCaveVolume(data, heightAt) {
         this.data ? null : number('Tunnel height (m)', 'height', 2.5, 12),
         h('div.btn-row', null, h('button.btn', { onclick: () => arm('tunnel') }, 'Carve tunnel'),
           h('button.btn', { onclick: () => arm('entrance'), title: 'Carve a bit of tunnel and put a ladder down (Tibia 428) on the ground above it, with its ladder up (1386) below. The ground stays whole.' }, 'Ladder entrance')),
-        h('label.row', null, this.cutawayInput, 'Show underground cutaway'),
+        h('label.row', null, this.cutawayInput, 'Tunnel View (underground cutaway)'),
         h('label.row', null, h('span.lbl', null, 'Ground on top'), this._groundSelect(h)),
         h('p.muted', null, 'Drag to carve. Overlapping strokes join. Ctrl-drag erases. The ground above stays whole (v0.64.0): Ladder entrance puts a ladder down on the ground with a ladder up below it. Block caves are for the editor and its Playtest; Looting Legends uses the burrowed caves.'), this.status));
     }
@@ -25030,7 +25372,7 @@ function makeCaveVolume(data, heightAt) {
         h('div.btn-row', null,
           h('button.btn', { onclick: () => arm('fill'), title: 'Drag to put rock back (or hold Ctrl while burrowing)' }, '🪨 Fill rock'),
           h('button.btn', { onclick: () => arm('dress'), title: 'Drag over cave floors to scatter Tibia cave things' }, '💎 Dress cave')),
-        h('label.row', { title: 'See inside the ground while you dig' }, this._cutawayBox(h), 'Show underground cutaway'),
+        h('label.row', { title: 'See inside the ground while you dig' }, this._cutawayBox(h), 'Tunnel View (underground cutaway)'),
         h('label.row', null, h('span.lbl', null, 'Ground on top'), this._groundSelect(h)),
         num('Tunnel radius (m)', 'radius', 1.2, 10, 0.2, 'How wide the tunnel is: about twice this across'),
         num('Dig depth (m)', 'depth', 3, 60, 1, 'How far under the ground a new tunnel runs (it never comes up through the surface)'),
@@ -25048,7 +25390,7 @@ function makeCaveVolume(data, heightAt) {
           h('button.btn', { onclick: () => { if (n && confirm('Remove all burrowed caves? (Objects you placed stay.)')) this.clearBurrows(); }, disabled: !n }, 'Clear')),
         h('div.btn-row', null, h('button.btn', { onclick: () => this.exportForGame(), disabled: !n, title: 'A small file with just the caves, their Tibia cave things and quest chests, for Looting Legends: put it in the game\'s assets/areas/ next to the area (e.g. tutorial_home_island_caves.json). The full area export carries them too.' }, 'Export caves for Looting Legends (.json)'),
           h('button.btn', { onclick: () => this.exportForGame(true), disabled: !n, title: 'The same caves file for the offline game folder (the game opened from the file): put it in the game folder\'s assets-js/assets/areas/ (for the tutorial islands: tutorial_home_island_caves.json.js).' }, 'Offline copy (.json.js)')),
-        h('p.muted', null, 'Burrows: ' + n + '. Drag over the ground: the tunnel runs at the dig depth underneath, and the ground above stays whole (caves never break the surface). Start a drag inside a cave to branch off it. Use Show underground cutaway to see your caves, and Playtest to walk them. Creatures: with the cutaway on, the Spawn tool puts spawn areas on the cave floor you point at.'),
+        h('p.muted', null, 'Burrows: ' + n + '. Drag over the ground: the tunnel runs at the dig depth underneath, and the ground above stays whole (caves never break the surface). Start a drag inside a cave to branch off it. Use Tunnel View to see your caves, and Playtest to walk them. Creatures: with the cutaway on, the Spawn tool puts spawn areas on the cave floor you point at.'),
         this.vStatusEl, this.wayPanel(h));
       this._vstatus();
       return out;
@@ -25373,10 +25715,10 @@ function makeCaveVolume(data, heightAt) {
     // the caves alone for Looting Legends: { caves, caveProps: [[x, z, y, id, rotX, yaw, scale]], questChests: [[x, z, y, id, quest, yaw]],
     // caveSpawns (v0.62.0): the spawn areas placed on cave floors, in the area export's spawn form }
     gameCavesData() {
-      const r2 = (v) => Math.round(v * 100) / 100, out = { v: 1, editor: CM.VERSION, caves: CM.util.deepClone(this.vdata), caveProps: [], questChests: [], caveSpawns: [], caveWays: this.wayCheck().pairs };
+      const r2 = (v) => Math.round(v * 100) / 100, out = { v: 1, editor: CM.VERSION, caves: this.exportVolume(), caveProps: [], questChests: [], caveSpawns: [], caveWays: this.wayCheck().pairs };
       for (const o of this.editor.objects.all()) {
         const d = o.userData.cm || {}, md = d.metadata || {}, p = o.position;
-        if (d.visible === false || !md.tibiaServerId || md.caveWay || !/^tibia\.landmark\./.test(String(d.assetId))) continue;
+        if (d.visible === false || !md.tibiaServerId || md.caveWay || this.shovelId(o) || !/^tibia\.landmark\./.test(String(d.assetId))) continue;
         if (md.quest) out.questChests.push([r2(p.x), r2(p.z), r2(p.y), md.tibiaServerId, md.quest, r2(o.rotation.y)]);
         else if (md.cave) out.caveProps.push([r2(p.x), r2(p.z), r2(p.y), md.tibiaServerId, r2(o.rotation.x), r2(o.rotation.y), r2(o.scale.y)]);
       }
@@ -25418,14 +25760,19 @@ function makeCaveVolume(data, heightAt) {
     // Each piece is a normal object (asset tibia.landmark.<id>, the game's own models from landmarks.js) carrying
     // metadata { tibiaServerId, caveWay: 'in' | 'out', caveLink }: the entrance on the ground and its exit on the cave floor
     // share a caveLink. What each piece does in the game is TibiaLandmarks.CAVE_WAYS (the game's CAVE_WAYS).
+    exportVolume(){
+      const volume=CM.util.deepClone(this.vdata || {v:1,burrows:[]});
+      if(this.data?.cells?.length){const hf=this.editor.heightfield;volume.blocks={...this.data,n:hf.cells,cs:hf.vx(1)-hf.vx(0)};}
+      return volume;
+    }
     get WAYS() { return CM.TibiaCaveWays || {}; }
     wayPanel(h) {
       const W = this.WAYS, L = CM.TibiaLandmarkInfo || {};
-      const btn = (id) => h('button.btn', { onclick: () => this.armWay(+id), title: (L[id]?.note ? L[id].note + '. ' : '') + 'Tibia ' + id + (W[id].role === 'in' ? '. Click the ground to place it, then the cave floor below for its ' + (L[W[id].exit]?.name || 'exit') + '.' : '. Click the cave floor (cutaway on) to place it.') }, W[id].label[0].toUpperCase() + W[id].label.slice(1) + ' (' + id + ')');
+      const btn = (id) => h('button.btn', { onclick: () => this.armWay(+id), title: (L[id]?.note ? L[id].note + '. ' : '') + 'Tibia ' + id + (W[id].role === 'in' ? '. Click the ground above a tunnel: its ' + (L[W[id].exit]?.name || 'exit') + ' is placed on the tunnel floor below for you.' : '. Click the cave floor (cutaway on) to place it.') }, W[id].label[0].toUpperCase() + W[id].label.slice(1) + ' (' + id + ')');
       const ins = Object.keys(W).filter((id) => W[id].role === 'in'), outs = Object.keys(W).filter((id) => W[id].role === 'out');
       this.wayListEl = h('div.cm-way-list');
       const out = h('div.section', null, h('h4', null, 'Entrances & exits'),
-        h('p.muted', null, 'Ways into the caves, as in Tibia. Place an entrance on the ground, then click the cave floor below for its exit: holes, stone piles, sand and mud go with a rope spot, a ladder or sewer grate with a ladder, stairs with stairs. Stone piles open with a shovel, sand tombs after a few digs, muddy floors with a pick.'),
+        h('p.muted', null, 'Ways into the caves, as in Tibia. Place an entrance on the ground, then click the cave floor below for its exit: holes, stone piles, sand and mud go with a rope spot, a ladder or sewer grate with a ladder, stairs with stairs. Hole (383) stays open. Loose Stone Pile (481) shows Dig when carrying a shovel. Walk onto an open hole to descend to its linked exit. Sand tombs take several digs and muddy floors need a pick.'),
         h('div.muted', null, 'Entrances (on the ground):'), h('div.btn-row', { style: 'flex-wrap:wrap' }, ...ins.map(btn)),
         h('div.muted', null, 'Exits (on the cave floor):'), h('div.btn-row', { style: 'flex-wrap:wrap' }, ...outs.map(btn)),
         h('div.btn-row', null, h('button.btn', { onclick: () => { this.refreshWays(); this.warnWays(null, true); }, title: 'List entrances without an exit and exits without an entrance' }, 'Check pairs')),
@@ -25445,6 +25792,17 @@ function makeCaveVolume(data, heightAt) {
       this.setCutaway(W.role === 'out');                           // entrances on the ground, exits down in the cave
       this._vstatus();
     }
+    shovelId(o) {
+      const d = o.userData.cm || {}, id = Number(d.metadata?.tibiaServerId || /^tibia\.landmark\.(\d+)$/.exec(d.assetId)?.[1]);
+      return this.WAYS[id]?.tool === 'dig' ? id : null;
+    }
+    alignShovel(o) {
+      const d=o.userData.cm, id=Number(d.metadata?.tibiaServerId || d.assetId.split('.').pop());
+      if (![231,383,481,482,489,7932,7933].includes(id)) return;
+      const hf=this.editor.heightfield, y=o.position.y, top=hf.heightAt(o.position.x,o.position.z);
+      const sample=(x,z)=> y < top-1.8 ? (this.vFloor(x,z,y+1) ?? y) : hf.heightAt(x,z);
+      CM.shovelRules.alignHole(o,sample,o.rotation.y);
+    }
     _wayFits(p, id) {                                              // does piece id complete the half-placed pair p?
       const W = this.WAYS, a = W[p.id], b = W[id];
       if (!a || !b || a.role === b.role) return false;
@@ -25454,7 +25812,7 @@ function makeCaveVolume(data, heightAt) {
       const W = this.WAYS[this.wayId], name = W ? W.label : '';
       if (!W) return '';
       if (this.pendingWay) return 'Now place its ' + name + ' (Tibia ' + this.wayId + ') ' + (W.role === 'out' ? 'on the cave floor below (cutaway on).' : 'on the ground above.') + ' Esc or another tool stops (you will be warned the pair is missing a piece).';
-      return 'Placing: ' + name + ' (Tibia ' + this.wayId + '). ' + (W.role === 'out' ? 'Click the cave floor (cutaway on).' : 'Click the ground.');
+      return 'Placing: ' + name + ' (Tibia ' + this.wayId + '). ' + (W.role === 'out' ? 'Click the cave floor (cutaway on).' : 'Click above a tunnel to place both ends.');
     }
     _placeWay(event) {
       const ed = this.editor, vp = ed.viewport, W = this.WAYS[this.wayId];
@@ -25471,6 +25829,14 @@ function makeCaveVolume(data, heightAt) {
         const hit = ed.tools._surfaceHit(event, false);
         if (!hit) { this._vstatus('Click the ground (the cutaway is off for entrances).'); return; }
         point = { x: hit.point.x, y: ed.heightfield.heightAt(hit.point.x, hit.point.z), z: hit.point.z };
+        const v=this.vol;
+        let floor=v?.box && v.floorBelow(point.x,point.z,point.y-0.7,Math.max(0,point.y-v.box.min[1]+1));
+        const block=this.data && this.cells.has(this.cellAt(point.x,point.z)) && this.data.floor+1.6<point.y;
+        if(block && (!Number.isFinite(floor)||this.data.floor>floor))floor=this.data.floor;
+        if (!Number.isFinite(floor) || !(block || v?.under(point.x,floor+0.65,point.z))) {
+          this._vstatus('Carve a tunnel below this entrance first.'); return;
+        }
+        point.floor=floor;
       }
       const cam = vp.camera.position, yaw = U.round(Math.atan2(cam.x - point.x, cam.z - point.z), 3);   // stairs and ladders face you
       const link = this.pendingWay ? this.pendingWay.link : 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -25479,6 +25845,13 @@ function makeCaveVolume(data, heightAt) {
       const o = ed.objects.create({ assetId, name: def.name, position: [U.round(point.x, 3), U.round(point.y, 3), U.round(point.z, 3)], rotation: [0, yaw, 0], scale: [1, 1, 1], snapToGround: false, collision: 'none',
         metadata: { tibiaServerId: this.wayId, caveWay: W.role, caveLink: link } });
       ed.selection.set([o]);
+      if (!this.pendingWay && W.role === 'in') {
+        const exitId='tibia.landmark.'+W.exit, exit=CM.assets.get(exitId);
+        if (!exit) throw new Error('Missing exit asset '+exitId);
+        ed.objects.create({assetId:exitId,name:exit.name,position:[U.round(point.x,3),U.round(point.floor,3),U.round(point.z,3)],rotation:[0,yaw,0],scale:[1,1,1],snapToGround:false,collision:'none',metadata:{tibiaServerId:W.exit,caveWay:'out',caveLink:link}});
+        ed.history.push('Place linked cave entrance and exit'); CM.emit('world:changed');
+        this._vstatus('Entrance connected to its '+this.WAYS[W.exit].label+' on the tunnel floor.'); return;
+      }
       if (this.pendingWay) {                                       // the pair is complete
         const first = this.pendingWay.id;
         this.pendingWay = null;
@@ -25515,9 +25888,9 @@ function makeCaveVolume(data, heightAt) {
       let pieces = 0, editorOnly = 0;
       for (const o of this.editor.objects.all()) {
         const d = o.userData.cm || {}, md = d.metadata || {};
-        if (!md.caveWay || d.visible === false) continue;
+        if ((!md.caveWay && !this.shovelId(o)) || d.visible === false) continue;
         pieces++;
-        const id = md.tibiaServerId, key = md.caveLink || ('solo:' + d.uid);
+        const id = md.tibiaServerId || this.shovelId(o), key = md.caveLink || ('solo:' + d.uid);
         if (!byLink.has(key)) byLink.set(key, []);
         byLink.get(key).push({ o, id, role: W[id]?.role || md.caveWay });
       }
@@ -25529,8 +25902,13 @@ function makeCaveVolume(data, heightAt) {
           const a = ins[0], b = outs[0];
           if (W[a.id] && W[a.id].exit !== b.id) problems.push({ uid: a.o.userData.cm.uid, text: 'The ' + nm(a.id) + ' at ' + where(a.o) + ' is paired with a ' + nm(b.id) + ', but it needs a ' + nm(W[a.id].exit) + '.' });
           const P = (q) => [r2(q.o.position.x), r2(q.o.position.z), r2(q.o.position.y), q.id, r2(q.o.rotation.y)];
-          if ((a.o.userData.cm.metadata || {}).blockCave) { editorOnly++; continue; }   // Block Caves are the editor's only
+          if ((a.o.userData.cm.metadata || {}).blockCave && !this.data?.cells?.length) { editorOnly++; continue; }   // Block Caves are the editor's only
           pairs.push({ link, a: P(a), b: P(b) });
+          continue;
+        }
+        if (ins.length === 1 && !outs.length && W[ins[0].id]?.tool === 'dig') {
+          const q = ins[0], p = q.o.position;
+          pairs.push({link, a:[r2(p.x),r2(p.z),r2(p.y),q.id,r2(q.o.rotation.y)]});
           continue;
         }
         for (const q of ins) if (!outs.length) problems.push({ uid: q.o.userData.cm.uid, text: 'The ' + nm(q.id) + ' at ' + where(q.o) + ' has no exit: place its ' + nm(W[q.id]?.exit) + ' on the cave floor below.' });
@@ -25596,11 +25974,15 @@ function makeCaveVolume(data, heightAt) {
       const by = new Map();
       for (const o of this.editor.objects.all()) {
         const d = o.userData.cm || {}, md = d.metadata || {};
-        if (!md.caveWay || !md.caveLink || d.visible === false || !this.WAYS[md.tibiaServerId]) continue;
-        if (!by.has(md.caveLink)) by.set(md.caveLink, {});
-        by.get(md.caveLink)[md.caveWay === 'in' ? 'a' : 'b'] = o;
+        if ((!md.caveWay && !this.shovelId(o)) || d.visible === false) continue;
+        const link = md.caveLink || 'solo:' + d.uid;
+        if (!by.has(link)) by.set(link, {});
+        by.get(link)[md.caveWay === 'out' ? 'b' : 'a'] = o;
       }
-      return [...by.entries()].filter(([, q]) => q.a && q.b).map(([link, q]) => ({ link, a: q.a, b: q.b, def: this.WAYS[q.a.userData.cm.metadata.tibiaServerId], out: this.WAYS[q.b.userData.cm.metadata.tibiaServerId] }));
+      return [...by.entries()].filter(([,q]) => q.a && (q.b || this.shovelId(q.a))).map(([link,q]) => {
+        const def = this.WAYS[q.a.userData.cm.metadata.tibiaServerId || this.shovelId(q.a)];
+        return {link,...q,def:q.b ? def : {...def,instant:false,secs:def.secs || 300},out:q.b && this.WAYS[q.b.userData.cm.metadata.tibiaServerId]};
+      });
     }
     ptWays(pt) {
       const ed = this.editor, P = pt.char.position, keys = ed.viewport.keys, now = performance.now();
@@ -25630,6 +26012,7 @@ function makeCaveVolume(data, heightAt) {
       };
       // walking: into open holes, the dark end of the stairs, the top of the stairs up
       if (now >= S.cool) for (const w of S.pairs) {
+        if (!w.b) continue;
         const A = w.a.position;
         if (w.def.way === 'drop' && isOpen(w) && Math.hypot(P.x - A.x, P.z - A.z) < 0.45 && Math.abs(P.y - A.y) < 0.9) { go(w, true); return; }
         if (w.def.walkIn) { const [hw, z0, z1] = w.def.walkIn, [lx, lz] = local(w.a); if (Math.abs(lx) < hw && lz > z0 && lz < z1 && Math.abs(P.y - A.y) < 1) { go(w, true, w.def.way === 'walk' ? 'You go down the stairs.' : 'You climb down the ladder.'); return; } }
@@ -25638,23 +26021,50 @@ function makeCaveVolume(data, heightAt) {
       // the nearest piece and what E does there
       let best = null, bd = 1.6;
       for (const w of S.pairs) for (const [o, top] of [[w.a, true], [w.b, false]]) {
-        if (Math.abs(P.y - o.position.y) > (top ? 2.1 : 1.6)) continue;
+        if (!o || Math.abs(P.y - o.position.y) > (top ? 2.1 : 1.6)) continue;
         const d = Math.hypot(P.x - o.position.x, P.z - o.position.z);
         if (d < bd) { bd = d; best = { w, top, d }; }
       }
+      let score = 1.05;
+      for (const w of S.pairs) {
+        if (w.def.tool !== 'dig' || isOpen(w)) continue;
+        const pos = w.a.position;
+        if (Math.hypot(P.x-pos.x,P.z-pos.z)>2.1 || Math.abs(P.y-pos.y)>1.75) continue;
+        const cam=ed.viewport.camera, ray=new THREE.Ray(cam.getWorldPosition(new THREE.Vector3()),cam.getWorldDirection(new THREE.Vector3()));
+        const aim=ray.distanceToPoint(pos);
+        const d=aim<0.7 ? aim-1 : CM.shovelRules.holeScore(P,pt.yaw+Math.PI,pos);
+        if (d < score) { best = {w,top:true,d:0}; score = d; }
+      }
+      if (best?.top && best.w.def.tool === 'dig' && !isOpen(best.w) && score === 1.05) best = null;
       let act = null;
       if (best) {
         const { w, top } = best, def = w.def;
         if (!top) act = { label: w.out.rope ? 'Climb up with your rope' : w.b.userData.cm.metadata.tibiaServerId === 1385 ? 'Go up the stairs' : 'Climb up the ladder', run: () => go(w, false) };
         else if (def.way === 'use') act = { label: w.a.userData.cm.metadata.tibiaServerId === 430 ? 'Climb down the sewer grate' : 'Climb down the ladder', run: () => go(w, true) };
         else if (def.way === 'walk') act = { label: 'Go down the stairs', run: () => go(w, true) };
-        else if (isOpen(w)) act = { label: 'Climb down the hole', run: () => go(w, true) };
-        else if (!(def.hidden && best.d > 1.1)) act = { label: def.tool === 'mine' ? 'Break the muddy floor with your pick' : def.instant ? 'Dig into the large hole' : def.hidden ? 'Dig in the sand' : 'Dig the stones away', run: () => {
+        else if (isOpen(w)) act = null;
+        else if (!(def.hidden && best.d > 1.1)) act = { label: def.tool === 'mine' ? 'Break the muddy floor with your pick' : 'Dig', run: () => {
           if (def.instant) { go(w, true, 'You dig and drop down. It stays shut behind you.'); return; }
-          if (def.tries) { const n = (S.dug.get(w.link) || 0) + 1; S.dug.set(w.link, n); if (n < def.tries[0]) { this._ptSay('You dig in the sand.', 1200); return; } S.dug.delete(w.link); }
+          if (def.tries) {
+            const remaining=S.dug.get(w.link) ?? (def.tries[0]+Math.floor(Math.random()*(def.tries[1]-def.tries[0]+1)));
+            if (remaining>1) { S.dug.set(w.link,remaining-1); this._ptSay('You dig in the sand.',1200); return; }
+            S.dug.delete(w.link);
+          }
           S.open.set(w.link, now + def.secs * 1000); this._ptGhost(w.link, w.a, def.open);
           this._ptSay(def.tool === 'mine' ? 'You break the muddy floor open! (5 min)' : def.hidden ? 'You dig a hole in the sand! (30 s)' : 'You clear the stones away. (5 min)', 1600);
         } };
+      }
+      if (!best && pt.grounded) {
+        const yaw = pt.char.rotation.y, x = P.x + 0.75*Math.sin(yaw), z = P.z + 0.75*Math.cos(yaw);
+        const hf = ed.heightfield, y = hf.heightAt(x,z), weights = hf.materialWeightsAt(x,z);
+        const sum = weights.reduce((a,b)=>a+b,0);
+        const blocked = pt.boxes.some(b => x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && b.max.y > y + 0.02 && b.min.y <= P.y + 1);
+        if (!blocked && Math.abs(P.y-y) <= 1 && (!ed.water?.enabled || y >= ed.water.level) && (hf.groundAt(x,z) ? hf.groundAt(x,z) === 2 : sum && weights[3]/sum >= 0.5))
+          act = {label:'Dig in the sand',run:() => {
+            const found = CM.shovelRules.sandFind(Math.random());
+            this._ptSay(found ? 'You find a ' + (found === 'gold' ? 'gold coin' : found) + '!' : 'You sift through the sand and find nothing.',1200);
+            S.cool = now + 900;
+          }};
       }
       const e = keys.has('e');
       if (e && !S.e && act && now >= S.cool) act.run();
@@ -25668,7 +26078,7 @@ function makeCaveVolume(data, heightAt) {
       if (!obj) return;
       const g = CM.assets.instantiate ? CM.assets.instantiate('tibia.landmark.' + openId) : null;
       if (!g) return;
-      g.position.copy(obj.position); g.rotation.copy(obj.rotation); g.userData.editorOnly = true;
+      g.position.copy(obj.position); g.rotation.copy(obj.rotation); g.scale.copy(obj.scale); CM.shovelRules.alignHole(g,(x,z)=>this.editor.heightfield.heightAt(x,z),obj.rotation.y); g.userData.editorOnly = true;
       this.editor.viewport.scene.add(g); obj.visible = false; S.ghosts.set(link, { g, obj });
     }
     _ptHint(text) {
@@ -25990,6 +26400,18 @@ function makeCaveVolume(data, heightAt) {
     editor: null,
     async boot() {
       const ed = new Editor();
+      document.getElementById('ll-map-test').onclick = () => {
+        const token = crypto.randomUUID(), data = JSON.parse(ed.io.serialize());
+        const game = window.open('../../games/looting-legends-playtest/index.html#editor=' + token,'_blank');
+        if (!game) return;
+        const send = event => {
+          if (event.source !== game || event.data?.ready !== token) return;
+          window.removeEventListener('message',send);
+          game.postMessage({token, map: data},location.origin === 'null' ? '*' : location.origin);
+        };
+        window.addEventListener('message',send);
+        setTimeout(()=>window.removeEventListener('message',send),120000);
+      };
       CM.App.editor = ed;
       await ed.boot();
       return ed;
