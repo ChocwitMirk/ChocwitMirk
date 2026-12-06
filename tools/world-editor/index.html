@@ -11601,11 +11601,12 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     /** v0.69.11: the tunnel floor straight below (x, z), else the closest one within 10 m (1 m steps) */
     _nearestTunnel(x, z, fromY) {
       const V = this.editor.caves && this.editor.caves.vol; if (!V) return null;
-      const under = (px, pz) => { if (!V.inBox(px, pz, 1)) return null; const f = V.floorBelow(px, pz, fromY + 2, 120); return Number.isFinite(f) && V.under(px, f + 0.9, pz) ? f : null; };
+      // walk down from the clicked ground until inside a tunnel, then take that tunnel's floor
+      const under = (px, pz) => { if (!V.inBox(px, pz, 1)) return null; for (let y = fromY; y > fromY - 80; y -= 0.6) if (V.under(px, y, pz)) { const f = V.floorBelow(px, pz, y, 10); return Number.isFinite(f) ? f : null; } return null; };
       let y = under(x, z); if (y != null) return { x, y, z };
       for (let r = 1; r <= 10; r++) {
         let best = null;
-        for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, pz = z + Math.sin(a * Math.PI / 8) * r, f = under(px, pz); if (f != null && (!best || f > best.y)) best = { x: px, y: f, z: pz }; }
+        for (let a = 0; a < 12; a++) { const px = x + Math.cos(a * Math.PI / 6) * r, pz = z + Math.sin(a * Math.PI / 6) * r, f = under(px, pz); if (f != null && (!best || f > best.y)) best = { x: px, y: f, z: pz }; }
         if (best) return best;
       }
       return null;
