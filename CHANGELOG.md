@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.127 playtest: maps can use the editor's model packs
+
+- `games/looting-legends-playtest/` now serves v0.7.127 (was v0.7.126). Map objects from the World Editor's model packs (the new city packs and the other built-in packs) and imported models are drawn with their real models instead of stand-ins. Packs are read from `tools/world-editor/assets/packs/`, models packed into an exported map from the map itself, and, in the same browser, models imported into the editor from its asset library.
+- Tested in headless Chrome: a map with two Cartocity buildings and a City Pack car drew all three with collision.
+- Rollback revision: `2d49a9c`.
+
 ## 2026-12-06 · World Editor v0.69.10: city assets and a Game picker
 
 - `tools/world-editor/` now serves v0.69.10 (was v0.69.9). Keeps `noindex`.
