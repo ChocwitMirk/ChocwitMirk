@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.128 and World Editor v0.69.11: chest, bushes, gathering, spawn tools
+
+- Game v0.7.128 (was v0.7.127):
+  - The stash chest is no longer see-through.
+  - Berry bushes are green instead of near-white.
+  - Blueberries have a real inventory icon.
+  - Gather ferns, tall grass, reeds and dry bushes with the action button for fiber and thatch; they grow back after 5 minutes.
+  - Only one prompt shows (the small duplicate at the bottom is gone).
+- Editor v0.69.11 (was v0.69.10): spawn areas can be stacked (a checkbox, or Shift-click), and "In tunnels" drops spawns onto the cave floor under or near the pointer. Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+- Rollback revision: `f74aa9e`.
+
 ## 2026-12-06 · Looting Legends v0.7.127 playtest: maps can use the editor's model packs
 
 - `games/looting-legends-playtest/` now serves v0.7.127 (was v0.7.126). Map objects from the World Editor's model packs (the new city packs and the other built-in packs) and imported models are drawn with their real models instead of stand-ins. Packs are read from `tools/world-editor/assets/packs/`, models packed into an exported map from the map itself, and, in the same browser, models imported into the editor from its asset library.

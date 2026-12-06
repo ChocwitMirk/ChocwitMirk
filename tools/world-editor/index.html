@@ -587,7 +587,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.10';
+  CM.VERSION = '0.69.11';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -10988,7 +10988,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         mountainHeight: 18, roughness: 0.6, snow: true, rocks: true, rockCoverage: 20,         // mountain tool (rock coverage in %)
         coastMode: 'land', landHeight: 0.35, seaDepth: 2.4, bank: 3.5, shoreStyle: 0, shoreRocks: true, // coastline tools
       };
-      this.spawnDefaults = { radius: 4, count: 3, respawn: 60, creatureId: null };
+      this.spawnDefaults = { radius: 4, count: 3, respawn: 60, creatureId: null, stack: false, caves: false };   // v0.69.11: stack, caves
       this._spawnDrag = null;
       this.randomizeVegetation = true;
       this.clipboard = null;
@@ -11580,6 +11580,15 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     // v0.62.0: with Burrow Caves' underground cutaway on, spawn areas go on the cave floor you point at
     _spawnHit(e) {
       const cv = this.editor.caves;
+      // v0.69.11 (owner: "an easier way to select the tunnels underground for placing animal spawns"): with "In tunnels" on,
+      // a click anywhere drops the spawn onto the tunnel floor under the pointer, or the nearest tunnel within 10 m
+      if (this.spawnDefaults.caves && cv && cv.vol) {
+        const h = cv._vhit ? cv._vhit(e) : null;
+        if (h && h.cave) { const y = cv.vFloor(h.point.x, h.point.z, h.point.y + 0.6); if (y != null) { h.point.y = y; return { point: h.point, cave: true }; } }
+        const s = this._surfaceHit(e, false);
+        if (s) { const t = this._nearestTunnel(s.point.x, s.point.z, s.point.y); if (t) return { point: new THREE.Vector3(t.x, t.y, t.z), cave: true }; }
+        return null;
+      }
       if (cv && cv.cutaway && cv.vol && cv._vhit) {
         const h = cv._vhit(e);
         if (h && h.cave) {
@@ -11588,6 +11597,18 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         }
       }
       return this._surfaceHit(e, false);
+    }
+    /** v0.69.11: the tunnel floor straight below (x, z), else the closest one within 10 m (1 m steps) */
+    _nearestTunnel(x, z, fromY) {
+      const V = this.editor.caves && this.editor.caves.vol; if (!V) return null;
+      const under = (px, pz) => { if (!V.inBox(px, pz, 1)) return null; const f = V.floorBelow(px, pz, fromY + 2, 120); return Number.isFinite(f) && V.under(px, f + 0.9, pz) ? f : null; };
+      let y = under(x, z); if (y != null) return { x, y, z };
+      for (let r = 1; r <= 10; r++) {
+        let best = null;
+        for (let a = 0; a < 16; a++) { const px = x + Math.cos(a * Math.PI / 8) * r, pz = z + Math.sin(a * Math.PI / 8) * r, f = under(px, pz); if (f != null && (!best || f > best.y)) best = { x: px, y: f, z: pz }; }
+        if (best) return best;
+      }
+      return null;
     }
     _spawnCave(rec, hit) {
       const md = rec.metadata || (rec.metadata = {});
@@ -11598,7 +11619,10 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
       const ed = this.editor, sp = ed.spawns;
       const hit = this._spawnHit(e);
       if (!hit) return;
-      const existing = sp.pick(hit.point.x, hit.point.z);
+      // v0.69.11 (owner: "an easy way to place spawns of creatures on top of other creature spawn areas"): Shift-click, or
+      // "Stack on other spawns", adds a new area even inside an existing one (Alt-drag still moves one in stack mode)
+      const stack = (this.spawnDefaults.stack && !e.altKey) || e.shiftKey;
+      const existing = stack ? null : sp.pick(hit.point.x, hit.point.z);
       if (existing) {
         sp.select(existing.uid);
         this._spawnDrag = { uid: existing.uid, ox: existing.position[0] - hit.point.x, oz: existing.position[2] - hit.point.z, moved: false };
@@ -11628,7 +11652,7 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         }
         return;
       }
-      if (sp.pick(hit.point.x, hit.point.z)) { ed.terrainView.hideCursor(); return; }
+      if (!((this.spawnDefaults.stack && !e.altKey) || e.shiftKey) && sp.pick(hit.point.x, hit.point.z)) { ed.terrainView.hideCursor(); return; }
       const [x, z] = this._snapXZ(hit.point);
       const c = sp.creature(this.spawnDefaults.creatureId);
       ed.terrainView.showCursor(x, z, this.spawnDefaults.radius, c ? c.color : 0xff8a1f);
@@ -17515,6 +17539,8 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           type: 'checkbox', checked: ed.spawns.visible,
           onchange: (e) => { ed.spawns.setVisible(e.target.checked); ed.world.settings.showSpawns = e.target.checked; ed.markDirty(true); },
         }), 'Show spawns in the viewport'),
+        h('label.row', { title: 'New areas go on top of existing ones instead of selecting them (or hold Shift while clicking). Alt-drag still moves an area.' }, h('input', { type: 'checkbox', checked: !!d.stack, onchange: (e) => { d.stack = e.target.checked; } }), 'Stack on other spawns (or Shift-click)'),
+        h('label.row', { title: 'Click anywhere: the spawn drops onto the tunnel floor under the pointer, or the nearest tunnel within 10 m. Turns on Tunnel View.' }, h('input', { type: 'checkbox', checked: !!d.caves, onchange: (e) => { d.caves = e.target.checked; if (d.caves && ed.caves) { ed.caves.setCutaway(true); if (!ed.caves.vol) CM.log('This map has no caves yet: dig some under Terrain → Burrow Caves.', 'warn'); } if (d.caves) tools.setMode('spawn'); } }), 'In tunnels (place under ground)'),
         h('div.row', null, h('span.lbl', null, 'New radius'), this.radiusInput = num('radius', 0.5, 0.5), h('span.muted', null, 'm')),
         h('div.row', null, h('span.lbl', null, 'Amount'), num('count', 1, 1), h('span.lbl', { style: { minWidth: '52px' } }, 'Respawn'), num('respawn', 5, 0), h('span.muted', null, 's')),
         h('ul.help-list', { html: '<li>Pick the active creature below, then click the ground</li><li>Drag an area to move it · <span class="kbd">[</span> <span class="kbd">]</span> radius · <span class="kbd">Ctrl+D</span> duplicate · <span class="kbd">Del</span> delete</li><li>Click an area to edit its creatures on the right</li>' })));
