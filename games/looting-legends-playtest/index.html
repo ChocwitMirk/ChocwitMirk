@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.128 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.129 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5744,8 +5744,11 @@ function treeArrays(id, variant) {
 }
 
 // ---------------------------------------------------------------- three.js side (the game)
-const BARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
-const LEAF_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
+// v0.7.129 (owner: "berry bushes and some of the trees look white at certain angles in certain places"): leaves catch the
+// bright sky as a glossy sheen when seen edge-on (most at low sun / looking toward the sun), so foliage reflects much less
+// of it (the colours were already converted to linear light in rgb()).
+const BARK_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, envMapIntensity: 0.6 });
+const LEAF_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.45 });
 const geos = new Map();
 function geometry(A) {
   const g = new THREE.BufferGeometry();
@@ -13489,6 +13492,8 @@ class Creatures {
     if (this.onHitBy) this.onHitBy(r, opts);
     // element resistances from the monster file (earth 25 = takes 25% less; ice -10 = 10% more)
     const el = opts.element || 'physical';
+    // v0.7.129 (owner: "fire spells do 50% damage underwater")
+    if (el === 'fire' && this.underwater && this.underwater()) dmg = Math.round(dmg * 0.5);
     if (r.def.immunities && r.def.immunities.includes(el)) dmg = 0;
     const res = r.def && r.def.elements ? (r.def.elements[el] || 0) : 0;
     if (res) dmg = Math.round(dmg * (1 - res / 100));
@@ -16687,7 +16692,7 @@ __M["app/view/resource-props.js"] = (() => {
 
 const LEAF_GREENS = [0x275628, 0x3f7831, 0x628d39, 0x83a648];
 const MAT = new THREE.MeshStandardMaterial({ roughness: 0.86, flatShading: true });
-const LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide, vertexColors: true });
+const LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, envMapIntensity: 0.45 });   // v0.7.129: less sky sheen
 const ROCK_MAT = new THREE.MeshStandardMaterial({ roughness: 0.96, vertexColors: true, flatShading: true });
 
 function batch(group, geometry, material, entries) {
@@ -16749,10 +16754,12 @@ function addCanopyLeaves(group, crown, rnd) {
 // v0.7.82: Tibia 9.86 server ids (items.xml, global.lua): 2785 blueberry bush, 2786 the same bush picked bare (it turns
 // back into 2785 after 5 minutes), 2677 blueberry. Client sprites in Tibia.spr: 4315 (2785), 1049 (2786), 4307 (2677).
 // Berry colours are measured from those sprites.
-const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.27, 0.58, 0.13], BUSH_TOP = [0.64, 0.86, 0.25];
+// v0.7.129 (owner: "berry bushes ... look white at certain angles"): the sunlit tops were a pale lime that the sun pushed to
+// near white; a deeper green on top now (and leaf tips brighten less, below)
+const BUSH_DARK = [0.12, 0.33, 0.08], BUSH_MID = [0.25, 0.54, 0.12], BUSH_TOP = [0.42, 0.68, 0.17];
 const BERRY_BLUES = [0x1466e0, 0x1a78f2, 0x0d52b8];
 const BERRY_SHINE = 0xc8e2ff;
-const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.72, side: THREE.DoubleSide, vertexColors: true });
+const BUSH_LEAF_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide, vertexColors: true, envMapIntensity: 0.45 });   // v0.7.129: less sky sheen
 const BUSH_CORE_MAT = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0x2a5e1c });
 const BERRY_MAT = new THREE.MeshStandardMaterial({ roughness: 0.22, metalness: 0.05 });
 const SHINE_MAT = new THREE.MeshBasicMaterial({ color: BERRY_SHINE });
@@ -16795,7 +16802,7 @@ function berryBushArrays(seed) {
       // colour: dark at the foot, bright yellow-green on top; leaf bases a touch darker, tips lighter
       const h = Math.min(1, Math.max(0, (v[1] - 0.02) / (BUSH_CY + BUSH_RY * 1.1)));
       let k = h < 0.55 ? mix(BUSH_DARK, BUSH_MID, h / 0.55) : mix(BUSH_MID, BUSH_TOP, (h - 0.55) / 0.45);
-      const t = (0.8 + y * 0.32) * shade;
+      const t = (0.84 + y * 0.2) * shade;
       col.push(Math.min(1, (k[0] + warm) * t), Math.min(1, k[1] * t), Math.min(1, k[2] * t * 0.9));
     };
     for (const [x, y] of OUT) vtx(x, y, 0);
@@ -26777,6 +26784,8 @@ const LEGENDS = [
 ];
 
 // ---- item catalogue
+// v0.7.129: torches, lamps and candles are held in the off hand (the shield slot); there is no ammo slot to put them in
+const HELD_LIGHTS = new Set([2041, 2042, 2044, 2045, 2047, 2048, 2050, 2051, 9956, 18388, 18389]);
 const BY_ID = new Map();
 const CATALOG = ITEMS.map(([id, name, slotType, weaponType, attack, defense, armor, extradef, range, cap, weight, element]) => {
   const it = { id, name, slotType, weaponType, attack, defense, armor, extradef, range, cap, weight, element };
@@ -26835,6 +26844,7 @@ function resetItemDb() { localStorage.removeItem(DB_KEY); }
 function findItem(name) { return CATALOG.find((i) => i.name === name); }
 
 function slotOf(it) {
+  if (HELD_LIGHTS.has(it.id)) return 'shield';
   if (it.weaponType === 'shield') return 'shield';
   if (it.weaponType) return 'weapon';
   return { head: 'head', body: 'body', legs: 'legs', feet: 'feet', ring: 'ring', necklace: 'neck', backpack: 'pack' }[it.slotType] || null;
@@ -26953,6 +26963,8 @@ class Inventory {
     const id = this.L.bag[i], it = itemById(id);
     if (!it || !it.slot) return 'That can\'t be worn.';
     const L = this.L;
+    // v0.7.129 (owner: "you shouldnt be able to equip a fishing pole underwater, same with a torch or anything fire related")
+    if (this.canEquip) { const no = this.canEquip(it); if (no) return no; }
     // two-handed weapons need a free off hand
     if (it.slot === 'weapon' && it.slotType === 'two-handed' && L.equip.shield) return 'Two-handed: take off the shield first.';
     if (it.slot === 'shield' && L.equip.weapon && itemById(L.equip.weapon).slotType === 'two-handed') return 'Your weapon needs both hands.';
@@ -26960,6 +26972,7 @@ class Inventory {
     if (L.equip[it.slot]) L.bag.splice(i, 0, L.equip[it.slot]);
     L.equip[it.slot] = id;
     this.trimBag();
+    if (this.onEquip) this.onEquip(it.slot);   // v0.7.129: a torch lights when you take it in hand
     this.changed(); return null;
   }
   // v0.7.69 (owner): drag and drop onto an equipment slot. An item only goes in the slot it belongs to.
@@ -29999,7 +30012,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.128';
+const VERSION = '0.7.129';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33729,6 +33742,7 @@ creatures.onSpell = (r, a, dmg, element) => {
   const land = () => {
     if (r.adventurer && pvpLocked(false, r)) return;
     if (r.adventurer) adventurers.hitPlayer(r);
+    if (element === 'fire' && areaKey === 'underwater') dmg = Math.round(dmg * 0.5);   // v0.7.129: fire is weak under the sea
     if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { by: r });
     if (element === 'earth' && dmg > 0 && Math.random() < 0.5) poisonPlayer(Math.max(3, Math.round(dmg / 3)));   // poison spiders and the like
   };
@@ -34919,6 +34933,7 @@ function useTool(it) {
     // winds up and casts, hooks the bite and plays the reeling game (view/fishing.js).
     const R = it.rod || {}, skill = (inv.L.skills && inv.L.skills.fishing) || 10;
     if (R.skill && skill < R.skill && !(fishing.mode && fishing.rodDef === R)) return `You need fishing skill ${R.skill} to use the ${it.name} (yours is ${skill}).`;
+    if (!fishing.mode && areaKey === 'underwater') return 'You can\'t fish under the sea.';   // v0.7.129
     if (!fishing.mode && world.isUnder && world.isUnder(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) return 'There is no open water to fish in down here.';   // v0.7.125
     if (catchNet.out) putNetAway();
     const msg = fishing.toggle(R, it.name);
@@ -35365,6 +35380,7 @@ async function switchArea(key, at = null, again = false) {
   try { history.replaceState(null, '', key === 'course' ? '#test-course' : key === 'rookgaard' ? '#rookgaard' : '#'); } catch (_) { /* hash is optional */ }
   hud.toast(AREAS[key].name, 1.6);
   setTimeout(() => spawnPets(), 700);   // v0.7.104: the creatures you caught follow you here
+  try { underwaterGear(); } catch (e) { console.warn('underwater gear', e); }   // v0.7.129
   return true;
 }
 
@@ -36941,8 +36957,41 @@ function changeFloor(t, up) {
 }
 // every frame: caves go dark, the world above hides, a torch lights the way
 // v0.7.125: lit light sources (Tibia ids) you can carry in the light (ammo) slot, and how strongly each lights you
-const LIT_LIGHTS = { 2051: 22, 2045: 18, 2042: 16, 2048: 9 };   // lit torch, lit lamp, lit candelabrum, lit candlestick
-function carriedLight() { const id = inv.L && inv.L.equip && inv.L.equip.ammo; return (id && LIT_LIGHTS[id]) || 0; }
+const LIT_LIGHTS = { 2051: 22, 2045: 18, 2042: 16, 2048: 9, 18389: 20, 9956: 20 };   // lit torch, lamp, candelabrum, candlestick, crystal lamp; magical torch
+// v0.7.129: held in the off hand (shield slot); taking an unlit one in hand lights it
+const LIGHT_ON = { 2050: 2051, 2044: 2045, 2041: 2042, 2047: 2048, 18388: 18389 };
+inv.onEquip = (slot) => {
+  const id = inv.L.equip[slot];
+  if (LIGHT_ON[id] && areaKey !== 'underwater') { inv.L.equip[slot] = LIGHT_ON[id]; hud.toast(`You light the ${itemById(id).name}.`, 1.6); }
+};
+// v0.7.129 (owner: "you shouldnt be able to equip a fishing pole underwater, same with a torch or anything fire related.
+// fire spells do 50% damage underwater"): under the sea, lights go out and fire things can't be worn or held
+const UNLIT = { 2051: 2050, 2045: 2044, 2042: 2041, 2048: 2047, 18389: 18388 };
+const FIRE_NAME = /torch|lamp|candle|lantern|\bfire|flam|burn|blaz|lava|magma|infern|ember|pyro|scorch/i;
+// held things only (weapons, shields, lights): magma / firewalker armour is fine to wear
+function isFireItem(it) { return !!it && (!it.slot || it.slot === 'weapon' || it.slot === 'shield' || it.slot === 'ammo') && (/fire/i.test(it.element || '') || LIT_LIGHTS[it.id] !== undefined || UNLIT[it.id] !== undefined || FIRE_NAME.test(it.name || '')); }
+inv.canEquip = (it) => {
+  if (areaKey !== 'underwater') return null;
+  if (isFireItem(it)) return `The ${it.name} won't work under the sea.`;
+  if (it.use === 'fish' || /fishing (rod|pole)/i.test(it.name || '')) return 'You can\'t fish under the sea.';
+  return null;
+};
+creatures.underwater = () => areaKey === 'underwater';
+/** arriving under the sea: put out lights, take off fire things, put the rod away */
+function underwaterGear() {
+  if (areaKey !== 'underwater' || !inv.L || !inv.L.equip) return;
+  const E = inv.L.equip, out = [];
+  for (const slot of Object.keys(E)) {
+    const it = itemById(E[slot]);
+    if (!isFireItem(it) || slot === 'safe') continue;
+    if (UNLIT[it.id]) { E[slot] = UNLIT[it.id]; out.push(`Your ${it.name.replace(/^lit /, '')} went out`); }
+    const now = itemById(E[slot]);
+    if (isFireItem(now) && !inv.unequip(slot)) out.push(`${now.name[0].toUpperCase() + now.name.slice(1)} put in your backpack`);
+  }
+  if (out.length) { inv.changed(); hud.toast(out.join('. ') + '.', 3); }
+  if (fishing.mode) fishing.putAway();
+}
+function carriedLight() { const E = inv.L && inv.L.equip; const id = E && (E.shield || E.ammo); return (id && LIT_LIGHTS[id]) || 0; }
 const caveLight = new THREE.PointLight(0xffc27a, 0, 18, 1.6);
 const torchPool = [0, 1, 2].map(() => new THREE.PointLight(0xff9c40, 0, 14, 1.8));
 scene.add(caveLight, ...torchPool);
@@ -38070,7 +38119,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant };
+window.__lab = { inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
