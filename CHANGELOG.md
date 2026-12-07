@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.140 + World Editor v0.69.19: Tibia coins and the bank
+
+- `games/looting-legends-playtest/` now serves v0.7.140 (was v0.7.139). Keeps `noindex, nofollow`.
+  - Gold, platinum and crystal coins (Tibia ids 2148, 2152, 2160) are now items in your backpack, 100 to a slot, and weigh nothing.
+  - Stacks look like Tibia's: 1 to 4 coins, then bigger piles as the count grows.
+  - Shops take any mix of coins and give change.
+  - Bankers Naji (Home Island campfire) and Paulie (Mainland) share one bank account. You can check your balance, deposit, withdraw, and change gold to platinum to crystal and back.
+  - Gold saved before this update is moved into the bank account.
+- `games/looting-legends-playtest/assets/map-items/2148.glb`, `2152.glb`, `2160.glb`: replaced with the new plain coin (Model created by Claude).
+- `tools/world-editor/` now serves v0.69.19:
+  - Coin props: one coin, a pile of 20 or a heap of 100, for each coin type.
+  - Banker Naji / Banker Paulie spawn buttons.
+- Rollback revision: `0f2faa0`.
+
 ## 2026-12-07 · Looting Legends v0.7.139 + World Editor v0.69.18: new rotworm, bear, Loot Tokens
 
 - `games/looting-legends-playtest/` now serves v0.7.139 (was v0.7.138). Keeps `noindex, nofollow`.
