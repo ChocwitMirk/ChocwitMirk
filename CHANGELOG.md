@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 17:20 ET — Claude 4 — Looting Legends v0.7.160
+- `games/looting-legends-playtest/index.html` → v0.7.160: the base character has a little booty (shaped on the body, from Levi's BasichHumanBooty model).
+
 ## 2026-12-07 16:50 ET — Claude 4 — Looting Legends v0.7.159
 - `games/looting-legends-playtest/index.html` → v0.7.159: on a controller, LB and RB each hold any spell or rune (picked from that bumper's wheel).
 
