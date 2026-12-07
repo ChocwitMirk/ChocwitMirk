@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.19: Tibia coins (gold 2148, platinum 2152, crystal 2160) as props, stacks drawn like Tibia's sprites; banker spawns (Naji, Paulie) */
 /* v0.69.18: Bear in the Looting Legends creature list (the owner's bear model, game v0.7.139) */
 /* v0.69.17: nicer chiselled rocks (Rocks & Mountains, Mountain tool), Creatures → Cave spawns (fill a cave with spawns) */
 /* v0.69.16: Test in Looting Legends opens ..\LootingLegends\LootingLegends.html from the G: drive copy */
@@ -616,7 +617,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.18';
+  CM.VERSION = '0.69.19';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -26212,6 +26213,9 @@ void main() {
         kit.append(h('button', { onclick: () => ed.tools.selectAsset('struct.seahorse_boat') }, 'Captain Seahorse’s boat'));
         kit.append(h('button', { onclick: () => GM.place('gameplay.npc', { npc: 'Captain Seahorse', role: 'travel' }) }, 'Captain Seahorse spawn'));
         kit.append(h('button', { title: 'Farmer John sells seeds and farm tools (game v0.7.116). Without a spot he stands east of the Mainland temple.', onclick: () => GM.place('gameplay.npc', { npc: 'Farmer John', role: 'shop' }) }, 'Farmer John spawn'));
+        // v0.69.19: the bankers (game v0.7.140): deposit, withdraw and change coins. One bank account, any banker.
+        kit.append(h('button', { title: 'Naji, banker (game v0.7.140): deposit, withdraw, change gold, platinum and crystal coins. Without a spot he stands by the Home Island campfire.', onclick: () => GM.place('gameplay.npc', { npc: 'Naji', role: 'bank' }) }, 'Banker Naji spawn'));
+        kit.append(h('button', { title: 'Paulie, banker (game v0.7.140). Without a spot he stands west of the Mainland temple.', onclick: () => GM.place('gameplay.npc', { npc: 'Paulie', role: 'bank' }) }, 'Banker Paulie spawn'));
       }
       this.listEl = h('div.gm-list');
       el.append(
@@ -26354,6 +26358,81 @@ void main() {
       metadata: { tibiaServerId: serverId }, build: () => S.group(name, make()) });
     return [serverId, id];
   }));
+  // v0.69.19 (owner, 12/07/2026: "focus on creating small blank circular coins for gold, plat, and crystal. look at the tibia
+  // sprites for inspiration on how to show the gold stack as you get more of it. make sure all the item ids match up with the
+  // tibia item ids"): Tibia's coins by 9.86 server id: 2148 gold coin, 2152 platinum coin, 2160 crystal coin (Model created by
+  // Claude). A coin is a plain disc with a raised rim. A stack looks the way Tibia's sprite does for its count: 1, 2, 3 or 4
+  // coins, then 5-9 (a short stack and loose coins), 10-24, 25-49 and 50-100 (bigger and bigger heaps).
+  // Looting Legends runs this same code (tools/sync-editor-library.mjs): inventory icons, coins on the ground, map coins.
+  const COINS = {
+    2148: { name: 'Gold coin', color: 0xffc533, metal: 0.55, rough: 0.34, glow: 0x3a2400 },
+    2152: { name: 'Platinum coin', color: 0xe3e6ef, metal: 0.5, rough: 0.3, glow: 0x1c1e24 },
+    2160: { name: 'Crystal coin', color: 0x5cc8ff, metal: 0.2, rough: 0.18, glow: 0x0a3f78 },
+  };
+  const COIN_R = 0.03, COIN_T = 0.0055;
+  const coinStage = (n) => (n < 5 ? Math.max(0, (n | 0) - 1) : n < 10 ? 4 : n < 25 ? 5 : n < 50 ? 6 : 7);
+  let coinGeo = null;
+  const coinMats = {};
+  function coinGeometry() {
+    if (coinGeo) return coinGeo;
+    const r = COIN_R, t = COIN_T;
+    const pts = [[0, 0], [r * 0.95, 0], [r, t * 0.2], [r, t * 0.8], [r * 0.95, t], [r * 0.85, t], [r * 0.8, t * 0.78], [0, t * 0.78]];
+    coinGeo = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 28);
+    coinGeo.computeVertexNormals();
+    return coinGeo;
+  }
+  function coinMaterial(id) {
+    if (coinMats[id]) return coinMats[id];
+    const c = COINS[id];
+    const m = new THREE.MeshStandardMaterial({ color: c.color, metalness: c.metal, roughness: c.rough });
+    if (c.glow) { m.emissive = new THREE.Color(c.glow); m.emissiveIntensity = 0.6; }
+    m.name = 'coin_' + id;
+    return (coinMats[id] = m);
+  }
+  // [x, z, layer, tiltX, tiltZ] for each coin of the small stages (metres; layer = coins underneath)
+  const SMALL_STAGES = [
+    [[0, 0, 0, 0, 0]],
+    [[-0.026, 0.014, 0, 0, 0], [0.024, -0.016, 0, 0, 0]],
+    [[-0.03, 0.022, 0, 0, 0], [0.03, 0.02, 0, 0, 0], [0, -0.03, 0, 0, 0]],
+    [[-0.033, 0.033, 0, 0, 0], [0.033, 0.033, 0, 0, 0], [-0.033, -0.033, 0, 0, 0], [0.033, -0.033, 0, 0, 0]],
+    [[-0.02, 0, 0, 0, 0], [-0.019, 0.001, 1, 0, 0], [-0.021, -0.001, 2, 0, 0], [0.04, 0.028, 0, 0.12, 0], [0.034, -0.036, 0, 0, -0.1]],
+  ];
+  const HEAPS = [null, null, null, null, null, { n: 14, r: 0.058, h: 0.026 }, { n: 28, r: 0.07, h: 0.045 }, { n: 48, r: 0.082, h: 0.07 }];
+  /** A pile of coins, ground-centred, lying flat (userData.flat). id: 2148 / 2152 / 2160; n: how many (1-100). */
+  function makeCoinStack(id, n = 1) {
+    if (!COINS[id]) return null;
+    const stage = coinStage(Math.max(1, Math.min(100, n || 1))), geo = coinGeometry(), mat = coinMaterial(id);
+    const g = new THREE.Group();
+    g.name = COINS[id].name + (n > 1 ? 's (' + n + ')' : '');
+    g.userData.flat = true; g.userData.tibiaServerId = id; g.userData.coinStage = stage;
+    const add = (x, y, z, rx, rz) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, 0, rz);
+      m.castShadow = true; m.receiveShadow = true; g.add(m);
+    };
+    if (stage < SMALL_STAGES.length) {
+      for (const [x, z, layer, rx, rz] of SMALL_STAGES[stage]) add(x, layer * COIN_T * 0.82 + (rx || rz ? COIN_R * 0.08 : 0), z, rx, rz);
+    } else {
+      const H = HEAPS[stage];
+      let seed = id * 7 + stage * 131;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < H.n; i++) {
+        const k = i / H.n, rr = H.r * Math.sqrt(1 - k) * (0.75 + rnd() * 0.25), a = rnd() * Math.PI * 2;
+        const y = H.h * Math.pow(k, 0.9);     // later coins sit higher, nearer the middle: a heap
+        add(Math.cos(a) * rr, y, Math.sin(a) * rr, (rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.9);
+      }
+    }
+    return g;
+  }
+  CM.coins = { ids: Object.keys(COINS).map(Number), info: COINS, stage: coinStage, make: makeCoinStack, radius: COIN_R };
+  for (const [sid, c] of Object.entries(COINS)) {
+    for (const [suffix, n, label] of [['', 1, c.name], ['.pile', 20, c.name + 's, pile of 20'], ['.heap', 100, c.name + 's, heap of 100']]) {
+      CM.assets.define({ id: 'tibia.prop.' + sid + suffix, name: label + ' (Tibia ' + sid + ')', category: 'Props',
+        tags: ['tibia', 'coin', 'money', String(sid), c.name.toLowerCase()], collision: 'none',
+        metadata: { tibiaServerId: +sid, count: n, creator: 'Claude', modelCredit: 'Model created by Claude' },
+        build: () => makeCoinStack(+sid, n) });
+    }
+  }
 // Radii run from base to crown. Distances are metres. Each builder returns a ground-centred item.
 const produce = [
   [2673,'pear',0.039,0.095,[.35,.84,1,.92,.66,.43,.3,.14],0xb4bd44,0x819829],
