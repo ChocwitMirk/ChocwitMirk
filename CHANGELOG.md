@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 15:15 ET — Claude 4 — Looting Legends v0.7.155
+- `games/looting-legends-playtest/index.html` → v0.7.155: no belt pouch on the hip when wearing a backpack.
+
 ## 2026-12-07 · Looting Legends v0.7.154: deer fall flat, natural sneak crouch
 
 - `games/looting-legends-playtest/` now serves v0.7.154 (was v0.7.153). Keeps `noindex, nofollow`.
