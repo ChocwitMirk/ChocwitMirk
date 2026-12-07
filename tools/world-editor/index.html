@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.22: the toadstool (nature.mushroom) is no longer see-through: its materials draw both sides */
 /* v0.69.21: layered waterfalls (a sheet behind, a white veil in front, flying drops, spray and a foam trail; new Inspector sliders) */
 /* v0.69.20: a more detailed toadstool (nature.mushroom, bouncy in the game); Tibia's small mushrooms as props (2787-2796) */
 /* v0.69.19: Tibia coins (gold 2148, platinum 2152, crystal 2160) as props, stacks drawn like Tibia's sprites; banker spawns (Naji, Paulie) */
@@ -619,7 +620,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.21';
+  CM.VERSION = '0.69.22';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -2140,7 +2141,8 @@ return {holeScore,alignHole,sandFind};})();
     metadata: { bounce: { r: 0.44, top: 0.84, power: 9 } },
     build: () => {
       const g = new THREE.Group(); g.name = 'Mushroom';
-      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: true });
+      // v0.69.22: drawn from both sides. The cap's outline runs top to bottom, so its faces pointed inward and it looked see-through.
+      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: true, side: THREE.DoubleSide });
       const lathe = (pts, seg, m) => { const geo = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; me.receiveShadow = true; return me; };
       const stemM = mat(C.mushroomStem), capM = mat(C.mushroomCap, 0.55), gillM = mat(0xe6cfa8, 0.9), gillD = mat(0xc9ae86, 0.95), spotM = mat(C.white, 0.6);
       // the stem: a bulb at the foot, slim in the middle, flaring under the cap
