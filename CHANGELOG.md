@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.138: graphics settings
+
+- `games/looting-legends-playtest/` now serves v0.7.138 (was v0.7.137). Keeps `noindex, nofollow`.
+  - New Menu → Graphics: Low / Medium / High / Ultra presets, plus resolution, shadows, view distance, creature distance, jiggle bones, a frame limit and an fps counter, all applied live.
+- Rollback revision: `685eedf`.
+
 ## 2026-12-06 · Looting Legends v0.7.137: enchanting rules
 
 - `games/looting-legends-playtest/` now serves v0.7.137 (was v0.7.136). Keeps `noindex, nofollow`.
