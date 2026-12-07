@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 · GCA V1 v1.0.17 on the website, orange-book code GCAV1
+
+- `games/gca-v1/` now serves GCA V1 (Glitch City Adventure) **v1.0.17** (was v1.0.0). Keeps `noindex, nofollow`.
+  - **New code:** type `GCAV1` in the orange book on the home page to open it (`index.html`, same pattern as `loot`, `mma` and `bbc`).
+  - The game is the same file as `G:\Game Design\GCA V1\GCA_V1.html` plus the `noindex` tag. It runs over http from `assets/`; the `assets-js/` embeds are only for playing from a file, so they aren't needed.
+  - The city model packs aren't copied: the game finds them in `tools/world-editor/assets/packs/` (same files).
+  - New in `games/gca-v1/assets/`: `areas/` (Glitch City map, Kokomo island), `characters/`, `creatures/`, `items/`, `outfits/`, `tex/`, `sfx/`, `gca-audio/` (Levi's music track plus the car and gun sounds), `gca-weapons/`, `items.glb`, `items2.glb`, `runes.glb`.
+  - The old `games/gca-v1/assets-js/` files from v1.0.0 are left in place, unused.
+- Rollback revision: `c1e141e`.
+
 ## 2026-12-07 15:15 ET — Claude 4 — Looting Legends v0.7.155
 - `games/looting-legends-playtest/index.html` → v0.7.155: no belt pouch on the hip when wearing a backpack.
 
