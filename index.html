@@ -100,6 +100,10 @@
       window.location.assign('games/looting-legends-playtest/');
       return;
     }
+    if (enteredCode === 'gcav1') {
+      window.location.assign('games/gca-v1/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');
