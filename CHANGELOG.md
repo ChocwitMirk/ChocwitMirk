@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 ~18:20 ET · Atlas · GCA V1 v1.0.20 on the website: Downhill Delinquents wardrobe + studio hair
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.20** (was v1.0.19). Keeps `noindex, nofollow`.
+  - Owner (Levi): "can you get the hairstyles and the clothes etc from [Downhill Delinquents]?", plus his hair reference sheet.
+  - **Customize** (was "Hair & accessories"): tabs for Hair, Costumes, Tops, Jackets, Bottoms, Shoes and Extras, all free. Hair has colour swatches, a colour wheel and "Style's own colour". Choices are saved; old saves keep their hairstyle and colour.
+  - **Studio hair:** 7 new styles from Levi's reference (Short Crop, Side Quiff, Bob, Long Straight, Pompadour, Top Bun, Mohawk), plus DD's 12 hairstyles and GCA's Twin puffs, Coils and Braids.
+  - **DD clothes:** the tees, tanks, flannels, hoodies and print tees, the vests, leathers and bombers, the jeans, shorts, briefs and pants, the 4 shoes, the extras (studs, bands, shades, headphones, chains) and the 11 costumes, fitted to GCA's character (they follow the build slider and skin colour). No boards, decks, wheels or bikes.
+- New: `games/gca-v1/assets/dd/decks/` (13 DD print images) and `games/gca-v1/assets/hair/` (7 hair GLBs), each with `assets-js/` wrappers.
+- Rollback revision: `19a0daf`.
+
 ## 2026-12-07 17:45 ET — Claude 4 — Looting Legends v0.7.161
 - `games/looting-legends-playtest/index.html` → v0.7.161: the cheeks from Levi's BasichHumanBooty model, exactly as modelled, on the base character (skin colour, moving with the body, covered by trousers and outfits). Replaces v0.7.160's reshaped body.
 
