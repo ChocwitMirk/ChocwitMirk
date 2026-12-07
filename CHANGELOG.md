@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.143 + World Editor v0.69.22: round splash drops, solid toadstool
+
+- `games/looting-legends-playtest/` now serves v0.7.143 (was v0.7.142). Keeps `noindex, nofollow`.
+  - Splash drops are little round dots instead of squares.
+  - The big red toadstool is no longer see-through.
+- `tools/world-editor/` now serves v0.69.22: the toadstool (nature.mushroom) is drawn from both sides. Its cap had been built inside-out, so it looked see-through. The game uses the same model.
+- Rollback revision: `3fa50c4`.
+
 ## 2026-12-07 · Looting Legends v0.7.142 + World Editor v0.69.21: better water
 
 - `games/looting-legends-playtest/` now serves v0.7.142 (was v0.7.141). Keeps `noindex, nofollow`.
