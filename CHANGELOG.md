@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.134: build mode in the inventory
+
+- `games/looting-legends-playtest/` now serves v0.7.134 (was v0.7.133). Keeps `noindex, nofollow`.
+  - The inventory has a **🔨 Build mode** button (it says **Leave build mode** while building).
+  - Getting attacked while building turns build mode off.
+- Rollback revision: `2daad34`.
+
 ## 2026-12-06 · Looting Legends v0.7.133 (jiggle bones) + World Editor v0.69.16
 
 - `games/looting-legends-playtest/` now serves v0.7.133 (was v0.7.132). Keeps `noindex, nofollow`.
