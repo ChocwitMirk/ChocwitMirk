@@ -3,10 +3,11 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
+<script>/* GCA V1 1.0.19 (owner: "there should be no spells at all in this game"): spells, runes and their HUD are switched off */ globalThis.GCA_NO_SPELLS = true;</script>
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.18</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.19</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +16,8 @@
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
 [hidden]{display:none!important}
+/* GCA V1 1.0.19: no spells in GCA: the spell slots, rune panel, mana bar and the touch Heal / Rune buttons are hidden */
+#mp, #rune, #v-mp, #t-heal, #t-rune, #t-runenext { display: none !important; }
 /* Layout: full-bleed 3D canvas; HUD pinned to the corners; pause menu as a centered card.
    One deliberate look (dusk-plum panels, cream text, gold trim) used in every theme. */
 :root {
@@ -1149,7 +1152,7 @@ body #intro .go #play-btn.btn.primary:disabled{cursor:wait!important}
 
 <dialog id="city-armory" style="background:#252525;color:#fff4d2;border:2px solid #edb834;border-radius:10px;padding:20px">
 <h2 style="margin:0 0 12px">City loadout</h2><label>Weapon <select id="city-weapon"></select></label>
-<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · Tap H / L3 to burp or fart</small><p><button id="armory-done">Done</button></p></dialog>
+<p id="city-weapon-status" role="status"></p><small>On foot: ; to change · Attack to use · H or RB to burp or fart (horn in a car) · click L3 to sprint</small><p><button id="armory-done">Done</button></p></dialog>
 <div id="touch" hidden>
   <div id="t-zone"></div>
   <div id="t-stick" hidden><div id="t-knob"></div></div>
@@ -1159,7 +1162,7 @@ body #intro .go #play-btn.btn.primary:disabled{cursor:wait!important}
   <button class="tb" id="t-sprint" aria-label="Sprint on or off">Run</button>
   <button class="tb" id="t-roll" aria-label="Dodge roll">Roll</button>
   <button class="tb" id="t-attack" aria-label="Attack">Slash</button>
-  <button class="tb" id="t-spell" aria-label="Attack spell">Spell</button>
+  <button class="tb" id="t-spell" aria-label="Horn in a car, burp or fart on foot">Burp</button>
   <button class="tb" id="t-heal" aria-label="Healing spell">Heal</button>
   <button class="tb" id="t-rune" aria-label="Use rune">Rune</button>
   <button class="tb" id="t-inv" aria-label="Inventory">🎒</button>
@@ -3233,6 +3236,8 @@ const DEFAULT_BINDINGS = {
   rune: ['KeyG'],
   runePrev: ['KeyZ'],
   runeNext: ['KeyX'],
+  // v1.0.19: horn in a car, burp / fart on foot (tap). Controller: RB (the old attack-spell button).
+  vocal: ['KeyH'],
   inventory: ['KeyI'],
   spendPoint: ['KeyK'],
   god: ['KeyN'],
@@ -3254,11 +3259,8 @@ const ACTION_LABELS = {
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
   attack: 'Attack (sword slash)',
-  spell: 'Attack spell',
-  heal: 'Healing spell',
-  rune: 'Use rune',
-  runePrev: 'Previous rune',
-  runeNext: 'Next rune',
+  // v1.0.19: no spells or runes in GCA, so they are not listed under Keys any more
+  vocal: 'Horn (in a car) · burp / fart (on foot)',
   inventory: 'Inventory',
   spendPoint: 'Spend skill point',
   god: 'God mode',
@@ -3284,12 +3286,14 @@ const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU:
 // 'classic' is the first layout the game shipped with, kept as an option.
 const PAD_LAYOUTS = {
   standard: {
-    attack: 'RT', spell: 'RB', heal: 'X', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
+    // GCA V1 1.0.19 (owner): no spells. RB (was the attack spell) = horn in a car, burp / fart on foot; X (was heal) is free on foot
+    // (in a car X is boost); LB is only the weapon wheel (hold), no rune tap. L3 = sprint (click).
+    attack: 'RT', vocal: 'RB', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
     hotUp: 'UP', hotRight: 'RIGHT', hotDown: 'DOWN', hotLeft: 'LEFT', camera: 'R3', sprint: 'L3', inventory: 'VIEW', menu: 'MENU',
-    holdHeavy: true, lbTapRune: true,
+    holdHeavy: true, lbTapRune: false,
   },
   classic: {
-    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', spell: 'RB', wheel: 'LB', rune: 'RIGHT', runeNext: 'LEFT', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
+    jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', vocal: 'RB', wheel: 'LB', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
   },
 };
 // Buttons that only mean something in one situation (building, carrying...). The on-screen hints read
@@ -3494,7 +3498,7 @@ class Input {
         this.viewAt = 0; this.viewFired = false;
       }
       for (const [action, btn] of Object.entries(L)) {
-        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy') continue;
+        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'vocal') continue;
         if (btn === vb) continue;   // handled above (tap / hold)
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
@@ -3512,12 +3516,12 @@ class Input {
       // which D-pad direction is held, for the hotkey wheel (standard layout)
       if (L.hotUp) f.dpadHeld = now[PAD.UP] ? 'up' : now[PAD.RIGHT] ? 'right' : now[PAD.DOWN] ? 'down' : now[PAD.LEFT] ? 'left' : '';
       if (L.heavy && now[PAD[L.heavy]]) f.heavyHeld = true;
-      if (edge(L.sprint)) {this.sprintHeldSince=performance.now();this.sprintConsumed=false;}
-      if (now[PAD[L.sprint]] && mv[2]>.25 && !this.sprintConsumed && performance.now()-this.sprintHeldSince>=350) {
-        this.padSprint=!this.padSprint;this.sprintConsumed=true;
-      }
-      f.sprintGesture=!!this.sprintConsumed;
-      if(!now[PAD[L.sprint]])this.sprintConsumed=false;
+      // v1.0.19 (owner: "clicking in on the left stick still needs to sprint"): one click on L3 starts sprinting straight away
+      // (a second click stops it; letting go of the stick ends it). Clicked a moment before pushing the stick also counts.
+      // L3 no longer burps / farts (that is RB now), so there is no tap-or-hold wait any more.
+      if (edge(L.sprint)) { if (mv[2] > .25) this.padSprint = !this.padSprint; else this.sprintArm = performance.now() + 450; }
+      if (!this.padSprint && this.sprintArm && mv[2] > .25) { if (performance.now() < this.sprintArm) this.padSprint = true; this.sprintArm = 0; }
+      f.sprintGesture = false;
       if (mv[2] < 0.25) this.padSprint = false;   // sprint ends when you let go of the stick
       if (this.padSprint) f.sprint = true;
       if (now[PAD[L.jump]]) f.jumpHeld = true;
@@ -15186,8 +15190,8 @@ function glyphFor(action, device, bindings) {
   return bindings[action] && bindings[action].length ? k(action) : '';
 }
 function defaultRows(mode, device) {
-  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', 'Heal / support spell'],
-    ['rune', 'Use rune'], ['wheel', 'Spell & hotkey wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['sprint', 'Run'],
+  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['vocal', 'Horn (car) · burp / fart (on foot)'],
+    ['wheel', 'Weapon wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
 
@@ -26121,6 +26125,8 @@ class Vehicles {
 // -Z; a model lying along X is taken to face -X. If a car drives backwards, set its front in the World Editor:
 // object metadata "front": "+z", "-z", "+x" or "-x".
 const FRONT_YAW = { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 };
+// v1.0.19 (owner: "some of them are driving backwards"): rendered every car of the two packs GCA uses (Atlas, 12/07): all face +Z
+// except the More Vehicles bulldozer (part 5), whose blade is at -Z. The old guess (-Z for every car) drove them rear-first.
 function carShape(tpl, front) {
   const s = new THREE.Box3().setFromObject(tpl).getSize(new THREE.Vector3());
   const longX = s.x > s.z;
@@ -26146,6 +26152,14 @@ const { addEditorCollision } = __M["app/view/editor-objects.js"];
 const { carShape } = __M["app/game/vehicles.js"];
 /** GCA V1: main.js points this at its Vehicles; cars are drawn as their own movable models, not instanced */
 const vehicleSink = { add: null };
+// v1.0.19 (Atlas car audit, owner: "any cars like this that dont have a regular model we need to take out of the game as well"):
+// GCA_CAR_FRONT: which way each audited pack car faces. GCA_BROKEN_CARS: models that are not regular cars (More Vehicles part 2 is
+// a hover car: grey struts instead of wheels, floating); they are not drawn at all, whatever map places them.
+// GCA_NO_TRAFFIC: drivable where parked, but never copied into moving traffic (the bulldozer).
+const GCA_CAR_PACKS = ['builtin_city-more-vehicles-vehicles', 'builtin_city-cartocity-vehicles'];
+const GCA_CAR_FRONT = { 'builtin_city-more-vehicles-vehicles#5': '-z' };
+const GCA_BROKEN_CARS = new Set(['builtin_city-more-vehicles-vehicles#2']);
+const GCA_NO_TRAFFIC = new Set(['builtin_city-more-vehicles-vehicles#5']);
 
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
 const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
@@ -26225,6 +26239,7 @@ async function attachLibraryObjects(world, group) {
     for (const [part, all] of byPart) {
       // GCA V1: drivable cars become their own models (they move); everything else is instanced as before
       const cars = vehicleSink.add && info ? all.filter((o) => o.vehicle) : [];
+      if (GCA_BROKEN_CARS.has(lib + '#' + part)) { for (const o of cars) all.splice(all.indexOf(o), 1); result.skippedBroken = (result.skippedBroken || 0) + cars.length; cars.length = 0; }   // v1.0.19
       for (const o of cars) {
         const c = template(info, part);
         if (!c) continue;
@@ -26232,13 +26247,14 @@ async function attachLibraryObjects(world, group) {
         const family=/bus|coach/.test(descriptor)?'bus':/truck|pickup|lorry|van|suv/.test(descriptor)?'utility':
           /sport|racer|supercar|coupe/.test(descriptor)?'sport':/hatch|mini|compact|micro/.test(descriptor)?'compact':'sedan';
         const lengths={bus:9,utility:5.2,sport:4.45,compact:3.65,sedan:4.55};
-        const shape=carShape(c,o.front || (/^sports car/i.test(o.name||'')?'+z':undefined));
+        const carId=lib+'#'+part, audited=GCA_CAR_PACKS.includes(lib);
+        const shape=carShape(c,o.front || GCA_CAR_FRONT[carId] || (audited?'+z':undefined) || (/^sports car/i.test(o.name||'')?'+z':undefined));   // v1.0.19
         if(!Number.isFinite(shape.len)||shape.len<=.001)continue;
         const ratio=lengths[family]/shape.len;
         c.scale.multiplyScalar(ratio);
         holder.add(c);
         vehicleSink.add({obj:c,x:o.position[0],y:o.position[1],z:o.position[2],yaw:o.rotation[1]||0,
-          name:o.name,family,...shape,len:shape.len*ratio,wid:shape.wid*ratio});
+          name:o.name,family,...shape,len:shape.len*ratio,wid:shape.wid*ratio,carId,noTraffic:GCA_NO_TRAFFIC.has(carId)});
         result.drawn++;
       }
       const os = cars.length ? all.filter((o) => !o.vehicle) : all;
@@ -30612,7 +30628,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31426,7 +31442,7 @@ class TouchControls {
     btn('#t-jump', () => { this.input.latched.jump = true; this.state.jumpHeld = true; }, () => { this.state.jumpHeld = false; });
     btn('#t-roll', () => { this.input.latched.dodge = true; });
     btn('#t-attack', () => { this.input.latched.attack = true; });
-    btn('#t-spell', () => { this.input.latched.spell = true; });
+    btn('#t-spell', () => { this.input.touchVocal = true; }, () => { this.input.touchVocal = false; });   // v1.0.19: horn / burp / fart
     btn('#t-heal', () => { this.input.latched.heal = true; });
     btn('#t-rune', () => { this.input.latched.rune = true; });
     btn('#t-inv', () => { this.input.latched.inventory = true; });
@@ -34386,10 +34402,14 @@ const streetSound=(()=>{
     if(voices.size>=7){const first=voices.keys().next().value;first.pause();voices.delete(first);}
     const a=new Audio(path(id));voices.set(a,level);a.volume=Math.min(1,gain()*level);
     a.onended=a.onerror=()=>voices.delete(a);a.play().catch(()=>voices.delete(a));
+    return a;
   }
   let pressed=false, vocalArmed=false, nextBurp=true, previousClip='';
   function tick(c,f){
-    const held=input.keys.has('KeyH')||!!f.padDown?.has('L3');
+    // v1.0.19 (owner: "A different button needs to be the horn / fart / burp"): H (Keys: vocal) or RB on the controller, or the
+    // touch Burp button. L3 is sprint only now. Not while building (RB turns the piece there).
+    const padVocal=padLayout().vocal;
+    const held=!build.active&&(input.held('vocal')||input.keys.has('KeyH')||!!(padVocal&&f.padDown?.has(padVocal))||!!input.touchVocal);
     const down=held&&!pressed,up=!held&&pressed;pressed=held;
     const blocked=document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead||
       vehicles.takeover||npcs.talking||!reportEl.hidden||wheel.isOpen||document.activeElement?.matches('input,textarea,select');
@@ -34398,7 +34418,10 @@ const streetSound=(()=>{
     if(!blocked&&!c&&up&&vocalArmed){
       const options=(nextBurp?['20581','90749','101854']:['83359','83471']).filter(id=>id!==previousClip);
       previousClip=options[Math.floor(Math.random()*options.length)];
-      play(previousClip,.55,'emote',.18);nextBurp=!nextBurp;vocalArmed=false;
+      const wasBurp=nextBurp,clip=play(previousClip,.55,'emote',.18);nextBurp=!nextBurp;vocalArmed=false;
+      if(wasBurp){try{gcaBurpMouth(clip);}catch(e){console.warn('GCA burp mouth:',e);}}   // v1.0.19: the little black mouth
+      // v1.0.19 (owner: "When you fart or burp near random people they run away or sometimes will get offended and want to fight you")
+      try{cityPedestrians.offend(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);}catch(e){console.warn('GCA burp reaction:',e);}
     }
     if(document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead){stop();return;}
     for(const [a,v] of voices)a.volume=gain()*v;
@@ -34995,6 +35018,7 @@ function spellState() {
 const BLOCK_MSG = { 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' };
 // slot: 'attack' (the attack-spell button), 'heal' (the heal / support button) or a spell id
 function castSpell(slot) {
+  if (globalThis.GCA_NO_SPELLS) return;   // v1.0.19 (owner): no spells in GCA
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
   const kit = syncKit();
   const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot;
@@ -35122,6 +35146,7 @@ function equipHotkey(i) {
   const h = hotkeys()[i];
   if (!h) { hud.toast(`Hotkey ${i + 1} is empty (Menu → Hotkeys)`, 1.3); return; }
   const pad = input.device === 'gamepad';
+  if (h.k === 'spell' && globalThis.GCA_NO_SPELLS) return;   // v1.0.19: an old spell hotkey does nothing
   if (h.k === 'spell' && SPELLS[h.id]) {
     const sp = SPELLS[h.id], why = spellBlock(h.id, syncKit(), spellState());
     if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
@@ -35371,6 +35396,7 @@ function throwStone(rune, to, el, onLand, speed = 16) {
 function runeCdKey(rune) { return rune.kind === 'heal' || rune.kind === 'cure' ? 'cdH' : rune.kind === 'chameleon' || rune.kind === 'stealth' ? 'cdS' : 'cdA'; }
 const RUNE_NEEDS_CREATURE = { missile: 1, paralyze: 1, convince: 1 };
 function useRune() {
+  if (globalThis.GCA_NO_SPELLS) return;   // v1.0.19: runes are spells too
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil) return;
   fixRuneSel();
   const kit = syncKit(), rune = RUNES[runes.sel], now = performance.now() / 1000;
@@ -35890,6 +35916,7 @@ function updateRunes(dt) {
   hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0 }, syncKit(), keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
+  if (globalThis.GCA_NO_SPELLS) return;
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
   const i = own.indexOf(RUNES[runes.sel]);
   runes.sel = RUNES.indexOf(own[(i + k + own.length) % own.length]);
@@ -36451,6 +36478,8 @@ const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5`;
+  // v1.0.19 (owner: GCA and Looting Legends are separate games): no LL quests (Voyage Supplies, Hunting Island, classes) in the log
+  if (globalThis.GCA_NO_SPELLS) return [['Glitch City', 'Free roam: explore the city, drive, and cause trouble. Missions are coming.']];
   return [
     ['Voyage Supplies', supplies],
     ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
@@ -37946,7 +37975,7 @@ function dayPhaseNotices() {
   if (!p || p === lastPhase) return;
   const first = lastPhase === null; lastPhase = p;
   if (first || !hud.started) return;
-  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: 'Night falls. Practice Light helps you see.' }[p], 2.2);
+  hud.toast({ dawn: 'Dawn is breaking.', day: 'It is day.', dusk: 'The sun is setting.', night: 'Night falls.' }[p], 2.2);
 }
 // the new-game button needs two presses within 4 seconds
 let newGameAsk = 0;
@@ -38529,7 +38558,7 @@ const stylePick=(id,options,fallback)=>{
   return el;
 };
 const cut=stylePick('cut',cuts,'Bald'), dye=stylePick('dye',Object.keys(dyes),'Espresso'), extra=stylePick('extra',extras,'None');
-let cosmeticAnchor=null, cosmeticMesh=null;
+let cosmeticAnchor=null, cosmeticMesh=null, mouthSpot={y:-.5,z:.86}, burpMouthMesh=null, burpMouthHide=0;
 const cosmeticSphere=new THREE.SphereGeometry(1,12,9);
 function styleParts(){
   const parts=[],hair=dyes[dye.value];
@@ -38540,7 +38569,9 @@ function styleParts(){
     case 'Bob':case 'Long waves':case 'Braids':
       part(0,-.07,-.55,.94,.95,.58);
       for(const side of [-1,1]){
-        if(cut.value==='Braids'){for(let i=0;i<5;i++)part(side*(.83+.05*(i%2)),.1-i*.29,.2,.18,.24,.19);}
+        // v1.0.19 tidy-up: the braids sat out from the head (a gap in the 3/4 view); now they hug the cheeks. (Pulling the Bob /
+        // Long-waves side locks in too made the head show through them, so those keep their 1.0.18 shape.)
+        if(cut.value==='Braids'){for(let i=0;i<5;i++)part(side*(.80+.04*(i%2)),.1-i*.29,.02,.17,.23,.18);}
         else part(side*.82,-.13,.04,.27,cut.value==='Bob'?.65:1.15,.53);
       } break;
     case 'High bun':part(0,1.27,-.29,.53,.52,.5);break;
@@ -38553,32 +38584,99 @@ function styleParts(){
   if(extra.value==='Round shades'){for(const k of [-1,1]){part(k*.42,.03,.91,.33,.25,.12,'#27333b');part(k*.78,.10,.48,.07,.06,.49,'#424950');}part(0,.09,.97,.18,.05,.05,'#424950');}
   return parts;
 }
+// v1.0.19 (owner: "the hair models also need cleaned up from what i can see in the previews"): the preview was a flat drawing
+// of ovals that didn't match the 3D hair. Once the character is loaded it is now a real render of your character's head with
+// the chosen hair (same renderer and scene, a close camera, copied into the preview canvas). The drawing stays as the fallback.
+const portraitCam=new THREE.PerspectiveCamera(26,1,.05,30);
+function renderPortrait(ctx){
+  try{
+    if(!cosmeticAnchor||!hero.loaded||!hero.root||!hero.root.visible||typeof renderer==='undefined')return false;
+    const R=renderer,W=R.domElement.width,H=R.domElement.height;if(W<50||H<50)return false;
+    const head=new THREE.Vector3(),q=new THREE.Quaternion(),sc=new THREE.Vector3();cosmeticAnchor.updateWorldMatrix(true,false);cosmeticAnchor.matrixWorld.decompose(head,q,sc);
+    const r=Math.max(sc.x,sc.y,sc.z),yaw=ctrl.facing+.55,d=r*11;
+    portraitCam.aspect=W/H;portraitCam.position.set(head.x+Math.sin(yaw)*d,head.y+r*.35,head.z+Math.cos(yaw)*d);portraitCam.lookAt(head.x,head.y+r*.1,head.z);portraitCam.updateProjectionMatrix();
+    const keep=hero.headBone?hero.headBone.scale.x:1;if(hero.headBone)hero.headBone.scale.setScalar(1);
+    R.render(scene,portraitCam);if(hero.headBone)hero.headBone.scale.setScalar(keep);
+    const ch=Math.min(H,W*180/220)*.5,cw=ch*220/180;   // the middle of the frame, at the preview's shape
+    ctx.clearRect(0,0,220,180);ctx.drawImage(R.domElement,(W-cw)/2,(H-ch)/2,cw,ch,0,0,220,180);
+    return true;
+  }catch(e){console.warn('GCA hair preview:',e);return false;}
+}
 function updatePlayerStyle(){
   const parts=styleParts(),ctx=portrait.getContext('2d');
-  if(ctx){
+  if(cosmeticAnchor){   // rebuild the 3D hair first, so the preview render shows it
+    if(cosmeticMesh){cosmeticMesh.removeFromParent();cosmeticMesh.traverse(o=>o.material?.dispose());}
+    cosmeticMesh=new THREE.Group();cosmeticAnchor.add(cosmeticMesh);
+    for(const o of parts){const m=new THREE.Mesh(cosmeticSphere,new THREE.MeshStandardMaterial({color:o.color,roughness:.82}));m.position.set(o.x,o.y,o.z);m.scale.set(o.w,o.h,o.d);m.rotation.set(o.rx||0,0,o.rz||0);m.castShadow=true;cosmeticMesh.add(m);}
+    hero.model.traverse(o=>{if(o.name==='gca-seasonal-hat')o.visible=cut.value==='Bald';});
+  }
+  if(ctx&&!renderPortrait(ctx)){
     ctx.clearRect(0,0,220,180);
     const draw=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();};
     const shapes=[...parts,{x:0,y:0,z:0,w:1,h:1,d:1,color:settings.data.look?.skin||'#d4a47d'}];
     shapes.sort((a,b)=>(a.z+a.y*.25)-(b.z+b.y*.25));
     for(const o of shapes)draw(110+43*(o.x*.93+o.z*.37),99-43*o.y,43*o.w,43*o.h,o.color);
   }
-  if(!cosmeticAnchor)return;
-  if(cosmeticMesh){cosmeticMesh.removeFromParent();cosmeticMesh.traverse(o=>o.material?.dispose());}
-  cosmeticMesh=new THREE.Group();cosmeticAnchor.add(cosmeticMesh);
-  for(const o of parts){const m=new THREE.Mesh(cosmeticSphere,new THREE.MeshStandardMaterial({color:o.color,roughness:.82}));m.position.set(o.x,o.y,o.z);m.scale.set(o.w,o.h,o.d);cosmeticMesh.add(m);}
-  hero.model.traverse(o=>{if(o.name==='gca-seasonal-hat')o.visible=cut.value==='Bald';});
 }
+// v1.0.19 (owner: "The hair is not showing up on the models after you select it"): the hair holder used to be measured from the
+// live model and moved under the head bone with attach(). At load the result came out as NaN (position and scale), so the hair
+// was never drawn. Now it is placed in the head bone's own bind-pose space (skeleton.boneInverses x bindMatrix), which does not
+// depend on the current pose, the camera mode (first person shrinks the head to 0.0001) or the model's scale at that moment.
 function attachPlayerStyle(){
-  if(!hero.headBone)return;
+  if(!hero.headBone)return false;
   const root=hero.model, body=root.getObjectByProperty('isSkinnedMesh',true);
-  if(!body)return;
-  root.updateMatrixWorld(true);body.geometry.computeBoundingBox();
-  const box=body.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(body.matrixWorld));
+  if(!body)return false;
+  body.geometry.computeBoundingBox();
+  const box=body.geometry.boundingBox;                       // the body in its own (bind) space, feet at y = 0
   const radius=(box.max.y-box.min.y)*.165;
-  cosmeticAnchor=new THREE.Group();root.add(cosmeticAnchor);
-  cosmeticAnchor.position.set((box.min.x+box.max.x)/2,box.max.y-radius,(box.min.z+box.max.z)/2);
-  cosmeticAnchor.scale.setScalar(radius);hero.headBone.attach(cosmeticAnchor);updatePlayerStyle();
+  const sk=body.skeleton, i=sk?sk.bones.indexOf(hero.headBone):-1;
+  // the head itself: every vertex mostly skinned to the head bone (or a bone under it), in bind space. The hair is sized to that
+  // box (its half-widths are the "1" of the hair shapes below), so it sits on the scalp instead of floating as a small cap.
+  let centre=new THREE.Matrix4().compose(new THREE.Vector3((box.min.x+box.max.x)/2,box.max.y-radius,(box.min.z+box.max.z)/2),new THREE.Quaternion(),new THREE.Vector3(radius,radius,radius));
+  if(i>=0){
+    const heads=new Set();hero.headBone.traverse(b=>{if(b.isBone){const k=sk.bones.indexOf(b);if(k>=0)heads.add(k);}});
+    const g=body.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,hb=new THREE.Box3(),v=new THREE.Vector3();
+    if(P&&SI&&SW)for(let k=0;k<P.count;k++){let w=0;for(let j=0;j<4;j++)if(heads.has(SI.getComponent(k,j)))w+=SW.getComponent(k,j);if(w>=.5)hb.expandByPoint(v.fromBufferAttribute(P,k));}
+    if(!hb.isEmpty()){const c=hb.getCenter(new THREE.Vector3()),h=hb.getSize(new THREE.Vector3()).multiplyScalar(.5);
+      if(h.x>radius*.4&&h.y>radius*.4&&h.z>radius*.4){centre=new THREE.Matrix4().compose(c,new THREE.Quaternion(),h);
+        // v1.0.19 burp mouth: where the face surface is, straight below the eyes (head units: y -0.5, front-most vertex there)
+        let z=-1;for(let k=0;k<P.count;k++){let w=0;for(let j=0;j<4;j++)if(heads.has(SI.getComponent(k,j)))w+=SW.getComponent(k,j);if(w<.5)continue;
+          v.fromBufferAttribute(P,k);const nx=(v.x-c.x)/h.x,ny=(v.y-c.y)/h.y,nz=(v.z-c.z)/h.z;if(Math.abs(nx)<.1&&Math.abs(ny+.5)<.08&&nz>z)z=nz;}
+        mouthSpot={y:-.5,z:z>.3?z:.86};}}
+  }
+  if(cosmeticAnchor){cosmeticAnchor.removeFromParent();cosmeticAnchor=null;}
+  const anchor=new THREE.Group();anchor.name='gca-hair-anchor';
+  if(i>=0){
+    new THREE.Matrix4().multiplyMatrices(sk.boneInverses[i],body.bindMatrix).multiply(centre).decompose(anchor.position,anchor.quaternion,anchor.scale);
+    hero.headBone.add(anchor);
+  }else{   // no skeleton entry: the old way, with the head shown at full size while measuring
+    const keep=hero.headBone.scale.clone();hero.headBone.scale.setScalar(1);root.updateMatrixWorld(true);
+    const m=new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(body.matrixWorld).multiply(centre);
+    m.decompose(anchor.position,anchor.quaternion,anchor.scale);root.add(anchor);hero.headBone.attach(anchor);hero.headBone.scale.copy(keep);
+  }
+  const ok=[anchor.position.x,anchor.position.y,anchor.position.z,anchor.scale.x,anchor.scale.y,anchor.scale.z,anchor.quaternion.w].every(Number.isFinite)&&Math.min(anchor.scale.x,anchor.scale.y,anchor.scale.z)>1e-3&&Math.max(anchor.scale.x,anchor.scale.y,anchor.scale.z)<50;
+  if(!ok){anchor.removeFromParent();console.warn('GCA hair: could not place the hair holder');return false;}
+  cosmeticAnchor=anchor;updatePlayerStyle();return true;
 }
+// v1.0.19 (owner: "when you burp there should be a little circle black mouth that appears on the players face"): a small flat black
+// disc on the hair holder (head bone), on the face surface below the eyes (measured per character in attachPlayerStyle), tilted to
+// the face and a few millimetres in front of it so it never flickers into the skin. Shown only while a burp plays (the clip's own
+// length, 0.5-1.2 s; 0.8 s until the length is known), hidden the rest of the time. First person hides it with the head.
+const burpMouthGeo=new THREE.CircleGeometry(1,28), burpMouthMat=new THREE.MeshBasicMaterial({color:0x0b0b0b,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+function gcaBurpMouth(audio,seconds){
+  if(!cosmeticAnchor)return false;
+  if(!burpMouthMesh){burpMouthMesh=new THREE.Mesh(burpMouthGeo,burpMouthMat);burpMouthMesh.name='gca-burp-mouth';burpMouthMesh.renderOrder=2;}
+  if(burpMouthMesh.parent!==cosmeticAnchor)cosmeticAnchor.add(burpMouthMesh);
+  const y=mouthSpot.y,z=mouthSpot.z+.03;
+  burpMouthMesh.position.set(0,y,z);burpMouthMesh.rotation.set(Math.asin(Math.max(-.9,Math.min(.9,-y*.85))),0,0);burpMouthMesh.scale.setScalar(.14);
+  burpMouthMesh.visible=true;
+  const t0=performance.now(),token=++burpMouthHide;
+  const hideAt=(sec)=>setTimeout(()=>{if(token===burpMouthHide&&burpMouthMesh)burpMouthMesh.visible=false;},Math.max(0,t0+1000*Math.max(.5,Math.min(1.2,sec))-performance.now()));
+  if(seconds)hideAt(seconds);
+  else{hideAt(.8);if(audio){const use=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)hideAt(audio.duration);};if(audio.readyState>=1)use();else audio.addEventListener('loadedmetadata',use,{once:true});}}
+  return true;
+}
+const gcaStyleDebug={get mouth(){return burpMouthMesh;},burp:(sec)=>gcaBurpMouth(null,sec),get anchor(){return cosmeticAnchor;},get mesh(){return cosmeticMesh;},cuts,dyes,set(c,d,e){if(c)cut.value=c;if(d)dye.value=d;if(e)extra.value=e;settings.data.cityStyle={cut:cut.value,dye:dye.value,extra:extra.value};settings.save();updatePlayerStyle();},attach:()=>attachPlayerStyle(),update:()=>updatePlayerStyle()};
 for(const el of [cut,dye,extra])el.onchange=()=>{settings.data.cityStyle={cut:cut.value,dye:dye.value,extra:extra.value};settings.save();updatePlayerStyle();};
 document.getElementById('styler-open').onclick=()=>{updatePlayerStyle();studio.showModal();};
 document.getElementById('style-done').onclick=()=>studio.close();
@@ -39031,6 +39129,9 @@ const cityPedestrians = (() => {
   const hairColors=['#211a17','#39251b','#76502f','#c69a52','#a34e29','#99928a'];
   const people=[]; let template=null, pending=false, failed=false, spawnClock=0, serial=0, activeWorld=null;
   const hairGeo=new THREE.SphereGeometry(.30,12,8,0,Math.PI*2,0,Math.PI*.52);
+  const PED_HP_MIN=75, PED_HP_MAX=110;   // v1.0.19 (was 30-49)
+  // v1.0.19 (owner: "theyre just as fast as you so its kind of hard to catch people"): running away is 78% of your sprint (run) speed
+  const fleeSpeed=()=>.78*((ctrl.t&&ctrl.t.runSpeed)||MOVE.runSpeed)*(ctrl.speedMul||1), FIGHT_CHASE=2.9;
   const tuftGeo=new THREE.SphereGeometry(1,10,7);
   function prepare(){
     if(pending||template||failed||!hero.loaded)return;
@@ -39108,7 +39209,10 @@ const cityPedestrians = (() => {
     const anim={};
     for(const n of ['run','guard','kick','hit','die'])if(template.clips[n]){anim[n]=mixer.clipAction(template.clips[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     const yaw=Math.random()*6.28;root.position.set(loc.x,loc.y,loc.z);root.rotation.y=yaw;areaGroup.add(root);
-    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,timer:.4+Math.random()*3,speed:.7+Math.random()*.55,weight:0,anim,hp:30+Math.floor(Math.random()*20),radius:.32,height:template.height*h,personality:Math.random()<.45?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,timer:.4+Math.random()*3,speed:.7+Math.random()*.55,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    // v1.0.19 (owner: "give the people walking around a little more health so it takes a bit to beat someone up"): 75-110 HP (was 30-49),
+    // about 2.3x the punches. 55% fighters (was 45%).
+    person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     people.unshift(person);return person;
   }
@@ -39169,9 +39273,23 @@ const cityPedestrians = (() => {
     if(p.anim.kick)p.anim.kick.stop();if(p.anim.punch)p.anim.punch.stop();
     if(p.hp<=0){p.dead=true;p.mode='down';p.downFor=0;p.weight=0;for(const a of [p.idle,p.walk,p.anim.run,p.anim.guard,p.anim.hit])if(a)a.stop();playOnce(p,'die');
       if(!p.anim.die)p.root.rotation.z=Math.PI/2;
-    }else{p.mode=p.personality==='fighter'&&p.hp>8?'fight':'flee';p.alert=12;p.pause=0;playOnce(p,'hit');}
+    }else{p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.25?'fight':'flee';p.alert=12;p.pause=0;playOnce(p,'hit');}
     for(const other of people)if(other!==p&&!other.dead&&other.mode==='wander'&&Math.hypot(other.x-p.x,other.z-p.z)<6){other.mode='flee';other.alert=5;other.pause=0;}
     return true;
+  }
+  // v1.0.19: a burp or fart within 6 m: most people run off, about one in four takes offence and comes at you (the same fight AI as a punch)
+  const OFFEND_RANGE=6, OFFEND_FIGHT=.25;
+  function offend(x,z,y){
+    const out={fled:0,fight:0};
+    for(const p of people){
+      if(p.dead||p.rag||p.extracting||Math.abs(p.y-y)>1.6||Math.hypot(p.x-x,p.z-z)>OFFEND_RANGE)continue;
+      if(p.mode==='fight'){out.fight++;continue;}
+      const mad=Math.random()<OFFEND_FIGHT;
+      p.mode=mad?'fight':'flee';p.alert=mad?12:6+Math.random()*3;p.pause=0;p.timer=0;p.irritation=0;
+      if(mad)out.fight++;else out.fled++;
+      try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},mad?'Hey!':'Ew!',mad?'#ff8a6a':'#d8f2a6',{h:.2});}catch(_){}
+    }
+    return out;
   }
   function melee(move,k){
     const targets=slashTargets(people,ctrl.pos,combat.facing,move.reach,move.arc);
@@ -39365,13 +39483,13 @@ const cityPedestrians = (() => {
       if(p.pause>0)p.pause-=dt;
       const delta=Math.atan2(Math.sin(p.goal-p.yaw),Math.cos(p.goal-p.yaw));p.yaw+=Math.max(-dt*3.2,Math.min(dt*3.2,delta));
       if(p.mode==='fight'&&d<1.45&&Math.abs(delta)<.65&&p.cooldown<=0&&p.react<=0&&!p.attackTime&&!vehicles.driving){
-        p.attackTime=.64;p.struck=false;p.cooldown=1.6+Math.random()*.9;
+        p.attackTime=.64;p.struck=false;p.cooldown=1.1+Math.random()*.6;   // v1.0.19: swings more often (was 1.6-2.5 s)
         const punch=hero.clips.Left_Jab_from_Guard||hero.clips.Right_Jab_from_Guard;
         if(punch&&!p.anim.punch){p.anim.punch=p.mixer.clipAction(punch);p.anim.punch.setLoop(THREE.LoopOnce,1);p.anim.punch.clampWhenFinished=true;}
         p.swing=p.anim.punch?'punch':'kick';playOnce(p,p.swing);
       }
       if(p.attackTime>0){p.attackTime=Math.max(0,p.attackTime-dt);if(!p.struck&&p.attackTime<=.25){p.struck=true;if(d<1.65&&!vehicles.driving&&Math.abs(p.y-ctrl.pos.y)<1.25&&!health.dead&&safe((p.x+px)/2,(p.z+pz)/2,p.y)!==null){hurt(3+Math.floor(Math.random()*5),Math.atan2(px-p.x,pz-p.z));sfx.play('punch_l01',{vol:.65});}}if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();}
-      const speed=p.mode==='flee'?2.6:p.mode==='fight'?1.5:p.speed;
+      const speed=p.mode==='flee'?fleeSpeed():p.mode==='fight'?FIGHT_CHASE:p.speed;   // v1.0.19: flee 2.6 -> 78% of your run, chase 1.5 -> 2.9 m/s
       const step=speed*dt,nx=p.x+Math.sin(p.yaw)*step,nz=p.z+Math.cos(p.yaw)*step;
       let moving=p.react<=0&&!p.attackTime&&!(p.pause>0&&p.mode==='wander')&&Math.abs(delta)<1.2&&(p.mode==='fight'?d>1.22:Math.hypot(nx-px,nz-pz)>.85)&&!people.some(other=>other!==p&&!other.dead&&Math.hypot(other.x-nx,other.z-nz)<.72)&&!vehicles.list.some(c=>Math.abs(c.y-p.y)<1.5&&Math.hypot(c.x-nx,c.z-nz)<c.wid*.5+.4);
       if(moving){
@@ -39387,7 +39505,7 @@ const cityPedestrians = (() => {
       p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
     }
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},fleeSpeed,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -39476,6 +39594,7 @@ const cityTraffic=(()=>{
   let roads=[], boundWorld=null, roadCount=-1, spawnTimer=0, decision=0, failed=false;
   let lanes=new Map(), laneList=[], onramps=[], laneWorld=null, pathFailed=false, pathTimer=0;
   const cell=12, grid=new Map(), key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
+  const LANE=1.3;   // right-hand lane, metres right of the road centre (cars parked at the kerb sit ~3.3 m out)
   function rebuild(){
     roads=world.gcaRoads||[];roadCount=roads.length;grid.clear();
     for(const r of roads)for(let ix=Math.floor(r.x0/cell);ix<=Math.floor(r.x1/cell);ix++)for(let iz=Math.floor(r.z0/cell);iz<=Math.floor(r.z1/cell);iz++){
@@ -39504,14 +39623,18 @@ const cityTraffic=(()=>{
     }return false;
   }
   function spawn(px,pz){
-    const originals=vehicles.list.filter(c=>!c.ambient);if(!originals.length)return;
+    const originals=vehicles.list.filter(c=>!c.ambient&&!c.noTraffic);if(!originals.length)return;   // v1.0.19: no bulldozers in traffic
     const choices=roads.filter(r=>{const d=Math.hypot((r.x0+r.x1)/2-px,(r.z0+r.z1)/2-pz);return d>20&&d<53;});
     for(let i=0;i<Math.min(15,choices.length*2);i++){
       const r=choices[Math.floor(Math.random()*choices.length)];if(!r)return;
       const source=originals[Math.floor(Math.random()*originals.length)],w=r.x1-r.x0,d=r.z1-r.z0;
-      const h=(w>d?Math.PI/2:0)+(Math.random()<.5?Math.PI:0);
+      // v1.0.19: the map's road tiles are 12 x 12 squares, so 'longer side' always said north-south and cars on east-west
+      // streets spawned crossways (into the kerb, then shuffling round). Face along the street: a way the road carries on.
+      const cx0=(r.x0+r.x1)/2,cz0=(r.z0+r.z1)/2,ways=w>d+.5?[Math.PI/2,-Math.PI/2]:d>w+.5?[0,Math.PI]:angles.filter(a=>roadAt(cx0+Math.sin(a)*(w*.5+3),cz0+Math.cos(a)*(d*.5+3)));
+      if(!ways.length)continue;
+      const h=ways[Math.floor(Math.random()*ways.length)];
       // v1.0.16: right-hand lane (right of heading h is (-cos h, +sin h)); 1.3 m keeps clear of cars parked at the kerb
-      const x=(r.x0+r.x1)/2-Math.cos(h)*Math.min(w*.22,1.3),z=(r.z0+r.z1)/2+Math.sin(h)*Math.min(d*.22,1.3);
+      const x=(r.x0+r.x1)/2-Math.cos(h)*Math.min(w*.22,LANE),z=(r.z0+r.z1)/2+Math.sin(h)*Math.min(d*.22,LANE);
       const y=world.surfaceAt(x,z,r.y+.7).h;if(!Number.isFinite(y)||Math.abs(y-r.y)>1.7)continue;
       const probe={...source,x,y,z,heading:h};
       if(!roadAhead(probe,h,Math.max(4,source.len))||blocked(probe,x,z,h))continue;
@@ -39552,7 +39675,7 @@ const cityTraffic=(()=>{
     return turn<.02?v:Math.max(5,Math.min(v,Math.sqrt(3.2*16/turn)));
   }
   function spawnPath(px,pz){
-    const originals=vehicles.list.filter(c=>!c.ambient&&c.len<7);if(!originals.length||!laneList.length)return;
+    const originals=vehicles.list.filter(c=>!c.ambient&&!c.noTraffic&&c.len<7);if(!originals.length||!laneList.length)return;
     for(let k=0;k<24;k++){
       const L=laneList[Math.floor(Math.random()*laneList.length)];
       const s=Math.random()*L.len,p=lanePos(L,s),d=Math.hypot(p.x-px,p.z-pz);
@@ -39612,7 +39735,7 @@ const cityTraffic=(()=>{
         if(L.toGrid){   // off-ramp end: back onto the street grid, square to the street
           const end=lanePos(L,L.len);c.x=end.x;c.z=end.z;
           let h=Number.isFinite(L.heading)?L.heading:end.h;h=angles.reduce((a,b)=>Math.abs(wrap(b-h))<Math.abs(wrap(a-h))?b:a);
-          c.heading=h;c.goal=h;c.decision=0;c.path=null;c.cruise=4+Math.random()*3;c.speed=Math.min(c.speed,5);vehicles._place(c);continue;
+          c.heading=h;c.goal=h;c.decision=0;c.path=null;c.cruise=4+Math.random()*3;c.speed=Math.min(c.speed,5);c.rampCool=12;c.since=0;c.plan=null;vehicles._place(c);continue;
         }
         const over=s-L.len,nx=L.next[0]&&lanes.get(L.next[0].to);
         if(!nx){erase(c);continue;}
@@ -39642,31 +39765,57 @@ const cityTraffic=(()=>{
     }
     if(!pathFailed){try{pathTick(dt,px,pz);}catch(e){pathFailed=true;console.warn('GCA highway traffic paused (street traffic keeps running):',e);for(const c of vehicles.list)if(c.path)c.path=null;}}
     if(!roads.length)return; // Never guess routes through structures when a map has no tagged roads.
-    const limit=(TOUCH||(fps>0&&fps<27))?2:4;
+    const limit=(TOUCH||(fps>0&&fps<27))?3:6;   // v1.0.19: busier streets (was 2/4)
     const ambient=vehicles.list.filter(c=>c.ambient&&!c.path&&c!==vehicles.driving);
     spawnTimer-=dt;if(spawnTimer<=0&&ambient.length<limit){spawnTimer=2.5;spawn(px,pz);}
     // Existing editor-placed cars stay parked; traffic uses duplicates of the existing car models.
     for(const c of ambient){
       if(vehicles.takeover?.c===c)continue;
-      if(c.coasting||c.collisionAge<1.5||Math.hypot(c.x-px,c.z-pz)>60)continue;
-      if(!pathFailed&&onramps.length&&toRamp(c))continue;   // v1.0.16: a street end with an on-ramp
-      c.decision=(c.decision||0)-dt;
-      const ahead=Math.max(c.len*.6,3)+Math.max(0,c.speed)*.7;
-      if(c.decision<=0){
-        c.decision=.45+Math.random()*.35;
-        const current=c.goal??c.heading;
-        const options=[current,current+Math.PI/2,current-Math.PI/2,current+Math.PI].filter(h=>roadAhead(c,h,Math.max(c.len*.6,3.5)));
-        if(options.length){
-          const straight=options.some(h=>Math.abs(wrap(h-current))<.1);
-          const turns=options.filter(h=>Math.abs(wrap(h-current))<2.0&&Math.abs(wrap(h-current))>.1);
-          c.goal=straight&&(Math.random()>.16||!turns.length)?current:(turns.length?turns[Math.floor(Math.random()*turns.length)]:options[0]);
-        } else c.goal=current;
+      if(c.coasting||c.collisionAge<1.5)continue;   // v1.0.19: no longer frozen 60-65 m out (a stopped car there held a traffic slot forever); it drives on until it is retired at 65 m
+      c.rampCool=Math.max(0,(c.rampCool||0)-dt);
+      if(!pathFailed&&onramps.length&&!c.rampCool&&toRamp(c))continue;   // v1.0.16: a street end with an on-ramp (v1.0.19: not straight back after an off-ramp)
+      // v1.0.19 (owner: "the cars are just driving around in circles randomly"): before this a car could pick a 90 degree turn
+      // anywhere, because the 12 m wide road tile passed the 3.5 m look-ahead mid-block; it turned toward the kerb, stopped, and
+      // turned again (circles), and U-turns were a normal option. Now: a turn is only planned at a real junction (the side road
+      // must go on for 13 m), at most once per junction (14 m between decisions), and is started near the cross street's centre
+      // line; a U-turn happens only at a dead end. Between junctions the car steers to the right-hand lane, 1.3 m from the centre.
+      const current=c.goal??c.heading;
+      c.since=(c.since??99)+Math.abs(c.speed)*dt;
+      if(!c.plan&&c.since>14&&Math.abs(wrap(c.heading-current))<.12){
+        const turns=[current+Math.PI/2,current-Math.PI/2].map(wrap).filter(h=>roadAhead(c,h,13));
+        if(turns.length){
+          const straight=roadAhead(c,current,10);
+          const h=straight&&(Math.random()<.55)?null:(turns.length>1?turns[Math.floor(Math.random()*2)]:turns[0]);
+          c.since=0;
+          if(h!==null){
+            // where the cross street's centre line is, along our way: the road tile 8 m off to that side
+            const sx=Math.sin(h),sz=Math.cos(h),fx0=Math.sin(current),fz0=Math.cos(current);
+            const r=(grid.get(key(c.x+sx*8,c.z+sz*8))||[]).find(q=>c.x+sx*8>=q.x0&&c.x+sx*8<=q.x1&&c.z+sz*8>=q.z0&&c.z+sz*8<=q.z1);
+            const along=r?((r.x0+r.x1)/2-c.x)*fx0+((r.z0+r.z1)/2-c.z)*fz0:0;
+            const rx=-Math.cos(current),rz=Math.sin(current),isRight=sx*rx+sz*rz>0;
+            c.plan={h,x0:c.x,z0:c.z,at:along-(isRight?LANE:-LANE)-1.4};
+          }
+        }else if(!roadAhead(c,current,Math.max(c.len*.6,3.5))&&Math.abs(c.speed)<.5&&(c.stuck||0)>1.2&&c.since>6){
+          // dead end: turn round (only when nothing else works)
+          c.goal=wrap(current+Math.PI);c.since=0;c.plan=null;
+        }
       }
-      const delta=wrap((c.goal??c.heading)-c.heading);
+      if(c.plan){
+        const fx0=Math.sin(current),fz0=Math.cos(current),done=(c.x-c.plan.x0)*fx0+(c.z-c.plan.z0)*fz0;
+        if(done>=c.plan.at){c.goal=c.plan.h;c.plan=null;}
+      }
+      // lane keeping while going straight on an axis-aligned street
+      let steer=c.goal??c.heading;
+      if(!c.plan&&Math.abs(wrap(c.heading-steer))<.35&&angles.some(a=>Math.abs(wrap(a-steer))<.02)){
+        const r=(grid.get(key(c.x,c.z))||[]).find(q=>c.x>=q.x0&&c.x<=q.x1&&c.z>=q.z0&&c.z<=q.z1);
+        if(r){const rx=-Math.cos(steer),rz=Math.sin(steer),lat=(c.x-(r.x0+r.x1)/2)*rx+(c.z-(r.z0+r.z1)/2)*rz;
+          steer=wrap(steer-Math.max(-.3,Math.min(.3,(LANE-lat)*.22)));}   // heading grows to the car's left, so too far right (lat>LANE) means steer left
+      }
+      const delta=wrap(steer-c.heading);
       const nh=wrap(c.heading+Math.max(-dt*1.45,Math.min(dt*1.45,delta)));
       const look=Math.max(2,c.speed*.75),lx=c.x+Math.sin(nh)*look,lz=c.z+Math.cos(nh)*look;
       const clear=roadAhead(c,nh,Math.max(.7,c.speed*dt+1))&&!blocked(c,lx,lz,nh,.18);
-      let target=clear?(Math.abs(delta)>.28?2.1:c.cruise):0;
+      let target=clear?(Math.abs(wrap((c.goal??c.heading)-c.heading))>.28?2.1:c.cruise):0;
       // Slow progressively behind a lead vehicle, and yield to cross traffic
       // predicted to occupy the same point. Stable list order breaks AI ties.
       const fx=Math.sin(nh),fz=Math.cos(nh);
@@ -39676,10 +39825,11 @@ const cityTraffic=(()=>{
         if(along<=0||along>25)continue;
         const ai=o.ambient&&!o.coasting;
         const vx=ai?Math.sin(o.heading)*o.speed:o.vx,vz=ai?Math.cos(o.heading)*o.speed:o.vz;
-        if(Math.abs(side)<(o.wid+c.wid)*.48){
+        const oncoming=ai&&Math.cos(o.heading-nh)<-.5;   // v1.0.19: an oncoming car only counts as 'ahead' if it is really in our lane
+        if(Math.abs(side)<(oncoming?Math.min(1.4,(o.wid+c.wid)*.48):(o.wid+c.wid)*.48)){
           const gap=along-(o.len+c.len)*.5-1.25;
           target=Math.min(target,Math.max(0,(vx*fx+vz*fz)+gap-c.speed*.95));
-        }else if(!ai||vehicles.list.indexOf(o)<vehicles.list.indexOf(c)){
+        }else if(!oncoming&&(!ai||vehicles.list.indexOf(o)<vehicles.list.indexOf(c))){   // v1.0.19: cars passing the other way in their own lane no longer count as crossing (they made the car stop dead)
           const rx=vx-fx*Math.max(c.speed,2),rz=vz-fz*Math.max(c.speed,2);
           const t=-(dx*rx+dz*rz)/(rx*rx+rz*rz+.001);
           if(t>0&&t<1.8&&Math.hypot(dx+rx*t,dz+rz*t)<(o.len+c.len)*.35)target=0;
@@ -39691,7 +39841,9 @@ const cityTraffic=(()=>{
         c.x=x;c.z=z;c.heading=nh;
         const surface=world.surfaceAt(x,z,c.y+.8).h;if(Number.isFinite(surface)&&Math.abs(surface-c.y)<.8)c.y+=(surface-c.y)*Math.min(1,dt*8);
         vehicles._place(c);
-      }else{c.speed=0;c.decision=0;}
+      }else{c.speed=0;c.decision=0;if(c.plan&&(c.stuck||0)>2)c.plan=null;
+        // v1.0.19: a car that stopped at the kerb part-way through a turn used to wait there forever (it can only turn while moving); after 1.5 s it may finish the turn on the spot
+        if((c.stuck||0)>1.5&&Math.abs(delta)>.02&&!roadAt(x,z)&&!blocked(c,c.x,c.z,nh)){c.heading=nh;vehicles._place(c);}}
       const listenerDistance=Math.hypot(c.x-px,c.z-pz);
       if(listenerDistance<9&&c.speed>3&&!c.wasNear)streetSound.play(c.cruise>5.5?'450445':'9111',.3*(1-listenerDistance/16),'trafficPass',2);
       c.wasNear=listenerDistance<(c.wasNear?12:9);
@@ -39699,7 +39851,7 @@ const cityTraffic=(()=>{
       if(c.speed>1)c.honked=false;
       c.stuck=(c.speed<.15?(c.stuck||0)+dt:0);
       // At dead ends or prolonged obstructions, retire offscreen rather than teleport through traffic.
-      if(c.stuck>12&&Math.hypot(c.x-px,c.z-pz)>34)erase(c);
+      if(c.stuck>(Math.hypot(c.x-px,c.z-pz)>30?6:12)&&Math.hypot(c.x-px,c.z-pz)>24)erase(c);   // v1.0.19: jammed cars out of the way are retired sooner (was 12 s and 34 m)
     }
   }
   return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn('GCA traffic paused:',e);}},roadAt};
@@ -39709,8 +39861,7 @@ function renderFrame(dt) {
   if (hud.started) {
     const place = areaKey === 'island' ? 'Glitch City' : areaKey === 'rookgaard' ? 'Mainland' : AREAS[areaKey].name;
     const safety = areaKey === 'island' ? 'No PvP' : inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) ? 'Safe zone' : pvpLocked() ? 'No PvP' : 'PvP';
-    const task = voyageQuest.completed ? 'Voyage Supplies completed' :
-      `Voyage Supplies · Rats ${voyageQuest.rats}/3 · Meat ${Math.min(5, voyageMeat())}/5`;
+    const task = 'Free roam';   // v1.0.19: the Looting Legends quest (Voyage Supplies) is not part of GCA
     hud.questSummary(place, safety, task);
     hud.questButton.hidden = menu.open || invUI.open || !!npcs.talking || !!voyage || !reportEl.hidden;
   }
@@ -39802,7 +39953,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 
 // City is loaded before engine initialization; URL hashes never select another map.
 // ---------------------------------------------------------------- map import
