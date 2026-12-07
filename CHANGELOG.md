@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.148: controller on the start screen, right stick scrolls the inventory
+
+- `games/looting-legends-playtest/` now serves v0.7.148 (was v0.7.147). Keeps `noindex, nofollow`.
+  - **Start screen with a controller:** the D-pad or left stick moves between Play, Start over, the name box and the first-visit body and skin choices, with a gold ring on the selected one. A presses and Start plays.
+  - **Inventory:** the right stick scrolls the section your selection is in, such as the backpack grid.
+- Rollback revision: `f217b54`.
+
 ## 2026-12-07 · Looting Legends v0.7.147: wind-up throws, random skips, bow draw
 
 - `games/looting-legends-playtest/` now serves v0.7.147 (was v0.7.146). Keeps `noindex, nofollow`.
