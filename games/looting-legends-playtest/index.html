@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.150 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.151 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9955,7 +9955,12 @@ class CharacterView {
     // wobble while badly hurt
     this.wobbleT += dt;
     const wb = this.hurtW || 0;
-    this.body.rotation.set(this.pitchLean + Math.sin(this.wobbleT * 1.7) * 0.05 * wb, 0, this.lean + Math.sin(this.wobbleT * 2.3) * 0.08 * wb, 'YXZ');
+    // v0.7.151 (owner: "if you tap the roll button while still moving upwards in the air your character should do a front flip"):
+    // s.flip 0..1 turns the whole body one full turn forward about the hips (there's no front-flip clip in the library, only
+    // backflips), eased so it tucks fast in the middle; the jump pose underneath reads as the tuck
+    const fl = s.flip > 0 && s.flip < 1 ? s.flip : 0, flipA = fl ? (fl * fl * (3 - 2 * fl)) * Math.PI * 2 : 0;
+    this.body.rotation.set(this.pitchLean + flipA + Math.sin(this.wobbleT * 1.7) * 0.05 * wb, 0, this.lean + Math.sin(this.wobbleT * 2.3) * 0.08 * wb, 'YXZ');
+    if (flipA) { const H = 0.55; this.body.position.set(0, H - H * Math.cos(flipA), -H * Math.sin(flipA)); } else if (this.body.position.y || this.body.position.z) this.body.position.set(0, 0, 0);
     this.speed = sp;
 
     if (!this.loaded) { this.phase = (this.phase + (sp * dt) / 2.2) % 1; return; }
@@ -10024,6 +10029,16 @@ class CharacterView {
     this.rollW = ease(this.rollW, s.dodging ? 1 : 0, s.dodging ? 30 : 12, dt);
     if (s.dodging) this.actions.roll.time = ROLL.start + s.dodgeU * (ROLL.end - ROLL.start);
 
+    // ---- v0.7.151 sneaking (owner: "if you arent moving and you tap B you should crouch and walk around in a 'sneak' position"):
+    // the library's Sneaky_Walk (moving) and Cautious_Crouch_Walk held still (standing), from leafling_moves.glb
+    this.sneakW = ease(this.sneakW || 0, s.sneak && s.grounded ? 1 : 0, 9, dt);
+    if (this.sneakW > 0.001 && !this.actions.sneak && this.clips.Sneaky_Walk_inplace && this.clips.Cautious_Crouch_Walk_Forward_inplace) {
+      this.actions.sneak = this.mixer.clipAction(this.clips.Sneaky_Walk_inplace); this.actions.sneak.play(); this.actions.sneak.setEffectiveWeight(0);
+      this.actions.sneakIdle = this.mixer.clipAction(this.clips.Cautious_Crouch_Walk_Forward_inplace); this.actions.sneakIdle.play(); this.actions.sneakIdle.setEffectiveWeight(0);
+      this.actions.sneakIdle.time = this.clips.Cautious_Crouch_Walk_Forward_inplace.duration * 0.25; this.actions.sneakIdle.timeScale = 0;
+    }
+    if (this.actions.sneak) this.actions.sneak.timeScale = clamp(sp / 0.95, 0.45, 1.8);
+
     // ---- preview clip (debug panel)
     let pW = 0;
     if (this.preview) {
@@ -10051,10 +10066,12 @@ class CharacterView {
     this.hurtW = ease(this.hurtW, hg, 3, dt);
     const hw = this.hurtW, mv = wW + wR + wS;
     if (this.actions.hurt) this.actions.hurt.timeScale = mv > 0.5 ? clamp(sp / 1.1, 0.7, 1.5) : 0.45;
+    const sk = this.actions.sneak ? this.sneakW : 0, nk = 1 - sk, mvS = clamp(sp / 0.4, 0, 1);   // v0.7.151: sneaking takes over the legs
     const W = {
-      idle: loco * wI * (1 - (this.actions.hurtIdle ? 1 : 0.6) * hw), walk: loco * wW * (1 - hw), run: loco * wR * (1 - hw), sprint: loco * wS * (1 - hw),
-      hurt: loco * hw * (mv + (this.actions.hurtIdle ? 0 : wI * 0.6)),
-      hurtIdle: loco * hw * wI,
+      idle: nk * loco * wI * (1 - (this.actions.hurtIdle ? 1 : 0.6) * hw), walk: nk * loco * wW * (1 - hw), run: nk * loco * wR * (1 - hw), sprint: nk * loco * wS * (1 - hw),
+      hurt: nk * loco * hw * (mv + (this.actions.hurtIdle ? 0 : wI * 0.6)),
+      hurtIdle: nk * loco * hw * wI,
+      sneak: sk * loco * mvS, sneakIdle: sk * loco * (1 - mvS),
       jump: a * (1 - this.fallMix), fall: a * this.fallMix, land: l, roll: r,
     };
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
@@ -16492,14 +16509,14 @@ class Creatures {
     const apart = !!(C && player && player.y != null && Math.abs(player.y - r.y) > 3 && C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z));
     r.calmT = Math.max(0, (r.calmT || 0) - dt);
     // provoked: peaceful folk (stand-in players, farm animals' defenders) fight back once you hit them
-    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < SIGHT || (r.aggro && pd < LEASH && !strayed) || !!player.always);
+    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < SIGHT * (player.sneak ? 0.45 : 1) || (r.aggro && pd < LEASH && !strayed) || !!player.always);
     if (!hunting && r.aggro) {
       // lost you: wander back toward its spawn and stay calm for a moment
       r.aggro = false; r.calmT = 4;
       r.home = { x: r.origin.x, z: r.origin.z };
       r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
     }
-    if (hunting && pd < SIGHT) r.aggro = true;
+    if (hunting && pd < SIGHT * (player && player.sneak ? 0.45 : 1)) r.aggro = true;   // v0.7.151: sneaking, they notice you at under half the distance
     const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
     r.want = 0; let faceOnly = false;
     // a swing that is under way lands part-way through
@@ -32491,7 +32508,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.150';
+const VERSION = '0.7.151';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -40814,8 +40831,12 @@ function surfaceMix() {
   return out;
 }
 let wasGrounded = true, airFor = 0;
+// v0.7.151: sneaking and the air flip
+const sneak = { on: false }, flip = { on: false, t: 0, dur: 0.5 }, SNEAK_SPEED = 0.8;   // sneaking: 80% of a walk
 function updateFootsteps(dt, speed) {
   if (!hero.loaded || health.dead) return;
+  steps.volume = STEP_VOL * (settings.data.stepVolume != null ? settings.data.stepVolume : 1) * (sneak.on ? 0.4 : 1);   // v0.7.151: soft steps when sneaking
+  if (flip.on) { flip.t += dt; if (flip.t >= flip.dur || (ctrl.grounded && flip.t > 0.12)) flip.on = false; }
   steps.setSurface(surfaceMix(), dt);
   const grounded = ctrl.grounded && !state.flying;
   steps.update(hero.phase || 0, speed, grounded, hero.footfalls);
@@ -41665,6 +41686,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
   hero.loadLibrary('assets/characters/leafling/leafling_combat.glb').catch((e) => console.warn('combat clips not loaded', e));
+  hero.loadLibrary('assets/characters/leafling/leafling_moves.glb').catch((e) => console.warn('sneak clips not loaded', e));   // v0.7.151: 81 KB, the sneak walks
 }).catch((err) => {
   console.error(err);
   hero.error = String(err && err.message || err);
@@ -41964,6 +41986,15 @@ function frameBody(now) {
   let steps = 0;
   while (acc >= SIM_DT) {
     const e = steps === 0 ? input.takeEdges() : {};
+    // v0.7.151 (owner): B in the air while still rising does a front flip; B standing still crouches into sneaking (B again, jump
+    // or sprint stands back up); B while moving still rolls (and ends sneaking)
+    let bUsed = false;
+    if (e.dodge && !stunned && !lowHp && !state.flying) {
+      if (!ctrl.grounded && ctrl.vel.y > 0.2 && !flip.on) { flip.on = true; flip.t = 0; flip.dur = Math.max(0.38, Math.min(0.62, ctrl.vel.y / 12)); bUsed = true; }
+      else if (ctrl.grounded && Math.hypot(wx, wz) < 0.2 && !ctrl.dodge && !combat.cur) { sneak.on = !sneak.on; bUsed = true; if (!seenTip('sneak')) hud.toast(sneak.on ? 'Sneaking: creatures notice you at under half the distance. B again, jump or sprint to stand up.' : 'You stand up.', 2.6); }
+      else if (sneak.on) sneak.on = false;
+    }
+    if (sneak.on && (e.jump || f.sprint)) sneak.on = false;
     prev = ctrl.snapshot();
     // god mode: double-tap jump toggles flying (like Minecraft creative)
     if (state.god && e.jump) {
@@ -41978,8 +42009,8 @@ function frameBody(now) {
       continue;
     }
     ctrl.step({
-      moveX: stunned ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
-      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !lowHp && !!e.dodge,
+      moveX: stunned ? 0 : wx * (combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on ? 'walk' : gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
+      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !lowHp && !!e.dodge && !bUsed,
     }, SIM_DT);
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
@@ -42094,6 +42125,7 @@ function renderFrame(dt) {
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
+    sneak: sneak.on, flip: flip.on ? Math.min(1, flip.t / flip.dur) : 0,   // v0.7.151
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
@@ -42135,7 +42167,7 @@ function renderFrame(dt) {
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) net.update(dt);
-  M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0) });
+  M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0), sneak: sneak.on });
   // v0.7.108: uncover the map round you; the inventory's map follows you while it is open
   if (hud.started) {
     M('automap'); try { automap.track(areaKey, world, ctrl.pos, automapExtra(world)); } catch (e) { console.warn('map', e); }
@@ -42184,7 +42216,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

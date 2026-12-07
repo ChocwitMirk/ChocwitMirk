@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.151: front flip and sneaking
+
+- `games/looting-legends-playtest/` now serves v0.7.151 (was v0.7.150). Keeps `noindex, nofollow`.
+  - **Front flip:** tap the roll button (B) while still rising in a jump and your character does a front flip.
+  - **Sneaking:** tap it standing still to crouch, then walk around sneaking. You move slower, your footsteps are softer, and creatures notice you at under half the distance. Tap it again, jump or sprint to stand up.
+  - New file: `assets/characters/leafling/leafling_moves.glb` (81 KB, the sneak walks from the animation library).
+- Rollback revision: `7cb6148`.
+
 ## 2026-12-07 · Looting Legends v0.7.150: louder footsteps, quiet boing
 
 - `games/looting-legends-playtest/` now serves v0.7.150 (was v0.7.149). Keeps `noindex, nofollow`.
