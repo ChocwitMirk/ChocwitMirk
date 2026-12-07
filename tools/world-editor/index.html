@@ -16939,11 +16939,18 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     }
     inGame(d) { if (this.game === 'all') return true; const g = this.gameOf(d); return g === 'shared' || g === this.game; }
     cityPacksOn() { const on = new Set(this.editor.importer.builtinEnabled()); return (CM.Importer.BUILTIN || []).some((b) => b.game === 'cities' && on.has(b.key)); }
-    async loadCityPacks() {
+    async loadCityPacks(noReload) {
       const keys = (CM.Importer.BUILTIN || []).filter((b) => b.game === 'cities').map((b) => b.key);
       for (const k of keys) { try { CM.emit('export:progress', { pct: Math.round(100 * keys.indexOf(k) / keys.length), msg: 'Loading city packs…' }); await this.editor.importer.setBuiltinEnabled(k, true); } catch (err) { CM.log(err.message, 'warn'); } }
       CM.emit('export:progress', { pct: 100, msg: 'City packs loaded' });
       this.render();
+      // v0.69.14: city objects already on the map were drawn as stand-ins; open the map again so they get their models
+      const ed = this.editor;
+      if (!noReload && ed.objects.all().some((o) => /^builtin_city-/.test(o.userData.cm.assetId))) {
+        const handle = ed.io.handle, dirty = ed.dirty;
+        await ed.io.loadText(ed.io.serialize(), ed.world.meta.name);
+        ed.io.handle = handle; ed.markDirty(dirty);
+      }
     }
     setGame(k) {
       this.game = k; try { localStorage.setItem('cm.assetGame', k); } catch (e) { /* private mode */ }
@@ -18768,6 +18775,8 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       CM.ui.alert('Starter map not found', `Couldn't load ${sm.label} from here. Use Open and pick the map file instead: in the game folder, assets\\areas\\tutorial_home_island.cmworld.`);
       return;
     }
+    // the starter city is made of the city packs: load them first (once per browser) so it opens with real models
+    if (prof.assetGame === 'cities' && ed.assetPanel && !ed.assetPanel.cityPacksOn()) await ed.assetPanel.loadCityPacks(true);
     ed.markDirty(false);
     await ed.io.loadText(text, sm.label);
     if (ed.world.meta.profile !== profileId) { ed.setProfile(profileId); ed.markDirty(false); }
