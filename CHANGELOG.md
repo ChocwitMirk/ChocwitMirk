@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.136: NoxiousOT-style tool enchanting
+
+- `games/looting-legends-playtest/` now serves v0.7.136 (was v0.7.135). Keeps `noindex, nofollow`.
+  - Farm tool blessings follow NoxiousOT's Magical Enchantment now. Cipfried uses an Orb of Enchantment to give a tool 1 or 2 attributes (prefix and suffix, each with its own rarity).
+  - An enchantment can never be redone. Salvaging it gives 50 magical dust, and 100 dust buys an orb. Cipfried also sells orbs.
+- Rollback revision: `3a8de54`.
+
 ## 2026-12-06 · Looting Legends v0.7.135 + World Editor v0.69.17
 
 - `games/looting-legends-playtest/` now serves v0.7.135 (was v0.7.134). Keeps `noindex, nofollow`.
