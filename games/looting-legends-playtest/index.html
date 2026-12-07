@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.133 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.134 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28238,6 +28238,7 @@ class InventoryUI {
       this.chestOpen = false; this.render();
     }
     else if (a === 'quests') { this.show(false); this.onQuests(); }
+    else if (a === 'build') { this.show(false); if (this.onBuild) this.onBuild(); }   // v0.7.134
     else if (a === 'characters') { this.charactersOpen = !this.charactersOpen; this.render(); }
     else if (a === 'legend') this.onLegend(v);
     else if (a === 'spend') { if (!inv.spendPoint()) msg = 'No points to spend. Level up by killing creatures.'; }
@@ -28402,6 +28403,7 @@ class InventoryUI {
         ${fullTxt(inv)}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
+        <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
         ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}`}
       </div>`;
@@ -30913,7 +30915,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.133';
+const VERSION = '0.7.134';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -36064,6 +36066,8 @@ async function spawnCreatures(type, n = 1) {
 let deathTimer = null;
 function hurt(amount, fromAngle = null, opts = {}) {
   if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
+  // v0.7.134 (owner: "If you get attacked anytime in build mode you automatically go out of build mode")
+  if (build.active) { build.setActive(false); hud.toast('You were attacked: build mode off'); }
   amount = Math.max(1, Math.round(amount));
   if (opts.by && !opts.by.adventurer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
   const guard = buff('guard');
@@ -36420,6 +36424,9 @@ const automap = new Automap();
 invUI.automap = automap;
 invUI.allies = () => creatures.friends;
 invUI.onQuests = openQuestLog;
+// v0.7.134 (owner: "they should be accessed inside the inventory menu - you should be able to turn on build mode")
+invUI.onBuild = () => { build.toggle(); if (build.active) hud.toast(input.device === 'gamepad' ? 'Build mode: RT place · LB/RB turn · B to leave' : 'Build mode: click to place · Q/E turn · B or Esc to leave'); };
+invUI.buildOn = () => build.active;
 invUI.mapFacing = () => ctrl.facing;
 let automapT = 0;
 const automapExtra = (w) => (w && w.home ? { colors: w.home.colors, detail: w.home.detail } : w && w.rook ? { colors: w.rook.colors, detail: w.rook.detail } : {});
