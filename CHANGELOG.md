@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.147: wind-up throws, random skips, bow draw
+
+- `games/looting-legends-playtest/` now serves v0.7.147 (was v0.7.146). Keeps `noindex, nofollow`.
+  - **Wind-up:** hold Attack to wind up a small stone or draw a bow, and let go to throw or shoot. Full power takes about 1.2 s for stones and 1 s for bows.
+    - A power bar shows while you hold, and the camera trembles a little once you're fully wound up or fully drawn.
+    - A half-drawn bow hits softer.
+  - **Skips:** every touch on the water is a roll that depends on the angle, speed and luck. A perfect full-power flat throw gets about 6 skips; 15 or more is rare and 40 or more about one in a million. Weak or steep throws get none.
+    - You get a message for a new personal record.
+  - **Stone in hand:** small stones now show in your hand.
+- Rollback revision: `0691317`.
+
 ## 2026-12-07 · Looting Legends v0.7.146: skipping stones
 
 - `games/looting-legends-playtest/` now serves v0.7.146 (was v0.7.145). Keeps `noindex, nofollow`.
