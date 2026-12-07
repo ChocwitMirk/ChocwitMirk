@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 17:45 ET — Claude 4 — Looting Legends v0.7.161
+- `games/looting-legends-playtest/index.html` → v0.7.161: the cheeks from Levi's BasichHumanBooty model, exactly as modelled, on the base character (skin colour, moving with the body, covered by trousers and outfits). Replaces v0.7.160's reshaped body.
+
 ## 2026-12-07 17:20 ET — Claude 4 — Looting Legends v0.7.160
 - `games/looting-legends-playtest/index.html` → v0.7.160: the base character has a little booty (shaped on the body, from Levi's BasichHumanBooty model).
 
