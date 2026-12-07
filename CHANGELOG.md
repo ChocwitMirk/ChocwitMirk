@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 15:55 ET — Claude 4 — Looting Legends v0.7.157
+- `games/looting-legends-playtest/index.html` → v0.7.157: proximity voice chat in multiplayer (Menu → Multiplayer: microphone off / push to talk (Y) / open mic).
+
 ## 2026-12-07 15:40 ET — Claude 4 — Looting Legends v0.7.156
 - `games/looting-legends-playtest/index.html` → v0.7.156: drop a whole backpack, your grave on the map, the Beacon of the Fallen spell, the phoenix loot drop, swapped stone icons, the item name under the backpack, and no dark dot in first person.
 

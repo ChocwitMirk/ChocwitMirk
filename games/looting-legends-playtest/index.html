@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.156 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.157 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10818,6 +10818,201 @@ function blurWeights(pts, R) {
 return { get CLOTH_COLORS() { return CLOTH_COLORS; }, get CLOTH_PARTS() { return CLOTH_PARTS; }, get leafTris() { return leafTris; }, get bodyTris() { return bodyTris; }, get cutPiece() { return cutPiece; }, get Clothes() { return Clothes; } };
 })();
 
+// ===== app/net/voice.js
+__M["app/net/voice.js"] = (() => {
+// v0.7.157 (owner: "we def need prox chat for multiplayer"): proximity voice chat for the peer-to-peer test games.
+//
+// Every player in a game gets a direct voice line to every other player (WebRTC audio calls through PeerJS, the same
+// connection the game already uses). Of each pair, the player whose PeerJS id sorts first places the call.
+// What you hear depends on where they stand:
+//   · full volume within NEAR metres, fading to silence at FAR metres, and nothing from a player on another map;
+//   · "Directional voices" (on by default) also places the voice left / right / behind you (best with headphones). Off, the
+//     voice comes out of a plain audio element, which the browser's echo cancelling handles best (laptop speakers).
+// Your microphone: Off (default; you still hear everyone), Push to talk (hold Y) or Open mic. The browser asks for the
+// microphone the first time you turn it on. The line always carries a stream; with the mic off it's silence, so turning
+// the mic on later needs no new call.
+// Settings are kept in this browser (localStorage 'll.voice').
+
+const NEAR = 4, FAR = 30;          // metres
+const KEY = 'll.voice';
+const VOICE_MODES = [['off', 'Off'], ['ptt', 'Push to talk (hold Y)'], ['open', 'Open mic']];
+
+class Voice {
+  static MODES = VOICE_MODES;
+  constructor(net) {
+    this.net = net;
+    this.s = { mode: 'off', vol: 1, dir: true };
+    try { Object.assign(this.s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) { /* defaults */ }
+    this.ac = null; this.out = null;          // our outgoing stream: mic → gate → out (a MediaStream destination)
+    this.mic = null; this.micSrc = null; this.gate = null;
+    this.calls = new Map();                   // player id -> { call, el, src, gain, pan, an, level, speaking }
+    this.pttDown = false;
+    this.micError = '';
+    this.talking = false;
+    if (typeof window !== 'undefined') {
+      const typing = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+      window.addEventListener('keydown', (e) => { if (e.code === 'KeyY' && !e.repeat && !typing()) { this.pttDown = true; this._gate(); } });
+      window.addEventListener('keyup', (e) => { if (e.code === 'KeyY') { this.pttDown = false; this._gate(); } });
+      window.addEventListener('blur', () => { this.pttDown = false; this._gate(); });
+      // browsers only start audio after a click or key press
+      const wake = () => { if (this.ac && this.ac.state === 'suspended') this.ac.resume().catch(() => {}); };
+      window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
+      this.badge = document.createElement('div');
+      this.badge.style.cssText = 'position:fixed;left:14px;bottom:70px;z-index:30;font:600 12px system-ui,sans-serif;color:#eaffea;background:rgba(10,40,14,.7);padding:4px 9px;border-radius:7px;pointer-events:none';
+      this.badge.hidden = true;
+      document.body.appendChild(this.badge);
+    }
+  }
+  save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (_) { /* storage off */ } }
+  _ctx() {
+    if (this.ac) return this.ac;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ac = new AC();
+    this.gate = this.ac.createGain(); this.gate.gain.value = 0;
+    this.out = this.ac.createMediaStreamDestination();
+    this.gate.connect(this.out);
+    return this.ac;
+  }
+  /** the stream we send: silence until the mic is on and open */
+  stream() { this._ctx(); return this.out.stream; }
+
+  // ---- settings (Menu → Multiplayer)
+  async setMode(mode) {
+    this.s.mode = mode; this.save(); this.micError = '';
+    if (mode !== 'off') await this._openMic();
+    else this._closeMic();
+    this._gate();
+  }
+  setVolume(v) { this.s.vol = Math.max(0, Math.min(2, +v || 0)); this.save(); }
+  setDirectional(on) {
+    this.s.dir = !!on; this.save();
+    // rebuild each player's output path
+    for (const [id, v] of this.calls) if (v.stream) { this._unplug(v); this._plug(id, v, v.stream); }
+  }
+  async _openMic() {
+    if (this.mic) return;
+    try {
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      this._ctx();
+      this.micSrc = this.ac.createMediaStreamSource(this.mic);
+      this.micSrc.connect(this.gate);
+    } catch (e) {
+      console.warn('voice mic', e);
+      this.micError = e && e.name === 'NotAllowedError' ? 'The microphone was blocked. Allow it in the browser (the icon left of the address bar), then pick the mode again.' : 'No microphone found.';
+      this.s.mode = 'off'; this.save();
+    }
+  }
+  _closeMic() {
+    try { this.micSrc && this.micSrc.disconnect(); } catch (_) { /* gone */ }
+    if (this.mic) for (const t of this.mic.getTracks()) t.stop();
+    this.mic = null; this.micSrc = null;
+  }
+  _gate() {
+    const open = !!this.mic && this.net.on && (this.s.mode === 'open' || (this.s.mode === 'ptt' && this.pttDown));
+    this.talking = open;
+    if (this.gate) this.gate.gain.setTargetAtTime(open ? 1 : 0, this.ac.currentTime, 0.02);
+  }
+
+  // ---- calls
+  /** the PeerJS id of a player (the host's player id is 'h') */
+  _peerId(id) { return id === 'h' ? this.net.hostPeerId() : id; }
+  /** make sure we have a voice line to this player (called when they appear) */
+  connect(id) {
+    const N = this.net;
+    if (!N.peer || !N.on || this.calls.has(id)) return;
+    const mine = N.peer.id, theirs = this._peerId(id);
+    if (!theirs || theirs === mine) return;
+    if (mine > theirs) return;           // they call us
+    try {
+      const call = N.peer.call(theirs, this.stream(), { metadata: { id: N.myId } });
+      if (call) this._track(id, call);
+    } catch (e) { console.warn('voice call', e); }
+  }
+  /** someone called us */
+  incoming(call) {
+    const N = this.net, from = call.peer;
+    const id = from === N.hostPeerId() ? 'h' : from;
+    const old = this.calls.get(id); if (old) this.hangup(id);
+    try { call.answer(this.stream()); } catch (e) { console.warn('voice answer', e); return; }
+    this._track(id, call);
+  }
+  _track(id, call) {
+    const v = { call, el: null, src: null, gain: null, pan: null, an: null, level: 0, speaking: false, stream: null };
+    this.calls.set(id, v);
+    call.on('stream', (st) => { if (this.calls.get(id) !== v || v.stream) return; v.stream = st; this._plug(id, v, st); });
+    call.on('close', () => { if (this.calls.get(id) === v) { this._unplug(v); this.calls.delete(id); } });
+    call.on('error', (e) => { console.warn('voice', e); if (this.calls.get(id) === v) { this._unplug(v); this.calls.delete(id); } });
+  }
+  _plug(id, v, st) {
+    const ac = this._ctx();
+    // Chrome only lets a WebRTC stream into Web Audio while an audio element also plays it
+    v.el = new Audio(); v.el.autoplay = true; v.el.srcObject = st; v.el.muted = this.s.dir; v.el.volume = 0;
+    v.el.play().catch(() => {});
+    v.src = ac.createMediaStreamSource(st);
+    v.an = ac.createAnalyser(); v.an.fftSize = 512; v.buf = new Uint8Array(v.an.fftSize);
+    v.src.connect(v.an);
+    if (this.s.dir) {
+      v.gain = ac.createGain(); v.gain.gain.value = 0;
+      v.pan = ac.createPanner(); v.pan.panningModel = 'HRTF'; v.pan.distanceModel = 'linear'; v.pan.refDistance = 1; v.pan.maxDistance = 1e4; v.pan.rolloffFactor = 0;   // distance is our own gain
+      v.src.connect(v.gain); v.gain.connect(v.pan); v.pan.connect(ac.destination);
+    }
+  }
+  _unplug(v) {
+    for (const n of [v.src, v.gain, v.pan, v.an]) { try { n && n.disconnect(); } catch (_) { /* gone */ } }
+    if (v.el) { try { v.el.pause(); v.el.srcObject = null; } catch (_) { /* gone */ } }
+    v.el = v.src = v.gain = v.pan = v.an = null;
+  }
+  hangup(id) {
+    const v = this.calls.get(id); if (!v) return;
+    this.calls.delete(id);
+    this._unplug(v);
+    try { v.call.close(); } catch (_) { /* gone */ }
+  }
+  stop() { for (const id of [...this.calls.keys()]) this.hangup(id); this._gate(); }
+
+  /** each frame: volume and direction from where everyone stands. me = { x, y, z }, cam = the camera */
+  update(me, cam, players) {
+    if (!this.net.on) { if (this.badge) this.badge.hidden = true; return; }
+    { const open = !!this.mic && (this.s.mode === 'open' || (this.s.mode === 'ptt' && this.pttDown)); if (open !== this.talking) this._gate(); }
+    for (const rp of players) if (!this.calls.has(rp.id)) this.connect(rp.id);
+    const ac = this.ac;
+    if (ac && cam) {
+      const L = ac.listener, p = cam.position, f = cam.getWorldDirection(this._f || (this._f = cam.position.clone())), u = cam.up, t = ac.currentTime;
+      if (L.positionX) { L.positionX.setTargetAtTime(p.x, t, 0.05); L.positionY.setTargetAtTime(p.y, t, 0.05); L.positionZ.setTargetAtTime(p.z, t, 0.05);
+        L.forwardX.setTargetAtTime(f.x, t, 0.05); L.forwardY.setTargetAtTime(f.y, t, 0.05); L.forwardZ.setTargetAtTime(f.z, t, 0.05);
+        L.upX.setTargetAtTime(u.x, t, 0.05); L.upY.setTargetAtTime(u.y, t, 0.05); L.upZ.setTargetAtTime(u.z, t, 0.05); }
+      else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    }
+    const byId = new Map(players.map((rp) => [rp.id, rp]));
+    for (const [id, v] of this.calls) {
+      const rp = byId.get(id);
+      let k = 0;
+      if (rp && rp.here) {
+        const d = Math.hypot(rp.x - me.x, rp.y - me.y, rp.z - me.z);
+        k = d <= NEAR ? 1 : d >= FAR ? 0 : Math.pow(1 - (d - NEAR) / (FAR - NEAR), 1.6);
+      }
+      k *= this.s.vol; v.k = k;
+      if (v.gain && ac) { v.gain.gain.setTargetAtTime(k, ac.currentTime, 0.08); if (rp && v.pan.positionX) { v.pan.positionX.value = rp.x; v.pan.positionY.value = rp.y + 1.5; v.pan.positionZ.value = rp.z; } else if (rp) v.pan.setPosition(rp.x, rp.y + 1.5, rp.z); }
+      else if (v.el) v.el.volume = Math.max(0, Math.min(1, k));
+      // are they talking? (for the speaker mark over their name)
+      if (v.an) {
+        v.an.getByteTimeDomainData(v.buf); let s = 0; for (let i = 0; i < v.buf.length; i += 4) { const a = (v.buf[i] - 128) / 128; s += a * a; }
+        v.level = v.level * 0.8 + Math.sqrt(s / (v.buf.length / 4)) * 0.2;
+        v.speaking = v.level > 0.02 && k > 0.01;
+      }
+    }
+    if (this.badge) {
+      const t = this.s.mode === 'off' ? '' : this.talking ? '🎙 Talking' : this.s.mode === 'ptt' ? '🎙 Hold Y to talk' : '';
+      this.badge.textContent = t; this.badge.hidden = !t;
+      this.badge.style.background = this.talking ? 'rgba(20,110,40,.85)' : 'rgba(10,12,18,.55)';
+    }
+  }
+  speaking(id) { const v = this.calls.get(id); return !!(v && v.speaking); }
+}
+
+return { get VOICE_MODES() { return VOICE_MODES; }, get Voice() { return Voice; } };
+})();
+
 // ===== app/net/p2p.js
 __M["app/net/p2p.js"] = (() => {
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?" → share "Everything"):
@@ -10837,6 +11032,7 @@ __M["app/net/p2p.js"] = (() => {
 const { CharacterView } = __M["app/view/character.js"];
 const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
+const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const ROOM_PREFIX = 'looting-legends-test-';
@@ -10900,11 +11096,13 @@ class Net {
     this.hostArea = null;
     this.lastBuild = new Map();   // area -> Map(id -> json) last build state sent / applied
     this.onChange = null;     // UI refresh
+    this.voice = new Voice(this);
     this._ui();
   }
 
   // ------------------------------------------------------------------ connection
   get on() { return this.mode === 'host' || this.mode === 'client'; }
+  hostPeerId() { return this.code ? ROOM_PREFIX + this.code : null; }
   get isHost() { return this.mode === 'host'; }
   get isClient() { return this.mode === 'client'; }
   /** client in the host's area: the host's creatures and buildings are shown instead of our own */
@@ -10928,6 +11126,7 @@ class Net {
       if (!this.peer) throw new Error('No free room code, try again');
       this.mode = 'host'; this.myId = 'h'; this.hostArea = this.ctx.areaKey();
       this.peer.on('connection', (c) => this._hostAccept(c));
+      this.peer.on('call', (call) => this.voice.incoming(call));   // v0.7.157: voice
       this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (_) { /* gone */ } });
       this._setStatus(`Hosting · room code ${this.code}`, 'host');
       this._chatLine(null, `You're hosting. Friends join with the code ${this.code} (Menu → Multiplayer).`);
@@ -10948,6 +11147,7 @@ class Net {
         p.on('error', (e) => rej(e));
       });
       this.peer.on('error', (e) => this._peerError(e));
+      this.peer.on('call', (call) => this.voice.incoming(call));   // v0.7.157: voice
       const c = this.peer.connect(ROOM_PREFIX + code, { reliable: true, serialization: 'json' });
       // listen before the channel opens: the host's welcome can arrive straight away
       const early = [];
@@ -10971,6 +11171,7 @@ class Net {
     for (const c of this.conns.values()) { try { c.close(); } catch (_) { /* gone */ } }
     this.conns.clear();
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    this.voice.stop();
     try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
     this.peer = null; this.mode = 'off'; this.code = '';
     if (was === 'client') this._endMirror(true);
@@ -11094,6 +11295,7 @@ class Net {
     return rp;
   }
   _dropRemote(id) {
+    this.voice.hangup(id);
     this._applyPets(id, { a: null, p: [] });
     const rp = this.remotes.get(id);
     if (!rp) return;
@@ -11144,8 +11346,16 @@ class Net {
       rp.tag.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1), 0);
       const st = this._interp(rp, now - INTERP_DELAY);
       if (!st) continue;
+      // v0.7.157: a speaker mark over the name while they talk
+      if (!rp.spk) { rp.spk = nameTag('🔊'); rp.spk.scale.set(0.9, 0.225, 1); rp.view.root.add(rp.spk); }
+      rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id);
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
     }
+    // v0.7.157: proximity voice: louder the closer they stand, nothing from another map
+    try {
+      const me = c.myPos(), list = [...this.remotes.values()].map((rp) => { const P = rp.view.root.position; return { id: rp.id, here: rp.area === area && rp.view.root.visible && !rp.dead, x: P.x, y: P.y, z: P.z }; });
+      this.voice.update(me, c.camera, list);
+    } catch (e) { if (!this._vw) { this._vw = 1; console.warn('voice', e); } }
     this.petT = (this.petT || 0) - dt;
     if (this.petT <= 0) { this.petT = 0.2; this._sendPets(); }
     if (this.isHost) {
@@ -32886,7 +33096,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.156';
+const VERSION = '0.7.157';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33297,6 +33507,13 @@ class Menu {
           <p class="note">Peer-to-peer test games: one player hosts, friends join with the room code. You share the world: each other, the host's creatures, buildings, and loot (the killing blow gets the body). Needs an internet connection.</p>
           ${body}
           <p class="note">${esc(N.status || '')}</p>
+          ${N.voice ? `<div class="group" style="margin-top:8px"><h4>Voice chat (proximity)</h4>
+            <p class="note">You hear players near you: full volume within 4 m, fading out by 30 m, and nobody on another map. Your microphone is off until you pick a mode; the browser asks for it the first time.</p>
+            <div class="row"><span>Your microphone</span><select id="mp-vmode">${N.voice.constructor.MODES.map(([k, l]) => `<option value="${k}" ${N.voice.s.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+            <div class="row"><span>Voices volume</span><input id="mp-vvol" type="range" min="0" max="2" step="0.05" value="${N.voice.s.vol}"></div>
+            <div class="row"><span>Directional voices (best with headphones)</span><input id="mp-vdir" type="checkbox" ${N.voice.s.dir ? 'checked' : ''}></div>
+            ${N.voice.micError ? `<p class="note" style="color:#ff9a7a">${esc(N.voice.micError)}</p>` : ''}
+            <p class="note">Push to talk is the Y key. On a controller, use Open mic for now. On laptop speakers, turn Directional voices off so the browser can cancel the echo.</p></div>` : ''}
           <details style="margin-top:8px"><summary>Relay server (if friends can't connect)</summary>
             <p class="note">Some home and school networks block direct connections. A relay (TURN) server passes the game through instead. Make a free account at Open Relay (metered.ca, 20 GB a month free) and paste what it gives you. Everyone in the game should use the same relay.</p>
             <div class="row"><span>TURN address(es)</span><input id="mp-turn-url" placeholder="turn:...:443?transport=tcp" style="width:220px" value="${esc((N.relay() || {}).url || '')}"></div>
@@ -33310,6 +33527,10 @@ class Menu {
           if (j) j.onclick = () => N.join(c.value);
           if (c) c.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') N.join(c.value); };
           if (l) l.onclick = () => N.leave();
+          const vm = this.root.querySelector('#mp-vmode'), vv = this.root.querySelector('#mp-vvol'), vd = this.root.querySelector('#mp-vdir');
+          if (vm) vm.onchange = async () => { await N.voice.setMode(vm.value); this.render(); };
+          if (vv) vv.oninput = () => N.voice.setVolume(+vv.value);
+          if (vd) vd.onchange = () => N.voice.setDirectional(vd.checked);
           this.root.querySelectorAll('#mp-turn-url,#mp-turn-user,#mp-turn-pass').forEach((i) => { i.onkeydown = (e) => e.stopPropagation(); });
           const ts = this.root.querySelector('#mp-turn-save');
           if (ts) ts.onclick = () => { N.setRelay({ url: this.root.querySelector('#mp-turn-url').value.trim(), user: this.root.querySelector('#mp-turn-user').value.trim(), pass: this.root.querySelector('#mp-turn-pass').value }); this.ctx.toast && this.ctx.toast('Relay saved — used the next time you host or join', 2); };
@@ -41775,6 +41996,7 @@ net = new Net({
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
   myPos: () => ctrl.pos,
+  camera,   // v0.7.157: voices come from where players stand, heard from the camera
   showHit: (c, lost, power, from) => {
     blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, power, Math.atan2(c.x - from.x, c.z - from.z), c.def.race);
     spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, String(lost), bloodColor(c), { h: 0.2 });
