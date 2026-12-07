@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.140 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.141 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -884,6 +884,18 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #inv .slot-name {color:#c5bcae;font:500 10px system-ui}
 #inv .pd-stat {align-self:stretch;height:auto;gap:3px;color:#ffe3ad;font-size:15px}
 #inv .pd-stat small {color:#d0bc97}
+#inv .inv-outfit {margin:6px 0 10px;padding:8px;border:1px solid rgba(214,180,120,.35);border-radius:8px;background:rgba(0,0,0,.18)}
+#inv .inv-outfit .of-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+#inv .inv-outfit small {color:#c9b48c}
+#inv .inv-outfit h5 {margin:10px 0 4px;color:#f0d79c;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+#inv .inv-outfit .swatches {display:flex;flex-wrap:wrap;gap:4px}
+#inv .inv-outfit .swatch {width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer}
+#inv .inv-outfit .swatch.on {border-color:#ffd56b;box-shadow:0 0 0 2px rgba(255,213,107,.4)}
+#inv .inv-outfit .swatch.pfocus, #inv .inv-outfit .btn.pfocus {outline:3px solid #ffd56b;outline-offset:1px}
+#inv .inv-outfit .btn {font:inherit;font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,180,120,.5);background:rgba(80,55,30,.6);color:#f3e6c8;cursor:pointer}
+#inv .inv-outfit .btn[disabled] {opacity:.5;cursor:default}
+#inv .inv-outfit .of-skin {margin:3px 0}
+#inv .inv-outfit .of-skinpal {margin-top:6px}
 #inv .pd-stat.two {gap:0;font-size:12px;line-height:1.05;padding:1px 0;overflow:hidden}
 #inv .pd-stat.two small {font-size:8px;letter-spacing:.03em}
 #inv .pd-stat.two b+small {margin-top:2px}
@@ -4848,7 +4860,7 @@ __M["app/data/tokens.js"] = (() => {
 const LOOT_TOKEN = 40209;
 const LOOT_TOKEN_FILE = 'assets/items/loot_token.glb';
 const TOKEN_GOODS = [
-  { id: LOOT_TOKEN, name: 'loot token', kind: 'currency', art: 'loot_token', icon: '🪙', weight: 0.05,
+  { id: LOOT_TOKEN, name: 'loot token', kind: 'currency', art: 'loot_token', icon: '🟠', weight: 0.05,
     desc: 'A gold and silver Loot Token. A currency of its own, apart from gold, for trading with players and special shops.' },
 ];
 
@@ -4862,12 +4874,35 @@ __M["app/data/coins.js"] = (() => {
 // Their look is the World Editor's coin model (CM.coins in the editor's looting-legends-props.js, synced into the game):
 // a stack looks the way Tibia's sprite does for its count. Changing coins and the bank: game/bank.js (the bankers).
 const COIN_GOODS = [
-  { id: 2148, name: 'gold coin', kind: 'coin', icon: '🪙', weight: 0, value: 1, desc: '100 gold coins make 1 platinum coin at a banker.' },
+  { id: 2148, name: 'gold coin', kind: 'coin', icon: '🟡', weight: 0, value: 1, desc: '100 gold coins make 1 platinum coin at a banker.' },
   { id: 2152, name: 'platinum coin', kind: 'coin', icon: '⚪', weight: 0, value: 100, desc: 'Worth 100 gold. 100 platinum coins make 1 crystal coin at a banker.' },
   { id: 2160, name: 'crystal coin', kind: 'coin', icon: '🔷', weight: 0, value: 10000, desc: 'Worth 10,000 gold (100 platinum).' },
 ];
 
 return { get COIN_GOODS() { return COIN_GOODS; } };
+})();
+
+// ===== app/data/mushrooms.js
+__M["app/data/mushrooms.js"] = (() => {
+// v0.7.141 (owner, 12/07/2026: "some mushrooms should be pickable (have them match the tibia sprites for the different types of
+// mushrooms, have item ids match them as well)"): Tibia's food mushrooms by server id (9.86 items.xml), weights from it
+// (white 0.40 oz ... fire 0.10 oz). They grow in the wild (view/wild-mushrooms.js) and you eat them like other food.
+// Their models are the World Editor's (CM.tibiaMushrooms), so the editor's props and the game's look the same.
+// 2796 green mushroom was already in data/goods.js.
+const MUSHROOM_GOODS = [
+  { id: 2787, name: 'white mushroom', kind: 'food', icon: '🍄', eat: 3, weight: 0.4 },
+  { id: 2788, name: 'red mushroom', kind: 'food', icon: '🍄', eat: 2, weight: 0.5 },
+  { id: 2789, name: 'brown mushroom', kind: 'food', icon: '🍄', eat: 4, weight: 0.2 },
+  { id: 2790, name: 'orange mushroom', kind: 'food', icon: '🍄', eat: 5, weight: 0.3 },
+  { id: 2791, name: 'wood mushroom', kind: 'food', icon: '🍄', eat: 5, weight: 0.3 },
+  { id: 2792, name: 'dark mushroom', kind: 'food', icon: '🍄', eat: 2, weight: 0.1 },
+  { id: 2793, name: 'some mushrooms', kind: 'food', icon: '🍄', eat: 2, weight: 0.1 },
+  { id: 2795, name: 'fire mushroom', kind: 'food', icon: '🍄', eat: 4, weight: 0.1 },
+];
+// how often each kind grows in the wild (common to rare)
+const WILD_MUSHROOMS = [[2789, 5], [2793, 5], [2792, 4], [2787, 4], [2791, 3], [2790, 2], [2788, 2], [2796, 1.5], [2795, 1]];
+
+return { get MUSHROOM_GOODS() { return MUSHROOM_GOODS; }, get WILD_MUSHROOMS() { return WILD_MUSHROOMS; } };
 })();
 
 // ===== app/data/goods.js
@@ -4877,6 +4912,7 @@ const { CAPTURE_GOODS } = __M["app/data/capture.js"];
 const { FARM_TOOL_GOODS } = __M["app/game/farm-tools.js"];
 const { TOKEN_GOODS } = __M["app/data/tokens.js"];
 const { COIN_GOODS } = __M["app/data/coins.js"];
+const { MUSHROOM_GOODS } = __M["app/data/mushrooms.js"];
 // Items you use rather than wear: potions, tools and materials. Ids, names and
 // weights are the server's (items.xml, Tibia 9.86); potion values follow the
 // server's potions script. art = the model in assets/items.glb (view/item-art.js).
@@ -5000,6 +5036,7 @@ const GOODS = [
   ...FARM_TOOL_GOODS,
   ...TOKEN_GOODS,
   ...COIN_GOODS,
+  ...MUSHROOM_GOODS,
 ];
 
 // held-weapon models by item name (anything not listed keeps the built-in model)
@@ -6144,8 +6181,8 @@ NPCS.Xodet = {
 };
 
 // v0.7.140 (owner: "you can also deposit your gold into the bank and withdraw it at differnt bank locations"): Tibia's bankers.
-// One account for all of them. Naji is Thais' banker in Tibia, Paulie Rookgaard's. Naji stands by the Home Island campfire,
-// Paulie west of the Mainland temple; the World Editor can place either (Game > Banker spawn).
+// One account for all of them. Naji is Thais' banker in Tibia, Paulie Rookgaard's. Paulie stands west of the Mainland temple.
+// v0.7.141 (owner): no banker on the Home Island (the tutorial). Naji waits for a Mainland spot; the World Editor can place either.
 NPCS.Naji = bankerDef('Naji', 'Yes? What may I do for you, |PLAYERNAME|? Bank business, perhaps? Your balance, a deposit, a withdrawal, or changing coins?');
 NPCS.Paulie = bankerDef('Paulie', 'Welcome to the bank, |PLAYERNAME|! Your balance, a deposit, a withdrawal, or changing coins: what can I do for you?');
 
@@ -8086,6 +8123,7 @@ class Input {
     resolve(code);
   }
 
+  frameStick() { return this.device === 'gamepad' && this._lstick ? this._lstick : [0, 0]; }   // v0.7.141
   held(action) { return (this.bindings[action] || []).some((c) => this.keys.has(c)); }
 
   readPad() {
@@ -8152,6 +8190,8 @@ class Input {
       if (active) { this.device = 'gamepad'; this.padName = pad.id; }
 
       if (mv[2] > 0) { f.moveX = mv[0]; f.moveY = -mv[1]; f.analog = true; }
+      f.rstick = lk[2] > 0 ? [lk[0], -lk[1]] : [0, 0];
+      this._lstick = mv[2] > 0 ? [mv[0], -mv[1]] : [0, 0];   // v0.7.141: the left stick, for menus that step with it   // v0.7.141: the right stick itself (up = +), for the net's Ape Escape flicks
 
       // look: degrees/second at full tilt, with a short ramp-up boost when held at the edge
       if (lk[2] > 0.92) this.lookHold += dt; else this.lookHold = 0;
@@ -8297,6 +8337,8 @@ const NAMES = ['atk_big1', 'atk_big2', 'atk_wave', 'atk_missile', 'atk_strike', 
   ...Array.from({ length: 13 }, (_, i) => 'whoosh_' + String(i + 1).padStart(2, '0')),
   // v0.7.94: under the sea (the owner's clips): the plunge on arrival and a distant rumble now and then
   'uw_explosion', 'uw_rumble',
+  // v0.7.141 (owner's clips): a distant rumble and roar deep in a cave (mavopix), and the bear's growl (universfield)
+  'cave_distant', 'bear_growl',
   // v0.7.99: the level-up fanfare (the owner's 8-bit clip with chorus, echo and stereo width added)
   'level_up',
   // v0.7.100: a skill going up (fishing, shielding, magic level...): the owner's universfield clip
@@ -8511,6 +8553,9 @@ const LOOPS = {
   // through the water (louder the faster you go)
   underwater: ['amb_underwater', 19.4735, 0.9],
   swim:       ['amb_underwater_move', 43.552, 2.2],
+  // v0.7.141 (owner: "shouldnt hear birds inside the caves, use cave drop sounds thats in downloads"): water dripping in a cave
+  // (the owner's solarmusic clip, crossfaded into a 21.6 s loop)
+  caveDrip:   ['amb_cave_drip', 21.6147, 0.7],
 };
 const MUSIC = new Set(['title', 'forest', 'cave', 'battle', 'jungle', 'desert']);
 // v0.7.112: the music of each area (an area not listed has "Thick Forest"). Jungle and desert are kept for the
@@ -8610,6 +8655,12 @@ function ambient(env) {
   const h = env.hour;
   const night = h >= 12 ? smooth(18.5, 20.5, h) : 1 - smooth(5, 7, h);
   const out = env.indoor ? 0.12 : 1;              // caves and cellars: the outside only faintly
+  // v0.7.141 (owner): inside a cave no birds or crickets at all (and hardly any wind); water drips instead
+  if (env.cave) {
+    const c = { wind: 0.12, caveDrip: 1 };
+    if (env.rain) c.rain = 0.12;
+    return c;
+  }
   t.wind = 0.8 * out;
   t.birds = (1 - night) * 0.9 * out * (env.rain ? 0.35 : 1);
   t.crickets = night * 0.9 * out * (env.rain ? 0.5 : 1);
@@ -18601,6 +18652,8 @@ function pose(key, obj) {
   const g = new THREE.Group(); g.add(obj);
   const catalogId = /^(?:file|batch):(\d+)(?:#|$)/.exec(key);
   if (catalogId && isBasicSharedItem(Number(catalogId[1]))) obj.rotation.set(0.28, -0.35, 0.06);
+  else if (key === 'loot_token') obj.rotation.set(0.28, -0.4, 0);   // v0.7.141: the token's face toward you (it was edge-on)
+  else if (/^mush-/.test(key)) obj.rotation.set(0.45, -0.5, 0);   // v0.7.141: a mushroom from a little above
   else if (/^coin-/.test(key)) obj.rotation.set(0.72, -0.35, 0);   // v0.7.140: a coin pile seen from above at a slant, like Tibia's sprite
   else if (/^rune/.test(key)) obj.rotation.set(0.06, -0.22, 0.04);    // the carved face toward you, a touch of edge for depth
   else if (/potion|ore|nugget|gem|bar|rope|worm/.test(key)) obj.rotation.set(0.35, -0.6, 0);
@@ -18639,7 +18692,7 @@ function drawIcon(key, build) {
   iScene.add(g);
   const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   // v0.7.140: coins are framed the same at every count, so one coin looks small and a heap fills the slot (as in Tibia)
-  const rad = /^coin-/.test(key) ? Math.max(0.1, Math.max(sz.x, sz.y, sz.z) * 0.62) : Math.max(sz.x, sz.y, sz.z) * (/^rune/.test(key) ? 0.56 : 0.62);
+  const rad = /^mush-/.test(key) ? Math.max(0.07, Math.max(sz.x, sz.y, sz.z) * 0.62) : /^coin-/.test(key) ? Math.max(0.1, Math.max(sz.x, sz.y, sz.z) * 0.62) : Math.max(sz.x, sz.y, sz.z) * (/^rune/.test(key) ? 0.56 : 0.62);
   iCam.position.set(c.x, c.y, c.z + rad / Math.tan((iCam.fov * Math.PI) / 360));
   iCam.lookAt(c);
   r.render(iScene, iCam);
@@ -18984,10 +19037,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.19.html (editor v0.69.19). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.20.html (editor v0.69.20). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.19";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.19.html";
+const EDITOR_LIBRARY_VERSION = "0.69.20";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.20.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -19000,7 +19053,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.19';
+  CM.VERSION = '0.69.20';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -20282,14 +20335,41 @@ return {holeScore,alignHole,sandFind};})();
       S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2]),
     ]),
   });
+// v0.69.20 (owner, 12/07/2026: "mushrooms need more detail and should be 'springy' when hopping on them"): a fuller toadstool:
+  // a bulb-footed stem with a skirt, a domed cap with a curled rim, gills underneath and raised white spots. Same size and
+  // colours as before. Looting Legends makes it a bounce pad: land on the cap and it squashes and throws you up.
   A.define({
-    id: 'nature.mushroom', name: 'Mushroom', category: 'Nature', tags: ['fungus', 'fantasy', 'forest'], profiles: [LL], randomize: vegetation, collision: 'none',
+    id: 'nature.mushroom', name: 'Mushroom', category: 'Nature', tags: ['fungus', 'fantasy', 'forest', 'bouncy'], profiles: [LL], randomize: vegetation, collision: 'none',
+    metadata: { bounce: { r: 0.44, top: 0.84, power: 9 } },
     build: () => {
-      const cap = S.ico(0.38, 1, C.mushroomCap, [0, 0.55, 0]); cap.scale.set(1, 0.55, 1);
-      return S.group('Mushroom', [
-        S.cyl(0.12, 0.16, 0.5, 6, C.mushroomStem, [0, 0.25, 0]), cap,
-        S.ico(0.06, 0, C.white, [0.18, 0.7, 0.12]), S.ico(0.05, 0, C.white, [-0.15, 0.72, -0.08]), S.ico(0.05, 0, C.white, [0.02, 0.76, -0.2]),
-      ]);
+      const g = new THREE.Group(); g.name = 'Mushroom';
+      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: true });
+      const lathe = (pts, seg, m) => { const geo = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; me.receiveShadow = true; return me; };
+      const stemM = mat(C.mushroomStem), capM = mat(C.mushroomCap, 0.55), gillM = mat(0xe6cfa8, 0.9), gillD = mat(0xc9ae86, 0.95), spotM = mat(C.white, 0.6);
+      // the stem: a bulb at the foot, slim in the middle, flaring under the cap
+      g.add(lathe([[0, 0], [0.15, 0.01], [0.18, 0.06], [0.16, 0.13], [0.12, 0.2], [0.105, 0.34], [0.1, 0.48], [0.115, 0.58], [0.0, 0.6]], 10, stemM));
+      // the skirt (annulus) hanging round the stem
+      g.add(lathe([[0.1, 0.47], [0.16, 0.44], [0.19, 0.4], [0.185, 0.395], [0.15, 0.425], [0.1, 0.45]], 12, stemM));
+      // the cap: a dome with a rim that curls under
+      const cap = [[0, 0.84], [0.12, 0.835], [0.23, 0.8], [0.33, 0.74], [0.4, 0.66], [0.44, 0.59], [0.445, 0.555], [0.425, 0.535], [0.39, 0.54]];
+      g.add(lathe(cap, 18, capM));
+      // the underside and its gills
+      g.add(lathe([[0.39, 0.54], [0.3, 0.565], [0.2, 0.585], [0.11, 0.6]], 18, gillM));
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2, gill = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.02, 0.27), gillD);
+        gill.position.set(Math.sin(a) * 0.25, 0.565, Math.cos(a) * 0.25); gill.rotation.y = a; gill.rotation.x = -0.09; g.add(gill);
+      }
+      // raised spots, scattered over the dome (on its surface, flattened against it)
+      const capY = (r) => { for (let k = 0; k < cap.length - 1; k++) { const [x0, y0] = cap[k], [x1, y1] = cap[k + 1]; if (r >= x0 && r <= x1) return y0 + (y1 - y0) * ((r - x0) / Math.max(1e-6, x1 - x0)); } return 0.6; };
+      const spots = [[0, 0, 0.05], [0.16, 0.4, 0.045], [0.17, 2.3, 0.04], [0.19, 4.2, 0.05], [0.28, 1.1, 0.045], [0.29, 3.0, 0.04], [0.3, 5.1, 0.045], [0.36, 0.2, 0.035], [0.37, 2.0, 0.04], [0.37, 3.8, 0.035], [0.38, 5.6, 0.04], [0.1, 1.7, 0.035]];
+      for (const [r, a, s] of spots) {
+        const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), spotM);
+        const y = capY(Math.max(0.001, r)), n = new THREE.Vector3(Math.sin(a) * r * 1.6, 1, Math.cos(a) * r * 1.6).normalize();
+        sp.position.set(Math.sin(a) * r, y + s * 0.15, Math.cos(a) * r);
+        sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); sp.scale.set(1, 0.35, 1); sp.castShadow = true;
+        g.add(sp);
+      }
+      return g;
     },
   });
 
@@ -27356,6 +27436,54 @@ void main() {
     }
     return g;
   }
+  // v0.69.20 (owner, 12/07/2026: "some mushrooms should be pickable (have them match the tibia sprites for the different types of
+  // mushrooms, have item ids match them as well)"): Tibia's food mushrooms by server id, modelled on their 9.86 sprites
+  // (Model created by Claude). Real size: a cap 4 to 10 cm across. Looting Legends scatters them in the wild to pick and eat,
+  // and uses these models for their icons; here they're props too.
+  const MUSH = {
+    2787: { name: 'White mushroom', caps: [[0, 0, 0.05, 0xe4ddc8, 'puff'], [0.055, 0.02, 0.02, 0xd8d0b8, 'puff']] },
+    2788: { name: 'Red mushroom', caps: [[0, 0, 0.055, 0xd8563a, 'dome'], [0.05, 0.03, 0.018, 0xc9553f, 'dome']] },
+    2789: { name: 'Brown mushroom', caps: [[-0.025, 0.01, 0.026, 0x8f8455, 'flat'], [0.02, -0.015, 0.024, 0x9a9064, 'flat'], [0.005, 0.03, 0.02, 0x7c7148, 'flat']] },
+    2790: { name: 'Orange mushroom', caps: [[0, 0, 0.042, 0xf08a28, 'dome'], [0.045, 0.03, 0.03, 0xf2a03a, 'dome'], [-0.02, 0.045, 0.018, 0xe07a20, 'dome']] },
+    2791: { name: 'Wood mushroom', caps: [[0, 0, 0.045, 0x8a6a3e, 'dome'], [0.048, 0.025, 0.022, 0x8c9a55, 'dome'], [0.03, -0.045, 0.02, 0x7d8c4a, 'dome']] },
+    2792: { name: 'Dark mushroom', caps: [[0, 0, 0.026, 0x6a3c1c, 'dome']] },
+    2793: { name: 'Some mushrooms', caps: [[-0.03, 0.01, 0.017, 0x8a4a22, 'dome'], [0.02, -0.02, 0.016, 0x8f5228, 'dome'], [0.025, 0.03, 0.014, 0x7c4420, 'dome']] },
+    2795: { name: 'Fire mushroom', caps: [[0, 0, 0.032, 0xe0201e, 'dome', true]] },
+    2796: { name: 'Green mushroom', caps: [[0, 0, 0.035, 0x3f9a4a, 'dome']] },
+  };
+  const mushMat = {};
+  const mm = (c, r = 0.7) => mushMat[c + ':' + r] || (mushMat[c + ':' + r] = new THREE.MeshStandardMaterial({ color: c, roughness: r }));
+  /** a Tibia mushroom by server id, ground-centred, about real size */
+  function makeTibiaMushroom(id) {
+    const M = MUSH[id]; if (!M) return null;
+    const g = new THREE.Group(); g.name = M.name; g.userData.tibiaServerId = id;
+    for (const [x, z, r, col, shape, dots] of M.caps) {
+      const stemH = shape === 'puff' ? r * 0.35 : shape === 'flat' ? r * 1.5 : r * 1.25, stemR = r * (shape === 'puff' ? 0.5 : 0.3);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.85, stemR, stemH, 8), mm(0xeee4cc, 0.85));
+      stem.position.set(x, stemH / 2, z); stem.castShadow = true; g.add(stem);
+      const capG = shape === 'puff' ? new THREE.SphereGeometry(r, 14, 10) : new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, shape === 'flat' ? Math.PI * 0.36 : Math.PI * 0.5);
+      const cap = new THREE.Mesh(capG, mm(col, 0.55));
+      if (shape === 'puff') { cap.scale.set(1, 0.82, 1); cap.position.set(x, stemH + r * 0.55, z); }
+      else { cap.scale.set(1, shape === 'flat' ? 0.9 : 0.75, 1); cap.position.set(x, stemH - r * (shape === 'flat' ? 0.55 : 0.05), z); }
+      cap.castShadow = true; g.add(cap);
+      if (shape !== 'puff') {   // the underside
+        const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.98, 16), mm(0xe8d6b4, 0.9));
+        under.rotation.x = Math.PI / 2; under.position.set(x, cap.position.y + (shape === 'flat' ? r * 0.38 : 0.0005), z); g.add(under);
+      }
+      if (dots) for (let i = 0; i < 6; i++) {
+        const a = i * 1.05 + 0.3, rr = r * (i ? 0.55 : 0), d = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 6, 4), mm(0xffffff, 0.6));
+        d.position.set(x + Math.sin(a) * rr, cap.position.y + Math.sqrt(Math.max(0, r * r - rr * rr)) * 0.75, z + Math.cos(a) * rr); d.scale.y = 0.4; g.add(d);
+      }
+    }
+    return g;
+  }
+  CM.tibiaMushrooms = { ids: Object.keys(MUSH).map(Number), info: MUSH, make: makeTibiaMushroom };
+  for (const [sid, M] of Object.entries(MUSH)) {
+    CM.assets.define({ id: 'tibia.prop.' + sid, name: M.name + ' (Tibia ' + sid + ')', category: 'Props',
+      tags: ['tibia', 'mushroom', 'food', 'fungus', String(sid)], collision: 'none',
+      metadata: { tibiaServerId: +sid, creator: 'Claude', modelCredit: 'Model created by Claude' },
+      build: () => makeTibiaMushroom(+sid) });
+  }
   CM.coins = { ids: Object.keys(COINS).map(Number), info: COINS, stage: coinStage, make: makeCoinStack, radius: COIN_R };
   for (const [sid, c] of Object.entries(COINS)) {
     for (const [suffix, n, label] of [['', 1, c.name], ['.pile', 20, c.name + 's, pile of 20'], ['.heap', 100, c.name + 's, heap of 100']]) {
@@ -27635,6 +27763,17 @@ function attachEditorObjects(world, group) {
         }
       }
       for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, parts, mats[i]);
+      // v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): models with a bounce (the toadstool) are bounce
+      // pads: main.js throws you up when you land on the cap, and squashes and wobbles it (updateBouncers)
+      const bn = def && def.metadata && def.metadata.bounce;
+      if (bn && !(odd || !parts.length)) {
+        world.bouncers = world.bouncers || [];
+        const ims = holder.children.slice(-parts.length);
+        objs.forEach((o, i) => {
+          const sx = Math.abs(o.scale[0] || 1), sy = Math.abs(o.scale[1] || 1);
+          world.bouncers.push({ x: o.position[0], y: o.position[1], z: o.position[2], r: bn.r * sx, top: o.position[1] + bn.top * sy, power: bn.power || 9, i, ims, rels: parts.map((p) => p.rel), M: mats[i], t: -1 });
+        });
+      }
       result.drawn += objs.length;
       if (GATHER[id] && !(odd || !parts.length)) {
         world.gatherables = world.gatherables || [];
@@ -28396,6 +28535,8 @@ class Graphics {
     // creatures, jiggle, frame limit
     if (creatures) creatures.cullDist = G.creatures;
     if (springs) springs.enabled = G.jiggle !== false;
+    // v0.7.141: ARK-style tall grass (view/grass.js): none on the lowest view distance, further out the further you see
+    if (this.c.grass) this.c.grass.setRadius(G.view <= 0.6 ? 0 : Math.round(38 * G.view));
     this.c.settings.data.renderCap = G.fps || 0;
     this.fpsCounter(G.showFps);
   }
@@ -29225,6 +29366,10 @@ class InventoryUI {
       this.drawMaps();
     } else if (a === 'mapcenter') { this.mapPan = null; this.drawMaps(); }
     else if (a === 'star') { this.star = v; this.render(); }
+    // v0.7.141 (owner: "outfit needs to be in inventory beneath evertything else, skin needs to be on the outfit page"): the outfit
+    // section at the bottom (clothes, colours, skin); main.js draws it (outfitHtml) and handles its buttons (onOutfit)
+    else if (a === 'outfit') { this.outfitOpen = !this.outfitOpen; this.render(); if (this.outfitOpen) this.el.querySelector('.inv-outfit')?.scrollIntoView({ block: 'nearest' }); }
+    else if (a === 'of' && this.onOutfit) { const t = this.onOutfit(b.dataset.a.slice(3)); if (t) this.toast(t); this.render(); }
     else if (a === 'unlock' && !right) {
       msg = inv.unlockStar(this.star, this.completedMissions());
       if (!msg) this.toast(STAR_BY_ID[this.star].name + ' unlocked.');
@@ -29414,9 +29559,12 @@ class InventoryUI {
         ${chestGrid}` : ''}
         <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
-        ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}`}
+        ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}
+        <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit ${this.outfitOpen ? '▴' : '▾'}</button>
+        ${this.outfitOpen && this.outfitHtml ? `<div class="inv-outfit">${this.outfitHtml()}</div>` : ''}`}
       </div>`;
     this.drawMaps();
+    if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
       const buttons = [...this.el.querySelectorAll('[data-a]')];
       (buttons.find((button) => button.dataset.a === focus) || buttons.find((button) => button.dataset.a === 'star:' + this.star))?.focus({ preventScroll: true });
@@ -29723,6 +29871,8 @@ class Npcs {
         const greeting = this.greeting?.(n);
         n.node = greeting && greeting.children && greeting.children.length ? greeting : null;   // a greeting that asks nothing leaves no question open
         this.npcSay(n, greeting?.text || n.def.greet);
+        // v0.7.141: a catalog opens straight to its pages (the controller lands on the first row)
+        if (n.def.catalog && this.hasShop(n)) this.openShop();
       }
       else this.render();
       return;
@@ -29844,6 +29994,8 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
     this.el.querySelector('[data-s="__back"]').onclick = () => this.closeShop();
     this.el.querySelectorAll('[data-b]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopBuy(+b.dataset.b); }; });
+    // v0.7.141: keep the controller's row in view (a long catalog scrolls)
+    this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
     this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
   }
   shopBuy(i) { const n = this.talking, r = this.shopRows(n)[i]; if (n && r) this.buy(n, r); }
@@ -29884,6 +30036,7 @@ class Npcs {
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Escape') { inp.blur(); } };
     f.onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ''; this.playerSay(v); setTimeout(() => { const i2 = this.el.querySelector('#npc-in'); i2 && i2.focus(); }, 0); };
     const log = this.el.querySelector('.npc-log'); log.scrollTop = log.scrollHeight;
+    this.el.querySelector('.npc-choices button.sel')?.scrollIntoView({ block: 'nearest' });   // v0.7.141
   }
   // controller: left/right pick a keyword, A says it, B leaves
   pad(e) {
@@ -29898,8 +30051,8 @@ class Npcs {
       return;
     }
     const ch = this.choices();
-    if (e.left) { this.sel = (this.sel - 1 + ch.length) % ch.length; this.render(); }
-    if (e.right) { this.sel = (this.sel + 1) % ch.length; this.render(); }
+    if (e.left || e.up) { this.sel = (this.sel - 1 + ch.length) % ch.length; this.render(); }
+    if (e.right || e.down) { this.sel = (this.sel + 1) % ch.length; this.render(); }
     if (e.accept) this.playerSay(ch[this.sel]);
     if (e.back) this.playerSay('bye');
   }
@@ -30185,9 +30338,18 @@ const PIECES = [
   { k: 'stairs', name: 'Staircase', cost: C({ wood: 6, thatch: 8, fiber: 5 }, { wood: 50, thatch: 20, fiber: 15 }, { stone: 50, wood: 20, thatch: 15 }) },
   { k: 'roof', name: 'Sloped roof', cost: C({ wood: 3, thatch: 8, fiber: 4 }, { wood: 20, thatch: 10, fiber: 7 }, { stone: 20, wood: 10, thatch: 7 }) },
   { k: 'fence', name: 'Fence', cost: C({ wood: 2, thatch: 4, fiber: 2 }, { wood: 15, thatch: 5, fiber: 4 }, { stone: 15, wood: 5, thatch: 4 }) },
+  // v0.7.141 (owner: "should be able to build pin fences to keep your farm animals in and other aniamls out"): fences now snap end
+  // to end and round corners on the open ground, and a gate (opens like a door) lets you in and out of the pen
+  { k: 'gate', name: 'Fence gate', short: 'Gate', cost: C({ wood: 3, thatch: 4, fiber: 3 }, { wood: 20, thatch: 5, fiber: 5 }, { stone: 15, wood: 10, thatch: 4 }) },
+  // v0.7.141 (owner: "should be able to build beds or sleeping bags to go to sleep safely places"): sleep through the night (with
+  // no enemies near), and it's where you wake up if you die in that area. The same whatever the tier.
+  { k: 'sleepbag', name: 'Sleeping bag', short: 'Sleep bag', cost: C({ fiber: 15, thatch: 10 }, { fiber: 15, thatch: 10 }, { fiber: 15, thatch: 10 }) },
+  { k: 'bed', name: 'Bed', cost: C({ wood: 30, thatch: 20, fiber: 25 }, { wood: 30, thatch: 20, fiber: 25 }, { wood: 30, thatch: 20, fiber: 25 }) },
 ];
+const SLEEP_KINDS = new Set(['bed', 'sleepbag']);
 const BY_K = Object.fromEntries(PIECES.map((p) => [p.k, p]));
-const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence']);
+const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence', 'gate']);
+const FENCES = new Set(['fence', 'gate']);
 const FOUND = new Set(['foundation', 'tri']);
 const CEILS = new Set(['ceiling', 'triceil']);
 const TRIS = new Set(['tri', 'triceil']);
@@ -30212,7 +30374,7 @@ const DECAY_MS = DECAY_HOURS * 3600 * 1000;
 // ---- structure health, damage and fire
 // hit points by material (thatch < wood < stone) times a factor per piece; PROVISIONAL balance values
 const TIER_HP = { thatch: 250, wood: 1000, stone: 3500 };
-const KIND_HP = { foundation: 1.5, tri: 1.2, wall: 1, doorframe: 0.9, window: 0.85, door: 0.7, fence: 0.5, pillar: 0.8, ceiling: 1, triceil: 0.8, stairs: 0.9, roof: 0.8 };
+const KIND_HP = { foundation: 1.5, tri: 1.2, wall: 1, doorframe: 0.9, window: 0.85, door: 0.7, fence: 0.5, gate: 0.5, bed: 0.6, sleepbag: 0.3, pillar: 0.8, ceiling: 1, triceil: 0.8, stairs: 0.9, roof: 0.8 };
 // fire: damage per second while burning, how long a piece can feed a fire (s), chance a second to set a neighbour alight
 const FIRE = { thatch: { dps: 14, fuel: 40, spread: 0.35 }, wood: { dps: 8, fuel: 75, spread: 0.18 }, stone: null };
 // who can hurt what: an ordinary creature (0) only gnaws thatch, fences and doors; a cyclops (2) smashes wood and chips
@@ -30223,7 +30385,7 @@ const SMASH = [
   { thatch: 2, wood: 1.2, stone: 0.3 },
   { thatch: 3, wood: 2, stone: 0.7 },
 ];
-const WEAK = new Set(['fence', 'door', 'window']);
+const WEAK = new Set(['fence', 'gate', 'door', 'window', 'bed', 'sleepbag']);
 const uid = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const near = (a, b, e = 0.06) => Math.abs(a - b) < e;
@@ -30318,6 +30480,16 @@ function parts(p) {
       add(CELL, 0.12, 0.08, 0, 0.45, 0, false); add(CELL, 0.12, 0.08, 0, 0.95, 0, false);
       P.solid = [[CELL, 1.15, 0.16, 0, 0.575, 0]];
       break;
+    case 'gate':   // two posts and a slatted gate between them that swings open
+      for (const x of [-1.42, 1.42]) add(0.18, 1.25, 0.18, x, 0.625, 0, false);
+      add(2.6, 0.11, 0.07, 0, 0.35, 0, false); add(2.6, 0.11, 0.07, 0, 0.95, 0, false);
+      for (const x of [-1.1, -0.55, 0, 0.55, 1.1]) add(0.1, 0.85, 0.05, x, 0.65, 0, false);
+      add(2.95, 0.08, 0.05, 0, 0.66, 0.0, false);
+      P.solid = p.open ? [[0.18, 1.25, 0.18, -1.42, 0.625, 0], [0.18, 1.25, 0.18, 1.42, 0.625, 0]] : [[CELL, 1.15, 0.16, 0, 0.575, 0]];
+      P.gate = true;
+      break;
+    case 'bed': add(1.15, 0.36, 2.15, 0, 0.18, 0); P.bed = true; break;
+    case 'sleepbag': add(0.95, 0.1, 2.0, 0, 0.05, 0, false); P.solid = []; P.bag = true; break;
     case 'door': add(1.08, 2.28, 0.1, 0, 1.14, 0); break;
     case 'pillar': add(0.4, WALL_H, 0.4, 0, WALL_H / 2, 0); break;
     case 'ceiling': add(CELL, CEIL, CELL, 0, CEIL / 2, 0); break;
@@ -30538,6 +30710,26 @@ class Build {
   meshFor(p, mat) {
     const g = new THREE.Group();
     const P = parts(p);
+    // v0.7.141: a bed (a frame of the tier's material, a straw mattress, a pillow and a blanket) and a sleeping bag (rolled-out
+    // canvas with a pillow end); a ghost keeps its plain material
+    if ((P.bed || P.bag) && !(mat && mat.transparent)) {
+      const cm = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+      const B = (w, h, d, x, y, z, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); g.add(me); return me; };
+      if (P.bed) {
+        B(1.15, 0.22, 2.15, 0, 0.2, 0, mat);                                   // the frame
+        for (const [x, z] of [[-0.52, -1.02], [0.52, -1.02], [-0.52, 1.02], [0.52, 1.02]]) B(0.1, 0.3, 0.1, x, 0.15, z, mat);
+        B(1.15, 0.55, 0.1, 0, 0.42, 1.04, mat);                                // the headboard
+        B(1.02, 0.14, 1.98, 0, 0.38, 0, cm(0xd9c79a));                         // the mattress
+        B(0.6, 0.1, 0.32, 0, 0.5, 0.78, cm(0xf2ede0));                         // the pillow
+        B(1.06, 0.05, 1.25, 0, 0.47, -0.35, cm(0x8a3b32));                     // the blanket
+      } else {
+        B(0.9, 0.08, 1.95, 0, 0.04, 0, cm(0x5d7a3c));                          // the bag
+        B(0.86, 0.1, 0.36, 0, 0.09, 0.78, cm(0xcfc2a0));                       // the pillow end
+        const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.9, 10), cm(0x4f6a32)); roll.rotation.z = Math.PI / 2; roll.position.set(0, 0.1, -0.9); g.add(roll);
+      }
+      g.position.set(p.x, p.y, p.z); g.rotation.y = p.a || 0;
+      return g;
+    }
     if (P.roof) {
       const len = Math.hypot(CELL, CELL / 2), m = new THREE.Mesh(new THREE.BoxGeometry(CELL + 0.2, 0.16, len + 0.1), mat);
       m.position.set(0, CELL / 4, 0); m.rotation.x = -Math.atan2(CELL / 2, CELL); g.add(m);
@@ -30552,6 +30744,12 @@ class Build {
         g.add(new THREE.Mesh(geo, mat));
       }
       for (const [w, h, d, x, y, z] of P) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); g.add(m); }
+    }
+    if (p.kind === 'gate') {   // v0.7.141: the gate swings on the left post; the posts stay put
+      const pivot = new THREE.Group(); pivot.position.x = -1.33;
+      for (const c of [...g.children]) if (Math.abs(Math.abs(c.position.x) - 1.42) > 0.01) { c.position.x += 1.33; pivot.add(c); }
+      g.add(pivot); g.userData.pivot = pivot;
+      if (p.open) pivot.rotation.y = -Math.PI / 2;
     }
     if (p.kind === 'door') {   // hinge on the left edge; a handle
       const pivot = new THREE.Group(); pivot.position.x = -0.54;
@@ -30629,6 +30827,12 @@ class Build {
   }
   corners(c) { const t = this.top(c); return this.shape(c).corners.map(([lx, lz]) => { const [x, z] = rot(lx, lz, c.a); return { x: c.x + x, y: t, z: c.z + z, a: c.a }; }); }
   isCell(p) { return FOUND.has(p.kind) || CEILS.has(p.kind); }
+  // a wall-like piece standing on a foundation or ceiling edge (not out on the ground)
+  isOnCell(q) { return this.pieces.some((c) => this.isCell(c) && near(this.top(c), q.y) && this.edges(c).some((e) => near(e.x, q.x) && near(e.z, q.z))); }
+  /** v0.7.141: the bed or sleeping bag next to you, if any */
+  nearBed(pos) { let best = null, bd = 1.8; for (const q of this.pieces) if (SLEEP_KINDS.has(q.kind) && Math.abs(pos.y - q.y) < 1.4) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } } return best; }
+  /** v0.7.141: is there a building floor (foundation) here? Creatures don't spawn on them. */
+  onFoundation(x, z, pad = 1) { return this.pieces.some((q) => FOUND.has(q.kind) && Math.abs(q.x - x) < CELL / 2 + pad && Math.abs(q.z - z) < CELL / 2 + pad); }
   at(kind, x, y, z, filter) { return this.pieces.find((q) => (typeof kind === 'string' ? q.kind === kind : kind.has(q.kind)) && near(q.x, x) && near(q.y, y) && near(q.z, z) && (!filter || filter(q))); }
 
   // ---------------------------------------------------------------- snapping
@@ -30670,6 +30874,18 @@ class Build {
         if (q.kind === 'roof') { const [x, z] = rot(0, CELL, q.a); out.push({ x: q.x + x, y: q.y + CELL / 2, z: q.z + z, a: q.a, cy: q.y + CELL / 2 + 0.7 }); }
       }
       if (k === 'door' && q.kind === 'doorframe') out.push({ x: q.x, y: q.y, z: q.z, a: q.a + flip, cy: q.y + 1.2 });
+      // v0.7.141: fences and gates on the open ground run on from either end of another, straight on or round a corner
+      if (FENCES.has(k) && FENCES.has(q.kind) && !this.isOnCell(q)) {
+        for (const s of [1, -1]) {
+          const [ex, ez] = rot(s * CELL / 2, 0, q.a), endX = q.x + ex, endZ = q.z + ez;
+          const [sx, sz] = rot(s * CELL, 0, q.a);
+          const ground = (x, z) => this.world.terrainHeight(x, z);
+          out.push({ x: q.x + sx, y: ground(q.x + sx, q.z + sz), z: q.z + sz, a: q.a, cy: ground(q.x + sx, q.z + sz) + 0.6 });
+          for (const t of [1, -1]) { const [px, pz] = rot(0, t * CELL / 2, q.a), x = endX + px, z = endZ + pz; out.push({ x, y: ground(x, z), z, a: q.a + Math.PI / 2, cy: ground(x, z) + 0.6 }); }
+        }
+      }
+      // v0.7.141: a bed or a sleeping bag lies on a foundation or a ceiling (in the middle), or on the ground
+      if (SLEEP_KINDS.has(k) && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 0.4 });
     }
     return out;
   }
@@ -30683,7 +30899,7 @@ class Build {
     }
     if (best) return { kind: k, x: best.x, y: best.y, z: best.z, a: normA(best.a), snapped: true };
     if (FOUND.has(k)) { const [y, ok] = this.foundationY(aim.x, aim.z, free, k); return { kind: k, x: aim.x, y, z: aim.z, a: free, snapped: false, groundOk: ok }; }
-    if (k === 'pillar' || k === 'fence' || k === 'stairs') return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, onGround: true };
+    if (k === 'pillar' || FENCES.has(k) || SLEEP_KINDS.has(k) || k === 'stairs') return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, onGround: true };
     return { kind: k, x: aim.x, y: aim.y, z: aim.z, a: free, snapped: false, needSnap: true };
   }
   foundationY(x, z, a, kind) {
@@ -30701,9 +30917,11 @@ class Build {
     const onCellCorner = (x, y, z) => this.pieces.some((q) => live(q) && this.isCell(q) && near(this.top(q), y) && this.corners(q).some((c) => near(c.x, x) && near(c.z, z)));
     switch (p.kind) {
       case 'foundation': case 'tri': return true;
-      case 'wall': case 'doorframe': case 'window': case 'fence':
+      case 'wall': case 'doorframe': case 'window': case 'fence': case 'gate':
         if (onCellEdge(p.x, p.y, p.z) || has(walls, p.x, p.y - WALL_H, p.z)) return true;
-        return p.kind === 'fence' && Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.6;
+        return FENCES.has(p.kind) && Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.6;
+      case 'bed': case 'sleepbag':
+        return this.pieces.some((q) => live(q) && this.isCell(q) && near(this.top(q), p.y) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2) || Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
       case 'pillar':
         if (has('pillar', p.x, p.y - WALL_H, p.z) || onCellCorner(p.x, p.y, p.z)) return true;
         return Math.abs(p.y - this.world.terrainHeight(p.x, p.z)) < 0.5;
@@ -30820,6 +31038,7 @@ class Build {
     if (!this.active) return;
     let used = true;
     if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); this.sel = n === 0 ? 9 : n - 1; this.render(); }
+    else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { this.sel = (this.sel + (e.code === 'BracketRight' ? 1 : PIECES.length - 1)) % PIECES.length; this.render(); }   // v0.7.141: [ ] for the pieces past =
     else if (e.code === 'Minus') { this.sel = 10; this.render(); }
     else if (e.code === 'Equal') { this.sel = 11; this.render(); }
     else if (is('buildTier')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
@@ -30967,7 +31186,7 @@ class Build {
   }
   nearDoor(pos) {
     let best = null, bd = 2.2;
-    for (const q of this.pieces) if (q.kind === 'door' && Math.abs(pos.y - q.y) < 1.5) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } }
+    for (const q of this.pieces) if ((q.kind === 'door' || q.kind === 'gate') && Math.abs(pos.y - q.y) < 1.5) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } }
     return best;
   }
   toggleDoor(pos) {
@@ -31201,7 +31420,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const pr = document.createElement('div'); pr.id = 'build-prompt'; pr.hidden = true; document.body.appendChild(pr); this.prompt = pr;
   }
   render() {
-    this.el.querySelector('.pcs').innerHTML = PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9]}</b>${p.short || p.name}</span>`).join('');
+    this.el.querySelector('.pcs').innerHTML = PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
     this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + ' (Tab)';
     this.lastCost = ''; this.renderCost();
   }
@@ -31228,7 +31447,7 @@ const BUILD_GUIDE = `
 </div>`;
 
 
-return { Build: Build, BUILD_MATERIALS: MAT, BUILD_GUIDE: BUILD_GUIDE, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP, get OUTSIDE_ZONE_MUL() { return OUTSIDE_ZONE_MUL; }, get DECAY_HOURS() { return DECAY_HOURS; } };
+return { Build: Build, BUILD_MATERIALS: MAT, BUILD_GUIDE: BUILD_GUIDE, WALLISH: WALLISH, TIER_HP: TIER_HP, KIND_HP: KIND_HP, get SLEEP_KINDS() { return SLEEP_KINDS; }, get OUTSIDE_ZONE_MUL() { return OUTSIDE_ZONE_MUL; }, get DECAY_HOURS() { return DECAY_HOURS; } };
 })();
 
 // ===== app/game/clock.js
@@ -31501,6 +31720,17 @@ class Sky {
     this.sunDisc.material.color.copy(k.sun);
     this.sunDisc.visible = sunDir.y > -0.1;
     this.night = night;
+    // v0.7.141: rain (main.js sets rainTarget 0..1 from game/weather.js): a grey sky, less sun, closer fog
+    this.rain = (this.rain || 0) + ((this.rainTarget || 0) - (this.rain || 0)) * Math.min(1, dt * 0.5);
+    const rn = this.rain;
+    if (rn > 0.001) {
+      const grey = new THREE.Color(0x6f7884).multiplyScalar(1 - night * 0.8);
+      this.scene.background.lerp(grey, rn * 0.75);
+      if (B.dome) { B.dome.material.uniforms.top.value.lerp(grey, rn * 0.8); B.dome.material.uniforms.bottom.value.lerp(grey, rn * 0.7); }
+      if (this.scene.fog) { this.scene.fog.color.lerp(grey, rn * 0.7); this.scene.fog.near *= 1 - rn * 0.5; this.scene.fog.far *= 1 - rn * 0.45; }
+      B.sun.intensity *= 1 - rn * 0.6;
+      this.sunDisc.material.opacity *= 1 - rn;
+    }
     // in a cave or cellar (main.js sets caveTarget): dark, close fog, no sky
     this.cave = (this.cave || 0) + ((this.caveTarget || 0) - (this.cave || 0)) * Math.min(1, dt * 3);
     const cv = this.cave;
@@ -31927,7 +32157,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.140';
+const VERSION = '0.7.141';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -32035,7 +32265,8 @@ class Menu {
   // the tabs: a player's settings, or (after typing "developer") the developer window's
   tabList() {
     if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
-    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
+    // v0.7.141 (owner): Outfit and Skin moved to the inventory (its Outfit section, at the bottom)
+    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['help', 'Controls']];
     if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
@@ -32562,12 +32793,28 @@ class Menu {
     // v0.7.135 (owner: "I want to make sure we have all the tools so I can start testing the farming side of things")
     if (this.tab === 'lab' && this.ctx.farmTest) {
       const F = this.ctx.farmTest;
+      {
+        // v0.7.141 (owner): hairstyles and colours, all unlocked here for testing
+        const Hn = F.hair();
+        parts.push({ html: `<div class="group"><h4>Hair (testing)</h4>
+          <div class="row">${[{ id: '', name: 'None' }, ...F.hairStyles].map((h) => `<button class="btn${(Hn.style || '') === h.id ? ' on' : ''}" data-hair="${h.id}">${h.name}</button>`).join(' ')}</div>
+          <div class="swatches">${F.hairColors.map((c) => `<button class="swatch${Hn.color === c ? ' on' : ''}" data-haircol="${c}" style="background:${c}" aria-label="Hair ${c}"></button>`).join('')}</div>
+          <p class="note">Later hairstyles and colours will be unlocked in the game; here you have them all.</p></div>`,
+          bind: () => {
+            this.root.querySelectorAll('[data-hair]').forEach((b) => { b.onclick = () => { F.setHair({ style: b.dataset.hair || null }); this.render(); }; });
+            this.root.querySelectorAll('[data-haircol]').forEach((b) => { b.onclick = () => { F.setHair({ color: b.dataset.haircol }); this.render(); }; });
+          } });
+      }
       parts.push(this.group('Farm tools (testing)', [
         this.button('ft-give', 'Give me every farm tool', () => { F.give(); this.render(); }),
         this.button('ft-up', 'Upgrade every tool one tier', () => { F.up(); this.render(); }),
         this.button('ft-bless', 'Enchant every tool (random, replaces) + 3 orbs', () => { F.bless(); this.render(); }),
         this.button('ft-reset', 'Back to basic, no blessings', () => { F.reset(); this.render(); }),
         this.button('ft-tok', 'Give me 100 Loot Tokens', () => { F.tokens(100); this.render(); }),
+        this.button('wx-on', 'Rain now', () => { F.rain('on'); this.render(); }),
+        this.button('wx-auto', 'Weather: normal', () => { F.rain('auto'); this.render(); }),
+        this.button('wx-off', 'No rain', () => { F.rain('off'); this.render(); }),
+        { html: `<p class="note">Weather: ${F.weatherNote()}</p>` },
         { html: `<p class="note">${F.summary()} · Loot Tokens: ${F.tokenCount()}</p>` },
       ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (Rookgaard); this skips the cost.'));
     }
@@ -33110,6 +33357,451 @@ class Automap {
 }
 
 return { get MAP_COLORS() { return MAP_COLORS; }, get buildAutomap() { return buildAutomap; }, get Automap() { return Automap; } };
+})();
+
+// ===== app/game/weather.js
+__M["app/game/weather.js"] = (() => {
+// v0.7.141 (owner, 12/07/2026: "there needs to be weather, randomly rains id say almost once every in game day but only for 5-10
+// minutes at a time. When it rains it waters your crops for you automatically").
+// The game's day is 3 hours of play (view/sky.js DAY_SECS). Each day rolls, from its own number (so it's the same after a
+// reload and for everyone in a game): most days (85%) have one shower, starting at a random time of that day and lasting
+// 5 to 10 minutes of play. The rain fades in and out over 20 s. While it rains, every farm plot is watered (main.js).
+// Rain falls everywhere outdoors at once (it's the weather of the world); in caves, under roofs and under the sea you don't
+// see it, and you hear it only faintly (view/ambience.js).
+
+const { DAY_SECS } = __M["app/view/sky.js"];
+
+const RAIN_CHANCE = 0.85, MIN_S = 300, MAX_S = 600, FADE_S = 20;
+// a small seeded random number for day n (the same every time)
+function rnd(n, k) { let x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+/** the shower of day n: { start, end } in seconds of play, or null for a dry day */
+function showerOf(n) {
+  if (rnd(n, 1) > RAIN_CHANCE) return null;
+  const len = MIN_S + rnd(n, 2) * (MAX_S - MIN_S), start = n * DAY_SECS + rnd(n, 3) * (DAY_SECS - len);
+  return { start, end: start + len };
+}
+/** how hard it's raining at play time t: 0 (dry) .. 1, fading in and out */
+function rainAt(t) {
+  const n = Math.floor(t / DAY_SECS);
+  let k = 0;
+  for (const d of [n - 1, n]) {          // a shower can run over midnight
+    const s = showerOf(d);
+    if (!s || t < s.start || t > s.end) continue;
+    k = Math.max(k, Math.min(1, (t - s.start) / FADE_S, (s.end - t) / FADE_S));
+  }
+  return k;
+}
+/** seconds of play until the next shower starts (for the developer menu) */
+function nextShower(t) {
+  const n = Math.floor(t / DAY_SECS);
+  for (let d = n; d < n + 4; d++) { const s = showerOf(d); if (s && s.end > t) return Math.max(0, s.start - t); }
+  return null;
+}
+
+// the falling rain: a box of streaks around the camera that moves with it (hidden when you're under cover)
+class RainView {
+  constructor(scene) {
+    const N = 2600, pos = new Float32Array(N * 6);
+    this.N = N; this.box = 26; this.h = 18;
+    this.drops = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { this.drops[i * 3] = (Math.random() - 0.5) * this.box * 2; this.drops[i * 3 + 1] = Math.random() * this.h; this.drops[i * 3 + 2] = (Math.random() - 0.5) * this.box * 2; }
+    this.geo = new THREE.BufferGeometry(); this.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.mat = new THREE.LineBasicMaterial({ color: 0xd6e4f0, transparent: true, opacity: 0, depthWrite: false, fog: true });
+    this.lines = new THREE.LineSegments(this.geo, this.mat);
+    this.lines.frustumCulled = false; this.lines.renderOrder = 4; this.lines.visible = false;
+    scene.add(this.lines);
+    this.wind = new THREE.Vector2(0.9, 0.35);
+  }
+  update(dt, k, cam, covered) {
+    const show = k > 0.01 && !covered;
+    this.mat.opacity += ((show ? 0.6 * k : 0) - this.mat.opacity) * Math.min(1, dt * 3);
+    this.lines.visible = this.mat.opacity > 0.01;
+    if (!this.lines.visible) return;
+    const p = this.geo.attributes.position.array, D = this.drops, fall = 16 * dt, B = this.box, n = Math.floor(this.N * Math.max(0.3, k));
+    const cx = cam.x, cy = cam.y, cz = cam.z, wx = this.wind.x * 0.06, wz = this.wind.y * 0.06;
+    for (let i = 0; i < this.N; i++) {
+      const j = i * 3, o = i * 6;
+      if (i >= n) { p[o] = p[o + 3] = cx; p[o + 1] = p[o + 4] = -1e4; p[o + 2] = p[o + 5] = cz; continue; }
+      D[j + 1] -= fall; D[j] += this.wind.x * dt; D[j + 2] += this.wind.y * dt;
+      if (D[j + 1] < -6) { D[j + 1] += this.h; D[j] = (Math.random() - 0.5) * B * 2; D[j + 2] = (Math.random() - 0.5) * B * 2; }
+      // wrap around the camera so the box always surrounds you
+      let x = D[j], z = D[j + 2];
+      x = ((x + B) % (2 * B) + 2 * B) % (2 * B) - B; z = ((z + B) % (2 * B) + 2 * B) % (2 * B) - B;
+      const X = cx + x, Y = cy + D[j + 1] - 6, Z = cz + z;
+      p[o] = X; p[o + 1] = Y; p[o + 2] = Z; p[o + 3] = X - wx; p[o + 4] = Y + 0.8; p[o + 5] = Z - wz;
+    }
+    this.geo.attributes.position.needsUpdate = true;
+  }
+}
+
+return { get showerOf() { return showerOf; }, get rainAt() { return rainAt; }, get nextShower() { return nextShower; }, get RainView() { return RainView; } };
+})();
+
+// ===== app/view/hair.js
+__M["app/view/hair.js"] = (() => {
+// v0.7.141 (owner, 12/07/2026: "hair should be an unlockable thing later on, im not sure how exaclty but put some hairstyles in the
+// dev menu for now that i can turn on for my character. The hair should also be able to be changed color similar to the outfits.
+// I think eventually i will make it so each color of the hair is something you unlock but for now just give all of them to me in
+// the dev menu. Do 3 different hair styles").
+// Three styles made here (Model created by Claude), fitted to the head of whatever body is showing (the Leafling, an outfit),
+// the same way the helmet of the deep is (view/diving-helmet.js): the head's size and middle in the bind pose, on the head bone.
+// The styles are built around a unit head (radius 1, face toward +Z), then scaled to the real head.
+
+
+const HAIR_STYLES = [
+  { id: 'spiky', name: 'Spiky' },
+  { id: 'ponytail', name: 'Ponytail' },
+  { id: 'long', name: 'Long' },
+];
+const HAIR_COLORS = ['#2b1d14', '#4a2f1d', '#7a4a26', '#a8692e', '#d9a441', '#efd27a', '#b8b2a8', '#f2efe8', '#8a2a1e', '#c2462a', '#2f4f8f', '#3f8a4a', '#7a3a8f', '#e07aa8'];
+
+const HEAD_BONES = /^(spine005|spine006|spine006_end|headfront|head|head_end|headtop)$/i;
+const clean = (n) => n.replace(/[.:]/g, '').replace(/(?:[._])?[LR]$/, '');
+function headWeights(mesh) {
+  const g = mesh.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  if (!J || !W || !mesh.skeleton) return null;
+  const isHead = mesh.skeleton.bones.map((b) => HEAD_BONES.test(clean(b.name)));
+  const n = g.attributes.position.count, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (isHead[J.getComponent(i, k)]) w += W.getComponent(i, k); out[i] = w; }
+  return out;
+}
+
+// the cap: part of a sphere a little bigger than the head, from the crown down to a smooth hairline: high over the forehead
+// (y = front), lower round the sides and down to y = low at the back. Built ring by ring so the edge is a clean curve.
+function cap(low = -0.35, front = 0.58, R = 1.07, seg = 40, rings = 16) {
+  const pos = [], idx = [];
+  const edge = (th) => { const z = Math.cos(th); const t = (z + 1) / 2; return front * t * t + low * (1 - t * t); };   // y of the hairline at angle th
+  for (let i = 0; i <= rings; i++) {
+    for (let j = 0; j <= seg; j++) {
+      const th = (j / seg) * Math.PI * 2, yEdge = edge(th), phiMax = Math.acos(Math.max(-0.999, Math.min(0.999, yEdge)));
+      const phi = (i / rings) * phiMax, sp = Math.sin(phi);
+      pos.push(R * sp * Math.sin(th), R * Math.cos(phi), R * sp * Math.cos(th));
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const a = i * (seg + 1) + j, b = a + seg + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// a little cone pointing out from a point on the head
+function spike(dir, len, r) {
+  const g = new THREE.ConeGeometry(r, len, 6);
+  g.translate(0, len / 2, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  g.applyQuaternion(q);
+  const p = dir.clone().normalize().multiplyScalar(0.98);
+  g.translate(p.x, p.y, p.z);
+  return g;
+}
+function merge(list) {
+  // a small merge (position + normal only), so each style is one mesh
+  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of geos) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return out;
+}
+/** a hairstyle in unit-head space (head radius 1, face toward +Z) */
+function hairGeometry(style) {
+  const parts = [];
+  if (style === 'spiky') {
+    parts.push(cap(-0.25));
+    // tufts all over the top, leaning back a little, longer in the middle
+    let s = 7;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 26; i++) {
+      const a = r() * Math.PI * 2, up = 0.45 + r() * 0.55;
+      const d = new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up));
+      if (d.z > 0.55 && d.y < 0.75) continue;            // keep the face clear
+      d.z -= 0.25; d.y += 0.1;
+      parts.push(spike(d, 0.28 + up * 0.22 + r() * 0.08, 0.13));
+    }
+    // a fringe of short tufts over the forehead
+    for (const x of [-0.45, -0.15, 0.15, 0.45]) parts.push(spike(new THREE.Vector3(x, 0.78, 0.62), 0.22, 0.11));
+  } else if (style === 'ponytail') {
+    parts.push(cap(-0.55));
+    // the tail: from the back of the crown, out and down
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.55, -0.95), new THREE.Vector3(0, 0.35, -1.35), new THREE.Vector3(0, -0.2, -1.45), new THREE.Vector3(0, -0.75, -1.3), new THREE.Vector3(0, -1.05, -1.18)]);
+    const tube = new THREE.TubeGeometry(curve, 24, 0.24, 10, false);
+    // taper it toward the tip
+    const P = tube.attributes.position, segs = 25, ring = 11;
+    for (let i = 0; i < P.count; i++) {
+      const k = Math.floor(i / ring) / (segs - 1), c = curve.getPointAt(Math.min(1, k));
+      const f = 1 - k * 0.65 + Math.sin(k * Math.PI) * 0.25;
+      P.setXYZ(i, c.x + (P.getX(i) - c.x) * f, c.y + (P.getY(i) - c.y) * f, c.z + (P.getZ(i) - c.z) * f);
+    }
+    tube.computeVertexNormals();
+    parts.push(tube);
+    const band = new THREE.TorusGeometry(0.22, 0.06, 6, 14); band.rotateX(Math.PI / 2.6); band.translate(0, 0.45, -1.15);
+    parts.push(band);
+  } else if (style === 'long') {
+    parts.push(cap(-0.75, 0.5));
+    // a curtain of hair down the back and the sides to the shoulders (an open part-cylinder that flares a little)
+    const curtain = new THREE.CylinderGeometry(1.08, 0.92, 1.3, 28, 6, true, Math.PI * 0.42, Math.PI * 1.16);   // open over the face (angle 0 = front)
+    curtain.translate(0, -0.4, -0.04);
+    { // a soft wavy, rounded hem instead of a straight cut
+      const P = curtain.attributes.position;
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < -0.9) { const a = Math.atan2(P.getX(i), P.getZ(i)); P.setY(i, y + Math.sin(a * 7) * 0.06 + Math.abs(Math.sin(a)) * 0.1); } }
+      curtain.computeVertexNormals();
+    }
+    parts.push(curtain);
+    const inner = curtain.clone(); inner.scale(0.97, 1, 0.97); const ip = inner.index.array; for (let t = 0; t < ip.length; t += 3) { const k = ip[t]; ip[t] = ip[t + 1]; ip[t + 1] = k; }
+    parts.push(inner);
+    // a side-swept fringe
+    const fr = new THREE.SphereGeometry(1.1, 18, 8, -Math.PI * 0.32, Math.PI * 0.5, 0.3, 0.38);
+    parts.push(fr);
+  }
+  return parts.length ? merge(parts) : null;
+}
+
+/** the hair on the player's character: set({ style, color }); refresh() after the body changes (clothes, outfits) */
+class Hair {
+  constructor(hero) { this.hero = hero; this.style = null; this.color = HAIR_COLORS[1]; this.mesh = null; this.hidden = false; this.mat = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.78, metalness: 0, side: THREE.DoubleSide }); }
+  set(o) { if (o) { this.style = o.style || null; if (o.color) this.color = o.color; } this.mat.color.set(this.color); this._key = null; this.refresh(); }
+  hide(on) { this.hidden = !!on; if (this.mesh) this.mesh.visible = !!this.style && !this.hidden; }
+  refresh() {
+    const H = this.hero;
+    if (!H || !H.model) return;
+    if (!this.style) { if (this.mesh) this.mesh.visible = false; return; }
+    const bodies = []; H.model.traverse((o) => { if (o.isSkinnedMesh && o.visible && !o.userData.clothes && !o.userData.helmet && !o.userData.hair) bodies.push(o); });
+    const body = bodies.find((m) => m.userData.headW || headWeights(m));
+    if (!body) return;
+    const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
+    if (bi < 0) return;
+    const key = this.style + '|' + body.uuid;
+    if (!this.mesh || this._key !== key) {
+      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
+      const g = hairGeometry(this.style);
+      if (!g) return;
+      this.mesh = new THREE.Mesh(g, this.mat);
+      this.mesh.castShadow = true; this.mesh.userData.hair = true; this.mesh.name = 'hair (' + this.style + ')';
+      this.mesh.matrixAutoUpdate = false;
+      this.mesh.matrix.copy(this._fit(body, bi));
+      sk.bones[bi].add(this.mesh);
+      this._key = key;
+    }
+    this.mesh.visible = !this.hidden;
+  }
+  _fit(body, bi) {
+    const g = body.geometry, P = g.attributes.position, w = body.userData.headW || (body.userData.headW = headWeights(body));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, n = 0;
+    for (let i = 0; i < P.count; i++) {
+      if (!(w[i] > 0.5)) continue;
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i); n++;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+    }
+    if (!n) return new THREE.Matrix4();
+    // the head's middle and half-sizes; the cap sits a hair's width outside it
+    const sx = (x1 - x0) / 2, sy = (y1 - y0) / 2, sz = (z1 - z0) / 2;
+    const T = new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + sy * 0.04, (z0 + z1) / 2 - sz * 0.02), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+    return new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[bi], body.bindMatrix).multiply(T);
+  }
+}
+
+return { get HAIR_STYLES() { return HAIR_STYLES; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
+})();
+
+// ===== app/view/grass.js
+__M["app/view/grass.js"] = (() => {
+// v0.7.141 (owner, 12/07/2026: "need more random grass patches like ark has grass"): tall grass that grows in patches on the
+// grassy ground near you, ARK style, and sways in the wind (and bends away as you walk through it).
+// Each clump is a handful of tapered blades (one shared geometry), drawn as one InstancedMesh. Where clumps grow is the same
+// every time: a hash of the spot decides, thinned by a slow noise (so it comes in patches, with open lawn between) and by how
+// grassy the ground is there (view/ground-tex.js groundMixAt). Only the area around you has grass; it is re-laid as you move.
+// Menu → Graphics sets how far it reaches (none on Low).
+
+
+const CELL = 1.8;                 // one chance for a clump per cell (metres)
+const TRIES = 3;                  // clumps tried per cell
+const MAX = 9000;
+
+function hash(x, z, k) { let h = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); }
+function vnoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const s = (t) => t * t * (3 - 2 * t), a = hash(ix, iz, 9), b = hash(ix + 1, iz, 9), c = hash(ix, iz + 1, 9), d = hash(ix + 1, iz + 1, 9);
+  const u = s(fx), v = s(fz);
+  return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
+}
+// how much tall grass wants to grow here (0..1): patches from two octaves of noise
+function patchiness(x, z) {
+  const n = vnoise(x * 0.045, z * 0.045) * 0.7 + vnoise(x * 0.16 + 31, z * 0.16 - 17) * 0.3;
+  return Math.max(0, Math.min(1, (n - 0.33) / 0.2));
+}
+
+function clumpGeometry() {
+  const pos = [], col = [], hgt = [];
+  const base = new THREE.Color(0x4d7a2c), tip = new THREE.Color(0xa8c860), mid = new THREE.Color(0x6f9a3a);
+  let s = 3;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const BL = 9;
+  for (let b = 0; b < BL; b++) {
+    const a = r() * Math.PI * 2, d = r() * 0.16, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const h = 0.38 + r() * 0.32, w = 0.035 + r() * 0.02, yaw = r() * Math.PI, lean = (r() - 0.5) * 0.35;
+    const cx = Math.cos(yaw), cz = Math.sin(yaw), lx = Math.cos(a) * lean, lz = Math.sin(a) * lean;
+    // a blade: two triangles up to a point (base, then middle, then tip), leaning outward
+    const P = (u, v) => [x + cx * w * u * (1 - v) + lx * v * v * h, v * h, z + cz * w * u * (1 - v) + lz * v * v * h];
+    const quads = [[[-1, 0], [1, 0], [1, 0.5], [-1, 0.5]], [[-1, 0.5], [1, 0.5], [0, 1], [0, 1]]];
+    for (const q of quads) {
+      const tri = [q[0], q[1], q[2], q[0], q[2], q[3]];
+      for (const [u, v] of tri) {
+        pos.push(...P(u, v));
+        const c = v < 0.5 ? base.clone().lerp(mid, v * 2) : mid.clone().lerp(tip, (v - 0.5) * 2);
+        const j = 0.85 + r() * 0.15; col.push(c.r * j, c.g * j, c.b * j);
+        hgt.push(v);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aH', new THREE.Float32BufferAttribute(hgt, 1));
+  g.computeVertexNormals();
+  // point the normals up so the blades light like the ground under them (no dark backs)
+  const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0);
+  return g;
+}
+
+class Grass {
+  constructor(scene) {
+    this.scene = scene;
+    this.radius = 40;               // Menu → Graphics changes it (0 = off)
+    this.uniforms = { uT: { value: 0 }, uP: { value: new THREE.Vector3(0, -999, 0) } };
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = this.uniforms.uT; sh.uniforms.uP = this.uniforms.uP;
+      sh.vertexShader = 'uniform float uT; uniform vec3 uP; attribute float aH;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp0 = instanceMatrix * vec4(transformed, 1.0);
+        float bend = aH * aH;
+        float sw = sin(uT * 1.7 + wp0.x * 0.35 + wp0.z * 0.27) + 0.5 * sin(uT * 3.1 + wp0.x * 0.9 - wp0.z * 0.6);
+        transformed.x += sw * 0.07 * bend;
+        transformed.z += cos(uT * 1.3 + wp0.z * 0.31) * 0.05 * bend;
+        // walked through: the blades lean away from you (in the clump's own frame: undo the instance's turn roughly)
+        vec2 away = wp0.xz - uP.xz; float dd = length(away);
+        if (dd < 0.9 && abs(wp0.y - uP.y) < 1.5) { vec2 pushW = normalize(away + 1e-4) * (0.9 - dd) * 0.5 * bend;
+          vec3 ax = normalize(vec3(instanceMatrix[0][0], 0.0, instanceMatrix[0][2])), az = normalize(vec3(instanceMatrix[2][0], 0.0, instanceMatrix[2][2]));
+          transformed.x += dot(vec3(pushW.x, 0.0, pushW.y), ax) / max(0.2, length(instanceMatrix[0].xyz)); transformed.z += dot(vec3(pushW.x, 0.0, pushW.y), az) / max(0.2, length(instanceMatrix[2].xyz)); transformed.y -= (0.9 - dd) * 0.15 * bend; }`);
+    };
+    this.mesh = new THREE.InstancedMesh(clumpGeometry(), mat, MAX);
+    this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.name = 'tall grass';
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(this.mesh);
+    this.at = null; this.world = null; this.mixAt = null; this.skip = null;
+  }
+  /** a new area: where the ground is, how grassy it is, and spots to keep clear (buildings, crops, water) */
+  setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.mesh.count = 0; }
+  setRadius(r) { this.radius = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
+  update(dt, pos, t) {
+    this.uniforms.uT.value = t; this.uniforms.uP.value.set(pos.x, pos.y, pos.z);
+    if (!this.world || !this.radius) return;
+    if (this.at && Math.hypot(pos.x - this.at.x, pos.z - this.at.z) < Math.max(5, this.radius * 0.2)) return;
+    this.at = { x: pos.x, z: pos.z };
+    this.lay(pos);
+  }
+  lay(pos) {
+    const W = this.world, R = this.radius, m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    let n = 0, mixes = 0;
+    const c0x = Math.floor((pos.x - R) / CELL), c1x = Math.floor((pos.x + R) / CELL), c0z = Math.floor((pos.z - R) / CELL), c1z = Math.floor((pos.z + R) / CELL);
+    for (let cx = c0x; cx <= c1x && n < MAX; cx++) for (let cz = c0z; cz <= c1z && n < MAX; cz++) {
+      for (let k = 0; k < TRIES && n < MAX; k++) {
+        const x = (cx + hash(cx, cz, k * 2)) * CELL, z = (cz + hash(cx, cz, k * 2 + 1)) * CELL;
+        const d = Math.hypot(x - pos.x, z - pos.z);
+        if (d > R) continue;
+        const want = patchiness(x, z);
+        if (want <= 0 || hash(cx, cz, k + 40) > want) continue;
+        const mix = this.mixAt ? this.mixAt(x, z) : null;
+        if (mix) mixes++;
+        if (!mix || mix.grass < 0.55) continue;
+        const h = W.terrainHeight(x, z);
+        if (!(h > -1e3)) continue;
+        if (W.waterAt) { const wl = W.waterAt(x, z, h + 0.5); if (wl != null && wl > h - 0.05) continue; }
+        if (this.skip && this.skip(x, z, h)) continue;
+        const fade = Math.min(1, (R - d) / (R * 0.25));     // smaller toward the edge, so it doesn't pop
+        const sc = (0.75 + hash(cx, cz, k + 60) * 0.6) * (0.35 + 0.65 * fade) * (0.75 + want * 0.35);
+        q.setFromAxisAngle(up, hash(cx, cz, k + 80) * Math.PI * 2);
+        s.set(sc * 1.15, sc * (0.85 + want * 0.4), sc * 1.15);
+        p.set(x, h - 0.02, z);
+        this.mesh.setMatrixAt(n++, m.compose(p, q, s));
+      }
+    }
+    this.mesh.count = n;
+    if (!mixes) this.at = null;          // the ground's texture wasn't ready yet: try again next frame
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+return { get patchiness() { return patchiness; }, get Grass() { return Grass; } };
+})();
+
+// ===== app/view/wild-mushrooms.js
+__M["app/view/wild-mushrooms.js"] = (() => {
+// v0.7.141 (owner): Tibia's mushrooms growing in the wild, to pick (and eat). Scattered when an area loads, like the loose
+// stones (view/pebbles.js): on grassy ground, mostly near trees, never on beaches, in water or under buildings. Each goes into
+// world.gatherables, so the game's Gather prompt picks it (one mushroom of its kind) and it grows back after a while.
+// The models are the World Editor's (CM.tibiaMushrooms). The same seed gives the same mushrooms every visit.
+
+const { WILD_MUSHROOMS } = __M["app/data/mushrooms.js"];
+
+const CELL = 6, CHANCE = 0.11, NEAR_TREE = 0.35, MAX = 260;
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
+
+function scatterMushrooms(world, group, seed, lib, mixAt) {
+  const t = world.terrain;
+  if (!t || !t.heights || !(t.waterLevel > -100) || !lib || !lib.make) return 0;
+  const map = world.home || world.rook, sandAt = map && map.sandAt;
+  const water = t.waterLevel, size = (t.n - 1) * t.cs, R = rng(seed * 2246822519 + 7);
+  const trees = (world.boxes || []).filter((b) => b.tag === 'trunk').map((b) => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2]);
+  const total = WILD_MUSHROOMS.reduce((n, [, w]) => n + w, 0);
+  const pick = (u) => { let a = u * total; for (const [id, w] of WILD_MUSHROOMS) { if (a < w) return id; a -= w; } return WILD_MUSHROOMS[0][0]; };
+  const byKind = new Map();
+  let n = 0;
+  for (let gz = 0; gz < size && n < MAX; gz += CELL) for (let gx = 0; gx < size && n < MAX; gx += CELL) {
+    const x = t.x0 + gx + R() * CELL, z = t.z0 + gz + R() * CELL, roll = R(), kind = R(), rot = R(), sc = R();
+    const h = world.terrainHeight(x, z);
+    if (!Number.isFinite(h) || h < water + 0.4) continue;
+    if ((world._tSlope || 0) > 0.4) continue;
+    if (sandAt && sandAt(x, z) > 0.3) continue;
+    const mix = mixAt ? mixAt(x, z) : null;
+    if (mix && mix.grass < 0.4) continue;
+    if (world.caves && world.caves.inBox && world.caves.inBox(x, z, 0.3) && world.caves.under && world.caves.under(x, h + 0.4, z)) continue;
+    let nearTree = false;
+    for (const [tx, tz] of trees) if (Math.abs(tx - x) < 6 && Math.abs(tz - z) < 6) { nearTree = true; break; }
+    if (roll > CHANCE + (nearTree ? NEAR_TREE : 0)) continue;
+    let clear = true;
+    for (const b of world.near(x, z)) if (x > b.min[0] - 0.5 && x < b.max[0] + 0.5 && z > b.min[2] - 0.5 && z < b.max[2] + 0.5 && b.max[1] > h + 0.1) { clear = false; break; }
+    if (!clear) continue;
+    const id = pick(kind);
+    if (!byKind.has(id)) byKind.set(id, []);
+    byKind.get(id).push({ x, z, h, rot, sc });
+    n++;
+  }
+  world.gatherables = world.gatherables || [];
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (const [id, spots] of byKind) {
+    const tpl = lib.make(id); if (!tpl) continue;
+    tpl.updateMatrixWorld(true);
+    const parts = []; tpl.traverse((o) => { if (o.isMesh) parts.push(o); });
+    const ims = parts.map((o) => { const im = new THREE.InstancedMesh(o.geometry, o.material, spots.length); im.castShadow = true; im.receiveShadow = true; im.name = 'wild ' + tpl.name.toLowerCase(); return im; });
+    spots.forEach((s, i) => {
+      const k = 1.1 + s.sc * 0.6;                         // a little bigger than life, so you can spot them
+      const base = new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.h - 0.005, s.z), q.setFromAxisAngle(up, s.rot * Math.PI * 2), new THREE.Vector3(k, k, k));
+      const mats = parts.map((o, j) => { const M = m.multiplyMatrices(base, o.matrixWorld).clone(); ims[j].setMatrixAt(i, M); return M; });
+      world.gatherables.push({ id: 'mushroom', name: tpl.name.toLowerCase(), give: [[id, 1]], x: s.x, y: s.h, z: s.z, i, ims, mats, back: 0 });
+    });
+    for (const im of ims) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); group.add(im); }
+  }
+  return n;
+}
+
+return { get scatterMushrooms() { return scatterMushrooms; } };
 })();
 
 // ===== app/game/pvp.js
@@ -35614,7 +36306,7 @@ const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
 const { Npcs } = __M["app/game/npc.js"];
 const { KillingInTheNameOf } = __M["app/game/kitno.js"];
 const { Build } = __M["app/game/build.js"];
-const { Sky, daySeconds } = __M["app/view/sky.js"];
+const { Sky, daySeconds, DAY_SECS } = __M["app/view/sky.js"];
 const { Footsteps } = __M["app/view/footsteps.js"];
 const { groundMixAt } = __M["app/view/ground-tex.js"];
 const { GEAR } = __M["app/view/rig.js"];
@@ -35627,6 +36319,10 @@ const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt } = __M["app/game/zones.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
+const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
+const { Hair, HAIR_STYLES, HAIR_COLORS } = __M["app/view/hair.js"];
+const { Grass } = __M["app/view/grass.js"];
+const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
 const { PvP, deathPenalty, PVP_CONFIG } = __M["app/game/pvp.js"];
 const { attachEyes } = __M["app/view/eyes.js"];
 const { Adventurers, VOCATIONS } = __M["app/game/adventurers.js"];
@@ -35722,6 +36418,8 @@ creatures.world = world;
 creatures.playerRunSpeed = MOVE.runSpeed;
 // A rat's bite: the server rolls 0 for a miss, so only real damage hurts.
 creatures.onBite = (r, dmg, special) => {
+  // v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
+  if (r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
   // your armour and shield soak melee, by the same rules the creatures use
   const st = inv.stats(), ar = st.armor;
   if (ar > 3) dmg -= Math.floor(ar / 2) + Math.floor(Math.random() * (ar - (ar % 2 + 1) - Math.floor(ar / 2) + 1));
@@ -35975,17 +36673,110 @@ function deepUnderground(p, ground) {
   }
   return ground != null && ground > -1e3 && p.y < ground - 3;
 }
+// ---- v0.7.141 (owner: "should be able to build beds or sleeping bags to go to sleep safely places"). Sleep in your bed or bag:
+// not with an enemy within 15 m; at night you sleep till morning (6:30) and wake fully rested; any time it becomes the spot where
+// you wake up if you die in this area (inv.L.bed), as in ARK.
+function sleepIn(bed) {
+  const P = ctrl.pos;
+  const foe = creatures.list.find((c) => !c.dead && !c.friend && !c.pet && (c.aggro || (c.def && c.def.flags && c.def.flags.hostile)) && Math.hypot(c.x - P.x, c.z - P.z) < 15);
+  if (foe) { hud.toast(`You can't sleep with ${aName ? aName(foe.def.name.toLowerCase()) : 'an enemy'} so close.`, 2.4); return; }
+  inv.L.bed = { area: areaKey, x: bed.x, y: bed.y, z: bed.z, kind: bed.kind }; inv.changed();
+  const h = sky.hour != null ? sky.hour : 12, night = h >= 19 || h < 5.5;
+  if (!night) { hud.toast(`You aren't tired yet. This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is now where you wake up if you die here.`, 3); return; }
+  // fade to black, skip to the morning, fade back
+  let veil = document.getElementById('sleep-veil');
+  if (!veil) { veil = document.createElement('div'); veil.id = 'sleep-veil'; veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#e9dcc0;font:600 22px Georgia,serif'; document.body.appendChild(veil); }
+  veil.textContent = 'Zzz…'; requestAnimationFrame(() => { veil.style.opacity = '1'; });
+  setTimeout(() => {
+    const S = settings.data, t = clock.now() + (S.dayOffset || 0), dayStart = Math.floor(t / DAY_SECS) * DAY_SECS;
+    let target = dayStart + daySeconds(6.5); if (target <= t) target += DAY_SECS;
+    S.dayOffset = (S.dayOffset || 0) + (target - t); settings.save();
+    healFull();
+    setTimeout(() => { veil.style.opacity = '0'; hud.toast(`You wake up rested. Good morning! (This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is where you wake up if you die here.)`, 3.2); }, 900);
+  }, 1300);
+}
+// ---- v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): land on a toadstool's cap (falling onto it)
+// and it squashes and throws you up; it wobbles back with a spring. world.bouncers from view/editor-objects.js.
+const _bS = new THREE.Matrix4(), _bM = new THREE.Matrix4();
+function updateBouncers(dt) {
+  const B = world && world.bouncers; if (!B || !B.length) return;
+  const P = ctrl.pos;
+  for (const b of B) {
+    if (Math.abs(b.x - P.x) > 3 || Math.abs(b.z - P.z) > 3) { if (b.t < 0) continue; }
+    else if (ctrl.vel.y < -0.8 && !health.dead && Math.hypot(b.x - P.x, b.z - P.z) < b.r + 0.15 && P.y < b.top + 0.25 && P.y > b.top - 0.45) {
+      P.y = b.top + 0.02; ctrl.vel.y = b.power; ctrl.grounded = false; ctrl.jumping = false;   // full rise (not the short-hop gravity)
+      b.t = 0; sfxAt('punch_l09', b.x, b.z, 0.5);
+      spellFx.burst(new THREE.Vector3(b.x, b.top, b.z), 'dust', 6, 0.35);
+    }
+    if (b.t < 0) continue;
+    b.t += dt;
+    // squash and stretch about the foot: a damped spring
+    const k = Math.exp(-b.t * 5) * Math.cos(b.t * 19), sy = 1 - 0.32 * k, sxz = 1 + 0.18 * k;
+    if (b.t > 1.6) b.t = -1;
+    _bS.makeScale(b.t < 0 ? 1 : sxz, b.t < 0 ? 1 : sy, b.t < 0 ? 1 : sxz);
+    b.ims.forEach((im, j) => { _bM.multiplyMatrices(b.M, _bS).multiply(b.rels[j]); im.setMatrixAt(b.i, _bM); im.instanceMatrix.needsUpdate = true; });
+  }
+}
+// ---- v0.7.141: weather (game/weather.js). Rain most game days for 5-10 minutes; it waters every farm plot.
+const weather = { k: 0, view: null, waterT: 0, wasRaining: false };
+let grass = null;   // v0.7.141: view/grass.js
+function rainNow() {
+  if (settings.data.rainOff) return 0;                       // developer: no rain
+  if (settings.data.rain) return 1;                          // developer: rain now
+  return rainAt(clock.now() + (settings.data.dayOffset || 0));
+}
+function updateWeather(dt) {
+  if (!weather.view) weather.view = new RainView(scene);
+  const k = areaKey === 'underwater' || areaKey === 'course' ? 0 : rainNow();
+  weather.k = k;
+  const p = ctrl.pos, ground = world && world.terrain ? world.terrainHeight(p.x, p.z) : null;
+  const covered = !hud.started ? false : inCave(p, ground);
+  sky.rainTarget = covered ? 0 : k;
+  weather.view.update(dt, k, camera.position, covered || !hud.started);
+  // the rain waters the crops: every plot, every 10 s while it really rains
+  weather.waterT -= dt;
+  if (k > 0.3 && weather.waterT <= 0) { weather.waterT = 10; rainOnCrops(); }
+  if (k > 0.3 && !weather.wasRaining && hud.started && !covered) hud.toast('It starts to rain. Your crops are being watered.', 2.4);
+  weather.wasRaining = k > 0.3;
+}
+function rainOnCrops() {
+  try {
+    const now = crops.now(), ground = crops.ground();
+    let any = false;
+    for (const area of new Set(['island', 'rookgaard', crops.area].filter(Boolean))) {
+      const ids = crops.world.list(area, now).map((q) => q.id);
+      if (!ids.length) continue;
+      const r = crops.world.act({ area, type: 'water', x: 0, z: 0, cells: ids }, now, ground);
+      if (r.ok) any = true;
+    }
+    if (any) { crops.save(); crops.sync(); }
+  } catch (e) { console.warn('rain on crops', e); }
+}
+// v0.7.141: in a cave = deep underground, below the ground, or under a cave roof (world.isUnder), or in the cave levels
+function inCave(p, ground) {
+  if (areaKey === 'underwater') return false;
+  if (ground != null && ground > -1e3 && p.y < ground - 2) return true;
+  try { if (world && world.isUnder && world.isUnder(p.x, p.z, p.y + 0.5)) return true; } catch (_) { /* no cave data */ }
+  return deepUnderground(p, ground);
+}
+let caveRumbleIn = 20;
 setInterval(() => {
   if (!sfx.ctx) return;
   try {
     const p = ctrl.pos, title = !hud.started;
+    // v0.7.141: now and then, something far off in the cave (the owner's mavopix clip), quiet and to one side
+    if (!title && inCave(p, world && world.terrain ? world.terrainHeight(p.x, p.z) : null)) {
+      caveRumbleIn -= 0.1;
+      if (caveRumbleIn <= 0) { sfx.play('cave_distant', { vol: 0.16 + Math.random() * 0.1, pan: Math.random() * 1.2 - 0.6, rate: 0.9 + Math.random() * 0.15 }); caveRumbleIn = 45 + Math.random() * 60; }
+    } else caveRumbleIn = Math.max(caveRumbleIn, 15);
     const ground = world && world.terrain ? world.terrainHeight(p.x, p.z) : null;
     battleHold = inBigFight() ? BATTLE_HOLD : Math.max(0, battleHold - 0.1);
     const sea = world && world.waterLevel != null ? world.waterLevel : 0;
     ambience.update(0.1, ambienceTargets({
-      title, area: areaKey, hour: sky.hour != null ? sky.hour : 12, rain: !!settings.data.rain,
+      title, area: areaKey, hour: sky.hour != null ? sky.hour : 12, rain: weather.k > 0.2,
       music: settings.data.musicInGame !== false,
       battle: battleHold > 0, underground: !title && deepUnderground(p, ground),
+      cave: !title && inCave(p, ground),
       indoor: ground != null && ground > -1e3 && p.y < ground - 2,
       shore: world && world.terrain && world.shoreDistance ? Math.max(0, world.shoreDistance(p.x, p.z)) : null,
       height: p.y - sea,
@@ -36937,15 +37728,16 @@ function useTool(it) {
     if (!fishing.mode && areaKey === 'underwater') return 'You can\'t fish under the sea.';   // v0.7.129
     if (!fishing.mode && world.isUnder && world.isUnder(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) return 'There is no open water to fish in down here.';   // v0.7.125
     if (catchNet.out) putNetAway();
+    if (heldTool.it) putToolAway();   // v0.7.141
     const msg = fishing.toggle(R, it.name);
     if (!msg) hud.toast(`${it.name[0].toUpperCase() + it.name.slice(1)} out. Hold ${attackKeyName()} to cast, let go to throw.`, 2.2);
     return msg;
   }
   if (it.use === 'net') return toggleNet(it);
-  if (it.use === 'till') return useHoe(it);
+  if (it.use === 'till') return holdTool(it, 'hoe');     // v0.7.141: the hoe goes in your hand (Attack digs where the gold square is)
   if (it.use === 'water') return useWateringCan(it);
   // v0.7.135: the rest of Stardew's farm tools (game/farm-tools.js)
-  if (it.use === 'chop') return useAxe(it);
+  if (it.use === 'chop') return holdTool(it, 'axe');     // v0.7.141: the axe goes in your hand (Attack chops the tree you face, or hits)
   if (it.use === 'reap') return useScythe(it);
   if (it.use === 'pan') return usePan(it);
   if (it.use === 'milk') return useMilkPail(it);
@@ -37190,13 +37982,16 @@ window.addEventListener('keydown', (e) => {
   // with the inventory open, 1-6 switch legend
   if (invUI.open && /^Digit[1-6]$/.test(e.code)) { const L = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'][+e.code.slice(5) - 1]; setOutfit(L); }
 });
-outfits.onWear = (m) => { look.attachOutfit(m); setTimeout(() => headGear.refresh(), 0); };   // v0.7.87: a new outfit body gets the helmet too
+outfits.onWear = (m) => { look.attachOutfit(m); setTimeout(() => { headGear.refresh(); refreshHair(); }, 0); };   // v0.7.87: a new outfit body gets the helmet too
 // v0.7.75 (owner): clothes for the basic human (view/clothes.js), Tibia style: the outfit is what you wear, not
 // a different body. Shirt, trousers and shoes, each with its own colour, sewn from fiber on the Home Island.
 // Owned pieces and colours are PLAYER data (a player record on a live server later): settings.data.wardrobe.
 const clothes = new Clothes(hero);
 // v0.7.87 (owner): the helmet of the deep shows on your character, in place of the head (other armour doesn't show)
 const headGear = new HeadGear(hero);
+// v0.7.141 (owner): hairstyles, for now from the developer menu (Lab › Hair); later they'll be unlocked. Hidden under the helmet.
+const hair = new Hair(hero);
+function refreshHair() { try { hair.set(settings.data.hair || null); hair.hide(wearingDivingHelmet()); } catch (e) { console.warn('hair', e); } }
 const wearingDivingHelmet = () => { const h = inv.equipped('head'); return !!(h && h.id === DIVING_HELMET); };
 clothes.onMesh = (m) => look.attachOutfit(m);
 function wardrobe() {
@@ -37212,6 +38007,7 @@ function refreshClothes() {
   const human = (state.outfitLoading || state.outfit) === 'none' && state.outfit === 'none';
   try { clothes.apply(worn, W.wear !== false && human, human); } catch (e) { console.warn('clothes', e); }
   try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }   // after the clothes: they can swap the body's triangles
+  refreshHair();
   if (net) net.sendLook();
 }
 function fiberCount() { const i = inv.bagIndex(90011); return i < 0 ? 0 : inv.count(90011); }
@@ -37262,7 +38058,12 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   },
   onToggle: (k, v) => applyToggle(k, v),
   onLoadout: (i) => setLoadout(i),
-  onRespawn: () => { const S = safeSpawn(SPAWN); ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; },
+  onRespawn: () => {
+    // v0.7.141: wake up at your bed or sleeping bag if it's in this area and still standing
+    const b = inv.L.bed, ok = b && b.area === areaKey && build.pieces.some((q) => (q.kind === 'bed' || q.kind === 'sleepbag') && Math.hypot(q.x - b.x, q.z - b.z) < 0.3);
+    const S = ok ? { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 } : safeSpawn(SPAWN);
+    ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing;
+  },
   get areas() { return Object.entries(AREAS).map(([k, a]) => [k, a.name]); },
   onImportMap: () => pickMapFile(),
   sky,
@@ -37371,10 +38172,23 @@ async function switchArea(key, at = null, again = false) {
   creatures.clear(); creatures.world = world; runeFx.clear();
   SPAWN = AREAS[key].spawn;
   ({ sun, debugGroup, group: areaGroup } = buildScene(scene, world));
-  try { gfx.areaChanged(); } catch (e) { console.warn('graphics', e); }   // v0.7.138: this area's fog, scaled by the view distance
+  try { gfx.areaChanged(); } catch (e) { console.warn('graphics', e); }
+  // v0.7.141: tall grass on this area's grassy ground (not on islands in the course or under the sea)
+  try {
+    if (!grass) { grass = new Grass(scene); gfx.c.grass = grass; gfx.apply(); }
+    const open = key !== 'underwater' && key !== 'course' && key !== 'arena';
+    grass.setWorld(open ? world : null, groundMixAt, (x, z, h) => {
+      const top = world.surfaceAt(x, z, h + 2.5);
+      if (top && top.src && top.src.kind !== 'terrain' && top.src.kind !== 'cave') return true;   // a floor, a rock, a building over it
+      if (world.isUnder && world.isUnder(x, z, h + 0.3)) return true;        // under a cave roof
+      if (crops.area && crops.plotAt(x, z)) return true;                     // a farm plot
+      return false;
+    });
+  } catch (e) { console.warn('grass', e); }   // v0.7.138: this area's fog, scaled by the view distance
   refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
   const editorObjs = attachEditorObjects(world, areaGroup);   // World Editor models in an imported .cmworld
   try { scatterStones(world, areaGroup, [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135
+  try { const lib = editorLibrary(); scatterMushrooms(world, areaGroup, [...key].reduce((a, c) => a * 37 + c.charCodeAt(0), 11), lib && lib.tibiaMushrooms, groundMixAt); } catch (e) { console.warn('wild mushrooms', e); }   // v0.7.141
   if (Object.keys(editorObjs.missing).length) console.warn('World Editor models that could not be drawn (magenta stand-ins):', editorObjs.missing);
   attachLibraryObjects(world, areaGroup).then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
   sky.capture({ sun, group: areaGroup });
@@ -37456,7 +38270,7 @@ inv.onLevelUp = (level, previous) => {
 };
 inv.setLegend(state.outfit);
 // v0.7.140: gold used to be a plain number; now it's coins in the backpack. An old count goes to the bank (it may not fit)
-{ const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: see a banker (Naji by the campfire).`, 6), 4000); }
+{ const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
 const DROP_CAP = 200;
 const dropAge = (o) => { const t = parseInt(String(o.id || '').split('-')[1], 36); return Number.isFinite(t) ? Date.now() - t : 0; };
@@ -37506,15 +38320,24 @@ function syncQuestPerks() {
   health.max = HP_MAX + (inv.perks.hp || 0);
   health.hp = Math.min(health.hp, health.max);
 }
-inv.onChange = ((orig) => () => { syncQuestPerks(); orig && orig(); updateGear(); })(inv.onChange);
+inv.onChange = ((orig) => () => {
+  syncQuestPerks(); orig && orig();
+  // v0.7.141 (owner: "when i took it out of inveory it still shows my character holding it and i cant attack anything"): the net
+  // goes away the moment it isn't in your backpack or safe pocket any more
+  if (typeof catchNet !== 'undefined' && catchNet.out && !inv.L.bag.includes(catchNet.item) && inv.L.equip.safe !== catchNet.item) { catchNet.out = false; catchNet.swing = null; catchNet.queued = null; }
+  if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
+  updateGear();
+})(inv.onChange);
 syncQuestPerks();
 health.hp = health.max;
 invUI.onUse = (i, it) => useItem(i, it);
 // v0.7.140: Tibia's coins: the World Editor's coin model (CM.coins), a pile that grows with the count like Tibia's sprite
 const coinLib = () => { const cm = editorLibrary(); return cm && cm.coins; };
+const mushLib = () => { const cm = editorLibrary(); return cm && cm.tibiaMushrooms; };   // v0.7.141
 function coinModel(id, n) { const c = coinLib(); return c ? c.make(id, n) : null; }
 invUI.iconFor = (it, n = 1) => {
   if (isCoin(it.id)) { const c = coinLib(); return c ? modelIcon('coin-' + it.id + '-' + c.stage(n), () => coinModel(it.id, n)) : null; }
+  { const ml = mushLib(); if (ml && ml.info[it.id]) return modelIcon('mush-' + it.id, () => ml.make(it.id)); }   // v0.7.141: Tibia's mushrooms
   // v0.7.93 (owner: "the small item sprite does not look like the helmet"): a picture of the helmet's own model
   if (it.id === DIVING_HELMET) return modelIcon('helmet-of-the-deep', () => makeDivingHelmet());
   // v0.7.104: the net and the soul shards (the owner's Aethercore Shard model; a filled one glows brighter)
@@ -37899,6 +38722,7 @@ adventurers.protectedPlayer = () => pvpLocked();
 const corpses = new Corpses({ creatures, world, scene, camera, toast: (m) => hud.toast(m, 2) });
 function itemModel(it, n = 1) {
   if (isCoin(it.id)) return coinModel(it.id, n);   // v0.7.140
+  { const ml = mushLib(); if (ml && ml.info[it.id]) { const g = ml.make(it.id); if (g) { g.userData.flat = true; g.scale.setScalar(1.4); } return g; } }   // v0.7.141
   if (it.id === DIVING_HELMET) return makeDivingHelmet();   // v0.7.87: drawn by the game (models/5461.glb in the shared folder is the same model)
   requestBundledItem(it.id);
   const key = it.art || it.model || (it.weaponType === 'shield' ? shieldArt(it) : it.weaponType ? weaponArt(it) : null);
@@ -38048,11 +38872,14 @@ function spreadSpot(s, P) {
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * R;
     const sp = findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!sp || sp.fallback || side(sp.z) !== mine || world.isDeepWater(sp.x, sp.z) || Math.hypot(sp.x - P.x, sp.z - P.z) < 12) continue;
+    if (build.onFoundation(sp.x, sp.z)) continue;   // v0.7.141 (owner): "When you build animals will not spawn on top of your foundations"
     if (world.caves && world.caves.under(sp.x, (sp.y ?? world.terrainHeight(sp.x, sp.z)) + 0.6, sp.z)) continue;
     const d = others.reduce((m, c) => Math.min(m, Math.hypot(c.x - sp.x, c.z - sp.z)), 1e9);
     if (d > bestD) { bestD = d; best = sp; }
   }
-  return best || findStandSpot(world, s.pos[0], s.pos[2], { area: areaKey, maxR: 6, allowRoof: false });
+  if (best) return best;
+  const fb = findStandSpot(world, s.pos[0], s.pos[2], { area: areaKey, maxR: 6, allowRoof: false });
+  return fb && !build.onFoundation(fb.x, fb.z) ? fb : null;
 }
 function updateMapSpawns(dt) {
   // v0.7.19: nothing spawns until you're in the game with your character loaded, then one at a time
@@ -38079,6 +38906,7 @@ function updateMapSpawns(dt) {
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
+    if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     s.loading++; total++;
     M('map spawn: ' + s.type);
     creatures.spawn(s.type, spot.x, spot.z, Math.random() * Math.PI * 2, s.inCave ? spot.y : null).then((r) => { r.mapSpawn = s.name; s.alive.push(r); })
@@ -38128,15 +38956,87 @@ fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.stat
 fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('soul shard model', e));
+// ================================================================ v0.7.141: tools you hold (the hoe and the axe)
+// Owner: "for the hoe- when you click on it in the invenory it shouldnt 'use it' it should equip it and put it in your hand, then it
+// shows a gold square outline on the ground of where you are going to be placing the plot to help keep things organized and let the
+// player walk around while making their different farming plots" / "chopping a tree shouldnt work like it does with the stardew
+// valley type axe. the axe should equip to your hand and then you can chop down the tree with it, you can also use it as a weapon
+// but its not that effective". Use the tool in the backpack to take it in hand (again to put it away); Attack works it.
+var heldTool = { it: null, kind: null, marks: [], busyT: 0 };   // eslint-disable-line no-var
+const PLOT_MARK_GEO = (() => {
+  const sh = new THREE.Shape([new THREE.Vector2(-0.5, -0.5), new THREE.Vector2(0.5, -0.5), new THREE.Vector2(0.5, 0.5), new THREE.Vector2(-0.5, 0.5)]);
+  sh.holes.push(new THREE.Path([new THREE.Vector2(-0.43, -0.43), new THREE.Vector2(-0.43, 0.43), new THREE.Vector2(0.43, 0.43), new THREE.Vector2(0.43, -0.43)]));
+  const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g;
+})();
+const PLOT_MARK_MAT = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
+const PLOT_MARK_DIM = new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
+function holdTool(it, kind) {
+  if (heldTool.it && heldTool.it.id === it.id) { putToolAway(); return `You put the ${it.name} away.`; }
+  if (catchNet.out) putNetAway();
+  if (fishing.mode) fishing.putAway();
+  heldTool.it = it; heldTool.kind = kind; updateGear();
+  hud.toast(kind === 'hoe'
+    ? `${FT.toolName(inv.L, 'hoe')} in hand. The gold squares show where it digs: walk to line them up, then ${attackKeyName()} to dig. Use it again to put it away.`
+    : `${FT.toolName(inv.L, 'axe')} in hand. Face a tree and press ${attackKeyName()} to chop. It's a poor weapon, but it hits.`, 3);
+  return null;
+}
+function putToolAway() { heldTool.it = null; heldTool.kind = null; for (const m of heldTool.marks) m.visible = false; updateGear(); }
+// the gold squares: the 1 m cells the hoe would dig, on the ground in front of you (dim where a plot already is)
+function updatePlotMarks() {
+  const on = heldTool.kind === 'hoe' && !health.dead && hud.started;
+  const cells = on ? toolCells('hoe') : [];
+  const seen = new Set();
+  let k = 0;
+  for (const c of cells) {
+    const id = plotId(c.x, c.z); if (seen.has(id)) continue; seen.add(id);
+    const cx = Math.floor(c.x) + 0.5, cz = Math.floor(c.z) + 0.5;
+    let m = heldTool.marks[k];
+    if (!m) { m = new THREE.Mesh(PLOT_MARK_GEO, PLOT_MARK_MAT); m.renderOrder = 3; scene.add(m); heldTool.marks[k] = m; }
+    const h = world.surfaceAt ? world.surfaceAt(cx, cz, ctrl.pos.y + 1.5).h : world.terrainHeight(cx, cz);
+    m.position.set(cx, (h === -Infinity ? ctrl.pos.y : h) + 0.04, cz);
+    const taken = crops.area && crops.world.list(crops.area, Date.now()).some((p) => p.id === id);
+    m.material = taken ? PLOT_MARK_DIM : PLOT_MARK_MAT;
+    m.visible = true; k++;
+  }
+  for (; k < heldTool.marks.length; k++) heldTool.marks[k].visible = false;
+}
+// Attack with a tool in hand
+function heldToolAttack() {
+  const it = heldTool.it, now = performance.now() / 1000;
+  if (!it || now < heldTool.busyT) return;
+  heldTool.busyT = now + 0.55;
+  if (heldTool.kind === 'hoe') { const msg = useHoe(it, true); if (msg) hud.toast(msg, 1.4); return; }
+  // the axe: a tree in front is chopped; anything else in front takes a weak blow (2 to 6)
+  combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
+  const L = inv.L;
+  setTimeout(() => {
+    const ok = build.gather(ctrl.pos.x, ctrl.pos.z, ctrl.facing, { weaponType: 'axe', name: FT.toolName(L, 'axe'), axeHits: FT.axeHits(L), axeWood: FT.axeWood(L), plenty: FT.bonus(L, 'axe', 'plenty'), quiet: true });
+    if (ok) return;
+    const f = ctrl.facing;
+    let hit = false;
+    for (const c of creatures.list) {
+      if (c.dead || c.friend) continue;
+      const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, d = Math.hypot(dx, dz);
+      if (d > 1.7 + (c.radius || 0.3)) continue;
+      let da = Math.atan2(dx, dz) - f; da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.abs(da) > 1.0 && d > 0.6) continue;
+      damageCreature(c, 2 + Math.floor(Math.random() * 5), { melee: true }, 0.35); hit = true; break;
+    }
+    if (!hit) sfx.play('rod_whoosh', { vol: 0.4, rate: 0.8 });
+  }, 180);
+}
 const NET_SWINGS = {
   // yaw from / to in degrees (+ = to your right), wind-up and sweep seconds, reach (metres from you), the arm move
-  right: { a: [70, -75], t: [0.07, 0.17, 0.2], reach: [0.45, 2.0], move: 'cutR' },
-  left: { a: [-70, 75], t: [0.07, 0.17, 0.2], reach: [0.45, 2.0], move: 'cutL' },
-  slam: { a: [-25, 25], t: [0.06, 0.16, 0.26], reach: [0.3, 1.9], move: 'chop', slam: true },
-  spin: { a: [-200, 200], t: [0.1, 0.42, 0.25], reach: [0.4, 2.1], move: 'finisher', spin: true },
+  // v0.7.141 (owner: "the controls feel very clunky, they need to feel a little closer to ape escape"): quicker swings
+  // (wind-up 0.03 s, a 0.13 s sweep, short recovery) so you can swing again almost at once, and keep running while you do
+  right: { a: [70, -75], t: [0.03, 0.13, 0.1], reach: [0.45, 2.0], move: 'cutR' },
+  left: { a: [-70, 75], t: [0.03, 0.13, 0.1], reach: [0.45, 2.0], move: 'cutL' },
+  slam: { a: [-25, 25], t: [0.04, 0.13, 0.16], reach: [0.3, 1.9], move: 'chop', slam: true },
+  spin: { a: [-200, 200], t: [0.05, 0.36, 0.14], reach: [0.4, 2.1], move: 'finisher', spin: true },
 };
 function toggleNet(it) {
   if (catchNet.out && (!it || it.id === catchNet.item)) { putNetAway(); return 'You put the net away.'; }
+  if (heldTool.it) putToolAway();
   if (fishing.mode) fishing.putAway();
   catchNet.item = it ? it.id : NET;
   catchNet.out = true; catchNet.swing = null; updateGear();
@@ -38146,8 +39046,14 @@ function toggleNet(it) {
   return null;
 }
 function putNetAway() { catchNet.out = false; catchNet.swing = null; updateGear(); }
-function netControl(dt, held, pressed, heavyPress) {
+function netControl(dt, held, pressed, heavyPress, flick) {
   if (health.dead) { putNetAway(); return; }
+  // v0.7.141: Ape Escape: flick the right stick to swing that way; roll it round to spin
+  if (flick) {
+    const kind = flick.spin ? 'spin' : !ctrl.grounded ? 'slam' : catchNet.side > 0 ? 'right' : 'left';
+    if (catchNet.swing) { if (!catchNet.queued && catchNet.swing.t > catchNet.swing.def.t[0] + catchNet.swing.def.t[1] * 0.4) { catchNet.queued = kind; catchNet.queuedAim = flick.aim; } return; }
+    startNetSwing(kind, flick.aim); return;
+  }
   const busy = !!catchNet.swing;
   if (held && !busy) catchNet.holdT += dt; else if (!held) catchNet.holdT = 0;
   let kind = null;
@@ -38157,12 +39063,17 @@ function netControl(dt, held, pressed, heavyPress) {
   if (busy) { if (!catchNet.queued && catchNet.swing.t > catchNet.swing.def.t[0] + catchNet.swing.def.t[1] * 0.5) catchNet.queued = kind; return; }
   startNetSwing(kind);
 }
-function startNetSwing(kind) {
+function startNetSwing(kind, aim) {
   const def = NET_SWINGS[kind];
   if (kind === 'right' || kind === 'left') catchNet.side = -catchNet.side;
+  // v0.7.141 (owner: "the net is backawards when being held in hand"): the bag hung on one side only, so every other sweep went
+  // through the air back first. It now turns to face the way each sweep moves (open side leading).
+  if (catchNet.model) catchNet.model.rotation.z = kind === 'left' ? Math.PI : 0;
+  // a right-stick flick aims the swing that way (Ape Escape): you turn to it and the sweep is centred on it
+  if (aim != null) { ctrl.facing = aim; combat.facing = aim; }
   const mv = def.move === 'cutL' ? { ...MOVES.cutR, from: [-70, 8], to: [55, -15], twist: [30, -40] } : MOVES[def.move];
   const played = combat.play({ ...mv, name: 'net ' + kind, t: def.t, tool: true, trail: false, dmg: [0, 0] });
-  catchNet.swing = { kind, def, t: 0, facing: played ? null : ctrl.facing, hit: new Set() };
+  catchNet.swing = { kind, def, t: 0, facing: aim != null ? aim : played ? null : ctrl.facing, hit: new Set() };
   catchNet.told.clear();
   sfx.play('rod_whoosh', { vol: def.spin ? 0.75 : 0.55, rate: def.spin ? 0.8 : 1.15 + Math.random() * 0.15, delay: def.t[0] * 0.6 });
   if (def.spin) setTimeout(() => sfx.play('rod_whoosh', { vol: 0.6, rate: 0.9 }), 220);
@@ -38187,7 +39098,7 @@ function netUpdate(dt) {
   }
   if (S.t >= w + sw + rec * (catchNet.queued ? 0.35 : 1)) {
     catchNet.swing = null;
-    if (catchNet.queued) { const q = catchNet.queued; catchNet.queued = null; if (catchNet.out) startNetSwing(q); }
+    if (catchNet.queued) { const q = catchNet.queued, qa = catchNet.queuedAim; catchNet.queued = null; catchNet.queuedAim = null; if (catchNet.out) startNetSwing(q, qa); }
   }
 }
 function netTouch(c) {
@@ -38312,7 +39223,7 @@ function toolCells(kind) {
   const L = inv.L, s = FT.toolState(L, kind), f = ctrl.facing, fx = Math.sin(f), fz = Math.cos(f);
   return FT.areaCells(s.t, FT.bonus(L, kind, 'wide')).map(([fw, sd]) => ({ x: ctrl.pos.x + fx * (1.1 + fw) + fz * sd, z: ctrl.pos.z + fz * (1.1 + fw) - fx * sd }));
 }
-function useHoe(it) {
+function useHoe(it, held) {
   let made = 0, first = null, msg = null;
   const boost = FT.bonus(inv.L, 'hoe', 'fertile');
   for (const a of toolCells('hoe')) {
@@ -38322,7 +39233,7 @@ function useHoe(it) {
   }
   if (!made) return msg || null;
   const r = first;
-  swingTool(it);
+  if (held) combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] }); else swingTool(it);
   if (made > 1) hud.toast(`You dig ${made} farm plots.`, 1.2);
   if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + npcs.talkKey() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
   return null;
@@ -38497,6 +39408,13 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
     inv.changed(); hud.toast(n + ' Loot Tokens (backpack full, put in your chest).', 2);
   },
   tokenCount: () => inv.tokens(LOOT_TOKEN),
+  // v0.7.141: hair for testing (owner: "put some hairstyles in the dev menu for now")
+  hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS,
+  hair: () => settings.data.hair || { style: null, color: HAIR_COLORS[1] },
+  setHair: (o) => { settings.data.hair = { ...(settings.data.hair || { color: HAIR_COLORS[1] }), ...o }; settings.save(); refreshHair(); },
+  // v0.7.141: weather for testing
+  rain: (mode) => { settings.data.rain = mode === 'on'; settings.data.rainOff = mode === 'off'; settings.save(); },
+  weatherNote: () => { const t = clock.now() + (settings.data.dayOffset || 0), n = nextShower(t); return settings.data.rain ? 'Raining (forced on)' : settings.data.rainOff ? 'Rain is switched off' : weather.k > 0.01 ? 'Raining now' : n != null ? 'Next shower in ' + fmtTime(n) + ' of play' : 'No shower soon'; },
 };
 // v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")
 const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
@@ -38751,11 +39669,8 @@ function placeHomeLandmarks() {
   const ks = spotNear(fx - 1.6, fz - 1.9, 6), kf = Math.atan2(fx - ks.x, fz - ks.z) + Math.PI;   // the reader stands with the fire behind
   const kat = put(FARMERS_CATALOG, ks.x, ks.z, kf, 0.22);
   try { npcs.addCatalog("Farmer's Catalog", kat.m, kat.x, kat.z, kat.y); } catch (e) { console.warn('catalog', e); }
-  // v0.7.140: Naji the banker stands a few steps from the fire, facing it (unless the map places him)
-  if (!npcs.list.some((n) => n.name === 'Naji')) {
-    const bs = spotNear(fx + 2.2, fz - 3.2, 6);
-    npcs.spawn('Naji', bs.x, bs.z, Math.atan2(fx - bs.x, fz - bs.z), areaGroup, world, 'none').catch((e) => console.error('NPC', e));
-  }
+  // (v0.7.141, owner: "the banker should not appear in the tutorial area. This will be for the mainland area after we design it":
+  // Naji no longer stands here. He's kept for the Mainland; a map can place him with World Editor > Game > Banker Naji spawn.)
 }
 // v0.7.106 (owner): "it should be something you can get in a quest chest that is on The Hunting Island of the tutorial
 // area. I have not yet created the cave systems where I want this to spawn". A treasure chest (Tibia 1746) holding one
@@ -38763,17 +39678,24 @@ function placeHomeLandmarks() {
 // until it does, it stands at the foot of the Hunting Island's mountain.
 const HUNT_CHEST = { x: -186, z: -112 };
 let questChests = [];
+// v0.7.141 (owner: "the cave on the hunting island that takes you out to the desert island needs to have a quest chest inside of it
+// with a rope and a torch inside"): a second chest a few steps into that tunnel (it starts at the Hunting Island's cave entrance
+// near x 103, z 58 and comes out at the desert island near x 280). Once per character. A map can move it (meta.questChests with
+// quest 'cave-supplies').
+const CAVE_SUPPLY_CHEST = [110, 60.8, -13.52, QUEST_CHEST, 'cave-supplies', Math.atan2(102.6 - 110, 58.4 - 60.8)];
+const CAVE_SUPPLIES = [[2120, 1, 'a rope'], [2050, 1, 'a torch']];
 function placeQuestChests() {
   questChests = [];
-  const M = world.home && world.home.meta, list = M && Array.isArray(M.questChests) && M.questChests.length ? M.questChests : [[HUNT_CHEST.x, HUNT_CHEST.z, null, QUEST_CHEST, 'soul-shard']];
+  const M = world.home && world.home.meta, list = (M && Array.isArray(M.questChests) && M.questChests.length ? M.questChests : [[HUNT_CHEST.x, HUNT_CHEST.z, null, QUEST_CHEST, 'soul-shard']]).slice();
+  if (!list.some((c) => c[4] === 'cave-supplies')) list.push(CAVE_SUPPLY_CHEST);
   for (const [x0, z0, y0, id, quest, yaw] of list) {
-    if (quest !== 'soul-shard') continue;
+    if (quest !== 'soul-shard' && quest !== 'cave-supplies') continue;
     const sp = y0 == null ? spotNear(x0, z0, 10) : { x: x0, z: z0 };
     const m = makeLandmark(QUEST_CHEST), sf = world.surfaceAt(sp.x, sp.z, (y0 == null ? 60 : y0 + 0.6));
     const y = y0 == null ? sf.h : y0;
     m.position.set(sp.x, y, sp.z); m.rotation.y = yaw != null ? yaw : Math.atan2(OLD_HUNT_LANDING.x - sp.x, OLD_HUNT_LANDING.z - sp.z); areaGroup.add(m);
     world.addBox(sp.x - 0.42, y, sp.z - 0.42, sp.x + 0.42, y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
-    questChests.push({ x: sp.x, z: sp.z, y, model: m });
+    questChests.push({ x: sp.x, z: sp.z, y, model: m, quest });
   }
 }
 // v0.7.106: Tibia cave things placed in the World Editor's caves (meta.caveProps: [x, z, y, id, rotX, yaw, scale])
@@ -39026,6 +39948,17 @@ function guardCaveTrap() {
 }
 function nearQuestChest() { return questChests.find((c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 1.9 && Math.abs(c.y - ctrl.pos.y) < 1.6); }
 function openQuestChest(c) {
+  if (c.quest === 'cave-supplies') {
+    if (inv.L.caveSupplies) { hud.toast('The chest is empty. You already took the rope and the torch.', 2.2); return; }
+    const got = [];
+    for (const [id, n, name] of CAVE_SUPPLIES) { if (!inv.give(id, n)) { inv.data.chest.push(id); got.push(name + ' (backpack full: sent to your chest)'); } else got.push(name); }
+    inv.L.caveSupplies = true; inv.changed();
+    spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
+    spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+ rope, torch', ['#ffffff', '#ffd27a'], { h: 0.2, life: 1.6, rise: 0.5 });
+    sfx.play('skill_up', { vol: 0.7, exact: true });
+    hud.toast(`You found ${got.join(' and ')}! The rope pulls you up onto ledges; the torch lights the dark.`, 3.4);
+    return;
+  }
   const r = openShardChest(inv.L);
   if (r.give) {
     if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest at home.'; }
@@ -39102,7 +40035,8 @@ function interaction() {
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
-  if (build.nearDoor(P)) return { door: true, label: 'Open / close the door', run: () => build.toggleDoor(P) };
+  if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
+  { const bed = !build.active && build.nearBed(P); if (bed) return { label: bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
   { const g = nearGatherable(P); if (g) return { label: 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
@@ -39499,7 +40433,7 @@ function spawnTurkeys(key) {
 function earnSkin(id) {
   const had = skinUnlocks()[id]; unlockSkin(id);
   const s = SKIN_SETS.find((x) => x.id === id);
-  if (!had && s) hud.toast(`New skin colours unlocked: ${s.name}. Pick them in Settings › Skin.`, 3.5);
+  if (!had && s) hud.toast(`New skin colours unlocked: ${s.name}. Pick them in your inventory › Outfit.`, 3.5);
 }
 menu.ctx.diag = () => diagLog;
 menu.ctx.clothes = {
@@ -39510,6 +40444,41 @@ menu.ctx.clothes = {
   wear: (on) => { wardrobe().wear = !!on; settings.save(); refreshClothes(); },
 };
 menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.look || APPEARANCE_DEFAULTS).skin, onPick: (c) => setLook({ ...(settings.data.look || APPEARANCE_DEFAULTS), skin: c }) }) };
+// v0.7.141 (owner: "outfit needs to be in inventory beneath evertything else, skin needs to be on the outfit page, neither of these
+// should be in the pause menu"): the inventory's Outfit section. Every button has a data-a, so the D-pad reaches all of it;
+// the skin palettes also take a click or drag with the mouse, and each unlocked set has a row of swatches for the controller.
+{
+  const C = menu.ctx.clothes, LABEL = { shirt: 'Shirt', pants: 'Trousers', shoes: 'Shoes' };
+  const skinNow = () => (settings.data.look || APPEARANCE_DEFAULTS).skin;
+  invUI.outfitHtml = () => {
+    const W = C.data(), fiber = C.fiber(), home = C.home();
+    const rows = Object.entries(C.parts).map(([k, P]) => {
+      const own = !!W.owned[k], cur = W.colors[k] || P.color;
+      const sw = C.colors.map((c) => `<button class="swatch${c === cur ? ' on' : ''}" data-a="of:color:${k}:${c}" title="${LABEL[k]}: this colour" style="background:${c}"></button>`).join('');
+      return `<div class="of-row"><span><b>${LABEL[k]}</b> <small>${own ? 'yours' : P.fiber + ' fiber to sew'}</small></span>
+        ${own ? `<div class="swatches">${sw}</div>` : `<button class="btn" data-a="of:sew:${k}" title="Sew a ${LABEL[k].toLowerCase()} from ${P.fiber} fiber"${home && fiber >= P.fiber ? '' : ' disabled'}>Sew (${P.fiber} fiber)</button>`}</div>`;
+    }).join('');
+    const any = Object.values(W.owned).some(Boolean);
+    const U = skinUnlocks();
+    const skinRows = SKIN_SETS.filter((t) => U[t.id]).map((t) => `<div class="swatches of-skin">${[0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const c = t.color(u, 0.5); return `<button class="swatch${c === skinNow() ? ' on' : ''}" data-a="of:skin:${c}" title="${t.name} skin" style="background:${c}"></button>`; }).join('')}</div>`).join('');
+    return `<p class="inv-hint">Sew each piece from fiber (pull it from bushes) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
+      ${rows}
+      ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
+      <h5>Skin colour</h5>${skinRows}<div class="of-skinpal"></div>`;
+  };
+  invUI.outfitBind = (el) => {
+    const pal = el.querySelector('.of-skinpal');
+    if (pal) mountSkinPalette(pal, { current: skinNow(), onPick: (c) => setLook({ ...(settings.data.look || APPEARANCE_DEFAULTS), skin: c }) });
+  };
+  invUI.onOutfit = (a) => {
+    const [what, k, c] = a.split(':');
+    if (what === 'color') C.color(k, a.slice(('color:' + k + ':').length));
+    else if (what === 'sew') { C.sew(k); }
+    else if (what === 'wear') C.wear(C.data().wear === false);
+    else if (what === 'skin') setLook({ ...(settings.data.look || APPEARANCE_DEFAULTS), skin: a.slice(5) });
+    return null;
+  };
+}
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?"): test multiplayer (net/p2p.js)
 net = new Net({
   scene, hero, creatures, build,
@@ -39699,7 +40668,7 @@ function setLoadout(i) {
 // what you wear shows on the body: weapon in hand, shield, backpack on the back
 function updateGear() {
   if (!hero.rig) return;
-  dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) });
+  dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out), tool: heldTool.it ? heldTool.it.id : null });
   try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }
   // v0.7.132: other players in a multiplayer game see what you hold
   const sig = [inv.L.equip.weapon, inv.L.equip.shield, inv.L.equip.pack, !!(catchNet && catchNet.out)].join(',');
@@ -39710,6 +40679,7 @@ function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
+  else if (g.tool && itemById(g.tool)) { const m = makeArt(itemById(g.tool).art); if (m) rig.attach('main_hand', m); }   // v0.7.141: a held hoe or axe
   else if (w) {
     const t = w.weaponType;
     const el = weaponElement(w);
@@ -39942,7 +40912,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   hud.loading(null);
   refreshClothes();
-  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(() => { if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: Menu → Outfit.', 4); }, 25000);
+  if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(() => { if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: your inventory › Outfit.', 4); }, 25000);
   menu.refreshRig();
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
@@ -40054,12 +41024,20 @@ function frameBody(now) {
   if (voyage && !menu.open) updateVoyage();
   if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); renderFrame(0); return; }
   if (voyage) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }
-  // talking to an NPC: the controller picks keywords; the game waits
+  const npcStick = { t: 0, first: true };
+// talking to an NPC: the controller picks keywords; the game waits
   if (npcs.talking) {
     const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), pA = input.takeUiEdge('pad:A'), pB = input.takeUiEdge('pad:B');
+    // v0.7.141 (owner: "farmers catalog needs to be navigatible with controller"): up / down too, and the left stick steps like the D-pad
+    const pu = input.takeUiEdge('padUp'), pd = input.takeUiEdge('padDown');
+    const sv = input.frameStick ? input.frameStick() : [0, 0];
+    npcStick.t -= dt;
+    let su = false, sd = false, sl = false, sr = false;
+    if (Math.hypot(sv[0], sv[1]) > 0.6) { if (npcStick.t <= 0) { npcStick.t = npcStick.first ? 0.32 : 0.14; npcStick.first = false; if (Math.abs(sv[1]) > Math.abs(sv[0])) { if (sv[1] > 0) su = true; else sd = true; } else if (sv[0] > 0) sr = true; else sl = true; } }
+    else { npcStick.t = 0; npcStick.first = true; }
     const t = input.takeUiEdge('talk'), iv = input.takeUiEdge('inventory'), e = input.takeEdges();
     // controller: A says it, B (or View) leaves (menu buttons, whichever button interacts). Keyboard: Space says it, Q / T / E leave.
-    if (input.device === 'gamepad') npcs.pad({ left: l, right: r, accept: pA, back: pB || iv });
+    if (input.device === 'gamepad') npcs.pad({ left: l || sl, right: r || sr, up: pu || su, down: pd || sd, accept: pA, back: pB || iv });
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
@@ -40131,7 +41109,26 @@ function frameBody(now) {
   if (catchNet.out && !wheel.isOpen && !carry.held && !corpses.dragging) {
     // v0.7.104: the net is out: Attack swings it (tap: alternating sweeps; in the air: a slam; hold or heavy: a spin)
     const pressed = input.takeUiEdge('attack'), heavyPress = input.takeUiEdge('heavy'); atkHold = -1;
-    netControl(real, !!f.attackHeld, pressed, heavyPress);
+    // v0.7.141 (owner: "closer to ape escape when youre holding the net"): like Spike's net, the right stick swings it. Push it
+    // hard one way (a flick) and the net sweeps that way, camera-relative; roll it all the way round for a spin. While the net
+    // is out the right stick doesn't turn the camera (as in Ape Escape); put the net away to look around again.
+    const rs = f.rstick || [0, 0], rm = Math.hypot(rs[0], rs[1]);
+    let flick = null;
+    if (rm > 0.2) { f.lookX = 0; f.lookY = 0; }
+    if (rm > 0.8) {
+      const a = Math.atan2(rs[0], rs[1]);
+      if (catchNet.stickA != null) { let d = a - catchNet.stickA; d = Math.atan2(Math.sin(d), Math.cos(d)); catchNet.spinAcc = (catchNet.spinAcc || 0) + d; }
+      catchNet.stickA = a;
+      const yawAim = () => { const sx = rs[0] / rm, sy = rs[1] / rm, fx0 = Math.sin(rig.yaw), fz0 = Math.cos(rig.yaw); return Math.atan2(fx0 * sy - Math.cos(rig.yaw) * sx, fz0 * sy + Math.sin(rig.yaw) * sx); };
+      if (Math.abs(catchNet.spinAcc || 0) > Math.PI * 1.6) { flick = { spin: true, aim: yawAim() }; catchNet.spinAcc = 0; }
+      else if ((catchNet.stickM || 0) < 0.5) flick = { aim: yawAim() };
+    } else { catchNet.stickA = null; catchNet.spinAcc = 0; }
+    catchNet.stickM = rm;
+    netControl(real, !!f.attackHeld, pressed, heavyPress, flick);
+  } else if (heldTool.it && !wheel.isOpen && !carry.held && !corpses.dragging) {
+    // v0.7.141: a hoe or axe in hand: Attack digs or chops (the axe also hits, weakly)
+    const pressed = input.takeUiEdge('attack'); input.takeUiEdge('heavy'); atkHold = -1;
+    if (pressed || (f.attackHeld && heldTool.kind === 'hoe')) heldToolAttack();
   } else if (fishing.mode && !wheel.isOpen && !carry.held && !corpses.dragging) {
     // v0.7.72: the rod is out: the Attack button fishes (wind up and cast, hook, reel) instead of swinging
     const pressed = input.takeUiEdge('attack'); input.takeUiEdge('heavy'); atkHold = -1;
@@ -40344,6 +41341,9 @@ function renderFrame(dt) {
   M('updateLevels'); updateLevels(); updateCaveWays(); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
+  M('weather'); updateWeather(dt);
+  if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
+  M('bouncers'); updateBouncers(dt);
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) net.update(dt);
@@ -40370,6 +41370,7 @@ function renderFrame(dt) {
     lastDockShift = dockShift;
   }
   try { gfx.tick(now); } catch (_) { /* counter */ }
+  try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   M('drawing the frame'); renderer.render(scene, camera);
 }
@@ -40395,7 +41396,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; } };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
