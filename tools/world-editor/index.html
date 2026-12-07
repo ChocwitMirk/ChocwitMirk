@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.15: GCA V1 template (Glitch City) is the profile's starting map, also when switching profile */
 /* v0.69.14: GCA V1 game profile (city assets, Glitch City starter map, Test in GCA V1); gzipped maps open */
 /* v0.69.13: Meshy-style labelled rig markers (12) */
 /* v0.69.12: weights panel, protect-parts list, library remove */
@@ -612,7 +613,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.14';
+  CM.VERSION = '0.69.15';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -780,7 +781,7 @@ return {holeScore,alignHole,sandFind};})();
       water: { enabled: true, level: 0 },
       assetGame: 'cities',
       playtest: { name: 'GCA V1', url: '../../games/gca-v1/index.html' },
-      starterMap: { label: 'Glitch City (the GCA V1 starter city)', urls: ['../../games/gca-v1/assets/areas/tutorial_home_island.cmworld', '../GCA V1/assets/areas/tutorial_home_island.cmworld'] },
+      starterMap: { label: 'GCA V1 template: Glitch City', urls: ['../../games/gca-v1/assets/areas/tutorial_home_island.cmworld', '../GCA V1/assets/areas/tutorial_home_island.cmworld'] },
     },
   };
   CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: '../../games/looting-legends-playtest/index.html' };
@@ -18616,7 +18617,15 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         ps.replaceChildren(...Object.values(CM.profiles).map((p) => CM.ui.h('option', { value: p.id }, p.name)));
       };
       syncProfiles();
-      ps.addEventListener('change', () => { ed.setProfile(ps.value); });
+      ps.addEventListener('change', async () => {
+        const id = ps.value, p = CM.profiles[id];
+        // v0.69.15: switching to a profile with a template (GCA V1) offers to start from it; Keep just relabels this map
+        if (p && p.starterMap && id !== ed.world.meta.profile &&
+            await CM.ui.confirm('Start from the ' + p.name + ' template?', p.starterMap.label + ' opens as a new map' + (ed.dirty ? ', and unsaved changes in this map will be lost' : '') + '. Cancel keeps this map and only switches its profile.', 'Use the template')) {
+          await this.openStarter(id); ps.value = ed.world.meta.profile; return;
+        }
+        ed.setProfile(id);
+      });
 
       CM.on('tool:changed', () => this.syncTools());
       CM.on('camera:mode', () => this.syncCams());
@@ -18728,10 +18737,15 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           const starter = () => { // v0.69.14: profiles with a starter map (GCA V1: Glitch City) can start from it
             const p = CM.profiles[profile.value], sm = p && p.starterMap;
             st.hidden = !sm; st.textContent = sm ? sm.label : '';
+            terr.querySelector('[value=profile]').textContent = sm ? 'Profile default (the template)' : 'Profile default';
             if (sm) terr.value = 'starter'; else if (terr.value === 'starter') terr.value = 'profile';
+            size();
           };
+          // v0.69.15 (owner: "When selecting GCA V1 as the game profile, the map you created already should be the template")
+          const size = () => { const p = CM.profiles[profile.value], tpl = !!(p && p.starterMap) && (terr.value === 'starter' || terr.value === 'profile'); box.querySelector('#nm-size').disabled = tpl; box.querySelector('#nm-size').title = tpl ? 'The template has its own size' : ''; };
           starter();
           profile.addEventListener('change', starter);
+          terr.addEventListener('change', size);
           profile.addEventListener('change', () => {
             box.querySelector('#nm-custom').hidden = profile.value !== 'create';
             box.querySelector('#nm-profile-error').textContent = '';
@@ -18751,7 +18765,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
                 return false;
               }
             }
-            if (box.querySelector('#nm-terr').value === 'starter' && CM.profiles[profile].starterMap) { this.openStarter(profile); return; }
+            if (['starter', 'profile'].includes(box.querySelector('#nm-terr').value) && CM.profiles[profile].starterMap) { this.openStarter(profile, box.querySelector('#nm-name').value); return; }
             const size = parseInt(box.querySelector('#nm-size').value, 10);
             const cellSize = size > 256 ? 2 : 1;
             ed.newWorld({
@@ -18765,7 +18779,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   }
 
   /** v0.69.14: open a profile's starter map (GCA V1: Glitch City) from the game's folder. */
-  Toolbar.prototype.openStarter = async function (profileId) {
+  Toolbar.prototype.openStarter = async function (profileId, name) {
     const ed = this.editor, prof = CM.profiles[profileId], sm = prof.starterMap;
     let text = null;
     for (const u of sm.urls) {
@@ -18780,6 +18794,8 @@ objects.json         every placed object: asset id, position (m), rotation (radi
     ed.markDirty(false);
     await ed.io.loadText(text, sm.label);
     if (ed.world.meta.profile !== profileId) { ed.setProfile(profileId); ed.markDirty(false); }
+    if (name && name !== 'New Map') { ed.world.meta.name = name; CM.emit('meta:changed'); this.syncAll && this.syncAll(); }
+    ed.io.handle = null; // a template: Save asks where to put the new map instead of writing over anything
   };
 
   CM.Toolbar = Toolbar;

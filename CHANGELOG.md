@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06 · World Editor v0.69.15: GCA V1 template
+
+- `tools/world-editor/` now serves v0.69.15 (was v0.69.14). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Glitch City is the **GCA V1 template**: New map with the GCA V1 profile starts from it (the profile default), using the name you type. Size doesn't apply to it.
+  - Switching an open map to GCA V1 with **Profile** offers to start from the template; Cancel keeps the map and only changes its profile.
+  - A map started from the template is a new map: Save asks where to put it.
+- Rollback revision: `3f50f84`.
+
 ## 2026-12-06 · World Editor v0.69.14: GCA V1 game profile; GCA V1 playtest added
 
 - `tools/world-editor/` now serves v0.69.14 (was v0.69.13). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
