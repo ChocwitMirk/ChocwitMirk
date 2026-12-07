@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.141 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.142 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13346,6 +13346,123 @@ function buildCaveWater(C) {
 return { get caveHoleMask() { return caveHoleMask; }, get buildCaveMesh() { return buildCaveMesh; }, get buildCaveWater() { return buildCaveWater; } };
 })();
 
+// ===== app/view/water.js
+__M["app/view/water.js"] = (() => {
+// v0.7.142 (owner, 12/07/2026, picking the water plan: "a moving water surface with soft foam where it meets the shore;
+// see-through shallows that darken with depth; splashes, ripples and wet footprints around the player; for the waterfall tool,
+// layered falling water, mist, and a foam pool where it lands").
+// The sea. A depth map is made once per area: how deep the water is over the seabed at each spot of the map (from the terrain
+// heights), stored in a small texture. The shader reads it to
+//  · colour the water: clear turquoise in the shallows, deep blue further out, and more see-through where it's shallow;
+//  · lay soft white foam where it meets the shore, in bands that wash in and out;
+// and two scrolling noise layers move small ripples over the surface (they catch the sun) with a gentle swell on top.
+// It's the game's MeshStandardMaterial underneath (lights, fog, shadows as before), with these changes made in its shader.
+
+
+const RES = 512;                 // depth map size (texels across the map)
+const DEEP = 6;                  // metres of water that count as fully deep
+
+/** the depth map for the area: { tex, x0, z0, ex, ez } or null */
+function depthMap(world, level) {
+  const t = world.terrain;
+  if (!t) return null;
+  const n = t.n || t.nx + 1, nz = t.n || t.nz + 1;
+  const ex = (n - 1) * t.cs, ez = (nz - 1) * t.cs;
+  if (!(ex > 0 && ez > 0)) return null;
+  const data = new Uint8Array(RES * RES * 4);
+  for (let j = 0; j < RES; j++) {
+    for (let i = 0; i < RES; i++) {
+      const x = t.x0 + (i + 0.5) / RES * ex, z = t.z0 + (j + 0.5) / RES * ez;
+      const h = world.terrainHeight(x, z);
+      const d = Number.isFinite(h) ? Math.max(0, Math.min(1, (level - h) / DEEP)) : 1;
+      const k = (j * RES + i) * 4;
+      data[k] = Math.round(d * 255); data[k + 1] = h > level ? 255 : 0; data[k + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, RES, RES, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return { tex, x0: t.x0, z0: t.z0, ex, ez };
+}
+
+const NOISE = `
+float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wH(i), wH(i + vec2(1.0, 0.0)), f.x), mix(wH(i + vec2(0.0, 1.0)), wH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float wRip(vec2 p, float t) { return wN(p * 0.45 + vec2(t * 0.06, t * 0.035)) * 0.6 + wN(p * 1.3 - vec2(t * 0.11, -t * 0.08)) * 0.4; }`;
+
+/** the sea's material; call setTime(seconds) before drawing (the mesh does it in onBeforeRender) */
+function waterMaterial(dm) {
+  const m = new THREE.MeshStandardMaterial({ color: 0x2f8fc4, roughness: 0.16, metalness: 0.05, transparent: true, opacity: 1, depthWrite: false });
+  const U = {
+    uT: { value: 0 },
+    uDepth: { value: dm ? dm.tex : null },
+    uBox: { value: dm ? new THREE.Vector4(dm.x0, dm.z0, dm.ex, dm.ez) : new THREE.Vector4(0, 0, 0, 0) },
+    uHas: { value: dm ? 1 : 0 },
+  };
+  m.userData.U = U;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uT; varying vec3 vWP;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 wp0 = modelMatrix * vec4(position, 1.0);
+        transformed.z += sin(wp0.x * 0.35 + uT * 1.1) * 0.035 + sin(wp0.z * 0.28 + uT * 0.8) * 0.03;
+        vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uT; uniform sampler2D uDepth; uniform vec4 uBox; uniform float uHas; varying vec3 vWP;
+        ${NOISE}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // how deep it is here (0 = the shore .. 1 = ${DEEP} m or more); out at sea it's deep
+          vec2 duv = (vWP.xz - uBox.xy) / uBox.zw;
+          float inside = uHas * step(0.0, duv.x) * step(duv.x, 1.0) * step(0.0, duv.y) * step(duv.y, 1.0);
+          float d = mix(1.0, texture2D(uDepth, clamp(duv, 0.0, 1.0)).r, inside);
+          // ripples: the slope of two scrolling noise layers tilts the surface (it glints in the sun)
+          float e = 0.12, r0 = wRip(vWP.xz, uT);
+          float gx = (wRip(vWP.xz + vec2(e, 0.0), uT) - r0) / e, gz = (wRip(vWP.xz + vec2(0.0, e), uT) - r0) / e;
+          float calm = mix(0.35, 1.0, smoothstep(0.0, 0.25, d));            // flatter right at the shore
+          vec3 nW = normalize(vec3(-gx * 0.22 * calm, 1.0, -gz * 0.22 * calm));
+          normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+          // colour: clear turquoise over sand, deep blue further out
+          float dd = smoothstep(0.0, 0.75, d);
+          vec3 shallow = vec3(0.32, 0.80, 0.78), mid = vec3(0.13, 0.55, 0.72), deep = vec3(0.04, 0.22, 0.44);
+          vec3 wc = mix(mix(shallow, mid, smoothstep(0.0, 0.35, dd)), deep, smoothstep(0.35, 1.0, dd));
+          // foam where it meets the shore: a soft white edge, and bands washing in and out
+          float n2 = wN(vWP.xz * 1.7 + vec2(uT * 0.25, -uT * 0.18));
+          float edge = 1.0 - smoothstep(0.0, 0.05, d);                       // the first ~30 cm of depth
+          float bands = smoothstep(0.62, 0.95, 0.5 + 0.5 * sin(d * 70.0 - uT * 1.4 + r0 * 5.0)) * (1.0 - smoothstep(0.03, 0.14, d));
+          float foam = clamp(edge * smoothstep(0.25, 0.65, n2 + 0.25) + bands * 0.7 * smoothstep(0.3, 0.7, n2 + 0.1), 0.0, 1.0) * inside;
+          // the sky in it at a low angle
+          float fr = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);
+          wc = mix(wc, vec3(0.62, 0.78, 0.9), fr * 0.25);
+          diffuseColor.rgb = mix(wc, vec3(0.96, 0.98, 1.0), foam);
+          // see-through in the shallows, solid out deep; foam is white and opaque
+          float a = mix(0.28, 0.9, smoothstep(0.0, 0.55, d));
+          a = mix(a, 1.0, fr * 0.5);
+          diffuseColor.a = max(a, foam * 0.92);
+        }`);
+  };
+  return m;
+}
+
+/** the sea for an area: a big sheet at level, size x size metres around (cx, cz) */
+function buildSea(world, level, size, seg, cx = 0, cz = 0) {
+  let dm = null;
+  try { dm = depthMap(world, level); } catch (e) { console.warn('water depth map', e); }
+  const mat = waterMaterial(dm);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), mat);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(cx, level, cz);
+  sea.renderOrder = 2;
+  sea.onBeforeRender = () => { mat.userData.U.uT.value = performance.now() / 1000; };
+  sea.userData.sea = true;
+  return sea;
+}
+
+return { get depthMap() { return depthMap; }, get waterMaterial() { return waterMaterial; }, get buildSea() { return buildSea; } };
+})();
+
 // ===== app/view/scene.js
 __M["app/view/scene.js"] = (() => {
 // Builds the visible Movement Lab from the collision world data.
@@ -13355,6 +13472,7 @@ const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
 const { buildCaveMesh, buildCaveWater, caveHoleMask } = __M["app/view/caves-view.js"];
+const { buildSea } = __M["app/view/water.js"];
 
 const PALETTE = {
   ground: 0x86c25e, stepA: 0xf0c987, stepB: 0xe3ae6a, platform: 0x9ab8de, sand: 0xf2d29b,
@@ -13680,17 +13798,9 @@ function buildRook(group, world) {
   group.add(land);
   if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(mesh); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
-  // sea
-  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3aa6dc, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.8 });
-  seaMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = { value: 0 }; seaMat.userData.sh = sh;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp = modelMatrix * vec4(position,1.);\ntransformed.z += sin(wp.x*0.35+uT*1.1)*0.035 + sin(wp.z*0.28+uT*0.8)*0.03;');
-  };
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(M.half * 2 + 400, M.half * 2 + 400, 160, 160), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.y = M.water;
-  sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
+  // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
+  const sea = buildSea(world, M.water, M.half * 2 + 400, 160);
+  group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   if (R.detail) {
     // the map editor's models replace the stand-ins; only upper-storey floors are still drawn here (the editor's own are left out of the file)
     addRookDetail(group, R.detail);
@@ -13729,16 +13839,9 @@ function buildHomeView(group, world) {
   group.add(land);
   if (world.caves) { const cm = buildCaveMesh(world.caves); if (cm) group.add(cm); }   // v0.7.106: caves dug in the World Editor
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
-  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3aa6dc, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.8 });
-  seaMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = { value: 0 }; seaMat.userData.sh = sh;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp = modelMatrix * vec4(position,1.);\ntransformed.z += sin(wp.x*0.35+uT*1.1)*0.035 + sin(wp.z*0.28+uT*0.8)*0.03;');
-  };
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(M.half * 2 + 600, M.half * 2 + 600, 200, 200), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.y = M.water;
-  sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
+  // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
+  const sea = buildSea(world, M.water, M.half * 2 + 600, 200);
+  group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   if (H.detail) addRookDetail(group, H.detail);
   else if (M.fromMap) addMapScenery(group, world, M);   // v0.7.123: the map's own trees and scenery (editor models come from view/editor-objects.js)
 }
@@ -13786,18 +13889,9 @@ function buildIsland(group, world) {
   land.receiveShadow = true;
   group.add(land);
 
-  // sea: a broad sheet with a gentle swell
-  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3aa6dc, roughness: 0.22, metalness: 0.05, transparent: true, opacity: 0.78 });
-  seaMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uT = { value: 0 };
-    seaMat.userData.sh = sh;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wp = modelMatrix * vec4(position,1.);\ntransformed.z += sin(wp.x*0.35+uT*1.1)*0.035 + sin(wp.z*0.28+uT*0.8)*0.03;');
-  };
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 120, 120), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.y = t.waterLevel;
-  sea.onBeforeRender = () => { if (seaMat.userData.sh) seaMat.userData.sh.uniforms.uT.value = performance.now() / 1000; };
-  sea.userData.sea = true; group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
+  // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
+  const sea = buildSea(world, t.waterLevel, 400, 120);
+  group.add(sea);   // v0.7.125: hidden while you're in a cave (main.js updateLevels)
   // pond surface
   for (const p of t.ponds || []) {
     const pw = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x4fb3d9, roughness: 0.15, transparent: true, opacity: 0.8 }));
@@ -19037,10 +19131,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.20.html (editor v0.69.20). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.21.html (editor v0.69.21). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.20";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.20.html";
+const EDITOR_LIBRARY_VERSION = "0.69.21";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.21.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -19053,7 +19147,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.20';
+  CM.VERSION = '0.69.21';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -27064,12 +27158,16 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
   'use strict';
   const CM = root.CM;
   const WF = (CM.Waterfall = {});
-  WF.DEFAULTS = { width: 6, drop: 10, reach: 2.5, lip: 0.4, flow: 1, spread: 0.35, foam: 0.7, mist: 0.6, opacity: 0.85, color: '#cfeefa', pool: 1.2, streaks: 1 };
+  // v0.69.21 (owner, 12/07/2026: "for the waterfall tool, layered falling water, mist, and a foam pool where it lands"): new
+  // settings, all 0..1 (older maps get these defaults): layers (a darker sheet behind and a white veil in front), drops (water
+  // flying off the edges and the face), spray (fine spray bursting up where it lands, on top of the slow mist) and trail (foam
+  // drifting away downstream from the pool).
+  WF.DEFAULTS = { width: 6, drop: 10, reach: 2.5, lip: 0.4, flow: 1, spread: 0.35, foam: 0.7, mist: 0.6, opacity: 0.85, color: '#cfeefa', pool: 1.2, streaks: 1, layers: 1, drops: 0.6, spray: 0.7, trail: 0.6 };
   WF.STYLES = {
-    gentle: { name: 'Gentle cascade', set: { flow: 0.7, spread: 0.2, foam: 0.5, mist: 0.3, opacity: 0.75, streaks: 0.8, reach: 1.2 } },
-    powerful: { name: 'Powerful falls', set: { flow: 1.6, spread: 0.5, foam: 1, mist: 0.9, opacity: 0.95, streaks: 1.3, reach: 3.5 } },
-    ribbon: { name: 'Thin ribbon', set: { width: 1.5, flow: 1.1, spread: 0.1, foam: 0.6, mist: 0.35, opacity: 0.8, streaks: 1.6, reach: 1.5 } },
-    misty: { name: 'Misty giant', set: { flow: 1.2, spread: 0.7, foam: 0.9, mist: 1, opacity: 0.9, streaks: 1, reach: 4.5 } },
+    gentle: { name: 'Gentle cascade', set: { flow: 0.7, spread: 0.2, foam: 0.5, mist: 0.3, opacity: 0.75, streaks: 0.8, reach: 1.2, layers: 0.6, drops: 0.3, spray: 0.3, trail: 0.4 } },
+    powerful: { name: 'Powerful falls', set: { flow: 1.6, spread: 0.5, foam: 1, mist: 0.9, opacity: 0.95, streaks: 1.3, reach: 3.5, layers: 1, drops: 1, spray: 1, trail: 0.9 } },
+    ribbon: { name: 'Thin ribbon', set: { width: 1.5, flow: 1.1, spread: 0.1, foam: 0.6, mist: 0.35, opacity: 0.8, streaks: 1.6, reach: 1.5, layers: 0.4, drops: 0.5, spray: 0.4, trail: 0.3 } },
+    misty: { name: 'Misty giant', set: { flow: 1.2, spread: 0.7, foam: 0.9, mist: 1, opacity: 0.9, streaks: 1, reach: 4.5, layers: 1, drops: 0.7, spray: 1, trail: 0.8 } },
   };
   WF.params = (o) => Object.assign({}, WF.DEFAULTS, (o.userData.cm.metadata || {}).waterfall || {});
   WF.isWaterfall = (o) => !!(o && o.userData.cm && o.userData.cm.assetId === 'water.waterfall');
@@ -27093,7 +27191,7 @@ float wfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`.replace('vUv; #include', 'vUv;\n#include');
-  const SHEET_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity; uniform float uStreaks; uniform float uWidth;
+  const SHEET_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity; uniform float uStreaks; uniform float uWidth; uniform float uVeil;
 varying vec2 vUv;
 ${NOISE}
 #include <fog_pars_fragment>
@@ -27109,6 +27207,8 @@ void main() {
   vec3 col = mix(uColor * 0.82, vec3(1.0), clamp(streak * 0.55 + lipFoam + baseFoam, 0.0, 1.0));
   holes = mix(1.0, holes, smoothstep(0.15, 0.5, y));             // a smooth unbroken lip at the top
   float a = uOpacity * edge * mix(0.55, 1.0, streak) * holes * smoothstep(1.0, 0.9, y); // melts into the pool
+  // the front veil (v0.69.21): only the white streaks, ragged and fast, over the sheet
+  if (uVeil > 0.5) { col = vec3(1.0); a = uOpacity * edge * pow(streak, 1.6) * 0.6 * smoothstep(0.0, 0.08, y) * smoothstep(1.0, 0.85, y) * (0.5 + 0.5 * wfN(vec2(x * 3.0, y * 9.0 - speed * 2.2))); }
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -27154,6 +27254,96 @@ void main() {
   #include <fog_fragment>
 }`;
 
+  // v0.69.21: drops flying off the falling water: each follows the fall's path (curving out and down), started at random
+  // along the edges and across the face, a little faster than the sheet so they break away from it
+  const DROP_VS = `uniform float uTime; uniform float uFlow; uniform float uDrop; uniform float uReach; uniform float uLip; uniform float uWidth; uniform float uSpread; uniform float uSize;
+attribute vec3 seed; varying float vA;
+#include <fog_pars_vertex>
+void main() {
+  float s = fract(uTime * uFlow * (0.35 + seed.z * 0.25) + seed.x);
+  float side = seed.y < 0.6 ? (seed.y < 0.3 ? -1.0 : 1.0) : (seed.y - 0.8) * 5.0;  // 60% on the edges, the rest across the face
+  float w = uWidth * (1.0 + uSpread * s) * 0.5;
+  vec3 p = vec3(side * w * (1.0 + s * 0.15 * (seed.z - 0.3)), -uDrop * s * s * 0.15 - uDrop * s * 0.85, uLip + uReach * sqrt(s) + s * (0.3 + seed.z * 0.9));
+  vA = smoothstep(0.0, 0.1, s) * smoothstep(1.0, 0.85, s);
+  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = uSize * (0.6 + seed.z) * (300.0 / max(1.0, -mvPosition.z));
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+  const DROP_FS = `uniform float uAmt; varying float vA;
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; float d = dot(c, c);
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(vec3(0.93, 0.97, 1.0), (1.0 - d) * vA * 0.8 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  // v0.69.21: fine spray bursting up and out where the water lands (faster and smaller than the mist)
+  const SPRAY_VS = `uniform float uTime; uniform float uSize; uniform float uHeight; uniform float uRadius; attribute vec3 seed; varying float vLife;
+#include <fog_pars_vertex>
+void main() {
+  float life = fract(uTime * (0.5 + seed.z * 0.4) + seed.x);
+  vLife = life;
+  float ang = seed.y * 6.2832, rad = uRadius * (0.25 + seed.z * 0.75) * life;
+  float up = uHeight * (4.0 * life * (1.0 - life)) * (0.5 + seed.x);
+  vec4 mvPosition = modelViewMatrix * vec4(position + vec3(cos(ang) * rad, up, sin(ang) * rad), 1.0);
+  gl_PointSize = uSize * (0.5 + life * 0.8) * (300.0 / max(1.0, -mvPosition.z));
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+  const SPRAY_FS = `uniform float uAmt; varying float vLife;
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; float d = dot(c, c);
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(vec3(1.0), (1.0 - d) * (1.0 - vLife) * 0.55 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  // v0.69.21: the foam trail: patches of foam drifting away downstream from the pool and breaking up as they go
+  const TRAIL_FS = `uniform float uTime; uniform float uFlow; uniform float uAmt;
+varying vec2 vUv;
+${NOISE}
+#include <fog_pars_fragment>
+void main() {
+  vec2 p = vec2(vUv.x * 4.0, vUv.y * 6.0 - uTime * uFlow * 0.45);
+  float n = wfN(p) * 0.6 + wfN(p * 2.7 + 7.0) * 0.4;
+  float across = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x);
+  float along = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+  float f = smoothstep(0.5 + vUv.y * 0.25, 0.85, n) * across * along;
+  gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), f * 0.85 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  function sheetGeo(p, inset, out, widthK) {   // the falling sheet, pushed back (inset) or forward (out), narrower or wider
+    const R = 28, C = 14, pos = [], uv = [], idx = [];
+    for (let r = 0; r <= R; r++) {
+      const s = r / R, [y, z] = WF.path(p, s), w = p.width * widthK * (1 + p.spread * s) / 2;
+      for (let c = 0; c <= C; c++) {
+        const u = c / C, wob = Math.sin(u * 9.1 + s * 4.0 + out * 7) * 0.06 * s * p.width / 6;
+        pos.push((u * 2 - 1) * w, y, z + wob - inset * (1 - s * 0.5) + out * (0.3 + s));
+        uv.push(u, s);
+      }
+    }
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function seedPoints(N, bound) {
+    const g = new THREE.BufferGeometry(), seeds = new Float32Array(N * 3);
+    for (let i = 0; i < N * 3; i++) seeds[i] = Math.random();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    g.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), bound);
+    return g;
+  }
+
   /** (Re)build the waterfall's parts from its settings. */
   WF.rebuild = function (o) {
     const p = WF.params(o);
@@ -27172,9 +27362,22 @@ void main() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     g.computeVertexNormals();
-    const sheet = new THREE.Mesh(g, shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow }, uColor: { value: col }, uFoam: { value: p.foam }, uOpacity: { value: p.opacity }, uStreaks: { value: p.streaks }, uWidth: { value: p.width } }));
+    const sheet = new THREE.Mesh(g, shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow }, uColor: { value: col }, uFoam: { value: p.foam }, uOpacity: { value: p.opacity }, uStreaks: { value: p.streaks }, uWidth: { value: p.width }, uVeil: { value: 0 } }));
     sheet.name = 'Waterfall sheet'; sheet.renderOrder = 3; sheet.material.color = col.clone(); // exporters read this
     o.add(sheet);
+    // v0.69.21: layers: a darker, slower sheet behind (depth to the falls) and a ragged white veil in front
+    if (p.layers > 0) {
+      const back = new THREE.Mesh(sheetGeo(p, 0.35, 0, 0.92), shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow * 0.75 }, uColor: { value: col.clone().multiplyScalar(0.62) }, uFoam: { value: p.foam * 0.5 }, uOpacity: { value: p.opacity * 0.7 * p.layers }, uStreaks: { value: p.streaks * 0.7 }, uWidth: { value: p.width }, uVeil: { value: 0 } }));
+      back.name = 'Waterfall back sheet'; back.renderOrder = 2; o.add(back);
+      const veil = new THREE.Mesh(sheetGeo(p, 0, 0.12, 0.86), shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow * 1.35 }, uColor: { value: col }, uFoam: { value: 0 }, uOpacity: { value: p.opacity * p.layers }, uStreaks: { value: p.streaks * 1.8 }, uWidth: { value: p.width }, uVeil: { value: 1 } }));
+      veil.name = 'Waterfall veil'; veil.renderOrder = 4; o.add(veil);
+    }
+    // v0.69.21: drops flying off the edges and the face
+    if (p.drops > 0) {
+      const N = Math.round((60 + p.width * 14) * p.drops);
+      const dr = new THREE.Points(seedPoints(N, p.width * 2 + p.drop + p.reach), shaderMat(DROP_VS, DROP_FS, { uFlow: { value: p.flow }, uDrop: { value: p.drop }, uReach: { value: p.reach }, uLip: { value: p.lip }, uWidth: { value: p.width }, uSpread: { value: p.spread }, uSize: { value: 0.09 + p.width * 0.004 }, uAmt: { value: p.drops } }));
+      dr.name = 'Waterfall drops'; dr.renderOrder = 4; o.add(dr);
+    }
     // plunge pool where it lands
     const [by, bz] = WF.path(p, 1);
     if (p.pool > 0) {
@@ -27194,6 +27397,21 @@ void main() {
       const mist = new THREE.Points(mg, shaderMat(MIST_VS, MIST_FS, { uSize: { value: 1.2 + p.width * 0.25 }, uHeight: { value: Math.min(p.drop * 0.6, 3 + p.width * 0.6) }, uRadius: { value: p.width * (0.6 + p.spread * 0.5) }, uMist: { value: p.mist } }));
       mist.position.set(0, by + 0.2, bz); mist.name = 'Mist'; mist.renderOrder = 4;
       o.add(mist);
+    }
+    // v0.69.21: fine spray bursting up where it lands
+    if (p.spray > 0) {
+      const N = Math.round((50 + p.width * 10) * p.spray);
+      const spray = new THREE.Points(seedPoints(N, p.width * 2 + 4), shaderMat(SPRAY_VS, SPRAY_FS, { uSize: { value: 0.35 + p.width * 0.05 }, uHeight: { value: Math.min(4, 1 + p.drop * 0.12) * (0.6 + p.flow * 0.4) }, uRadius: { value: p.width * (0.5 + p.spread * 0.4) }, uAmt: { value: p.spray } }));
+      spray.position.set(0, by + 0.1, bz); spray.name = 'Spray'; spray.renderOrder = 5;
+      o.add(spray);
+    }
+    // v0.69.21: the foam trail drifting away downstream from the pool
+    if (p.trail > 0 && p.pool > 0) {
+      const pr = Math.max(1, p.width * (1 + p.spread) * 0.5 * p.pool), len = pr * (1.5 + p.trail * 2.5);
+      const tg = new THREE.PlaneGeometry(pr * 1.6, len, 1, 1); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, len / 2);
+      const trail = new THREE.Mesh(tg, shaderMat(SHEET_VS, TRAIL_FS, { uFlow: { value: p.flow }, uAmt: { value: p.trail } }));
+      trail.position.set(0, by + 0.07, bz + pr * 0.4); trail.name = 'Foam trail'; trail.renderOrder = 3;
+      o.add(trail);
     }
     return o;
   };
@@ -27284,6 +27502,8 @@ void main() {
       sl('Flow speed', 'flow', 0.1, 3, 0.05, '×'), sl('Spread', 'spread', 0, 1.5, 0.05, '', 'How much wider it gets on the way down'),
       sl('Streaks', 'streaks', 0.3, 3, 0.05, '×', 'Fine or broad bands in the water'), sl('Foam', 'foam', 0, 1, 0.01, ''), sl('Mist', 'mist', 0, 1, 0.01, ''),
       sl('Opacity', 'opacity', 0.2, 1, 0.01, ''), sl('Pool size', 'pool', 0, 2.5, 0.05, '×', 'Plunge pool at the bottom (0 = none)'),
+      sl('Layers', 'layers', 0, 1, 0.01, '', 'A darker sheet behind and a white veil in front (0 = one sheet)'), sl('Drops', 'drops', 0, 1, 0.01, '', 'Water flying off the edges and the face'),
+      sl('Spray', 'spray', 0, 1, 0.01, '', 'Fine spray bursting up where it lands'), sl('Foam trail', 'trail', 0, 1, 0.01, '', 'Foam drifting away downstream from the pool'),
       h('div.row', null, h('span.lbl', null, 'Water colour'), h('input', { type: 'color', value: p.color, oninput: (e) => WF.update(o, { color: e.target.value }), onchange: () => panel.commit('Edit waterfall') })),
       h('div.btn-row', null, h('button.btn.small', { title: 'Set the drop so the water lands exactly on the ground below', onclick: fit }, '⤓ Fit to ground')));
   };
@@ -32157,7 +32377,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.141';
+const VERSION = '0.7.142';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33739,6 +33959,134 @@ class Grass {
 }
 
 return { get patchiness() { return patchiness; }, get Grass() { return Grass; } };
+})();
+
+// ===== app/view/water-fx.js
+__M["app/view/water-fx.js"] = (() => {
+// v0.7.142 (owner: "splashes, ripples and wet footprints around the player"): what water does around you.
+//  · Ripples: rings spread on the surface where you stand in water: often while you wade, now and then when you stand still.
+//  · Splashes: jump or fall into water and drops fly up (and two big rings); running through it kicks up spray.
+//  · Wet footprints: for a while after you come out of the water your feet leave dark prints that dry away.
+// Everything comes from small pools of meshes made once (no garbage while playing).
+
+
+const RINGS = 28, DROPS = 260, PRINTS = 48;
+const WET_FOR = 9;            // seconds your feet stay wet
+const PRINT_LIFE = 12;        // seconds a print takes to dry
+
+class WaterFx {
+  constructor(scene) {
+    this.scene = scene;
+    // ripples: one ring geometry, a material each (they fade on their own)
+    const rg = new THREE.RingGeometry(0.82, 1, 40); rg.rotateX(-Math.PI / 2);
+    this.rings = [];
+    for (let i = 0; i < RINGS; i++) {
+      const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: true }));
+      m.visible = false; m.renderOrder = 5; m.frustumCulled = false; scene.add(m);
+      this.rings.push({ m, t: 0, life: 1, r0: 0.2, r1: 1, a: 0.5 });
+    }
+    this.ringI = 0;
+    // drops: one Points cloud, moved here
+    this.dpos = new Float32Array(DROPS * 3); this.dvel = new Float32Array(DROPS * 3); this.dlife = new Float32Array(DROPS);
+    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(this.dpos, 3));
+    this.drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xe8f6ff, size: 0.1, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: true }));
+    this.drops.frustumCulled = false; this.drops.renderOrder = 5; scene.add(this.drops);
+    for (let i = 0; i < DROPS; i++) this.dpos[i * 3 + 1] = -1e4;
+    this.dropI = 0;
+    // wet footprints
+    const pg = new THREE.CircleGeometry(0.5, 14); pg.rotateX(-Math.PI / 2); pg.scale(0.12, 1, 0.24);
+    this.prints = [];
+    for (let i = 0; i < PRINTS; i++) {
+      const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: 0x1b1408, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+      m.visible = false; m.renderOrder = 2; scene.add(m);
+      this.prints.push({ m, t: 0, a: 0 });
+    }
+    this.printI = 0;
+    this.inWater = false; this.wetT = 0; this.ringT = 0; this.sprayT = 0; this.stepDist = 0; this.side = 1; this.lastP = null;
+  }
+  ring(x, y, z, { r0 = 0.15, r1 = 1.1, life = 1.4, a = 0.45 } = {}) {
+    const R = this.rings[this.ringI++ % RINGS];
+    R.t = 0; R.life = life; R.r0 = r0; R.r1 = r1; R.a = a;
+    R.m.position.set(x, y + 0.02, z); R.m.visible = true;
+  }
+  splash(x, y, z, n = 30, power = 1) {
+    for (let k = 0; k < n; k++) {
+      const i = this.dropI++ % DROPS, a = Math.random() * Math.PI * 2, s = (0.6 + Math.random() * 1.6) * power;
+      this.dpos[i * 3] = x + Math.cos(a) * 0.15; this.dpos[i * 3 + 1] = y + 0.05; this.dpos[i * 3 + 2] = z + Math.sin(a) * 0.15;
+      this.dvel[i * 3] = Math.cos(a) * s; this.dvel[i * 3 + 1] = (2.2 + Math.random() * 2.6) * power; this.dvel[i * 3 + 2] = Math.sin(a) * s;
+      this.dlife[i] = 0.6 + Math.random() * 0.6;
+    }
+  }
+  print(x, y, z, facing, side, a) {
+    const P = this.prints[this.printI++ % PRINTS];
+    const ox = Math.cos(facing) * 0.11 * side, oz = -Math.sin(facing) * 0.11 * side;
+    P.m.position.set(x + ox, y + 0.012, z + oz); P.m.rotation.y = facing; P.t = 0; P.a = a; P.m.visible = true;
+  }
+  /**
+   * s: { pos, vel, facing, grounded, water (surface height where you stand, or undefined), ground (height under you), hidden }
+   */
+  update(dt, s) {
+    const P = s.pos, w = s.water, speed = Math.hypot(s.vel.x, s.vel.z);
+    const inWater = !s.hidden && w !== undefined && w !== null && P.y < w + 0.04 && P.y > w - 1.7;
+    // into the water
+    if (inWater && !this.inWater) {
+      const fall = -s.vel.y;
+      if (fall > 2) { this.splash(P.x, w, P.z, Math.min(70, 16 + fall * 6), Math.min(1.6, 0.6 + fall * 0.08)); this.ring(P.x, w, P.z, { r1: 1.8, life: 1.6, a: 0.6 }); this.ring(P.x, w, P.z, { r0: 0.3, r1: 2.6, life: 2.1, a: 0.4 }); }
+      else this.ring(P.x, w, P.z, { r1: 1.2 });
+    }
+    if (inWater) {
+      this.wetT = WET_FOR;
+      this.ringT -= dt;
+      if (this.ringT <= 0) {
+        const moving = speed > 0.4;
+        // the ring starts a little behind you as you wade (your wake)
+        const bx = moving ? -s.vel.x / speed * 0.25 : 0, bz = moving ? -s.vel.z / speed * 0.25 : 0;
+        this.ring(P.x + bx, w, P.z + bz, moving ? { r0: 0.25, r1: 1.0 + Math.min(1, speed * 0.15), life: 1.2, a: 0.42 } : { r0: 0.2, r1: 0.9, life: 1.8, a: 0.25 });
+        this.ringT = moving ? Math.max(0.16, 0.42 - speed * 0.04) : 1.5;
+      }
+      // running through it kicks up spray
+      this.sprayT -= dt;
+      if (speed > 3.2 && w - P.y < 0.6 && this.sprayT <= 0) { this.splash(P.x + s.vel.x * 0.05, w, P.z + s.vel.z * 0.05, 7, 0.45); this.sprayT = 0.12; }
+    } else if (this.wetT > 0) {
+      this.wetT -= dt;
+      // wet footprints, one per stride, fainter as you dry
+      if (s.grounded && this.lastP && speed > 0.3 && !s.hidden) {
+        this.stepDist += Math.hypot(P.x - this.lastP.x, P.z - this.lastP.z);
+        if (this.stepDist > 0.62) { this.stepDist = 0; this.side = -this.side; this.print(P.x, s.ground, P.z, s.facing, this.side, 0.42 * Math.min(1, this.wetT / WET_FOR + 0.15)); }
+      }
+    }
+    this.inWater = inWater;
+    this.lastP = { x: P.x, z: P.z };
+    // animate
+    for (const R of this.rings) {
+      if (!R.m.visible) continue;
+      R.t += dt;
+      const k = R.t / R.life;
+      if (k >= 1) { R.m.visible = false; continue; }
+      const r = R.r0 + (R.r1 - R.r0) * (1 - (1 - k) * (1 - k));
+      R.m.scale.set(r, 1, r); R.m.material.opacity = R.a * (1 - k) * Math.min(1, R.t * 8);
+    }
+    let any = false;
+    for (let i = 0; i < DROPS; i++) {
+      if (this.dlife[i] <= 0) continue;
+      any = true;
+      this.dlife[i] -= dt;
+      this.dvel[i * 3 + 1] -= 12 * dt;
+      this.dpos[i * 3] += this.dvel[i * 3] * dt; this.dpos[i * 3 + 1] += this.dvel[i * 3 + 1] * dt; this.dpos[i * 3 + 2] += this.dvel[i * 3 + 2] * dt;
+      if (this.dlife[i] <= 0) this.dpos[i * 3 + 1] = -1e4;
+    }
+    if (any || this._any) this.drops.geometry.attributes.position.needsUpdate = true;
+    this._any = any;
+    for (const F of this.prints) {
+      if (!F.m.visible) continue;
+      F.t += dt;
+      if (F.t > PRINT_LIFE) { F.m.visible = false; continue; }
+      F.m.material.opacity = F.a * (1 - F.t / PRINT_LIFE);
+    }
+  }
+}
+
+return { get WaterFx() { return WaterFx; } };
 })();
 
 // ===== app/view/wild-mushrooms.js
@@ -36322,6 +36670,7 @@ const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
 const { Hair, HAIR_STYLES, HAIR_COLORS } = __M["app/view/hair.js"];
 const { Grass } = __M["app/view/grass.js"];
+const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
 const { PvP, deathPenalty, PVP_CONFIG } = __M["app/game/pvp.js"];
 const { attachEyes } = __M["app/view/eyes.js"];
@@ -36720,6 +37069,7 @@ function updateBouncers(dt) {
 // ---- v0.7.141: weather (game/weather.js). Rain most game days for 5-10 minutes; it waters every farm plot.
 const weather = { k: 0, view: null, waterT: 0, wasRaining: false };
 let grass = null;   // v0.7.141: view/grass.js
+let waterFx = null;   // v0.7.142: view/water-fx.js
 function rainNow() {
   if (settings.data.rainOff) return 0;                       // developer: no rain
   if (settings.data.rain) return 1;                          // developer: rain now
@@ -41344,6 +41694,13 @@ function renderFrame(dt) {
   M('weather'); updateWeather(dt);
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
+  // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
+  M('waterfx');
+  try {
+    if (!waterFx) waterFx = new WaterFx(scene);
+    const wl = ctrl.waterHere();
+    waterFx.update(dt, { pos: ctrl.pos, vel: ctrl.vel, facing: ctrl.facing, grounded: ctrl.grounded, water: wl, ground: ctrl.pos.y, hidden: !hud.started || areaKey === 'underwater' || health.dead });
+  } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) net.update(dt);
@@ -41396,7 +41753,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; } };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; } };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.21: layered waterfalls (a sheet behind, a white veil in front, flying drops, spray and a foam trail; new Inspector sliders) */
 /* v0.69.20: a more detailed toadstool (nature.mushroom, bouncy in the game); Tibia's small mushrooms as props (2787-2796) */
 /* v0.69.19: Tibia coins (gold 2148, platinum 2152, crystal 2160) as props, stacks drawn like Tibia's sprites; banker spawns (Naji, Paulie) */
 /* v0.69.18: Bear in the Looting Legends creature list (the owner's bear model, game v0.7.139) */
@@ -618,7 +619,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.20';
+  CM.VERSION = '0.69.21';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -25583,12 +25584,16 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
   'use strict';
   const CM = root.CM;
   const WF = (CM.Waterfall = {});
-  WF.DEFAULTS = { width: 6, drop: 10, reach: 2.5, lip: 0.4, flow: 1, spread: 0.35, foam: 0.7, mist: 0.6, opacity: 0.85, color: '#cfeefa', pool: 1.2, streaks: 1 };
+  // v0.69.21 (owner, 12/07/2026: "for the waterfall tool, layered falling water, mist, and a foam pool where it lands"): new
+  // settings, all 0..1 (older maps get these defaults): layers (a darker sheet behind and a white veil in front), drops (water
+  // flying off the edges and the face), spray (fine spray bursting up where it lands, on top of the slow mist) and trail (foam
+  // drifting away downstream from the pool).
+  WF.DEFAULTS = { width: 6, drop: 10, reach: 2.5, lip: 0.4, flow: 1, spread: 0.35, foam: 0.7, mist: 0.6, opacity: 0.85, color: '#cfeefa', pool: 1.2, streaks: 1, layers: 1, drops: 0.6, spray: 0.7, trail: 0.6 };
   WF.STYLES = {
-    gentle: { name: 'Gentle cascade', set: { flow: 0.7, spread: 0.2, foam: 0.5, mist: 0.3, opacity: 0.75, streaks: 0.8, reach: 1.2 } },
-    powerful: { name: 'Powerful falls', set: { flow: 1.6, spread: 0.5, foam: 1, mist: 0.9, opacity: 0.95, streaks: 1.3, reach: 3.5 } },
-    ribbon: { name: 'Thin ribbon', set: { width: 1.5, flow: 1.1, spread: 0.1, foam: 0.6, mist: 0.35, opacity: 0.8, streaks: 1.6, reach: 1.5 } },
-    misty: { name: 'Misty giant', set: { flow: 1.2, spread: 0.7, foam: 0.9, mist: 1, opacity: 0.9, streaks: 1, reach: 4.5 } },
+    gentle: { name: 'Gentle cascade', set: { flow: 0.7, spread: 0.2, foam: 0.5, mist: 0.3, opacity: 0.75, streaks: 0.8, reach: 1.2, layers: 0.6, drops: 0.3, spray: 0.3, trail: 0.4 } },
+    powerful: { name: 'Powerful falls', set: { flow: 1.6, spread: 0.5, foam: 1, mist: 0.9, opacity: 0.95, streaks: 1.3, reach: 3.5, layers: 1, drops: 1, spray: 1, trail: 0.9 } },
+    ribbon: { name: 'Thin ribbon', set: { width: 1.5, flow: 1.1, spread: 0.1, foam: 0.6, mist: 0.35, opacity: 0.8, streaks: 1.6, reach: 1.5, layers: 0.4, drops: 0.5, spray: 0.4, trail: 0.3 } },
+    misty: { name: 'Misty giant', set: { flow: 1.2, spread: 0.7, foam: 0.9, mist: 1, opacity: 0.9, streaks: 1, reach: 4.5, layers: 1, drops: 0.7, spray: 1, trail: 0.8 } },
   };
   WF.params = (o) => Object.assign({}, WF.DEFAULTS, (o.userData.cm.metadata || {}).waterfall || {});
   WF.isWaterfall = (o) => !!(o && o.userData.cm && o.userData.cm.assetId === 'water.waterfall');
@@ -25612,7 +25617,7 @@ float wfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`.replace('vUv; #include', 'vUv;\n#include');
-  const SHEET_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity; uniform float uStreaks; uniform float uWidth;
+  const SHEET_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity; uniform float uStreaks; uniform float uWidth; uniform float uVeil;
 varying vec2 vUv;
 ${NOISE}
 #include <fog_pars_fragment>
@@ -25628,6 +25633,8 @@ void main() {
   vec3 col = mix(uColor * 0.82, vec3(1.0), clamp(streak * 0.55 + lipFoam + baseFoam, 0.0, 1.0));
   holes = mix(1.0, holes, smoothstep(0.15, 0.5, y));             // a smooth unbroken lip at the top
   float a = uOpacity * edge * mix(0.55, 1.0, streak) * holes * smoothstep(1.0, 0.9, y); // melts into the pool
+  // the front veil (v0.69.21): only the white streaks, ragged and fast, over the sheet
+  if (uVeil > 0.5) { col = vec3(1.0); a = uOpacity * edge * pow(streak, 1.6) * 0.6 * smoothstep(0.0, 0.08, y) * smoothstep(1.0, 0.85, y) * (0.5 + 0.5 * wfN(vec2(x * 3.0, y * 9.0 - speed * 2.2))); }
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -25673,6 +25680,96 @@ void main() {
   #include <fog_fragment>
 }`;
 
+  // v0.69.21: drops flying off the falling water: each follows the fall's path (curving out and down), started at random
+  // along the edges and across the face, a little faster than the sheet so they break away from it
+  const DROP_VS = `uniform float uTime; uniform float uFlow; uniform float uDrop; uniform float uReach; uniform float uLip; uniform float uWidth; uniform float uSpread; uniform float uSize;
+attribute vec3 seed; varying float vA;
+#include <fog_pars_vertex>
+void main() {
+  float s = fract(uTime * uFlow * (0.35 + seed.z * 0.25) + seed.x);
+  float side = seed.y < 0.6 ? (seed.y < 0.3 ? -1.0 : 1.0) : (seed.y - 0.8) * 5.0;  // 60% on the edges, the rest across the face
+  float w = uWidth * (1.0 + uSpread * s) * 0.5;
+  vec3 p = vec3(side * w * (1.0 + s * 0.15 * (seed.z - 0.3)), -uDrop * s * s * 0.15 - uDrop * s * 0.85, uLip + uReach * sqrt(s) + s * (0.3 + seed.z * 0.9));
+  vA = smoothstep(0.0, 0.1, s) * smoothstep(1.0, 0.85, s);
+  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  gl_PointSize = uSize * (0.6 + seed.z) * (300.0 / max(1.0, -mvPosition.z));
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+  const DROP_FS = `uniform float uAmt; varying float vA;
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; float d = dot(c, c);
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(vec3(0.93, 0.97, 1.0), (1.0 - d) * vA * 0.8 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  // v0.69.21: fine spray bursting up and out where the water lands (faster and smaller than the mist)
+  const SPRAY_VS = `uniform float uTime; uniform float uSize; uniform float uHeight; uniform float uRadius; attribute vec3 seed; varying float vLife;
+#include <fog_pars_vertex>
+void main() {
+  float life = fract(uTime * (0.5 + seed.z * 0.4) + seed.x);
+  vLife = life;
+  float ang = seed.y * 6.2832, rad = uRadius * (0.25 + seed.z * 0.75) * life;
+  float up = uHeight * (4.0 * life * (1.0 - life)) * (0.5 + seed.x);
+  vec4 mvPosition = modelViewMatrix * vec4(position + vec3(cos(ang) * rad, up, sin(ang) * rad), 1.0);
+  gl_PointSize = uSize * (0.5 + life * 0.8) * (300.0 / max(1.0, -mvPosition.z));
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+  const SPRAY_FS = `uniform float uAmt; varying float vLife;
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = gl_PointCoord * 2.0 - 1.0; float d = dot(c, c);
+  if (d > 1.0) discard;
+  gl_FragColor = vec4(vec3(1.0), (1.0 - d) * (1.0 - vLife) * 0.55 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  // v0.69.21: the foam trail: patches of foam drifting away downstream from the pool and breaking up as they go
+  const TRAIL_FS = `uniform float uTime; uniform float uFlow; uniform float uAmt;
+varying vec2 vUv;
+${NOISE}
+#include <fog_pars_fragment>
+void main() {
+  vec2 p = vec2(vUv.x * 4.0, vUv.y * 6.0 - uTime * uFlow * 0.45);
+  float n = wfN(p) * 0.6 + wfN(p * 2.7 + 7.0) * 0.4;
+  float across = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x);
+  float along = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.35, vUv.y);
+  float f = smoothstep(0.5 + vUv.y * 0.25, 0.85, n) * across * along;
+  gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), f * 0.85 * uAmt);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  function sheetGeo(p, inset, out, widthK) {   // the falling sheet, pushed back (inset) or forward (out), narrower or wider
+    const R = 28, C = 14, pos = [], uv = [], idx = [];
+    for (let r = 0; r <= R; r++) {
+      const s = r / R, [y, z] = WF.path(p, s), w = p.width * widthK * (1 + p.spread * s) / 2;
+      for (let c = 0; c <= C; c++) {
+        const u = c / C, wob = Math.sin(u * 9.1 + s * 4.0 + out * 7) * 0.06 * s * p.width / 6;
+        pos.push((u * 2 - 1) * w, y, z + wob - inset * (1 - s * 0.5) + out * (0.3 + s));
+        uv.push(u, s);
+      }
+    }
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const a = r * (C + 1) + c, b = a + C + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+  function seedPoints(N, bound) {
+    const g = new THREE.BufferGeometry(), seeds = new Float32Array(N * 3);
+    for (let i = 0; i < N * 3; i++) seeds[i] = Math.random();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+    g.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), bound);
+    return g;
+  }
+
   /** (Re)build the waterfall's parts from its settings. */
   WF.rebuild = function (o) {
     const p = WF.params(o);
@@ -25691,9 +25788,22 @@ void main() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     g.computeVertexNormals();
-    const sheet = new THREE.Mesh(g, shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow }, uColor: { value: col }, uFoam: { value: p.foam }, uOpacity: { value: p.opacity }, uStreaks: { value: p.streaks }, uWidth: { value: p.width } }));
+    const sheet = new THREE.Mesh(g, shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow }, uColor: { value: col }, uFoam: { value: p.foam }, uOpacity: { value: p.opacity }, uStreaks: { value: p.streaks }, uWidth: { value: p.width }, uVeil: { value: 0 } }));
     sheet.name = 'Waterfall sheet'; sheet.renderOrder = 3; sheet.material.color = col.clone(); // exporters read this
     o.add(sheet);
+    // v0.69.21: layers: a darker, slower sheet behind (depth to the falls) and a ragged white veil in front
+    if (p.layers > 0) {
+      const back = new THREE.Mesh(sheetGeo(p, 0.35, 0, 0.92), shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow * 0.75 }, uColor: { value: col.clone().multiplyScalar(0.62) }, uFoam: { value: p.foam * 0.5 }, uOpacity: { value: p.opacity * 0.7 * p.layers }, uStreaks: { value: p.streaks * 0.7 }, uWidth: { value: p.width }, uVeil: { value: 0 } }));
+      back.name = 'Waterfall back sheet'; back.renderOrder = 2; o.add(back);
+      const veil = new THREE.Mesh(sheetGeo(p, 0, 0.12, 0.86), shaderMat(SHEET_VS, SHEET_FS, { uFlow: { value: p.flow * 1.35 }, uColor: { value: col }, uFoam: { value: 0 }, uOpacity: { value: p.opacity * p.layers }, uStreaks: { value: p.streaks * 1.8 }, uWidth: { value: p.width }, uVeil: { value: 1 } }));
+      veil.name = 'Waterfall veil'; veil.renderOrder = 4; o.add(veil);
+    }
+    // v0.69.21: drops flying off the edges and the face
+    if (p.drops > 0) {
+      const N = Math.round((60 + p.width * 14) * p.drops);
+      const dr = new THREE.Points(seedPoints(N, p.width * 2 + p.drop + p.reach), shaderMat(DROP_VS, DROP_FS, { uFlow: { value: p.flow }, uDrop: { value: p.drop }, uReach: { value: p.reach }, uLip: { value: p.lip }, uWidth: { value: p.width }, uSpread: { value: p.spread }, uSize: { value: 0.09 + p.width * 0.004 }, uAmt: { value: p.drops } }));
+      dr.name = 'Waterfall drops'; dr.renderOrder = 4; o.add(dr);
+    }
     // plunge pool where it lands
     const [by, bz] = WF.path(p, 1);
     if (p.pool > 0) {
@@ -25713,6 +25823,21 @@ void main() {
       const mist = new THREE.Points(mg, shaderMat(MIST_VS, MIST_FS, { uSize: { value: 1.2 + p.width * 0.25 }, uHeight: { value: Math.min(p.drop * 0.6, 3 + p.width * 0.6) }, uRadius: { value: p.width * (0.6 + p.spread * 0.5) }, uMist: { value: p.mist } }));
       mist.position.set(0, by + 0.2, bz); mist.name = 'Mist'; mist.renderOrder = 4;
       o.add(mist);
+    }
+    // v0.69.21: fine spray bursting up where it lands
+    if (p.spray > 0) {
+      const N = Math.round((50 + p.width * 10) * p.spray);
+      const spray = new THREE.Points(seedPoints(N, p.width * 2 + 4), shaderMat(SPRAY_VS, SPRAY_FS, { uSize: { value: 0.35 + p.width * 0.05 }, uHeight: { value: Math.min(4, 1 + p.drop * 0.12) * (0.6 + p.flow * 0.4) }, uRadius: { value: p.width * (0.5 + p.spread * 0.4) }, uAmt: { value: p.spray } }));
+      spray.position.set(0, by + 0.1, bz); spray.name = 'Spray'; spray.renderOrder = 5;
+      o.add(spray);
+    }
+    // v0.69.21: the foam trail drifting away downstream from the pool
+    if (p.trail > 0 && p.pool > 0) {
+      const pr = Math.max(1, p.width * (1 + p.spread) * 0.5 * p.pool), len = pr * (1.5 + p.trail * 2.5);
+      const tg = new THREE.PlaneGeometry(pr * 1.6, len, 1, 1); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, len / 2);
+      const trail = new THREE.Mesh(tg, shaderMat(SHEET_VS, TRAIL_FS, { uFlow: { value: p.flow }, uAmt: { value: p.trail } }));
+      trail.position.set(0, by + 0.07, bz + pr * 0.4); trail.name = 'Foam trail'; trail.renderOrder = 3;
+      o.add(trail);
     }
     return o;
   };
@@ -25803,6 +25928,8 @@ void main() {
       sl('Flow speed', 'flow', 0.1, 3, 0.05, '×'), sl('Spread', 'spread', 0, 1.5, 0.05, '', 'How much wider it gets on the way down'),
       sl('Streaks', 'streaks', 0.3, 3, 0.05, '×', 'Fine or broad bands in the water'), sl('Foam', 'foam', 0, 1, 0.01, ''), sl('Mist', 'mist', 0, 1, 0.01, ''),
       sl('Opacity', 'opacity', 0.2, 1, 0.01, ''), sl('Pool size', 'pool', 0, 2.5, 0.05, '×', 'Plunge pool at the bottom (0 = none)'),
+      sl('Layers', 'layers', 0, 1, 0.01, '', 'A darker sheet behind and a white veil in front (0 = one sheet)'), sl('Drops', 'drops', 0, 1, 0.01, '', 'Water flying off the edges and the face'),
+      sl('Spray', 'spray', 0, 1, 0.01, '', 'Fine spray bursting up where it lands'), sl('Foam trail', 'trail', 0, 1, 0.01, '', 'Foam drifting away downstream from the pool'),
       h('div.row', null, h('span.lbl', null, 'Water colour'), h('input', { type: 'color', value: p.color, oninput: (e) => WF.update(o, { color: e.target.value }), onchange: () => panel.commit('Edit waterfall') })),
       h('div.btn-row', null, h('button.btn.small', { title: 'Set the drop so the water lands exactly on the ground below', onclick: fit }, '⤓ Fit to ground')));
   };
