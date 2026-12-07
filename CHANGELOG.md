@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.137: enchanting rules
+
+- `games/looting-legends-playtest/` now serves v0.7.137 (was v0.7.136). Keeps `noindex, nofollow`.
+  - Orbs of Enchantment aren't sold for gold any more; how they're earned is still being designed.
+  - Enchanting farm tools works only on the Mainland.
+- Rollback revision: `85f62f9`.
+
 ## 2026-12-06 · Looting Legends v0.7.136: NoxiousOT-style tool enchanting
 
 - `games/looting-legends-playtest/` now serves v0.7.136 (was v0.7.135). Keeps `noindex, nofollow`.

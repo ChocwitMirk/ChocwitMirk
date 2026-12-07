@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.136 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.137 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1612,7 +1612,8 @@ NPCS['Farmer John'] = {
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
 // v0.7.135 (owner: "these will also be able to be blessed like on noxious tibia ot server"): Cipfried blesses farm tools too
 // v0.7.136: NoxiousOT's Magical Enchantment (owner sent the rules): Cipfried enchants a tool with an Orb of Enchantment,
-// salvages an enchant for Magical Dust, swaps 100 dust for an orb, and sells orbs (main.js toolTalk answers all of it)
+// salvages an enchant for Magical Dust and swaps 100 dust for an orb (main.js toolTalk answers all of it).
+// v0.7.137 (owner): orbs are earned over time or bought in game later (not designed yet): no gold price, so he doesn't sell them.
 const yesNo = (topic) => [
   { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
   { keywords: ['no'], action: 'say', reset: true, text: 'Another time, then.', children: [] },
@@ -1620,7 +1621,6 @@ const yesNo = (topic) => [
 NPCS.Cipfried.keywords.unshift(
   TOOL_TOPIC('enchant', ['enchant tool', 'enchant', 'bless tool', 'enchantment'], 'tool-bless'),
   TOOL_TOPIC('salvage', ['salvage'], 'tool-salvage'),
-  { keywords: ['orb', 'buy orb', 'orb of enchantment'], action: 'info', topic: 'orb-buy', text: '', children: yesNo('orb-buy') },
   { keywords: ['magical dust', 'dust', 'exchange'], action: 'info', topic: 'dust-x', text: '', children: yesNo('dust-x') },
 );
 NPCS['Farmer John'].shopList = FARM_LIST();
@@ -17164,9 +17164,11 @@ __M["app/game/farm-tools.js"] = (() => {
 //   - an enchanted item can't be enchanted again and the enchant can't be removed; salvaging it gives 50 Magical Dust, and
 //     100 Magical Dust buys a new Orb of Enchantment
 // Tools here: Cipfried enchants a tool with an orb from your bag ("enchant tool"), salvages an enchanted tool's enchant for
-// 50 dust (the tool itself stays: you own only one of each, PROVISIONAL), and swaps 100 dust for an orb. He also sells orbs
-// (5,000 gold, PROVISIONAL: NoxiousOT has no gold price). The tool attributes and their numbers are Looting Legends' own
-// (PROVISIONAL); NoxiousOT's are for wearable gear (damage, armor, skills, attack speed…).
+// 50 dust (the tool itself stays: you own only one of each, PROVISIONAL), and swaps 100 dust for an orb. The tool attributes
+// and their numbers are Looting Legends' own (PROVISIONAL); NoxiousOT's are for wearable gear (damage, armor, skills…).
+// v0.7.137, the owner's rules (DESIGN_enchanting.md): orbs are earned over time or bought in game later (not designed yet,
+// so no gold price); creatures never drop orbs or dust; dust comes from quests or breaking down enchanted items; enchanted
+// items come only from boss creatures or quests; enchanting happens only on the Mainland.
 //
 // Pure data and rules, no three.js and no DOM, so a server can use it later.
 
@@ -17196,9 +17198,9 @@ const FARM_TOOL_GOODS = [
   { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
   { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
   { id: 40207, name: 'magical dust', kind: 'material', icon: '✨', weight: 0.01, desc: 'Left over from salvaging an enchantment. Cipfried swaps 100 for an Orb of Enchantment.' },
-  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Ask Cipfried to enchant a tool with it.' },
+  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Earned over time. Cipfried on the Mainland enchants with it.' },
 ];
-const DUST = 40207, ORB = 40208, ORB_PRICE = 5000, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
+const DUST = 40207, ORB = 40208, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
 
 // Stardew's upgrade costs; bars → Looting Legends stand-ins (PROVISIONAL)
 const UPGRADE_COST = {
@@ -17290,7 +17292,7 @@ function rollEnchant(kind, rnd = Math.random) {
 const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { get DUST() { return DUST; }, get ORB() { return ORB; }, get ORB_PRICE() { return ORB_PRICE; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/goods.js
@@ -31325,7 +31327,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.136';
+const VERSION = '0.7.137';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -37780,12 +37782,12 @@ const giveOrChest = (id, n) => { if (!inv.give(id, n)) { for (let i = 0; i < n; 
 function toolTalk(k) {
   const t = k.topic || '', L = inv.L;
   // v0.7.136: NoxiousOT's Magical Enchantment at Cipfried: orbs for gold, 100 magical dust for an orb
-  if (t === 'orb-buy') return { text: `An Orb of Enchantment gives a tool one or two random magical attributes, Common to Legendary. ${FT.ORB_PRICE.toLocaleString()} gold for one?`, ask: true };
-  if (t === 'orb-buy-yes') { if (!inv.spendGold(FT.ORB_PRICE)) return { text: `It costs ${FT.ORB_PRICE.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` }; giveOrChest(FT.ORB, 1); return { text: 'Here is your Orb of Enchantment. Ask me to enchant a tool with it.' }; }
   if (t === 'dust-x') return { text: `I swap ${FT.DUST_PER_ORB} magical dust for an Orb of Enchantment. You have ${bagCount(FT.DUST)}. Swap?`, ask: true };
   if (t === 'dust-x-yes') { if (bagCount(FT.DUST) < FT.DUST_PER_ORB) return { text: `You need ${FT.DUST_PER_ORB} magical dust, and you have ${bagCount(FT.DUST)}.` }; takeN(FT.DUST, FT.DUST_PER_ORB); giveOrChest(FT.ORB, 1); return { text: 'The dust glows and gathers into an Orb of Enchantment.' }; }
   if (!/^tool-(up|bless|salvage)/.test(t)) return null;
   const bless = t.startsWith('tool-bless'), salvage = t.startsWith('tool-salvage'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
+  // v0.7.137 (owner: "Enchanting items can only happen once getting to the mainland area")
+  if (bless && areaKey !== 'rookgaard') return { text: 'Enchanting is only done on the Mainland.' };
   const owned = Object.keys(FT.FARM_TOOLS).filter(ownsTool);
   if (!kind) {
     if (!owned.length) return { text: bless || salvage ? 'Bring me a farm tool first.' : "You don't have any farm tools yet. Have a look at my shop first!" };
@@ -37809,7 +37811,7 @@ function toolTalk(k) {
     if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
     if (s.b.length) return { text: `Your ${name} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
     if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed.`, ask: true };
-    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. I sell them for ${FT.ORB_PRICE.toLocaleString()} gold, or swap one for ${FT.DUST_PER_ORB} magical dust.` };
+    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. They are earned, not sold; I can also swap one for ${FT.DUST_PER_ORB} magical dust.` };
     takeN(FT.ORB, 1);
     s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
