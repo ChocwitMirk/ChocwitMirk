@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.153: Professor Nullius moves to the Mainland
+
+- `games/looting-legends-playtest/` now serves v0.7.153 (was v0.7.152). Keeps `noindex, nofollow`.
+  - Professor Nullius and the MIRN ring are now on the Mainland, south-east of the temple. The tutorial islands only have Captain Seahorse and the Oracle.
+- Rollback revision: `630a15a`.
+
 ## 2026-12-07 · Looting Legends v0.7.152: the MIRN ring
 
 - `games/looting-legends-playtest/` now serves v0.7.152 (was v0.7.151). Keeps `noindex, nofollow`.
