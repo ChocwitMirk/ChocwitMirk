@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 16:30 ET — Claude 4 — Looting Legends v0.7.158
+- `games/looting-legends-playtest/index.html` → v0.7.158: callouts, pings, parties (friendly fire, shared exp), player hits in multiplayer, and the RB / LB / D-pad controller layout. `assets/characters/leafling/leafling_moves.glb` now also holds 8 callout gestures (298 KB).
+
 ## 2026-12-07 ~16:45 ET · Atlas · GCA V1 v1.0.19 on the website: playtest fixes
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.19** (was v1.0.18). Keeps `noindex, nofollow`.

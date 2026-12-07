@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.157 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.158 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7994,6 +7994,8 @@ const DEFAULT_BINDINGS = {
   talk: ['KeyE', 'KeyT'],
   heavy: ['Mouse1', 'KeyH'],
   wheel: ['Tab'],
+  // v0.7.158: pings (tag what you aim at for your party) and the callout wheel (hold)
+  ping: ['KeyP', 'Mouse4'], emote: ['KeyJ'],
   // v0.7.69 (owner): turn the camera from the keyboard too
   lookLeft: ['Comma'], lookRight: ['Period'], lookUp: ['PageUp'], lookDown: ['PageDown'],
   hot1: ['Digit1'], hot2: ['Digit2'], hot3: ['Digit3'], hot4: ['Digit4'],
@@ -8019,7 +8021,8 @@ const ACTION_LABELS = {
   god: 'God mode',
   talk: 'Interact (talk, loot, pick up / drop, use, doors)',
   heavy: 'Heavy attack',
-  wheel: 'Hotkey wheel (hold)',
+  wheel: 'Spell, rune and callout wheel (hold)',
+  ping: 'Ping / tag what you aim at', emote: 'Callouts (hold for the wheel)',
   lookLeft: 'Turn camera left', lookRight: 'Turn camera right', lookUp: 'Tilt camera up', lookDown: 'Tilt camera down',
   hot1: 'Hotkey 1 (up)', hot2: 'Hotkey 2 (up-right)', hot3: 'Hotkey 3 (right)', hot4: 'Hotkey 4 (down-right)',
   hot5: 'Hotkey 5 (down)', hot6: 'Hotkey 6 (down-left)', hot7: 'Hotkey 7 (left)', hot8: 'Hotkey 8 (up-left)',
@@ -8038,10 +8041,13 @@ const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU:
 //   Every button does one thing now: before this X both healed and interacted.
 // 'classic' is the first layout the game shipped with, kept as an option.
 const PAD_LAYOUTS = {
+  // v0.7.158 (owner's plan): tap RB casts your spell, hold RB = the spell wheel; tap LB uses your rune, hold LB = the rune
+  // wheel (and an Items page); while a wheel is open the D-pad ◀ ▶ turns its pages. The D-pad is free for the party:
+  // tap ▲ pings, ▶ ▼ ◀ are favourite callouts, hold any direction for the callout wheel.
   standard: {
     attack: 'RT', spell: 'RB', heal: 'X', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
     hotUp: 'UP', hotRight: 'RIGHT', hotDown: 'DOWN', hotLeft: 'LEFT', camera: 'R3', sprint: 'L3', inventory: 'VIEW', menu: 'MENU',
-    holdHeavy: true, lbTapRune: true,
+    holdHeavy: true, lbTapRune: true, spellWheel: 'RB', dpadSocial: true,
   },
   classic: {
     jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', spell: 'RB', wheel: 'LB', rune: 'RIGHT', runeNext: 'LEFT', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
@@ -8058,7 +8064,7 @@ let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
 
-const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8'];
+const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8', 'ping'];
 
 class Input {
   constructor(target, settings) {
@@ -8206,6 +8212,8 @@ class Input {
     f.attackHeld = this.held('attack');
     f.heavyHeld = this.held('heavy');
     f.wheelHeld = this.held('wheel');
+    f.emoteHeld = this.held('emote');   // v0.7.158
+    f.rbHeld = false;
     f.dpadHeld = '';
     f.rStickX = 0; f.rStickY = 0;
     f.descendHeld = this.held('walk');
@@ -8250,7 +8258,8 @@ class Input {
         this.viewAt = 0; this.viewFired = false;
       }
       for (const [action, btn] of Object.entries(L)) {
-        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy') continue;
+        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'spellWheel' || action === 'dpadSocial') continue;
+        if (action === 'spell' && L.spellWheel) continue;   // v0.7.158: RB is tap / hold (main.js), not a plain press
         if (btn === vb) continue;   // handled above (tap / hold)
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
@@ -8265,6 +8274,7 @@ class Input {
       this.padNow = f.padDown;
       f.rStickX = lk[0]; f.rStickY = -lk[1];
       if (L.wheel && now[PAD[L.wheel]]) f.wheelHeld = true;
+      if (L.spellWheel && now[PAD[L.spellWheel]]) f.rbHeld = true;   // v0.7.158
       // which D-pad direction is held, for the hotkey wheel (standard layout)
       if (L.hotUp) f.dpadHeld = now[PAD.UP] ? 'up' : now[PAD.RIGHT] ? 'right' : now[PAD.DOWN] ? 'down' : now[PAD.LEFT] ? 'left' : '';
       if (L.heavy && now[PAD[L.heavy]]) f.heavyHeld = true;
@@ -11013,6 +11023,122 @@ class Voice {
 return { get VOICE_MODES() { return VOICE_MODES; }, get Voice() { return Voice; } };
 })();
 
+// ===== app/net/party.js
+__M["app/net/party.js"] = (() => {
+// v0.7.158 (owner): "You can also have someone join your party, if someone joins your party you get a party options menu in
+// your inventory if youre the leader of the party. You can set the party to friendly fire on or off, if you attack each
+// other in a party you dont get the same pvp restraints ... While in a party together there are hunting buffs so you both
+// get half the experience from whatever you kill but its 120% the experince poitns". Owner's pick for bigger parties:
+// +20% for each extra member, shared evenly (3 players: 140% split three ways).
+//
+// The host's game keeps the parties (like everything else in the test multiplayer): players send it what they want to do
+// (invite, accept, decline, leave, kick, friendly fire) and it sends everyone the new list. Players are net ids ('h' is the
+// host). A party has a leader, 2 to PARTY_MAX members, and friendly fire (off to start).
+
+const PARTY_MAX = 6;
+const PARTY_BONUS = 0.2;        // +20% exp for each member past the first
+const INVITE_SECS = 60;
+
+/** each member's share of a kill's experience, for a party of n on the same map */
+function partyShare(xp, n) { return n < 2 ? xp : Math.round(xp * (1 + PARTY_BONUS * (n - 1)) / n); }
+
+class PartyNet {
+  constructor(net) {
+    this.net = net;
+    this.parties = [];            // [{ id, leader, members: [ids], ff }]
+    this.invites = new Map();     // host: invitee id -> { from, until }
+    this.invited = null;          // me: { from, name, until }
+    this.onChange = null;         // main.js: the inventory and the HUD redraw
+    this.seq = 1;
+  }
+  // ---- what everyone can ask
+  mine(id = this.net.myId) { return this.parties.find((p) => p.members.includes(id)) || null; }
+  isLeader(id = this.net.myId) { const p = this.mine(id); return !!(p && p.leader === id); }
+  same(a, b) { const p = this.mine(a); return !!(p && p.members.includes(b)); }
+  friendlyFire(a, b) { const p = this.mine(a); return !!(p && p.members.includes(b) && p.ff); }
+
+  // ---- my wishes (sent to the host; the host does its own straight away)
+  op(o) {
+    if (!this.net.on) return;
+    if (this.net.isHost) this.hostOp('h', o);
+    else this.net._send(this.net.conns.get('host'), { t: 'party', ...o });
+  }
+  invite(id) { this.op({ op: 'invite', to: id }); }
+  accept() { if (this.invited) this.op({ op: 'accept', from: this.invited.from }); this.invited = null; this._changed(); }
+  decline() { if (this.invited) this.op({ op: 'decline', from: this.invited.from }); this.invited = null; this._changed(); }
+  leave() { this.op({ op: 'leave' }); }
+  kick(id) { this.op({ op: 'kick', id }); }
+  setFF(on) { this.op({ op: 'ff', on: !!on }); }
+
+  // ---- host: decide, then tell everyone
+  hostOp(from, o) {
+    const N = this.net, name = (id) => (id === 'h' ? N.ctx.playerName() : (N.remotes.get(id) || {}).name || 'Someone');
+    const tell = (id, m) => N.sendTo(id, { t: 'pmsg', ...m });
+    const p = this.mine(from);
+    if (o.op === 'invite') {
+      const to = o.to;
+      if (!to || to === from || !(to === 'h' || N.remotes.has(to))) return;
+      if (p && p.leader !== from) { tell(from, { text: 'Only the party leader can invite.' }); return; }
+      if (p && p.members.length >= PARTY_MAX) { tell(from, { text: `A party holds ${PARTY_MAX} at most.` }); return; }
+      if (this.mine(to)) { tell(from, { text: `${name(to)} is already in a party.` }); return; }
+      this.invites.set(to, { from, until: Date.now() + INVITE_SECS * 1000 });
+      N.sendTo(to, { t: 'pinv', from, name: name(from) });
+      tell(from, { text: `You invited ${name(to)} to your party.` });
+    } else if (o.op === 'accept') {
+      const inv = this.invites.get(from);
+      if (!inv || inv.from !== o.from || inv.until < Date.now()) { tell(from, { text: 'That invitation has run out.' }); return; }
+      this.invites.delete(from);
+      if (this.mine(from)) return;
+      let q = this.mine(inv.from);
+      if (q && q.leader !== inv.from) { tell(from, { text: 'They are no longer the leader.' }); return; }
+      if (!q) { q = { id: 'p' + (this.seq++), leader: inv.from, members: [inv.from], ff: false }; this.parties.push(q); }
+      if (q.members.length >= PARTY_MAX) { tell(from, { text: 'That party is full.' }); return; }
+      q.members.push(from);
+      this._broadcast(`${name(from)} joined ${name(q.leader)}'s party.`, q);
+    } else if (o.op === 'decline') {
+      const inv = this.invites.get(from); this.invites.delete(from);
+      if (inv) tell(inv.from, { text: `${name(from)} said no to your party.` });
+    } else if (o.op === 'leave') this._remove(from, `${name(from)} left the party.`);
+    else if (o.op === 'kick') {
+      if (!p || p.leader !== from || !p.members.includes(o.id) || o.id === from) return;
+      tell(o.id, { text: 'You were removed from the party.' });
+      this._remove(o.id, `${name(o.id)} was removed from the party.`);
+    } else if (o.op === 'ff') {
+      if (!p || p.leader !== from) return;
+      p.ff = !!o.on;
+      this._broadcast(`Friendly fire is ${p.ff ? 'ON: party members can hurt each other' : 'OFF'}.`, p);
+    }
+  }
+  /** host: a player left the game */
+  hostGone(id) { this.invites.delete(id); if (this.mine(id)) this._remove(id, null); }
+  _remove(id, text) {
+    const p = this.mine(id); if (!p) return;
+    p.members = p.members.filter((m) => m !== id);
+    if (p.leader === id && p.members.length) p.leader = p.members[0];
+    if (p.members.length < 2) this.parties = this.parties.filter((q) => q !== p);
+    this._broadcast(text, p);
+  }
+  _broadcast(text, p) {
+    const m = { t: 'pstate', parties: this.parties, text, who: p ? p.members.concat(p.leader) : [] };
+    this.net._broadcast(m);
+    this.apply(m);
+  }
+  // ---- everyone: the host's list arrived
+  apply(m) {
+    const before = this.mine();
+    this.parties = Array.isArray(m.parties) ? m.parties.map((p) => ({ ...p, members: p.members.slice() })) : [];
+    const now = this.mine();
+    if (m.text && ((now && (m.who || []).some((id) => now.members.includes(id))) || (before && !now) || (m.who || []).includes(this.net.myId))) this.net.ctx.toast && this.net.ctx.toast(m.text, 2.4);
+    this._changed();
+  }
+  invitedBy(m) { this.invited = { from: m.from, name: m.name, until: Date.now() + INVITE_SECS * 1000 }; this.net.ctx.toast && this.net.ctx.toast(`${m.name} invited you to their party. Open your inventory (Party) or press the interact button to join.`, 4); this._changed(); }
+  reset() { this.parties = []; this.invites.clear(); this.invited = null; this._changed(); }
+  _changed() { if (this.onChange) try { this.onChange(); } catch (e) { console.warn('party', e); } }
+}
+
+return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get partyShare() { return partyShare; }, get PartyNet() { return PartyNet; } };
+})();
+
 // ===== app/net/p2p.js
 __M["app/net/p2p.js"] = (() => {
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?" → share "Everything"):
@@ -11033,11 +11159,13 @@ const { CharacterView } = __M["app/view/character.js"];
 const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
+const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
 
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const ROOM_PREFIX = 'looting-legends-test-';
 const STATE_HZ = 15, CREATURE_HZ = 10;
 const INTERP_DELAY = 0.1;                 // remote players are drawn this many seconds behind (smooth)
+const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'pkill', 'pxp']);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function loadPeerJs() {
@@ -11097,6 +11225,7 @@ class Net {
     this.lastBuild = new Map();   // area -> Map(id -> json) last build state sent / applied
     this.onChange = null;     // UI refresh
     this.voice = new Voice(this);
+    this.party = new PartyNet(this);
     this._ui();
   }
 
@@ -11172,6 +11301,7 @@ class Net {
     this.conns.clear();
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this.voice.stop();
+    this.party.reset();
     try { this.peer && this.peer.destroy(); } catch (_) { /* gone */ }
     this.peer = null; this.mode = 'off'; this.code = '';
     if (was === 'client') this._endMirror(true);
@@ -11195,7 +11325,7 @@ class Net {
     c.on('open', () => {
       this.conns.set(c.peer, c);
       c.on('data', (m) => this._recv(c.peer, m));
-      c.on('close', () => { this.conns.delete(c.peer); const rp = this.remotes.get(c.peer); this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
+      c.on('close', () => { this.conns.delete(c.peer); this.party.hostGone(c.peer); const rp = this.remotes.get(c.peer); this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
       // welcome: who's here, the buildings of every area, the host's area
       const players = [{ id: 'h', ...this._me() }, ...[...this.remotes.values()].map((r) => ({ id: r.id, ...r.info }))];
       this.ctx.build.save();
@@ -11214,7 +11344,8 @@ class Net {
   _recv(from, m) {
     if (!m || typeof m !== 'object') return;
     // client → host messages addressed to another player
-    if (this.isHost && m.to && m.to !== 'h') { const c = this.conns.get(m.to); if (c) this._send(c, m); return; }
+    if (this.isHost && m.to && m.to !== 'h') { m.from = from; const c = this.conns.get(m.to); if (c) this._send(c, m); return; }
+    if (this.isHost && from !== this.myId && SOCIAL.has(m.t)) m.from = from;   // v0.7.158: who sent it (the host knows)
     const id = this.isHost ? from : (m.id || 'h');
     switch (m.t) {
       case 'hello': {   // a player's name, look and clothes
@@ -11264,6 +11395,18 @@ class Net {
       case 'bops': this._applyBuild(m, from); break;
       case 'fx': if (this.isHost) { m.id = from; this._relay(from, m); } this._replayFx(m); break;
       case 'pets': if (this.isHost) { m.id = from; this._relay(from, m); } this._applyPets(m.id, m); break;
+      // v0.7.158: parties, player hits, shared exp, pings and callouts
+      case 'party': if (this.isHost) this.party.hostOp(from, m); break;
+      case 'pstate': if (!this.isHost) this.party.apply(m); break;
+      case 'pinv': this.party.invitedBy(m); break;
+      case 'pmsg': if (this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 2.4); break;
+      case 'ping': case 'emote': {
+        if (this.isHost) this._relay(from, m);
+        if (m.t === 'emote') this._bubble(m.from, String(m.text || '').slice(0, 40));
+        try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); }
+        break;
+      }
+      case 'phit': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
       case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
       default: break;
     }
@@ -11348,7 +11491,8 @@ class Net {
       if (!st) continue;
       // v0.7.157: a speaker mark over the name while they talk
       if (!rp.spk) { rp.spk = nameTag('🔊'); rp.spk.scale.set(0.9, 0.225, 1); rp.view.root.add(rp.spk); }
-      rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id);
+      rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id) && !rp.bubble;
+      if (rp.bubble && now > rp.bubbleUntil) { rp.view.root.remove(rp.bubble); rp.bubble = null; }
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
     }
     // v0.7.157: proximity voice: louder the closer they stand, nothing from another map
@@ -11389,6 +11533,23 @@ class Net {
   packOp(m) { if (this.on) this._broadcast({ t: 'pack', ...m }); }
   packDrop(area, o) { this.packOp({ op: 'drop', area, o }); }
   packTake(area, id) { this.packOp({ op: 'take', area, id }); }
+  // v0.7.158: a message for one player (any of us): the host sends it straight there, a player sends it through the host
+  sendTo(id, m) {
+    if (!this.on) return;
+    if (id === this.myId) { this._recv(this.myId, { ...m, from: this.myId }); return; }
+    if (this.isHost) this._send(this.conns.get(id), { ...m, from: m.from || 'h' });
+    else this._send(this.conns.get('host'), { ...m, to: id, from: this.myId });
+  }
+  /** v0.7.158: everyone in the game (pings, callouts) */
+  sendAll(m) { if (this.on) this._broadcast({ ...m, from: this.myId }); }
+  /** v0.7.158: a callout's words over a player's head for a few seconds */
+  _bubble(id, text) {
+    const rp = this.remotes.get(id); if (!rp || !text) return;
+    if (rp.bubble) rp.view.root.remove(rp.bubble);
+    rp.bubble = nameTag(text); rp.bubble.material.color.set('#ffffff'); rp.bubble.scale.set(2.0, 0.5, 1);
+    rp.bubble.position.set(0, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1) + 0.62, 0);
+    rp.view.root.add(rp.bubble); rp.bubbleUntil = performance.now() / 1000 + 3;
+  }
   /** our look or clothes changed */
   sendLook() { if (this.on) this._broadcast({ t: 'hello', id: this.myId, ...this._me() }); }
 
@@ -18365,6 +18526,8 @@ const CSS = `
 #swheel .mid .why { color: #a3301c; font-weight: 800; }
 #swheel .ptr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin-left: -9px; transform-origin: 9px 0; opacity: 0; transition: opacity .1s;
   border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 96px solid rgba(122,80,20,.55); }
+#swheel .page { position: absolute; top: -34px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 16px; color: #ffe9b8; text-shadow: 0 1px 3px #000; letter-spacing: .03em; }
+#swheel .page:empty { display: none; }
 #swheel .hint { position: absolute; bottom: -30px; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 13px; color: #f3e3bd; text-shadow: 0 1px 3px #000; }
 @media (max-width: 560px), (max-height: 560px) { #swheel .ring { transform: scale(.7); } }
 `;
@@ -18384,16 +18547,17 @@ class SpellWheel {
       const a = i * Math.PI / 2, rr = 108;
       return `<i class="dir" style="left:${C + Math.sin(a) * rr}px;top:${C - Math.cos(a) * rr - 6}px">${n}</i>`;
     }).join('');
-    el.innerHTML = `<div class="ring"><div class="face"></div>${dirs}<i class="ptr"></i><div class="mid"><h3></h3><p class="w"></p><p class="info"></p><p class="why"></p></div><div class="hint"></div></div>`;
+    el.innerHTML = `<div class="ring"><div class="face"></div>${dirs}<i class="ptr"></i><div class="mid"><h3></h3><p class="w"></p><p class="info"></p><p class="why"></p></div><div class="hint"></div><div class="page"></div></div>`;
     d.body.appendChild(el);
     this.el = el; this.ring = el.querySelector('.ring'); this.ptr = el.querySelector('.ptr');
     this.mH = el.querySelector('h3'); this.mW = el.querySelector('.w'); this.mI = el.querySelector('.info'); this.mWhy = el.querySelector('.why');
-    this.hint = el.querySelector('.hint');
+    this.hint = el.querySelector('.hint'); this.page = el.querySelector('.page');
     this.slots = [];
   }
 
   // entries: 8 × { name, sub, icon, color, cost, info, block, lock, cdFrac, equipped } or null for an empty slot
-  open(entries, start, hint) {
+  // v0.7.158: title = the page's name ("◀ Attack spells 1/3 ▶"); opening again while open swaps the page
+  open(entries, start, hint, title = '') {
     if (!this.el) this._build();
     this.isOpen = true;
     this.vx = this.vy = 0;
@@ -18410,6 +18574,7 @@ class SpellWheel {
       return s;
     });
     this.hint.textContent = hint || '';
+    this.page.textContent = title || '';
     this.el.hidden = false;
     requestAnimationFrame(() => this.el.classList.add('on'));
     this.refresh(entries);
@@ -18428,9 +18593,9 @@ class SpellWheel {
       s.querySelector('.cd').style.height = (Math.max(0, Math.min(1, e.cdFrac || 0)) * 100).toFixed(1) + '%';
     });
     const e = entries[this.sel];
-    this.mH.textContent = e ? e.name : 'Empty hotkey';
+    this.mH.textContent = e ? e.name : (this.emptyName || 'Empty hotkey');
     this.mW.textContent = e ? e.sub : '';
-    this.mI.textContent = e ? e.info : 'Fill it in Menu → Hotkeys';
+    this.mI.textContent = e ? e.info : (this.emptyInfo != null ? this.emptyInfo : 'Fill it in Menu → Hotkeys');
     this.mWhy.textContent = e && (e.lock || e.block === 'Not enough mana') ? e.block : '';
   }
 
@@ -30136,6 +30301,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
 .inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 .inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
+.inv-party{margin:6px 0}.inv-party .party-list{list-style:none;margin:4px 0;padding:0 6px;color:#f3e3bd;font-size:13px}.inv-party .party-list li{padding:2px 0}.inv-party .party-list button{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #8a6a32;background:#3a2810;color:#ffe9b8;cursor:pointer}
 .ico-small{font-size:.68em;display:inline-block;transform:translateY(8%)}
 .inv-ask button.pfocus,.inv-ask button:hover{background:#8a6a32;color:#fff}`;
   document.head.appendChild(st);
@@ -30290,6 +30456,7 @@ class InventoryUI {
     let msg = null;
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
     if (this.ask) return;
+    if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
     if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
     else if (a === 'mapzoom' && this.automap) {                       // v0.7.108: the map's zoom, 1 to 6 pixels a metre
       const Z = [1, 2, 3, 4, 6], k = Z.indexOf(this.automap.zoom);
@@ -30487,6 +30654,7 @@ class InventoryUI {
         </div>
         <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for safe pocket · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click to protect · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
+        ${this.partyHtml ? this.partyHtml() : ''}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
         <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
@@ -33096,7 +33264,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.157';
+const VERSION = '0.7.158';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33150,6 +33318,9 @@ function rgbToHsv(r, g, b) {
 }
 const SKIN_PRESETS = ['#ffcc99', '#f5d0b5', '#e0ac80', '#c68642', '#8d5524', '#5c3a21', '#8fd16a', '#5aa9e6', '#b388eb', '#ff8fab', '#f2c94c', '#9aa5b1'];
 
+// v0.7.158: the standard layout's new jobs (owner's plan): RB / LB wheels with pages, the D-pad for the party
+const SOCIAL_LABEL = { spell: 'Attack spell (tap) · spell wheel (hold; D-pad ◀ ▶ turns pages)', wheel: 'Use rune (tap) · rune and item wheel (hold; D-pad ◀ ▶ turns pages)',
+  hotUp: 'Ping what you aim at (tap; twice = danger) · callout wheel (hold)', hotRight: 'Callout "Yes!" (tap) · callout wheel (hold)', hotDown: 'Callout "Come here!" (tap) · callout wheel (hold)', hotLeft: 'Callout "No!" (tap) · callout wheel (hold)' };
 class Menu {
   constructor(doc, ctx) {
     this.d = doc;
@@ -33550,7 +33721,7 @@ class Menu {
     }
 
     if (this.tab === 'pad') {
-      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune').map(([a, b]) => `<tr><td>${a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
+      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
       parts = [
         this.group('Look stick', [
           this.slider('p-ls', 'Look speed', 90, 420, 5, () => S.padLookSens, (v) => { S.padLookSens = v; save(); }, '°/s'),
@@ -37484,6 +37655,7 @@ const { Fishing } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
 const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"];   // v0.7.156
+const { partyShare, PARTY_BONUS } = __M["app/net/party.js"];   // v0.7.158
 const { PHOENIX, currentDrop, dropTime, dropRandom, birdAt, chestAt, phoenixLoot, opened: phoenixOpened } = __M["app/game/phoenix.js"];
 const { MIRN, MIRN_FULL, MIRN_CUT, mirnState, mirnActive, mirnMinutes, mirnTalk, makeMirnRing } = __M["app/game/mirn.js"];
 const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
@@ -37783,6 +37955,11 @@ combat.onHit = (move) => {
       if (fist) smokePuff(c, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), move.power);   // v0.7.42: a little puff of smoke on the target
       if (c.dead) { gainExp(c); killed = true; }
     } else spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, c.blocked ? 'blocked' : 'immune', '#cfd6e6', { h: 0.16 });
+  }
+  // v0.7.158: other players in a multiplayer game (friendly fire and PvP rules: canHitPlayer)
+  for (const p of slashTargets(netFoes().filter((x) => canHitPlayer(x, false) || inParty(x.netPlayer)), ctrl.pos, combat.facing, move.reach, move.arc)) {
+    const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
+    if (hitNetPlayer(p, dmg, { special: move.power >= 0.7 }, move.power) > 0) any = true;
   }
   // v0.7.45: fists and kicks that land make a hit sound: a light punch for jabs and crosses, a heavy one for hooks,
   // and the owner's "final blow" impact for the kick that ends the combo, the push kick, and any blow that kills
@@ -38108,11 +38285,21 @@ function spellTarget(range) {
     const score = d + a * 2.2;
     if (score < bs) { bs = score; best = c; }
   }
+  // v0.7.158: a player, only when you aim right at them (so a heal or a stray spell never picks a friend)
+  for (const p of netFoes()) {
+    const dx = p.x - ctrl.pos.x, dz = p.z - ctrl.pos.z, d = Math.hypot(dx, dz);
+    if (d - p.radius > range + 0.5) continue;
+    let a = Math.atan2(dx, dz) - face; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+    if (a > 0.3) continue;
+    const score = d + a * 2.2 + 1.5;
+    if (score < bs) { bs = score; best = p; }
+  }
   return best;
 }
 function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
+  if (c.netPlayer) return hitNetPlayer(c, dmg, opts, power);   // v0.7.158: another player
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
   if (zmatch.on) dmg = Math.round(dmg * zmatch.m.dmgMul);
   if (power >= 0.7) opts = { ...opts, special: true };
@@ -38355,6 +38542,7 @@ function openWheel(start) {
 }
 function closeWheel(equip = true) {
   const i = wheel.close();
+  if (paged) { if (equip && i >= 0) pagedSelect(i); paged = null; return; }   // v0.7.158: the paged wheels
   if (equip && i >= 0) equipHotkey(i);
 }
 function updateMagic(dt) {
@@ -38376,7 +38564,7 @@ function updateMagic(dt) {
   magic.cdA = Math.max(magic.cd[equippedSpell()] || 0, magic.group[eq.group] || 0);
   magic.cdH = Math.max(magic.cd[supportSpell()] || 0, magic.group[hl.group] || 0);
   magic.equipped = equippedSpell(); magic.support = supportSpell();
-  if (wheel.isOpen) wheel.refresh(wheelEntries());
+  if (wheel.isOpen) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());
   const b = settings.data.bindings, kn = (a, d) => keyName((b[a] || [d])[0]);
   // the small button emblem beside each spell (Xbox button on a controller, the key on a keyboard)
   magic.keys = input.device === 'touch' ? '|' : input.device === 'gamepad' ? glyphFor('spell', 'gamepad', b) + '|' + glyphFor('heal', 'gamepad', b) : `<kbd>${kn('spell', 'KeyR')}</kbd>|<kbd>${kn('heal', 'KeyF')}</kbd>`;
@@ -39154,7 +39342,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   // v0.7.134 (owner: "If you get attacked anytime in build mode you automatically go out of build mode")
   if (build.active) { build.setActive(false); hud.toast('You were attacked: build mode off'); }
   amount = Math.max(1, Math.round(amount));
-  if (opts.by && !opts.by.adventurer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
+  if (opts.by && !opts.by.adventurer && !opts.by.netPlayer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
   const guard = buff('guard');
   if (guard) amount = Math.max(1, Math.round(amount * guard.mul));
   // magic shield: mana takes the hit first
@@ -39204,7 +39392,7 @@ window.addEventListener('keydown', (e) => {
   // test keys and quick class swaps: developer window only (type "developer" in the settings)
   if (!isDev()) return;
   if (e.code === 'KeyH') hurt(2);
-  if (e.code === 'KeyJ') hurt(25);
+  if (e.code === 'KeyJ' && e.shiftKey) hurt(25);   // v0.7.158: J alone is the callout wheel now
   if (e.code === 'KeyL') healFull();
   // with the inventory open, 1-6 switch legend
   if (invUI.open && /^Digit[1-6]$/.test(e.code)) { const L = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'][+e.code.slice(5) - 1]; setOutfit(L); }
@@ -40892,6 +41080,351 @@ function openPhoenixChest() {
   hud.toast('The phoenix chest bursts into flame as you open it: ' + got.join(', ') + '.', 3.5);
 }
 
+// ======================================================================================================
+// v0.7.158: callouts, pings, parties (friendly fire, shared exp), player-vs-player hits in multiplayer, and the paged wheels
+// ======================================================================================================
+// ---- callouts (owner: "some of the emotes should have things like "friendly" "yes" "no" "run!" "come here!" similar to ark
+// raiders so you can also communicate with your emotes to other players"). Each plays a short gesture and shows the words
+// over your head, for everyone nearby. Wheel order, clockwise from the top.
+const CALLOUTS = [
+  { id: 'friendly', text: 'Friendly!', icon: '👋', clip: 'Big_Wave_Hello', to: 2.6 },
+  { id: 'yes', text: 'Yes!', icon: '👍', clip: 'Agree_Gesture', to: 2.4 },
+  { id: 'follow', text: 'Follow me!', icon: '➡️', clip: 'Wave_One_Hand', to: 2.4 },
+  { id: 'come', text: 'Come here!', icon: '🫴', clip: 'Call_Gesture', to: 2.6 },
+  { id: 'run', text: 'Run!', icon: '🏃', clip: 'Wave_for_Help', to: 2.4 },
+  { id: 'wait', text: 'Wait!', icon: '✋', clip: 'Push_Forward_and_Stop', to: 2.2 },
+  { id: 'no', text: 'No!', icon: '👎', clip: 'Finger_Wag_No', to: 2.4 },
+  { id: 'thanks', text: 'Thanks!', icon: '🙏', clip: 'Formal_Bow', to: 2.6 },
+];
+// the D-pad's taps (standard controller layout): ▲ is the ping; these three say a favourite callout
+const DPAD_CALLOUT = { right: 'yes', down: 'come', left: 'no' };
+let calloutT = 0, calloutCd = 0, heroBubble = null;
+function bubbleSprite(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const g = c.getContext('2d');
+  g.font = '700 46px system-ui, sans-serif'; const w = Math.min(500, g.measureText(text).width + 50);
+  g.fillStyle = 'rgba(20,14,6,.82)'; g.strokeStyle = '#e8c46a'; g.lineWidth = 4;
+  const x0 = (512 - w) / 2; g.beginPath(); g.roundRect ? g.roundRect(x0, 10, w, 72, 20) : g.rect(x0, 10, w, 72); g.fill(); g.stroke();
+  g.fillStyle = '#fff3d0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 48);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+  sp.scale.set(3.0, 0.56, 1); sp.renderOrder = 21; return sp;
+}
+function doCallout(id) {
+  const co = CALLOUTS.find((c) => c.id === id); if (!co || health.dead || !hero.loaded) return;
+  const now = performance.now() / 1000; if (now < calloutCd) return; calloutCd = now + 1.0;
+  if (hero.clips && hero.clips[co.clip]) { hero.playPreview(co.clip, false, false, true, { from: 0, to: co.to, speed: 1, fade: 8 }); calloutT = co.to; }
+  if (heroBubble) scene.remove(heroBubble);
+  heroBubble = bubbleSprite(co.text); heroBubble.userData.until = now + 3; scene.add(heroBubble);
+  if (net && net.on) net.sendAll({ t: 'emote', id: co.id, text: co.text });
+}
+function updateCallouts(dt) {
+  if (calloutT > 0) { calloutT -= dt; if (Math.hypot(ctrl.vel.x, ctrl.vel.z) > 0.8) { hero.stopPreview(); calloutT = 0; } }   // moving ends the gesture
+  if (heroBubble) {
+    const now = performance.now() / 1000;
+    heroBubble.position.set(ctrl.pos.x, ctrl.pos.y + 2.35 * look.values.height, ctrl.pos.z);
+    heroBubble.visible = rig.mode !== 'first';
+    if (now > heroBubble.userData.until) { scene.remove(heroBubble); heroBubble = null; }
+  }
+}
+
+// ---- pings (owner: "While in a party you should also be able to waypoint or (tag) things like you can in arc raiders, cod,
+// apex"). Ping what's under the crosshair: a creature (red), loot (gold), a player, or a spot on the ground (blue). Press it
+// twice quickly for DANGER. Your party sees your pings (and you always see your own); each lasts 20 s (a creature 10 s).
+const PING_KIND = { enemy: { c: '#ff5a4a', i: '⚔', l: 'Enemy' }, loot: { c: '#ffcf4a', i: '💰', l: 'Loot' }, place: { c: '#5ab8ff', i: '◆', l: 'Going here' }, danger: { c: '#ff8a1a', i: '⚠', l: 'Danger!' }, player: { c: '#7dff9a', i: '☺', l: '' } };
+const pings = [];      // { from, name, x, y, z, kind, label, until, el }
+let pingLayer = null, lastPingAt = 0;
+function pingAim() {
+  const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
+  const rayHit = (x, y, z, r, max = 140) => {   // distance along the ray to a sphere, or -1
+    const vx = x - o.x, vy = y - o.y, vz = z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    if (t < 0.5 || t > max) return -1;
+    const px = o.x + d.x * t - x, py = o.y + d.y * t - y, pz = o.z + d.z * t - z;
+    return Math.hypot(px, py, pz) <= r ? t : -1;
+  };
+  let best = null, bt = 1e9;
+  const take = (t, hit) => { if (t > 0 && t < bt) { bt = t; best = hit; } };
+  for (const c of creatures.list) {
+    if (c.friend) continue;
+    const t = rayHit(c.x, c.y + (c.height || 0.4) * 0.5, c.z, (c.radius || 0.3) + 0.5);
+    if (!c.dead) take(t, { x: c.x, y: c.y + (c.height || 0.4), z: c.z, kind: 'enemy', label: c.adventurer ? c.advName : (c.def && c.def.name) || 'Enemy' });
+    else if (c.loot && c.loot.length) take(t, { x: c.x, y: c.y + 0.3, z: c.z, kind: 'loot', label: 'Loot' });
+  }
+  for (const ob of carry.objs) if (ob.kind === 'item' && !ob.gone) take(rayHit(ob.x, ob.y + 0.2, ob.z, 0.6), { x: ob.x, y: ob.y + 0.3, z: ob.z, kind: 'loot', label: ob.inside ? 'Backpack' : cap1(itemById(ob.item) ? itemById(ob.item).name : 'Loot') });
+  if (phx.chest && phx.chest.visible) take(rayHit(phx.chest.position.x, phx.chest.position.y + 0.4, phx.chest.position.z, 1.0, 400), { x: phx.chest.position.x, y: phx.chest.position.y + 0.6, z: phx.chest.position.z, kind: 'loot', label: 'Chest' });
+  for (const p of netFoes()) take(rayHit(p.x, p.y + 1, p.z, 0.7), { x: p.x, y: p.y + 1.9, z: p.z, kind: 'player', label: p.name });
+  if (best) return best;
+  // the ground (or a wall) under the crosshair
+  for (let t = 1; t < 160; t += 0.5) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, h = world.surfaceAt(x, z, y + 0.5).h;
+    if (h > -1e3 && y <= h + 0.05) return { x, y: h, z, kind: 'place', label: '' };
+  }
+  return null;
+}
+function doPing() {
+  if (health.dead) return;
+  const now = performance.now() / 1000, mine = pings.filter((p) => p.from === myNetId());
+  // a second press soon after: that ping becomes DANGER
+  if (now - lastPingAt < 0.45 && mine.length) { const p = mine[mine.length - 1]; addPing({ ...p, kind: 'danger', label: p.label }, true); lastPingAt = 0; return; }
+  const a = pingAim();
+  if (!a) { hud.toast('Nothing there to ping.', 1); return; }
+  lastPingAt = now;
+  addPing({ from: myNetId(), name: playerName(), ...a }, true);
+}
+function myNetId() { return net && net.on ? net.myId : 'me'; }
+function addPing(p, send) {
+  // one ping per player at a time (the newest replaces the last), like a waypoint
+  for (let i = pings.length - 1; i >= 0; i--) if (pings[i].from === p.from) { pings[i].el.remove(); pings.splice(i, 1); }
+  if (!pingLayer) { pingLayer = document.createElement('div'); pingLayer.id = 'ping-layer'; pingLayer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:14;overflow:hidden'; document.body.appendChild(pingLayer); }
+  const K = PING_KIND[p.kind] || PING_KIND.place, el = document.createElement('div');
+  el.style.cssText = `position:absolute;transform:translate(-50%,-100%);text-align:center;font:700 13px system-ui,sans-serif;color:${K.c};text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap`;
+  const who = p.from === myNetId() ? '' : ` · ${p.name}`;
+  el.innerHTML = `<div style="font-size:22px;line-height:1">${K.i}</div><div>${(p.label || K.l).replace(/[<>&]/g, '')}${who}</div><div class="pd" style="font-size:11px;color:#eee"></div>`;
+  pingLayer.appendChild(el);
+  const ping = { ...p, until: performance.now() / 1000 + (p.kind === 'enemy' ? 10 : 20), el };
+  pings.push(ping);
+  pingBlip(p.kind);
+  if (send && net && net.on) net.sendAll({ t: 'ping', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), kind: p.kind, label: p.label, name: playerName(), area: areaKey });
+}
+function pingBlip(kind) {
+  const C = sfx.ctx; if (!C || sfx.volume <= 0) return;
+  try {
+    const o = C.createOscillator(), g = C.createGain(), t = C.currentTime;
+    o.type = 'sine'; o.frequency.setValueAtTime(kind === 'danger' ? 520 : kind === 'enemy' ? 700 : 980, t); o.frequency.exponentialRampToValueAtTime(kind === 'danger' ? 380 : 1300, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18 * sfx.volume, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(C.destination); o.start(t); o.stop(t + 0.25);
+  } catch (e) { /* no audio */ }
+}
+const _pv = new THREE.Vector3();
+function updatePings() {
+  if (!pings.length) return;
+  const now = performance.now() / 1000, W = innerWidth, H = innerHeight;
+  for (let i = pings.length - 1; i >= 0; i--) {
+    const p = pings[i];
+    if (now > p.until || p.area && p.area !== areaKey) { p.el.remove(); pings.splice(i, 1); continue; }
+    _pv.set(p.x, p.y + 0.3, p.z).project(camera);
+    let sx = (_pv.x * 0.5 + 0.5) * W, sy = (-_pv.y * 0.5 + 0.5) * H;
+    if (_pv.z > 1) { sx = W - sx; sy = H - 40; }                      // behind you: the bottom edge, the side it's on
+    sx = Math.max(30, Math.min(W - 30, sx)); sy = Math.max(46, Math.min(H - 20, sy));
+    p.el.style.left = sx.toFixed(0) + 'px'; p.el.style.top = sy.toFixed(0) + 'px';
+    p.el.style.opacity = Math.min(1, (p.until - now) / 1.5).toFixed(2);
+    const d = Math.hypot(p.x - ctrl.pos.x, p.y - ctrl.pos.y, p.z - ctrl.pos.z);
+    const pd = p.el.querySelector('.pd'); const txt = Math.round(d) + ' m'; if (pd.textContent !== txt) pd.textContent = txt;
+  }
+}
+
+// ---- other players you can hit (multiplayer). They stand in for creatures in the attack code (netPlayer: their id).
+const netProxies = new Map();
+function netFoes() {
+  if (!net || !net.on) return [];
+  const out = [];
+  for (const rp of net.remotes.values()) {
+    if (rp.area !== areaKey || !rp.view.root.visible || rp.dead) continue;
+    const P = rp.view.root.position;
+    let p = netProxies.get(rp.id);
+    if (!p) { p = { netPlayer: rp.id, radius: 0.32, height: 1.7, hitH: 1.0, def: { race: 'blood', name: rp.name, experience: 0 }, dead: false }; netProxies.set(rp.id, p); }
+    p.x = P.x; p.y = P.y; p.z = P.z; p.name = rp.name; p.def.name = rp.name;
+    out.push(p);
+  }
+  return out;
+}
+const inParty = (id) => !!(net && net.on && net.party.same(net.myId, id));
+// may I hurt this player? In your party: only with friendly fire on (and not in a protection zone), and no PvP marks. Others:
+// the usual PvP rules (level 10, not on your island, not in a protection zone).
+function canHitPlayer(p, say) {
+  if (inParty(p.netPlayer)) {
+    if (!net.party.friendlyFire(net.myId, p.netPlayer)) { if (say && !(canHitPlayer.t > performance.now())) { canHitPlayer.t = performance.now() + 2500; hud.toast('Friendly fire is off in your party.', 1.6); } return false; }
+    return !(inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) || inSafeZone(areaKey, p.x, p.z));
+  }
+  return !pvpLocked(say, p);
+}
+function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
+  if (!canHitPlayer(p, true)) return 0;
+  dmg = Math.max(1, Math.round(dmg));
+  net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
+  blood.spray({ x: p.x, y: p.y + 1, z: p.z }, dmg, power, Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z));
+  spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, String(dmg), '#ff6060', { h: 0.2 });
+  if (!inParty(p.netPlayer)) {
+    const kind = pvp.onHit('me', 'net:' + p.netPlayer, { attacker: 'You', victim: p.name });
+    if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a town.', 4); }
+  }
+  return dmg;
+}
+// what other players send us: their hits, their kills of us, shared exp, pings and callouts
+function onSocial(m) {
+  const from = m.from;
+  if (m.t === 'phit') {
+    if (health.dead) return;
+    const party = inParty(from);
+    if (party && !net.party.friendlyFire(net.myId, from)) return;
+    if (party ? inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
+    if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
+    const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
+    hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special });
+  } else if (m.t === 'pkill') {
+    if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
+    const res = pvp.onKill('me', 'net:' + from, { killer: playerName(), victim: m.name });
+    if (res.unjust) hud.toast(`You murdered ${m.name}. Your eyes burn RED: you are WANTED.`, 4);
+    else if (res.bounty) { inv.addGold(res.bounty); hud.toast(`${m.name} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); }
+    else hud.toast(`${m.name} is dead (justified: they attacked you first).`, 2.5);
+  } else if (m.t === 'pxp') {
+    const n = Math.max(0, Math.round(+m.amount || 0)); if (!n || !inParty(from)) return;
+    inv.addExp(n);
+    spellFx.text(chestPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
+  } else if (m.t === 'ping') {
+    if (m.area !== areaKey || !inParty(from)) return;
+    addPing({ from, name: String(m.name || 'Someone').slice(0, 24), x: +m.x, y: +m.y, z: +m.z, kind: PING_KIND[m.kind] ? m.kind : 'place', label: String(m.label || '').slice(0, 30), area: m.area }, false);
+  }
+}
+// the party's hunting bonus: a kill's exp is shared by the party members on this map, +20% for each one past the first
+function partyExpSplit(xp, c) {
+  if (!net || !net.on || !xp) return xp;
+  const p = net.party.mine(); if (!p) return xp;
+  const here = p.members.filter((id) => id === net.myId || (net.remotes.get(id) && net.remotes.get(id).area === areaKey));
+  if (here.length < 2) return xp;
+  const share = partyShare(xp, here.length);
+  for (const id of here) if (id !== net.myId) net.sendTo(id, { t: 'pxp', amount: share, what: c && c.def ? c.def.name : '' });
+  return share;
+}
+
+// ---- the party in your inventory
+function partyHtml() {
+  if (!net || !net.on) return '';
+  const P = net.party, me = net.myId, p = P.mine(), esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const nm = (id) => (id === me ? playerName() + ' (you)' : id === 'h' && !net.remotes.get('h') ? 'Host' : (net.remotes.get(id) || {}).name || 'Someone');
+  let h = '<section class="inv-party"><div class="inv-bar"><b>Party</b>';
+  if (p) {
+    const here = p.members.filter((id) => id === me || (net.remotes.get(id) && net.remotes.get(id).area === areaKey)).length;
+    h += `<em>${p.members.length} · +${Math.round(PARTY_BONUS * 100 * Math.max(0, here - 1))}% exp</em></div><ul class="party-list">`;
+    for (const id of p.members) {
+      const away = id !== me && !(net.remotes.get(id) && net.remotes.get(id).area === areaKey);
+      h += `<li>${id === p.leader ? '★ ' : ''}${esc(nm(id))}${away ? ' <small>(another map)</small>' : ''}${P.isLeader() && id !== me ? ` <button data-a="party:kick:${esc(id)}">Remove</button>` : ''}</li>`;
+    }
+    h += '</ul>';
+    if (P.isLeader()) h += `<button class="inv-quest" data-a="party:ff">Friendly fire: ${p.ff ? 'ON' : 'OFF'}</button>`;
+    else h += `<p class="inv-hint">Friendly fire is ${p.ff ? 'ON' : 'OFF'} (the leader decides).</p>`;
+    h += '<p class="inv-hint">Kills shared with party members on this map: +20% exp for each extra member, split evenly.</p>';
+  } else h += '<em>none</em></div>';
+  if (P.invited && P.invited.until > Date.now()) h += `<p class="inv-hint">${esc(P.invited.name)} invited you.</p><button class="inv-quest" data-a="party:accept">Join ${esc(P.invited.name)}'s party</button><button class="inv-quest" data-a="party:decline">No thanks</button>`;
+  if (!p || P.isLeader()) {
+    const others = [...net.remotes.values()].filter((rp) => !(p && p.members.includes(rp.id)));
+    for (const rp of others) h += `<button class="inv-quest" data-a="party:invite:${esc(rp.id)}">Invite ${esc(rp.name)}</button>`;
+    if (!others.length && !p) h += '<p class="inv-hint">Nobody else is in the game yet.</p>';
+  }
+  if (p) h += '<button class="inv-quest" data-a="party:leave">Leave the party</button>';
+  return h + '</section>';
+}
+function onPartyAction(a) {
+  const P = net.party, [op, id] = [a.split(':')[0], a.split(':').slice(1).join(':')];
+  if (op === 'invite') P.invite(id);
+  else if (op === 'kick') P.kick(id);
+  else if (op === 'ff') { const p = P.mine(); if (p) P.setFF(!p.ff); }
+  else if (op === 'accept') P.accept();
+  else if (op === 'decline') P.decline();
+  else if (op === 'leave') P.leave();
+}
+
+// ---- the paged wheels (owner's plan): RB spells (pages: attack / healing / support), LB runes (by kind) and your items,
+// the D-pad (and J on the keyboard) callouts. On the keyboard Tab holds them all as pages. ◀ ▶ (D-pad, arrow keys or the
+// mouse wheel) turn the pages while the wheel is open.
+let paged = null;   // { mode, pages: [{ title, items: [{ act, entry }] }], page }
+function wheelSpellIds() {
+  const k = classKey(), kit = syncKit();
+  const ids = k === 'none' ? ['practiseLight', 'practiseHealing'] : [...new Set([...(CLASS_WHEEL[k] || []), kit.attack, kit.heal])];
+  ids.push('beacon');
+  return ids.filter((id) => SPELLS[id]);
+}
+function spellEntry(id) {
+  const kit = syncKit(), st = spellState(), now = st.now, sp = SPELLS[id];
+  const block = spellBlock(id, kit, st), left = Math.max((magic.cd[id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
+  const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
+  return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
+    cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
+    equipped: id === equippedSpell() || id === supportSpell() };
+}
+function runeEntry(r) {
+  const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
+  const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
+  return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
+    cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: RUNES[runes.sel] === r };
+}
+function itemEntry(it) {
+  const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
+  const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool';
+  return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: it.art ? artIcon(it.art, { tint: it.tint }) : null, cost: it.stack ? '×' + n : '', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
+}
+function calloutEntry(co) { return { name: co.text, sub: 'callout', icon: co.icon, color: '#5a3d18', cost: '', info: 'Say it and gesture (everyone near you sees it)', block: '', lock: false, cdFrac: 0, equipped: false }; }
+const chunk8 = (title, items) => { if (!items.length) return [{ title, items: [] }]; const out = []; for (let i = 0; i < items.length; i += 8) out.push({ title: items.length > 8 ? `${title} ${i / 8 + 1}/${Math.ceil(items.length / 8)}` : title, items: items.slice(i, i + 8) }); return out; };
+function buildPages(mode) {
+  const pages = [];
+  if (mode === 'rb' || mode === 'key') {
+    const ids = wheelSpellIds();
+    for (const [g, t] of [['attack', 'Attack spells'], ['healing', 'Healing spells'], ['support', 'Support spells']]) {
+      const list = ids.filter((id) => SPELLS[id].group === g).map((id) => ({ act: { k: 'spell', id } }));
+      if (list.length) pages.push(...chunk8(t, list));
+    }
+  }
+  if (mode === 'lb' || mode === 'key') {
+    const own = ownedRunes(), grp = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'heal' : ['missile', 'area', 'field', 'wall', 'paralyze', 'disintegrate', 'destroyfield', 'destroywall'].includes(r.kind) ? 'attack' : 'util');
+    let any = false;
+    for (const [g, t] of [['attack', 'Attack runes'], ['heal', 'Healing runes'], ['util', 'Utility runes']]) {
+      const list = own.filter((r) => grp(r) === g).map((r) => ({ act: { k: 'rune', r } }));
+      if (list.length) { pages.push(...chunk8(t, list)); any = true; }
+    }
+    if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: 'Find runes on defeated creatures' });
+    const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter((it) => it && (it.kind === 'potion' || it.kind === 'tool')).map((it) => ({ act: { k: 'item', it } }));
+    for (const pg of chunk8('Items', items)) pages.push(items.length ? pg : { ...pg, emptyName: 'No potions or tools', emptyInfo: 'Potions and tools in your backpack show here' });
+  }
+  if (mode === 'dpad' || mode === 'emote' || mode === 'key') pages.push({ title: 'Callouts', items: CALLOUTS.map((co) => ({ act: { k: 'callout', id: co.id } })) });
+  return pages;
+}
+function pageEntries(pg) {
+  return pg.items.length ? pg.items.map(({ act }) => act.k === 'spell' ? spellEntry(act.id) : act.k === 'rune' ? runeEntry(act.r) : act.k === 'item' ? itemEntry(act.it) : calloutEntry(CALLOUTS.find((c) => c.id === act.id))) : [null];
+}
+function showPage(start) {
+  const pg = paged.pages[paged.page], pad = input.device === 'gamepad', n = paged.pages.length;
+  wheel.emptyName = pg.emptyName || 'Nothing here'; wheel.emptyInfo = pg.emptyInfo || '';
+  const title = n > 1 ? `◀  ${pg.title}  ▶` : pg.title;
+  const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · B cancels' : 'Move the mouse to pick · let go of J to say it')
+    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to ${paged.mode === 'lb' ? 'pick (items are used at once)' : 'equip'} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
+  wheel.open(pageEntries(pg), start == null ? Math.max(0, pageEntries(pg).findIndex((e) => e && e.equipped)) : start, hint, title);
+}
+function openPaged(mode) {
+  if (wheel.isOpen || !hero.loaded || health.dead) return;
+  const pages = buildPages(mode); if (!pages.length) return;
+  // open on the page of what's equipped (spells: the attack spell's page)
+  let page = 0;
+  if (mode === 'rb') { const g = SPELLS[equippedSpell()] && SPELLS[equippedSpell()].group; const i = pages.findIndex((p) => p.items.some((x) => x.act.k === 'spell' && SPELLS[x.act.id].group === g)); if (i >= 0) page = i; }
+  paged = { mode, pages, page };
+  showPage(mode === 'dpad' ? DPAD_SLOT[wheelDir] : null);
+}
+function turnPage(d) {
+  if (!paged || !wheel.isOpen || paged.pages.length < 2) return;
+  paged.page = (paged.page + d + paged.pages.length) % paged.pages.length;
+  wheel.isOpen = false; showPage(0);
+}
+function pagedSelect(i) {
+  const pg = paged && paged.pages[paged.page], it = pg && pg.items[i]; paged = null;
+  if (!it) return;
+  const a = it.act, pad = input.device === 'gamepad';
+  if (a.k === 'spell') {
+    const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
+    if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
+    if (sp.utility || (classKey() === 'none' && !/^practise/.test(a.id))) { castSpell(a.id); return; }   // cast straight away
+    const slot = slotFor(a.id);
+    if (slot === 'attack') equipSpell(a.id); else equipSupport(a.id);
+    hud.toast(`${sp.name} ready (${pad ? (slot === 'attack' ? 'tap RB' : padLayout().heal) : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0])})`, 1.1);
+  } else if (a.k === 'rune') {
+    runes.sel = RUNES.indexOf(a.r);
+    hud.toast(`${a.r.name} ready (${pad ? 'tap LB' : keyName((settings.data.bindings.rune || ['KeyG'])[0])})`, 1.1);
+  } else if (a.k === 'item') {
+    const bi = inv.bagIndex(a.it.id); if (bi < 0) { hud.toast(`No ${a.it.name} in your backpack.`, 1.3); return; }
+    const msg = useItem(bi, a.it); if (msg) hud.toast(msg, 1.6);
+  } else if (a.k === 'callout') doCallout(a.id);
+}
+// keyboard: ← → turn the open wheel's pages
+addEventListener('keydown', (e) => { if (!paged || !wheel.isOpen) return; if (e.code === 'ArrowRight') { e.preventDefault(); turnPage(1); } else if (e.code === 'ArrowLeft') { e.preventDefault(); turnPage(-1); } }, true);
+
 try { syncTools(); } catch (e) { console.warn('farm tools', e); }
 menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k) && !inv.give(id, 1)) { inv.data.chest.push(id); } } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
@@ -41058,13 +41591,15 @@ function attachHeroEyes() {
 // ---- dying: Tibia-style losses from level 10, blessings soften them, wanted players lose everything
 const PACK_GOLD_WITH_BACKPACK = true;      // your purse is in your backpack: lose the backpack, lose the gold
 function onPlayerDeath(by) {
-  const killer = by ? (by.adventurer ? { id: by.advId, name: by.advName } : { id: 'creature', name: aName(by.def ? by.def.name : 'creature') }) : { id: null, name: 'something unseen' };
+  if (by && by.netPlayer && net && net.on) net.sendTo(by.netPlayer, { t: 'pkill', name: playerName() });   // v0.7.158: they get the kill (and its PvP record)
+  const killer = by ? (by.netPlayer ? { id: 'net:' + by.netPlayer, name: by.name } : by.adventurer ? { id: by.advId, name: by.advName } : { id: 'creature', name: aName(by.def ? by.def.name : 'creature') }) : { id: null, name: 'something unseen' };
   if (areaKey === 'arena' && zmatch.on) {
     const up = zmatch.down();
     deathTimer = setTimeout(() => { getUp(); if (up) { health.hp = Math.round(health.max * 0.6); } }, up ? 2200 : 2600);
     return;
   }
   let pvpLine = '';
+  if (by && by.netPlayer && !inParty(by.netPlayer)) { const res = pvp.onKill('net:' + by.netPlayer, 'me', { killer: by.name, victim: playerName() }); pvpLine = res.unjust ? ` ${by.name} murdered you.` : ''; }
   if (by && by.adventurer) {
     const res = pvp.onKill(by.advId, 'me', { killer: by.advName, victim: playerName() });
     pvpLine = res.unjust ? ` ${by.advName} murdered you: their eyes burn red and there is a bounty on them now.` : '';
@@ -41514,6 +42049,7 @@ function regrowPlants() {
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
+  if (net && net.on && net.party.invited && net.party.invited.until > Date.now()) return { label: `Join ${net.party.invited.name}'s party`, run: () => net.party.accept() };   // v0.7.158
   const aimed = caveWayContext(P);
   if (aimed?.label === 'Dig' && !carry.held && !corpses.dragging) return aimed;
   const npc = npcs.nearest(P.x, P.z, P.y);
@@ -42016,9 +42552,13 @@ net = new Net({
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   dressGear: (rig, g) => dressGear(rig, g),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
+  onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
+  toast: (m, t) => hud.toast(m, t),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
 });
 net.installFx(spellFx, runeFx);
+invUI.partyHtml = () => partyHtml(); invUI.onParty = (a) => onPartyAction(a);   // v0.7.158
+net.party.onChange = () => { if (invUI.open) invUI.render(); };
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
 // everyone else sees our moves, look and clothes
@@ -42209,7 +42749,8 @@ function gainExp(c) {
   if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
   setTimeout(() => levelNotices(), 400);
-  const xp = Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0)));
+  let xp = Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0)));
+  const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
   if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
@@ -42221,7 +42762,7 @@ function gainExp(c) {
     else c.loot.push({ id: MEAT, n: 2 });
     inv.save();
   }
-  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp)${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
+  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp${xp !== solo ? ', party' : ''})${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
   inv.addExp(xp);
 }
 // ---------------------------------------------------------------- looting
@@ -42751,7 +43292,8 @@ function frameBody(now) {
   if (input.takeUiEdge('spendPoint')) { if (inv.spendPoint()) hud.toast('Attack skill ' + inv.L.attackSkill, 1.4); else hud.toast('No skill points. Kill creatures to level up.', 1.6); }
   if (input.takeUiEdge('god')) setGod(!state.god);
   // ---- hotkeys and the wheel: hold LB / a D-pad direction / Tab. Taps: LB quick heal, D-pad equip.
-  {
+  // (v0.7.158: only the classic controller layout still uses the hotkey wheel; the standard layout and the keyboard use the paged wheels)
+  if (input.device === 'gamepad' && !padLayout().spellWheel) {
     const pad = input.device === 'gamepad';
     const src = f.wheelHeld ? (pad ? 'lb' : 'key') : f.dpadHeld ? 'dpad' : '';
     if (src) {
@@ -42775,6 +43317,35 @@ function frameBody(now) {
       else if (wheelSrc === 'dpad') equipHotkey(DPAD_SLOT[wheelDir]);
       wheelHold = -1;
     }
+  } else {
+    // v0.7.158 (owner's plan): hold RB = spells, hold LB = runes and items, hold the D-pad (or J) = callouts, Tab = all of them.
+    // Taps: RB casts your spell, LB uses your rune, D-pad ▲ pings, ▶ ▼ ◀ say a favourite callout.
+    const pad = input.device === 'gamepad', L = padLayout();
+    const src = pad ? (f.rbHeld ? 'rb' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');
+    if (src) {
+      if (wheelHold === -2) { /* cancelled: wait until it's let go */ }
+      else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; wheelDir = f.dpadHeld; }
+      if (wheelHold >= 0) wheelHold += real;
+      if (wheelHold >= 0 && !wheel.isOpen && (wheelSrc === 'key' || wheelSrc === 'emote' || wheelHold >= WHEEL_TAP)) openPaged(wheelSrc);
+      if (wheel.isOpen) {
+        const rs = Math.hypot(f.rStickX, f.rStickY), ls = pad ? Math.hypot(f.moveX, f.moveY) : 0;
+        if (rs > 0.3) wheel.steer(f.rStickX, f.rStickY);
+        else if (ls > 0.3) wheel.steer(f.moveX, f.moveY);
+        else if (wheelSrc === 'dpad' && f.dpadHeld && f.dpadHeld !== wheelDir) { wheelDir = f.dpadHeld; wheel.pick(DPAD_SLOT[wheelDir]); }
+        else if (!pad) wheel.mouse(f.mouseRawX, f.mouseRawY);
+        if (pad && wheelSrc !== 'dpad') { if (input.takeUiEdge('padRight')) turnPage(1); if (input.takeUiEdge('padLeft')) turnPage(-1); }
+        if (!pad && f.zoom) { turnPage(f.zoom > 0 ? 1 : -1); f.zoom = 0; }
+        f.lookX = f.lookY = 0; f.moveX = f.moveY = 0; f.zoom = 0;     // the sticks / mouse steer the wheel, not you
+      }
+    } else if (wheelHold === -2) wheelHold = -1;
+    else if (wheelHold >= 0) {
+      if (wheel.isOpen) closeWheel(true);
+      else if (wheelSrc === 'rb') castSpell('attack');
+      else if (wheelSrc === 'lb') useRune();
+      else if (wheelSrc === 'dpad') { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
+      wheelHold = -1;
+    }
+    if (input.takeUiEdge('ping')) doPing();
     for (let i = 1; i <= 8; i++) if (input.takeUiEdge('hot' + i)) equipHotkey(i - 1);
   }
   if (wheel.isOpen && input.takeUiEdge('dodge')) { closeWheel(false); wheelHold = -2; }   // B backs out without changing anything
@@ -43058,6 +43629,7 @@ function renderFrame(dt) {
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
   updateMirn(dt);   // v0.7.152
+  try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
   M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
   M('waterfx');
@@ -43119,7 +43691,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, closeWheel, wheel, CALLOUTS, partyHtml };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
