@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-07 ~16:45 ET · Atlas · GCA V1 v1.0.19 on the website: playtest fixes
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.19** (was v1.0.18). Keeps `noindex, nofollow`.
+  - Owner (Levi) playtest: L3 must sprint, a different button for horn / fart / burp, people react to burps and farts, hair not showing, cars circling and driving backwards, no spells, tougher and slower pedestrians, remove cars without a regular model, a black "O" mouth when you burp.
+  - **No spells:** casting, mana / rune HUD, spell unlocks and the spell quest are off. Controls: **L3 click = sprint**; **RB (pad) / H (keyboard) / "Burp" touch button = horn in a car, burp or fart on foot**.
+  - **Pedestrians:** 75-110 HP (was 30-49), fight back more often, flee at about 78% of your run speed. A burp or fart within 6 m sends most running; about 1 in 4 gets offended and fights.
+  - **Hair** now shows on the character, sized to the head, with a real 3D preview in the style picker. **Burp mouth:** a small black circle on the face while the burp plays.
+  - **Traffic:** cars face the way they drive, turn only at junctions, keep to the right-hand lane, no longer stop for cars passing the other way, and spawn facing along the street. More cars on the streets (up to 6, or 3 on slow devices).
+- `games/gca-v1/assets/areas/glitch_city.cmworld`: regenerated map. The 13 parked "More Vehicles part 2" hover cars (gray struts instead of wheels, floating) were swapped for regular cars; nothing else in the map changed.
+- Rollback revision: `6c80167`.
+
 ## 2026-12-07 15:55 ET — Claude 4 — Looting Legends v0.7.157
 - `games/looting-legends-playtest/index.html` → v0.7.157: proximity voice chat in multiplayer (Menu → Multiplayer: microphone off / push to talk (Y) / open mic).
 
