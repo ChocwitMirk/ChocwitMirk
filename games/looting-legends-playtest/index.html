@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.147 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.148 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29643,15 +29643,24 @@ class InventoryUI {
     }
     if (p.accept) fire(false);
     if (p.alt) fire(true);
-    this.highlight();
+    // v0.7.148: the right stick scrolls the section the highlight is in (the backpack grid, the chest...), else the whole panel
+    if (p.scroll) {
+      let box = btns[this.pi] && btns[this.pi].parentElement;
+      while (box && box !== this.el && !(box.scrollHeight > box.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      if (!box || box === document.body) box = this.el;
+      this._scrollBox = box; box.scrollTop += p.scroll;
+    }
+    this.highlight(!!p.scroll);
   }
-  highlight() {
+  highlight(scrolling = false) {
     const btns = [...this.el.querySelectorAll('[data-a]')];
     btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode));
     const b = btns[this.pi || 0]; let text=this.el.querySelector('.pad-item-info');
     if(!text){text=document.createElement('div');text.className='pad-item-info';this.el.append(text);}
     text.textContent=this.padMode && b ? b.title : '';text.hidden=!text.textContent;
-    if (b && this.padMode) b.scrollIntoView({ block: 'nearest' });
+    // only bring the highlight into view when it moves (v0.7.148: so the right stick can scroll away from it)
+    if (b && this.padMode && !scrolling && this._shownPi !== this.pi) b.scrollIntoView({ block: 'nearest' });
+    this._shownPi = this.pi;
   }
 
   _drop(from, to) {
@@ -32472,7 +32481,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.147';
+const VERSION = '0.7.148';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -41579,6 +41588,46 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
   }
 }
 
+// v0.7.148 (owner: "i cannot select anything on this menu with the xbox controller when the game starts"): the start screen with a
+// controller. D-pad or left stick moves between its buttons (Play, Start over, the name box, and on the very first visit the body
+// and skin choices), A presses, Start plays. A gold ring shows which one is picked. The name still has to be typed on a keyboard.
+{
+  const intro = document.getElementById('intro');
+  const css = document.createElement('style');
+  css.textContent = '#intro .padfocus{outline:3px solid #ffb347 !important;outline-offset:3px;box-shadow:0 0 14px rgba(255,179,71,.6)}';
+  document.head.appendChild(css);
+  let prev = [], cur = null, stickHeld = false;
+  const items = () => [...intro.querySelectorAll('button, input, .swatch')].filter((x) => !x.hidden && x.offsetParent !== null && !x.disabled);
+  const mark = (el) => { if (cur) cur.classList.remove('padfocus'); cur = el; if (el) { el.classList.add('padfocus'); try { el.focus({ preventScroll: false }); } catch (_) { el.focus(); } el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); } };
+  const play = () => { if (!nameReady()) { mark(document.getElementById('pname')); return; } hud.start(); input.device = 'gamepad'; };
+  const tick = () => {
+    if (hud.started || !intro) { if (cur) cur.classList.remove('padfocus'); return; }   // done: the game reads the pad from here
+    requestAnimationFrame(tick);
+    if (intro.hidden) return;
+    const pad = input.readPad && input.readPad(); if (!pad) return;
+    const now = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), e = (i) => now[i] && !prev[i];
+    const ax = pad.axes || [], sx = ax[0] || 0, sy = ax[1] || 0, push = Math.max(Math.abs(sx), Math.abs(sy)) > 0.6;
+    const stickEdge = push && !stickHeld; stickHeld = push;
+    const L = items();
+    if (L.length) {
+      if (!cur || !L.includes(cur)) mark(document.getElementById('play-btn') || L[0]);
+      const i = L.indexOf(cur);
+      let d = 0;
+      if (e(12) || e(14) || (stickEdge && (sy < -0.6 || sx < -0.6))) d = -1;
+      if (e(13) || e(15) || (stickEdge && (sy > 0.6 || sx > 0.6))) d = 1;
+      if (d) mark(L[(i + d + L.length) % L.length]);
+      if (e(0) && cur) {
+        if (cur.id === 'play-btn') play();
+        else if (cur.tagName === 'INPUT') { cur.focus(); hud.toast && hud.toast('Type your name with the keyboard, then press A on Play.', 2.5); }
+        else cur.click();
+      }
+      if (e(9)) play();
+    }
+    prev = now; input.prevPad = now;   // so the A or Start that started the game doesn't also act in it
+  };
+  requestAnimationFrame(tick);
+}
+
 // ---------- load the shared-rig character
 hud.loading('Loading the Default Character…');
 hero.load('assets/characters/leafling/leafling.glb', (e) => {
@@ -41730,7 +41779,11 @@ function frameBody(now) {
     const pA = input.takeUiEdge('pad:A'), pB = input.takeUiEdge('pad:B');
     M('input.takeEdges'); input.takeEdges();
     invUI.padMode = true;
-    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close });
+    // v0.7.148 (owner: "the right thumbstick on the controller should scroll whatever section your selection is on up and down"):
+    // the right stick's up/down, past a small dead zone, scrolls that section (up to about 900 px a second)
+    let scroll = 0;
+    try { const pad = input.readPad(); const ry = pad && pad.axes ? pad.axes[3] || 0 : 0; if (Math.abs(ry) > 0.18) scroll = Math.sign(ry) * ((Math.abs(ry) - 0.18) / 0.82) ** 1.5 * 900 * real; } catch (e) { /* no pad */ }
+    M('invUI.pad'); invUI.pad({ ...P, accept: pA, back: pB || P.close, scroll });
     acc = 0; renderFrame(dt); return;
   }
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
