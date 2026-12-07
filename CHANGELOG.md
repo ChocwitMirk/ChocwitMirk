@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.145: small stones
+
+- `games/looting-legends-playtest/` now serves v0.7.145 (was v0.7.144). Keeps `noindex, nofollow`.
+  - **Small stones** (Tibia's item 1294):
+    - Little clusters lie on beaches and out in the open, and you gather them like the big stones.
+    - They stack 100 to a slot and weigh a quarter of a stone.
+    - Hold them in your hand and throw them: any class can, it trains distance fighting, and each hit does only a few points of damage.
+    - Most thrown stones land near the target, so you can pick them up again.
+- Rollback revision: `ded78df`.
+
 ## 2026-12-07 · Looting Legends v0.7.144: ocean waves, cave sounds, grass further out
 
 - `games/looting-legends-playtest/` now serves v0.7.144 (was v0.7.143). Keeps `noindex, nofollow`.
