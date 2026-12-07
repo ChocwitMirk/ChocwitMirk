@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.135 + World Editor v0.69.17
+
+- `games/looting-legends-playtest/` now serves v0.7.135 (was v0.7.134). Keeps `noindex, nofollow`.
+  - Creatures turn away from the water and head inland instead of running along the shore.
+  - Ragdolls are calmer and slower.
+  - Captain Seahorse gives a bag the first time you talk to him.
+  - Snakes are green and slither.
+  - Loose stones to pick up on beaches and in open country.
+  - The full Stardew-style farm tool set (hoe, watering can, pickaxe, axe, scythe, pan, milk pail, shears), with Stardew-style upgrades at Farmer John and NoxiousOT-style blessings at Cipfried. Lab → Farm tools (testing).
+- `tools/world-editor/` now serves v0.69.17 (was v0.69.16). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Nicer, chiselled rocks for Rocks & Mountains and the Mountain tool.
+  - Creatures → Cave spawns: fill a cave with spawn areas.
+- Rollback revision: `3088cf7`.
+
 ## 2026-12-06 · Looting Legends v0.7.134: build mode in the inventory
 
 - `games/looting-legends-playtest/` now serves v0.7.134 (was v0.7.133). Keeps `noindex, nofollow`.

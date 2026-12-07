@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.134 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.135 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1525,13 +1525,29 @@ const FISH_SHOP = () => [
 const CATCH_SHOP = () => [
   shopItem(['net', 'catching net'], 'A net for 10,000 gold? It catches small creatures worn down to red health, and lasts 3 catches. Or ask me about the rat job and earn one.', 13173, 1, 10000, 'a net'),
 ];
+// v0.7.135: "upgrade" / "bless tool" talk: pick a tool, then yes / no (the prices come from game/farm-tools.js via main.js)
+const TOOL_KINDS = [['hoe', 'hoe'], ['watering can', 'can'], ['pickaxe', 'pick'], ['axe', 'axe'], ['scythe', 'scythe'], ['pan', 'pan'], ['milk pail', 'pail'], ['shears', 'shears']];
+const TOOL_TOPIC = (name, keywords, topic) => ({
+  keywords, action: 'info', topic, text: '', children: TOOL_KINDS.map(([word, kind]) => ({
+    keywords: [word], action: 'info', topic: topic + ':' + kind, text: '', children: [
+      { keywords: ['yes'], action: 'info', topic: topic + '-yes:' + kind, text: '', children: [] },
+      { keywords: ['no'], action: 'say', reset: true, text: 'Another time, then.', children: [] },
+    ],
+  })),
+});
 const FARM_SHOP = () => [
   // v0.7.74: the basic farming tools (Stardew's set, all Tibia items): hoe, watering can, pick, hand axe, scythe
   shopItem(['hoe'], 'A hoe for 20 gold?', 2552, 1, 20, 'a hoe'),
   shopItem(['watering can', 'can'], 'A watering can for 30 gold?', 7734, 1, 30, 'a watering can'),
   shopItem(['pick'], 'A pick for 50 gold? It breaks rock, and turns a farm plot back into ground.', 2553, 1, 50, 'a pick'),
-  shopItem(['hand axe', 'axe'], 'A hand axe for 40 gold? Trees give real wood with an axe.', 2380, 1, 40, 'a hand axe'),
-  shopItem(['scythe'], 'A scythe for 50 gold? Wield it and swing over your crops to harvest everything ripe.', 2550, 1, 50, 'a scythe'),
+  // v0.7.135 (owner: "we need all the same farm tools as stardew valley"): the farm axe and scythe are tools you use
+  // (upgradable, game/farm-tools.js); the hand axe and the old scythe weapon are still for sale for fighting
+  shopItem(['axe', 'farm axe'], 'An axe for 40 gold? Use it facing a tree to chop it. I can upgrade it later.', 40200, 1, 40, 'an axe'),
+  shopItem(['scythe'], 'A scythe for 50 gold? Use it to harvest every ripe crop in front of you, and cut grass for fiber.', 40201, 1, 50, 'a scythe'),
+  shopItem(['pan', 'copper pan'], 'A copper pan for 100 gold? Stand in shallow water and use it to pan for ore and gems.', 40202, 1, 100, 'a copper pan'),
+  shopItem(['milk pail', 'pail'], 'A milk pail for 100 gold? Use it next to a cow.', 40203, 1, 100, 'a milk pail'),
+  shopItem(['shears'], 'Shears for 100 gold? For shearing sheep, once there are sheep about.', 40204, 1, 100, 'shears'),
+  shopItem(['hand axe'], 'A hand axe for 40 gold? A weapon that also chops wood.', 2380, 1, 40, 'a hand axe'),
   shopItem(['seeds', 'seed'], 'Five bags of mixed seeds for 15 gold?', 7732, 5, 15, 'five bags of seeds'),
   // crops to plant: the quick ones are cheap; grapes, melons and pumpkins take many hours but are worth far more
   shopItem(['potatoes', 'potato'], 'Five potatoes for 10 gold?', 8838, 5, 10, 'five potatoes'),
@@ -1588,9 +1604,14 @@ NPCS['Farmer John'] = {
     { keywords: ['farming', 'farm', 'crops', 'help'], action: 'say', text: 'Dig a plot with the hoe, plant seeds or a crop in it, and water it: crops only grow while the soil is wet, and a watering lasts about six hours. Most crops take an hour or two; melons and pumpkins most of a day. They keep growing while you are away. A scythe harvests everything ripe in one swing.', children: [] },
     { keywords: ['catalog', 'catalogue'], action: 'say', text: "That's my farmer's catalog. I leave one by the campfire on the Home Island so the new folk can order seeds before they ever reach the Mainland. Same prices as here.", children: [] },
     ...FARM_SHOP(),
+    // v0.7.135 (owner: "they should also be able to be upgraded similar to stardew valley"): Farmer John upgrades your farm
+    // tools, Stardew's Clint style (main.js npcs.info works out prices and does it)
+    TOOL_TOPIC('upgrade', ['upgrade', 'upgrades', 'tools'], 'tool-up'),
   ],
 };
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
+// v0.7.135 (owner: "these will also be able to be blessed like on noxious tibia ot server"): Cipfried blesses farm tools too
+NPCS.Cipfried.keywords.unshift(TOOL_TOPIC('bless', ['bless tool', 'bless tools', 'tool blessing'], 'tool-bless'));
 NPCS['Farmer John'].shopList = FARM_LIST();
 // the catalog by the Home Island campfire: a shop with no one behind it (main.js opens it straight on its shop page)
 NPCS["Farmer's Catalog"] = {
@@ -13662,7 +13683,9 @@ const CREATURE_TYPES = {
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
   'Rotworm':       { file: 'rotworm', size: { h: 1.0 }, radius: 0.38, hitY: 0.5, bleach: true },
-  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true },
+  // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake"): recoloured green by brightness and
+  // slithering (vertex wave along the model's length: head at +z 0.95, tail at -0.95, model units)
+  'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, recolor: [0x1d4a14, 0x8fd14a], slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
   'Stalker':       { file: 'stalker', size: { h: 1.9 }, radius: 0.36, hitY: 0.6, bleach: true },
   'Bug':           { file: 'bug', size: { w: 0.7 }, radius: 0.3, hitY: 0.5, bleach: true },
   'Wasp':          { file: 'wasp', size: { h: 0.75 }, radius: 0.3, hitY: 0.5, float: 0.9, bleach: true },
@@ -13993,14 +14016,26 @@ function makeChicken() {
 
 // flesh rots away (noise discard), bleaches to bone, optional hue shift; works on any material
 const BONE_WHITE = new THREE.Color(0xefe8d8);
-function patchCreatureMat(m, hue = 0, face = null) {
+function patchCreatureMat(m, hue = 0, face = null, T = null) {
   const u = { uDiss: { value: 0 }, uBleach: { value: 0 }, uHue: { value: hue }, uRot: { value: 0 } };
+  // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake instead of being still"): a static
+  // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
+  const sl = T && T.slither, rc = T && T.recolor;
+  if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
     if (face) sh.vertexShader = faceShader(face) + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = faceMove(transformed);');
+    if (sl) {
+      // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
+      const f = (x) => Number(x).toFixed(4);
+      sh.vertexShader = 'uniform float uSlP, uSlA;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        { float t = clamp((${f(sl.head)} - transformed.z) / ${f(sl.head - sl.tail)}, 0.0, 1.0);
+          transformed.x += uSlA * (0.25 + 0.75 * t) * sin(transformed.z * ${f(sl.k)} + uSlP);
+          transformed.y += uSlA * 0.12 * t * sin(transformed.z * ${f(sl.k * 0.5)} + uSlP * 0.5); }`);
+    }
     sh.fragmentShader = `uniform float uDiss, uBleach, uHue, uRot;\nvarying vec3 vWP;
       float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -14015,8 +14050,15 @@ function patchCreatureMat(m, hue = 0, face = null) {
         float lum = dot(diffuseColor.rgb, vec3(0.33));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.91, 0.85) * (0.75 + 0.35 * lum), uBleach);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.56, 0.5), uRot);`);
+    if (rc) {
+      const v = (c) => { const k = new THREE.Color(c); return `vec3(${k.r.toFixed(4)}, ${k.g.toFixed(4)}, ${k.b.toFixed(4)})`; };
+      // dark scales → the first colour, light belly / bands → the second (the texture's pattern is kept)
+      sh.fragmentShader = sh.fragmentShader.replace('if (uHue != 0.0)', `{ float lm = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          diffuseColor.rgb = mix(${v(rc[0])}, ${v(rc[1])}, smoothstep(0.08, 0.55, lm)); }
+        if (uHue != 0.0)`);
+    }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -14063,6 +14105,9 @@ function meleeDamage(m) {
 }
 const _fe = new THREE.Euler(), _fq = new THREE.Quaternion();
 // Simulate each limb tip as a gravity-driven particle tethered to its animated joint.
+// v0.7.135 (owner: "the ragdoll physics need to be a little less chaotic... a little slower when falling down / flopping
+// around"): limbs fall at about half speed (RAG_G), lose their swing faster and bend less far from the pose.
+const RAG_G = 5.2, RAG_DAMP = 13, RAG_CONE = 0.45, RAG_VMAX = 2.6;
 function looseJoints(r, dt, ground) {
   if (!r.joints) {
     r.joints = [];
@@ -14085,7 +14130,7 @@ function looseJoints(r, dt, ground) {
     const length = restTip.distanceTo(pivot);
     if (length < 0.012) continue;
     const before = tip.clone();
-    velocity.y -= 9.8*step;
+    velocity.y -= RAG_G*step;
     tip.addScaledVector(velocity,step);
     const floor = ground(tip.x,tip.z,r.y+0.35);
     if (floor != null) tip.y = Math.max(tip.y,floor+0.015);
@@ -14096,10 +14141,10 @@ function looseJoints(r, dt, ground) {
     turn.setFromUnitVectors(base,local);
     // Keep joints inside a limited cone about the captured pose.
     const angle = 2*Math.acos(Math.min(1,Math.abs(turn.w)));
-    if (angle>0.7) turn.identity().slerp(new THREE.Quaternion().setFromUnitVectors(base,local),0.7/angle);
+    if (angle>RAG_CONE) turn.identity().slerp(new THREE.Quaternion().setFromUnitVectors(base,local),RAG_CONE/angle);
     bone.quaternion.premultiply(turn);
     child.getWorldPosition(tip);
-    velocity.subVectors(tip,before).multiplyScalar(Math.exp(-8*step)/step).clampLength(0,6);
+    velocity.subVectors(tip,before).multiplyScalar(Math.exp(-RAG_DAMP*step)/step).clampLength(0,RAG_VMAX);
   }
 }
 function releaseJoints(r) {
@@ -14107,9 +14152,10 @@ function releaseJoints(r) {
   r.joints = null;
 }
 function bodyFall(r,dt) {
-  const spin = r.tumble || (r.tumble={angle:0,speed:2.5});
+  // v0.7.135: tips over in about a second and settles without rocking back (was a fast, springy flop)
+  const spin = r.tumble || (r.tumble={angle:0,speed:1.2});
   const step=Math.min(dt,0.05), target=r.type.file==='spider' ? 2.9 : Math.PI*0.5;
-  spin.speed += (32*(target-spin.angle)-7*spin.speed)*step;
+  spin.speed += (11*(target-spin.angle)-6.6*spin.speed)*step;
   spin.angle += spin.speed*step;
   const dir=r.rag?.dir || [0,r.rollDir || 1];
   const side=dir[1] < 0 ? -1 : 1;
@@ -14163,6 +14209,41 @@ class Creatures {
     if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && this.badFooting(r, x, z, h)) return true;
     return false;
   }
+  // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
+  // from the water a bit and run from it rather than getting stuck on the shoreline and running along the shorelines")
+  _wet(x, z) {
+    const w = this.world;
+    if (w.isDeepWater && w.isDeepWater(x, z)) return true;
+    const wl = w.waterAt ? w.waterAt(x, z) : undefined;
+    return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
+  }
+  /** where the water is around a land creature: { x, z } pointing inland, near 0..1 (bigger = closer/more water), or null */
+  _shore(r) {
+    if (!r.type || FLIERS.has(r.type.file) || r.type.float || r.type.swims || !this.world) return null;
+    if (r.shoreT != null && this.clock - r.shoreT < 0.3) return r.shoreV;
+    r.shoreT = this.clock;
+    let ax = 0, az = 0, n = 0;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
+      for (const [d, wt] of [[1.2, 1], [2.6, 0.55], [4, 0.3]]) if (this._wet(r.x + sx * d, r.z + sz * d)) { ax -= sx * wt; az -= sz * wt; n += wt; break; }
+    }
+    if (!n) return (r.shoreV = null);
+    const L = Math.hypot(ax, az);
+    const ux = L > 1e-4 ? ax / L : 0, uz = L > 1e-4 ? az / L : 0;
+    return (r.shoreV = { x: ux, z: uz, near: Math.min(1, n / 4) });
+  }
+  /** a goal a few metres inland, turned up to ±40° at random so they don't all run the same line */
+  _inland(r, sh, dist) {
+    if (!sh || (!sh.x && !sh.z)) return null;
+    const base = Math.atan2(sh.x, sh.z);
+    for (let k = 0; k < 6; k++) {
+      const a = base + (Math.random() - 0.5) * 1.4 * (1 - k / 6), d = dist * (1 - k * 0.12);
+      const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
+      if (!this._wet(x, z)) return { x, z };
+    }
+    return null;
+  }
+
   // v0.7.37 (owner): land animals stay out of the water and off very steep hills. A creature that is already
   // in the water or on a steep slope may still move toward drier / flatter ground, so it never gets stuck.
   badFooting(r, x, z, h) {
@@ -14237,7 +14318,7 @@ class Creatures {
     let m;
     try { m = await makeModelCreature(type); } finally { this.loading--; }
     const r = { model: true, root: m.root, body: m.body, mixer: m.mixer, actions: m.actions, height: m.height, hitH: m.height * (T.hitY || 0.55), cur: null, parts: {} };
-    r.uniforms = m.mats.map((mat) => patchCreatureMat(mat, T.hue || 0, T.face || null));
+    r.uniforms = m.mats.map((mat) => patchCreatureMat(mat, T.hue || 0, T.face || null, T));
     this._play(r, r.actions.idle ? 'idle' : 'walk', 0);
     if (!r.actions.idle && r.actions.walk) r.actions.walk.timeScale = 0;
     return this._common(r, type, x, z, facing, atY);
@@ -14300,18 +14381,19 @@ class Creatures {
     if (opts.blast && lost > 0) {
       r.pending = null;
       if (r.model && r.actions.flyup) { this._play(r, 'flyup', 0.06, true); r.atkT = Math.max(r.atkT, r.onceT + 0.3); }
-      else { r.air = { t: 0, dur: 0.85, h: 0.55 + Math.min(1.2, dmg * 0.012), spin: (Math.random() < 0.5 ? -1 : 1) }; r.atkT = Math.max(r.atkT, 1.1); }
+      else { r.air = { t: 0, dur: 1.1, h: 0.45 + Math.min(0.9, dmg * 0.01), spin: (Math.random() < 0.5 ? -0.5 : 0.5) }; r.atkT = Math.max(r.atkT, 1.35); }   // v0.7.135: slower, half a turn
     } else if (r.model && opts.special && !r.pending && lost > 0 && r.actions.hit && r.hp > 0) this._play(r, 'hit', 0.12, true, 0.5);
     if (r.hp <= 0) {
       r.dead = true; r.deadT = 0; r.rollDir = Math.random() < 0.5 ? 1 : -1; r.pending = null;
       // the body carries the killing blow's push and slides to a stop (_settleBody)
-      { const k = (opts.blast ? 3.2 : opts.special ? 2.6 : 1.6) / Math.sqrt(heavy); r.rag = { vx: (dx / d) * k, vz: (dz / d) * k, vy: opts.blast ? 0 : 0.9 + k * 0.4 };
+      // v0.7.135: a softer shove (about two thirds) and a smaller hop, so bodies don't fly about
+      { const k = (opts.blast ? 2.2 : opts.special ? 1.8 : 1.1) / Math.sqrt(heavy); r.rag = { vx: (dx / d) * k, vz: (dz / d) * k, vy: opts.blast ? 0 : 0.5 + k * 0.25 };
         // v0.7.116: which way it topples, in its own frame (forward / sideways), from the blow's direction
         const rel = Math.atan2(dx, dz) - r.yaw; r.rag.dir = [Math.cos(rel), Math.sin(rel)]; }
       if (this.onDeath) this.onDeath(r, opts);
       if (r.model) r.mixer.timeScale = 0;
       r.procDie = true;
-      r.rag.vy = r.fall?.vy ?? (opts.blast ? 3.6 : r.rag.vy);
+      r.rag.vy = r.fall?.vy ?? (opts.blast ? 2.6 : r.rag.vy);
       if (r.air) r.y += Math.max(0,r.body.position.y);
       r.kx = r.kz = 0; r.air = r.fall = r.down = null;
     }
@@ -14720,7 +14802,7 @@ class Creatures {
       r.fall = null;
       if (drop > 1.2) {
         const moving = Math.abs(r.kx) + Math.abs(r.kz) > 0.01, rel = (moving ? Math.atan2(r.kx, r.kz) : r.yaw) - r.yaw;
-        r.down = { t: 0, dur: 1.1 + Math.min(1.2, drop * 0.25), fx: Math.cos(rel), sx: Math.sin(rel) };
+        r.down = { t: 0, dur: 1.5 + Math.min(1.2, drop * 0.25), fx: Math.cos(rel), sx: Math.sin(rel) };
         if (this.onFall) this.onFall(r, drop);
       }
     }
@@ -14729,7 +14811,7 @@ class Creatures {
   _knockedDown(r, dt) {
     const D = r.down; if (!D) return false;
     D.t += dt;
-    const tip = D.t < 0.3 ? D.t / 0.3 : D.t > D.dur - 0.4 ? Math.max(0, (D.dur - D.t) / 0.4) : 1, e = 1 - Math.pow(1 - tip, 3);
+    const tip = D.t < 0.55 ? D.t / 0.55 : D.t > D.dur - 0.5 ? Math.max(0, (D.dur - D.t) / 0.5) : 1, e = 1 - Math.pow(1 - tip, 2.2);   // v0.7.135: slower tip
     r.body.rotation.x = D.fx * e * Math.PI * 0.45; r.body.rotation.z = -D.sx * e * Math.PI * 0.45;
     r.body.position.y = (r.radius || 0.3) * 0.4 * e;
     r.want = 0; r.speed = 0;
@@ -14770,12 +14852,12 @@ class Creatures {
       const nx = r.x + R.vx * dt, nz = r.z + R.vz * dt, h = this.ground(nx, nz, r.y + 0.5);
       if (h != null && h - r.y < 0.45 && !this.solidAt(nx, nz, h) && !(this.world && this.world.isDeepWater && this.world.isDeepWater(nx, nz))) { r.x = nx; r.z = nz; G = restAt(); }
       else { R.vx *= -0.15; R.vz *= -0.15; }                          // hit a wall: a little knock back off it
-      if (!airborne) { const f = Math.exp(-3.2 * dt); R.vx *= f; R.vz *= f; }
+      if (!airborne) { const f = Math.exp(-4.5 * dt); R.vx *= f; R.vz *= f; }
     }
     const k = Math.min(1, dt * 12);
     if (airborne) {
-      R.vy -= 9.8 * dt; r.y += R.vy * dt;
-      if (r.y <= G.ty) { r.y = G.ty; R.vy = R.vy < -3 ? -R.vy * 0.25 : 0; }   // one small bounce after a real drop
+      R.vy -= 7 * dt; r.y += R.vy * dt;                                  // v0.7.135: drops a little slower than a stone
+      if (r.y <= G.ty) { r.y = G.ty; R.vy = R.vy < -3.5 ? -R.vy * 0.15 : 0; }   // one small bounce after a real drop
     } else {
       if (R.vy != null) R.vy = 0;
       r.y += (G.ty - r.y) * k;
@@ -14813,6 +14895,7 @@ class Creatures {
     if (r.model) {
       r.mixer.update(dt);
       if (r.procDie) bodyFall(r,dt);
+      if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
       if (r.deadT > T_DISSOLVE) {
         const u = Math.min(1, (r.deadT - T_DISSOLVE) / (T_BONES - T_DISSOLVE));
         // only two-legged bodies rot down to the (human) skeleton model; four-legged and long bodies (sized by width: wolves,
@@ -14887,7 +14970,9 @@ class Creatures {
       }
     }
     if (fleeing && player && pd < SIGHT) {
-      const a = Math.atan2(r.x - player.x, r.z - player.z);
+      const a0 = Math.atan2(r.x - player.x, r.z - player.z); let fx = Math.sin(a0), fz = Math.cos(a0);
+      const sh = this._shore(r); if (sh) { fx += sh.x * (0.8 + sh.near * 1.6); fz += sh.z * (0.8 + sh.near * 1.6); }   // v0.7.135: runs inland, not into the sea
+      const a = Math.atan2(fx, fz);
       r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
     } else if (hunting) {
       r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
@@ -14938,9 +15023,17 @@ class Creatures {
     } else if (!r.goal) {
       r.wait -= dt;
       if (r.wait <= 0) {
-        const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
-        r.goal = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
-        r.run = false;
+        const sh = this._shore(r);
+        if (sh) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
+        else {
+          for (let k = 0; k < 5; k++) {
+            const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
+            const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
+            if (!this._wet(g.x, g.z)) { r.goal = g; break; }
+          }
+          r.run = false;
+        }
+        if (!r.goal) r.wait = 0.5 + Math.random();
       }
     }
     // defences from the file: some creatures heal themselves now and then
@@ -14959,6 +15052,14 @@ class Creatures {
       const target = Math.atan2(player.x - r.x, player.z - r.z);
       let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
+    }
+    // v0.7.135: at the water's edge (not hunting you) with a goal on the wet side: turn away and trot inland
+    if (!hunting && !(fleeing && pd < SIGHT) && r.goal && !r.friend) {
+      const sh = this._shore(r);
+      if (sh && sh.near > 0.35 && ((r.goal.x - r.x) * sh.x + (r.goal.z - r.z) * sh.z) < 0.2) {
+        const g = this._inland(r, sh, 3 + Math.random() * 2.5);
+        if (g) { r.goal = g; r.run = true; r.detour = null; }
+      }
     }
     const walkSp = 0.8 * Math.max(0.6, Math.min(1.6, (r.height || 0.3) / 1.2));
     // v0.7.116: a way round (_unstick) overrides the goal for a moment
@@ -14992,7 +15093,10 @@ class Creatures {
     r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
     if (r.speed > 0.01) {
       const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
-      if (this.blocked(nx, nz, r.y, r)) {
+      const sh0 = !hunting && !r.friend && this._wet(nx, nz) ? this._shore(r) : null;
+      const g0 = sh0 && this._inland(r, sh0, 3 + Math.random() * 3);
+      if (g0) { r.goal = g0; r.run = true; r.detour = null; r.slideSide = 0; r.speed *= 0.6; r.stuckT = 0; }   // v0.7.135: bumped the water: turn and run inland
+      else if (this.blocked(nx, nz, r.y, r)) {
         // v0.7.116 (owner: "If they get stuck in a corner or near the water they shouldn't shake back and forth like they do
         // currently"). They used to stop dead and (when not hunting) spin round at random at every bump, then turn back to
         // their goal and bump again, many times a second. Now they slide along the wall or shore, always to the same side,
@@ -15058,6 +15162,13 @@ class Creatures {
     const w = Math.min(1, r.speed * 0.8);
     let y = 0, rx = 0, rz = 0;
     if (T.face) this._animateFace(r, dt);
+    if (T.slither) {
+      // v0.7.135: the wave runs faster and wider while it moves, a lazy sway when it lies still
+      const S = T.slither, mv = Math.min(1, r.speed / 1.2);
+      r.slP = (r.slP || 0) + dt * (S.rate || 2) * (0.6 + mv * 3.2);
+      r.slA = (r.slA ?? S.idle) + ((S.idle + (S.amp - S.idle) * mv) - (r.slA ?? S.idle)) * Math.min(1, dt * 4);
+      for (const un of r.uniforms) if (un.uSlP) { un.uSlP.value = r.slP; un.uSlA.value = r.slA; }
+    }
     if (T.float) {
       // hovers and bobs; leans into its movement
       y = T.float + Math.sin(r.t * 2.1) * 0.07;
@@ -17009,10 +17120,163 @@ function questKill(L, kind) { const j = questState(L).net; if (j && j.s === 'act
 return { get NET() { return NET; }, get SOUL_SHARD() { return SOUL_SHARD; }, get TRAINING_NET() { return TRAINING_NET; }, get NET_CATCHES() { return NET_CATCHES; }, get MAX_FOLLOWERS() { return MAX_FOLLOWERS; }, get RED() { return RED; }, get CATCHABLE() { return CATCHABLE; }, get isCatchable() { return isCatchable; }, get filledShardOf() { return filledShardOf; }, get kindInShard() { return kindInShard; }, get catchCheck() { return catchCheck; }, get swept() { return swept; }, get CAPTURE_GOODS() { return CAPTURE_GOODS; }, get SHARD_LOOT() { return SHARD_LOOT; }, get NET_JOB_RATS() { return NET_JOB_RATS; }, get questState() { return questState; }, get netJob() { return netJob; }, get QUEST_CHEST() { return QUEST_CHEST; }, get openShardChest() { return openShardChest; }, get questKill() { return questKill; } };
 })();
 
+// ===== app/game/farm-tools.js
+__M["app/game/farm-tools.js"] = (() => {
+// v0.7.135 (Claude): the full Stardew Valley farm tool set, upgradable like Stardew's, and blessable.
+// Owner (12/06/2026): "we need all the same farm tools as stardew valley and they should also be able to be upgraded similar
+// to stardew valley (these will also be able to be blessed like on noxious tibia ot server) I want to make sure we have all
+// the tools so I can start testing the farming side of things."
+//
+// Like Stardew you own ONE of each tool and improve it: the item in your bag says which tool it is, and its tier and blessing
+// live on your character (inv.L.tools[kind] = { t: tier index, b: [{ k: bonus key, r: rarity index }] }).
+//
+//   tool            item    tiers                          what it does here
+//   hoe             2552    basic→copper→steel→gold→iridium digs farm plots: 1 → 3 in a row → 5 in a row → 3×3 → 6×3
+//   watering can    7734    basic→…→iridium                waters the same shapes; holds 40 / 55 / 70 / 85 / 100
+//   pickaxe         2553    basic→…→iridium                breaks plots, mines rock: more ore and gems each tier, more stone
+//   axe             40200   basic→…→iridium                chops the tree in front: 8 / 7 / 6 / 5 / 4 hits to fell, more wood
+//   scythe          40201   basic → golden → iridium       harvests ripe crops and cuts grass for fiber: reach 2 / 2.6 / 3.2 m
+//   pan             40202   copper→steel→gold→iridium      pan in the water for ore, nuggets and gems (better finds each tier)
+//   milk pail       40203   —                              milk a cow (each cow once every 10 minutes for now)
+//   shears          40204   —                              shear a sheep for wool (no sheep yet: placeholder)
+//   fishing rods: already Stardew's tiers as separate rods (training, bamboo/fishing, fiberglass, mechanical/iridium).
+//   Trash can upgrades (Stardew's refund on trashed items): not in yet, Looting Legends has no trash can.
+//
+// Upgrades: Farmer John (Stardew's Clint). Costs follow Stardew's gold (2,000 / 5,000 / 10,000 / 25,000) with five bars of
+// metal; Looting Legends has no copper or iridium bars, so PROVISIONAL stand-ins: iron ore, pieces of iron, gold ingots,
+// and small sapphires. Stardew takes two days; here it's instant (PROVISIONAL, for testing).
+//
+// Blessing (NoxiousOT's "Magic Items": a prefix and/or a suffix, each with a rarity, Common → Legendary): Cipfried blesses
+// a tool for gold; it rolls one bonus (sometimes two) that suits the tool. Blessing again rerolls. PROVISIONAL numbers.
+//
+// Pure data and rules, no three.js and no DOM, so a server can use it later.
+
+const TIERS = ['basic', 'copper', 'steel', 'gold', 'iridium'];
+const TIER_NAME = { basic: '', copper: 'copper', steel: 'steel', gold: 'gold', iridium: 'iridium' };
+
+// kind → item, name, which tiers exist (indexes into TIERS)
+const FARM_TOOLS = {
+  hoe:   { item: 2552,  name: 'hoe',          tiers: [0, 1, 2, 3, 4] },
+  can:   { item: 7734,  name: 'watering can', tiers: [0, 1, 2, 3, 4] },
+  pick:  { item: 2553,  name: 'pickaxe',      tiers: [0, 1, 2, 3, 4] },
+  axe:   { item: 40200, name: 'axe',          tiers: [0, 1, 2, 3, 4] },
+  scythe:{ item: 40201, name: 'scythe',       tiers: [0, 3, 4], tierNames: { 3: 'golden' } },
+  pan:   { item: 40202, name: 'pan',          tiers: [1, 2, 3, 4] },
+  pail:  { item: 40203, name: 'milk pail',    tiers: [0] },
+  shears:{ item: 40204, name: 'shears',       tiers: [0] },
+};
+const KIND_OF_ITEM = Object.fromEntries(Object.entries(FARM_TOOLS).map(([k, v]) => [v.item, k]));
+
+// the new items (data/goods.js adds them to the item list)
+const FARM_TOOL_GOODS = [
+  { id: 40200, name: 'axe', kind: 'tool', icon: '🪓', use: 'chop', weight: 30, desc: 'Use it facing a tree to chop it. Upgrade it with Farmer John for fewer hits and more wood.' },
+  { id: 40201, name: 'scythe', kind: 'tool', icon: '🌾', use: 'reap', weight: 25, desc: 'Use it to harvest every ripe crop in front of you and cut grass and ferns for fiber.' },
+  { id: 40202, name: 'pan', kind: 'tool', icon: '🥘', use: 'pan', weight: 12, desc: 'Use it standing in shallow water to pan for ore, gold nuggets and gems.' },
+  { id: 40203, name: 'milk pail', kind: 'tool', icon: '🪣', use: 'milk', weight: 10, desc: 'Use it next to a cow to milk it.' },
+  { id: 40204, name: 'shears', kind: 'tool', icon: '✂️', use: 'shear', weight: 6, desc: 'Use it next to a sheep to shear it for wool.' },
+  { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
+  { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
+];
+
+// Stardew's upgrade costs; bars → Looting Legends stand-ins (PROVISIONAL)
+const UPGRADE_COST = {
+  1: { gold: 2000, item: 5880, n: 5, what: 'iron ore' },        // copper (Stardew: 5 copper bars)
+  2: { gold: 5000, item: 2225, n: 5, what: 'pieces of iron' },  // steel (5 iron bars)
+  3: { gold: 10000, item: 9971, n: 5, what: 'gold ingots' },    // gold (5 gold bars)
+  4: { gold: 25000, item: 2146, n: 5, what: 'small sapphires' },// iridium (5 iridium bars)
+};
+
+// ---- blessings (NoxiousOT magic items): rarities and bonuses
+const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
+const RARITY_ODDS = [0.5, 0.27, 0.14, 0.07, 0.02];
+const BLESS_COST = 5000;
+// v: the bonus at each rarity. pre: shown before the name (prefix) or after it (suffix)
+const BONUSES = {
+  plenty:  { name: 'of Plenty',   pre: false, kinds: ['pick', 'axe', 'scythe', 'pan'], v: [0.1, 0.15, 0.2, 0.3, 0.4], say: (v) => `${Math.round(v * 100)}% chance of double`, },
+  wide:    { name: 'Sweeping',    pre: true,  kinds: ['hoe', 'can', 'scythe'], v: [1, 1, 2, 2, 3], say: (v) => `+${v} reach`, },
+  lucky:   { name: 'Lucky',       pre: true,  kinds: ['pick', 'pan'], v: [0.05, 0.08, 0.12, 0.18, 0.25], say: (v) => `+${Math.round(v * 100)}% better finds`, },
+  fertile: { name: 'of Growth',   pre: false, kinds: ['hoe'], v: [0.05, 0.1, 0.15, 0.2, 0.3], say: (v) => `crops on its plots grow ${Math.round(v * 100)}% faster`, },
+  flowing: { name: 'Everflowing', pre: true,  kinds: ['can'], v: [10, 15, 25, 35, 50], say: (v) => `+${v} water, waterings last ${Math.round(v / 10)} h longer`, },
+  keen:    { name: 'Keen',        pre: true,  kinds: ['axe'], v: [1, 1, 2, 2, 3], say: (v) => `${v} fewer hits to fell a tree`, },
+  gentle:  { name: 'Gentle',      pre: true,  kinds: ['pail', 'shears'], v: [0.15, 0.25, 0.35, 0.5, 0.75], say: (v) => `${Math.round(v * 100)}% chance of an extra`, },
+};
+
+function toolState(L, kind) {
+  const T = (L.tools = L.tools || {});
+  const def = FARM_TOOLS[kind];
+  if (!T[kind]) T[kind] = { t: def.tiers[0], b: [] };
+  return T[kind];
+}
+function tierName(kind, t) { const d = FARM_TOOLS[kind]; return (d.tierNames && d.tierNames[t]) || TIER_NAME[TIERS[t]]; }
+/** the bonus value of one blessing key on this tool (0 when it has none) */
+function bonus(L, kind, key) {
+  const s = toolState(L, kind), b = s.b.find((x) => x.k === key);
+  return b ? BONUSES[key].v[b.r] : 0;
+}
+/** "Lucky copper pickaxe of Plenty" */
+function toolName(L, kind) {
+  const s = toolState(L, kind), d = FARM_TOOLS[kind];
+  const pre = s.b.filter((x) => BONUSES[x.k].pre).map((x) => BONUSES[x.k].name);
+  const suf = s.b.filter((x) => !BONUSES[x.k].pre).map((x) => BONUSES[x.k].name);
+  return [...pre, tierName(kind, s.t), d.name, ...suf].filter(Boolean).join(' ');
+}
+/** one line for the item's tooltip: tier and blessings */
+function toolInfo(L, kind) {
+  const s = toolState(L, kind), d = FARM_TOOLS[kind];
+  const at = d.tiers.indexOf(s.t), next = d.tiers[at + 1];
+  const tier = d.tiers.length > 1 ? `${(tierName(kind, s.t) || 'basic').replace(/^./, (c) => c.toUpperCase())} (${at + 1}/${d.tiers.length})${next != null ? ', upgrade with Farmer John' : ', fully upgraded'}` : '';
+  const bl = s.b.map((x) => `${BONUSES[x.k].name} (${RARITY[x.r]}): ${BONUSES[x.k].say(BONUSES[x.k].v[x.r])}`).join('; ');
+  return [toolName(L, kind).replace(/^./, (c) => c.toUpperCase()), tier, bl && 'Blessed: ' + bl].filter(Boolean).join(' · ');
+}
+
+/** hoe / watering can shapes, Stardew's charge areas: cells [forward, side] in front of you */
+function areaCells(t, extra = 0) {
+  const line = (n) => Array.from({ length: n }, (_, i) => [i, 0]);
+  let cells = t <= 0 ? line(1) : t === 1 ? line(3) : t === 2 ? line(5) : t === 3 ? [0, 1, 2].flatMap((f) => [-1, 0, 1].map((s) => [f, s])) : [0, 1, 2, 3, 4, 5].flatMap((f) => [-1, 0, 1].map((s) => [f, s]));
+  if (extra > 0) {   // "Sweeping": the shape grows forward
+    const maxF = Math.max(...cells.map((c) => c[0])), sides = [...new Set(cells.map((c) => c[1]))];
+    for (let e = 1; e <= extra; e++) for (const s of sides) cells.push([maxF + e, s]);
+  }
+  return cells;
+}
+const canCapacity = (L) => [40, 55, 70, 85, 100][toolState(L, 'can').t] + bonus(L, 'can', 'flowing');
+const axeHits = (L) => Math.max(2, [8, 7, 6, 5, 4][toolState(L, 'axe').t] - bonus(L, 'axe', 'keen'));
+const axeWood = (L) => [0, 1, 2, 3, 5][toolState(L, 'axe').t];
+const scytheReach = (L) => [2, 2.3, 2.6, 2.6, 3.2][toolState(L, 'scythe').t] + bonus(L, 'scythe', 'wide') * 0.4;
+const pickLuck = (L) => [0, 0.08, 0.16, 0.25, 0.35][toolState(L, 'pick').t] + bonus(L, 'pick', 'lucky');
+const pickStone = (L) => [0, 2, 4, 6, 9][toolState(L, 'pick').t];
+const panLuck = (L) => [0, 0, 0.1, 0.2, 0.35][toolState(L, 'pan').t] + bonus(L, 'pan', 'lucky');
+
+/** what an upgrade of this tool would cost, or why it can't */
+function upgradeQuote(L, kind) {
+  const s = toolState(L, kind), d = FARM_TOOLS[kind];
+  const at = d.tiers.indexOf(s.t), next = d.tiers[at + 1];
+  if (d.tiers.length < 2) return { no: `The ${d.name} can't be upgraded.` };
+  if (next == null) return { no: `Your ${toolName(L, kind)} is as good as it gets.` };
+  return { next, cost: UPGRADE_COST[next], to: tierName(kind, next) };
+}
+/** roll a blessing for this tool (rnd: () => 0..1) */
+function rollBlessing(kind, rnd = Math.random) {
+  const pool = Object.keys(BONUSES).filter((k) => BONUSES[k].kinds.includes(kind));
+  if (!pool.length) return null;
+  const rar = () => { let r = rnd(); for (let i = 0; i < RARITY_ODDS.length; i++) { if (r < RARITY_ODDS[i]) return i; r -= RARITY_ODDS[i]; } return 0; };
+  const first = pool[Math.floor(rnd() * pool.length)];
+  const out = [{ k: first, r: rar() }];
+  // a quarter of blessings are double: a prefix and a suffix (NoxiousOT's "double" magic items)
+  const other = pool.filter((k) => k !== first && BONUSES[k].pre !== BONUSES[first].pre);
+  if (other.length && rnd() < 0.25) out.push({ k: other[Math.floor(rnd() * other.length)], r: rar() });
+  return out;
+}
+const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
+
+return { get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BLESS_COST() { return BLESS_COST; }, get BONUSES() { return BONUSES; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+})();
+
 // ===== app/data/goods.js
 __M["app/data/goods.js"] = (() => {
 const { RUNES } = __M["app/data/runes.js"];
 const { CAPTURE_GOODS } = __M["app/data/capture.js"];
+const { FARM_TOOL_GOODS } = __M["app/game/farm-tools.js"];
 // Items you use rather than wear: potions, tools and materials. Ids, names and
 // weights are the server's (items.xml, Tibia 9.86); potion values follow the
 // server's potions script. art = the model in assets/items.glb (view/item-art.js).
@@ -17033,7 +17297,7 @@ const GOODS = [
   // ---- tools (use from the backpack or a hotkey)
   { id: 2120, name: 'rope', kind: 'tool', art: 'rope', use: 'rope', weight: 18 },
   { id: 2554, name: 'shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 35 },
-  { id: 2553, name: 'pick', kind: 'tool', art: 'pick', use: 'mine', weight: 45 },
+  { id: 2553, name: 'pick', kind: 'tool', art: 'pick', use: 'mine', weight: 45, desc: 'The pickaxe: mines rock for ore and gems, and breaks a farm plot back into ground. Upgrade it with Farmer John.' },
   // v0.7.113: more tools that work as a shovel (Tibia: "A basic Shovel (35 oz) or a Light Shovel (15 oz) will open any
   // shovel hole"), and the Secret Agent multi-tools: rope, shovel and pick in one, with a small chance to jam for a moment
   { id: 5710, name: 'light shovel', kind: 'tool', art: 'shovel', use: 'dig', weight: 15 },
@@ -17132,6 +17396,8 @@ const GOODS = [
   { id: 12468, name: "small flask of eyedrops", kind: 'material', icon: '💧', weight: 0.5 },
   // v0.7.104 (owner): the catching net and soul shards (data/capture.js)
   ...CAPTURE_GOODS,
+  // v0.7.135 (owner): the rest of Stardew Valley's farm tools, plus milk and wool (game/farm-tools.js)
+  ...FARM_TOOL_GOODS,
 ];
 
 // held-weapon models by item name (anything not listed keeps the built-in model)
@@ -17792,10 +18058,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.16.html (editor v0.69.16). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.17.html (editor v0.69.17). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.16";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.16.html";
+const EDITOR_LIBRARY_VERSION = "0.69.17";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.17.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -17808,7 +18074,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.16';
+  CM.VERSION = '0.69.17';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -20148,29 +20414,61 @@ vec4 cmWallNrm;
   const A = CM.assets, S = CM.style, C = CM.palette;
   const BOTH = ['looting_legends', 'downhill'];
 
-  C.rockLight = 0xa9a49a; C.rockMid = 0x8b8579; C.rockDark = 0x6c665d; C.moss = 0x5f9e3a; C.snowCap = 0xf4f8ff;
+  // v0.69.17 (owner: "clean up the rocks that spawn with the mountain tool... make them look nicer while matching the rest of
+  // the games artstyle and aesthetic"): lighter, warmer greys, like the game's beach boulders
+  C.rockLight = 0xbdb6a9; C.rockMid = 0xa49d91; C.rockDark = 0x8c867b; C.moss = 0x6aa843; C.snowCap = 0xf4f8ff;
 
-  /** Lumpy rock geometry: icosahedron, radial jitter keyed by position (stays watertight). */
+  /** Chiselled stylised rock: a rounded lump with a few broad flat cuts (big clean facets instead of spikes), a flat
+   *  underside, and faces shaded in the geometry itself: tops a touch lighter, undersides darker, a little variation
+   *  per facet. Every step is a function of the corner's position, so the shape stays watertight.
+   *  (key, seed, size [x, y, z], detail, sharp: as before; sharp now sets how lumpy it is, 0.18..0.3) */
   function rockGeo(key, seed, size, detail = 1, sharp = 0.28) {
-    return S.geo('rock' + key, () => {
-      const g = new THREE.IcosahedronGeometry(1, detail);
-      const p = g.attributes.position;
-      const v = new THREE.Vector3();
+    return S.geo('rock2' + key, () => {
+      const g = new THREE.IcosahedronGeometry(1, Math.min(2, detail + 1));
+      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0);
+      const dir = () => { const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u); return new THREE.Vector3(Math.cos(a) * s, u, Math.sin(a) * s); };
+      const lump = sharp / 0.28;
+      const lumps = [0, 1].map(() => ({ d: dir(), a: (0.05 + R() * 0.08) * lump }));
+      // broad cuts: one across the top (a flat-ish crown), the rest round the sides
+      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.6, 1, (R() - 0.5) * 0.6).normalize(), o: 0.58 + R() * 0.14 }];
+      const nc = 7 + Math.floor(R() * 3);
+      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.6; d.normalize(); cuts.push({ n: d, o: 0.62 + R() * 0.14 }); }
+      const p = g.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        const k = CM.util.hash2(Math.round(v.x * 1000), Math.round(v.y * 1000) * 7 + Math.round(v.z * 1000), seed);
-        v.multiplyScalar(1 - sharp + k * sharp * 1.6);
-        if (v.y < -0.35) v.y = -0.35 - (v.y + 0.35) * 0.2; // flatten the underside
+        v.fromBufferAttribute(p, i).normalize();
+        let r = 0.96;
+        for (const L of lumps) { const k = Math.max(0, v.dot(L.d)); r += L.a * k * k; }
+        v.multiplyScalar(r);
+        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) v.addScaledVector(c.n, -(s - c.o)); }
+        if (v.y < -0.42) v.y = -0.42 - (v.y + 0.42) * 0.12;          // sits flat on the ground
         p.setXYZ(i, v.x * size[0], v.y * size[1], v.z * size[2]);
       }
       g.computeBoundingBox();
       g.translate(0, -g.boundingBox.min.y, 0);
       g.computeVertexNormals();
+      // shading per facet (the geometry is one triangle per three corners)
+      const nrm = g.attributes.normal, col = new Float32Array(p.count * 3);
+      for (let f = 0; f < p.count; f += 3) {
+        let ny = 0; for (let k = 0; k < 3; k++) ny += nrm.getY(f + k); ny /= 3;
+        const jit = (CM.util.hash2(f, seed * 31, seed) - 0.5) * 0.09;
+        const s = (ny > 0.55 ? 1.07 : ny < -0.2 ? 0.74 : 0.88 + ny * 0.25) + jit;
+        for (let k = 0; k < 3; k++) { col[(f + k) * 3] = s; col[(f + k) * 3 + 1] = s; col[(f + k) * 3 + 2] = s * 0.98; }
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       return g;
     });
   }
+  const rockMats = new Map();
+  function rockMat(color) {
+    if (!rockMats.has(color)) {
+      const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
+      m.name = 'CM_rock_' + color.toString(16);
+      rockMats.set(color, m);
+    }
+    return rockMats.get(color);
+  }
   function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp) {
-    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), S.mat(color, { roughness: 0.95 }));
+    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), rockMat(color));
     m.position.set(...pos); m.rotation.set(...rot);
     m.castShadow = true; m.receiveShadow = true;
     return m;
@@ -20183,33 +20481,36 @@ vec4 cmWallNrm;
   }, extra));
 
   def('rock.cliff', 'Cliff Rock', ['cliff', 'crag'], () => S.group('Cliff Rock', [
-    rock('cliff_a', 3, [1.5, 2.6, 1.2], C.rockMid),
-    rock('cliff_b', 4, [0.9, 1.6, 0.8], C.rockDark, [0.9, 0, 0.4], [0, 0.6, 0]),
-  ]), { groundOffset: -0.5 });
+    rock('cliff_a', 3, [1.6, 2.1, 1.35], C.rockMid),
+    rock('cliff_b', 4, [1.0, 1.25, 0.9], C.rockLight, [1.05, 0, 0.45], [0, 0.6, 0]),
+    rock('cliff_c', 5, [0.55, 0.5, 0.5], C.rockDark, [-1.15, 0, 0.6], [0, 1.1, 0]),
+  ]), { groundOffset: -0.45 });
   def('rock.cliff_wall', 'Cliff Wall', ['cliff', 'wall', 'face'], () => S.group('Cliff Wall', [
-    rock('wall_a', 7, [2.2, 2.8, 1.1], C.rockMid, [-1.2, 0, 0]),
-    rock('wall_b', 8, [1.8, 3.4, 1.2], C.rockDark, [0.6, 0, 0.1], [0, 0.4, 0]),
-    rock('wall_c', 9, [1.4, 2.2, 1.0], C.rockLight, [2.0, 0, -0.1], [0, -0.5, 0]),
+    rock('wall_a', 7, [2.1, 2.3, 1.25], C.rockMid, [-1.2, 0, 0]),
+    rock('wall_b', 8, [1.9, 2.7, 1.3], C.rockLight, [0.6, 0, 0.1], [0, 0.4, 0]),
+    rock('wall_c', 9, [1.5, 1.8, 1.1], C.rockMid, [2.1, 0, -0.1], [0, -0.5, 0]),
+    rock('wall_d', 10, [0.7, 0.6, 0.6], C.rockDark, [1.2, 0, 1.0], [0, 0.9, 0]),
   ]), { groundOffset: -0.6, collision: 'mesh' });
   def('rock.spire', 'Rock Spire', ['spire', 'pillar', 'needle'], () => S.group('Rock Spire', [
-    rock('spire_a', 12, [0.75, 3.6, 0.7], C.rockMid, [0, 0, 0], [0, 0, 0.05], 1, 0.22),
-    rock('spire_b', 13, [0.6, 1.2, 0.6], C.rockDark, [0.55, 0, 0.2]),
+    rock('spire_a', 12, [1.0, 2.6, 0.9], C.rockMid, [0, 0, 0], [0, 0, 0.04], 1, 0.22),
+    rock('spire_b', 13, [0.75, 1.1, 0.7], C.rockLight, [0.7, 0, 0.25]),
+    rock('spire_c', 14, [0.5, 0.45, 0.5], C.rockDark, [-0.6, 0, -0.35]),
   ]), { groundOffset: -0.3 });
   def('rock.slab', 'Rock Slab', ['slab', 'flat', 'ledge'], () => S.group('Rock Slab', [
     rock('slab_a', 21, [2.2, 0.55, 1.5], C.rockLight, [0, 0, 0], [0, 0, 0], 1, 0.18),
   ]), { groundOffset: -0.15 });
   def('rock.outcrop', 'Rock Outcrop', ['outcrop', 'cluster'], () => S.group('Rock Outcrop', [
-    rock('out_a', 31, [1.1, 1.3, 1.0], C.rockMid),
-    rock('out_b', 32, [0.8, 0.9, 0.7], C.rockDark, [1.1, 0, 0.3]),
+    rock('out_a', 31, [1.15, 1.1, 1.0], C.rockMid),
+    rock('out_b', 32, [0.85, 0.8, 0.75], C.rockLight, [1.1, 0, 0.3]),
     rock('out_c', 33, [0.6, 0.7, 0.6], C.rockLight, [-0.9, 0, -0.4]),
     rock('out_d', 34, [0.45, 0.4, 0.45], C.rockMid, [0.3, 0, -1.0]),
   ]));
   def('rock.mossy', 'Mossy Boulder', ['moss', 'boulder', 'forest'], () => {
-    const cap = rock('moss_cap', 41, [1.32, 0.55, 1.12], C.moss, [0, 0.95, 0], [0, 0.3, 0], 1, 0.2);
+    const cap = rock('moss_cap', 41, [1.3, 0.42, 1.1], C.moss, [0, 0.82, 0], [0, 0.3, 0], 1, 0.2);
     return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid), cap]);
   });
   def('rock.snowy', 'Snowy Peak Rock', ['snow', 'peak', 'winter'], () => S.group('Snowy Peak Rock', [
-    rock('snow_a', 51, [1.4, 2.2, 1.2], C.rockDark),
+    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid),
     rock('snow_cap', 52, [1.0, 0.7, 0.9], C.snowCap, [0, 1.75, 0], [0, 0.4, 0], 1, 0.2),
   ]), { groundOffset: -0.4 });
   def('rock.pebbles', 'Pebbles', ['pebble', 'small', 'scatter'], () => S.group('Pebbles', [
@@ -26927,6 +27228,91 @@ class Springs {
 return { get Springs() { return Springs; } };
 })();
 
+// ===== app/view/pebbles.js
+__M["app/view/pebbles.js"] = (() => {
+// v0.7.135 (Claude): loose stones to pick up, like ARK's.
+// Owner (12/06/2026): "There needs to be "stone" thats collectable along beaches and in wilderness areas similar to ark."
+// Stones are scattered over the terrain when an area loads: plenty along sandy beaches, a few out in the open country
+// (gentle slopes, away from walls and buildings, never in the water or in caves). Each one goes into world.gatherables,
+// so the game's own "Gather" prompt picks it up (1-2 stone, item 90012) and it comes back after a while (main.js).
+// The same seed gives the same stones every visit.
+
+
+const STONE = 90012;
+const CELL = 7;               // metres between candidate spots
+const BEACH_CHANCE = 0.5;     // share of beach spots that get a stone
+const WILD_CHANCE = 0.09;     // share of open-country spots
+const MAX_STONES = 600;
+
+const COLORS_WILD = [0x9b968c, 0x8b867c, 0xa49d90, 0x7f7a72, 0xb2aca0];
+const COLORS_BEACH = [0xb7ad98, 0xa79f8f, 0x9d978b, 0xc2b8a2, 0x8f8a80];
+
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
+
+// a smooth, slightly lumpy pebble that matches the game's flat-shaded rocks
+function pebbleGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const p = g.attributes.position, R = rng(77);
+  const seen = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(3)).join(',');
+    let k = seen.get(key);
+    if (k == null) { k = 0.86 + R() * 0.24; seen.set(key, k); }   // the same corner moves the same way on every face
+    p.setXYZ(i, p.getX(i) * k, Math.max(-0.35, p.getY(i)) * k, p.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function scatterStones(world, group, seed = 1) {
+  const t = world.terrain;
+  if (!t || !t.heights || !(t.waterLevel > -100)) return 0;                 // no heightfield, or under the sea
+  const map = world.home || world.rook, sandAt = map && map.sandAt;
+  const water = t.waterLevel, size = (t.n - 1) * t.cs, R = rng(seed * 2654435761);
+  const spots = [];
+  for (let gz = 0; gz < size; gz += CELL) for (let gx = 0; gx < size; gx += CELL) {
+    const x = t.x0 + gx + R() * CELL, z = t.z0 + gz + R() * CELL, roll = R(), sc = R(), rot = R(), tint = R();
+    const h = world.terrainHeight(x, z);
+    if (!Number.isFinite(h) || h < water + 0.06) continue;                    // the sea, a pond, a hole or a cave mouth
+    if ((world._tSlope || 0) > 0.42) continue;                                 // too steep (about 24°)
+    if (world.caves && world.caves.inBox && world.caves.inBox(x, z, 0.3) && world.caves.under && world.caves.under(x, h + 0.4, z)) continue;
+    const beach = sandAt ? sandAt(x, z) > 0.45 : h < water + 1.1;
+    if (roll > (beach ? BEACH_CHANCE : WILD_CHANCE)) continue;
+    // not on or against anything built or placed (walls, houses, fences, big props)
+    let clear = true;
+    for (const b of world.near(x, z)) {
+      if (x > b.min[0] - 0.8 && x < b.max[0] + 0.8 && z > b.min[2] - 0.8 && z < b.max[2] + 0.8 && b.max[1] > h + 0.15) { clear = false; break; }
+    }
+    if (!clear) continue;
+    spots.push({ x, z, h, beach, sc, rot, tint });
+    if (spots.length >= MAX_STONES) break;
+  }
+  if (!spots.length) return 0;
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+  const mesh = new THREE.InstancedMesh(pebbleGeometry(), mat, spots.length);
+  mesh.name = 'loose stones'; mesh.castShadow = true; mesh.receiveShadow = true;
+  const pose = new THREE.Object3D(), col = new THREE.Color();
+  world.gatherables = world.gatherables || [];
+  spots.forEach((s, i) => {
+    const w = 0.13 + s.sc * 0.12;                                              // 26-50 cm across
+    pose.position.set(s.x, s.h + w * 0.18, s.z);
+    pose.rotation.set((s.tint - 0.5) * 0.3, s.rot * Math.PI * 2, (s.sc - 0.5) * 0.3);
+    pose.scale.set(w * (1 + s.tint * 0.35), w * (0.45 + s.sc * 0.2), w);
+    pose.updateMatrix();
+    mesh.setMatrixAt(i, pose.matrix);
+    const pal = s.beach ? COLORS_BEACH : COLORS_WILD;
+    mesh.setColorAt(i, col.setHex(pal[Math.floor(s.tint * pal.length) % pal.length]));
+    world.gatherables.push({ id: 'stone', name: 'stone', give: [[STONE, s.sc > 0.6 ? 2 : 1]], x: s.x, y: s.h, z: s.z, i, ims: [mesh], mats: [pose.matrix.clone()], back: 0 });
+  });
+  mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  group.add(mesh);
+  return spots.length;
+}
+
+return { get scatterStones() { return scatterStones; } };
+})();
+
 // ===== app/view/trees.js
 __M["app/view/trees.js"] = (() => {
 // v0.7.70 (owner): trees you hit shake, and they can be chopped down, ARK-style. The tree tips over and falls,
@@ -27756,8 +28142,11 @@ function iconOf(it) {
   if (w === 'shield') return /spellbook/.test(n) ? '📕' : '🛡️';
   return { head: /crown/.test(n) ? '👑' : '⛑️', body: '🥋', legs: '👖', feet: '👢', ring: '💍', neck: '📿', pack: /bag/.test(n) ? '👝' : '🎒' }[it.slot] || '📦';
 }
+// v0.7.135: the game can add a line in front (a farm tool's tier and blessing, main.js)
+const describeHook = { fn: null };
 function describe(it) {
   const p = [];
+  { const x = describeHook.fn && it && describeHook.fn(it); if (x) p.push(x); }
   if (it.attack) p.push('Atk ' + it.attack);
   if (it.defense) p.push('Def ' + it.defense + (it.extradef ? (it.extradef > 0 ? ' +' : ' ') + it.extradef : ''));
   if (it.armor) p.push('Arm ' + it.armor);
@@ -27769,7 +28158,7 @@ function describe(it) {
   if (it.eat) p.push('Food: restores health over time');
   if (it.desc) p.push(it.desc);
   if (it.level) p.push('Level ' + it.level + '+' + (it.voc ? ' (' + it.voc.join(', ') + ')' : ''));
-  if (it.kind === 'tool') p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
+  if (it.kind === 'tool' && ({ rope: 1, dig: 1, mine: 1, douse: 1 })[it.use]) p.push('Use: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', douse: 'put out a fire' })[it.use]);
   if (it.element) p.push(it.element.replace(':', ' +'));
   if (it.weight) p.push(it.weight + ' oz');
   return p.join(' · ');
@@ -27980,7 +28369,7 @@ class Inventory {
   }
 }
 
-return { get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/ui/constellation-tree.js
@@ -29480,18 +29869,18 @@ class Build {
     if (best.kind === 'tree') {
       // v0.7.70 (owner): only an axe (hand axe, axe, hatchet…) gets real wood; anything else gets very little.
       // The tree shakes with every hit and comes down after 8 axe hits (25 with anything else).
-      if (wt === 'axe') { got.wood = R(6, 10); if (Math.random() < 0.5) got.thatch = 1; }
+      if (wt === 'axe') { got.wood = R(6, 10) + (weapon.axeWood || 0); if (weapon.plenty && Math.random() < weapon.plenty) got.wood *= 2; if (Math.random() < 0.5) got.thatch = 1; }   // v0.7.135: the farm axe's tier / blessing
       else if (wt === 'sword' || wt === 'club') { if (Math.random() < 0.5) got.wood = 1; got.thatch = R(0, 1); }
       else { if (Math.random() < 0.25) got.wood = 1; got.thatch = R(0, 1); }
       if (!Object.values(got).some((v) => v > 0)) got.thatch = 1;
     } else if (best.kind === 'rock') {
-      if (bagPick || wt === 'club') got.stone = R(6, 10); else got.stone = R(1, 3);
+      if (bagPick || wt === 'club') got.stone = R(6, 10) + (bagPick && this.pickBonus ? this.pickBonus() : 0); else got.stone = R(1, 3);
     } else { got.fiber = R(4, 7); }
     const parts_ = [];
     for (const [m, base] of Object.entries(got)) { if (!base) continue; const n = base + (this.inv.perks[m] || 0); if (!this.inv.give(MAT[m], n)) { this.toast('Your bag is full'); return true; } parts_.push('+' + n + ' ' + MAT_NAME[m]); }
     best.hits++;
     if (best.kind === 'tree') {
-      const max = wt === 'axe' ? 8 : 25;
+      const max = wt === 'axe' ? (weapon.axeHits || 8) : 25;
       if (best.hits >= max && this.trees) { best.hits = 0; this.trees.fell(best, px, pz); parts_.push('Timber!'); }
       else if (this.trees) this.trees.shake(best, px, pz);
       else if (best.hits >= 22) { best.hits = 0; best.regrow = now + 240; }
@@ -30915,7 +31304,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.134';
+const VERSION = '0.7.135';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31527,6 +31916,17 @@ class Menu {
       parts.unshift(this.group('God mode', [
         this.toggle('l-god', 'God mode (invincible, fly)', () => this.ctx.getGod(), (v) => this.ctx.onGod(v)),
       ], 'Like Minecraft creative: nothing can hurt you, and double-tapping jump starts or stops flying. Hold jump to rise and the walk key (C, pad B) to sink; sprint flies faster. Key: N.'));
+    }
+    // v0.7.135 (owner: "I want to make sure we have all the tools so I can start testing the farming side of things")
+    if (this.tab === 'lab' && this.ctx.farmTest) {
+      const F = this.ctx.farmTest;
+      parts.push(this.group('Farm tools (testing)', [
+        this.button('ft-give', 'Give me every farm tool', () => { F.give(); this.render(); }),
+        this.button('ft-up', 'Upgrade every tool one tier', () => { F.up(); this.render(); }),
+        this.button('ft-bless', 'Bless every tool (random)', () => { F.bless(); this.render(); }),
+        this.button('ft-reset', 'Back to basic, no blessings', () => { F.reset(); this.render(); }),
+        { html: `<p class="note">${F.summary()}</p>` },
+      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried blesses them (Rookgaard); this skips the cost.'));
     }
     if (this.tab === 'lab' && this.ctx.itemDb) {
       const db = this.ctx.itemDb, info = db.info;
@@ -33563,7 +33963,7 @@ function advance(p, now) {
   const from = p.at || now;
   if (p.crop && p.stage < STAGES - 1 && now > from) {
     const wet = Math.max(0, Math.min(now, p.wetUntil || 0) - from);
-    p.grownMs = (p.grownMs || 0) + wet;
+    p.grownMs = (p.grownMs || 0) + wet * (1 + (p.boost || 0));   // v0.7.135: a hoe blessed "of Growth" (game/farm-tools.js)
     p.stage = Math.min(STAGES - 1, Math.floor((p.grownMs / growMs(p.crop)) * (STAGES - 1)));
   }
   p.at = Math.max(from, now);           // a clock set backwards never un-grows anything
@@ -33613,6 +34013,7 @@ class CropWorld {
         if (Math.max(...hs) - Math.min(...hs) > 0.45) return { ok: false, msg: 'The ground is too steep to farm.' };
       }
       const p = P[id] = { id, x: c.x, z: c.z, owner: a.by || null, tilledAt: now, crop: 0, stage: 0, grownMs: 0, at: now, wetUntil: 0, harvests: 0 };
+      if (a.boost > 0) p.boost = Math.min(0.5, a.boost);
       return { ok: true, plot: p };
     }
     const p = a.id ? P[a.id] : null;
@@ -33627,7 +34028,9 @@ class CropWorld {
     }
     if (a.type === 'water') {
       const r = a.r || 1.25, hit = [];
-      for (const q of Object.values(P)) if (Math.hypot(q.x - a.x, q.z - a.z) <= r) { advance(q, now); q.wetUntil = now + WATER_MS; hit.push(q); }
+      // v0.7.135: a.cells (the upgraded can's shape: plot ids) or the circle as before; a.extraMs (Everflowing) lasts longer
+      const inShape = a.cells ? (q) => a.cells.includes(q.id) : (q) => Math.hypot(q.x - a.x, q.z - a.z) <= r;
+      for (const q of Object.values(P)) if (inShape(q)) { advance(q, now); q.wetUntil = now + WATER_MS + (a.extraMs || 0); hit.push(q); }
       if (!hit.length) return { ok: false, msg: 'No farm plots in front of you to water.' };
       return { ok: true, plots: hit };
     }
@@ -33721,7 +34124,8 @@ class Crops {
   }
   // the watering can's water belongs to the player (a player record on a server later)
   get can() { return this._can; }
-  set can(v) { this._can = Math.max(0, Math.min(CAN_MAX, v)); try { localStorage.setItem(CAN_KEY, JSON.stringify({ n: this._can })); } catch (_) { /* storage off */ } }
+  set can(v) { this._can = Math.max(0, Math.min(this.canMax || CAN_MAX, v));   // v0.7.135: canMax set by the can's tier (game/farm-tools.js)
+    try { localStorage.setItem(CAN_KEY, JSON.stringify({ n: this._can })); } catch (_) { /* storage off */ } }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.world.data)); } catch (_) { /* storage off */ } }
 
   attach(scene, group, area) {
@@ -34554,10 +34958,11 @@ const { attachEditorObjects, hasEditorAsset } = __M["app/view/editor-objects.js"
 const { attachLibraryObjects } = __M["app/view/library-objects.js"];
 const { Fishing } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
+const { scatterStones } = __M["app/view/pebbles.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel } = __M["app/game/inventory.js"];
+const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook } = __M["app/game/inventory.js"];
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
@@ -34586,7 +34991,8 @@ const { Carry, PROPS } = __M["app/game/carry.js"];
 const { Grinder, MATERIAL_ITEM } = __M["app/game/grinder.js"];
 const { Farm, SPECIES } = __M["app/game/farm.js"];
 const { Crops } = __M["app/game/crops.js"];
-const { CROPS, PLANTABLE, MIXED_SEEDS, CAN_MAX, TOOLS } = __M["app/game/crops-core.js"];
+const { CROPS, PLANTABLE, MIXED_SEEDS, CAN_MAX, TOOLS, plotId } = __M["app/game/crops-core.js"];
+const FT = __M["app/game/farm-tools.js"];
 const { Raids, RAID_TYPES, RAID_CONFIG } = __M["app/game/raids.js"];
 const { ZombieMatch, buildArena, ARENA_SPAWN, GAPS, ZOMBIE_CONFIG } = __M["app/game/zombies.js"];
 const { VERSION, BUILD_DATE } = __M["app/version.js"];
@@ -34635,6 +35041,7 @@ const fileModels = new Set();
 const bundledModelRequests = new Map();
 let refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
 attachEditorObjects(world, areaGroup);
+try { scatterStones(world, areaGroup, [...areaKey].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135: stones to pick up
 attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
 // day and night (menu → Lab → Day & night)
 const sky = new Sky(scene, renderer);
@@ -35886,6 +36293,12 @@ function useTool(it) {
   if (it.use === 'net') return toggleNet(it);
   if (it.use === 'till') return useHoe(it);
   if (it.use === 'water') return useWateringCan(it);
+  // v0.7.135: the rest of Stardew's farm tools (game/farm-tools.js)
+  if (it.use === 'chop') return useAxe(it);
+  if (it.use === 'reap') return useScythe(it);
+  if (it.use === 'pan') return usePan(it);
+  if (it.use === 'milk') return useMilkPail(it);
+  if (it.use === 'shear') return 'There are no sheep to shear yet.';
   if (it.use === 'rope' || it.use === 'dig' || it.use === 'mine' || it.use === 'multi') {   // v0.7.113: at a cave entrance or rope spot
     const r = wayToolUse(it);
     if (r !== undefined) return r;
@@ -35931,9 +36344,11 @@ function useTool(it) {
     setTimeout(() => {
       const p = chestPos(1.1).add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.55, 0, Math.cos(ctrl.facing) * 0.55));
       spellFx.burst(p, 'dust', 14, 0.6);
-      const got = findLoot([[0.35, 5880], [0.12, 2157], [0.06, 'gem']]);
-      if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], 1);
-      else if (got) giveFind(got, 1);
+      // v0.7.135: an upgraded or Lucky pickaxe finds more; "of Plenty" sometimes doubles it
+      const luck = FT.pickLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pick', 'plenty') ? 2 : 1;
+      const got = findLoot([[0.35 + luck * 0.4, 5880], [0.12 + luck * 0.25, 2157], [0.06 + luck * 0.2, 'gem']]);
+      if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
+      else if (got) giveFind(got, two);
       else hud.toast('Only dust. Try again.', 0.9);
     }, 300);
     return null;
@@ -36307,6 +36722,7 @@ async function switchArea(key, at = null, again = false) {
   ({ sun, debugGroup, group: areaGroup } = buildScene(scene, world));
   refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
   const editorObjs = attachEditorObjects(world, areaGroup);   // World Editor models in an imported .cmworld
+  try { scatterStones(world, areaGroup, [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135
   if (Object.keys(editorObjs.missing).length) console.warn('World Editor models that could not be drawn (magenta stand-ins):', editorObjs.missing);
   attachLibraryObjects(world, areaGroup).then((r) => { if (Object.keys(r.missing).length) console.warn('World Editor pack/imported models that could not be drawn (magenta stand-ins):', r.missing); }).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
   sky.capture({ sun, group: areaGroup });
@@ -36700,6 +37116,28 @@ npcs.greeting = (npc) => {
     ],
   };
 };
+// v0.7.135 (owner: "Captain seahorse should give you a bag to hold more stuff the first time you talk to him"): once per
+// character, a bag (8 more slots). It goes straight onto your back when the pack slot is empty.
+const BAG_ID = 1987;
+const seahorseBag = () => {
+  const L = inv.L;
+  if (L.seahorseBag) return '';
+  L.seahorseBag = true;
+  let where;
+  if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
+  else if (inv.give(BAG_ID, 1)) where = 'It’s in your backpack';
+  else { inv.data.chest.push(BAG_ID); where = 'Your backpack’s full, so I put it in your chest'; }
+  inv.changed();
+  try { spellFx.text(ctrl.pos.clone().setY(ctrl.pos.y + 2.1), '+1 bag', '#ffe27a', { h: 0.18 }); } catch (_) { /* no float text */ }
+  return `First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ${where}. `;
+};
+{ const greet0 = npcs.greeting;
+  npcs.greeting = (npc) => {
+    const g = greet0(npc);
+    if (!g || npc.name !== 'Captain Seahorse') return g;
+    const gift = seahorseBag();
+    return gift ? { ...g, text: g.text.replace(/^(Ahoy, \|PLAYERNAME\|! )?/, (m) => (m || 'Ahoy, |PLAYERNAME|! ') + gift) } : g;
+  }; }
 const build = new Build(scene, { inv, toast: (m) => hud.toast(m, 2), camera, areaKey, bindings: () => settings.data.bindings, glyph: (a) => glyphFor(a, input.device, settings.data.bindings), fx: spellFx });
 build.homeBuildAllowed = (z) => starterShore(z);
 build.ready = () => hud.started && !menu.open && !invUI.open && !npcs.talking && !health.dead;
@@ -37201,27 +37639,42 @@ const crops = new Crops();
 crops.zone = (x, z) => build.zoneMsg(x, z);
 const playerId = () => (inv.L && inv.L.name) || 'local';
 function aheadPoint(d) { return { x: ctrl.pos.x + Math.sin(ctrl.facing) * d, z: ctrl.pos.z + Math.cos(ctrl.facing) * d }; }
+// v0.7.135: upgraded hoes and cans work Stardew's shapes (game/farm-tools.js areaCells): cell [forward, side] → a point
+function toolCells(kind) {
+  const L = inv.L, s = FT.toolState(L, kind), f = ctrl.facing, fx = Math.sin(f), fz = Math.cos(f);
+  return FT.areaCells(s.t, FT.bonus(L, kind, 'wide')).map(([fw, sd]) => ({ x: ctrl.pos.x + fx * (1.1 + fw) + fz * sd, z: ctrl.pos.z + fz * (1.1 + fw) - fx * sd }));
+}
 function useHoe(it) {
-  const a = aheadPoint(1.1);
-  const r = crops.act({ type: 'till', x: a.x, z: a.z, by: playerId() });
-  if (!r.ok) return r.msg || null;
+  let made = 0, first = null, msg = null;
+  const boost = FT.bonus(inv.L, 'hoe', 'fertile');
+  for (const a of toolCells('hoe')) {
+    const r = crops.act({ type: 'till', x: a.x, z: a.z, by: playerId(), boost });
+    if (r.ok) { made++; first = first || r; spellFx.burst(new THREE.Vector3(r.plot.x, ctrl.pos.y + 0.1, r.plot.z), 'dust', 6, 0.4); }
+    else if (!msg) msg = r.msg;
+  }
+  if (!made) return msg || null;
+  const r = first;
   swingTool(it);
-  spellFx.burst(new THREE.Vector3(r.plot.x, ctrl.pos.y + 0.1, r.plot.z), 'dust', 8, 0.4);
+  if (made > 1) hud.toast(`You dig ${made} farm plots.`, 1.2);
   if (!seenTip('farm-plot')) hud.toast('A farm plot! Stand at it and press ' + npcs.talkKey() + ' to plant a crop from your backpack (a carrot, a potato, seeds…). Then water it.', 3.4);
   return null;
 }
 function useWateringCan(it) {
   for (const d of [1.2, 2.0, 0.6]) {
     const a = aheadPoint(d), w = world && world.waterAt ? world.waterAt(a.x, a.z, ctrl.pos.y + 0.5) : null;
-    if (w != null && w > world.terrainHeight(a.x, a.z) + 0.1) { crops.can = CAN_MAX; return `You fill the watering can (${CAN_MAX} waterings).`; }
+    if (w != null && w > world.terrainHeight(a.x, a.z) + 0.1) { syncTools(); crops.can = crops.canMax; return `You fill the ${FT.toolName(inv.L, 'can')} (${crops.canMax} waterings).`; }
   }
+  syncTools();
   if (crops.can <= 0) return 'The watering can is empty. Use it facing water to fill it.';
-  const a = aheadPoint(1.0), r = crops.act({ type: 'water', x: a.x, z: a.z, r: 1.25, by: playerId() });
+  // v0.7.135: a basic can waters a small circle as before; an upgraded one its Stardew shape; Everflowing lasts longer
+  const s = FT.toolState(inv.L, 'can'), extraMs = FT.bonus(inv.L, 'can', 'flowing') / 10 * 3600000;
+  const a = aheadPoint(1.0), cells = s.t > 0 || FT.bonus(inv.L, 'can', 'wide') ? toolCells('can').map((c) => plotId(c.x, c.z)) : null;
+  const r = crops.act({ type: 'water', x: a.x, z: a.z, r: 1.25, cells, extraMs, by: playerId() });
   if (!r.ok) return r.msg;
   crops.can = crops.can - 1;
   swingTool(it);
   spellFx.burst(new THREE.Vector3(a.x, ctrl.pos.y + 0.2, a.z), 'ice', 10, 0.5);
-  hud.toast(`Watered ${r.plots.length} plot${r.plots.length > 1 ? 's' : ''} for 6 hours · can ${crops.can}/${CAN_MAX}`, 1.6);
+  hud.toast(`Watered ${r.plots.length} plot${r.plots.length > 1 ? 's' : ''} for ${6 + Math.round(extraMs / 3600000)} hours · can ${crops.can}/${crops.canMax}`, 1.6);
   return null;
 }
 // the pick breaks an empty plot back into ground (Stardew's pickaxe); otherwise it mines as before
@@ -37231,11 +37684,124 @@ function pickPlot() {
   const r = crops.act({ type: 'clear', id: p.id, by: playerId() });
   return r.ok ? 'You break up the farm plot.' : (r.msg || null);
 }
-function giveHarvest(r) {
-  const { id, n } = r.give;
+function giveHarvest(r, plenty = 0) {
+  const { id } = r.give, n = r.give.n * (Math.random() < plenty ? 2 : 1);   // v0.7.135: a scythe "of Plenty" sometimes doubles it
   if (!inv.give(id, n)) { for (let i = 0; i < n; i++) inv.data.chest.push(id); inv.changed(); hud.toast(`Backpack full: ${n} ${r.name} went to your chest.`, 2); return; }
   spellFx.text(chestPos(2.1), `+${n} ${r.name}`, '#b6f08a', { h: 0.16 });
 }
+// ---- v0.7.135 (owner: "we need all the same farm tools as stardew valley ... upgraded similar to stardew valley ... blessed")
+function syncTools() { crops.canMax = FT.canCapacity(inv.L); }
+// the axe: chops the tree in front (game/build.js gather), fewer hits and more wood as it's upgraded
+function useAxe(it) {
+  const L = inv.L;
+  swingTool(it);
+  const ok = build.gather(ctrl.pos.x, ctrl.pos.z, ctrl.facing, { weaponType: 'axe', name: FT.toolName(L, 'axe'), axeHits: FT.axeHits(L), axeWood: FT.axeWood(L), plenty: FT.bonus(L, 'axe', 'plenty') });
+  return ok ? null : 'Face a tree to chop it.';
+}
+// the scythe: every ripe crop and every patch of grass or ferns within reach in front of you
+function useScythe(it) {
+  const L = inv.L, reach = FT.scytheReach(L), plenty = FT.bonus(L, 'scythe', 'plenty'), yaw = ctrl.facing;
+  const inArc = (x, z) => { const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz); if (d > reach) return false; let da = Math.atan2(dx, dz) - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); return d < 0.7 || Math.abs(da) < 1.25; };
+  swingTool(it);
+  let crop = 0, grass = 0;
+  if (crops.area) for (const p of crops.world.list(crops.area, Date.now())) {
+    if (!p.crop || !inArc(p.x, p.z)) continue;
+    const r = crops.act({ type: 'harvest', id: p.id, by: playerId() });
+    if (r.ok) { giveHarvest(r, plenty); crop++; }
+  }
+  for (const g of world.gatherables || []) if (!g.back && g.id !== 'stone' && Math.abs(g.y - ctrl.pos.y) < 1.6 && inArc(g.x, g.z)) { gatherPlant(g); grass++; }
+  if (!crop && !grass) return 'Nothing ripe or grassy within reach.';
+  if (crop + grass > 1) hud.toast(`You cut ${[crop && crop + ' crop' + (crop > 1 ? 's' : ''), grass && grass + ' plant' + (grass > 1 ? 's' : '')].filter(Boolean).join(' and ')}.`, 1.4);
+  return null;
+}
+// the pan: in shallow water (a stream, the shallows of the sea), swirl for ore, nuggets and gems
+let panT = 0;
+function usePan(it) {
+  const now = performance.now() / 1000;
+  if (now < panT) return null;
+  let water = null;
+  for (const d of [0, 0.8, 1.4]) {
+    const a = aheadPoint(d), w = world.waterAt ? world.waterAt(a.x, a.z, ctrl.pos.y + 0.5) : null, g = world.terrainHeight(a.x, a.z);
+    if (w != null && w > g + 0.05 && w - g < 1.4) { water = a; break; }
+  }
+  if (!water) return 'Stand in shallow water to pan.';
+  panT = now + 1.4;
+  swingTool(it);
+  const luck = FT.panLuck(inv.L), two = Math.random() < FT.bonus(inv.L, 'pan', 'plenty') ? 2 : 1;
+  spellFx.burst(new THREE.Vector3(water.x, ctrl.pos.y + 0.15, water.z), 'ice', 8, 0.4);
+  setTimeout(() => {
+    const got = findLoot([[0.32 + luck * 0.3, 5880], [0.14 + luck * 0.25, 2157], [0.07 + luck * 0.2, 'gem'], [0.1, 3976]]);
+    if (got === 'gem') giveFind([2147, 2149, 2146][Math.floor(Math.random() * 3)], two);
+    else if (got) giveFind(got, got === 3976 ? 1 : two);
+    else hud.toast('Only silt and pebbles.', 0.9);
+  }, 600);
+  return null;
+}
+// the milk pail: the nearest cow, once every 10 minutes each (PROVISIONAL: Stardew is once a day)
+function useMilkPail(it) {
+  let cow = null, bd = 2.6;
+  for (const c of creatures.list) { if (c.dead || !c.def || c.def.name !== 'Cow') continue; const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z); if (d < bd) { bd = d; cow = c; } }
+  if (!cow) return 'Stand next to a cow to milk it.';
+  const now = performance.now() / 1000;
+  if (cow.milkAt && now < cow.milkAt) return `This cow has no milk right now. Try again in ${Math.ceil((cow.milkAt - now) / 60)} min.`;
+  cow.milkAt = now + 600;
+  swingTool(it);
+  const n = Math.random() < FT.bonus(inv.L, 'pail', 'gentle') ? 2 : 1;
+  if (!inv.give(40205, n)) { inv.data.chest.push(40205); inv.changed(); hud.toast('Backpack full: milk → chest', 1.4); }
+  else spellFx.text(chestPos(2.1), `+${n} milk`, '#f4f7ff', { h: 0.16 });
+  return null;
+}
+// Farmer John upgrades the tools, Cipfried blesses them (data/npcs.js TOOL_TOPIC → these answers)
+const ownsTool = (kind) => { const id = FT.FARM_TOOLS[kind].item, L = inv.L; return L.bag.includes(id) || (inv.data.chest || []).includes(id) || Object.values(L.equip || {}).includes(id); };
+function toolTalk(k) {
+  const t = k.topic || '';
+  if (!/^tool-(up|bless)/.test(t)) return null;
+  const L = inv.L, bless = t.startsWith('tool-bless'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
+  const owned = Object.keys(FT.FARM_TOOLS).filter(ownsTool);
+  if (!kind) {
+    if (!owned.length) return { text: bless ? 'Bring me a farm tool and I shall ask the gods to bless it.' : "You don't have any farm tools yet. Have a look at my shop first!" };
+    if (bless) {
+      const can = owned.filter(FT.blessable);
+      if (!can.length) return { text: 'The gods give no blessings to those tools.' };
+      return { text: `For ${FT.BLESS_COST.toLocaleString()} gold I ask the gods to bless a tool. It gains a bonus, Common to Legendary, and now and then two. Blessing it again rolls anew. Which one? You have: ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
+    }
+    const lines = owned.map((x) => { const q = FT.upgradeQuote(L, x); return q.no ? `${FT.toolName(L, x)} (as good as it gets)` : `${FT.toolName(L, x)} → ${q.to}: ${q.cost.gold.toLocaleString()} gold and ${q.cost.n} ${q.cost.what}`; });
+    return { text: 'I can make your tools better, same as any good smith: ' + lines.join('; ') + '. Which one?', ask: true };
+  }
+  const def = FT.FARM_TOOLS[kind], name = FT.toolName(L, kind);
+  if (!ownsTool(kind)) return { text: `You don't have ${/^[aeiou]/.test(def.name) ? 'an' : 'a'} ${def.name}.` };
+  const s = FT.toolState(L, kind);
+  if (bless) {
+    if (!FT.blessable(kind)) return { text: 'The gods have no blessing for that tool.' };
+    if (!yes) return { text: `Bless your ${name} for ${FT.BLESS_COST.toLocaleString()} gold?${s.b.length ? ' Its blessing now will fade and a new one take its place.' : ''}`, ask: true };
+    if (!inv.spendGold(FT.BLESS_COST)) return { text: `The gods ask ${FT.BLESS_COST.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
+    s.b = FT.rollBlessing(kind) || [];
+    inv.changed(); syncTools();
+    spellFx.heal(chestPos(0), { color: 0xffe9a0 });
+    return { text: `The gods hear you! It is now your ${FT.toolName(L, kind)}. ${s.b.map((b) => `${FT.BONUSES[b.k].name} (${FT.RARITY[b.r]}): ${FT.BONUSES[b.k].say(FT.BONUSES[b.k].v[b.r])}`).join('. ')}.` };
+  }
+  const q = FT.upgradeQuote(L, kind);
+  if (q.no) return { text: q.no };
+  const C = q.cost, have = inv.bagIndex(C.item) >= 0 ? inv.count(C.item) : 0;
+  if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
+  if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.` };
+  if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
+  inv.spendGold(C.gold);
+  for (let i = 0; i < C.n; i++) { const b = inv.bagIndex(C.item); if (b < 0) break; inv.takeOne(b); }
+  s.t = q.next; inv.changed(); syncTools();
+  return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!` };
+}
+{ const info0 = npcs.info; npcs.info = (npc, k) => toolTalk(k) || info0(npc, k); }
+try { syncTools(); } catch (e) { console.warn('farm tools', e); }
+menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
+  give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k) && !inv.give(id, 1)) { inv.data.chest.push(id); } } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
+  up: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const q = FT.upgradeQuote(inv.L, k); if (!q.no) FT.toolState(inv.L, k).t = q.next; } inv.changed(); syncTools(); crops.can = crops.canMax; },
+  bless: () => { for (const k of Object.keys(FT.FARM_TOOLS)) if (FT.blessable(k)) FT.toolState(inv.L, k).b = FT.rollBlessing(k) || []; inv.changed(); syncTools(); },
+  reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
+  summary: () => Object.keys(FT.FARM_TOOLS).map((k) => FT.toolName(inv.L, k)).join(' · '),
+};
+describeHook.fn = (it) => { const k = FT.KIND_OF_ITEM[it.id]; return k ? FT.toolInfo(inv.L, k) : null; };   // v0.7.135: tier and blessing in the tooltip
+build.pickBonus = () => (inv.bagIndex(2553) >= 0 ? FT.pickStone(inv.L) : 0);   // v0.7.135: an upgraded pickaxe gets more stone
 // swinging a scythe or sickle harvests every ripe crop in a half circle in front of you
 function scytheSwing(yaw) {
   const w = inv.equipped('weapon');
@@ -39122,7 +39688,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.17: nicer chiselled rocks (Rocks & Mountains, Mountain tool), Creatures → Cave spawns (fill a cave with spawns) */
 /* v0.69.16: Test in Looting Legends opens ..\LootingLegends\LootingLegends.html from the G: drive copy */
 /* v0.69.15: GCA V1 template (Glitch City) is the profile's starting map, also when switching profile */
 /* v0.69.14: GCA V1 game profile (city assets, Glitch City starter map, Test in GCA V1); gzipped maps open */
@@ -614,7 +615,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.16';
+  CM.VERSION = '0.69.17';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -785,7 +786,7 @@ return {holeScore,alignHole,sandFind};})();
       starterMap: { label: 'GCA V1 template: Glitch City', urls: ['../../games/gca-v1/assets/areas/tutorial_home_island.cmworld', '../GCA V1/assets/areas/tutorial_home_island.cmworld'] },
     },
   };
-  CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: '../../games/looting-legends-playtest/index.html' };
+  CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: '../../games/looting-legends-playtest/index.html' }; // v0.69.16: the newest game, kept under this name next to every release
   CM.defaultProfile = 'looting_legends';
   /** v0.69.14: map file → text; game copies of maps are gzipped (they start 1f 8b). */
   CM.readMapFile = async function (f) {
@@ -3586,29 +3587,61 @@ vec4 cmWallNrm;
   const A = CM.assets, S = CM.style, C = CM.palette;
   const BOTH = ['looting_legends', 'downhill'];
 
-  C.rockLight = 0xa9a49a; C.rockMid = 0x8b8579; C.rockDark = 0x6c665d; C.moss = 0x5f9e3a; C.snowCap = 0xf4f8ff;
+  // v0.69.17 (owner: "clean up the rocks that spawn with the mountain tool... make them look nicer while matching the rest of
+  // the games artstyle and aesthetic"): lighter, warmer greys, like the game's beach boulders
+  C.rockLight = 0xbdb6a9; C.rockMid = 0xa49d91; C.rockDark = 0x8c867b; C.moss = 0x6aa843; C.snowCap = 0xf4f8ff;
 
-  /** Lumpy rock geometry: icosahedron, radial jitter keyed by position (stays watertight). */
+  /** Chiselled stylised rock: a rounded lump with a few broad flat cuts (big clean facets instead of spikes), a flat
+   *  underside, and faces shaded in the geometry itself: tops a touch lighter, undersides darker, a little variation
+   *  per facet. Every step is a function of the corner's position, so the shape stays watertight.
+   *  (key, seed, size [x, y, z], detail, sharp: as before; sharp now sets how lumpy it is, 0.18..0.3) */
   function rockGeo(key, seed, size, detail = 1, sharp = 0.28) {
-    return S.geo('rock' + key, () => {
-      const g = new THREE.IcosahedronGeometry(1, detail);
-      const p = g.attributes.position;
-      const v = new THREE.Vector3();
+    return S.geo('rock2' + key, () => {
+      const g = new THREE.IcosahedronGeometry(1, Math.min(2, detail + 1));
+      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0);
+      const dir = () => { const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u); return new THREE.Vector3(Math.cos(a) * s, u, Math.sin(a) * s); };
+      const lump = sharp / 0.28;
+      const lumps = [0, 1].map(() => ({ d: dir(), a: (0.05 + R() * 0.08) * lump }));
+      // broad cuts: one across the top (a flat-ish crown), the rest round the sides
+      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.6, 1, (R() - 0.5) * 0.6).normalize(), o: 0.58 + R() * 0.14 }];
+      const nc = 7 + Math.floor(R() * 3);
+      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.6; d.normalize(); cuts.push({ n: d, o: 0.62 + R() * 0.14 }); }
+      const p = g.attributes.position, v = new THREE.Vector3();
       for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        const k = CM.util.hash2(Math.round(v.x * 1000), Math.round(v.y * 1000) * 7 + Math.round(v.z * 1000), seed);
-        v.multiplyScalar(1 - sharp + k * sharp * 1.6);
-        if (v.y < -0.35) v.y = -0.35 - (v.y + 0.35) * 0.2; // flatten the underside
+        v.fromBufferAttribute(p, i).normalize();
+        let r = 0.96;
+        for (const L of lumps) { const k = Math.max(0, v.dot(L.d)); r += L.a * k * k; }
+        v.multiplyScalar(r);
+        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) v.addScaledVector(c.n, -(s - c.o)); }
+        if (v.y < -0.42) v.y = -0.42 - (v.y + 0.42) * 0.12;          // sits flat on the ground
         p.setXYZ(i, v.x * size[0], v.y * size[1], v.z * size[2]);
       }
       g.computeBoundingBox();
       g.translate(0, -g.boundingBox.min.y, 0);
       g.computeVertexNormals();
+      // shading per facet (the geometry is one triangle per three corners)
+      const nrm = g.attributes.normal, col = new Float32Array(p.count * 3);
+      for (let f = 0; f < p.count; f += 3) {
+        let ny = 0; for (let k = 0; k < 3; k++) ny += nrm.getY(f + k); ny /= 3;
+        const jit = (CM.util.hash2(f, seed * 31, seed) - 0.5) * 0.09;
+        const s = (ny > 0.55 ? 1.07 : ny < -0.2 ? 0.74 : 0.88 + ny * 0.25) + jit;
+        for (let k = 0; k < 3; k++) { col[(f + k) * 3] = s; col[(f + k) * 3 + 1] = s; col[(f + k) * 3 + 2] = s * 0.98; }
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       return g;
     });
   }
+  const rockMats = new Map();
+  function rockMat(color) {
+    if (!rockMats.has(color)) {
+      const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
+      m.name = 'CM_rock_' + color.toString(16);
+      rockMats.set(color, m);
+    }
+    return rockMats.get(color);
+  }
   function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp) {
-    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), S.mat(color, { roughness: 0.95 }));
+    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), rockMat(color));
     m.position.set(...pos); m.rotation.set(...rot);
     m.castShadow = true; m.receiveShadow = true;
     return m;
@@ -3621,33 +3654,36 @@ vec4 cmWallNrm;
   }, extra));
 
   def('rock.cliff', 'Cliff Rock', ['cliff', 'crag'], () => S.group('Cliff Rock', [
-    rock('cliff_a', 3, [1.5, 2.6, 1.2], C.rockMid),
-    rock('cliff_b', 4, [0.9, 1.6, 0.8], C.rockDark, [0.9, 0, 0.4], [0, 0.6, 0]),
-  ]), { groundOffset: -0.5 });
+    rock('cliff_a', 3, [1.6, 2.1, 1.35], C.rockMid),
+    rock('cliff_b', 4, [1.0, 1.25, 0.9], C.rockLight, [1.05, 0, 0.45], [0, 0.6, 0]),
+    rock('cliff_c', 5, [0.55, 0.5, 0.5], C.rockDark, [-1.15, 0, 0.6], [0, 1.1, 0]),
+  ]), { groundOffset: -0.45 });
   def('rock.cliff_wall', 'Cliff Wall', ['cliff', 'wall', 'face'], () => S.group('Cliff Wall', [
-    rock('wall_a', 7, [2.2, 2.8, 1.1], C.rockMid, [-1.2, 0, 0]),
-    rock('wall_b', 8, [1.8, 3.4, 1.2], C.rockDark, [0.6, 0, 0.1], [0, 0.4, 0]),
-    rock('wall_c', 9, [1.4, 2.2, 1.0], C.rockLight, [2.0, 0, -0.1], [0, -0.5, 0]),
+    rock('wall_a', 7, [2.1, 2.3, 1.25], C.rockMid, [-1.2, 0, 0]),
+    rock('wall_b', 8, [1.9, 2.7, 1.3], C.rockLight, [0.6, 0, 0.1], [0, 0.4, 0]),
+    rock('wall_c', 9, [1.5, 1.8, 1.1], C.rockMid, [2.1, 0, -0.1], [0, -0.5, 0]),
+    rock('wall_d', 10, [0.7, 0.6, 0.6], C.rockDark, [1.2, 0, 1.0], [0, 0.9, 0]),
   ]), { groundOffset: -0.6, collision: 'mesh' });
   def('rock.spire', 'Rock Spire', ['spire', 'pillar', 'needle'], () => S.group('Rock Spire', [
-    rock('spire_a', 12, [0.75, 3.6, 0.7], C.rockMid, [0, 0, 0], [0, 0, 0.05], 1, 0.22),
-    rock('spire_b', 13, [0.6, 1.2, 0.6], C.rockDark, [0.55, 0, 0.2]),
+    rock('spire_a', 12, [1.0, 2.6, 0.9], C.rockMid, [0, 0, 0], [0, 0, 0.04], 1, 0.22),
+    rock('spire_b', 13, [0.75, 1.1, 0.7], C.rockLight, [0.7, 0, 0.25]),
+    rock('spire_c', 14, [0.5, 0.45, 0.5], C.rockDark, [-0.6, 0, -0.35]),
   ]), { groundOffset: -0.3 });
   def('rock.slab', 'Rock Slab', ['slab', 'flat', 'ledge'], () => S.group('Rock Slab', [
     rock('slab_a', 21, [2.2, 0.55, 1.5], C.rockLight, [0, 0, 0], [0, 0, 0], 1, 0.18),
   ]), { groundOffset: -0.15 });
   def('rock.outcrop', 'Rock Outcrop', ['outcrop', 'cluster'], () => S.group('Rock Outcrop', [
-    rock('out_a', 31, [1.1, 1.3, 1.0], C.rockMid),
-    rock('out_b', 32, [0.8, 0.9, 0.7], C.rockDark, [1.1, 0, 0.3]),
+    rock('out_a', 31, [1.15, 1.1, 1.0], C.rockMid),
+    rock('out_b', 32, [0.85, 0.8, 0.75], C.rockLight, [1.1, 0, 0.3]),
     rock('out_c', 33, [0.6, 0.7, 0.6], C.rockLight, [-0.9, 0, -0.4]),
     rock('out_d', 34, [0.45, 0.4, 0.45], C.rockMid, [0.3, 0, -1.0]),
   ]));
   def('rock.mossy', 'Mossy Boulder', ['moss', 'boulder', 'forest'], () => {
-    const cap = rock('moss_cap', 41, [1.32, 0.55, 1.12], C.moss, [0, 0.95, 0], [0, 0.3, 0], 1, 0.2);
+    const cap = rock('moss_cap', 41, [1.3, 0.42, 1.1], C.moss, [0, 0.82, 0], [0, 0.3, 0], 1, 0.2);
     return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid), cap]);
   });
   def('rock.snowy', 'Snowy Peak Rock', ['snow', 'peak', 'winter'], () => S.group('Snowy Peak Rock', [
-    rock('snow_a', 51, [1.4, 2.2, 1.2], C.rockDark),
+    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid),
     rock('snow_cap', 52, [1.0, 0.7, 0.9], C.snowCap, [0, 1.75, 0], [0, 0.4, 0], 1, 0.2),
   ]), { groundOffset: -0.4 });
   def('rock.pebbles', 'Pebbles', ['pebble', 'small', 'scatter'], () => S.group('Pebbles', [
@@ -11606,13 +11642,13 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         let id;
         if (b.snow && high > 0.72) id = rnd() < 0.6 ? 'rock.snowy' : 'rock.cliff';
         else if (slope > 0.45) id = rnd() < 0.55 ? 'rock.cliff_wall' : 'rock.cliff';
-        else if (slope > 0.25) id = ['rock.cliff', 'rock.outcrop', 'rock.spire', 'rock.slab'][Math.floor(rnd() * 4)];
+        else if (slope > 0.25) id = ['rock.cliff', 'rock.outcrop', 'rock.outcrop', 'rock.slab', 'rock.cliff', rnd() < 0.4 ? 'rock.spire' : 'rock.outcrop'][Math.floor(rnd() * 6)];   // v0.69.17: spires rare
         else id = ['rock.outcrop', 'rock.mossy', 'rock.pebbles', 'rock.slab'][Math.floor(rnd() * 4)];
         const def = CM.assets.get(id);
-        const sc = (0.8 + rnd() * 0.9) * U.clamp(b.radius / 12, 0.7, 2.2);
+        const sc = (0.75 + rnd() * 0.6) * U.clamp(b.radius / 12, 0.7, 1.6);   // v0.69.17: was up to 3.7×, rocks towered over everything
         const o = ed.objects.create({
           assetId: id, name: def.name, layer: this._defaultLayerFor({ category: 'Nature' }),
-          position: [x, 0, z], rotation: [(n[2]) * 0.5, rnd() * Math.PI * 2, -(n[0]) * 0.5], scale: [sc, sc * (0.85 + rnd() * 0.4), sc],
+          position: [x, 0, z], rotation: [(n[2]) * 0.35, rnd() * Math.PI * 2, -(n[0]) * 0.35], scale: [sc, sc * (0.8 + rnd() * 0.3), sc],
           collision: def.collision, metadata: {},
         });
         ed.objects.ground(o);
@@ -22609,6 +22645,137 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   document.head.appendChild(st);
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
+<script>/* src/editor/cave-spawns.js */
+/* v0.69.17 (owner: "the spawn tool needs options for setting the spawns inside caves so we can set rat spawns etc easier in
+ * the caves"). Creatures tab → Cave spawns: the map's caves are listed by name (each set of connected tunnels and caverns is
+ * one cave). Pick a cave and the active creature, say how many spawn areas, and Fill puts them on that cave's floor, spread
+ * out. Show takes you there in Tunnel View; Clear removes the cave spawns of that cave. Single cave spawns still go in with
+ * "In tunnels" + a click, as before. */
+(function (root) {
+  'use strict';
+  const CM = root.CM;
+  if (typeof document === 'undefined' || !CM || !CM.CreaturePanel) return;
+  const U = CM.util, { h } = CM.ui;
+
+  // connected burrows → caves: two burrows join when any of their tube points come within their radii of each other
+  function caveGroups(ed) {
+    const D = ed.caves && ed.caves.vdata, B = (D && D.burrows) || [];
+    const n = B.length, parent = B.map((_, i) => i);
+    const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+    const pts = B.map((b) => (b.pts || []).filter((p) => p && p.length >= 4 && p.every(Number.isFinite)));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let hit = false;
+      for (const a of pts[i]) { for (const c of pts[j]) if (Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < a[3] + c[3] + 1.5) { hit = true; break; } if (hit) break; }
+      if (hit) parent[find(i)] = find(j);
+    }
+    const groups = new Map();
+    pts.forEach((P, i) => { if (!P.length || B[i].fill) return; const r = find(i); if (!groups.has(r)) groups.set(r, { burrows: [], pts: [], len: 0 }); const g = groups.get(r); g.burrows.push(i); g.pts.push(...P); for (let k = 1; k < P.length; k++) g.len += Math.hypot(P[k][0] - P[k - 1][0], P[k][2] - P[k - 1][2]); });
+    const list = [...groups.values()].sort((a, b) => b.len - a.len);
+    list.forEach((g, k) => {
+      let x = 0, z = 0; for (const p of g.pts) { x += p[0]; z += p[2]; } x /= g.pts.length; z /= g.pts.length;
+      const named = g.burrows.map((i) => B[i].name).find(Boolean);
+      g.id = 'cave' + k; g.x = x; g.z = z; g.y = Math.min(...g.pts.map((p) => p[1]));
+      g.label = named || `Cave ${k + 1}`;
+      g.near = (px, py, pz) => g.pts.some((p, i) => { const q = g.pts[i + 1]; return Math.hypot(px - p[0], pz - p[2]) < p[3] + 2 && Math.abs(py - p[1]) < p[3] + 3 || (q && segD(px, pz, p, q) < Math.max(p[3], q[3]) + 2 && Math.abs(py - (p[1] + q[1]) / 2) < Math.max(p[3], q[3]) + 3); });
+    });
+    return list;
+  }
+  function segD(px, pz, a, b) {
+    const dx = b[0] - a[0], dz = b[2] - a[2], L = dx * dx + dz * dz;
+    const t = L ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[2]) * dz) / L)) : 0;
+    return Math.hypot(px - (a[0] + dx * t), pz - (a[2] + dz * t));
+  }
+  CM.caveGroups = caveGroups;
+
+  const P = CM.CreaturePanel.prototype, render = P.render;
+  P.render = function () {
+    render.call(this);
+    try { this._caveSection(); } catch (e) { console.warn('cave spawns panel', e); }
+  };
+  P._caveSection = function () {
+    const ed = this.editor, d = ed.tools.spawnDefaults, el = this.el;
+    const caves = caveGroups(ed);
+    const st = this.caveFill || (this.caveFill = { cave: 'all', areas: 4 });
+    if (st.cave !== 'all' && !caves.some((c) => c.id === st.cave)) st.cave = 'all';
+    const c = ed.spawns.creature(d.creatureId);
+    const inCave = (sp, g) => sp.metadata && sp.metadata.cave && (!g || g.near(sp.position[0], sp.position[1], sp.position[2]));
+    const sel = () => (st.cave === 'all' ? null : caves.find((g) => g.id === st.cave));
+    const count = (g) => ed.spawns.list().filter((sp) => inCave(sp, g)).length;
+    const sec = h('div.section.cave-spawns', null, h('h4', null, `Cave spawns · ${caves.length} cave${caves.length === 1 ? '' : 's'}`));
+    if (!caves.length) {
+      sec.append(h('div.muted', { style: { fontSize: '12px' } }, 'This map has no caves yet. Dig some with Terrain → Caves (Burrow), then come back here to fill them with creatures.'));
+    } else {
+      const caveSel = h('select', { style: { flex: 1 }, onchange: (e) => { st.cave = e.target.value; this.render(); } },
+        h('option', { value: 'all', selected: st.cave === 'all' }, `All caves (${count(null)} spawns)`),
+        caves.map((g) => h('option', { value: g.id, selected: st.cave === g.id }, `${g.label} · ${Math.round(g.len)} m of tunnel · ${count(g)} spawns`)));
+      const areas = h('input', { type: 'number', min: 1, max: 60, step: 1, value: st.areas, style: { width: '56px' }, onchange: (e) => { st.areas = U.clamp(parseInt(e.target.value, 10) || 1, 1, 60); } });
+      sec.append(
+        h('div.row', null, h('span.lbl', null, 'Cave'), caveSel),
+        h('div.row', null, h('span.lbl', null, 'Areas'), areas, h('span.muted', null, `× ${d.count} ${c ? c.name : '—'} (respawn ${d.respawn} s, radius ${d.radius} m)`)),
+        h('div.btn-row', null,
+          h('button.btn.primary', { disabled: !c, title: 'Put that many spawn areas of the active creature on the cave floor, spread out', onclick: () => this.fillCave(sel(), caves, st.areas) }, `Fill with ${c ? c.name : 'a creature'}`),
+          h('button.btn', { title: 'Fly to the cave and turn on Tunnel View', onclick: () => this.showCave(sel() || caves[0]) }, 'Show'),
+          h('button.btn', { title: 'Remove the spawn areas in this cave', onclick: () => this.clearCave(sel()) }, 'Clear')),
+        h('div.muted', { style: { fontSize: '11px', marginTop: '4px' } }, 'Amount, respawn and radius come from the spawn tool settings above. To place one by hand, tick "In tunnels" and click.'));
+    }
+    // straight after the spawn tool section
+    const first = el.querySelector('.section');
+    if (first && first.nextSibling) el.insertBefore(sec, first.nextSibling); else el.append(sec);
+  };
+  P.fillCave = function (g, caves, n) {
+    const ed = this.editor, V = ed.caves && ed.caves.vol, d = ed.tools.spawnDefaults, c = ed.spawns.creature(d.creatureId);
+    if (!V || !c) { CM.log('Pick a creature and dig a cave first.', 'warn'); return; }
+    const rnd = U.mulberry32((Date.now() & 0xffff) + 7);
+    // many floor points in the cave, then spread picks: each next one as far as possible from the ones taken (and from
+    // spawns already there), so they don't bunch up
+    const cand = V.floorSpots(Math.max(200, n * 60), rnd).filter((p) => !g || g.near(p[0], p[1], p[2]));
+    if (!cand.length) { CM.log('No open cave floor found there.', 'warn'); return; }
+    const taken = ed.spawns.list().filter((sp) => sp.metadata && sp.metadata.cave).map((sp) => sp.position);
+    const picks = [];
+    for (let k = 0; k < n; k++) {
+      let best = null, bd = -1;
+      for (const p of cand) {
+        let m = Infinity;
+        for (const q of taken.concat(picks)) m = Math.min(m, Math.hypot(p[0] - q[0], (p[1] - q[1]) * 2, p[2] - q[2]));
+        if (m > bd) { bd = m; best = p; }
+      }
+      if (!best || (picks.length && bd < Math.max(1.5, d.radius * 0.8))) break;   // the cave is full
+      picks.push(best);
+    }
+    let i0 = ed.spawns.count();
+    for (const p of picks) {
+      const rec = ed.spawns.create({
+        name: `${c.name} cave spawn ${++i0}`, position: [U.round(p[0], 2), U.round(p[1], 2), U.round(p[2], 2)], radius: d.radius,
+        entries: [{ creatureId: c.id, count: d.count, respawn: d.respawn }], metadata: { fixedY: true, cave: true },
+      });
+      ed.spawns.select(rec.uid);
+    }
+    if (picks.length) { ed.history.push(`Fill cave with ${c.name}`); CM.emit('spawn:changed'); ed.markDirty(true); }
+    CM.log(picks.length < n ? `Placed ${picks.length} ${c.name} spawn areas (the cave had no room for more).` : `Placed ${picks.length} ${c.name} spawn areas in ${g ? g.label : 'the caves'}.`);
+    if (ed.caves.setCutaway) ed.caves.setCutaway(true);
+    this.render();
+  };
+  P.clearCave = async function (g) {
+    const ed = this.editor;
+    const list = ed.spawns.list().filter((sp) => sp.metadata && sp.metadata.cave && (!g || g.near(sp.position[0], sp.position[1], sp.position[2])));
+    if (!list.length) { CM.log('No cave spawns there.'); return; }
+    if (CM.ui.confirm && !(await CM.ui.confirm('Clear cave spawns?', `Remove ${list.length} spawn area${list.length === 1 ? '' : 's'} from ${g ? g.label : 'all caves'}?`, 'Remove'))) return;
+    for (const sp of list) ed.spawns.remove ? ed.spawns.remove(sp.uid) : null;
+    ed.history.push('Clear cave spawns'); CM.emit('spawn:changed'); ed.markDirty(true);
+    this.render();
+  };
+  P.showCave = function (g) {
+    const ed = this.editor; if (!g) return;
+    if (ed.caves.setCutaway) ed.caves.setCutaway(true);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of g.pts) { x0 = Math.min(x0, p[0] - p[3]); x1 = Math.max(x1, p[0] + p[3]); z0 = Math.min(z0, p[2] - p[3]); z1 = Math.max(z1, p[2] + p[3]); y0 = Math.min(y0, p[1] - p[3]); y1 = Math.max(y1, p[1] + p[3]); }
+    ed.viewport.focusBox(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
+  };
+  // keep the list current as caves are dug and spawns placed
+  CM.on('world:changed', () => { const p = CM.App && CM.App.editor && CM.App.editor.creaturePanel; if (p && p.el && p.el.offsetParent) p.render(); });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
 
 <script>/* src/editor/anim-previews.js */
 /* Animation previews on one model: every picture in the Character Studio's animation library shows the same character
