@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.142 + World Editor v0.69.21: better water
+
+- `games/looting-legends-playtest/` now serves v0.7.142 (was v0.7.141). Keeps `noindex, nofollow`.
+  - **The sea:** coloured by its depth (clear turquoise in the shallows, deep blue further out) and see-through where it's shallow. Soft foam washes in and out where it meets the shore, and moving ripples catch the sun.
+  - **Around the player:**
+    - ripples spread as you wade;
+    - drops splash up when you land in water, and running through it kicks up spray;
+    - for a few seconds after you come out, your feet leave wet footprints that dry away.
+- `tools/world-editor/` now serves v0.69.21. Waterfalls are layered: a darker sheet behind, a white veil in front, drops flying off the edges, spray where the water lands and a foam trail drifting downstream. New Inspector sliders (Layers, Drops, Spray, Foam trail). The game draws them the same way.
+- Rollback revision: `9cc7ea5`.
+
 ## 2026-12-07 · Looting Legends v0.7.141 + World Editor v0.69.20: the owner's big list
 
 - `games/looting-legends-playtest/` now serves v0.7.141 (was v0.7.140). Keeps `noindex, nofollow`.
