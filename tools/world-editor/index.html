@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.18: Bear in the Looting Legends creature list (the owner's bear model, game v0.7.139) */
 /* v0.69.17: nicer chiselled rocks (Rocks & Mountains, Mountain tool), Creatures → Cave spawns (fill a cave with spawns) */
 /* v0.69.16: Test in Looting Legends opens ..\LootingLegends\LootingLegends.html from the G: drive copy */
 /* v0.69.15: GCA V1 template (Glitch City) is the profile's starting map, also when switching profile */
@@ -615,7 +616,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.17';
+  CM.VERSION = '0.69.18';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -17803,7 +17804,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   }
 
   CM.CreaturePanel = CreaturePanel;
-  CM.lootingLegendsCreatureNames = ["Beholder","Bonelord","Bug","Cave Rat","Chicken","Cow","Crash Test Dummy","Cyclops","Deer","Demon","Dog","Emberfang","Emerald Hornwing","Fawn","Frost Giant","Ghoul","Giant Spider","Goblin","Horse","Hyaena","Minotaur","Monk","Necromancer","Orc","Pig","Poison Spider","Rabbit","Rat","Rotworm","Skeleton","Snake","Stalker","Troll","Wasp","Wolf","Zombie"];
+  CM.lootingLegendsCreatureNames = ["Bear","Beholder","Bonelord","Bug","Cave Rat","Chicken","Cow","Crash Test Dummy","Cyclops","Deer","Demon","Dog","Emberfang","Emerald Hornwing","Fawn","Frost Giant","Ghoul","Giant Spider","Goblin","Horse","Hyaena","Minotaur","Monk","Necromancer","Orc","Pig","Poison Spider","Rabbit","Rat","Rotworm","Skeleton","Snake","Stalker","Troll","Wasp","Wolf","Zombie"];
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>

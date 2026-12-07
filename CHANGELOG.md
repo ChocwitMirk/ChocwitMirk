@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.139 + World Editor v0.69.18: new rotworm, bear, Loot Tokens
+
+- `games/looting-legends-playtest/` now serves v0.7.139 (was v0.7.138). Keeps `noindex, nofollow`.
+  - The owner's new rotworm model. It rises out of a ring of dirt, its mouth pumps like it's swallowing, and its body ripples and sways like a worm.
+  - The owner's bear model, as a new creature (Bear: 25 hp, 23 exp).
+  - Loot Tokens: a gold-and-silver coin, a currency of its own apart from gold. They show in the inventory under Gold. How you earn and spend them is still being designed.
+  - New files: `assets/creatures/rotworm.glb` (replaced, 18k triangles), `assets/creatures/bear.glb`, `assets/items/loot_token.glb`.
+- `tools/world-editor/` now serves v0.69.18: Bear is in the Looting Legends creature list.
+- Rollback revision: `2d9abbd`.
+
 ## 2026-12-07 · Looting Legends v0.7.138: graphics settings
 
 - `games/looting-legends-playtest/` now serves v0.7.138 (was v0.7.137). Keeps `noindex, nofollow`.

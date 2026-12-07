@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.138 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.139 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -884,6 +884,8 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #inv .slot-name {color:#c5bcae;font:500 10px system-ui}
 #inv .pd-stat {align-self:stretch;height:auto;gap:3px;color:#ffe3ad;font-size:15px}
 #inv .pd-stat small {color:#d0bc97}
+#inv .pd-stat.two {gap:1px;font-size:13px}
+#inv .pd-stat.two b+small {margin-top:3px}
 #inv .container {border:1px solid #6d5942;border-radius:7px;background:#302922}
 #inv .container .cont-head {display:flex;align-items:center;gap:8px;background:linear-gradient(#473627,#30271f);padding:7px 10px}
 #inv .cont-head b {flex:1;text-align:left}
@@ -11682,6 +11684,69 @@ const MONSTERS = {
    }
   ]
  },
+ "Bear": {
+  "name": "Bear",
+  "description": "a bear",
+  "race": "blood",
+  "experience": 23,
+  "speed": 156,
+  "health": 25,
+  "flags": {
+   "summonable": 1,
+   "attackable": 1,
+   "hostile": 1,
+   "illusionable": 1,
+   "convinceable": 1,
+   "pushable": 0,
+   "canpushitems": 1,
+   "canpushcreatures": 0,
+   "targetdistance": 1,
+   "staticattack": 90,
+   "runonhealth": 0
+  },
+  "attacks": [
+   {
+    "name": "melee",
+    "interval": 2000,
+    "skill": 12,
+    "attack": 25
+   }
+  ],
+  "armor": 7,
+  "defense": 5,
+  "defenses": [],
+  "elements": {
+   "physical": 0,
+   "ice": 10
+  },
+  "immunities": [],
+  "voices": {
+   "interval": 5000,
+   "chance": 10,
+   "lines": [
+    "Grrrr",
+    "Groar"
+   ]
+  },
+  "summons": [],
+  "loot": [
+   {
+    "id": 2666,
+    "countmax": 4,
+    "chance": 40000
+   },
+   {
+    "id": 2671,
+    "countmax": 2,
+    "chance": 20000
+   },
+   {
+    "id": 5896,
+    "chance": 2000
+   }
+  ],
+  "note": "v0.7.139 (Claude): Tibia's bear (owner's model, 12/07/2026). Tibia values: 25 hp, 23 exp, speed 156; PROVISIONAL melee."
+ },
  "Cyclops": {
   "name": "Cyclops",
   "description": "a cyclops",
@@ -13693,7 +13758,15 @@ const CREATURE_TYPES = {
   'Dog':           { file: 'dog', size: { w: 0.95 }, radius: 0.28, hitY: 0.5 },                                       // 10 clips: idle, walk, run, tail wag...
   'Hyaena':        { file: 'hyena', size: { w: 1.25 }, radius: 0.32, hitY: 0.5, hop: true, bleach: true, preyEater: true },
   'Fawn':          { file: 'fawn', size: { h: 1.15 }, radius: 0.29, hitY: 0.6, hop: true, bleach: true },
-  'Rotworm':       { file: 'rotworm', size: { h: 1.0 }, radius: 0.38, hitY: 0.5, bleach: true },
+  // v0.7.139 (owner, 12/07/2026: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be
+  // pulsating like theyre swallowing, their bodies should move around like worms or caterpillars"): the owner's new rotworm
+  // (shrunk from 1.7 million to 18,000 triangles). burrow: the bottom third stays in the ground, in a ring of dirt, and it
+  // rises out when it appears; worm: mouth pumps, swallow bulge and caterpillar ripples run down the body, it sways (model units)
+  'Rotworm':       { file: 'rotworm', size: { h: 1.35 }, radius: 0.38, hitY: 0.6, bleach: true, burrow: { sink: 0.32 },
+                     worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
+  // v0.7.139 (owner: "use this as the bear"): the owner's bear, rigged like the grey wolf (dog clips) plus two rabbit clips
+  'Bear':          { file: 'bear', size: { w: 2.1 }, radius: 0.55, hitY: 0.55, preyEater: true,
+                     clips: { idle: 'dog_idle1', walk: 'dog_walk', run: 'dog_run', attack: 'dog_chigouliang', attack2: 'dog_dog_squat' } },
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake"): recoloured green by brightness and
   // slithering (vertex wave along the model's length: head at +z 0.95, tail at -0.95, model units)
   'Snake':         { file: 'snake', size: { w: 1.3 }, radius: 0.22, hitY: 0.4, bleach: true, recolor: [0x1d4a14, 0x8fd14a], slither: { head: 0.95, tail: -0.95, k: 7.5, amp: 0.11, idle: 0.025, rate: 2.2 } },
@@ -14025,20 +14098,49 @@ function makeChicken() {
   return { root, body, parts, mat, skeleton: [] };
 }
 
+// v0.7.139: the dirt ring round a burrowing creature (rotworm): a squashed lumpy torus
+const MOUND_GEO = (() => {
+  const g = new THREE.TorusGeometry(0.62, 0.32, 7, 18); g.rotateX(Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x); const k = 1 + Math.sin(a * 5) * 0.08 + Math.sin(a * 11 + 1) * 0.05; p.setXYZ(i, x * k, Math.max(0, p.getY(i)) * k, z * k); }
+  g.computeVertexNormals(); return g;
+})();
+const MOUND_MAT = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1, flatShading: true });
 // flesh rots away (noise discard), bleaches to bone, optional hue shift; works on any material
 const BONE_WHITE = new THREE.Color(0xefe8d8);
 function patchCreatureMat(m, hue = 0, face = null, T = null) {
   const u = { uDiss: { value: 0 }, uBleach: { value: 0 }, uHue: { value: hue }, uRot: { value: 0 } };
   // v0.7.135 (owner: "snakes need to be green and they need to slither like a snake instead of being still"): a static
   // model can slither (a wave runs down the body from head to tail in the vertex shader) and be recoloured by brightness
-  const sl = T && T.slither, rc = T && T.recolor;
+  const sl = T && T.slither, rc = T && T.recolor, wm = T && T.worm;
   if (sl) Object.assign(u, { uSlP: { value: 0 }, uSlA: { value: sl.idle || 0 } });
+  if (wm) Object.assign(u, { uWT: { value: 0 }, uWMove: { value: 0 }, uWLive: { value: 1 } });
   if (face) Object.assign(u, { uBlink: { value: 0 }, uMouth: { value: 0 }, uL0: { value: new THREE.Vector2() }, uL1: { value: new THREE.Vector2() }, uL2: { value: new THREE.Vector2() }, uL3: { value: new THREE.Vector2() }, uLC: { value: new THREE.Vector2() } });
   m.userData.cu = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', 'vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
     if (face) sh.vertexShader = faceShader(face) + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = faceMove(transformed);');
+    if (wm) {
+      // v0.7.139 (owner: "the rotworms need to look like theyre coming up out of the ground and their mouths need to be pulsating
+      // like theyre swallowing, their bodies should move around like worms or caterpillars"). Model units, before skinning:
+      // the mouth opens and closes; a swallow bulge runs from the mouth down the body; the body sways side to side more
+      // the higher up it is, and ripples (caterpillar rings) run along it, faster while it crawls.
+      const f = (x) => Number(x).toFixed(4), M = wm.mouth, A = wm.axis;
+      sh.vertexShader = 'uniform float uWT, uWMove, uWLive;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec3 mc = vec3(${f(M[0])}, ${f(M[1])}, ${f(M[2])}), ax = normalize(vec3(${f(A[0])}, ${f(A[1])}, ${f(A[2])}));
+          vec3 d = transformed - mc; float along = dot(d, ax); vec3 rad = d - ax * along; float rl = length(rad);
+          float mouthK = (1.0 - smoothstep(${f(wm.mouthR * 0.6)}, ${f(wm.mouthR * 1.5)}, rl)) * (1.0 - smoothstep(0.0, ${f(wm.mouthR * 1.2)}, abs(along)));
+          float gulp = sin(uWT * 3.2) * 0.5 + 0.5;
+          transformed += (rl > 1e-4 ? rad / rl : vec3(0.0)) * mouthK * (gulp - 0.35) * ${f(wm.mouthR * 0.35)} * uWLive;
+          float s = length(transformed - mc) / ${f(wm.len)};
+          float bulge = exp(-pow((s - fract(uWT * 0.32)) * 7.0, 2.0)) * ${f(wm.gulp)};
+          float rings = sin(s * 26.0 - uWT * (2.0 + uWMove * 6.0)) * ${f(wm.rings)} * (0.4 + uWMove);
+          transformed += objectNormal * (bulge + rings) * uWLive;
+          float hgt = clamp((transformed.y - ${f(wm.ymin)}) / ${f(wm.ymax - wm.ymin)}, 0.0, 1.0);
+          transformed.x += sin(uWT * 1.6 + transformed.y * 2.5) * ${f(wm.sway)} * hgt * hgt * (1.0 + uWMove) * uWLive;
+          transformed.z += sin(uWT * 1.1 + 1.3) * ${f(wm.sway * 0.5)} * hgt * hgt * uWLive; }`);
+    }
     if (sl) {
       // the body runs along the model's z (head at +z): side-to-side wave, stronger toward the tail, travelling tailward
       const f = (x) => Number(x).toFixed(4);
@@ -14069,7 +14171,7 @@ function patchCreatureMat(m, hue = 0, face = null, T = null) {
         if (uHue != 0.0)`);
     }
   };
-  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '');
+  m.customProgramCacheKey = () => 'creature-' + (m.isMeshStandardMaterial ? 's' : 'o') + (face ? '-face' : '') + (sl ? '-sl' + sl.k + sl.head : '') + (rc ? '-rc' + rc.join('.') : '') + (wm ? '-worm' + wm.len : '');
   return u;
 }
 // The bonelord's face, moved in the vertex shader (the model has no face bones): the middle eye's lids
@@ -14330,6 +14432,12 @@ class Creatures {
     try { m = await makeModelCreature(type); } finally { this.loading--; }
     const r = { model: true, root: m.root, body: m.body, mixer: m.mixer, actions: m.actions, height: m.height, hitH: m.height * (T.hitY || 0.55), cur: null, parts: {} };
     r.uniforms = m.mats.map((mat) => patchCreatureMat(mat, T.hue || 0, T.face || null, T));
+    if (T.burrow) {
+      // v0.7.139: it lives in the ground: a ring of churned dirt where it breaks the surface, and it rises out of it
+      const mound = new THREE.Mesh(MOUND_GEO, MOUND_MAT);
+      mound.scale.set(T.radius * 2.1, T.radius * 0.9, T.radius * 2.1); mound.position.y = -0.02; mound.receiveShadow = true;
+      r.root.add(mound); r.mound = mound; r.emerge = 0;
+    }
     this._play(r, r.actions.idle ? 'idle' : 'walk', 0);
     if (!r.actions.idle && r.actions.walk) r.actions.walk.timeScale = 0;
     return this._common(r, type, x, z, facing, atY);
@@ -14908,6 +15016,11 @@ class Creatures {
       r.mixer.update(dt);
       if (r.procDie) bodyFall(r,dt);
       if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
+      if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) un.uWLive.value *= Math.exp(-2 * dt);       // v0.7.139: a dead rotworm goes limp
+      if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
+        r.body.rotation.set(0, 0, 0);
+        r.body.position.y = Math.max(-(r.height || 1) * 0.85, (r.body.position.y || 0) - dt * 0.35);
+      }
       if (r.deadT > T_DISSOLVE) {
         const u = Math.min(1, (r.deadT - T_DISSOLVE) / (T_BONES - T_DISSOLVE));
         // only two-legged bodies rot down to the (human) skeleton model; four-legged and long bodies (sized by width: wolves,
@@ -15174,6 +15287,18 @@ class Creatures {
     const w = Math.min(1, r.speed * 0.8);
     let y = 0, rx = 0, rz = 0;
     if (T.face) this._animateFace(r, dt);
+    if (T.burrow) {
+      // v0.7.139: rises out of the ground over a second when it appears; the bottom of its body stays in the ground
+      r.emerge = Math.min(1, (r.emerge ?? 1) + dt / 1.2);
+      const e = 1 - Math.pow(1 - r.emerge, 3), h = r.height || 1;
+      r.burrowY = -T.burrow.sink * h - (1 - e) * h * 0.95;
+      if (r.mound) r.mound.scale.y = T.radius * 0.9 * (0.4 + 0.6 * e);
+    }
+    if (T.worm) {
+      r.wT = (r.wT || 0) + dt * (1 + r.speed * 0.8);
+      const mv = Math.min(1, r.speed / 1.0);
+      for (const un of r.uniforms) if (un.uWT) { un.uWT.value = r.wT; un.uWMove.value += (mv - un.uWMove.value) * Math.min(1, dt * 3); }
+    }
     if (T.slither) {
       // v0.7.135: the wave runs faster and wider while it moves, a lazy sway when it lies still
       const S = T.slither, mv = Math.min(1, r.speed / 1.2);
@@ -15193,7 +15318,7 @@ class Creatures {
     }
     if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3); const k = Math.sin(r.bite * Math.PI); rx -= 0.35 * k; r.body.position.z = r.radius * 0.4 * k; }
     else r.body.position.z = 0;
-    r.body.position.y = y;
+    r.body.position.y = y + (r.burrowY || 0);
     r.body.rotation.x = rx;
     r.body.rotation.z = rz + Math.sin(r.t * 40) * 0.08 * r.flinch / Math.max(1, r.radius);
     r.mixer.update(dt);
@@ -17296,11 +17421,29 @@ const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(
 return { get DUST() { return DUST; }, get ORB() { return ORB; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
+// ===== app/data/tokens.js
+__M["app/data/tokens.js"] = (() => {
+// v0.7.139 (owner, 12/07/2026: "i want these to be a mix of gold and silver and to be called Loot Tokens. theyre a seperate
+// currency than gold. is very similar to noxious tokens"). Like NoxiousOT's tokens: a real item you carry (0.05 oz each),
+// stacking in one backpack slot, kept apart from gold. How they are earned (events, trading) and spent (an item market,
+// NPC shops, addon crafting) is still being designed: see G:\Game Design\LootingLegends\DESIGN_loot_tokens.md.
+// Creatures do not drop them.
+const LOOT_TOKEN = 40209;
+const LOOT_TOKEN_FILE = 'assets/items/loot_token.glb';
+const TOKEN_GOODS = [
+  { id: LOOT_TOKEN, name: 'loot token', kind: 'currency', art: 'loot_token', icon: '🪙', weight: 0.05,
+    desc: 'A gold and silver Loot Token. A currency of its own, apart from gold, for trading with players and special shops.' },
+];
+
+return { get LOOT_TOKEN() { return LOOT_TOKEN; }, get LOOT_TOKEN_FILE() { return LOOT_TOKEN_FILE; }, get TOKEN_GOODS() { return TOKEN_GOODS; } };
+})();
+
 // ===== app/data/goods.js
 __M["app/data/goods.js"] = (() => {
 const { RUNES } = __M["app/data/runes.js"];
 const { CAPTURE_GOODS } = __M["app/data/capture.js"];
 const { FARM_TOOL_GOODS } = __M["app/game/farm-tools.js"];
+const { TOKEN_GOODS } = __M["app/data/tokens.js"];
 // Items you use rather than wear: potions, tools and materials. Ids, names and
 // weights are the server's (items.xml, Tibia 9.86); potion values follow the
 // server's potions script. art = the model in assets/items.glb (view/item-art.js).
@@ -17422,6 +17565,7 @@ const GOODS = [
   ...CAPTURE_GOODS,
   // v0.7.135 (owner): the rest of Stardew Valley's farm tools, plus milk and wool (game/farm-tools.js)
   ...FARM_TOOL_GOODS,
+  ...TOKEN_GOODS,
 ];
 
 // held-weapon models by item name (anything not listed keeps the built-in model)
@@ -18082,10 +18226,10 @@ return { get attachMapItems() { return attachMapItems; } };
 
 // ===== app/view/editor-library.js
 __M["app/view/editor-library.js"] = (() => {
-// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.17.html (editor v0.69.17). Do not edit by hand.
+// GENERATED by tools/sync-editor-library.mjs from Chocwit_Mirk_World_Editor_v0.69.18.html (editor v0.69.18). Do not edit by hand.
 // The World Editor's asset code, unchanged, so maps from the editor show the editor's own models in the game.
-const EDITOR_LIBRARY_VERSION = "0.69.17";
-const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.17.html";
+const EDITOR_LIBRARY_VERSION = "0.69.18";
+const EDITOR_LIBRARY_FILE = "Chocwit_Mirk_World_Editor_v0.69.18.html";
 function installEditorLibrary(THREE, root, report) {
   const window = root;
   try { (function () {
@@ -18098,7 +18242,7 @@ function installEditorLibrary(THREE, root, report) {
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.17';
+  CM.VERSION = '0.69.18';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -28451,6 +28595,8 @@ class Inventory {
 
   // ---- gold (loot) and blessings (Cipfried)
   get gold() { return this.L.gold || 0; }
+  // v0.7.139: Loot Tokens are an item (they weigh 0.05 oz), counted across the backpack and the chest
+  tokens(id) { const L = this.L, b = L.bag.includes(id) ? this.count(id) : 0; return b + (this.data.chest.includes(id) ? this.chestCount(id) : 0); }
   addGold(n) { this.L.gold = (this.L.gold || 0) + n; this.changed(); }
   spendGold(n) { if ((this.L.gold || 0) < n) return false; this.L.gold -= n; this.changed(); return true; }
   hasBless(i) { return (this.L.bless || []).includes(i); }
@@ -28601,6 +28747,7 @@ return { get TREE_VIEWBOX() { return TREE_VIEWBOX; }, get constellationTreeSvg()
 __M["app/ui/inventory-ui.js"] = (() => {
 // The inventory panel (I): legend + level, XP, attack skill, equipment,
 // backpack with a safe pocket, the shared chest and the legend switcher.
+const { LOOT_TOKEN } = __M["app/data/tokens.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
 const { CONSTELLATION, CONSTELLATION_ORIGIN, STAR_BY_ID, questPointBalance, starBlock } = __M["app/data/constellation.js"];
 const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX } = __M["app/game/inventory.js"];
@@ -28875,7 +29022,7 @@ class InventoryUI {
     const size = inv.bagSize();
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;
     const slots = `<div class="paperdoll">${slot('neck')}${slot('head')}${slot('pack')}${slot('weapon')}${slot('body')}${slot('shield')}${slot('ring')}${slot('legs')}${slot('safe')}
-      ${stat('Gold', inv.gold, 'Gold coins')}${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}</div>`;
+      <div class="pd-stat two" title="Gold coins, and Loot Tokens (a separate currency)"><small>Gold</small><b>${inv.gold}</b><small>Tokens</small><b>${inv.tokens(LOOT_TOKEN)}</b></div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}</div>`;
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
@@ -31432,8 +31579,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.138';
-const BUILD_DATE = '12/06/26';     // mm/dd/yy
+const VERSION = '0.7.139';
+const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -32072,7 +32219,8 @@ class Menu {
         this.button('ft-up', 'Upgrade every tool one tier', () => { F.up(); this.render(); }),
         this.button('ft-bless', 'Enchant every tool (random, replaces) + 3 orbs', () => { F.bless(); this.render(); }),
         this.button('ft-reset', 'Back to basic, no blessings', () => { F.reset(); this.render(); }),
-        { html: `<p class="note">${F.summary()}</p>` },
+        this.button('ft-tok', 'Give me 100 Loot Tokens', () => { F.tokens(100); this.render(); }),
+        { html: `<p class="note">${F.summary()} · Loot Tokens: ${F.tokenCount()}</p>` },
       ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (Rookgaard); this skips the cost.'));
     }
     if (this.tab === 'lab' && this.ctx.itemDb) {
@@ -35148,6 +35296,7 @@ const { migrateSavedIds } = __M["app/game/id-migrate.js"];
 const { underground } = __M["app/sim/levels.js"];
 const { NET, TRAINING_NET, SOUL_SHARD, NET_CATCHES, MAX_FOLLOWERS, QUEST_CHEST, catchCheck, filledShardOf, kindInShard, swept, netJob, openShardChest, questKill } = __M["app/data/capture.js"];
 const { makeCatchNet, shardFromGltf, SOUL_SHARD_FILE } = __M["app/view/catch-net.js"];
+const { LOOT_TOKEN, LOOT_TOKEN_FILE } = __M["app/data/tokens.js"];
 migrateSavedIds();        // item ids now match the Tibia 9.86 server: move old saves over first
 migrateHomeIsland();      // the Home Island moved onto the map (v0.7.12): move what was saved there
 
@@ -37606,6 +37755,10 @@ fishing.onResult = (id, info = {}) => {
 // (var: updateGear can run before this line during start-up)
 var catchNet = { out: false, model: null, swing: null, side: 1, holdT: 0, told: new Set() };   // eslint-disable-line no-var
 var shardGltf = null;   // eslint-disable-line no-var
+// v0.7.139: the owner's Loot Token coin (gold face, silver rim)
+fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+  .then((buf) => setFileModel('loot_token', buf)).then(() => { if (invUI.open) invUI.render(); })
+  .catch((e) => console.warn('[loot token] model not loaded:', e.message));
 fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('soul shard model', e));
@@ -37969,6 +38122,9 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   bless: () => { for (const k of Object.keys(FT.FARM_TOOLS)) if (FT.blessable(k)) FT.toolState(inv.L, k).b = FT.rollEnchant(k) || []; inv.give(FT.ORB, 3); inv.changed(); syncTools(); },
   reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
   summary: () => Object.keys(FT.FARM_TOOLS).map((k) => FT.toolName(inv.L, k)).join(' · '),
+  // v0.7.139: Loot Tokens for testing (how they are really earned is still being designed)
+  tokens: (n) => { if (!inv.give(LOOT_TOKEN, n)) { if (!inv.data.chest.includes(LOOT_TOKEN)) inv.data.chest.push(LOOT_TOKEN); inv.changed(); hud.toast('Backpack full.', 2); return; } hud.toast(n + ' Loot Tokens.', 2); },
+  tokenCount: () => inv.tokens(LOOT_TOKEN),
 };
 // v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")
 const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
