@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.152: the MIRN ring
+
+- `games/looting-legends-playtest/` now serves v0.7.152 (was v0.7.151). Keeps `noindex, nofollow`.
+  - **New ring, MIRN (Magic isnt real nerd):** while worn and charged, magic hurts you 90% less. Its charge runs down only while you wear it, about an hour.
+  - **Getting it:** Professor Nullius, a new NPC on the Hunting Island beach by the dock, doesn't believe in magic. Bring him 10 small stones, 5 wood and 3 meat and he gives you the ring.
+  - **Recharging:** when it's below half, he recharges it for a random errand of island materials.
+  - The quest log tracks the ring's charge and errands.
+- Rollback revision: `a92ccd5`.
+
 ## 2026-12-07 · Looting Legends v0.7.151: front flip and sneaking
 
 - `games/looting-legends-playtest/` now serves v0.7.151 (was v0.7.150). Keeps `noindex, nofollow`.
