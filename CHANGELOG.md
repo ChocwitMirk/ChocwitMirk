@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 16:50 ET — Claude 4 — Looting Legends v0.7.159
+- `games/looting-legends-playtest/index.html` → v0.7.159: on a controller, LB and RB each hold any spell or rune (picked from that bumper's wheel).
+
 ## 2026-12-07 16:30 ET — Claude 4 — Looting Legends v0.7.158
 - `games/looting-legends-playtest/index.html` → v0.7.158: callouts, pings, parties (friendly fire, shared exp), player hits in multiplayer, and the RB / LB / D-pad controller layout. `assets/characters/leafling/leafling_moves.glb` now also holds 8 callout gestures (298 KB).
 
