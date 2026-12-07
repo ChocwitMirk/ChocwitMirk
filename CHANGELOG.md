@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 15:40 ET — Claude 4 — Looting Legends v0.7.156
+- `games/looting-legends-playtest/index.html` → v0.7.156: drop a whole backpack, your grave on the map, the Beacon of the Fallen spell, the phoenix loot drop, swapped stone icons, the item name under the backpack, and no dark dot in first person.
+
 ## 2026-12-07 · GCA V1 v1.0.18 on the website: title music starts as early as the browser allows
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.18** (was v1.0.17). Keeps `noindex, nofollow`. Only this file changed.

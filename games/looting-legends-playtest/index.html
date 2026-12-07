@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.155 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.156 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9541,6 +9541,7 @@ class CharacterView {
     this.weights = {};
     this.calib = {};
     this.headHidden = false;
+    this._hh = { value: 0 };   // v0.7.156: 1 = first person, the head's skin isn't drawn (headMask)
     this.idleName = IDLE_CLIPS[0];
     this.placeholder();
   }
@@ -10104,10 +10105,7 @@ class CharacterView {
     // Paused (menu open): keep the last pose. three.js only rewrites a bone when its
     // animated value changes, so re-applying the arm/chest tweaks with no time passing
     // would stack them every frame and the arms would drift.
-    if (!(dt > 0)) {
-      if (this.headBone) this.headBone.scale.setScalar(s.hideHead ? 0.0001 : 1);
-      return;
-    }
+    if (!(dt > 0)) return;   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
     this.mixer.update(dt);
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
 
@@ -10120,10 +10118,58 @@ class CharacterView {
     // first person: hide the head so the camera never sees the inside of it
     if (this.headBone) {
       const hide = !!s.hideHead;
-      this.headBone.scale.setScalar(hide ? 0.0001 : 1);
+      // v0.7.156 (owner: "if you look down while punching ... i dont want this weird black dot thing"): the head used to be shrunk to
+      // a point, and the skin partly tied to it (neck, collar) bunched into a dark dot you could see looking down. Now the head's own
+      // skin simply isn't drawn (headMask: the shader skips what mostly follows the head bones), and what's attached to the head
+      // (hair, hats, eyes) is hidden. Nothing is shrunk, so the neck and shoulders keep their shape.
+      if (hide !== this.headHidden || (hide && (this._hmT = (this._hmT || 0) - dt) <= 0)) { this._hmT = 1; this.model.userData.headView = this._hh; headMask(this.model, this.headBone); }
+      this._hh.value = hide ? 1 : 0;
+      if (hide !== this.headHidden) for (const c of this.headBone.children) if (!c.isBone) { if (hide) { c.userData.fpWasVisible = c.visible; c.visible = false; } else if (c.userData.fpWasVisible !== undefined) { c.visible = c.userData.fpWasVisible; delete c.userData.fpWasVisible; } }
+      this.headBone.scale.setScalar(1);
       this.headHidden = hide;
     }
   }
+}
+
+// v0.7.156: lets a character's skinned meshes skip drawing the head. Every material gets the same code (so characters can share
+// shader programs safely) with its own uniforms: uHideHead (0 shows everything) and the skeleton indices of the head bone and
+// the bones under it. A vertex that is more than half head-weighted is "head"; its pixels are discarded when hidden.
+const HEAD_N = 8;
+function headMask(model, headBone) {
+  if (!model || !headBone) return;
+  const view = model.userData.headView;
+  model.traverse((m) => {
+    if (!m.isSkinnedMesh || !m.skeleton) return;
+    const set = new Set(); headBone.traverse((b) => { if (b.isBone) set.add(b); });
+    const idx = []; m.skeleton.bones.forEach((b, i) => { if (set.has(b) && idx.length < HEAD_N) idx.push(i); });
+    while (idx.length < HEAD_N) idx.push(-10);
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (!mat) continue;
+      const U = mat.userData.headMask || (mat.userData.headMask = { uHideHead: view, uHeadBones: { value: idx.slice() } });
+      U.uHeadBones.value = idx.slice();
+      if (mat.userData.headKey && mat.customProgramCacheKey === mat.userData.headKey) continue;
+      if (!mat.userData.headPatched) {
+        mat.userData.headPatched = true;
+        const prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = (sh, r) => {
+          if (prev) prev.call(mat, sh, r);
+          sh.uniforms.uHideHead = U.uHideHead; sh.uniforms.uHeadBones = U.uHeadBones;
+          sh.vertexShader = `uniform float uHeadBones[${HEAD_N}];\nvarying float vHeadW;\n` + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+  vHeadW = 0.0;
+  #ifdef USE_SKINNING
+  for (int i = 0; i < ${HEAD_N}; i++) { float b = uHeadBones[i];
+    vHeadW += (abs(skinIndex.x - b) < 0.5 ? skinWeight.x : 0.0) + (abs(skinIndex.y - b) < 0.5 ? skinWeight.y : 0.0)
+            + (abs(skinIndex.z - b) < 0.5 ? skinWeight.z : 0.0) + (abs(skinIndex.w - b) < 0.5 ? skinWeight.w : 0.0); }
+  #endif`);
+          sh.fragmentShader = 'uniform float uHideHead;\nvarying float vHeadW;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uHideHead > 0.5 && vHeadW > 0.5) discard;');
+        };
+      }
+      const pk = mat.customProgramCacheKey;
+      const key = () => (pk ? pk.call(mat) : '') + '|ll-headmask';
+      mat.customProgramCacheKey = key; mat.userData.headKey = key;
+      mat.needsUpdate = true;
+    }
+  });
 }
 
 return { get IDLE_CLIPS() { return IDLE_CLIPS; }, get CharacterView() { return CharacterView; } };
@@ -11017,6 +11063,7 @@ class Net {
       case 'bops': this._applyBuild(m, from); break;
       case 'fx': if (this.isHost) { m.id = from; this._relay(from, m); } this._replayFx(m); break;
       case 'pets': if (this.isHost) { m.id = from; this._relay(from, m); } this._applyPets(m.id, m); break;
+      case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
       default: break;
     }
   }
@@ -11128,6 +11175,10 @@ class Net {
     const o = opts ? { from: opts.from, to: opts.to, speed: opts.speed, fade: opts.fade } : undefined;
     this._broadcast({ t: 'anim', id: this.myId, n: name, l: !!loop, h: !!hold, o });
   }
+  // v0.7.156: a backpack put down (with what's in it) or taken, and phoenix chests opened, for everyone in the game
+  packOp(m) { if (this.on) this._broadcast({ t: 'pack', ...m }); }
+  packDrop(area, o) { this.packOp({ op: 'drop', area, o }); }
+  packTake(area, id) { this.packOp({ op: 'take', area, id }); }
   /** our look or clothes changed */
   sendLook() { if (this.on) this._broadcast({ t: 'hello', id: this.myId, ...this._me() }); }
 
@@ -17855,6 +17906,12 @@ const SPELLS = {
   // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
   magicRope: {
     name: 'Magic Rope', words: 'exani tera', group: 'support', lvl: 9, mana: 20, cooldown: 2, utility: 'rope', anyone: true,
+    sound: 'holy_light',
+  },
+  // v0.7.156 (owner): "a spell you can unlock for any class after lvl 8 that will put a beam of light from the sky to where your
+  // dead body was at similar to ark". Every class (anyone), level 8. A column of light over your newest body for 3 minutes.
+  beacon: {
+    name: 'Beacon of the Fallen', words: 'utevo mort lux', group: 'support', lvl: 8, mana: 30, cooldown: 10, utility: 'beacon', anyone: true,
     sound: 'holy_light',
   },
   practiseHealing: {
@@ -28820,6 +28877,193 @@ function scatterSmallStones(world, group, seed = 1) {
 return { get scatterStones() { return scatterStones; }, get SMALL_STONE() { return SMALL_STONE; }, get smallStoneMesh() { return smallStoneMesh; }, get scatterSmallStones() { return scatterSmallStones; } };
 })();
 
+// ===== app/view/loot-fx.js
+__M["app/view/loot-fx.js"] = (() => {
+// v0.7.156: lights and creatures for loot you go looking for.
+//   glowSprite: a soft flickering light (a dropped backpack that still holds things, the phoenix's chest)
+//   makeBeam:   the column of light from the sky over your body (the Beacon spell, like ARK's death beam)
+//   makePhoenix: the burning bird that crosses the sky every 30 minutes and drops a chest
+// None of these are real lights (no PointLight), so showing or hiding them never makes the shaders recompile.
+
+
+let GLOW_TEX = null;
+function glowTex() {
+  if (GLOW_TEX) return GLOW_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(0.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  GLOW_TEX = new THREE.CanvasTexture(c); GLOW_TEX.colorSpace = THREE.SRGBColorSpace;
+  return GLOW_TEX;
+}
+/** a soft additive glow (size in metres) */
+function glowSprite(color = 0xffc46a, size = 1.2) {
+  const m = new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
+  const s = new THREE.Sprite(m); s.scale.setScalar(size); s.renderOrder = 5; s.userData.lootGlow = true;
+  return s;
+}
+// a lantern's flicker: a few sines and a little noise, 0.55 to 1
+function flicker(t, seed = 0) {
+  const n = Math.sin(t * 7.3 + seed) * 0.5 + Math.sin(t * 13.1 + seed * 2.1) * 0.3 + Math.sin(t * 23.7 + seed * 0.7) * 0.2;
+  return 0.78 + n * 0.17 + (Math.random() - 0.5) * 0.08;
+}
+
+// ---- the beacon: a tall column of light, bright at the ground and fading into the sky
+const BEAM_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BEAM_FS = `uniform vec3 uColor; uniform float uA; uniform float uT; varying vec2 vUv;
+void main(){
+  float up = vUv.y;                                   // 0 at the ground, 1 at the top
+  float fade = pow(1.0 - up, 1.6) * 0.85 + 0.15 * (1.0 - up);
+  float edge = 1.0 - abs(sin(vUv.x * 3.14159 * 2.0)) * 0.25;
+  float ripple = 0.85 + 0.15 * sin(up * 90.0 - uT * 6.0);
+  gl_FragColor = vec4(uColor, uA * fade * edge * ripple);
+}`;
+function makeBeam(color = 0xfff0b0, height = 320) {
+  const g = new THREE.Group();
+  const mk = (r, a) => {
+    const mat = new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { uColor: { value: new THREE.Color(color) }, uA: { value: a }, uT: { value: 0 } } });
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, height, 20, 1, true).translate(0, height / 2, 0), mat);
+    m.frustumCulled = false; m.renderOrder = 6; m.userData.base = a; g.add(m); return m;
+  };
+  mk(0.35, 0.9); mk(0.9, 0.45); mk(1.8, 0.18);
+  // a bright pool where it meets the ground
+  const pool = glowSprite(color, 4.5); pool.position.y = 0.4; pool.material.opacity = 0.9; g.add(pool);
+  g.userData.beam = true;
+  g.userData.update = (t, k = 1) => {
+    for (const m of g.children) {
+      if (m.material.uniforms) { m.material.uniforms.uT.value = t; m.material.uniforms.uA.value = m.userData.base * k * (0.9 + 0.1 * Math.sin(t * 2.2)); }
+    }
+    pool.material.opacity = 0.75 * k * (0.85 + 0.15 * Math.sin(t * 3.1));
+  };
+  return g;
+}
+
+// ---- the phoenix: a long-tailed bird of fire, about 7 m across the wings
+function makePhoenix() {
+  const g = new THREE.Group();
+  const hot = new THREE.MeshBasicMaterial({ color: 0xffd25a, fog: false, side: THREE.DoubleSide });
+  const warm = new THREE.MeshBasicMaterial({ color: 0xff7a1a, fog: false, side: THREE.DoubleSide });
+  const deep = new THREE.MeshBasicMaterial({ color: 0xc9300f, fog: false, side: THREE.DoubleSide });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 9), hot); body.scale.set(0.8, 0.7, 2.0); g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), hot); head.position.set(0, 0.25, 1.3); g.add(head);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 6), deep); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.2, 1.7); g.add(beak);
+  // a wing: a fan of feathers from the shoulder (the pivot), drawn in the XZ plane
+  const wing = (side) => {
+    const pivot = new THREE.Group(); pivot.position.set(side * 0.35, 0.1, 0.2);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.5); shape.lineTo(1.4, 0.65); shape.lineTo(2.9, 0.3); shape.lineTo(3.6, -0.2);
+    shape.lineTo(2.9, -0.55); shape.lineTo(2.3, -0.9); shape.lineTo(1.6, -0.85); shape.lineTo(1.0, -1.1); shape.lineTo(0.4, -0.8); shape.lineTo(0, -0.4);
+    const geo = new THREE.ShapeGeometry(shape); geo.rotateX(Math.PI / 2); if (side < 0) geo.scale(-1, 1, 1);
+    const outer = new THREE.Mesh(geo, warm); pivot.add(outer);
+    const inner = new THREE.Mesh(geo, hot); inner.scale.set(0.6, 1, 0.6); inner.position.y = 0.02; pivot.add(inner);
+    g.add(pivot); return pivot;
+  };
+  const L = wing(-1), R = wing(1);
+  // the tail: three long streaming feathers
+  const tail = [];
+  for (let i = -1; i <= 1; i++) {
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 3.2).translate(0, -1.6, 0).rotateX(Math.PI / 2), i ? warm : deep);
+    t.position.set(i * 0.18, 0, -0.9); t.rotation.y = i * 0.18; g.add(t); tail.push(t);
+  }
+  // the glow round it, so it reads against a bright sky as well as at night
+  const halo = glowSprite(0xff9a3a, 9); halo.material.opacity = 0.55; g.add(halo);
+  g.traverse((o) => { o.frustumCulled = false; o.castShadow = false; o.renderOrder = 4; });
+  g.userData.update = (t) => {
+    const flap = Math.sin(t * 4.2) * 0.55;            // slow, heavy wing beats
+    L.rotation.z = flap; R.rotation.z = -flap;
+    tail.forEach((f, i) => { f.rotation.x = Math.sin(t * 3 + i) * 0.12; });
+    g.position.y += Math.sin(t * 4.2 - 1) * 0.01;
+    halo.material.opacity = 0.45 + 0.12 * Math.sin(t * 9);
+  };
+  return g;
+}
+
+return { get glowSprite() { return glowSprite; }, get flicker() { return flicker; }, get makeBeam() { return makeBeam; }, get makePhoenix() { return makePhoenix; } };
+})();
+
+// ===== app/game/phoenix.js
+__M["app/game/phoenix.js"] = (() => {
+// v0.7.156 (owner): "once every 30 minutes there should be an phoenix loot drop thats always somewhere random on the map. it
+// flys across the map and drops a chest from the sky that disappears after the first person opens it. they only last until
+// the next one is dropped from the sky. This isnt announced but you can see the bird flying across the sky and it always flys
+// in a straight line so you can try to hunt down the loot drop. on the tutorial island it will only drop it around the hunting
+// island area not on your home island spot. Same with once we design mainland, the pheonix will never visit your home island,
+// only the hunting areas"
+//
+// The schedule runs on real time (Date.now), the same for every player, so in a shared game everyone sees the same bird and
+// the same chest. Drop k happens at k * 30 min plus a few minutes (seeded by k), at a spot and heading seeded by k and the area.
+// main.js picks the spot (it knows the map) and does the drawing; this file is the timing, the path and the loot.
+
+const PHOENIX = {
+  every: 30 * 60e3,        // one drop every 30 minutes
+  jitter: 5 * 60e3,        // ...at a seeded moment in the first 5 minutes of its half hour
+  speed: 26,               // m/s across the sky
+  alt: 70,                 // metres above the drop spot
+  reach: 560,              // it is in the sky this far before and after the drop spot (about 21 s each way)
+  fall: 7,                 // seconds the chest takes to come down
+  areas: ['island', 'rookgaard'],   // where it flies (main.js keeps it to the hunting grounds: never a home island)
+};
+const KEY = 'll-phoenix-v1';
+
+// a small seeded random (mulberry32)
+function seeded(n) {
+  let a = (n >>> 0) || 1;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const hashStr = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/** drop number k's moment (ms) */
+function dropTime(k) { return k * PHOENIX.every + Math.floor(seeded(k * 7919 + 13)() * PHOENIX.jitter); }
+/** the drop that is current at `now`: the latest one whose moment has come (its chest stands until the next drop) */
+function currentDrop(now) {
+  let k = Math.floor(now / PHOENIX.every);
+  if (dropTime(k) > now) k--;
+  return k;
+}
+/** the random numbers for drop k in an area (the same for everyone) */
+function dropRandom(k, area) { return seeded(k * 2654435761 ^ hashStr(area)); }
+
+/** the bird's place at time `now` for a drop at spot P (with its heading); null when it isn't in the sky */
+function birdAt(drop, now) {
+  const dt = (now - drop.t) / 1000, lead = PHOENIX.reach / PHOENIX.speed;
+  if (dt < -lead || dt > lead) return null;
+  const d = dt * PHOENIX.speed;
+  return { x: drop.x + Math.sin(drop.heading) * d, y: drop.y + PHOENIX.alt, z: drop.z + Math.cos(drop.heading) * d, heading: drop.heading, dt };
+}
+/** where the falling chest is (null before the drop; landed: true once it's down) */
+function chestAt(drop, now) {
+  const dt = (now - drop.t) / 1000;
+  if (dt < 0) return null;
+  if (dt >= PHOENIX.fall) return { x: drop.x, y: drop.y, z: drop.z, landed: true };
+  const k = dt / PHOENIX.fall, e = 1 - (1 - k) * (1 - k);           // drops fast, then slows near the ground
+  return { x: drop.x, y: drop.y + PHOENIX.alt * (1 - e), z: drop.z, landed: false };
+}
+
+/** what's in a phoenix chest (seeded per drop): coins, potions and now and then something better. PROVISIONAL */
+function phoenixLoot(k, area) {
+  const r = seeded(k * 104729 ^ hashStr(area + '-loot'));
+  const out = [{ id: 2148, n: 80 + Math.floor(r() * 170) }];               // gold coins
+  if (r() < 0.35) out.push({ id: 2152, n: 1 + Math.floor(r() * 2) });      // platinum coins
+  out.push({ id: r() < 0.5 ? 7618 : 7620, n: 2 + Math.floor(r() * 3) });   // health or mana potions
+  if (r() < 0.5) out.push({ id: 8704, n: 2 + Math.floor(r() * 4) });       // small health potions
+  return out;
+}
+
+// which drops have been opened (so a reload doesn't bring a chest back): { 'area:k': true }, only the last few kept
+const opened = {
+  data: (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } })(),
+  has(area, k) { return !!this.data[area + ':' + k]; },
+  mark(area, k) {
+    this.data[area + ':' + k] = true;
+    const keys = Object.keys(this.data); if (keys.length > 40) for (const old of keys.slice(0, keys.length - 40)) delete this.data[old];
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
+  },
+};
+
+return { get PHOENIX() { return PHOENIX; }, get seeded() { return seeded; }, get dropTime() { return dropTime; }, get currentDrop() { return currentDrop; }, get dropRandom() { return dropRandom; }, get birdAt() { return birdAt; }, get chestAt() { return chestAt; }, get phoenixLoot() { return phoenixLoot; }, get opened() { return opened; } };
+})();
+
 // ===== app/game/mirn.js
 __M["app/game/mirn.js"] = (() => {
 // v0.7.152 (owner, 12/07/2026: "There needs to be a ring you can find thats called "MIRN (Magic isnt real nerd)" and it gives you
@@ -29675,13 +29919,26 @@ const { constellationTree, TREE_VIEWBOX } = __M["app/ui/constellation-tree.js"];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// v0.7.156: the yes / no box for dropping a backpack with things in it
+if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) {
+  const st = document.createElement('style'); st.id = 'inv-ask-css';
+  st.textContent = `.inv-ask{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,2,.55);z-index:5}
+.inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
+.pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
+.ico-small{font-size:.68em;display:inline-block;transform:translateY(8%)}
+.inv-ask button.pfocus,.inv-ask button:hover{background:#8a6a32;color:#fff}`;
+  document.head.appendChild(st);
+}
+// v0.7.156: icons drawn a size smaller (the small stone, so it reads apart from the stone)
+const SMALL_ICON = new Set([1294]);
 class InventoryUI {
-  constructor(inv, { onDrop, onLegend, toast, areaName, legendName, onClose, canUseClass, completedMissions, chestAccess }) {
+  constructor(inv, { onDrop, onDropPack, onLegend, toast, areaName, legendName, onClose, canUseClass, completedMissions, chestAccess }) {
     this.canUseClass = canUseClass; this.completedMissions = completedMissions;
     this.chestAccess = chestAccess || (() => '');   // '' when the chest can be opened here, else why not
     this.tab = 'equipment'; this.star = 'stride';
     this.onClose = onClose;
-    this.onDrop=onDrop;this.inv = inv; this.onLegend = onLegend; this.toast = toast; this.areaName = areaName; this.legendName = legendName;
+    this.onDrop=onDrop;this.onDropPack=onDropPack;this.inv = inv; this.onLegend = onLegend; this.toast = toast; this.areaName = areaName; this.legendName = legendName;
     this.open = false; this.chestOpen = false; this.charactersOpen = false;
     const el = document.createElement('aside'); el.id = 'inv'; el.hidden = true;
     el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -29732,8 +29989,10 @@ class InventoryUI {
   // controller: D-pad moves a highlight over the buttons, A clicks, X right-clicks (safe pocket), B closes
   pad(p) {
     if (!this.open) return;
+    // v0.7.156: the "drop your backpack?" box takes the controller while it's up (B = no)
+    if (this.ask && p.back) { this.ask = null; this.render(); return; }
     if (p.back) { this.show(false); if (this.onClose) this.onClose(); return; }
-    const btns = [...this.el.querySelectorAll('[data-a]')];
+    const btns = this._btns();
     if (!btns.length) return;
     this.pi = Math.max(0, Math.min(btns.length - 1, this.pi || 0));
     const cur = btns[this.pi];
@@ -29754,6 +30013,7 @@ class InventoryUI {
     if (p.left) pick(-1, 0); if (p.right) pick(1, 0); if (p.up) pick(0, -1); if (p.down) pick(0, 1);
     const fire = (right) => { const b = btns[this.pi]; if (b) this._click({ target: b, preventDefault() {}, shiftKey: false }, right); };
     const selected = btns[this.pi].dataset.a;
+    if (p.drop && selected === 'slot:pack' && !this.ask) { this.dropPack(); return; }   // v0.7.156: Y on the backpack slot
     if (p.drop && selected?.startsWith('bag:')) {
       this.toast(this.onDrop(Number(selected.slice(4))));
       this.render();
@@ -29770,11 +30030,28 @@ class InventoryUI {
     }
     this.highlight(!!p.scroll);
   }
+  _btns() { return [...this.el.querySelectorAll(this.ask ? '.inv-ask [data-a]' : '[data-a]')]; }
+  // v0.7.156 (owner): "you should be able to drop your whole backpack on the ground with all the inventory in it... If the
+  // backpack is not empty, it should always ask you if youre sure". main.js does the dropping (onDropPack): it returns
+  // { ask: text } when it wants a yes first, or a message.
+  dropPack(sure = false) {
+    if (!this.onDropPack) return;
+    const r = this.onDropPack(sure);
+    if (r && r.ask) { this.ask = { text: r.ask }; this.pi = 1; this.render(); return; }
+    this.ask = null;
+    if (r) this.toast(r);
+    this.render();
+  }
   highlight(scrolling = false) {
-    const btns = [...this.el.querySelectorAll('[data-a]')];
+    const btns = this._btns();
     btns.forEach((b, i) => b.classList.toggle('pfocus', i === (this.pi || 0) && this.padMode));
     const b = btns[this.pi || 0]; let text=this.el.querySelector('.pad-item-info');
-    if(!text){text=document.createElement('div');text.className='pad-item-info';this.el.append(text);}
+    if(!text){text=document.createElement('div');text.className='pad-item-info';}
+    // v0.7.156 (owner: "the name of the items needs to show up directly under the inventory you are looking in not at the bottom of
+    // the page"): the name sits right under the section the highlight is in (the backpack, the equipment slots, the chest...)
+    const sec = b && this.padMode && !this.ask ? (b.closest('.container, .slots, .bgrid.chest, .legends, .inv-map, .inv-tabs') || b.parentElement) : null;
+    if (sec && sec.nextSibling !== text) sec.after(text);
+    else if (!sec && !text.parentNode) this.el.append(text);
     text.textContent=this.padMode && b ? b.title : '';text.hidden=!text.textContent;
     // only bring the highlight into view when it moves (v0.7.148: so the right stick can scroll away from it)
     if (b && this.padMode && !scrolling && this._shownPi !== this.pi) b.scrollIntoView({ block: 'nearest' });
@@ -29801,6 +30078,8 @@ class InventoryUI {
     e.preventDefault();
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
+    if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
+    if (this.ask) return;
     if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
     else if (a === 'mapzoom' && this.automap) {                       // v0.7.108: the map's zoom, 1 to 6 pixels a metre
       const Z = [1, 2, 3, 4, 6], k = Z.indexOf(this.automap.zoom);
@@ -29826,7 +30105,8 @@ class InventoryUI {
         if (it && it.kind && this.onUse) msg = this.onUse(i, it);
         else msg = inv.equipFromBag(i);
       }
-    } else if (a === 'slot') msg = inv.unequip(v);
+    } else if (a === 'slot' && v === 'pack' && (e.shiftKey || right)) { this.dropPack(); return; }   // v0.7.156: drop the whole backpack
+    else if (a === 'slot') msg = inv.unequip(v);
     else if (a === 'chest') msg = this.chestAccess() || inv.fromChest(i);
     else if (a === 'chestToggle') {
       // v0.7.92 (owner): the chest isn't in the inventory until you open it with the action button next to it;
@@ -29938,7 +30218,7 @@ class InventoryUI {
     const frac = Math.max(0, Math.min(1, (L.exp - lo) / Math.max(1, hi - lo)));
     const leg = LEGENDS.find((l) => l.key === inv.current);
     // a picture of the model when one has been drawn, else the emoji; stacks show their count
-    const pic = (it, n = 1) => { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img" src="${u}" alt="">` : it.icon; };
+    const pic = (it, n = 1) => { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img" src="${u}" alt="">` : SMALL_ICON.has(it.id) ? `<span class="ico-small">${it.icon}</span>` : it.icon; };
     const icon = (id, n = 1) => { const it = itemById(id); return it ? `<span class="ico">${pic(it, n)}</span>${n > 1 ? `<i class="cnt">${n}</i>` : ''}` : ''; };
     const tip = (id) => { const it = itemById(id); return it ? esc(it.name + (describe(it) ? ' — ' + describe(it) : '')) : ''; };
     // v0.7.116 (owner: "the inventory of the equipment you're currently wearing needs cleaned up to look more similar to
@@ -29995,7 +30275,7 @@ class InventoryUI {
           <div class="bgrid cont-grid" data-drop="bag:0">${bag}</div>
           <p class="inv-hint">${packNote}</p>
         </div>
-        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for safe pocket · Y to drop" : "Click to use or equip · Drag to wear · Right-click to protect · Shift-click to drop"}</p>
+        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for safe pocket · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click to protect · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
@@ -30004,7 +30284,8 @@ class InventoryUI {
         ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit ${this.outfitOpen ? '▴' : '▾'}</button>
         ${this.outfitOpen && this.outfitHtml ? `<div class="inv-outfit">${this.outfitHtml()}</div>` : ''}`}
-      </div>`;
+      </div>${this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
+        <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
     if (focus) {
@@ -32605,7 +32886,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.155';
+const VERSION = '0.7.156';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33796,6 +34077,14 @@ class Automap {
       const qx = Math.round((m.x - cx) * scale + W / 2), qz = Math.round((m.z - cz) * scale + Hh / 2), r = Math.max(2, Math.round(scale * 0.9));
       ctx.fillStyle = m.color; ctx.fillRect(qx - r, qz - r, r * 2, r * 2);
     }
+    // v0.7.156: pins that always show (your body: a skull and crossbones until it rots away); off the edge they sit at the edge
+    for (const pin of (typeof this.pins === 'function' ? this.pins() : []) || []) {
+      if (cave && !pin.under) continue;
+      let qx = (pin.x - cx) * scale + W / 2, qz = (pin.z - cz) * scale + Hh / 2;
+      const edge = qx < 9 || qz < 9 || qx > W - 9 || qz > Hh - 9;
+      qx = Math.max(9, Math.min(W - 9, qx)); qz = Math.max(9, Math.min(Hh - 9, qz));
+      drawSkull(ctx, Math.round(qx), Math.round(qz), edge ? 0.8 : 1);
+    }
     // you: Tibia's white cross
     const px = Math.round((A.pos.x - cx) * scale + W / 2), pz = Math.round((A.pos.z - cz) * scale + Hh / 2), s = Math.max(3, Math.round(scale * 1.5));
     ctx.fillStyle = '#fff'; ctx.fillRect(px - s, pz - 1, s * 2 + 1, 3); ctx.fillRect(px - 1, pz - s, 3, s * 2 + 1);
@@ -33804,6 +34093,19 @@ class Automap {
       ctx.lineTo(px + Math.sin(opts.facing) * s * 2.6, pz + Math.cos(opts.facing) * s * 2.6); ctx.stroke();
     }
   }
+}
+// a small skull and crossbones, about 16 px, centred on (x, y)
+function drawSkull(ctx, x, y, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-7, 3); ctx.lineTo(7, 9); ctx.moveTo(7, 3); ctx.lineTo(-7, 9); ctx.stroke();
+  ctx.strokeStyle = '#f2ead8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-7, 3); ctx.lineTo(7, 9); ctx.moveTo(7, 3); ctx.lineTo(-7, 9); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, -2, 6.6, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-4.4, 0, 8.8, 6.4);
+  ctx.fillStyle = '#f2ead8'; ctx.beginPath(); ctx.arc(0, -2, 5.4, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-3.4, 1, 6.8, 4.6);
+  ctx.fillStyle = '#1a0f05'; ctx.beginPath(); ctx.arc(-2.2, -2.2, 1.6, 0, Math.PI * 2); ctx.arc(2.2, -2.2, 1.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(-0.6, 0.6, 1.2, 1.4);
+  ctx.restore();
 }
 
 return { get MAP_COLORS() { return MAP_COLORS; }, get buildAutomap() { return buildAutomap; }, get Automap() { return Automap; } };
@@ -35159,12 +35461,12 @@ class Carry {
   }
   save() {
     if (!this.area) return;
-    this.data[this.area] = this.objs.filter((o) => !o.animal && !o.egg && !o.gone).map((o) => ({ id: o.id, kind: o.kind, item: o.item, n: o.n, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2), a: +(o.a || 0).toFixed(2), held: o === this.held || undefined }));
+    this.data[this.area] = this.objs.filter((o) => !o.animal && !o.egg && !o.gone).map((o) => ({ id: o.id, kind: o.kind, item: o.item, n: o.n, inside: o.inside, until: o.until, by: o.by, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2), a: +(o.a || 0).toFixed(2), held: o === this.held || undefined }));
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
   }
   hasSaved(area) { return !!this.data[area]; }
   spawnSaved(s) {
-    if (s.item) return this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, save: false });
+    if (s.item) return this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, save: false, inside: s.inside, until: s.until, by: s.by });
     return this.addProp(s.kind, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false });
   }
   groundAt(x, z, y = 50) { const h = this.world.surfaceAt(x, z, y).h; return h > -1e3 ? h : 0; }
@@ -35183,6 +35485,8 @@ class Carry {
     else mesh = PROPS.sack.make();
     mesh.traverse((m) => { if (m.isMesh) m.castShadow = true; });
     const obj = { id: o.id || newId('item'), kind: 'item', item: id, n, name: (n > 1 ? n + ' × ' : '') + it.name, weight: Math.max(0.2, (it.weight || 1) * n / 35), mesh, x, z, y: o.y ?? this.groundAt(x, z), a: Math.random() * 6.28, pickup: !!o.pickup };
+    // v0.7.156: a dropped backpack with things in it: inside = [{ id, n }], until = the game time it crumbles, by = who dropped it
+    if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
   }
   add(obj, save = true) {
@@ -36958,6 +37262,8 @@ const { attachLibraryObjects } = __M["app/view/library-objects.js"];
 const { Fishing } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
+const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"];   // v0.7.156
+const { PHOENIX, currentDrop, dropTime, dropRandom, birdAt, chestAt, phoenixLoot, opened: phoenixOpened } = __M["app/game/phoenix.js"];
 const { MIRN, MIRN_FULL, MIRN_CUT, mirnState, mirnActive, mirnMinutes, mirnTalk, makeMirnRing } = __M["app/game/mirn.js"];
 const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
@@ -37625,6 +37931,8 @@ function castSpell(slot) {
   // v0.7.114: Magic Rope only works standing on a rope spot (Tibia: "Sorry, not possible." and no mana spent)
   const ropeSpot = sp.utility === 'rope' ? caveWays.find((w) => w.out.rope && Math.hypot(ctrl.pos.x - w.b.x, ctrl.pos.z - w.b.z) < 1.7 && Math.abs(ctrl.pos.y - w.b.y) < 1.6) : null;
   if (sp.utility === 'rope' && !ropeSpot) { hud.toast('Sorry, not possible. Stand on a rope spot, under a hole in the roof.', 1.8); return; }
+  // v0.7.156: the Beacon needs a body of yours on this map (no mana spent otherwise)
+  if (sp.utility === 'beacon') { const g = myNewestGrave(); if (!g || g.area !== areaKey) { hud.toast(!g ? 'You have no body lying anywhere.' : 'Your body lies on another map. Cast it there.', 2); return; } }
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -37639,6 +37947,7 @@ function castSpell(slot) {
     else sfx.play(sp.sound || spellSound(sp));
   }
 
+  if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
   if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
@@ -37725,12 +38034,12 @@ function hotkeys() {
   const k = classKey();
   if (!Array.isArray(hotkeyStore[k]) || hotkeyStore[k].length !== 8) hotkeyStore[k] = JSON.parse(JSON.stringify(DEFAULT_HOTKEYS[k] || DEFAULT_HOTKEYS.none));
   // v0.7.49 (owner): a Human can't use (or hotkey) any spell but the two practice spells
-  if (k === 'none') hotkeyStore[k] = hotkeyStore[k].map((h) => (h && h.k === 'spell' && !/^practise/.test(h.id) ? null : h));
+  if (k === 'none') hotkeyStore[k] = hotkeyStore[k].map((h) => (h && h.k === 'spell' && !/^practise/.test(h.id) && !(SPELLS[h.id] && SPELLS[h.id].anyone) ? null : h));   // v0.7.156: spells for everyone stay
   return hotkeyStore[k];
 }
 function saveHotkeys() { try { localStorage.setItem(HOTKEY_KEY, JSON.stringify(hotkeyStore)); } catch (_) {} }
 function setHotkey(i, v) {
-  if (v && classKey() === 'none' && /^spell:/.test(v) && !/^spell:practise/.test(v)) { hud.toast('A Human can only hotkey Practice Light and Practice Healing.', 1.8); return; }
+  if (v && classKey() === 'none' && /^spell:/.test(v) && !/^spell:practise/.test(v) && !(SPELLS[v.slice(6)] && SPELLS[v.slice(6)].anyone)) { hud.toast('A Human can only hotkey Practice Light and Practice Healing.', 1.8); return; }
   const hk = hotkeys();
   hk[i] = v ? { k: v.split(':')[0], id: v.split(':')[1] } : null;
   saveHotkeys();
@@ -38748,7 +39057,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
     labels: DIR_LABEL,
     options: () => [['', '— empty —'],
-      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
+      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'beacon'])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
       ...RUNES.map((r) => ['rune:' + r.id, r.name + ' (rune)']),
       ...GOODS.filter((g) => g.kind !== 'material').map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')'])],
     set: (i, v) => setHotkey(i, v),
@@ -38968,7 +39277,20 @@ inv.onLevelUp = (level, previous) => {
   spellFx.celebrateLevel(chestPos(1.25), milestone);
   spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
   hud.toast('You advanced to level ' + level + '. Press K to spend your skill point.', 3);
+  if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
 };
+// v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
+function giveBeaconHotkey(say) {
+  if (inv.level < SPELLS.beacon.lvl) return;
+  const k = classKey(), L = inv.L, done = L.beaconHk || (L.beaconHk = {});
+  if (done[k]) return;
+  const hk = hotkeys();
+  done[k] = true; inv.save();
+  if (hk.some((h) => h && h.k === 'spell' && h.id === 'beacon')) return;
+  const i = hk.findIndex((h) => !h);
+  if (i >= 0) { hk[i] = { k: 'spell', id: 'beacon' }; saveHotkeys(); }
+  if (say) hud.toast(i >= 0 ? 'New spell: Beacon of the Fallen. It lights a beam over your body after you die. It\'s on your spell wheel.' : 'New spell: Beacon of the Fallen. Put it on your wheel in Menu → Hotkeys.', 4);
+}
 inv.setLegend(state.outfit);
 // v0.7.140: gold used to be a plain number; now it's coins in the backpack. An old count goes to the bank (it may not fit)
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
@@ -38979,6 +39301,7 @@ const invUI = new InventoryUI(inv, {
   chestAccess: () => chestAccess(),
   onClose: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   onLegend: (k) => setOutfit(k),
+  onDropPack: (sure) => dropPack(sure),   // v0.7.156
   onDrop: (index) => {
     const id=inv.L.bag[index],it=itemById(id);
     if(!it)return 'That slot is empty.';
@@ -38990,7 +39313,7 @@ const invUI = new InventoryUI(inv, {
     else {
       // v0.7.124: items stay on the ground until the area holds DROP_CAP of them; then the oldest loose item crumbles away
       // (Tibia-style decay), so dropping always works and the area never fills with more than DROP_CAP meshes
-      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held);
+      const loose=carry.objs.filter(o=>o.kind==='item'&&o!==carry.held&&!o.inside);   // v0.7.156: a full backpack never crumbles this way
       let crumbled=0;
       while(loose.length>=DROP_CAP){const old=loose.reduce((a,b)=>dropAge(a)>=dropAge(b)?a:b);loose.splice(loose.indexOf(old),1);carry.remove(old);crumbled++;}
       if(!carry.addItem(id,n,x,z,{y}))return 'Could not place the item.';
@@ -39044,7 +39367,11 @@ invUI.iconFor = (it, n = 1) => {
   // v0.7.104: the net and the soul shards (the owner's Aethercore Shard model; a filled one glows brighter)
   if (it.id === NET || it.id === TRAINING_NET) return modelIcon('catch-net', () => makeCatchNet());
   if (it.id === BLUEBERRY_ITEM) return modelIcon('blueberries', () => makeBlueberryCluster());   // v0.7.128
-  if (it.id === SMALL_STONE) return modelIcon('small-stone', () => smallStoneMesh(6));   // v0.7.145
+  // v0.7.156 (owner: "the normal stone and small stones need to switch sprites for the inventory sprite only, and make the new small
+  // stone sprite (the old stone sprite) a little smaller"): the stone (90012) gets the rendered stone picture; the small stone shows
+  // the stone emoji, drawn smaller (inventory-ui.js SMALL_ICON)
+  if (it.id === 90012) return modelIcon('small-stone', () => smallStoneMesh(6));
+  if (it.id === SMALL_STONE) return null;
   if (it.id === MIRN) return modelIcon('mirn-ring', () => { const g = makeMirnRing(THREE); g.rotation.x = 0.5; g.scale.setScalar(3); return g; });   // v0.7.152
   if (it.kind === 'shard') return shardGltf ? modelIcon(it.glow ? 'soul-shard-full' : 'soul-shard', () => shardFromGltf(shardGltf, !!it.glow)) : null;
   requestBundledItem(it.id);
@@ -40124,6 +40451,226 @@ function updateMirn(dt) {
   if (s.left <= 0) { hud.toast('Your MIRN ring is drained. Professor Nullius on the Mainland can recharge it.', 4); inv.changed(); }
   if ((mirnSaveT -= dt) <= 0) { mirnSaveT = 15; inv.changed(); }
 }
+// ======================================================================================================
+// v0.7.156: dropping a whole backpack, your grave on the map, the Beacon spell and the phoenix's loot drop
+// ======================================================================================================
+const gameNow = () => clock.now() + (settings.data.dayOffset || 0);   // game time (s): the sky's clock, so a night's sleep counts
+const PACK_DAYS = 7;                                                   // a dropped backpack with things in it lasts 7 game days
+const packLeft = (o) => Math.max(0, (o.until || 0) - gameNow());
+// ---- dropping the backpack you wear, with everything in it (inventory: shift-click / Y on the backpack slot)
+function dropPack(sure) {
+  const L = inv.L, packId = L.equip.pack, pk = packId && itemById(packId);
+  if (!pk) return 'You aren\'t wearing a backpack. (The pack you start with can\'t come off.)';
+  if (health.dead) return null;
+  const inside = L.bag.map((id, i) => ({ id, n: inv.slotCount(i) })).filter((e) => itemById(e.id) && e.n > 0);
+  const things = inside.length;
+  if (inside.length && !sure) return { ask: `Drop your ${pk.name} with ${things === 1 ? 'the 1 thing' : 'all ' + things + ' things'} in it? It stays on the ground for ${PACK_DAYS} game days, and anyone can pick it up.` };
+  const P = ctrl.pos;
+  let x = P.x + 1.1 * Math.sin(ctrl.facing), z = P.z + 1.1 * Math.cos(ctrl.facing), y = world.surfaceAt(x, z, P.y + 1).h;
+  if (!Number.isFinite(y) || Math.abs(P.y - y) > 1.2 || carry._blocked(x, z, y)) { x = P.x; z = P.z; y = P.y; }   // no room ahead: at your feet
+  const until = gameNow() + PACK_DAYS * DAY_SECS, by = playerName();
+  const o = carry.addItem(packId, 1, x, z, { y, inside: inside.length ? inside : null, until: inside.length ? until : undefined, by });
+  if (!o) return 'Could not put it down here.';
+  L.bag = []; L.stack = {}; delete L.equip.pack;
+  inv.changed(); updateGear();
+  if (net && net.on) net.packDrop(areaKey, { id: o.id, item: packId, x, y, z, inside: o.inside, until: o.until, by });
+  return inside.length ? `You put down your ${pk.name} with ${things} thing${things === 1 ? '' : 's'} in it.` : `You put down your ${pk.name}.`;
+}
+// taking a full backpack. Back free: you put it on, and everything in it is yours (anything that still doesn't fit is left
+// lying there). Wearing one already: you take what fits into yours, and the rest stays in the bag on the ground.
+function takePack(o) {
+  const L = inv.L, pk = itemById(o.item);
+  const wore = !L.equip.pack;
+  if (wore) L.equip.pack = o.item;
+  const left = [];
+  let got = 0;
+  for (const e of o.inside || []) { if (inv.give(e.id, e.n)) got++; else left.push(e); }
+  inv.changed(); updateGear();
+  if (wore) {
+    carry.remove(o);
+    for (const e of left) carry.addItem(e.id, e.n, o.x + (Math.random() - 0.5) * 0.8, o.z + (Math.random() - 0.5) * 0.8, {});
+    hud.toast(`You put on the ${pk.name}.` + (left.length ? ` ${left.length} thing${left.length === 1 ? '' : 's'} didn't fit and lie${left.length === 1 ? 's' : ''} on the ground.` : ''), 2.4);
+  } else if (left.length) {
+    o.inside = left; carry.save();
+    hud.toast(`${got ? 'You take what fits.' : 'Your backpack is full.'} ${left.length} thing${left.length === 1 ? ' is' : 's are'} still in the ${pk.name}.`, 2.4);
+    if (net && net.on) net.packDrop(areaKey, { id: o.id, item: o.item, x: o.x, y: o.y, z: o.z, inside: left, until: o.until, by: o.by, update: true });
+    return true;
+  } else {
+    carry.remove(o);
+    const kept = inv.give(o.item, 1);
+    if (!kept) carry.addItem(o.item, 1, o.x, o.z, { y: o.y });   // the empty bag stays on the ground
+    hud.toast(`You empty the ${pk.name} into your own backpack${kept ? ' and take it too' : ''}.`, 2.2);
+  }
+  if (net && net.on) net.packTake(areaKey, o.id);
+  return true;
+}
+// the soft flicker over full backpacks when you come close, and backpacks that have lain there too long crumble
+let packT = 0;
+function updatePacks(dt) {
+  const t = performance.now() / 1000;
+  packT -= dt;
+  for (const o of carry.objs) {
+    if (!o.inside || o.gone) continue;
+    if (packT <= 0 && o.until && gameNow() > o.until) { carry.remove(o); continue; }
+    if (!o.glow) { o.glow = glowSprite(0xffc46a, 1.3); o.glow.position.y = 0.32; o.mesh.add(o.glow); o.seed = Math.random() * 10; }
+    const d = Math.hypot(o.x - ctrl.pos.x, o.z - ctrl.pos.z);
+    const near = Math.max(0, Math.min(1, (16 - d) / 8));            // starts at 16 m, full by 8 m
+    o.glow.material.opacity = near * 0.55 * flicker(t, o.seed);
+    o.glow.visible = near > 0;
+    if (near > 0.3 && Math.random() < dt * 1.5) spellFx.spark({ x: o.x + (Math.random() - 0.5) * 0.3, y: o.y + 0.3, z: o.z + (Math.random() - 0.5) * 0.3 }, 0xffd88a, { size: 0.025, vel: [0, 0.35, 0], life: 0.9 });
+  }
+  if (packT <= 0) { packT = 5; try { giveBeaconHotkey(false); } catch (e) { /* hotkeys not ready */ } }
+}
+// another player put down or took a backpack
+function netPack(m) {
+  if (m.op === 'drop') {
+    const s = m.o; if (!s || !itemById(s.item)) return;
+    if (m.area === areaKey) { const had = carry.objs.find((o) => o.id === s.id); if (had && s.update) { had.inside = s.inside; carry.save(); } else if (!had) carry.addItem(s.item, 1, s.x, s.z, { id: s.id, y: s.y, inside: s.inside, until: s.until, by: s.by }); }
+    else { (carry.data[m.area] = carry.data[m.area] || []).push({ id: s.id, kind: 'item', item: s.item, n: 1, x: s.x, y: s.y, z: s.z, inside: s.inside, until: s.until, by: s.by }); try { localStorage.setItem('ll-props-v1', JSON.stringify(carry.data)); } catch (_) { /* storage off */ } }
+  } else if (m.op === 'take') {
+    if (m.area === areaKey) { const o = carry.objs.find((x) => x.id === m.id); if (o) carry.remove(o); }
+    else if (carry.data[m.area]) { carry.data[m.area] = carry.data[m.area].filter((s) => s.id !== m.id); try { localStorage.setItem('ll-props-v1', JSON.stringify(carry.data)); } catch (_) { /* storage off */ } }
+  } else if (m.op === 'phoenix') phoenixOpened.mark(m.area, m.k);
+}
+
+// ---- your body on the map: a skull and crossbones where you died, until the body has rotted away
+function myGraves(area = areaKey) {
+  const now = Date.now(), out = [];
+  if (area === corpses.area) for (const c of corpses.list) { if (c.rec.own && now <= c.rec.expires) out.push({ x: c.r.x, y: c.r.y, z: c.r.z, time: c.rec.time, area }); }
+  else for (const s of corpses.data[area] || []) if (s.own && s.state !== 'destroyed' && now <= s.expires && s.x != null) out.push({ x: s.x, y: s.y, z: s.z, time: s.time, area });
+  return out.sort((a, b) => b.time - a.time);
+}
+function myNewestGrave() {
+  let best = null;
+  for (const area of Object.keys(corpses.data).concat(corpses.area ? [corpses.area] : [])) for (const g of myGraves(area)) if (!best || g.time > best.time) best = g;
+  return best;
+}
+automap.pins = () => myGraves().map((g) => ({ x: g.x, z: g.z, kind: 'skull' }));
+
+// ---- the Beacon spell (owner: "a spell you can unlock for any class after lvl 8 that will put a beam of light from the sky
+// to where your dead body was at similar to ark"): a column of light over your newest body for 3 minutes, or until you reach it
+const BEACON_SECS = 180;
+let beacon = null;   // { x, y, z, area, until, mesh }
+function castBeacon() {
+  const g = myNewestGrave();
+  if (!g) return 'You have no body lying anywhere.';
+  if (g.area !== areaKey) return `Your body lies on ${AREAS[g.area] ? (g.area === 'island' ? 'the islands' : 'the ' + AREAS[g.area].name) : 'another map'}. Cast it there.`;
+  if (beacon && beacon.mesh) scene.remove(beacon.mesh);
+  beacon = { x: g.x, y: g.y, z: g.z, area: g.area, until: performance.now() / 1000 + BEACON_SECS, mesh: makeBeam(0xfff0b0) };
+  scene.add(beacon.mesh);
+  return '';
+}
+function updateBeacon() {
+  if (!beacon) return;
+  const t = performance.now() / 1000, B = beacon;
+  const reached = Math.hypot(ctrl.pos.x - B.x, ctrl.pos.z - B.z) < 3 && Math.abs(ctrl.pos.y - B.y) < 3;
+  if (t > B.until || reached || B.area !== areaKey || !myGraves().some((g) => Math.hypot(g.x - B.x, g.z - B.z) < 0.5)) {
+    scene.remove(B.mesh); beacon = null;
+    if (reached) hud.toast('You found your body.', 1.6);
+    return;
+  }
+  const k = Math.min(1, (B.until - t) / 4);   // fades out over its last seconds
+  B.mesh.userData.update(t, k);
+  keepInView(B.mesh, B.x, B.y, B.z, 1);
+}
+// something far away (past the camera's far plane) is drawn nearer and smaller, so it looks the same and isn't cut off
+const _kv = new THREE.Vector3();
+function keepInView(obj, x, y, z, s) {
+  const c = camera.position, far = camera.far * 0.85;
+  _kv.set(x - c.x, y - c.y, z - c.z);
+  const d = _kv.length();
+  if (d > far) { const k = far / d; obj.position.set(c.x + _kv.x * k, c.y + _kv.y * k, c.z + _kv.z * k); obj.scale.setScalar(s * k); }
+  else { obj.position.set(x, y, z); obj.scale.setScalar(s); }
+}
+
+// ---- the phoenix (game/phoenix.js): every 30 minutes it crosses the sky in a straight line and drops a chest
+const phx = { area: null, drops: new Map(), bird: null, chest: null, chestK: null, glow: null };
+// a random spot on the hunting grounds: on the islands the Hunting Island side (never the Home Island), on the Mainland anywhere
+// outside the towns' protection zones. Open ground, not water, not under a roof.
+function phoenixSpot(k) {
+  const T = world.terrain; if (!T) return null;
+  const n = T.n || T.nx, nz = T.n || T.nz, x0 = T.x0, z0 = T.z0, x1 = x0 + T.cs * n, z1 = z0 + T.cs * nz;
+  const r = dropRandom(k, areaKey), sea = world.waterLevel != null ? world.waterLevel : 0;
+  for (let i = 0; i < 400; i++) {
+    const x = x0 + 8 + r() * (x1 - x0 - 16), z = z0 + 8 + r() * (z1 - z0 - 16);
+    if (areaKey === 'island' && (!world.home || z < CROSSING_Z + 8)) continue;          // the Home Island is never visited
+    if (world.terrainHeight(x, z) < sea + 0.6) continue;
+    if (inSafeZone(areaKey, x, z)) continue;
+    const y = standAtSpot(x, z); if (y == null) continue;
+    return { x, y, z, heading: r() * Math.PI * 2 };
+  }
+  return null;
+}
+function standAtSpot(x, z) { const s = findStandSpot(world, x, z, { area: areaKey, maxR: 0.1, notSafe: true }); return s.moved || s.fallback ? null : s.y; }
+function phoenixDrop(k) {
+  if (phx.drops.has(k)) return phx.drops.get(k);
+  const s = phoenixSpot(k), d = s ? { k, t: dropTime(k), ...s } : null;
+  phx.drops.set(k, d);
+  if (phx.drops.size > 6) phx.drops.delete(phx.drops.keys().next().value);
+  return d;
+}
+function clearPhoenix() {
+  if (phx.bird) { scene.remove(phx.bird); phx.bird = null; }
+  if (phx.chest) { scene.remove(phx.chest); phx.chest = null; phx.chestK = null; }
+  phx.drops.clear(); phx.area = areaKey;
+}
+function phoenixHere() { return PHOENIX.areas.includes(areaKey) && !!world.terrain && hud.started; }
+function updatePhoenix(dt) {
+  if (phx.area !== areaKey) clearPhoenix();
+  if (!phoenixHere()) { if (phx.bird) phx.bird.visible = false; if (phx.chest) phx.chest.visible = false; return; }
+  const now = Date.now() + (settings.data.phoenixShift || 0), t = performance.now() / 1000, k = currentDrop(now);
+  // the bird: the current drop flying away, or the next one coming in
+  let b = null, bd = null;
+  for (const kk of [k + 1, k]) { const d = phoenixDrop(kk); const p = d && birdAt(d, now); if (p) { b = p; bd = d; break; } }
+  if (b) {
+    if (!phx.bird) { phx.bird = makePhoenix(); scene.add(phx.bird); }
+    phx.bird.visible = true;
+    keepInView(phx.bird, b.x, b.y, b.z, 2.5);   // about 18 m across the wings, so you can spot it from far off
+    phx.bird.rotation.set(0, b.heading, 0);
+    phx.bird.userData.update(t);
+    // a trail of embers behind it (only where you could see them)
+    if (Math.hypot(b.x - ctrl.pos.x, b.z - ctrl.pos.z) < camera.far * 0.85 && Math.random() < dt * 30)
+      spellFx.spark({ x: b.x - Math.sin(b.heading) * 6 + (Math.random() - 0.5) * 2, y: b.y + (Math.random() - 0.5) * 2, z: b.z - Math.cos(b.heading) * 6 + (Math.random() - 0.5) * 2 }, Math.random() < 0.5 ? 0xffb030 : 0xff5a10, { size: 1.0, vel: [0, -1, 0], life: 1.6, grow: -0.2 });
+  } else if (phx.bird) phx.bird.visible = false;
+  // the chest of the current drop, until it's opened or the next one falls
+  const d = phoenixDrop(k), c = d && !phoenixOpened.has(areaKey, k) ? chestAt(d, now) : null;
+  if (phx.chestK !== k && phx.chest) { scene.remove(phx.chest); phx.chest = null; }
+  if (!c) { if (phx.chest) phx.chest.visible = false; return; }
+  if (!phx.chest) {
+    phx.chest = new THREE.Group(); const m = makeLandmark(QUEST_CHEST); phx.chest.add(m);
+    phx.glow = glowSprite(0xff9a3a, 1.8); phx.glow.position.y = 0.45; phx.chest.add(phx.glow);
+    phx.chest.rotation.y = d.heading; phx.chestK = k; scene.add(phx.chest);
+  }
+  phx.chest.visible = true;
+  phx.chest.position.set(c.x, c.y, c.z);
+  phx.chest.landed = c.landed;
+  const near = Math.max(0, Math.min(1, (20 - Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z)) / 10));
+  phx.glow.material.opacity = c.landed ? near * 0.5 * flicker(t, 3) : 0.9;
+  if (!c.landed && Math.random() < dt * 40) spellFx.spark({ x: c.x + (Math.random() - 0.5) * 0.5, y: c.y + 0.3, z: c.z + (Math.random() - 0.5) * 0.5 }, Math.random() < 0.5 ? 0xffb030 : 0xff5a10, { size: 0.18, vel: [0, 2, 0], life: 0.8 });
+  else if (c.landed && near > 0.2 && Math.random() < dt * 2) spellFx.spark({ x: c.x + (Math.random() - 0.5) * 0.5, y: c.y + 0.5, z: c.z + (Math.random() - 0.5) * 0.5 }, 0xffb030, { size: 0.03, vel: [0, 0.5, 0], life: 1 });
+}
+function nearPhoenixChest() {
+  const c = phx.chest;
+  if (!c || !c.visible || !c.landed || phoenixOpened.has(areaKey, phx.chestK)) return null;
+  return Math.hypot(c.position.x - ctrl.pos.x, c.position.z - ctrl.pos.z) < 1.8 && Math.abs(c.position.y - ctrl.pos.y) < 1.6 ? c : null;
+}
+function openPhoenixChest() {
+  const c = nearPhoenixChest(); if (!c) return;
+  const k = phx.chestK, loot = phoenixLoot(k, areaKey), got = [];
+  for (const e of loot) {
+    const it = itemById(e.id); if (!it) continue;
+    const nm = e.n > 1 ? e.n + ' ' + it.name + (/s$/.test(it.name) ? '' : 's') : 'a ' + it.name;
+    if (inv.give(e.id, e.n)) got.push(nm);
+    else { const o = carry.addItem(e.id, e.n, c.position.x + (Math.random() - 0.5), c.position.z + (Math.random() - 0.5), {}); if (o) got.push(nm + ' (on the ground: your backpack is full)'); }
+  }
+  phoenixOpened.mark(areaKey, k);
+  if (net && net.on) net.packOp({ op: 'phoenix', area: areaKey, k });
+  spellFx.burst(new THREE.Vector3(c.position.x, c.position.y + 0.4, c.position.z), 'fire', 30, 1.2);
+  sfx.play('utility');
+  scene.remove(c); phx.chest = null;
+  hud.toast('The phoenix chest bursts into flame as you open it: ' + got.join(', ') + '.', 3.5);
+}
+
 try { syncTools(); } catch (e) { console.warn('farm tools', e); }
 menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k) && !inv.give(id, 1)) { inv.data.chest.push(id); } } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
@@ -40774,6 +41321,7 @@ function interaction() {
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (aimed) return aimed;
   if (way) return way;   // v0.7.113: the World Editor's cave entrances and exits
+  if (nearPhoenixChest()) return { label: 'Open the phoenix chest', run: () => openPhoenixChest() };   // v0.7.156
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
   if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
@@ -40787,6 +41335,7 @@ function interaction() {
   }
   const o = carry.nearest(P, ctrl.facing);
   if (o) {
+    if (o.kind === 'item' && o.inside) return { label: `Open the ${itemById(o.item).name} (${o.inside.length} thing${o.inside.length === 1 ? '' : 's'} in it${o.by ? ', dropped by ' + o.by : ''})`, run: () => takePack(o) };   // v0.7.156
     if (o.kind === 'item') return { label: 'Take ' + o.name, run: () => takeWorldItem(o) };
     if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast('Your backpack is full.'); } };
     return { label: 'Pick up ' + o.name, run: () => carry.pick(o) };
@@ -41244,6 +41793,7 @@ net = new Net({
   relock: () => { if (!TOUCH && hud.started && !menu.open) input.requestLock(); },
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   dressGear: (rig, g) => dressGear(rig, g),
+  onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
 });
 net.installFx(spellFx, runeFx);
@@ -42286,6 +42836,7 @@ function renderFrame(dt) {
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
   updateMirn(dt);   // v0.7.152
+  M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
   M('waterfx');
   try {
@@ -42346,7 +42897,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
