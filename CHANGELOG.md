@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 · Looting Legends v0.7.133 (jiggle bones) + World Editor v0.69.16
+
+- `games/looting-legends-playtest/` now serves v0.7.133 (was v0.7.132). Keeps `noindex, nofollow`.
+  - The game plays jiggle (spring) bones made in the editor's Character Studio, with the same settings as the editor preview.
+- `tools/world-editor/` now serves v0.69.16 (was v0.69.15). The only change is for the copy on the G: drive: **Test in Looting Legends** opens `..\LootingLegends\LootingLegends.html`. On the site, Test still opens the playtest.
+- Rollback revision: `5fe5bf5`.
+
 ## 2026-12-06 · World Editor v0.69.15: GCA V1 template
 
 - `tools/world-editor/` now serves v0.69.15 (was v0.69.14). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
