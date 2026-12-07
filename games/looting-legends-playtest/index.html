@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.149 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.150 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32173,9 +32173,9 @@ class Footsteps {
     if (crossed(p0, phase, falls[0]) || crossed(p0, phase, falls[1])) {
       // v0.7.149 (owner: "mainly on the grass and isnt all that consistent ... a couple steps in it adds an extra step for 1 foot"):
       // the footfall points move a little as the walk / run blend shifts (slopes and grass change your speed), and a point that
-      // slid ahead of the phase just after its step fired would fire again for the same foot. A step now needs at least 0.3 of a
+      // slid ahead of the phase just after its step fired would fire again for the same foot. A step now needs at least 0.18 of a
       // stride since the last one (two steps per stride are 0.5 apart).
-      if (this.lastStepPhase != null) { const d = Math.abs(phase - this.lastStepPhase), cd = Math.min(d, 1 - d); if (cd < 0.3) return; }
+      if (this.lastStepPhase != null) { const d = Math.abs(phase - this.lastStepPhase), cd = Math.min(d, 1 - d); if (cd < 0.18) return; }
       this.lastStepPhase = phase;
       const run = Math.min(1, Math.max(0, (speed - 2) / 4));
       this.step(0.55 + run * 0.45, 1);
@@ -32491,7 +32491,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.149';
+const VERSION = '0.7.150';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -32845,6 +32845,8 @@ class Menu {
           // v0.7.96 (owner): music while you play, not only on the title screen (on by default)
           this.toggle('s-music-on', 'Music while playing', () => S.musicInGame !== false, (v) => { S.musicInGame = v; save(); }),
           this.slider('s-music', 'Music', 0, 1, 0.05, () => (S.musicVolume != null ? S.musicVolume : 0.2), (v) => { S.musicVolume = v; save(); if (this.ctx.onMusicVolume) this.ctx.onMusicVolume(v); }, ''),
+          // v0.7.150 (owner: "the footsteps are wayyy to quiet now"): their own slider (1 = the new default, twice the old level)
+          this.slider('s-steps', 'Footsteps', 0, 2, 0.05, () => (S.stepVolume != null ? S.stepVolume : 1), (v) => { S.stepVolume = v; save(); if (this.ctx.onStepVolume) this.ctx.onStepVolume(v); }, '×'),
           this.slider('s-amb', 'Nature sounds (wind, birds, water, rain, under the sea)', 0, 1, 0.05, () => (S.ambienceVolume != null ? S.ambienceVolume : 0.7), (v) => { S.ambienceVolume = v; save(); if (this.ctx.onAmbienceVolume) this.ctx.onAmbienceVolume(v); }, ''),
           this.slider('s-voice', 'NPC voices', 0, 1, 0.05, () => (S.voiceVolume != null ? S.voiceVolume : 1), (v) => { S.voiceVolume = v; save(); if (this.ctx.onVoiceVolume) this.ctx.onVoiceVolume(v); }, ''),
         ]),
@@ -37198,6 +37200,10 @@ sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume
 const ambience = new Ambience(sfx);
 ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
 ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
+// v0.7.150 (owner: "the footsteps are wayyy to quiet now, i can barely hear them on any surface"): twice as loud as before
+// (0.12 since v0.7.36; single steps now, no doubled ones, and the v0.7.144 ocean waves cover them near the shore), with a slider
+const STEP_VOL = 0.24;
+steps.volume = STEP_VOL * (settings.data.stepVolume != null ? settings.data.stepVolume : 1);
 // v0.7.112 (owner): battle music while you're "engaged in battle with something that gives you 50exp or higher":
 // such a creature (alive, not a pet or a friend) is hunting you within 30 m, or you hit it. It holds 6 s after the
 // fight ends, then fades out (view/ambience.js), like Skyrim and Morrowind.
@@ -37255,7 +37261,7 @@ function updateBouncers(dt) {
     if (Math.abs(b.x - P.x) > 3 || Math.abs(b.z - P.z) > 3) { if (b.t < 0) continue; }
     else if (ctrl.vel.y < -0.8 && !health.dead && Math.hypot(b.x - P.x, b.z - P.z) < b.r + 0.15 && P.y < b.top + 0.25 && P.y > b.top - 0.45) {
       P.y = b.top + 0.02; ctrl.vel.y = b.power; ctrl.grounded = false; ctrl.jumping = false;   // full rise (not the short-hop gravity)
-      b.t = 0; sfxAt('boing_' + (1 + Math.floor(Math.random() * 4)), b.x, b.z, 0.6);   // v0.7.149 (owner): a boing
+      b.t = 0; sfxAt('boing_' + (1 + Math.floor(Math.random() * 4)), b.x, b.z, 0.14);   // v0.7.149 (owner): a boing; v0.7.150: "really quiet" (was 0.6, now about 12 dB down)
       spellFx.burst(new THREE.Vector3(b.x, b.top, b.z), 'dust', 6, 0.35);
     }
     if (b.t < 0) continue;
@@ -38618,6 +38624,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   onSfxVolume: (v) => sfx.setVolume(v),
   onMusicVolume: (v) => ambience.setMusicVolume(v),
   onAmbienceVolume: (v) => ambience.setAmbienceVolume(v),
+  onStepVolume: (v) => { steps.volume = STEP_VOL * v; },   // v0.7.150
   onVoiceVolume: (v) => sfx.setVoiceVolume(v),
   hotkeys: {
     cls: () => syncKit().cls,

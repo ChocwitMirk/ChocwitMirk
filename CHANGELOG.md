@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.150: louder footsteps, quiet boing
+
+- `games/looting-legends-playtest/` now serves v0.7.150 (was v0.7.149). Keeps `noindex, nofollow`.
+  - Footsteps are twice as loud, and there's a new Footsteps slider in Menu → Sound & mouse (0 to 2×).
+  - The toadstool's boing is much quieter.
+- Rollback revision: `4aacdf4`.
+
 ## 2026-12-07 · Looting Legends v0.7.149 + World Editor v0.69.23: stone and mushroom sounds, smooth mushrooms, steady footsteps
 
 - `games/looting-legends-playtest/` now serves v0.7.149 (was v0.7.148). Keeps `noindex, nofollow`.
