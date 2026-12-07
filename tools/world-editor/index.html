@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.23: smooth, rounder mushrooms (the toadstool and Tibia's mushrooms 2787-2796) */
 /* v0.69.22: the toadstool (nature.mushroom) is no longer see-through: its materials draw both sides */
 /* v0.69.21: layered waterfalls (a sheet behind, a white veil in front, flying drops, spray and a foam trail; new Inspector sliders) */
 /* v0.69.20: a more detailed toadstool (nature.mushroom, bouncy in the game); Tibia's small mushrooms as props (2787-2796) */
@@ -620,7 +621,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.22';
+  CM.VERSION = '0.69.23';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -2142,18 +2143,19 @@ return {holeScore,alignHole,sandFind};})();
     build: () => {
       const g = new THREE.Group(); g.name = 'Mushroom';
       // v0.69.22: drawn from both sides. The cap's outline runs top to bottom, so its faces pointed inward and it looked see-through.
-      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: true, side: THREE.DoubleSide });
+      // v0.69.23 (owner: "The mushrooms needs to have smooth surface used on them so they dont look so blocky"): smooth shading, rounder outlines
+      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: false, side: THREE.DoubleSide });
       const lathe = (pts, seg, m) => { const geo = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; me.receiveShadow = true; return me; };
       const stemM = mat(C.mushroomStem), capM = mat(C.mushroomCap, 0.55), gillM = mat(0xe6cfa8, 0.9), gillD = mat(0xc9ae86, 0.95), spotM = mat(C.white, 0.6);
       // the stem: a bulb at the foot, slim in the middle, flaring under the cap
-      g.add(lathe([[0, 0], [0.15, 0.01], [0.18, 0.06], [0.16, 0.13], [0.12, 0.2], [0.105, 0.34], [0.1, 0.48], [0.115, 0.58], [0.0, 0.6]], 10, stemM));
+      g.add(lathe([[0, 0], [0.15, 0.01], [0.18, 0.06], [0.16, 0.13], [0.12, 0.2], [0.105, 0.34], [0.1, 0.48], [0.115, 0.58], [0.0, 0.6]], 28, stemM));
       // the skirt (annulus) hanging round the stem
-      g.add(lathe([[0.1, 0.47], [0.16, 0.44], [0.19, 0.4], [0.185, 0.395], [0.15, 0.425], [0.1, 0.45]], 12, stemM));
+      g.add(lathe([[0.1, 0.47], [0.16, 0.44], [0.19, 0.4], [0.185, 0.395], [0.15, 0.425], [0.1, 0.45]], 28, stemM));
       // the cap: a dome with a rim that curls under
       const cap = [[0, 0.84], [0.12, 0.835], [0.23, 0.8], [0.33, 0.74], [0.4, 0.66], [0.44, 0.59], [0.445, 0.555], [0.425, 0.535], [0.39, 0.54]];
-      g.add(lathe(cap, 18, capM));
+      g.add(lathe(cap, 40, capM));
       // the underside and its gills
-      g.add(lathe([[0.39, 0.54], [0.3, 0.565], [0.2, 0.585], [0.11, 0.6]], 18, gillM));
+      g.add(lathe([[0.39, 0.54], [0.3, 0.565], [0.2, 0.585], [0.11, 0.6]], 40, gillM));
       for (let i = 0; i < 28; i++) {
         const a = (i / 28) * Math.PI * 2, gill = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.02, 0.27), gillD);
         gill.position.set(Math.sin(a) * 0.25, 0.565, Math.cos(a) * 0.25); gill.rotation.y = a; gill.rotation.x = -0.09; g.add(gill);
@@ -2162,7 +2164,7 @@ return {holeScore,alignHole,sandFind};})();
       const capY = (r) => { for (let k = 0; k < cap.length - 1; k++) { const [x0, y0] = cap[k], [x1, y1] = cap[k + 1]; if (r >= x0 && r <= x1) return y0 + (y1 - y0) * ((r - x0) / Math.max(1e-6, x1 - x0)); } return 0.6; };
       const spots = [[0, 0, 0.05], [0.16, 0.4, 0.045], [0.17, 2.3, 0.04], [0.19, 4.2, 0.05], [0.28, 1.1, 0.045], [0.29, 3.0, 0.04], [0.3, 5.1, 0.045], [0.36, 0.2, 0.035], [0.37, 2.0, 0.04], [0.37, 3.8, 0.035], [0.38, 5.6, 0.04], [0.1, 1.7, 0.035]];
       for (const [r, a, s] of spots) {
-        const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), spotM);
+        const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 3), spotM);
         const y = capY(Math.max(0.001, r)), n = new THREE.Vector3(Math.sin(a) * r * 1.6, 1, Math.cos(a) * r * 1.6).normalize();
         sp.position.set(Math.sin(a) * r, y + s * 0.15, Math.cos(a) * r);
         sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); sp.scale.set(1, 0.35, 1); sp.castShadow = true;
@@ -26604,19 +26606,19 @@ void main() {
     const g = new THREE.Group(); g.name = M.name; g.userData.tibiaServerId = id;
     for (const [x, z, r, col, shape, dots] of M.caps) {
       const stemH = shape === 'puff' ? r * 0.35 : shape === 'flat' ? r * 1.5 : r * 1.25, stemR = r * (shape === 'puff' ? 0.5 : 0.3);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.85, stemR, stemH, 8), mm(0xeee4cc, 0.85));
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.85, stemR, stemH, 16), mm(0xeee4cc, 0.85));
       stem.position.set(x, stemH / 2, z); stem.castShadow = true; g.add(stem);
-      const capG = shape === 'puff' ? new THREE.SphereGeometry(r, 14, 10) : new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, shape === 'flat' ? Math.PI * 0.36 : Math.PI * 0.5);
+      const capG = shape === 'puff' ? new THREE.SphereGeometry(r, 28, 18) : new THREE.SphereGeometry(r, 32, 14, 0, Math.PI * 2, 0, shape === 'flat' ? Math.PI * 0.36 : Math.PI * 0.5);   // v0.69.23: rounder
       const cap = new THREE.Mesh(capG, mm(col, 0.55));
       if (shape === 'puff') { cap.scale.set(1, 0.82, 1); cap.position.set(x, stemH + r * 0.55, z); }
       else { cap.scale.set(1, shape === 'flat' ? 0.9 : 0.75, 1); cap.position.set(x, stemH - r * (shape === 'flat' ? 0.55 : 0.05), z); }
       cap.castShadow = true; g.add(cap);
       if (shape !== 'puff') {   // the underside
-        const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.98, 16), mm(0xe8d6b4, 0.9));
+        const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.98, 32), mm(0xe8d6b4, 0.9));
         under.rotation.x = Math.PI / 2; under.position.set(x, cap.position.y + (shape === 'flat' ? r * 0.38 : 0.0005), z); g.add(under);
       }
       if (dots) for (let i = 0; i < 6; i++) {
-        const a = i * 1.05 + 0.3, rr = r * (i ? 0.55 : 0), d = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 6, 4), mm(0xffffff, 0.6));
+        const a = i * 1.05 + 0.3, rr = r * (i ? 0.55 : 0), d = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 12, 8), mm(0xffffff, 0.6));
         d.position.set(x + Math.sin(a) * rr, cap.position.y + Math.sqrt(Math.max(0, r * r - rr * rr)) * 0.75, z + Math.cos(a) * rr); d.scale.y = 0.4; g.add(d);
       }
     }

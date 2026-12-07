@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.149 + World Editor v0.69.23: stone and mushroom sounds, smooth mushrooms, steady footsteps
+
+- `games/looting-legends-playtest/` now serves v0.7.149 (was v0.7.148). Keeps `noindex, nofollow`.
+  - **The owner's new sounds:**
+    - a skip sound at every skip on the water;
+    - a plunk when a stone finally sinks;
+    - a stone-on-ground knock when it lands on land;
+    - a boing when you bounce on a toadstool.
+  - **Footsteps:** a foot no longer sounds twice. This happened now and then on grass, when your speed shifted a little.
+  - **Menus:** the character stops walking or running in place while the menu or inventory is open.
+  - New files in `assets/sfx/`: `stone_skip`, `stone_skip_small`, `stone_plunk`, `stone_land_1`–`4`, `boing_1`–`4`.
+- `tools/world-editor/` now serves v0.69.23: smooth, rounder mushrooms (the toadstool and Tibia's mushrooms). The game uses the same models.
+- Rollback revision: `71dcc54`.
+
 ## 2026-12-07 · Looting Legends v0.7.148: controller on the start screen, right stick scrolls the inventory
 
 - `games/looting-legends-playtest/` now serves v0.7.148 (was v0.7.147). Keeps `noindex, nofollow`.
