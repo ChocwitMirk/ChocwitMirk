@@ -38123,7 +38123,13 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
   summary: () => Object.keys(FT.FARM_TOOLS).map((k) => FT.toolName(inv.L, k)).join(' · '),
   // v0.7.139: Loot Tokens for testing (how they are really earned is still being designed)
-  tokens: (n) => { if (!inv.give(LOOT_TOKEN, n)) { if (!inv.data.chest.includes(LOOT_TOKEN)) inv.data.chest.push(LOOT_TOKEN); inv.changed(); hud.toast('Backpack full.', 2); return; } hud.toast(n + ' Loot Tokens.', 2); },
+  tokens: (n) => {
+    if (inv.give(LOOT_TOKEN, n)) { hud.toast(n + ' Loot Tokens.', 2); return; }
+    // backpack full: they go to the chest, stacked
+    const c = inv.data.chest, cs = inv.data.chestStack || (inv.data.chestStack = {});
+    if (c.includes(LOOT_TOKEN)) cs[LOOT_TOKEN] = inv.chestCount(LOOT_TOKEN) + n; else { c.push(LOOT_TOKEN); cs[LOOT_TOKEN] = n; }
+    inv.changed(); hud.toast(n + ' Loot Tokens (backpack full, put in your chest).', 2);
+  },
   tokenCount: () => inv.tokens(LOOT_TOKEN),
 };
 // v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")

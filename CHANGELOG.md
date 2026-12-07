@@ -6,6 +6,7 @@
   - The owner's new rotworm model. It rises out of a ring of dirt, its mouth pumps like it's swallowing, and its body ripples and sways like a worm.
   - The owner's bear model, as a new creature (Bear: 25 hp, 23 exp).
   - Loot Tokens: a gold-and-silver coin, a currency of its own apart from gold. They show in the inventory under Gold. How you earn and spend them is still being designed.
+  - Fix (same day): the Lab's "Give me 100 Loot Tokens" button now stacks them in the chest when the backpack is full (it was putting just one there).
   - New files: `assets/creatures/rotworm.glb` (replaced, 18k triangles), `assets/creatures/bear.glb`, `assets/items/loot_token.glb`.
 - `tools/world-editor/` now serves v0.69.18: Bear is in the Looting Legends creature list.
 - Rollback revision: `2d9abbd`.
