@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.158 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.159 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17927,11 +17927,11 @@ class Hud {
     }
     const atk = m.equipped || kit.attack;
     const sup = m.support || kit.heal;
-    const key = kit.cls + atk + sup + (m.keys || '');
+    const key = kit.cls + atk + sup + (m.keys || '') + (spells[atk] && spells[atk].sub || '');
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        el.querySelector('.sp-name').textContent = sp.name; el.querySelector('em').textContent = sp.mana + ' MP';
+        el.querySelector('.sp-name').textContent = sp.name; el.querySelector('em').textContent = sp.sub || sp.mana + ' MP';   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -17956,6 +17956,15 @@ class Hud {
       (this.mpEl || document.body).appendChild(el);
       this.rnEl = el; this.rnName = el.querySelector('#rn-name'); this.rnInfo = el.querySelector('#rn-info'); this.rnKeys = el.querySelector('#rn-keys');
       this.rnDis = el.querySelector('#rn-dis'); this.rnGem = el.querySelector('.rn-gem'); this.rnCd = el.querySelector('.cd'); this.rnBtn = el.querySelector('#rn-btn');
+    }
+    // v0.7.159: a spell on LB (controller): the card shows the spell
+    if (st.spell) {
+      const S = st.spell, k = 'spell' + S.id + keys + btn;
+      if (this._rnKey !== k) { this._rnKey = k; this.rnGem.style.background = S.color; this.rnGem.classList.remove('stone'); this.rnName.textContent = S.name; this.rnInfo.textContent = S.info; this.rnEl.classList.remove('locked'); this.rnKeys.textContent = keys; this.rnBtn.innerHTML = btn; }
+      this.rnCd.style.height = (Math.max(0, Math.min(1, S.cd)) * 100).toFixed(1) + '%';
+      this.rnEl.classList.toggle('nomana', !!S.nomana);
+      if (this.rnDis.textContent) this.rnDis.textContent = '';
+      return;
     }
     const r = list[st.sel];
     if (!r) {   // v0.7.22: no runes owned yet
@@ -33264,7 +33273,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.158';
+const VERSION = '0.7.159';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38564,12 +38573,16 @@ function updateMagic(dt) {
   magic.cdA = Math.max(magic.cd[equippedSpell()] || 0, magic.group[eq.group] || 0);
   magic.cdH = Math.max(magic.cd[supportSpell()] || 0, magic.group[hl.group] || 0);
   magic.equipped = equippedSpell(); magic.support = supportSpell();
+  let hudSpells = SPELLS;
+  { const s = padSlotsOn() && bumper('rb');   // v0.7.159: a rune on RB shows on the RB card
+    if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.equipped = s.id; magic.cdA = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
+    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...SPELLS, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'attack', sub: 'rune ×' + runeCharges(r) } }; magic.equipped = 'rune:' + r.id; magic.cdA = runes[ck]; } }
   if (wheel.isOpen) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());
   const b = settings.data.bindings, kn = (a, d) => keyName((b[a] || [d])[0]);
   // the small button emblem beside each spell (Xbox button on a controller, the key on a keyboard)
   magic.keys = input.device === 'touch' ? '|' : input.device === 'gamepad' ? glyphFor('spell', 'gamepad', b) + '|' + glyphFor('heal', 'gamepad', b) : `<kbd>${kn('spell', 'KeyR')}</kbd>|<kbd>${kn('heal', 'KeyF')}</kbd>`;
   magic.level = inv.level;   // your real level (the kit's own level is only for which spells it can cast)
-  hud.magic && hud.magic(magic, kit, SPELLS, performance.now() / 1000);
+  hud.magic && hud.magic(magic, kit, hudSpells, performance.now() / 1000);
 }
 
 // ---------------------------------------------------------------- runes
@@ -39249,7 +39262,12 @@ function updateRunes(dt) {
   const keys = input.device === 'gamepad' ? (padLayout().hotUp ? 'Switch runes: D-pad hotkeys' : 'Switch runes: D-pad ◀') : input.device === 'touch' ? '' : `Switch runes: ${kn('runePrev', 'KeyZ')} / ${kn('runeNext', 'KeyX')}`;
   const runeBtn = input.device === 'touch' ? '' : glyphFor('rune', input.device, b);
   const own = fixRuneSel(), cur = own.length ? RUNES[runes.sel] : null;
-  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0 }, syncKit(), keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
+  // v0.7.159: a spell on LB shows on the rune card
+  const lbs = padSlotsOn() && bumper('lb');
+  let spellOnLb = null;
+  if (lbs && lbs.k === 'spell') { const sp = SPELLS[lbs.id], now = performance.now() / 1000, left = Math.max((magic.cd[lbs.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
+    spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} MP · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
+  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB or RB: choose a spell or rune for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
@@ -41328,6 +41346,20 @@ function onPartyAction(a) {
 // the D-pad (and J on the keyboard) callouts. On the keyboard Tab holds them all as pages. ◀ ▶ (D-pad, arrow keys or the
 // mouse wheel) turn the pages while the wheel is open.
 let paged = null;   // { mode, pages: [{ title, items: [{ act, entry }] }], page }
+// v0.7.159 (owner: "you should be able to select runes or spells for LB and RB so you can have more than 1 spell equipped at a
+// time"): on a controller RB and LB each hold a spell OR a rune, picked from that bumper's wheel. Normally RB is your attack
+// spell (wheelPick) and LB your rune (runes.sel); padSlots only records the swaps: a rune on RB, a spell on LB (per class).
+const PADSLOT_KEY = 'll-padslots-v1';
+let padSlots = {}; try { padSlots = JSON.parse(localStorage.getItem(PADSLOT_KEY) || '{}') || {}; } catch (_) { padSlots = {}; }
+const padSlotsOn = () => input.device === 'gamepad' && !!padLayout().spellWheel;
+function bumper(b) { const s = padSlots[classKey()] && padSlots[classKey()][b]; if (!s) return null; if (s.k === 'rune') { const r = RUNES.find((x) => x.id === s.id); return r && runeCharges(r) ? { k: 'rune', r } : null; } return SPELLS[s.id] ? { k: 'spell', id: s.id } : null; }
+function setBumper(b, v) { const k = classKey(); (padSlots[k] = padSlots[k] || {})[b] = v; try { localStorage.setItem(PADSLOT_KEY, JSON.stringify(padSlots)); } catch (_) { /* storage off */ } }
+function useRuneNow(r) { const keep = runes.sel; runes.sel = RUNES.indexOf(r); useRune(); runes.sel = keep; }
+function tapBumper(b) {
+  const s = bumper(b);
+  if (b === 'rb') { if (s && s.k === 'rune') useRuneNow(s.r); else if (s && s.k === 'spell') castSpell(s.id); else castSpell('attack'); }
+  else if (s && s.k === 'spell') castSpell(s.id); else useRune();
+}
 function wheelSpellIds() {
   const k = classKey(), kit = syncKit();
   const ids = k === 'none' ? ['practiseLight', 'practiseHealing'] : [...new Set([...(CLASS_WHEEL[k] || []), kit.attack, kit.heal])];
@@ -41340,13 +41372,14 @@ function spellEntry(id) {
   const cat = { attack: 'Attack', healing: 'Healing', support: 'Support' }[sp.group];
   return { name: sp.name, sub: sp.mana + ' MP', icon: SPELL_ICON[sp.group] || '✶', color: sp.element ? darker(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#2f7d22' : '#245f8f',
     cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
-    equipped: id === equippedSpell() || id === supportSpell() };
+    equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'spell', id) : id === equippedSpell() || id === supportSpell() };
 }
+function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : k === 'rune' && v === RUNES[runes.sel]; }
 function runeEntry(r) {
   const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
   const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
   return { name: r.name, sub: 'rune', icon: '◉', img: runeIcon(r.id), color: r.element ? darker(ELEMENT_COLORS[r.element]) : r.kind === 'heal' ? '#2f7d22' : '#5a3d18',
-    cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: RUNES[runes.sel] === r };
+    cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
 }
 function itemEntry(it) {
   const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
@@ -41357,14 +41390,14 @@ function calloutEntry(co) { return { name: co.text, sub: 'callout', icon: co.ico
 const chunk8 = (title, items) => { if (!items.length) return [{ title, items: [] }]; const out = []; for (let i = 0; i < items.length; i += 8) out.push({ title: items.length > 8 ? `${title} ${i / 8 + 1}/${Math.ceil(items.length / 8)}` : title, items: items.slice(i, i + 8) }); return out; };
 function buildPages(mode) {
   const pages = [];
-  if (mode === 'rb' || mode === 'key') {
+  if (mode === 'rb' || mode === 'lb' || mode === 'key') {
     const ids = wheelSpellIds();
     for (const [g, t] of [['attack', 'Attack spells'], ['healing', 'Healing spells'], ['support', 'Support spells']]) {
       const list = ids.filter((id) => SPELLS[id].group === g).map((id) => ({ act: { k: 'spell', id } }));
       if (list.length) pages.push(...chunk8(t, list));
     }
   }
-  if (mode === 'lb' || mode === 'key') {
+  if (mode === 'rb' || mode === 'lb' || mode === 'key') {
     const own = ownedRunes(), grp = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'heal' : ['missile', 'area', 'field', 'wall', 'paralyze', 'disintegrate', 'destroyfield', 'destroywall'].includes(r.kind) ? 'attack' : 'util');
     let any = false;
     for (const [g, t] of [['attack', 'Attack runes'], ['heal', 'Healing runes'], ['util', 'Utility runes']]) {
@@ -41394,8 +41427,12 @@ function openPaged(mode) {
   const pages = buildPages(mode); if (!pages.length) return;
   // open on the page of what's equipped (spells: the attack spell's page)
   let page = 0;
-  if (mode === 'rb') { const g = SPELLS[equippedSpell()] && SPELLS[equippedSpell()].group; const i = pages.findIndex((p) => p.items.some((x) => x.act.k === 'spell' && SPELLS[x.act.id].group === g)); if (i >= 0) page = i; }
-  paged = { mode, pages, page };
+  if (mode === 'rb' || mode === 'lb') {
+    const s = bumper(mode), cur = s ? s : mode === 'rb' ? { k: 'spell', id: equippedSpell() } : { k: 'rune', r: RUNES[runes.sel] };
+    const i = pages.findIndex((p) => p.items.some((x) => (cur.k === 'spell' && x.act.k === 'spell' && x.act.id === cur.id) || (cur.k === 'rune' && x.act.k === 'rune' && x.act.r === cur.r)));
+    if (i >= 0) page = i;
+  }
+  paged = { mode, pages, page, bumper: mode === 'rb' || mode === 'lb' ? mode : null };
   showPage(mode === 'dpad' ? DPAD_SLOT[wheelDir] : null);
 }
 function turnPage(d) {
@@ -41404,9 +41441,21 @@ function turnPage(d) {
   wheel.isOpen = false; showPage(0);
 }
 function pagedSelect(i) {
-  const pg = paged && paged.pages[paged.page], it = pg && pg.items[i]; paged = null;
+  const pg = paged && paged.pages[paged.page], it = pg && pg.items[i], B = paged && paged.bumper; paged = null;
   if (!it) return;
   const a = it.act, pad = input.device === 'gamepad';
+  // a bumper's wheel: what you pick goes on that bumper (a spell or a rune)
+  if (B && (a.k === 'spell' || a.k === 'rune')) {
+    const name = a.k === 'spell' ? SPELLS[a.id].name : a.r.name;
+    if (a.k === 'spell') {
+      const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
+      if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
+      if (sp.utility || (classKey() === 'none' && !/^practise/.test(a.id))) { castSpell(a.id); return; }
+      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else setBumper('lb', { k: 'spell', id: a.id });
+    } else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
+    hud.toast(`${name} on ${B.toUpperCase()}`, 1.1);
+    return;
+  }
   if (a.k === 'spell') {
     const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
     if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
@@ -43340,8 +43389,8 @@ function frameBody(now) {
     } else if (wheelHold === -2) wheelHold = -1;
     else if (wheelHold >= 0) {
       if (wheel.isOpen) closeWheel(true);
-      else if (wheelSrc === 'rb') castSpell('attack');
-      else if (wheelSrc === 'lb') useRune();
+      else if (wheelSrc === 'rb') tapBumper('rb');   // v0.7.159: whatever RB holds
+      else if (wheelSrc === 'lb') tapBumper('lb');
       else if (wheelSrc === 'dpad') { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
       wheelHold = -1;
     }
@@ -43691,7 +43740,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, closeWheel, wheel, CALLOUTS, partyHtml };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
