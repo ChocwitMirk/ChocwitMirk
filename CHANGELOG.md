@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.141 + World Editor v0.69.20: the owner's big list
+
+- `games/looting-legends-playtest/` now serves v0.7.141 (was v0.7.140). Keeps `noindex, nofollow`.
+  - **World:** weather, ARK-style tall grass, mushrooms and cave sounds.
+    - Rain on most game days, 5 to 10 minutes long. It waters every farm plot.
+    - Tall grass grows in patches on grassy ground and sways in the wind.
+    - Toadstools are bouncy.
+    - Tibia's food mushrooms (ids 2787-2796) grow in the wild and can be picked.
+    - In caves, dripping water and distant rumbles replace the birds.
+  - **Building:** fences snap end to end and round corners, there's a fence gate, and you can build beds and sleeping bags (sleep through the night; you wake there after dying). Creatures don't spawn on your foundations.
+  - **Tools:** the hoe and the axe go in your hand. The hoe shows gold squares where it will dig; the axe chops the tree you face, or hits weakly.
+  - **The net:** Ape Escape-style right-stick flicks, faster swings, it faces the way it swings, and it's put away when it leaves your backpack.
+  - **Menus:** Outfit and skin colour moved from the pause menu to the inventory (Outfit, at the bottom). The Farmer's Catalog works with a controller.
+  - **Developer menu:** three hairstyles with 14 colours, and rain buttons.
+  - **Other fixes:**
+    - No banker on the Home Island.
+    - A chest in the Hunting Island cave to the desert island holds a rope and a torch.
+    - The bear growls.
+- New sounds: `assets/sfx/amb_cave_drip.mp3`, `cave_distant.mp3`, `bear_growl.mp3` (the owner's clips). `assets/items/loot_token.glb` is less metallic.
+- `tools/world-editor/` now serves v0.69.20: a more detailed toadstool, and Tibia's small mushrooms as props.
+- Rollback revision: `ac66ebd`.
+
 ## 2026-12-07 · Looting Legends v0.7.140 + World Editor v0.69.19: Tibia coins and the bank
 
 - `games/looting-legends-playtest/` now serves v0.7.140 (was v0.7.139). Keeps `noindex, nofollow`.

@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.20: a more detailed toadstool (nature.mushroom, bouncy in the game); Tibia's small mushrooms as props (2787-2796) */
 /* v0.69.19: Tibia coins (gold 2148, platinum 2152, crystal 2160) as props, stacks drawn like Tibia's sprites; banker spawns (Naji, Paulie) */
 /* v0.69.18: Bear in the Looting Legends creature list (the owner's bear model, game v0.7.139) */
 /* v0.69.17: nicer chiselled rocks (Rocks & Mountains, Mountain tool), Creatures → Cave spawns (fill a cave with spawns) */
@@ -617,7 +618,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.19';
+  CM.VERSION = '0.69.20';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -2130,14 +2131,41 @@ return {holeScore,alignHole,sandFind};})();
       S.dodeca(0.45, C.rock, [0, 0.3, 0]), S.dodeca(0.3, C.stoneDark, [0.55, 0.2, 0.2]), S.dodeca(0.25, C.stone, [-0.45, 0.16, -0.2]),
     ]),
   });
+// v0.69.20 (owner, 12/07/2026: "mushrooms need more detail and should be 'springy' when hopping on them"): a fuller toadstool:
+  // a bulb-footed stem with a skirt, a domed cap with a curled rim, gills underneath and raised white spots. Same size and
+  // colours as before. Looting Legends makes it a bounce pad: land on the cap and it squashes and throws you up.
   A.define({
-    id: 'nature.mushroom', name: 'Mushroom', category: 'Nature', tags: ['fungus', 'fantasy', 'forest'], profiles: [LL], randomize: vegetation, collision: 'none',
+    id: 'nature.mushroom', name: 'Mushroom', category: 'Nature', tags: ['fungus', 'fantasy', 'forest', 'bouncy'], profiles: [LL], randomize: vegetation, collision: 'none',
+    metadata: { bounce: { r: 0.44, top: 0.84, power: 9 } },
     build: () => {
-      const cap = S.ico(0.38, 1, C.mushroomCap, [0, 0.55, 0]); cap.scale.set(1, 0.55, 1);
-      return S.group('Mushroom', [
-        S.cyl(0.12, 0.16, 0.5, 6, C.mushroomStem, [0, 0.25, 0]), cap,
-        S.ico(0.06, 0, C.white, [0.18, 0.7, 0.12]), S.ico(0.05, 0, C.white, [-0.15, 0.72, -0.08]), S.ico(0.05, 0, C.white, [0.02, 0.76, -0.2]),
-      ]);
+      const g = new THREE.Group(); g.name = 'Mushroom';
+      const mat = (c, rough = 0.75) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, flatShading: true });
+      const lathe = (pts, seg, m) => { const geo = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg); geo.computeVertexNormals(); const me = new THREE.Mesh(geo, m); me.castShadow = true; me.receiveShadow = true; return me; };
+      const stemM = mat(C.mushroomStem), capM = mat(C.mushroomCap, 0.55), gillM = mat(0xe6cfa8, 0.9), gillD = mat(0xc9ae86, 0.95), spotM = mat(C.white, 0.6);
+      // the stem: a bulb at the foot, slim in the middle, flaring under the cap
+      g.add(lathe([[0, 0], [0.15, 0.01], [0.18, 0.06], [0.16, 0.13], [0.12, 0.2], [0.105, 0.34], [0.1, 0.48], [0.115, 0.58], [0.0, 0.6]], 10, stemM));
+      // the skirt (annulus) hanging round the stem
+      g.add(lathe([[0.1, 0.47], [0.16, 0.44], [0.19, 0.4], [0.185, 0.395], [0.15, 0.425], [0.1, 0.45]], 12, stemM));
+      // the cap: a dome with a rim that curls under
+      const cap = [[0, 0.84], [0.12, 0.835], [0.23, 0.8], [0.33, 0.74], [0.4, 0.66], [0.44, 0.59], [0.445, 0.555], [0.425, 0.535], [0.39, 0.54]];
+      g.add(lathe(cap, 18, capM));
+      // the underside and its gills
+      g.add(lathe([[0.39, 0.54], [0.3, 0.565], [0.2, 0.585], [0.11, 0.6]], 18, gillM));
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2, gill = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.02, 0.27), gillD);
+        gill.position.set(Math.sin(a) * 0.25, 0.565, Math.cos(a) * 0.25); gill.rotation.y = a; gill.rotation.x = -0.09; g.add(gill);
+      }
+      // raised spots, scattered over the dome (on its surface, flattened against it)
+      const capY = (r) => { for (let k = 0; k < cap.length - 1; k++) { const [x0, y0] = cap[k], [x1, y1] = cap[k + 1]; if (r >= x0 && r <= x1) return y0 + (y1 - y0) * ((r - x0) / Math.max(1e-6, x1 - x0)); } return 0.6; };
+      const spots = [[0, 0, 0.05], [0.16, 0.4, 0.045], [0.17, 2.3, 0.04], [0.19, 4.2, 0.05], [0.28, 1.1, 0.045], [0.29, 3.0, 0.04], [0.3, 5.1, 0.045], [0.36, 0.2, 0.035], [0.37, 2.0, 0.04], [0.37, 3.8, 0.035], [0.38, 5.6, 0.04], [0.1, 1.7, 0.035]];
+      for (const [r, a, s] of spots) {
+        const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), spotM);
+        const y = capY(Math.max(0.001, r)), n = new THREE.Vector3(Math.sin(a) * r * 1.6, 1, Math.cos(a) * r * 1.6).normalize();
+        sp.position.set(Math.sin(a) * r, y + s * 0.15, Math.cos(a) * r);
+        sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); sp.scale.set(1, 0.35, 1); sp.castShadow = true;
+        g.add(sp);
+      }
+      return g;
     },
   });
 
@@ -26423,6 +26451,54 @@ void main() {
       }
     }
     return g;
+  }
+  // v0.69.20 (owner, 12/07/2026: "some mushrooms should be pickable (have them match the tibia sprites for the different types of
+  // mushrooms, have item ids match them as well)"): Tibia's food mushrooms by server id, modelled on their 9.86 sprites
+  // (Model created by Claude). Real size: a cap 4 to 10 cm across. Looting Legends scatters them in the wild to pick and eat,
+  // and uses these models for their icons; here they're props too.
+  const MUSH = {
+    2787: { name: 'White mushroom', caps: [[0, 0, 0.05, 0xe4ddc8, 'puff'], [0.055, 0.02, 0.02, 0xd8d0b8, 'puff']] },
+    2788: { name: 'Red mushroom', caps: [[0, 0, 0.055, 0xd8563a, 'dome'], [0.05, 0.03, 0.018, 0xc9553f, 'dome']] },
+    2789: { name: 'Brown mushroom', caps: [[-0.025, 0.01, 0.026, 0x8f8455, 'flat'], [0.02, -0.015, 0.024, 0x9a9064, 'flat'], [0.005, 0.03, 0.02, 0x7c7148, 'flat']] },
+    2790: { name: 'Orange mushroom', caps: [[0, 0, 0.042, 0xf08a28, 'dome'], [0.045, 0.03, 0.03, 0xf2a03a, 'dome'], [-0.02, 0.045, 0.018, 0xe07a20, 'dome']] },
+    2791: { name: 'Wood mushroom', caps: [[0, 0, 0.045, 0x8a6a3e, 'dome'], [0.048, 0.025, 0.022, 0x8c9a55, 'dome'], [0.03, -0.045, 0.02, 0x7d8c4a, 'dome']] },
+    2792: { name: 'Dark mushroom', caps: [[0, 0, 0.026, 0x6a3c1c, 'dome']] },
+    2793: { name: 'Some mushrooms', caps: [[-0.03, 0.01, 0.017, 0x8a4a22, 'dome'], [0.02, -0.02, 0.016, 0x8f5228, 'dome'], [0.025, 0.03, 0.014, 0x7c4420, 'dome']] },
+    2795: { name: 'Fire mushroom', caps: [[0, 0, 0.032, 0xe0201e, 'dome', true]] },
+    2796: { name: 'Green mushroom', caps: [[0, 0, 0.035, 0x3f9a4a, 'dome']] },
+  };
+  const mushMat = {};
+  const mm = (c, r = 0.7) => mushMat[c + ':' + r] || (mushMat[c + ':' + r] = new THREE.MeshStandardMaterial({ color: c, roughness: r }));
+  /** a Tibia mushroom by server id, ground-centred, about real size */
+  function makeTibiaMushroom(id) {
+    const M = MUSH[id]; if (!M) return null;
+    const g = new THREE.Group(); g.name = M.name; g.userData.tibiaServerId = id;
+    for (const [x, z, r, col, shape, dots] of M.caps) {
+      const stemH = shape === 'puff' ? r * 0.35 : shape === 'flat' ? r * 1.5 : r * 1.25, stemR = r * (shape === 'puff' ? 0.5 : 0.3);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(stemR * 0.85, stemR, stemH, 8), mm(0xeee4cc, 0.85));
+      stem.position.set(x, stemH / 2, z); stem.castShadow = true; g.add(stem);
+      const capG = shape === 'puff' ? new THREE.SphereGeometry(r, 14, 10) : new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, shape === 'flat' ? Math.PI * 0.36 : Math.PI * 0.5);
+      const cap = new THREE.Mesh(capG, mm(col, 0.55));
+      if (shape === 'puff') { cap.scale.set(1, 0.82, 1); cap.position.set(x, stemH + r * 0.55, z); }
+      else { cap.scale.set(1, shape === 'flat' ? 0.9 : 0.75, 1); cap.position.set(x, stemH - r * (shape === 'flat' ? 0.55 : 0.05), z); }
+      cap.castShadow = true; g.add(cap);
+      if (shape !== 'puff') {   // the underside
+        const under = new THREE.Mesh(new THREE.CircleGeometry(r * 0.98, 16), mm(0xe8d6b4, 0.9));
+        under.rotation.x = Math.PI / 2; under.position.set(x, cap.position.y + (shape === 'flat' ? r * 0.38 : 0.0005), z); g.add(under);
+      }
+      if (dots) for (let i = 0; i < 6; i++) {
+        const a = i * 1.05 + 0.3, rr = r * (i ? 0.55 : 0), d = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 6, 4), mm(0xffffff, 0.6));
+        d.position.set(x + Math.sin(a) * rr, cap.position.y + Math.sqrt(Math.max(0, r * r - rr * rr)) * 0.75, z + Math.cos(a) * rr); d.scale.y = 0.4; g.add(d);
+      }
+    }
+    return g;
+  }
+  CM.tibiaMushrooms = { ids: Object.keys(MUSH).map(Number), info: MUSH, make: makeTibiaMushroom };
+  for (const [sid, M] of Object.entries(MUSH)) {
+    CM.assets.define({ id: 'tibia.prop.' + sid, name: M.name + ' (Tibia ' + sid + ')', category: 'Props',
+      tags: ['tibia', 'mushroom', 'food', 'fungus', String(sid)], collision: 'none',
+      metadata: { tibiaServerId: +sid, creator: 'Claude', modelCredit: 'Model created by Claude' },
+      build: () => makeTibiaMushroom(+sid) });
   }
   CM.coins = { ids: Object.keys(COINS).map(Number), info: COINS, stage: coinStage, make: makeCoinStack, radius: COIN_R };
   for (const [sid, c] of Object.entries(COINS)) {
