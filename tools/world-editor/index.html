@@ -348,6 +348,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.69.16: Test in Looting Legends opens ..\LootingLegends\LootingLegends.html from the G: drive copy */
 /* v0.69.15: GCA V1 template (Glitch City) is the profile's starting map, also when switching profile */
 /* v0.69.14: GCA V1 game profile (city assets, Glitch City starter map, Test in GCA V1); gzipped maps open */
 /* v0.69.13: Meshy-style labelled rig markers (12) */
@@ -613,7 +614,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.15';
+  CM.VERSION = '0.69.16';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -27872,7 +27873,10 @@ function makeCaveVolume(data, heightAt) {
       CM.on('world:loaded', testLabel); CM.on('profile:changed', testLabel);
       document.getElementById('ll-map-test').onclick = () => {
         const token = crypto.randomUUID(), data = JSON.parse(ed.io.serialize());
-        const game = window.open(testGame().url + '#editor=' + token,'_blank');
+        // v0.69.16: the copy on the G: drive sits in CMWorldEditor\, the game in LootingLegends\ next to it (GCA V1's path already starts with ../)
+        let url = testGame().url;
+        if (location.protocol === 'file:' && !/^\.\.\//.test(url) && /\/CMWorldEditor\//i.test(decodeURIComponent(location.pathname))) url = '../LootingLegends/' + url;
+        const game = window.open(url + '#editor=' + token,'_blank');
         if (!game) return;
         const send = event => {
           if (event.source !== game || event.data?.ready !== token) return;
