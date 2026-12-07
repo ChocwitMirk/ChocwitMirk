@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.146: skipping stones
+
+- `games/looting-legends-playtest/` now serves v0.7.146 (was v0.7.145). Keeps `noindex, nofollow`.
+  - **Throwing stones freely:** with small stones in hand and no creature targeted, a throw flies in a real arc. The camera's tilt sets the angle, and the usual tilt throws it flat.
+  - **Skipping:** a flat throw onto water skips, about 10 times from the shore. Each touch leaves a ripple ring and a few drops.
+  - **Splashing:** a steep or slow throw splashes and sinks; in the shallows you can pick it up again.
+  - **On land:** stones land where they stop, to be picked up again, and they still hit creatures in their path.
+- Rollback revision: `35295a5`.
+
 ## 2026-12-07 · Looting Legends v0.7.145: small stones
 
 - `games/looting-legends-playtest/` now serves v0.7.145 (was v0.7.144). Keeps `noindex, nofollow`.

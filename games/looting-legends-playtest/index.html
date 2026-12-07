@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.145 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.146 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32472,7 +32472,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.145';
+const VERSION = '0.7.146';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -34137,7 +34137,7 @@ __M["app/view/water-fx.js"] = (() => {
 // Everything comes from small pools of meshes made once (no garbage while playing).
 
 
-const RINGS = 28, DROPS = 260, PRINTS = 48;
+const RINGS = 48, DROPS = 260, PRINTS = 48;   // v0.7.146: more rings, for a stone skipping a dozen times
 const WET_FOR = 9;            // seconds your feet stay wet
 const PRINT_LIFE = 12;        // seconds a print takes to dry
 
@@ -41346,6 +41346,72 @@ function updateLoot(dt) {
   }
 }
 
+// v0.7.146 (owner: "throwing rocks out into the waters should make a splash, if you throw it at the perfect angle you can get them
+// to skip on the water like rock skipping in real life. make sure you can see the little ripples of water where the rock skips"):
+// a small stone thrown with no creature targeted flies for real: where the camera looks sets the angle (the usual camera tilt
+// throws it flat, which skips best). On water it skips when it comes in shallow (under about 24 degrees, like real stone
+// skipping, which is best near 20) and still fast, losing speed each time, with a ripple ring and a few drops at every touch;
+// too steep or too slow, it splashes and sinks. On land it drops where it stops, to be picked up again. It can hit a creature.
+const STONE_V = 15, STONE_G = 9.8, SKIP_MAX = 0.42, flyingStones = [];
+function freeThrow() {
+  const d = rig.forward(new THREE.Vector3());
+  const yaw = Math.atan2(d.x, d.z), elev = Math.max(-0.5, Math.min(0.95, Math.asin(Math.max(-1, Math.min(1, d.y))) + 0.18));
+  ctrl.facing = yaw;
+  const from = handPos();
+  const v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(STONE_V);
+  const mesh = smallStoneMesh(1.4); mesh.position.copy(from); scene.add(mesh);
+  flyingStones.push({ mesh, p: from.clone(), v, t: 0, skips: 0, spin: 18 + Math.random() * 8 });
+  rig.kick(0.05);
+}
+function stoneSplashSound(x, z, vol) {
+  try { const dx = x - ctrl.pos.x, dz = z - ctrl.pos.z, d = Math.hypot(dx, dz), side = -Math.cos(rig.yaw) * dx + Math.sin(rig.yaw) * dz; steps.at('water', Math.min(27, d * 0.6), d > 0.5 ? -Math.max(-0.8, Math.min(0.8, side / Math.max(4, d))) : 0, vol); } catch (e) { /* no sound */ }
+}
+function updateStones(dt) {
+  for (let i = flyingStones.length - 1; i >= 0; i--) {
+    const S = flyingStones[i]; let done = false;
+    const sub = 4, h = dt / sub;
+    for (let k = 0; k < sub && !done; k++) {
+      S.v.y -= STONE_G * h; S.p.addScaledVector(S.v, h); S.t += h;
+      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
+      // a creature in the way
+      for (const c of creatures.list) {
+        if (c.dead || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.15 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.6) continue;
+        const sk = (inv.L.skills && inv.L.skills.distance) || 10;
+        damageCreature(c, Math.max(1, Math.round((1 + Math.random() * (4 + inv.level * 0.15)) * (1 + 0.04 * (sk - 10)))), { element: 'physical', blockArmor: true }, 0.2);
+        const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2);
+        try { carry.addItem(SMALL_STONE, 1, c.x + (Math.random() - 0.5), c.z + (Math.random() - 0.5), { pickup: true }); } catch (e) { /* none */ }
+        done = true; break;
+      }
+      if (done) break;
+      if (wet && S.p.y <= wl) {
+        const vh = Math.hypot(S.v.x, S.v.z), ang = Math.atan2(-S.v.y, vh);
+        if (ang < SKIP_MAX && vh > 4.2 && S.skips < 14) {
+          // a skip: off the water again, a bit slower each time
+          S.skips++; S.p.y = wl + 0.005;
+          S.v.y = Math.max(-S.v.y * (0.86 - ang * 0.4), vh * 0.12); S.v.x *= 0.88; S.v.z *= 0.88;   // keeps most of its lift: long hops first, then quick little ones
+          if (waterFx) { waterFx.ring(x, wl, z, { r0: 0.08, r1: 1.1 + vh * 0.05, life: 2.8, a: 0.65 }); waterFx.ring(x, wl, z, { r0: 0.04, r1: 0.55, life: 1.6, a: 0.5 }); waterFx.splash(x, wl, z, 7, 0.45); }
+          stoneSplashSound(x, z, 0.45);
+        } else {
+          // in it goes
+          if (waterFx) { waterFx.splash(x, wl, z, 18, 0.85); waterFx.ring(x, wl, z, { r0: 0.1, r1: 1.3, life: 2.2, a: 0.6 }); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.5, a: 0.45 }); }
+          stoneSplashSound(x, z, 0.75);
+          if (wl - ground < 0.5) { try { carry.addItem(SMALL_STONE, 1, x, z, { pickup: true, y: ground }); } catch (e) { /* none */ } }   // in the shallows you can fish it out
+          if (S.skips >= 2) hud.toast(S.skips === 1 ? 'Your stone skipped once!' : `Your stone skipped ${S.skips} times!`, 1.8);
+          done = true;
+        }
+      } else if (Number.isFinite(ground) && S.p.y <= ground && !wet) {
+        try { carry.addItem(SMALL_STONE, 1, x, z, { pickup: true }); } catch (e) { /* none */ }
+        if (S.skips >= 2) hud.toast(`Your stone skipped ${S.skips} times!`, 1.8);
+        done = true;
+      } else if (!Number.isFinite(ground) && S.t > 0.5) done = true;     // a hole or off the map
+      if (S.t > 9) done = true;
+    }
+    S.mesh.position.copy(S.p); S.mesh.rotation.y += S.spin * dt; S.mesh.rotation.x += S.spin * 0.3 * dt;
+    if (done) { scene.remove(S.mesh); flyingStones.splice(i, 1); }
+  }
+}
+
 // Shots: the arm points (a move from app/data/attacks.js) and at the strike the
 // projectile flies. Bows / crossbows loose an arrow or bolt, wands and rods a bolt
 // of their element, a spear can be thrown. Heavy versions hit harder and knock back.
@@ -41367,8 +41433,8 @@ function fireShot(move) {
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range));
-  if (!target && !fp) { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }
-  const to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr.point;
+  if (!target && !fp && !move.stone) { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing
+  const to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
   if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
   const k = 1 + 0.05 * inv.L.attackSkill;
   if (move.shot === 'wand') {
@@ -41393,6 +41459,7 @@ function fireShot(move) {
     const si = inv.bagIndex(SMALL_STONE);
     if (si < 0) { hud.toast('You have no small stones left.', 1.4); updateGear(); return; }
     inv.takeOne(si);
+    if (!target) { freeThrow(); if (!inv.coins(SMALL_STONE)) { hud.toast('That was your last small stone.', 1.4); updateGear(); } return; }   // v0.7.146
     const sk = (inv.L.skills && inv.L.skills.distance) || 10;
     const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + inv.level * 0.15)) * (1 + 0.04 * (sk - 10))));
     const stone = smallStoneMesh(1.4);
@@ -41941,6 +42008,7 @@ function renderFrame(dt) {
   try {
     if (!waterFx) waterFx = new WaterFx(scene);
     const wl = ctrl.waterHere();
+    updateStones(dt);   // v0.7.146: thrown small stones (skipping on water)
     waterFx.update(dt, { pos: ctrl.pos, vel: ctrl.vel, facing: ctrl.facing, grounded: ctrl.grounded, water: wl, ground: ctrl.pos.y, hidden: !hud.started || areaKey === 'underwater' || health.dead });
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
   M('sky.update'); sky.update(dt, settings.data, camera.position);
@@ -41995,7 +42063,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, attackPress, fighter, carry };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, flyingStones, freeThrow, attackPress, fighter, carry };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
