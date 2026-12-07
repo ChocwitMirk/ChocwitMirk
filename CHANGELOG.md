@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 · GCA V1 v1.0.18 on the website: title music starts as early as the browser allows
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.18** (was v1.0.17). Keeps `noindex, nofollow`. Only this file changed.
+  - Owner (Levi): "that music needs to start right when you open the game".
+  - The title theme (`assets/gca-audio/music/gca_theme.mp3`, Levi's track) now tries to start as soon as the page loads, before the city map is loaded.
+  - If the browser blocks autoplay, the first click, key or touch anywhere on the page starts it, including on the start screen (not only PLAY).
+  - One shared music layer, so it doesn't start twice, and it carries on from the title screen into the city.
+- Rollback revision: `d3da738`.
+
 ## 2026-12-07 · GCA V1 v1.0.17 on the website, orange-book code GCAV1
 
 - `games/gca-v1/` now serves GCA V1 (Glitch City Adventure) **v1.0.17** (was v1.0.0). Keeps `noindex, nofollow`.

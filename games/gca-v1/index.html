@@ -6,7 +6,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.17</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.18</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3645,7 +3645,7 @@ class Sfx {
       this.master = this.ctx.createGain(); this.master.gain.value = this.volume; this.master.connect(this.ctx.destination);
       this.load();
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended') { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => { /* autoplay blocked: a click / key starts it */ }); }
   }
   setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; }
   load() {
@@ -30612,7 +30612,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -34275,6 +34275,41 @@ migrateSavedIds();        // item ids now match the Tibia 9.86 server: move old 
 
 const canvas = document.getElementById('game');
 const settings = new Settings();
+// v1.0.18 (owner: "that music needs to start right when you open the game"): the title theme starts here, before the
+// city map is loaded (the main module waits for it further down). The sound objects are made here and reused below.
+// Browsers may block sound until the visitor clicks or presses a key (autoplay policy). So: try now; if the browser
+// refuses, the first pointerdown / keydown / touchstart anywhere on the page (the start screen too, not only PLAY) starts it.
+const sfx = new Sfx();
+const ambience = new Ambience(sfx);
+sfx.setVolume(settings.data.sfxVolume != null ? settings.data.sfxVolume : 0.8);
+ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
+ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
+const gcaEarlyMusic = (() => {
+  let timer = null;
+  const evs = ['pointerdown', 'keydown', 'touchstart'];
+  const state = () => (sfx.ctx ? sfx.ctx.state : 'none');
+  const log = (why) => { try { console.info('[GCA music] ' + why + ': audio ' + state()); } catch (e) { /* no console */ } };
+  const tryStart = (why) => {
+    try {
+      sfx.unlock();
+      if (sfx.ctx && !sfx.ctx._gcaLog) {
+        sfx.ctx._gcaLog = true;
+        sfx.ctx.addEventListener('statechange', () => log('audio state changed'));
+      }
+      log(why);
+    } catch (e) { /* sound is never worth a crash */ }
+  };
+  const onGesture = () => { tryStart('first click / key'); if (state() === 'running') for (const ev of evs) window.removeEventListener(ev, onGesture, true); };
+  for (const ev of evs) window.addEventListener(ev, onGesture, { capture: true });
+  tryStart('page load');
+  // title-screen music only, until the main ambience timer (after the map loads) takes over; one shared layer, so no double start
+  timer = setInterval(() => {
+    if (!sfx.ctx) return;
+    try { ambience.update(0.1, ambienceTargets({ title: true })); } catch (e) { /* sound is never worth a crash */ }
+  }, 100);
+  return { stop() { if (timer) { clearInterval(timer); timer = null; } } };
+})();
+
 // Areas: the Home Island is where you play; the test course is for tuning movement.
 // GCA 1.0.1: No island placeholder or legacy map fallback. The actual city is mandatory.
 const cityMapStatus = document.createElement('div');
@@ -34779,15 +34814,12 @@ function updateLock(f, real) {
 // spells.xml (see app/data/spells.js). Mana, cooldowns, range and formulas are the server's.
 const spellFx = new SpellFx(scene);
 // spell and rune sounds (the user's clips); audio starts with the first click or key press
-const sfx = new Sfx();
+// v1.0.18: sfx and ambience are made earlier, before the city map loads, so the title theme can start on page load
 const steps = new Footsteps(sfx);   // v0.7.29: footstep sounds by the ground under you
-sfx.setVolume(settings.data.sfxVolume != null ? settings.data.sfxVolume : 0.8);
 sfx.setVoiceVolume(settings.data.voiceVolume != null ? settings.data.voiceVolume : 1);
 // v0.7.43: music and ambient sound (view/ambience.js). Runs on its own timer, so the title screen has music
 // before the game loop starts. Starts once the browser allows audio (the first click / key).
-const ambience = new Ambience(sfx);
-ambience.setMusicVolume(settings.data.musicVolume != null ? settings.data.musicVolume : 0.2);   // v0.7.110 (owner): "by default the music should be much quieter, should barely hear it"
-ambience.setAmbienceVolume(settings.data.ambienceVolume != null ? settings.data.ambienceVolume : 0.7);
+gcaEarlyMusic.stop();   // v1.0.18: the main ambience timer below takes over from the early title-screen timer
 // v0.7.112 (owner): battle music while you're "engaged in battle with something that gives you 50exp or higher":
 // such a creature (alive, not a pet or a friend) is hunting you within 30 m, or you hit it. It holds 6 s after the
 // fight ends, then fades out (view/ambience.js), like Skyrim and Morrowind.
