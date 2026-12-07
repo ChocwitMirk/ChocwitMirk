@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.154 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.155 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32605,7 +32605,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.154';
+const VERSION = '0.7.155';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -41429,7 +41429,7 @@ function dressGear(rig, g) {
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
   else if (sh) rig.attach('off_hand', makeArt(shieldArt(sh)) || GEAR.shield());
-  if (pk) { rig.attach('back', GEAR.backpack()); rig.attach('hip_R', GEAR.pouch()); }
+  if (pk) rig.attach('back', GEAR.backpack());   // v0.7.155: no belt pouch on the hip with a backpack
 }
 // experience from the monster file; levels give attack-skill points
 function gainExp(c) {
