@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.159 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.160 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10196,9 +10196,14 @@ __M["app/view/appearance.js"] = (() => {
 // the skin-toned texels of the body texture, keeping eyes, mouth and leaves.
 
 
-const APPEARANCE_DEFAULTS = { height: 1, build: 0, skin: '#ffcc99' };
+const APPEARANCE_DEFAULTS = { height: 1, build: 0, skin: '#ffcc99', booty: 1 };
 const HEIGHT_RANGE = [0.9, 1.1];
 const FAT_MAX = 0.06, THIN_MAX = 0.032;            // metres at full slider, before height scaling
+// v0.7.160 (owner, with BasichHumanBooty.glb: "can you see how this character has a little booty on him? can you add that to our
+// base character?"). That model is our body plus two plain spheres (radius 0.133 m at x ±0.096, y 0.544, z -0.112; the back is
+// -z), not tied to the skeleton. Here the body itself gets two smooth mounds there (addBooty), pushed before skinning, so they move
+// with the hips and legs, take the skin colour and are worn by trousers and outfits too. Appearance value booty: 0 none, 1 default.
+const CHEEKS = [[0.096, 0.544, -0.112], [-0.096, 0.544, -0.112]];
 
 // how much each bone's skin moves with "build"
 const BONE_FAT = {
@@ -10220,6 +10225,7 @@ class Appearance {
   constructor() {
     this.u = {
       uFat: { value: 0 },
+      uBooty: { value: APPEARANCE_DEFAULTS.booty },
       uSkin: { value: new THREE.Color(APPEARANCE_DEFAULTS.skin) },
       uSkinOn: { value: 0 },
       uUnder: { value: new THREE.Color('#ffffff') },
@@ -10256,6 +10262,57 @@ class Appearance {
     g.setAttribute('fatDir', new THREE.BufferAttribute(dir, 3));
   }
 
+  // v0.7.160: per-vertex push (bootyDir, model space) and the normal the pushed surface has (bootyN)
+  addBooty(mesh, outfit) {
+    const g = mesh.geometry;
+    if (g.attributes.bootyDir || !g.attributes.position) return;
+    const P = g.attributes.position, n = P.count, dir = new Float32Array(n * 3), N = g.attributes.normal;
+    g.computeBoundingBox();
+    const bb = g.boundingBox, ok = bb.max.y > 0.45 && bb.min.y < 0.65 && bb.max.y < 3 && bb.max.x - bb.min.x < 3;   // the body's own space only
+    // two smooth mounds on the back of the hips (sized from the model: most at hip height y ≈ 0.47, up to 6.5 cm out), fading to
+    // nothing: a smooth function of position only, so neighbouring points always move together (no cracks)
+    const amp = 0.065 + (outfit ? 0.004 : 0);
+    let any = 0;
+    if (ok) for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (z > -0.005) continue;
+      const gate = Math.min(1, Math.max(0, (-z - 0.005) / 0.1)), sg = gate * gate * (3 - 2 * gate);   // only the back half, easing in
+      let w = 0;
+      for (const [cx] of CHEEKS) {
+        const dx = (x - cx) / 0.085, dyr = y - 0.47, dy = dyr / (dyr > 0 ? 0.085 : 0.06);
+        w = Math.max(w, Math.exp(-(dx * dx + dy * dy)));
+      }
+      const d = amp * w * sg;
+      if (d > 1e-4) { dir[i * 3 + 2] = -d; dir[i * 3 + 1] = -0.15 * d; any++; }   // out, and a touch down (it hangs a little)
+    }
+    g.setAttribute('bootyDir', new THREE.BufferAttribute(dir, 3));
+    // the pushed surface's normals, averaged over vertices that share a position (so UV seams don't show)
+    const bn = new Float32Array(n * 3);
+    if (N) for (let i = 0; i < n * 3; i++) bn[i] = N.array[i];
+    if (any && g.index && N) {
+      const I = g.index.array, pos = (i) => [P.getX(i) + dir[i * 3], P.getY(i) + dir[i * 3 + 1], P.getZ(i) + dir[i * 3 + 2]];
+      const acc = new Map(), key = (i) => P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4);
+      const moved = new Uint8Array(n); for (let i = 0; i < n; i++) if (dir[i * 3 + 2] !== 0 || dir[i * 3 + 1] !== 0) moved[i] = 1;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t], b = I[t + 1], c = I[t + 2];
+        if (!(moved[a] || moved[b] || moved[c])) continue;
+        const A = pos(a), B = pos(b), C = pos(c);
+        const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+        const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;   // area-weighted
+        for (const v of [a, b, c]) { const kk = key(v); let s2 = acc.get(kk); if (!s2) acc.set(kk, (s2 = [0, 0, 0])); s2[0] += fx; s2[1] += fy; s2[2] += fz; }
+      }
+      for (let i = 0; i < n; i++) {
+        const s2 = acc.get(key(i)); if (!s2) continue;
+        const L = Math.hypot(s2[0], s2[1], s2[2]); if (L < 1e-12) continue;
+        // keep the original winding's side: flip if it points away from the old normal
+        let x = s2[0] / L, y = s2[1] / L, z = s2[2] / L;
+        if (x * N.getX(i) + y * N.getY(i) + z * N.getZ(i) < 0) { x = -x; y = -y; z = -z; }
+        bn[i * 3] = x; bn[i * 3 + 1] = y; bn[i * 3 + 2] = z;
+      }
+    }
+    g.setAttribute('bootyN', new THREE.BufferAttribute(bn, 3));
+  }
+
   patch(material, isBody) {
     const mats = Array.isArray(material) ? material : [material];
     for (const mat of mats) {
@@ -10265,10 +10322,11 @@ class Appearance {
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (sh, r) => {
         if (prev) prev(sh, r);
-        sh.uniforms.uFat = u.uFat;
-        sh.vertexShader = 'attribute float fatMask;\nattribute vec3 fatDir;\nuniform float uFat;\n' + (isBody ? 'attribute float tuck;\nattribute float under;\nattribute float under2;\nvarying float vUnder;\nvarying float vUnder2;\n' : '') + sh.vertexShader.replace(
+        sh.uniforms.uFat = u.uFat; sh.uniforms.uBooty = u.uBooty;
+        sh.vertexShader = 'attribute float fatMask;\nattribute vec3 fatDir;\nuniform float uFat;\nattribute vec3 bootyDir;\nattribute vec3 bootyN;\nuniform float uBooty;\n' + (isBody ? 'attribute float tuck;\nattribute float under;\nattribute float under2;\nvarying float vUnder;\nvarying float vUnder2;\n' : '') + sh.vertexShader.replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\n\ttransformed += fatDir * ( uFat * fatMask );' + (isBody ? '\n\ttransformed -= fatDir * tuck;\n\tvUnder = under;\n\tvUnder2 = under2;' : ''));
+          '#include <begin_vertex>\n\ttransformed += fatDir * ( uFat * fatMask );\n\ttransformed += bootyDir * uBooty;' + (isBody ? '\n\ttransformed -= fatDir * tuck;\n\tvUnder = under;\n\tvUnder2 = under2;' : ''));
+        sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tif ( dot( bootyDir, bootyDir ) > 1e-10 ) objectNormal = normalize( mix( objectNormal, bootyN, clamp( uBooty, 0.0, 1.0 ) ) );');   // v0.7.160
         if (isBody) {
           sh.uniforms.uSkin = u.uSkin; sh.uniforms.uSkinOn = u.uSkinOn; sh.uniforms.uUnder = u.uUnder; sh.uniforms.uUnder2 = u.uUnder2;
           sh.fragmentShader = 'uniform vec3 uSkin;\nuniform float uSkinOn;\nuniform vec3 uUnder;\nuniform vec3 uUnder2;\nvarying float vUnder;\nvarying float vUnder2;\n' + sh.fragmentShader.replace(
@@ -10297,9 +10355,10 @@ class Appearance {
     if (!g.attributes.tuck) g.setAttribute('tuck', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     if (!g.attributes.under) g.setAttribute('under', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     if (!g.attributes.under2) g.setAttribute('under2', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+    this.addBooty(mesh, false);   // v0.7.160
     this.patch(mesh.material, true);
   }
-  attachOutfit(mesh) { this.addFatMask(mesh); this.patch(mesh.material, false); }
+  attachOutfit(mesh) { this.addFatMask(mesh); this.addBooty(mesh, true); this.patch(mesh.material, false); }
 
   set(values, model) {
     const v = this.values;
@@ -10307,6 +10366,8 @@ class Appearance {
     v.height = Math.min(HEIGHT_RANGE[1], Math.max(HEIGHT_RANGE[0], +v.height || 1));
     v.build = Math.min(1, Math.max(-1, +v.build || 0));
     if (!/^#[0-9a-f]{6}$/i.test(v.skin)) v.skin = APPEARANCE_DEFAULTS.skin;
+    v.booty = v.booty == null || !(+v.booty >= 0) ? APPEARANCE_DEFAULTS.booty : Math.min(1.5, +v.booty);
+    this.u.uBooty.value = v.booty;   // v0.7.160
     // model-space push; the model is scaled by height so this stays the same in metres
     this.u.uFat.value = (v.build >= 0 ? v.build * FAT_MAX : v.build * THIN_MAX) / v.height;
     this.u.uSkin.value.set(v.skin);
@@ -33273,7 +33334,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.159';
+const VERSION = '0.7.160';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
