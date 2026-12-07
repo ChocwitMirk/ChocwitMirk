@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.137 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.138 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14718,9 +14718,10 @@ class Creatures {
       r.flinch = Math.max(0, r.flinch - dt * 5);
       if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
       // v0.7.131 (multiplayer test): a creature the host runs, shown here: it moves where the host says
+      const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
       if (r.mirror && this.net) {
         this.net.mirrorStep(this, r, dt);
-        const farM = !!player && Math.hypot(r.x - player.x, r.z - player.z) > CULL_DIST;
+        const farM = !!player && Math.hypot(r.x - player.x, r.z - player.z) > cull;
         r.root.visible = !farM && !r.compiling;
         if (r.bar) this._drawBar(r);
         if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
@@ -14729,7 +14730,7 @@ class Creatures {
       }
       // v0.7.21 (owner's idea): creatures far from you aren't drawn or animated, and ordinary ones stand still
       // v0.7.131: near any player in the game (multiplayer host) counts as near
-      const farFrom = (q) => Math.abs(r.x - q.x) + Math.abs(r.z - q.z) > CULL_DIST && Math.hypot(r.x - q.x, r.z - q.z) > CULL_DIST;
+      const farFrom = (q) => Math.abs(r.x - q.x) + Math.abs(r.z - q.z) > cull && Math.hypot(r.x - q.x, r.z - q.z) > cull;
       const far = !!player && farFrom(player) && !(this.others && this.others.some((q) => !farFrom(q)));
       r.root.visible = !far && !r.compiling;
       if (far && !r.objective && !r.friend && !r.raid && !r.adventurer && !r.carried) continue;
@@ -27208,6 +27209,7 @@ class Springs {
   }
 
   update(scene, camera, dt) {
+    if (this.enabled === false) return;   // v0.7.138: Menu → Graphics → jiggle bones off
     this.scanT -= dt;
     if (this.scanT <= 0) { this.scanT = SCAN_EVERY; try { this.scan(scene); } catch (e) { console.warn('springs', e); } }
     if (!this.list.length) return;
@@ -27334,6 +27336,108 @@ function scatterStones(world, group, seed = 1) {
 }
 
 return { get scatterStones() { return scatterStones; } };
+})();
+
+// ===== app/view/graphics.js
+__M["app/view/graphics.js"] = (() => {
+// v0.7.138 (Claude): graphics settings, so the game runs on slower computers.
+// Owner (12/07/2026): "can we put a graphics adjust setting in the menu so people who dont have that good of a pc can still play"
+// Menu → Graphics: a preset (Low / Medium / High / Ultra) or each setting by hand. Kept in the player's settings
+// (settings.data.graphics) and applied live, no reload:
+//   scale      render resolution, 50-100% of the screen's sharpness (the biggest saving on slow graphics chips)
+//   shadows    off / low (1024, hard edges) / high (2048, soft) / ultra (4096, soft)
+//   view       how far you can see: the fog and the camera's far edge, ×0.5 … ×1.4
+//   creatures  metres at which creatures are drawn and move (farther ones pause)
+//   jiggle     jiggle (spring) bones on models
+//   fps        frame limit: 30 / 60 / no limit (a limit keeps a laptop cooler and steadier)
+//   showFps    a small frames-per-second counter in the corner
+
+
+const PRESETS = {
+  low:    { scale: 0.6,  shadows: 'off',   view: 0.6, creatures: 60,  jiggle: false, fps: 30 },
+  medium: { scale: 0.8,  shadows: 'low',   view: 0.8, creatures: 90,  jiggle: true,  fps: 60 },
+  high:   { scale: 1,    shadows: 'high',  view: 1,   creatures: 120, jiggle: true,  fps: 0 },
+  ultra:  { scale: 1,    shadows: 'ultra', view: 1.3, creatures: 160, jiggle: true,  fps: 0 },
+};
+const DEFAULT_GRAPHICS = { preset: 'high', ...PRESETS.high, showFps: false };
+const SHADOW = { off: 0, low: 1024, high: 2048, ultra: 4096 };
+
+/** which preset these settings match, or 'custom' */
+function presetOf(G) {
+  for (const [k, P] of Object.entries(PRESETS)) if (Object.keys(P).every((f) => G[f] === P[f])) return k;
+  return 'custom';
+}
+
+class Graphics {
+  /** ctx: { renderer, scene, camera, settings, creatures, springs, sun: () => the sun light, touch } */
+  constructor(ctx) {
+    this.c = ctx;
+    this.fogBase = null; this.farBase = ctx.camera.far;
+    this.fpsEl = null; this.frames = 0; this.fpsT = 0;
+    const S = ctx.settings.data;
+    // a phone or tablet starts on Medium (it used to get smaller shadows automatically)
+    if (!S.graphics) S.graphics = { ...DEFAULT_GRAPHICS, ...(ctx.touch ? { preset: 'medium', ...PRESETS.medium } : {}) };
+    else S.graphics = { ...DEFAULT_GRAPHICS, ...S.graphics };
+  }
+  get G() { return this.c.settings.data.graphics; }
+  setPreset(name) {
+    if (!PRESETS[name]) return;
+    Object.assign(this.G, PRESETS[name], { preset: name });
+    this.c.settings.save(); this.apply();
+  }
+  set(field, value) {
+    this.G[field] = value; this.G.preset = presetOf(this.G);
+    this.c.settings.save(); this.apply();
+  }
+  /** the area just changed: remember its fog before scaling it */
+  areaChanged() { const f = this.c.scene.fog; this.fogBase = f ? { near: f.near, far: f.far } : null; this.apply(); }   // (the sky keeps scaling it each frame)
+  apply() {
+    const { renderer, scene, camera, creatures, springs } = this.c, G = this.G;
+    // resolution
+    const base = Math.min(this.c.touch ? 1.5 : 2, window.devicePixelRatio || 1);
+    renderer.setPixelRatio(Math.max(0.5, base * (G.scale || 1)));
+    const cv = renderer.domElement; renderer.setSize(cv.clientWidth, cv.clientHeight, false);
+    // shadows
+    const size = SHADOW[G.shadows] ?? 2048, on = size > 0, sun = this.c.sun && this.c.sun();
+    const type = G.shadows === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (renderer.shadowMap.enabled !== on || renderer.shadowMap.type !== type) {
+      renderer.shadowMap.enabled = on; renderer.shadowMap.type = type;
+      scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });   // shaders rebuild with or without shadows
+    }
+    if (sun && on && sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size, size);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    // view distance
+    // view distance: the sky sets the fog every frame (day and night), times this; without it, scale the area's own fog
+    const sky = this.c.sky && this.c.sky();
+    if (sky) sky.viewScale = G.view;
+    if (!this.fogBase && scene.fog) this.fogBase = { near: scene.fog.near, far: scene.fog.far };
+    const B = sky && sky.base && sky.base.fogFar ? { near: sky.base.fogNear, far: sky.base.fogFar } : this.fogBase;
+    if (scene.fog && B) { scene.fog.near = B.near * G.view; scene.fog.far = B.far * G.view; }
+    camera.far = Math.max(150, this.farBase * Math.max(1, G.view)); camera.updateProjectionMatrix();
+    // creatures, jiggle, frame limit
+    if (creatures) creatures.cullDist = G.creatures;
+    if (springs) springs.enabled = G.jiggle !== false;
+    this.c.settings.data.renderCap = G.fps || 0;
+    this.fpsCounter(G.showFps);
+  }
+  fpsCounter(on) {
+    if (!on) { if (this.fpsEl) { this.fpsEl.remove(); this.fpsEl = null; } return; }
+    if (this.fpsEl) return;
+    const el = this.fpsEl = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:40;font:600 12px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:6px;pointer-events:none';
+    document.body.appendChild(el);
+  }
+  /** once a frame (only counts when the counter is on) */
+  tick(now) {
+    if (!this.fpsEl) return;
+    this.frames++;
+    if (now - this.fpsT >= 1000) { this.fpsEl.textContent = Math.round(this.frames * 1000 / (now - this.fpsT || 1)) + ' fps'; this.frames = 0; this.fpsT = now; }
+  }
+}
+
+return { get PRESETS() { return PRESETS; }, get DEFAULT_GRAPHICS() { return DEFAULT_GRAPHICS; }, get presetOf() { return presetOf; }, get Graphics() { return Graphics; } };
 })();
 
 // ===== app/view/trees.js
@@ -30851,7 +30955,8 @@ class Sky {
     this.scene.background.copy(tint(B.bg, k.sky, noon.sky));
     if (this.scene.fog && B.fog) {
       this.scene.fog.color.copy(tint(B.fog, k.fog, noon.fog));
-      this.scene.fog.near = B.fogNear * (1 - night * 0.7); this.scene.fog.far = B.fogFar * (1 - night * 0.55);   // at night the dark closes in
+      const vs = this.viewScale || 1;   // v0.7.138: Menu → Graphics → view distance
+      this.scene.fog.near = B.fogNear * vs * (1 - night * 0.7); this.scene.fog.far = B.fogFar * vs * (1 - night * 0.55);   // at night the dark closes in
     }
     B.sun.color.copy(k.sun);
     B.sun.intensity = B.sunI * (k.sunP / noon.sunP);
@@ -31327,7 +31432,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.137';
+const VERSION = '0.7.138';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31434,8 +31539,8 @@ class Menu {
 
   // the tabs: a player's settings, or (after typing "developer") the developer window's
   tabList() {
-    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
-    const T = [['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
+    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
+    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['skin', 'Skin'], ['clothes', 'Outfit'], ['help', 'Controls']];
     if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
@@ -31652,6 +31757,25 @@ class Menu {
           this.button('b-kit', 'Give me a pile of building materials', () => B && B.giveKit()),
           this.button('b-clear', 'Remove everything I built in this area', () => B && B.clearArea()),
         ]),
+      ];
+    }
+    // v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")
+    if (this.tab === 'graphics' && this.ctx.graphics) {
+      const { gfx } = this.ctx.graphics, G = gfx.G, re = () => this.render();
+      const set = (f, v) => { gfx.set(f, v); re(); };
+      parts = [
+        this.group('Quality', [
+          this.select('g-pre', 'Preset', [['low', 'Low (older or slower computers)'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra'], ...(G.preset === 'custom' ? [['custom', 'Custom']] : [])], () => G.preset, (v) => { gfx.setPreset(v); re(); }),
+        ], 'If the game stutters, try Medium or Low. Each setting below can also be changed on its own (the preset then reads Custom).'),
+        this.group('Settings', [
+          this.slider('g-scale', 'Resolution', 50, 100, 5, () => Math.round(G.scale * 100), (v) => gfx.set('scale', v / 100), '%'),
+          this.select('g-sh', 'Shadows', [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], () => G.shadows, (v) => set('shadows', v)),
+          this.slider('g-view', 'View distance', 50, 140, 5, () => Math.round(G.view * 100), (v) => gfx.set('view', v / 100), '%'),
+          this.slider('g-cr', 'Creatures drawn up to', 40, 200, 10, () => G.creatures, (v) => gfx.set('creatures', Math.round(v)), 'm'),
+          this.toggle('g-jig', 'Jiggle bones (hair, tails, cloth)', () => G.jiggle !== false, (v) => set('jiggle', v)),
+          this.select('g-fps', 'Frame limit', [['30', '30 fps'], ['60', '60 fps'], ['0', 'No limit']], () => G.fps || 0, (v) => set('fps', +v)),
+          this.toggle('g-show', 'Show frames per second', () => !!G.showFps, (v) => set('showFps', v)),
+        ], 'Resolution is the biggest help on a slow computer: 60–80% looks a little softer and runs much faster. Shadows come next. A frame limit keeps a laptop cooler and the game steadier.'),
       ];
     }
     if (this.tab === 'controls') {
@@ -34982,6 +35106,7 @@ const { attachLibraryObjects } = __M["app/view/library-objects.js"];
 const { Fishing } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones } = __M["app/view/pebbles.js"];
+const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
@@ -36743,6 +36868,7 @@ async function switchArea(key, at = null, again = false) {
   creatures.clear(); creatures.world = world; runeFx.clear();
   SPAWN = AREAS[key].spawn;
   ({ sun, debugGroup, group: areaGroup } = buildScene(scene, world));
+  try { gfx.areaChanged(); } catch (e) { console.warn('graphics', e); }   // v0.7.138: this area's fog, scaled by the view distance
   refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
   const editorObjs = attachEditorObjects(world, areaGroup);   // World Editor models in an imported .cmworld
   try { scatterStones(world, areaGroup, [...key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); } catch (e) { console.warn('loose stones', e); }   // v0.7.135
@@ -37844,6 +37970,10 @@ menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
   summary: () => Object.keys(FT.FARM_TOOLS).map((k) => FT.toolName(inv.L, k)).join(' · '),
 };
+// v0.7.138 (owner: "a graphics adjust setting in the menu so people who dont have that good of a pc can still play")
+const gfx = new Graphics({ renderer, scene, camera, settings, creatures, springs, sun: () => sun, sky: () => sky, touch: TOUCH });
+try { gfx.apply(); } catch (e) { console.warn('graphics', e); }
+menu.ctx.graphics = { gfx, PRESETS, presetOf };
 describeHook.fn = (it) => { const k = FT.KIND_OF_ITEM[it.id]; return k ? FT.toolInfo(inv.L, k) : null; };   // v0.7.135: tier and blessing in the tooltip
 build.pickBonus = () => (inv.bagIndex(2553) >= 0 ? FT.pickStone(inv.L) : 0);   // v0.7.135: an upgraded pickaxe gets more stone
 // swinging a scythe or sickle harvests every ripe crop in a half circle in front of you
@@ -39707,6 +39837,7 @@ function renderFrame(dt) {
     if (dockShift) camera.setViewOffset(w, h, dockShift, 0, w, h); else camera.clearViewOffset();
     lastDockShift = dockShift;
   }
+  try { gfx.tick(now); } catch (_) { /* counter */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   M('drawing the frame'); renderer.render(scene, camera);
 }
