@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.154: deer fall flat, natural sneak crouch
+
+- `games/looting-legends-playtest/` now serves v0.7.154 (was v0.7.153). Keeps `noindex, nofollow`.
+  - **Dead animals fall flat:** deer and other four-legged animals now roll onto their side and lie flat. Before, they could end up folded and propped up on their head and neck.
+  - **Crouched idle:** standing still while sneaking now plays a natural crouched look-around, without the twitching arm.
+  - Updated `assets/characters/leafling/leafling_moves.glb` (adds the crouch idle).
+- Rollback revision: `7502fdd`.
+
 ## 2026-12-07 · Looting Legends v0.7.153: Professor Nullius moves to the Mainland
 
 - `games/looting-legends-playtest/` now serves v0.7.153 (was v0.7.152). Keeps `noindex, nofollow`.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.153 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.154 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10049,10 +10049,15 @@ class CharacterView {
     // ---- v0.7.151 sneaking (owner: "if you arent moving and you tap B you should crouch and walk around in a 'sneak' position"):
     // the library's Sneaky_Walk (moving) and Cautious_Crouch_Walk held still (standing), from leafling_moves.glb
     this.sneakW = ease(this.sneakW || 0, s.sneak && s.grounded ? 1 : 0, 9, dt);
-    if (this.sneakW > 0.001 && !this.actions.sneak && this.clips.Sneaky_Walk_inplace && this.clips.Cautious_Crouch_Walk_Forward_inplace) {
+    // v0.7.154 (owner: "his crouching idle seems very unnatural and his front arm tweaks out bouncing all over the place when standing
+    // still crouched"): standing still now plays CrouchLookAroundBow, a real crouched idle (a slow look around), instead of one
+    // frozen frame of the crouch walk. A frozen action never rewrites the bones, so the arm fix (keepArmsOutsideBody) piled up on
+    // the same bones every frame and the front arm jittered.
+    const idleClip = this.clips.CrouchLookAroundBow || this.clips.Cautious_Crouch_Walk_Forward_inplace;
+    if (this.sneakW > 0.001 && !this.actions.sneak && this.clips.Sneaky_Walk_inplace && idleClip) {
       this.actions.sneak = this.mixer.clipAction(this.clips.Sneaky_Walk_inplace); this.actions.sneak.play(); this.actions.sneak.setEffectiveWeight(0);
-      this.actions.sneakIdle = this.mixer.clipAction(this.clips.Cautious_Crouch_Walk_Forward_inplace); this.actions.sneakIdle.play(); this.actions.sneakIdle.setEffectiveWeight(0);
-      this.actions.sneakIdle.time = this.clips.Cautious_Crouch_Walk_Forward_inplace.duration * 0.25; this.actions.sneakIdle.timeScale = 0;
+      this.actions.sneakIdle = this.mixer.clipAction(idleClip); this.actions.sneakIdle.play(); this.actions.sneakIdle.setEffectiveWeight(0);
+      if (idleClip !== this.clips.CrouchLookAroundBow) { this.actions.sneakIdle.time = idleClip.duration * 0.25; this.actions.sneakIdle.timeScale = 0; }
     }
     if (this.actions.sneak) this.actions.sneak.timeScale = clamp(sp / 0.95, 0.45, 1.8);
 
@@ -15720,14 +15725,20 @@ function bodyFall(r,dt) {
   const step=Math.min(dt,0.05), target=r.type.file==='spider' ? 2.9 : Math.PI*0.5;
   spin.speed += (11*(target-spin.angle)-6.6*spin.speed)*step;
   spin.angle += spin.speed*step;
+  // v0.7.154 (owner: "the deer ... need to fall more realistically and flat to the ground"): four-legged animals roll onto
+  // their side (a hit from the front or back used to pitch a deer nose-first, so it ended up propped on its head and neck);
+  // upright creatures (orcs, skeletons...) still fall the way they were hit
   const dir=r.rag?.dir || [0,r.rollDir || 1];
   const side=dir[1] < 0 ? -1 : 1;
-  const forward=r.type.size?.w ? dir[0]*0.28 : dir[0];
-  const lateral=r.type.size?.w ? side : dir[1];
+  const sideways=r.type.size?.w || QUADRUPED.test(r.type.file || r.kind || '');
+  const forward=sideways ? dir[0]*(r.type.size?.w ? 0.28 : 0.1) : dir[0];
+  const lateral=sideways ? side : dir[1];
   const mag=Math.hypot(forward,lateral) || 1;
   r.body.rotation.set(forward/mag*spin.angle,0,-lateral/mag*spin.angle);
-  r.body.position.y = r.radius*0.65*Math.sin(spin.angle);
+  r.body.position.y = r.radius*(sideways && !r.type.size?.w ? QUAD_LIFT : 0.65)*Math.sin(spin.angle);
 }
+const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|horse|cat|lion|tiger|panther|badger|hyena|rat|chicken|elephant|rotworm|crocodile|lizard/i;
+const QUAD_LIFT = 0.45;   // on its side the body sits lower than an upright creature tipped over
 
 const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'energy', ice: 'ice', death: 'death', holy: 'holy', lifedrain: 'lifedrain', physical: 'physical', manadrain: 'manadrain' };
 
@@ -16508,7 +16519,9 @@ class Creatures {
       if (f <= 0) { this._remove(r); return true; }
     }
     r.root.position.set(r.x, r.y, r.z);
-    if (r.model && r.procDie && r.deadT < 2.5) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
+    // v0.7.154: four-legged animals roll over whole. The loose-limb sim lagged behind the roll and curled the long neck up (a deer
+    // ended up folded onto its head and neck, held up off the ground), so they fall with the pose they died in
+    if (r.model && r.procDie && r.deadT < 2.5 && !QUADRUPED.test(r.type.file || r.kind || '')) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
     return false;
   }
 
@@ -32592,7 +32605,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.153';
+const VERSION = '0.7.154';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
