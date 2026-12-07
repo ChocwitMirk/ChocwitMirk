@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.135 — 12/06/2026</title>
+<title>Looting Legends Movement Lab — v0.7.136 — 12/06/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1611,7 +1611,18 @@ NPCS['Farmer John'] = {
 };
 for (const k of NPCS['Farmer John'].keywords) if (k.shop) k.hidden = true;
 // v0.7.135 (owner: "these will also be able to be blessed like on noxious tibia ot server"): Cipfried blesses farm tools too
-NPCS.Cipfried.keywords.unshift(TOOL_TOPIC('bless', ['bless tool', 'bless tools', 'tool blessing'], 'tool-bless'));
+// v0.7.136: NoxiousOT's Magical Enchantment (owner sent the rules): Cipfried enchants a tool with an Orb of Enchantment,
+// salvages an enchant for Magical Dust, swaps 100 dust for an orb, and sells orbs (main.js toolTalk answers all of it)
+const yesNo = (topic) => [
+  { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
+  { keywords: ['no'], action: 'say', reset: true, text: 'Another time, then.', children: [] },
+];
+NPCS.Cipfried.keywords.unshift(
+  TOOL_TOPIC('enchant', ['enchant tool', 'enchant', 'bless tool', 'enchantment'], 'tool-bless'),
+  TOOL_TOPIC('salvage', ['salvage'], 'tool-salvage'),
+  { keywords: ['orb', 'buy orb', 'orb of enchantment'], action: 'info', topic: 'orb-buy', text: '', children: yesNo('orb-buy') },
+  { keywords: ['magical dust', 'dust', 'exchange'], action: 'info', topic: 'dust-x', text: '', children: yesNo('dust-x') },
+);
 NPCS['Farmer John'].shopList = FARM_LIST();
 // the catalog by the Home Island campfire: a shop with no one behind it (main.js opens it straight on its shop page)
 NPCS["Farmer's Catalog"] = {
@@ -17146,8 +17157,16 @@ __M["app/game/farm-tools.js"] = (() => {
 // metal; Looting Legends has no copper or iridium bars, so PROVISIONAL stand-ins: iron ore, pieces of iron, gold ingots,
 // and small sapphires. Stardew takes two days; here it's instant (PROVISIONAL, for testing).
 //
-// Blessing (NoxiousOT's "Magic Items": a prefix and/or a suffix, each with a rarity, Common → Legendary): Cipfried blesses
-// a tool for gold; it rolls one bonus (sometimes two) that suits the tool. Blessing again rerolls. PROVISIONAL numbers.
+// Magical Enchantment (v0.7.136, the owner sent NoxiousOT's rules: wiki.noxiousot.com/wiki/Magical_Enchantment):
+//   - an Orb of Enchantment used on an item gives it 1 or 2 attributes, a prefix and a suffix in its name; the orb is used up
+//   - each attribute rolls its own rarity, Common / Uncommon / Rare / Elite / Legendary, completely at random; the two can be
+//     the same attribute (they add up) and a Common can sit next to a Legendary
+//   - an enchanted item can't be enchanted again and the enchant can't be removed; salvaging it gives 50 Magical Dust, and
+//     100 Magical Dust buys a new Orb of Enchantment
+// Tools here: Cipfried enchants a tool with an orb from your bag ("enchant tool"), salvages an enchanted tool's enchant for
+// 50 dust (the tool itself stays: you own only one of each, PROVISIONAL), and swaps 100 dust for an orb. He also sells orbs
+// (5,000 gold, PROVISIONAL: NoxiousOT has no gold price). The tool attributes and their numbers are Looting Legends' own
+// (PROVISIONAL); NoxiousOT's are for wearable gear (damage, armor, skills, attack speed…).
 //
 // Pure data and rules, no three.js and no DOM, so a server can use it later.
 
@@ -17176,7 +17195,10 @@ const FARM_TOOL_GOODS = [
   { id: 40204, name: 'shears', kind: 'tool', icon: '✂️', use: 'shear', weight: 6, desc: 'Use it next to a sheep to shear it for wool.' },
   { id: 40205, name: 'milk', kind: 'food', icon: '🥛', eat: 6, weight: 1.0, desc: 'Fresh from the cow.' },
   { id: 40206, name: 'wool', kind: 'material', icon: '🧶', weight: 0.4 },
+  { id: 40207, name: 'magical dust', kind: 'material', icon: '✨', weight: 0.01, desc: 'Left over from salvaging an enchantment. Cipfried swaps 100 for an Orb of Enchantment.' },
+  { id: 40208, name: 'orb of enchantment', kind: 'material', icon: '🔮', weight: 0.5, desc: 'Gives a tool one or two random magical attributes. Ask Cipfried to enchant a tool with it.' },
 ];
+const DUST = 40207, ORB = 40208, ORB_PRICE = 5000, DUST_PER_ORB = 100, DUST_FROM_SALVAGE = 50;
 
 // Stardew's upgrade costs; bars → Looting Legends stand-ins (PROVISIONAL)
 const UPGRADE_COST = {
@@ -17189,17 +17211,18 @@ const UPGRADE_COST = {
 // ---- blessings (NoxiousOT magic items): rarities and bonuses
 const RARITY = ['Common', 'Uncommon', 'Rare', 'Elite', 'Legendary'];
 const RARITY_ODDS = [0.5, 0.27, 0.14, 0.07, 0.02];
-const BLESS_COST = 5000;
-// v: the bonus at each rarity. pre: shown before the name (prefix) or after it (suffix)
+// v: the bonus at each rarity. Each attribute has a prefix word and a suffix word (NoxiousOT style: "Quick sword of Slaughter")
 const BONUSES = {
-  plenty:  { name: 'of Plenty',   pre: false, kinds: ['pick', 'axe', 'scythe', 'pan'], v: [0.1, 0.15, 0.2, 0.3, 0.4], say: (v) => `${Math.round(v * 100)}% chance of double`, },
-  wide:    { name: 'Sweeping',    pre: true,  kinds: ['hoe', 'can', 'scythe'], v: [1, 1, 2, 2, 3], say: (v) => `+${v} reach`, },
-  lucky:   { name: 'Lucky',       pre: true,  kinds: ['pick', 'pan'], v: [0.05, 0.08, 0.12, 0.18, 0.25], say: (v) => `+${Math.round(v * 100)}% better finds`, },
-  fertile: { name: 'of Growth',   pre: false, kinds: ['hoe'], v: [0.05, 0.1, 0.15, 0.2, 0.3], say: (v) => `crops on its plots grow ${Math.round(v * 100)}% faster`, },
-  flowing: { name: 'Everflowing', pre: true,  kinds: ['can'], v: [10, 15, 25, 35, 50], say: (v) => `+${v} water, waterings last ${Math.round(v / 10)} h longer`, },
-  keen:    { name: 'Keen',        pre: true,  kinds: ['axe'], v: [1, 1, 2, 2, 3], say: (v) => `${v} fewer hits to fell a tree`, },
-  gentle:  { name: 'Gentle',      pre: true,  kinds: ['pail', 'shears'], v: [0.15, 0.25, 0.35, 0.5, 0.75], say: (v) => `${Math.round(v * 100)}% chance of an extra`, },
+  plenty:  { pre: 'Bountiful',   suf: 'of Plenty',    kinds: ['pick', 'axe', 'scythe', 'pan'], v: [0.1, 0.15, 0.2, 0.3, 0.4], say: (v) => `${Math.round(v * 100)}% chance of double`, },
+  wide:    { pre: 'Sweeping',    suf: 'of Reach',     kinds: ['hoe', 'can', 'scythe'], v: [1, 1, 2, 2, 3], say: (v) => `+${v} reach`, },
+  lucky:   { pre: 'Lucky',       suf: 'of Fortune',   kinds: ['pick', 'pan'], v: [0.05, 0.08, 0.12, 0.18, 0.25], say: (v) => `+${Math.round(v * 100)}% better finds`, },
+  fertile: { pre: 'Fertile',     suf: 'of Growth',    kinds: ['hoe'], v: [0.05, 0.1, 0.15, 0.2, 0.3], say: (v) => `crops on its plots grow ${Math.round(v * 100)}% faster`, },
+  flowing: { pre: 'Everflowing', suf: 'of the Spring',kinds: ['can'], v: [10, 15, 25, 35, 50], say: (v) => `+${v} water, waterings last ${Math.round(v / 10)} h longer`, },
+  keen:    { pre: 'Keen',        suf: 'of the Woodsman', kinds: ['axe'], v: [1, 1, 2, 2, 3], say: (v) => `${v} fewer hits to fell a tree`, },
+  gentle:  { pre: 'Gentle',      suf: 'of Kindness',  kinds: ['pail', 'shears'], v: [0.15, 0.25, 0.35, 0.5, 0.75], say: (v) => `${Math.round(v * 100)}% chance of an extra`, },
 };
+const attrName = (b) => (b.pre ? BONUSES[b.k].pre : BONUSES[b.k].suf);
+const attrLine = (b) => `${attrName(b)} (${RARITY[b.r]}): ${BONUSES[b.k].say(BONUSES[b.k].v[b.r])}`;
 
 function toolState(L, kind) {
   const T = (L.tools = L.tools || {});
@@ -17208,16 +17231,14 @@ function toolState(L, kind) {
   return T[kind];
 }
 function tierName(kind, t) { const d = FARM_TOOLS[kind]; return (d.tierNames && d.tierNames[t]) || TIER_NAME[TIERS[t]]; }
-/** the bonus value of one blessing key on this tool (0 when it has none) */
+/** the bonus value of one attribute on this tool (0 when it has none; a prefix and a suffix of the same kind add up) */
 function bonus(L, kind, key) {
-  const s = toolState(L, kind), b = s.b.find((x) => x.k === key);
-  return b ? BONUSES[key].v[b.r] : 0;
+  return toolState(L, kind).b.filter((x) => x.k === key).reduce((a, x) => a + BONUSES[key].v[x.r], 0);
 }
 /** "Lucky copper pickaxe of Plenty" */
 function toolName(L, kind) {
   const s = toolState(L, kind), d = FARM_TOOLS[kind];
-  const pre = s.b.filter((x) => BONUSES[x.k].pre).map((x) => BONUSES[x.k].name);
-  const suf = s.b.filter((x) => !BONUSES[x.k].pre).map((x) => BONUSES[x.k].name);
+  const pre = s.b.filter((x) => x.pre).map(attrName), suf = s.b.filter((x) => !x.pre).map(attrName);
   return [...pre, tierName(kind, s.t), d.name, ...suf].filter(Boolean).join(' ');
 }
 /** one line for the item's tooltip: tier and blessings */
@@ -17225,8 +17246,8 @@ function toolInfo(L, kind) {
   const s = toolState(L, kind), d = FARM_TOOLS[kind];
   const at = d.tiers.indexOf(s.t), next = d.tiers[at + 1];
   const tier = d.tiers.length > 1 ? `${(tierName(kind, s.t) || 'basic').replace(/^./, (c) => c.toUpperCase())} (${at + 1}/${d.tiers.length})${next != null ? ', upgrade with Farmer John' : ', fully upgraded'}` : '';
-  const bl = s.b.map((x) => `${BONUSES[x.k].name} (${RARITY[x.r]}): ${BONUSES[x.k].say(BONUSES[x.k].v[x.r])}`).join('; ');
-  return [toolName(L, kind).replace(/^./, (c) => c.toUpperCase()), tier, bl && 'Blessed: ' + bl].filter(Boolean).join(' · ');
+  const bl = s.b.map(attrLine).join('; ');
+  return [toolName(L, kind).replace(/^./, (c) => c.toUpperCase()), tier, bl && 'Enchanted: ' + bl].filter(Boolean).join(' · ');
 }
 
 /** hoe / watering can shapes, Stardew's charge areas: cells [forward, side] in front of you */
@@ -17255,21 +17276,21 @@ function upgradeQuote(L, kind) {
   if (next == null) return { no: `Your ${toolName(L, kind)} is as good as it gets.` };
   return { next, cost: UPGRADE_COST[next], to: tierName(kind, next) };
 }
-/** roll a blessing for this tool (rnd: () => 0..1) */
-function rollBlessing(kind, rnd = Math.random) {
+/** roll a Magical Enchantment for this tool (rnd: () => 0..1): 1 or 2 attributes, each its own attribute and rarity */
+const TWO_ATTRIBUTES = 0.35;   // NoxiousOT says "1 or 2" without odds: PROVISIONAL
+function rollEnchant(kind, rnd = Math.random) {
   const pool = Object.keys(BONUSES).filter((k) => BONUSES[k].kinds.includes(kind));
   if (!pool.length) return null;
   const rar = () => { let r = rnd(); for (let i = 0; i < RARITY_ODDS.length; i++) { if (r < RARITY_ODDS[i]) return i; r -= RARITY_ODDS[i]; } return 0; };
-  const first = pool[Math.floor(rnd() * pool.length)];
-  const out = [{ k: first, r: rar() }];
-  // a quarter of blessings are double: a prefix and a suffix (NoxiousOT's "double" magic items)
-  const other = pool.filter((k) => k !== first && BONUSES[k].pre !== BONUSES[first].pre);
-  if (other.length && rnd() < 0.25) out.push({ k: other[Math.floor(rnd() * other.length)], r: rar() });
-  return out;
+  const pick = () => pool[Math.floor(rnd() * pool.length)];
+  const two = rnd() < TWO_ATTRIBUTES;
+  if (!two) { const pre = rnd() < 0.5; return [{ k: pick(), r: rar(), pre }]; }
+  return [{ k: pick(), r: rar(), pre: true }, { k: pick(), r: rar(), pre: false }];
 }
+const rollBlessing = rollEnchant;   // older name
 const blessable = (kind) => Object.values(BONUSES).some((b) => b.kinds.includes(kind));
 
-return { get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BLESS_COST() { return BLESS_COST; }, get BONUSES() { return BONUSES; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
+return { get DUST() { return DUST; }, get ORB() { return ORB; }, get ORB_PRICE() { return ORB_PRICE; }, get DUST_PER_ORB() { return DUST_PER_ORB; }, get DUST_FROM_SALVAGE() { return DUST_FROM_SALVAGE; }, get TIERS() { return TIERS; }, get TIER_NAME() { return TIER_NAME; }, get FARM_TOOLS() { return FARM_TOOLS; }, get KIND_OF_ITEM() { return KIND_OF_ITEM; }, get FARM_TOOL_GOODS() { return FARM_TOOL_GOODS; }, get UPGRADE_COST() { return UPGRADE_COST; }, get RARITY() { return RARITY; }, get BONUSES() { return BONUSES; }, get attrName() { return attrName; }, get attrLine() { return attrLine; }, get toolState() { return toolState; }, get tierName() { return tierName; }, get bonus() { return bonus; }, get toolName() { return toolName; }, get toolInfo() { return toolInfo; }, get areaCells() { return areaCells; }, get canCapacity() { return canCapacity; }, get axeHits() { return axeHits; }, get axeWood() { return axeWood; }, get scytheReach() { return scytheReach; }, get pickLuck() { return pickLuck; }, get pickStone() { return pickStone; }, get panLuck() { return panLuck; }, get upgradeQuote() { return upgradeQuote; }, get TWO_ATTRIBUTES() { return TWO_ATTRIBUTES; }, get rollEnchant() { return rollEnchant; }, get rollBlessing() { return rollBlessing; }, get blessable() { return blessable; } };
 })();
 
 // ===== app/data/goods.js
@@ -31304,7 +31325,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.135';
+const VERSION = '0.7.136';
 const BUILD_DATE = '12/06/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -31923,10 +31944,10 @@ class Menu {
       parts.push(this.group('Farm tools (testing)', [
         this.button('ft-give', 'Give me every farm tool', () => { F.give(); this.render(); }),
         this.button('ft-up', 'Upgrade every tool one tier', () => { F.up(); this.render(); }),
-        this.button('ft-bless', 'Bless every tool (random)', () => { F.bless(); this.render(); }),
+        this.button('ft-bless', 'Enchant every tool (random, replaces) + 3 orbs', () => { F.bless(); this.render(); }),
         this.button('ft-reset', 'Back to basic, no blessings', () => { F.reset(); this.render(); }),
         { html: `<p class="note">${F.summary()}</p>` },
-      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried blesses them (Rookgaard); this skips the cost.'));
+      ], 'Hoe, watering can, pickaxe, axe, scythe, pan, milk pail and shears, plus seeds and 5,000 gold. In the game, Farmer John upgrades tools and Cipfried enchants them with an Orb of Enchantment, NoxiousOT style (Rookgaard); this skips the cost.'));
     }
     if (this.tab === 'lab' && this.ctx.itemDb) {
       const db = this.ctx.itemDb, info = db.info;
@@ -37753,17 +37774,30 @@ function useMilkPail(it) {
 }
 // Farmer John upgrades the tools, Cipfried blesses them (data/npcs.js TOOL_TOPIC → these answers)
 const ownsTool = (kind) => { const id = FT.FARM_TOOLS[kind].item, L = inv.L; return L.bag.includes(id) || (inv.data.chest || []).includes(id) || Object.values(L.equip || {}).includes(id); };
+const bagCount = (id) => (inv.bagIndex(id) >= 0 ? inv.count(id) : 0);
+const takeN = (id, n) => { for (let i = 0; i < n; i++) { const b = inv.bagIndex(id); if (b < 0) return false; inv.takeOne(b); } return true; };
+const giveOrChest = (id, n) => { if (!inv.give(id, n)) { for (let i = 0; i < n; i++) inv.data.chest.push(id); if (n > 1) { const cs = inv.data.chestStack || (inv.data.chestStack = {}); cs[id] = (cs[id] || 0) + n - 1; } inv.changed(); return false; } return true; };
 function toolTalk(k) {
-  const t = k.topic || '';
-  if (!/^tool-(up|bless)/.test(t)) return null;
-  const L = inv.L, bless = t.startsWith('tool-bless'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
+  const t = k.topic || '', L = inv.L;
+  // v0.7.136: NoxiousOT's Magical Enchantment at Cipfried: orbs for gold, 100 magical dust for an orb
+  if (t === 'orb-buy') return { text: `An Orb of Enchantment gives a tool one or two random magical attributes, Common to Legendary. ${FT.ORB_PRICE.toLocaleString()} gold for one?`, ask: true };
+  if (t === 'orb-buy-yes') { if (!inv.spendGold(FT.ORB_PRICE)) return { text: `It costs ${FT.ORB_PRICE.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` }; giveOrChest(FT.ORB, 1); return { text: 'Here is your Orb of Enchantment. Ask me to enchant a tool with it.' }; }
+  if (t === 'dust-x') return { text: `I swap ${FT.DUST_PER_ORB} magical dust for an Orb of Enchantment. You have ${bagCount(FT.DUST)}. Swap?`, ask: true };
+  if (t === 'dust-x-yes') { if (bagCount(FT.DUST) < FT.DUST_PER_ORB) return { text: `You need ${FT.DUST_PER_ORB} magical dust, and you have ${bagCount(FT.DUST)}.` }; takeN(FT.DUST, FT.DUST_PER_ORB); giveOrChest(FT.ORB, 1); return { text: 'The dust glows and gathers into an Orb of Enchantment.' }; }
+  if (!/^tool-(up|bless|salvage)/.test(t)) return null;
+  const bless = t.startsWith('tool-bless'), salvage = t.startsWith('tool-salvage'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
   const owned = Object.keys(FT.FARM_TOOLS).filter(ownsTool);
   if (!kind) {
-    if (!owned.length) return { text: bless ? 'Bring me a farm tool and I shall ask the gods to bless it.' : "You don't have any farm tools yet. Have a look at my shop first!" };
+    if (!owned.length) return { text: bless || salvage ? 'Bring me a farm tool first.' : "You don't have any farm tools yet. Have a look at my shop first!" };
     if (bless) {
-      const can = owned.filter(FT.blessable);
-      if (!can.length) return { text: 'The gods give no blessings to those tools.' };
-      return { text: `For ${FT.BLESS_COST.toLocaleString()} gold I ask the gods to bless a tool. It gains a bonus, Common to Legendary, and now and then two. Blessing it again rolls anew. Which one? You have: ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
+      const can = owned.filter((x) => FT.blessable(x) && !FT.toolState(L, x).b.length);
+      if (!can.length) return { text: 'All your tools are enchanted already, and an enchantment can never be redone. Salvage one if you want to start again.' };
+      return { text: `With an Orb of Enchantment I can give a tool one or two magical attributes, each from Common to Legendary. It can never be changed after. You have ${bagCount(FT.ORB)} orb${bagCount(FT.ORB) === 1 ? '' : 's'}. Which tool? ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
+    }
+    if (salvage) {
+      const can = owned.filter((x) => FT.toolState(L, x).b.length);
+      if (!can.length) return { text: 'None of your tools carries an enchantment to salvage.' };
+      return { text: `I can draw the enchantment out of a tool: you keep the tool and get ${FT.DUST_FROM_SALVAGE} magical dust. Which one? ${can.map((x) => FT.toolName(L, x)).join(', ')}.`, ask: true };
     }
     const lines = owned.map((x) => { const q = FT.upgradeQuote(L, x); return q.no ? `${FT.toolName(L, x)} (as good as it gets)` : `${FT.toolName(L, x)} → ${q.to}: ${q.cost.gold.toLocaleString()} gold and ${q.cost.n} ${q.cost.what}`; });
     return { text: 'I can make your tools better, same as any good smith: ' + lines.join('; ') + '. Which one?', ask: true };
@@ -37772,22 +37806,30 @@ function toolTalk(k) {
   if (!ownsTool(kind)) return { text: `You don't have ${/^[aeiou]/.test(def.name) ? 'an' : 'a'} ${def.name}.` };
   const s = FT.toolState(L, kind);
   if (bless) {
-    if (!FT.blessable(kind)) return { text: 'The gods have no blessing for that tool.' };
-    if (!yes) return { text: `Bless your ${name} for ${FT.BLESS_COST.toLocaleString()} gold?${s.b.length ? ' Its blessing now will fade and a new one take its place.' : ''}`, ask: true };
-    if (!inv.spendGold(FT.BLESS_COST)) return { text: `The gods ask ${FT.BLESS_COST.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
-    s.b = FT.rollBlessing(kind) || [];
+    if (!FT.blessable(kind)) return { text: 'No enchantment takes hold on that tool.' };
+    if (s.b.length) return { text: `Your ${name} is enchanted already, and an enchantment can never be redone. Salvage it first if you want a new one.` };
+    if (!yes) return { text: `Enchant your ${name} with an Orb of Enchantment? The orb is used up, and what it gives can't be changed.`, ask: true };
+    if (!bagCount(FT.ORB)) return { text: `You need an Orb of Enchantment in your bag. I sell them for ${FT.ORB_PRICE.toLocaleString()} gold, or swap one for ${FT.DUST_PER_ORB} magical dust.` };
+    takeN(FT.ORB, 1);
+    s.b = FT.rollEnchant(kind) || [];
     inv.changed(); syncTools();
-    spellFx.heal(chestPos(0), { color: 0xffe9a0 });
-    return { text: `The gods hear you! It is now your ${FT.toolName(L, kind)}. ${s.b.map((b) => `${FT.BONUSES[b.k].name} (${FT.RARITY[b.r]}): ${FT.BONUSES[b.k].say(FT.BONUSES[b.k].v[b.r])}`).join('. ')}.` };
+    spellFx.heal(chestPos(0), { color: 0xc89bff });
+    return { text: `The orb shatters into light! It is now your ${FT.toolName(L, kind)}. ${s.b.map(FT.attrLine).join('. ')}.` };
+  }
+  if (salvage) {
+    if (!s.b.length) return { text: `Your ${name} has no enchantment to salvage.` };
+    if (!yes) return { text: `Salvage the enchantment of your ${name}? It's gone for good, and you get ${FT.DUST_FROM_SALVAGE} magical dust.`, ask: true };
+    s.b = []; giveOrChest(FT.DUST, FT.DUST_FROM_SALVAGE); inv.changed(); syncTools();
+    return { text: `The magic drains out as dust: ${FT.DUST_FROM_SALVAGE} magical dust. Your ${FT.toolName(L, kind)} is plain again.` };
   }
   const q = FT.upgradeQuote(L, kind);
   if (q.no) return { text: q.no };
-  const C = q.cost, have = inv.bagIndex(C.item) >= 0 ? inv.count(C.item) : 0;
+  const C = q.cost, have = bagCount(C.item);
   if (!yes) return { text: `Upgrade your ${name} to ${q.to} for ${C.gold.toLocaleString()} gold and ${C.n} ${C.what}?`, ask: true };
   if (have < C.n) return { text: `I need ${C.n} ${C.what} for that, and you have ${have}.` };
   if (inv.gold < C.gold) return { text: `That's ${C.gold.toLocaleString()} gold. You have ${inv.gold.toLocaleString()}.` };
   inv.spendGold(C.gold);
-  for (let i = 0; i < C.n; i++) { const b = inv.bagIndex(C.item); if (b < 0) break; inv.takeOne(b); }
+  takeN(C.item, C.n);
   s.t = q.next; inv.changed(); syncTools();
   return { text: `There you go: your ${FT.toolName(L, kind)}. Treat it well!` };
 }
@@ -37796,7 +37838,7 @@ try { syncTools(); } catch (e) { console.warn('farm tools', e); }
 menu.ctx.farmTest = {   // v0.7.135: Lab → Farm tools (testing)
   give: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const id = FT.FARM_TOOLS[k].item; if (!ownsTool(k) && !inv.give(id, 1)) { inv.data.chest.push(id); } } inv.give(7732, 10); inv.addGold(5000); inv.changed(); syncTools(); crops.can = crops.canMax; hud.toast('Every farm tool, 10 bags of seeds and 5,000 gold.', 2); },
   up: () => { for (const k of Object.keys(FT.FARM_TOOLS)) { const q = FT.upgradeQuote(inv.L, k); if (!q.no) FT.toolState(inv.L, k).t = q.next; } inv.changed(); syncTools(); crops.can = crops.canMax; },
-  bless: () => { for (const k of Object.keys(FT.FARM_TOOLS)) if (FT.blessable(k)) FT.toolState(inv.L, k).b = FT.rollBlessing(k) || []; inv.changed(); syncTools(); },
+  bless: () => { for (const k of Object.keys(FT.FARM_TOOLS)) if (FT.blessable(k)) FT.toolState(inv.L, k).b = FT.rollEnchant(k) || []; inv.give(FT.ORB, 3); inv.changed(); syncTools(); },
   reset: () => { inv.L.tools = {}; inv.changed(); syncTools(); },
   summary: () => Object.keys(FT.FARM_TOOLS).map((k) => FT.toolName(inv.L, k)).join(' · '),
 };
