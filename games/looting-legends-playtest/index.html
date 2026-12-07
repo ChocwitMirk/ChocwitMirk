@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.143 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.144 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8556,6 +8556,11 @@ const LOOPS = {
   // v0.7.141 (owner: "shouldnt hear birds inside the caves, use cave drop sounds thats in downloads"): water dripping in a cave
   // (the owner's solarmusic clip, crossfaded into a 21.6 s loop)
   caveDrip:   ['amb_cave_drip', 21.6147, 0.7],
+  // v0.7.144 (owner: "the outer parts of an island where it meets larger bodies of water needs to have more of an ocean
+  // waves water sound rather than the flowing water"): the owner's audiovisuaiseu ocean-waves clip (66.2 s loop), and the
+  // owner's mavopix "monsters cave" clip as a low, steady bed under the drips (it was a rare one-shot before)
+  ocean:      ['amb_ocean', 66.1757, 0.75],
+  caveDeep:   ['amb_cave_deep', 24.8553, 0.45],
 };
 const MUSIC = new Set(['title', 'forest', 'cave', 'battle', 'jungle', 'desert']);
 // v0.7.112: the music of each area (an area not listed has "Thick Forest"). Jungle and desert are kept for the
@@ -8631,7 +8636,8 @@ class Ambience {
   }
 }
 
-// What a place sounds like. env: { area, hour (0-24), indoor, shore (m from the water), height (m above the sea), rain, title }
+// What a place sounds like. env: { area, hour (0-24), indoor, shore (m from the water), height (m above the sea), rain, title,
+//   ocean (0..1, how open the water nearby is), oceanDist (m) }
 function ambienceTargets(env) {
   if (env.title) return { title: 1 };
   const t = ambient(env);
@@ -8657,7 +8663,7 @@ function ambient(env) {
   const out = env.indoor ? 0.12 : 1;              // caves and cellars: the outside only faintly
   // v0.7.141 (owner): inside a cave no birds or crickets at all (and hardly any wind); water drips instead
   if (env.cave) {
-    const c = { wind: 0.12, caveDrip: 1 };
+    const c = { wind: 0.12, caveDrip: 1, caveDeep: 1 };
     if (env.rain) c.rain = 0.12;
     return c;
   }
@@ -8666,6 +8672,12 @@ function ambient(env) {
   t.crickets = night * 0.9 * out * (env.rain ? 0.5 : 1);
   // v0.7.44 (owner): only right at the water's edge or standing in it
   t.water = env.shore == null ? 0 : (1 - smooth(0.4, 2, env.shore)) * out;
+  // v0.7.144: by the open sea, waves instead of the trickle. env.ocean: how open the water nearby is (0 a pond or a
+  // channel .. 1 open sea), env.oceanDist: metres to that water. Heard from about 30 m away, loudest at the edge.
+  if (env.ocean > 0) {
+    t.ocean = env.ocean * (1 - smooth(3, 32, env.oceanDist == null ? 99 : env.oceanDist)) * out;
+    t.water *= 1 - env.ocean;
+  }
   t.windHigh = smooth(10, 30, env.height || 0) * out;
   if (env.rain) t.rain = env.indoor ? 0.25 : 1;
   if (env.area === 'arena') { t.birds = 0; t.windHigh = 0; }
@@ -28757,7 +28769,7 @@ class Graphics {
     if (creatures) creatures.cullDist = G.creatures;
     if (springs) springs.enabled = G.jiggle !== false;
     // v0.7.141: ARK-style tall grass (view/grass.js): none on the lowest view distance, further out the further you see
-    if (this.c.grass) this.c.grass.setRadius(G.view <= 0.6 ? 0 : Math.round(38 * G.view));
+    if (this.c.grass) this.c.grass.setRadius(G.view <= 0.6 ? 0 : Math.round(95 * G.view));   // v0.7.144: was 38 × view (owner: grass appeared as you walked)
     this.c.settings.data.renderCap = G.fps || 0;
     this.fpsCounter(G.showFps);
   }
@@ -32378,7 +32390,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.143';
+const VERSION = '0.7.144';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33838,12 +33850,19 @@ __M["app/view/grass.js"] = (() => {
 // Each clump is a handful of tapered blades (one shared geometry), drawn as one InstancedMesh. Where clumps grow is the same
 // every time: a hash of the spot decides, thinned by a slow noise (so it comes in patches, with open lawn between) and by how
 // grassy the ground is there (view/ground-tex.js groundMixAt). Only the area around you has grass; it is re-laid as you move.
-// Menu → Graphics sets how far it reaches (none on Low).
+// Menu → Graphics sets how far it reaches (none on Low; v0.7.144: 76 m Medium, 95 m High, 124 m Ultra).
 
 
 const CELL = 1.8;                 // one chance for a clump per cell (metres)
 const TRIES = 3;                  // clumps tried per cell
-const MAX = 9000;
+const MAX = 26000;
+// v0.7.144 (owner: "the grass should render in from a lot further away because i can see all the grass appearing as i walk
+// around"): it now reaches about 2.5x further (Menu → Graphics: 95 m on High), thins out with distance, and every clump grows
+// in smoothly as you come near instead of appearing. Clumps are laid out to MARGIN past the reach and only re-laid after
+// you've walked MARGIN, so a clump never pops: the shader shrinks each one by its own distance from you, every frame.
+const MARGIN = 14;
+// how thick the grass is at distance d (1 close to you, 0.3 at the far edge); a clump with keep value k shows while k < density
+function density(d, R) { const t = Math.max(0, Math.min(1, (d - 30) / Math.max(1, R - 30))); return 1 - 0.7 * t * t * (3 - 2 * t); }
 
 function hash(x, z, k) { let h = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); }
 function vnoise(x, z) {
@@ -33895,11 +33914,16 @@ class Grass {
   constructor(scene) {
     this.scene = scene;
     this.radius = 40;               // Menu → Graphics changes it (0 = off)
-    this.uniforms = { uT: { value: 0 }, uP: { value: new THREE.Vector3(0, -999, 0) } };
+    this.uniforms = { uT: { value: 0 }, uP: { value: new THREE.Vector3(0, -999, 0) }, uR: { value: 40 } };
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uT = this.uniforms.uT; sh.uniforms.uP = this.uniforms.uP;
-      sh.vertexShader = 'uniform float uT; uniform vec3 uP; attribute float aH;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.uniforms.uT = this.uniforms.uT; sh.uniforms.uP = this.uniforms.uP; sh.uniforms.uR = this.uniforms.uR;
+      sh.vertexShader = 'uniform float uT; uniform vec3 uP; uniform float uR; attribute float aH; attribute float aKeep;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        // v0.7.144: grow in with distance (the same density rule as the layout, so nothing pops)
+        { float dC = length(instanceMatrix[3].xz - uP.xz);
+          float tC = clamp((dC - 30.0) / max(1.0, uR - 30.0), 0.0, 1.0); float dens = 1.0 - 0.7 * tC * tC * (3.0 - 2.0 * tC);
+          float gIn = clamp((dens - aKeep) / 0.12, 0.0, 1.0) * clamp((uR - dC) / (uR * 0.22), 0.0, 1.0);
+          transformed *= gIn; }
         vec4 wp0 = instanceMatrix * vec4(transformed, 1.0);
         float bend = aH * aH;
         float sw = sin(uT * 1.7 + wp0.x * 0.35 + wp0.z * 0.27) + 0.5 * sin(uT * 3.1 + wp0.x * 0.9 - wp0.z * 0.6);
@@ -33911,7 +33935,10 @@ class Grass {
           vec3 ax = normalize(vec3(instanceMatrix[0][0], 0.0, instanceMatrix[0][2])), az = normalize(vec3(instanceMatrix[2][0], 0.0, instanceMatrix[2][2]));
           transformed.x += dot(vec3(pushW.x, 0.0, pushW.y), ax) / max(0.2, length(instanceMatrix[0].xyz)); transformed.z += dot(vec3(pushW.x, 0.0, pushW.y), az) / max(0.2, length(instanceMatrix[2].xyz)); transformed.y -= (0.9 - dd) * 0.15 * bend; }`);
     };
-    this.mesh = new THREE.InstancedMesh(clumpGeometry(), mat, MAX);
+    const geo = clumpGeometry();
+    this.keep = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); this.keep.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aKeep', this.keep);
+    this.mesh = new THREE.InstancedMesh(geo, mat, MAX);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.name = 'tall grass';
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(this.mesh);
@@ -33919,16 +33946,16 @@ class Grass {
   }
   /** a new area: where the ground is, how grassy it is, and spots to keep clear (buildings, crops, water) */
   setWorld(world, mixAt, skip) { this.world = world; this.mixAt = mixAt; this.skip = skip; this.at = null; this.mesh.count = 0; }
-  setRadius(r) { this.radius = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
+  setRadius(r) { this.radius = r; this.uniforms.uR.value = r; this.at = null; if (!r) this.mesh.count = 0; this.mesh.visible = r > 0; }
   update(dt, pos, t) {
     this.uniforms.uT.value = t; this.uniforms.uP.value.set(pos.x, pos.y, pos.z);
     if (!this.world || !this.radius) return;
-    if (this.at && Math.hypot(pos.x - this.at.x, pos.z - this.at.z) < Math.max(5, this.radius * 0.2)) return;
+    if (this.at && Math.hypot(pos.x - this.at.x, pos.z - this.at.z) < MARGIN * 0.8) return;
     this.at = { x: pos.x, z: pos.z };
     this.lay(pos);
   }
   lay(pos) {
-    const W = this.world, R = this.radius, m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    const W = this.world, R0 = this.radius, R = R0 + MARGIN, m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let n = 0, mixes = 0;
     const c0x = Math.floor((pos.x - R) / CELL), c1x = Math.floor((pos.x + R) / CELL), c0z = Math.floor((pos.z - R) / CELL), c1z = Math.floor((pos.z + R) / CELL);
     for (let cx = c0x; cx <= c1x && n < MAX; cx++) for (let cz = c0z; cz <= c1z && n < MAX; cz++) {
@@ -33936,6 +33963,9 @@ class Grass {
         const x = (cx + hash(cx, cz, k * 2)) * CELL, z = (cz + hash(cx, cz, k * 2 + 1)) * CELL;
         const d = Math.hypot(x - pos.x, z - pos.z);
         if (d > R) continue;
+        // v0.7.144: thinner further out. Laid if it could show anywhere within MARGIN of here; the shader decides the rest.
+        const keep = hash(cx, cz, k + 100);
+        if (keep >= density(Math.max(0, d - MARGIN), R0)) continue;
         const want = patchiness(x, z);
         if (want <= 0 || hash(cx, cz, k + 40) > want) continue;
         const mix = this.mixAt ? this.mixAt(x, z) : null;
@@ -33945,21 +33975,75 @@ class Grass {
         if (!(h > -1e3)) continue;
         if (W.waterAt) { const wl = W.waterAt(x, z, h + 0.5); if (wl != null && wl > h - 0.05) continue; }
         if (this.skip && this.skip(x, z, h)) continue;
-        const fade = Math.min(1, (R - d) / (R * 0.25));     // smaller toward the edge, so it doesn't pop
-        const sc = (0.75 + hash(cx, cz, k + 60) * 0.6) * (0.35 + 0.65 * fade) * (0.75 + want * 0.35);
+        // (v0.7.144: the shrink toward the edge is done in the shader now, by the clump's distance from you each frame)
+        const sc = (0.75 + hash(cx, cz, k + 60) * 0.6) * (0.75 + want * 0.35) * (d > 45 ? 1.15 : 1);   // far clumps a bit fuller
         q.setFromAxisAngle(up, hash(cx, cz, k + 80) * Math.PI * 2);
         s.set(sc * 1.15, sc * (0.85 + want * 0.4), sc * 1.15);
         p.set(x, h - 0.02, z);
-        this.mesh.setMatrixAt(n++, m.compose(p, q, s));
+        this.keep.array[n] = keep; this.mesh.setMatrixAt(n++, m.compose(p, q, s));
       }
     }
     this.mesh.count = n;
     if (!mixes) this.at = null;          // the ground's texture wasn't ready yet: try again next frame
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceMatrix.needsUpdate = true; this.keep.needsUpdate = true;
   }
 }
 
 return { get patchiness() { return patchiness; }, get Grass() { return Grass; } };
+})();
+
+// ===== app/view/grass-clear.js
+__M["app/view/grass-clear.js"] = (() => {
+// v0.7.144 (owner: "make sure grass does not show through items like this campfire or building structures"): where
+// things stand on the ground. Walks the area's models and records the footprint of every part that reaches down to the
+// ground (a campfire's stones and logs, a chest, a stump, walls, a tree's trunk but not its canopy), as boxes in a 4 m
+// grid. The tall grass (view/grass.js) skips any spot inside one.
+
+
+const CELL = 4, PAD = 0.3, MAXW = 40;   // ignore anything wider than 40 m (the terrain, the sea, big sheets)
+const box = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4();
+
+class Footprints {
+  constructor() { this.grid = new Map(); this.sig = -1; }
+  _add(b) {
+    const x0 = b.min.x - PAD, x1 = b.max.x + PAD, z0 = b.min.z - PAD, z1 = b.max.z + PAD;
+    const r = [x0, x1, z0, z1];
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+      const k = i + ',' + j; let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); a.push(r);
+    }
+  }
+  /** how many meshes are under root (cheap): changes when something is added or removed */
+  static count(root) { let n = 0; root.traverse((o) => { if (o.isMesh) n++; }); return n; }
+  /** rebuild from root. groundAt(x, z): the ground's height there (to tell a trunk from a canopy). skip(o): leave out. */
+  rebuild(root, groundAt, skip) {
+    this.grid.clear(); this.sig = Footprints.count(root);
+    root.updateMatrixWorld(true);
+    const take = (b) => {
+      if (b.isEmpty()) return;
+      const w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z); if (w > MAXW) return;
+      const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, g = groundAt(cx, cz);
+      if (!(g > -1e3)) return;
+      if (b.min.y > g + 0.6 || b.max.y < g + 0.08) return;     // up in the air (a canopy, a roof) or flat on the ground (a decal)
+      this._add(b);
+    };
+    root.traverse((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || !o.visible || (skip && skip(o))) return;
+      const geo = o.geometry; if (!geo) return;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      if (o.isInstancedMesh) {
+        if (o.count > 4000) return;
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); m.multiplyMatrices(o.matrixWorld, mi); take(box.copy(geo.boundingBox).applyMatrix4(m)); }
+      } else take(box.copy(geo.boundingBox).applyMatrix4(o.matrixWorld));
+    });
+  }
+  has(x, z) {
+    const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
+    for (const r of a) if (x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) return true;
+    return false;
+  }
+}
+
+return { get Footprints() { return Footprints; } };
 })();
 
 // ===== app/view/water-fx.js
@@ -36684,6 +36768,7 @@ const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
 const { Hair, HAIR_STYLES, HAIR_COLORS } = __M["app/view/hair.js"];
 const { Grass } = __M["app/view/grass.js"];
+const { Footprints } = __M["app/view/grass-clear.js"];
 const { WaterFx } = __M["app/view/water-fx.js"];
 const { scatterMushrooms } = __M["app/view/wild-mushrooms.js"];
 const { PvP, deathPenalty, PVP_CONFIG } = __M["app/game/pvp.js"];
@@ -37083,6 +37168,7 @@ function updateBouncers(dt) {
 // ---- v0.7.141: weather (game/weather.js). Rain most game days for 5-10 minutes; it waters every farm plot.
 const weather = { k: 0, view: null, waterT: 0, wasRaining: false };
 let grass = null;   // v0.7.141: view/grass.js
+const grassFeet = new Footprints(); let grassFeetIn = 0;   // v0.7.144: no grass through campfires, chests, walls (view/grass-clear.js)
 let waterFx = null;   // v0.7.142: view/water-fx.js
 function rainNow() {
   if (settings.data.rainOff) return 0;                       // developer: no rain
@@ -37129,10 +37215,10 @@ setInterval(() => {
   try {
     const p = ctrl.pos, title = !hud.started;
     // v0.7.141: now and then, something far off in the cave (the owner's mavopix clip), quiet and to one side
-    if (!title && inCave(p, world && world.terrain ? world.terrainHeight(p.x, p.z) : null)) {
-      caveRumbleIn -= 0.1;
-      if (caveRumbleIn <= 0) { sfx.play('cave_distant', { vol: 0.16 + Math.random() * 0.1, pan: Math.random() * 1.2 - 0.6, rate: 0.9 + Math.random() * 0.15 }); caveRumbleIn = 45 + Math.random() * 60; }
-    } else caveRumbleIn = Math.max(caveRumbleIn, 15);
+    // v0.7.144: that clip is now a steady low layer in caves (ambience caveDeep), so the one-shot is off
+    // v0.7.144: how open the water near you is (ocean waves vs the shore trickle), worked out twice a second
+    oceanIn -= 0.1;
+    if (oceanIn <= 0) { oceanIn = 0.5; oceanNow = title ? { open: 0, dist: null } : openWater(p); }
     const ground = world && world.terrain ? world.terrainHeight(p.x, p.z) : null;
     battleHold = inBigFight() ? BATTLE_HOLD : Math.max(0, battleHold - 0.1);
     const sea = world && world.waterLevel != null ? world.waterLevel : 0;
@@ -37143,6 +37229,7 @@ setInterval(() => {
       cave: !title && inCave(p, ground),
       indoor: ground != null && ground > -1e3 && p.y < ground - 2,
       shore: world && world.terrain && world.shoreDistance ? Math.max(0, world.shoreDistance(p.x, p.z)) : null,
+      ocean: oceanNow.open, oceanDist: oceanNow.dist,
       height: p.y - sea,
       // v0.7.94: how fast you're moving, for the underwater swish (0 standing .. 1 at a run)
       moving: Math.min(1, Math.hypot(ctrl.vel.x, ctrl.vel.z) / 2.3 + Math.min(0.6, Math.abs(ctrl.vel.y) / 4)),
@@ -37150,6 +37237,27 @@ setInterval(() => {
     underwaterSounds(0.1);
   } catch (e) { /* sound is never worth a crash */ }
 }, 100);
+// v0.7.144: the open sea or a pond? From where you stand, look out along 16 directions. A direction counts as open sea
+// when the ground stays under the sea level at 12, 24, 36 and 48 m past the first water you meet there. Ponds, streams and
+// narrow channels fail that test, the island's outer shore passes it. Returns { open: 0..1, dist: metres to the nearest water }.
+function isUnderObj(o, root) { for (let p = o.parent; p; p = p.parent) if (p === root) return true; return false; }
+let oceanIn = 0, oceanNow = { open: 0, dist: null };
+function openWater(p) {
+  if (!world || !world.terrain || areaKey === 'underwater') return { open: 0, dist: null };
+  const lvl = world.terrain.waterLevel != null ? world.terrain.waterLevel : world.waterLevel != null ? world.waterLevel : 0;
+  const wet = (x, z) => { const h = world.terrainHeight(x, z); return Number.isFinite(h) && h < lvl - 0.3; };
+  let open = 0, dist = Infinity;
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+    let first = -1;
+    for (let r = 0; r <= 40; r += 2) if (wet(p.x + dx * r, p.z + dz * r)) { first = r; break; }
+    if (first < 0) continue;
+    let all = true;
+    for (const m of [12, 24, 36, 48]) if (!wet(p.x + dx * (first + m), p.z + dz * (first + m))) { all = false; break; }
+    if (all) { open++; dist = Math.min(dist, first); }
+  }
+  return { open: Math.min(1, open / 4), dist: Number.isFinite(dist) ? dist : null };   // 4 of 16 directions is open sea enough
+}
 // v0.7.94 (owner's sounds): arriving under the sea is a deep boom (the plunge); while you're down there a distant
 // rumble now and then. The steady ambience and the swish of moving are ambience layers (view/ambience.js).
 let uwWas = false, uwRumbleIn = 12;
@@ -38546,8 +38654,10 @@ async function switchArea(key, at = null, again = false) {
       if (top && top.src && top.src.kind !== 'terrain' && top.src.kind !== 'cave') return true;   // a floor, a rock, a building over it
       if (world.isUnder && world.isUnder(x, z, h + 0.3)) return true;        // under a cave roof
       if (crops.area && crops.plotAt(x, z)) return true;                     // a farm plot
+      if (grassFeet.has(x, z)) return true;                                  // v0.7.144: something stands here (a campfire, a chest, a wall)
       return false;
     });
+    grassFeet.sig = -1; grassFeetIn = 0;   // v0.7.144: map the new area's footprints before the grass is laid
   } catch (e) { console.warn('grass', e); }   // v0.7.138: this area's fog, scaled by the view distance
   refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
   const editorObjs = attachEditorObjects(world, areaGroup);   // World Editor models in an imported .cmworld
@@ -41706,6 +41816,17 @@ function renderFrame(dt) {
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('weather'); updateWeather(dt);
+  // v0.7.144: every 2 s, if things were added to or removed from the area (models loading, building), map their footprints
+  // again and lay the grass afresh around them
+  if (grass && areaGroup && (grassFeetIn -= dt) <= 0) {
+    grassFeetIn = 2;
+    try {
+      if (Footprints.count(areaGroup) !== grassFeet.sig) {
+        grassFeet.rebuild(areaGroup, (x, z) => world.terrainHeight(x, z), (o) => o.userData.sea || o === debugGroup || (debugGroup && isUnderObj(o, debugGroup)) || (o.material && o.material.transparent && o.material.depthWrite === false));
+        grass.at = null;
+      }
+    } catch (e) { console.warn('grass footprints', e); }
+  }
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)

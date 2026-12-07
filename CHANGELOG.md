@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-07 · Looting Legends v0.7.144: ocean waves, cave sounds, grass further out
+
+- `games/looting-legends-playtest/` now serves v0.7.144 (was v0.7.143). Keeps `noindex, nofollow`.
+  - **Ocean waves** (new `assets/sfx/amb_ocean.mp3`, the owner's ocean-waves clip as a 66 s loop):
+    - plays along shores that face the open sea, heard from about 30 m away;
+    - ponds, streams and narrow channels keep the gentle running-water sound.
+  - **Caves:** the owner's "monsters cave" clip is now a steady low layer under the dripping water (new `assets/sfx/amb_cave_deep.mp3`). Before, it played only once every minute or two.
+  - **Tall grass:**
+    - reaches about 2.5 times further (95 m on High);
+    - thins out with distance and grows in smoothly instead of popping in;
+    - no longer grows through campfires, chests, stumps, walls or anything else standing on the ground.
+- Rollback revision: `3da75de`.
+
 ## 2026-12-07 · Looting Legends v0.7.143 + World Editor v0.69.22: round splash drops, solid toadstool
 
 - `games/looting-legends-playtest/` now serves v0.7.143 (was v0.7.142). Keeps `noindex, nofollow`.
