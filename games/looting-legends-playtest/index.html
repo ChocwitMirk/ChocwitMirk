@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.177 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.178 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18555,6 +18555,8 @@ const FIXED = {
   buildExit: { pad: padSpan('B'), key: (k) => k('build') },
   throwIt: { pad: padSpan('RT'), key: (k) => k('attack') },
   buildPlace: { pad: padSpan('RT'), key: (k) => k('attack') },
+  // v0.7.178 (melee): the controller blocks by holding the dodge button (a tap still dodges)
+  block: { get pad() { return padSpan(padLayout().dodge || 'B') + '<small>hold</small>'; }, key: (k) => k('block') },
 };
 /** The glyph(s) for an action on this device, from the live bindings / controller layout. */
 function glyphFor(action, device, bindings) {
@@ -18572,7 +18574,7 @@ function glyphFor(action, device, bindings) {
 }
 function defaultRows(mode, device) {
   return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', 'Heal / support spell'],
-    ['rune', 'Use rune'], ['wheel', 'Spell & hotkey wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['sprint', 'Run'],
+    ['rune', 'Use rune'], ['wheel', 'Spell & hotkey wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
 
@@ -34035,7 +34037,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.177';
+const VERSION = '0.7.178';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -34504,7 +34506,7 @@ class Menu {
     }
 
     if (this.tab === 'pad') {
-      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
+      const layout = Object.entries(padLayout()).filter(([a]) => a !== 'holdHeavy' && a !== 'lbTapRune' && a !== 'spellWheel' && a !== 'dpadSocial').map(([a, b]) => `<tr><td>${padLayout().dpadSocial && SOCIAL_LABEL[a] ? SOCIAL_LABEL[a] : a === 'wheel' ? (padLayout().lbTapRune ? 'Use rune (tap) · spell wheel (hold)' : padLayout().holdHeavy ? 'Spell wheel (hold)' : 'Spell wheel (hold) · quick heal (tap)') : a === 'attack' && padLayout().holdHeavy ? 'Attack (tap) · heavy attack (hold)' : a === 'heal' ? 'Heal / support spell' : a === 'spell' ? 'Attack spell' : a === 'rune' ? 'Use rune' : a === 'talk' ? 'Interact: talk, loot, pick up / put down, use, doors' : a === 'camera' && b === 'R3' && padLayout().hotUp ? 'Camera close / mid / far / first person' : /^hot/.test(a) ? 'Hotkey ' + ({ hotUp: 'up (tap) · wheel (hold)', hotRight: 'right (tap) · wheel (hold)', hotDown: 'down (tap) · wheel (hold)', hotLeft: 'left (tap) · wheel (hold)' })[a] : a === 'aim' ? 'Aim / lock on (hold)' : a === 'dodge' ? 'Dodge roll (tap) · block with a shield or two-hander (hold)' : ACTION_LABELS[a] || ({ menu: 'Menu', zoomIn: 'Camera closer', zoomOut: 'Camera farther' })[a]}</td><td><span class="pad pad-${b.toLowerCase()}">${b}</span></td></tr>`).join('');
       parts = [
         this.group('Look stick', [
           this.slider('p-ls', 'Look speed', 90, 420, 5, () => S.padLookSens, (v) => { S.padLookSens = v; save(); }, '°/s'),
@@ -38509,7 +38511,20 @@ const fighter = new CombatController(combat, {
 //   shield*     share of the blow a shield stops: base + shield defense / 100 + 1% per shielding level over 10, up to max
 //   weapon*     share a two-hander stops: base + weapon defense / 150, up to max
 //   speed       how fast you move with the guard up
-const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, speed: 0.5 };
+//   shove       v0.7.178: how hard a blocked (not parried) attacker bounces back
+const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, speed: 0.5, shove: 0.5 };
+// v0.7.178: a shower of sparks off the guard toward the attacker (more and brighter for a parry)
+function blockSparks(toward, parry) {
+  const bn = hero.rig && hero.rig.bone(blockState.kind === 'shield' ? 'hand.L' : 'hand.R');
+  const p = bn ? bn.getWorldPosition(new THREE.Vector3()) : chestPos(1.2);
+  p.x += Math.sin(toward) * 0.15; p.z += Math.cos(toward) * 0.15;
+  const n = parry ? 16 : 8;
+  for (let i = 0; i < n; i++) {
+    const a = toward + (Math.random() - 0.5) * 1.6, sp = (parry ? 2.6 : 1.8) * (0.5 + Math.random() * 0.7);
+    spellFx.spark({ x: p.x, y: p.y, z: p.z }, parry ? 0xfff2b0 : 0xffc870, { size: parry ? 0.045 : 0.035,
+      vel: [Math.sin(a) * sp, 0.6 + Math.random() * 1.6, Math.cos(a) * sp], gravity: 6, life: 0.25 + Math.random() * 0.25, stretch: 2.5 });
+  }
+}
 const blockState = { on: false, kind: '', since: 0 };
 // what you can block with right now: 'shield', 'weapon' (a two-hander) or ''
 function blockKind() {
@@ -40003,7 +40018,10 @@ function hurt(amount, fromAngle = null, opts = {}) {
       const sh = (inv.L.skills && inv.L.skills.shielding) || 10;
       if (shield) { const up = inv.addSkillTry('shielding', 1); if (up) skillAdvanced(`You advanced in shielding (${up}).`, 2); }
       rig.kick(0.05);
-      if (now - blockState.since <= BLOCK.parry) {
+      const parried = now - blockState.since <= BLOCK.parry;
+      blockSparks(fromAngle + Math.PI, parried);   // v0.7.178: sparks off the shield (or the blade) toward the attacker
+      { const r = opts.by; if (r && r.def && !r.dead && !r.netPlayer && !parried) { const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) || 1; r.kx = (r.x - ctrl.pos.x) / d * BLOCK.shove; r.kz = (r.z - ctrl.pos.z) / d * BLOCK.shove; } }   // v0.7.178: a blocked attacker bounces back a little
+      if (parried) {
         // a parry: no damage, the attacker reels back and can't strike for a moment
         const r = opts.by;
         if (r && r.def && !r.dead && !r.netPlayer) {
@@ -44443,7 +44461,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }) };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
