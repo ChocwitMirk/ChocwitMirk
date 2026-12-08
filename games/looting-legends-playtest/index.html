@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.179 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.180 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4905,6 +4905,100 @@ const WILD_MUSHROOMS = [[2789, 5], [2793, 5], [2792, 4], [2787, 4], [2791, 3], [
 return { get MUSHROOM_GOODS() { return MUSHROOM_GOODS; }, get WILD_MUSHROOMS() { return WILD_MUSHROOMS; } };
 })();
 
+// ===== app/data/ammo.js
+__M["app/data/ammo.js"] = (() => {
+// v0.7.179 (owner: "the ranger is going to have distance fighting"): arrows and bolts.
+// Researched from the owner's reference server on G: (TFS 1.1 for 9.86: items.xml, weapons.xml, weapons.cpp,
+// poison_arrow.lua, explosive_arrow.lua). What follows the reference: bows shoot arrows and crossbows bolts; every
+// shot uses one up; the ammo's attack is added to the bow's; the damage formula (maxWeaponDamage); the hit chance by
+// distance and distance skill (two-handed table, at most 90%); a bow's own hit-chance bonus; ammo with an elemental
+// part (half physical, half element); a poison arrow; an arrow that blasts the 3x3 around the target and never misses;
+// level needs (below them the ammo works "unproperly": here at half damage).
+// Looting Legends' own: the names (only the plain "arrow" and "bolt" are kept), the extra effects of the elemental
+// arrows (rime slows, ember sets alight, storm jumps to a second creature), the bodkin bolt going through armour, the
+// heavy bolt knocking back, and the softer hit chance at low skill (see hitChance).
+// Ids are the reference server's, so the map editor and loot tables line up. Every number is PROVISIONAL.
+
+// fx: venom (poisons), blast (hits everything around the target), ember (burns), rime (slows), storm (jumps),
+//     pierce (armour doesn't stop it), heavy (knocks back hard)
+const AMMO = [
+  { id: 2544, name: 'arrow', ammo: 'arrow', atk: 25, weight: 0.7, desc: 'A plain arrow for any bow.' },
+  { id: 2545, name: 'venom arrow', ammo: 'arrow', atk: 23, fx: 'venom', weight: 0.8, desc: 'Its head is dipped in venom: what it hits is poisoned.' },
+  { id: 2546, name: 'blast arrow', ammo: 'arrow', atk: 27, fx: 'blast', hit: 100, weight: 0.9, desc: 'Bursts where it lands and hurts everything around the target. It never misses.' },
+  { id: 7364, name: 'hawkeye arrow', ammo: 'arrow', atk: 28, maxHit: 100, level: 20, weight: 0.7, desc: 'Fletched for accuracy: hits more often from far away.' },
+  { id: 7838, name: 'storm arrow', ammo: 'arrow', atk: 14, el: 'energy', elAtk: 14, fx: 'storm', level: 20, weight: 0.7, desc: 'Crackles with lightning that jumps to a second creature.' },
+  { id: 7839, name: 'rime arrow', ammo: 'arrow', atk: 14, el: 'ice', elAtk: 14, fx: 'rime', level: 20, weight: 0.7, desc: 'Ice-tipped: what it hits is slowed for a while.' },
+  { id: 7840, name: 'ember arrow', ammo: 'arrow', atk: 14, el: 'fire', elAtk: 14, fx: 'ember', level: 20, weight: 0.7, desc: 'Its head smoulders: what it hits catches fire.' },
+  { id: 7850, name: 'thorn arrow', ammo: 'arrow', atk: 14, el: 'earth', elAtk: 14, level: 20, weight: 0.7, desc: 'Grown from thornwood: half of its hurt is earth.' },
+  { id: 7365, name: 'obsidian arrow', ammo: 'arrow', atk: 38, level: 40, weight: 0.7, desc: 'A heavy black glass head that bites deep.' },
+  { id: 2543, name: 'bolt', ammo: 'bolt', atk: 30, weight: 0.8, desc: 'A plain bolt for any crossbow.' },
+  { id: 7363, name: 'bodkin bolt', ammo: 'bolt', atk: 33, fx: 'pierce', level: 30, weight: 0.8, desc: 'A narrow point that slips through armour.' },
+  { id: 2547, name: 'heavy bolt', ammo: 'bolt', atk: 40, fx: 'heavy', level: 55, weight: 0.8, desc: 'Hits like a hammer and knocks the target back.' },
+];
+const AMMO_BY_ID = new Map(AMMO.map((a) => [a.id, a]));
+const isAmmo = (id) => AMMO_BY_ID.has(id);
+// as backpack goods (inventory.js): they sit 100 to a slot like coins and small stones
+const AMMO_GOODS = AMMO.map((a) => ({ id: a.id, name: a.name, kind: 'ammo', icon: a.ammo === 'bolt' ? '🔩' : '🏹', weight: a.weight, level: a.level,
+  desc: `${a.ammo === 'bolt' ? 'Crossbow' : 'Bow'} ammo. Atk ${a.atk}${a.el ? ' + ' + a.elAtk + ' ' + a.el : ''}. ${a.desc} Use it to load it.` }));
+
+// which ammo a weapon shoots: crossbows (and the chain bolter, arbalest...) bolts, bows arrows
+function ammoKindOf(w) {
+  if (!w || w.weaponType !== 'distance') return '';
+  const n = w.name || '';
+  if (/crossbow|bolter|arbalest|devileye|ironworker/i.test(n)) return 'bolt';
+  if (/bow/i.test(n)) return 'arrow';
+  return '';
+}
+// a bow's own bonus to the hit chance, and its level need (reference items.xml / weapons.xml)
+const BOW_HIT = { 7438: 5, 8849: 1, 8851: 3, 8854: 5, 8855: 2, 8856: 7, 8857: 3, 13873: 7, 15643: 5, 15644: 2, 18453: 3, 18454: 4, 5803: 2 };
+const BOW_LEVEL = { 5803: 75, 8849: 45, 8850: 60, 8853: 80, 8852: 100, 8851: 130, 8857: 40, 8855: 50, 8856: 60, 8858: 70, 8854: 80, 13873: 40, 15643: 85, 15644: 50, 18453: 90, 18454: 105 };
+
+// The reference's hit chance (weapons.cpp WeaponDistance::useWeapon) for a distance in tiles (a tile is about a metre
+// here) and a distance skill. max 90: two-handed (bows, crossbows); 75: thrown (spears, stars, knives); 100: hawkeye.
+function refHitChance(skill, tiles, max) {
+  const d = Math.max(1, Math.min(7, Math.round(tiles))), s = skill;
+  const m = (cap, k, add) => Math.floor(Math.min(s, cap) * k) + add;
+  if (max === 75) return [0, m(74, 1, 1), m(28, 2.4, 8), m(45, 1.55, 6), m(58, 1.25, 3), m(74, 1, 1), m(90, 0.8, 3), m(104, 0.7, 2)][d];
+  if (max === 100) return [0, m(73, 1.35, 1), m(30, 3.2, 4), m(48, 2.05, 2), m(65, 1.5, 2), m(73, 1.35, 1), m(87, 1.2, -4), m(90, 1.1, 1)][d];
+  return [0, m(74, 1.2, 1), m(28, 3.2, 0), m(45, 2, 0), m(58, 1.55, 0), m(74, 1.2, 1), m(90, 1, 0), m(90, 1, 0)][d];
+}
+// Looting Legends: the reference starts a fresh skill-10 paladin at 10-30% (it shoots once every 2 s on a grid). Here
+// you aim and shoot in real time, so the chance is lifted from a floor of 45%: 45% + what the reference gives, scaled
+// so the reference's best is still the best. Skill 10 at 3 m: 55%; skill 45 at 3 m: 90%. The bow's bonus adds on top.
+const HIT_FLOOR = 45;
+function hitChance(skill, tiles, max = 90, bowBonus = 0) {
+  const ref = refHitChance(skill, tiles, max);
+  return Math.max(0, Math.min(100, Math.round(HIT_FLOOR + ref * (max - HIT_FLOOR) / max) + bowBonus));
+}
+
+// The reference's damage (Weapons::getMaxWeaponDamage, attack factor 1 = full attack): max = ceil(2 * (attack *
+// (skill + 5.8) / 25 + (level - 1) / 10)), min = ceil(level * 0.2) against creatures; the roll leans to the middle.
+const maxDamage = (level, skill, attack) => Math.ceil(2 * (attack * (skill + 5.8) / 25 + (level - 1) / 10));
+function rollDamage(level, skill, attack, rnd = Math.random) {
+  const hi = maxDamage(level, skill, attack), lo = Math.min(hi, Math.ceil(level * 0.2));
+  return Math.round(lo + (hi - lo) * (rnd() + rnd()) / 2);
+}
+
+// Distance skill tries for one shot (reference: 2 when it lands, 1 when armour stopped it; a miss still trains)
+const triesFor = (landed) => (landed ? 2 : 1);
+
+// Poison on creatures (venom arrows): like the player's poison, each tick (every 2 s) takes a sixth of what's left,
+// at least 1, so it fades out. total grows with your level.
+const poisonTotal = (level) => 10 + Math.round(level * 0.8);
+function poisonTick(left) { return Math.max(1, Math.min(left, Math.ceil(left / 6))); }
+
+// Effects of the other arrows (PROVISIONAL)
+const FX = {
+  blastRadius: 1.6,   // metres: about the reference's 3x3 tiles around the target
+  rime: { slow: 0.55, secs: 3 },   // speed x0.55 for 3 s
+  emberBurn: (level) => 10 + Math.round(level * 0.5),   // burns 10 every 2 s until this is used up
+  stormJump: 3.5, stormMul: 0.5,   // jumps to the nearest other creature within 3.5 m for half the element part
+  heavyPower: 0.85,   // knock-back of a heavy bolt (a normal arrow 0.4)
+};
+
+return { get AMMO() { return AMMO; }, get AMMO_BY_ID() { return AMMO_BY_ID; }, get isAmmo() { return isAmmo; }, get AMMO_GOODS() { return AMMO_GOODS; }, get ammoKindOf() { return ammoKindOf; }, get BOW_HIT() { return BOW_HIT; }, get BOW_LEVEL() { return BOW_LEVEL; }, get refHitChance() { return refHitChance; }, get HIT_FLOOR() { return HIT_FLOOR; }, get hitChance() { return hitChance; }, get maxDamage() { return maxDamage; }, get rollDamage() { return rollDamage; }, get triesFor() { return triesFor; }, get poisonTotal() { return poisonTotal; }, get poisonTick() { return poisonTick; }, get FX() { return FX; } };
+})();
+
 // ===== app/data/goods.js
 __M["app/data/goods.js"] = (() => {
 const { RUNES } = __M["app/data/runes.js"];
@@ -4913,6 +5007,7 @@ const { FARM_TOOL_GOODS } = __M["app/game/farm-tools.js"];
 const { TOKEN_GOODS } = __M["app/data/tokens.js"];
 const { COIN_GOODS } = __M["app/data/coins.js"];
 const { MUSHROOM_GOODS } = __M["app/data/mushrooms.js"];
+const { AMMO_GOODS } = __M["app/data/ammo.js"];
 // Items you use rather than wear: potions, tools and materials. Ids, names and
 // weights are the server's (items.xml, Tibia 9.86); potion values follow the
 // server's potions script. art = the model in assets/items.glb (view/item-art.js).
@@ -4986,7 +5081,7 @@ const GOODS = [
   { id: 2193, name: "ankh", kind: 'material', icon: '☥', weight: 4.2 },
   { id: 2229, name: "skull", kind: 'material', icon: '💀', weight: 21.8 },
   { id: 2230, name: "bone", kind: 'material', icon: '🦴', weight: 9.5 },
-  { id: 2545, name: "poison arrow", kind: 'material', icon: '🏹', weight: 0.8 },
+  // v0.7.180: 2545 (the old "poison arrow" loot) is now the venom arrow, real ammo: app/data/ammo.js
   { id: 2666, name: "meat", kind: 'food', icon: '🍖', eat: 15, weight: 13.0 },
   { id: 2671, name: "ham", kind: 'food', icon: '🍗', eat: 30, weight: 20.0 },
   { id: 2684, name: "carrot", kind: 'food', icon: '🥕', eat: 5, weight: 1.6 },
@@ -5037,6 +5132,7 @@ const GOODS = [
   ...TOKEN_GOODS,
   ...COIN_GOODS,
   ...MUSHROOM_GOODS,
+  ...AMMO_GOODS,   // v0.7.180: arrows and bolts (app/data/ammo.js)
 ];
 
 // held-weapon models by item name (anything not listed keeps the built-in model)
@@ -5233,6 +5329,7 @@ const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
+const { AMMO_BY_ID } = __M["app/data/ammo.js"];
 
 const SLOTS = [
   { key: 'head', label: 'Helm', icon: '👑' },
@@ -5288,6 +5385,7 @@ function applyItemDb(db) {
     if (!e || !e.game) continue;
     // an item database saved before 2026-11-23 still has the old custom ids (30001-30060): move them over
     const id = (e.game && ID_REMAP[sid] && !(db.idRemap)) ? ID_REMAP[sid] : +sid, g = e.game;
+    if (AMMO_BY_ID.has(id)) continue;   // v0.7.180: arrows and bolts are defined in app/data/ammo.js (the database still calls them materials)
     let it = BY_ID.get(id);
     if (!it) { it = { id }; BY_ID.set(id, it); CATALOG.push(it); }
     Object.assign(it, BLANK);
@@ -5369,7 +5467,8 @@ const COIN_VALUE = { [GOLD_COIN]: 1, [PLATINUM_COIN]: 100, [CRYSTAL_COIN]: 10000
 const COIN_STACK = 100;
 const isCoin = (id) => COIN_VALUE[id] != null;
 // v0.7.145: things that sit in the backpack 100 to a slot like coins (the owner's small stones); they use the coin slot code
-const HUNDREDS = new Set([1294]);
+// v0.7.180: arrows and bolts too (app/data/ammo.js)
+const HUNDREDS = new Set([1294, ...AMMO_BY_ID.keys()]);
 const isHundreds = (id) => COIN_VALUE[id] != null || HUNDREDS.has(id);
 const COINS_HIGH_FIRST = [CRYSTAL_COIN, PLATINUM_COIN, GOLD_COIN];
 // a container's coin slots follow its total: ceil(total / 100) slots, where the first of them was (or at the end)
@@ -5430,7 +5529,9 @@ class Inventory {
   }
   // does this class have a record yet (has it ever been played)?
   hasLegend(key) { return !!this.data.legends[key]; }
-  setLegend(key) { this.current = key || 'none'; this.L; this.trimBag(); this.changed(); }   // v0.7.116: a smaller pack than before: the rest waits in the chest
+  setLegend(key) { this.current = key || 'none'; this.fixAmmoSlots(); this.trimBag(); this.changed(); }
+  // v0.7.180: arrows saved before they were ammo sat in one slot however many there were; now 100 to a slot
+  fixAmmoSlots() { const L = this.L, st = L.stack || (L.stack = {}); for (const id of new Set(L.bag)) if (AMMO_BY_ID.has(id)) { if (!st[id]) st[id] = 1; syncCoinSlots(L.bag, st, id); } }   // v0.7.116: a smaller pack than before: the rest waits in the chest
 
   get level() { return levelFor(this.L.exp); }
   // v0.7.116 (owner): "backpack should get 1 slot each level until level 8 (8 slots) after that you have to get a backpack
@@ -6213,6 +6314,20 @@ NPCS.Xodet = {
     ...XODET_OFFERS,
   ],
 };
+
+// v0.7.180 (distance fighting): Grizzly Adams, the hunter, sells arrows and bolts (app/data/ammo.js). Prices PROVISIONAL,
+// near the reference server's 3 gold an arrow and 4 a bolt; the special ones cost more.
+const AMMO_OFFERS = [
+  ['arrows', 2544, 100, 300, '100 arrows', 'arrows'], ['venom arrows', 2545, 50, 300, '50 venom arrows', 'arrows'], ['blast arrows', 2546, 50, 400, '50 blast arrows', 'arrows'],
+  ['hawkeye arrows', 7364, 50, 250, '50 hawkeye arrows', 'arrows'], ['storm arrows', 7838, 50, 300, '50 storm arrows', 'arrows'], ['rime arrows', 7839, 50, 300, '50 rime arrows', 'arrows'],
+  ['ember arrows', 7840, 50, 300, '50 ember arrows', 'arrows'], ['thorn arrows', 7850, 50, 300, '50 thorn arrows', 'arrows'], ['obsidian arrows', 7365, 50, 400, '50 obsidian arrows', 'arrows'],
+  ['bolts', 2543, 100, 400, '100 bolts', 'bolts'], ['bodkin bolts', 7363, 50, 300, '50 bodkin bolts', 'bolts'], ['heavy bolts', 2547, 50, 350, '50 heavy bolts', 'bolts'],
+].map(([kw, item, n, price, what, group]) => offer(kw, item, n, price, what, group));
+NPCS['Grizzly Adams'].keywords.push(
+  { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
+  ...AMMO_OFFERS,
+);
+NPCS['Grizzly Adams'].shopHello = 'Arrows and bolts. Every shot uses one up, so buy plenty.';
 
 // v0.7.140 (owner: "you can also deposit your gold into the bank and withdraw it at differnt bank locations"): Tibia's bankers.
 // One account for all of them. Naji is Thais' banker in Tibia, Paulie Rookgaard's. Paulie stands west of the Mainland temple.
@@ -34067,7 +34182,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.179';
+const VERSION = '0.7.180';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38306,6 +38421,7 @@ const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
+const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
 const { Npcs } = __M["app/game/npc.js"];
@@ -39750,6 +39866,12 @@ function useItem(i, it) {
   // v0.7.140 (owner): coins are only changed at a banker
   if (it.kind === 'coin') { const n = inv.slotCount(i); return `${n} ${it.name}${n > 1 ? 's' : ''}. Worth ${(n * it.value).toLocaleString()} gold. A banker changes coins and keeps your money.`; }
   if (it.kind === 'currency') return 'Loot Tokens: a currency of their own. What they buy is still being decided.';
+  // v0.7.180: using arrows or bolts loads them: bows / crossbows shoot that kind until it runs out
+  if (it.kind === 'ammo') {
+    const a = AMMO_BY_ID.get(it.id); if (!a) return null;
+    (inv.L.ammoPick || (inv.L.ammoPick = {}))[a.ammo] = a.id; inv.changed();
+    return `${a.name.charAt(0).toUpperCase() + a.name.slice(1)}s loaded (${inv.coins(a.id)}). Your ${a.ammo === 'bolt' ? 'crossbow' : 'bow'} shoots these until they run out.`;
+  }
   const now = performance.now() / 1000;
   if (it.kind === 'potion') {
     if (now < potionReady) return 'You are exhausted.';
@@ -39917,6 +40039,7 @@ function updateRunes(dt) {
   runeFx.update(dt);
   updateWalls(dt);
   updatePoison(dt);
+  updateCreaturePoison(dt);   // v0.7.180: venom arrows
   if (runes.stealthLeft > 0) { runes.stealthLeft -= dt; if (runes.stealthLeft <= 0 || health.dead) endStealth(); }
   if (runes.disguise) { runes.disguiseLeft -= dt; if (runes.disguiseLeft <= 0 || health.dead) endDisguise(); }
   playerFieldCd -= dt;
@@ -43508,6 +43631,7 @@ function setLoadout(i) {
     if (mage || inv.current === 'paladin') sup.push([7620, 10]);
     if (inv.current === 'paladin' || inv.current === 'knight' || inv.current === 'monk') sup.push([7588, 5]);
     if (mage || inv.current === 'paladin') sup.push([7589, 5]);
+    if (inv.current === 'paladin') sup.push([2544, 100], [2543, 100], [2545, 20]);   // v0.7.180: bows and crossbows use up ammo
     for (const [id, n] of sup) inv.give(id, n);
     inv.changed(); hud.toast('Test gear on (with potions and tools)');
   }
@@ -43795,19 +43919,112 @@ function fireShot(move) {
     if (!inv.coins(SMALL_STONE)) { hud.toast('That was your last small stone.', 1.4); updateGear(); }
     return;
   }
-  // arrows bring the attack (about 25 for plain arrows), bolts a little more; skill adds
-  const xb = /crossbow/.test(w.name);
-  const atk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : (xb ? 30 : 25) + (w.attack || 0);
-  let dmg = Math.round((Math.random() * Math.ceil(atk * 0.5 + inv.level * 0.4) + atk * 0.2) * k);
-  if (move.heavy && move.shot === 'bow') dmg = Math.round(dmg * SHOTS.bow.heavyMul);
-  if (move.shot === 'bow' && !move.heavy) dmg = Math.max(1, Math.round(dmg * (0.35 + 0.65 * power)));   // v0.7.147: a half-drawn bow hits softer
+  // v0.7.180 (owner: "the ranger is going to have distance fighting"): distance fighting the way the owner's reference
+  // server does it (app/data/ammo.js says what follows it and what is our own). Bows and crossbows use up one arrow or
+  // bolt from the backpack per shot; the ammo's attack (+ the bow's) goes into the reference's damage formula with your
+  // distance skill and level; whether it hits depends on distance skill and range; ammo has damage types and effects.
+  const xb = ammoKindOf(w) === 'bolt', sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
+  let ammo = null;
+  if (move.shot === 'bow') {
+    ammo = loadedAmmo(w);
+    if (!ammo) { hud.toast(xb ? 'You have no bolts. Grizzly Adams sells them.' : 'You have no arrows. Grizzly Adams sells them.', 1.8); return; }
+    inv.takeOne(inv.bagIndex(ammo.id));
+    const left = inv.coins(ammo.id);
+    if (!left) hud.toast(`That was your last ${ammo.name}.`, 1.6); else if (left === 10) hud.toast(`10 ${ammo.name}s left.`, 1.4);
+  }
+  // below the ammo's or the bow's level it works "unproperly" (reference weapons.xml): here at half damage
+  const need = Math.max((ammo && ammo.level) || 0, BOW_LEVEL[w.id] || 0), under = lvl < need;
+  if (under && distWarned !== w.id + ':' + (ammo && ammo.id)) { distWarned = w.id + ':' + (ammo && ammo.id); hud.toast(`You need level ${need} to use ${ammo && ammo.level === need ? ammo.name + 's' : 'this ' + w.name} properly: half damage until then.`, 2.4); }
+  let mul = k * (under ? 0.5 : 1);
+  if (move.shot === 'bow') mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * power;   // v0.7.147: a half-drawn bow hits softer
+  const physAtk = move.shot === 'throw' ? (w.attack || 20) * SHOTS.throw.mul : ammo.atk + (w.attack || 0);
+  const elAtk = ammo && ammo.el ? ammo.elAtk + (w.attack || 0) : 0;
+  const phys = Math.max(1, Math.round(rollDamage(lvl, sk, physAtk) * mul));
+  const elem = elAtk ? Math.max(1, Math.round(rollDamage(lvl, sk, elAtk) * mul)) : 0;
+  // the hit roll (first person: you aimed it yourself, so it goes where you aimed)
+  const dist = target ? Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : 0;
+  const chance = ammo && ammo.hit ? ammo.hit : hitChance(sk, dist, move.shot === 'throw' ? 75 : (ammo.maxHit || 90), BOW_HIT[w.id] || 0);
+  const hits = !target || fp || Math.random() * 100 < chance;
+  let aim = to;
+  if (!hits) { const a = Math.random() * 6.283, r = 0.7 + Math.random() * 0.6; aim = to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.2, Math.sin(a) * r)); }
+  distLast = { ammo: ammo && ammo.id, chance, hits, phys, elem, under, dist: +dist.toFixed(2) };
   const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : makeArt('arrow');
   if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
-  dmg = Math.round(dmg * (1 + 0.03 * (((inv.L.skills && inv.L.skills.distance) || 10) - 10)));   // v0.7.49: distance fighting adds
-  spellFx.missile(handPos(), to, 'physical', target ? () => { damageCreature(target, dmg, { element: 'physical', blockArmor: true }, move.power); const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); } : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
-    proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy, style: 'plain' } : { style: 'plain' });
+  const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
+  spellFx.missile(handPos(), aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move) : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
+    proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy || el !== 'physical', style: 'plain' } : { style: 'plain' });
   rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
 }
+let distWarned = '', distLast = null, distLanded = 0;
+// the arrow, bolt or spear arrives: a miss, or damage and the ammo's effect. Distance tries: 2 when it lands, 1 otherwise.
+function shotLands(target, at, hits, ammo, phys, elem, move) {
+  const tryUp = (n) => { const up = inv.addSkillTry('distance', n); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); };
+  distLanded++;
+  if (target.dead) return;
+  if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); return; }
+  const fx = ammo && ammo.fx, power = fx === 'heavy' ? DIST_FX.heavyPower : move.power;
+  if (fx === 'blast') {
+    // the blast: everything within about a tile of the target (the reference's 3x3), each its own roll
+    spellFx.burst(at, 'fire', 34, 1.4); sfxAt('atk_strike', at.x, at.z, 0.9);
+    let landed = 0;
+    for (const c of [...creatures.list]) {
+      if (c.dead || c.friend || Math.hypot(c.x - at.x, c.z - at.z) > DIST_FX.blastRadius + (c.radius || 0.3)) continue;
+      if (damageCreature(c, c === target ? phys : Math.max(1, Math.round(phys * (0.75 + Math.random() * 0.5))), { element: 'physical', blockArmor: true }, 0.6) > 0) landed++;
+    }
+    tryUp(triesFor(landed > 0));
+    return;
+  }
+  const lost = damageCreature(target, phys, { element: 'physical', blockArmor: fx !== 'pierce' }, power);
+  const elLost = elem && !target.dead ? damageCreature(target, elem, { element: ammo.el, blockArmor: false }, 0.2) : 0;
+  const tag = (txt, col) => spellFx.text({ x: target.x, y: target.y + (target.height || 0.3) + 0.45, z: target.z }, txt, col, { h: 0.14 });
+  if (!target.dead && !target.netPlayer && !target.friend) {
+    if (fx === 'venom') { poisonCreature(target, poisonTotal(inv.level)); }
+    else if (fx === 'ember') { creatures.burn(target, DIST_FX.emberBurn(inv.level)); target.aggro = true; tag('burning', '#ff8a2a'); }
+    else if (fx === 'rime') { creatures.slow(target, DIST_FX.rime.slow, DIST_FX.rime.secs); tag('slowed', '#9fdcff'); }
+  }
+  if (fx === 'storm' && elem) {
+    // the lightning jumps to the nearest other creature
+    let best = null, bd = DIST_FX.stormJump;
+    for (const c of creatures.list) { if (c === target || c.dead || c.friend) continue; const d = Math.hypot(c.x - target.x, c.z - target.z); if (d < bd) { bd = d; best = c; } }
+    if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
+  }
+  tryUp(triesFor(lost + elLost > 0));
+}
+// which arrows / bolts a bow / crossbow shoots: the kind you last loaded (used from the backpack), else the first in the backpack.
+// v0.7.180: bows used to need nothing, so the first time a character finds none, they get 100 plain ones once.
+function loadedAmmo(w) {
+  const kind = ammoKindOf(w); if (!kind) return null;
+  const L = inv.L, pick = L.ammoPick && L.ammoPick[kind];
+  if (pick && inv.coins(pick) > 0 && inv.bagIndex(pick) >= 0) return AMMO_BY_ID.get(pick);
+  for (const id of L.bag) { const a = AMMO_BY_ID.get(id); if (a && a.ammo === kind && inv.coins(id) > 0) return a; }
+  const gift = L.ammoGift || (L.ammoGift = {});
+  if (!gift[kind]) {
+    gift[kind] = 1; const id = kind === 'bolt' ? 2543 : 2544;
+    if (inv.give(id, 100)) { hud.toast(`${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.`, 4); return AMMO_BY_ID.get(id); }
+    inv.changed();
+  }
+  return null;
+}
+// venom arrows: poison on a creature, a sixth of what's left every 2 s (it fades out, like the player's poison)
+const creaturePoison = new Map();
+function poisonCreature(c, total) {
+  const p = creaturePoison.get(c);
+  if (p) p.left = Math.max(p.left, total); else creaturePoison.set(c, { left: total, t: 2 });
+  c.aggro = true;
+  spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'poisoned', '#8fe04a', { h: 0.14 });
+}
+function updateCreaturePoison(dt) {
+  for (const [c, p] of creaturePoison) {
+    if (c.dead || !creatures.list.includes(c)) { creaturePoison.delete(c); continue; }
+    p.t -= dt; if (p.t > 0) continue;
+    p.t = 2;
+    const d = poisonTick(p.left); p.left -= d;
+    spellFx.burst(new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'earth', 6, 0.35);
+    damageCreature(c, d, { element: 'earth', blockArmor: false, dot: true }, 0.05);
+    if (p.left <= 0) creaturePoison.delete(c);
+  }
+}
+window.__distance = { fireShot, loadedAmmo, shotLands, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; } };
 
 input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
 let lockTipShown = false;

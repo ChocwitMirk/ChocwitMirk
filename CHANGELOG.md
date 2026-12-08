@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 10:04 ET — Claude — Looting Legends v0.7.180
+
+- Looting Legends playtest v0.7.180: distance fighting.
+- `games/looting-legends-playtest/index.html` → v0.7.180. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c799578` (main before this release).
+
 ## 2026-12-08 09:02 ET — Claude — Looting Legends v0.7.179
 
 - Looting Legends playtest v0.7.179: other players see your block guard and sparks in multiplayer, and your legs step while blocking.
