@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:24 ET — Claude — Looting Legends v0.7.173
+
+- Looting Legends playtest v0.7.173: Evil Knight helmet now covers the back of the head.
+- `games/looting-legends-playtest/index.html` → v0.7.173. Replaced `games/looting-legends-playtest/assets/outfits/evilknight_helmet.glb` (1.1 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `92a4e48` (main before this release).
+
 ## 2026-12-08 01:16 ET — Claude — Looting Legends v0.7.172
 
 - Looting Legends playtest v0.7.172: Evil Ranger outfit style for the Paladin.
