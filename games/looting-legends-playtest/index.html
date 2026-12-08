@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.176 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.177 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7974,7 +7974,8 @@ const DEFAULT_BINDINGS = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'],
-  walk: ['KeyC', 'CapsLock'],
+  walk: ['CapsLock'],         // v0.7.177: C moved to Block
+  block: ['KeyC'],            // v0.7.177 (melee): hold to raise your shield (or a two-hander) and block
   jump: ['Space'],
   dodge: ['KeyQ', 'Mouse3'],   // not Ctrl: Ctrl+W would close the browser tab
   camera: ['KeyV'],
@@ -8006,7 +8007,7 @@ const DEFAULT_BINDINGS = {
 
 const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right',
-  sprint: 'Run (hold)', walk: 'Always run (toggle)', jump: 'Jump', dodge: 'Dodge roll',
+  sprint: 'Run (hold)', walk: 'Always run (toggle)', block: 'Block with shield (hold)', jump: 'Jump', dodge: 'Dodge roll',
   camera: 'Switch first / third person', aim: 'Aim (over the shoulder)', debug: 'Debug overlay',
   equip: 'Cycle test equipment',
   outfit: 'Change outfit',
@@ -8064,6 +8065,7 @@ let PAD_LAYOUT = PAD_LAYOUTS.standard;
 function setPadLayout(name) { PAD_LAYOUT = PAD_LAYOUTS[name] || PAD_LAYOUTS.standard; return PAD_LAYOUT; }
 function padLayout() { return PAD_LAYOUT; }
 
+const BLOCK_HOLD = 0.18;   // v0.7.177: seconds B must be held to block instead of dodging (controller)
 const EDGE_ACTIONS = ['jump', 'dodge', 'camera', 'debug', 'equip', 'outfit', 'attack', 'heavy', 'spell', 'heal', 'rune', 'runePrev', 'runeNext', 'inventory', 'spendPoint', 'god', 'talk', 'walk', 'menu', 'hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8', 'ping'];
 
 class Input {
@@ -8222,6 +8224,7 @@ class Input {
     f.heavyHeld = this.held('heavy');
     f.wheelHeld = this.held('wheel');
     f.emoteHeld = this.held('emote');   // v0.7.158
+    f.blockHeld = this.held('block');   // v0.7.177
     f.rbHeld = false;
     f.dpadHeld = '';
     f.rStickX = 0; f.rStickY = 0;
@@ -8270,6 +8273,7 @@ class Input {
         if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'spellWheel' || action === 'dpadSocial') continue;
         if (action === 'spell' && L.spellWheel) continue;   // v0.7.158: RB is tap / hold (main.js), not a plain press
         if (btn === vb) continue;   // handled above (tap / hold)
+        if (action === 'dodge' && this.dodgeOnRelease) continue;   // v0.7.177: tap / hold, below
         if (!edge(btn)) continue;
         if (action === 'zoomIn') { f.zoom -= 1; this.latched.zoomIn = true; }
         else if (action === 'zoomOut') { f.zoom += 1; this.latched.zoomOut = true; }
@@ -8292,6 +8296,17 @@ class Input {
       if (this.padSprint) f.sprint = true;
       if (now[PAD[L.jump]]) f.jumpHeld = true;
       if (now[PAD[L.dodge]]) f.descendHeld = true;
+      // v0.7.177 (melee): with a shield or a two-hander in hand (main.js sets dodgeOnRelease), B is tap = dodge (on release),
+      // hold = block. Without one, B dodges the moment it's pressed, as before.
+      if (L.dodge != null) {
+        const bd = now[PAD[L.dodge]], tNow = performance.now() / 1000;
+        if (bd && !this.bDownAt) this.bDownAt = tNow;
+        if (this.dodgeOnRelease) {
+          if (bd && tNow - this.bDownAt >= BLOCK_HOLD) f.blockHeld = true;
+          if (!bd && this.bDownAt && tNow - this.bDownAt < BLOCK_HOLD) this.latched.dodge = true;
+        }
+        if (!bd) this.bDownAt = 0;
+      }
       if (now[PAD[L.attack]] || (pad.buttons[PAD.RT] && pad.buttons[PAD.RT].value > 0.35 && L.attack === 'RT')) f.attackHeld = true;
       if (now[PAD[L.aim]] || (pad.buttons[PAD.LT] && pad.buttons[PAD.LT].value > 0.35)) f.aim = true;
       this.prevPad = now;
@@ -8769,7 +8784,7 @@ const DEFAULTS = {
   padTurnBoost: 0.6,
   southpaw: false,
   padLayout: 'standard',    // 'standard' (X light, Y heavy, D-pad hotkeys) or 'classic' (the original)
-  layoutV: 4,
+  layoutV: 5,
   dayNight: false,         // day and night cycle
   dayMinutes: 12,          // real minutes for a whole day
   dayCycle: true,          // v0.7.25: the game's day: 3 real hours (2 h day, 15 min dusk, 30 min night, 15 min dawn)
@@ -8806,6 +8821,17 @@ class Settings {
           if (only('equip', ['KeyE'])) b.equip = ['KeyU'];
           const eTaken = Object.entries(b).some(([a, v]) => a !== 'talk' && !/^build/.test(a) && (v || []).includes('KeyE'));
           if (!eTaken && !(b.talk || []).includes('KeyE')) b.talk = ['KeyE', ...(b.talk || [])];
+        }
+        // layout v5 (2026-12-08, v0.7.177, melee): C is Block now. Always run keeps Caps Lock. If you had put C on
+        // something else yourself, Block gets no key (set one in Controls).
+        if (!(saved.layoutV >= 5)) {
+          this.data.layoutV = 5;
+          const b = this.data.bindings;
+          if (!(saved.bindings && saved.bindings.block)) {
+            b.walk = (b.walk || []).filter((c) => c !== 'KeyC');
+            const cTaken = Object.entries(b).some(([a, v]) => a !== 'block' && !/^build/.test(a) && (v || []).includes('KeyC'));
+            b.block = cTaken ? [] : ['KeyC'];
+          }
         }
       }
     } catch (_) { /* storage unavailable */ }
@@ -17954,6 +17980,16 @@ const MOVES = {
   finisher: { name: 'spinning finisher', from: [105, 0], to: [-105, -5], twist: [-60, 70], dmg: [12, 18], power: 0.9, t: [0.16, 0.24, 0.38], reach: 2.0, arc: 180, lunge: 0.3, trail: true, heavy: true },
   launcher: { name: 'launcher', from: [-20, -60], to: [10, 80], twist: [20, -10], dmg: [8, 12], power: 0.7, t: [0.14, 0.13, 0.32], reach: 1.8, arc: 80, lunge: 0.7, trail: true, launch: true, heavy: true },
   airSlam:  { name: 'follow-up slam', over: true, from: -30, to: 120, twist: [0, 0], dmg: [12, 17], power: 0.95, t: [0.12, 0.12, 0.4], reach: 2.0, arc: 80, lunge: 0.8, trail: true, heavy: true },
+  // ---- axe (v0.7.177, melee): slower than a sword, wide sweeps that catch everything around the front (cleave), more per blow
+  axeCut:   { name: 'sweeping cut', from: [95, 5], to: [-85, -12], twist: [-40, 50], dmg: [6, 10], power: 0.45, t: [0.12, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
+  axeBack:  { name: 'backhand sweep', from: [-85, -8], to: [95, 8], twist: [45, -40], dmg: [6, 10], power: 0.45, t: [0.11, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
+  axeChop:  { name: 'axe chop', over: true, from: -10, to: 115, twist: [-5, 5], dmg: [11, 16], power: 0.8, t: [0.16, 0.15, 0.34], reach: 1.85, arc: 75, lunge: 0.9, trail: true, heavy: true },
+  axeCleave:{ name: 'whirling cleave', from: [120, 0], to: [-130, -8], twist: [-70, 80], dmg: [12, 18], power: 0.85, t: [0.24, 0.26, 0.4], reach: 1.95, arc: 180, lunge: 0.25, trail: true, heavy: true },
+  // ---- club (v0.7.177, melee): the slowest; blows knock back (knock = extra push) and the big ones stun (stun = seconds before it can bite again)
+  clubSwing:{ name: 'club swing', from: [65, 18], to: [-45, -22], twist: [-35, 40], dmg: [6, 9], power: 0.55, t: [0.13, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
+  clubBack: { name: 'backhand bash', from: [-50, -10], to: [70, 14], twist: [35, -35], dmg: [6, 9], power: 0.55, t: [0.12, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
+  clubSmash:{ name: 'overhead smash', over: true, from: -25, to: 118, twist: [0, 0], dmg: [12, 17], power: 0.9, t: [0.2, 0.14, 0.38], reach: 1.75, arc: 70, lunge: 0.8, trail: true, heavy: true, knock: 2.0, stun: 1.0 },
+  clubCrush:{ name: 'crushing blow', over: true, from: -35, to: 120, twist: [-10, 10], dmg: [14, 20], power: 1.0, t: [0.3, 0.15, 0.42], reach: 1.8, arc: 70, lunge: 1.0, trail: true, heavy: true, knock: 2.4, stun: 1.4 },
   // ---- fists (mages without a wand or rod, Monk, the empty-handed)
   // v0.7.40 (owner): real boxing animations, 1-2-3 then a kick. clip = { name, from, to, hit, speed } in the clip's
   // own seconds: the strike is cut out of each "from guard" clip and played a little faster. limb = what leaves the swipe.
@@ -18006,15 +18042,42 @@ const FISTS = { L: 'jab1', LL: 'cross1', LLL: 'hook1', LLLL: 'kick1', H: 'pushKi
   ],
 };
 const MAGE_FISTS = FISTS;
+// v0.7.177 (melee): each weapon family swings its own way. The sword keeps the blade combos above.
+const SWORD = BLADE;
+const AXE = { L: 'axeCut', LL: 'axeBack', LLL: 'axeChop', LLH: 'axeCleave', H: 'axeCleave', LH: 'axeChop', LHH: 'axeCleave' };
+const CLUB = { L: 'clubSwing', LL: 'clubBack', LLL: 'clubSmash', LLH: 'clubCrush', H: 'clubCrush', LH: 'clubSmash', LHH: 'clubCrush' };
+// two-handed: the same combo, slower, longer reach, a bigger hit and both hands on the grip (twoHand: view/combat.js
+// brings the left hand to the handle). The two-hander's higher attack value already makes each blow land harder.
+const TWO_HAND = { slow: 1.25, reach: 0.4, arc: 10, power: 0.1, lunge: 0.2 };
+function twoHanded(T) {
+  const out = {};
+  for (const [seq, id] of Object.entries(T)) {
+    const id2 = id + '2';
+    if (!MOVES[id2]) {
+      const m = MOVES[id];
+      // the hands stay closer to the middle of the body (the short arms can then both hold the handle) and the chest turns more
+      const narrow = (a) => (Array.isArray(a) ? [a[0] * 0.7, a[1]] : a);
+      MOVES[id2] = { ...m, name: 'two-handed ' + m.name, t: m.t.map((x) => x * TWO_HAND.slow), from: narrow(m.from), to: narrow(m.to), twist: m.twist.map((x) => x * 1.35), reach: m.reach + TWO_HAND.reach, arc: Math.min(180, m.arc + TWO_HAND.arc),
+        power: Math.min(1, m.power + TWO_HAND.power), lunge: m.lunge + TWO_HAND.lunge, twoHand: true, knock: m.knock ? m.knock * 1.2 : m.knock };
+    }
+    out[seq] = id2;
+  }
+  return out;
+}
+const SWORD2 = twoHanded(SWORD), AXE2 = twoHanded(AXE), CLUB2 = twoHanded(CLUB);
+// the Paladin up close: one cut or a heavy, no long chains (and no two-handers)
+const SHORT_SWORD = { L: 'cutR', H: 'heavy' }, SHORT_AXE = { L: 'axeCut', H: 'axeChop' }, SHORT_CLUB = { L: 'clubSwing', H: 'clubSmash' };
+const MELEE = { sword: SWORD, axe: AXE, club: CLUB, sword2: SWORD2, axe2: AXE2, club2: CLUB2 };
 
 const COMBO_GAP = 0.4;        // seconds after a move ends that the next press still continues the chain
 const HEAVY_TAP = 0.22;       // classic layout: hold the attack button this long for a heavy
 
 // weapon kind → combo table, per class. Missing weapon kinds fall back to 'fist'.
 const ATTACK_PROFILES = {
-  none:        { blade: BLADE, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
-  knight:      { blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Slash combos with a finisher and a launcher.' },
-  paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, blade: { L: 'cutR', H: 'heavy' }, fist: MAGE_FISTS, note: 'Ranged first; up close a single thrust or cut, no long combos.' },
+  // v0.7.177 (melee): sword / axe / club each have their own table; '2' = the two-handed version. 'blade' is kept for old callers.
+  none:        { ...MELEE, blade: BLADE, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
+  knight:      { ...MELEE, blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
+  paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
   sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
   druid:       { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
   necromancer: { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
@@ -18043,7 +18106,7 @@ for (const [id, m] of Object.entries(MOVES)) {
 // arm-only stand-ins for the clip moves, if the clip isn't on the character
 const FALLBACK = { jab1: 'jab', cross1: 'cross', hook1: 'hook', kick1: 'palm', pushKick: 'palm', jab2: 'jab', lhook: 'hook', lupper: 'hook', rupper: 'cross', rhook: 'cross', knee: 'palm' };
 
-return { get MOVES() { return MOVES; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
+return { get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
 })();
 
 // ===== app/view/combat.js
@@ -18070,7 +18133,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const REACH = 1.7, ARC_HALF = 115 * DEG;
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
-const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
 
 // direction in the character's own space (+Z forward, -X his right, +Y up)
 function slashDir(s, u, out) {
@@ -18090,7 +18153,9 @@ function aimBone(bone, child, target, w, axisLocal = null) {
   if (axisLocal) d.copy(axisLocal).applyQuaternion(bone.getWorldQuaternion(_q3)).normalize();
   else { bone.getWorldPosition(_v2); child.getWorldPosition(d); d.sub(_v2).normalize(); }
   _q1.setFromUnitVectors(d, target);
-  _q1.slerpQuaternions(_qi, _q1, w);
+  // v0.7.177: slerpQuaternions(a, b) copies a into itself first, so passing _q1 as b made every aim the identity (the arm
+  // never followed the cut; only the chest twist and the trail showed). Blend from a separate copy.
+  if (w < 1) _q1.slerpQuaternions(_qi, _q4.copy(_q1), w);
   const wq = bone.getWorldQuaternion(_q2).premultiply(_q1);
   bone.parent.getWorldQuaternion(_q3).invert();
   bone.quaternion.copy(_q3.multiply(wq));
@@ -18163,6 +18228,13 @@ class Combat {
     this.clock += dt;
     const hero = this.hero;
     this.fadeTrail(dt);
+    // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
+    const bt = this.block && !this.cur ? 1 : 0;
+    this.blockW = (this.blockW || 0) + (bt - (this.blockW || 0)) * Math.min(1, dt * 14);
+    if (!this.cur && hero.loaded) {
+      if (this.blockW > 0.01) { this.blockPose(this.blockKind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
+      else if (this._blockOn) { this._blockOn = false; this._restore(); }
+    }
     if (!this.cur || !hero.loaded) { this.busy = !!this.cur; return; }
     const c = this.cur, s = c.move;
     const [T_WIND, T_SWING, T_RECOVER] = s.t || DEF_T;
@@ -18262,7 +18334,17 @@ class Combat {
     aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
     // the free arm swings the other way for balance
     const la = rig.bone('upper_arm.L'), lf = rig.bone('forearm.L');
-    if (la && lf && !shot) {
+    // v0.7.177: a two-handed weapon: the left hand takes the handle just below the right
+    // (the arms are short: both hands go to a point in front of the chest along the cut, then the wrist turns the blade)
+    if (s.twoHand && hd && la && lf) {
+      const mid = la.getWorldPosition(new THREE.Vector3()).add(uaB.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      const grip = mid.addScaledVector(dir, 0.3).addScaledVector(_v3.set(0, 1, 0), -0.06);
+      this._reach('R', grip, mq, w);
+      aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
+      hd.updateMatrixWorld(true);
+      this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, -0.07), mq, w);
+    }
+    else if (la && lf && !shot) {
       const k = Math.sin(clamp(ua, 0, 1) * Math.PI * 0.5);
       const ld = _v1.set(0.55 + 0.25 * k, -0.75, -0.2 - 0.35 * k).normalize().applyQuaternion(mq);
       aimBone(la, lf, ld, 0.35 * w);
@@ -18278,6 +18360,67 @@ class Combat {
       this.pts.push(pt);
       while (this.pts.length > this.N) this.pts.shift();
     }
+  }
+
+  // v0.7.177: two-bone reach for an arm ('L' or 'R'): shoulder, elbow (bent down and out), hand on `target` (world)
+  _gripLeft(target, mq, w) { this._reach('L', target, mq, w); }
+  _reach(side, target, mq, w) {
+    const rig = this.hero.rig, ua = rig.bone('upper_arm.' + side), fa = rig.bone('forearm.' + side), hd = rig.bone('hand.' + side);
+    if (!ua || !fa || !hd || w <= 0.001) return;
+    ua.updateWorldMatrix(true, true);
+    const S = ua.getWorldPosition(new THREE.Vector3()), E0 = fa.getWorldPosition(new THREE.Vector3()), H0 = hd.getWorldPosition(new THREE.Vector3());
+    const L1 = S.distanceTo(E0), L2 = E0.distanceTo(H0);
+    const d = target.clone().sub(S); let D = d.length();
+    if (D < 1e-4) return;
+    d.divideScalar(D); D = clamp(D, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
+    const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    // the elbow points down and a little out to his left (+X in his own space)
+    const pole = new THREE.Vector3(side === 'L' ? 0.45 : -0.45, -1, -0.1).applyQuaternion(mq);
+    pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, -1, 0); pole.normalize();
+    const E = S.clone().addScaledVector(d, a).addScaledVector(pole, h);
+    aimBone(ua, fa, E.clone().sub(S).normalize(), w);
+    fa.updateWorldMatrix(true, false);
+    const E1 = fa.getWorldPosition(new THREE.Vector3());
+    aimBone(fa, hd, target.clone().sub(E1).normalize(), w);
+  }
+
+  // v0.7.177 (melee): the guard. 'shield': the left forearm across the chest with the shield out in front; 'weapon': a
+  // two-hander held across in front of the face, both hands on it. w = 0..1 (raised).
+  blockPose(kind, w) {
+    const hero = this.hero, rig = hero.rig;
+    if (!rig) return;
+    const model = hero.model;
+    model.updateMatrixWorld(true);
+    const mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const names = ['spine.002', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L', 'hand.L'];
+    const touched = names.map((n) => rig.bone(n)).filter(Boolean);
+    for (const bn of touched) this._guard(bn);
+    // braced: the chest turns a little so the guard side leads
+    const sp = rig.bone('spine.002');
+    if (sp) {
+      sp.updateWorldMatrix(true, false);
+      _q1.setFromAxisAngle(_v3.set(0, 1, 0), (kind === 'shield' ? 14 : -8) * DEG * w);
+      const wq = sp.getWorldQuaternion(_q2).premultiply(_q1);
+      sp.parent.getWorldQuaternion(_q3).invert(); sp.quaternion.copy(_q3.multiply(wq)); sp.updateMatrixWorld(true);
+    }
+    const W = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(mq);
+    if (kind === 'shield') {
+      // the upper arm forward and a little down, the forearm across the chest toward his right, slightly up
+      aimBone(rig.bone('upper_arm.L'), rig.bone('forearm.L'), W(0.3, -0.25, 0.9), w);
+      aimBone(rig.bone('forearm.L'), rig.bone('hand.L'), W(-0.8, 0.35, 0.5), w);
+    } else {
+      // two-hander across: right hand out to his right, blade pointing to his left and up a little
+      const ua = rig.bone('upper_arm.R'), hd = rig.bone('hand.R'), la = rig.bone('upper_arm.L');
+      if (ua && hd && la) {
+        const mid = la.getWorldPosition(new THREE.Vector3()).add(ua.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+        this._reach('R', mid.addScaledVector(W(-0.25, 0.2, 1), 0.28), mq, w);
+        const bdir = W(0.95, 0.3, 0.1);
+        aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
+        hd.updateMatrixWorld(true);
+        this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, 0.1), mq, w);
+      }
+    }
+    for (const bn of touched) this._wrote(bn);
   }
 
   // Bones the current clip doesn't animate keep whatever we wrote last frame, so the
@@ -19032,23 +19175,30 @@ class CombatController {
   profile() { return ATTACK_PROFILES[this.h.cls()] || ATTACK_PROFILES.none; }
 
   // what the class is actually allowed to fight with right now
-  weaponKind() {
+  weaponKind(quiet = false) {
     const w = this.h.weapon(), P = this.profile();
     let k = 'fist';
     if (w) {
       if (w.weaponType === 'wand') k = 'wand';
       else if (w.id === 1294) return 'stone';   // v0.7.145: small stones: every class can throw them (the fists of distance fighting)
       else if (w.weaponType === 'distance') k = /bow/.test(w.name) ? 'bow' : 'spear';
-      else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = 'blade';
+      // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
+      else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = w.weaponType + (w.slotType === 'two-handed' ? '2' : '');
     }
     if (!P[k]) {
-      // e.g. a sorcerer holding a sword: fists, and say why once per weapon
+      // e.g. a sorcerer holding a sword, or a paladin holding a two-hander: fists, and say why once per weapon
       const why = this.h.cls() + ':' + (w && w.name);
-      if (w && this._warned !== why) { this._warned = why; this.h.toast && this.h.toast(`${cap(this.h.cls())}s can't fight with a ${w.name}. Using fists.`, 2.2); }
+      if (w && !quiet && this._warned !== why) {
+        this._warned = why;
+        const two = /2$/.test(k) && P[k.slice(0, -1)];
+        this.h.toast && this.h.toast(two ? `${cap(this.h.cls())}s can't fight with two-handed weapons. Using fists.` : `${cap(this.h.cls())}s can't fight with a ${w.name}. Using fists.`, 2.2);
+      }
       k = 'fist';
     }
     return k;
   }
+  // v0.7.177: the melee weapon this class can swing right now ('sword', 'axe2'...), or '' (fists, bow, wand...)
+  meleeKind() { const k = this.weaponKind(true); return /^(sword|axe|club)2?$/.test(k) ? k : ''; }
 
   table() { const P = this.profile(), k = this.weaponKind(); if (k === 'stone') return STONE_THROW; return P[k] || P.fist || {}; }
 
@@ -33885,7 +34035,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.176';
+const VERSION = '0.7.177';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38253,7 +38403,7 @@ creatures.onBite = (r, dmg, special) => {
   if (st.defense > 0) dmg -= Math.floor(Math.random() * (st.defense / 2 + 1));
   if (r.adventurer && pvpLocked(false, r)) return;
   if (r.adventurer) adventurers.hitPlayer(r);
-  if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { special, by: r });
+  if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { special, by: r, blockable: true });   // v0.7.177: a raised shield can stop a bite
   else spellFx.text(chestPos(1.7), st.defense ? 'blocked' : 'missed', '#cfd6e6', { h: 0.16 });
 };
 // a creature's spell from its monster file (earth bolt, life drain...): a missile, or a burst when it's touch range
@@ -38266,7 +38416,7 @@ creatures.onSpell = (r, a, dmg, element) => {
     if (element === 'fire' && areaKey === 'underwater') dmg = Math.round(dmg * 0.5);   // v0.7.129: fire is weak under the sea
     // v0.7.152: the MIRN ring stops 90% of magic (any spell that isn't a thrown stone, spear or arrow)
     if (!thrown && element !== 'physical' && mirnActive(inv.L) && dmg > 0) { dmg = Math.round(dmg * (1 - MIRN_CUT)); spellFx.text(chestPos(1.9), 'MIRN', '#b9b3d6', { h: 0.15 }); }
-    if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { by: r });
+    if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { by: r, blockable: !!thrown });   // v0.7.177: thrown stones, spears and arrows can be blocked, magic can't
     if (element === 'earth' && dmg > 0 && Math.random() < 0.5) poisonPlayer(Math.max(3, Math.round(dmg / 3)));   // poison spiders and the like
   };
   // bonelords / beholders: every bolt they shoot looks like a heavy magic missile
@@ -38351,6 +38501,32 @@ const fighter = new CombatController(combat, {
   now: () => performance.now() / 1000,
   toast: (m, t) => hud.toast(m, t),
 });
+// v0.7.177 (melee): blocking. Hold Block (keyboard C, controller hold B) with a shield in the off hand, or a two-handed
+// sword / axe / club your class can swing. Every number here is PROVISIONAL, for balancing.
+//   arc         degrees either side of where you face that the guard covers
+//   parry       seconds after raising the guard that a blow is parried (no damage, the attacker reels)
+//   parryStun   seconds a parried creature can't strike
+//   shield*     share of the blow a shield stops: base + shield defense / 100 + 1% per shielding level over 10, up to max
+//   weapon*     share a two-hander stops: base + weapon defense / 150, up to max
+//   speed       how fast you move with the guard up
+const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, speed: 0.5 };
+const blockState = { on: false, kind: '', since: 0 };
+// what you can block with right now: 'shield', 'weapon' (a two-hander) or ''
+function blockKind() {
+  const sh = inv.equipped('shield');
+  if (sh && sh.weaponType === 'shield') return 'shield';
+  return /2$/.test(fighter.meleeKind()) ? 'weapon' : '';
+}
+function updateBlock(f) {
+  const busyHands = carry.held || corpses.dragging || catchNet.out || fishing.mode || heldTool.it;
+  const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
+  input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
+  const now = performance.now() / 1000;
+  const on = !!kind && !!f.blockHeld && !combat.cur && now >= health.stunUntil && !wheel.isOpen && !ctrl.dodge && !build.active;
+  if (on && !blockState.on) blockState.since = now;
+  blockState.on = on; blockState.kind = kind;
+  combat.block = on; combat.blockKind = kind;
+}
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
@@ -38375,7 +38551,7 @@ combat.onSwing = (move) => {
   // v0.7.46 (owner): every melee swing whooshes as it goes through the air, hit or miss (fists, kicks, blades)
   else if (!move.tool) {
     const t = move.t || [0.08, 0.14, 0.24];
-    sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: move.heavy ? 0.85 : 0.65, rate: move.heavy ? 0.85 : 1, delay: Math.max(0, t[0] - 0.05) });
+    sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: move.heavy ? 0.85 : 0.65, rate: (move.heavy ? 0.85 : 1) * (move.twoHand ? 0.82 : 1), delay: Math.max(0, t[0] - 0.05) });   // v0.7.177: two-handers whoosh deeper
   }
   return f;
 };
@@ -38408,6 +38584,11 @@ combat.onHit = (move) => {
   for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
     const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
+    // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
+    if (lost > 0 && !c.dead) {
+      if (move.knock) { c.kx *= move.knock; c.kz *= move.knock; }
+      if (move.stun) { c.atkT = Math.max(c.atkT || 0, move.stun); c.flinch = 1; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'stunned', '#f2e18a', { h: 0.14 }); }
+    }
     if (lost > 0) {
       blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, move.power, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), c.def.race);
       any = true;
@@ -39814,6 +39995,35 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (opts.by && !opts.by.adventurer && !opts.by.netPlayer) amount = Math.max(1, Math.round(amount * (1 - (inv.perks.creatureGuard || 0))));
   const guard = buff('guard');
   if (guard) amount = Math.max(1, Math.round(amount * guard.mul));
+  // v0.7.177 (melee): a raised shield (or two-hander) stops most of a blow from the front; raised just in time, it parries
+  if (blockState.on && opts.blockable && fromAngle != null) {
+    let a = fromAngle + Math.PI - ctrl.facing; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(a) <= BLOCK.arc * Math.PI / 180) {
+      const now = performance.now() / 1000, shield = blockState.kind === 'shield';
+      const sh = (inv.L.skills && inv.L.skills.shielding) || 10;
+      if (shield) { const up = inv.addSkillTry('shielding', 1); if (up) skillAdvanced(`You advanced in shielding (${up}).`, 2); }
+      rig.kick(0.05);
+      if (now - blockState.since <= BLOCK.parry) {
+        // a parry: no damage, the attacker reels back and can't strike for a moment
+        const r = opts.by;
+        if (r && r.def && !r.dead && !r.netPlayer) {
+          const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) || 1;
+          r.atkT = Math.max(r.atkT || 0, BLOCK.parryStun); r.flinch = 1; r.kx = (r.x - ctrl.pos.x) / d * 1.2; r.kz = (r.z - ctrl.pos.z) / d * 1.2;
+        }
+        spellFx.text(chestPos(1.8), 'parried', '#ffe9a0', { h: 0.2 });
+        sfx.play('punch_final', { vol: 0.7, rate: 1.4 });
+        hitStop = 0.08;
+        return;
+      }
+      const it = shield ? inv.equipped('shield') : inv.equipped('weapon'), def = (it && it.defense) || 0;
+      const cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sh - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+      amount = Math.round(amount * (1 - cut));
+      spellFx.text(chestPos(1.8), 'blocked', '#cfd6e6', { h: 0.16 });
+      sfx.play('punch_h0' + (1 + Math.floor(Math.random() * 3)), { vol: 0.6, rate: 0.75 });
+      if (amount <= 0) return;
+      opts = { ...opts, special: false, noShield: true };   // a blocked blow never staggers you, and the passive shield soak isn't counted twice
+    }
+  }
   // magic shield: mana takes the hit first
   if (buff('manaShield') && magic.mana > 0) {
     const soak = Math.min(Math.floor(magic.mana), amount);
@@ -41766,7 +41976,7 @@ function onSocial(m) {
     if (party ? inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
-    hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special });
+    hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
     const res = pvp.onKill('me', 'net:' + from, { killer: playerName(), victim: m.name });
@@ -43966,8 +44176,9 @@ function frameBody(now) {
 
   M('rig.addLook'); rig.addLook(f.lookX, f.lookY);
   M('updateLock'); updateLock(f, real);
+  updateBlock(f);   // v0.7.177
   ctrl.perks = inv.perks;
-  ctrl.speedMul = (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
+  ctrl.speedMul = (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1);     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   M('rig.zoom'); rig.zoom(f.zoom);
@@ -43976,7 +44187,7 @@ function frameBody(now) {
   const fx = Math.sin(rig.yaw), fz = Math.cos(rig.yaw);
   const rx = -Math.cos(rig.yaw), rz = Math.sin(rig.yaw);
   const wx = fx * f.moveY + rx * f.moveX, wz = fz * f.moveY + rz * f.moveX;
-  const strafe = rig.mode === 'first' || f.aim || combat.busy;
+  const strafe = rig.mode === 'first' || f.aim || combat.busy || blockState.on;   // v0.7.177: you back away behind your shield, not turn your back
   // swinging: keep turning toward the target (or where you steer), quickly but never in a snap
   if (combat.busy) {
     if (!wasBusy) combatYaw = ctrl.facing;
@@ -44232,7 +44443,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }) };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

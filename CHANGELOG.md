@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 06:31 ET — Claude — Looting Legends v0.7.177
+
+- Looting Legends playtest v0.7.177: melee fighting. Swords, axes and clubs each swing their own way, two-handed weapons are held in both hands, and you can hold Block (C, or B on a controller) to raise a shield and parry.
+- `games/looting-legends-playtest/index.html` → v0.7.177. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `191ae29` (main before this release).
+
 ## 2026-12-08 05:26 ET — Claude — Looting Legends v0.7.176
 
 - Looting Legends playtest v0.7.176: outfit clean-up (boots no longer show through capes, Evil Ranger ankles fixed).
