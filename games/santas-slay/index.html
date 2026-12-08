@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Santa's Slay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Inter:wght@400;500;600&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cinematic superhero HUD — quiet until something big happens
+   IDEA: a broadcast-style flight instrument strip + a fight counter that swells with the combo
+   PICTURE: the live 3D world fills the screen; the HUD is thin glass at the edges
+   COLOUR and TYPE: white on smoked glass, hero gold #f0bf5a for combo/meter, heat in ember red; Saira Condensed numerals, Inter text
+   LAYOUT: vitals top-left, combo top-right, flight readout bottom-left, toasts centre; phones get thumb controls */
+:root{color-scheme:dark;--ink:#f4f6f8;--dim:#aab4bf;--glass:rgba(12,16,22,.58);--line:rgba(255,255,255,.14);--gold:#f0bf5a;--ember:#ff6a2b;--num:'Saira Condensed',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hud{position:fixed;pointer-events:none;z-index:5}
+#vitals{top:max(16px,env(safe-area-inset-top));left:18px;width:min(300px,46vw)}
+.bar{height:7px;background:rgba(255,255,255,.14);border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#e9f1f7,#ffffff);border-radius:4px;transition:width .15s}
+  .bar.fly{height:4px;margin-top:5px}.bar.fly>i{background:linear-gradient(90deg,#9fd2ff,#e8f4ff)}.bar.fly.low>i{background:#ff8a5c}
+#meter{display:flex;gap:5px;margin-top:7px;position:relative;align-items:center}
+#meter i{width:22px;height:7px;border-radius:2px;background:rgba(255,255,255,.14)}#meter i.on{background:var(--gold);box-shadow:0 0 10px rgba(240,191,90,.6)}
+#meter b{position:absolute;left:0;bottom:-5px;height:2px;background:var(--gold);opacity:.7}
+.lab{font:600 11px/1 Inter;color:var(--dim);margin:0 0 6px;letter-spacing:.02em}
+#elem{font:600 12px/1 Inter;color:var(--dim);margin-top:12px}
+#combo{top:max(14px,env(safe-area-inset-top));right:22px;text-align:right;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s}
+#combo.show{opacity:1;transform:none}
+#comboN{font:800 64px/0.9 var(--num);text-shadow:0 2px 18px rgba(0,0,0,.6)}
+#comboTier{font:600 13px/1.2 Inter;color:var(--dim);margin-top:4px}
+#combo[data-tier="1"] #comboN{color:#fff6e2}#combo[data-tier="2"] #comboN{color:#ffe0a0}
+#combo[data-tier="3"] #comboN,#combo[data-tier="4"] #comboN,#combo[data-tier="5"] #comboN{color:var(--gold);text-shadow:0 0 22px rgba(240,191,90,.55),0 2px 18px rgba(0,0,0,.6)}
+#combo[data-tier="5"] #comboN{font-size:78px}
+#combo.pulse #comboN{animation:pulse .35s ease-out}
+@keyframes pulse{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+#flightbox{left:18px;bottom:max(18px,env(safe-area-inset-bottom));background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 14px 12px;min-width:220px;backdrop-filter:blur(6px)}
+#mode{font:600 12px/1 Inter;color:var(--dim)}
+.read{display:flex;align-items:baseline;gap:14px;margin-top:6px;white-space:nowrap}
+#spd{font:700 38px/1 var(--num)}.u{font:500 13px var(--num);color:var(--dim);margin-left:3px}
+#alt{font:700 22px/1 var(--num)}#mach{font:700 15px/1 var(--num);color:var(--gold)}
+#heat{margin-top:9px}#heat .bar>i{background:linear-gradient(90deg,#ff9a3c,var(--ember),#ff2b1a)}
+#hint{right:18px;bottom:max(18px,env(safe-area-inset-bottom));font:500 12px Inter;color:rgba(255,255,255,.62);text-shadow:0 1px 4px #000}
+#toasts{left:50%;top:22%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,92vw)}
+.toast{font:700 clamp(22px,5.5vw,32px)/1.05 'Mountains of Christmas',Georgia,serif;letter-spacing:.01em;text-align:center;padding:4px 14px;white-space:nowrap;color:#c8102e;
+  text-shadow:2px 0px 0 #fffaf2,-2px 0px 0 #fffaf2,0px 2px 0 #fffaf2,0px -2px 0 #fffaf2,1.5px 1.5px 0 #fffaf2,-1.5px 1.5px 0 #fffaf2,1.5px -1.5px 0 #fffaf2,-1.5px -1.5px 0 #fffaf2,0 4px 0 #0e5b33,0 6px 12px rgba(0,0,0,.5);
+  animation:tin .32s cubic-bezier(.2,1.6,.4,1);transition:opacity .45s,transform .45s}
+.toast.big{font-size:clamp(28px,8vw,46px);color:transparent;background:linear-gradient(180deg,#fff6d6 0%,#ffd76a 45%,#e39a1f 70%,#fff1c2 100%);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-stroke:1.6px #8e0f18;text-shadow:none;filter:drop-shadow(0 3px 0 #0e5b33) drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.toast.boom{font-size:clamp(34px,11vw,64px);color:transparent;background:repeating-linear-gradient(-45deg,#fffdf8 0 11px,#d3121f 11px 22px);-webkit-background-clip:text;background-clip:text;
+.toast.fatal{font:900 italic clamp(32px,9vw,78px)/1.05 'Saira Condensed',Impact,sans-serif;letter-spacing:.04em;color:transparent;background:linear-gradient(180deg,#ff5a3a 0%,#c80e14 45%,#5a0004 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:2px #1a0000;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px rgba(255,30,10,.55));animation:fatal .9s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes fatal{0%{transform:scale(3) rotate(-4deg);opacity:0}30%{transform:scale(1) rotate(0);opacity:1}38%{transform:translateX(-6px)}46%{transform:translateX(6px)}54%{transform:none}}
+  -webkit-text-stroke:1.2px #6d0a10;text-shadow:none;filter:drop-shadow(0 0 10px rgba(255,255,255,.7)) drop-shadow(0 5px 12px rgba(0,0,0,.65));animation:boomin .5s cubic-bezier(.2,1.8,.4,1)}
+.toast.hint{font:700 clamp(17px,4.6vw,22px) 'Mountains of Christmas',Georgia,serif;white-space:normal;-webkit-text-stroke:0;text-shadow:none;color:#fffaf2;background:linear-gradient(90deg,rgba(120,10,20,.8),rgba(14,91,51,.8));border:2px solid #f0bf5a;border-radius:12px;padding:6px 16px}
+.toast.big::after,.toast.boom::after{content:" ✦";-webkit-text-stroke:0;color:#fff2b0}
+.toast.big::before,.toast.boom::before{content:"✦ ";-webkit-text-stroke:0;color:#fff2b0}
+.toast.out{opacity:0;transform:translateY(-14px) scale(.96)}
+@keyframes boomin{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}60%{opacity:1;transform:scale(.92) rotate(2deg)}100%{transform:scale(1) rotate(-2deg)}}
+#comboTier{font:700 20px/1.1 'Mountains of Christmas',Georgia,serif!important;color:#ffe7a8!important;-webkit-text-stroke:.8px #8e0f18;paint-order:stroke fill}
+@keyframes tin{0%{opacity:0;transform:scale(.6) rotate(-4deg)}100%{opacity:1;transform:none}}
+#marker{left:0;top:0;width:0;height:0}
+#marker::before{content:"";position:absolute;left:-7px;top:-5px;border:7px solid transparent;border-top:9px solid rgba(255,255,255,.85);filter:drop-shadow(0 1px 2px #000)}
+#vignette{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,235,255,.12) 70%,rgba(200,220,255,.4) 100%);transition:background .4s}
+#vignette.hot{background:radial-gradient(ellipse at center,transparent 35%,rgba(255,120,40,.18) 65%,rgba(255,70,20,.55) 100%)}
+#lives{display:flex;gap:5px;margin:2px 0 5px;align-items:center}#lives i{width:18px;height:16px;display:block;background:radial-gradient(circle at 50% 100%,#fff 0 22%,transparent 23%),linear-gradient(160deg,#e3242b 0 70%,#fff 70%);clip-path:polygon(0 100%,100% 100%,62% 0);opacity:.22;filter:grayscale(1)}#lives i.on{opacity:1;filter:none;filter:drop-shadow(0 0 4px rgba(255,40,40,.6))}#lives b{color:#ffd27a;font:700 15px system-ui}
+#death.over h1{font-size:clamp(44px,11vw,110px)}
+#lowhp{inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(200,0,10,.25) 62%,rgba(150,0,0,.75) 100%);box-shadow:inset 0 0 90px rgba(255,0,20,.55)}
+#death{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .8s .5s;z-index:30;text-align:center;color:#fff}
+#death.on{opacity:1}#death h1{font:900 clamp(34px,8vw,84px)/1 Georgia,serif;color:#e8202a;letter-spacing:.02em;text-shadow:0 0 18px rgba(0,0,0,.9),0 4px 0 #400;margin:0 0 .3em;transform:scale(1.3);transition:transform 1.4s cubic-bezier(.2,.8,.2,1) .5s}
+#death.on h1{transform:scale(1)}#death p{font:600 clamp(15px,3.5vw,22px)/1.3 system-ui,sans-serif;text-shadow:0 2px 8px #000;margin:0}
+.crit{animation:crit .55s ease-in-out infinite alternate}@keyframes crit{to{box-shadow:0 0 14px 3px rgba(255,20,30,.9)}}
+#dmg{inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,30,20,.45) 100%)}#dmg.on{animation:dmg .5s ease-out}
+@keyframes dmg{0%{opacity:1}100%{opacity:0}}
+#flash{inset:0;background:#fff;opacity:0}
+#tut{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9;width:min(560px,94vw);padding:12px 16px 12px;border-radius:14px;border:2px solid #f0bf5a;
+  background:linear-gradient(180deg,rgba(120,10,20,.88),rgba(60,6,12,.88));color:#fffaf2;box-shadow:0 8px 28px rgba(0,0,0,.5);pointer-events:auto;font:500 15px/1.4 Inter,system-ui,sans-serif}
+#tutHead{font:700 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f0bf5a}
+#tutTitle{font:700 clamp(24px,5vw,32px)/1.1 'Mountains of Christmas',Georgia,serif;margin:2px 0 4px}
+#tutText .tk{display:inline-block;min-width:22px;padding:1px 7px;margin:0 2px;border-radius:6px;background:#fffaf2;color:#7d0d16;font:800 13px Inter,sans-serif;text-align:center}
+#tutText .ty{font-style:normal;color:#ffd84a;font-weight:700}#tutText .tr{font-style:normal;color:#ff6b6b;font-weight:700}
+#tutProg{display:flex;align-items:center;gap:6px;margin-top:8px}#tutProg i{width:14px;height:14px;border-radius:50%;border:2px solid #f0bf5a}#tutProg i.on{background:#3fbf6a;border-color:#bff5cf}
+#tutProg span{font-size:12px;color:#e8d9c6;margin-left:4px}
+#tut .tbtns{position:absolute;right:12px;top:10px;display:flex;gap:6px}#tut .tbtns button{font:600 11px Inter,sans-serif;padding:4px 9px;border-radius:12px;border:1px solid rgba(255,250,242,.5);background:rgba(0,0,0,.25);color:#fffaf2;cursor:pointer}
+body.tut #toasts{top:40%}body.title #tut{display:none}
+#count{position:fixed;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none}
+#count span{font:700 clamp(90px,26vw,220px)/1 'Mountains of Christmas',Georgia,serif;color:transparent;background:linear-gradient(180deg,#fff6d6,#ffd76a 45%,#e39a1f 70%,#fff1c2);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-stroke:3px #8e0f18;filter:drop-shadow(0 6px 0 #0e5b33) drop-shadow(0 10px 24px rgba(0,0,0,.6));animation:cdpop .9s cubic-bezier(.2,1.6,.4,1) both}
+#count span.f{background:repeating-linear-gradient(-45deg,#fffdf8 0 18px,#d3121f 18px 36px);-webkit-background-clip:text;background-clip:text}
+@keyframes cdpop{0%{transform:scale(2.2);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.9);opacity:0}}
+#bossbar.dark .bn{color:#ff3a2a;text-shadow:0 0 10px #f00}#bossbar{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);width:min(560px,70vw);z-index:6;pointer-events:none;text-align:center}
+#bossbar .bn{font:700 clamp(22px,4.5vw,32px)/1 'Mountains of Christmas',Georgia,serif;color:#fff;-webkit-text-stroke:1px #6a0008;text-shadow:0 2px 0 #3a0004,0 4px 14px rgba(0,0,0,.6);margin-bottom:5px}
+#bossbar .bt{position:relative;height:14px;border-radius:8px;background:rgba(20,0,4,.75);border:2px solid #f0bf5a;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#bossbar .bt i,#bossbar .bt b{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left}#bossbar .bt i{background:#fff3c2;transition:transform .6s ease .25s}#bossbar .bt b{background:linear-gradient(180deg,#ff5a4a,#b0000e)}
+#bossbar .bs{margin-top:5px;font:800 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe9b8;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#bossbar.ready .bs{color:#fff;font-size:15px;animation:tbpulse .4s infinite;text-shadow:0 0 10px #ff4a2a,0 1px 3px #000}
+#firewarn{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:7;pointer-events:none;white-space:nowrap;padding:10px 18px;border-radius:14px;
+  font:900 clamp(15px,3.6vw,24px) Inter,sans-serif;letter-spacing:.04em;color:#fff;background:linear-gradient(180deg,rgba(255,120,20,.92),rgba(190,20,0,.92));border:2px solid #ffe08a;
+  box-shadow:0 0 30px rgba(255,90,0,.7);animation:firepulse .35s ease-in-out infinite alternate}
+#firewarn span{font-size:1.3em}@keyframes firepulse{to{transform:translateX(-50%) scale(1.07);box-shadow:0 0 50px rgba(255,140,0,.95)}}
+body.title #bossbar,body.tut #bossbar,body.title #firewarn{display:none!important}
+#unlock{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;width:min(460px,90vw);padding:10px 14px;border-radius:14px;border:2px solid #ffd84a;
+  background:linear-gradient(180deg,rgba(14,91,51,.92),rgba(8,50,28,.92));color:#fffaf2;font:500 14px/1.4 Inter,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5);cursor:pointer;animation:unl .45s cubic-bezier(.2,1.6,.4,1)}
+#unlock .uh{font:800 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffd84a}#unlock .ut{font:700 24px/1.1 'Mountains of Christmas',Georgia,serif;margin:2px 0 4px}
+#unlock .tk{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:6px;background:#fffaf2;color:#0e5b33;font:800 12px Inter,sans-serif}
+@keyframes unl{from{transform:translateX(-50%) scale(.6);opacity:0}}body.title #unlock,#unlock[hidden]{display:none!important}
+#buffs{position:fixed;left:calc(18px + env(safe-area-inset-left));top:calc(118px + env(safe-area-inset-top));z-index:5;display:flex;gap:6px;pointer-events:none}
+.bf{font:800 12px Inter,sans-serif;color:#fff;padding:4px 9px;border-radius:12px;border:1.5px solid rgba(255,255,255,.6);text-shadow:0 1px 2px rgba(0,0,0,.5)}.bf.rush{background:rgba(200,16,30,.75)}.bf.armor{background:rgba(40,140,220,.75)}
+body.title #buffs{display:none}
+#pickTag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;padding:4px 10px 4px 5px;border-radius:16px;background:rgba(160,18,30,.85);border:2px solid #fff;color:#fff;font:700 13px system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4)}#pickTag[hidden]{display:none}#pickTag b{display:inline-block;min-width:20px;margin-right:6px;padding:2px 6px;border-radius:10px;background:#fff;color:#a0121e;text-align:center}
+#grabTag{position:fixed;left:0;top:0;z-index:6;pointer-events:none;padding:4px 10px 4px 5px;border-radius:16px;background:rgba(160,18,30,.85);border:2px solid #ffd84a;color:#fff;
+  font:800 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;animation:tagbob .5s ease-in-out infinite alternate;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#grabTag b{display:inline-block;min-width:20px;margin-right:6px;padding:2px 6px;border-radius:10px;background:#ffd84a;color:#5b0a10;text-align:center}
+@keyframes tagbob{to{margin-top:-6px}}
+#grabMenu{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:6;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;
+  padding:7px 14px;border-radius:14px;background:rgba(40,6,10,.82);border:2px solid #f0bf5a;color:#fffaf2;font:700 13px Inter,sans-serif;white-space:nowrap}
+#grabMenu.show{opacity:1;transform:translate(-50%,0)}#grabMenu .gt{font:700 18px 'Mountains of Christmas',serif;color:#ffd84a;margin-right:10px}
+#grabMenu b{display:inline-block;margin:0 4px 0 10px;padding:1px 7px;border-radius:6px;background:#fffaf2;color:#7d0d16;font-weight:800}
+body.touch #grabMenu{bottom:auto;top:calc(54px + env(safe-area-inset-top))}
+.tb.main button.grab{background:rgba(160,18,30,.6);border-color:#ffd84a}
+#dev .devcard{max-width:860px;width:min(860px,94vw);max-height:88vh;overflow:auto}
+.devstats{font:600 12px ui-monospace,Menlo,monospace;opacity:.8;margin:-4px 0 10px}
+#devBody section{margin:0 0 12px}#devBody h3{margin:0 0 6px;font:700 13px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd27a}
+.devrow{display:flex;flex-wrap:wrap;gap:6px}
+.devrow button{padding:7px 11px;font-size:13px;border-radius:8px}
+.devtog{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.06);font-size:13px;cursor:pointer}
+.devtog.wide{flex:1 1 260px}.devtog.wide input{flex:1}
+.devcode input{width:120px;text-align:center;letter-spacing:.2em}
+#cine{position:fixed;inset:0;z-index:25;pointer-events:none;--dark:0}
+#cine::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,0,30,calc(var(--dark)*.35)) 30%,rgba(10,0,10,calc(var(--dark)*.8)) 100%)}
+#cine .cb{position:absolute;left:0;right:0;height:0;background:#000;transition:height .7s cubic-bezier(.3,.7,.2,1)}#cine .cb.top{top:0}#cine .cb.bot{bottom:0}
+#cine.on .cb{height:12vh}#cine.on.beat .cb{height:9vh}
+#cineCap{position:absolute;left:8%;right:8%;bottom:calc(12vh + 18px);margin:0;text-align:center;color:#fff6e6;font:italic 600 clamp(17px,2.6vw,30px)/1.35 Georgia,serif;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+#cine.beat #cineCap{bottom:calc(9vh + 14px)}#cineCap.on{opacity:1;transform:none}
+#cineTitle{position:absolute;left:0;right:0;top:34%;margin:0;text-align:center;font:700 clamp(54px,11vw,130px)/.9 'Mountains of Christmas',Georgia,serif;color:#ffe08a;text-shadow:0 0 30px rgba(255,120,40,.7),0 4px 0 #6b1a00;opacity:0;transform:scale(1.6);transition:opacity .5s,transform .7s cubic-bezier(.2,1.6,.35,1)}#cineTitle.on{opacity:1;transform:none}
+#cineSkip{position:absolute;right:18px;top:calc(12vh + 12px);pointer-events:auto;display:none;padding:7px 16px;border-radius:20px;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.4);font:600 14px system-ui,sans-serif}
+#cine.on #cineSkip{display:block}body.cinema #hud,body.cinema .hud,body.cinema #touch{visibility:hidden}
+#xrayCap{position:fixed;left:0;right:0;top:16%;z-index:26;pointer-events:none;text-align:center;font:900 clamp(30px,6vw,72px)/1 Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#eaf6ff;text-shadow:0 0 18px rgba(120,200,255,.8),0 0 4px #000,0 3px 0 #300;opacity:0;transform:scale(1.5)}#xrayCap.on{opacity:1;transform:none;transition:opacity .12s,transform .3s cubic-bezier(.2,1.6,.35,1)}#xrayCap.out{opacity:0;transform:scale(.9);transition:opacity .5s .2s,transform .7s}
+#sayCap{position:fixed;left:50%;bottom:22vh;transform:translate(-50%,8px);margin:0;max-width:min(720px,86vw);z-index:14;pointer-events:none;text-align:center;padding:8px 16px;border-radius:12px;background:rgba(0,0,0,.45);color:#fff6e6;font:italic 600 clamp(15px,2vw,21px)/1.35 Georgia,serif;opacity:0;transition:opacity .35s,transform .35s}#sayCap.on{opacity:1;transform:translate(-50%,0)}#sayCap b,#cineCap b.who{display:block;font:700 12px system-ui,sans-serif;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#ffd27a;margin-bottom:3px}
+#cineCap b.w-easterbunny,#sayCap b.w-easterbunny{color:#ff6a6a}
+#objective{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9;pointer-events:none;padding:6px 14px;border-radius:14px;background:rgba(10,14,24,.55);border:1px solid rgba(255,215,120,.45);color:#ffe7b0;font:600 14px system-ui,sans-serif;white-space:nowrap}#objective[hidden]{display:none}
+#chapter{position:fixed;left:0;right:0;top:30%;z-index:20;pointer-events:none;text-align:center;font:700 clamp(30px,6vw,64px)/1.1 'Mountains of Christmas',Georgia,serif;color:#ffe08a;text-shadow:0 0 24px rgba(255,120,40,.6),0 3px 0 #5a1600;opacity:0}#chapter.on{animation:chap 3.2s ease forwards}@keyframes chap{0%{opacity:0;transform:scale(1.2)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+#bonus{position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:9;pointer-events:none;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;padding:8px 18px;border-radius:16px;background:linear-gradient(180deg,rgba(150,10,25,.85),rgba(90,5,15,.85));border:2px solid #ffd27a;color:#fff;font:700 16px system-ui,sans-serif}#bonus[hidden]{display:none}#bonusT{font:800 22px ui-monospace,monospace;color:#ffe08a}#bonus em{font-style:normal;color:#9dff9a;font-size:20px}#bonus small{flex-basis:100%;text-align:center;font-weight:500;opacity:.85}
+#finder{position:fixed;inset:0;pointer-events:none;z-index:8}.fm{position:absolute;left:0;top:0;width:0;height:0}.fm[hidden]{display:none}
+.fm i{position:absolute;left:-9px;top:-9px;width:0;height:0;border-left:16px solid #ff4a3a;border-top:9px solid transparent;border-bottom:9px solid transparent;filter:drop-shadow(0 0 4px rgba(0,0,0,.8));transform-origin:9px 9px}
+.fm span{position:absolute;left:50%;top:12px;transform:translateX(-50%);white-space:nowrap;font:700 11px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+.fm.boss i{border-left-color:#ff2040;border-left-width:22px;border-top-width:12px;border-bottom-width:12px;left:-12px;top:-12px;transform-origin:12px 12px}
+.fm.igloo i{border-left-color:#7fd3ff}.fm.way i{border-left-color:#ffd060;border-left-width:22px;border-top-width:12px;border-bottom-width:12px;left:-12px;top:-12px;transform-origin:12px 12px}.fm.way span{color:#ffe08a;font-size:13px}
+.fm:not(.edge) i{border-left-width:0;border-top:12px solid currentColor;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:0;color:#ffd060;transform:none!important}.fm.foe:not(.edge) i,.fm.boss:not(.edge) i{color:#ff4a3a}.fm.igloo:not(.edge) i{color:#7fd3ff}
+body.cinema #objective,body.cinema #finder,body.cinema #bonus,body.cinema #sayCap,body.cinema .comic{visibility:hidden}
+/* comic-book hit words */
+.comic{position:fixed;z-index:12;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--r));font:900 34px/1 Impact,'Arial Black','Helvetica Neue',sans-serif;letter-spacing:1px;white-space:nowrap;padding:22px 30px;color:#ffe23d;-webkit-text-stroke:2px #1b0b00;text-shadow:3px 3px 0 #1b0b00;animation:comicPop 1.2s cubic-bezier(.2,1.6,.4,1) forwards}
+.comic::before{content:'';position:absolute;inset:0;z-index:-1;background:#e8202a;clip-path:polygon(50% 0,58% 22%,78% 4%,74% 28%,100% 22%,82% 42%,100% 58%,78% 64%,90% 92%,64% 76%,50% 100%,40% 78%,12% 96%,22% 68%,0 60%,18% 44%,2% 20%,28% 26%,24% 2%,42% 22%);filter:drop-shadow(3px 3px 0 #1b0b00)}
+.comic.c1{color:#fff;}.comic.c1::before{background:#1f9a45}.comic.c2{color:#ffe23d}.comic.c2::before{background:#1d5fd6}
+@keyframes comicPop{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(.15);opacity:0}12%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.25);opacity:1}26%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-80%) rotate(var(--r)) scale(1.06);opacity:0}}
+@media (max-width:600px){.comic{font-size:22px;padding:16px 20px;-webkit-text-stroke:1.5px #1b0b00}}
+/* dialogue & HUD boxes: readable panels, tuned for phones */
+#cineCap{left:50%!important;right:auto!important;transform:translate(-50%,8px)!important;width:min(760px,92vw);box-sizing:border-box;padding:12px 18px 13px;border-radius:16px;background:linear-gradient(180deg,rgba(14,18,34,.86),rgba(8,10,20,.9));border:1.5px solid rgba(255,214,120,.55);box-shadow:0 6px 24px rgba(0,0,0,.45);font-style:normal!important;font-size:clamp(15px,min(2.4vw,3.6vh),24px)!important;line-height:1.35!important;text-shadow:none!important}
+#cineCap.on{transform:translate(-50%,0)!important}#cineCap:empty{display:none}
+#cineCap b.who{display:table!important;margin:0 auto 6px!important;padding:2px 10px;border-radius:999px;background:#c8102e;color:#fff!important;font-size:11px!important;letter-spacing:.12em}
+#cineCap b.w-easterbunny{background:#5a1a6a!important}#cineCap b.w-{display:none!important}
+#sayCap{background:linear-gradient(180deg,rgba(14,18,34,.82),rgba(8,10,20,.86))!important;border:1.5px solid rgba(255,214,120,.45);font-style:normal!important;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#sayCap b{display:table!important;margin-left:auto;margin-right:auto;padding:1px 8px;border-radius:999px;background:#c8102e;color:#fff!important;margin-bottom:4px!important}
+.toast{white-space:normal!important;max-width:92vw}
+@media (max-width:760px),(max-height:480px){
+  #cine.on .cb{height:7vh}#cine.on.beat .cb{height:6vh}
+  #cineCap{bottom:calc(7vh + 8px + env(safe-area-inset-bottom))!important;padding:9px 13px 10px;border-radius:13px;font-size:clamp(14px,min(3.9vw,4.4vh),17px)!important}
+  #cine.beat #cineCap{bottom:calc(6vh + 8px + env(safe-area-inset-bottom))!important}
+  #cineSkip{top:calc(7vh + 6px + env(safe-area-inset-top));right:10px;padding:5px 12px;font-size:12px}
+  #objective{top:calc(118px + env(safe-area-inset-top));font-size:12px;white-space:normal;text-align:center;max-width:86vw;padding:5px 11px;line-height:1.3}
+  #bonus{top:calc(164px + env(safe-area-inset-top));gap:8px;padding:6px 12px;font-size:13px;max-width:92vw}#bonusT{font-size:17px}#bonus em{font-size:16px}#bonus small{font-size:11px}
+  #chapter{font-size:clamp(24px,7vw,40px);padding:0 4vw}
+  .fm span{font-size:10px}.fm.way span{font-size:11px}
+  .toast{font-size:clamp(18px,5vw,24px)!important}
+}
+body.touch #sayCap{bottom:auto;top:calc(264px + env(safe-area-inset-top));font-size:14px;max-width:88vw}
+@media (max-height:480px){body.touch #sayCap{top:calc(110px + env(safe-area-inset-top));max-width:60vw}#objective{top:calc(8px + env(safe-area-inset-top))!important;max-width:44vw!important}#bonus{top:calc(44px + env(safe-area-inset-top))!important}#cineTitle{top:24%}}
+.bub{position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .25s;max-width:min(230px,58vw)}
+.bub span{display:block;padding:7px 12px;border-radius:18px;background:rgba(255,255,255,.62);color:#1d1a24;font:700 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.18);backdrop-filter:blur(2px)}
+.bub i{position:absolute;left:50%;border-radius:50%;background:rgba(255,255,255,.55)}.bub i:nth-of-type(1){width:10px;height:10px;bottom:-12px;margin-left:-8px}.bub i:nth-of-type(2){width:6px;height:6px;bottom:-21px;margin-left:-2px}
+.bub.santa span{background:rgba(255,246,236,.62);border:1.5px solid rgba(200,16,46,.45)}.bub.bunny span{background:rgba(40,10,50,.6);color:#ffd9ff;border:1.5px solid rgba(255,80,160,.5)}.bub.bunny i{background:rgba(40,10,50,.55)}
+@media (max-width:760px){.bub span{font-size:12px;padding:6px 10px}}body.cinema .bub{visibility:hidden}
+#tcap{position:fixed;left:50%;top:calc(10vh + 14px);transform:translate(-50%,6px);z-index:16;pointer-events:none;max-width:min(720px,90vw);text-align:center;opacity:0;transition:opacity .25s,transform .25s;font:700 clamp(18px,2.6vw,28px)/1.25 'Mountains of Christmas',Georgia,serif;color:#fff6e0;text-shadow:0 2px 0 #5a0d12,0 3px 14px rgba(0,0,0,.85);letter-spacing:.01em}
+#tcap.on{opacity:1;transform:translate(-50%,0)}#tcap.talk{font:600 clamp(15px,2vw,20px)/1.35 system-ui,sans-serif;padding:10px 16px 11px;border-radius:14px;background:rgba(8,10,20,.82);border:1.5px solid rgba(255,214,120,.5);text-shadow:none}
+#tcap b{display:table;margin:0 auto 5px;padding:1px 9px;border-radius:999px;background:#c8102e;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+body:not(.title) #tcap{display:none}@media (max-width:760px){#tcap{top:calc(10vh + 8px);font-size:17px}#tcap.talk{font-size:14px}}
+#aqte[hidden]{display:none!important}
+#aqte{position:fixed;inset:0;z-index:12;pointer-events:none}#aqte.m-touch{pointer-events:auto;touch-action:none}
+#aqte .ak{position:absolute;left:var(--x,50%);top:var(--y,40%);transform:translate(-50%,-50%);width:110px;height:110px;display:grid;place-items:center;animation:aqpop .25s cubic-bezier(.2,1.6,.4,1)}
+#aqte svg{position:absolute;inset:0;transform:rotate(-90deg)}#aqteRing{fill:none;stroke:#ffd84a;stroke-width:7;stroke-linecap:round;stroke-dasharray:283;filter:drop-shadow(0 0 8px #ff3a2a)}
+#aqte .bg{fill:rgba(40,0,6,.55);stroke:rgba(255,255,255,.25);stroke-width:2}
+#aqteKey .qg{transform:scale(1.35)}#aqteKey{animation:aqflash .32s ease-in-out infinite alternate}
+#aqteHint{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;font:900 20px Georgia,serif;color:#fff;text-shadow:0 0 8px #c00,0 2px 4px #000;white-space:nowrap;letter-spacing:.04em}
+#aqte.win #aqteRing{stroke:#3fbf6a}#aqte.lose #aqteRing{stroke:#ff4d4d}#aqte.win #aqteKey,#aqte.lose #aqteKey{animation:none}
+@keyframes aqpop{from{transform:translate(-50%,-50%) scale(.3)}}@keyframes aqflash{to{filter:brightness(1.6) drop-shadow(0 0 10px #fff)}}
+#qte[hidden],#count[hidden]{display:none!important}
+#qte{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,rgba(60,0,8,.55) 100%);touch-action:none}
+#qte.m-touch{pointer-events:auto}body.qte #touch{visibility:hidden}
+#qteHead{font:700 clamp(26px,6vw,44px)/1 'Mountains of Christmas',Georgia,serif;color:#fff;-webkit-text-stroke:1.5px #8e0f18;text-shadow:0 3px 0 #0e5b33,0 6px 18px rgba(0,0,0,.6)}
+#qteDial{position:relative;width:clamp(120px,24vmin,170px);height:clamp(120px,24vmin,170px)}
+#qteDial svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#qteDial circle{fill:none;stroke-width:7}#qteDial .bg{stroke:rgba(255,255,255,.22);fill:rgba(20,0,4,.55)}
+#qteRing{stroke:#ffd84a;stroke-linecap:round;stroke-dasharray:283;stroke-dashoffset:0;filter:drop-shadow(0 0 6px #ffd84a)}
+#qte.lose #qteRing{stroke:#ff4d4d}#qte.win #qteRing{stroke:#3fbf6a}
+#qteNow{position:absolute;inset:0;display:grid;place-items:center}
+#qteNow.pop{animation:qpop .2s ease-out}@keyframes qpop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.qg{display:inline-grid;place-items:center;font:900 22px Inter,sans-serif;color:#fff}
+.qg.pad{width:46px;height:46px;border-radius:50%;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.qg.kbm{min-width:44px;height:46px;padding:0 6px;border-radius:9px;background:#fffaf2;color:#7d0d16;box-shadow:inset 0 -5px 0 #d8cbb6}
+.qg.touch{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid #fff;font-size:28px}
+#qteNow .qg{transform:scale(1.55)}
+.qres{font:700 clamp(22px,5vmin,30px) 'Mountains of Christmas',serif;color:#fff}
+#qte.win .qres{color:#9ff0b9}#qte.lose .qres{color:#ff8a8a}
+#qteSeq{display:flex;gap:10px}#qteSeq span{opacity:.45;transform:scale(.8);transition:all .12s}#qteSeq span.cur{opacity:1;transform:scale(1)}#qteSeq span.ok{opacity:.9;filter:grayscale(1) brightness(1.6)}
+#qteHint{font:700 13px Inter,sans-serif;color:#fff3d6;padding:4px 12px;border-radius:12px;background:rgba(40,6,10,.7);letter-spacing:.06em;text-transform:uppercase}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:15;display:none}body.title #fade{display:block}
+/* panels */
+.panel{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(4,6,10,.55);backdrop-filter:blur(3px);padding:16px}
+.panel[hidden]{display:none}
+.card{width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;background:rgba(14,18,24,.92);border:1px solid var(--line);border-radius:14px;padding:22px 24px;pointer-events:auto}
+.card h2{font:700 30px/1.05 var(--num);margin:0 0 14px;text-wrap:balance}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--dim);font-size:12px}
+.rv{display:flex;gap:8px;align-items:center}.rv output{font:600 13px var(--num);width:34px;text-align:right}
+select,button,input[type=file]{font:500 15px Inter;color:var(--ink);background:#1d2530;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px}
+input[type=range]{width:100%;accent-color:var(--gold)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold);justify-self:start}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.primary{background:var(--gold);color:#1a1206;border-color:transparent;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--dim);font-weight:600}
+td:first-child{white-space:nowrap;font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px}
+/* title screen */
+body.title .hud:not(#flash),body.title #touch,body.title #keys{display:none!important}
+#start{background:none;place-items:end start;padding:clamp(18px,5vw,64px);padding-bottom:calc(12vh + 18px);backdrop-filter:none}
+.lbox{position:fixed;left:0;right:0;height:10vh;background:#000;z-index:-1}.lbox.top{top:0}.lbox.bot{bottom:0}
+#logo{font:700 clamp(56px,12vw,140px)/.9 'Mountains of Christmas',Georgia,serif;margin:0;color:transparent;background:linear-gradient(180deg,#fff7dc 0%,#ffd76a 40%,#d9831a 72%,#fff0be 100%);-webkit-background-clip:text;background-clip:text;
+  -webkit-text-stroke:2px #7d0d16;filter:drop-shadow(0 4px 0 #0e5b33) drop-shadow(0 10px 30px rgba(0,0,0,.75));transform-origin:20% 70%}
+#logo.slam{animation:slam .7s cubic-bezier(.2,1.7,.35,1)}
+@keyframes slam{0%{transform:scale(1.9) rotate(-6deg);opacity:.2}55%{transform:scale(.94) rotate(1deg);opacity:1}100%{transform:none}}
+#start .tag{font:700 clamp(20px,3vw,30px) 'Mountains of Christmas',Georgia,serif;color:#fffaf2;margin:6px 0 0;text-shadow:0 2px 0 #7d0d16,0 4px 16px rgba(0,0,0,.8)}
+#start .in{max-width:760px}
+#start .btns{margin-top:22px}
+#start #playBtn{font:700 26px 'Mountains of Christmas',Georgia,serif;min-height:54px;padding:0 40px;background:linear-gradient(#e2283a,#a3111c);color:#fffaf2;border:2px solid #f0bf5a;border-radius:28px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#start #titleTut,#start #titleHelp{font:700 20px 'Mountains of Christmas',Georgia,serif;min-height:54px;padding:0 24px;background:rgba(14,91,51,.85);color:#fffaf2;border:2px solid #f0bf5a;border-radius:28px}
+#start .note{font-size:13px;color:#e3e9ef;text-shadow:0 1px 6px #000;margin-top:14px}
+/* control key strip */
+#keys{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;max-width:min(860px,64vw);
+  padding:6px 12px;border-radius:12px;background:rgba(10,14,20,.42);backdrop-filter:blur(4px);font:600 12px Inter;color:#eef2f6;pointer-events:none}
+#keys span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#keys b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;font:700 11px var(--num);background:#e9edf2;color:#10161d}
+#keys b.ga,#keys b.gb,#keys b.gx,#keys b.gy{border-radius:50%;width:20px;padding:0;color:#fff}
+#keys b.ga{background:#4caf3a}#keys b.gb{background:#d8392f}#keys b.gx{background:#2f6fd8}#keys b.gy{background:#e8b41c;color:#2a1d00}
+#keys b.gs{background:#3a4350;color:#fff}
+#debug{left:18px;top:96px;z-index:6;background:rgba(0,0,0,.66);border:1px solid var(--line);border-radius:8px;padding:10px;pointer-events:auto;max-width:min(560px,94vw)}
+#dbgText{font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0 0 8px}
+#debug .btns{margin-top:6px}#debug button{min-height:32px;font-size:12px;padding:0 9px}#debug label{font-size:12px;margin-right:10px;display:inline-flex;gap:5px;align-items:center}
+#debug input[type=checkbox]{width:16px;height:16px}
+#err{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:#5a1010;color:#fff;padding:10px 14px;border-radius:8px;font:13px ui-monospace,monospace}
+/* touch: floating move stick on the left, thumb-arc action buttons on the right, context buttons appear only when usable */
+#touch{position:fixed;inset:0;z-index:4;--u:clamp(44px,10.5vmin,62px)}
+#movezone{position:absolute;left:0;top:0;bottom:0;width:42%}
+#lookzone{position:absolute;inset:0 0 0 42%}
+#stick{position:absolute;left:0;top:0;width:calc(var(--u)*2.3);height:calc(var(--u)*2.3);margin:calc(var(--u)*-1.15) 0 0 calc(var(--u)*-1.15);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.05),rgba(255,255,255,.12));border:1.5px solid rgba(255,255,255,.28);pointer-events:none;opacity:.45;transition:opacity .2s}
+#stick.act{opacity:1;transition:none}
+#knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*.95);height:calc(var(--u)*.95);margin:calc(var(--u)*-.475) 0 0 calc(var(--u)*-.475);border-radius:50%;background:rgba(255,255,255,.4);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tb.main{position:absolute;right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);width:0;height:0}
+body.touch #combo{right:66px}
+.tb.main button{position:absolute;width:var(--u);height:var(--u);border-radius:50%;padding:0;display:grid;place-items:center;
+  font:800 clamp(8.5px,2.15vmin,11px)/1 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  background:rgba(12,16,24,.38);border:2px solid rgba(255,255,255,.45);box-shadow:0 2px 10px rgba(0,0,0,.3);transform:translate(50%,50%);
+  transition:opacity .18s,transform .12s;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tb.main button.big{width:calc(var(--u)*1.55);height:calc(var(--u)*1.55);font-size:clamp(11px,2.8vmin,14px);background:rgba(160,18,30,.5);border-color:#ffd9a0}
+.tb.main button.sm{width:calc(var(--u)*.82);height:calc(var(--u)*.82);font-size:clamp(8px,2vmin,10px);background:rgba(12,16,24,.32);border-color:rgba(255,255,255,.32)}
+.tb.main button.ctr{border-color:#ffd84a;letter-spacing:-.03em}.tb.main button.ddg{border-color:#ff7a7a}
+.tb.main button.gold{background:rgba(240,191,90,.5);border-color:#fff1c2;animation:tbpulse 1s ease-in-out infinite}
+.tb.main button.alert{background:rgba(255,216,74,.55);animation:tbpulse .35s ease-in-out infinite}.tb.main button.ddg.alert{background:rgba(255,90,90,.55)}
+.tb.main button.off{opacity:0;pointer-events:none;transform:translate(50%,50%) scale(.6)}
+.tb.main button.cd{opacity:.4}
+.tb.main button.on{transform:translate(50%,50%) scale(.9);background:rgba(240,191,90,.6)!important}
+@keyframes tbpulse{50%{box-shadow:0 0 0 6px rgba(255,216,74,.25),0 2px 10px rgba(0,0,0,.3)}}
+#tmenu{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:40px;height:40px;border-radius:50%;padding:0;
+  background:rgba(12,16,24,.4);border:1.5px solid rgba(255,255,255,.35);color:#fff;font:700 18px/1 Inter,sans-serif}
+body.touch #keys{display:none!important}
+@media (max-height:520px){#tut{top:6px;width:min(400px,46vw);padding:7px 11px;font-size:11.5px;line-height:1.3}#tutHead{font-size:9px}#tutTitle{font-size:19px;margin:0 0 2px}#tutText .tk{font-size:11px;padding:0 5px}#tutProg i{width:10px;height:10px}#tut .tbtns button{font-size:10px;padding:3px 8px}#tut .tbtns{position:static;margin-top:6px}#tutProg{margin-top:4px}}
+body.touch #flightbox{bottom:auto;top:110px;padding:6px 10px;min-width:0}body.touch #spd{font-size:26px}body.touch #hint{display:none}
+@media(max-width:600px){#comboN{font-size:48px}.row{grid-template-columns:minmax(0,1fr)}#flightbox{min-width:0}}
+@media(prefers-reduced-motion:reduce){#combo.pulse #comboN{animation:none}.toast{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div class="hud" id="vignette"></div>
+<div class="hud" id="dmg"></div><div class="hud" id="lowhp"></div><p id="sayCap"></p><div id="objective" hidden></div><div id="chapter"></div>
+<div id="bonus" hidden><b id="bonusTitle">🎁 Present Rush</b><span id="bonusT">1:00</span><span><span id="bonusLbl">Delivered</span> <em id="bonusN">0</em></span><small id="bonusHint"></small></div>
+<div id="aqte" hidden><div class="ak"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="45"/><circle id="aqteRing" cx="50" cy="50" r="45"/></svg><div id="aqteKey"></div><div id="aqteHint">Slam!</div></div></div><div id="death"><h1>Santa got wrapped!</h1><p>Back on the sleigh in <b id="deathN">4</b></p></div>
+<div class="hud" id="flash"></div>
+<div id="fade"></div>
+<div id="tut" hidden><div id="tutHead"></div><div id="tutTitle"></div><div id="tutText"></div><div id="tutProg"></div>
+  <div class="tbtns"><button id="tutSkip">Skip step</button><button id="tutEnd">Skip tutorial</button></div></div>
+<div id="count" hidden></div>
+<div id="grabTag" hidden></div>
+<div id="buffs"></div>
+<div id="unlock" hidden></div>
+<div id="bossbar" hidden><div class="bn">Bunzilla</div><div class="bt"><i></i><b></b></div><div class="bs"></div></div>
+<div id="firewarn" hidden><span>🔥</span> FIRE BREATH! JUMP UP, THEN SLAM BACK DOWN</div>
+<div id="qte" hidden><div id="qteHead"></div>
+  <div id="qteDial"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="bg"/><circle id="qteRing" cx="50" cy="50" r="45" class="fg"/></svg><div id="qteNow"></div></div>
+  <div id="qteSeq"></div><div id="qteHint"></div></div>
+<div id="grabMenu"></div>
+
+<div class="hud" id="vitals">
+  <p class="lab" id="heroName">Santa</p>
+  <div id="lives"></div>
+  <div class="bar"><i id="hp" style="width:100%"></i></div>
+  <div class="bar fly"><i id="fly" style="width:100%"></i></div>
+  <div id="meter"></div>
+  <div id="elem">Wind</div>
+</div>
+<div class="hud" id="combo"><div id="comboN">0</div><div id="comboTier">hits</div></div>
+<div class="hud" id="flightbox">
+  <div id="mode">Standing</div>
+  <div class="read"><span><span id="spd">0</span><span class="u">km/h</span></span><span id="alt">4 m</span><span id="mach"></span></div>
+  <div id="heat" hidden><p class="lab" style="margin:0 0 4px">Reentry heat</p><div class="bar"><i id="heatbar"></i></div></div>
+</div>
+<div id="keys" hidden></div>
+<div class="hud" id="hint">H controls · P or Esc settings · Tab debug</div>
+<div class="hud" id="toasts"></div>
+<div class="hud" id="marker" hidden></div>
+
+<div id="touch" hidden>
+  <div id="lookzone"></div>
+  <div id="movezone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tb main">
+    <button data-btn="attack" data-pos="0,0" class="big">Strike</button>
+    <button data-btn="counter" data-pos="1.55,100" class="ctr">Counter</button>
+    <button data-btn="dodge" data-pos="1.55,145" class="ddg">Dodge</button>
+    <button data-btn="jump" data-pos="1.55,190">Jump</button>
+    <button data-btn="stun" data-pos="2.75,103" class="sm">Stun</button>
+    <button data-btn="launch" data-pos="2.75,127" class="sm">Launch</button>
+    <button data-btn="snowball" data-pos="2.75,151" class="sm">Snow</button>
+    <button data-btn="shock" data-pos="2.75,175" class="sm">Wave</button>
+    <button data-btn="special" data-pos="1.6,58" class="gold">Naughty</button>
+    <button data-btn="slam" data-pos="2.6,198" class="sm">Slam</button>
+    <button data-btn="boost" data-pos="1.5,236">Boost</button>
+    <button data-btn="descend" data-pos="2.6,223" class="sm">Down</button>
+  </div>
+  <button id="tmenu" data-btn="menu" aria-label="Menu">☰</button>
+</div>
+
+<div class="panel" id="start">
+  <div class="lbox top"></div><div class="lbox bot"></div>
+  <div class="in">
+    <h1 id="logo">Santa's Slay</h1>
+    <p class="tag">The North Pole fights back</p>
+    <div class="btns"><button id="playBtn" class="primary">Play</button><button id="titleEndless">Endless</button><button id="titleStory">Watch intro</button><button id="titleTut">Tutorial</button><button id="titleHelp">Controls</button></div>
+    <p class="note" id="tapNote">Click anywhere for sound · Xbox: press A to play</p>
+  </div>
+</div>
+
+<div class="panel" id="menu" hidden>
+  <div class="card">
+    <h2>Settings</h2>
+    <form id="settingsForm" onsubmit="return false"></form>
+    <label class="row"><span>Hero model (.glb)<small>Rigify or Mixamo skeletons. Game poses drive every bone; Walk / Run clips blend in on the ground. The file stays in this browser.</small></span><input type="file" id="glb" accept=".glb"></label>
+    <label class="row devcode"><span>Code<small>Got a code? Type it here.</small></span><input id="devCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="•••••"></label>
+    <div class="btns"><button class="primary" data-close>Resume</button><button id="btnHelp">Controls</button><button id="btnResetPos">Return to plaza</button><button id="btnClearHero">Reset hero to Santa</button><button id="btnReload">Reload</button></div>
+  </div>
+</div>
+
+<div class="panel" id="dev" hidden>
+  <div class="card devcard">
+    <h2>Developer menu</h2>
+    <div id="devStats" class="devstats"></div>
+    <div id="devBody"></div>
+    <div class="btns"><button class="primary" id="devResume">Resume game</button><button id="devBack">Back to pause menu</button></div>
+  </div>
+</div>
+<div class="panel" id="help" hidden>
+  <div class="card">
+    <h2>Controls</h2>
+    <div class="cols">
+      <table><thead><tr><th>Keyboard + mouse</th><th></th></tr></thead><tbody>
+        <tr><td>WASD / mouse</td><td>Move (camera-relative) / look</td></tr>
+        <tr><td>Shift</td><td>Sprint · boost: the only way to climb; without it you glide and sink</td></tr>
+        <tr><td>Z</td><td>Walk toggle · fine hover</td></tr>
+        <tr><td>Space</td><td>Jump · press again to fly · hold to climb for the first 8 s (60 s of energy, refills on the ground)</td></tr>
+        <tr><td>B (near a cane)</td><td>Pick up a candy cane / put it down. Strike swings it like a bat (forehand, backhand, overhead smash) until it shatters (3–10 hits)</td></tr><tr><td>Air finisher</td><td>After 3 air hits a key flashes on the elf (a swipe on phones): hit it in time to piledrive them into the snow</td></tr><tr><td>Hold Shift</td><td>Super-speed: keep holding to wind up past the sound barrier; Space for a long leap</td></tr>
+        <tr><td>C</td><td>Descend (lands when near the ground)</td></tr>
+        <tr><td>F</td><td>Take off / drop out of flight</td></tr>
+        <tr><td>Left click</td><td>Strike (aim with WASD toward an enemy)</td></tr>
+        <tr><td>Right click / V</td><td>Counter (on the warning icon)</td></tr>
+        <tr><td>Q</td><td>Dodge · roll when sprinting · air dash</td></tr>
+        <tr><td>E</td><td>Wind stun (breaks shields, opens heavies)</td></tr>
+        <tr><td>R</td><td>Launch uppercut, then strike in the air</td></tr>
+        <tr><td>X</td><td>Ground takedown · dive slam in the air</td></tr>
+        <tr><td>T</td><td>Naughty List takedown (every 10 hits)</td></tr>
+        <tr><td>B</td><td>Scoop a snowball · press again to throw it at supersonic speed</td></tr>
+        <tr><td>G</td><td>Elemental shockwave</td></tr>
+        <tr><td>1 / 2</td><td>Cycle element (wind, fire preview, none)</td></tr>
+        <tr><td>K · Tab · P · M</td><td>Spawn wave · debug · settings · music on/off</td></tr>
+      </tbody></table>
+      <table><thead><tr><th>Xbox controller</th><th></th></tr></thead><tbody>
+        <tr><td>Left / right stick</td><td>Move / camera</td></tr>
+        <tr><td>A</td><td>Jump · fly · climb while holding RT</td></tr>
+        <tr><td>RT / LT</td><td>Sprint + boost / descend</td></tr>
+        <tr><td>X</td><td>Strike</td></tr>
+        <tr><td>Y</td><td>Counter</td></tr>
+        <tr><td>B</td><td>Dodge · air dash</td></tr>
+        <tr><td>LB</td><td>Wind stun</td></tr>
+        <tr><td>RB</td><td>Launch uppercut</td></tr>
+        <tr><td>Right stick click</td><td>Ground takedown · dive slam</td></tr>
+        <tr><td>Left stick click</td><td>Sprint on/off (keeps winding up to super-speed) · drop out of flight</td></tr>
+        <tr><td>D-pad up / down</td><td>Naughty List takedown / shockwave</td></tr>
+        <tr><td>D-pad left</td><td>Scoop snowball · throw it</td></tr>
+        <tr><td>D-pad right</td><td>Cycle element</td></tr>
+        <tr><td>View / Menu</td><td>Debug / settings</td></tr>
+      </tbody></table>
+    </div>
+    <p style="color:var(--dim);font-size:13px;margin-top:14px">Freeflow tips: you never lock on. Push toward the enemy you want and strike, and Santa closes the gap himself. Counter the moment a yellow bolt appears. Red bolts mean the monster rabbit is swinging, so dodge those instead; stun the rabbit before you can hurt it. Ten hits without getting hit charges a special takedown.</p>
+    <div class="btns"><button class="primary" data-close>Back to game</button></div>
+  </div>
+</div>
+
+<div class="hud" id="debug" hidden>
+  <pre id="dbgText"></pre>
+  <div><label><input type="checkbox" id="dbgSlow">Slow motion</label><label><input type="checkbox" id="dbgGod">No damage</label><label><input type="checkbox" id="dbgPassive">Passive enemies</label><label><input type="checkbox" id="dbgLines">Target lines</label></div>
+  <div class="btns"><button id="dbgSpawn">Spawn wave</button><button data-tp="0">Plaza</button><button data-tp="60">Treetops</button><button data-tp="2700">Clouds</button><button data-tp="22000">Stratosphere</button><button data-tp="85000">Orbit</button></div>
+</div>
+<div id="err" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js" crossorigin="anonymous"></script>
+<script src="js/config.js"></script>
+<script src="js/noise.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sfxmap.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/pinetex.js"></script>
+<script src="assets/pine.js"></script>
+<script src="js/snow.js"></script>
+<script src="js/world.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/player.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/dark.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/title.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/qte.js"></script>
+<script src="js/finisher.js"></script>
+<script src="js/story.js"></script>
+<script src="js/xray.js"></script>
+<script src="js/campaign.js"></script>
+<script src="js/chase.js"></script>
+<script src="js/town.js"></script>
+<script src="js/devmenu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
