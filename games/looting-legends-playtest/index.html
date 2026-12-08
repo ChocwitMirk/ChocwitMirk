@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab â€” v0.7.173 â€” 12/08/2026</title>
+<title>Looting Legends Movement Lab â€” v0.7.174 â€” 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15011,7 +15011,12 @@ const OUTFITS = [
   // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
   // then pieces earned later (quests to come). For testing every add-on is open and free.
   { key: 'druid', name: 'Druid', cls: 'Nature and healing', color: '#a0582a',
-    pieces: [{ id: 'base', file: 'druid_base' }, { id: 'hood', file: 'druid_hood', addon: 1, name: 'Deer hood and antlers' }] },
+    pieces: [{ id: 'base', file: 'druid_base' }, { id: 'hood', file: 'druid_hood', addon: 1, name: 'Deer hood and antlers' }],
+    // v0.7.174 (owner's evil set): the Evil Druid: dark leaf tunic and boots (base), the wolf-head hood with its pelt (add-on 1),
+    // the fur mantle with the bone necklace, belt, pouches and streamers (add-on 2)
+    styles: [{ id: 'evil', name: 'Evil Druid', pieces: [{ id: 'base', file: 'evildruid_base' },
+      { id: 'hood', file: 'evildruid_hood', addon: 1, name: 'Wolf hood' },
+      { id: 'mantle', file: 'evildruid_mantle', addon: 2, name: 'Fur mantle and bones' }] }] },
   { key: 'monk', name: 'Monk', cls: 'Fists and focus', color: '#6b3a1f' },
   { key: 'necromancer', name: 'Necromancer', cls: 'Death magic', color: '#2a2238' },
 ];
@@ -33828,7 +33833,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.173';
+const VERSION = '0.7.174';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:51 ET — Claude — Looting Legends v0.7.174
+
+- Looting Legends playtest v0.7.174: Evil Druid outfit style for the Druid.
+- `games/looting-legends-playtest/index.html` → v0.7.174. New `games/looting-legends-playtest/assets/outfits/evildruid_base.glb` (1.3 MB), `evildruid_hood.glb` (1.1 MB) and `evildruid_mantle.glb` (1.4 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `bc52e66` (main before this release).
+
 ## 2026-12-08 01:24 ET — Claude — Looting Legends v0.7.173
 
 - Looting Legends playtest v0.7.173: Evil Knight helmet now covers the back of the head.
