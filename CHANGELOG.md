@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 ~22:45 ET · Atlas · GCA V1 v1.0.21 on the website: playtest 2 (guns, car hits, bat, sidewalks, solid cars)
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.21** (was v1.0.20). Keeps `noindex, nofollow`.
+  - Owner (Levi), playtest 2: real-size gas station; GTA-style car hits (ragdoll over / under the car, knock-downs, rare top-speed burst); every gun held forward with a proper grip, aim down the sights (LT / right mouse) in third and first person, sniper scope, GTA4-style recoil / bloom / reload; one real single-shot sound per shot (no overlapping clips), tracers instead of spell effects; a baseball bat (Armory, new players start with it); solid kerbs and cars (stand on them); pedestrians only on pavements / parks; flat-colour buildings instead of the photo-textured set.
+- New: `games/gca-v1/assets/gca-audio/gun_*.mp3`, `emote_burp_*.mp3`, `emote_fart_*.mp3`, `GUN_SOUNDS_CREDITS.md`; `games/gca-v1/assets/gca-weapons/bat.js`. Changed: `games/gca-v1/assets/areas/glitch_city.cmworld` (regenerated map).
+- Rollback revision: `7daed2a` (main before this release).
+
 ## 2026-12-07 20:15 ET — Claude 4 — Looting Legends v0.7.163
 - `games/looting-legends-playtest/index.html` → v0.7.163: the top and sides of the cheeks blend smoothly into the body.
 
