@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.164 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.165 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9150,8 +9150,11 @@ function updateCheeks(C) {
   for (const o of body.parent.children) {
     if (!o.isSkinnedMesh || !o.visible || !o.userData.outfit || o.userData.outfit === 'cheeks') continue;
     if (o.userData.clothes === 'pants') pants = o;
-    else if (o.userData.outfit !== 'clothes') suit = o;
+    else if (o.userData.outfit !== 'clothes' && !o.userData.piece) suit = o;
+    else if (o.userData.piece === 'base') suit = o;
   }
+  // v0.7.165: a suit made to go over the cheeks (the Druid's tunic skirt) hides them
+  if (suit && suit.userData.coversCheeks) { skin.visible = cover.visible = outfit.visible = false; return; }
   skin.visible = !pants && !suit;
   cover.visible = !!pants && !suit;
   if (pants && cover.material !== pants.material) cover.material = pants.material;   // the trousers' own material: their colour, always
@@ -14720,7 +14723,10 @@ const OUTFITS = [
   { key: 'knight', name: 'Knight', cls: 'Sword and shield', color: '#3a5cb0' },
   { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8' },
   { key: 'sorcerer', name: 'Sorcerer', cls: 'Fire and energy', color: '#8a3fb8' },
-  { key: 'druid', name: 'Druid', cls: 'Nature and healing', color: '#6f9a2e' },
+  // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
+  // then pieces earned later (quests to come). For testing every add-on is open and free.
+  { key: 'druid', name: 'Druid', cls: 'Nature and healing', color: '#a0582a',
+    pieces: [{ id: 'base', file: 'druid_base' }, { id: 'hood', file: 'druid_hood', addon: 1, name: 'Deer hood and antlers' }] },
   { key: 'monk', name: 'Monk', cls: 'Fists and focus', color: '#6b3a1f' },
   { key: 'necromancer', name: 'Necromancer', cls: 'Death magic', color: '#2a2238' },
 ];
@@ -14790,7 +14796,28 @@ class OutfitManager {
     return m;
   }
 
+  /** the add-ons of an outfit (pieces past the base), and which are worn */
+  addons(key) { const o = OUTFITS.find((x) => x.key === key); return o && o.pieces ? o.pieces.filter((p) => p.addon) : []; }
+  addonOn(key, id) { const A = (this.addonState && this.addonState()) || {}; return !(A[key] && A[key][id] === false); }   // all open and free for now (owner)
+  hidesHair() { return (this.meshes || []).some((m) => m.userData.hidesHair); }
+
   load(key) {
+    const o = OUTFITS.find((x) => x.key === key);
+    if (o && o.pieces && !this.cache[key]) {
+      // v0.7.165: an outfit made of pieces (base + add-ons), one file each
+      this.cache[key] = Promise.all(o.pieces.map((pc) => fetchBytes(`assets/outfits/${pc.file}.glb`)
+        .then((buf) => new GLTFLoader().parseAsync(buf, ''))
+        .then((gltf) => {
+          const parts = [];
+          gltf.scene.traverse((m) => { if (m.isMesh) parts.push({ geometry: m.geometry, material: m.material, piece: pc.id, addon: pc.addon || 0 }); });
+          return { parts, ex: (gltf.parser.json.meshes[0] || {}).extras || {} };
+        }))).then((all) => {
+          const parts = [], ex0 = all[0].ex;
+          all.forEach((a) => a.parts.forEach((p) => { p.hidesHair = !!a.ex.hidesHair; parts.push(p); }));
+          return { parts, tuckDepth: TUCK_DEPTH, joints: ex0.joints || [], hide: ex0.hideBody || '', tuck: ex0.tuckBody || '', under: '', underColor: '', under2: '', underColor2: '', coversCheeks: !!ex0.coversCheeks };
+        });
+      this.cache[key].catch(() => { delete this.cache[key]; });
+    }
     if (!this.cache[key]) {
       this.cache[key] = fetchBytes(`assets/outfits/${key}.glb`)
         .then((buf) => new GLTFLoader().parseAsync(buf, ''))
@@ -14836,6 +14863,7 @@ class OutfitManager {
       const bones = body.skeleton.bones;
       const map = data.joints.length ? data.joints.map((n) => bones.findIndex((b) => b.name === sanitize(n) || b.name === n)) : null;
       for (const part of data.parts) {
+        if (part.addon && !this.addonOn(key, part.piece)) continue;   // an add-on switched off
         const geo = part.geometry.clone();
         // map the file's joint order onto this skeleton by bone name
         if (map) {
@@ -14850,6 +14878,9 @@ class OutfitManager {
         const sm = new THREE.SkinnedMesh(geo, mat);
         sm.name = 'outfit';
         sm.userData.outfit = key;
+        if (part.piece) sm.userData.piece = part.piece;
+        if (part.hidesHair) sm.userData.hidesHair = true;
+        if (data.coversCheeks && !part.addon) sm.userData.coversCheeks = true;
         sm.castShadow = true; sm.receiveShadow = true; sm.frustumCulled = false;
         body.parent.add(sm);
         sm.bind(body.skeleton, body.bindMatrix);
@@ -33506,8 +33537,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.164';
-const BUILD_DATE = '12/07/26';     // mm/dd/yy
+const VERSION = '0.7.165';
+const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -33752,7 +33783,11 @@ class Menu {
           <span class="oc-name">${o.name}</span><small>${o.cls}</small>
           <span class="pill${on ? ' used' : ''}">${loading ? 'Putting on…' : on ? 'Wearing' : 'Wear'}</span></button>`;
       }).join('');
+      // v0.7.165: the worn outfit's add-ons (all open and free while they're fine-tuned)
+      const ads = state.outfit && this.ctx.outfitAddons ? this.ctx.outfitAddons(state.outfit) : [];
+      const adHtml = ads.length ? `<div class="group"><h3>Add-ons</h3><p class="note">Add-ons are open and free for testing. Later they'll be earned through quests, like in Tibia.</p>${ads.map((a) => `<label class="row check"><span>${a.name}</span><input type="checkbox" data-addon="${a.id}"${a.on ? ' checked' : ''}><i class="sw"></i></label>`).join('')}</div>` : '';
       parts = [
+        ...(adHtml ? [{ html: adHtml, bind: () => this.root.querySelectorAll('[data-addon]').forEach((c) => { c.onchange = () => this.ctx.onAddon(state.outfit, c.dataset.addon, c.checked); }) }] : []),
         { html: `<div class="group"><p class="note">${hero.loaded ? 'Pick a costume. Each one is fitted to the Default Character and moves with every animation. Shortcut: <kbd>' + keyName((settings.data.bindings.outfit || ['KeyO'])[0]) + '</kbd> or <span class="pad pad-x">X</span> cycles outfits.' : 'The character is still loading.'}</p></div>` },
         { html: `<div class="outfit-grid">${cards}</div>`, bind: () => this.root.querySelectorAll('[data-outfit]').forEach((b) => {
           b.onclick = () => { if (hero.loaded) this.ctx.onOutfit(b.dataset.outfit); };
@@ -39702,7 +39737,21 @@ const clothes = new Clothes(hero);
 const headGear = new HeadGear(hero);
 // v0.7.141 (owner): hairstyles, for now from the developer menu (Lab › Hair); later they'll be unlocked. Hidden under the helmet.
 const hair = new Hair(hero);
-function refreshHair() { try { hair.set(settings.data.hair || null); hair.hide(wearingDivingHelmet()); } catch (e) { console.warn('hair', e); } }
+// v0.7.165: a head add-on (the Druid's hood) is hidden under the helmet of the deep and in first person (it would fill the view looking down)
+function headPieces() { for (const m of outfits.meshes || []) if (m.userData.hidesHair) { const v = !outfits.diving && !hero.headHidden; if (m.visible !== v) m.visible = v; } }
+function refreshHair() { try {
+  const dive = wearingDivingHelmet();
+  outfits.diving = dive;   // the helmet of the deep goes on instead of a hood (see headPieces below)
+  headPieces();
+  hair.set(settings.data.hair || null); hair.hide(dive || outfits.hidesHair()); } catch (e) { console.warn('hair', e); } }
+// v0.7.165 (owner): outfit add-ons, Tibia style. All open and free while they're being fine-tuned; this only remembers which are switched off.
+outfits.addonState = () => settings.data.addons || {};
+function setAddon(key, id, on) {
+  const A = settings.data.addons || (settings.data.addons = {});
+  (A[key] || (A[key] = {}))[id] = !!on; settings.save();
+  if (state.outfit === key) outfits.wear(key).then(() => { applyArmMargin(); refreshHair(); menu.refreshOutfits(); });
+  else menu.refreshOutfits();
+}
 const wearingDivingHelmet = () => { const h = inv.equipped('head'); return !!(h && h.id === DIVING_HELMET); };
 clothes.onMesh = (m) => look.attachOutfit(m);
 function wardrobe() {
@@ -39806,6 +39855,8 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
     }
   },
   onOutfit: (k) => setOutfit(k),
+  outfitAddons: (k) => outfits.addons(k).map((a) => ({ ...a, on: outfits.addonOn(k, a.id) })),
+  onAddon: (k, id, on) => setAddon(k, id, on),
   look: () => look.values,
   lookDefaults: APPEARANCE_DEFAULTS,
   onLook: (v, save) => setLook(v, save),
@@ -43956,7 +44007,7 @@ function renderFrame(dt) {
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
   updateMirn(dt);   // v0.7.152
-  hair.sync();   // v0.7.164
+  hair.sync(); headPieces();   // v0.7.164
   try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
   M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)

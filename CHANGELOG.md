@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 00:25 ET — Claude 4 — Looting Legends v0.7.165
+
+- `games/looting-legends-playtest/index.html` → v0.7.165: the Druid is redone as a fawn (spotted tunic, leaf skirt, boots) with a deer hood and antlers as its first add-on. All add-ons are open and free for testing, with switches in Menu › Outfits.
+- New `games/looting-legends-playtest/assets/outfits/druid_base.glb` (1.3 MB) and `druid_hood.glb` (1.0 MB), shrunk and fitted from Levi's Meshy models. The old `druid.glb` stays (it is no longer used).
+- Keeps `noindex, nofollow`. GCA untouched.
+
 ## 2026-12-07 ~23:20 ET · Atlas · GCA V1 v1.0.23 on the website: car fuel, car damage, explosions, in-car gauges
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.23** (was v1.0.22). Keeps `noindex, nofollow`.
