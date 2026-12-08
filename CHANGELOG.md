@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 10:40 ET — Claude — Looting Legends v0.7.183
+
+- Looting Legends playtest v0.7.183: wands and rods follow the reference server.
+- `games/looting-legends-playtest/index.html` → v0.7.183. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `9c987c6` (main before this release).
+
 ## 2026-12-08 10:33 ET — Claude — Looting Legends v0.7.182
 
 - Looting Legends playtest v0.7.182 (includes v0.7.180): bows are held upright in the left hand, sized to the character, and drawn and released smoothly; crossbows sit at the shoulder; 8 more arrow and bolt types.

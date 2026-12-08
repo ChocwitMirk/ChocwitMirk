@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.182 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.183 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5326,6 +5326,86 @@ function mainSkill(key, skills) {
 return { get CLASS_START_LEVEL() { return CLASS_START_LEVEL; }, get SKILLS() { return SKILLS; }, get SKILL_NAME() { return SKILL_NAME; }, get SKILL_BASE() { return SKILL_BASE; }, get VOCATIONS() { return VOCATIONS; }, get voc() { return voc; }, get maxManaFor() { return maxManaFor; }, get manaForMagicLevel() { return manaForMagicLevel; }, get triesForSkill() { return triesForSkill; }, get mainSkill() { return mainSkill; } };
 })();
 
+// ===== app/data/wands.js
+__M["app/data/wands.js"] = (() => {
+// v0.7.183 (distance): wands (sorcerers) and rods (druids), from the owner's reference server on G:
+// (Tibia Refrence\archaic files\ArchaicOT Backup\ARCHAIC UPGRADE: TFS 1.1 for 9.86):
+//   server-1.1_9.86\data\weapons\weapons.xml   <wand id level mana min max type> + <vocation name>
+//   source-1.1_9.86\src\weapons.cpp             WeaponWand (damage = normal_random(min, max): no skill, no level, no
+//                                               magic level), Weapon::playerWeaponCheck (range, mana, vocation, level),
+//                                               Weapon::onUsedWeapon (the mana is used up and counts as mana spent)
+//   server-1.1_9.86\data\items\items.xml        range (3 squares, 4 for the newest), shootType, magiclevelpoints
+//
+// What follows the reference: the level, mana, damage range and element of every wand and rod; a wand is for sorcerers
+// and a rod for druids only; below the level it doesn't fire at all (wands aren't "wielded unproperly"); every shot
+// costs its mana, which trains magic level like casting; it always hits (no hit chance, unlike bows); the damage is
+// rolled toward the middle of the range; muck rod, glacial rod, wand of defiance and wand of everblazing give +1 magic
+// level while held. Our own: the Necromancer (not in the reference) uses wands; shots come faster than the reference's
+// 2 seconds (the game's own pace, app/data/attacks.js SHOTS.wand), so mana goes faster too, at the same damage for each
+// point of mana; the charged pulse (heavy attack) costs three shots' mana. Every number is PROVISIONAL.
+
+// id: [kind, level, mana, min, max, element, range (squares), ml bonus]
+const T = {
+  // rods (druids)
+  2182: ['rod', 7, 2, 8, 18, 'earth', 3],         // snakebite rod
+  2186: ['rod', 13, 3, 13, 25, 'ice', 3],         // moonlight rod
+  2185: ['rod', 19, 5, 27, 33, 'death', 3],       // necrotic rod
+  8911: ['rod', 22, 5, 27, 33, 'ice', 3],         // northwind rod
+  2181: ['rod', 26, 8, 42, 48, 'earth', 3],       // terra rod
+  2183: ['rod', 33, 13, 55, 75, 'ice', 3],        // hailstorm rod
+  8912: ['rod', 37, 13, 55, 75, 'earth', 3],      // springsprout rod
+  8910: ['rod', 42, 13, 55, 75, 'death', 3],      // underworld rod
+  13872: ['rod', 40, 13, 55, 75, 'ice', 4],       // shimmer rod
+  18411: ['rod', 65, 17, 70, 100, 'earth', 4, 1], // muck rod
+  18412: ['rod', 65, 17, 70, 100, 'ice', 4, 1],   // glacial rod
+  // wands (sorcerers)
+  2190: ['wand', 7, 2, 8, 18, 'energy', 3],       // wand of vortex
+  2191: ['wand', 13, 3, 13, 25, 'fire', 3],       // wand of dragonbreath
+  2188: ['wand', 19, 5, 27, 33, 'death', 3],      // wand of decay
+  8921: ['wand', 22, 5, 27, 33, 'fire', 3],       // wand of draconia
+  2189: ['wand', 26, 8, 42, 48, 'energy', 3],     // wand of cosmic energy
+  2187: ['wand', 33, 13, 55, 75, 'fire', 3],      // wand of inferno
+  8920: ['wand', 37, 13, 55, 75, 'energy', 3],    // wand of starstorm
+  8922: ['wand', 42, 13, 55, 75, 'death', 3],     // wand of voodoo
+  13760: ['wand', 37, 13, 55, 75, 'death', 3],    // wand of dimensions
+  13880: ['wand', 40, 13, 55, 75, 'energy', 4],   // shimmer wand
+  18390: ['wand', 65, 17, 70, 100, 'energy', 4, 1], // wand of defiance
+  18409: ['wand', 65, 17, 70, 100, 'fire', 4, 1],   // wand of everblazing
+};
+const WANDS = new Map(Object.entries(T).map(([id, [kind, level, mana, min, max, el, range, ml]]) =>
+  [+id, { id: +id, kind, level, mana, min, max, el, range, ml: ml || 0 }]));
+
+// who can use them (reference: wands Sorcerer, rods Druid; ours: the Necromancer uses wands)
+const WAND_CLASSES = { wand: ['sorcerer', 'necromancer'], rod: ['druid'] };
+const CLASS_NAME = { sorcerer: 'Sorcerer', necromancer: 'Necromancer', druid: 'Druid' };
+const wandClassNames = (kind) => WAND_CLASSES[kind].map((k) => CLASS_NAME[k]);
+
+// reference normal_random(min, max): a bell around the middle (sd a quarter of the range), clamped to the range
+function rollWand(min, max, rnd = Math.random) {
+  const g = Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+  const v = Math.max(0, Math.min(1, 0.5 + 0.25 * g));
+  return Math.round(min + (max - min) * v);
+}
+
+// can this class / level fire it? '' if yes, else the reason (shown as a toast)
+function wandCheck(spec, cls, level, mana, cost) {
+  if (!WAND_CLASSES[spec.kind].includes(cls)) return `Only ${wandClassNames(spec.kind).join(' and ').toLowerCase()}s can use ${spec.kind}s.`;
+  if (level < spec.level) return `You need level ${spec.level} to use this ${spec.kind}.`;
+  if (mana < cost) return `Not enough mana: this ${spec.kind} needs ${cost} a shot.`;
+  return '';
+}
+
+// the item's tooltip and element (inventory.js calls this when it builds the catalogue)
+function wandInfo(it) {
+  const s = WANDS.get(it.id);
+  if (!s) return;
+  it.level = s.level; it.voc = wandClassNames(s.kind); it.element = s.el; it.range = s.range;
+  it.desc = `${s.kind === 'rod' ? 'Rod' : 'Wand'}: ${s.min}–${s.max} ${s.el} damage, ${s.mana} mana a shot. Always hits.${s.ml ? ' Magic level +' + s.ml + ' while held.' : ''}`;
+}
+
+return { get WANDS() { return WANDS; }, get WAND_CLASSES() { return WAND_CLASSES; }, get wandClassNames() { return wandClassNames; }, get rollWand() { return rollWand; }, get wandCheck() { return wandCheck; }, get wandInfo() { return wandInfo; } };
+})();
+
 // ===== app/game/inventory.js
 __M["app/game/inventory.js"] = (() => {
 // Inventory, equipment, levels and legends.
@@ -5339,6 +5419,7 @@ const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
 const { SKILLS, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID } = __M["app/data/ammo.js"];
+const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
 const SLOTS = [
   { key: 'head', label: 'Helm', icon: '👑' },
@@ -5402,6 +5483,7 @@ function applyItemDb(db) {
     it.name = e.name;
     if (g.kind) { it.slot = null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
     else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack; }
+    if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
   }
   itemDbInfo.updated = db.updated || ''; itemDbInfo.count = n;
@@ -6290,6 +6372,9 @@ const XODET_WANDS = [
   ['wand of cosmic energy', 2189, 10000], ['wand of inferno', 2187, 15000], ['wand of starstorm', 8920, 18000], ['wand of voodoo', 8922, 22000],
   ['snakebite rod', 2182, 500], ['moonlight rod', 2186, 1000], ['necrotic rod', 2185, 5000], ['northwind rod', 8911, 7500],
   ['terra rod', 2181, 10000], ['hailstorm rod', 2183, 15000], ['springsprout rod', 8912, 18000], ['underworld rod', 8910, 22000],
+  // v0.7.183 (distance): the newer ones the script didn't sell (event or quest items in the reference); our own prices, PROVISIONAL
+  ['wand of dimensions', 13760, 20000], ['shimmer wand', 13880, 24000], ['shimmer rod', 13872, 24000],
+  ['wand of defiance', 18390, 40000], ['wand of everblazing', 18409, 40000], ['muck rod', 18411, 40000], ['glacial rod', 18412, 40000],
 ];
 const offer = (kw, item, n, price, what, group) => ({
   keywords: [kw], action: 'say', onlyFocus: true, hidden: true, group,
@@ -34371,7 +34456,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.182';
+const VERSION = '0.7.183';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38611,6 +38696,7 @@ const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
+const { WANDS, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
 const { Npcs } = __M["app/game/npc.js"];
@@ -39249,7 +39335,7 @@ function equipSpell(id) {
 const kitCache = {};
 function currentKit() {
   const key = classKey(), base = CLASS_KIT[key] || CLASS_KIT.none, L = inv.L, lv = inv.level;
-  const skills = L.skills || {}, ml = L.mlvl || 0, sk = mainSkill(key, skills);
+  const skills = L.skills || {}, ml = (L.mlvl || 0) + ((WANDS.get(L.equip && L.equip.weapon) || {}).ml || 0), sk = mainSkill(key, skills);   // v0.7.183: four wands / rods give +1 magic level
   const id = key + '|' + lv + '|' + ml + '|' + sk;
   if (!kitCache[key] || kitCache[key].id !== id) kitCache[key] = { ...base, vocation:key, id, level: lv, magic: ml, skill: sk, mana: maxManaFor(key, lv), skills };
   return kitCache[key];
@@ -44125,8 +44211,21 @@ function fireShot(move) {
   const k = 1 + 0.05 * inv.L.attackSkill;
   if (move.shot === 'wand') {
     const el = weaponElement(w);
-    let dmg = 8 + Math.floor(Math.random() * 11) + inv.level;
+    // v0.7.183 (distance): the reference server's wands and rods (app/data/wands.js): the class and level they need, mana
+    // used up every shot (it trains magic level), damage from the wand's own range, always a hit
+    const spec = WANDS.get(w.id);
+    let dmg; wandLast = null;
+    if (spec) {
+      const cost = spec.mana * (move.heavy ? 3 : 1), kit = currentKit();
+      const why = wandCheck(spec, classKey(), kit.level, magic.mana, cost);
+      if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
+      magic.mana -= cost;
+      { const up = inv.addManaSpent(cost); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }
+      dmg = rollWand(spec.min, spec.max);
+      wandLast = { id: w.id, cost, dmg, el: spec.el, heavy: !!move.heavy };
+    } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;   // a wand the table doesn't know: the old flat roll
     if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
+    if (wandLast) wandLast.dealt = dmg;
     spellFx.missile(handPos(), to, el, target ? () => {
       damageCreature(target, dmg, { element: el, blockArmor: false }, move.power);
       if (move.heavy) {
@@ -44195,7 +44294,7 @@ function fireShot(move) {
     proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy || el !== 'physical', style: 'plain' } : { style: 'plain' });
   rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
 }
-let distWarned = '', distLast = null, distLanded = 0;
+let distWarned = '', distLast = null, distLanded = 0, wandLast = null;
 // the arrow, bolt or spear arrives: a miss, or damage and the ammo's effect. Distance tries: 2 when it lands, 1 otherwise.
 function shotLands(target, at, hits, ammo, phys, elem, move) {
   const tryUp = (n) => { const up = inv.addSkillTry('distance', n); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); };
@@ -44264,7 +44363,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { fireShot, loadedAmmo, shotLands, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; } };
+window.__distance = { fireShot, loadedAmmo, shotLands, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
 let lockTipShown = false;
