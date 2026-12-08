@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 00:50 ET — Claude — Looting Legends v0.7.166
+
+- Looting Legends playtest v0.7.166: the good Knight outfit with helmet and cape add-ons.
+- `games/looting-legends-playtest/index.html` → v0.7.166. New `games/looting-legends-playtest/assets/outfits/knight_base.glb` (1.4 MB), `knight_helmet.glb` (1.3 MB) and `knight_cape.glb` (0.8 MB). The old `knight.glb` stays.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `e3b31d8` (main before this release).
+
 ## 2026-12-08 00:25 ET — Claude 4 — Looting Legends v0.7.165
 
 - `games/looting-legends-playtest/index.html` → v0.7.165: the Druid is redone as a fawn (spotted tunic, leaf skirt, boots) with a deer hood and antlers as its first add-on. All add-ons are open and free for testing, with switches in Menu › Outfits.
