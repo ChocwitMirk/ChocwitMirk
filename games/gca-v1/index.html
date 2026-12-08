@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.22</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.23</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33267,7 +33267,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.22';   // v1.0.22: police + wanted stars, dogs and cats (and their poop), Looting Legends water
+const VERSION = '1.0.23';   // v1.0.22: police + wanted stars, dogs and cats (and their poop), Looting Legends water
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -36990,7 +36990,9 @@ function decodeCityMap(buffer, source) {
     const data = convertCmworld(map,{hasAsset:hasEditorAsset});
     if (!data.meta || !data.heights.length) throw new Error('City terrain is empty.');
     data.meta.name = 'Glitch City';
-    data.gca = map.meta && map.meta.gca && typeof map.meta.gca === 'object' ? map.meta.gca : null;   // v1.0.16: highways, lanes, decks
+    data.gca = map.meta && map.meta.gca && typeof map.meta.gca === 'object' ? map.meta.gca : null;
+    try { const gas=(re,w,d)=>map.objects.filter(o=>o.visible!==false&&re.test(String(o.name||''))&&Array.isArray(o.position)).map(o=>({x:+o.position[0],y:+o.position[1],z:+o.position[2],yaw:+(o.rotation?.[1]||0),hw:w*Math.abs(o.scale?.[0]||1),hd:d*Math.abs(o.scale?.[2]||1)}));
+      let g=gas(/^gas station ground$/i,32.44,25.95); if(!g.length) g=gas(/^gas station$/i,17.4+6,13.8+6); window.__gcaGas=g; } catch (e) { console.warn('GCA gas stations:', e); }   // v1.0.23 (Atlas): refuel zones   // v1.0.16: highways, lanes, decks
     return data;
   });
 }
@@ -37071,7 +37073,7 @@ const streetSound=(()=>{
     }
     if(document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead){stop();return;}
     for(const [a,v] of voices)a.volume=gain()*v;
-    if(!c){if(engine)stopEngine();return;}
+    if(!c||window.gcaCars?.engineDead(c)){if(engine)stopEngine();if(c&&!blocked&&held)play('386166',.44,'horn',1.3);return;}   // v1.0.23: out of gas / wrecked
     const speed=Math.hypot(c.vx,c.vz),gear=Math.min(5,1+Math.floor(speed/9));
     const key=speed<2?'437781':rig.mode==='first'?'7087':'372477';
     if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;engine.play().catch(()=>{});}
@@ -37088,6 +37090,8 @@ const streetSound=(()=>{
 })();
 const vehicles = new Vehicles({startTakeover:c=>cityPedestrians.takeCar(c),audio:streetSound, get world() { return world; }, ctrl, get hero() { return hero; }, get rig() { return rig; }, get hud() { return hud; } });
 vehicleSink.add = (c) => vehicles.add(c);
+// v1.0.23 (Atlas, owner: "cars should run out of gas ... blow up if being shot ... or wrecked ... a damage meter and a fuel gauge"): see work\vehicles\
+let gcaCars=null;try{gcaCars=window.installGcaCarSystem?window.installGcaCarSystem({THREE,vehicles,ctrl,scene:()=>scene,camera:()=>camera,rig:()=>rig,get health(){return health;},hurt:(a,f,o)=>hurt(a,f,o),peds:()=>cityPedestrians,sfxGain:()=>settings.data.sfxVolume??.8,gasStations:()=>window.__gcaGas||[],kick:(n)=>{try{rig&&rig.kick&&rig.kick(n);}catch(_){}},crime:(k,p,c)=>{try{if(c&&c.playerCaused&&window.gcaPolice)window.gcaPolice.crime('carBomb',{x:p.x,y:p.y,z:p.z},{loud:true,throttle:1});}catch(e){console.warn('GCA car crime:',e);}},ragdollPed:(p,vx,vy,vz,dmg)=>{const P=cityPedestrians;if(!P.startBody||p.rag)return false;const lethal=dmg>=p.hp;if(!lethal)P.hit(p,Math.ceil(dmg));P.startBody(p,vx,vz,null,false,lethal);return true;}}):null;}catch(e){console.warn("GCA car systems off:",e);}
 ctrl.reset(SPAWN, SPAWN.facing);
 
 // ---------- renderer
@@ -37863,9 +37867,10 @@ function cityAttack(){
     const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
     const dir=sight.point.clone().sub(from).normalize();
     const impact=trace(from,dir,item[4]),to=impact.point;
+    let gcaCarHit=null;try{gcaCarHit=window.gcaCars?.rayCars(from,dir,impact.miss?item[4]:from.distanceTo(to))||null;if(gcaCarHit){to.copy(gcaCarHit.point);impact.victim=null;impact.miss=false;}}catch(e){console.warn('GCA car hit:',e);}   // v1.0.23: cars stop bullets
     if(area){
       const land=()=>{
-        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);rig.kick(.12);
+        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);rig.kick(.12);try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
         for(const t of targets){
           if(t.dead||Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z)>=area)continue;
           hurtOne(t,item[2],new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
@@ -37877,7 +37882,8 @@ function cityAttack(){
     }
     if(i===0)gcaGun.flash(from,G&&G.pistol?.22:.32);
     gcaGun.tracer(from,to,pellets===1&&(G.cls==='sniper'||G.cls==='huntrifle'));
-    if(impact.victim){
+    if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
+    else if(impact.victim){
       const pop=impact.head&&pellets===1;
       hurtOne(impact.victim,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,dir,pop);
     }else if(!impact.miss)gcaGun.impact(to);
@@ -43450,7 +43456,7 @@ const gcaPolice=(()=>{
   const CRIMES={
     assault:{min:1,heat:1,say:'Assault'}, kill:{min:2,heat:3,say:'Murder'}, shots:{min:1,heat:1,say:'Shots fired'},
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun'}, brandish:{min:1,heat:.5,say:'Armed'},
-    carHit:{min:1,heat:1,say:'Hit and run'}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carjack:{min:1,heat:.5,say:'Car theft'},
+    carHit:{min:1,heat:1,say:'Hit and run'}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft'},
     attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)'}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car'},
   };
   const HEAT=[0,.5,4,10,20,34];
@@ -44700,5 +44706,576 @@ return {  };
 
 </script>
 
-<div id="catch-banner" role="status" hidden></div></body>
+<div id="catch-banner" role="status" hidden></div><script id="gca-car-systems">
+/* v1.0.23 (Atlas): car fuel, damage, explosions, gauges. Sources: G:\Game Design\GCA V1\work\vehicles\ */
+/* GCA V1 car gauges (fuel + damage). Atlas, 2026-12-07. Standalone: needs only a DOM.
+   createCarGauges(document) -> { el, set({fuel, damage, ee, low, warn, fire, nav}), show(on), peek(sec), twitch(), tick(dt) } */
+(function (root) {
+'use strict';
+const CSS = `
+#gca-gauges{--gg:132px;--gg-acc:#ffce45;--gg-red:#ff3b1f;position:fixed;z-index:7;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;align-items:flex-end;gap:8px;pointer-events:none;opacity:0;transform:translateY(30px) skewX(-4deg);transition:opacity .35s ease,transform .35s cubic-bezier(.2,.9,.3,1.2);filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+#gca-gauges.on{opacity:1;transform:translateY(0) skewX(-4deg)}
+#gca-gauges .gg{width:var(--gg);height:var(--gg);transform:skewX(4deg)}
+#gca-gauges .gg svg{width:100%;height:100%;display:block;overflow:visible}
+#gca-gauges .gg-dmg{width:calc(var(--gg)*.82);height:calc(var(--gg)*.82)}
+#gca-gauges text{font-family:Impact,'Arial Black','Segoe UI Black',system-ui,sans-serif;font-style:italic}
+#gca-gauges .gg-nav{position:absolute;left:4px;bottom:calc(var(--gg) + 6px);display:none;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:4px;background:linear-gradient(90deg,#16171a,#24252a);border-left:4px solid var(--gg-acc);color:#fff5df;font:italic 800 13px/1.2 Impact,'Arial Black',system-ui,sans-serif;letter-spacing:.04em;transform:skewX(4deg)}
+#gca-gauges .gg-nav.on{display:flex}
+#gca-gauges .gg-nav i{display:inline-block;width:18px;height:18px;transition:transform .2s linear}
+#gca-gauges .gg-fuel.low .needle,#gca-gauges .gg-fuel.low .pump{animation:gg-blink .7s steps(2,start) infinite}
+#gca-gauges .gg-dmg.warn .warn{display:inline}
+#gca-gauges .gg-dmg .warn{display:none}
+#gca-gauges .gg-dmg.fire .warn{animation:gg-blink .4s steps(2,start) infinite}
+#gca-gauges .gg-dmg.fire .face-ring{stroke:#ff3b1f}
+@keyframes gg-blink{50%{opacity:.15}}
+body.touch #gca-gauges{--gg:84px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 70px)}
+body.touch #gca-gauges .gg-nav{bottom:auto;top:calc(var(--gg) + 4px);font-size:11px}
+@media (max-width:700px),(max-height:500px){#gca-gauges{--gg:92px}}
+@media (prefers-reduced-motion:reduce){#gca-gauges{transition:opacity .2s}}
+`;
+const NS = 'http://www.w3.org/2000/svg';
+const pt = (cx, cy, r, deg) => { const a = deg * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+const arc = (cx, cy, r, a0, a1) => { const [x0, y0] = pt(cx, cy, r, a0), [x1, y1] = pt(cx, cy, r, a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${Math.abs(a1 - a0) > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; };
+const FUEL_A = 62;                 // needle swing each side of straight up (E = -62°, F = +62°)
+const DMG_A = 120, DMG_SEG = 12;
+function defs(id) {
+  return `<defs>
+  <radialGradient id="${id}f" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#34363c"/><stop offset=".7" stop-color="#1b1c20"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>
+  <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7078"/><stop offset=".5" stop-color="#2a2c31"/><stop offset="1" stop-color="#55585f"/></linearGradient>
+  <pattern id="${id}c" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#111"/><rect width="3" height="3" fill="#eee"/><rect x="3" y="3" width="3" height="3" fill="#eee"/></pattern>
+  <filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+}
+function bezel(id) {
+  return `<circle cx="60" cy="60" r="58" fill="url(#${id}b)"/><circle class="face-ring" cx="60" cy="60" r="54.5" fill="none" stroke="#ffce45" stroke-width="1.6"/>
+  <circle cx="60" cy="60" r="53" fill="url(#${id}f)"/>`;
+}
+function fuelSvg() {
+  const id = 'ggF', cx = 60, cy = 70, R = 40; let s = defs(id) + bezel(id);
+  s += `<path d="${arc(cx, cy, R, -FUEL_A, FUEL_A)}" fill="none" stroke="#3a3c42" stroke-width="7" stroke-linecap="butt"/>`;
+  s += `<path d="${arc(cx, cy, R, -FUEL_A, -FUEL_A + 18)}" fill="none" stroke="#e0262c" stroke-width="7"/>`;
+  s += `<path d="${arc(cx, cy, R - 6, -FUEL_A, FUEL_A)}" fill="none" stroke="#ffce45" stroke-width="1.3" stroke-dasharray="5 3"/>`;
+  for (let k = 0; k <= 8; k++) {
+    const a = -FUEL_A + k * (2 * FUEL_A / 8), major = k % 2 === 0, [x0, y0] = pt(cx, cy, R + 4, a), [x1, y1] = pt(cx, cy, R - (major ? 9 : 4), a);
+    s += `<line x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${y1.toFixed(2)}" stroke="#f4f1e8" stroke-width="${major ? 3 : 1.6}"/>`;
+  }
+  const [ex, ey] = pt(cx, cy, R - 19, -FUEL_A + 6), [fx, fy] = pt(cx, cy, R - 19, FUEL_A - 6), [hx, hy] = pt(cx, cy, R - 17, 0);
+  s += `<text class="lblE" x="${ex.toFixed(1)}" y="${(ey + 6).toFixed(1)}" text-anchor="middle" font-size="17" fill="#ff4b3a">E</text>`;
+  s += `<text x="${fx.toFixed(1)}" y="${(fy + 6).toFixed(1)}" text-anchor="middle" font-size="17" fill="#f4f1e8">F</text>`;
+  s += `<text x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="#9a9ca3">½</text>`;
+  // pump icon
+  s += `<g class="pump" transform="translate(52 82)" fill="#ffce45"><rect x="0" y="2" width="10" height="13" rx="1.5"/><rect x="2" y="4" width="6" height="4" fill="#1b1c20"/><rect x="-1.5" y="14" width="13" height="2.4" rx="1"/><path d="M10 5h2.4l2.2 2.2v6.2a1.3 1.3 0 0 1-2.6 0v-3.4h-2" fill="none" stroke="#ffce45" stroke-width="1.5"/></g>`;
+  s += `<rect x="38" y="101" width="44" height="6" fill="url(#${id}c)" opacity=".55"/>`;
+  s += `<g class="needle" filter="url(#${id}g)"><polygon points="${cx - 2.2},${cy + 8} ${cx},${cy - R + 3} ${cx + 2.2},${cy + 8}" fill="#ff3b1f"/></g>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="#141518" stroke="#ffce45" stroke-width="2"/>`;
+  return s;
+}
+const lerpC = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+function segColor(k) { const t = k / (DMG_SEG - 1), g = [61, 220, 74], y = [255, 206, 69], r = [255, 45, 45]; const c = t < .5 ? lerpC(g, y, t * 2) : lerpC(y, r, (t - .5) * 2); return `rgb(${c})`; }
+function dmgSvg() {
+  const id = 'ggD', cx = 60, cy = 62, R = 40; let s = defs(id) + bezel(id);
+  const step = 2 * DMG_A / DMG_SEG;
+  for (let k = 0; k < DMG_SEG; k++) s += `<path class="seg" data-c="${segColor(k)}" d="${arc(cx, cy, R, -DMG_A + k * step + 1.6, -DMG_A + (k + 1) * step - 1.6)}" fill="none" stroke="#303237" stroke-width="9"/>`;
+  s += `<text class="pct" x="60" y="70" text-anchor="middle" font-size="22" fill="#f4f1e8">100</text>`;
+  s += `<text x="60" y="84" text-anchor="middle" font-size="9" fill="#9a9ca3" letter-spacing="1">ENGINE</text>`;
+  s += `<g class="warn"><path d="M60 26 L72 47 H48 Z" fill="#ffce45" stroke="#141518" stroke-width="1.5"/><rect x="58.8" y="32" width="2.4" height="8" fill="#141518"/><circle cx="60" cy="43.3" r="1.4" fill="#141518"/></g>`;
+  s += `<rect x="38" y="96" width="44" height="6" fill="url(#${id}c)" opacity=".55"/>`;
+  return s;
+}
+function createCarGauges(doc) {
+  doc = doc || document;
+  if (!doc.getElementById('gca-gauges-css')) { const st = doc.createElement('style'); st.id = 'gca-gauges-css'; st.textContent = CSS; doc.head.appendChild(st); }
+  const el = doc.createElement('div'); el.id = 'gca-gauges'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<div class="gg gg-fuel"><svg viewBox="0 0 120 120" xmlns="${NS}">${fuelSvg()}</svg></div><div class="gg gg-dmg"><svg viewBox="0 0 120 120" xmlns="${NS}">${dmgSvg()}</svg></div>
+  <div class="gg-nav"><i><svg viewBox="0 0 20 20"><path d="M10 1 L17 17 L10 13 L3 17 Z" fill="#ffce45" stroke="#141518" stroke-width="1"/></svg></i><span class="d">GAS</span></div>`;
+  doc.body.appendChild(el);
+  const fuelG = el.querySelector('.gg-fuel'), dmgG = el.querySelector('.gg-dmg'), needle = el.querySelector('.needle'), lblE = el.querySelector('.lblE');
+  const segs = [...el.querySelectorAll('.seg')], pct = el.querySelector('.pct'), nav = el.querySelector('.gg-nav'), navI = nav.querySelector('i'), navD = nav.querySelector('.d');
+  const st = { fuel: 1, shown: 1, vel: 0, twitch: 0, on: false, peek: 0, ee: false, lastLit: -1, lastPct: -1 };
+  function apply() {
+    const a = -FUEL_A + 2 * FUEL_A * Math.max(0, Math.min(1, st.shown)) + st.twitch;
+    needle.setAttribute('transform', `rotate(${a.toFixed(2)} 60 70)`);
+  }
+  const api = {
+    el,
+    set(o) {
+      if (o.fuel != null) st.fuel = o.fuel;
+      if (o.ee != null && o.ee !== st.ee) { st.ee = o.ee; lblE.textContent = o.ee ? 'EE' : 'E'; lblE.setAttribute('font-size', o.ee ? '14' : '17'); }
+      if (o.low != null) fuelG.classList.toggle('low', !!o.low);
+      if (o.damage != null) {
+        const lit = Math.min(DMG_SEG, Math.ceil(o.damage * DMG_SEG - 1e-6)), p = Math.max(0, Math.round((1 - o.damage) * 100));
+        if (lit !== st.lastLit) { st.lastLit = lit; segs.forEach((g, k) => g.setAttribute('stroke', k < lit ? g.dataset.c : '#303237')); }
+        if (p !== st.lastPct) { st.lastPct = p; pct.textContent = p; pct.setAttribute('fill', p < 30 ? '#ff4b3a' : p < 60 ? '#ffce45' : '#f4f1e8'); }
+      }
+      if (o.warn != null) dmgG.classList.toggle('warn', !!o.warn);
+      if (o.fire != null) dmgG.classList.toggle('fire', !!o.fire);
+      if (o.nav !== undefined) {
+        if (!o.nav) nav.classList.remove('on');
+        else { nav.classList.add('on'); navI.style.transform = `rotate(${(o.nav.angle * 180 / Math.PI).toFixed(1)}deg)`; navD.textContent = 'GAS ' + (o.nav.dist >= 1000 ? (o.nav.dist / 1000).toFixed(1) + ' km' : Math.round(o.nav.dist / 10) * 10 + ' m'); }
+      }
+    },
+    show(on) { st.on = !!on; el.classList.toggle('on', st.on || st.peek > 0); },
+    peek(sec) { st.peek = Math.max(st.peek, sec); el.classList.add('on'); },
+    twitch(deg = 9) { st.vel += deg * 22; },
+    snap() { st.shown = st.fuel; apply(); },
+    tick(dt) {
+      dt = Math.min(dt, .1);
+      st.shown += (st.fuel - st.shown) * (1 - Math.exp(-4 * dt));
+      st.vel += (-260 * st.twitch - 9 * st.vel) * dt; st.twitch += st.vel * dt;
+      if (Math.abs(st.twitch) < .01 && Math.abs(st.vel) < .05) st.twitch = st.vel = 0;
+      if (st.peek > 0) { st.peek -= dt; if (st.peek <= 0) { st.peek = 0; el.classList.toggle('on', st.on); } }
+      apply();
+    },
+    _st: st,
+  };
+  apply();
+  return api;
+}
+root.createCarGauges = createCarGauges;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* GCA V1: car fuel, damage, fire, explosions, wrecks, refuelling, and the in-car gauges.
+   Atlas, 2026-12-07. Owner (Levi): "cars should run out of gas after a while requiring you to run to the gas station. Cars should
+   also blow up if being shot a certain amount of times or if being wrecked to a certain point. There should be a damage meter and a
+   fuel gauge that pops up on the hud when you get in the car, the fuel gauge should look like a classic circular gauge with F and E".
+   Needs createCarGauges (gca_car_hud.js). All sounds are synthesised with Web Audio here (no recordings, so no licence).
+   installGcaCarSystem(ctx) patches one Vehicles instance in place and returns the API (window.gcaCars).
+   ctx: { THREE, vehicles, scene(), camera(), ctrl, rig(), health, hurt(amount, fromAngle, opts), peds() -> {people, hit},
+          sfxGain() -> 0..1, gasStations() -> [{x,z,y,hw,hd,yaw}], crime?(kind,pos), ragdollPed?(p,vx,vy,vz), ragdollPlayer?(vx,vy,vz),
+          kick?(n), paused?() -> bool } */
+(function (root) {
+'use strict';
+const CFG = {
+  fuel: {
+    parkedMin: .25, parkedMax: 1, trafficMin: .30, trafficMax: 1,
+    idle: .0004,        // tank fraction per second with the engine running (~42 min idling)
+    throttle: .0010,    // extra per second at full throttle
+    perMeter: .00007,   // per metre driven (1 full tank ≈ 14 km at a steady cruise)
+    boostMul: 1.6,      // throttle burn while boosting
+    low: .12,           // warning: flashing needle + chime
+    sputter: .03,       // below this the engine stumbles under throttle
+    chimeEvery: 25,
+    refuelRate: 1 / 4.5,   // tank per second at the pump (empty -> full in 4.5 s)
+    refuelMaxSpeed: 1.0, refuelMargin: 3,
+  },
+  ee: { min: .02, max: .04, cap: .25, minAir: .12 },
+  dmg: {
+    hp: 100, crashMin: 4, crashK: .12,   // crash damage = crashK * (closing speed - crashMin)^2  (m/s)
+    bulletK: .22, explosiveK: 3,        // bullet damage = weapon damage * bulletK; explosive weapons * explosiveK
+    smoke: 70, heavy: 40, fire: 15,     // % of the vehicle's max HP: light smoke, heavy black smoke, fire (instant is % too)
+    fuseMin: 5, fuseMax: 8, instant: -40,
+  },
+  // per-vehicle-class overrides (any vehicle: set c.vclass, or it is guessed from c.family / size). hp = max HP, burn = fuel use x, tank: fuel-gauge
+  // label; bikes are lighter, burn less and catch fire sooner. A later driving / motorcycle release can add classes here or call gcaCars.setClass(c, name).
+  classes: { car: { hp: 100, burn: 1 }, sports: { hp: 90, burn: 1.25 }, truck: { hp: 160, burn: 1.5 }, bus: { hp: 180, burn: 1.6 }, bike: { hp: 60, burn: .55 }, dirtbike: { hp: 55, burn: .6 }, police: { hp: 130, burn: 1.1 } },
+  blast: { radius: 9, carGap: 6.5, carDmg: 160, pedDmg: 150, playerMax: .85, push: 9, maxWrecks: 8, wreckFar: 150 },
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function installGcaCarSystem(ctx) {
+  const THREE = ctx.THREE, V = ctx.vehicles;
+  const scene = () => ctx.scene(), camera = () => ctx.camera(), ctrl = ctx.ctrl;
+  const gauges = root.createCarGauges ? root.createCarGauges(document) : null;
+  const S = { refuel: null, wasGrounded: true, airT: 0, lowChimeT: 0, wasLow: false, lastDriving: null, wrecks: [], time: 0, failed: false };
+
+  // ---------- per-car state
+  function vclass(c) {
+    if (c.vclass && CFG.classes[c.vclass]) return c.vclass;
+    const n = String((c.family || '') + ' ' + (c.name || '') + ' ' + (c.carId || '')).toLowerCase();
+    if (/dirt/.test(n)) return 'dirtbike';
+    if (/bike|motor|moto|scooter/.test(n) || (c.wid && c.wid < 1.1)) return 'bike';
+    if (/police|cop/.test(n)) return 'police';
+    if (/bus/.test(n) || c.len > 9) return 'bus';
+    if (/truck|van|lorry|bulldozer|fire/.test(n) || c.len > 6.2) return 'truck';
+    if (/sport|race|super/.test(n)) return 'sports';
+    return 'car';
+  }
+  function ensure(c) {
+    if (c._gcaInit) return c;
+    c._gcaInit = true;
+    c.fuel = c.ambient ? rnd(CFG.fuel.trafficMin, CFG.fuel.trafficMax) : rnd(CFG.fuel.parkedMin, CFG.fuel.parkedMax);
+    const K = vclass(c); c.vclass = K; c.maxHp = CFG.classes[K].hp; c.burnMul = CFG.classes[K].burn;
+    c.hp = c.maxHp; c.burning = false; c.fuse = 0; c.wrecked = false; c.eeGlitch = false; c.eeJumps = 0; c.emit = 0; c.lastHit = null; c.playerCaused = false;
+    return c;
+  }
+  function carHeight(c) {
+    if (c._hgt) return c._hgt;
+    try { const b = new THREE.Box3().setFromObject(c.obj); c._hgt = clamp(b.max.y - b.min.y, .9, 4); } catch (_) { c._hgt = 1.5; }
+    return c._hgt;
+  }
+  function hood(c, out) {
+    const f = c.len * .36;
+    return (out || new THREE.Vector3()).set(c.x + Math.sin(c.heading) * f, c.y + carHeight(c) * .72, c.z + Math.cos(c.heading) * f);
+  }
+
+  // ---------- Web Audio (synthesised)
+  let AC = null, master = null, noiseB = null;
+  function ac() {
+    try {
+      if (!AC) { const C = root.AudioContext || root.webkitAudioContext; if (!C) return null; AC = new C(); master = AC.createGain(); master.connect(AC.destination); }
+      if (AC.state === 'suspended') AC.resume().catch(() => {});
+      master.gain.value = clamp(ctx.sfxGain ? ctx.sfxGain() : .8, 0, 1);
+      return AC.state === 'closed' ? null : AC;
+    } catch (_) { return null; }
+  }
+  function noise() {
+    if (noiseB) return noiseB;
+    const n = AC.sampleRate * 3; noiseB = AC.createBuffer(1, n, AC.sampleRate); const d = noiseB.getChannelData(0);
+    let b = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b = (b + .02 * w) / 1.02; d[i] = w * .6 + b * 3; }
+    return noiseB;
+  }
+  function env(g, t0, a, peak, dec) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
+  function tone(type, f0, f1, t0, dur, peak, dest) {
+    const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    env(g, t0, .008, peak, dur); o.connect(g); g.connect(dest || master); o.start(t0); o.stop(t0 + dur + .05);
+  }
+  function burst(t0, dur, peak, type, freq, q, dest) {
+    const s = AC.createBufferSource(); s.buffer = noise(); const f = AC.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t0); f.Q.value = q || 1;
+    const g = AC.createGain(); env(g, t0, .005, peak, dur); s.connect(f); f.connect(g); g.connect(dest || master); s.start(t0, Math.random() * 2); s.stop(t0 + dur + .05);
+    return f;
+  }
+  const SND = {
+    chime() { if (!ac()) return; const t = AC.currentTime; tone('sine', 988, 988, t, .22, .16); tone('sine', 740, 740, t + .24, .32, .16); },
+    sputter() { if (!ac()) return; const t = AC.currentTime; for (let i = 0; i < 4; i++) burst(t + i * .11 + Math.random() * .04, .07, .35, 'lowpass', 260, 2); },
+    die() { if (!ac()) return; const t = AC.currentTime; const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(58, t); o.frequency.exponentialRampToValueAtTime(18, t + 1.3);
+      f.type = 'lowpass'; f.frequency.value = 220; env(g, t, .02, .3, 1.3); o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 1.4); SND.sputter(); },
+    glug() { if (!ac()) return; const t = AC.currentTime; tone('sine', 240, 110, t, .11, .22); tone('sine', 200, 95, t + .13, .12, .16); },
+    pump() { if (!ac()) return; const t = AC.currentTime; burst(t, .16, .05, 'bandpass', 900, 3); tone('sine', 170, 150, t, .1, .05); },
+    ping(dist) { if (!ac()) return; const t = AC.currentTime, k = 1 / (1 + dist / 15); tone('triangle', rnd(1900, 2700), 1500, t, .09, .12 * k); burst(t, .05, .08 * k, 'highpass', 3000, 1); },
+    boom(dist) {
+      if (!ac()) return; const t = AC.currentTime, k = clamp(1 / (1 + dist / 30), .05, 1);
+      const comp = AC.createDynamicsCompressor(); comp.connect(master);
+      const f = burst(t, 2.6, .9 * k, 'lowpass', 2400, .7, comp); f.frequency.exponentialRampToValueAtTime(140, t + 2.2);
+      tone('sine', 85, 28, t, .9, 1.0 * k, comp);
+      for (let i = 0; i < 10; i++) burst(t + .15 + Math.random() * 1.6, .03, .25 * k * Math.random(), 'highpass', 2500, 1, comp);
+    },
+  };
+
+  // ---------- particles (sprites from one soft texture)
+  let tex = null; const parts = [], pool = [];
+  function texture() {
+    if (tex) return tex;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); tex = new THREE.CanvasTexture(cv); return tex;
+  }
+  const MAXP = 260;
+  function emit(kind, pos, o = {}) {
+    if (parts.length >= MAXP) return;
+    const sc = scene(); if (!sc) return;
+    let sp = pool.pop();
+    if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture(), transparent: true, depthWrite: false })); sp.renderOrder = 3; }
+    const m = sp.material, fire = kind === 'fire' || kind === 'spark';
+    m.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; m.needsUpdate = true;
+    const p = { sp, kind, life: o.life || 1, max: o.life || 1, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, s0: o.size || 1, grow: o.grow || 0, a0: o.alpha ?? 1, buoy: o.buoy ?? 0, drag: o.drag ?? 1.2, col: o.col || null };
+    sp.position.copy(pos); sp.scale.setScalar(p.s0); m.opacity = p.a0; m.rotation = Math.random() * 6.28;
+    if (kind === 'smoke') m.color.setRGB(o.shade ?? .8, o.shade ?? .8, o.shade ?? .8); else if (kind === 'spark') m.color.setRGB(1, .85, .4); else m.color.setRGB(1, .9, .6);
+    sc.add(sp); parts.push(p);
+  }
+  function stepParts(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.life -= dt;
+      if (p.life <= 0) { p.sp.parent && p.sp.parent.remove(p.sp); pool.push(p.sp); parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+      const t = 1 - p.life / p.max, sp = p.sp, k = Math.exp(-p.drag * dt);
+      p.vx *= k; p.vz *= k; p.vy = p.vy * k + (p.kind === 'spark' ? -9.8 : p.buoy) * dt;
+      sp.position.x += p.vx * dt; sp.position.y += p.vy * dt; sp.position.z += p.vz * dt;
+      sp.scale.setScalar(p.s0 + p.grow * t);
+      if (p.kind === 'fire') { const c = sp.material.color; c.setRGB(1, clamp(.9 - t * 1.1, .15, 1), clamp(.6 - t * 1.4, 0, 1)); sp.material.opacity = p.a0 * (1 - t) * (t < .1 ? t * 10 : 1); }
+      else if (p.kind === 'smoke') sp.material.opacity = p.a0 * Math.sin(Math.PI * Math.min(1, t * 1.15)) ;
+      else sp.material.opacity = p.a0 * (1 - t);
+    }
+  }
+  // flashes, rings, fireballs, debris, scorch marks
+  const fx = [];
+  function addFx(o) { scene()?.add(o.obj); fx.push(o); }
+  function stepFx(dt) {
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i]; f.t += dt; const u = f.t / f.dur;
+      if (u >= 1) { f.obj.parent && f.obj.parent.remove(f.obj); f.obj.geometry?.dispose?.(); f.obj.material?.dispose?.(); fx.splice(i, 1); continue; }
+      f.step(u, dt);
+    }
+  }
+  let ringGeo = null, ballGeo = null, chunkGeo = null, scorchGeo = null;
+  function blastFx(pos) {
+    const L = new THREE.PointLight(0xffa040, 4000, 70, 2); L.position.copy(pos).y += 1.5;
+    addFx({ obj: L, t: 0, dur: .7, step: (u) => { L.intensity = 4000 * Math.pow(1 - u, 2); } });
+    ballGeo = ballGeo || new THREE.SphereGeometry(1, 20, 14);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ball = new THREE.Mesh(ballGeo, bm); ball.position.copy(pos).y += 1;
+    addFx({ obj: ball, t: 0, dur: .65, step: (u) => { ball.scale.setScalar(1 + 5.5 * Math.sqrt(u)); bm.opacity = (1 - u) * .95; bm.color.setRGB(1, .75 - .5 * u, .3 - .3 * u); } });
+    ringGeo = ringGeo || new THREE.RingGeometry(.85, 1, 48).rotateX(-Math.PI / 2);
+    const rm = new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeo, rm); ring.position.copy(pos).y += .25;
+    addFx({ obj: ring, t: 0, dur: .5, step: (u) => { ring.scale.setScalar(1 + 17 * u); rm.opacity = .85 * (1 - u); } });
+    chunkGeo = chunkGeo || new THREE.BoxGeometry(.28, .12, .38);
+    for (let i = 0; i < 9; i++) {
+      const cm = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 1, transparent: true });
+      const ch = new THREE.Mesh(chunkGeo, cm); ch.position.copy(pos).y += 1;
+      const a = Math.random() * 6.28, v = rnd(5, 11), vel = { x: Math.cos(a) * v, y: rnd(6, 12), z: Math.sin(a) * v }, spin = { x: rnd(-9, 9), y: rnd(-9, 9) }, floor = pos.y + .06;
+      addFx({ obj: ch, t: 0, dur: 3.2, step: (u, dt) => {
+        if (ch.position.y > floor || vel.y > 0) { vel.y -= 18 * dt; ch.position.x += vel.x * dt; ch.position.y += vel.y * dt; ch.position.z += vel.z * dt; ch.rotation.x += spin.x * dt; ch.rotation.y += spin.y * dt; }
+        if (ch.position.y < floor) { ch.position.y = floor; vel.y = Math.abs(vel.y) > 2 ? -vel.y * .3 : 0; vel.x *= .5; vel.z *= .5; }
+        cm.opacity = u > .8 ? (1 - u) * 5 : 1; } });
+    }
+    for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, v = rnd(2, 7); emit('fire', pos.clone().setY(pos.y + 1 + Math.random()), { life: rnd(.5, 1.1), vx: Math.cos(a) * v, vy: rnd(2, 6), vz: Math.sin(a) * v, size: rnd(1.6, 3), grow: 3, alpha: 1, drag: 2.2, buoy: 2 }); }
+    for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = rnd(1, 4); emit('smoke', pos.clone().setY(pos.y + 1.5 + Math.random() * 2), { life: rnd(2.5, 4.5), vx: Math.cos(a) * v, vy: rnd(2, 5), vz: Math.sin(a) * v, size: rnd(2, 3.5), grow: 6, alpha: .75, shade: rnd(.06, .16), drag: .9, buoy: .6 }); }
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, v = rnd(6, 14); emit('spark', pos.clone().setY(pos.y + 1), { life: rnd(.5, 1.1), vx: Math.cos(a) * v, vy: rnd(4, 10), vz: Math.sin(a) * v, size: .25, alpha: 1, drag: .4 }); }
+    scorchGeo = scorchGeo || new THREE.CircleGeometry(2.8, 28).rotateX(-Math.PI / 2);
+    const sm = new THREE.MeshBasicMaterial({ color: 0x050403, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const sc = new THREE.Mesh(scorchGeo, sm); sc.position.copy(pos).y += .03;
+    addFx({ obj: sc, t: 0, dur: 90, step: (u) => { sm.opacity = .6 * (u > .85 ? (1 - u) / .15 : 1); } });
+  }
+
+  // ---------- damage, fire, explosions
+  function damage(c, amount, kind, byPlayer) {
+    ensure(c);
+    if (c.wrecked || !(amount > 0)) return;
+    c.hp -= amount; c.lastHit = kind || 'hit'; if (byPlayer) c.playerCaused = true;
+    const f = c.hp / c.maxHp;
+    if (f <= CFG.dmg.instant / 100) { explode(c); return; }
+    if (f <= CFG.dmg.fire / 100 && !c.burning) { c.burning = true; c.fuse = rnd(CFG.dmg.fuseMin, CFG.dmg.fuseMax); if (c.ambient) c.cruise = 0; }
+  }
+  function burnMaterials(c) {
+    c.obj.traverse((n) => {
+      if (!n.isMesh || !n.material) return;
+      const fix = (m) => { m = m.clone(); if (m.color) m.color.setRGB(.028, .025, .022); if ('envMapIntensity' in m) m.envMapIntensity = .25; if (m.emissive) m.emissive.setRGB(0, 0, 0); if ('roughness' in m) m.roughness = 1; if ('metalness' in m) m.metalness = .15; if (m.transparent) m.opacity = Math.min(m.opacity, .35); return m; };
+      n.material = Array.isArray(n.material) ? n.material.map(fix) : fix(n.material);
+    });
+  }
+  function explode(c) {
+    ensure(c); if (c.wrecked) return;
+    c.wrecked = true; c.burning = false; c.hp = Math.min(c.hp, 0); c.fuel = 0; c.noTraffic = true; c.ambient = false; c.traffic = false; c.path = null; c.cruise = 0;
+    c.speed = c.speed * .3; c.vx *= .3; c.vz *= .3; c.coasting = Math.hypot(c.vx, c.vz) > .2; c.hop = 0; c.wreckT = 0;
+    const pos = new THREE.Vector3(c.x, c.y, c.z);
+    const P = ctrl.pos, dist = Math.hypot(P.x - c.x, P.y - c.y, P.z - c.z);
+    try { burnMaterials(c); } catch (e) { console.warn('[GCA cars] burn', e); }
+    blastFx(pos); SND.boom(dist); ctx.kick && ctx.kick(clamp(.5 - dist / 60, .05, .5));
+    S.wrecks.push(c);
+    const B = CFG.blast;
+    // the player
+    if (V.driving === c) {
+      V.exit(true);
+      ctx.hurt && ctx.hurt(ctx.health.max * 1.5, null, { noShield: true, explosion: true });
+    } else if (dist < B.radius && !ctx.health.dead) {
+      const k = 1 - dist / B.radius;
+      ctx.hurt && ctx.hurt(Math.max(1, ctx.health.max * B.playerMax * k), Math.atan2(c.x - P.x, c.z - P.z), { noShield: true, explosion: true });
+      const nx = (P.x - c.x) / (dist || 1), nz = (P.z - c.z) / (dist || 1);
+      if (ctx.ragdollPlayer) { try { ctx.ragdollPlayer(nx * B.push * k, 4 + 4 * k, nz * B.push * k); } catch (_) {} }
+      else if (!V.driving && ctrl.vel) { ctrl.vel.x += nx * B.push * k; ctrl.vel.z += nz * B.push * k; ctrl.vel.y = Math.max(ctrl.vel.y || 0, 3 + 4 * k); ctrl.grounded = false; }
+    }
+    // pedestrians
+    const peds = ctx.peds && ctx.peds();
+    if (peds) for (const p of peds.people) {
+      if (p.dead && !p.rag) continue;
+      const d = Math.hypot(p.x - c.x, p.z - c.z); if (d > B.radius || Math.abs(p.y - c.y) > 3) continue;
+      const k = 1 - d / B.radius, nx = (p.x - c.x) / (d || 1), nz = (p.z - c.z) / (d || 1);
+      let done = false;
+      if (ctx.ragdollPed) { try { done = ctx.ragdollPed(p, nx * B.push * k * 1.3, 4 + 5 * k, nz * B.push * k * 1.3, B.pedDmg * k) !== false; } catch (e) { console.warn('[GCA cars] ped ragdoll', e); } }
+      if (!done && !p.dead) peds.hit(p, Math.ceil(B.pedDmg * k));
+    }
+    // other cars (chain reactions)
+    for (const o of V.list) {
+      if (o === c || o.wrecked) continue;
+      const d = Math.hypot(o.x - c.x, o.z - c.z), k = clamp(1 - Math.max(0, d - 2.5) / B.carGap, 0, 1); if (k <= 0) continue;   // bumper to bumper (~5 m) -> heavy smoke / fire
+      damage(o, B.carDmg * k, 'blast', c.playerCaused);
+      if (V.jolt) { const nx = (o.x - c.x) / (d || 1), nz = (o.z - c.z) / (d || 1); try { origJolt.call(V, o, nx, nz, 12 * k, { x: o.x, z: o.z }); } catch (_) {} }
+    }
+    ctx.crime && ctx.crime('car_explosion', pos, c);
+    // keep the number of wrecks bounded
+    if (S.wrecks.length > CFG.blast.maxWrecks) {
+      S.wrecks.sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z));
+      const far = S.wrecks[0];
+      if (Math.hypot(far.x - P.x, far.z - P.z) > 60) removeCar(far);
+    }
+  }
+  function removeCar(c) {
+    const i = V.list.indexOf(c); if (i >= 0) V.list.splice(i, 1);
+    c.obj.parent && c.obj.parent.remove(c.obj);
+    const w = S.wrecks.indexOf(c); if (w >= 0) S.wrecks.splice(w, 1);
+  }
+
+  // ---------- bullets: ray against car boxes (call from the weapon code)
+  const _o = new THREE.Vector3(), _d = new THREE.Vector3();
+  function rayCars(origin, dir, maxDist) {
+    let best = null;
+    for (const c of V.list) {
+      if (c === V.driving) continue;
+      const dx = origin.x - c.x, dz = origin.z - c.z;
+      if (Math.hypot(dx, dz) > maxDist + c.len) continue;
+      const s = Math.sin(c.heading), co = Math.cos(c.heading), h = carHeight(c);
+      // into the car's frame: a = along (forward), b = side, y up from c.y
+      const oa = dx * s + dz * co, ob = dx * co - dz * s, oy = origin.y - c.y;
+      const da = dir.x * s + dir.z * co, db = dir.x * co - dir.z * s, dy = dir.y;
+      let t0 = 0, t1 = maxDist;
+      const slab = (o, d, lo, hi) => { if (Math.abs(d) < 1e-9) return o >= lo && o <= hi; let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); return t0 <= t1; };
+      if (!slab(oa, da, -c.len * .5, c.len * .5) || !slab(ob, db, -c.wid * .5, c.wid * .5) || !slab(oy, dy, .05, h + .05)) continue;
+      if (!best || t0 < best.dist) best = { car: c, dist: t0 };
+    }
+    if (best) best.point = new THREE.Vector3(origin.x + dir.x * best.dist, origin.y + dir.y * best.dist, origin.z + dir.z * best.dist);
+    return best;
+  }
+  function bullet(c, weaponDamage, point, explosive) {
+    ensure(c); if (c.wrecked) return;
+    damage(c, weaponDamage * (explosive ? CFG.dmg.explosiveK : CFG.dmg.bulletK), explosive ? 'blast' : 'bullet', true);
+    if (point) { for (let i = 0; i < 4; i++) emit('spark', point, { life: rnd(.15, .35), vx: rnd(-3, 3), vy: rnd(1, 4), vz: rnd(-3, 3), size: .18, alpha: 1, drag: 1 }); SND.ping(Math.hypot(point.x - ctrl.pos.x, point.z - ctrl.pos.z)); }
+  }
+  function blastAt(pos, radius, weaponDamage) {   // grenades / RPG / C4: damage every car in the area
+    for (const c of V.list) { const d = Math.hypot(c.x - pos.x, c.z - pos.z) - c.len * .3; if (d < radius) damage(c, weaponDamage * CFG.dmg.explosiveK * clamp(1 - d / radius, .3, 1), 'blast', true); }
+  }
+
+  // ---------- gas stations
+  function stationNear(x, z, margin = 0) {
+    const L = (ctx.gasStations && ctx.gasStations()) || [];
+    for (const g of L) { const dx = x - g.x, dz = z - g.z, s = Math.sin(g.yaw || 0), c = Math.cos(g.yaw || 0); const lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < g.hw + margin && Math.abs(lz) < g.hd + margin) return g; }
+    return null;
+  }
+  function nearestStation(x, z) {
+    let best = null, bd = Infinity; for (const g of ((ctx.gasStations && ctx.gasStations()) || [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < bd) { bd = d; best = g; } }
+    return best && { g: best, dist: bd };
+  }
+
+  // ---------- patches on the Vehicles instance
+  const origAdd = V.add.bind(V), origAdvance = V.advance, origJolt = V.jolt, origInteraction = V.interaction.bind(V), origNearest = V.nearest.bind(V), origEnter = V.enter.bind(V), origUpdate = V.update.bind(V);
+  V.add = function (c) { const car = origAdd(c); car._gcaInit = false; ensure(car); return car; };
+  for (const c of V.list) ensure(c);
+  const NOINPUT = {};
+  V.advance = function (c, f, dt) {
+    try {
+      ensure(c);
+      if (c.wrecked) f = NOINPUT;
+      else if (c === this.driving) {
+        let gas = clamp(f.carGas ?? f.moveY ?? 0, -1, 1);
+        const fwd = c.vx * Math.sin(c.heading) + c.vz * Math.cos(c.heading), sp = Math.hypot(c.vx, c.vz);
+        const braking = gas * fwd < -.4;
+        if (c.fuel <= 0) { if (!braking) gas = 0; f = Object.assign({}, f, { carGas: gas, carBoost: false }); }
+        else {
+          if (c.fuel < CFG.fuel.sputter && gas > 0 && !braking) { const t = S.time; if (Math.sin(t * 11.3) + Math.sin(t * 6.1 + 1) > .7) { gas *= .1; if (!c._sp) { c._sp = true; SND.sputter(); } } else c._sp = false; }
+          const boost = !!f.carBoost && gas > .1;
+          const burn = ((CFG.fuel.idle + CFG.fuel.throttle * Math.abs(braking ? 0 : gas) * (boost ? CFG.fuel.boostMul : 1)) * dt + CFG.fuel.perMeter * sp * dt) * (c.burnMul || 1);
+          c.fuel = Math.max(0, c.fuel - (S.refuel ? 0 : burn));
+          if (c.fuel <= 0) { c.fuel = 0; c.eeGlitch = true; SND.die(); }
+          f = Object.assign({}, f, { carGas: gas });
+        }
+      }
+    } catch (e) { console.warn('[GCA cars] advance', e); }
+    const r = origAdvance.call(this, c, f, dt);
+    if (c === this.driving && c._gcaInit && c.fuel <= 0) {   // a dead engine drags: coast down in roughly 10 s from city speed
+      const sp = Math.hypot(c.vx, c.vz); if (sp > 1e-3) { const k = Math.max(0, sp - 1.6 * dt) / sp; c.vx *= k; c.vz *= k; c.speed *= k; }
+    }
+    return r;
+  };
+  V.jolt = function (c, nx, nz, strength, point) {
+    const r = origJolt.call(this, c, nx, nz, strength, point);
+    try { if (strength > CFG.dmg.crashMin) { const D = this.driving; damage(c, CFG.dmg.crashK * Math.pow(strength - CFG.dmg.crashMin, 2), 'crash', !!D && Math.hypot(c.x - D.x, c.z - D.z) < 8); } } catch (e) { console.warn('[GCA cars] jolt', e); }
+    return r;
+  };
+  V.nearest = function (P) {
+    const c = origNearest(P); if (c && c.wrecked) {   // look past a wreck for a usable car
+      const list = this.list; this.list = list.filter((o) => !o.wrecked); try { return origNearest(P); } finally { this.list = list; }
+    }
+    return c;
+  };
+  V.enter = function (c) { const r = origEnter(c); try { ensure(c); if (c.fuel > 0) c.eeGlitch = false; if (gauges) gauges.snap(); } catch (_) {} return r; };
+  V.interaction = function (P) {
+    const c = this.driving;
+    try {
+      if (c && !c.wrecked) {
+        if (S.refuel && S.refuel.car === c) return { label: 'Stop refueling', run: () => { S.refuel = null; } };
+        if (c.fuel < .97 && Math.hypot(c.vx, c.vz) < CFG.fuel.refuelMaxSpeed && stationNear(c.x, c.z, CFG.fuel.refuelMargin))
+          return { label: 'Refuel', run: () => { S.refuel = { car: c, t: 0 }; } };
+      }
+    } catch (e) { console.warn('[GCA cars] interaction', e); }
+    return origInteraction(P);
+  };
+  V.update = function (dt, look) { origUpdate(dt, look); try { tick(dt); } catch (e) { if (!S.failed) console.warn('[GCA cars] paused:', e); S.failed = true; } };
+
+  // ---------- every frame
+  const _v = new THREE.Vector3();
+  function tick(dt) {
+    dt = Math.min(dt, .1); S.time += dt;
+    const cam = camera(), cp = cam ? cam.position : ctrl.pos, P = ctrl.pos, d = V.driving;
+    // refuelling
+    if (S.refuel) {
+      const r = S.refuel, c = r.car;
+      if (c !== d || c.wrecked || Math.hypot(c.vx, c.vz) > CFG.fuel.refuelMaxSpeed + .5 || !stationNear(c.x, c.z, CFG.fuel.refuelMargin + 1)) S.refuel = null;
+      else { r.t += dt; c.fuel = Math.min(1, c.fuel + CFG.fuel.refuelRate * dt); if (c.fuel > 0) c.eeGlitch = false; if ((r.t % .35) < dt) SND.pump(); if (c.fuel >= 1) { S.refuel = null; SND.chime(); } }
+    }
+    // smoke, fire, fuses, wreck hop
+    for (const c of V.list) {
+      ensure(c);
+      if (c.wrecked) {
+        if (c.wreckT < 30) { c.wreckT += dt; const near = Math.hypot(c.x - cp.x, c.z - cp.z) < 110; if (near && Math.random() < dt * (c.wreckT < 8 ? 9 : 3)) emit('smoke', hood(c, _v).setY(c.y + carHeight(c) * .6), { life: rnd(2.5, 4), vx: rnd(-.3, .3), vy: rnd(1.2, 2.2), vz: rnd(-.3, .3), size: rnd(.8, 1.4), grow: 4, alpha: .55, shade: .08, buoy: .3 });
+          if (c.wreckT < 6 && near && Math.random() < dt * 14) emit('fire', hood(c, _v).setY(c.y + carHeight(c) * .55), { life: rnd(.4, .8), vx: rnd(-.4, .4), vy: rnd(1.5, 3), vz: rnd(-.4, .4), size: rnd(.6, 1.2), grow: .6, alpha: .9, buoy: 1 }); }
+        if (c.hop < .7) { c.hop += dt; const u = Math.min(1, c.hop / .7); c.obj.position.y = c.y + 1.3 * Math.sin(Math.PI * u); c.obj.rotation.z = (c._tilt ??= rnd(-.25, .25)) * Math.sin(Math.PI * u); if (u >= 1) V._place(c); }
+        continue;
+      }
+      if (c.burning) { c.fuse -= dt; if (c.fuse <= 0) { explode(c); continue; } }
+      if (c.hp > CFG.dmg.smoke / 100 * c.maxHp) continue;
+      if (Math.hypot(c.x - cp.x, c.z - cp.z) > 110) continue;
+      const stage = c.burning ? 3 : c.hp <= CFG.dmg.heavy / 100 * c.maxHp ? 2 : 1, h = hood(c, _v);
+      const rate = stage === 1 ? 4 : stage === 2 ? 11 : 16;
+      c.emit += dt * rate;
+      while (c.emit >= 1) { c.emit -= 1;
+        if (stage === 1) emit('smoke', h, { life: rnd(1.6, 2.4), vx: rnd(-.25, .25) - c.vx * .3, vy: rnd(.9, 1.6), vz: rnd(-.25, .25) - c.vz * .3, size: rnd(.35, .55), grow: 1.8, alpha: .32, shade: rnd(.72, .85), buoy: .2 });
+        else emit('smoke', h, { life: rnd(2, 3.2), vx: rnd(-.3, .3) - c.vx * .3, vy: rnd(1.3, 2.3), vz: rnd(-.3, .3) - c.vz * .3, size: rnd(.5, .8), grow: 3, alpha: .62, shade: rnd(.05, .14), buoy: .3 });
+      }
+      if (stage === 3) { c.fireEmit = (c.fireEmit || 0) + dt * 34; while (c.fireEmit >= 1) { c.fireEmit -= 1; emit('fire', h.clone().add({ x: rnd(-.45, .45), y: rnd(-.25, .05), z: rnd(-.45, .45) }), { life: rnd(.4, .8), vx: rnd(-.3, .3) - c.vx * .4, vy: rnd(1.6, 3.2), vz: rnd(-.3, .3) - c.vz * .4, size: rnd(.7, 1.3), grow: .6, alpha: .95, buoy: 1.4, drag: 1.5 }); } }
+    }
+    stepParts(dt); stepFx(dt);
+    // wrecks far away go
+    for (const w of [...S.wrecks]) if (w.wreckT > 30 && Math.hypot(w.x - P.x, w.z - P.z) > CFG.blast.wreckFar && S.wrecks.length > 3) removeCar(w);
+
+    if (!d) {
+      const g = !!ctrl.grounded;
+      if (!g) S.airT += dt;
+      else {
+        if (!S.wasGrounded && S.airT >= CFG.ee.minAir) {
+          for (const c of V.list) {
+            if (!c.eeGlitch || c.wrecked || c.fuel >= CFG.ee.cap) continue;
+            const dx = P.x - c.x, dz = P.z - c.z, a = dx * Math.sin(c.heading) + dz * Math.cos(c.heading), b = dx * Math.cos(c.heading) - dz * Math.sin(c.heading);
+            if (Math.abs(a) < c.len * .5 + .15 && Math.abs(b) < c.wid * .5 + .15 && P.y > c.y + .5 && P.y < c.y + carHeight(c) + .6) {
+              c.fuel = Math.min(CFG.ee.cap, c.fuel + rnd(CFG.ee.min, CFG.ee.max)); c.eeJumps = (c.eeJumps || 0) + 1;
+              SND.glug(); if (gauges) { gauges.set({ fuel: c.fuel, ee: false, low: true, damage: 1 - clamp(c.hp / c.maxHp, 0, 1) }); gauges.peek(1.6); gauges.twitch(10); }
+              S.peekCar = c; break;
+            }
+          }
+        }
+        S.airT = 0;
+      }
+      S.wasGrounded = g;
+    } else { S.wasGrounded = true; S.airT = 0; }
+    // HUD
+    if (gauges) {
+      const c = d || (S.peekCar && gauges._st.peek > 0 ? S.peekCar : null);
+      gauges.show(!!d && !d.wrecked);
+      if (c) {
+        const low = c.fuel < CFG.fuel.low;
+        let nav = null;
+        if (d && low) { const n = nearestStation(c.x, c.z); const rig = ctx.rig && ctx.rig(); if (n && n.dist > 25) nav = { angle: -(Math.atan2(n.g.x - c.x, n.g.z - c.z) - (rig ? rig.yaw : c.heading)), dist: n.dist }; }
+        gauges.set({ fuel: c.fuel, ee: c.fuel <= 0, low, damage: 1 - clamp(c.hp / c.maxHp, 0, 1), warn: c.hp <= CFG.dmg.smoke / 100 * c.maxHp, fire: c.burning, nav });
+        if (d) {
+          if (low && !c.wrecked && c.fuel > 0) { S.lowChimeT -= dt; if (!S.wasLow || S.lowChimeT <= 0) { SND.chime(); S.lowChimeT = CFG.fuel.chimeEvery; } }
+          S.wasLow = low;
+          if (d !== S.lastDriving) gauges.snap();
+        }
+      }
+      S.lastDriving = d;
+      gauges.tick(dt);
+    }
+  }
+  const api = {
+    CFG, gauges, ensure, vclass, setClass: (c, k) => { if (!CFG.classes[k]) return false; const f = c.hp / (c.maxHp || 100); c.vclass = k; c.maxHp = CFG.classes[k].hp; c.burnMul = CFG.classes[k].burn; c.hp = f * c.maxHp; return true; }, damage, explode, bullet, rayCars, blastAt, stationNear, nearestStation, removeCar,
+    engineDead: (c) => !!c && (c.wrecked || (c._gcaInit && c.fuel <= 0)),
+    refueling: () => !!S.refuel,
+    _S: S, _parts: parts, _fx: fx, _SND: SND,
+  };
+  root.gcaCars = api;
+  return api;
+}
+root.installGcaCarSystem = installGcaCarSystem;
+root.GCA_CAR_CFG = CFG;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+</body>
 </html>
