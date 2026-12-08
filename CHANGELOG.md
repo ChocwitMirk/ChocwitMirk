@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 23:20 ET — Claude 4 — Looting Legends v0.7.164
+- `games/looting-legends-playtest/index.html` → v0.7.164: the seven studio hairstyles from GCA V1 (Atlas's shared hair) in the Lab › Hair menu. New `assets/hair/hair_*.glb` (7 files, 4.4 MB, copies of `G:\Game Design\shared\hair\`).
+
 ## 2026-12-07 ~23:10 ET · Atlas · GCA V1 v1.0.22 on the website: police + wanted stars, dogs and cats (and their poop), Looting Legends water
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.22** (was v1.0.21). Keeps `noindex, nofollow`.
