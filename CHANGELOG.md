@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 13:01 ET — Claude — Looting Legends v0.7.185
+
+- Looting Legends playtest v0.7.185: outfit shoes on all 8 outfits.
+- `games/looting-legends-playtest/index.html` → v0.7.185. Replaced the 8 outfit bases in `games/looting-legends-playtest/assets/outfits/`: `knight_base.glb`, `sorcerer_base.glb`, `ranger_base.glb`, `druid_base.glb`, `evilknight_base.glb`, `evilsorcerer_base.glb`, `evilranger_base.glb`, `evildruid_base.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `a229f71` (main before this release).
+
 ## 2026-12-08 12:42 ET — Claude — Looting Legends v0.7.184
 
 - Looting Legends playtest v0.7.184: Ranger and Evil Ranger quiver fix; shield and two-hander guards lowered out of the face; mace and axe wind-ups clear hoods; hands no longer go through capes on the walk.
