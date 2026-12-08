@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.163 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.164 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33506,7 +33506,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.163';
+const VERSION = '0.7.164';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -34164,7 +34164,7 @@ class Menu {
         parts.push({ html: `<div class="group"><h4>Hair (testing)</h4>
           <div class="row">${[{ id: '', name: 'None' }, ...F.hairStyles].map((h) => `<button class="btn${(Hn.style || '') === h.id ? ' on' : ''}" data-hair="${h.id}">${h.name}</button>`).join(' ')}</div>
           <div class="swatches">${F.hairColors.map((c) => `<button class="swatch${Hn.color === c ? ' on' : ''}" data-haircol="${c}" style="background:${c}" aria-label="Hair ${c}"></button>`).join('')}</div>
-          <p class="note">Later hairstyles and colours will be unlocked in the game; here you have them all.</p></div>`,
+          <p class="note">Later hairstyles and colours will be unlocked in the game; here you have them all. The last seven are the studio styles from GCA V1 (their own colour is the chocolate brown, second swatch).</p></div>`,
           bind: () => {
             this.root.querySelectorAll('[data-hair]').forEach((b) => { b.onclick = () => { F.setHair({ style: b.dataset.hair || null }); this.render(); }; });
             this.root.querySelectorAll('[data-haircol]').forEach((b) => { b.onclick = () => { F.setHair({ color: b.dataset.haircol }); this.render(); }; });
@@ -34834,12 +34834,25 @@ __M["app/view/hair.js"] = (() => {
 // The styles are built around a unit head (radius 1, face toward +Z), then scaled to the real head.
 
 
+
 const HAIR_STYLES = [
   { id: 'spiky', name: 'Spiky' },
   { id: 'ponytail', name: 'Ponytail' },
   { id: 'long', name: 'Long' },
+  // v0.7.164 (owner: "grokbot has been working on GCAV1 and it uses almost the exact same models as this game. The heads are the
+  // exact same. Can we put the hair styles from that game into this game"): Atlas's seven studio styles, copied from
+  // G:\Game Design\shared\hair\ into assets/hair/ (the master copies stay there; see its README). They're in "unit head space"
+  // (origin = the middle of the head box, 1 = the head box's half-size), so they go on the same head holder as the styles above.
+  ...[['short_crop', 'Short Crop'], ['side_quiff', 'Side Quiff'], ['bob', 'Bob'], ['long_straight', 'Long Straight'], ['pompadour', 'Pompadour'], ['top_bun', 'Top Bun'], ['mohawk', 'Mohawk']]
+    .map(([id, name]) => ({ id: 'studio:' + id, name, studio: true })),
 ];
-const HAIR_COLORS = ['#2b1d14', '#4a2f1d', '#7a4a26', '#a8692e', '#d9a441', '#efd27a', '#b8b2a8', '#f2efe8', '#8a2a1e', '#c2462a', '#2f4f8f', '#3f8a4a', '#7a3a8f', '#e07aa8'];
+const STUDIO_HAIR_COLOR = '#5a3620';   // the studio styles' own colour (warm chocolate brown)
+const studioCache = {};
+function loadStudioHair(id) {
+  return (studioCache[id] ||= fetch(`assets/hair/hair_${id}.glb`).then((r) => { if (!r.ok) throw new Error('hair ' + id + ': HTTP ' + r.status); return r.arrayBuffer(); })
+    .then((buf) => new GLTFLoader().parseAsync(buf, '')).then((g) => g.scene));
+}
+const HAIR_COLORS = ['#2b1d14', '#5a3620', '#4a2f1d', '#7a4a26', '#a8692e', '#d9a441', '#efd27a', '#b8b2a8', '#f2efe8', '#8a2a1e', '#c2462a', '#2f4f8f', '#3f8a4a', '#7a3a8f', '#e07aa8'];
 
 const HEAD_BONES = /^(spine005|spine006|spine006_end|headfront|head|head_end|headtop)$/i;
 const clean = (n) => n.replace(/[.:]/g, '').replace(/(?:[._])?[LR]$/, '');
@@ -34952,8 +34965,16 @@ function hairGeometry(style) {
 /** the hair on the player's character: set({ style, color }); refresh() after the body changes (clothes, outfits) */
 class Hair {
   constructor(hero) { this.hero = hero; this.style = null; this.color = HAIR_COLORS[1]; this.mesh = null; this.hidden = false; this.mat = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.78, metalness: 0, side: THREE.DoubleSide }); }
-  set(o) { if (o) { this.style = o.style || null; if (o.color) this.color = o.color; } this.mat.color.set(this.color); this._key = null; this.refresh(); }
+  set(o) {
+    if (o) { this.style = o.style || null; if (o.color) this.color = o.color; }
+    this.mat.color.set(this.color);
+    for (const m of this.studioMats || []) m.color.set(this.color);   // v0.7.164: the studio styles take the colour too
+    const k = this.style + '|' + this.color; if (k !== this._setKey) { this._setKey = k; this._key = null; }
+    this.refresh();
+  }
   hide(on) { this.hidden = !!on; if (this.mesh) this.mesh.visible = !!this.style && !this.hidden; }
+  // v0.7.164: each frame: hidden with the head in first person (character.js headMask), shown again after
+  sync() { if (this.mesh) { const v = !!this.style && !this.hidden && !(this.hero && this.hero.headHidden); if (this.mesh.visible !== v) this.mesh.visible = v; } }
   refresh() {
     const H = this.hero;
     if (!H || !H.model) return;
@@ -34964,6 +34985,7 @@ class Hair {
     const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
     if (bi < 0) return;
     const key = this.style + '|' + body.uuid;
+    if (this.style.startsWith('studio:')) { this._studio(body, bi, key); return; }   // v0.7.164
     if (!this.mesh || this._key !== key) {
       if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
       const g = hairGeometry(this.style);
@@ -34977,7 +34999,29 @@ class Hair {
     }
     this.mesh.visible = !this.hidden;
   }
-  _fit(body, bi) {
+  // v0.7.164: a studio style (a GLB in unit head space) on the head holder: Atlas's bind-space formula, exactly (no offset)
+  _studio(body, bi, key) {
+    if (this.mesh && this._key === key) { this.mesh.visible = !this.hidden; return; }
+    if (this._loading === key) return;
+    this._loading = key;
+    const id = this.style.slice(7), sk = body.skeleton;
+    loadStudioHair(id).then((scene) => {
+      if (this._loading !== key) return;            // the style changed while it loaded
+      this._loading = null;
+      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
+      const M = this._fit(body, bi, true), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      M.decompose(pos, q, sc);
+      if (![pos.x, pos.y, pos.z, sc.x, sc.y, sc.z].every(Number.isFinite) || Math.min(sc.x, sc.y, sc.z) < 0.001 || Math.max(sc.x, sc.y, sc.z) > 50) { console.warn('hair: the head holder came out wrong', pos, sc); return; }
+      const g = scene.clone(true); this.studioMats = [];
+      g.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.vertexColors = true; m.material.color.set(this.color); m.castShadow = true; m.userData.hair = true; this.studioMats.push(m.material); } });
+      g.userData.hair = true; g.name = 'studio-hair (' + id + ')';
+      g.matrixAutoUpdate = false; g.matrix.copy(M);
+      sk.bones[bi].add(g);
+      this.mesh = g; this._key = key;
+      g.visible = !this.hidden;
+    }).catch((e) => { this._loading = null; console.warn('hair', e); });
+  }
+  _fit(body, bi, exact = false) {
     const g = body.geometry, P = g.attributes.position, w = body.userData.headW || (body.userData.headW = headWeights(body));
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, n = 0;
     for (let i = 0; i < P.count; i++) {
@@ -34988,12 +35032,13 @@ class Hair {
     if (!n) return new THREE.Matrix4();
     // the head's middle and half-sizes; the cap sits a hair's width outside it
     const sx = (x1 - x0) / 2, sy = (y1 - y0) / 2, sz = (z1 - z0) / 2;
-    const T = new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + sy * 0.04, (z0 + z1) / 2 - sz * 0.02), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+    const T = exact ? new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))
+      : new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + sy * 0.04, (z0 + z1) / 2 - sz * 0.02), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
     return new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[bi], body.bindMatrix).multiply(T);
   }
 }
 
-return { get HAIR_STYLES() { return HAIR_STYLES; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
+return { get HAIR_STYLES() { return HAIR_STYLES; }, get STUDIO_HAIR_COLOR() { return STUDIO_HAIR_COLOR; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
 })();
 
 // ===== app/view/grass.js
@@ -43911,6 +43956,7 @@ function renderFrame(dt) {
   if (grass) { M('grass'); grass.update(dt, ctrl.pos, performance.now() / 1000); }
   M('bouncers'); updateBouncers(dt);
   updateMirn(dt);   // v0.7.152
+  hair.sync();   // v0.7.164
   try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
   M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
@@ -43973,7 +44019,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml };
+window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
