@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.161 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.162 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9080,7 +9080,8 @@ function addCheeks(body) {
   const skin = mk(geo, skinMat, 'cheeks'), cover = mk(cov, skinMat, 'cheeks-trousers'), outfit = mk(out, new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.85, metalness: 0 }), 'cheeks-outfit');
   cover.visible = false; outfit.visible = false;
   const C = { skin, cover, outfit, body, near, fatDone: false, sampled: new WeakMap(), t: 0 };
-  C.update = () => updateCheeks(C);
+  initJiggle(C);
+  C.update = (dt) => { updateCheeks(C); jiggle(C, dt); };
   body.userData.cheeks = C;
   return C;
 }
@@ -9137,6 +9138,62 @@ function updateCheeks(C) {
   if (pants && cover.material !== pants.material) cover.material = pants.material;   // the trousers' own material: their colour, always
   outfit.visible = !!suit;
   if (suit) outfit.material.color.copy(outfitColor(C, suit));
+}
+
+// ---- v0.7.162 (owner: "can you add slight jiggle physics to the booty?"). Each cheek is a small damped spring driven by how the
+// hips speed up and slow down (steps, landings, turns): it lags and bounces back. The outer part of each cheek moves, the part
+// that meets the body stays put. Done on the cheek points themselves (before skinning), so it works with any material worn over
+// them (bare, trousers, outfits).
+const JIG = { hz: [5.2, 5.9], damp: 0.22, max: 0.022, gain: 0.9 };
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+function initJiggle(C) {
+  const P = C.skin.geometry.attributes.position, n = P.count, half = n / 2;
+  C.jw = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const z = P.getZ(i); C.jw[i] = Math.max(0, Math.min(1, (-0.10 - z) / 0.14)); }   // 0 where it meets the body, 1 at the back
+  C.jside = (i) => (i < half ? 0 : 1);
+  C.base = [C.skin, C.cover, C.outfit].map((m) => Float32Array.from(m.geometry.attributes.position.array));
+  C.js = [{ o: new THREE.Vector3(), v: new THREE.Vector3() }, { o: new THREE.Vector3(), v: new THREE.Vector3() }];
+  C.hp = null; C.hv = new THREE.Vector3(); C.ha = new THREE.Vector3();
+  C.hips = C.body.skeleton.bones.find((b) => /^spine$|hips|pelvis/i.test(b.name)) || C.body.skeleton.bones[0];
+}
+function jiggle(C, dt) {
+  if (!(dt > 0) || dt > 0.1 || !C.hips) return;
+  // the hips' acceleration, in the character's own space (so "forward" and "up" are the body's)
+  const p = C.hips.getWorldPosition(_v).clone();
+  if (!C.hp) { C.hp = p; return; }
+  const vel = p.clone().sub(C.hp).divideScalar(dt); C.hp = p;
+  const acc = vel.clone().sub(C.hv).divideScalar(dt); C.hv.copy(vel);
+  if (acc.length() > 80) acc.setLength(80);                      // teleports and snaps
+  C.ha.lerp(acc, 0.5);
+  C.body.parent.getWorldQuaternion(_q).invert();
+  const a = C.ha.clone().applyQuaternion(_q);
+  const scale = C.body.parent.getWorldScale(new THREE.Vector3()).y || 1;
+  let moving = false;
+  for (let k = 0; k < 2; k++) {
+    const S = C.js[k], w0 = 2 * Math.PI * JIG.hz[k], K = w0 * w0, D = 2 * JIG.damp * w0;
+    // o'' = -K o - D o' - a  (the cheek lags behind the hips' motion, then springs back)
+    for (let step = 0, h = dt / 2; step < 2; step++) {
+      S.v.x += (-K * S.o.x - D * S.v.x - a.x * JIG.gain / scale) * h;
+      S.v.y += (-K * S.o.y - D * S.v.y - a.y * JIG.gain / scale) * h;
+      S.v.z += (-K * S.o.z - D * S.v.z - a.z * JIG.gain / scale) * h;
+      S.o.addScaledVector(S.v, h);
+    }
+    if (S.o.length() > JIG.max) { S.o.setLength(JIG.max); S.v.multiplyScalar(0.5); }
+    if (S.o.lengthSq() > 1e-10 || S.moved) moving = true;
+    S.moved = S.o.lengthSq() > 1e-10;
+  }
+  if (!moving) return;
+  const half = C.jw.length / 2;
+  [C.skin, C.cover, C.outfit].forEach((m, mi) => {
+    if (!m.visible) return;
+    const A = m.geometry.attributes.position, arr = A.array, base = C.base[mi];
+    for (let i = 0, n = C.jw.length; i < n; i++) {
+      const w = C.jw[i]; if (!w) continue;
+      const o = C.js[i < half ? 0 : 1].o;
+      arr[i * 3] = base[i * 3] + o.x * w; arr[i * 3 + 1] = base[i * 3 + 1] + o.y * w; arr[i * 3 + 2] = base[i * 3 + 2] + o.z * w;
+    }
+    A.needsUpdate = true;
+  });
 }
 
 return { get addCheeks() { return addCheeks; } };
@@ -10270,7 +10327,7 @@ class CharacterView {
     // would stack them every frame and the arms would drift.
     // v0.7.160: the cheeks (view/cheeks.js), put on the body the first time it updates, then kept dressed and coloured
     if (this.model && this.cheeks === undefined) { let b = null; this.model.traverse((o) => { if (!b && o.isSkinnedMesh && !o.userData.outfit) b = o; }); this.cheeks = b && b.parent ? addCheeks(b) : null; }
-    if (this.cheeks) this.cheeks.update();
+    if (this.cheeks) this.cheeks.update(dt);
     if (!(dt > 0)) return;   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
     this.mixer.update(dt);
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
@@ -33430,7 +33487,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.161';
+const VERSION = '0.7.162';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 19:55 ET — Claude 4 — Looting Legends v0.7.162
+- `games/looting-legends-playtest/index.html` → v0.7.162: slight jiggle on the cheeks.
+
 ## 2026-12-07 ~18:20 ET · Atlas · GCA V1 v1.0.20 on the website: Downhill Delinquents wardrobe + studio hair
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.20** (was v1.0.19). Keeps `noindex, nofollow`.
