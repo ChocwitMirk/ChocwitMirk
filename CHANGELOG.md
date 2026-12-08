@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 ~23:55 ET · Atlas · GCA V1 v1.0.23 on the website: car fuel, car damage, explosions, in-car gauges
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.23** (was v1.0.22). Keeps `noindex, nofollow`.
+  - Fuel: every car spawns with some fuel (parked cars 25-100%); burn depends on throttle and distance (a full tank is roughly 6-10 minutes of normal driving). Low fuel: the needle flashes, a chime plays and a "GAS ### m" arrow points to the gas station. Empty: the engine sputters and dies, the car coasts to a stop, and you can still get out. At the gas station, Interact = "Refuel" (free, about 4.5 s from empty to full; driving off stops it).
+  - Damage: each car has HP (trucks and buses tougher, bikes weaker). Crashes hurt by impact speed, bullets by weapon (an RPG blows a car up in one hit). Light smoke, then black smoke, then fire, then an explosion 5-8 s later: fireball, flash, shockwave, debris, burnt-out wreck. Explosions hurt and ragdoll people nearby (and you), and can set off nearby cars. Traffic uses the same system. Blowing up a car is a crime the police react to.
+  - HUD: a classic round fuel gauge (E / F) and a damage meter slide in by the HP bar only while you're in a car (top-left on phones).
+- No new asset files; all new sounds are made in the browser (Web Audio).
+- Rollback revision: `df9efac` (main before this release).
+
 ## 2026-12-07 23:20 ET — Claude 4 — Looting Legends v0.7.164
 - `games/looting-legends-playtest/index.html` → v0.7.164: the seven studio hairstyles from GCA V1 (Atlas's shared hair) in the Lab › Hair menu. New `assets/hair/hair_*.glb` (7 files, 4.4 MB, copies of `G:\Game Design\shared\hair\`).
 
