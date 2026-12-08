@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 05:26 ET — Claude — Looting Legends v0.7.176
+
+- Looting Legends playtest v0.7.176: outfit clean-up (boots no longer show through capes, Evil Ranger ankles fixed).
+- `games/looting-legends-playtest/index.html` → v0.7.176. Replaced `games/looting-legends-playtest/assets/outfits/evilranger_base.glb` and `evilranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `8a085c3` (main before this release).
+
 ## 2026-12-08 01:57 ET — Claude — Looting Legends v0.7.175
 
 - Looting Legends playtest v0.7.175: HiddenLevelPirateHat outfit piece.
