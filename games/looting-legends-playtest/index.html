@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.175 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.176 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10122,6 +10122,40 @@ class CharacterView {
     this.armFix = { prof: sm, BIN, arms: [L, R], margin: 0.075 };
   }
 
+  // v0.7.176 (owner: no clipping when walking or in animations): with a cape on, a foot kicked up behind (running, kicks)
+  // came out through the cape: the round character's big boots reach far behind it. While a cape is worn (capeLegs, set by
+  // the outfit), a leg whose foot is behind the hip bends less at the knee and ankle, more the further back the foot is.
+  tameLegsForCape() {
+    const m = this.model, k0 = this.capeLegs;
+    if (!this.legRest) {
+      const bone = (n) => { let b = null; m.traverse((o) => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
+      const legs = ['L', 'R'].map((s) => ({ thigh: bone('thigh' + s), shin: bone('shin' + s), foot: bone('foot' + s) }));
+      if (legs.some((l) => !l.thigh || !l.shin || !l.foot)) { this.capeLegs = 0; return; }
+      // rest (bind) pose of the shin and foot: from the skeleton's inverse bind matrices
+      let sk = null; m.traverse((o) => { if (!sk && o.isSkinnedMesh && o.skeleton) sk = o.skeleton; });
+      const rest = (b) => {
+        const i = sk.bones.indexOf(b), pi = sk.bones.indexOf(b.parent);
+        if (i < 0 || pi < 0) return b.quaternion.clone();
+        const W = new THREE.Matrix4().copy(sk.boneInverses[i]).invert(), PW = new THREE.Matrix4().copy(sk.boneInverses[pi]).invert();
+        const q = new THREE.Quaternion(); new THREE.Matrix4().copy(PW).invert().multiply(W).decompose(new THREE.Vector3(), q, new THREE.Vector3());
+        return q;
+      };
+      for (const l of legs) { l.shinRest = rest(l.shin); l.footRest = rest(l.foot); }
+      this.legRest = legs;
+    }
+    m.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), h = new THREE.Vector3(), f = new THREE.Vector3();
+    for (const l of this.legRest) {
+      l.thigh.getWorldPosition(h).applyMatrix4(inv); l.foot.getWorldPosition(f).applyMatrix4(inv);
+      const behind = h.z - f.z;                       // the model faces +Z
+      const k = k0 * Math.min(1, Math.max(0, (behind - 0.05) / 0.35));
+      if (k <= 0) continue;
+      l.shin.quaternion.slerp(l.shinRest, k * 0.6);
+      l.foot.quaternion.slerp(l.footRest, k * 0.8);
+    }
+    m.updateMatrixWorld(true);
+  }
+
   bodyHalfWidth(y) {
     const f = this.armFix, i = Math.floor(y / f.BIN);
     return i < 0 || i >= f.prof.length ? 0 : f.prof[i];
@@ -10362,6 +10396,7 @@ class CharacterView {
     if (!(dt > 0)) return;   // v0.7.156: the head hides by headMask now (nothing to re-apply here)
     this.mixer.update(dt);
     if (this.armFix) this.keepArmsOutsideBody(dt, W.roll + W.preview);
+    if (this.capeLegs) this.tameLegsForCape();
 
     // ---- after-animation adjustments
     // chest counter-twist so the upper body keeps facing your aim while legs angle
@@ -15025,6 +15060,7 @@ const OUTFITS = [
 const HATS = [{ id: 'pirate', name: 'Pirate hat', file: 'piratehat' }];
 
 const TUCK_DEPTH = 0.035;   // metres the covered arms/legs are pulled in under cloth
+
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
 
 async function fetchBytes(url) {
@@ -15159,7 +15195,7 @@ class OutfitManager {
     }
     // take off the old one
     for (const m of this.meshes || []) m.parent && m.parent.remove(m);
-    this.meshes = []; this.mesh = null;
+    this.meshes = []; this.mesh = null; this.hero.capeLegs = 0;
     body.geometry.setIndex(body.userData.fullIndex.clone());
     // arms and legs under cloth are pulled in slightly instead of being cut away
     const tuckAttr = body.geometry.attributes.tuck;
@@ -15198,6 +15234,8 @@ class OutfitManager {
         this.meshes.push(sm);
       }
       this.mesh = this.meshes[0] || null;
+      // v0.7.176: with a cape or cloak on, a foot kicked up behind bends less (view/character.js tameLegsForCape)
+      this.hero.capeLegs = data.parts.some((p) => p.addon === 2 && this.addonOn(key, p.piece)) ? 1 : 0;
       if (data.tuck && tuckAttr) {
         const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0)));
         const n = Math.min(t.length, tuckAttr.count);
@@ -33847,7 +33885,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.175';
+const VERSION = '0.7.176';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
