@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-07 ~23:55 ET · Atlas · GCA V1 v1.0.23 on the website: car fuel, car damage, explosions, in-car gauges
+## 2026-12-07 ~23:20 ET · Atlas · GCA V1 v1.0.23 on the website: car fuel, car damage, explosions, in-car gauges
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.23** (was v1.0.22). Keeps `noindex, nofollow`.
   - Fuel: every car spawns with some fuel (parked cars 25-100%); burn depends on throttle and distance (a full tank is roughly 6-10 minutes of normal driving). Low fuel: the needle flashes, a chime plays and a "GAS ### m" arrow points to the gas station. Empty: the engine sputters and dies, the car coasts to a stop, and you can still get out. At the gas station, Interact = "Refuel" (free, about 4.5 s from empty to full; driving off stops it).
