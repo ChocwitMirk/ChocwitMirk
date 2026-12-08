@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:57 ET — Claude — Looting Legends v0.7.175
+
+- Looting Legends playtest v0.7.175: HiddenLevelPirateHat outfit piece.
+- `games/looting-legends-playtest/index.html` → v0.7.175. New `games/looting-legends-playtest/assets/outfits/piratehat.glb` (1.3 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `835148e` (main before this release).
+
 ## 2026-12-08 01:51 ET — Claude — Looting Legends v0.7.174
 
 - Looting Legends playtest v0.7.174: Evil Druid outfit style for the Druid.

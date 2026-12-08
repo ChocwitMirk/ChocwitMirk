@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab â€” v0.7.174 â€” 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.175 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15020,6 +15020,9 @@ const OUTFITS = [
   { key: 'monk', name: 'Monk', cls: 'Fists and focus', color: '#6b3a1f' },
   { key: 'necromancer', name: 'Necromancer', cls: 'Death magic', color: '#2a2238' },
 ];
+// v0.7.175 (owner): hats any class can wear over its outfit, in place of the outfit's head add-on. Levi's
+// HiddenLevelPirateHat (black tricorn, gold trim, skull, red feather) is meant for a hidden level; open for testing for now.
+const HATS = [{ id: 'pirate', name: 'Pirate hat', file: 'piratehat' }];
 
 const TUCK_DEPTH = 0.035;   // metres the covered arms/legs are pulled in under cloth
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -15096,8 +15099,19 @@ class OutfitManager {
   addonOn(key, id) { const A = (this.addonState && this.addonState()) || {}; return !(A[key] && A[key][id] === false); }   // all open and free for now (owner)
   hidesHair() { return (this.meshes || []).some((m) => m.userData.hidesHair); }
 
+  /** v0.7.175: the hat worn over any outfit with pieces (null = none). hatState() gives the hat id or ''. */
+  hatOf() { const id = this.hatState && this.hatState(); return HATS.find((h) => h.id === id) || null; }
+  hasHatSlot(key) { return !!this.piecesOf(key); }
+  /** the pieces actually put on: the hat takes the place of the outfit's head add-on (add-on 1) */
+  wornPieces(key) {
+    const P = this.piecesOf(key), h = this.hatOf();
+    if (!P || !h) return P;
+    return [...P.filter((p) => p.addon !== 1), { id: 'hat', file: h.file, hat: true }];
+  }
+
   load(key) {
-    const P = this.piecesOf(key), st = this.styleOf(key), ck = st ? key + ':' + st.id : key;   // v0.7.170: each style is cached on its own
+    const P = this.wornPieces(key), st = this.styleOf(key), h = P && this.hatOf();
+    const ck = (st ? key + ':' + st.id : key) + (h ? ':hat:' + h.id : '');   // v0.7.170: each style is cached on its own; v0.7.175: and each hat
     if (P && !this.cache[ck]) {
       // v0.7.165: an outfit made of pieces (base + add-ons), one file each
       this.cache[ck] = Promise.all(P.map((pc) => fetchBytes(`assets/outfits/${pc.file}.glb`)
@@ -15222,7 +15236,7 @@ class OutfitManager {
   }
 }
 
-return { get OUTFITS() { return OUTFITS; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get OutfitManager() { return OutfitManager; } };
+return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get OutfitManager() { return OutfitManager; } };
 })();
 
 // ===== app/view/diving-helmet.js
@@ -33833,7 +33847,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.174';
+const VERSION = '0.7.175';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -34085,8 +34099,12 @@ class Menu {
       // v0.7.170 (owner's evil set): the worn outfit's styles, e.g. Knight / Evil Knight (the same class, another look)
       const sts = state.outfit && this.ctx.outfitStyles ? this.ctx.outfitStyles(state.outfit) : [];
       const stHtml = sts.length > 1 ? `<div class="group"><h3>Style</h3><div class="outfit-grid">${sts.map((s) => `<button class="outfit-card${s.on ? ' on' : ''}" data-ostyle="${s.id}" aria-pressed="${s.on}"><span class="oc-name">${s.name}</span><span class="pill${s.on ? ' used' : ''}">${s.on ? 'Wearing' : 'Wear'}</span></button>`).join('')}</div></div>` : '';
+      // v0.7.175 (owner): a hat over the outfit (takes the place of its head add-on)
+      const hts = state.outfit && this.ctx.outfitHats ? this.ctx.outfitHats(state.outfit) : [];
+      const htHtml = hts.length > 1 ? `<div class="group"><h3>Hat</h3><div class="outfit-grid">${hts.map((s) => `<button class="outfit-card${s.on ? ' on' : ''}" data-ohat="${s.id}" aria-pressed="${s.on}"><span class="oc-name">${s.name}</span><span class="pill${s.on ? ' used' : ''}">${s.on ? 'Wearing' : 'Wear'}</span></button>`).join('')}</div></div>` : '';
       parts = [
         ...(stHtml ? [{ html: stHtml, bind: () => this.root.querySelectorAll('[data-ostyle]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) this.ctx.onOutfitStyle(state.outfit, b.dataset.ostyle); }; }) }] : []),
+        ...(htHtml ? [{ html: htHtml, bind: () => this.root.querySelectorAll('[data-ohat]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) this.ctx.onOutfitHat(b.dataset.ohat); }; }) }] : []),
         ...(adHtml ? [{ html: adHtml, bind: () => this.root.querySelectorAll('[data-addon]').forEach((c) => { c.onchange = () => this.ctx.onAddon(state.outfit, c.dataset.addon, c.checked); }) }] : []),
         { html: `<div class="group"><p class="note">${hero.loaded ? 'Pick a costume. Each one is fitted to the Default Character and moves with every animation. Shortcut: <kbd>' + keyName((settings.data.bindings.outfit || ['KeyO'])[0]) + '</kbd> or <span class="pad pad-x">X</span> cycles outfits.' : 'The character is still loading.'}</p></div>` },
         { html: `<div class="outfit-grid">${cards}</div>`, bind: () => this.root.querySelectorAll('[data-outfit]').forEach((b) => {
@@ -38027,7 +38045,7 @@ const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
-const { OutfitManager, OUTFITS } = __M["app/view/outfits.js"];
+const { OutfitManager, OUTFITS, HATS } = __M["app/view/outfits.js"];
 const { Clothes, CLOTH_PARTS, CLOTH_COLORS } = __M["app/view/clothes.js"];
 const { HeadGear, DIVING_HELMET, makeDivingHelmet } = __M["app/view/diving-helmet.js"];
 const { makeLandmark, makeShaft, LANDMARKS, ORACLE_STATUE, SMALL_CHEST, CAVE_WAYS, FARMERS_CATALOG } = __M["app/view/landmarks.js"];
@@ -39834,6 +39852,14 @@ function setAddon(key, id, on) {
   if (state.outfit === key) outfits.wear(key).then(() => { applyArmMargin(); refreshHair(); menu.refreshOutfits(); });
   else menu.refreshOutfits();
 }
+// v0.7.175 (owner): a hat (the pirate hat) worn over any class's outfit, in place of its head add-on; one choice for every class
+outfits.hatState = () => settings.data.outfitHat || '';
+function setOutfitHat(id) {
+  if (id) settings.data.outfitHat = id; else delete settings.data.outfitHat;
+  settings.save();
+  if (state.outfit && state.outfit !== 'none') { const key = state.outfit; state.outfitLoading = key; menu.refreshOutfits(); outfits.wear(key).then(() => { state.outfitLoading = false; applyArmMargin(); refreshHair(); menu.refreshOutfits(); }); }
+  else menu.refreshOutfits();
+}
 // v0.7.170 (owner's evil set): an outfit's style (good / evil) is only a look; the class and its character stay the same
 outfits.styleState = () => settings.data.outfitStyles || {};
 function setOutfitStyle(key, id) {
@@ -39946,10 +39972,12 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
     }
   },
   onOutfit: (k) => setOutfit(k),
-  outfitAddons: (k) => outfits.addons(k).map((a) => ({ ...a, on: outfits.addonOn(k, a.id) })),
+  outfitAddons: (k) => outfits.addons(k).filter((a) => !(a.addon === 1 && outfits.hatOf())).map((a) => ({ ...a, on: outfits.addonOn(k, a.id) })),   // v0.7.175: a hat replaces the head add-on
   onAddon: (k, id, on) => setAddon(k, id, on),
   outfitStyles: (k) => { const cur = (outfits.styleOf(k) || { id: '' }).id; return outfits.styles(k).map((s) => ({ ...s, on: s.id === cur })); },   // v0.7.170
   onOutfitStyle: (k, id) => setOutfitStyle(k, id),
+  outfitHats: (k) => { if (!outfits.hasHatSlot(k)) return []; const cur = (outfits.hatOf() || { id: '' }).id; return [{ id: '', name: 'No hat' }, ...HATS.map((h) => ({ id: h.id, name: h.name }))].map((h) => ({ ...h, on: h.id === cur })); },   // v0.7.175
+  onOutfitHat: (id) => setOutfitHat(id),
   look: () => look.values,
   lookDefaults: APPEARANCE_DEFAULTS,
   onLook: (v, save) => setLook(v, save),
