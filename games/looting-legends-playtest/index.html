@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab â€” v0.7.171 â€” 12/08/2026</title>
+<title>Looting Legends Movement Lab â€” v0.7.172 â€” 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14992,7 +14992,12 @@ const OUTFITS = [
   // boots (base), the hood (add-on 1), the leaf cloak with the quiver, belt and pouch over the tunic (add-on 2).
   { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8',
     pieces: [{ id: 'base', file: 'ranger_base' }, { id: 'hood', file: 'ranger_hood', addon: 1, name: 'Ranger hood' },
-      { id: 'cloak', file: 'ranger_cloak', addon: 2, name: 'Leaf cloak and quiver' }] },
+      { id: 'cloak', file: 'ranger_cloak', addon: 2, name: 'Leaf cloak and quiver' }],
+    // v0.7.172 (owner's evil set): the Evil Ranger ("dark ranger" sheet): dark tunic and boots (base), the dark hood (add-on 1),
+    // the feather mantle with the skull, red cape, strap, belt and pouches (add-on 2)
+    styles: [{ id: 'evil', name: 'Evil Ranger', pieces: [{ id: 'base', file: 'evilranger_base' },
+      { id: 'hood', file: 'evilranger_hood', addon: 1, name: 'Dark hood' },
+      { id: 'cloak', file: 'evilranger_cloak', addon: 2, name: 'Feather mantle and red cape' }] }] },
   // v0.7.167 (owner): the Sorcerer from Levi's Meshy pieces: purple robe and boots (base), the wizard hat (add-on 1),
   // the mantle and cape with the strap and potion, worn over the robe (add-on 2).
   { key: 'sorcerer', name: 'Sorcerer', cls: 'Fire and energy', color: '#8a3fb8',
@@ -33823,7 +33828,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.171';
+const VERSION = '0.7.172';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

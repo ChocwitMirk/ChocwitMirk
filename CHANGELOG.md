@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:16 ET — Claude — Looting Legends v0.7.172
+
+- Looting Legends playtest v0.7.172: Evil Ranger outfit style for the Paladin.
+- `games/looting-legends-playtest/index.html` → v0.7.172. New `games/looting-legends-playtest/assets/outfits/evilranger_base.glb` (1.3 MB), `evilranger_hood.glb` (1.0 MB) and `evilranger_cloak.glb` (1.5 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5ef11b4` (main before this release).
+
 ## 2026-12-08 01:15 ET — Claude — Looting Legends v0.7.171
 
 - Looting Legends playtest v0.7.171: Evil Sorcerer outfit style for the Sorcerer.
