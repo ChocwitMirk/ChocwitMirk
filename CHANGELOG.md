@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:10 ET — Claude — Looting Legends v0.7.170
+
+- Looting Legends playtest v0.7.170: Evil Knight outfit style for the Knight, plus multiplayer party, mouse and hair-sync fixes (v0.7.169).
+- `games/looting-legends-playtest/index.html` → v0.7.170 (v0.7.169 was not published on its own). New `games/looting-legends-playtest/assets/outfits/evilknight_base.glb` (1.3 MB), `evilknight_helmet.glb` (1.1 MB) and `evilknight_cape.glb` (1.4 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `63a0896` (main before this release).
+
 ## 2026-12-08 01:02 ET — Claude — Looting Legends v0.7.168
 
 - Looting Legends playtest v0.7.168: the good Ranger outfit (Paladin class) with hood and leaf cloak add-ons.

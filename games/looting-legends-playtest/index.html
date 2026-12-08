@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.168 — 12/08/2026</title>
+<title>Looting Legends Movement Lab â€” v0.7.170 â€” 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7995,7 +7995,7 @@ const DEFAULT_BINDINGS = {
   heavy: ['Mouse1', 'KeyH'],
   wheel: ['Tab'],
   // v0.7.158: pings (tag what you aim at for your party) and the callout wheel (hold)
-  ping: ['KeyP', 'Mouse4'], emote: ['KeyJ'],
+  ping: ['KeyP', 'Mouse3', 'Mouse4'], emote: ['KeyJ'],   // 2026-12-08: Mouse3 = the thumb button most mice call "mouse 4" (browser Back)
   // v0.7.69 (owner): turn the camera from the keyboard too
   lookLeft: ['Comma'], lookRight: ['Period'], lookUp: ['PageUp'], lookDown: ['PageDown'],
   hot1: ['Digit1'], hot2: ['Digit2'], hot3: ['Digit3'], hot4: ['Digit4'],
@@ -8085,6 +8085,8 @@ class Input {
     this.lookHold = 0;
     this.rebinding = null;           // { action, slot, resolve }
     this.listeners = [];
+    // 2026-12-08 (Atlas): saves from v0.7.158+ keep the old ping keys; add the back thumb button if nothing else uses it
+    try { const b = this.bindings; if (b && Array.isArray(b.ping) && !b.ping.includes('Mouse3') && !Object.values(b).some((l) => Array.isArray(l) && l.includes('Mouse3'))) b.ping = b.ping.concat('Mouse3'); } catch (_) { /* old settings */ }
     this._bind();
   }
 
@@ -8109,6 +8111,9 @@ class Input {
       const code = 'Mouse' + e.button;
       if (this.rebinding) { e.preventDefault(); this._finishRebind(code); return; }
       if (e.button === 1) e.preventDefault();          // no autoscroll: the middle button is the heavy attack
+      // 2026-12-08 (Atlas): the side buttons (Mouse3 = Back, Mouse4 = Forward / the ping) are game buttons even without
+      // pointer lock (they don't steer the camera), so a side-button ping works in a window too
+      if (e.button === 3 || e.button === 4) { e.preventDefault(); this.keys.add(code); this._edgeFromCode(code); this.device = 'keyboard'; return; }
       // v0.7.69 (owner): without pointer lock (it can be refused, e.g. inside an embedded page) hold a mouse button
       // and drag to turn the camera; the first left click still asks for the lock
       if (!this.locked) { this.dragLook = true; this.device = 'keyboard'; if (e.button === 0 && !this.lockFailed) this.requestLock(); return; }
@@ -8116,6 +8121,10 @@ class Input {
     });
     this._on(window, 'mouseup', (e) => { this.keys.delete('Mouse' + e.button); if (!e.buttons) this.dragLook = false; });
     this._on(this.target, 'contextmenu', (e) => e.preventDefault());
+    // 2026-12-08 (Atlas): Chrome / Edge treat the side mouse buttons as the browser's Back / Forward, which left the game
+    // (and lost the session). Cancel them anywhere on the page; capture, so it happens before anything else sees them.
+    const sideBtn = (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); };
+    for (const ev of ['mousedown', 'mouseup', 'auxclick', 'pointerup']) this._on(window, ev, sideBtn, true);
     this._on(document, 'mousemove', (e) => {
       if (!this.locked && !(this.dragLook && e.buttons)) return;
       // Chrome occasionally reports a huge jump right after locking; drop it
@@ -11300,8 +11309,10 @@ class PartyNet {
     else this.net._send(this.net.conns.get('host'), { t: 'party', ...o });
   }
   invite(id) { this.op({ op: 'invite', to: id }); }
-  accept() { if (this.invited) this.op({ op: 'accept', from: this.invited.from }); this.invited = null; this._changed(); }
-  decline() { if (this.invited) this.op({ op: 'decline', from: this.invited.from }); this.invited = null; this._changed(); }
+  // 2026-12-08 (Atlas): the inviter goes in its own field. 'from' is overwritten on the way (p2p.js marks who sent a
+  // social message, and sendTo() to yourself), so matching on it made every accept fail with "That invitation has run out".
+  accept() { if (this.invited) this.op({ op: 'accept', inviter: this.invited.from }); this.invited = null; this._changed(); }
+  decline() { if (this.invited) this.op({ op: 'decline', inviter: this.invited.from }); this.invited = null; this._changed(); }
   leave() { this.op({ op: 'leave' }); }
   kick(id) { this.op({ op: 'kick', id }); }
   setFF(on) { this.op({ op: 'ff', on: !!on }); }
@@ -11318,11 +11329,11 @@ class PartyNet {
       if (p && p.members.length >= PARTY_MAX) { tell(from, { text: `A party holds ${PARTY_MAX} at most.` }); return; }
       if (this.mine(to)) { tell(from, { text: `${name(to)} is already in a party.` }); return; }
       this.invites.set(to, { from, until: Date.now() + INVITE_SECS * 1000 });
-      N.sendTo(to, { t: 'pinv', from, name: name(from) });
+      N.sendTo(to, { t: 'pinv', from, inviter: from, name: name(from) });
       tell(from, { text: `You invited ${name(to)} to your party.` });
     } else if (o.op === 'accept') {
-      const inv = this.invites.get(from);
-      if (!inv || inv.from !== o.from || inv.until < Date.now()) { tell(from, { text: 'That invitation has run out.' }); return; }
+      const inv = this.invites.get(from), want = o.inviter || o.from;   // old clients send only 'from'
+      if (!inv || (want && want !== from && inv.from !== want) || inv.until < Date.now()) { tell(from, { text: 'That invitation has run out.' }); return; }
       this.invites.delete(from);
       if (this.mine(from)) return;
       let q = this.mine(inv.from);
@@ -11367,12 +11378,230 @@ class PartyNet {
     if (m.text && ((now && (m.who || []).some((id) => now.members.includes(id))) || (before && !now) || (m.who || []).includes(this.net.myId))) this.net.ctx.toast && this.net.ctx.toast(m.text, 2.4);
     this._changed();
   }
-  invitedBy(m) { this.invited = { from: m.from, name: m.name, until: Date.now() + INVITE_SECS * 1000 }; this.net.ctx.toast && this.net.ctx.toast(`${m.name} invited you to their party. Open your inventory (Party) or press the interact button to join.`, 4); this._changed(); }
+  invitedBy(m) { this.invited = { from: m.inviter || m.from, name: m.name, until: Date.now() + INVITE_SECS * 1000 }; this.net.ctx.toast && this.net.ctx.toast(`${m.name} invited you to their party. Open your inventory (Party) or press the interact button to join.`, 4); this._changed(); }
   reset() { this.parties = []; this.invites.clear(); this.invited = null; this._changed(); }
   _changed() { if (this.onChange) try { this.onChange(); } catch (e) { console.warn('party', e); } }
 }
 
 return { get PARTY_MAX() { return PARTY_MAX; }, get PARTY_BONUS() { return PARTY_BONUS; }, get INVITE_SECS() { return INVITE_SECS; }, get partyShare() { return partyShare; }, get PartyNet() { return PartyNet; } };
+})();
+
+// ===== app/view/hair.js
+__M["app/view/hair.js"] = (() => {
+// v0.7.141 (owner, 12/07/2026: "hair should be an unlockable thing later on, im not sure how exaclty but put some hairstyles in the
+// dev menu for now that i can turn on for my character. The hair should also be able to be changed color similar to the outfits.
+// I think eventually i will make it so each color of the hair is something you unlock but for now just give all of them to me in
+// the dev menu. Do 3 different hair styles").
+// Three styles made here (Model created by Claude), fitted to the head of whatever body is showing (the Leafling, an outfit),
+// the same way the helmet of the deep is (view/diving-helmet.js): the head's size and middle in the bind pose, on the head bone.
+// The styles are built around a unit head (radius 1, face toward +Z), then scaled to the real head.
+
+
+
+const HAIR_STYLES = [
+  { id: 'spiky', name: 'Spiky' },
+  { id: 'ponytail', name: 'Ponytail' },
+  { id: 'long', name: 'Long' },
+  // v0.7.164 (owner: "grokbot has been working on GCAV1 and it uses almost the exact same models as this game. The heads are the
+  // exact same. Can we put the hair styles from that game into this game"): Atlas's seven studio styles, copied from
+  // G:\Game Design\shared\hair\ into assets/hair/ (the master copies stay there; see its README). They're in "unit head space"
+  // (origin = the middle of the head box, 1 = the head box's half-size), so they go on the same head holder as the styles above.
+  ...[['short_crop', 'Short Crop'], ['side_quiff', 'Side Quiff'], ['bob', 'Bob'], ['long_straight', 'Long Straight'], ['pompadour', 'Pompadour'], ['top_bun', 'Top Bun'], ['mohawk', 'Mohawk']]
+    .map(([id, name]) => ({ id: 'studio:' + id, name, studio: true })),
+];
+const STUDIO_HAIR_COLOR = '#5a3620';   // the studio styles' own colour (warm chocolate brown)
+const studioCache = {};
+function loadStudioHair(id) {
+  return (studioCache[id] ||= fetch(`assets/hair/hair_${id}.glb`).then((r) => { if (!r.ok) throw new Error('hair ' + id + ': HTTP ' + r.status); return r.arrayBuffer(); })
+    .then((buf) => new GLTFLoader().parseAsync(buf, '')).then((g) => g.scene));
+}
+const HAIR_COLORS = ['#2b1d14', '#5a3620', '#4a2f1d', '#7a4a26', '#a8692e', '#d9a441', '#efd27a', '#b8b2a8', '#f2efe8', '#8a2a1e', '#c2462a', '#2f4f8f', '#3f8a4a', '#7a3a8f', '#e07aa8'];
+
+const HEAD_BONES = /^(spine005|spine006|spine006_end|headfront|head|head_end|headtop)$/i;
+const clean = (n) => n.replace(/[.:]/g, '').replace(/(?:[._])?[LR]$/, '');
+function headWeights(mesh) {
+  const g = mesh.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  if (!J || !W || !mesh.skeleton) return null;
+  const isHead = mesh.skeleton.bones.map((b) => HEAD_BONES.test(clean(b.name)));
+  const n = g.attributes.position.count, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (isHead[J.getComponent(i, k)]) w += W.getComponent(i, k); out[i] = w; }
+  return out;
+}
+
+// the cap: part of a sphere a little bigger than the head, from the crown down to a smooth hairline: high over the forehead
+// (y = front), lower round the sides and down to y = low at the back. Built ring by ring so the edge is a clean curve.
+function cap(low = -0.35, front = 0.58, R = 1.07, seg = 40, rings = 16) {
+  const pos = [], idx = [];
+  const edge = (th) => { const z = Math.cos(th); const t = (z + 1) / 2; return front * t * t + low * (1 - t * t); };   // y of the hairline at angle th
+  for (let i = 0; i <= rings; i++) {
+    for (let j = 0; j <= seg; j++) {
+      const th = (j / seg) * Math.PI * 2, yEdge = edge(th), phiMax = Math.acos(Math.max(-0.999, Math.min(0.999, yEdge)));
+      const phi = (i / rings) * phiMax, sp = Math.sin(phi);
+      pos.push(R * sp * Math.sin(th), R * Math.cos(phi), R * sp * Math.cos(th));
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const a = i * (seg + 1) + j, b = a + seg + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// a little cone pointing out from a point on the head
+function spike(dir, len, r) {
+  const g = new THREE.ConeGeometry(r, len, 6);
+  g.translate(0, len / 2, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  g.applyQuaternion(q);
+  const p = dir.clone().normalize().multiplyScalar(0.98);
+  g.translate(p.x, p.y, p.z);
+  return g;
+}
+function merge(list) {
+  // a small merge (position + normal only), so each style is one mesh
+  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of geos) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return out;
+}
+/** a hairstyle in unit-head space (head radius 1, face toward +Z) */
+function hairGeometry(style) {
+  const parts = [];
+  if (style === 'spiky') {
+    parts.push(cap(-0.25));
+    // tufts all over the top, leaning back a little, longer in the middle
+    let s = 7;
+    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 26; i++) {
+      const a = r() * Math.PI * 2, up = 0.45 + r() * 0.55;
+      const d = new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up));
+      if (d.z > 0.55 && d.y < 0.75) continue;            // keep the face clear
+      d.z -= 0.25; d.y += 0.1;
+      parts.push(spike(d, 0.28 + up * 0.22 + r() * 0.08, 0.13));
+    }
+    // a fringe of short tufts over the forehead
+    for (const x of [-0.45, -0.15, 0.15, 0.45]) parts.push(spike(new THREE.Vector3(x, 0.78, 0.62), 0.22, 0.11));
+  } else if (style === 'ponytail') {
+    parts.push(cap(-0.55));
+    // the tail: from the back of the crown, out and down
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.55, -0.95), new THREE.Vector3(0, 0.35, -1.35), new THREE.Vector3(0, -0.2, -1.45), new THREE.Vector3(0, -0.75, -1.3), new THREE.Vector3(0, -1.05, -1.18)]);
+    const tube = new THREE.TubeGeometry(curve, 24, 0.24, 10, false);
+    // taper it toward the tip
+    const P = tube.attributes.position, segs = 25, ring = 11;
+    for (let i = 0; i < P.count; i++) {
+      const k = Math.floor(i / ring) / (segs - 1), c = curve.getPointAt(Math.min(1, k));
+      const f = 1 - k * 0.65 + Math.sin(k * Math.PI) * 0.25;
+      P.setXYZ(i, c.x + (P.getX(i) - c.x) * f, c.y + (P.getY(i) - c.y) * f, c.z + (P.getZ(i) - c.z) * f);
+    }
+    tube.computeVertexNormals();
+    parts.push(tube);
+    const band = new THREE.TorusGeometry(0.22, 0.06, 6, 14); band.rotateX(Math.PI / 2.6); band.translate(0, 0.45, -1.15);
+    parts.push(band);
+  } else if (style === 'long') {
+    parts.push(cap(-0.75, 0.5));
+    // a curtain of hair down the back and the sides to the shoulders (an open part-cylinder that flares a little)
+    const curtain = new THREE.CylinderGeometry(1.08, 0.92, 1.3, 28, 6, true, Math.PI * 0.42, Math.PI * 1.16);   // open over the face (angle 0 = front)
+    curtain.translate(0, -0.4, -0.04);
+    { // a soft wavy, rounded hem instead of a straight cut
+      const P = curtain.attributes.position;
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < -0.9) { const a = Math.atan2(P.getX(i), P.getZ(i)); P.setY(i, y + Math.sin(a * 7) * 0.06 + Math.abs(Math.sin(a)) * 0.1); } }
+      curtain.computeVertexNormals();
+    }
+    parts.push(curtain);
+    const inner = curtain.clone(); inner.scale(0.97, 1, 0.97); const ip = inner.index.array; for (let t = 0; t < ip.length; t += 3) { const k = ip[t]; ip[t] = ip[t + 1]; ip[t + 1] = k; }
+    parts.push(inner);
+    // a side-swept fringe
+    const fr = new THREE.SphereGeometry(1.1, 18, 8, -Math.PI * 0.32, Math.PI * 0.5, 0.3, 0.38);
+    parts.push(fr);
+  }
+  return parts.length ? merge(parts) : null;
+}
+
+/** the hair on the player's character: set({ style, color }); refresh() after the body changes (clothes, outfits) */
+class Hair {
+  constructor(hero) { this.hero = hero; this.style = null; this.color = HAIR_COLORS[1]; this.mesh = null; this.hidden = false; this.mat = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.78, metalness: 0, side: THREE.DoubleSide }); }
+  set(o) {
+    if (o) { this.style = o.style || null; if (o.color) this.color = o.color; }
+    this.mat.color.set(this.color);
+    for (const m of this.studioMats || []) m.color.set(this.color);   // v0.7.164: the studio styles take the colour too
+    const k = this.style + '|' + this.color; if (k !== this._setKey) { this._setKey = k; this._key = null; }
+    this.refresh();
+  }
+  hide(on) { this.hidden = !!on; if (this.mesh) this.mesh.visible = !!this.style && !this.hidden; }
+  // v0.7.164: each frame: hidden with the head in first person (character.js headMask), shown again after
+  sync() { if (this.mesh) { const v = !!this.style && !this.hidden && !(this.hero && this.hero.headHidden); if (this.mesh.visible !== v) this.mesh.visible = v; } }
+  refresh() {
+    const H = this.hero;
+    if (!H || !H.model) return;
+    if (!this.style) { if (this.mesh) this.mesh.visible = false; return; }
+    const bodies = []; H.model.traverse((o) => { if (o.isSkinnedMesh && o.visible && !o.userData.clothes && !o.userData.helmet && !o.userData.hair) bodies.push(o); });
+    const body = bodies.find((m) => m.userData.headW || headWeights(m));
+    if (!body) return;
+    const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
+    if (bi < 0) return;
+    const key = this.style + '|' + body.uuid;
+    if (this.style.startsWith('studio:')) { this._studio(body, bi, key); return; }   // v0.7.164
+    if (!this.mesh || this._key !== key) {
+      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
+      const g = hairGeometry(this.style);
+      if (!g) return;
+      this.mesh = new THREE.Mesh(g, this.mat);
+      this.mesh.castShadow = true; this.mesh.userData.hair = true; this.mesh.name = 'hair (' + this.style + ')';
+      this.mesh.matrixAutoUpdate = false;
+      this.mesh.matrix.copy(this._fit(body, bi));
+      sk.bones[bi].add(this.mesh);
+      this._key = key;
+    }
+    this.mesh.visible = !this.hidden;
+  }
+  // v0.7.164: a studio style (a GLB in unit head space) on the head holder: Atlas's bind-space formula, exactly (no offset)
+  _studio(body, bi, key) {
+    if (this.mesh && this._key === key) { this.mesh.visible = !this.hidden; return; }
+    if (this._loading === key) return;
+    this._loading = key;
+    const id = this.style.slice(7), sk = body.skeleton;
+    loadStudioHair(id).then((scene) => {
+      if (this._loading !== key) return;            // the style changed while it loaded
+      this._loading = null;
+      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
+      const M = this._fit(body, bi, true), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      M.decompose(pos, q, sc);
+      if (![pos.x, pos.y, pos.z, sc.x, sc.y, sc.z].every(Number.isFinite) || Math.min(sc.x, sc.y, sc.z) < 0.001 || Math.max(sc.x, sc.y, sc.z) > 50) { console.warn('hair: the head holder came out wrong', pos, sc); return; }
+      const g = scene.clone(true); this.studioMats = [];
+      g.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.vertexColors = true; m.material.color.set(this.color); m.castShadow = true; m.userData.hair = true; this.studioMats.push(m.material); } });
+      g.userData.hair = true; g.name = 'studio-hair (' + id + ')';
+      g.matrixAutoUpdate = false; g.matrix.copy(M);
+      sk.bones[bi].add(g);
+      this.mesh = g; this._key = key;
+      g.visible = !this.hidden;
+    }).catch((e) => { this._loading = null; console.warn('hair', e); });
+  }
+  _fit(body, bi, exact = false) {
+    const g = body.geometry, P = g.attributes.position, w = body.userData.headW || (body.userData.headW = headWeights(body));
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, n = 0;
+    for (let i = 0; i < P.count; i++) {
+      if (!(w[i] > 0.5)) continue;
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i); n++;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+    }
+    if (!n) return new THREE.Matrix4();
+    // the head's middle and half-sizes; the cap sits a hair's width outside it
+    const sx = (x1 - x0) / 2, sy = (y1 - y0) / 2, sz = (z1 - z0) / 2;
+    const T = exact ? new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))
+      : new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + sy * 0.04, (z0 + z1) / 2 - sz * 0.02), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+    return new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[bi], body.bindMatrix).multiply(T);
+  }
+}
+
+return { get HAIR_STYLES() { return HAIR_STYLES; }, get STUDIO_HAIR_COLOR() { return STUDIO_HAIR_COLOR; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
 })();
 
 // ===== app/net/p2p.js
@@ -11396,6 +11625,17 @@ const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
+const { Hair, HAIR_STYLES } = __M["app/view/hair.js"];   // 2026-12-08 (Atlas): other players' hair
+
+// 2026-12-08 (Atlas): hair travels with the look ({ style, color } in 'hello' / 'welcome'). Only known styles and #rrggbb
+// colours are accepted; a player who sends no hair (an older build) simply shows none, as before.
+const HAIR_IDS = new Set(HAIR_STYLES.map((h) => h.id));
+function cleanHair(h) {
+  if (!h || typeof h !== 'object') return null;
+  const style = HAIR_IDS.has(h.style) ? h.style : null;
+  const color = typeof h.color === 'string' && /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : undefined;
+  return style ? { style, color } : { style: null };
+}
 
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 const ROOM_PREFIX = 'looting-legends-test-';
@@ -11587,7 +11827,7 @@ class Net {
       case 'hello': {   // a player's name, look and clothes
         if (this.isHost) m.id = from;
         const rp = this._remote(m.id || id);
-        rp.info = { name: String(m.name || 'Adventurer').slice(0, 24), look: m.look, worn: m.worn, wear: m.wear, gear: m.gear };
+        rp.info = { name: String(m.name || 'Adventurer').slice(0, 24), look: m.look, worn: m.worn, wear: m.wear, gear: m.gear, hair: cleanHair(m.hair) };
         rp.name = rp.info.name; rp.applyLook = true;
         if (this.isHost) { this._relay(from, m); this._chatLine(null, `${rp.name} joined.`); }
         this._renderUi();
@@ -11595,7 +11835,7 @@ class Net {
       }
       case 'welcome': {
         this.myId = m.you; this.hostArea = m.hostArea; this.welcomed = true;
-        for (const p of m.players || []) if (p.id !== this.myId) { const rp = this._remote(p.id); rp.info = p; rp.name = p.name; rp.applyLook = true; }
+        for (const p of m.players || []) if (p.id !== this.myId) { const rp = this._remote(p.id); rp.info = { ...p, hair: cleanHair(p.hair) }; rp.name = p.name; rp.applyLook = true; }
         this._startMirror(m.build);
         this._chatLine(null, `Joined ${m.players && m.players[0] ? m.players[0].name : 'the host'}'s game.`);
         this._renderUi();
@@ -11651,7 +11891,22 @@ class Net {
   // ------------------------------------------------------------------ players
   _me() {
     const c = this.ctx;
-    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null };
+    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, hair: this._myHair() };
+  }
+  /** 2026-12-08 (Atlas): our hair ({ style, color }). main.js can hand it over as ctx.hair(); until then it's read from the
+   *  saved settings (settings.data.hair, the same place the Lab › Hair menu saves it). */
+  _myHair() {
+    try {
+      if (this.ctx.hair) return cleanHair(this.ctx.hair());
+      const d = JSON.parse(localStorage.getItem('ll-rebuild-settings-v1') || 'null');
+      return cleanHair(d && d.hair);
+    } catch (_) { return null; }
+  }
+  /** a remote player's hair on their character (view/hair.js, the same code as ours) */
+  _applyHair(rp) {
+    const h = rp.info && rp.info.hair;
+    if (!rp.hair) { if (!h || !h.style) return; rp.hair = new Hair(rp.view); }
+    rp.hair.set(h && h.style ? h : { style: null });
   }
   _remote(id) {
     let rp = this.remotes.get(id);
@@ -11706,6 +11961,8 @@ class Net {
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
         s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0] });
     }
+    // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
+    if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
     // remote players, drawn a little in the past so they glide between updates
     const area = c.areaKey();
     for (const rp of this.remotes.values()) {
@@ -11718,6 +11975,7 @@ class Net {
         try { rp.look.set(rp.info.look || {}, v.model); } catch (e) { console.warn('net look', e); }
         try { rp.clothes.apply(rp.info.worn || {}, rp.info.wear !== false, true); } catch (e) { console.warn('net clothes', e); }
         try { if (this.ctx.dressGear && v.rig) this.ctx.dressGear(v.rig, rp.info.gear || {}); } catch (e) { console.warn('net gear', e); }   // v0.7.132: what they hold
+        try { this._applyHair(rp); } catch (e) { console.warn('net hair', e); }   // 2026-12-08 (Atlas)
       }
       if (!rp.tag) { rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
       else if (rp.tag.userData.n !== rp.name) { rp.view.root.remove(rp.tag); rp.tag = nameTag(rp.name); rp.view.root.add(rp.tag); }
@@ -14724,7 +14982,12 @@ const OUTFITS = [
   // the plumed helmet (add-on 1), the shoulder plates and cape cut out of KnightAddon3 and worn over the base (add-on 2).
   { key: 'knight', name: 'Knight', cls: 'Sword and shield', color: '#3a5cb0',
     pieces: [{ id: 'base', file: 'knight_base' }, { id: 'helmet', file: 'knight_helmet', addon: 1, name: 'Plumed helmet' },
-      { id: 'cape', file: 'knight_cape', addon: 2, name: 'Shoulder plates and cape' }] },
+      { id: 'cape', file: 'knight_cape', addon: 2, name: 'Shoulder plates and cape' }],
+    // v0.7.170 (owner's evil set): the Evil Knight, the same class in black plate: armour (base), horned helmet (add-on 1),
+    // skull shoulder plates, red cowl and ragged cape (add-on 2)
+    styles: [{ id: 'evil', name: 'Evil Knight', pieces: [{ id: 'base', file: 'evilknight_base' },
+      { id: 'helmet', file: 'evilknight_helmet', addon: 1, name: 'Horned helmet' },
+      { id: 'cape', file: 'evilknight_cape', addon: 2, name: 'Skull plates and red cape' }] }] },
   // v0.7.168 (owner): the bow class wears Levi's Ranger pieces ("Ranger: scout of the wild" on the sheet): green tunic and
   // boots (base), the hood (add-on 1), the leaf cloak with the quiver, belt and pouch over the tunic (add-on 2).
   { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8',
@@ -14808,16 +15071,21 @@ class OutfitManager {
     return m;
   }
 
+  /** v0.7.170 (owner's evil set): an outfit can come in more than one style (the good Knight, the Evil Knight, ...). The class
+   *  stays the same character; only the look changes. styleState() gives { key: styleId } ('' or missing = the first look). */
+  styles(key) { const o = OUTFITS.find((x) => x.key === key); return o && o.styles ? [{ id: '', name: o.name }, ...o.styles.map((s) => ({ id: s.id, name: s.name }))] : []; }
+  styleOf(key) { const o = OUTFITS.find((x) => x.key === key); const S = (this.styleState && this.styleState()) || {}; return (o && o.styles && o.styles.find((s) => s.id === S[key])) || null; }
+  piecesOf(key) { const o = OUTFITS.find((x) => x.key === key); if (!o) return null; const s = this.styleOf(key); return s ? s.pieces : o.pieces; }
   /** the add-ons of an outfit (pieces past the base), and which are worn */
-  addons(key) { const o = OUTFITS.find((x) => x.key === key); return o && o.pieces ? o.pieces.filter((p) => p.addon) : []; }
+  addons(key) { const P = this.piecesOf(key); return P ? P.filter((p) => p.addon) : []; }
   addonOn(key, id) { const A = (this.addonState && this.addonState()) || {}; return !(A[key] && A[key][id] === false); }   // all open and free for now (owner)
   hidesHair() { return (this.meshes || []).some((m) => m.userData.hidesHair); }
 
   load(key) {
-    const o = OUTFITS.find((x) => x.key === key);
-    if (o && o.pieces && !this.cache[key]) {
+    const P = this.piecesOf(key), st = this.styleOf(key), ck = st ? key + ':' + st.id : key;   // v0.7.170: each style is cached on its own
+    if (P && !this.cache[ck]) {
       // v0.7.165: an outfit made of pieces (base + add-ons), one file each
-      this.cache[key] = Promise.all(o.pieces.map((pc) => fetchBytes(`assets/outfits/${pc.file}.glb`)
+      this.cache[ck] = Promise.all(P.map((pc) => fetchBytes(`assets/outfits/${pc.file}.glb`)
         .then((buf) => new GLTFLoader().parseAsync(buf, ''))
         .then((gltf) => {
           const parts = [];
@@ -14828,8 +15096,9 @@ class OutfitManager {
           all.forEach((a) => a.parts.forEach((p) => { p.hidesHair = !!a.ex.hidesHair; parts.push(p); }));
           return { parts, tuckDepth: TUCK_DEPTH, joints: ex0.joints || [], hide: ex0.hideBody || '', tuck: ex0.tuckBody || '', under: '', underColor: '', under2: '', underColor2: '', coversCheeks: !!ex0.coversCheeks };
         });
-      this.cache[key].catch(() => { delete this.cache[key]; });
+      this.cache[ck].catch(() => { delete this.cache[ck]; });
     }
+    if (P) return this.cache[ck];
     if (!this.cache[key]) {
       this.cache[key] = fetchBytes(`assets/outfits/${key}.glb`)
         .then((buf) => new GLTFLoader().parseAsync(buf, ''))
@@ -33549,7 +33818,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.168';
+const VERSION = '0.7.170';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -33798,7 +34067,11 @@ class Menu {
       // v0.7.165: the worn outfit's add-ons (all open and free while they're fine-tuned)
       const ads = state.outfit && this.ctx.outfitAddons ? this.ctx.outfitAddons(state.outfit) : [];
       const adHtml = ads.length ? `<div class="group"><h3>Add-ons</h3><p class="note">Add-ons are open and free for testing. Later they'll be earned through quests, like in Tibia.</p>${ads.map((a) => `<label class="row check"><span>${a.name}</span><input type="checkbox" data-addon="${a.id}"${a.on ? ' checked' : ''}><i class="sw"></i></label>`).join('')}</div>` : '';
+      // v0.7.170 (owner's evil set): the worn outfit's styles, e.g. Knight / Evil Knight (the same class, another look)
+      const sts = state.outfit && this.ctx.outfitStyles ? this.ctx.outfitStyles(state.outfit) : [];
+      const stHtml = sts.length > 1 ? `<div class="group"><h3>Style</h3><div class="outfit-grid">${sts.map((s) => `<button class="outfit-card${s.on ? ' on' : ''}" data-ostyle="${s.id}" aria-pressed="${s.on}"><span class="oc-name">${s.name}</span><span class="pill${s.on ? ' used' : ''}">${s.on ? 'Wearing' : 'Wear'}</span></button>`).join('')}</div></div>` : '';
       parts = [
+        ...(stHtml ? [{ html: stHtml, bind: () => this.root.querySelectorAll('[data-ostyle]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) this.ctx.onOutfitStyle(state.outfit, b.dataset.ostyle); }; }) }] : []),
         ...(adHtml ? [{ html: adHtml, bind: () => this.root.querySelectorAll('[data-addon]').forEach((c) => { c.onchange = () => this.ctx.onAddon(state.outfit, c.dataset.addon, c.checked); }) }] : []),
         { html: `<div class="group"><p class="note">${hero.loaded ? 'Pick a costume. Each one is fitted to the Default Character and moves with every animation. Shortcut: <kbd>' + keyName((settings.data.bindings.outfit || ['KeyO'])[0]) + '</kbd> or <span class="pad pad-x">X</span> cycles outfits.' : 'The character is still loading.'}</p></div>` },
         { html: `<div class="outfit-grid">${cards}</div>`, bind: () => this.root.querySelectorAll('[data-outfit]').forEach((b) => {
@@ -34868,224 +35141,6 @@ class RainView {
 }
 
 return { get showerOf() { return showerOf; }, get rainAt() { return rainAt; }, get nextShower() { return nextShower; }, get RainView() { return RainView; } };
-})();
-
-// ===== app/view/hair.js
-__M["app/view/hair.js"] = (() => {
-// v0.7.141 (owner, 12/07/2026: "hair should be an unlockable thing later on, im not sure how exaclty but put some hairstyles in the
-// dev menu for now that i can turn on for my character. The hair should also be able to be changed color similar to the outfits.
-// I think eventually i will make it so each color of the hair is something you unlock but for now just give all of them to me in
-// the dev menu. Do 3 different hair styles").
-// Three styles made here (Model created by Claude), fitted to the head of whatever body is showing (the Leafling, an outfit),
-// the same way the helmet of the deep is (view/diving-helmet.js): the head's size and middle in the bind pose, on the head bone.
-// The styles are built around a unit head (radius 1, face toward +Z), then scaled to the real head.
-
-
-
-const HAIR_STYLES = [
-  { id: 'spiky', name: 'Spiky' },
-  { id: 'ponytail', name: 'Ponytail' },
-  { id: 'long', name: 'Long' },
-  // v0.7.164 (owner: "grokbot has been working on GCAV1 and it uses almost the exact same models as this game. The heads are the
-  // exact same. Can we put the hair styles from that game into this game"): Atlas's seven studio styles, copied from
-  // G:\Game Design\shared\hair\ into assets/hair/ (the master copies stay there; see its README). They're in "unit head space"
-  // (origin = the middle of the head box, 1 = the head box's half-size), so they go on the same head holder as the styles above.
-  ...[['short_crop', 'Short Crop'], ['side_quiff', 'Side Quiff'], ['bob', 'Bob'], ['long_straight', 'Long Straight'], ['pompadour', 'Pompadour'], ['top_bun', 'Top Bun'], ['mohawk', 'Mohawk']]
-    .map(([id, name]) => ({ id: 'studio:' + id, name, studio: true })),
-];
-const STUDIO_HAIR_COLOR = '#5a3620';   // the studio styles' own colour (warm chocolate brown)
-const studioCache = {};
-function loadStudioHair(id) {
-  return (studioCache[id] ||= fetch(`assets/hair/hair_${id}.glb`).then((r) => { if (!r.ok) throw new Error('hair ' + id + ': HTTP ' + r.status); return r.arrayBuffer(); })
-    .then((buf) => new GLTFLoader().parseAsync(buf, '')).then((g) => g.scene));
-}
-const HAIR_COLORS = ['#2b1d14', '#5a3620', '#4a2f1d', '#7a4a26', '#a8692e', '#d9a441', '#efd27a', '#b8b2a8', '#f2efe8', '#8a2a1e', '#c2462a', '#2f4f8f', '#3f8a4a', '#7a3a8f', '#e07aa8'];
-
-const HEAD_BONES = /^(spine005|spine006|spine006_end|headfront|head|head_end|headtop)$/i;
-const clean = (n) => n.replace(/[.:]/g, '').replace(/(?:[._])?[LR]$/, '');
-function headWeights(mesh) {
-  const g = mesh.geometry, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
-  if (!J || !W || !mesh.skeleton) return null;
-  const isHead = mesh.skeleton.bones.map((b) => HEAD_BONES.test(clean(b.name)));
-  const n = g.attributes.position.count, out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (isHead[J.getComponent(i, k)]) w += W.getComponent(i, k); out[i] = w; }
-  return out;
-}
-
-// the cap: part of a sphere a little bigger than the head, from the crown down to a smooth hairline: high over the forehead
-// (y = front), lower round the sides and down to y = low at the back. Built ring by ring so the edge is a clean curve.
-function cap(low = -0.35, front = 0.58, R = 1.07, seg = 40, rings = 16) {
-  const pos = [], idx = [];
-  const edge = (th) => { const z = Math.cos(th); const t = (z + 1) / 2; return front * t * t + low * (1 - t * t); };   // y of the hairline at angle th
-  for (let i = 0; i <= rings; i++) {
-    for (let j = 0; j <= seg; j++) {
-      const th = (j / seg) * Math.PI * 2, yEdge = edge(th), phiMax = Math.acos(Math.max(-0.999, Math.min(0.999, yEdge)));
-      const phi = (i / rings) * phiMax, sp = Math.sin(phi);
-      pos.push(R * sp * Math.sin(th), R * Math.cos(phi), R * sp * Math.cos(th));
-    }
-  }
-  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
-    const a = i * (seg + 1) + j, b = a + seg + 1;
-    idx.push(a, b, a + 1, b, b + 1, a + 1);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
-// a little cone pointing out from a point on the head
-function spike(dir, len, r) {
-  const g = new THREE.ConeGeometry(r, len, 6);
-  g.translate(0, len / 2, 0);
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-  g.applyQuaternion(q);
-  const p = dir.clone().normalize().multiplyScalar(0.98);
-  g.translate(p.x, p.y, p.z);
-  return g;
-}
-function merge(list) {
-  // a small merge (position + normal only), so each style is one mesh
-  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
-  let n = 0; for (const g of geos) n += g.attributes.position.count;
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  let o = 0;
-  for (const g of geos) {
-    if (!g.attributes.normal) g.computeVertexNormals();
-    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  return out;
-}
-/** a hairstyle in unit-head space (head radius 1, face toward +Z) */
-function hairGeometry(style) {
-  const parts = [];
-  if (style === 'spiky') {
-    parts.push(cap(-0.25));
-    // tufts all over the top, leaning back a little, longer in the middle
-    let s = 7;
-    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 26; i++) {
-      const a = r() * Math.PI * 2, up = 0.45 + r() * 0.55;
-      const d = new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - up * up), up, Math.sin(a) * Math.sqrt(1 - up * up));
-      if (d.z > 0.55 && d.y < 0.75) continue;            // keep the face clear
-      d.z -= 0.25; d.y += 0.1;
-      parts.push(spike(d, 0.28 + up * 0.22 + r() * 0.08, 0.13));
-    }
-    // a fringe of short tufts over the forehead
-    for (const x of [-0.45, -0.15, 0.15, 0.45]) parts.push(spike(new THREE.Vector3(x, 0.78, 0.62), 0.22, 0.11));
-  } else if (style === 'ponytail') {
-    parts.push(cap(-0.55));
-    // the tail: from the back of the crown, out and down
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.55, -0.95), new THREE.Vector3(0, 0.35, -1.35), new THREE.Vector3(0, -0.2, -1.45), new THREE.Vector3(0, -0.75, -1.3), new THREE.Vector3(0, -1.05, -1.18)]);
-    const tube = new THREE.TubeGeometry(curve, 24, 0.24, 10, false);
-    // taper it toward the tip
-    const P = tube.attributes.position, segs = 25, ring = 11;
-    for (let i = 0; i < P.count; i++) {
-      const k = Math.floor(i / ring) / (segs - 1), c = curve.getPointAt(Math.min(1, k));
-      const f = 1 - k * 0.65 + Math.sin(k * Math.PI) * 0.25;
-      P.setXYZ(i, c.x + (P.getX(i) - c.x) * f, c.y + (P.getY(i) - c.y) * f, c.z + (P.getZ(i) - c.z) * f);
-    }
-    tube.computeVertexNormals();
-    parts.push(tube);
-    const band = new THREE.TorusGeometry(0.22, 0.06, 6, 14); band.rotateX(Math.PI / 2.6); band.translate(0, 0.45, -1.15);
-    parts.push(band);
-  } else if (style === 'long') {
-    parts.push(cap(-0.75, 0.5));
-    // a curtain of hair down the back and the sides to the shoulders (an open part-cylinder that flares a little)
-    const curtain = new THREE.CylinderGeometry(1.08, 0.92, 1.3, 28, 6, true, Math.PI * 0.42, Math.PI * 1.16);   // open over the face (angle 0 = front)
-    curtain.translate(0, -0.4, -0.04);
-    { // a soft wavy, rounded hem instead of a straight cut
-      const P = curtain.attributes.position;
-      for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y < -0.9) { const a = Math.atan2(P.getX(i), P.getZ(i)); P.setY(i, y + Math.sin(a * 7) * 0.06 + Math.abs(Math.sin(a)) * 0.1); } }
-      curtain.computeVertexNormals();
-    }
-    parts.push(curtain);
-    const inner = curtain.clone(); inner.scale(0.97, 1, 0.97); const ip = inner.index.array; for (let t = 0; t < ip.length; t += 3) { const k = ip[t]; ip[t] = ip[t + 1]; ip[t + 1] = k; }
-    parts.push(inner);
-    // a side-swept fringe
-    const fr = new THREE.SphereGeometry(1.1, 18, 8, -Math.PI * 0.32, Math.PI * 0.5, 0.3, 0.38);
-    parts.push(fr);
-  }
-  return parts.length ? merge(parts) : null;
-}
-
-/** the hair on the player's character: set({ style, color }); refresh() after the body changes (clothes, outfits) */
-class Hair {
-  constructor(hero) { this.hero = hero; this.style = null; this.color = HAIR_COLORS[1]; this.mesh = null; this.hidden = false; this.mat = new THREE.MeshStandardMaterial({ color: this.color, roughness: 0.78, metalness: 0, side: THREE.DoubleSide }); }
-  set(o) {
-    if (o) { this.style = o.style || null; if (o.color) this.color = o.color; }
-    this.mat.color.set(this.color);
-    for (const m of this.studioMats || []) m.color.set(this.color);   // v0.7.164: the studio styles take the colour too
-    const k = this.style + '|' + this.color; if (k !== this._setKey) { this._setKey = k; this._key = null; }
-    this.refresh();
-  }
-  hide(on) { this.hidden = !!on; if (this.mesh) this.mesh.visible = !!this.style && !this.hidden; }
-  // v0.7.164: each frame: hidden with the head in first person (character.js headMask), shown again after
-  sync() { if (this.mesh) { const v = !!this.style && !this.hidden && !(this.hero && this.hero.headHidden); if (this.mesh.visible !== v) this.mesh.visible = v; } }
-  refresh() {
-    const H = this.hero;
-    if (!H || !H.model) return;
-    if (!this.style) { if (this.mesh) this.mesh.visible = false; return; }
-    const bodies = []; H.model.traverse((o) => { if (o.isSkinnedMesh && o.visible && !o.userData.clothes && !o.userData.helmet && !o.userData.hair) bodies.push(o); });
-    const body = bodies.find((m) => m.userData.headW || headWeights(m));
-    if (!body) return;
-    const sk = body.skeleton, bi = sk.bones.findIndex((b) => /^spine005$/i.test(clean(b.name)));
-    if (bi < 0) return;
-    const key = this.style + '|' + body.uuid;
-    if (this.style.startsWith('studio:')) { this._studio(body, bi, key); return; }   // v0.7.164
-    if (!this.mesh || this._key !== key) {
-      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
-      const g = hairGeometry(this.style);
-      if (!g) return;
-      this.mesh = new THREE.Mesh(g, this.mat);
-      this.mesh.castShadow = true; this.mesh.userData.hair = true; this.mesh.name = 'hair (' + this.style + ')';
-      this.mesh.matrixAutoUpdate = false;
-      this.mesh.matrix.copy(this._fit(body, bi));
-      sk.bones[bi].add(this.mesh);
-      this._key = key;
-    }
-    this.mesh.visible = !this.hidden;
-  }
-  // v0.7.164: a studio style (a GLB in unit head space) on the head holder: Atlas's bind-space formula, exactly (no offset)
-  _studio(body, bi, key) {
-    if (this.mesh && this._key === key) { this.mesh.visible = !this.hidden; return; }
-    if (this._loading === key) return;
-    this._loading = key;
-    const id = this.style.slice(7), sk = body.skeleton;
-    loadStudioHair(id).then((scene) => {
-      if (this._loading !== key) return;            // the style changed while it loaded
-      this._loading = null;
-      if (this.mesh && this.mesh.parent) this.mesh.parent.remove(this.mesh);
-      const M = this._fit(body, bi, true), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
-      M.decompose(pos, q, sc);
-      if (![pos.x, pos.y, pos.z, sc.x, sc.y, sc.z].every(Number.isFinite) || Math.min(sc.x, sc.y, sc.z) < 0.001 || Math.max(sc.x, sc.y, sc.z) > 50) { console.warn('hair: the head holder came out wrong', pos, sc); return; }
-      const g = scene.clone(true); this.studioMats = [];
-      g.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.vertexColors = true; m.material.color.set(this.color); m.castShadow = true; m.userData.hair = true; this.studioMats.push(m.material); } });
-      g.userData.hair = true; g.name = 'studio-hair (' + id + ')';
-      g.matrixAutoUpdate = false; g.matrix.copy(M);
-      sk.bones[bi].add(g);
-      this.mesh = g; this._key = key;
-      g.visible = !this.hidden;
-    }).catch((e) => { this._loading = null; console.warn('hair', e); });
-  }
-  _fit(body, bi, exact = false) {
-    const g = body.geometry, P = g.attributes.position, w = body.userData.headW || (body.userData.headW = headWeights(body));
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, n = 0;
-    for (let i = 0; i < P.count; i++) {
-      if (!(w[i] > 0.5)) continue;
-      const x = P.getX(i), y = P.getY(i), z = P.getZ(i); n++;
-      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
-    }
-    if (!n) return new THREE.Matrix4();
-    // the head's middle and half-sizes; the cap sits a hair's width outside it
-    const sx = (x1 - x0) / 2, sy = (y1 - y0) / 2, sz = (z1 - z0) / 2;
-    const T = exact ? new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz))
-      : new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + sy * 0.04, (z0 + z1) / 2 - sz * 0.02), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
-    return new THREE.Matrix4().multiplyMatrices(body.skeleton.boneInverses[bi], body.bindMatrix).multiply(T);
-  }
-}
-
-return { get HAIR_STYLES() { return HAIR_STYLES; }, get STUDIO_HAIR_COLOR() { return STUDIO_HAIR_COLOR; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
 })();
 
 // ===== app/view/grass.js
@@ -39764,6 +39819,15 @@ function setAddon(key, id, on) {
   if (state.outfit === key) outfits.wear(key).then(() => { applyArmMargin(); refreshHair(); menu.refreshOutfits(); });
   else menu.refreshOutfits();
 }
+// v0.7.170 (owner's evil set): an outfit's style (good / evil) is only a look; the class and its character stay the same
+outfits.styleState = () => settings.data.outfitStyles || {};
+function setOutfitStyle(key, id) {
+  const S = settings.data.outfitStyles || (settings.data.outfitStyles = {});
+  if (id) S[key] = id; else delete S[key];
+  settings.save();
+  if (state.outfit === key) { state.outfitLoading = key; menu.refreshOutfits(); outfits.wear(key).then(() => { state.outfitLoading = false; applyArmMargin(); refreshHair(); menu.refreshOutfits(); }); }
+  else menu.refreshOutfits();
+}
 const wearingDivingHelmet = () => { const h = inv.equipped('head'); return !!(h && h.id === DIVING_HELMET); };
 clothes.onMesh = (m) => look.attachOutfit(m);
 function wardrobe() {
@@ -39869,6 +39933,8 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   onOutfit: (k) => setOutfit(k),
   outfitAddons: (k) => outfits.addons(k).map((a) => ({ ...a, on: outfits.addonOn(k, a.id) })),
   onAddon: (k, id, on) => setAddon(k, id, on),
+  outfitStyles: (k) => { const cur = (outfits.styleOf(k) || { id: '' }).id; return outfits.styles(k).map((s) => ({ ...s, on: s.id === cur })); },   // v0.7.170
+  onOutfitStyle: (k, id) => setOutfitStyle(k, id),
   look: () => look.values,
   lookDefaults: APPEARANCE_DEFAULTS,
   onLook: (v, save) => setLook(v, save),
@@ -42916,6 +42982,9 @@ net = new Net({
   scene, hero, creatures, build,
   areaKey: () => areaKey,
   playerName: () => playerName(),
+  // 2026-12-08 (Atlas's hair sync, merged by Claude (outfits) in v0.7.169): no hair under the helmet of the deep, which others see
+  // as gear. Outfits aren't sent to other players yet, so a hood or hat doesn't hide the hair they see.
+  hair: () => { try { if (wearingDivingHelmet()) return { style: null }; } catch (_) { /* before the hero is dressed */ } return settings.data.hair; },
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
