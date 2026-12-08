@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.165 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.166 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14720,7 +14720,11 @@ const { gunzipMaybe } = __M["app/sim/gz.js"];
 
 const OUTFITS = [
   { key: 'none', name: 'Human', cls: 'No outfit', color: '#8fd16a' },
-  { key: 'knight', name: 'Knight', cls: 'Sword and shield', color: '#3a5cb0' },
+  // v0.7.166 (owner): the Knight from Levi's Meshy pieces, the same way as the Druid: blue tabard armour (base),
+  // the plumed helmet (add-on 1), the shoulder plates and cape cut out of KnightAddon3 and worn over the base (add-on 2).
+  { key: 'knight', name: 'Knight', cls: 'Sword and shield', color: '#3a5cb0',
+    pieces: [{ id: 'base', file: 'knight_base' }, { id: 'helmet', file: 'knight_helmet', addon: 1, name: 'Plumed helmet' },
+      { id: 'cape', file: 'knight_cape', addon: 2, name: 'Shoulder plates and cape' }] },
   { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8' },
   { key: 'sorcerer', name: 'Sorcerer', cls: 'Fire and energy', color: '#8a3fb8' },
   // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
@@ -33537,7 +33541,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.165';
+const VERSION = '0.7.166';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
