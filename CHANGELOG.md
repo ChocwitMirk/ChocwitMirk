@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 12:42 ET — Claude — Looting Legends v0.7.184
+
+- Looting Legends playtest v0.7.184: Ranger and Evil Ranger quiver fix; shield and two-hander guards lowered out of the face; mace and axe wind-ups clear hoods; hands no longer go through capes on the walk.
+- `games/looting-legends-playtest/index.html` → v0.7.184. Replaced `games/looting-legends-playtest/assets/outfits/ranger_cloak.glb` and `evilranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `6337cb4` (main before this release).
+
 ## 2026-12-08 10:40 ET — Claude — Looting Legends v0.7.183
 
 - Looting Legends playtest v0.7.183: wands and rods follow the reference server.
