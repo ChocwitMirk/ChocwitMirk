@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.178 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.179 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11665,6 +11665,549 @@ class Hair {
 return { get HAIR_STYLES() { return HAIR_STYLES; }, get STUDIO_HAIR_COLOR() { return STUDIO_HAIR_COLOR; }, get HAIR_COLORS() { return HAIR_COLORS; }, get hairGeometry() { return hairGeometry; }, get Hair() { return Hair; } };
 })();
 
+// ===== app/data/attacks.js
+__M["app/data/attacks.js"] = (() => {
+// Basic attacks per class: the AttackProfile data the CombatController reads.
+// Every number here is PROVISIONAL (marked for balancing), kept in one place so
+// the feel can be tuned without touching code.
+//
+// A move drives the right arm through an arc (see view/combat.js):
+//   from/to   [yaw, pitch] in degrees (yaw + = his right), or over:true for a vertical chop
+//   twist     chest twist at the start/end of the arc
+//   t         [wind-up, swing, recover] seconds
+//   dmg       base damage range before weapon attack and skill
+//   power     0..1 feel: blood, camera kick, hit-stop; >= 0.7 staggers the target
+//   reach     metres in front; arc = half-angle in degrees the hit covers (180 = all round)
+//   launch    pops the target into the air (uses the creature's fly-up)
+//   lunge     metres of forward step at the strike
+//   trail     slash ribbon on/off ('fist' = a short punch swoosh at the knuckles)
+//   shot      'bow' | 'wand' | 'throw': the arm only points, a projectile does the hit
+
+const MOVES = {
+  // ---- blade (Knight, and the Leafling with a sword)
+  cutR:     { name: 'cut', from: [70, 8], to: [-55, -15], twist: [-30, 40], dmg: [5, 8], power: 0.35, t: [0.08, 0.14, 0.24], reach: 1.7, arc: 115, lunge: 0.6, trail: true },
+  rising:   { name: 'rising cut', from: [-50, -28], to: [75, 25], twist: [35, -30], dmg: [5, 8], power: 0.35, t: [0.07, 0.14, 0.24], reach: 1.7, arc: 115, lunge: 0.6, trail: true },
+  chop:     { name: 'overhead chop', over: true, from: 0, to: 110, twist: [0, 0], dmg: [9, 14], power: 0.75, t: [0.1, 0.13, 0.3], reach: 1.8, arc: 70, lunge: 0.9, trail: true },
+  heavy:    { name: 'heavy chop', over: true, from: -15, to: 115, twist: [-10, 10], dmg: [13, 19], power: 0.85, t: [0.24, 0.15, 0.36], reach: 1.9, arc: 70, lunge: 1.1, trail: true, heavy: true },
+  finisher: { name: 'spinning finisher', from: [105, 0], to: [-105, -5], twist: [-60, 70], dmg: [12, 18], power: 0.9, t: [0.16, 0.24, 0.38], reach: 2.0, arc: 180, lunge: 0.3, trail: true, heavy: true },
+  launcher: { name: 'launcher', from: [-20, -60], to: [10, 80], twist: [20, -10], dmg: [8, 12], power: 0.7, t: [0.14, 0.13, 0.32], reach: 1.8, arc: 80, lunge: 0.7, trail: true, launch: true, heavy: true },
+  airSlam:  { name: 'follow-up slam', over: true, from: -30, to: 120, twist: [0, 0], dmg: [12, 17], power: 0.95, t: [0.12, 0.12, 0.4], reach: 2.0, arc: 80, lunge: 0.8, trail: true, heavy: true },
+  // ---- axe (v0.7.177, melee): slower than a sword, wide sweeps that catch everything around the front (cleave), more per blow
+  axeCut:   { name: 'sweeping cut', from: [95, 5], to: [-85, -12], twist: [-40, 50], dmg: [6, 10], power: 0.45, t: [0.12, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
+  axeBack:  { name: 'backhand sweep', from: [-85, -8], to: [95, 8], twist: [45, -40], dmg: [6, 10], power: 0.45, t: [0.11, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
+  axeChop:  { name: 'axe chop', over: true, from: -10, to: 115, twist: [-5, 5], dmg: [11, 16], power: 0.8, t: [0.16, 0.15, 0.34], reach: 1.85, arc: 75, lunge: 0.9, trail: true, heavy: true },
+  axeCleave:{ name: 'whirling cleave', from: [120, 0], to: [-130, -8], twist: [-70, 80], dmg: [12, 18], power: 0.85, t: [0.24, 0.26, 0.4], reach: 1.95, arc: 180, lunge: 0.25, trail: true, heavy: true },
+  // ---- club (v0.7.177, melee): the slowest; blows knock back (knock = extra push) and the big ones stun (stun = seconds before it can bite again)
+  clubSwing:{ name: 'club swing', from: [65, 18], to: [-45, -22], twist: [-35, 40], dmg: [6, 9], power: 0.55, t: [0.13, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
+  clubBack: { name: 'backhand bash', from: [-50, -10], to: [70, 14], twist: [35, -35], dmg: [6, 9], power: 0.55, t: [0.12, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
+  clubSmash:{ name: 'overhead smash', over: true, from: -25, to: 118, twist: [0, 0], dmg: [12, 17], power: 0.9, t: [0.2, 0.14, 0.38], reach: 1.75, arc: 70, lunge: 0.8, trail: true, heavy: true, knock: 2.0, stun: 1.0 },
+  clubCrush:{ name: 'crushing blow', over: true, from: -35, to: 120, twist: [-10, 10], dmg: [14, 20], power: 1.0, t: [0.3, 0.15, 0.42], reach: 1.8, arc: 70, lunge: 1.0, trail: true, heavy: true, knock: 2.4, stun: 1.4 },
+  // ---- fists (mages without a wand or rod, Monk, the empty-handed)
+  // v0.7.40 (owner): real boxing animations, 1-2-3 then a kick. clip = { name, from, to, hit, speed } in the clip's
+  // own seconds: the strike is cut out of each "from guard" clip and played a little faster. limb = what leaves the swipe.
+  //   t is worked out from the clip (see clipT below) so the hit lands when the fist/foot is furthest out.
+  jab1:     { name: 'jab', clip: { name: 'Left_Jab_from_Guard', from: 0.30, to: 0.95, hit: 0.54, speed: 1.3 }, limb: 'hand.L', dmg: [4, 7], power: 0.3, reach: 1.3, arc: 65, lunge: 0.35, trail: 'swipe' },
+  cross1:   { name: 'cross', clip: { name: 'Right_Jab_from_Guard', from: 0.40, to: 1.10, hit: 0.64, speed: 1.3 }, limb: 'hand.R', dmg: [5, 8], power: 0.35, reach: 1.35, arc: 70, lunge: 0.4, trail: 'swipe' },
+  hook1:    { name: 'hook', clip: { name: 'Left_Short_Hook_from_Guard', from: 0.15, to: 0.95, hit: 0.41, speed: 1.3 }, limb: 'hand.L', dmg: [7, 11], power: 0.5, reach: 1.35, arc: 90, lunge: 0.4, trail: 'swipe' },
+  kick1:    { name: 'kick', clip: { name: 'Boxing_Guard_Right_Straight_Kick', from: 0.25, to: 1.30, hit: 0.65, speed: 1.2 }, limb: 'foot.R', dmg: [10, 15], power: 0.75, reach: 1.6, arc: 70, lunge: 0.5, trail: 'swipe', heavy: true },
+  // v0.7.88 (owner: "make the punch combos look a little different so it's not so repetitive"): more boxing strikes, copied
+  // from the animation library into leafling_combat.glb. Strike times measured from each clip (the hand / knee furthest out).
+  jab2:     { name: 'double jab', clip: { name: 'Left_Jab_from_Guard', from: 0.34, to: 0.95, hit: 0.54, speed: 1.55 }, limb: 'hand.L', dmg: [4, 7], power: 0.3, reach: 1.3, arc: 65, lunge: 0.3, trail: 'swipe' },
+  lhook:    { name: 'left hook', clip: { name: 'Left_Hook_from_Guard', from: 0.12, to: 0.85, hit: 0.37, speed: 1.3 }, limb: 'hand.L', dmg: [7, 11], power: 0.5, reach: 1.35, arc: 95, lunge: 0.4, trail: 'swipe' },
+  lupper:   { name: 'left uppercut', clip: { name: 'Left_Uppercut_from_Guard', from: 0.15, to: 0.85, hit: 0.37, speed: 1.25 }, limb: 'hand.L', dmg: [7, 11], power: 0.55, reach: 1.25, arc: 70, lunge: 0.35, trail: 'swipe' },
+  rupper:   { name: 'right uppercut', clip: { name: 'Right_Uppercut_from_Guard', from: 0.35, to: 0.98, hit: 0.62, speed: 1.25 }, limb: 'hand.R', dmg: [8, 12], power: 0.55, reach: 1.25, arc: 70, lunge: 0.35, trail: 'swipe' },
+  rhook:    { name: 'right hook', clip: { name: 'Right_Upper_Hook_from_Guard', from: 0.35, to: 1.15, hit: 0.60, speed: 1.3 }, limb: 'hand.R', dmg: [8, 12], power: 0.55, reach: 1.35, arc: 95, lunge: 0.4, trail: 'swipe' },
+  knee:     { name: 'knee strike', clip: { name: 'Boxing_Guard_Step_Knee_Strike', from: 0.55, to: 1.35, hit: 0.90, speed: 1.2 }, limb: 'foot.R', dmg: [10, 15], power: 0.75, reach: 1.25, arc: 70, lunge: 0.55, trail: 'swipe', heavy: true },
+  pushKick: { name: 'push kick', clip: { name: 'Spartan_Kick', from: 0.20, to: 1.35, hit: 0.68, speed: 1.15 }, limb: 'foot.R', dmg: [10, 15], power: 0.8, reach: 1.6, arc: 65, lunge: 0.6, trail: 'swipe', heavy: true },
+  // the older arm-only punches (used if the boxing clips haven't loaded)
+  jab:      { name: 'jab', from: [25, -25], to: [3, 6], twist: [-12, 14], dmg: [4, 7], power: 0.3, t: [0.05, 0.08, 0.16], reach: 1.3, arc: 65, lunge: 0.4, trail: 'fist' },
+  cross:    { name: 'cross', from: [40, -10], to: [-8, 5], twist: [-25, 30], dmg: [5, 8], power: 0.35, t: [0.06, 0.09, 0.18], reach: 1.35, arc: 70, lunge: 0.45, trail: 'fist' },
+  hook:     { name: 'hook', from: [80, 5], to: [-30, 0], twist: [-35, 40], dmg: [7, 11], power: 0.5, t: [0.07, 0.1, 0.22], reach: 1.35, arc: 90, lunge: 0.45, trail: 'fist' },
+  palm:     { name: 'palm strike', from: [10, -40], to: [0, 10], twist: [-20, 25], dmg: [10, 15], power: 0.8, t: [0.2, 0.09, 0.3], reach: 1.4, arc: 65, lunge: 0.7, trail: 'fist', heavy: true },
+  // ---- spear (Paladin up close)
+  thrust:   { name: 'spear thrust', from: [15, -15], to: [0, 2], twist: [-15, 20], dmg: [6, 9], power: 0.4, t: [0.08, 0.1, 0.24], reach: 2.1, arc: 35, lunge: 0.5, trail: true },
+  // ---- shots: the arm points, the projectile hits
+  bowShot:  { name: 'shot', from: [8, 10], to: [0, 12], twist: [-25, -25], power: 0.35, t: [0.06, 0.06, 0.2], shot: 'bow', trail: false },
+  powerShot:{ name: 'power shot', from: [8, 14], to: [0, 12], twist: [-30, -30], power: 0.8, t: [0.32, 0.06, 0.26], shot: 'bow', heavy: true, trail: false },
+  wandBolt: { name: 'bolt', from: [20, -10], to: [0, 14], twist: [-10, 10], power: 0.35, t: [0.05, 0.07, 0.18], shot: 'wand', trail: false },
+  wandPulse:{ name: 'charged pulse', from: [30, 40], to: [0, 10], twist: [-15, 15], power: 0.8, t: [0.3, 0.08, 0.28], shot: 'wand', heavy: true, trail: false },
+  // v0.7.145: a small stone, flicked overarm: quick, light, any class
+  stoneThrow:{ name: 'stone throw', from: [35, 40], to: [0, 8], twist: [-25, 20], power: 0.2, t: [0.12, 0.06, 0.2], shot: 'throw', stone: true, trail: false },
+  spearThrow:{ name: 'spear throw', from: [30, 50], to: [0, 5], twist: [-35, 25], power: 0.7, t: [0.2, 0.09, 0.3], shot: 'throw', heavy: true, trail: false },
+};
+
+// Combo grammar: the string of presses so far (L = light, H = heavy) picks the move.
+// A press that isn't in the table starts a new chain with that key alone.
+// The Knight's table is the spec: X→X→X, X→X→Y finisher, X→Y→Y launcher follow-up.
+const BLADE = { L: 'cutR', LL: 'rising', LLL: 'chop', LLH: 'finisher', H: 'heavy', LH: 'launcher', LHH: 'airSlam' };
+// v0.7.40: jab, cross, hook, then a kick; heavy = a push kick
+const FISTS = { L: 'jab1', LL: 'cross1', LLL: 'hook1', LLLL: 'kick1', H: 'pushKick', LH: 'pushKick', LLH: 'pushKick', LLLH: 'kick1',
+  // v0.7.88: each new chain of light presses picks one of these (never the same one twice running), so the fists
+  // don't throw the same 1-2-3-kick every time: some lead with the left, some with the right, some end with a knee
+  patterns: [
+    ['jab1', 'cross1', 'hook1', 'kick1'],        // jab, cross, hook, kick (the classic)
+    ['cross1', 'lhook', 'rupper', 'knee'],       // right lead: cross, left hook, right uppercut, knee
+    ['jab1', 'jab2', 'cross1', 'kick1'],         // double jab, cross, kick
+    ['lhook', 'rhook', 'lupper', 'knee'],        // hooks both sides, left uppercut, knee
+    ['jab1', 'cross1', 'lupper', 'rhook'],       // jab, cross, left uppercut, right hook
+    ['cross1', 'hook1', 'cross1', 'kick1'],      // right lead: cross, short hook, cross, kick
+  ],
+};
+const MAGE_FISTS = FISTS;
+// v0.7.177 (melee): each weapon family swings its own way. The sword keeps the blade combos above.
+const SWORD = BLADE;
+const AXE = { L: 'axeCut', LL: 'axeBack', LLL: 'axeChop', LLH: 'axeCleave', H: 'axeCleave', LH: 'axeChop', LHH: 'axeCleave' };
+const CLUB = { L: 'clubSwing', LL: 'clubBack', LLL: 'clubSmash', LLH: 'clubCrush', H: 'clubCrush', LH: 'clubSmash', LHH: 'clubCrush' };
+// two-handed: the same combo, slower, longer reach, a bigger hit and both hands on the grip (twoHand: view/combat.js
+// brings the left hand to the handle). The two-hander's higher attack value already makes each blow land harder.
+const TWO_HAND = { slow: 1.25, reach: 0.4, arc: 10, power: 0.1, lunge: 0.2 };
+function twoHanded(T) {
+  const out = {};
+  for (const [seq, id] of Object.entries(T)) {
+    const id2 = id + '2';
+    if (!MOVES[id2]) {
+      const m = MOVES[id];
+      // the hands stay closer to the middle of the body (the short arms can then both hold the handle) and the chest turns more
+      const narrow = (a) => (Array.isArray(a) ? [a[0] * 0.7, a[1]] : a);
+      MOVES[id2] = { ...m, name: 'two-handed ' + m.name, t: m.t.map((x) => x * TWO_HAND.slow), from: narrow(m.from), to: narrow(m.to), twist: m.twist.map((x) => x * 1.35), reach: m.reach + TWO_HAND.reach, arc: Math.min(180, m.arc + TWO_HAND.arc),
+        power: Math.min(1, m.power + TWO_HAND.power), lunge: m.lunge + TWO_HAND.lunge, twoHand: true, knock: m.knock ? m.knock * 1.2 : m.knock };
+    }
+    out[seq] = id2;
+  }
+  return out;
+}
+const SWORD2 = twoHanded(SWORD), AXE2 = twoHanded(AXE), CLUB2 = twoHanded(CLUB);
+// the Paladin up close: one cut or a heavy, no long chains (and no two-handers)
+const SHORT_SWORD = { L: 'cutR', H: 'heavy' }, SHORT_AXE = { L: 'axeCut', H: 'axeChop' }, SHORT_CLUB = { L: 'clubSwing', H: 'clubSmash' };
+const MELEE = { sword: SWORD, axe: AXE, club: CLUB, sword2: SWORD2, axe2: AXE2, club2: CLUB2 };
+
+const COMBO_GAP = 0.4;        // seconds after a move ends that the next press still continues the chain
+const HEAVY_TAP = 0.22;       // classic layout: hold the attack button this long for a heavy
+
+// weapon kind → combo table, per class. Missing weapon kinds fall back to 'fist'.
+const ATTACK_PROFILES = {
+  // v0.7.177 (melee): sword / axe / club each have their own table; '2' = the two-handed version. 'blade' is kept for old callers.
+  none:        { ...MELEE, blade: BLADE, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
+  knight:      { ...MELEE, blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
+  paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
+  sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
+  druid:       { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
+  necromancer: { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
+  monk:        { fist: FISTS, note: 'Fist combos.' },
+};
+
+// the projectile side of shots (provisional)
+const SHOTS = {
+  bow:   { cd: 0.75, xbowCd: 1.1, heavyMul: 1.8, heavyCd: 1.6 },
+  wand:  { cd: 0.6, heavyMul: 2.2, heavyCd: 2.0, heavyArea: 1.3 },
+  throw: { cd: 1.4, range: 5, mul: 1.6 },
+  stone: { cd: 0.85, range: 6 },   // v0.7.145: small stones (Tibia: range 4 squares)
+};
+
+// v0.7.40: clip moves get their wind-up / swing / recover times from the clip, so contact (45% into the swing)
+// lands on the clip's strike frame and the move ends with the clip segment.
+const SWING = 0.12;
+for (const [id, m] of Object.entries(MOVES)) {
+  m.id = id;
+  if (!m.clip || m.t) continue;
+  const c = m.clip, sp = c.speed || 1;
+  const hitT = (c.hit - c.from) / sp, total = (c.to - c.from) / sp;
+  const wind = Math.max(0.02, hitT - SWING * 0.45);
+  m.t = [wind, SWING, Math.max(0.05, total - wind - SWING)];
+}
+// arm-only stand-ins for the clip moves, if the clip isn't on the character
+const FALLBACK = { jab1: 'jab', cross1: 'cross', hook1: 'hook', kick1: 'palm', pushKick: 'palm', jab2: 'jab', lhook: 'hook', lupper: 'hook', rupper: 'cross', rhook: 'cross', knee: 'palm' };
+
+return { get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
+})();
+
+// ===== app/view/combat.js
+__M["app/view/combat.js"] = (() => {
+// Sword combat: fast, snappy slashes in a three-hit combo (right-to-left,
+// left-to-right rising, then an overhead chop), in the spirit of the cyborg
+// ninja's sword in the Metal Gear Solid VR missions. Each slash drives the right
+// arm on top of whatever the legs are doing, leaves a bright arc trail, lunges a
+// step forward and lands with a tiny freeze-frame on contact.
+//
+// Every point of damage on a creature is one drop of blood, exactly like the
+// player's own blood-drop health.
+
+
+const DEG = Math.PI / 180;
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const { MOVES, FALLBACK } = __M["app/data/attacks.js"];
+// the classic three-cut chain, kept for anything that still asks for SLASHES
+const SLASHES = [MOVES.cutR, MOVES.rising, MOVES.chop];
+const DEF_T = [0.08, 0.14, 0.26];
+const smooth = (t) => t * t * (3 - 2 * t);
+const REACH = 1.7, ARC_HALF = 115 * DEG;
+
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
+
+// direction in the character's own space (+Z forward, -X his right, +Y up)
+function slashDir(s, u, out) {
+  if (s.over) {
+    const p = lerp(s.from, s.to, u) * DEG;             // 0 = straight up, 90 = straight ahead
+    return out.set(-0.3, Math.cos(p), Math.sin(p)).normalize();      // chop comes down just right of centre
+  }
+  const yaw = lerp(s.from[0], s.to[0], u) * DEG, pitch = lerp(s.from[1], s.to[1], u) * DEG;
+  return out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).normalize();
+}
+
+// rotate a bone (in world space) so the line to its child points along `target`
+function aimBone(bone, child, target, w, axisLocal = null) {
+  if (!bone || w <= 0.001) return;
+  bone.updateWorldMatrix(true, false);
+  const d = _v1;
+  if (axisLocal) d.copy(axisLocal).applyQuaternion(bone.getWorldQuaternion(_q3)).normalize();
+  else { bone.getWorldPosition(_v2); child.getWorldPosition(d); d.sub(_v2).normalize(); }
+  _q1.setFromUnitVectors(d, target);
+  // v0.7.177: slerpQuaternions(a, b) copies a into itself first, so passing _q1 as b made every aim the identity (the arm
+  // never followed the cut; only the chest twist and the trail showed). Blend from a separate copy.
+  if (w < 1) _q1.slerpQuaternions(_qi, _q4.copy(_q1), w);
+  const wq = bone.getWorldQuaternion(_q2).premultiply(_q1);
+  bone.parent.getWorldQuaternion(_q3).invert();
+  bone.quaternion.copy(_q3.multiply(wq));
+  bone.updateMatrixWorld(true);
+}
+
+class Combat {
+  constructor(scene, hero) {
+    this.scene = scene;
+    this.hero = hero;
+    this.cur = null;          // { i, t, hit:Set }
+    this.queued = null; this.lastSeq = ''; this.lastEnd = -9;
+    this.lastEnd = -9;
+    this.clock = 0;
+    this.busy = false;
+    this.facing = 0;
+    this.onSwing = null;      // (slash) => facing angle to attack toward
+    this.onHit = null;        // (slash, power) -> resolves hits; returns true if anything was hit
+    // ---- slash trail ribbon
+    this.N = 30;
+    this.pts = [];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.N * 2 * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.N * 2 * 4), 4));
+    const idx = [];
+    for (let i = 0; i < this.N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    g.setIndex(idx);
+    this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.trail.frustumCulled = false;
+    this.trail.renderOrder = 5;
+    scene.add(this.trail);
+  }
+
+  // play a move now (or queue it to chain from the current one). seq = the combo string so far.
+  play(move, seq = '') {
+    if (!this.hero.loaded || !move) return false;
+    if (!this.cur) { this.start(move, seq); return true; }
+    if (this.queued) return false;            // one press of buffer is enough
+    this.queued = { move, seq };
+    return true;
+  }
+  // can a press right now still be buffered into the current move?
+  get canQueue() { return !!this.cur && !this.queued; }
+  // how far through its swing the current move is (0..1+), for hold-to-continue
+  get progress() { const c = this.cur; if (!c) return 1; const [w, sw] = c.move.t || DEF_T; return (c.t - w) / sw; }
+  // the combo string and when the last move ended, for the controller
+  get seq() { return this.cur ? this.cur.seq : this.lastSeq || ''; }
+  get sinceEnd() { return this.cur ? 0 : this.clock - this.lastEnd; }
+  cancel() { if (this.cur) { this.lastSeq = ''; this.lastEnd = this.clock; if (this.cur.move.clip) this.hero.stopPreview(); } this.cur = null; this.queued = null; this.busy = false; this._restore(); }
+
+  start(move, seq = '') {
+    // v0.7.40: fist moves play a cut of a boxing clip; if that clip isn't on the character, use the arm-only punch
+    if (move.clip && !(this.hero.clips && this.hero.clips[move.clip.name])) move = MOVES[FALLBACK[move.id]] || move;
+    if (move.clip) {
+      const c = move.clip;
+      this.hero.playPreview(c.name, false, false, true, { from: c.from, to: c.to, speed: c.speed, fade: 22 });
+      this._last = null;
+    }
+    // chaining: the next move winds up from where the arm already is, not from rest
+    const prev = this.cur;
+    this.cur = { move, seq, t: 0, hit: false, w0: prev ? prev.w || 0 : 0, fromDir: prev && prev.dir ? prev.dir.clone() : null };
+    this.queued = null;
+    this.busy = true;
+    if (this.onSwing) { const f = this.onSwing(move, seq); if (f != null) this.facing = f; }
+  }
+
+  // dt: game time step. Call after the character's animation for the frame.
+  update(dt) {
+    if (!(dt > 0)) return;            // paused: the pose is held as it was
+    this.clock += dt;
+    const hero = this.hero;
+    this.fadeTrail(dt);
+    // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
+    const bt = this.block && !this.cur ? 1 : 0;
+    this.blockW = (this.blockW || 0) + (bt - (this.blockW || 0)) * Math.min(1, dt * 14);
+    if (!this.cur && hero.loaded) {
+      if (this.blockW > 0.01) { this.blockPose(this.blockKind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
+      else if (this._blockOn) { this._blockOn = false; this._restore(); }
+    }
+    if (!this.cur || !hero.loaded) { this.busy = !!this.cur; return; }
+    const c = this.cur, s = c.move;
+    const [T_WIND, T_SWING, T_RECOVER] = s.t || DEF_T;
+    c.t += dt;
+    const total = T_WIND + T_SWING + T_RECOVER;
+    let u, w;
+    let wind = 1;
+    if (c.t < T_WIND) { u = 0; wind = smooth(c.t / T_WIND); w = lerp(c.w0, 1, wind); }
+    else if (c.t < T_WIND + T_SWING) { const k = (c.t - T_WIND) / T_SWING; u = 0.35 * smooth(k) + 0.65 * easeOut(k); w = 1; }   // quick off the mark, long smooth finish
+    else { u = 1; w = 1 - smooth(clamp((c.t - T_WIND - T_SWING) / T_RECOVER, 0, 1)); }
+    c.w = w;
+    // contact at the middle of the swing
+    if (!c.hit && c.t >= T_WIND + T_SWING * 0.45) { c.hit = true; if (this.onHit) this.onHit(s, c.seq); }
+    // chain into the queued move as soon as this swing is through
+    if (this.queued && c.t >= T_WIND + T_SWING * 0.85) { const q = this.queued; this.start(q.move, q.seq); return this.update(0.0001); }
+    if (c.t >= total) { this.lastSeq = c.seq; this.lastEnd = this.clock; this.cur = null; this.busy = false; this._restore(); return; }
+    if (s.clip) this.swipe(s, c);      // the clip moves the whole body; we only draw the swipe
+    else this.pose(s, u, w, c, wind);
+  }
+
+  // v0.7.40 (owner: "little swipes, not circles"): a thin streak that follows the fist or foot through the strike
+  swipe(s, c) {
+    const [TW, TS] = s.t;
+    const rig = this.hero.rig, bn = rig && rig.bone(s.limb || 'hand.R');
+    if (!bn) return;
+    if (c.t < TW - 0.06 || c.t > TW + TS + 0.04) { this._last = null; return; }
+    const p = bn.getWorldPosition(new THREE.Vector3());
+    const last = this._last; this._last = p.clone();
+    if (!last) return;
+    const v = p.clone().sub(last);
+    if (v.lengthSq() < 1e-8) return;
+    v.normalize();
+    const fwd = _v1.set(Math.sin(this.facing), 0, Math.cos(this.facing));
+    const side = new THREE.Vector3().crossVectors(v, fwd);
+    if (side.lengthSq() < 0.04) side.set(0, 1, 0); else side.normalize();
+    const half = s.limb && s.limb.startsWith('foot') ? 0.06 : 0.04;
+    const tip = p.clone().addScaledVector(v, 0.06);      // just ahead of the knuckles
+    const pt = { a: tip.clone().addScaledVector(side, half), b: tip.clone().addScaledVector(side, -half), age: 0 };
+    const lp = this.pts[this.pts.length - 1];
+    if (lp && lp.age < 0.05) for (const f of [0.33, 0.66]) this.pts.push({ a: lp.a.clone().lerp(pt.a, f), b: lp.b.clone().lerp(pt.b, f), age: 0 });
+    this.pts.push(pt);
+    while (this.pts.length > this.N) this.pts.shift();
+  }
+
+  pose(s, u, w, c = null, wind = 1) {
+    const hero = this.hero, rig = hero.rig;
+    if (!rig) return;
+    const model = hero.model;
+    model.updateMatrixWorld(true);
+    const mq = model.getWorldQuaternion(new THREE.Quaternion());
+    // where in the move we are: wind-up (0..1), swing (0..1), recovery (0..1)
+    const [TW, TS, TR] = s.t || DEF_T;
+    const t = c ? c.t : TW + TS;
+    const pw = clamp(t / TW, 0, 1), ps = clamp((t - TW) / TS, 0, 1), pr = clamp((t - TW - TS) / TR, 0, 1);
+    const swinging = t >= TW && t < TW + TS, recovering = t >= TW + TS;
+    // anticipation: the arm draws back a little past the start of the cut; follow-through: it carries
+    // on a little past the end before settling, so the blade never stops dead
+    let ua = u;
+    if (s.shot) ua = u;
+    else if (!swinging && !recovering) ua = -0.14 * smooth(pw);
+    else if (recovering) ua = 1 + 0.1 * Math.sin(Math.min(1, pr * 1.6) * Math.PI / 2) * (1 - pr * 0.5);
+    // the blade lags the hand through the middle of the swing (a whip, not a lever) and catches up at the end
+    const ub = swinging && !s.shot ? ua - 0.16 * Math.sin(ps * Math.PI) : ua;
+    // body: the chest twists with the cut and leans into the strike, the hips follow a little behind
+    const tw = lerp(s.twist[0], s.twist[1], clamp(ua, -0.1, 1.05)) * DEG * w;
+    const lean = s.shot ? 0 : (swinging ? Math.sin(ps * Math.PI) * 7 : recovering ? 3 * (1 - pr) : -3 * pw) * DEG * w * (s.heavy ? 1.5 : 1);
+    const bend = [['spine.001', 0.25, 0.3], ['spine.002', 0.4, 0.4], ['spine.003', 0.35, 0.3]];
+    const touched = ['spine.001', 'spine.002', 'spine.003', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L'].map((n) => rig.bone(n)).filter(Boolean);
+    for (const bn of touched) this._guard(bn);
+    for (const [n, kt, kl] of bend) {
+      const bn = rig.bone(n);
+      if (!bn) continue;
+      bn.updateWorldMatrix(true, false);
+      _q1.setFromAxisAngle(_v3.set(0, 1, 0), tw * kt);
+      // lean forward about the character's own right axis
+      _v2.set(1, 0, 0).applyQuaternion(mq);      // +X: tips the chest toward +Z (forward)
+      _q2.setFromAxisAngle(_v2, lean * kl); _q1.premultiply(_q2);
+      const wq = bn.getWorldQuaternion(_q2).premultiply(_q1);
+      bn.parent.getWorldQuaternion(_q3).invert();
+      bn.quaternion.copy(_q3.multiply(wq));
+      bn.updateMatrixWorld(true);
+    }
+    // the sword arm: the hand reaches along the cut, the elbow bends in the wind-up and
+    // straightens through the strike, the wrist snaps the blade after the hand
+    const local = slashDir(s, ua, new THREE.Vector3());
+    const blade = slashDir(s, ub, new THREE.Vector3());
+    if (c && c.fromDir && wind < 1) { local.lerp(c.fromDir, 1 - wind).normalize(); blade.lerp(c.fromDir, 1 - wind).normalize(); }   // glide into the next cut
+    if (c) c.dir = local.clone();
+    const shot = !!s.shot;      // bows and wands: the arm just points, steady
+    const elbowBend = shot ? 0.08 : swinging ? lerp(0.55, 0.06, smooth(ps)) : recovering ? lerp(0.06, 0.32, smooth(pr)) : lerp(0.3, 0.6, smooth(pw));
+    // the upper arm points between the cut and "down and out to his right", which bends the elbow
+    const upper = local.clone().addScaledVector(_v1.set(-0.55, -0.75, -0.25), elbowBend).normalize();
+    const dir = local.applyQuaternion(mq), bdir = blade.applyQuaternion(mq), udir = upper.applyQuaternion(mq);
+    const uaB = rig.bone('upper_arm.R'), fa = rig.bone('forearm.R'), hd = rig.bone('hand.R');
+    aimBone(uaB, fa, udir, w);
+    aimBone(fa, hd, dir, w);
+    aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
+    // the free arm swings the other way for balance
+    const la = rig.bone('upper_arm.L'), lf = rig.bone('forearm.L');
+    // v0.7.177: a two-handed weapon: the left hand takes the handle just below the right
+    // (the arms are short: both hands go to a point in front of the chest along the cut, then the wrist turns the blade)
+    if (s.twoHand && hd && la && lf) {
+      const mid = la.getWorldPosition(new THREE.Vector3()).add(uaB.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      const grip = mid.addScaledVector(dir, 0.3).addScaledVector(_v3.set(0, 1, 0), -0.06);
+      this._reach('R', grip, mq, w);
+      aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
+      hd.updateMatrixWorld(true);
+      this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, -0.07), mq, w);
+    }
+    else if (la && lf && !shot) {
+      const k = Math.sin(clamp(ua, 0, 1) * Math.PI * 0.5);
+      const ld = _v1.set(0.55 + 0.25 * k, -0.75, -0.2 - 0.35 * k).normalize().applyQuaternion(mq);
+      aimBone(la, lf, ld, 0.35 * w);
+    }
+    for (const bn of touched) this._wrote(bn);
+    // trail: from a little past the fist to the sword tip, filled in between frames so the arc is smooth
+    if (hd && s.trail !== false && w > 0.5 && swinging) {
+      const p = hd.getWorldPosition(new THREE.Vector3());
+      const fist = s.trail === 'fist';      // a punch: a short swoosh just past the knuckles, not a blade's length
+      const pt = { a: p.clone().addScaledVector(bdir, fist ? 0.02 : 0.3), b: p.clone().addScaledVector(bdir, fist ? 0.22 : 1.0), age: 0 };
+      const last = this.pts[this.pts.length - 1];
+      if (last && last.age < 0.05) for (const f of [0.33, 0.66]) this.pts.push({ a: last.a.clone().lerp(pt.a, f), b: last.b.clone().lerp(pt.b, f), age: 0 });
+      this.pts.push(pt);
+      while (this.pts.length > this.N) this.pts.shift();
+    }
+  }
+
+  // v0.7.177: two-bone reach for an arm ('L' or 'R'): shoulder, elbow (bent down and out), hand on `target` (world)
+  _gripLeft(target, mq, w) { this._reach('L', target, mq, w); }
+  _reach(side, target, mq, w) {
+    const rig = this.hero.rig, ua = rig.bone('upper_arm.' + side), fa = rig.bone('forearm.' + side), hd = rig.bone('hand.' + side);
+    if (!ua || !fa || !hd || w <= 0.001) return;
+    ua.updateWorldMatrix(true, true);
+    const S = ua.getWorldPosition(new THREE.Vector3()), E0 = fa.getWorldPosition(new THREE.Vector3()), H0 = hd.getWorldPosition(new THREE.Vector3());
+    const L1 = S.distanceTo(E0), L2 = E0.distanceTo(H0);
+    const d = target.clone().sub(S); let D = d.length();
+    if (D < 1e-4) return;
+    d.divideScalar(D); D = clamp(D, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
+    const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    // the elbow points down and a little out to his left (+X in his own space)
+    const pole = new THREE.Vector3(side === 'L' ? 0.45 : -0.45, -1, -0.1).applyQuaternion(mq);
+    pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, -1, 0); pole.normalize();
+    const E = S.clone().addScaledVector(d, a).addScaledVector(pole, h);
+    aimBone(ua, fa, E.clone().sub(S).normalize(), w);
+    fa.updateWorldMatrix(true, false);
+    const E1 = fa.getWorldPosition(new THREE.Vector3());
+    aimBone(fa, hd, target.clone().sub(E1).normalize(), w);
+  }
+
+  // v0.7.177 (melee): the guard. 'shield': the left forearm across the chest with the shield out in front; 'weapon': a
+  // two-hander held across in front of the face, both hands on it. w = 0..1 (raised).
+  blockPose(kind, w) {
+    const hero = this.hero, rig = hero.rig;
+    if (!rig) return;
+    const model = hero.model;
+    model.updateMatrixWorld(true);
+    const mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const names = ['spine.002', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L', 'hand.L'];
+    const touched = names.map((n) => rig.bone(n)).filter(Boolean);
+    for (const bn of touched) this._guard(bn);
+    // braced: the chest turns a little so the guard side leads
+    const sp = rig.bone('spine.002');
+    if (sp) {
+      sp.updateWorldMatrix(true, false);
+      _q1.setFromAxisAngle(_v3.set(0, 1, 0), (kind === 'shield' ? 14 : -8) * DEG * w);
+      const wq = sp.getWorldQuaternion(_q2).premultiply(_q1);
+      sp.parent.getWorldQuaternion(_q3).invert(); sp.quaternion.copy(_q3.multiply(wq)); sp.updateMatrixWorld(true);
+    }
+    const W = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(mq);
+    if (kind === 'shield') {
+      // the upper arm forward and a little down, the forearm across the chest toward his right, slightly up
+      aimBone(rig.bone('upper_arm.L'), rig.bone('forearm.L'), W(0.3, -0.25, 0.9), w);
+      aimBone(rig.bone('forearm.L'), rig.bone('hand.L'), W(-0.8, 0.35, 0.5), w);
+    } else {
+      // two-hander across: right hand out to his right, blade pointing to his left and up a little
+      const ua = rig.bone('upper_arm.R'), hd = rig.bone('hand.R'), la = rig.bone('upper_arm.L');
+      if (ua && hd && la) {
+        const mid = la.getWorldPosition(new THREE.Vector3()).add(ua.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+        this._reach('R', mid.addScaledVector(W(-0.25, 0.2, 1), 0.28), mq, w);
+        const bdir = W(0.95, 0.3, 0.1);
+        aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
+        hd.updateMatrixWorld(true);
+        this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, 0.1), mq, w);
+      }
+    }
+    for (const bn of touched) this._wrote(bn);
+  }
+
+  // Bones the current clip doesn't animate keep whatever we wrote last frame, so the
+  // additive bends would pile up frame after frame (the body folding over). Before
+  // posing, any bone still holding last frame's write gets its pre-pose rotation back.
+  _guard(bn) {
+    const st = this._bs || (this._bs = new Map());
+    const g = st.get(bn);
+    if (g && bn.quaternion.equals(g.wrote)) bn.quaternion.copy(g.base);
+    if (g) g.base.copy(bn.quaternion); else st.set(bn, { base: bn.quaternion.clone(), wrote: new THREE.Quaternion(1, 1, 1, 1) });
+  }
+  _wrote(bn) { const g = this._bs && this._bs.get(bn); if (g) g.wrote.copy(bn.quaternion); }
+  // the move is over: put back any bone the animation won't reset by itself
+  _restore() {
+    if (!this._bs) return;
+    for (const [bn, g] of this._bs) if (bn.quaternion.equals(g.wrote)) { bn.quaternion.copy(g.base); bn.updateMatrixWorld(true); }
+    this._bs.clear();
+  }
+
+  // v0.7.179: another player's guard (multiplayer). Their character view has no Combat of its own, so a Guard eases
+  // the same block pose in and out on it. kind: 'shield', 'weapon' or '' (lowered). Call after the view's update.
+  static guard(view) { return new Guard(view); }
+
+  fadeTrail(dt) {
+    for (const p of this.pts) p.age += dt;
+    while (this.pts.length && this.pts[0].age > 0.2) this.pts.shift();
+    const g = this.trail.geometry, P = g.attributes.position.array, C = g.attributes.color.array;
+    const n = this.pts.length;
+    for (let i = 0; i < this.N; i++) {
+      const p = this.pts[Math.min(n - 1, i)];
+      for (let k = 0; k < 2; k++) {
+        const o = (i * 2 + k) * 3, q = (i * 2 + k) * 4;
+        if (!p) { P[o] = P[o + 1] = P[o + 2] = 0; C[q + 3] = 0; continue; }
+        const v = k ? p.b : p.a;
+        P[o] = v.x; P[o + 1] = v.y; P[o + 2] = v.z;
+        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) : 0;
+        C[q] = 0.8 * a; C[q + 1] = 0.95 * a; C[q + 2] = 1.0 * a; C[q + 3] = a;
+      }
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+    this.trail.visible = n > 1;
+  }
+}
+
+// v0.7.179: the guard pose on another player's character (see Combat.guard)
+class Guard {
+  constructor(view) { this.hero = view; this.blockW = 0; this.kind = ''; this._blockOn = false; }
+  update(dt, kind) {
+    if (kind) this.kind = kind;
+    this.blockW += ((kind ? 1 : 0) - this.blockW) * Math.min(1, Math.max(0, dt) * 14);
+    if (!this.hero.loaded) return;
+    if (this.blockW > 0.01) { this.blockPose(this.kind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
+    else if (this._blockOn) { this._blockOn = false; this._restore(); }
+  }
+}
+for (const k of ['blockPose', '_reach', '_guard', '_wrote', '_restore']) Guard.prototype[k] = Combat.prototype[k];
+
+// which creatures a slash reaches: in front of the player within reach
+function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG) {
+  const half = arcDeg * DEG;
+  const out = [];
+  for (const c of list) {
+    if (c.dead) continue;
+    const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz);
+    if (d - (c.radius || 0.2) > reach || Math.abs(c.y - pos.y) > 1.2 + (c.height || 0)) continue;
+    let a = Math.atan2(dx, dz) - facing; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (d < 0.5 + (c.radius || 0) || Math.abs(a) <= half) out.push(c);
+  }
+  return out;
+}
+
+
+return { SLASHES: SLASHES, get Combat() { return Combat; }, get Guard() { return Guard; }, get slashTargets() { return slashTargets; } };
+})();
+
 // ===== app/net/p2p.js
 __M["app/net/p2p.js"] = (() => {
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?" → share "Everything"):
@@ -11686,7 +12229,8 @@ const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 const { Voice } = __M["app/net/voice.js"];   // v0.7.157: proximity voice chat
 const { PartyNet } = __M["app/net/party.js"];   // v0.7.158: parties
-const { Hair, HAIR_STYLES } = __M["app/view/hair.js"];   // 2026-12-08 (Atlas): other players' hair
+const { Hair, HAIR_STYLES } = __M["app/view/hair.js"];
+const { Guard } = __M["app/view/combat.js"];   // v0.7.179: other players' shield / two-hander guard   // 2026-12-08 (Atlas): other players' hair
 
 // 2026-12-08 (Atlas): hair travels with the look ({ style, color } in 'hello' / 'welcome'). Only known styles and #rrggbb
 // colours are accepted; a player who sends no hair (an older build) simply shows none, as before.
@@ -11945,6 +12489,13 @@ class Net {
       }
       case 'phit': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
       case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
+      // v0.7.179: a player blocked a blow: sparks off their shield or blade, for everyone in that area
+      case 'blk': {
+        if (this.isHost) { m.id = from; this._relay(from, m); }
+        const rp = this.remotes.get(m.id);
+        if (rp && rp.view.loaded && rp.area === this.ctx.areaKey() && rp.view.root.visible) try { this.ctx.blockFx && this.ctx.blockFx(rp.view, m.k === 2 ? 'weapon' : 'shield', +m.a || 0, !!m.p); } catch (e) { console.warn('net blk', e); }
+        break;
+      }
       default: break;
     }
   }
@@ -12020,7 +12571,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0] });
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0] });   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -12048,7 +12599,10 @@ class Net {
       if (!rp.spk) { rp.spk = nameTag('🔊'); rp.spk.scale.set(0.9, 0.225, 1); rp.view.root.add(rp.spk); }
       rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id) && !rp.bubble;
       if (rp.bubble && now > rp.bubbleUntil) { rp.view.root.remove(rp.bubble); rp.bubble = null; }
-      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
+      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
+      // v0.7.179: their guard (older games send no [14]: never raised)
+      if (!rp.guard) rp.guard = new Guard(v);
+      try { rp.guard.update(dt, rp.dead ? '' : st[14] === 1 ? 'shield' : st[14] === 2 ? 'weapon' : ''); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net guard', e); } }
     }
     // v0.7.157: proximity voice: louder the closer they stand, nothing from another map
     try {
@@ -12078,6 +12632,8 @@ class Net {
     }
     return B[B.length - 1].s;
   }
+  /** v0.7.179: we blocked a blow (k 1 shield, 2 two-hander; a: toward the attacker; p: parried) */
+  blockFx(k, a, p) { if (this.on) this._broadcast({ t: 'blk', id: this.myId, k, a: r2(a), p: p ? 1 : 0 }); }
   /** main.js: our character played a move (attack, spell, emote): everyone else sees it */
   anim(name, loop, hold, opts) {
     if (!this.on) return;
@@ -17951,532 +18507,6 @@ class Creatures {
 }
 
 return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; } };
-})();
-
-// ===== app/data/attacks.js
-__M["app/data/attacks.js"] = (() => {
-// Basic attacks per class: the AttackProfile data the CombatController reads.
-// Every number here is PROVISIONAL (marked for balancing), kept in one place so
-// the feel can be tuned without touching code.
-//
-// A move drives the right arm through an arc (see view/combat.js):
-//   from/to   [yaw, pitch] in degrees (yaw + = his right), or over:true for a vertical chop
-//   twist     chest twist at the start/end of the arc
-//   t         [wind-up, swing, recover] seconds
-//   dmg       base damage range before weapon attack and skill
-//   power     0..1 feel: blood, camera kick, hit-stop; >= 0.7 staggers the target
-//   reach     metres in front; arc = half-angle in degrees the hit covers (180 = all round)
-//   launch    pops the target into the air (uses the creature's fly-up)
-//   lunge     metres of forward step at the strike
-//   trail     slash ribbon on/off ('fist' = a short punch swoosh at the knuckles)
-//   shot      'bow' | 'wand' | 'throw': the arm only points, a projectile does the hit
-
-const MOVES = {
-  // ---- blade (Knight, and the Leafling with a sword)
-  cutR:     { name: 'cut', from: [70, 8], to: [-55, -15], twist: [-30, 40], dmg: [5, 8], power: 0.35, t: [0.08, 0.14, 0.24], reach: 1.7, arc: 115, lunge: 0.6, trail: true },
-  rising:   { name: 'rising cut', from: [-50, -28], to: [75, 25], twist: [35, -30], dmg: [5, 8], power: 0.35, t: [0.07, 0.14, 0.24], reach: 1.7, arc: 115, lunge: 0.6, trail: true },
-  chop:     { name: 'overhead chop', over: true, from: 0, to: 110, twist: [0, 0], dmg: [9, 14], power: 0.75, t: [0.1, 0.13, 0.3], reach: 1.8, arc: 70, lunge: 0.9, trail: true },
-  heavy:    { name: 'heavy chop', over: true, from: -15, to: 115, twist: [-10, 10], dmg: [13, 19], power: 0.85, t: [0.24, 0.15, 0.36], reach: 1.9, arc: 70, lunge: 1.1, trail: true, heavy: true },
-  finisher: { name: 'spinning finisher', from: [105, 0], to: [-105, -5], twist: [-60, 70], dmg: [12, 18], power: 0.9, t: [0.16, 0.24, 0.38], reach: 2.0, arc: 180, lunge: 0.3, trail: true, heavy: true },
-  launcher: { name: 'launcher', from: [-20, -60], to: [10, 80], twist: [20, -10], dmg: [8, 12], power: 0.7, t: [0.14, 0.13, 0.32], reach: 1.8, arc: 80, lunge: 0.7, trail: true, launch: true, heavy: true },
-  airSlam:  { name: 'follow-up slam', over: true, from: -30, to: 120, twist: [0, 0], dmg: [12, 17], power: 0.95, t: [0.12, 0.12, 0.4], reach: 2.0, arc: 80, lunge: 0.8, trail: true, heavy: true },
-  // ---- axe (v0.7.177, melee): slower than a sword, wide sweeps that catch everything around the front (cleave), more per blow
-  axeCut:   { name: 'sweeping cut', from: [95, 5], to: [-85, -12], twist: [-40, 50], dmg: [6, 10], power: 0.45, t: [0.12, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
-  axeBack:  { name: 'backhand sweep', from: [-85, -8], to: [95, 8], twist: [45, -40], dmg: [6, 10], power: 0.45, t: [0.11, 0.17, 0.3], reach: 1.75, arc: 140, lunge: 0.5, trail: true },
-  axeChop:  { name: 'axe chop', over: true, from: -10, to: 115, twist: [-5, 5], dmg: [11, 16], power: 0.8, t: [0.16, 0.15, 0.34], reach: 1.85, arc: 75, lunge: 0.9, trail: true, heavy: true },
-  axeCleave:{ name: 'whirling cleave', from: [120, 0], to: [-130, -8], twist: [-70, 80], dmg: [12, 18], power: 0.85, t: [0.24, 0.26, 0.4], reach: 1.95, arc: 180, lunge: 0.25, trail: true, heavy: true },
-  // ---- club (v0.7.177, melee): the slowest; blows knock back (knock = extra push) and the big ones stun (stun = seconds before it can bite again)
-  clubSwing:{ name: 'club swing', from: [65, 18], to: [-45, -22], twist: [-35, 40], dmg: [6, 9], power: 0.55, t: [0.13, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
-  clubBack: { name: 'backhand bash', from: [-50, -10], to: [70, 14], twist: [35, -35], dmg: [6, 9], power: 0.55, t: [0.12, 0.16, 0.3], reach: 1.6, arc: 90, lunge: 0.45, trail: true, knock: 1.4 },
-  clubSmash:{ name: 'overhead smash', over: true, from: -25, to: 118, twist: [0, 0], dmg: [12, 17], power: 0.9, t: [0.2, 0.14, 0.38], reach: 1.75, arc: 70, lunge: 0.8, trail: true, heavy: true, knock: 2.0, stun: 1.0 },
-  clubCrush:{ name: 'crushing blow', over: true, from: -35, to: 120, twist: [-10, 10], dmg: [14, 20], power: 1.0, t: [0.3, 0.15, 0.42], reach: 1.8, arc: 70, lunge: 1.0, trail: true, heavy: true, knock: 2.4, stun: 1.4 },
-  // ---- fists (mages without a wand or rod, Monk, the empty-handed)
-  // v0.7.40 (owner): real boxing animations, 1-2-3 then a kick. clip = { name, from, to, hit, speed } in the clip's
-  // own seconds: the strike is cut out of each "from guard" clip and played a little faster. limb = what leaves the swipe.
-  //   t is worked out from the clip (see clipT below) so the hit lands when the fist/foot is furthest out.
-  jab1:     { name: 'jab', clip: { name: 'Left_Jab_from_Guard', from: 0.30, to: 0.95, hit: 0.54, speed: 1.3 }, limb: 'hand.L', dmg: [4, 7], power: 0.3, reach: 1.3, arc: 65, lunge: 0.35, trail: 'swipe' },
-  cross1:   { name: 'cross', clip: { name: 'Right_Jab_from_Guard', from: 0.40, to: 1.10, hit: 0.64, speed: 1.3 }, limb: 'hand.R', dmg: [5, 8], power: 0.35, reach: 1.35, arc: 70, lunge: 0.4, trail: 'swipe' },
-  hook1:    { name: 'hook', clip: { name: 'Left_Short_Hook_from_Guard', from: 0.15, to: 0.95, hit: 0.41, speed: 1.3 }, limb: 'hand.L', dmg: [7, 11], power: 0.5, reach: 1.35, arc: 90, lunge: 0.4, trail: 'swipe' },
-  kick1:    { name: 'kick', clip: { name: 'Boxing_Guard_Right_Straight_Kick', from: 0.25, to: 1.30, hit: 0.65, speed: 1.2 }, limb: 'foot.R', dmg: [10, 15], power: 0.75, reach: 1.6, arc: 70, lunge: 0.5, trail: 'swipe', heavy: true },
-  // v0.7.88 (owner: "make the punch combos look a little different so it's not so repetitive"): more boxing strikes, copied
-  // from the animation library into leafling_combat.glb. Strike times measured from each clip (the hand / knee furthest out).
-  jab2:     { name: 'double jab', clip: { name: 'Left_Jab_from_Guard', from: 0.34, to: 0.95, hit: 0.54, speed: 1.55 }, limb: 'hand.L', dmg: [4, 7], power: 0.3, reach: 1.3, arc: 65, lunge: 0.3, trail: 'swipe' },
-  lhook:    { name: 'left hook', clip: { name: 'Left_Hook_from_Guard', from: 0.12, to: 0.85, hit: 0.37, speed: 1.3 }, limb: 'hand.L', dmg: [7, 11], power: 0.5, reach: 1.35, arc: 95, lunge: 0.4, trail: 'swipe' },
-  lupper:   { name: 'left uppercut', clip: { name: 'Left_Uppercut_from_Guard', from: 0.15, to: 0.85, hit: 0.37, speed: 1.25 }, limb: 'hand.L', dmg: [7, 11], power: 0.55, reach: 1.25, arc: 70, lunge: 0.35, trail: 'swipe' },
-  rupper:   { name: 'right uppercut', clip: { name: 'Right_Uppercut_from_Guard', from: 0.35, to: 0.98, hit: 0.62, speed: 1.25 }, limb: 'hand.R', dmg: [8, 12], power: 0.55, reach: 1.25, arc: 70, lunge: 0.35, trail: 'swipe' },
-  rhook:    { name: 'right hook', clip: { name: 'Right_Upper_Hook_from_Guard', from: 0.35, to: 1.15, hit: 0.60, speed: 1.3 }, limb: 'hand.R', dmg: [8, 12], power: 0.55, reach: 1.35, arc: 95, lunge: 0.4, trail: 'swipe' },
-  knee:     { name: 'knee strike', clip: { name: 'Boxing_Guard_Step_Knee_Strike', from: 0.55, to: 1.35, hit: 0.90, speed: 1.2 }, limb: 'foot.R', dmg: [10, 15], power: 0.75, reach: 1.25, arc: 70, lunge: 0.55, trail: 'swipe', heavy: true },
-  pushKick: { name: 'push kick', clip: { name: 'Spartan_Kick', from: 0.20, to: 1.35, hit: 0.68, speed: 1.15 }, limb: 'foot.R', dmg: [10, 15], power: 0.8, reach: 1.6, arc: 65, lunge: 0.6, trail: 'swipe', heavy: true },
-  // the older arm-only punches (used if the boxing clips haven't loaded)
-  jab:      { name: 'jab', from: [25, -25], to: [3, 6], twist: [-12, 14], dmg: [4, 7], power: 0.3, t: [0.05, 0.08, 0.16], reach: 1.3, arc: 65, lunge: 0.4, trail: 'fist' },
-  cross:    { name: 'cross', from: [40, -10], to: [-8, 5], twist: [-25, 30], dmg: [5, 8], power: 0.35, t: [0.06, 0.09, 0.18], reach: 1.35, arc: 70, lunge: 0.45, trail: 'fist' },
-  hook:     { name: 'hook', from: [80, 5], to: [-30, 0], twist: [-35, 40], dmg: [7, 11], power: 0.5, t: [0.07, 0.1, 0.22], reach: 1.35, arc: 90, lunge: 0.45, trail: 'fist' },
-  palm:     { name: 'palm strike', from: [10, -40], to: [0, 10], twist: [-20, 25], dmg: [10, 15], power: 0.8, t: [0.2, 0.09, 0.3], reach: 1.4, arc: 65, lunge: 0.7, trail: 'fist', heavy: true },
-  // ---- spear (Paladin up close)
-  thrust:   { name: 'spear thrust', from: [15, -15], to: [0, 2], twist: [-15, 20], dmg: [6, 9], power: 0.4, t: [0.08, 0.1, 0.24], reach: 2.1, arc: 35, lunge: 0.5, trail: true },
-  // ---- shots: the arm points, the projectile hits
-  bowShot:  { name: 'shot', from: [8, 10], to: [0, 12], twist: [-25, -25], power: 0.35, t: [0.06, 0.06, 0.2], shot: 'bow', trail: false },
-  powerShot:{ name: 'power shot', from: [8, 14], to: [0, 12], twist: [-30, -30], power: 0.8, t: [0.32, 0.06, 0.26], shot: 'bow', heavy: true, trail: false },
-  wandBolt: { name: 'bolt', from: [20, -10], to: [0, 14], twist: [-10, 10], power: 0.35, t: [0.05, 0.07, 0.18], shot: 'wand', trail: false },
-  wandPulse:{ name: 'charged pulse', from: [30, 40], to: [0, 10], twist: [-15, 15], power: 0.8, t: [0.3, 0.08, 0.28], shot: 'wand', heavy: true, trail: false },
-  // v0.7.145: a small stone, flicked overarm: quick, light, any class
-  stoneThrow:{ name: 'stone throw', from: [35, 40], to: [0, 8], twist: [-25, 20], power: 0.2, t: [0.12, 0.06, 0.2], shot: 'throw', stone: true, trail: false },
-  spearThrow:{ name: 'spear throw', from: [30, 50], to: [0, 5], twist: [-35, 25], power: 0.7, t: [0.2, 0.09, 0.3], shot: 'throw', heavy: true, trail: false },
-};
-
-// Combo grammar: the string of presses so far (L = light, H = heavy) picks the move.
-// A press that isn't in the table starts a new chain with that key alone.
-// The Knight's table is the spec: X→X→X, X→X→Y finisher, X→Y→Y launcher follow-up.
-const BLADE = { L: 'cutR', LL: 'rising', LLL: 'chop', LLH: 'finisher', H: 'heavy', LH: 'launcher', LHH: 'airSlam' };
-// v0.7.40: jab, cross, hook, then a kick; heavy = a push kick
-const FISTS = { L: 'jab1', LL: 'cross1', LLL: 'hook1', LLLL: 'kick1', H: 'pushKick', LH: 'pushKick', LLH: 'pushKick', LLLH: 'kick1',
-  // v0.7.88: each new chain of light presses picks one of these (never the same one twice running), so the fists
-  // don't throw the same 1-2-3-kick every time: some lead with the left, some with the right, some end with a knee
-  patterns: [
-    ['jab1', 'cross1', 'hook1', 'kick1'],        // jab, cross, hook, kick (the classic)
-    ['cross1', 'lhook', 'rupper', 'knee'],       // right lead: cross, left hook, right uppercut, knee
-    ['jab1', 'jab2', 'cross1', 'kick1'],         // double jab, cross, kick
-    ['lhook', 'rhook', 'lupper', 'knee'],        // hooks both sides, left uppercut, knee
-    ['jab1', 'cross1', 'lupper', 'rhook'],       // jab, cross, left uppercut, right hook
-    ['cross1', 'hook1', 'cross1', 'kick1'],      // right lead: cross, short hook, cross, kick
-  ],
-};
-const MAGE_FISTS = FISTS;
-// v0.7.177 (melee): each weapon family swings its own way. The sword keeps the blade combos above.
-const SWORD = BLADE;
-const AXE = { L: 'axeCut', LL: 'axeBack', LLL: 'axeChop', LLH: 'axeCleave', H: 'axeCleave', LH: 'axeChop', LHH: 'axeCleave' };
-const CLUB = { L: 'clubSwing', LL: 'clubBack', LLL: 'clubSmash', LLH: 'clubCrush', H: 'clubCrush', LH: 'clubSmash', LHH: 'clubCrush' };
-// two-handed: the same combo, slower, longer reach, a bigger hit and both hands on the grip (twoHand: view/combat.js
-// brings the left hand to the handle). The two-hander's higher attack value already makes each blow land harder.
-const TWO_HAND = { slow: 1.25, reach: 0.4, arc: 10, power: 0.1, lunge: 0.2 };
-function twoHanded(T) {
-  const out = {};
-  for (const [seq, id] of Object.entries(T)) {
-    const id2 = id + '2';
-    if (!MOVES[id2]) {
-      const m = MOVES[id];
-      // the hands stay closer to the middle of the body (the short arms can then both hold the handle) and the chest turns more
-      const narrow = (a) => (Array.isArray(a) ? [a[0] * 0.7, a[1]] : a);
-      MOVES[id2] = { ...m, name: 'two-handed ' + m.name, t: m.t.map((x) => x * TWO_HAND.slow), from: narrow(m.from), to: narrow(m.to), twist: m.twist.map((x) => x * 1.35), reach: m.reach + TWO_HAND.reach, arc: Math.min(180, m.arc + TWO_HAND.arc),
-        power: Math.min(1, m.power + TWO_HAND.power), lunge: m.lunge + TWO_HAND.lunge, twoHand: true, knock: m.knock ? m.knock * 1.2 : m.knock };
-    }
-    out[seq] = id2;
-  }
-  return out;
-}
-const SWORD2 = twoHanded(SWORD), AXE2 = twoHanded(AXE), CLUB2 = twoHanded(CLUB);
-// the Paladin up close: one cut or a heavy, no long chains (and no two-handers)
-const SHORT_SWORD = { L: 'cutR', H: 'heavy' }, SHORT_AXE = { L: 'axeCut', H: 'axeChop' }, SHORT_CLUB = { L: 'clubSwing', H: 'clubSmash' };
-const MELEE = { sword: SWORD, axe: AXE, club: CLUB, sword2: SWORD2, axe2: AXE2, club2: CLUB2 };
-
-const COMBO_GAP = 0.4;        // seconds after a move ends that the next press still continues the chain
-const HEAVY_TAP = 0.22;       // classic layout: hold the attack button this long for a heavy
-
-// weapon kind → combo table, per class. Missing weapon kinds fall back to 'fist'.
-const ATTACK_PROFILES = {
-  // v0.7.177 (melee): sword / axe / club each have their own table; '2' = the two-handed version. 'blade' is kept for old callers.
-  none:        { ...MELEE, blade: BLADE, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
-  knight:      { ...MELEE, blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
-  paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
-  sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
-  druid:       { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
-  necromancer: { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
-  monk:        { fist: FISTS, note: 'Fist combos.' },
-};
-
-// the projectile side of shots (provisional)
-const SHOTS = {
-  bow:   { cd: 0.75, xbowCd: 1.1, heavyMul: 1.8, heavyCd: 1.6 },
-  wand:  { cd: 0.6, heavyMul: 2.2, heavyCd: 2.0, heavyArea: 1.3 },
-  throw: { cd: 1.4, range: 5, mul: 1.6 },
-  stone: { cd: 0.85, range: 6 },   // v0.7.145: small stones (Tibia: range 4 squares)
-};
-
-// v0.7.40: clip moves get their wind-up / swing / recover times from the clip, so contact (45% into the swing)
-// lands on the clip's strike frame and the move ends with the clip segment.
-const SWING = 0.12;
-for (const [id, m] of Object.entries(MOVES)) {
-  m.id = id;
-  if (!m.clip || m.t) continue;
-  const c = m.clip, sp = c.speed || 1;
-  const hitT = (c.hit - c.from) / sp, total = (c.to - c.from) / sp;
-  const wind = Math.max(0.02, hitT - SWING * 0.45);
-  m.t = [wind, SWING, Math.max(0.05, total - wind - SWING)];
-}
-// arm-only stand-ins for the clip moves, if the clip isn't on the character
-const FALLBACK = { jab1: 'jab', cross1: 'cross', hook1: 'hook', kick1: 'palm', pushKick: 'palm', jab2: 'jab', lhook: 'hook', lupper: 'hook', rupper: 'cross', rhook: 'cross', knee: 'palm' };
-
-return { get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
-})();
-
-// ===== app/view/combat.js
-__M["app/view/combat.js"] = (() => {
-// Sword combat: fast, snappy slashes in a three-hit combo (right-to-left,
-// left-to-right rising, then an overhead chop), in the spirit of the cyborg
-// ninja's sword in the Metal Gear Solid VR missions. Each slash drives the right
-// arm on top of whatever the legs are doing, leaves a bright arc trail, lunges a
-// step forward and lands with a tiny freeze-frame on contact.
-//
-// Every point of damage on a creature is one drop of blood, exactly like the
-// player's own blood-drop health.
-
-
-const DEG = Math.PI / 180;
-const lerp = (a, b, t) => a + (b - a) * t;
-const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const { MOVES, FALLBACK } = __M["app/data/attacks.js"];
-// the classic three-cut chain, kept for anything that still asks for SLASHES
-const SLASHES = [MOVES.cutR, MOVES.rising, MOVES.chop];
-const DEF_T = [0.08, 0.14, 0.26];
-const smooth = (t) => t * t * (3 - 2 * t);
-const REACH = 1.7, ARC_HALF = 115 * DEG;
-
-const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
-const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
-
-// direction in the character's own space (+Z forward, -X his right, +Y up)
-function slashDir(s, u, out) {
-  if (s.over) {
-    const p = lerp(s.from, s.to, u) * DEG;             // 0 = straight up, 90 = straight ahead
-    return out.set(-0.3, Math.cos(p), Math.sin(p)).normalize();      // chop comes down just right of centre
-  }
-  const yaw = lerp(s.from[0], s.to[0], u) * DEG, pitch = lerp(s.from[1], s.to[1], u) * DEG;
-  return out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).normalize();
-}
-
-// rotate a bone (in world space) so the line to its child points along `target`
-function aimBone(bone, child, target, w, axisLocal = null) {
-  if (!bone || w <= 0.001) return;
-  bone.updateWorldMatrix(true, false);
-  const d = _v1;
-  if (axisLocal) d.copy(axisLocal).applyQuaternion(bone.getWorldQuaternion(_q3)).normalize();
-  else { bone.getWorldPosition(_v2); child.getWorldPosition(d); d.sub(_v2).normalize(); }
-  _q1.setFromUnitVectors(d, target);
-  // v0.7.177: slerpQuaternions(a, b) copies a into itself first, so passing _q1 as b made every aim the identity (the arm
-  // never followed the cut; only the chest twist and the trail showed). Blend from a separate copy.
-  if (w < 1) _q1.slerpQuaternions(_qi, _q4.copy(_q1), w);
-  const wq = bone.getWorldQuaternion(_q2).premultiply(_q1);
-  bone.parent.getWorldQuaternion(_q3).invert();
-  bone.quaternion.copy(_q3.multiply(wq));
-  bone.updateMatrixWorld(true);
-}
-
-class Combat {
-  constructor(scene, hero) {
-    this.scene = scene;
-    this.hero = hero;
-    this.cur = null;          // { i, t, hit:Set }
-    this.queued = null; this.lastSeq = ''; this.lastEnd = -9;
-    this.lastEnd = -9;
-    this.clock = 0;
-    this.busy = false;
-    this.facing = 0;
-    this.onSwing = null;      // (slash) => facing angle to attack toward
-    this.onHit = null;        // (slash, power) -> resolves hits; returns true if anything was hit
-    // ---- slash trail ribbon
-    this.N = 30;
-    this.pts = [];
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.N * 2 * 3), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.N * 2 * 4), 4));
-    const idx = [];
-    for (let i = 0; i < this.N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    g.setIndex(idx);
-    this.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    this.trail.frustumCulled = false;
-    this.trail.renderOrder = 5;
-    scene.add(this.trail);
-  }
-
-  // play a move now (or queue it to chain from the current one). seq = the combo string so far.
-  play(move, seq = '') {
-    if (!this.hero.loaded || !move) return false;
-    if (!this.cur) { this.start(move, seq); return true; }
-    if (this.queued) return false;            // one press of buffer is enough
-    this.queued = { move, seq };
-    return true;
-  }
-  // can a press right now still be buffered into the current move?
-  get canQueue() { return !!this.cur && !this.queued; }
-  // how far through its swing the current move is (0..1+), for hold-to-continue
-  get progress() { const c = this.cur; if (!c) return 1; const [w, sw] = c.move.t || DEF_T; return (c.t - w) / sw; }
-  // the combo string and when the last move ended, for the controller
-  get seq() { return this.cur ? this.cur.seq : this.lastSeq || ''; }
-  get sinceEnd() { return this.cur ? 0 : this.clock - this.lastEnd; }
-  cancel() { if (this.cur) { this.lastSeq = ''; this.lastEnd = this.clock; if (this.cur.move.clip) this.hero.stopPreview(); } this.cur = null; this.queued = null; this.busy = false; this._restore(); }
-
-  start(move, seq = '') {
-    // v0.7.40: fist moves play a cut of a boxing clip; if that clip isn't on the character, use the arm-only punch
-    if (move.clip && !(this.hero.clips && this.hero.clips[move.clip.name])) move = MOVES[FALLBACK[move.id]] || move;
-    if (move.clip) {
-      const c = move.clip;
-      this.hero.playPreview(c.name, false, false, true, { from: c.from, to: c.to, speed: c.speed, fade: 22 });
-      this._last = null;
-    }
-    // chaining: the next move winds up from where the arm already is, not from rest
-    const prev = this.cur;
-    this.cur = { move, seq, t: 0, hit: false, w0: prev ? prev.w || 0 : 0, fromDir: prev && prev.dir ? prev.dir.clone() : null };
-    this.queued = null;
-    this.busy = true;
-    if (this.onSwing) { const f = this.onSwing(move, seq); if (f != null) this.facing = f; }
-  }
-
-  // dt: game time step. Call after the character's animation for the frame.
-  update(dt) {
-    if (!(dt > 0)) return;            // paused: the pose is held as it was
-    this.clock += dt;
-    const hero = this.hero;
-    this.fadeTrail(dt);
-    // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
-    const bt = this.block && !this.cur ? 1 : 0;
-    this.blockW = (this.blockW || 0) + (bt - (this.blockW || 0)) * Math.min(1, dt * 14);
-    if (!this.cur && hero.loaded) {
-      if (this.blockW > 0.01) { this.blockPose(this.blockKind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
-      else if (this._blockOn) { this._blockOn = false; this._restore(); }
-    }
-    if (!this.cur || !hero.loaded) { this.busy = !!this.cur; return; }
-    const c = this.cur, s = c.move;
-    const [T_WIND, T_SWING, T_RECOVER] = s.t || DEF_T;
-    c.t += dt;
-    const total = T_WIND + T_SWING + T_RECOVER;
-    let u, w;
-    let wind = 1;
-    if (c.t < T_WIND) { u = 0; wind = smooth(c.t / T_WIND); w = lerp(c.w0, 1, wind); }
-    else if (c.t < T_WIND + T_SWING) { const k = (c.t - T_WIND) / T_SWING; u = 0.35 * smooth(k) + 0.65 * easeOut(k); w = 1; }   // quick off the mark, long smooth finish
-    else { u = 1; w = 1 - smooth(clamp((c.t - T_WIND - T_SWING) / T_RECOVER, 0, 1)); }
-    c.w = w;
-    // contact at the middle of the swing
-    if (!c.hit && c.t >= T_WIND + T_SWING * 0.45) { c.hit = true; if (this.onHit) this.onHit(s, c.seq); }
-    // chain into the queued move as soon as this swing is through
-    if (this.queued && c.t >= T_WIND + T_SWING * 0.85) { const q = this.queued; this.start(q.move, q.seq); return this.update(0.0001); }
-    if (c.t >= total) { this.lastSeq = c.seq; this.lastEnd = this.clock; this.cur = null; this.busy = false; this._restore(); return; }
-    if (s.clip) this.swipe(s, c);      // the clip moves the whole body; we only draw the swipe
-    else this.pose(s, u, w, c, wind);
-  }
-
-  // v0.7.40 (owner: "little swipes, not circles"): a thin streak that follows the fist or foot through the strike
-  swipe(s, c) {
-    const [TW, TS] = s.t;
-    const rig = this.hero.rig, bn = rig && rig.bone(s.limb || 'hand.R');
-    if (!bn) return;
-    if (c.t < TW - 0.06 || c.t > TW + TS + 0.04) { this._last = null; return; }
-    const p = bn.getWorldPosition(new THREE.Vector3());
-    const last = this._last; this._last = p.clone();
-    if (!last) return;
-    const v = p.clone().sub(last);
-    if (v.lengthSq() < 1e-8) return;
-    v.normalize();
-    const fwd = _v1.set(Math.sin(this.facing), 0, Math.cos(this.facing));
-    const side = new THREE.Vector3().crossVectors(v, fwd);
-    if (side.lengthSq() < 0.04) side.set(0, 1, 0); else side.normalize();
-    const half = s.limb && s.limb.startsWith('foot') ? 0.06 : 0.04;
-    const tip = p.clone().addScaledVector(v, 0.06);      // just ahead of the knuckles
-    const pt = { a: tip.clone().addScaledVector(side, half), b: tip.clone().addScaledVector(side, -half), age: 0 };
-    const lp = this.pts[this.pts.length - 1];
-    if (lp && lp.age < 0.05) for (const f of [0.33, 0.66]) this.pts.push({ a: lp.a.clone().lerp(pt.a, f), b: lp.b.clone().lerp(pt.b, f), age: 0 });
-    this.pts.push(pt);
-    while (this.pts.length > this.N) this.pts.shift();
-  }
-
-  pose(s, u, w, c = null, wind = 1) {
-    const hero = this.hero, rig = hero.rig;
-    if (!rig) return;
-    const model = hero.model;
-    model.updateMatrixWorld(true);
-    const mq = model.getWorldQuaternion(new THREE.Quaternion());
-    // where in the move we are: wind-up (0..1), swing (0..1), recovery (0..1)
-    const [TW, TS, TR] = s.t || DEF_T;
-    const t = c ? c.t : TW + TS;
-    const pw = clamp(t / TW, 0, 1), ps = clamp((t - TW) / TS, 0, 1), pr = clamp((t - TW - TS) / TR, 0, 1);
-    const swinging = t >= TW && t < TW + TS, recovering = t >= TW + TS;
-    // anticipation: the arm draws back a little past the start of the cut; follow-through: it carries
-    // on a little past the end before settling, so the blade never stops dead
-    let ua = u;
-    if (s.shot) ua = u;
-    else if (!swinging && !recovering) ua = -0.14 * smooth(pw);
-    else if (recovering) ua = 1 + 0.1 * Math.sin(Math.min(1, pr * 1.6) * Math.PI / 2) * (1 - pr * 0.5);
-    // the blade lags the hand through the middle of the swing (a whip, not a lever) and catches up at the end
-    const ub = swinging && !s.shot ? ua - 0.16 * Math.sin(ps * Math.PI) : ua;
-    // body: the chest twists with the cut and leans into the strike, the hips follow a little behind
-    const tw = lerp(s.twist[0], s.twist[1], clamp(ua, -0.1, 1.05)) * DEG * w;
-    const lean = s.shot ? 0 : (swinging ? Math.sin(ps * Math.PI) * 7 : recovering ? 3 * (1 - pr) : -3 * pw) * DEG * w * (s.heavy ? 1.5 : 1);
-    const bend = [['spine.001', 0.25, 0.3], ['spine.002', 0.4, 0.4], ['spine.003', 0.35, 0.3]];
-    const touched = ['spine.001', 'spine.002', 'spine.003', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L'].map((n) => rig.bone(n)).filter(Boolean);
-    for (const bn of touched) this._guard(bn);
-    for (const [n, kt, kl] of bend) {
-      const bn = rig.bone(n);
-      if (!bn) continue;
-      bn.updateWorldMatrix(true, false);
-      _q1.setFromAxisAngle(_v3.set(0, 1, 0), tw * kt);
-      // lean forward about the character's own right axis
-      _v2.set(1, 0, 0).applyQuaternion(mq);      // +X: tips the chest toward +Z (forward)
-      _q2.setFromAxisAngle(_v2, lean * kl); _q1.premultiply(_q2);
-      const wq = bn.getWorldQuaternion(_q2).premultiply(_q1);
-      bn.parent.getWorldQuaternion(_q3).invert();
-      bn.quaternion.copy(_q3.multiply(wq));
-      bn.updateMatrixWorld(true);
-    }
-    // the sword arm: the hand reaches along the cut, the elbow bends in the wind-up and
-    // straightens through the strike, the wrist snaps the blade after the hand
-    const local = slashDir(s, ua, new THREE.Vector3());
-    const blade = slashDir(s, ub, new THREE.Vector3());
-    if (c && c.fromDir && wind < 1) { local.lerp(c.fromDir, 1 - wind).normalize(); blade.lerp(c.fromDir, 1 - wind).normalize(); }   // glide into the next cut
-    if (c) c.dir = local.clone();
-    const shot = !!s.shot;      // bows and wands: the arm just points, steady
-    const elbowBend = shot ? 0.08 : swinging ? lerp(0.55, 0.06, smooth(ps)) : recovering ? lerp(0.06, 0.32, smooth(pr)) : lerp(0.3, 0.6, smooth(pw));
-    // the upper arm points between the cut and "down and out to his right", which bends the elbow
-    const upper = local.clone().addScaledVector(_v1.set(-0.55, -0.75, -0.25), elbowBend).normalize();
-    const dir = local.applyQuaternion(mq), bdir = blade.applyQuaternion(mq), udir = upper.applyQuaternion(mq);
-    const uaB = rig.bone('upper_arm.R'), fa = rig.bone('forearm.R'), hd = rig.bone('hand.R');
-    aimBone(uaB, fa, udir, w);
-    aimBone(fa, hd, dir, w);
-    aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
-    // the free arm swings the other way for balance
-    const la = rig.bone('upper_arm.L'), lf = rig.bone('forearm.L');
-    // v0.7.177: a two-handed weapon: the left hand takes the handle just below the right
-    // (the arms are short: both hands go to a point in front of the chest along the cut, then the wrist turns the blade)
-    if (s.twoHand && hd && la && lf) {
-      const mid = la.getWorldPosition(new THREE.Vector3()).add(uaB.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
-      const grip = mid.addScaledVector(dir, 0.3).addScaledVector(_v3.set(0, 1, 0), -0.06);
-      this._reach('R', grip, mq, w);
-      aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
-      hd.updateMatrixWorld(true);
-      this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, -0.07), mq, w);
-    }
-    else if (la && lf && !shot) {
-      const k = Math.sin(clamp(ua, 0, 1) * Math.PI * 0.5);
-      const ld = _v1.set(0.55 + 0.25 * k, -0.75, -0.2 - 0.35 * k).normalize().applyQuaternion(mq);
-      aimBone(la, lf, ld, 0.35 * w);
-    }
-    for (const bn of touched) this._wrote(bn);
-    // trail: from a little past the fist to the sword tip, filled in between frames so the arc is smooth
-    if (hd && s.trail !== false && w > 0.5 && swinging) {
-      const p = hd.getWorldPosition(new THREE.Vector3());
-      const fist = s.trail === 'fist';      // a punch: a short swoosh just past the knuckles, not a blade's length
-      const pt = { a: p.clone().addScaledVector(bdir, fist ? 0.02 : 0.3), b: p.clone().addScaledVector(bdir, fist ? 0.22 : 1.0), age: 0 };
-      const last = this.pts[this.pts.length - 1];
-      if (last && last.age < 0.05) for (const f of [0.33, 0.66]) this.pts.push({ a: last.a.clone().lerp(pt.a, f), b: last.b.clone().lerp(pt.b, f), age: 0 });
-      this.pts.push(pt);
-      while (this.pts.length > this.N) this.pts.shift();
-    }
-  }
-
-  // v0.7.177: two-bone reach for an arm ('L' or 'R'): shoulder, elbow (bent down and out), hand on `target` (world)
-  _gripLeft(target, mq, w) { this._reach('L', target, mq, w); }
-  _reach(side, target, mq, w) {
-    const rig = this.hero.rig, ua = rig.bone('upper_arm.' + side), fa = rig.bone('forearm.' + side), hd = rig.bone('hand.' + side);
-    if (!ua || !fa || !hd || w <= 0.001) return;
-    ua.updateWorldMatrix(true, true);
-    const S = ua.getWorldPosition(new THREE.Vector3()), E0 = fa.getWorldPosition(new THREE.Vector3()), H0 = hd.getWorldPosition(new THREE.Vector3());
-    const L1 = S.distanceTo(E0), L2 = E0.distanceTo(H0);
-    const d = target.clone().sub(S); let D = d.length();
-    if (D < 1e-4) return;
-    d.divideScalar(D); D = clamp(D, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
-    const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    // the elbow points down and a little out to his left (+X in his own space)
-    const pole = new THREE.Vector3(side === 'L' ? 0.45 : -0.45, -1, -0.1).applyQuaternion(mq);
-    pole.addScaledVector(d, -pole.dot(d)); if (pole.lengthSq() < 1e-6) pole.set(0, -1, 0); pole.normalize();
-    const E = S.clone().addScaledVector(d, a).addScaledVector(pole, h);
-    aimBone(ua, fa, E.clone().sub(S).normalize(), w);
-    fa.updateWorldMatrix(true, false);
-    const E1 = fa.getWorldPosition(new THREE.Vector3());
-    aimBone(fa, hd, target.clone().sub(E1).normalize(), w);
-  }
-
-  // v0.7.177 (melee): the guard. 'shield': the left forearm across the chest with the shield out in front; 'weapon': a
-  // two-hander held across in front of the face, both hands on it. w = 0..1 (raised).
-  blockPose(kind, w) {
-    const hero = this.hero, rig = hero.rig;
-    if (!rig) return;
-    const model = hero.model;
-    model.updateMatrixWorld(true);
-    const mq = model.getWorldQuaternion(new THREE.Quaternion());
-    const names = ['spine.002', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L', 'hand.L'];
-    const touched = names.map((n) => rig.bone(n)).filter(Boolean);
-    for (const bn of touched) this._guard(bn);
-    // braced: the chest turns a little so the guard side leads
-    const sp = rig.bone('spine.002');
-    if (sp) {
-      sp.updateWorldMatrix(true, false);
-      _q1.setFromAxisAngle(_v3.set(0, 1, 0), (kind === 'shield' ? 14 : -8) * DEG * w);
-      const wq = sp.getWorldQuaternion(_q2).premultiply(_q1);
-      sp.parent.getWorldQuaternion(_q3).invert(); sp.quaternion.copy(_q3.multiply(wq)); sp.updateMatrixWorld(true);
-    }
-    const W = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(mq);
-    if (kind === 'shield') {
-      // the upper arm forward and a little down, the forearm across the chest toward his right, slightly up
-      aimBone(rig.bone('upper_arm.L'), rig.bone('forearm.L'), W(0.3, -0.25, 0.9), w);
-      aimBone(rig.bone('forearm.L'), rig.bone('hand.L'), W(-0.8, 0.35, 0.5), w);
-    } else {
-      // two-hander across: right hand out to his right, blade pointing to his left and up a little
-      const ua = rig.bone('upper_arm.R'), hd = rig.bone('hand.R'), la = rig.bone('upper_arm.L');
-      if (ua && hd && la) {
-        const mid = la.getWorldPosition(new THREE.Vector3()).add(ua.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
-        this._reach('R', mid.addScaledVector(W(-0.25, 0.2, 1), 0.28), mq, w);
-        const bdir = W(0.95, 0.3, 0.1);
-        aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
-        hd.updateMatrixWorld(true);
-        this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, 0.1), mq, w);
-      }
-    }
-    for (const bn of touched) this._wrote(bn);
-  }
-
-  // Bones the current clip doesn't animate keep whatever we wrote last frame, so the
-  // additive bends would pile up frame after frame (the body folding over). Before
-  // posing, any bone still holding last frame's write gets its pre-pose rotation back.
-  _guard(bn) {
-    const st = this._bs || (this._bs = new Map());
-    const g = st.get(bn);
-    if (g && bn.quaternion.equals(g.wrote)) bn.quaternion.copy(g.base);
-    if (g) g.base.copy(bn.quaternion); else st.set(bn, { base: bn.quaternion.clone(), wrote: new THREE.Quaternion(1, 1, 1, 1) });
-  }
-  _wrote(bn) { const g = this._bs && this._bs.get(bn); if (g) g.wrote.copy(bn.quaternion); }
-  // the move is over: put back any bone the animation won't reset by itself
-  _restore() {
-    if (!this._bs) return;
-    for (const [bn, g] of this._bs) if (bn.quaternion.equals(g.wrote)) { bn.quaternion.copy(g.base); bn.updateMatrixWorld(true); }
-    this._bs.clear();
-  }
-
-  fadeTrail(dt) {
-    for (const p of this.pts) p.age += dt;
-    while (this.pts.length && this.pts[0].age > 0.2) this.pts.shift();
-    const g = this.trail.geometry, P = g.attributes.position.array, C = g.attributes.color.array;
-    const n = this.pts.length;
-    for (let i = 0; i < this.N; i++) {
-      const p = this.pts[Math.min(n - 1, i)];
-      for (let k = 0; k < 2; k++) {
-        const o = (i * 2 + k) * 3, q = (i * 2 + k) * 4;
-        if (!p) { P[o] = P[o + 1] = P[o + 2] = 0; C[q + 3] = 0; continue; }
-        const v = k ? p.b : p.a;
-        P[o] = v.x; P[o + 1] = v.y; P[o + 2] = v.z;
-        const a = i < n ? Math.max(0, 1 - p.age / 0.2) * Math.pow(i / Math.max(1, n - 1), 0.8) : 0;
-        C[q] = 0.8 * a; C[q + 1] = 0.95 * a; C[q + 2] = 1.0 * a; C[q + 3] = a;
-      }
-    }
-    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
-    this.trail.visible = n > 1;
-  }
-}
-
-// which creatures a slash reaches: in front of the player within reach
-function slashTargets(list, pos, facing, reach = REACH, arcDeg = ARC_HALF / DEG) {
-  const half = arcDeg * DEG;
-  const out = [];
-  for (const c of list) {
-    if (c.dead) continue;
-    const dx = c.x - pos.x, dz = c.z - pos.z, d = Math.hypot(dx, dz);
-    if (d - (c.radius || 0.2) > reach || Math.abs(c.y - pos.y) > 1.2 + (c.height || 0)) continue;
-    let a = Math.atan2(dx, dz) - facing; a = Math.atan2(Math.sin(a), Math.cos(a));
-    if (d < 0.5 + (c.radius || 0) || Math.abs(a) <= half) out.push(c);
-  }
-  return out;
-}
-
-
-return { SLASHES: SLASHES, get Combat() { return Combat; }, get slashTargets() { return slashTargets; } };
 })();
 
 // ===== app/ui/anims.js
@@ -34037,7 +34067,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.178';
+const VERSION = '0.7.179';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38514,9 +38544,9 @@ const fighter = new CombatController(combat, {
 //   shove       v0.7.178: how hard a blocked (not parried) attacker bounces back
 const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, speed: 0.5, shove: 0.5 };
 // v0.7.178: a shower of sparks off the guard toward the attacker (more and brighter for a parry)
-function blockSparks(toward, parry) {
-  const bn = hero.rig && hero.rig.bone(blockState.kind === 'shield' ? 'hand.L' : 'hand.R');
-  const p = bn ? bn.getWorldPosition(new THREE.Vector3()) : chestPos(1.2);
+function blockSparks(toward, parry, rg = hero.rig, kind = blockState.kind, at = null) {   // v0.7.179: also for other players (rg, kind, at = their position)
+  const bn = rg && rg.bone(kind === 'shield' ? 'hand.L' : 'hand.R');
+  const p = bn ? bn.getWorldPosition(new THREE.Vector3()) : at ? new THREE.Vector3(at.x, at.y + 1.2, at.z) : chestPos(1.2);
   p.x += Math.sin(toward) * 0.15; p.z += Math.cos(toward) * 0.15;
   const n = parry ? 16 : 8;
   for (let i = 0; i < n; i++) {
@@ -40019,7 +40049,8 @@ function hurt(amount, fromAngle = null, opts = {}) {
       if (shield) { const up = inv.addSkillTry('shielding', 1); if (up) skillAdvanced(`You advanced in shielding (${up}).`, 2); }
       rig.kick(0.05);
       const parried = now - blockState.since <= BLOCK.parry;
-      blockSparks(fromAngle + Math.PI, parried);   // v0.7.178: sparks off the shield (or the blade) toward the attacker
+      blockSparks(fromAngle + Math.PI, parried);
+        if (net && net.on) net.blockFx(blockState.kind === 'weapon' ? 2 : 1, fromAngle + Math.PI, parried);   // v0.7.179: others see the sparks   // v0.7.178: sparks off the shield (or the blade) toward the attacker
       { const r = opts.by; if (r && r.def && !r.dead && !r.netPlayer && !parried) { const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) || 1; r.kx = (r.x - ctrl.pos.x) / d * BLOCK.shove; r.kz = (r.z - ctrl.pos.z) / d * BLOCK.shove; } }   // v0.7.178: a blocked attacker bounces back a little
       if (parried) {
         // a parry: no damage, the attacker reels back and can't strike for a moment
@@ -43320,6 +43351,7 @@ net = new Net({
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   dressGear: (rig, g) => dressGear(rig, g),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
+  blockFx: (view, kind, toward, parry) => blockSparks(toward, parry, view.rig, kind, view.root.position),   // v0.7.179
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
   toast: (m, t) => hud.toast(m, t),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
@@ -44362,7 +44394,7 @@ function renderFrame(dt) {
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
   const chatting = !!npcs.talking || menu.open || invUI.open;
   const speed = chatting ? 0 : ctrl.horizSpeed;
-  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy;
+  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on;   // v0.7.179: the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
@@ -44370,6 +44402,7 @@ function renderFrame(dt) {
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
+    block: blockState.on ? (blockState.kind === 'weapon' ? 2 : 1) : 0,   // v0.7.179: other players see the guard
   });
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 09:02 ET — Claude — Looting Legends v0.7.179
+
+- Looting Legends playtest v0.7.179: other players see your block guard and sparks in multiplayer, and your legs step while blocking.
+- `games/looting-legends-playtest/index.html` → v0.7.179. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `8edbeb3` (main before this release).
+
 ## 2026-12-08 08:44 ET — Claude — Looting Legends v0.7.178
 
 - Looting Legends playtest v0.7.178: melee polish. Sparks fly on a block (double on a parry), blocked attackers bounce back, and the controller help shows hold B to Block and tap B to Dodge.
