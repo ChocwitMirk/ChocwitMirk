@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.183 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.184 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10391,6 +10391,32 @@ class CharacterView {
       l.foot.quaternion.slerp(l.footRest, k * 0.8);
     }
     m.updateMatrixWorld(true);
+    this.tameArmsForCape(k0);
+  }
+  // v0.7.184 (Fred's Claude's review, M108): with a cape on, a hand swung back on the walk / run came out through the back
+  // of the cape at the hips. An arm whose hand is behind its shoulder turns forward (about the body's side-to-side axis),
+  // so the hand stays level with the shoulder at most; the front half of the swing is untouched.
+  tameArmsForCape(k0) {
+    const m = this.model, rig = this.rig;
+    if (!rig || !(k0 > 0)) return;
+    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert(), S = new THREE.Vector3(), H = new THREE.Vector3();
+    const side = new THREE.Vector3(1, 0, 0).transformDirection(m.matrixWorld);
+    const qa = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion();
+    for (const s of ['L', 'R']) {
+      const ua = rig.bone('upper_arm.' + s), hd = rig.bone('hand.' + s);
+      if (!ua || !hd || !ua.parent) continue;
+      ua.getWorldPosition(S).applyMatrix4(inv); hd.getWorldPosition(H).applyMatrix4(inv);
+      const back = S.z - H.z;                          // the model faces +Z: > 0 = the hand is behind the shoulder
+      if (back <= 0.0) continue;
+      const down = Math.max(0.05, S.y - H.y);
+      const over = Math.atan2(back, down);   // how far the arm swings back past the allowance
+      if (over <= 0) continue;
+      qa.setFromAxisAngle(side, -over * Math.min(1, k0));   // forward about the body's side axis
+      ua.getWorldQuaternion(qw).premultiply(qa);
+      ua.parent.getWorldQuaternion(qp).invert();
+      ua.quaternion.copy(qp.multiply(qw));
+      ua.updateMatrixWorld(true);
+    }
   }
 
   bodyHalfWidth(y) {
@@ -12054,6 +12080,7 @@ const SLASHES = [MOVES.cutR, MOVES.rising, MOVES.chop];
 const DEF_T = [0.08, 0.14, 0.26];
 const smooth = (t) => t * t * (3 - 2 * t);
 const REACH = 1.7, ARC_HALF = 115 * DEG;
+const BOW_CANT = 0.8, BOW_HOLD_UP = -0.09;   // v0.7.184: drawn bow leans out (tan of the cant) and sits a little below the shoulder line
 const BOW_REST_TIP = 40 * DEG;     // v0.7.182: a resting bow's top limb tipped this far forward of upright
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
@@ -12063,7 +12090,9 @@ const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THRE
 function slashDir(s, u, out) {
   if (s.over) {
     const p = lerp(s.from, s.to, u) * DEG;             // 0 = straight up, 90 = straight ahead
-    return out.set(-0.3, Math.cos(p), Math.sin(p)).normalize();      // chop comes down just right of centre
+    // v0.7.184 (Fred's Claude's review): raised high (wind-up), the weapon goes out over his right shoulder, not straight
+    // up behind the head (the mace and axe heads went through hoods and hat brims); it comes down just right of centre
+    return out.set(-0.3 - 0.6 * Math.max(0, Math.cos(p)), Math.cos(p), Math.sin(p)).normalize();
   }
   const yaw = lerp(s.from[0], s.to[0], u) * DEG, pitch = lerp(s.from[1], s.to[1], u) * DEG;
   return out.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).normalize();
@@ -12321,12 +12350,13 @@ class Combat {
       return;
     }
     // bow arm: straight out toward the target from the left shoulder (a hair short of locked), raised to eye line
-    const hold = SL.clone().addScaledVector(A, armL * 0.97).addScaledVector(U, 0.03);
+    const hold = SL.clone().addScaledVector(A, armL * 0.97).addScaledVector(U, BOW_HOLD_UP);
     this._reach('L', hold, mq, w);
     hl.updateMatrixWorld(true);
     // bow upright with a slight cant, belly toward the target
     const rest = new THREE.Vector3().copy(U).multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(F, Math.sin(BOW_REST_TIP)).normalize();
-    const up = U.clone().addScaledVector(Lf, -0.12).addScaledVector(A, -0.06).normalize();
+    // v0.7.184: the top limb leans out to his left (about 30°), clear of a big hood's brim (Fred's Claude, M107)
+    const up = U.clone().addScaledVector(Lf, BOW_CANT).addScaledVector(A, -0.06).normalize();
     const axis = rest.clone().lerp(up, w).normalize();
     const restBelly = F.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(U, -Math.sin(BOW_REST_TIP)).normalize();
     const belly = restBelly.lerp(A, w).normalize();
@@ -12506,16 +12536,19 @@ class Combat {
     }
     const W = (x, y, z) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(mq);
     if (kind === 'shield') {
-      // the upper arm forward and a little down, the forearm across the chest toward his right, slightly up
-      aimBone(rig.bone('upper_arm.L'), rig.bone('forearm.L'), W(0.3, -0.25, 0.9), w);
-      aimBone(rig.bone('forearm.L'), rig.bone('hand.L'), W(-0.8, 0.35, 0.5), w);
+      // the upper arm forward and down, the forearm level across the chest toward his right
+      // v0.7.184 (Fred's Claude's review): lower than before: the shield was up across the mouth, into helmets and hoods
+      aimBone(rig.bone('upper_arm.L'), rig.bone('forearm.L'), W(0.35, -0.65, 0.7), w);
+      aimBone(rig.bone('forearm.L'), rig.bone('hand.L'), W(-0.85, 0.05, 0.5), w);
     } else {
       // two-hander across: right hand out to his right, blade pointing to his left and up a little
       const ua = rig.bone('upper_arm.R'), hd = rig.bone('hand.R'), la = rig.bone('upper_arm.L');
       if (ua && hd && la) {
         const mid = la.getWorldPosition(new THREE.Vector3()).add(ua.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
-        this._reach('R', mid.addScaledVector(W(-0.25, 0.2, 1), 0.28), mq, w);
-        const bdir = W(0.95, 0.3, 0.1);
+        // v0.7.184 (Fred's Claude's review): the hands at the chest and the blade slanting up and forward, in front of the
+        // face rather than through it (it lay across the mouth, through helmet, hood and hat fronts)
+        this._reach('R', mid.addScaledVector(W(-0.3, -0.45, 1), 0.3), mq, w);
+        const bdir = W(0.75, 0.5, 0.45);
         aimBone(hd, null, bdir, w, new THREE.Vector3(0, 0, 1));
         hd.updateMatrixWorld(true);
         this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(bdir, 0.1), mq, w);
@@ -34456,7 +34489,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.183';
+const VERSION = '0.7.184';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
