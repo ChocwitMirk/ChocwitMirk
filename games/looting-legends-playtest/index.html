@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.180 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.182 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4931,7 +4931,16 @@ const AMMO = [
   { id: 7840, name: 'ember arrow', ammo: 'arrow', atk: 14, el: 'fire', elAtk: 14, fx: 'ember', level: 20, weight: 0.7, desc: 'Its head smoulders: what it hits catches fire.' },
   { id: 7850, name: 'thorn arrow', ammo: 'arrow', atk: 14, el: 'earth', elAtk: 14, level: 20, weight: 0.7, desc: 'Grown from thornwood: half of its hurt is earth.' },
   { id: 7365, name: 'obsidian arrow', ammo: 'arrow', atk: 38, level: 40, weight: 0.7, desc: 'A heavy black glass head that bites deep.' },
+  // v0.7.182 (owner: "all the arrow types and bolt types from tibia"): the rest of the reference's ammunition, same stats, our names
+  { id: 15648, name: 'bonespur arrow', ammo: 'arrow', atk: 33, level: 30, weight: 0.7, desc: 'Tipped with a sharpened claw.' },
+  { id: 18437, name: 'blight arrow', ammo: 'arrow', atk: 27, el: 'earth', elAtk: 27, level: 70, weight: 0.7, desc: 'Rotten through: half of its hurt is earth, and a lot of it.' },
+  { id: 18304, name: 'quartz arrow', ammo: 'arrow', atk: 65, level: 90, hitBonus: 5, weight: 0.75, desc: 'A clear crystal head, the strongest arrow there is. A little more accurate, too.' },
   { id: 2543, name: 'bolt', ammo: 'bolt', atk: 30, weight: 0.8, desc: 'A plain bolt for any crossbow.' },
+  { id: 18303, name: 'glass bolt', ammo: 'bolt', atk: 36, weight: 0.8, desc: 'A bolt with a ground-glass point.' },
+  { id: 15649, name: 'whirl bolt', ammo: 'bolt', atk: 36, level: 40, weight: 0.8, desc: 'Spiral-fletched: it spins true.' },
+  { id: 18436, name: 'auger bolt', ammo: 'bolt', atk: 56, level: 70, weight: 0.8, desc: 'A twisted steel point that drills in.' },
+  { id: 18435, name: 'spectrum bolt', ammo: 'bolt', atk: 66, level: 90, weight: 0.85, desc: 'Its crystal splits the light into colours.' },
+  { id: 6529, name: 'hellfire bolt', ammo: 'bolt', atk: 72, level: 110, weight: 0.9, desc: 'Forged in a furnace: the hardest-hitting bolt there is.' },
   { id: 7363, name: 'bodkin bolt', ammo: 'bolt', atk: 33, fx: 'pierce', level: 30, weight: 0.8, desc: 'A narrow point that slips through armour.' },
   { id: 2547, name: 'heavy bolt', ammo: 'bolt', atk: 40, fx: 'heavy', level: 55, weight: 0.8, desc: 'Hits like a hammer and knocks the target back.' },
 ];
@@ -6321,7 +6330,9 @@ const AMMO_OFFERS = [
   ['arrows', 2544, 100, 300, '100 arrows', 'arrows'], ['venom arrows', 2545, 50, 300, '50 venom arrows', 'arrows'], ['blast arrows', 2546, 50, 400, '50 blast arrows', 'arrows'],
   ['hawkeye arrows', 7364, 50, 250, '50 hawkeye arrows', 'arrows'], ['storm arrows', 7838, 50, 300, '50 storm arrows', 'arrows'], ['rime arrows', 7839, 50, 300, '50 rime arrows', 'arrows'],
   ['ember arrows', 7840, 50, 300, '50 ember arrows', 'arrows'], ['thorn arrows', 7850, 50, 300, '50 thorn arrows', 'arrows'], ['obsidian arrows', 7365, 50, 400, '50 obsidian arrows', 'arrows'],
-  ['bolts', 2543, 100, 400, '100 bolts', 'bolts'], ['bodkin bolts', 7363, 50, 300, '50 bodkin bolts', 'bolts'], ['heavy bolts', 2547, 50, 350, '50 heavy bolts', 'bolts'],
+  ['bonespur arrows', 15648, 50, 400, '50 bonespur arrows', 'arrows'], ['blight arrows', 18437, 50, 750, '50 blight arrows', 'arrows'], ['quartz arrows', 18304, 50, 1000, '50 quartz arrows', 'arrows'],
+  ['bolts', 2543, 100, 400, '100 bolts', 'bolts'], ['glass bolts', 18303, 50, 300, '50 glass bolts', 'bolts'], ['bodkin bolts', 7363, 50, 300, '50 bodkin bolts', 'bolts'], ['whirl bolts', 15649, 50, 450, '50 whirl bolts', 'bolts'],
+  ['heavy bolts', 2547, 50, 350, '50 heavy bolts', 'bolts'], ['auger bolts', 18436, 50, 750, '50 auger bolts', 'bolts'], ['spectrum bolts', 18435, 50, 1000, '50 spectrum bolts', 'bolts'], ['hellfire bolts', 6529, 50, 1250, '50 hellfire bolts', 'bolts'],
 ].map(([kw, item, n, price, what, group]) => offer(kw, item, n, price, what, group));
 NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
@@ -11958,6 +11969,7 @@ const SLASHES = [MOVES.cutR, MOVES.rising, MOVES.chop];
 const DEF_T = [0.08, 0.14, 0.26];
 const smooth = (t) => t * t * (3 - 2 * t);
 const REACH = 1.7, ARC_HALF = 115 * DEG;
+const BOW_REST_TIP = 40 * DEG;     // v0.7.182: a resting bow's top limb tipped this far forward of upright
 
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _qi = new THREE.Quaternion();
@@ -12062,10 +12074,22 @@ class Combat {
       if (this.blockW > 0.01) { this.blockPose(this.blockKind || 'shield', smooth(clamp(this.blockW, 0, 1))); this._blockOn = true; }
       else if (this._blockOn) { this._blockOn = false; this._restore(); }
     }
+    // v0.7.182 (distance): holding Attack with a bow raises it and draws the string (bowDraw 0..1, set by main.js each frame)
+    if (!this.cur && hero.loaded && this.bowObj) {
+      const drawing = this.bowDraw != null && this.bowDraw >= 0;
+      // after a shot the bow stays up a moment (follow-through), so shooting again doesn't bob it up and down
+      const up = drawing || this.clock < (this._bowHoldUntil || 0);
+      this.bowW = (this.bowW || 0) + ((up ? 1 : 0) - (this.bowW || 0)) * Math.min(1, dt * (up ? 10 : 6));
+      if (drawing) { this._bowHeld = clamp(this.bowDraw, 0, 1); this._bowAfter = 0; }
+      else this._bowHeld = (this._bowHeld || 0) * Math.exp(-dt * 10);      // let down gently when you stop without shooting
+      this._dt = dt;
+      if (this.bowW > 0.01 && this.blockW <= 0.01) { this.bowPose(this._bowHeld, smooth(clamp(this.bowW, 0, 1)), drawing ? 0 : this._bowAfter || 0); this._bowOn = true; }
+      else { if (this._bowOn) { this._bowOn = false; this._restore(); } this.bowRest(); }
+    }
     if (!this.cur || !hero.loaded) { this.busy = !!this.cur; return; }
     const c = this.cur, s = c.move;
     const [T_WIND, T_SWING, T_RECOVER] = s.t || DEF_T;
-    c.t += dt;
+    c.t += dt; this._dtMove = dt;
     const total = T_WIND + T_SWING + T_RECOVER;
     let u, w;
     let wind = 1;
@@ -12079,7 +12103,172 @@ class Combat {
     if (this.queued && c.t >= T_WIND + T_SWING * 0.85) { const q = this.queued; this.start(q.move, q.seq); return this.update(0.0001); }
     if (c.t >= total) { this.lastSeq = c.seq; this.lastEnd = this.clock; this.cur = null; this.busy = false; this._restore(); return; }
     if (s.clip) this.swipe(s, c);      // the clip moves the whole body; we only draw the swipe
+    else if (s.shot === 'bow' && this.bowObj) this.bowShotPose(s, c, w);
     else this.pose(s, u, w, c, wind);
+    if (this.bowObj && !(s.shot === 'bow')) this.bowRest();
+  }
+
+  // ---- v0.7.182 (distance): bows held and drawn properly ----
+  // The bow sits in the LEFT hand (main.js puts it on the off-hand socket inside a wrapper and hands it to us as bowObj;
+  // a crossbow stays in the right hand with bowObj.userData.xbow). The bow's own frame (like every weapon model): its
+  // length along local Z, the belly (grip side) toward +X, the string at bowObj.userData.stringX. We set its world
+  // orientation every frame, so it stays upright however the hand bone happens to be turned in the walk cycle.
+  // Drawing: the chest turns side-on, the bow arm straightens toward the target, the right hand pulls the string back to
+  // the jaw (a drawn string is drawn as a line from the tips through the fingers). Loosing: the string snaps back, the
+  // hand flicks back past the jaw, the bow arm holds for a moment, then it all lowers.
+  bowShotPose(s, c, w) {
+    const [TW, TS, TR] = s.t;
+    const rel = TW + TS * 0.45;                // the shot leaves at the same moment onHit fires
+    const p0 = this._bowHeld != null ? this._bowHeld : 0;
+    // a tap (no draw) still draws quickly before it looses; a held draw keeps what it had
+    const draw = c.t < rel ? Math.max(p0, smooth(clamp(c.t / Math.max(0.01, rel), 0, 1)) * (s.heavy ? 1 : 0.85)) : 0;
+    const after = c.t >= rel ? clamp((c.t - rel) / Math.max(0.05, TS * 0.55 + TR * 0.5), 0, 1) : 0;
+    this._dt = this._dtMove || 1 / 60;
+    this.bowPose(draw, c.t >= rel ? 1 : Math.max(w, this.bowW || 0), after);
+    // the move ends with the bow still up: it stays there a moment, then lowers (see update)
+    if (c.t >= TW + TS + TR - 0.03) { this._bowHeld = 0; this.bowW = 1; this._bowAfter = 1; this._bowHoldUntil = this.clock + 0.5; }
+  }
+  // the draw hand moves smoothly between targets (nocking, anchor, the flick after the loose), in the body's own space
+  _smoothHand(hand, model) {
+    const loc = model.worldToLocal(hand.clone());
+    if (!this._handL) this._handL = loc;
+    else this._handL.lerp(loc, 1 - Math.exp(-(this._dt || 1 / 60) * 24));
+    return model.localToWorld(this._handL.clone());
+  }
+  // where the bow rests when you're not shooting: in the left hand, top limb tipped forward, clear of the ground
+  bowRest() {
+    const b = this.bowObj, rig = this.hero.rig;
+    if (!b || !rig) return;
+    if (b.userData.xbow) { b.quaternion.identity(); b.position.set(0, 0, 0); this._bowString(0); return; }
+    const model = this.hero.model, mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const U = new THREE.Vector3(0, 1, 0).applyQuaternion(mq), F = new THREE.Vector3(0, 0, 1).applyQuaternion(mq);
+    const axis = U.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(F, Math.sin(BOW_REST_TIP)).normalize();
+    const belly = F.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(U, -Math.sin(BOW_REST_TIP)).normalize();
+    this._placeBow(axis, belly, 1);
+    this._bowString(0);
+  }
+  // put the bow's grip in the left fist, its length along `axis` and its belly toward `belly` (world)
+  _placeBow(axis, belly, w = 1, hand = 'hand.L', gripAlong = null) {
+    const b = this.bowObj, hd = this.hero.rig.bone(hand);
+    if (!b || !hd || !b.parent) return;
+    hd.updateMatrixWorld(true);
+    const Z = axis.clone().normalize(), X = belly.clone().addScaledVector(Z, -belly.dot(Z)).normalize(), Y = new THREE.Vector3().crossVectors(Z, X);
+    const want = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    // the grip sits in the fist: a little out from the hand bone along the fingers
+    const grip = hd.getWorldPosition(new THREE.Vector3());
+    const fing = new THREE.Vector3(0, 1, 0).applyQuaternion(hd.getWorldQuaternion(new THREE.Quaternion()));
+    grip.addScaledVector(fing, gripAlong != null ? gripAlong : this.bowGrip != null ? this.bowGrip : 0.07);
+    const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    b.parent.updateMatrixWorld(true);
+    const lp = b.parent.worldToLocal(grip.clone());
+    b.quaternion.copy(pq.multiply(want));
+    b.position.copy(lp);
+    b.updateMatrixWorld(true);
+  }
+  // the string: straight when slack, pulled to `nock` (world point) when drawn. draw 0 hides our line, shows the model's.
+  _bowString(draw, nock = null) {
+    const b = this.bowObj, ud = b && b.userData;
+    if (!ud) return;
+    const on = draw > 0.02 && nock;
+    // the nocked arrow: from the fingers through the bow, point first (main.js gives it as userData.arrow)
+    if (ud.arrow) {
+      ud.arrow.visible = !!on;
+      if (on) {
+        b.updateMatrixWorld(true);
+        const g = b.getWorldPosition(new THREE.Vector3()), d = g.sub(nock).normalize();
+        const wq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d);
+        ud.arrow.quaternion.copy(b.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));
+        ud.arrow.position.copy(b.worldToLocal(nock.clone().addScaledVector(d, ud.arrowHalf || 0.3)));
+      }
+    }
+    if (!ud.line) return;
+    ud.line.visible = !!on;
+    if (ud.stringMesh) ud.stringMesh.visible = !on;
+    if (!on) return;
+    b.updateMatrixWorld(true);
+    const P = ud.line.geometry.attributes.position.array, L = b.worldToLocal(nock.clone());
+    const sx = ud.stringX, zt = ud.tipZ;
+    P[0] = sx; P[1] = 0; P[2] = zt; P[3] = L.x; P[4] = L.y; P[5] = L.z; P[6] = sx; P[7] = 0; P[8] = -zt;
+    ud.line.geometry.attributes.position.needsUpdate = true;
+  }
+  // draw 0..1 (how far the string is back), w 0..1 (how far into the stance), after 0..1 (time since the arrow left)
+  bowPose(draw, w, after = 0) {
+    const hero = this.hero, rig = hero.rig, b = this.bowObj;
+    if (!rig || !b) return;
+    const model = hero.model;
+    model.updateMatrixWorld(true);
+    const mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const U = new THREE.Vector3(0, 1, 0).applyQuaternion(mq), F = new THREE.Vector3(0, 0, 1).applyQuaternion(mq), Lf = new THREE.Vector3(1, 0, 0).applyQuaternion(mq);
+    const names = ['spine.001', 'spine.002', 'spine.003', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L', 'hand.L'];
+    const touched = names.map((n) => rig.bone(n)).filter(Boolean);
+    for (const bn of touched) this._guard(bn);
+    const xb = !!b.userData.xbow;
+    // aim: straight ahead, a little up or down toward the target's height (main.js: bowPitch, radians)
+    const pitch = clamp(this.bowPitch || 0, -0.5, 0.5);
+    const A = F.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(U, Math.sin(pitch)).normalize();
+    // the chest turns side-on (left shoulder toward the target); a crossbow only a little
+    const turn = (xb ? -12 : -38) * DEG * w;
+    for (const [n, k] of [['spine.001', 0.3], ['spine.002', 0.4], ['spine.003', 0.3]]) {
+      const bn = rig.bone(n); if (!bn) continue;
+      bn.updateWorldMatrix(true, false);
+      _q1.setFromAxisAngle(U, turn * k);
+      const wq = bn.getWorldQuaternion(_q2).premultiply(_q1);
+      bn.parent.getWorldQuaternion(_q3).invert(); bn.quaternion.copy(_q3.multiply(wq)); bn.updateMatrixWorld(true);
+    }
+    const ua = rig.bone('upper_arm.L'), ur = rig.bone('upper_arm.R'), hl = rig.bone('hand.L'), hr = rig.bone('hand.R'), fl = rig.bone('forearm.L'), fr = rig.bone('forearm.R');
+    if (!ua || !ur || !hl || !hr || !fl || !fr) { for (const bn of touched) this._wrote(bn); return; }
+    const SL = ua.getWorldPosition(new THREE.Vector3()), SR = ur.getWorldPosition(new THREE.Vector3());
+    const armL = SL.distanceTo(fl.getWorldPosition(new THREE.Vector3())) + fl.getWorldPosition(new THREE.Vector3()).distanceTo(hl.getWorldPosition(new THREE.Vector3()));
+    const sh = SL.clone().add(SR).multiplyScalar(0.5);      // between the shoulders
+    if (xb) {
+      // crossbow: stock to the right shoulder, right hand on the grip, left hand under the front of it
+      const grip = SR.clone().addScaledVector(A, armL * 0.62).addScaledVector(Lf, 0.06).addScaledVector(U, -0.02 - 0.03 * after);
+      this._reach('R', grip, mq, w);
+      aimBone(hr, null, A, w, new THREE.Vector3(0, 0, 1));      // weapons lie along the hand's +Z
+      hr.updateMatrixWorld(true);
+      // the crossbow level and pointing at the target, whatever the wrist's roll (eased in from how it hangs in the hand)
+      this._placeBow(A, Lf, w, 'hand.R', 0.11);
+      if (w < 1) { b.quaternion.slerpQuaternions(new THREE.Quaternion(), b.quaternion.clone(), w); b.position.multiplyScalar(w); }   // from how it rests in the hand (identity)
+      b.updateMatrixWorld(true);
+      // the left hand under the front of it
+      this._reach('L', b.localToWorld(new THREE.Vector3(0, -0.03, 0.26)), mq, w);
+      for (const bn of touched) this._wrote(bn);
+      return;
+    }
+    // bow arm: straight out toward the target from the left shoulder (a hair short of locked), raised to eye line
+    const hold = SL.clone().addScaledVector(A, armL * 0.97).addScaledVector(U, 0.03);
+    this._reach('L', hold, mq, w);
+    hl.updateMatrixWorld(true);
+    // bow upright with a slight cant, belly toward the target
+    const rest = new THREE.Vector3().copy(U).multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(F, Math.sin(BOW_REST_TIP)).normalize();
+    const up = U.clone().addScaledVector(Lf, -0.12).addScaledVector(A, -0.06).normalize();
+    const axis = rest.clone().lerp(up, w).normalize();
+    const restBelly = F.clone().multiplyScalar(Math.cos(BOW_REST_TIP)).addScaledVector(U, -Math.sin(BOW_REST_TIP)).normalize();
+    const belly = restBelly.lerp(A, w).normalize();
+    this._placeBow(axis, belly, w);
+    // draw hand: from the string (nocking) back to the jaw under the right eye; on the loose it flicks back and opens
+    b.updateMatrixWorld(true);
+    const nockRest = b.localToWorld(new THREE.Vector3(b.userData.stringX, 0, 0));
+    const anchor = sh.clone().addScaledVector(U, 0.09).addScaledVector(A, 0.1).addScaledVector(Lf, -0.03);
+    let hand;
+    if (after > 0) {
+      hand = anchor.clone().addScaledVector(A, -0.07 * Math.sin(Math.min(1, after * 3) * Math.PI * 0.5)).addScaledVector(Lf, -0.05 * Math.min(1, after * 3));
+      hand = this._smoothHand(hand, model);
+      this._bowString(0);
+    } else {
+      const k = smooth(clamp(draw, 0, 1));
+      hand = nockRest.clone().lerp(anchor, 0.25 + 0.75 * k);      // never quite at the bow: the short arms reach the string at a quarter draw
+      hand = this._smoothHand(hand, model);
+      this._reach('R', hand, mq, w);
+      hr.updateMatrixWorld(true);
+      const fingers = hr.getWorldPosition(new THREE.Vector3()).addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(hr.getWorldQuaternion(new THREE.Quaternion())), 0.05);
+      // the string comes back as far as the fingers, but no further than the bow allows
+      this._bowString(w > 0.3 ? 1 : 0, fingers);
+      for (const bn of touched) this._wrote(bn);
+      return;
+    }
+    this._reach('R', hand, mq, w);
+    for (const bn of touched) this._wrote(bn);
   }
 
   // v0.7.40 (owner: "little swipes, not circles"): a thin streak that follows the fist or foot through the strike
@@ -34182,7 +34371,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.180';
+const VERSION = '0.7.182';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -43646,6 +43835,37 @@ function updateGear() {
   const sig = [inv.L.equip.weapon, inv.L.equip.shield, inv.L.equip.pack, !!(catchNet && catchNet.out)].join(',');
   if (net && sig !== updateGear.sig) { updateGear.sig = sig; net.sendLook(); }
 }
+// v0.7.182 (distance): a bow or crossbow inside a wrapper the combat view turns and places (see Combat.bowPose). The bow
+// models are about 1.05 m long; our characters are small, so a bow is shown at BOW_SCALE (tip to tip about the
+// character's height, like a real longbow). The model's own string is found (a long thin mesh along Z) so a drawn string
+// can be drawn as a line through the fingers instead.
+const BOW_SCALE = 0.86, XBOW_SCALE = 0.9;
+function heldBow(m, xb) {
+  const hb = new THREE.Group();
+  hb.add(m); m.scale.multiplyScalar(xb ? XBOW_SCALE : BOW_SCALE);
+  hb.userData.xbow = xb;
+  if (xb) return hb;
+  m.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
+  let stringMesh = null;
+  m.traverse((o) => {
+    if (!o.isMesh || stringMesh) return;
+    const bb = new THREE.Box3().setFromObject(o), s = bb.getSize(new THREE.Vector3());
+    if (s.x < 0.012 && s.y < 0.012 && s.z > size.z * 0.8) stringMesh = o;
+  });
+  const sb = stringMesh ? new THREE.Box3().setFromObject(stringMesh) : null;
+  hb.userData.stringMesh = stringMesh;
+  hb.userData.stringX = sb ? (sb.min.x + sb.max.x) / 2 : box.min.x;
+  hb.userData.tipZ = sb ? sb.max.z : box.max.z * 0.95;
+  const ar = makeArt('arrow');      // nocked while you draw (Combat._bowString)
+  if (ar) { ar.scale.multiplyScalar(BOW_SCALE); ar.visible = false; hb.add(ar); hb.userData.arrow = ar; hb.userData.arrowHalf = 0.35 * BOW_SCALE; }
+  if (!stringMesh) return hb;      // the string is part of the model: it stays straight (a second, drawn string would show twice)
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf0e8d0 }));
+  line.visible = false; line.frustumCulled = false;
+  hb.add(line); hb.userData.line = line;
+  return hb;
+}
 /** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
 function dressGear(rig, g) {
   rig.clear();
@@ -43659,8 +43879,15 @@ function dressGear(rig, g) {
       : t === 'distance' ? (/crossbow/.test(w.name) ? GEAR.crossbow : /bow/.test(w.name) ? GEAR.bow : GEAR.spear)
       : /rod/.test(w.name) ? () => GEAR.rod(el) : () => GEAR.wand(el);
     // the uploaded weapon models when they're loaded (orc blades, tools pack bow, spears, knives); else the built-in ones
-    rig.attach('main_hand', w.id === SMALL_STONE ? handStone() : makeArt(weaponArt(w)) || make());   // v0.7.145: a small stone in the hand
+    const m = w.id === SMALL_STONE ? handStone() : makeArt(weaponArt(w)) || make();   // v0.7.145: a small stone in the hand
+    // v0.7.182 (distance): your own bow goes in the left hand, sized to you, and the combat view holds and draws it
+    if (rig === hero.rig && isBow(w)) {
+      const xb = /crossbow/.test(w.name), hb = heldBow(m, xb);
+      rig.attach(xb ? 'main_hand' : 'off_hand', hb);
+      combat.bowObj = hb;
+    } else rig.attach('main_hand', m);
   }
+  if (rig === hero.rig && !(w && !g.net && !g.tool && isBow(w))) { combat.bowObj = null; combat.bowDraw = -1; }
   // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
@@ -43770,6 +43997,19 @@ let chargeShot = null, nextShotPower = null, chargeEl = null;
 const CHARGE_T = { stone: 1.2, bow: 1.0 };
 function chargeable() { if (!inv.L.equip.weapon) return false; const k = fighter.weaponKind(); return k === 'stone' || k === 'bow'; }
 function chargePower() { return chargeShot ? Math.min(1, chargeShot.t / (CHARGE_T[chargeShot.kind] || 1)) : 0; }
+// v0.7.182: where the arrow leaves from: the bow's grip in your left fist (a crossbow: the front of it)
+function bowNock() {
+  const b = combat.bowObj;
+  if (!b || !b.parent) return null;
+  b.updateMatrixWorld(true);
+  const p = b.localToWorld(new THREE.Vector3(0, 0, b.userData.xbow ? 0.4 : 0));
+  return p.add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.08, 0, Math.cos(ctrl.facing) * 0.08));
+}
+// v0.7.182: what a drawn bow (or the shot leaving it) is aimed at
+function bowTarget() {
+  const t = chargeShot && chargeShot.kind === 'bow' ? chargeShot.target : combat.cur && combat.cur.move.shot === 'bow' ? combatTarget : null;
+  return t && !t.dead ? t : null;
+}
 // a thin power bar under the middle of the screen while you wind up (gold when full)
 function chargeMeter(p) {
   if (!chargeEl) {
@@ -43943,7 +44183,7 @@ function fireShot(move) {
   const elem = elAtk ? Math.max(1, Math.round(rollDamage(lvl, sk, elAtk) * mul)) : 0;
   // the hit roll (first person: you aimed it yourself, so it goes where you aimed)
   const dist = target ? Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : 0;
-  const chance = ammo && ammo.hit ? ammo.hit : hitChance(sk, dist, move.shot === 'throw' ? 75 : (ammo.maxHit || 90), BOW_HIT[w.id] || 0);
+  const chance = ammo && ammo.hit ? ammo.hit : hitChance(sk, dist, move.shot === 'throw' ? 75 : (ammo.maxHit || 90), (BOW_HIT[w.id] || 0) + ((ammo && ammo.hitBonus) || 0));
   const hits = !target || fp || Math.random() * 100 < chance;
   let aim = to;
   if (!hits) { const a = Math.random() * 6.283, r = 0.7 + Math.random() * 0.6; aim = to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.2, Math.sin(a) * r)); }
@@ -43951,7 +44191,7 @@ function fireShot(move) {
   const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : makeArt('arrow');
   if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
   const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
-  spellFx.missile(handPos(), aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move) : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
+  spellFx.missile((move.shot === 'bow' && bowNock()) || handPos(), aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move) : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
     proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy || el !== 'physical', style: 'plain' } : { style: 'plain' });
   rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
 }
@@ -44405,7 +44645,10 @@ function frameBody(now) {
     // bow drawn back"): small stones and bows: hold Attack to wind up / draw, let go to throw / loose. Full power at CHARGE_T.
     const pressed = input.takeUiEdge('attack'); atkHold = -1;
     const now = performance.now() / 1000;
-    if (!chargeShot && (pressed || f.attackHeld) && now >= fighter.shotReady && !combat.cur) chargeShot = { t: 0, kind: fighter.weaponKind() };
+    if (!chargeShot && (pressed || f.attackHeld) && now >= fighter.shotReady && !combat.cur) {
+      chargeShot = { t: 0, kind: fighter.weaponKind() };
+      if (chargeShot.kind === 'bow') chargeShot.target = lockTarget() || spellTarget(shotRange({ shot: 'bow' }));   // v0.7.182: you turn to it while you draw
+    }
     if (chargeShot) {
       if (f.attackHeld) {
         chargeShot.t += real; const pw = chargePower();
@@ -44433,6 +44676,9 @@ function frameBody(now) {
     if (input.takeUiEdge('attack')) attackPress('L');
   }
   if (input.takeUiEdge('heavy')) attackPress('H');
+  // v0.7.182 (distance): the bow comes up and the string comes back while Attack is held (combat.bowPose)
+  combat.bowDraw = chargeShot && chargeShot.kind === 'bow' && combat.bowObj ? chargePower() : -1;
+  if (combat.bowObj) { const t = bowTarget(); combat.bowPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.75), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
   if (input.takeUiEdge('runePrev')) cycleRune(-1);
@@ -44454,18 +44700,23 @@ function frameBody(now) {
   const fx = Math.sin(rig.yaw), fz = Math.cos(rig.yaw);
   const rx = -Math.cos(rig.yaw), rz = Math.sin(rig.yaw);
   const wx = fx * f.moveY + rx * f.moveX, wz = fz * f.moveY + rz * f.moveX;
-  const strafe = rig.mode === 'first' || f.aim || combat.busy || blockState.on;   // v0.7.177: you back away behind your shield, not turn your back
+  // v0.7.182 (distance): drawing a bow counts as busy for turning and walking: you face what you'll shoot and step, not run
+  const drawingBow = !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);
+  const aimBusy = combat.busy || drawingBow;
+  const strafe = rig.mode === 'first' || f.aim || aimBusy || blockState.on;   // v0.7.177: you back away behind your shield, not turn your back
   // swinging: keep turning toward the target (or where you steer), quickly but never in a snap
-  if (combat.busy) {
+  if (aimBusy) {
     if (!wasBusy) combatYaw = ctrl.facing;
-    const t = combatTarget && !combatTarget.dead && Math.hypot(combatTarget.x - ctrl.pos.x, combatTarget.z - ctrl.pos.z) < 3.5 ? combatTarget : null;
+    const far = drawingBow || (combat.cur && combat.cur.move.shot) ? shotRange({ shot: 'bow' }) + 1 : 3.5;   // a shot turns you to its target however far
+    const ct = drawingBow ? bowTarget() : combatTarget;
+    const t = ct && !ct.dead && Math.hypot(ct.x - ctrl.pos.x, ct.z - ctrl.pos.z) < far ? ct : null;
     const want = t ? Math.atan2(t.x - ctrl.pos.x, t.z - ctrl.pos.z) : intendedYaw();
     combat.facing = want;
     combatYaw += wrapAngle(want - combatYaw) * (1 - Math.exp(-16 * real));
     // holding attack keeps the combo going
-    M('fighter.hold'); fighter.hold(f.attackHeld && !wheel.isOpen && !(input.device === 'gamepad' && padLayout().holdHeavy));
+    if (combat.busy) { M('fighter.hold'); fighter.hold(f.attackHeld && !wheel.isOpen && !(input.device === 'gamepad' && padLayout().holdHeavy)); }
   } else combatTarget = null;
-  wasBusy = combat.busy;
+  wasBusy = aimBusy;
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
@@ -44499,7 +44750,7 @@ function frameBody(now) {
       continue;
     }
     ctrl.step({
-      moveX: stunned ? 0 : wx * (combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on ? 'walk' : gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
+      moveX: stunned ? 0 : wx * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on || drawingBow ? 'walk' : gait, strafe, aimFacing: aimBusy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !lowHp && !!e.dodge && !bUsed,
     }, SIM_DT);
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
@@ -44611,7 +44862,7 @@ function renderFrame(dt) {
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
   const chatting = !!npcs.talking || menu.open || invUI.open;
   const speed = chatting ? 0 : ctrl.horizSpeed;
-  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on;   // v0.7.179: the legs step sideways / back while blocking, as the body already did
+  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
