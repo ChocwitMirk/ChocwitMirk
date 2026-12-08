@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-07 ~23:10 ET · Atlas · GCA V1 v1.0.22 on the website: police + wanted stars, dogs and cats (and their poop), Looting Legends water
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.22** (was v1.0.21). Keeps `noindex, nofollow`.
+  - GTA-4-style police: cops see crimes (~34 m, line of sight), witnesses call them in after 5-9 s, gunshots are heard 60 m away; 1-5 wanted stars top right (own `#gca-wanted` element) with a flashing search mode and a small radar; lose them out of sight (16 s + 5 s a star). Foot cops in Downhill Delinquents' cop uniform; patrol cars are the City Pack black-and-white police cars (parts 27-30) with flashing light bars and a siren. 1 star: arrest (BUSTED), 2+: they shoot, 3+: cruisers ram / box you in; WASTED / BUSTED send you to the safe house with no stars. Cop takedowns use 1.0.21's ragdoll.
+  - Rare dogs and cats (at most 3 near you), each with its own coat colour, markings and size; they wander, sit, run from gunshots, burps, farts and cars.
+  - Their poop: "Pick up poop", throw it with attack; smears on walls / cars / people (drips, green stink lines, flies); ~70% of people hit fight you, the rest run; a cop seeing it is a 1-star assault.
+  - Looting Legends v0.7.161 water (`view/water.js`, `view/water-fx.js`): depth-coloured sea, shore foam, ripples, splashes, wakes, wet footprints; ocean ambience.
+- New: `games/gca-v1/assets/creatures/dog.glb` (from Looting Legends), `cat.glb` + `cat_LICENSE_CC0.txt` (Vuena "Free Low-Poly Animals", CC0), `assets/sfx/amb_ocean.mp3` (Looting Legends' ocean waves). The City Pack police cars load from the existing `tools/world-editor/assets/packs/city-citypack-vehicles.js`.
+- Rollback revision: `31217c0` (main before this release).
+
 ## 2026-12-07 ~22:45 ET · Atlas · GCA V1 v1.0.21 on the website: playtest 2 (guns, car hits, bat, sidewalks, solid cars)
 
 - `games/gca-v1/index.html` now serves GCA V1 **v1.0.21** (was v1.0.20). Keeps `noindex, nofollow`.
