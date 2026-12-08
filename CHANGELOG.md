@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 15:50 ET — Claude — Looting Legends v0.7.190
+
+- Looting Legends playtest v0.7.190: the Ranger is recoloured, with a forest-green hood and cloak and charcoal-grey accents.
+- `games/looting-legends-playtest/index.html` → v0.7.190. Replaced `assets/outfits/ranger_base.glb`, `ranger_hood.glb` and `ranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `43a614a` (main before this release).
+
 ## 2026-12-08 15:22 ET — Claude — Looting Legends v0.7.189
 
 - Looting Legends playtest v0.7.189: the evil suits' hems and capes hang like the originals.
