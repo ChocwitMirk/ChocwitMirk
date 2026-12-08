@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.20</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.21</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,6 +189,26 @@ kbd { font: 700 11px var(--f-mono); background: var(--cream); color: var(--plum)
 #crosshair::before { left: 10px; top: 4px; width: 2px; height: 14px; }
 #crosshair::after { top: 10px; left: 4px; height: 2px; width: 14px; }
 #crosshair.aim::before { top: 7px; height: 8px; } #crosshair.aim::after { left: 7px; width: 8px; }
+/* v1.0.21: gun crosshair (the gap shows the spread; tighter while aiming) and the sniper / scoped rifle view */
+#gca-gun-cross { position: fixed; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; z-index: 30; --gap: 10px; }
+#gca-gun-cross i { position: absolute; background: var(--cream, #fff6e4); box-shadow: 0 0 0 1px rgba(20, 16, 30, .55); border-radius: 1px; transition: transform .06s; }
+#gca-gun-cross .t, #gca-gun-cross .b { width: 2px; height: 8px; left: -1px; }
+#gca-gun-cross .l, #gca-gun-cross .r { width: 8px; height: 2px; top: -1px; }
+#gca-gun-cross .t { top: calc(-1 * var(--gap) - 8px); } #gca-gun-cross .b { top: var(--gap); }
+#gca-gun-cross .l { left: calc(-1 * var(--gap) - 8px); } #gca-gun-cross .r { left: var(--gap); }
+#gca-gun-cross .dot { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; }
+#gca-gun-cross.ads i:not(.dot) { opacity: .85; }
+#gca-scope { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vh, rgba(0,0,0,.92) 36.4vh, #000 40vh); }
+#gca-scope .h, #gca-scope .v { position: absolute; background: rgba(0,0,0,.85); }
+#gca-scope .h { left: calc(50% - 36vh); width: 72vh; top: calc(50% - 1px); height: 2px; }
+#gca-scope .v { top: 14vh; height: 72vh; left: calc(50% - 1px); width: 2px; }
+#gca-scope .ring { position: absolute; left: calc(50% - 36vh); top: calc(50% - 36vh); width: 72vh; height: 72vh; border-radius: 50%; box-shadow: inset 0 0 6vh rgba(0,0,0,.75); }
+#gca-scope .h::after, #gca-scope .v::after { content: ""; position: absolute; background: rgba(0,0,0,.9); }
+#gca-scope .h::after { left: 0; width: 26vh; top: -2px; height: 6px; box-shadow: 46vh 0 0 rgba(0,0,0,.9); }
+#gca-scope .v::after { top: 46vh; height: 26vh; left: -2px; width: 6px; }
+#gca-scope b { position: absolute; left: 0; right: 0; bottom: 9vh; text-align: center; color: rgba(255,246,228,.75); font: 600 13px system-ui, sans-serif; letter-spacing: .04em; }
+#gca-ammo { position: fixed; right: 24px; bottom: 70px; color: var(--cream, #fff6e4); font: 700 20px system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0,0,0,.8); pointer-events: none; z-index: 30; }
+#gca-gun-cross.busy i { opacity: .35; }
 
 /* toast */
 #toast { top: calc(env(safe-area-inset-top, 0px) + 18px); left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 7px 16px; font-weight: 800; max-width: calc(100vw - 32px); text-align: center; }
@@ -3051,6 +3071,12 @@ function buildCityWorld(data) {
     add(d.x0, d.top - (d.th || 0.6), d.z0, d.x1, d.top, d.z1, 'slab');
     if (d.kind === 'bridge') { add(d.x0, d.top, d.z0 - 0.45, d.x1, d.top + 1.05, d.z0, 'rail'); add(d.x0, d.top, d.z1, d.x1, d.top + 1.05, d.z1 + 0.45, 'rail'); }
     else { add(d.x0 - 0.4, d.top, d.z0, d.x0, d.top + 0.9, d.z1, 'rail'); add(d.x1, d.top, d.z0, d.x1 + 0.4, d.top + 0.9, d.z1, 'rail'); }
+  }
+  // v1.0.21 (owner: "when you walk on the sidewalk your feet clip through the ground like its not a solid object"): the street
+  // tiles' pavements are drawn 0.335 m above the asphalt, but they had no collision and the terrain under them is the road
+  // height, so feet sank into them. meta.gca.kerbs (tools/make-gca-map.py) are solid pavement tops: [x0, z0, x1, z1, top].
+  for (const k of (data.gca && Array.isArray(data.gca.kerbs) ? data.gca.kerbs : [])) {
+    if (k.length >= 5 && k.every(Number.isFinite)) add(k[0], k[4] - 0.45, k[1], k[2], k[4], k[3], 'kerb');
   }
   // caves, cellars, stairs and openings (before the upper floors: openings take floor tiles away)
   if (data.levels) w.levels = addLevels(w, data.levels, M);
@@ -28450,7 +28476,7 @@ class Vehicles {
     if(this.takeover)return;
     const P = ctrl.pos;
     for (const o of this.list) {
-      if (Math.abs(o.x - P.x) > o.len || Math.abs(o.z - P.z) > o.len || Math.abs(o.y - P.y) > 1.6) continue;
+      if (Math.abs(o.x - P.x) > o.len || Math.abs(o.z - P.z) > o.len || Math.abs(o.y - P.y) > 1.6 || P.y > o.y + 0.45) continue;   // v1.0.21: standing on it
       for (const q of this._circles(o)) {
         const dx = P.x - q.x, dz = P.z - q.z, d = Math.hypot(dx, dz) || 1e-3, min = q.r + 0.3;
         if (d < min) { P.x += (dx / d) * (min - d); P.z += (dz / d) * (min - d); }
@@ -32967,7 +32993,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -36725,6 +36751,7 @@ const ctrl = new Controller(world, MOVE);
 // GCA V1: drivable cars (game/vehicles.js); library-objects.js hands each car over as the map's models load
 // Stream city audio from ordinary relative URLs, including on local file launches.
 const cityClips={"490819": "54789481-car-start-engine-start-diesel-engine-car-start-490819.mp3", "188962": "aenjoytrips-car-changing-gears-sound-188962.mp3", "376874": "dragon-studio-car-crash-sound-effect-376874.mp3", "450445": "dragon-studio-car-drive-by-whoosh-450445.mp3", "372477": "dragon-studio-car-engine-372477.mp3", "376881": "dragon-studio-car-engine-roaring-376881.mp3", "386166": "dragon-studio-car-honk-386166.mp3", "372469": "dragon-studio-open-car-door-372469.mp3", "437781": "flutie8211-muscle-car-engine-idling-437781.mp3", "475276": "foisal72-gun-load-475276.mp3", "39776": "freesound_community-072778_fully-automatic-pistol-uzi-39776.mp3", "7087": "freesound_community-car-acceleration-inside-car-7087.mp3", "92001": "freesound_community-car-crash-edit-two-92001.mp3", "99317": "freesound_community-car-motor-revving-99317.mp3", "6288": "freesound_community-hq-explosion-6288.mp3", "6098": "freesound_community-nissan-maxima-handbrake-turn-04-25-2009-6098.mp3", "6007": "freesound_community-police-6007.mp3", "77121": "freesound_community-police-77121.mp3", "38640": "freesound_community-realistic-shotgun-cocking-sound-38640.mp3", "34378": "freesound_community-shotgun-shell-ejection-34378.mp3", "6464": "freesound_community-shotgun-sounds-6464.mp3", "81063": "freesound_community-silenced-gunshot-81063.mp3", "5989": "freesound_community-sniper-rifle-5989.mp3", "91714": "freesound_community-woosh_northern87-91714.mp3", "376023": "iqbalfirdaushasan-walkie-talkie-police-indonesian-1-376023.mp3", "639572": "ivanisms-first-person-pumping-shotgun-variation-b-639572.mp3", "316719": "kave_msri-police-sirens-316719.mp3", "9111": "km007-car-pass-by-9111.mp3", "325519": "magiaz-car-brake-325519.mp3", "297266": "musicnation782-car-door-shut-297266.mp3", "110063": "olenchic--110063.mp3", "592672": "rsf_studios-car-crash-swerving-and-crash-592672.mp3", "267042": "sovetsky_rastov72-ak-47-sound-effect-267042.mp3", "353937": "sovetsky_rastov72-usas-12-sound-effect-353937.mp3", "321224": "spinopel-car-engine-noise-321224.mp3", "394903": "u_mgq59j5ayf-sound-effect-car-crash-394903.mp3", "362035": "u_xg7ssi08yr-race-car-362035.mp3", "352768": "universfield-car-engine-failure-352768.mp3", "153260": "universfield-car-horn-02-153260.mp3", "352443": "universfield-double-car-honk-352443.mp3", "352038": "universfield-shotgun-blast-352038.mp3", "153264": "universfield-vintage-car-horn-153264.mp3", "20581": "eritnhut1992-burp-20581.mp3", "101854": "freesound_community-burp-101854.mp3", "90749": "freesound_community-burp-90749.mp3", "83471": "freesound_community-fart-83471.mp3", "83359": "freesound_community-fart-noises-83359.mp3"};
+for(const k of ['81063','6464','39776','5989','267042','353937','352038','91714'])delete cityClips[k];   // v1.0.21: the old multi-shot gun recordings are retired (single-shot cuts in gun_*.mp3)
 const streetSound=(()=>{
   const voices=new Map(),cool=new Map();
   let engine=null,engineKey='',lastGear=0,wasDrifting=false,wasBoosting=false,wasBraking=false;
@@ -36755,9 +36782,12 @@ const streetSound=(()=>{
     if(blocked||c||f.sprintGesture)vocalArmed=false;
     if(!blocked&&!c&&down)vocalArmed=true;
     if(!blocked&&!c&&up&&vocalArmed){
-      const options=(nextBurp?['20581','90749','101854']:['83359','83471']).filter(id=>id!==previousClip);
+      // v1.0.21 (owner: burps and farts played several sounds at once): the old files were whole strings of burps / farts; now one cut take each
+      const options=(nextBurp?['emote_burp_01','emote_burp_02','emote_burp_03']:['emote_fart_01','emote_fart_02','emote_fart_03','emote_fart_04']).filter(id=>id!==previousClip);
       previousClip=options[Math.floor(Math.random()*options.length)];
-      const wasBurp=nextBurp,clip=play(previousClip,.55,'emote',.18);nextBurp=!nextBurp;vocalArmed=false;
+      if(tick.lastEmote){try{tick.lastEmote.pause();}catch(_){}}
+      const wasBurp=nextBurp,clip=play(previousClip,.55*(.88+Math.random()*.12),'emote',.18);nextBurp=!nextBurp;vocalArmed=false;
+      if(clip){tick.lastEmote=clip;try{clip.preservesPitch=false;clip.playbackRate=.9+Math.random()*.2;}catch(_){}}
       if(wasBurp){try{gcaBurpMouth(clip);}catch(e){console.warn('GCA burp mouth:',e);}}   // v1.0.19: the little black mouth
       // v1.0.19 (owner: "When you fart or burp near random people they run away or sometimes will get offended and want to fight you")
       try{cityPedestrians.offend(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);}catch(e){console.warn('GCA burp reaction:',e);}
@@ -36947,7 +36977,8 @@ const cityItems={
   tactical:['Tactical firearm',.66,19,.25,28],shotgun:['Shotgun',.80,33,.8,13],
   'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
   launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.16,27,.95,12,2.6],
-  charge:['C4 charge',.24,32,1.15,5,3]};
+  charge:['C4 charge',.24,32,1.15,5,3],
+  bat:['Baseball bat',.82,30,.62,2.1]};   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
@@ -36974,9 +37005,21 @@ function releaseCityModel(group){
 async function selectCityWeapon(id){
   const token=++cityRequest;weaponSelect.disabled=true;
   try{
+    if(cityModel&&GCA_GUN[cityEquipped]&&id!==cityEquipped){await gcaGun.holster();if(token!==cityRequest)return;}   // v1.0.21: put the gun away smoothly
     let held=null;
     if(cityItems[id]){
       weaponStatus.textContent='Loading '+cityItems[id][0]+'…';
+      if(id==='bat'){   // v1.0.21: Levi's Meshy bat, decimated (assets/gca-weapons/bat.js); the knob just below your hand, the barrel along the fist
+        held=new THREE.Group();let b;
+        try{const pack=await loadCityBytes('bat');const bytes=Uint8Array.from(atob(pack),c=>c.charCodeAt(0));
+          b=(await new GLTFLoader().parseAsync(bytes.buffer,'')).scene;
+          const bb=new THREE.Box3().setFromObject(b),dm=bb.getSize(new THREE.Vector3());b.position.sub(bb.getCenter(new THREE.Vector3()));
+          const piv=new THREE.Group();piv.add(b);piv.scale.setScalar(cityItems.bat[1]/Math.max(dm.x,.001));
+          b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.55,flatShading:true});}});
+          piv.rotation.y=Math.PI/2;b=piv;b.position.z=cityItems.bat[1]/2-.07;   // the model's +X end is the knob
+        }catch(e){console.warn('GCA bat model:',e);b=makeBat();b.rotation.x=Math.PI/2;b.position.z=-.07;}   // fallback: a plain bat made in code
+        held.add(b);
+      }else{
       const pack=await loadCityBytes(id);let model;
       if(pack&&typeof pack==='object'&&pack.format==='fbx'){   // v1.0.16: FBX weapons (no GLB in the source pack)
         const {FBXLoader}=await import('three/addons/loaders/FBXLoader.js');
@@ -36994,10 +37037,12 @@ async function selectCityWeapon(id){
       if(dim.x>dim.z&&dim.x>dim.y)pivot.rotation.y=-Math.PI/2;
       else if(dim.y>dim.z)pivot.rotation.x=Math.PI/2;
       pivot.position.z=cityItems[id][1]*.18;
+      held=gcaGun.prepare(id,held);   // v1.0.21: muzzle forward, grip at the origin, sensible size
+      }
     }
     if(token!==cityRequest){releaseCityModel(held);return;}
     releaseCityModel(cityModel);cityModel=held;cityEquipped=held?id:'';
-    settings.data.cityWeapon=cityEquipped;settings.save();updateGear();if(held&&hud.started)streetSound.play(id.includes('shotgun')?'38640':'475276',.27);
+    settings.data.cityWeapon=cityEquipped;settings.save();updateGear();if(held&&hud.started&&id!=='bat')streetSound.play(id.includes('shotgun')?'38640':'475276',.27);
     weaponStatus.textContent=held?cityItems[id][0]+' equipped.':'Regular equipment equipped.';
   }catch(err){if(token!==cityRequest)return;hud.toast('Weapon unavailable · check the weapon asset folder',2);weaponStatus.textContent='Could not load this model. Check assets/gca-weapons beside the game.';console.warn(err);}
   finally{if(token===cityRequest){weaponSelect.disabled=false;weaponSelect.value=cityEquipped;}}
@@ -37008,14 +37053,502 @@ document.getElementById('armory-done').onclick=()=>armory.close();
 weaponSelect.onchange=()=>selectCityWeapon(weaponSelect.value);
 armory.addEventListener('keydown',e=>e.stopPropagation());
 window.addEventListener('keydown',e=>{if(e.code==='Semicolon'&&!e.repeat&&hud.started&&!vehicles.driving&&!menu.open&&!invUI.open&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();openArmory();}});
+// ---- v1.0.21 (owner, playtest 2: "some of the guns arent being held the right direction", "when you have a gun and hold the left
+// trigger it should hold the gun up and look down the sites like fortnite does. this should also work in first person as well",
+// "The guns should also only have a little smoke trail or quick trail behind the bullet ... it shouldnt look like the spells"):
+// gcaGun places the held gun every frame (muzzle along the aim, grip in the right hand, left hand on the front grip), aims down
+// the sights with LT / right mouse in third and first person, and draws plain gunfire (tracer streak, faint smoke line, muzzle
+// flash, impact puff or sparks). No spell effects anywhere on a gun path. Measurements: Atlas, 12/07, from the 12 weapon models.
+// Per weapon: len = held length (m); flip = the model's muzzle points backwards; g / f / m / s = [z, y] of the grip, front grip,
+// muzzle and rear sight in the old 1.0.20 pivot (after the flip, metres at the old length); cls = sound + spread class.
+const GCA_GUN = {
+  glock:          { old: .28, len: .24, flip: 1, g: [-.140, -.050], m: [.090, .070], s: [-.170, .110], cls: 'pistol', pistol: 1, kick: .55, sounds: ['gun_pistol_01', 'gun_pistol_02'], vol: .5, spread: .022, mag: 13, reload: 1.3 },
+  'desert-eagle': { old: .34, len: .30, flip: 1, g: [-.153, -.055], m: [.109, .060], s: [-.210, .095], cls: 'magnum', pistol: 1, kick: .9, sounds: ['gun_magnum_01', 'gun_magnum_02'], vol: .6, spread: .03, mag: 7, reload: 1.5 },
+  ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .45, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .5, spread: .03, mag: 30, reload: 2.2 },
+  m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .38, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .026, mag: 30, reload: 2.0 },
+  rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .9, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .02, mag: 5, reload: 2.5, bolt: 1 },
+  tactical:       { old: .66, len: .46, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .3, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .45, spread: .038, mag: 32, reload: 1.8 },
+  shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .6, spread: .065, mag: 6, reload: 2.6, pump: 1 },
+  'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .85, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .55, spread: .06, mag: 8, reload: 2.4 },
+  sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.2, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .65, spread: .05, adsSpread: 0, mag: 5, reload: 2.8, bolt: 1 },
+  launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.6 },
+};
+const GCA_THROW_SOUND = 'gun_throw_01';
+const gcaGun = (() => {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1);
+  let gun = null, adsT = 0, fireT = 9, kick = 0, bloom = 0, scopeEl = null, crossEl = null, ammoEl = null, gapNow = 10;
+  let drawT = 1, holsterP = null, reloadT = -1, reloadDur = 1, reloadSnd = 0, recP = 0, recY = 0, swayT = 0, breath = 4, breathOut = false;
+  let bobPh = 0, lagX = 0, lagY = 0, lastCamQ = null, padX = false, lastSound = {};
+  const ammo = {};
+  const aimPoint = V(), tmp = [V(), V(), V(), V(), V(), V(), V(), V()], tq = [Q(), Q(), Q(), Q()];
+  const mtx = new THREE.Matrix4();
+  // the hand's frame in the gun's frame: fingers (+Y) forward and a little down, fist axis (+Z, thumb side) up the slanted grip
+  const HAND_R = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -.259, .966), new THREE.Vector3(0, .966, .259)));
+  const smooth = t => t * t * (3 - 2 * t);
+  function handles(gid) { return !!GCA_GUN[gid]; }
+  // wrap the 1.0.20 pivot: flip backwards models, rescale, and put the grip at the origin (+Z = muzzle, +Y = up)
+  function prepare(gid, held) {
+    const d = GCA_GUN[gid]; if (!d || !held) return held;
+    const k = d.len / d.old, root = new THREE.Group(), inner = new THREE.Group(), flip = new THREE.Group();
+    root.name = 'gca gun ' + gid; flip.rotation.y = d.flip ? Math.PI : 0; flip.add(held);
+    inner.scale.setScalar(k); inner.position.set(0, -d.g[1] * k, -d.g[0] * k); inner.add(flip); root.add(inner);
+    root.userData.gun = { id: gid, muzzle: new THREE.Vector3(0, (d.m[1] - d.g[1]) * k, (d.m[0] - d.g[0]) * k),
+      sight: new THREE.Vector3(0, (d.s[1] - d.g[1]) * k + .012, (d.s[0] - d.g[0]) * k),
+      fore: d.f ? new THREE.Vector3(.0, (d.f[1] - d.g[1]) * k - .02, (d.f[0] - d.g[0]) * k) : null };
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    return root;
+  }
+  function mount(root) {
+    if (gun !== root) { drawT = 0; reloadT = -1; }   // a smooth draw each time a gun comes out
+    gun = root; if (root.parent !== scene) scene.add(root);
+    const gid = root.userData.gun && root.userData.gun.id, d = GCA_GUN[gid];
+    if (d && ammo[gid] === undefined) ammo[gid] = d.mag;
+  }
+  // put the gun away: lower it, then resolve (selectCityWeapon waits for this before swapping)
+  function holster() {
+    if (!active() || drawT <= 0) return Promise.resolve();
+    if (!holsterP) { let r; const p = new Promise(res => { r = res; }); holsterP = { p, res: () => { holsterP = null; r(); } }; setTimeout(() => { if (holsterP && holsterP.p === p) holsterP.res(); }, 450); }
+    return holsterP.p;
+  }
+  const active = () => !!(gun && gun.parent && cityModel === gun && GCA_GUN[cityEquipped]);
+  const ads = () => active() ? adsT : 0;
+  const strafe = () => active() && (adsT > .05 || fireT < 1.6 || reloadT >= 0) && !vehicles.driving;
+  const speedMul = () => 1 - .45 * ads();
+  const lookMul = () => { const d = GCA_GUN[cityEquipped]; return active() ? 1 - ads() * (d && d.scope ? .7 : .35) : 1; };
+  const canFire = () => active() && reloadT < 0 && drawT > .85 && !holsterP;
+  function basis(dir, out) {   // a quaternion with +Z along dir and +Y as close to world up as possible
+    const z = tmp[5].copy(dir).normalize(), x = tmp[6].crossVectors(up, z);
+    if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize();
+    const y = tmp[7].crossVectors(z, x);
+    return out.setFromRotationMatrix(mtx.makeBasis(x, y, z));
+  }
+  function setWorldQuat(bone, wq) { bone.parent.getWorldQuaternion(tq[3]); bone.quaternion.copy(tq[3].invert().multiply(wq)); bone.updateWorldMatrix(false, true); }
+  function turnBone(bone, from, to) {   // rotate a bone (world) so the direction 'from' becomes 'to'
+    const q = Q().setFromUnitVectors(from.clone().normalize(), to.clone().normalize());
+    const wq = bone.getWorldQuaternion(Q()); setWorldQuat(bone, wq.premultiply(q));
+  }
+  // two-bone IK: upper arm, forearm, hand; the wrist goes to 'target', the elbow bends toward 'pole', the hand turns to handQ
+  function ik(A, B, C, target, pole, handQ) {
+    if (!A || !B || !C) return;
+    A.updateWorldMatrix(true, true);
+    const a = A.getWorldPosition(V()), b = B.getWorldPosition(V()), c = C.getWorldPosition(V());
+    const l1 = a.distanceTo(b), l2 = b.distanceTo(c), at = V().subVectors(target, a);
+    const dist = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, at.length())), dir = at.normalize();
+    const cosA = Math.max(-1, Math.min(1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
+    const proj = l1 * cosA, h = Math.sqrt(Math.max(0, l1 * l1 - proj * proj));
+    const pp = V().subVectors(pole, a); pp.addScaledVector(dir, -pp.dot(dir)); if (pp.lengthSq() < 1e-8) pp.set(0, -1, 0); pp.normalize();
+    const elbow = V().copy(a).addScaledVector(dir, proj).addScaledVector(pp, h);
+    turnBone(A, V().subVectors(b, a), V().subVectors(elbow, a));
+    const b2 = B.getWorldPosition(V()), c2 = C.getWorldPosition(V());
+    turnBone(B, V().subVectors(c2, b2), V().subVectors(V().copy(a).addScaledVector(dir, dist), b2));
+    if (handQ) setWorldQuat(C, handQ);
+  }
+  function sockOffset(handBone, handQ, local) {   // the socket's grip point from the wrist, in world space
+    const s = V().setFromMatrixScale(handBone.matrixWorld).x;
+    return V().fromArray(local).multiplyScalar(s).applyQuaternion(handQ);
+  }
+  function updateAimPoint() {
+    const eye = camera.getWorldPosition(tmp[0]), dir = camera.getWorldDirection(tmp[1]);
+    let d = world.raycast(eye.toArray(), dir.toArray(), 120);
+    if (!Number.isFinite(d) || d < 4) d = Math.max(4, Number.isFinite(d) ? d : 60);
+    aimPoint.copy(eye).addScaledVector(dir, Math.min(d, 120));
+    return aimPoint;
+  }
+  // reload: R on the keyboard, X on a controller, or by itself when the magazine runs dry
+  function reload() {
+    const d = GCA_GUN[cityEquipped];
+    if (!active() || reloadT >= 0 || !d || ammo[cityEquipped] >= d.mag || drawT < .85) return false;
+    reloadT = 0; reloadDur = d.reload; reloadSnd = 0; return true;
+  }
+  function reloadSounds(d) {
+    // the magazine out at 20 %, in at 60 %, a pump / bolt / charging handle at 85 %
+    const k = reloadT / reloadDur;
+    if (reloadSnd === 0 && k > .18) { reloadSnd = 1; streetSound.play(d.pump ? 'gun_shell_01' : '475276', .3, 'reload1', .05); }
+    if (reloadSnd === 1 && k > .58) { reloadSnd = 2; streetSound.play(d.pump ? 'gun_shell_01' : '475276', .32, 'reload2', .05); }
+    if (reloadSnd === 2 && k > .84) { reloadSnd = 3; if (d.pump) streetSound.play('639572', .34, 'reload3', .05); else if (d.bolt || !d.pistol) streetSound.play('38640', .3, 'reload3', .05); }
+  }
+  function frame(dt) {
+    fxUpdate(dt);
+    const on = active();
+    if (gun && !on && gun.parent === scene && cityModel !== gun) gun = null;
+    const d = GCA_GUN[cityEquipped];
+    if (!on) { if (holsterP) { const p = holsterP; p.res && p.res(); } hud2(false); return; }
+    const id = cityEquipped;
+    // input: reload (R key is the old spell key, X on the controller is free on foot)
+    const pd = !!(lastInput && lastInput.padDown && lastInput.padDown.has && lastInput.padDown.has('X'));
+    if (pd && !padX && !vehicles.driving) reload(); padX = pd;
+    if (ammo[id] <= 0 && reloadT < 0 && fireT > .25) reload();
+    if (reloadT >= 0) {
+      reloadT += dt; reloadSounds(d);
+      if (reloadT >= reloadDur) { reloadT = -1; ammo[id] = d.mag; }
+    }
+    const aimHeld = !!(lastInput && lastInput.aim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
+    adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? 1 : -1) * dt / .2));
+    drawT = holsterP ? Math.max(0, drawT - dt / .22) : Math.min(1, drawT + dt / .35);
+    if (holsterP && drawT <= 0) { const p = holsterP; p.res && p.res(); }
+    fireT += dt; kick *= Math.exp(-12 * dt); bloom *= Math.exp(-4.5 * dt);
+    recP *= Math.exp(-7 * dt); recY *= Math.exp(-7 * dt);
+    const vis = !vehicles.driving && hero.root && hero.root.visible !== false && !health.dead;
+    const e = smooth(adsT), dr = smooth(drawT), rl = reloadT >= 0 ? Math.sin(Math.PI * Math.min(1, reloadT / reloadDur)) : 0;
+    const fp = rig.blend > .5, scoped = !!d.scope && e > .55;
+    gun.visible = vis && !scoped;
+    if (!vis) { hud2(false); return; }
+    // sniper sway (hold Sprint to steady it for a few seconds)
+    swayT += dt;
+    const holding = scoped && !!(lastInput && (lastInput.sprint || lastInput.sprintHeld)) && breath > 0 && !breathOut;
+    breath = holding ? breath - dt : Math.min(4, breath + dt * .8); if (breath <= 0) breathOut = true; if (breathOut && breath > 2.5) breathOut = false;
+    const swayAmp = scoped ? (holding ? .0006 : breathOut ? .0075 : .0042) * (1 + Math.min(1.5, (ctrl.horizSpeed || 0) / 2)) : 0;
+    updateAimPoint();
+    const U = gun.userData.gun;
+    const pos = V(), q = Q();
+    const camQ = camera.getWorldQuaternion(Q());
+    if (fp) {
+      // first person: the gun sits low right of the view; aiming brings the rear sight onto the middle of the screen
+      const E = camera.getWorldPosition(V());
+      const F = V().set(0, 0, -1).applyQuaternion(camQ), Up = V().set(0, 1, 0).applyQuaternion(camQ), R = V().set(1, 0, 0).applyQuaternion(camQ);
+      // walk bob and look sway (the gun lags a touch behind the view), much less while aiming
+      const sp = Math.min(1.4, (ctrl.horizSpeed || 0) / 4);
+      bobPh += dt * (3 + (ctrl.horizSpeed || 0) * 1.9);
+      if (lastCamQ) { const dq = Q().copy(lastCamQ).invert().multiply(camQ), eu = new THREE.Euler().setFromQuaternion(dq, 'YXZ');
+        lagX += (Math.max(-.05, Math.min(.05, -eu.y * .5)) - lagX) * Math.min(1, dt * 10); lagY += (Math.max(-.04, Math.min(.04, -eu.x * .5)) - lagY) * Math.min(1, dt * 10); }
+      lastCamQ = (lastCamQ || Q()).copy(camQ);
+      lagX *= Math.exp(-6 * dt); lagY *= Math.exp(-6 * dt);
+      const bobK = (1 - .8 * e) * (ctrl.grounded ? 1 : .3);
+      const hipPos = V().copy(E).addScaledVector(R, (d.pistol ? .19 : .17) + Math.sin(bobPh) * .011 * sp * bobK + lagX)
+        .addScaledVector(Up, (d.pistol ? -.13 : -.17) - Math.abs(Math.cos(bobPh)) * .009 * sp * bobK + lagY).addScaledVector(F, d.pistol ? .42 : .36);
+      const hipQ = basis(V().subVectors(aimPoint, hipPos), Q());
+      const adsQ = basis(F, Q());
+      const sightW = V().copy(E).addScaledVector(F, d.pistol ? .36 : d.shoulder ? .30 : .26).addScaledVector(R, lagX * .3).addScaledVector(Up, lagY * .3);
+      const adsPos = sightW.sub(U.sight.clone().applyQuaternion(adsQ));
+      pos.lerpVectors(hipPos, adsPos, e); q.slerpQuaternions(hipQ, adsQ, e);
+      // draw / holster and reload: the gun dips out of view and tips over
+      pos.addScaledVector(Up, -.28 * (1 - dr) - .07 * rl).addScaledVector(R, .04 * rl);
+      q.multiply(Q().setFromAxisAngle(AX, .9 * (1 - dr) + .35 * rl)).multiply(Q().setFromAxisAngle(AZ, .6 * rl));
+    } else {
+      // third person: from the right shoulder; ready (low), firing from the hip, or up at the shoulder looking down the sights
+      const fac = (lastHeroState && Number.isFinite(lastHeroState.facing)) ? lastHeroState.facing : ctrl.facing;
+      const F = V().set(Math.sin(fac), 0, Math.cos(fac)), R = V().set(-Math.cos(fac), 0, Math.sin(fac));
+      const sh = hero.rig && hero.rig.bone('upper_arm.R');
+      const S = sh ? sh.getWorldPosition(V()) : chestPos(.74);
+      const at = (f, u, r) => V().copy(S).addScaledVector(F, f).addScaledVector(up, u).addScaledVector(R, r);
+      const fire = Math.max(0, Math.min(1, (1.4 - fireT) / .25)) * (1 - e) * (1 - rl);
+      const readyPos = d.pistol ? at(.14, -.22, .02) : d.shoulder ? at(.04, .02, .06) : at(.10, -.15, 0);
+      const readyDir = d.pistol ? V().copy(F).addScaledVector(up, -.75) : d.shoulder ? V().copy(F) : V().copy(F).addScaledVector(up, -.38).addScaledVector(R, -.5);
+      const hipPos = d.pistol ? at(.25, -.06, -.02) : d.shoulder ? at(.04, .04, .06) : at(.16, -.05, 0);
+      const adsPos = d.pistol ? at(.30, .07, -.10) : d.shoulder ? at(.04, .06, .06) : at(.10, .01, -.02);
+      const relPos = d.pistol ? at(.18, -.10, -.04) : d.shoulder ? at(.04, .0, .06) : at(.16, -.12, -.06);
+      const p1 = V().lerpVectors(readyPos, hipPos, fire); pos.lerpVectors(p1, adsPos, e); pos.lerp(relPos, rl);
+      pos.addScaledVector(up, -.12 * (1 - dr)).addScaledVector(F, -.05 * (1 - dr));
+      const aimDir = V().subVectors(aimPoint, V().copy(pos).addScaledVector(up, U.sight.y));
+      q.copy(basis(readyDir, Q()).slerp(basis(aimDir, Q()), Math.max(fire, e)));
+      q.slerp(basis(V().copy(F).addScaledVector(up, -.5).addScaledVector(R, -.6), Q()), Math.max(rl * .8, 1 - dr));
+      if (rl) q.multiply(Q().setFromAxisAngle(AZ, .7 * rl));
+      // hands: right hand on the grip (the gun follows the hand if the arm can't reach), left hand on the front grip
+      const rb = hero.rig, A = rb && rb.bone('upper_arm.R'), B = rb && rb.bone('forearm.R'), C = rb && rb.bone('hand.R');
+      if (A && B && C && dt > 0) {
+        const hq = Q().copy(q).multiply(HAND_R);
+        ik(A, B, C, V().subVectors(pos, sockOffset(C, hq, [-.01, .115, 0])), V().copy(S).addScaledVector(up, -1).addScaledVector(R, .6).addScaledVector(F, -.3), hq);
+        const reached = C.getWorldPosition(V()).add(sockOffset(C, hq, [-.01, .115, 0]));
+        if (reached.distanceTo(pos) < .5) pos.copy(reached);
+        const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L');
+        // left hand: the front grip, the right hand when aiming a pistol, the magazine while reloading
+        let fore = U.fore ? U.fore.clone() : (d.pistol && Math.max(fire, e) > .3 ? new THREE.Vector3(.035, -.03, -.01) : null);
+        if (rl > .15) fore = new THREE.Vector3(.02, -.09 - .12 * Math.sin(Math.PI * reloadT / reloadDur * 2) ** 2, d.pistol ? -.01 : .07);
+        if (A2 && B2 && C2 && fore) {
+          const fw = fore.applyQuaternion(q).add(pos), SL = A2.getWorldPosition(V());
+          ik(A2, B2, C2, fw.addScaledVector(up, -.03), V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.6).addScaledVector(F, -.2), null);
+        }
+      }
+    }
+    // recoil: the gun kicks back and up, then settles
+    const back = V().set(0, 0, -1).applyQuaternion(q).multiplyScalar(.05 * kick);
+    gun.position.copy(pos).add(back);
+    gun.quaternion.copy(q).multiply(Q().setFromAxisAngle(AX, -.16 * kick));
+    gun.updateMatrixWorld(true);
+    // the view: aiming zooms; a scope puts the camera at your eye with the scope picture; recoil and sway turn the view a little
+    if (e > 0.001) {
+      const cq = camQ;
+      if (scoped || fp) { const want = d.scope || (d.pistol ? 55 : d.shoulder ? 50 : 48); camera.fov = camera.fov + (want - camera.fov) * e; }
+      else camera.fov -= 14 * e;
+      if (!fp) {
+        if (d.scope) {   // third person scope: the view moves to your eye
+          const eye = V().set(ctrl.pos.x, ctrl.pos.y + 1.4 * look.values.height, ctrl.pos.z).addScaledVector(camera.getWorldDirection(V()), .3);
+          camera.position.lerp(eye, Math.min(1, e * 1.4));
+        } else {   // the chibi head is big: aiming moves the view further right so the gun and the target are both clear
+          camera.position.addScaledVector(camera.getWorldDirection(V()), (rig.dist || 4) * .16 * e).addScaledVector(V().set(1, 0, 0).applyQuaternion(cq), .32 * e).addScaledVector(up, .06 * e);
+        }
+      }
+    }
+    if (recP || recY || swayAmp) {
+      camera.rotateX(recP + swayAmp * (Math.sin(swayT * 1.3) * .7 + Math.sin(swayT * 2.9 + 1) * .3));
+      camera.rotateY(recY + swayAmp * (Math.sin(swayT * .9 + 2) * .7 + Math.sin(swayT * 2.3) * .3));
+    }
+    camera.updateProjectionMatrix();
+    hud2(true, fp, scoped, e, holding);
+  }
+  function spreadNow() {
+    const d = GCA_GUN[cityEquipped]; if (!d) return 0;
+    const e = smooth(adsT), move = Math.min(1.5, (ctrl.horizSpeed || 0) / 4);
+    const adsK = d.adsSpread !== undefined ? d.adsSpread / d.spread : .22;
+    return d.spread * (1 - e + e * adsK) * (1 + move * .8) + bloom * (1 - .6 * e) + (ctrl.grounded ? 0 : .03);
+  }
+  function hud2(show, fp, scoped, e, holding) {
+    if (!crossEl) {
+      crossEl = document.createElement('div'); crossEl.id = 'gca-gun-cross'; crossEl.className = 'hud';
+      crossEl.innerHTML = '<i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i>';
+      scopeEl = document.createElement('div'); scopeEl.id = 'gca-scope'; scopeEl.innerHTML = '<i class="h"></i><i class="v"></i><i class="ring"></i><b></b>';
+      ammoEl = document.createElement('div'); ammoEl.id = 'gca-ammo'; ammoEl.className = 'hud';
+      document.body.append(scopeEl, crossEl, ammoEl);
+    }
+    const on = show && state.weaponReticle && !scoped;
+    crossEl.hidden = !on; scopeEl.style.opacity = show && scoped ? String(Math.min(1, (e - .55) / .3)) : '0';
+    ammoEl.hidden = !(show && state.weaponReticle);
+    if (show && hud.el && hud.el.cross) hud.el.cross.hidden = true;
+    if (!show) return;
+    const d = GCA_GUN[cityEquipped];
+    const txt = reloadT >= 0 ? 'Reloading…' : (ammo[cityEquipped] ?? d.mag) + ' / ' + d.mag;
+    if (ammoEl.textContent !== txt) ammoEl.textContent = txt;
+    const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
+    if (sb.textContent !== st) sb.textContent = st;
+    if (!on) return;
+    const H = renderer.domElement.clientHeight || innerHeight;
+    const want = Math.max(3, Math.min(60, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * H / 2));
+    gapNow += (want - gapNow) * Math.min(1, 1 / 60 * 18);   // the bloom opens and closes smoothly
+    crossEl.style.setProperty('--gap', gapNow.toFixed(1) + 'px');
+    crossEl.classList.toggle('ads', (e || 0) > .5);
+    crossEl.classList.toggle('busy', reloadT >= 0 || drawT < .85);
+  }
+  // spread: a random direction inside the cone round 'dir'
+  function spreadDir(dir, cone) {
+    if (cone <= 0) return dir.clone();
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * cone;
+    const x = V().crossVectors(dir, up); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize();
+    const y = V().crossVectors(x, dir).normalize();
+    return dir.clone().addScaledVector(x, Math.cos(a) * Math.tan(r)).addScaledVector(y, Math.sin(a) * Math.tan(r)).normalize();
+  }
+  function muzzle() {
+    if (!active() || !gun.visible) return null;
+    gun.updateMatrixWorld(true);
+    return gun.userData.gun.muzzle.clone().applyMatrix4(gun.matrixWorld);
+  }
+  // one round fired: ammo, recoil (gun and view, then a smooth recovery) and bloom
+  function fired() {
+    const d = GCA_GUN[cityEquipped]; fireT = 0; if (!d) return;
+    ammo[cityEquipped] = Math.max(0, (ammo[cityEquipped] ?? d.mag) - 1);
+    const e = smooth(adsT);
+    kick = Math.min(1.6, kick + d.kick); bloom = Math.min(.09, bloom + (d.pellets ? .022 : .006 + .01 * d.kick));
+    recP = Math.min(.09, recP + .010 * d.kick * (1 - .35 * e)); recY += (Math.random() - .5) * .008 * d.kick;
+    rig.kick(.012 + .02 * d.kick * (1 - .5 * e));
+  }
+  // one sound per action: a different take from the last one, a little pitch and volume variation
+  function sound(gid) {
+    const d = GCA_GUN[gid], list = d ? d.sounds : [GCA_THROW_SOUND];
+    const pool = list.length > 1 ? list.filter(n => n !== lastSound[gid]) : list, name = pool[Math.floor(Math.random() * pool.length)];
+    lastSound[gid] = name;
+    const a = streetSound.play(name, (d ? d.vol : .4) * (.86 + Math.random() * .14), 'shot', .03);
+    if (a) { try { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = .94 + Math.random() * .12; } catch (_) {} }
+    return a;
+  }
+  // an empty click when the magazine is out
+  function dryFire() { streetSound.play('gun_shell_01', .18, 'dry', .3); }
+
+  // ---- gunfire effects (their own little pool; nothing from spellFx)
+  const fx = new THREE.Group(); fx.name = 'gca gunfire'; let fxOn = false; const live = [];
+  function tex(draw) { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  const glow = (g, stops) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [o, c] of stops) r.addColorStop(o, c); g.fillStyle = r; g.fillRect(0, 0, 64, 64); };
+  let T = null;
+  function textures() {
+    if (T) return T;
+    T = { flash: tex(g => { glow(g, [[0, 'rgba(255,255,235,1)'], [.25, 'rgba(255,214,120,.95)'], [.6, 'rgba(255,140,40,.35)'], [1, 'rgba(255,90,20,0)']]);
+            g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,220,150,.8)'; for (let i = 0; i < 5; i++) { g.save(); g.translate(32, 32); g.rotate(i * 1.2566); g.fillRect(-2, -30, 4, 30); g.restore(); } }),
+          puff: tex(g => glow(g, [[0, 'rgba(235,235,230,.9)'], [.5, 'rgba(200,200,195,.45)'], [1, 'rgba(180,180,175,0)']])),
+          spark: tex(g => glow(g, [[0, 'rgba(255,255,220,1)'], [.35, 'rgba(255,190,90,.8)'], [1, 'rgba(255,120,30,0)']])),
+          fire: tex(g => glow(g, [[0, 'rgba(255,250,210,1)'], [.3, 'rgba(255,170,60,.95)'], [.7, 'rgba(200,60,20,.4)'], [1, 'rgba(120,30,10,0)']])) };
+    return T;
+  }
+  const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, .5);
+  function ensure() { if (!fxOn || fx.parent !== scene) { scene.add(fx); fxOn = true; } }
+  function sprite(map, pos, size, life, opts = {}) {
+    ensure();
+    const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: opts.add ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: opts.op ?? 1, rotation: Math.random() * 6.28 });
+    const s = new THREE.Sprite(m); s.position.copy(pos); s.scale.setScalar(size); fx.add(s);
+    live.push({ o: s, t: 0, life, size, grow: opts.grow ?? 1, op: opts.op ?? 1, vel: opts.vel || null, g: opts.g || 0 });
+  }
+  function line(from, to, width, color, op, life, add, drift) {
+    ensure();
+    const len = from.distanceTo(to); if (len < .05) return;
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const o = new THREE.Mesh(unitBox, m); o.position.copy(from); o.lookAt(to); o.scale.set(width, width, len); fx.add(o);
+    live.push({ o, t: 0, life, op, line: true, drift: drift || 0, w: width });
+  }
+  // the bullet: a short bright streak racing from the muzzle to the hit, and a faint smoke line that fades
+  function tracer(from, to, heavy) {
+    const dir = V().subVectors(to, from), len = dir.length(); if (len < .1) return;
+    dir.normalize();
+    line(from, to, heavy ? .022 : .014, 0xbdbab2, heavy ? .22 : .16, .26, false, .25);
+    ensure();
+    const m = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .95, depthWrite: false, blending: THREE.AdditiveBlending });
+    const o = new THREE.Mesh(unitBox, m); o.position.copy(from); o.lookAt(to); o.scale.set(.02, .02, Math.min(2.4, len)); fx.add(o);
+    live.push({ o, t: 0, life: Math.max(.04, len / 320), streak: { from: from.clone(), dir, len }, op: .95 });
+  }
+  function flash(pos, size) { sprite(textures().flash, pos, size, .055, { add: true, grow: 1.3 }); }
+  function impact(pos, normalish) {
+    const t = textures();
+    sprite(t.puff, pos, .14, .35, { grow: 3, op: .55, vel: V().set((Math.random() - .5) * .3, .4, (Math.random() - .5) * .3) });
+    for (let i = 0; i < 4; i++) sprite(t.spark, pos, .05, .16 + Math.random() * .08, { add: true, grow: .6, vel: V().set((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5).addScaledVector(normalish || up, 1.5), g: 12 });
+  }
+  function explode(pos, r) {
+    const t = textures();
+    sprite(t.flash, pos, r * 1.4, .12, { add: true, grow: 1.6 });
+    for (let i = 0; i < 10; i++) sprite(t.fire, V().copy(pos).add(V().set((Math.random() - .5) * r * .6, Math.random() * r * .3, (Math.random() - .5) * r * .6)), r * (.35 + Math.random() * .3), .35 + Math.random() * .2, { add: true, grow: 1.8, vel: V().set((Math.random() - .5) * 3, 1.5 + Math.random() * 2, (Math.random() - .5) * 3) });
+    for (let i = 0; i < 10; i++) sprite(t.puff, V().copy(pos).add(V().set((Math.random() - .5) * r * .5, Math.random() * r * .4, (Math.random() - .5) * r * .5)), r * .5, 1.2 + Math.random() * .8, { grow: 2.6, op: .7, vel: V().set((Math.random() - .5) * 1.5, 1.2 + Math.random() * 1.2, (Math.random() - .5) * 1.5) });
+  }
+  // a rocket (RPG) or a thrown grenade / C4 flying to 'to', then land()
+  const rocketGeo = new THREE.CylinderGeometry(.035, .045, .42, 8).rotateX(Math.PI / 2), grenadeGeo = new THREE.SphereGeometry(.05, 10, 8), c4Geo = new THREE.BoxGeometry(.16, .06, .1);
+  function projectile(kind, from, to, land) {
+    ensure();
+    const mat = new THREE.MeshStandardMaterial({ color: kind === 'rocket' ? 0x5d6253 : kind === 'grenade' ? 0x4f5b33 : 0xb9ad8a, roughness: .7 });
+    const o = new THREE.Mesh(kind === 'rocket' ? rocketGeo : kind === 'grenade' ? grenadeGeo : c4Geo, mat); o.position.copy(from); fx.add(o);
+    const dist = from.distanceTo(to), time = kind === 'rocket' ? Math.max(.08, dist / 55) : Math.max(.35, Math.min(1.4, dist / 14));
+    live.push({ o, t: 0, life: time, proj: { kind, from: from.clone(), to: to.clone(), land, smoke: 0 } });
+  }
+  function fxUpdate(dt) {
+    if (!live.length) return;
+    for (let i = live.length - 1; i >= 0; i--) {
+      const L = live[i]; L.t += dt; const k = Math.min(1, L.t / L.life);
+      if (L.proj) {
+        const P = L.proj, p = V().lerpVectors(P.from, P.to, k);
+        if (P.kind !== 'rocket') { p.y += Math.sin(Math.PI * k) * Math.min(3, P.from.distanceTo(P.to) * .22); L.o.rotation.x += dt * 9; L.o.rotation.z += dt * 5; }
+        else { L.o.lookAt(P.to); P.smoke -= dt; if (P.smoke <= 0) { P.smoke = .025; sprite(textures().puff, p, .18, .9, { grow: 3.5, op: .5, vel: V().set(0, .5, 0) }); } }
+        L.o.position.copy(p);
+        if (k >= 1) { fx.remove(L.o); L.o.material.dispose(); live.splice(i, 1); try { P.land(); } catch (e) { console.warn('GCA gun:', e); } }
+        continue;
+      }
+      if (L.streak) {
+        const S = L.streak, head = Math.min(S.len, S.len * k + Math.min(2.4, S.len)), tail = Math.max(0, head - Math.min(2.4, S.len));
+        L.o.position.copy(S.from).addScaledVector(S.dir, tail); L.o.scale.z = Math.max(.01, head - tail);
+      } else if (L.line) {
+        L.o.material.opacity = L.op * (1 - k); if (L.drift) L.o.position.y += L.drift * dt; L.o.scale.x = L.o.scale.y = L.w * (1 + k * 1.5);
+      } else {
+        if (L.vel) { L.vel.y -= (L.g || 0) * dt; L.o.position.addScaledVector(L.vel, dt); }
+        L.o.scale.setScalar(L.size * (1 + (L.grow - 1) * k)); L.o.material.opacity = L.op * (1 - k);
+      }
+      if (k >= 1) { fx.remove(L.o); L.o.material.dispose(); live.splice(i, 1); }
+    }
+  }
+  return { handles, prepare, mount, holster, frame, ads, strafe, speedMul, lookMul, spreadNow, spreadDir, muzzle, fired, sound, dryFire, reload, canFire, tracer, flash, impact, explode, projectile,
+    _ik: ik, ammo: () => ammo[cityEquipped], get adsT() { return adsT; }, get reloading() { return reloadT >= 0; }, aimPoint: () => aimPoint };
+})();
+// the sound files: assets/gca-audio/gun_*.mp3 (tools: Atlas cut single shots from the realistic recordings in snd_fx; see assets/gca-audio/GUN_SOUNDS_CREDITS.md)
+for (const n of ['gun_pistol_01', 'gun_pistol_02', 'gun_magnum_01', 'gun_smg_01', 'gun_smg_02', 'gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03', 'gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03',
+  'gun_huntrifle_01', 'gun_sniper_01', 'gun_shotgun_01', 'gun_shotgun_02', 'gun_autoshotgun_01', 'gun_launcher_01', 'gun_throw_01',
+  'gun_magnum_02', 'gun_huntrifle_02', 'gun_sniper_02', 'gun_autoshotgun_02', 'gun_launcher_02', 'gun_shell_01',
+  'emote_burp_01', 'emote_burp_02', 'emote_burp_03', 'emote_fart_01', 'emote_fart_02', 'emote_fart_03', 'emote_fart_04']) cityClips[n] = n + '.mp3';
+
+// v1.0.21 (owner, 6:23 PM: "add a baseball bat melee weapon"): a clean low-poly wooden bat (made in code: no bat model in the
+// GCA or studio folders, only a 13 MB cricket-style "white bat"). Carried on the shoulder, swung with Attack (a wind-up and a
+// flat swing, both hands on the handle), hits people and creatures in front of you: damage, a shove, and a ragdoll knock-down
+// on a hard or killing hit. Swing whoosh and hit sounds from assets/sfx (whoosh_01..13, punch_h01..03).
+function makeBat() {
+  const pts = [[0, 0], [.03, 0], [.034, .012], [.022, .03], [.015, .05], [.015, .25], [.02, .36], [.03, .5], [.036, .66], [.037, .76], [.033, .8], [.02, .82], [0, .822]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const wood = new THREE.MeshStandardMaterial({ color: 0xc89a5c, roughness: .55, flatShading: true });
+  const tape = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: .85, flatShading: true });
+  const g = new THREE.Group(); g.name = 'baseball bat';
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), wood); body.castShadow = true; g.add(body);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.0175, .0175, .2, 10).translate(0, .15, 0), tape); grip.castShadow = true; g.add(grip);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.03, .004, 4, 12).rotateX(Math.PI / 2).translate(0, .62, 0), new THREE.MeshStandardMaterial({ color: 0x8e2a22, roughness: .6 })); g.add(ring);
+  return g;
+}
+const gcaMelee = (() => {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  let dbgLast = null, nSwing = 0, t = -1, pin = -1, struck = false, lastWhoosh = '', lastHit = '';
+  const DUR = .62, HIT = .38;   // wind-up 0-.3, swing .3-.5 (hit at .38), follow-through to .62 s
+  const active = () => cityEquipped === 'bat' && !!cityModel && !vehicles.driving && !health.dead;
+  function swing() {
+    if (!active() || t >= 0 || performance.now() < cityReady) return;
+    nSwing++; t = 0; struck = false; cityReady = performance.now() + (cityItems.bat[3] * 1000);
+    const pool = ['whoosh_02', 'whoosh_05', 'whoosh_08', 'whoosh_11'].filter(n => n !== lastWhoosh); lastWhoosh = pool[Math.floor(Math.random() * pool.length)];
+    setTimeout(() => { try { sfx.play(lastWhoosh, { vol: .55 }); } catch (_) {} }, 240);
+    const aim = camera.getWorldDirection(V()); if (rig.blend > .5 || (lastInput && lastInput.aim)) ctrl.facing = Math.atan2(aim.x, aim.z);
+  }
+  function strike() {
+    const fac = ctrl.facing, fx = Math.sin(fac), fz = Math.cos(fac), item = cityItems.bat;
+    const P = ctrl.pos; let hits = 0; const dbg = dbgLast = { fac: +fac.toFixed(2), P: [+P.x.toFixed(1), +P.z.toFixed(1)], c: [] };
+    const inArc = (x, z, y) => { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d > item[4] || Math.abs(y - P.y) > 1.3) return false; return d < .5 || (dx * fx + dz * fz) / d > Math.cos(75 * Math.PI / 180); };
+    for (const p of cityPedestrians.people) {
+      if (Math.hypot(p.x - P.x, p.z - P.z) < 4) dbg.c.push([+(p.x - P.x).toFixed(2), +(p.z - P.z).toFixed(2), +(p.y - P.y).toFixed(2), !!p.dead, !!p.rag, !!p.extracting, inArc(p.x, p.z, p.y)]);
+      if (p.dead || p.rag || p.extracting || !inArc(p.x, p.z, p.y)) continue;
+      const dmg = item[2] + Math.floor(Math.random() * 10);
+      // the swing goes right to left: a shove forward and to your left
+      cityPedestrians.batHit(p, dmg, fx * .8 - (-Math.cos(fac)) * .5, fz * .8 - Math.sin(fac) * .5);
+      try { blood.spray(new THREE.Vector3(p.x, p.y + p.height * .75, p.z), 6, .5, Math.atan2(fx, fz), 'blood', false); } catch (_) {}
+      try { spellFx.text({ x: p.x, y: p.y + p.height + .15, z: p.z }, String(dmg), '#f2eee3', { h: .18 }); } catch (_) {}
+      hits++;
+    }
+    for (const c of creatures.list) {
+      if (c.dead || c.friend || c.extracting || !inArc(c.x, c.z, c.y)) continue;
+      damageCreature(c, item[2], { element: 'physical' }, .6); hits++;
+    }
+    if (hits) {
+      const pool = ['punch_h01', 'punch_h02', 'punch_h03'].filter(n => n !== lastHit); lastHit = pool[Math.floor(Math.random() * pool.length)];
+      try { sfx.play(lastHit, { vol: .85 }); } catch (_) {}
+      rig.kick(.06);
+    }
+  }
+  // the arms: the bat rests on the right shoulder; a swing winds up behind, then sweeps flat round in front
+  function frame(dt) {
+    if (!active()) { t = -1; return; }
+    if (pin >= 0) { t = pin; struck = true; }   // test renders only
+    else if (t >= 0) { t += dt; if (!struck && t >= HIT) { struck = true; strike(); } if (t >= DUR) t = -1; }
+    if (rig.blend > .5 || !hero.rig || dt <= 0 || hero.root.visible === false) return;
+    const rb = hero.rig, A = rb.bone('upper_arm.R'), B = rb.bone('forearm.R'), C = rb.bone('hand.R');
+    const A2 = rb.bone('upper_arm.L'), B2 = rb.bone('forearm.L'), C2 = rb.bone('hand.L');
+    if (!A || !B || !C) return;
+    const fac = (lastHeroState && Number.isFinite(lastHeroState.facing)) ? lastHeroState.facing : ctrl.facing;
+    const F = V().set(Math.sin(fac), 0, Math.cos(fac)), R = V().set(-Math.cos(fac), 0, Math.sin(fac));
+    const S = A.getWorldPosition(V()), chest = V().copy(S).addScaledVector(R, -.12);
+    let hand, dir;
+    if (t < 0) {   // carried: the right hand low at the hip, the bat angled up and forward (the left hand is free)
+      hand = V().copy(S).addScaledVector(F, .07).addScaledVector(up, -.3).addScaledVector(R, .07);
+      dir = V().copy(up).multiplyScalar(.8).addScaledVector(F, .38).addScaledVector(R, .28).normalize();
+    } else {
+      // angle round the chest: +115 deg (behind, right) to -95 deg (left, front); eased
+      const k = t < .3 ? -.15 * Math.sin(Math.PI * t / .3 * .5) : Math.min(1, (t - .3) / .2);
+      const ease = k < 0 ? k : 1 - Math.pow(1 - k, 3);
+      const a = (115 - 210 * Math.max(0, ease) + (k < 0 ? -k * 60 : 0)) * Math.PI / 180;
+      const rad = V().copy(F).multiplyScalar(Math.cos(a)).addScaledVector(R, Math.sin(a));
+      hand = V().copy(chest).addScaledVector(rad, .26).addScaledVector(up, -.12 + .05 * Math.sin(a));
+      dir = V().copy(rad).addScaledVector(up, t < .3 ? .9 : .18).normalize();
+    }
+    const m = new THREE.Matrix4(), z = dir, x = V().crossVectors(up, z).normalize(), y = V().crossVectors(z, x);
+    const hq = Q().setFromRotationMatrix(m.makeBasis(x, y, z));   // the socket's +Z (the bat) along dir
+    const s = V().setFromMatrixScale(C.matrixWorld).x;
+    const off = V(-.01, .115, 0).multiplyScalar(s).applyQuaternion(hq);
+    gcaGun._ik(A, B, C, V().subVectors(hand, off), V().copy(S).addScaledVector(up, -1).addScaledVector(R, .7), hq);
+    if (t >= 0 && A2 && B2 && C2) {   // swinging: the left hand just below the right on the handle
+      const grip = C.getWorldPosition(V()).add(off).addScaledVector(dir, -.07), SL = A2.getWorldPosition(V());
+      gcaGun._ik(A2, B2, C2, grip, V().copy(SL).addScaledVector(up, -1).addScaledVector(R, -.7), null);
+    }
+  }
+  return { swing, frame, get swinging() { return t >= 0; }, get _dbg() { return JSON.stringify({ nSwing, t: +t.toFixed(2), last: dbgLast, ready: cityReady - performance.now() }); }, set _pin(v) { pin = v; if (v < 0) t = -1; } };
+})();
+
 function cityAttack(){
+  if(cityEquipped==='bat'){gcaMelee.swing();return;}   // v1.0.21: the baseball bat
   const item=cityItems[cityEquipped];if(!item||vehicles.driving||armory.open||performance.now()<cityReady)return;
-  const shot={ak:'267042',m4:'39776',rifle:'5989',sniper:'5989',shotgun:'352038','auto-shotgun':'353937',tactical:'39776',glock:'81063','desert-eagle':'81063',launcher:'91714',grenade:'91714',charge:'91714'};
-  streetSound.play(shot[cityEquipped],.49,'shot',.14);
+  // v1.0.21: real gunshots (assets/gca-audio/gun_*.mp3, a little pitch and volume variation), spread, pellets, plain tracers
+  const G=GCA_GUN[cityEquipped], thrown=!G;
+  if(G&&!gcaGun.canFire())return;   // drawing, putting away or reloading
+  if(G&&gcaGun.ammo()<=0){gcaGun.dryFire();gcaGun.reload();cityReady=performance.now()+300;return;}
+  gcaGun.sound(cityEquipped);
   cityReady=performance.now()+item[3]*1000;
-  const from=chestPos(.85), eye=camera.getWorldPosition(new THREE.Vector3());
-  const aim=camera.getWorldDirection(new THREE.Vector3());
-  ctrl.facing=Math.atan2(aim.x,aim.z);
+  const eye=camera.getWorldPosition(new THREE.Vector3());
+  const aim0=camera.getWorldDirection(new THREE.Vector3());
+  ctrl.facing=Math.atan2(aim0.x,aim0.z);
+  const from=gcaGun.muzzle()||chestPos(.85);
   const people=cityPedestrians.people;
   const targets=[...people,...creatures.list].filter(t=>!t.dead&&!t.extracting);
   function trace(origin,direction,range) {
@@ -37035,27 +37568,43 @@ function cityAttack(){
         new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
       if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.82,t.z),h*.185),true);
     }
-    return {point:ray.at(distance,new THREE.Vector3()),victim,head};
+    return {point:ray.at(Math.min(distance,range),new THREE.Vector3()),victim,head,miss:!Number.isFinite(distance)||distance>=range};
   }
-  const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
-  const dir=sight.point.clone().sub(from).normalize();
-  const impact=trace(from,dir,item[4]),to=impact.point,area=item[5]||0;
-  const land=()=>{
-    if(area)streetSound.play('6288',.57,'blast',.3);
-    if(area || !impact.victim)spellFx.burst(to,area?'fire':'dust',area?18:5,area?.7:.24);
-    for(const t of targets){
-      if(t.dead || !(t===impact.victim || area && Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z)<area))continue;
-      if(people.includes(t)){
-        if(!t.root.parent)continue;
-        const pop=t===impact.victim && impact.head && !area;
-        cityPedestrians.hit(t,pop?t.hp:item[2]);
-        const pos=t===impact.victim?to:new THREE.Vector3(t.x,t.y+t.height*.55,t.z);
-        blood.spray(pos,pop?18:7,pop?1:.5,Math.atan2(dir.x,dir.z),'blood',pop);
-        if(pop)t.headGone=true;
-      }else damageCreature(t,item[2],{element:'physical'},.3);
-    }
+  const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
+  const hurtOne=(t,dmg,pos,dir,pop)=>{
+    if(t.dead)return;
+    if(people.includes(t)){
+      if(!t.root.parent)return;
+      cityPedestrians.hit(t,pop?t.hp:dmg);
+      blood.spray(pos,pop?18:pellets>1?3:7,pop?1:.5,Math.atan2(dir.x,dir.z),'blood',pop);
+      if(pop)t.headGone=true;
+    }else damageCreature(t,dmg,{element:'physical'},.3);
   };
-  spellFx.missile(from,to,'physical',land,area?16:60);rig.kick(.04);
+  for(let i=0;i<pellets;i++){
+    const aim=gcaGun.spreadDir(aim0,cone);
+    const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
+    const dir=sight.point.clone().sub(from).normalize();
+    const impact=trace(from,dir,item[4]),to=impact.point;
+    if(area){
+      const land=()=>{
+        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);rig.kick(.12);
+        for(const t of targets){
+          if(t.dead||Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z)>=area)continue;
+          hurtOne(t,item[2],new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
+        }
+      };
+      if(thrown)gcaGun.projectile(cityEquipped==='charge'?'c4':'grenade',from,to,land);
+      else{gcaGun.flash(from,.5);gcaGun.projectile('rocket',from,to,land);}
+      continue;
+    }
+    if(i===0)gcaGun.flash(from,G&&G.pistol?.22:.32);
+    gcaGun.tracer(from,to,pellets===1&&(G.cls==='sniper'||G.cls==='huntrifle'));
+    if(impact.victim){
+      const pop=impact.head&&pellets===1;
+      hurtOne(impact.victim,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,dir,pop);
+    }else if(!impact.miss)gcaGun.impact(to);
+  }
+  gcaGun.fired();
 }
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
@@ -37149,7 +37698,7 @@ function lockTarget(range = 12) {
   return Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) <= range ? lock : null;
 }
 function updateLock(f, real) {
-  const want = f.aim && rig.mode === 'third' && !health.dead;
+  const want = f.aim && rig.mode === 'third' && !health.dead && !(cityEquipped && GCA_GUN[cityEquipped]);   // v1.0.21: LT with a gun aims down the sights
   if (!want) { lock = null; lockRing.visible = false; return; }
   if (!lock || lock.dead || Math.hypot(lock.x - ctrl.pos.x, lock.z - ctrl.pos.z) > 14) {
     lock = null; let bs = 1e9;
@@ -40712,7 +41261,7 @@ function updateGear() {
 function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
-  if(rig===hero.rig && cityModel)rig.attach('main_hand',cityModel);
+  if(rig===hero.rig && cityModel){if(gcaGun.handles(cityEquipped))gcaGun.mount(cityModel);else rig.attach('main_hand',cityModel);}   // v1.0.21: guns are placed by gcaGun every frame
   else if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (w) {
     const t = w.weaponType;
@@ -41157,6 +41706,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   attachPlayerStyle();
   if(cityItems[settings.data.cityWeapon])selectCityWeapon(settings.data.cityWeapon);
+  else if(settings.data.cityWeapon===undefined)selectCityWeapon('bat');   // v1.0.21: new players start with the baseball bat
   hud.loading(null);
   refreshClothes();
   if (!Object.values(wardrobe().owned).some(Boolean)) setTimeout(() => { if (!seenTip('clothes-start')) hud.toast('No clothes yet! Pull fiber from bushes, then sew a shirt and trousers: Menu → Outfit.', 4); }, 25000);
@@ -41375,7 +41925,7 @@ function frameBody(now) {
   } else if (carry.held || corpses.dragging) {
     if (input.takeUiEdge('attack') && carry.held) carry.throw_(ctrl.pos, ctrl.facing);
     input.takeUiEdge('heavy'); atkHold = -1;
-  } else if (input.device === 'gamepad' && padLayout().holdHeavy) {
+  } else if (input.device === 'gamepad' && padLayout().holdHeavy && !cityEquipped) {
     M('input.takeUiEdge'); input.takeUiEdge('attack');
     if (f.attackHeld && !wheel.isOpen) {
       if (atkHold < 0) { atkHold = 0; atkFired = false; }
@@ -41391,20 +41941,22 @@ function frameBody(now) {
     if (input.takeUiEdge('attack')) attackPress('L');
   }
   if (input.takeUiEdge('heavy')) attackPress('H');
+  if (cityEquipped && f.attackHeld && GCA_GUN[cityEquipped] && GCA_GUN[cityEquipped].auto && !wheel.isOpen && !vehicles.driving) attackPress('L');   // v1.0.21: hold to fire (AK, M4, SMG)
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
   if (input.takeUiEdge('runePrev')) cycleRune(-1);
-  if (input.takeUiEdge('spell')) castSpell('attack');
+  if (input.takeUiEdge('spell')) { if (cityEquipped && GCA_GUN[cityEquipped]) gcaGun.reload(); else castSpell('attack'); }   // v1.0.21: R reloads a gun
   if (input.takeUiEdge('heal')) castSpell('heal');
   if (input.takeUiEdge('zoomCycle')) hud.toast('Camera: ' + rig.cyclePreset(), 1.2);
   { const z = document.getElementById('t-zoom-lbl'); const n = rig.presetName(); if (z && z.textContent !== n) z.textContent = n; }
 
-  M('rig.addLook'); rig.addLook(f.lookX, f.lookY);
+  M('rig.addLook'); rig.addLook(f.lookX * gcaGun.lookMul(), f.lookY * gcaGun.lookMul());   // v1.0.21: finer aim down the sights
   vehicles.update(real, Math.abs(f.lookX) + Math.abs(f.lookY) > 0.001);   // GCA V1
   M('updateLock'); updateLock(f, real);
   ctrl.perks = inv.perks;
   ctrl.speedMul = (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
-    * (wearingDivingHelmet() ? 0.5 : 1);     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
+    * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
+    * gcaGun.speedMul();                     // v1.0.21: slower while aiming down the sights
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   M('rig.zoom'); rig.zoom(f.zoom);
 
@@ -41412,7 +41964,7 @@ function frameBody(now) {
   const fx = Math.sin(rig.yaw), fz = Math.cos(rig.yaw);
   const rx = -Math.cos(rig.yaw), rz = Math.sin(rig.yaw);
   const wx = fx * f.moveY + rx * f.moveX, wz = fz * f.moveY + rz * f.moveX;
-  const strafe = rig.mode === 'first' || f.aim || combat.busy;
+  const strafe = rig.mode === 'first' || f.aim || combat.busy || gcaGun.strafe();
   // swinging: keep turning toward the target (or where you steer), quickly but never in a snap
   if (combat.busy) {
     if (!wasBusy) combatYaw = ctrl.facing;
@@ -41427,9 +41979,10 @@ function frameBody(now) {
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
-  const gait = lowHp ? 'walk' : f.sprint || f.alwaysRun ? 'run' : 'walk';
+  const gait = lowHp || gcaGun.ads() > 0.5 ? 'walk' : f.sprint || f.alwaysRun ? 'run' : 'walk';   // v1.0.21: no sprinting while aiming
   const stunned = performance.now() / 1000 < health.stunUntil;
 
+  try { gcaCarSolid.prepare(); } catch (e) { console.warn('GCA solid cars:', e); ctrl.world = world; }   // v1.0.21
   acc += dt;
   let steps = 0;
   while (acc >= SIM_DT) {
@@ -41464,6 +42017,7 @@ function frameBody(now) {
     acc -= SIM_DT; steps++; simTicks++;
     if (steps > 8) { acc = 0; break; }                 // never spiral after a long hitch
   }
+  try { gcaCarSolid.after(); } catch (e) { console.warn('GCA solid cars:', e); }
   worldSlowNow = worldSlow;
   M('renderFrame'); renderFrame(dt);
   worldSlowNow = 1;
@@ -41543,6 +42097,89 @@ function updateWorldSystems(dt, wdt, vis, facing) {
 
 // GCA 1.0.4 — lightweight civilian pedestrians. One dressed template, shared geometry,
 // independent skeletons/mixers and materials; no additional model downloads or saved NPC data.
+// v1.0.21 (owner: "cars need to be solid objects that you can jump up on top of"): every car near you is solid for your
+// character: a few boxes along its length at the real hood / roof / trunk heights, taken from the car's own model. Jump on the
+// hood, roof or trunk and stand there, walk off the edge and fall, ride a moving car's roof. Only your character's collision
+// sees these boxes (a proxy of the world); the cars' own physics, the camera and the ragdolls are unchanged.
+const gcaCarSolid = (() => {
+  const SL = 6, RANGE = 14;
+  let proxy = null, pw = null, dyn = [], ride = null;
+  function proxyFor(w) {
+    if (pw === w && proxy) return proxy;
+    pw = w; proxy = Object.create(w);
+    proxy.near = (x, z) => { const a = w.near(x, z); return dyn.length ? a.concat(dyn) : a; };
+    proxy.nearRect = (x0, z0, x1, z1) => { const s = w.nearRect(x0, z0, x1, z1); if (!dyn.length) return s; const o = new Set(s); for (const b of dyn) o.add(b); return o; };
+    return proxy;
+  }
+  // the car's height in SL slices from back to front (car-local), measured once from its meshes
+  function profile(c) {
+    if (c._solid && c._solid.obj === c.obj) return c._solid;
+    const prof = new Array(SL).fill(0), s = Math.sin(c.heading), k = Math.cos(c.heading), v = new THREE.Vector3();
+    let n = 0;
+    try {
+      c.obj.updateMatrixWorld(true);
+      c.obj.traverse(o => {
+        if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position) return;
+        const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 1500));
+        for (let i = 0; i < P.count; i += st) {
+          v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+          const along = (v.x - c.x) * s + (v.z - c.z) * k, b = Math.floor((along / c.len + .5) * SL);
+          if (b < 0 || b >= SL) continue;
+          prof[b] = Math.max(prof[b], v.y - c.y); n++;
+        }
+      });
+    } catch (_) { n = 0; }
+    if (n < 40 || prof.some(h => !(h > .2))) {   // no readable mesh: a box and the usual sedan steps
+      let h = 1.45; try { const b = new THREE.Box3().setFromObject(c.obj); if (Number.isFinite(b.max.y)) h = Math.max(.9, Math.min(4, b.max.y - c.y)); } catch (_) {}
+      const shape = h > 2.1 ? [1, 1, 1, 1, 1, .95] : [.66, .78, 1, 1, .72, .62];
+      for (let i = 0; i < SL; i++) prof[i] = h * shape[i];
+    }
+    for (let i = 0; i < SL; i++) prof[i] = Math.min(4.2, Math.max(.5, prof[i] - .02));
+    return (c._solid = { obj: c.obj, prof });
+  }
+  function boxesFor(c, out) {
+    const P = profile(c).prof, s = Math.sin(c.heading), k = Math.cos(c.heading), hw = c.wid * .5 - .04;
+    for (let i = 0; i < SL; i++) {
+      const a0 = (i / SL - .5) * c.len, a1 = ((i + 1) / SL - .5) * c.len;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (const a of [a0, a1]) for (const l of [-hw, hw]) {
+        const x = c.x + s * a + k * l, z = c.z + k * a - s * l;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+      }
+      out.push({ kind: 'box', min: [x0, c.y + .12, z0], max: [x1, c.y + P[i], z1], color: 'none', tag: 'car', car: c });
+    }
+  }
+  // before your character moves: carry you with the car you stand on, then rebuild the boxes round you
+  function prepare() {
+    dyn = [];
+    const off = vehicles.driving || vehicles.takeover || state.flying || !hero.loaded;
+    if (off) { ride = null; if (ctrl.world !== world) ctrl.world = world; return; }
+    if (ride && vehicles.list.includes(ride.c)) {
+      const c = ride.c, dh = c.heading - ride.h, cs = Math.cos(dh), sn = Math.sin(dh);
+      const rx = ctrl.pos.x - ride.x, rz = ctrl.pos.z - ride.z;
+      ctrl.pos.x = c.x + rx * cs + rz * sn; ctrl.pos.z = c.z - rx * sn + rz * cs; ctrl.pos.y += c.y - ride.y; ctrl.facing += dh;
+    }
+    ride = null;
+    const P = ctrl.pos;
+    for (const c of vehicles.list) {
+      if (Math.abs(c.x - P.x) > RANGE || Math.abs(c.z - P.z) > RANGE || Math.abs(c.y - P.y) > 6 || !c.obj) continue;
+      boxesFor(c, dyn);
+    }
+    ctrl.world = dyn.length ? proxyFor(world) : world;
+  }
+  // after: are you standing on a car? (then the next frame moves you with it)
+  function after() {
+    if (!dyn.length || !ctrl.grounded) return;
+    const P = ctrl.pos;
+    for (const b of dyn) {
+      if (P.x < b.min[0] || P.x > b.max[0] || P.z < b.min[2] || P.z > b.max[2] || Math.abs(P.y - b.max[1]) > .06) continue;
+      const c = b.car; ride = { c, x: c.x, z: c.z, y: c.y, h: c.heading }; return;
+    }
+  }
+  const standingOn = () => ride && ride.c;
+  return { prepare, after, standingOn, get boxes() { return dyn; } };
+})();
+
 const cityPedestrians = (() => {
   const {standAt} = __M["app/game/zones.js"];
   const pick = a => a[Math.floor(Math.random()*a.length)];
@@ -41599,6 +42236,60 @@ const cityPedestrians = (() => {
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))m.dispose();});
   }
   function reset(){for(const p of people)remove(p);people.length=0;lastCars.clear();}
+  // v1.0.21 (owner: "random people walking in the roads in the middle of nowhere, they should only be in areas like parks or where
+  // there are sidewalks"): the map's walk zones (meta.gca.walk: pavements, parks, plazas; meta.gca.xwalk: crossings, from
+  // tools/make-gca-map.py). People spawn only inside them and keep to them; they step onto the road only at a crossing.
+  let zoneWorld=null, zoneGrid=null;
+  const ZC=24;
+  function zones(){
+    if(zoneWorld===world)return zoneGrid;
+    zoneWorld=world;zoneGrid=null;
+    const G=world.rook&&world.rook.gca;
+    if(!G||!Array.isArray(G.walk)||!G.walk.length)return null;
+    const grid=new Map();
+    const put=(r,kind)=>{for(let i=Math.floor(r[0]/ZC);i<=Math.floor(r[2]/ZC);i++)for(let j=Math.floor(r[1]/ZC);j<=Math.floor(r[3]/ZC);j++){const k=i*100003+j;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push({r,kind});}};
+    for(const r of G.walk)put(r,'walk');for(const r of (G.xwalk||[]))put(r,'x');
+    zoneGrid={grid,walk:G.walk};return zoneGrid;
+  }
+  function zoneAt(x,z){
+    const Z=zones();if(!Z)return null;
+    let x2=false;
+    for(const e of Z.grid.get(Math.floor(x/ZC)*100003+Math.floor(z/ZC))||[]){
+      const r=e.r;if(x<r[0]||x>r[2]||z<r[1]||z>r[3])continue;
+      if(e.kind==='walk')return 'walk';x2=true;
+    }
+    return x2?'x':'';
+  }
+  function nearestWalk(x,z){
+    const Z=zones();if(!Z)return null;
+    let best=null,bd=1e9;
+    for(let ring=0;ring<4&&!best;ring++)for(let i=-ring;i<=ring;i++)for(let j=-ring;j<=ring;j++){
+      if(Math.max(Math.abs(i),Math.abs(j))!==ring)continue;
+      for(const e of Z.grid.get((Math.floor(x/ZC)+i)*100003+Math.floor(z/ZC)+j)||[]){
+        if(e.kind!=='walk')continue;const r=e.r;
+        const cx=Math.max(r[0]+.6,Math.min(x,r[2]-.6)),cz=Math.max(r[1]+.6,Math.min(z,r[3]-.6)),d=Math.hypot(cx-x,cz-z);
+        if(d<bd){bd=d;best={x:cx,z:cz};}
+      }
+    }
+    return best;
+  }
+  // may a wandering person step from (p.x, p.z) to (nx, nz)?
+  function walkOK(p,nx,nz){
+    const here=zoneAt(p.x,p.z);
+    if(here===null)return !(!cityTraffic.roadAt(p.x,p.z)&&cityTraffic.roadAt(nx,nz));   // a map without walk zones: the old rule
+    const there=zoneAt(nx,nz);
+    if(here==='walk'&&!p.crossing)p.crossing=false;
+    if(there==='walk'){if(here!=='x')p.crossing=false;return true;}
+    if(there==='x'){
+      if(p.crossing)return true;
+      if(here==='walk'&&Math.random()<.35){   // cross the road straight over, on the zebra
+        const yaw=Math.round(p.yaw/(Math.PI/2))*(Math.PI/2);p.yaw=p.goal=yaw;p.crossing=true;p.timer=6;return true;
+      }
+      return false;
+    }
+    if(here===''){const w=nearestWalk(p.x,p.z);return !!w&&Math.hypot(w.x-nx,w.z-nz)<Math.hypot(w.x-p.x,w.z-p.z);}
+    return false;
+  }
   function safe(x,z,y){
     const t=world.terrain;if(t){const width=(t.n?t.n-1:(t.nx||0)-1)*t.cs;const depth=(t.n?t.n-1:(t.nz||0)-1)*t.cs;if(width>0&&(x<t.x0+1||z<t.z0+1||x>t.x0+width-1||z>t.z0+depth-1))return null;}
     if(y===undefined)return standAt(world,x,z,{allowRoof:false});
@@ -41611,10 +42302,11 @@ const cityPedestrians = (() => {
     return floor.h;
   }
   function spawn(px,pz,loc=null){
-    for(let i=0;!loc&&i<24;i++){
+    for(let i=0;!loc&&i<40;i++){
       const a=Math.random()*Math.PI*2,r=10+Math.random()*20,x=px+Math.sin(a)*r,z=pz+Math.cos(a)*r;
       if(people.some(p=>Math.hypot(p.x-x,p.z-z)<2.3))continue;
-      const y=safe(x,z);if(y!==null&&!cityTraffic.roadAt(x,z)&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1)){loc={x,y,z};break;}
+      const zn=zoneAt(x,z);if(zn===null?cityTraffic.roadAt(x,z):zn!=='walk')continue;   // v1.0.21: pavements, parks and plazas only
+      const y=safe(x,z);if(y!==null&&!vehicles.list.some(c=>Math.hypot(c.x-x,c.z-z)<c.len*.55+1)){loc={x,y,z};break;}
     }
     if(!loc)return;
     const model=cloneSkinned(template.model), root=new THREE.Group();root.add(model);
@@ -41768,35 +42460,60 @@ const cityPedestrians = (() => {
     }
     return moving;
   }
-  function startBody(p,vx,vz){
-    if(!p.dead)hit(p,p.hp);
+  // v1.0.21 (owner: "when hitting people with the car they need to flip up over the car or flip under it with ragdoll physics. it
+  // needs to feel a lot more like grand theft auto"): a fast hit scoops the legs and throws the body up over the hood and roof
+  // (the car's moving shape pushes the body), a slow or tall-fronted hit knocks them down or under (bumps the car). Damage
+  // grows with speed: a knock-down gets back up after a few seconds and runs or fights; a hard hit kills.
+  function carShapeOf(c){
+    if(c._shape&&c._shape.obj===c.obj)return c._shape;
+    let h=1.45;
+    try{const b=new THREE.Box3().setFromObject(c.obj);if(Number.isFinite(b.max.y))h=Math.max(.9,Math.min(4,b.max.y-c.y));}catch(_){}
+    c._shape={obj:c.obj,h,hood:h>2.1?h*.8:h*.62};return c._shape;
+  }
+  function carVel(c){const ai=c.ambient&&!c.coasting;return ai?{x:Math.sin(c.heading)*c.speed,z:Math.cos(c.heading)*c.speed}:{x:c.vx||0,z:c.vz||0};}
+  function startBody(p,vx,vz,car,over,lethal){
+    if(lethal&&!p.dead)hit(p,p.hp);
     p.mixer.timeScale=0;
     if(p.headGone && p.headBone)p.headBone.scale.setScalar(.001);
     p.root.updateMatrixWorld(true);
-    const nodes=[], edges=[], byBone=new Map();
+    const nodes=[], edges=[], byBone=new Map(), keep=[];
+    const speed=Math.hypot(vx,vz), ux=speed?vx/speed:0, uz=speed?vz/speed:0;
     p.model.traverse(b=>{
-      if(!b.isBone || !/^(spine|thigh|shin|foot|upper_arm|forearm|hand|shoulder)(?:[.0-9LR_]|$)*$/i.test(b.name))return;
+      if(!b.isBone)return;
+      keep.push([b,b.position.clone(),b.quaternion.clone()]);
+      if(!/^(spine|thigh|shin|foot|upper_arm|forearm|hand|shoulder)(?:[.0-9LR_]|$)*$/i.test(b.name))return;
       const pos=b.getWorldPosition(new THREE.Vector3()),parent=b.parent;
       let a=parent;while(a && !byBone.has(a))a=a.parent;
-      const up=byBone.get(a),vel=new THREE.Vector3(vx,2+Math.min(3,Math.hypot(vx,vz)*.22),vz);
-      vel.multiplyScalar(.55+.48*Math.max(0,(pos.y-p.y)/p.height));
+      const up=byBone.get(a), rel=Math.max(0,Math.min(1,(pos.y-p.y)/p.height));
+      let vel;
+      if(over){   // legs swept at the bumper, the top half lags: the body rotates up onto the hood
+        const fwd=speed*(1.0-.5*rel), lift=Math.min(6.5,(1.4+.2*speed)*(.55+.6*rel));
+        vel=new THREE.Vector3(ux*fwd,lift,uz*fwd);
+      }else{      // knocked down ahead of the car (or under it)
+        vel=new THREE.Vector3(vx,1.2+Math.min(2.5,speed*.18),vz).multiplyScalar(.55+.48*rel);
+      }
+      vel.x+=(Math.random()-.5)*.8;vel.z+=(Math.random()-.5)*.8;
       const node={b,pos,vel,rest:pos.clone(),q:b.getWorldQuaternion(new THREE.Quaternion()),child:null};
       if(up){edges.push([up,node,up.pos.distanceTo(pos)]);if(!up.child)up.child=node;}
       nodes.push(node);byBone.set(b,node);
     });
     if(!nodes.length){p.mixer.timeScale=1;return;}
-    // Braces keep the chest and pelvis from folding closed while the limbs swing freely.
     for(const stem of ['thigh','upper_arm']){
       const pair=nodes.filter(n=>n.b.name.startsWith(stem)).slice(0,2);
       if(pair.length===2)edges.push([...pair,pair[0].pos.distanceTo(pair[1].pos)]);
     }
-    p.rag={nodes,edges,age:0,carry:0,ground:p.y};
+    // braces: hips to shoulders keep the torso from folding flat
+    const hip=nodes[0], sh=nodes.filter(n=>/^upper_arm/i.test(n.b.name));
+    for(const s of sh)edges.push([hip,s,hip.pos.distanceTo(s.pos)]);
+    p.rag={nodes,edges,keep,age:0,carry:0,ground:p.y,car,over,still:0,bumps:0};
   }
   function stepBody(p,elapsed){
     const body=p.rag, step=1/60;
     const difference=body.difference||(body.difference=new THREE.Vector3());
-    if(body.age>3.2)return;
+    if(body.sleep)return;
     body.carry+=Math.min(elapsed,.1);
+    const c=body.car&&vehicles.list.includes(body.car)?body.car:null;
+    const S=c?carShapeOf(c):null, cv=c?carVel(c):null;
     while(body.carry>=step){
       body.carry-=step;body.age+=step;
       const center=body.nodes[0].pos, floor=world.surfaceAt(center.x,center.z,body.ground+.65);
@@ -41805,18 +42522,40 @@ const cityPedestrians = (() => {
         n.last=n.last||new THREE.Vector3();n.last.copy(n.pos);n.vel.y-=12*step;
         n.pos.addScaledVector(n.vel,step);
       }
-      for(let i=0;i<5;i++){
+      for(let i=0;i<6;i++){
         for(const [a,b,len] of body.edges){
           const delta=difference.subVectors(b.pos,a.pos),d=delta.length();
           if(d<.0001)continue;
           delta.multiplyScalar(.5*(d-len)/d);a.pos.add(delta);b.pos.sub(delta);
         }
         for(const n of body.nodes)n.pos.y=Math.max(body.ground+.11,n.pos.y);
+        // the car's moving shape: the hood at the front, the roof behind it; bodies ride up over it or get shoved ahead
+        if(c&&body.age<2.5){
+          const s=Math.sin(c.heading),k=Math.cos(c.heading);
+          for(const n of body.nodes){
+            const dx=n.pos.x-c.x,dz=n.pos.z-c.z,along=dx*s+dz*k,side=dx*k-dz*s,ly=n.pos.y-c.y;
+            if(Math.abs(along)>c.len*.5+.04||Math.abs(side)>c.wid*.5+.04||ly<-.1)continue;
+            const front=along>c.len*.2, top=front?S.hood:S.h;
+            if(ly>top)continue;
+            const sign=Math.sign(c.speed)||1;
+            if(body.over||ly>top*.55){n.pos.y=c.y+top+.01;n.carTop=true;}
+            else if(front&&sign>0||!front&&sign<0){const edge=sign*(c.len*.5+.05);n.pos.x+=s*(edge-along);n.pos.z+=k*(edge-along);}
+            else{   // under the car: pressed to the road; the car bumps over
+              n.pos.y=Math.max(body.ground+.11,Math.min(n.pos.y,c.y+.12));
+              if(!n.underHit){n.underHit=true;body.bumps++;if(body.bumps<=3){c.pitchImpulse=Math.max(-3,Math.min(3,(c.pitchImpulse||0)+.9*(Math.random()<.5?1:-1)));c.collisionAge=0;}}
+            }
+          }
+        }
       }
       for(const n of body.nodes){
         n.vel.copy(n.pos).sub(n.last).multiplyScalar(.996/step);
-        if(n.pos.y<=body.ground+.115){n.vel.x*=.76;n.vel.z*=.76;}
+        if(n.vel.y>7)n.vel.y=7;   // the roof push can't fling a body sky-high (keeps the top of the arc ~2 m over the car)
+        if(n.carTop&&cv){n.vel.x+=(cv.x*.8-n.vel.x)*.12;n.vel.z+=(cv.z*.8-n.vel.z)*.12;n.carTop=false;}   // friction on the paint
+        if(n.pos.y<=body.ground+.115){const f=body.age<1.2?.93:.8;n.vel.x*=f;n.vel.z*=f;if(n.vel.y<0)n.vel.y*=-.25;}
       }
+      let mv=0;for(const n of body.nodes)mv=Math.max(mv,n.vel.lengthSq());
+      body.still=mv<.04&&body.age>.8?body.still+step:0;
+      if(body.still>.5||body.age>8){body.sleep=true;break;}
     }
     for(const n of body.nodes){
       n.b.position.copy(n.b.parent.worldToLocal(n.pos.clone()));
@@ -41829,6 +42568,16 @@ const cityPedestrians = (() => {
     }
     const center=body.nodes[0].pos;p.x=center.x;p.z=center.z;p.y=body.ground;
   }
+  // knocked out, not killed: back on their feet, then they run off or come for you
+  function getUp(p){
+    const body=p.rag;if(!body)return;
+    for(const [b,pos,q] of body.keep){b.position.copy(pos);b.quaternion.copy(q);}
+    p.rag=null;p.mixer.timeScale=1;p.downFor=0;p.koFor=0;
+    const fl=world.surfaceAt(p.x,p.z,p.y+.6);if(fl&&Number.isFinite(fl.h))p.y=fl.h;
+    p.yaw=Math.random()*6.28;p.root.rotation.set(0,p.yaw,0);
+    p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.4?'fight':'flee';p.alert=12;p.pause=0;p.react=.6;p.driverGrudge=p.mode==='fight'?10:0;
+    playOnce(p,'hit');
+  }
   function vehicleContact(p,cars){
     for(const m of cars){
       const {c,s,k}=m;
@@ -41838,13 +42587,82 @@ const cityPedestrians = (() => {
       const dx=x-m.dx*t,dz=z-m.dz*t,lateral=dx*k-dz*s;
       if(Math.abs(dx*s+dz*k)>c.len*.5+.18 || Math.abs(lateral)>c.wid*.5+.23)continue;
       if(!p.rag){
-        const sign=Math.sign(c.speed)||1, speed=Math.min(13,Math.max(2,Math.abs(c.speed))*.63);
-        startBody(p,s*sign*speed+k*Math.sign(lateral)*.8,k*sign*speed-s*Math.sign(lateral)*.8);
+        const v=Math.max(Math.abs(c.speed||0),Math.hypot(c.vx||0,c.vz||0)), sign=Math.sign(c.speed)||1;
+        if(v<2.5){   // a nudge: a stagger and a shove, not a ragdoll
+          if((p.nudged||0)>0)continue;
+          p.nudged=1;p.x+=k*Math.sign(lateral||1)*.35;p.z-=s*Math.sign(lateral||1)*.35;
+          hit(p,2+Math.floor(Math.random()*3));continue;
+        }
+        const vr=v/topSpeed(c);
+        if(vr>=.8&&Math.random()<.25*Math.min(1.3,(vr-.8)/.2)){burst(p,c,s*sign*v,k*sign*v);c.speed*=.97;continue;}
+        const dmg=v<4?8+Math.random()*7:v<9?20+(v-4)*9:60+(v-9)*12;
+        const S=carShapeOf(c), over=v>7&&S.hood<1.25;
+        const lethal=p.dead||p.hp-dmg<=0;
+        if(!lethal){p.hp-=Math.round(dmg);for(const o of people)if(o!==p&&!o.dead&&o.mode==='wander'&&Math.hypot(o.x-p.x,o.z-p.z)<10){o.mode='flee';o.alert=6;o.pause=0;}}
+        const side=Math.sign(lateral||1)*(.4+.06*v)*(Math.random()*.8+.6);
+        const sp=over?v:v*.85;
+        startBody(p,s*sign*sp+k*side,k*sign*sp-s*side,c,over,lethal);
+        if(p.rag){p.koFor=lethal?Infinity:Math.min(10,4+.3*v);p.downFor=0;}
+        // the car feels it
+        c.speed*=over?.95:.9;if(!c.ambient){c.vx*=over?.95:.9;c.vz*=over?.95:.9;}
+        c.pitchImpulse=Math.max(-3,Math.min(3,(c.pitchImpulse||0)-(over?.8:1.3)*sign));c.collisionAge=0;
+        if(vehicles.driving===c)rig.kick(Math.min(.25,.04+v*.008));
       }
       if(Math.abs(Math.abs(lateral)-c.wid*.36)<.38 && (!p.rag || p.rag.nodes[0].pos.y-c.y<1)){
         m.trail.remaining=1.7;m.trail.side=lateral<0?-1:1;
       }
     }
+  }
+  // v1.0.21 (owner): at (near) top speed a hit can burst someone into a cartoony mess: about 25% at top speed, never below 80% of it.
+  // Chunky red low-poly bits (and a couple in their shirt colour) fly with the car, bounce and settle; a big splat on the road.
+  const CAR_TOP={compact:.9,sedan:1,sport:1.13,utility:.86,bus:.68};
+  function topSpeed(c){let T=null;try{T=__M["app/game/vehicles.js"].TUNE;}catch(_){}return ((T&&T.maxSpeed)||48)*(CAR_TOP[c.family]||1);}
+  const gore=[];let goreGeo=null;
+  const GORE_RED=[0xc8141c,0x9a0d13,0xe2323a,0x7a0a0f];
+  function burst(p,c,vx,vz){
+    hit(p,p.hp);p.gibbed=true;p.root.visible=false;p.downFor=99;
+    if(!goreGeo)goreGeo=[new THREE.IcosahedronGeometry(1,0),new THREE.BoxGeometry(1.4,1,1.2),new THREE.DodecahedronGeometry(1,0)];
+    const cy=p.y+p.height*.5;let shirt=0xc8141c,skin=0xd2a077;
+    try{p.model.traverse(o=>{if(o.isMesh){const m=[].concat(o.material)[0];if(m&&m.color){if(o.userData.clothes==='shirt')shirt=m.color.getHex();else if(!o.userData.clothes)skin=m.color.getHex();}}});}catch(_){}
+    for(let i=0;i<18;i++){
+      const col=i<2?shirt:i<3?skin:GORE_RED[i%GORE_RED.length];
+      const m=new THREE.Mesh(goreGeo[i%3],new THREE.MeshStandardMaterial({color:col,roughness:.55,flatShading:true,transparent:true}));
+      const r=.05+Math.random()*.09;m.scale.setScalar(r);
+      m.position.set(p.x+(Math.random()-.5)*.4,cy+(Math.random()-.5)*.5,p.z+(Math.random()-.5)*.4);areaGroup.add(m);
+      const k=.45+Math.random()*.7;
+      gore.push({m,r,vel:new THREE.Vector3(vx*k+(Math.random()-.5)*6,3+Math.random()*6,vz*k+(Math.random()-.5)*6),spin:new THREE.Vector3(Math.random()*12,Math.random()*12,Math.random()*12),age:0,rest:false});
+    }
+    try{blood.spray(new THREE.Vector3(p.x,cy,p.z),26,1,Math.atan2(vx,vz),'blood',true);}catch(_){}
+    try{const fl=world.surfaceAt(p.x,p.z,p.y+.6);const h=fl&&Number.isFinite(fl.h)?fl.h:p.y;blood.splat(p.x,h,p.z,.36);
+      const sp=Math.hypot(vx,vz)||1;for(let i=1;i<=3;i++)blood.splat(p.x+vx/sp*i*1.4,h,p.z+vz/sp*i*1.4,.14+.05*Math.random());}catch(_){}
+    if(vehicles.driving===c)rig.kick(.18);
+  }
+  function goreTick(dt){
+    for(let i=gore.length-1;i>=0;i--){
+      const g=gore[i];g.age+=dt;
+      if(!g.rest){
+        g.vel.y-=14*dt;g.m.position.addScaledVector(g.vel,dt);
+        g.m.rotation.x+=g.spin.x*dt;g.m.rotation.y+=g.spin.y*dt;g.m.rotation.z+=g.spin.z*dt;
+        const fl=world.surfaceAt(g.m.position.x,g.m.position.z,g.m.position.y+.3);
+        if(fl&&Number.isFinite(fl.h)&&g.m.position.y<fl.h+g.r*.6){
+          g.m.position.y=fl.h+g.r*.6;
+          if(Math.abs(g.vel.y)>1.5){g.vel.y*=-.3;g.vel.x*=.55;g.vel.z*=.55;g.spin.multiplyScalar(.5);}
+          else{g.rest=true;try{if(Math.random()<.5)blood.splat(g.m.position.x,fl.h,g.m.position.z,.05);}catch(_){}}
+        }
+      }
+      if(g.age>9){const k=Math.max(0,1-(g.age-9)/1.5);g.m.material.opacity=k;g.m.scale.setScalar(g.r*(.5+.5*k));}
+      if(g.age>10.5){g.m.removeFromParent();g.m.material.dispose();gore.splice(i,1);}
+    }
+  }
+
+  // v1.0.21: a baseball bat hit: damage, a shove, a stagger; a hard (or killing) hit knocks them down as a ragdoll
+  function batHit(p,dmg,dx,dz){
+    if(!p||p.dead||p.rag)return;
+    const lethal=p.hp-dmg<=0, down=lethal||Math.random()<.3||dmg>=38;
+    if(!down){hit(p,dmg);p.x+=dx*.5;p.z+=dz*.5;return;}
+    if(!lethal){p.hp-=dmg;for(const o of people)if(o!==p&&!o.dead&&o.mode==='wander'&&Math.hypot(o.x-p.x,o.z-p.z)<8){o.mode='flee';o.alert=6;o.pause=0;}}
+    startBody(p,dx*4.2,dz*4.2,null,false,lethal);
+    if(p.rag){p.koFor=lethal?Infinity:3+Math.random()*2;p.downFor=0;}
   }
   function tick(dt,px,pz){
     if(failed||!hud.started||!hero.loaded||dt<=0)return;
@@ -41855,14 +42673,17 @@ const cityPedestrians = (() => {
     for(let i=people.length-1;i>=0;i--){if(Math.hypot(people[i].x-px,people[i].z-pz)>43||people[i].downFor>14||i>=limit){remove(people[i]);people.splice(i,1);}}
     spawnClock-=dt;if(spawnClock<=0&&people.length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
+    goreTick(dt);   // v1.0.21
     for(const p of people){
       const d=Math.hypot(p.x-px,p.z-pz);p.root.visible=d<40;if(!p.root.visible)continue;
 
       if(p.extracting)continue;
       vehicleContact(p,movingCars);
+      p.nudged=Math.max(0,(p.nudged||0)-dt);
       if(p.rag){
         p.downFor+=dt;
         stepBody(p,dt);
+        if(!p.dead&&p.rag&&p.rag.sleep&&p.downFor>(p.koFor||4))getUp(p);   // v1.0.21: knocked down, not dead: gets back up
         continue;
       }
       p.driverGrudge=Math.max(0,(p.driverGrudge||0)-dt);
@@ -41902,7 +42723,13 @@ const cityPedestrians = (() => {
       }
       else if(p.mode==='flee'){if(!p.detour)p.goal=Math.atan2(p.x-px,p.z-pz);if(d>25){p.mode='wander';p.alert=0;}}
       else if(p.mode==='fight'){if(!p.detour)p.goal=Math.atan2(px-p.x,pz-p.z);if(d>19||health.dead||(vehicles.driving&&(!p.driverGrudge||Math.abs(vehicles.driving.speed)>3))){p.mode='flee';p.alert=5;p.attackTime=0;if(p.anim[p.swing])p.anim[p.swing].stop();}}
-      else if(p.timer<=0){p.goal=p.yaw+(Math.random()-.5)*2.8;p.timer=1.5+Math.random()*5;p.pause=Math.random()<.21?.7+Math.random()*2:0;}
+      else if(p.timer<=0){
+        // v1.0.21: keep crossing once started; someone off the pavement (after running off) heads back to the nearest one
+        const zn=p.crossing?'x':zoneAt(p.x,p.z), back=zn===''?nearestWalk(p.x,p.z):null;
+        if(p.crossing){p.timer=1;if(zn!=='x'||(p.crossT=(p.crossT||0)+1)>12){p.crossing=false;p.crossT=0;}}
+        else if(back){p.goal=Math.atan2(back.x-p.x,back.z-p.z);p.timer=2;p.pause=0;}
+        else{p.goal=p.yaw+(Math.random()-.5)*2.8;p.timer=1.5+Math.random()*5;p.pause=Math.random()<.21?.7+Math.random()*2:0;}
+      }
       if(p.pause>0)p.pause-=dt;
       const delta=Math.atan2(Math.sin(p.goal-p.yaw),Math.cos(p.goal-p.yaw));p.yaw+=Math.max(-dt*3.2,Math.min(dt*3.2,delta));
       if(p.mode==='fight'&&d<1.45&&Math.abs(delta)<.65&&p.cooldown<=0&&p.react<=0&&!p.attackTime&&!vehicles.driving){
@@ -41916,7 +42743,7 @@ const cityPedestrians = (() => {
       const step=speed*dt,nx=p.x+Math.sin(p.yaw)*step,nz=p.z+Math.cos(p.yaw)*step;
       let moving=p.react<=0&&!p.attackTime&&!(p.pause>0&&p.mode==='wander')&&Math.abs(delta)<1.2&&(p.mode==='fight'?d>1.22:Math.hypot(nx-px,nz-pz)>.85)&&!people.some(other=>other!==p&&!other.dead&&Math.hypot(other.x-nx,other.z-nz)<.72)&&!vehicles.list.some(c=>Math.abs(c.y-p.y)<1.5&&Math.hypot(c.x-nx,c.z-nz)<c.wid*.5+.4);
       if(moving){
-        const y=safe(nx,nz,p.y);if(y===null||Math.abs(y-p.y)>.45||(p.mode==='wander'&&!cityTraffic.roadAt(p.x,p.z)&&cityTraffic.roadAt(nx,nz))){moving=false;p.goal=p.yaw+(.8+Math.random()*2.1)*(Math.random()<.5?-1:1);p.timer=.9;p.detour=.9;}else{p.x=nx;p.z=nz;p.y=y;}
+        const y=safe(nx,nz,p.y);if(y===null||Math.abs(y-p.y)>.45||(p.mode==='wander'&&!walkOK(p,nx,nz))){moving=false;p.goal=p.yaw+(.8+Math.random()*2.1)*(Math.random()<.5?-1:1);p.timer=.9;p.detour=.9;}else{p.x=nx;p.z=nz;p.y=y;}
       }
       p.weight+=(Number(moving)-p.weight)*Math.min(1,dt*8);
       const busy=p.react>0||p.attackTime>0,run=p.mode==='flee'&&p.anim.run;
@@ -41928,7 +42755,7 @@ const cityPedestrians = (() => {
       p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
     }
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},fleeSpeed,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},fleeSpeed,batHit,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -42304,7 +43131,7 @@ function renderFrame(dt) {
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
   const speed = chatting ? 0 : ctrl.horizSpeed;
-  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy;
+  const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
@@ -42337,14 +43164,17 @@ function renderFrame(dt) {
   }
   hud.health && hud.health(health);
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
+  M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
+  if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);
   M('sun.position.set'); sun.position.set(x + sky.dir.x * 30, y + sky.dir.y * 30, z + sky.dir.z * 30);
   M('sun.target.position.set'); sun.target.position.set(x, y, z);
 
   M('laneTimer'); laneTimer(x, z);
-  state.weaponReticle=!!cityEquipped && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead;
+  state.weaponReticle=!!cityEquipped && cityEquipped!=='bat' && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead;
   M('hud.update'); hud.update({ ctrl, rig, hero, input, state, f: lastInput, fps, ticksPerSec, settings, vis });
+  if (cityEquipped && GCA_GUN[cityEquipped] && hud.el && hud.el.cross && document.getElementById('gca-gun-cross') && !document.getElementById('gca-gun-cross').hidden) hud.el.cross.hidden = true;   // v1.0.21: the gun's own crosshair
   // while the outfit / character screens are docked on the right, shift the view so he stands in the open space
   const dockShift = menu.open && menu.docked ? Math.round(renderer.domElement.width * 0.2) : 0;
   if (dockShift !== lastDockShift) {
@@ -42377,6 +43207,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 window.__lab = { get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
 // ---------------------------------------------------------------- map import
