@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 01:15 ET — Claude — Looting Legends v0.7.171
+
+- Looting Legends playtest v0.7.171: Evil Sorcerer outfit style for the Sorcerer.
+- `games/looting-legends-playtest/index.html` → v0.7.171. New `games/looting-legends-playtest/assets/outfits/evilsorcerer_base.glb` (1.3 MB), `evilsorcerer_hood.glb` (1.1 MB) and `evilsorcerer_mantle.glb` (1.3 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5f26ad9` (main before this release).
+
 ## 2026-12-08 01:10 ET — Claude — Looting Legends v0.7.170
 
 - Looting Legends playtest v0.7.170: Evil Knight outfit style for the Knight, plus multiplayer party, mouse and hair-sync fixes (v0.7.169).
