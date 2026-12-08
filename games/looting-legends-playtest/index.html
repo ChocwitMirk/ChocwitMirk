@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab â€” v0.7.170 â€” 12/08/2026</title>
+<title>Looting Legends Movement Lab â€” v0.7.171 â€” 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14997,7 +14997,12 @@ const OUTFITS = [
   // the mantle and cape with the strap and potion, worn over the robe (add-on 2).
   { key: 'sorcerer', name: 'Sorcerer', cls: 'Fire and energy', color: '#8a3fb8',
     pieces: [{ id: 'base', file: 'sorcerer_base' }, { id: 'hat', file: 'sorcerer_hat', addon: 1, name: 'Wizard hat' },
-      { id: 'mantle', file: 'sorcerer_mantle', addon: 2, name: 'Mantle and cape' }] },
+      { id: 'mantle', file: 'sorcerer_mantle', addon: 2, name: 'Mantle and cape' }],
+    // v0.7.171 (owner's evil set): the Evil Sorcerer: dark red robe and boots (base), the hood with the pointed hat (add-on 1),
+    // the mantle and cape with the strap, rings, belt and potion (add-on 2)
+    styles: [{ id: 'evil', name: 'Evil Sorcerer', pieces: [{ id: 'base', file: 'evilsorcerer_base' },
+      { id: 'hat', file: 'evilsorcerer_hood', addon: 1, name: 'Hood and hat' },
+      { id: 'mantle', file: 'evilsorcerer_mantle', addon: 2, name: 'Mantle, cape and potion' }] }] },
   // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
   // then pieces earned later (quests to come). For testing every add-on is open and free.
   { key: 'druid', name: 'Druid', cls: 'Nature and healing', color: '#a0582a',
@@ -33818,7 +33823,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.170';
+const VERSION = '0.7.171';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
