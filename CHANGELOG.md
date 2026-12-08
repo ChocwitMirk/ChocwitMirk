@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 15:15 ET — Claude — Looting Legends v0.7.188
+
+- Looting Legends playtest v0.7.188: the good outfits' hems and capes hang like the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.188. Replaced `assets/outfits/knight_base.glb`, `sorcerer_base.glb`, `ranger_base.glb`, `druid_base.glb`, `knight_cape.glb`, `sorcerer_mantle.glb` and `ranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `4e810fe` (main before this release).
+
 ## 2026-12-08 15:11 ET — Claude — Looting Legends v0.7.187
 
 - Looting Legends playtest v0.7.187: evil shoulder pieces widened to match the originals.
