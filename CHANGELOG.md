@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 00:57 ET — Claude — Looting Legends v0.7.167
+
+- Looting Legends playtest v0.7.167: the good Sorcerer outfit with wizard hat and mantle add-ons.
+- `games/looting-legends-playtest/index.html` → v0.7.167. New `games/looting-legends-playtest/assets/outfits/sorcerer_base.glb` (1.3 MB), `sorcerer_hat.glb` (1.4 MB) and `sorcerer_mantle.glb` (1.3 MB). The old `sorcerer.glb` stays.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `ff40026` (main before this release).
+
 ## 2026-12-08 00:50 ET — Claude — Looting Legends v0.7.166
 
 - Looting Legends playtest v0.7.166: the good Knight outfit with helmet and cape add-ons.
