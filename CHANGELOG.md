@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 15:11 ET — Claude — Looting Legends v0.7.187
+
+- Looting Legends playtest v0.7.187: evil shoulder pieces widened to match the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.187. Replaced `assets/outfits/evilknight_cape.glb`, `evilranger_cloak.glb`, `evilsorcerer_mantle.glb` and `evildruid_mantle.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5671118` (main before this release).
+
 ## 2026-12-08 15:04 ET — Claude — Looting Legends v0.7.186
 
 - Looting Legends playtest v0.7.186: evil capes and mantles refit to their original proportions.
