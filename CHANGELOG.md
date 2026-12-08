@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 18:42 ET — Claude — Looting Legends v0.7.192
+
+- Looting Legends playtest v0.7.192: the Sorcerer's robe (the outfit the Oracle gives) now looks like the owner's original model. The whole robe is sized by one even scale, so the boots are no longer blown up and the robe is no longer squeezed flat. The sleeves sit on the arms, the boots are a little bigger so the feet fit, and the cloth only moves out where the body would poke through. Approved by the owner from an in-game before/after.
+- `games/looting-legends-playtest/index.html` → v0.7.192 (version number only). Replaced `assets/outfits/sorcerer_base.glb`. The Sorcerer hat and mantle are unchanged; they're next.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c7a239f` (main before this release).
+
 ## 2026-12-08 17:35 ET — Claude — Looting Legends v0.7.191
 
 - Looting Legends playtest v0.7.191: the Oracle talks in the same talk panel as Captain Seahorse and every other NPC (it used to open the inventory). Ask her about vocations, pick a class, and she asks once before making it yours. Under level 8 she tells you to come back.
