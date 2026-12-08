@@ -836,6 +836,34 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
   box-shadow: inset 0 1px 0 rgba(255, 220, 150, .25), 0 2px 0 #1a0e06, 0 0 0 1px rgba(240, 190, 90, .25); }
 #ll-report td:first-child:not(.para) { font-weight: 700; font-variant: small-caps; letter-spacing: .05em; color: #8a2a0c; padding-right: 12px; }
 
+/* v0.7.191 (owner: "the outfit menu to look similar to the tibia outfit menu where it shows a little preview of your character,
+   the addons to the outfit etc"): the outfit window. The preview box is a see-through hole: the game draws your character into it. */
+#outfit-win { position: fixed; z-index: 32; top: 12px; right: 424px; width: 330px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px 16px 16px;
+  background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); color: #f3e3c0; font-family: var(--ll-serif); }
+#outfit-win[hidden] { display: none; }
+#outfit-win header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#outfit-win header b { font: 22px var(--f-display); color: #ffe27a; text-shadow: 0 2px 0 #4a2a10; letter-spacing: .02em; }
+#outfit-win header button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #e0a640; background: radial-gradient(circle at 40% 35%, #6b4a2c, #2b1b10); color: #ffe7b0; cursor: pointer; }
+#outfit-win .ow-stage { position: relative; height: 270px; border-radius: 10px; border: 2px solid #c58a3a; box-shadow: inset 0 0 0 2px #2b1b10, inset 0 0 26px rgba(0,0,0,.55); cursor: grab; touch-action: none; }
+#outfit-win .ow-stage:active { cursor: grabbing; }
+#outfit-win .ow-pic { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); border-radius: 8px; background: #1a0f08; }
+#outfit-win .ow-turn { position: absolute; bottom: 6px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e0a640; background: rgba(43,27,16,.85); color: #ffe7b0; font-size: 17px; cursor: pointer; }
+#outfit-win .ow-turn.l { left: 8px; } #outfit-win .ow-turn.r { right: 8px; }
+#outfit-win .ow-pick { display: grid; grid-template-columns: 38px 1fr 38px; align-items: center; gap: 6px; margin: 10px 0 4px; }
+#outfit-win .ow-pick button { height: 34px; border-radius: 8px; border: 2px solid #6b3d12; background: var(--ll-gold-btn); color: #3a1d05; font: 700 17px var(--ll-serif); cursor: pointer; }
+#outfit-win .ow-pick button:disabled { filter: grayscale(.8) brightness(.6); cursor: default; }
+#outfit-win .ow-pick .nm { text-align: center; font: 19px var(--f-display); color: #ffe7b0; text-shadow: 0 2px 0 #2b1b10; }
+#outfit-win .ow-pick .nm small { display: block; font: italic 12px var(--ll-serif); color: #d0bc97; text-shadow: none; }
+#outfit-win h5 { margin: 10px 0 5px; color: #f0d79c; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+#outfit-win .ow-add { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.22); border: 1px solid rgba(214,180,120,.3); cursor: pointer; font-size: 14px; }
+#outfit-win .ow-add input { width: 18px; height: 18px; accent-color: #f2b53a; }
+#outfit-win .ow-add small { margin-left: auto; color: #c9b48c; }
+#outfit-win .ow-note { color: #d0bc97; font: italic 13px var(--ll-serif); margin: 6px 0; }
+#outfit-win .ow-foot { display: flex; gap: 8px; margin-top: 12px; }
+#outfit-win .ow-foot button { flex: 1; padding: 7px 8px; border-radius: 9px; font: 700 15px var(--ll-serif); cursor: pointer; }
+#outfit-win .ow-foot .ok { background: var(--ll-gold-btn); color: #3a1d05; border: 2px solid #6b3d12; }
+#outfit-win .ow-foot .alt { background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; border: 1.5px solid #23140a; }
+@media (max-width: 860px) { #outfit-win { right: 50%; transform: translateX(50%); z-index: 33; } }
 #voyage .ll-voy { padding: 18px 22px 20px; background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); }
 #voyage .ll-voy .sea { border-bottom-color: rgba(240, 190, 90, .6); }
 #voyage .ll-voy h3 { margin-top: 10px; }
@@ -31712,6 +31740,7 @@ class InventoryUI {
     else if (a === 'star') { this.star = v; this.render(); }
     // v0.7.141 (owner: "outfit needs to be in inventory beneath evertything else, skin needs to be on the outfit page"): the outfit
     // section at the bottom (clothes, colours, skin); main.js draws it (outfitHtml) and handles its buttons (onOutfit)
+    else if (a === 'outfit' && this.onOutfitWindow) this.onOutfitWindow();   // v0.7.191: the Tibia-style outfit window
     else if (a === 'outfit') { this.outfitOpen = !this.outfitOpen; this.render(); if (this.outfitOpen) this.el.querySelector('.inv-outfit')?.scrollIntoView({ block: 'nearest' }); }
     else if (a === 'of' && this.onOutfit) { const t = this.onOutfit(b.dataset.a.slice(3)); if (t) this.toast(t); this.render(); }
     else if (a === 'unlock' && !right) {
@@ -31906,7 +31935,7 @@ class InventoryUI {
         <button class="inv-quest inv-build" data-a="build" title="Build walls, floors, doors and more. Getting attacked turns it off."><span aria-hidden="true">🔨</span> ${this.buildOn && this.buildOn() ? 'Leave build mode' : 'Build mode'}</button>
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
         ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}
-        <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit ${this.outfitOpen ? '▴' : '▾'}</button>
+        <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
         ${this.outfitOpen && this.outfitHtml ? `<div class="inv-outfit">${this.outfitHtml()}</div>` : ''}`}
       </div>${this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
@@ -43839,17 +43868,9 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     const skinRows = SKIN_SETS.filter((t) => U[t.id]).map((t) => `<div class="swatches of-skin">${[0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => { const c = t.color(u, 0.5); return `<button class="swatch${c === skinNow() ? ' on' : ''}" data-a="of:skin:${c}" title="${t.name} skin" style="background:${c}"></button>`; }).join('')}</div>`).join('');
     // v0.7.191 (owner: "the oufit menu should be able to be pulled up at anytime not just with the oracle, the oracle is just who
     // gives your the first outfit when you ask about classes"): your class outfit's style, hat and add-ons, here whenever you like
-    const k = state.outfit, M = menu.ctx, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    let cls = '';
-    if (k && k !== 'none' && outfits.hasHatSlot(k)) {
-      const o = OUTFITS.find((x) => x.key === k), busy = state.outfitLoading ? ' disabled' : '';
-      const sts = M.outfitStyles(k), hts = M.outfitHats(k), ads = M.outfitAddons(k);
-      cls = `<h5>${esc(o ? o.name : k)} outfit</h5>
-        ${sts.length > 1 ? `<div class="of-row"><span><b>Style</b></span><div class="of-btns">${sts.map((s) => `<button class="btn${s.on ? ' on' : ''}" data-a="of:style:${s.id}"${busy}>${esc(s.name)}</button>`).join('')}</div></div>` : ''}
-        ${hts.length > 1 ? `<div class="of-row"><span><b>Hat</b></span><div class="of-btns">${hts.map((h) => `<button class="btn${h.on ? ' on' : ''}" data-a="of:hat:${h.id}"${busy}>${esc(h.name)}</button>`).join('')}</div></div>` : ''}
-        ${ads.length ? `<div class="of-row"><span><b>Add-ons</b></span><div class="of-btns">${ads.map((a) => `<button class="btn${a.on ? ' on' : ''}" data-a="of:addon:${a.id}"${busy}>${a.on ? '✔' : '✘'} ${esc(a.name)}</button>`).join('')}</div></div>` : ''}
-        <h5>Basic clothes</h5>`;
-    } else if (!k || k === 'none') cls = `<p class="inv-hint">${classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>`;
+    // v0.7.191: the class outfit's style, hat and add-ons are in the outfit window (the inventory's Outfit button)
+    const k = state.outfit;
+    const cls = !k || k === 'none' ? `<p class="inv-hint">${classOpen() ? 'Ask the Oracle about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : '';
     return cls + `<p class="inv-hint">Sew each piece from fiber (pull it from bushes) on your Home Island, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' (go home to sew)'}. A class outfit is worn instead of these.</p>
       ${rows}
       ${any ? `<button class="btn of-wear" data-a="of:wear" title="Wear or take off your sewn clothes">${W.wear !== false ? '✔ Wearing my clothes' : '✘ Not wearing my clothes'}</button>` : ''}
@@ -43872,6 +43893,124 @@ menu.ctx.skin = { mount: (el) => mountSkinPalette(el, { current: (settings.data.
     return null;
   };
 }
+// v0.7.191 (owner: "i want the outfit menu to look similar to the tibia outfit menu where it shows a little preview of your
+// character, the addons to the outfit etc"): the outfit window, Tibia style in our own look. A live picture of you (drag it or
+// use the arrows to turn you round), arrows through the outfits you have (your class's styles; the developer window: every
+// class), a box for each add-on, the hat, and Ok / Cancel (Cancel puts back what you had when you opened it). It opens from
+// the inventory's Outfit button whenever you like. The picture is the game itself, drawn a second time into the window's
+// see-through box with its own camera, so it shows exactly what you wear and how it moves.
+const outfitWin = (() => {
+  const el = document.createElement('div'); el.id = 'outfit-win'; el.hidden = true;
+  el.addEventListener('mousedown', (e) => e.stopPropagation());
+  document.body.appendChild(el);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60), BACK = new THREE.Color(0x1a0f08), prevClear = new THREE.Color(), prevVp = new THREE.Vector4();
+  const W = { el, open: false, turn: 0, saved: null, firstSaved: false, drag: null };
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // the outfits you can step through: your class's looks; with the developer window on, every class's
+  W.list = () => {
+    const out = [], keys = isDev() ? OUTFITS.filter((o) => o.pieces && allowedClass(o.key)).map((o) => o.key) : (state.outfit && state.outfit !== 'none' ? [state.outfit] : []);
+    for (const key of keys) { const st = outfits.styles(key); for (const e of st.length ? st : [{ id: '', name: (OUTFITS.find((o) => o.key === key) || {}).name || key }]) out.push({ key, style: e.id, name: e.name }); }
+    return out;
+  };
+  W.current = () => { const L = W.list(), cur = (outfits.styleOf(state.outfit) || { id: '' }).id; return Math.max(0, L.findIndex((e) => e.key === state.outfit && e.style === cur)); };
+  W.step = (d) => {
+    if (state.outfitLoading) return;
+    const L = W.list(); if (L.length < 2) return;
+    const e = L[(W.current() + d + L.length) % L.length];
+    if (e.key === state.outfit) setOutfitStyle(e.key, e.style); else quickOutfit(e.key, e.style, null);
+    W.render();
+  };
+  W.addon = (id) => { if (!state.outfitLoading && state.outfit && state.outfit !== 'none') setAddon(state.outfit, id, !outfits.addonOn(state.outfit, id)); };
+  W.hat = (d) => {
+    if (state.outfitLoading || !state.outfit || state.outfit === 'none') return;
+    const H = [{ id: '' }, ...HATS], i = Math.max(0, H.findIndex((h) => h.id === ((outfits.hatOf() || { id: '' }).id)));
+    setOutfitHat(H[(i + d + H.length) % H.length].id);
+  };
+  W.render = () => {
+    if (!W.open) return;
+    const k = state.outfit, o = OUTFITS.find((x) => x.key === k), L = W.list(), busy = !!state.outfitLoading;
+    const e = L[W.current()], human = !k || k === 'none';
+    const ads = human ? [] : menu.ctx.outfitAddons(k), hat = !human && outfits.hasHatSlot(k) ? (outfits.hatOf() || { name: 'No hat' }).name : null;
+    const html = `<header><b>Outfit</b><button data-w="cancel" aria-label="Close">✕</button></header>
+      <div class="ow-stage" title="Drag to turn"><canvas class="ow-pic"></canvas><button class="ow-turn l" data-w="turn:-1" aria-label="Turn left">⟲</button><button class="ow-turn r" data-w="turn:1" aria-label="Turn right">⟳</button></div>
+      <div class="ow-pick"><button data-w="step:-1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Previous outfit">◀</button>
+        <div class="nm">${escH(human ? 'Human' : e ? e.name : o ? o.name : k)}<small>${busy ? 'Putting it on…' : escH(o && !human ? o.cls : 'No class yet')}</small></div>
+        <button data-w="step:1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Next outfit">▶</button></div>
+      ${human ? `<p class="ow-note">${classOpen() ? 'Ask the Oracle on your Home Island about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : ''}
+      ${ads.length ? `<h5>Add-ons</h5>${ads.map((a) => `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
+      ${hat ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
+      <div class="ow-foot"><button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">Clothes &amp; skin</button><button class="alt" data-w="cancel">Cancel</button><button class="ok" data-w="ok">Ok</button></div>`;
+    if (html === W.html) return;   // nothing changed: keep the buttons (and a drag) as they are
+    W.html = html; el.innerHTML = html;
+    el.querySelectorAll('[data-w]').forEach((b) => {
+      const [w, v] = b.dataset.w.split(':');
+      const go = () => {
+        if (w === 'turn') W.turn += +v * Math.PI / 4;
+        else if (w === 'step') W.step(+v);
+        else if (w === 'addon') W.addon(v);
+        else if (w === 'hat') W.hat(+v);
+        else if (w === 'ok') W.show(false);
+        else if (w === 'cancel') W.cancel();
+        else if (w === 'clothes') { W.show(false); invUI.outfitOpen = true; invUI.render(); invUI.el.querySelector('.inv-outfit')?.scrollIntoView({ block: 'nearest' }); }
+      };
+      if (b.tagName === 'INPUT') b.onchange = go; else b.onclick = go;
+    });
+    const stage = el.querySelector('.ow-stage');
+    stage.onpointerdown = (ev) => { if (ev.target.tagName === 'BUTTON') return; W.drag = ev.clientX; try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ } };
+    stage.onpointermove = (ev) => { if (W.drag == null) return; W.turn -= (ev.clientX - W.drag) * 0.012; W.drag = ev.clientX; };
+    stage.onpointerup = stage.onpointercancel = () => { W.drag = null; };
+  };
+  // what you had when it opened: Cancel puts it back
+  const snapshot = () => ({ outfit: state.outfit, styles: JSON.stringify(settings.data.outfitStyles || {}), addons: JSON.stringify(settings.data.addons || {}), hat: settings.data.outfitHat || '' });
+  W.cancel = () => {
+    const S = W.saved; W.show(false);
+    if (!S) return;
+    const now = snapshot();
+    if (now.styles === S.styles && now.addons === S.addons && now.hat === S.hat && now.outfit === S.outfit) return;
+    settings.data.outfitStyles = JSON.parse(S.styles); settings.data.addons = JSON.parse(S.addons);
+    if (S.hat) settings.data.outfitHat = S.hat; else delete settings.data.outfitHat;
+    settings.save();
+    if (S.outfit !== state.outfit) { oracleChoosing = true; try { setOutfit(S.outfit, false); } finally { oracleChoosing = false; } }
+    else if (state.outfit && state.outfit !== 'none') { const key = state.outfit; state.outfitLoading = key; outfits.wear(key).then(() => { state.outfitLoading = false; applyArmMargin(); refreshHair(); menu.refreshOutfits(); }); }
+  };
+  W.show = (on) => {
+    if (on === W.open) { if (on) W.render(); return; }
+    W.open = on; el.hidden = !on;
+    if (on) {
+      W.saved = snapshot(); W.turn = 0;
+      W.firstSaved = rig.mode === 'first'; if (W.firstSaved) rig.toggle();   // the picture needs your head showing
+      W.render();
+    } else {
+      el.innerHTML = ''; W.html = '';
+      if (W.firstSaved && rig.mode !== 'first') rig.toggle();
+      W.firstSaved = false;
+    }
+  };
+  // after the frame: draw you into the see-through box (scissored, with its own camera in front of you)
+  W.draw = () => {
+    if (!W.open || !hero.model) return;
+    const box = el.querySelector('.ow-stage'); if (!box) return;
+    const r = box.getBoundingClientRect(), c = renderer.domElement.getBoundingClientRect();
+    const x = Math.max(0, r.left - c.left + 2), w = Math.min(c.width - x, r.width - 4), h = r.height - 4, y = c.height - (r.bottom - c.top) + 2;
+    if (w < 20 || h < 20 || y + h < 0 || y > c.height) return;
+    const p = hero.model.getWorldPosition(new THREE.Vector3()), H = hero.height || 1.72, a = ctrl.facing + W.turn, d = 4.6;
+    cam.aspect = w / h; cam.updateProjectionMatrix();
+    cam.position.set(p.x + Math.sin(a) * d, p.y + H * 0.62, p.z + Math.cos(a) * d);
+    cam.lookAt(p.x, p.y + H * 0.5, p.z);
+    const bg = scene.background, alpha = renderer.getClearAlpha(); renderer.getClearColor(prevClear); renderer.getViewport(prevVp);
+    renderer.setScissorTest(true); renderer.setScissor(x, y, w, h); renderer.setViewport(x, y, w, h);
+    try { scene.background = BACK; renderer.render(scene, cam); }
+    finally { scene.background = bg; renderer.setClearColor(prevClear, alpha); renderer.setScissorTest(false); renderer.setViewport(prevVp); }
+    // the window covers that part of the screen, so copy the picture into its own canvas (same frame: no buffer kept)
+    const pic = box.querySelector('.ow-pic'), pr = renderer.domElement.width / c.width;
+    if (pic.width !== Math.round(w * pr) || pic.height !== Math.round(h * pr)) { pic.width = Math.round(w * pr); pic.height = Math.round(h * pr); }
+    const g = pic.getContext('2d');
+    g.drawImage(renderer.domElement, x * pr, (c.height - y - h) * pr, w * pr, h * pr, 0, 0, pic.width, pic.height);
+  };
+  return W;
+})();
+invUI.onOutfitWindow = () => outfitWin.show(!outfitWin.open);
+{ const ro2 = menu.refreshOutfits; menu.refreshOutfits = () => { ro2(); outfitWin.render(); }; }
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?"): test multiplayer (net/p2p.js)
 net = new Net({
   scene, hero, creatures, build,
@@ -43974,7 +44113,7 @@ attachWorldSystems(areaKey);
 
 function toggleInventory(on = !invUI.open) {
   invUI.padMode = input.device === 'gamepad';
-  if (!on) {invUI.pickHook=null;oracleChoosing=false;invUI.oracle=false;}
+  if (!on) {invUI.pickHook=null;oracleChoosing=false;invUI.oracle=false; if (outfitWin.open) outfitWin.show(false);}
   invUI.show(on);
   if (on && !TOUCH && document.pointerLockElement) document.exitPointerLock();
   else if (!on && !TOUCH && hud.started && !menu.open) input.requestLock();
@@ -45201,6 +45340,7 @@ function renderFrame(dt) {
   try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
   M('drawing the frame'); renderer.render(scene, camera);
+  try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 
 // Speed lane: times a run between the 0 m and 40 m lines.

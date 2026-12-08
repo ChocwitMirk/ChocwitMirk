@@ -5,7 +5,7 @@
 - Looting Legends playtest v0.7.191: the Oracle talks in the same talk panel as Captain Seahorse and every other NPC (it used to open the inventory). Ask her about vocations, pick a class, and she asks once before making it yours. Under level 8 she tells you to come back.
 - The Oracle stands in the middle of the big flat rock on top of the Home Island, facing west, the way the Knight faced in the owner's screenshots.
 - With the inventory open you can't walk, run, jump or roll any more.
-- Inventory › Outfit now shows your class outfit's style (good / evil), hat and add-ons at any time. The Oracle only gives you your first class outfit.
+- New outfit window, laid out like Tibia's: the inventory's Outfit button opens it at any time. It has a live picture of your character (drag it or use the turn buttons), arrows through your outfits (your class's good and evil looks; every class with the developer window on), a box for each add-on, the hat, and Ok / Cancel (Cancel puts back what you had). Clothes & skin opens the sewn-clothes and skin section as before. The Oracle only gives you your first class outfit.
 - Developer window › Outfits has a Quick outfit check: every class and style with Base, Full, or one add-on on or off in one click. The developer window can put on any outfit without the Oracle.
 - `games/looting-legends-playtest/index.html` → v0.7.191. No outfit model files changed.
 - Keeps `noindex, nofollow`. GCA untouched.
