@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.167 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.168 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14725,7 +14725,11 @@ const OUTFITS = [
   { key: 'knight', name: 'Knight', cls: 'Sword and shield', color: '#3a5cb0',
     pieces: [{ id: 'base', file: 'knight_base' }, { id: 'helmet', file: 'knight_helmet', addon: 1, name: 'Plumed helmet' },
       { id: 'cape', file: 'knight_cape', addon: 2, name: 'Shoulder plates and cape' }] },
-  { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8' },
+  // v0.7.168 (owner): the bow class wears Levi's Ranger pieces ("Ranger: scout of the wild" on the sheet): green tunic and
+  // boots (base), the hood (add-on 1), the leaf cloak with the quiver, belt and pouch over the tunic (add-on 2).
+  { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8',
+    pieces: [{ id: 'base', file: 'ranger_base' }, { id: 'hood', file: 'ranger_hood', addon: 1, name: 'Ranger hood' },
+      { id: 'cloak', file: 'ranger_cloak', addon: 2, name: 'Leaf cloak and quiver' }] },
   // v0.7.167 (owner): the Sorcerer from Levi's Meshy pieces: purple robe and boots (base), the wizard hat (add-on 1),
   // the mantle and cape with the strap and potion, worn over the robe (add-on 2).
   { key: 'sorcerer', name: 'Sorcerer', cls: 'Fire and energy', color: '#8a3fb8',
@@ -33545,7 +33549,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.167';
+const VERSION = '0.7.168';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
