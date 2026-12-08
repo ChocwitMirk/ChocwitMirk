@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 15:22 ET — Claude — Looting Legends v0.7.189
+
+- Looting Legends playtest v0.7.189: the evil suits' hems and capes hang like the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.189. Replaced the four evil bases (`evilknight_base.glb`, `evilranger_base.glb`, `evilsorcerer_base.glb`, `evildruid_base.glb`) and their capes and mantles (`evilknight_cape.glb`, `evilranger_cloak.glb`, `evilsorcerer_mantle.glb`, `evildruid_mantle.glb`) in `assets/outfits/`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `ce67d7a` (main before this release).
+
 ## 2026-12-08 15:15 ET — Claude — Looting Legends v0.7.188
 
 - Looting Legends playtest v0.7.188: the good outfits' hems and capes hang like the originals.
