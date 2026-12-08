@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.162 — 12/07/2026</title>
+<title>Looting Legends Movement Lab — v0.7.163 — 12/07/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9070,6 +9070,25 @@ function addCheeks(body) {
     return true;
   };
   for (const g of [geo, cov, out]) { copy('skinIndex', g); copy('skinWeight', g); }
+  // v0.7.163 (owner: "smooth the harsh lin at the top of the cheeks and a little on the sides"): near where the top and sides of
+  // each cheek meet the body, its shading blends into the body's (the normals turn toward the body's), so the join reads as one
+  // smooth surface. The shape doesn't change, and the crease underneath stays.
+  const BN = body.geometry.attributes.normal;
+  if (BN) for (const g of [geo, cov, out]) {
+    const Pg = g.attributes.position, Ng = g.attributes.normal, half = Pg.count / 2;
+    for (let v = 0; v < Pg.count; v++) {
+      const b = near[v], x = Pg.getX(v), y = Pg.getY(v), z = Pg.getZ(v);
+      const bnx = BN.getX(b), bny = BN.getY(b), bnz = BN.getZ(b);
+      const d = (x - BP.getX(b)) * bnx + (y - BP.getY(b)) * bny + (z - BP.getZ(b)) * bnz;   // how far out from the skin
+      const cy = 0.544, below = Math.max(0, Math.min(1, (y - cy + 0.07) / 0.07));          // not the crease underneath
+      const t = Math.max(0, Math.min(1, 1 - (d - 0.004) / 0.06));                           // strongest at the join, gone ~6 cm out
+      const w = t * t * (3 - 2 * t) * below;
+      if (w <= 0) continue;
+      let nx = Ng.getX(v) * (1 - w) + bnx * w, ny = Ng.getY(v) * (1 - w) + bny * w, nz = Ng.getZ(v) * (1 - w) + bnz * w;
+      const L = Math.hypot(nx, ny, nz) || 1; Ng.setXYZ(v, nx / L, ny / L, nz / L);
+    }
+    Ng.needsUpdate = true;
+  }
   const bm = Array.isArray(body.material) ? body.material[0] : body.material;
   const skinMat = new THREE.MeshStandardMaterial({ color: SKIN_TEX.clone(), roughness: bm && bm.roughness != null ? bm.roughness : 0.8, metalness: 0, envMapIntensity: bm && bm.envMapIntensity != null ? bm.envMapIntensity : 1 });
   const mk = (g, mat, name) => {
@@ -33487,7 +33506,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.162';
+const VERSION = '0.7.163';
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

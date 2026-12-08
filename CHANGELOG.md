@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-07 20:15 ET — Claude 4 — Looting Legends v0.7.163
+- `games/looting-legends-playtest/index.html` → v0.7.163: the top and sides of the cheeks blend smoothly into the body.
+
 ## 2026-12-07 19:55 ET — Claude 4 — Looting Legends v0.7.162
 - `games/looting-legends-playtest/index.html` → v0.7.162: slight jiggle on the cheeks.
 
