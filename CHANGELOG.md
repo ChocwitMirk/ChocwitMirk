@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 08:44 ET — Claude — Looting Legends v0.7.178
+
+- Looting Legends playtest v0.7.178: melee polish. Sparks fly on a block (double on a parry), blocked attackers bounce back, and the controller help shows hold B to Block and tap B to Dodge.
+- `games/looting-legends-playtest/index.html` → v0.7.178. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c78baab` (main before this release).
+
 ## 2026-12-08 06:31 ET — Claude — Looting Legends v0.7.177
 
 - Looting Legends playtest v0.7.177: melee fighting. Swords, axes and clubs each swing their own way, two-handed weapons are held in both hands, and you can hold Block (C, or B on a controller) to raise a shield and parry.
