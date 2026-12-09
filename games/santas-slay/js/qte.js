@@ -103,6 +103,7 @@
         c.addCombo(3, 'counter');
       } else {
         p.inv = 0; c.action = null;
+        if (boss.type.boss && !boss.flying && boss.punish) { boss.setState('bIdle'); boss.punish(p); return; } // Bunzilla makes you pay: choke slam or drop kick
         boss.setState(boss.flying ? 'skyRec' : 'recover');
         p.takeHit(boss.type.dmg * 1.3, boss.pos, 2.2); G.camRig.shake(0.5);
         G.UI.toast(boss.type.dark ? 'Dark Santa got you!' : boss.type.boss ? 'Bunzilla flattens you!' : boss.type.flyer ? 'The Shadow Bunny got you!' : 'Bunny punch!', 'hint');

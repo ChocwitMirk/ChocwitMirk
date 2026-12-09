@@ -149,6 +149,16 @@ body.touch #grabMenu{bottom:auto;top:calc(54px + env(safe-area-inset-top))}
 .fm.igloo i{border-left-color:#7fd3ff}.fm.way i{border-left-color:#ffd060;border-left-width:22px;border-top-width:12px;border-bottom-width:12px;left:-12px;top:-12px;transform-origin:12px 12px}.fm.way span{color:#ffe08a;font-size:13px}
 .fm:not(.edge) i{border-left-width:0;border-top:12px solid currentColor;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:0;color:#ffd060;transform:none!important}.fm.foe:not(.edge) i,.fm.boss:not(.edge) i{color:#ff4a3a}.fm.igloo:not(.edge) i{color:#7fd3ff}
 body.cinema #objective,body.cinema #finder,body.cinema #bonus,body.cinema #sayCap,body.cinema .comic{visibility:hidden}
+/* chimney exhaust + laser heat gauges */
+#gauges{position:fixed;left:50%;bottom:calc(62px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;gap:14px;pointer-events:none}
+#gauges .gg{display:flex;align-items:center;gap:6px;font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffe9b8;text-shadow:0 1px 3px #000}
+#gauges .gg b{position:relative;width:90px;height:8px;border-radius:5px;background:rgba(20,0,4,.7);border:1.5px solid #f0bf5a;overflow:hidden}
+#gauges .gg i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#ffd24a,#ff6a2a)}
+#gauges #ggLaser i{background:linear-gradient(90deg,#ff8a6a,#ff1a0a)}
+#gauges .gg.over i{background:#888;animation:tbpulse .4s infinite}
+body.cinema #gauges,body.title #gauges,body.tut #gauges{display:none}
+.tb .laser{background:radial-gradient(circle at 40% 35%,#ff6a4a,#a0100a)!important;color:#fff}
+@media (max-width:600px){#gauges{bottom:calc(150px + env(safe-area-inset-bottom))}#gauges .gg b{width:64px}}
 /* comic-book hit words */
 .comic{position:fixed;z-index:12;pointer-events:none;transform:translate(-50%,-50%) rotate(var(--r));font:900 34px/1 Impact,'Arial Black','Helvetica Neue',sans-serif;letter-spacing:1px;white-space:nowrap;padding:22px 30px;color:#ffe23d;-webkit-text-stroke:2px #1b0b00;text-shadow:3px 3px 0 #1b0b00;animation:comicPop 1.2s cubic-bezier(.2,1.6,.4,1) forwards}
 .comic::before{content:'';position:absolute;inset:0;z-index:-1;background:#e8202a;clip-path:polygon(50% 0,58% 22%,78% 4%,74% 28%,100% 22%,82% 42%,100% 58%,78% 64%,90% 92%,64% 76%,50% 100%,40% 78%,12% 96%,22% 68%,0 60%,18% 44%,2% 20%,28% 26%,24% 2%,42% 22%);filter:drop-shadow(3px 3px 0 #1b0b00)}
@@ -346,6 +356,7 @@ body.touch #flightbox{bottom:auto;top:110px;padding:6px 10px;min-width:0}body.to
     <button data-btn="shock" data-pos="2.75,175" class="sm">Wave</button>
     <button data-btn="special" data-pos="1.6,58" class="gold">Naughty</button>
     <button data-btn="slam" data-pos="2.6,198" class="sm">Slam</button>
+    <button data-btn="laser" data-pos="2.75,79" class="sm laser">Laser</button>
     <button data-btn="boost" data-pos="1.5,236">Boost</button>
     <button data-btn="descend" data-pos="2.6,223" class="sm">Down</button>
   </div>
@@ -454,6 +465,7 @@ body.touch #flightbox{bottom:auto;top:110px;padding:6px 10px;min-width:0}body.to
 <script src="js/snow.js"></script>
 <script src="js/world.js"></script>
 <script src="js/rig.js"></script>
+<script src="js/ragdoll.js"></script>
 <script src="js/player.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/combat.js"></script>
@@ -469,6 +481,8 @@ body.touch #flightbox{bottom:auto;top:110px;padding:6px 10px;min-width:0}body.to
 <script src="js/xray.js"></script>
 <script src="js/campaign.js"></script>
 <script src="js/chase.js"></script>
+<script src="js/moves.js"></script>
+<script src="js/sleigh.js"></script>
 <script src="js/town.js"></script>
 <script src="js/devmenu.js"></script>
 <script src="js/main.js"></script>
