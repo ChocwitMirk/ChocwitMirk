@@ -59,6 +59,19 @@
 
 # Changelog
 
+## 2026-12-09 02:00 ET · Claude · GCA V1 v1.0.33: jail, escapes and the evidence room
+
+- Getting busted now sends you to **Glitch City Correctional**, a jail with cells, a hall, a guard desk, a crawlway behind the cells and an evidence room. The sentence is 25 seconds plus 12 per star. A bar at the top shows the time left.
+- The gun you had out goes to the evidence room. The armory won't give it back until you serve your time or take it back yourself. The bat isn't taken.
+- **Serve your time:** you walk out at the new blue POLICE booth near the start and get your things back.
+- **The vent:** unscrew the cover under your bed (stay next to it for 3 seconds), crawl in, and walk along the crawlway. Running is noisy: the guard in the hall hears it through the wall, warns once, then catches you. Climb into the evidence room to grab your gun, then kick out the grate at the end.
+- **Talk the guard in:** call the hall guard over and try to talk him into the cell (about 45% chance). Step out and he gets locked in. Then sneak down the hall past the desk guard (he dozes off now and then) and slip out the back door.
+- **Glitches:** a flickering pink patch of wall in your cell that you can push through, and jumping on the bed 5 times, which bounces you through the ceiling.
+- Escaping gives you 2 stars. Getting caught (seen in the hall, heard in the vent, or hitting a guard) puts you back in the cell with 20 more seconds.
+- The cuffed people from v1.0.32 get booked when you drop them off at the POLICE booth, for 60 bucks each.
+- Tested headless with these website files served locally: the booth, entering jail, the vent and guard prompts, the crawlway, the armory refusing a seized gun, serving time and being released with it back. Screenshots of the cell, crawlway and booth. No console errors. Not tested: real play of each escape from start to finish, the glitches by hand, phones.
+- Rollback revision: `5382abd`
+
 ## 2026-12-09 01:53 ET · Claude · GCA V1 v1.0.32: people with personalities, street fights, dogs, fake-cop arrests
 
 - Every pedestrian gets a mood: chill (slow, stops a lot), hurried (fast, never stops), chatty, grumpy, nervous or show-off. Each says things that fit as you pass, and show-offs do a little twirl.
