@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.47</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.48</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.47';   // v1.0.47: bikes (was 1.0.46: speedboats and water skiing)
+const VERSION = '1.0.48';   // v1.0.48: street racing (was 1.0.47: bikes)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -48434,6 +48434,7 @@ const gcaNet=(()=>{
   function event(e){try{if(net&&net.on)net.sendEvent(e);}catch(_){}}
   function onEvent(m){
     if(m.k==='ball'){try{const b=gcaBalls.spawn(m.kind==='fb'?'fb':'bb',m.p[0],m.p[1],m.p[2]);b.vx=m.v[0];b.vy=m.v[1];b.vz=m.v[2];b.mine=false;b.age=0;b.spin=m.kind==='fb'?25:-6;}catch(e){console.warn('GCA net ball:',e);}}
+    else if(m.k==='race'){try{gcaRace.onNet(m);}catch(_){}}
     else if(m.k==='shot'){try{const a=new THREE.Vector3(...m.a),b=new THREE.Vector3(...m.b);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:.9}));scene.add(l);
         setTimeout(()=>{l.removeFromParent();geo.dispose();},90);const d=Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z);
         const C=sfx&&sfx.ctx;if(C&&d<120){const n=C.createBuffer(1,C.sampleRate*.18,C.sampleRate),q=n.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*Math.exp(-i/(C.sampleRate*.025));
@@ -48518,6 +48519,81 @@ const gcaBike=(()=>{
   return {toggle,start:on,stop:off,frame,tick,recolor,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
 })();
 window.gcaBike=gcaBike;
+// ===== GCA V1 1.0.48 (owner: "street racing"): checkered start pads on the road. Drive onto one in any car and stop:
+//  3-2-1-GO, then drive through the glowing gates in order. Two races: The Loop (all the way round the highway) and the
+//  Route 73 Sprint (downtown to Kokomo Beach over the bridge). Beat the par time for the big prize; your best times are
+//  kept. In multiplayer everyone hears when someone starts a race and sees their finishing time.
+const gcaRace=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),now=()=>performance.now()/1000;
+  const R={built:null,routes:[],run:null,hud:null,stopT:0,g:null,cool:0};
+  const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);};
+  function resample(pts,step){const out=[pts[0]];let acc=0;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=Math.hypot(b[0]-a[0],b[2]-a[2]);acc+=d;if(acc>=step){out.push(b);acc=0;}}return out;}
+  function build(){
+    if(R.g)R.g.removeFromParent();R.routes=[];R.built=world;
+    const G=world&&world.rook&&world.rook.gca;if(!G||!Array.isArray(G.roads))return;
+    const ring=G.roads.find(r=>r.id==='ring'),r73=G.roads.find(r=>r.id==='r73');
+    const g=R.g=new THREE.Group();g.name='GCA races';scene.add(g);
+    const mk=(id,name,road,step,par,prize,reverse,closed)=>{if(!road||!road.pts||road.pts.length<4)return;let p=road.pts.slice();if(reverse)p.reverse();
+      const cps=resample(p,step);if(closed)cps.push(p[0]);else if(cps[cps.length-1]!==p[p.length-1])cps.push(p[p.length-1]);
+      const s=p[0],n=p[Math.min(8,p.length-1)],yaw=Math.atan2(n[0]-s[0],n[2]-s[2]);
+      const route={id,name,cps:cps.slice(1).map((q,i,a)=>{const nx=(a[i+1]||q),pv=(i?a[i-1]:s);return {x:q[0],y:q[1],z:q[2],yaw:Math.atan2(nx[0]-pv[0],nx[2]-pv[2])};}),start:{x:s[0],y:s[1],z:s[2],yaw},par,prize,width:(road.width||14)};
+      route.pad=pad(route);R.routes.push(route);};
+    mk('loop','The Loop',ring,190,95,250,false,true);
+    mk('sprint73','Route 73 Sprint',r73,120,26,120,true,false);
+  }
+  function chequer(){const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');for(let i=0;i<8;i++)for(let j=0;j<8;j++){c.fillStyle=(i+j)%2?'#111':'#fff';c.fillRect(i*16,j*16,16,16);}
+    const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,1);t.colorSpace=THREE.SRGBColorSpace;return t;}
+  function pad(rt){const s=rt.start,g=new THREE.Group();g.position.set(s.x,s.y+.04,s.z);g.rotation.y=s.yaw;R.g.add(g);
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(12,4),new THREE.MeshStandardMaterial({map:chequer(),roughness:.8,transparent:true,opacity:.9}));p.rotation.x=-Math.PI/2;g.add(p);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.3),signMat(rt.name.toUpperCase(),'STOP HERE IN A CAR TO RACE · BEST '+(best(rt.id)?fmt(best(rt.id)):'--')));sg.position.set(-7.5,3,0);sg.rotation.y=Math.PI/2;g.add(sg);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,3.6,6),new THREE.MeshStandardMaterial({color:0x333333}));pole.position.set(-7.5,1.6,-.1);g.add(pole);
+    return {g,sg};}
+  function signMat(a,b){const cv=document.createElement('canvas');cv.width=512;cv.height=112;const c=cv.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,512,112);c.fillStyle='#ffd43b';c.textAlign='center';c.font='bold 46px sans-serif';c.fillText(a,256,50,500);c.fillStyle='#fff';c.font='bold 20px sans-serif';c.fillText(b,256,92,500);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.35,side:THREE.DoubleSide});}
+  const best=id=>(settings.data.gcaRaceBest||{})[id]||0;
+  function gate(cp,w,col){const g=new THREE.Group();g.position.set(cp.x,cp.y,cp.z);g.rotation.y=cp.yaw;const m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75});
+    for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,6,.5),m);p.position.set(s*(w/2+1),3,0);g.add(p);}
+    const top=new THREE.Mesh(new THREE.BoxGeometry(w+2.5,.6,.5),m);top.position.y=6;g.add(top);
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(w+2,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}));glow.position.y=3;g.add(glow);
+    scene.add(g);return g;}
+  function beep(f,len){const C=sfx&&sfx.ctx;if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.12*(settings.data.sfxVolume??.8),C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+len+.02);}
+  function hudEl(){if(R.hud)return R.hud;const d=document.createElement('div');d.id='gca-race-hud';d.style.cssText='position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:26;padding:6px 14px;border-radius:10px;background:rgba(10,12,20,.72);color:#fff;font:700 16px system-ui,sans-serif;pointer-events:none;text-align:center;white-space:nowrap';d.hidden=true;document.body.append(d);return R.hud=d;}
+  function start(rt){
+    const c=vehicles.driving;if(!c)return;R.run={rt,i:0,t:-3,count:3,gates:[],car:c};beep(440,.25);
+    hud.toast('🏁 '+rt.name+'! Get ready...',1.4);showGates();try{gcaNet.event({k:'race',ev:'start',name:playerName(),race:rt.name});}catch(_){}}
+  function showGates(){const r=R.run;for(const g of r.gates)g.removeFromParent();r.gates=[];const cps=r.rt.cps;
+    if(cps[r.i])r.gates.push(gate(cps[r.i],r.rt.width,r.i===cps.length-1?0xffd43b:0x22b8cf));if(cps[r.i+1])r.gates.push(gate(cps[r.i+1],r.rt.width,0x868e96));
+    if(r.gates[1])r.gates[1].children.forEach(m=>m.material.opacity*=.35);}
+  function stop(msg){const r=R.run;if(!r)return;for(const g of r.gates)g.removeFromParent();R.run=null;R.cool=3;if(msg)hud.toast(msg,2);}
+  function finish(){const r=R.run,t=r.t,rt=r.rt,b=best(rt.id),win=t<=rt.par,cash=win?rt.prize:Math.round(rt.prize*.2);
+    inv.addGold(cash);if(!b||t<b){settings.data.gcaRaceBest=Object.assign({},settings.data.gcaRaceBest,{[rt.id]:t});try{settings.save();}catch(_){}try{rt.pad.sg.material=signMat(rt.name.toUpperCase(),'STOP HERE IN A CAR TO RACE · BEST '+fmt(t));}catch(_){}}
+    beep(880,.5);hud.toast('🏁 '+rt.name+': '+fmt(t)+(win?' · beat par! +$'+cash:' · par is '+fmt(rt.par)+' · +$'+cash)+(!b||t<b?' · NEW BEST':''),4);
+    try{gcaNet.event({k:'race',ev:'finish',name:playerName(),race:rt.name,t});}catch(_){}
+    stop(null);}
+  function tick(dt){
+    if(!hud.started||!world)return;
+    if(R.built!==world){try{build();}catch(e){console.warn('GCA race build:',e);R.built=world;}}
+    const h=hudEl(),c=vehicles.driving;R.cool=Math.max(0,R.cool-dt);
+    if(!R.run){h.hidden=true;
+      if(c&&!R.cool)for(const rt of R.routes){const d=Math.hypot(c.x-rt.start.x,c.z-rt.start.z);if(d<7&&Math.abs(c.speed||0)<2.5){R.stopT+=dt;if(R.stopT>.8){R.stopT=0;start(rt);}break;}}
+      else R.stopT=0;
+      for(const rt of R.routes)if(rt.pad)rt.pad.g.visible=true;
+      return;}
+    const r=R.run;if(!c||c!==r.car||health.dead){stop('Race over: you left the car.');return;}
+    r.t+=dt;
+    if(r.t<0){const n=Math.ceil(-r.t);if(n!==r.count){r.count=n;beep(440,.25);}h.hidden=false;h.textContent=r.rt.name+' · '+n;
+      if(Math.abs(c.speed||0)>3&&r.t<-.3){c.speed*=.5;}return;}
+    if(r.count!==0){r.count=0;beep(880,.35);hud.toast('GO!',.8);}
+    const cp=r.rt.cps[r.i],d=Math.hypot(c.x-cp.x,c.z-cp.z);
+    if(d<r.rt.width*.5+5){r.i++;beep(660,.12);if(r.i>=r.rt.cps.length){finish();return;}showGates();}
+    if(r.t>Math.max(240,r.rt.par*3)){stop('Out of time!');return;}
+    h.hidden=false;const b=best(r.rt.id);h.textContent='🏁 '+r.rt.name+' · '+fmt(r.t)+' · gate '+(r.i+1)+'/'+r.rt.cps.length+(b?' · best '+fmt(b):'')+' · '+Math.round(Math.hypot(c.x-r.rt.cps[r.i].x,c.z-r.rt.cps[r.i].z))+' m';
+    for(const g of r.gates)g.rotation.y+=0;
+  }
+  function onNet(m){if(m.ev==='start')hud.toast('🏁 '+(m.name||'Someone')+' started '+m.race+'!',2);else if(m.ev==='finish')hud.toast('🏁 '+(m.name||'Someone')+' finished '+m.race+' in '+fmt(m.t),3);}
+  return {tick,onNet,R,start,stop,get racing(){return !!R.run;}};
+})();
+window.gcaRace=gcaRace;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -48993,6 +49069,7 @@ function renderFrame(dt) {
   try{gcaReplay.tick();}catch(e){console.warn('GCA replay:',e);}   // v1.0.37
   try{gcaSkate.tick();gcaSkate.frame(dt,vis,facing);}catch(e){console.warn('GCA skate:',e);}   // v1.0.38
   try{gcaBike.tick();gcaBike.frame(dt,vis,facing);}catch(e){console.warn('GCA bike:',e);}   // v1.0.47
+  try{gcaRace.tick(dt);}catch(e){console.warn('GCA race:',e);}   // v1.0.48
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30

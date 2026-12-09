@@ -1,3 +1,12 @@
+## 2026-12-09 10:55 ET · Claude · GCA V1 v1.0.48: street racing
+
+- **Two races**, each with a checkered start pad on the road and a sign showing your best time:
+  - **The Loop:** all the way round the highway loop, 17 gates. Par 1:35, $250 for beating it.
+  - **Route 73 Sprint:** from downtown over the bridge to Kokomo Beach, 6 gates. Par 0:26, $120 for beating it.
+- **How to race:** drive any car onto a start pad and stop. After 3-2-1-GO, drive through the glowing gates in order. The next gate is bright and the one after it is grey, and the last one is gold. A timer at the top shows your time, which gate you're on, your best time and how far away the next gate is. Finishing pays 20% of the prize even if you miss par, and your best time is saved. Getting out of the car ends the race.
+- **Multiplayer:** everyone in your game sees when you start a race and what time you finish in.
+- Tested headless with these website files served locally: both races build from the map's road data. A race starts on the pad, the gates clear in order, and finishing pays out and saves a best time. No console errors. Not tested: driving a whole race at full frame rate.
+- Rollback revision: `bb59592`
 ## 2026-12-09 10:52 ET · Claude · GCA V1 v1.0.47: bikes
 
 - **A BMX bike, anywhere:** press Shift+Y or the new 🚲 button to pull out a bike, and press it again to put it away. Right-click the 🚲 button for another colour (seven to pick from).
