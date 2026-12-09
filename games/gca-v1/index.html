@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.29</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.30</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33304,7 +33304,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.29';   // v1.0.29: hold-ups, pickpocketing, limbs, headless walkers, punches from the start
+const VERSION = '1.0.30';   // v1.0.30: old people, fishing license, night ghouls
+// was 1.0.29: hold-ups, pickpocketing, limbs, headless walkers, punches from the start
 // was 1.0.28: phones upright and sideways
 // was 1.0.27: street lights and car lights at night
 // was 1.0.26: City Pack cars everywhere, police siren switch, cop uniform disguise
@@ -38141,6 +38142,42 @@ const gcaNightLights = (() => {
   };
   return api;
 })();
+// v1.0.30 (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): at night in Glitch City
+// Looting Legends' ghouls (its model, assets/creatures/ghoul.glb, and its Ghoul stats) come out: up to 4 at a time (6 after
+// midnight), rising 22-40 m away, usually behind you. They hunt you like any monster. At dawn the ones out of sight crumble away.
+const gcaGhouls = (() => {
+  const live = [];let clock = 3, wasNight = false, failed = false;
+  const inCity = () => !!(world && world.gcaRoads && world.gcaRoads.length);
+  function cleanup() { for (let i = live.length - 1; i >= 0; i--) { const r = live[i]; if (!creatures.list.includes(r) || r.dead) live.splice(i, 1); } }
+  async function rise() {
+    const back = (typeof rig !== 'undefined' ? rig.yaw : ctrl.facing) + Math.PI;
+    for (let i = 0; i < 12; i++) {
+      const a = back + (Math.random() - .5) * 2.6, d = 22 + Math.random() * 18, x = ctrl.pos.x + Math.sin(a) * d, z = ctrl.pos.z + Math.cos(a) * d;
+      const y = cityPedestrians.safe(x, z, ctrl.pos.y); if (y === null || Math.abs(y - ctrl.pos.y) > 6) continue;
+      const r = await creatures.spawn('Ghoul', x, z, Math.atan2(ctrl.pos.x - x, ctrl.pos.z - z));
+      if (r) { r.nightGhoul = true; live.push(r); try { blood.spray(new THREE.Vector3(x, y + .2, z), 6, .5, 0, 'blood', false); } catch (_) {} }
+      return r;
+    }
+    return null;
+  }
+  function tick(dt) {
+    if (failed || !hud.started || !inCity() || health.dead) return;
+    cleanup();
+    const k = gcaNightLights.nightK(), night = k > .85;
+    if (night && !wasNight) { try { hud.toast('Night has fallen. The ghouls are rising...', 3); } catch (_) {} clock = 4; }
+    wasNight = night;
+    if (!night) {   // daylight: ghouls nobody is looking at crumble
+      for (const r of [...live]) { if (r.compiling) continue;   // never while its shaders are still compiling (three would throw)
+        const d = Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z); if (d > 18 || k < .2) { creatures.despawn(r); live.splice(live.indexOf(r), 1); } }
+      return;
+    }
+    const h = typeof sky !== 'undefined' ? sky.hour : 22, cap = h < 5 ? 6 : 4;
+    for (const r of [...live]) if (!r.compiling && Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) > 90) { creatures.despawn(r); live.splice(live.indexOf(r), 1); }
+    clock -= dt;
+    if (clock <= 0 && live.length < cap) { clock = 6 + Math.random() * 6; rise().catch((e) => { failed = true; console.warn('GCA ghouls:', e); }); }
+  }
+  return { tick, live, rise, get failed() { return failed; } };
+})();
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
@@ -42900,13 +42937,22 @@ const cityPedestrians = (() => {
       for(const m of [].concat(o.material))if(m.color)m.color.set(color);
       o.castShadow=false;o.receiveShadow=true;
     }});
-    hair(model,pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),pick(hairColors),template.height);
+    // v1.0.30 (owner: "there needs to be old men and old woman pedestrians"): about 1 in 5 is old: white or grey hair, a little
+    // shorter, a slow shuffle and a walking cane
+    const elder=Math.random()<.2;
+    if(elder){model.scale.y*=.93;}
+    hair(model,elder?pick(female?['bob','curly','short']:['bald','short','swept']):pick(female?['bob','long','pony','curly','swept']:['bald','bald','swept','short','curly','pony']),elder?pick(['#ececec','#d6d6d2','#b8b8b4','#9c9c98']):pick(hairColors),template.height);
+    if(elder){const hand=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('hand.R'))||model.getObjectByName('hand.R');
+      if(hand){const cane=new THREE.Group(),wm=new THREE.MeshStandardMaterial({color:0x5a3a1e,roughness:.6});
+        const stick=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.8,8),wm);stick.position.y=-.36;cane.add(stick);
+        const hook=new THREE.Mesh(new THREE.TorusGeometry(.05,.014,6,12,Math.PI),wm);hook.position.set(.05,.04,0);cane.add(hook);
+        model.updateMatrixWorld(true);const ws=hand.getWorldScale(new THREE.Vector3());cane.scale.set(1/ws.x,1/ws.y,1/ws.z);hand.add(cane);}}
     const mixer=new THREE.AnimationMixer(model),idle=template.clips.idle&&mixer.clipAction(template.clips.idle),walk=template.clips.walk&&mixer.clipAction(template.clips.walk);
     if(idle)idle.play().setEffectiveWeight(1);if(walk){walk.play().setEffectiveWeight(0);walk.time=Math.random()*walk.getClip().duration;}
     const anim={};
     for(const n of ['run','guard','kick','hit','die'])if(template.clips[n]){anim[n]=mixer.clipAction(template.clips[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     const yaw=Math.random()*6.28;root.position.set(loc.x,loc.y,loc.z);root.rotation.y=yaw;areaGroup.add(root);
-    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,timer:.4+Math.random()*3,speed:.7+Math.random()*.55,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
     // v1.0.19 (owner: "give the people walking around a little more health so it takes a bit to beat someone up"): 75-110 HP (was 30-49),
     // about 2.3x the punches. 55% fighters (was 45%).
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
@@ -42974,7 +43020,18 @@ const cityPedestrians = (() => {
     else{p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.25?'fight':'flee';p.alert=12;p.pause=0;playOnce(p,'hit');}
     for(const other of people)if(other!==p&&!other.dead&&other.mode==='wander'&&Math.hypot(other.x-p.x,other.z-p.z)<6){other.mode='flee';other.alert=5;other.pause=0;}
     if(src)try{gcaPolice.onPedHurt(p,src,p.dead);}catch(e){console.warn('GCA police (hit):',e);}   // v1.0.22
+    if(p.dead&&src==='car'&&p.elder&&!p.elderJoke){p.elderJoke=true;elderJoke(p);}   // v1.0.30
     return true;
+  }
+  // v1.0.30 (owner: "it says 'extra points!' when you run them over. Or makes a joke about not having to pay their social security
+  // anymore"): running over an old person shows a big gag line and pays 25 bucks of "extra points"
+  const ELDER_JOKES=['EXTRA POINTS!','+25 SENIOR BONUS!',"One less Social Security check!","Pension fund says thanks!","Retirement: fast-tracked!",
+    "Early checkout from the nursing home!","Bingo night is one short!","Medicare saves a bundle!","Grandpa never saw it coming!","That's what the cane was for!"];
+  function elderJoke(p){
+    const line=pick(ELDER_JOKES);
+    try{spellFx.text({x:p.x,y:p.y+p.height+.6,z:p.z},line,'#ffd24a',{h:.34,life:2.6});}catch(_){}
+    try{hud.toast(line,2.2);}catch(_){}
+    try{gcaBucks.add(25,null);}catch(_){}
   }
   // v1.0.19: a burp or fart within 6 m: most people run off, about one in four takes offence and comes at you (the same fight AI as a punch)
   const OFFEND_RANGE=6, OFFEND_FIGHT=.25;
@@ -44143,7 +44200,7 @@ const gcaPolice=(()=>{
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
     attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150},
-    resist:{min:2,heat:1.5,say:'Resisting arrest'}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
+    resist:{min:2,heat:1.5,say:'Resisting arrest'}, fishing:{min:1,heat:.5,say:'Fishing without a license',fine:150}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
   };
   const HEAT=[0,.5,4,10,20,34,55];
   const MAXSTARS=6;
@@ -44710,9 +44767,10 @@ const gcaPolice=(()=>{
     }
   }
   function payTicket(){
-    const k=S.ticket;if(!k)return;
+    const k=S.ticket;if(!k)return;const fishWhy=/fishing/i.test(S.fineWhy||'');   // v1.0.30
     if(!gcaBucks.spend(k.fine)){goWith();return;}
     endTicket(true);if(!k.cop.car)say(k.cop,pick(['Have a nice day.','Don\'t let me catch you again.','Move along.']),'#c8f28a');
+    if(fishWhy){settings.data.gcaFishLicense=true;try{settings.save();}catch(_){}setTimeout(()=>{try{hud.toast('You got a fishing license with the ticket. Fish away.',2.6);}catch(_){}},2700);}   // v1.0.30
     try{hud.toast(`You paid the ${k.fine} buck ticket. You have ${gcaBucks.get()} bucks.`,2.6);}catch(_){}
     log('ticket paid');setLevel(0);
   }
@@ -45238,6 +45296,11 @@ const gcaPolice=(()=>{
           if(p.mode!=='holdup'&&d>=14){p.mode='flee';p.alert=Math.max(p.alert||0,8);p.pause=0;}crime('aim',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:3});break;}
       }
       if(vehicles.takeover&&!S.jack){S.jack=true;crime('carjack',null,{throttle:5});}else if(!vehicles.takeover)S.jack=false;
+      // v1.0.30 (owner: "fishing is in the game but cops will try to arrest you if they see you because you don't have a fishing
+      // license"): a cop who sees you with the rod out books you (a 150 buck ticket; can't pay, you're arrested). Paying it
+      // gets you a fishing license, and then they let you fish.
+      if(fishing.mode&&!settings.data.gcaFishLicense&&!health.dead&&!S.busted){const c=cops.find(p=>!p.dead&&!p.rag&&copSees(p));
+        if(c){if(warnT<=0){warnT=6;try{spellFx.text({x:c.x,y:c.y+c.height+.3,z:c.z},'Got a fishing license?','#9fd0ff',{h:.2});}catch(_){}}crime('fishing',null,{throttle:8});}}
       // seen or not: the search area and losing the stars
       if(S.level>0&&!S.busted&&!health.dead){
         const seer=anyCopSees(true);
@@ -45752,6 +45815,7 @@ function renderFrame(dt) {
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
+  try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
   try { gcaNightLights.tick(dt); } catch (e) { if (!gcaNightLights.failed) console.warn('GCA night lights:', e); gcaNightLights.failed = true; }   // v1.0.27
   M('bucks'); gcaBucks.tick(dt);   // v1.0.24: the money counter, cash on the ground, robberies
   M('build.update'); build.update(dt, ctrl.pos);
@@ -45826,7 +45890,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaLob() { return gcaLob; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
