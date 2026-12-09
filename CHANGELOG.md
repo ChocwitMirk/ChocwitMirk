@@ -24,6 +24,17 @@
 
 # Changelog
 
+## 2026-12-09 00:45 ET · Claude · GCA V1 v1.0.29: hold-ups, pickpocketing, shooting off limbs, punches that throw people
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.29** (was v1.0.28). Fifth section of the big update.
+  - **Hold-ups** (owner: "aiming your gun at people makes them put their hands in the air and shake until random items or money fall out of their pockets"): point any gun at someone within 14 m and they put their hands up and shake. Keep it on them for about 2 seconds and cash falls out of their pockets (usually 10 to 80 bucks, sometimes 120 to 400, sometimes a second small pile). Then most fighters come at you and most others run. Look away for over a second before that and they run. It counts as a robbery (2 stars if a cop or a witness sees it).
+  - **Pickpocketing**: walk (don't run) up behind someone who is just walking about and Interact: "Pickpocket". 3 times in 4 you lift 5 to 60 bucks (sometimes up to 250). Otherwise they catch you: they shout "Thief!", fight or run, and it's a small crime. Each person can be tried once.
+  - **Shooting off arms and legs** (owner: "shooting arms legs etc off people should be a thing"): a bullet that hits an arm or a leg can take it off: about half the time with a sniper rifle, hunting rifle, Desert Eagle or a shotgun up close, about 1 in 7 with other guns, more often on a killing shot. The limb flies off, bounces and lies on the ground for 40 s. Someone who loses an arm runs, bleeding. Someone who loses a leg goes down and bleeds out.
+  - **Headless walkers** (owner: "when sniping someone their head blows off but they keep walking? In very very rare situations that should happen but they shouldn't count as dead yet"): 1 head shot in 30 leaves the person stumbling about headless for 4 to 8 s with blood pumping from the neck. They are not dead (and not a kill) until they drop. Every other head shot kills on the spot.
+  - **Punches throw people from the start** (owner: "punches need to send people flying depending on your fist fighting skill"): the knockback now starts at the starting skill (10) instead of 20. From 10 to 21 the shove and stun grow with the skill, from 22 people are thrown as a ragdoll (further as the skill grows), and from 40 it's like a car hit them, with the 1 in 20 explosion.
+- Tested headless (software rendering) with these website files served locally: aiming at a person puts their hands up and drops cash after 2.2 s of game time; an arm shot with a big gun takes the arm off; a headless walker stays alive and walking; pickpocketing from behind offers the action and a failed try makes them run. No console errors. Not tested: real play on a GPU, mobile.
+- Rollback revision: `276cfb3` (main before this release).
+
 ## 2026-12-09 00:20 ET · Claude · GCA V1 v1.0.28: playable on phones upright and sideways
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.28** (was v1.0.27). Fourth section of the big update.

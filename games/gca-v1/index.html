@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.28</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.29</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33304,7 +33304,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.28';   // v1.0.28: phones upright and sideways
+const VERSION = '1.0.29';   // v1.0.29: hold-ups, pickpocketing, limbs, headless walkers, punches from the start
+// was 1.0.28: phones upright and sideways
 // was 1.0.27: street lights and car lights at night
 // was 1.0.26: City Pack cars everywhere, police siren switch, cop uniform disguise
 // was 1.0.25: explosion freeze fix, tougher cars, bouncing grenades with a wind-up throw, LL starter outfit
@@ -37906,9 +37907,11 @@ function cityAttack(){
     if(t.dead)return;
     if(people.includes(t)){
       if(!t.root.parent)return;
+      if(pop&&Math.random()<1/30&&cityPedestrians.headless(t)){blood.spray(pos,18,1,Math.atan2(dir.x,dir.z),'blood',true);return;}   // v1.0.29: rarely, they walk on headless
       cityPedestrians.hit(t,pop?t.hp:dmg,'gun');
       blood.spray(pos,pop?18:pellets>1?3:7,pop?1:.5,Math.atan2(dir.x,dir.z),'blood',pop);
       if(pop)t.headGone=true;
+      else{try{const big=/sniper|huntrifle|magnum/.test(G&&G.cls||'')||cityEquipped==='desert-eagle'||(pellets>1&&pos.distanceTo(from)<8);cityPedestrians.shotPart(t,pos,dir,dmg,big);}catch(e){console.warn('GCA limbs:',e);}}   // v1.0.29
     }else damageCreature(t,dmg,{element:'physical'},.3);
   };
   for(let i=0;i<pellets;i++){
@@ -41197,7 +41200,8 @@ function regrowPlants() {
 function interaction() {
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
   { const tk = gcaPolice.interaction(); if (tk) return tk; }   // v1.0.24: pay the 1-star ticket
-  { const rb = gcaBucks.interaction(); if (rb) return rb; }    // v1.0.24: rob a bank or the gas station
+  { const rb = gcaBucks.interaction(); if (rb) return rb; }
+  { const pp = cityPedestrians.pickInteraction(); if (pp) return pp; }   // v1.0.29: pickpocket    // v1.0.24: rob a bank or the gas station
   { const pp = gcaCritters.interaction(ctrl.pos); if (pp) return pp; }   // v1.0.22: Pick up poop
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -43009,7 +43013,9 @@ const cityPedestrians = (() => {
   //  · 50+: thrown like a car hit them (14-18 m/s, high), down for 6-9 s, and 1 hit in 20 they explode (1.0.21's top-speed
   //    car burst, with a fireball and a bang).
   //  Kicks and knees count (they train fist fighting too). The damage is the punch's own; a killing blow throws them all the same.
-  const PUNCH={shove:20,fly:30,car:50,boomChance:1/20};
+  // v1.0.29 (owner: "punches need to send people flying depending on your fist fighting skill"): it starts at the starting skill
+  // (10) now: 10-21 a shove back and a stun that grow with the skill, 22-39 thrown as a ragdoll, 40+ like a car hit them.
+  const PUNCH={shove:10,fly:22,car:40,boomChance:1/20};
   const dizzyTex=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#ffe066';g.strokeStyle='#5a3d00';g.lineWidth=3;
     g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?12:28;g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r);}g.closePath();g.fill();g.stroke();t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};})();
   function dizzy(p,on){
@@ -43031,7 +43037,7 @@ const cityPedestrians = (() => {
     }
     if(fs>=PUNCH.fly){
       const car=fs>=PUNCH.car,lethal=p.hp-dmg<=0;
-      const sp=car?14+Math.random()*4:9+Math.min(4,(fs-PUNCH.fly)*.2)+Math.random()*1.5,lift=car?5.5+Math.random()*2:2.6+Math.random()*1.4;
+      const sp=car?14+Math.min(6,(fs-PUNCH.car)*.15)+Math.random()*4:8+Math.min(5,(fs-PUNCH.fly)*.3)+Math.random()*1.5,lift=car?5.5+Math.random()*2:2.6+Math.random()*1.4;
       p.ragSrc='melee';
       if(!lethal){p.hp-=dmg;try{gcaPolice.onPedHurt(p,'melee',false);}catch(_){}for(const o of people)if(o!==p&&!o.dead&&o.mode==='wander'&&Math.hypot(o.x-p.x,o.z-p.z)<10){o.mode='flee';o.alert=6;o.pause=0;}}
       dizzy(p,false);p.shove=null;p.stun=0;
@@ -43045,8 +43051,8 @@ const cityPedestrians = (() => {
     if(!hit(p,dmg,'melee'))return false;
     txt(String(dmg));
     if(p.dead)return true;
-    const k=Math.min(1,(fs-PUNCH.shove)/10);
-    p.shove={vx:dx*(3.2+2*k),vz:dz*(3.2+2*k),t:.28};
+    const k=Math.min(1,(fs-PUNCH.shove)/(PUNCH.fly-PUNCH.shove));
+    p.shove={vx:dx*(2.6+3.4*k),vz:dz*(2.6+3.4*k),t:.28+.1*k};
     p.stun=Math.max(p.stun||0,.8+.7*k+(move.heavy?.3:0));p.react=Math.max(p.react,p.stun);p.attackTime=0;
     if(p.anim.hit)playOnce(p,'hit');
     dizzy(p,true);
@@ -43311,6 +43317,160 @@ const cityPedestrians = (() => {
     startBody(p,dx*4.2,dz*4.2,null,false,lethal);
     if(p.rag){p.koFor=lethal?Infinity:3+Math.random()*2;p.downFor=0;}
   }
+  // ---- v1.0.29: body parts (bone lookups work on the cloned, name-sanitised rigs)
+  const BN=(m,n)=>m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n))||m.getObjectByName(n);
+  function bonesOf(p){if(p._b)return p._b;const m=p.model;const b={};
+    for(const [k,n] of [['uaL','upper_arm.L'],['uaR','upper_arm.R'],['faL','forearm.L'],['faR','forearm.R'],['hL','hand.L'],['hR','hand.R'],['thL','thigh.L'],['thR','thigh.R'],['shL','shin.L'],['shR','shin.R'],['ftL','foot.L'],['ftR','foot.R'],['sp','spine'],['ch','spine.003']])b[k]=BN(m,n)||null;
+    return p._b=b;}
+  const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_w=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion();
+  // turn a bone (in world space) so the line to its child points along 'want'
+  function pointBone(bone,child,want){
+    if(!bone||!child||!bone.parent)return;
+    bone.getWorldPosition(_a);child.getWorldPosition(_b);_c.subVectors(_b,_a);if(_c.lengthSq()<1e-8)return;_c.normalize();
+    _q1.setFromUnitVectors(_c,want);bone.getWorldQuaternion(_q2);_q2.premultiply(_q1);
+    bone.parent.getWorldQuaternion(_q3);bone.quaternion.copy(_q3.invert().multiply(_q2));bone.updateMatrixWorld(true);
+  }
+  // hands in the air, shaking (owner: "makes them put their hands in the air and shake")
+  function handsUp(p,t){
+    const B=bonesOf(p);p.root.updateMatrixWorld(true);
+    const cx=p.x,cz=p.z;
+    for(const [ua,fa,h,ph] of [[B.uaL,B.faL,B.hL,0],[B.uaR,B.faR,B.hR,1.7]]){
+      if(!ua||!fa)continue;ua.getWorldPosition(_a);
+      const ox=_a.x-cx,oz=_a.z-cz,ol=Math.hypot(ox,oz)||1;
+      const sh=Math.sin(t*38+ph)*.06+Math.sin(t*23+ph*2)*.04;
+      _w.set(ox/ol*.95+sh,.32,oz/ol*.95-sh).normalize();pointBone(ua,fa,_w);
+      if(h){_w.set(ox/ol*.12-sh,1,oz/ol*.12+sh).normalize();pointBone(fa,h,_w);}
+    }
+  }
+  function say(p,t,c){try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},t,c||'#ffe08a',{h:.2});}catch(_){}}
+  // who the player's gun points at (any gun out on foot; within 14 m and about 11 degrees of the camera's aim)
+  let aimed=null;
+  function findAimed(px,pz){
+    aimed=null;
+    if(vehicles.driving||health.dead||typeof cityEquipped!=='string'||!cityEquipped||!GCA_GUN[cityEquipped])return;
+    const dir=camera.getWorldDirection(_c),ya=Math.atan2(dir.x,dir.z);let best=.2;
+    for(const p of people){if(p.cop||p.dead||p.rag||p.extracting||p.mode==='headless')continue;const dx=p.x-px,dz=p.z-pz,d=Math.hypot(dx,dz);if(d>14||d<.6)continue;
+      const a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-ya),Math.cos(Math.atan2(dx,dz)-ya)));if(a<best){best=a;aimed=p;}}
+  }
+  // v1.0.29 (owner: "aiming your gun at people makes them put their hands in the air and shake until random items or money fall
+  // out of their pockets. They either run or attack you after getting robbed"): keep the gun on them 2.2 s and their pockets
+  // empty (cash, sometimes a lot). Then fighters (about 4 in 10) come at you, the rest run. Look away for over a second first
+  // and they run. A robbery is a crime (2 stars if it's seen or reported).
+  function holdupTick(p,dt,d){
+    if(p.mode!=='holdup'){
+      if(aimed!==p||p.robbed||p.mode==='fight'||p.mode==='headless'||p.stun>0)return false;
+      p.mode='holdup';p.holdT=0;p.lostAim=0;p.after=0;p.alert=99;p.pause=0;if(p.attackTime){p.attackTime=0;p.anim[p.swing]?.stop();}
+      say(p,pick(["Don't shoot!",'Take it, take it!','Please!','OK OK OK!']));
+    }
+    if(aimed===p){p.holdT+=dt;p.lostAim=0;}else p.lostAim+=dt;
+    p.yaw+=Math.atan2(Math.sin(Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z)-p.yaw),Math.cos(Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z)-p.yaw))*Math.min(1,dt*6);
+    if(!p.robbed&&p.holdT>=2.2){
+      p.robbed=true;const n=Math.random()<.15?Math.round(120+Math.random()*280):Math.round(10+Math.random()*70);
+      const a=p.yaw+Math.PI*.5;try{gcaBucks.drop(p.x+Math.sin(a)*.45,p.y,p.z+Math.cos(a)*.45,n);}catch(_){}
+      if(Math.random()<.45){const a2=p.yaw-Math.PI*.5;try{gcaBucks.drop(p.x+Math.sin(a2)*.45,p.y,p.z+Math.cos(a2)*.45,Math.round(5+Math.random()*25));}catch(_){}}
+      say(p,pick(["That's all I've got!",'Here! Here!','Just take it!']),'#9be07a');
+      try{gcaPolice.crime('holdup',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:2});}catch(_){}
+    }
+    if(p.robbed)p.after+=dt;
+    if((p.robbed&&p.after>.9)||(!p.robbed&&p.lostAim>1.2)){
+      const mad=p.robbed&&(p.personality==='fighter'?Math.random()<.7:Math.random()<.15);
+      p.mode=mad?'fight':'flee';p.alert=mad?14:10;p.pause=0;if(mad)say(p,'You picked the wrong guy!','#ff8a6a');
+      return false;
+    }
+    for(const a of [p.walk,p.anim.run,p.anim.guard,p.anim.hit])if(a)a.setEffectiveWeight(0);
+    if(p.idle)p.idle.setEffectiveWeight(1);
+    p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
+    handsUp(p,performance.now()/1000);
+    return true;
+  }
+  // v1.0.29 (owner: "you can pick pocket people you sneak up on"): walk (don't run) up behind someone who is just walking about
+  // and Interact. 3 in 4 times you lift 5-60 bucks (sometimes more); else they catch you: a fighter comes at you, a runner
+  // flees, and it's a crime if anyone sees it. Each person can be tried once.
+  function pickInteraction(){
+    if(vehicles.driving||health.dead||!hud.started)return null;
+    if((ctrl.horizSpeed||0)>3.2)return null;
+    let best=null,bd=1.35;
+    for(const p of people){if(p.cop||p.dead||p.rag||p.extracting||p.picked||p.mode!=='wander')continue;
+      const dx=ctrl.pos.x-p.x,dz=ctrl.pos.z-p.z,d=Math.hypot(dx,dz);if(d>bd||Math.abs(ctrl.pos.y-p.y)>1)continue;
+      const behind=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-p.yaw),Math.cos(Math.atan2(dx,dz)-p.yaw)));if(behind<2.0)continue;
+      bd=d;best=p;}
+    if(!best)return null;
+    return {label:'Pickpocket',run:()=>pickpocket(best)};
+  }
+  function pickpocket(p){
+    p.picked=true;
+    if(Math.random()<.75){const n=Math.random()<.1?Math.round(80+Math.random()*170):Math.round(5+Math.random()*55);
+      try{gcaBucks.add(n,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}
+      try{const up=inv.addSkillTry&&inv.addSkillTry('distance',0);}catch(_){}
+      return;}
+    p.yaw=Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z);
+    p.mode=p.personality==='fighter'?'fight':'flee';p.alert=12;p.pause=0;
+    say(p,p.mode==='fight'?'Hey! Thief!':'Help! Thief!','#ff8a6a');
+    for(const o of people)if(o!==p&&!o.dead&&!o.cop&&o.mode==='wander'&&Math.hypot(o.x-p.x,o.z-p.z)<8){o.mode='flee';o.alert=6;o.pause=0;}
+    try{gcaPolice.crime('pickpocket',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:2});}catch(_){}
+  }
+  // v1.0.29 (owner: "shooting arms legs etc off people should be a thing"): which part a bullet hit (nearest bone line to the
+  // hit point) and, for an arm or a leg, whether it comes off: big guns (sniper, hunting rifle, magnum, shotgun up close)
+  // 55% of the time, others 15%, more on a killing shot. Lost arm: they run, bleeding. Lost leg: they go down and bleed out.
+  function segDist(P,A,B){_c.subVectors(B,A);const L=_c.lengthSq()||1;const t=Math.max(0,Math.min(1,_w.subVectors(P,A).dot(_c)/L));return _w.copy(A).addScaledVector(_c,t).distanceTo(P);}
+  function partAt(p,point){
+    const B=bonesOf(p);p.root.updateMatrixWorld(true);let best='torso',bd=Infinity;
+    const P=point.clone(),pos=(b)=>b.getWorldPosition(new THREE.Vector3());
+    for(const [k,a,e] of [['armL',B.uaL,B.hL],['armR',B.uaR,B.hR],['legL',B.thL,B.ftL],['legR',B.thR,B.ftR],['torso',B.sp,B.ch]]){
+      if(!a||!e)continue;const d=segDist(P,pos(a),pos(e))*(k==='torso'?1.6:1);if(d<bd){bd=d;best=k;}}
+    return best;
+  }
+  const limbGeo={arm:new THREE.CapsuleGeometry(.055,.42,4,8),leg:new THREE.CapsuleGeometry(.075,.6,4,8)},flyingLimbs=[];
+  function skinColor(p){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&!o.userData.clothes&&o.material&&!Array.isArray(o.material)&&o.material.color)c=o.material.color;});return c||new THREE.Color('#d2a077');}
+  function clothColor(p,part){let c=null;p.model.traverse(o=>{if(!c&&o.isMesh&&o.userData.clothes===part&&o.material&&o.material.color)c=[].concat(o.material)[0].color;});return c;}
+  function sever(p,limb,dir,point){
+    p.cuts=p.cuts||{};if(p.cuts[limb])return false;p.cuts[limb]=true;
+    const leg=limb.startsWith('leg'),g=new THREE.Group(),sc=p.height/1.72;
+    const m1=new THREE.MeshStandardMaterial({color:(leg?clothColor(p,'pants'):clothColor(p,'shirt'))||skinColor(p),roughness:.8});
+    const body=new THREE.Mesh(leg?limbGeo.leg:limbGeo.arm,m1);g.add(body);
+    const end=new THREE.Mesh(new THREE.SphereGeometry(leg?.075:.055,8,6),new THREE.MeshStandardMaterial({color:0x8a0d0d,roughness:.4}));end.position.y=(leg?.375:.265);g.add(end);
+    const tip=new THREE.Mesh(new THREE.SphereGeometry(leg?.07:.05,8,6),new THREE.MeshStandardMaterial({color:leg?0x242426:skinColor(p),roughness:.7}));tip.position.y=-(leg?.36:.25);g.add(tip);
+    g.scale.setScalar(sc);g.position.copy(point);g.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);areaGroup.add(g);
+    flyingLimbs.push({g,v:new THREE.Vector3(dir.x*4+(Math.random()-.5)*2,2.5+Math.random()*2.5,dir.z*4+(Math.random()-.5)*2),spin:new THREE.Vector3(Math.random()*12-6,Math.random()*12-6,Math.random()*12-6),t:0,rest:false});
+    if(flyingLimbs.length>16){const o=flyingLimbs.shift();o.g.removeFromParent();}
+    try{blood.spray(point,22,1,Math.atan2(dir.x,dir.z),'blood',true);}catch(_){}
+    return true;
+  }
+  function limbTick(dt){
+    for(let i=flyingLimbs.length-1;i>=0;i--){const L=flyingLimbs[i];L.t+=dt;
+      if(!L.rest){L.v.y-=9.8*dt;L.g.position.addScaledVector(L.v,dt);L.g.rotation.x+=L.spin.x*dt;L.g.rotation.y+=L.spin.y*dt;L.g.rotation.z+=L.spin.z*dt;
+        const y=safe(L.g.position.x,L.g.position.z,L.g.position.y+.5);if(y!==null&&L.g.position.y<=y+.06){L.g.position.y=y+.06;if(Math.abs(L.v.y)>2.5){L.v.y*=-.3;L.v.x*=.5;L.v.z*=.5;L.spin.multiplyScalar(.5);}else{L.rest=true;L.g.rotation.x=Math.PI/2;}}}
+      if(L.t>40){L.g.removeFromParent();flyingLimbs.splice(i,1);}}
+  }
+  // the gun code calls this for every bullet that hits a person (after the damage). Returns the part hit.
+  function shotPart(p,point,dir,dmg,big){
+    if(!p||!p.model)return 'none';
+    const part=partAt(p,point);if(part==='torso')return part;
+    const chance=(big?.55:.15)+(p.dead?.25:0);
+    if(Math.random()>=chance)return part;
+    if(!sever(p,part,dir,point))return part;
+    if(p.dead||p.cop)return part+' off';
+    if(part.startsWith('arm')){p.mode='flee';p.alert=20;p.pause=0;p.bleed=Math.max(p.bleed||0,18);say(p,pick(['MY ARM!','AAAH!','Not the arm!']),'#ff6a5a');}
+    else{p.bleed=5+Math.random()*3;say(p,pick(['MY LEG!','AAAAH!']),'#ff6a5a');try{startBody(p,dir.x*2.2,dir.z*2.2,null,false,false);if(p.rag){p.koFor=Infinity;p.downFor=0;}}catch(_){}}
+    return part+' off';
+  }
+  // v1.0.29 (owner: "when sniping someone their head blows off but they keep walking? In very very rare situations that should
+  // happen but they shouldn't count as dead yet"): 1 head shot in 30 leaves them walking about headless for 4-8 s, blood pumping
+  // from the neck, not dead (and not a kill) until they drop. Every other head shot kills them on the spot, as before.
+  function headless(p){if(p.dead||p.cop)return false;p.headGone=true;p.mode='headless';p.alert=999;p.pause=0;p.headlessT=4+Math.random()*4;p.goal=p.yaw;p.attackTime=0;return true;}
+  function partsTick(dt){
+    const t=performance.now()/1000;
+    for(const p of people){
+      if(p.headGone&&p.headBone)p.headBone.scale.setScalar(.001);
+      if(p.cuts){const B=bonesOf(p);for(const k of Object.keys(p.cuts)){const b=B[{armL:'uaL',armR:'uaR',legL:'thL',legR:'thR'}[k]];if(b)b.scale.setScalar(.001);}}
+      if(p.dead)continue;
+      if(p.mode==='headless'){p.headlessT-=dt;if((p.spurt=(p.spurt||0)-dt)<=0){p.spurt=.18;try{blood.spray(new THREE.Vector3(p.x,p.y+p.height*.8,p.z),3,.6,Math.random()*6.28,'blood',false);}catch(_){}}
+        if(p.headlessT<=0){p.mode='down';hit(p,p.hp+1,'gun');}}
+      if(p.bleed>0){p.bleed-=dt;if((p.drip=(p.drip||0)-dt)<=0){p.drip=.35;try{blood.spray(new THREE.Vector3(p.x,p.y+.6,p.z),2,.35,Math.random()*6.28,'blood',false);}catch(_){}}
+        if(p.bleed<=0&&(p.rag||p.cuts&&(p.cuts.legL||p.cuts.legR)))hit(p,p.hp+1,'gun');}
+    }
+    limbTick(dt);
+  }
   function tick(dt,px,pz){
     if(failed||!hud.started||!hero.loaded||dt<=0)return;
     if(activeWorld!==world){reset();activeWorld=world;}
@@ -43322,6 +43482,7 @@ const cityPedestrians = (() => {
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
+    findAimed(px,pz);   // v1.0.29
     for(const p of people){
       const d=Math.hypot(p.x-px,p.z-pz);p.root.visible=d<(p.cop?95:40);if(!p.root.visible)continue;
 
@@ -43340,6 +43501,7 @@ const cityPedestrians = (() => {
         p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;continue;}
       if(p.dead){p.downFor=(p.downFor||0)+dt;p.mixer.update(dt);if(p.headGone && p.headBone)p.headBone.scale.setScalar(.001);if(p.downFor>14){p.root.visible=false;}continue;}
       if(p.cop)continue;   // v1.0.22: gcaPolice moves and animates the cops
+      if(holdupTick(p,dt,d))continue;   // v1.0.29: hands up
       p.timer-=dt;p.cooldown=Math.max(0,p.cooldown-dt);p.react=Math.max(0,p.react-dt);p.detour=Math.max(0,(p.detour||0)-dt);
       if(p.alert>0){p.alert-=dt;if(p.alert<=0&&p.mode!=='wander'){p.mode='wander';p.attackTime=0;if(p.anim[p.swing])p.anim[p.swing].stop();}}
       // Predict closest approach and sidestep the travel path. Remember the threat
@@ -43373,6 +43535,7 @@ const cityPedestrians = (() => {
         if(!p.detour)p.goal=p.escape;
         if(p.attackTime){p.attackTime=0;p.anim[p.swing]?.stop();}
       }
+      else if(p.mode==='headless'){if(p.timer<=0){p.goal=p.yaw+(Math.random()-.5)*2.4;p.timer=.5+Math.random();}}   // v1.0.29: stumbling about
       else if(p.mode==='flee'){if(!p.detour)p.goal=Math.atan2(p.x-px,p.z-pz);if(d>25){p.mode='wander';p.alert=0;}}
       else if(p.mode==='fight'){if(!p.detour)p.goal=Math.atan2(px-p.x,pz-p.z);if(d>19||health.dead||(vehicles.driving&&(!p.driverGrudge||Math.abs(vehicles.driving.speed)>3))){p.mode='flee';p.alert=5;p.attackTime=0;if(p.anim[p.swing])p.anim[p.swing].stop();}}
       else if(p.timer<=0){
@@ -43406,8 +43569,9 @@ const cityPedestrians = (() => {
       if(p.idle)p.idle.setEffectiveWeight(busy||p.mode==='fight'?0:1-p.weight);
       p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
     }
+    partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,pickInteraction,shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -43979,7 +44143,7 @@ const gcaPolice=(()=>{
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
     attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150},
-    resist:{min:2,heat:1.5,say:'Resisting arrest'}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
+    resist:{min:2,heat:1.5,say:'Resisting arrest'}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
   };
   const HEAT=[0,.5,4,10,20,34,55];
   const MAXSTARS=6;
@@ -45071,7 +45235,7 @@ const gcaPolice=(()=>{
         aimClock=.4;const dir=camera.getWorldDirection(v1);
         for(const p of cityPedestrians.people){if(p.cop||p.dead||p.rag)continue;const dx=p.x-ctrl.pos.x,dz=p.z-ctrl.pos.z,d=Math.hypot(dx,dz);if(d>25||d<.5)continue;
           const a=Math.abs(wrapA(Math.atan2(dx,dz)-Math.atan2(dir.x,dir.z)));if(a>.16)continue;
-          p.mode='flee';p.alert=Math.max(p.alert||0,8);p.pause=0;crime('aim',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:3});break;}
+          if(p.mode!=='holdup'&&d>=14){p.mode='flee';p.alert=Math.max(p.alert||0,8);p.pause=0;}crime('aim',{x:p.x,y:p.y,z:p.z},{victim:p,throttle:3});break;}
       }
       if(vehicles.takeover&&!S.jack){S.jack=true;crime('carjack',null,{throttle:5});}else if(!vehicles.takeover)S.jack=false;
       // seen or not: the search area and losing the stars
@@ -45662,7 +45826,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaLob() { return gcaLob; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
