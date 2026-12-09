@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 20:24 ET — Claude — Looting Legends v0.7.195
+
+- Looting Legends playtest v0.7.195: the Sorcerer's mantle and cape now keep the owner's original shape at one even size. The old fit stretched it wider and deeper than the model and left a square ledge across the back. The potion moves as one piece. Approved by the owner from in-game views of all four sides ("we will call this good for now"; the back may get another pass later). This finishes the Sorcerer's three pieces.
+- `games/looting-legends-playtest/index.html` → v0.7.195 (title and `VERSION`; v0.7.194 had left `VERSION` at 0.7.193). Replaced `assets/outfits/sorcerer_mantle.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `aa35f0b` (main before this release).
+
 ## 2026-12-08 19:45 ET — Claude — Looting Legends v0.7.194
 
 - Looting Legends playtest v0.7.194: deer (and the other land animals) no longer get stuck at the shoreline of the Home Island.
