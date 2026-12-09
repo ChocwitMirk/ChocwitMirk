@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-08 ~22:30 ET · Claude · GCA V1 v1.0.24: police by wanted level, punch knockback, poop throwing, easier hills, bucks, cash drops, robberies
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.24** (was v1.0.23). Keeps `noindex, nofollow`. Spells stay off.
+  - **Police by wanted level** (owner: "your wanted level needs to change how the cops treat you"):
+    - 1 star: a ticket, like Skyrim's guards. A cop walks up and names the fine, which scales with the crime (poop 25 bucks, a gun out 50, aiming at people 75, shots 100, hit and run 120, assault or a stolen car 150; crimes add up, at most 250). Interact pays it and the star goes. Can't pay: go with the officer (busted). Walking off or hitting the cop is resisting arrest: 2 stars. In a car, stop next to the cruiser to get the ticket.
+    - 2 stars: no guns. Cops run you down and beat you with fists and kicks until you limp (under 35% HP you walk slower), then arrest you. They never beat you below 15%.
+    - 3 stars: batons and tasers. The taser is Downhill Delinquents' (a yellow dart on a wire, the X-ray-skeleton shock and its synthesized zap): a hit freezes you for 2.5 s and they cuff you.
+    - 4 stars: guns out, faster cops, faster fire, backup (more cops on foot and in cruisers, radio calls), cruisers ram.
+    - 5 stars: shoot to kill (more damage and accuracy, no arrests) and a police helicopter (built in code) that circles about 22 m up with a spotlight and a door gunner. Its rotor sound is made in code. You can shoot it down.
+    - 6 stars (heat past 5 stars): the military. Soldiers in olive with helmets and rifles, olive army trucks and an army helicopter.
+  - **Punches by fist fighting level**: 20+ shoves people back and stuns them (dizzy stars, they can't hit back); 30+ throws them as a ragdoll; 50+ throws them like a car hit them, and 1 hit in 20 makes them explode (the top-speed car burst with a fireball). Cops too. Kicks and knees count.
+  - **Poop throwing works like Looting Legends' small stones**: hold attack to wind up (power bar, camera tremble when full), let go to throw (7 to 18 m/s at the camera's angle). It can skip on water and usually lands whole so you can pick it up again. Looting Legends' stone sounds are copied in.
+  - **Easier hills**: walkable slopes 33° → 52° (Glitch City's hills reach about 45°), step height 0.42 → 0.52 m, a firmer grip going downhill. Saved tunings with the old defaults are moved to the new ones.
+  - **Bucks** (owner: dollars called "bucks", GTA-style bills with a deer's head): the money counter is top left, and shops, prices and rewards say bucks. The coin icon is a green bill drawn in code. Saves keep their money (bucks use the old gold balance).
+  - **Cash drops**: anyone who dies drops a stack of bills (usually 5 to 60, sometimes 100 to 300; cops 20 to 90). Walk or drive over it to take it.
+  - **Robberies**: the 8 banks and the gas station's mini-mart. Stand by the building with a weapon out (a gun for banks) and Interact, then stay close while the bag fills. A bank takes 25 s and pays 1,500 to 4,000 bucks; its silent alarm means 3 stars at once and 4 when you finish. The gas station takes 10 s and pays 150 to 450, and the clerk calls it in (2 stars). Each place can be robbed again after 8 minutes (bank) or 4 (gas station).
+- New: `games/gca-v1/assets/sfx/stone_land_1-4.mp3`, `stone_plunk.mp3`, `stone_skip.mp3`, `stone_skip_small.mp3` (copies of Looting Legends' clips).
+- Rollback revision: `bab8bdd` (main before this release).
+
 ## 2026-12-08 21:00 ET — Claude — Baby Battle Central: Nov 28 fixes merged, change-rooms lava, pool fixes
 
 - Baby Battle Central: merged a Nov 28 Claude draft that had never been published into the Dec 2 build (`6232502`, Pool Party / Shark Attack). Nothing from Dec 1–2 was dropped.
