@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 22:45 ET — Claude (outfit refit) — Looting Legends v0.7.199: Knight cape and shoulder plates at the original model's shape
+
+- The Knight cape (KnightAddon3, armour cut away) is fitted at one even scale onto the refit base, so it hangs in the owner's long trapezoid from a gold collar instead of the short bunched cape. The shoulder plates are turned up with the levelled sleeves and keep their round layered shape (no crumpling or loose flaps). The cape's front sides sit behind the arms, and the back of the cape follows the legs so boots don't go through it. Owner-approved ("looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/knight_cape.glb`; `index.html` version → 0.7.199 only.
+- Tested headless with these website files served locally: the full Knight outfit through 11 animations from several sides; no console errors. Not tested: real play, first person.
+
 ## 2026-12-08 ~22:30 ET · Claude · GCA V1 v1.0.24: police by wanted level, punch knockback, poop throwing, easier hills, bucks, cash drops, robberies
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.24** (was v1.0.23). Keeps `noindex, nofollow`. Spells stay off.
