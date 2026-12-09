@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.25</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.26</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28800,6 +28800,14 @@ const vehicleSink = { add: null };
 // a hover car: grey struts instead of wheels, floating); they are not drawn at all, whatever map places them.
 // GCA_NO_TRAFFIC: drivable where parked, but never copied into moving traffic (the bulldozer).
 const GCA_CAR_PACKS = ['builtin_city-more-vehicles-vehicles', 'builtin_city-cartocity-vehicles'];
+// v1.0.26 (owner: "cars with no wheels need removed and remade as models closely matching the police cars. Same with everything
+// else besides the motorcycles" / "take out any cars that don't match the police car or sports car aesthetic"): every parked car
+// the map places is drawn as a City Pack car instead (the pack the black-and-white cruisers come from: the same flat low-poly style,
+// with wheels), except the sports car. Picked per spot, so a car is the same model every visit. All of these face +Z.
+const GCA_CIVIL_LIB = 'builtin_city-citypack-vehicles';
+const GCA_CIVIL = { sedan: [2, 3, 7, 16, 20, 24, 31, 33], utility: [0, 1, 22] };
+const GCA_KEEP_CARS = new Set(['builtin_city-more-vehicles-vehicles#6']);   // the sports car
+let gcaCivilInfo = null;
 const GCA_CAR_FRONT = { 'builtin_city-more-vehicles-vehicles#5': '-z' };
 const GCA_BROKEN_CARS = new Set(['builtin_city-more-vehicles-vehicles#2']);
 const GCA_NO_TRAFFIC = new Set(['builtin_city-more-vehicles-vehicles#5']);
@@ -28884,20 +28892,32 @@ async function attachLibraryObjects(world, group) {
       const cars = vehicleSink.add && info ? all.filter((o) => o.vehicle) : [];
       if (GCA_BROKEN_CARS.has(lib + '#' + part)) { for (const o of cars) all.splice(all.indexOf(o), 1); result.skippedBroken = (result.skippedBroken || 0) + cars.length; cars.length = 0; }   // v1.0.19
       for (const o of cars) {
-        const c = template(info, part);
-        if (!c) continue;
-        const descriptor=[o.name,info.roots[part]?.name,c.children[0]?.name].join(' ').toLowerCase();
-        const family=/bus|coach/.test(descriptor)?'bus':/truck|pickup|lorry|van|suv/.test(descriptor)?'utility':
+        const descriptor=[o.name,info.roots[part]?.name].join(' ').toLowerCase();
+        let family=/bus|coach/.test(descriptor)?'bus':/truck|pickup|lorry|van|suv/.test(descriptor)?'utility':
           /sport|racer|supercar|coupe/.test(descriptor)?'sport':/hatch|mini|compact|micro/.test(descriptor)?'compact':'sedan';
+        // v1.0.26: swap it for a City Pack car (see GCA_CIVIL); the sports car and anything two-wheeled stay as they are
+        let useInfo = info, usePart = part, useLib = lib, civil = false;
+        if (lib !== GCA_CIVIL_LIB && family !== 'sport' && !GCA_KEEP_CARS.has(lib + '#' + part) && !/motor|bike|scooter|moped/.test(descriptor)) {
+          if (!gcaCivilInfo) gcaCivilInfo = libraryInfo({ id: GCA_CIVIL_LIB }).catch((e) => { console.warn('GCA City Pack cars', e.message); return null; });
+          const ci = await gcaCivilInfo;
+          if (ci) {
+            family = family === 'utility' || family === 'bus' ? 'utility' : 'sedan';
+            const L = GCA_CIVIL[family], h = Math.abs(Math.round(o.position[0] * 7.31 + o.position[2] * 3.17));
+            useInfo = ci; usePart = L[h % L.length]; useLib = GCA_CIVIL_LIB; civil = true;
+          }
+        }
+        const c = template(useInfo, usePart);
+        if (!c) continue;
         const lengths={bus:9,utility:5.2,sport:4.45,compact:3.65,sedan:4.55};
-        const carId=lib+'#'+part, audited=GCA_CAR_PACKS.includes(lib);
-        const shape=carShape(c,o.front || GCA_CAR_FRONT[carId] || (audited?'+z':undefined) || (/^sports car/i.test(o.name||'')?'+z':undefined));   // v1.0.19
+        const carId=useLib+'#'+usePart, audited=GCA_CAR_PACKS.includes(lib);
+        const shape=carShape(c,civil?'+z':o.front || GCA_CAR_FRONT[carId] || (audited?'+z':undefined) || (/^sports car/i.test(o.name||'')?'+z':undefined));   // v1.0.19
         if(!Number.isFinite(shape.len)||shape.len<=.001)continue;
         const ratio=lengths[family]/shape.len;
         c.scale.multiplyScalar(ratio);
         holder.add(c);
         vehicleSink.add({obj:c,x:o.position[0],y:o.position[1],z:o.position[2],yaw:o.rotation[1]||0,
           name:o.name,family,...shape,len:shape.len*ratio,wid:shape.wid*ratio,carId,noTraffic:GCA_NO_TRAFFIC.has(carId)});
+        c.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
         result.drawn++;
       }
       const os = cars.length ? all.filter((o) => !o.vehicle) : all;
@@ -33271,7 +33291,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.25';   // v1.0.25: explosion freeze fix, tougher cars, bouncing grenades with a wind-up throw, LL starter outfit
+const VERSION = '1.0.26';   // v1.0.26: City Pack cars everywhere, police siren switch, cop uniform disguise
+// was 1.0.25: explosion freeze fix, tougher cars, bouncing grenades with a wind-up throw, LL starter outfit
 // was 1.0.24: v1.0.24: police by wanted level (1-6 stars), punch knockback, poop throw like LL stones, easier hills, bucks, cash drops, robberies
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
@@ -37096,7 +37117,8 @@ const streetSound=(()=>{
     if(brake&&!wasBraking&&!slide)play('325519',.3,'skid',2);
     if(boost&&!wasBoosting)play('376881',.32,'boost',2);
     wasDrifting=slide;wasBraking=brake;wasBoosting=boost;
-    if(!blocked&&held)play('386166',.44,'horn',1.3);
+    if(c.police&&!c.police.army){if(!blocked&&down){try{gcaPolice.toggleSiren();}catch(e){console.warn('GCA siren',e);}}}   // v1.0.26: H = siren in a police car
+    else if(!blocked&&held)play('386166',.44,'horn',1.3);
   }
   return {tick,play,stopEngine};
 })();
@@ -39390,6 +39412,11 @@ function refreshClothes() {
   if (ddp['dd-tee'] || ddp['dd-tank'] || ddp['dd-long']) delete worn.shirt;
   if (ddp['dd-pants'] || ddp['dd-shorts'] || ddp['dd-briefs']) delete worn.pants;
   if (ddp['dd-shoes']) delete worn.shoes;
+  // v1.0.26: wearing a cop's uniform (gcaPolice.wearUniform): the cops' navy shirt, vest, trousers and black shoes over everything
+  if (window.gcaUniformOn) { const parts = (() => { try { return __M["app/view/clothes.js"].EXTRA_PARTS || {}; } catch (_) { return {}; } })();
+    for (const k of Object.keys(worn)) delete worn[k]; ddp = {};
+    if (parts['dd-long'] && parts['dd-pants'] && parts['dd-shoes']) { ddp = { 'dd-long': '#1f3d8a', 'dd-pants': '#14213f', 'dd-shoes': '#111111' }; if (parts['dd-vest']) ddp['dd-vest'] = '#14213f'; }
+    else Object.assign(worn, { shirt: '#1f3d8a', pants: '#14213f', shoes: '#111111' }); }
   try { clothes.apply({ ...worn, ...ddp }, human, human); } catch (e) { console.warn('clothes', e); }
   try { if (ddWear) { ddWear.build(ddLookNow(), cosmeticAnchor, human); ddCostumeSkin(); } } catch (e) { console.warn('DD wardrobe', e); }
   try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }   // after the clothes: they can swap the body's triangles
@@ -43891,6 +43918,7 @@ const gcaPolice=(()=>{
     const lv=Math.max(S.level,C.min,starsFor(S.heat));
     if(lv<=1&&C.fine){S.fine=Math.min(T.fineCap,S.fine+C.fine);S.fineWhy=S.fineWhy&&S.fineWhy!==C.say?S.fineWhy+', '+C.say.toLowerCase():C.say;}   // v1.0.24: the ticket
     const pos=at||{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};
+    if(how==='seen'&&uniform.cover){uniform.cover=false;try{hud.toast('Your cover is blown!',2);}catch(_){}}   // v1.0.26
     if(how==='seen'){S.known={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};S.seen=true;S.seenT=now();S.evade=0;S.search={x:ctrl.pos.x,z:ctrl.pos.z};}
     else if(!S.search||S.level===0||how==='heard'){S.search={x:pos.x,z:pos.z};S.evade=Math.min(S.evade,0);}
     log('crime '+type+' ('+how+') heat '+S.heat.toFixed(1));
@@ -43901,6 +43929,7 @@ const gcaPolice=(()=>{
   function crime(type,at,opts={}){
     if(!enabled||failed||!inCity()||health.dead||S.busted)return 'off';
     const C=CRIMES[type];if(!C)return 'unknown';
+    if(uniform.cover&&(type==='brandish'||type==='stealCop'))return 'uniform';   // v1.0.26: an officer may carry a gun and drive a cruiser
     const t=now();if(t-(S.lastCrime[type]||-99)<(opts.throttle??.6))return 'throttled';S.lastCrime[type]=t;
     const pos=at||{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};
     // a victim cop always "sees" it, and so do cops who already chase you and see you
@@ -43997,10 +44026,11 @@ const gcaPolice=(()=>{
     const bridge=new THREE.Mesh(new THREE.BoxGeometry(R*.16,R*.05,R*.05),M.shade);shades.add(bridge);
     shades.position.set(0,-R*.18,R*.93);
     const holder=new THREE.Group();holder.add(g,shades);holder.position.set(0,height-.29*scale,0);holder.scale.setScalar(scale);
-    model.add(holder);model.updateMatrixWorld(true);head.attach(holder);
+    model.add(holder);model.updateMatrixWorld(true);head.attach(holder);const out=[holder];
     let chest=model.getObjectByName('spine002')||model.getObjectByName('spine.002');
     if(chest){const b=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.012,6),M.gold);b.rotation.x=Math.PI/2;
-      const hb=new THREE.Group();hb.add(b);hb.position.set(.075*scale,height*.72,.155*scale);model.add(hb);model.updateMatrixWorld(true);chest.attach(hb);}
+      const hb=new THREE.Group();hb.add(b);hb.position.set(.075*scale,height*.72,.155*scale);model.add(hb);model.updateMatrixWorld(true);chest.attach(hb);out.push(hb);}
+    return out;
   }
   // v1.0.24: a soldier's helmet (olive, with a strap), no shades
   function helmet(model,height){
@@ -44401,6 +44431,7 @@ const gcaPolice=(()=>{
   }
   function goWith(){const k=S.ticket;endTicket(null);busted(k&&!k.cop.car?k.cop:null);}
   function interaction(){
+    if(!S.ticket&&!health.dead&&!S.busted&&!vehicles.driving&&!uniform.on){const b=copBodyNear();if(b)return {label:'Take the cop\'s uniform',run:()=>takeUniform(b)};}   // v1.0.26
     const k=S.ticket;if(!k||health.dead||S.busted)return null;
     const have=gcaBucks.get();
     if(have>=k.fine)return {label:`Pay the ${k.fine} buck ticket`,run:payTicket};
@@ -44583,8 +44614,8 @@ const gcaPolice=(()=>{
   function cruiserTick(k,dt,t,idx){
     const c=k.car;
     if(!vehicles.list.includes(c)){const i=cruisers.indexOf(k);if(i>=0)cruisers.splice(i,1);return;}
-    if(c===vehicles.driving){if(k.mode!=='stolen'){k.mode='stolen';crime('stealCop',null,{throttle:5});}lights(c,false,t);return;}
-    if(k.mode==='stolen'){k.mode='leave';k.empty=true;}
+    if(c===vehicles.driving){if(k.mode!=='stolen'){k.mode='stolen';playerSiren=false;if(!uniform.on)crime('stealCop',null,{throttle:5});}lights(c,playerSiren&&!k.army,t);return;}   // v1.0.26: your siren (H)
+    if(k.mode==='stolen'){k.mode='leave';k.empty=true;playerSiren=false;lights(c,false,t);}
     if(k.mode==='patrol'){
       if(S.level>0&&Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z)<T.patrolFar){c.ambient=false;c.traffic=false;c.path=null;c.noTraffic=true;k.mode='chase';log('patrol car joins the chase');}
       else{lights(c,false,t);return;}
@@ -44759,6 +44790,26 @@ const gcaPolice=(()=>{
   }
   function footCap(){return T.footCapLv[S.level]||T.footCap;}
 
+  // v1.0.26 (owner: "cops sirens on and off when driving cop car"): H (the horn button) in a police car turns the lights and siren on and off
+  let playerSiren=false;
+  function toggleSiren(){const c=vehicles.driving;if(!c||!c.police||c.police.army)return false;playerSiren=!playerSiren;try{hud.toast(playerSiren?'Siren on (H to turn it off)':'Siren off',1.4);}catch(_){}return true;}
+  // v1.0.26 (owner: "can take cops outfit and cops won't chase you anymore if they don't see you put it on"): take the uniform off
+  // a cop who is down. If no cop (or helicopter) can see you change, the police lose you (wanted level 0) and leave you alone while
+  // you wear it. A crime a cop sees blows your cover (they know who you are again); the uniform comes off when you die or are busted.
+  const uniform={on:false,cover:false,parts:[]};
+  function copBodyNear(){let b=null,bd=1.9;for(const c of cops){if(!(c.dead||c.rag)||c.stripped||c.soldier)continue;const d=Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z);if(d<bd&&Math.abs(c.y-ctrl.pos.y)<1.5){bd=d;b=c;}}return b;}
+  function takeUniform(c){
+    c.stripped=true;const seen=anyCopSees(true);
+    wearUniform(true);uniform.cover=!seen;
+    if(seen){try{hud.toast('A cop saw you put on the uniform. It won\'t fool them.',2.6);}catch(_){}}
+    else{setLevel(0);try{hud.toast('You\'re wearing the cop\'s uniform. The police won\'t chase you unless they see you commit a crime.',3.2);}catch(_){}}
+  }
+  function wearUniform(on){
+    on=!!on;if(uniform.on===on)return;uniform.on=on;window.gcaUniformOn=on;if(!on)uniform.cover=false;
+    for(const o of uniform.parts)o.removeFromParent();uniform.parts.length=0;
+    try{refreshClothes();}catch(e){console.warn('GCA uniform clothes',e);}
+    if(on&&hero.model){try{const b=new THREE.Box3().setFromObject(hero.model),h=b.max.y-b.min.y;const got=dressHead(hero.model,h>1&&h<2.6?h:1.72);if(got)uniform.parts.push(...got);}catch(e){console.warn('GCA uniform cap',e);}}
+  }
   // ---- the siren (Web Audio, made in code): a wail far off, a yelp close in
   const siren={osc:null,osc2:null,gain:null,pan:null};
   function sirenTick(t){
@@ -44846,7 +44897,7 @@ const gcaPolice=(()=>{
     health.stunUntil=performance.now()/1000+4;ctrl.vel.x=ctrl.vel.z=0;
     try{if(vehicles.driving){vehicles.driving.vx=vehicles.driving.vz=vehicles.driving.speed=0;}}catch(_){}
     try{hero.playPreview('Calm_Idle',false,false,true);}catch(_){}
-    showBanner('Busted','',3300);sirenStop();
+    showBanner('Busted','',3300);sirenStop();wearUniform(false);
     setTimeout(()=>{
       try{
         if(vehicles.driving)vehicles.exit(true);
@@ -44860,7 +44911,7 @@ const gcaPolice=(()=>{
   }
   function onPlayerDeath(){
     if(!inCity())return;
-    S.wasted=now();log('WASTED');showBanner('Wasted','wasted',3000);sirenStop();
+    S.wasted=now();log('WASTED');showBanner('Wasted','wasted',3000);sirenStop();wearUniform(false);
     setTimeout(()=>{clearAll();},3200);
   }
   function clearAll(){
@@ -44937,6 +44988,7 @@ const gcaPolice=(()=>{
   // v1.0.24: an alarm (a robbery): the police know at once; atLeast lifts the stars to that many
   function alarm(type,at,atLeast){if(!enabled||failed||!inCity()||health.dead||S.busted)return;commit(type,at,'reported');if(atLeast&&S.level<atLeast){S.heat=Math.max(S.heat,HEAT[atLeast]);setLevel(atLeast,'Robbery');}}
   const api={tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,startTicket,payTicket,   // v1.0.24
+    toggleSiren,wearUniform,takeUniform,get uniform(){return uniform;},get playerSiren(){return playerSiren;},   // v1.0.26
     get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled){clearAll();sirenStop();}},
     get level(){return S.level;},state:S,cops,cruisers,T,CRIMES,
     setWanted(n){setLevel(n,'Debug');if(n>0){S.heat=Math.max(S.heat,HEAT[S.level]);S.seenT=now();S.search={x:ctrl.pos.x,z:ctrl.pos.z};if(n===1&&!S.fine){S.fine=100;S.fineWhy='Debug';}}return S.level;},
@@ -45486,7 +45538,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaLob() { return gcaLob; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.

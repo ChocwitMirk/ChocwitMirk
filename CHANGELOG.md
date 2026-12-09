@@ -12,6 +12,15 @@
 
 # Changelog
 
+## 2026-12-08 23:50 ET · Claude · GCA V1 v1.0.26: matching cars, police siren switch, cop uniform disguise
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.26** (was v1.0.25). Second section of the big update.
+  - **Cars match the police cars** (owner: "cars with no wheels need removed and remade as models closely matching the police cars" and "take out any cars that don't match the police car or sports car aesthetic"): every parked car and the traffic copied from them now uses a City Pack car, the same flat low-poly pack the black-and-white cruisers come from, all with wheels: 8 sedans (white, black, red, green, blue, grey) plus two SUVs and a van in place of the trucks. The wheel-less Cartocity cars, the realistic More Vehicles cars and the bulldozer are gone. The yellow sports car stays. Each parking spot always gets the same model.
+  - **Police siren switch**: in a police car, H (the horn button, RB on a controller, Burp on touch) turns the light bar and siren on and off.
+  - **Cop uniform disguise**: walk up to a cop who is down and Interact: "Take the cop's uniform". You wear the navy uniform, cap, shades and badge. If no cop or helicopter sees you change, your wanted level drops to 0 and the police leave you alone, even with a gun out or in a police car. Any crime a cop sees blows your cover. If a cop sees you put it on, it doesn't fool them. The uniform comes off when you die or get busted.
+- Tested headless (software rendering) with these website files served locally: all 168 map cars load as City Pack cars or the sports car, all with wheels and facing forward; taking a downed cop's uniform unseen drops 3 stars to 0 and dresses the player; driving a cruiser, H turns the lights and siren on. Not tested: real play on a GPU, mobile.
+- Rollback revision: `52cb581` (main before this release).
+
 ## 2026-12-08 23:40 ET · Claude · GCA V1 v1.0.25: no explosion freeze, tougher cars, bouncing grenades, starter clothes
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.25** (was v1.0.24). First section of the big update. Spells stay off.
