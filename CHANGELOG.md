@@ -1,3 +1,13 @@
+## 2026-12-09 03:42 ET · Claude · GCA V1 v1.0.41: school, playground and the Hip Hugger
+
+- **Glitch City Elementary** is built on an empty lot near Foster Park: a two-storey brick school with its sign and a flag. Next to it is a fenced **playground** with swings, a slide, a merry-go-round, a see-saw and a sandbox.
+- In the daytime (7:30 AM to 5:30 PM) seven **kids** play there: they run around, swing, go down the slide again and again, ride the merry-go-round, and shout things like "Tag, you're it!". The kids aren't part of the street crowd, so nothing in the game can hurt them: bullets, paint, cars, fists and blasts all go straight past.
+- You can use the playground too: **sit on a swing**, **go down the slide**, or **ride the merry-go-round** (E, and E again to get off).
+- **The Hip Hugger** is a nightclub in the pink building that was the strip club, with a neon HIP HUGGER sign and a velvet rope out front. The cover is $20. Inside: a dance floor with light-up tiles that change on the beat, a disco ball with sweeping light beams, dancers in party outfits on the stage (tip them $10), a DJ (ask for a different track), a bar serving the **Glitch Fizz** ($5, no alcohol), and velvet couches. The club music (a four-on-the-floor beat) is made in the game.
+- Tasteful as asked: it's a dance club, with no poles and everyone fully dressed.
+- Tested headless with these website files served locally: the school and playground on an empty lot, 7 kids playing, riding a swing, the club door and $20 cover, the inside with 10 people, and tipping. No console errors. Not tested: real play at full frame rate, phones. "Kokomo island" isn't on the map yet (the west island road is still closed), so the club uses the existing strip-club building in town.
+- Rollback revision: `411e636`
+
 ## 2026-12-09 03:27 ET · Claude · GCA V1 v1.0.40: paintball, Paintball Park and the house-painting job
 
 - **Paintball marker:** a new weapon in the weapon list. It's a neon-green marker with a see-through hopper of paintballs, built in the game. It fires real flying balls (hold to keep firing) that leave a splat of paint wherever they land: walls, houses, roads and people. Paint doesn't hurt: people yell "OW!" and run, and the cops don't care. Reload (R) swaps the hopper to the next of 6 colours. 60 balls a hopper.
