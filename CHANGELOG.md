@@ -1,3 +1,17 @@
+## 2026-12-09 04:22 ET · Claude · GCA V1 v1.0.43: city ambience, screams and explosion sounds
+
+- **Background sound** that fades in and out with where you are:
+  - Downtown street noise all over the city. It's softer in a car and at night.
+  - People chatting when a crowd is round you.
+  - Kids playing near the school playground in the daytime.
+  - Police radio chatter near cops, louder when you're wanted.
+  - The police helicopter's rotor when one is overhead.
+  It all goes quiet inside the jail, the bank, the Hip Hugger and Paintball Park.
+- **Screams:** people scream when they panic or get hurt. There's a man, a woman, a frantic scream and a scared yelp, never the same one twice in a row, with a short cooldown so a crowd doesn't become a wall of noise.
+- **Gore and blasts:** a blood splat when someone's head pops, and a squelchy burst when people are caught in a blast. A grenade or rocket blast adds a retro pop, and a car blowing up plays the car-explosion sound.
+- These are the owner's 15 uploads, made into 13 game files (two uploads were exact duplicates), trimmed, made mono, loudness-matched and compressed: about 2.2 MB in all. The sources are listed in `assets/gca-audio/AMBIENCE_CREDITS.md`. Everything follows the sound-effects volume.
+- Tested headless with these website files served locally: the street and kids sounds playing by the playground, and a scream playing. No console errors. Not tested: listening in real play.
+- Rollback revision: `23bb330`
 ## 2026-12-09 04:25 ET — Claude (outfit refit) — Looting Legends v0.7.213: Evil Ranger cloak at the original model's shape, corners rounded
 
 - The Evil Ranger cloak is the owner's EvilRangerAddon3 at one even scale (0.646) over the v0.7.207 base, cloth pushed only outward, live texture kept, and the flared bottom corners rounded off like the other capes. Owner-approved ("evil ranger is good"). EVIL RANGER DONE (live hood kept).
