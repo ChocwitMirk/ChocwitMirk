@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.52</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.53</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.52';   // v1.0.52: the junkyard (was 1.0.51: golf)
+const VERSION = '1.0.53';   // v1.0.53: easter eggs (was 1.0.52: the junkyard)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -49250,6 +49250,146 @@ const gcaJunk=(()=>{
   return {tick,interaction,cam,craneStep,magnet,get crane(){return J.inCrane;},J,support,_grab:()=>{const T=grabTarget();if(T)attach(T);return !!T;},_release:release};
 })();
 window.gcaJunk=gcaJunk;
+// ===== GCA V1 1.0.53 (owner: "fun easter eggs around town like a guy being abducted by aliens or a random alley way that has
+//  someone getting eaten by zombies ... like the GTA and red dead easter eggs"): six hidden scenes, some only at certain hours.
+//  The Abduction (a farmer in a UFO's beam, nights, in a field at the edge of town), Dead End Alley (ghouls hunched over a
+//  body; get close and they come for you), Moonie on the Roof (Moonie the cow from Moonie's Fun Farm, somehow up on a
+//  rooftop), The Lady by the Lamp (a ghost, after midnight), Glitchsquatch (a big hairy thing at the treeline, dawn and
+//  dusk), and The Glitch (a man T-posing high above a crossroads). Each one found pays $50 the first time.
+const gcaEggs=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const NAMES={abduct:'The Abduction',alley:'Dead End Alley',moonie:'Moonie on the Roof',ghost:'The Lady by the Lamp',squatch:'Glitchsquatch',glitch:'The Glitch'};
+  const E={builtFor:null,tries:0,next:0,g:null,boxes:[],figs:[],s:{}};
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o||{}));
+  const hour=()=>{if(E.testHour!=null)return E.testHour;try{return sky.hour??12;}catch(_){return 12;}},nightK=()=>{const h=hour();if(E.testHour!=null)return h<5||h>20?1:0;try{return gcaNightLights.nightK();}catch(_){return h<5||h>20?1:0;}};
+  const dist=(x,z)=>Math.hypot(ctrl.pos.x-x,ctrl.pos.z-z);
+  function found(id){const S=settings.data,f=S.gcaEggs||(S.gcaEggs={});if(f[id])return;f[id]=Date.now();try{settings.save();}catch(_){}inv.addGold(50);
+    const n=Object.keys(f).filter(k=>NAMES[k]).length;hud.toast('🥚 Easter egg found: '+NAMES[id]+' ('+n+'/6)  +$50',3.5);}
+  function say(x,y,z,t,col,life){try{spellFx.text({x,y,z},t,col||'#ffe9a8',{h:.22,life:life||2});}catch(_){}}
+  function fig(x,y,z,yaw,o){let p=null;try{p=gcaTown.figure(x,y,z,yaw,o);}catch(_){}if(!p)return null;p.x=x;p.y=y;p.z=z;p.yaw=yaw;E.figs.push(p);return p;}
+  function dropFig(p){if(!p)return;try{gcaPolice.removeFigure(p);}catch(_){}const i=E.figs.indexOf(p);if(i>=0)E.figs.splice(i,1);}
+  function tint(p,fn){p.root.traverse(q=>{if(!q.isMesh||!q.material)return;const one=m=>{m=m.clone();fn(m);return m;};q.material=Array.isArray(q.material)?q.material.map(one):one(q.material);});}
+  function pose(p,dt,moving,sp){try{gcaPolice.guardAnim(p,dt,!!moving,sp||0);}catch(_){}p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
+  function disc(r,col,op){const m=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;}
+  // ---------- where things go ----------
+  function libSpots(){const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta;return ((m&&m.libraryObjects)||[]).filter(o=>o.position);}
+  function roofSpot(){let best=null;for(const o of libSpots()){if(/^(Pavement|Road|Crossing|Tree|Street light|Traffic light|Parked car|Bench|Bin)/i.test(o.name||''))continue;const [x,,z]=o.position;
+      const y=cityPedestrians.safe(x,z,400);if(y==null||y<9||y>45)continue;const d=Math.hypot(x-1700,z+150);if(!best||d<best.d)best={x,y,z,d};}return best;}
+  function crossroad(){const R=world.gcaRoads||[];let best=null;for(let i=0;i<60;i++){const x=1600+rnd(-160,160),z=-150+rnd(-160,160);if(cityTraffic.roadAt(x,z)&&cityTraffic.roadAt(x+12,z)&&cityTraffic.roadAt(x,z+12)&&cityTraffic.roadAt(x-12,z)&&cityTraffic.roadAt(x,z-12)){best={x,z};break;}}
+    return best||{x:1600,z:-150};}
+  // ---------- 1. The Abduction ----------
+  function ufoMesh(){const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.SphereGeometry(5,28,12),M(0x9aa4b0,{metalness:.85,roughness:.25}));hull.scale.set(1,.22,1);g.add(hull);
+    const dome=new THREE.Mesh(new THREE.SphereGeometry(2,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8ce99a,{emissive:0x2f9e44,emissiveIntensity:.8,transparent:true,opacity:.7}));dome.position.y=.6;g.add(dome);
+    g.userData.lights=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffe066}));l.position.set(Math.sin(a)*4.7,-.1,Math.cos(a)*4.7);g.add(l);g.userData.lights.push(l);}
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,4.2,18,24,1,true),new THREE.MeshBasicMaterial({color:0xb2f2bb,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=-9.4;g.add(beam);g.userData.beam=beam;
+    const glow=new THREE.PointLight(0x8ce99a,3,40);glow.position.y=-4;g.add(glow);return g;}
+  function abductTick(dt){const A=E.s.abduct;if(!A)return;const night=nightK()>.6,t=performance.now()/1000;
+    if(!night){if(A.ufo){A.ufo.removeFromParent();A.ufo=null;dropFig(A.man);A.man=null;}A.done=false;return;}
+    if(A.done&&!A.ufo)return;
+    if(!A.ufo){A.ufo=ufoMesh();A.ufo.position.set(A.x,A.y+19,A.z);E.g.add(A.ufo);A.man=fig(A.x,A.y+3,A.z,0,{shirt:'#c92a2a',pants:'#1864ab',shoes:'#5c3d1e'});A.phase='beam';A.t=0;A.said=0;}
+    const U=A.ufo,m=A.man;A.t+=dt;U.rotation.y+=dt*.8;U.userData.lights.forEach((l,i)=>l.material.color.setHex((Math.floor(t*6)+i)%3?0xffe066:0xff6b6b));
+    if(A.phase==='beam'){if(m){m.y=A.y+2.6+Math.sin(t*1.3)*1.2;m.yaw+=dt*1.4;pose(m,dt,false,0);m.root.rotation.x=Math.sin(t*2)*.4;}
+      if(dist(A.x,A.z)<60&&t>A.said){A.said=t+2.6;say(A.x,A.y+6.5,A.z,pick(['HELP! PUT ME DOWN!','Not again!','Tell my wife I said... AAAH!','I DON\'T EVEN LIKE SPACE!']),'#ffd8a8',2.4);}
+      if(dist(A.x,A.z)<28){found('abduct');A.phase='lift';A.t=0;}}
+    else if(A.phase==='lift'){if(m){m.y+=dt*(3+A.t*6);m.yaw+=dt*6;pose(m,dt,false,0);if(m.y>A.y+18){dropFig(m);A.man=null;}}if(A.t>2.6){A.phase='leave';A.t=0;U.userData.beam.visible=false;}}
+    else if(A.phase==='leave'){U.position.y+=dt*(4+A.t*A.t*30);U.position.x+=dt*A.t*40;U.rotation.z=.3;if(A.t>3){U.removeFromParent();A.ufo=null;A.done=true;A.circle.visible=true;}}}
+  function cropCircle(x,y,z){const g=new THREE.Group();const c=disc(7,0x9c8a4a,.55);g.add(c);const r=new THREE.Mesh(new THREE.RingGeometry(9,10,40),new THREE.MeshBasicMaterial({color:0x9c8a4a,transparent:true,opacity:.55,depthWrite:false}));r.rotation.x=-Math.PI/2;g.add(r);
+    for(let i=0;i<3;i++){const a=i/3*Math.PI*2,s=disc(2.2,0x9c8a4a,.55);s.position.set(Math.sin(a)*13,0,Math.cos(a)*13);g.add(s);}g.position.set(x,y+.06,z);g.visible=false;return g;}
+  // ---------- 2. Dead End Alley ----------
+  function buildAlley(){const lot=gcaTown.findLot(1720,-200,4,7,10,260);if(!lot)return null;const g=E.g,Y=lot.y;let face=0,bd=99;
+    for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=6;q<30;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;face=a;}break;}}
+    const W=(u,v)=>({x:lot.x+u*Math.cos(face)+v*Math.sin(face),z:lot.z-u*Math.sin(face)+v*Math.cos(face)});
+    const brick=new THREE.CanvasTexture((()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#6b3a2a';c.fillRect(0,0,128,128);c.fillStyle='#4a2a1e';for(let y=0;y<128;y+=16){c.fillRect(0,y,128,2);for(let x=(y/16)%2*16;x<128;x+=32)c.fillRect(x,y,2,16);}return cv;})());
+    brick.wrapS=brick.wrapT=THREE.RepeatWrapping;brick.repeat.set(4,3);brick.colorSpace=THREE.SRGBColorSpace;const bm=M(0xffffff,{map:brick,roughness:.95});
+    const part=(u0,y0,v0,u1,y1,v1,m)=>{const me=new THREE.Mesh(geo,m),c=W((u0+u1)/2,(v0+v1)/2);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set(c.x,Y+(y0+y1)/2,c.z);me.rotation.y=face;g.add(me);me.castShadow=true;
+      const a=W(u0,v0),b=W(u1,v1);E.boxes.push(world.addBox(Math.min(a.x,b.x),Y+y0,Math.min(a.z,b.z),Math.max(a.x,b.x),Y+y1,Math.max(a.z,b.z),{color:'none',tag:'egg'}));return me;};
+    part(-3.6,0,-7,-2,7,7,bm);part(2,0,-7,3.6,7,7,bm);part(-2,0,-7.6,2,7,-6.4,bm);
+    const dump=part(.6,0,-5.8,1.95,1.4,-3.6,M(0x2b8a3e,{metalness:.3}));
+    {const fl=new THREE.Mesh(new THREE.PlaneGeometry(4,14),M(0x3b3b3b,{roughness:1}));fl.rotation.set(-Math.PI/2,0,face);const c=W(0,0);fl.position.set(c.x,Y+.04,c.z);fl.receiveShadow=true;g.add(fl);}
+    const lampP=W(-1.9,-2),lamp=new THREE.PointLight(0xffd8a8,2.2,12);lamp.position.set(lampP.x,Y+4.5,lampP.z);g.add(lamp);
+    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffe8cc}));bulb.position.copy(lamp.position);g.add(bulb);
+    const pool=disc(1.3,0x5c0a0a,.75);const pc=W(-.4,-3);pool.position.set(pc.x,Y+.05,pc.z);pool.scale.set(1,1.4,1);g.add(pool);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({color:0xffffff,map:(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=80;const c=cv.getContext('2d');c.fillStyle='#ffd43b';c.fillRect(0,0,256,80);c.fillStyle='#111';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('DEAD END',128,42);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;})()}));
+    const sc=W(-2.02,5.5);sg.position.set(sc.x,Y+2.4,sc.z);sg.rotation.y=face-Math.PI/2;g.add(sg);
+    return {x:lot.x,y:Y,z:lot.z,face,W,lamp,state:'feast',t:0,body:null,zs:[],again:0};}
+  function alleySetup(A){A.state='feast';A.zs=[];const vb=A.W(-.4,-3);A.body=fig(vb.x,A.y+.18,vb.z,A.face,{shirt:'#868e96',pants:'#343a40',shoes:'#212529'});
+    for(const [u,v] of [[.5,-2.2],[-1.3,-3.3],[.4,-4]]){const p=A.W(u,v),z=fig(p.x,A.y,p.z,Math.atan2(vb.x-p.x,vb.z-p.z),{shirt:pick(['#495057','#5c3d1e','#364fc7']),pants:'#212529',shoes:'#212529'});
+      if(z){tint(z,m=>{if(m.color)m.color.lerp(new THREE.Color(0x6a8f4e),.55);});z.ph=rnd(0,6);A.zs.push(z);}}}
+  function alleyTick(dt){const A=E.s.alley;if(!A)return;const t=performance.now()/1000;A.lamp.intensity=Math.random()<.06?.2:2.2;
+    if(A.state==='feast'){if(A.body){pose(A.body,dt,false,0);A.body.root.rotation.set(0,A.body.yaw,Math.PI/2);A.body.root.position.y=A.y+.25;}
+      for(const z of A.zs){pose(z,dt,false,0);z.root.rotation.set(.75+Math.sin(t*5+z.ph)*.15,z.yaw,0,'YXZ');z.root.position.y=A.y-.35;}
+      const d=dist(A.x,A.z);if(d<22&&Math.random()<dt*.4)say(A.x,A.y+2,A.z,pick(['*crunch*','*slurp*','*munch munch*','mmmrrgh...']),'#c3fae8',1.6);
+      if(d<8.5){found('alley');A.state='rise';A.t=0;for(const z of A.zs)say(z.x,z.y+1.8,z.z,'!','#ff6b6b',1);}}
+    else if(A.state==='rise'){A.t+=dt;for(const z of A.zs){z.yaw=Math.atan2(ctrl.pos.x-z.x,ctrl.pos.z-z.z);pose(z,dt,false,0);z.root.rotation.set(Math.max(0,.75-A.t*.8),z.yaw,0,'YXZ');z.root.position.y=A.y-.35*Math.max(0,1-A.t);}
+      // the real ghouls take a moment to load: until each one is up, its stand-in shambles after you
+      if(A.t>1.2){A.state='hunt';A.again=t+600;for(const z of A.zs){z.waiting=true;creatures.spawn('Ghoul',z.x,z.z,z.yaw).then(r=>{if(r){r.eggGhoul=true;r.x=z.x;r.z=z.z;}dropFig(z);A.zs=A.zs.filter(q=>q!==z);}).catch(()=>{dropFig(z);A.zs=A.zs.filter(q=>q!==z);});}}}
+    else if(A.state==='hunt'){for(const z of A.zs){z.yaw=Math.atan2(ctrl.pos.x-z.x,ctrl.pos.z-z.z);if(dist(z.x,z.z)>1.4){z.x+=Math.sin(z.yaw)*1.3*dt;z.z+=Math.cos(z.yaw)*1.3*dt;}pose(z,dt,true,1.3);z.root.rotation.set(.18,z.yaw,0,'YXZ');}
+      if(A.body){pose(A.body,dt,false,0);A.body.root.rotation.set(0,A.body.yaw,Math.PI/2);A.body.root.position.y=A.y+.25;}if(t>A.again&&dist(A.x,A.z)>120){dropFig(A.body);A.body=null;alleySetup(A);}}}
+  // ---------- 3. Moonie on the Roof ----------
+  function moonieMesh(){const g=new THREE.Group(),cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#fafafa';c.fillRect(0,0,128,128);c.fillStyle='#1a1412';
+    for(const [x,y,r] of [[30,40,18],[90,30,14],[70,90,22],[15,100,10],[110,80,12]]){c.beginPath();c.ellipse(x,y,r,r*.8,.4,0,7);c.fill();}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    const hide=M(0xffffff,{map:t}),pink=M(0xf6a8b8),dark=M(0x1a1412),horn=M(0xf1e3c2);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,2),hide);body.position.y=1.25;g.add(body);
+    const head=new THREE.Group();head.position.set(0,1.75,1.15);g.add(head);g.userData.head=head;
+    const hd=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),hide);head.add(hd);const sn=new THREE.Mesh(new THREE.BoxGeometry(.72,.38,.3),pink);sn.position.set(0,-.18,.42);head.add(sn);
+    for(const s of [-1,1]){const n=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),dark);n.position.set(s*.15,-.15,.58);head.add(n);const e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),dark);e.position.set(s*.2,.12,.36);head.add(e);
+      const hn=new THREE.Mesh(new THREE.ConeGeometry(.07,.3,6),horn);hn.position.set(s*.28,.45,0);hn.rotation.z=-s*.5;head.add(hn);const ear=new THREE.Mesh(new THREE.BoxGeometry(.3,.1,.18),pink);ear.position.set(s*.45,.2,0);ear.rotation.z=s*.3;head.add(ear);}
+    for(const [x,z] of [[-.38,.75],[.38,.75],[-.38,-.75],[.38,-.75]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.22,.8,.22),hide);l.position.set(x,.4,z);g.add(l);const h=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.24),dark);h.position.set(x,.06,z);g.add(h);}
+    const ud=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),pink);ud.position.set(0,.72,-.4);g.add(ud);
+    const tail=new THREE.Group();tail.position.set(0,1.6,-1);const tl=new THREE.Mesh(new THREE.BoxGeometry(.06,.7,.06),hide);tl.position.y=-.35;tail.add(tl);const tf=new THREE.Mesh(new THREE.BoxGeometry(.14,.18,.14),dark);tf.position.y=-.72;tail.add(tf);g.add(tail);g.userData.tail=tail;
+    const bell=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),M(0xfab005,{metalness:.8,roughness:.3}));bell.position.set(0,1.32,1.38);g.add(bell);
+    g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
+  function moonieTick(dt){const Mo=E.s.moonie;if(!Mo)return;const t=performance.now()/1000,g=Mo.g;g.userData.tail.rotation.z=Math.sin(t*3)*.5;g.userData.head.rotation.x=Math.sin(t*.9)*.12;
+    const d=Math.hypot(ctrl.pos.x-Mo.x,ctrl.pos.z-Mo.z);if(d<80&&t>Mo.moo){Mo.moo=t+rnd(4,8);say(Mo.x,Mo.y+2.6,Mo.z,pick(['MOOO!','Moo?','*moo*','Mooooo!']),'#fcc2d7',2);}
+    if(d<7&&Math.abs(ctrl.pos.y-Mo.y)<2.5)found('moonie');}
+  // ---------- 4. The Lady by the Lamp ----------
+  function ghostTick(dt){const G=E.s.ghost;if(!G)return;const h=hour(),on=h>=0&&h<4&&nightK()>.6,t=performance.now()/1000;
+    if(!on){if(G.p){dropFig(G.p);G.p=null;}G.gone=false;return;}if(G.gone)return;
+    if(!G.p){G.p=fig(G.x,G.y,G.z,0,{shirt:'#f1f3f5',pants:'#f1f3f5',shoes:'#f1f3f5'});if(G.p){tint(G.p,m=>{m.transparent=true;m.opacity=.42;if(m.color)m.color.set(0xdbe4ff);if(m.emissive){m.emissive.set(0x748ffc);m.emissiveIntensity=.6;}m.depthWrite=false;});}G.fade=1;G.t=0;}
+    const p=G.p;if(!p)return;p.yaw=Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z);p.y=G.y+Math.sin(t*1.5)*.06;pose(p,dt,false,0);
+    const d=dist(G.x,G.z);if(d<16&&!G.spoke){G.spoke=true;say(p.x,p.y+2.1,p.z,pick(['...have you seen my husband?...','...the last bus... it never came...','...it\'s so cold here...']),'#dbe4ff',3);}
+    if(G.spoke){G.t+=dt;if(G.t>2.6){G.fade-=dt*.6;p.root.traverse(q=>{if(q.isMesh&&q.material)(Array.isArray(q.material)?q.material:[q.material]).forEach(m=>m.opacity=.42*Math.max(0,G.fade));});
+        if(G.fade<=0){found('ghost');dropFig(p);G.p=null;G.gone=true;G.spoke=false;}}}
+    else if(d>60)G.spoke=false;}
+  // ---------- 5. Glitchsquatch ----------
+  function squatchTick(dt){const Q=E.s.squatch;if(!Q)return;const h=hour(),on=(h>=5&&h<7.5)||(h>=18&&h<20.5);
+    if(!on){if(Q.p){dropFig(Q.p);Q.p=null;}Q.fled=false;return;}if(Q.fled&&!Q.p)return;
+    if(!Q.p){Q.p=fig(Q.x,Q.y,Q.z,Q.dir,{shirt:'#5c3d1e',pants:'#5c3d1e',shoes:'#3b2a1a',scale:1.55});if(Q.p)tint(Q.p,m=>{if(m.color)m.color.set(0x4a3222);if('roughness' in m)m.roughness=1;});Q.run=false;}
+    const p=Q.p;if(!p)return;const d=dist(p.x,p.z);
+    if(!Q.run){p.yaw+=Math.sin(performance.now()/2000)*dt*.3;pose(p,dt,true,.8);p.x+=Math.sin(p.yaw)*.8*dt;p.z+=Math.cos(p.yaw)*.8*dt;p.y=cityPedestrians.safe(p.x,p.z,p.y+1)??p.y;
+      if(Math.hypot(p.x-Q.x,p.z-Q.z)>8){p.yaw=Math.atan2(Q.x-p.x,Q.z-p.z);}
+      if(d<38){Q.run=true;Q.t=0;found('squatch');p.yaw=Math.atan2(p.x-ctrl.pos.x,p.z-ctrl.pos.z);say(p.x,p.y+3,p.z,'!?','#ffe066',1.4);}}
+    else{Q.t+=dt;pose(p,dt,true,7);p.x+=Math.sin(p.yaw)*7*dt;p.z+=Math.cos(p.yaw)*7*dt;const y=cityPedestrians.safe(p.x,p.z,p.y+1);if(y!=null)p.y=y;
+      if(Q.t%0.4<dt){const fp=disc(.22,0x2b1d12,.7);fp.position.set(p.x,p.y+.05,p.z);fp.scale.set(.7,1.3,1);E.g.add(fp);setTimeout(()=>fp.removeFromParent(),120000);}
+      if(Q.t>4.5){dropFig(p);Q.p=null;Q.fled=true;}}}
+  // ---------- 6. The Glitch ----------
+  function glitchTick(dt){const Gl=E.s.glitch;if(!Gl||!Gl.p)return;const t=performance.now()/1000,p=Gl.p;p.yaw+=dt*(Math.random()<.02?20:1.2);p.root.position.set(p.x+(Math.random()<.05?rnd(-.4,.4):0),p.y+Math.sin(t*.7)*.5,p.z);p.root.rotation.set(Math.sin(t*.4)*.2,p.yaw,0);
+    Gl.ghost.position.copy(p.root.position);Gl.ghost.position.x+=Math.sin(t*13)*.15;Gl.ghost.rotation.copy(p.root.rotation);Gl.ghost.visible=Math.random()<.7;
+    if(dist(p.x,p.z)<45&&ctrl.pos.y>p.y-40)found('glitch');}
+  // ---------- build it all ----------
+  function build(){
+    if(!window.gcaTown||!gcaTown.findLot||!window.gcaPolice)return false;
+    const g=E.g=new THREE.Group();g.name='GCA easter eggs';scene.add(g);
+    // the field for the abduction: a flat spot well out from downtown
+    {const lot=gcaTown.findLot(1350,-60,10,10,60,420);if(lot){E.s.abduct={x:lot.x,y:lot.y,z:lot.z,ufo:null,man:null,done:false};const c=E.s.abduct.circle=cropCircle(lot.x,lot.y,lot.z);g.add(c);}}
+    {const A=buildAlley();if(A){E.s.alley=A;alleySetup(A);}}
+    {const r=roofSpot();if(r){const mg=moonieMesh();mg.position.set(r.x,r.y,r.z);mg.rotation.y=rnd(0,6);g.add(mg);E.s.moonie={x:r.x,y:r.y,z:r.z,g:mg,moo:0};}}
+    {const lot=gcaTown.findLot(1820,-260,1,1,8,300);if(lot){const lampPole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,4.6,8),M(0x212529));lampPole.position.set(lot.x+1,lot.y+2.3,lot.z);g.add(lampPole);
+      const l=new THREE.PointLight(0xdbe4ff,1.2,10);l.position.set(lot.x+1,lot.y+4.6,lot.z);g.add(l);E.s.ghost={x:lot.x,y:lot.y,z:lot.z,p:null,lamp:l};}}
+    {const lot=gcaTown.findLot(1380,-520,3,3,20,500);if(lot)E.s.squatch={x:lot.x,y:lot.y,z:lot.z,dir:rnd(0,6),p:null};}
+    {const c=crossroad(),y=(cityPedestrians.safe(c.x,c.z,20)??2.3)+30,p=fig(c.x,y,c.z,0,{shirt:'#7048e8',pants:'#1c1c1c',shoes:'#fafafa'});
+      if(p){const ghost=p.root.clone(true);ghost.traverse(q=>{if(q.isMesh&&q.material){const one=m=>{m=m.clone();m.wireframe=true;m.transparent=true;m.opacity=.5;if(m.color)m.color.set(0x00ffd5);return m;};q.material=Array.isArray(q.material)?q.material.map(one):one(q.material);}});g.add(ghost);E.s.glitch={p,ghost,x:c.x,y,z:c.z};}}
+    world._grid=null;E.builtFor=world;return true;}
+  function unbuild(){for(const p of [...E.figs])dropFig(p);if(E.g){E.g.removeFromParent();E.g=null;}for(const b of E.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}E.boxes=[];E.s={};world._grid=null;}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(E.builtFor!==world){if(E.g)unbuild();const t=performance.now()/1000;if(t<E.next||E.tries>6)return;E.tries++;E.next=t+4;if(cityPedestrians.people.length<2&&E.tries<3)return;
+      try{if(!build())unbuild();}catch(e){console.warn('GCA easter eggs:',e);unbuild();E.tries=99;}if(E.builtFor!==world)return;}
+    for(const [k,f] of [['abduct',abductTick],['alley',alleyTick],['moonie',moonieTick],['ghost',ghostTick],['squatch',squatchTick],['glitch',glitchTick]])try{f(dt);}catch(e){console.warn('GCA egg '+k+':',e);delete E.s[k];}
+  }
+  return {tick,E,found,get count(){return Object.keys(settings.data.gcaEggs||{}).filter(k=>NAMES[k]).length;}};
+})();
+window.gcaEggs=gcaEggs;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -49922,6 +50062,7 @@ function renderFrame(dt) {
   try{gcaBowl.tick(dt);}catch(e){console.warn('GCA bowling:',e);}   // v1.0.49
   try{gcaGolf.tick(dt);}catch(e){console.warn('GCA golf:',e);}   // v1.0.51
   try{gcaJunk.tick(dt);}catch(e){console.warn('GCA junkyard:',e);}   // v1.0.52
+  try{gcaEggs.tick(dt);}catch(e){console.warn('GCA easter eggs:',e);}   // v1.0.53
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop

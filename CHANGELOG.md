@@ -1,3 +1,14 @@
+## 2026-12-09 17:39 ET · Claude · GCA V1 v1.0.53: six easter eggs around town
+
+- **Six hidden scenes** to stumble on, in the spirit of open-world easter eggs. Each one pays $50 the first time you find it, with a toast that counts how many you've found (x/6). Finds are saved.
+  - **The Abduction** (at night, in an open field at the edge of town): a UFO with blinking lights hovers over a farmer stuck in its tractor beam, yelling for help. Get close and he's pulled inside, and the saucer streaks off. A crop circle is left behind until the next night.
+  - **Dead End Alley** (a brick alley off a downtown street): three hunched figures are eating someone under a flickering light, with crunching noises. Get close and they turn, stand up and come after you as real ghouls (the Looting Legends ghoul model). The scene comes back about 10 minutes later.
+  - **Moonie on the Roof:** Moonie the cow from Moonie's Fun Farm is somehow on top of a tall downtown building, mooing. Get up there to find her. She's built from scratch to match the Moonie look (white with black spots, pink snout, bell).
+  - **The Lady by the Lamp** (after midnight until 4 AM, at a lamp post): a pale see-through ghost turns to watch you, whispers a line, then fades away.
+  - **Glitchsquatch** (dawn and dusk, at the edge of town): a big hairy figure ambles about. Get close and it bolts, leaving footprints.
+  - **The Glitch:** a man T-posing and spinning high above a crossroads, flickering with a wireframe double. Look up.
+- Tested headless with these website files served locally. Every scene was found by walking up to it, with the time of day forced for the night, dawn and after-midnight ones. All six were found and paid, the alley turned into three hunting ghouls, the UFO left with the farmer, and the ghost faded out. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `cab8a91`
 ## 2026-12-09 15:57 ET · Claude · GCA V1 v1.0.52: the junkyard
 
 - **Crusty's Salvage** is a fenced scrap yard at the edge of town, with its gate facing the road. Inside are about 30 rusty wrecks in rows and stacks up to three high, an office trailer with the yard boss, a car crusher and a yellow sorting pad.
