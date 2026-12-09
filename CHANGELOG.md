@@ -19,6 +19,19 @@
 - New: `games/gca-v1/assets/sfx/stone_land_1-4.mp3`, `stone_plunk.mp3`, `stone_skip.mp3`, `stone_skip_small.mp3` (copies of Looting Legends' clips).
 - Rollback revision: `bab8bdd` (main before this release).
 
+## 2026-12-08 21:55 ET — Claude (outfit refit) — Looting Legends v0.7.198: a smaller Knight helmet
+
+- The Knight helmet is 18% smaller (owner: "a little too big"; picked option B), with the flared bottom rim drawn in toward the neck. Shape, visor and plume are still the owner's model.
+- A closed helm now hides the head under it, so the smaller helmet can't show the head through it. Add-on pieces can carry their own `hideBody` (outfits and puppet code OR it in); switching the helmet off in the outfit menu brings the head back.
+- Files: `games/looting-legends-playtest/assets/outfits/knight_helmet.glb`, `index.html` (add-on body hiding + version → 0.7.198).
+- Tested headless with these website files served locally: the full Knight outfit from 5 sides and through 11 animations; helmet on/off/on gives the right body triangle counts; no console errors. Not tested: real play, first person, other players' view.
+
+## 2026-12-08 21:35 ET — Claude (outfit refit) — Looting Legends v0.7.197: Knight base outfit at the original model's shape
+
+- The Knight's base outfit (tabard, armour, sleeves and boots) is refit at one even scale, like the Sorcerer robe in v0.7.192, so it looks like the owner's original model: the tabard point, side panels and knee bands are back, and the ragged skirt is gone. The boots are now 0.94x instead of being enlarged, so the feet no longer look big. Owner-approved ("thats good").
+- Files: `games/looting-legends-playtest/assets/outfits/knight_base.glb`; `index.html` version → 0.7.197 only (on top of v0.7.196's wand casting).
+- Tested headless with these website files served locally: the full Knight outfit through 11 animations from several sides, with no console errors. Not tested: real play, first person.
+
 ## 2026-12-08 21:00 ET — Claude — Baby Battle Central: Nov 28 fixes merged, change-rooms lava, pool fixes
 
 - Baby Battle Central: merged a Nov 28 Claude draft that had never been published into the Dec 2 build (`6232502`, Pool Party / Shark Attack). Nothing from Dec 1–2 was dropped.
