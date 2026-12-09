@@ -1,3 +1,9 @@
+## 2026-12-09 02:05 ET — Claude (outfit refit) — Looting Legends v0.7.205: Druid deer hood at the original model's shape
+
+- The Druid deer hood (DruidAddon2, antlers and ears) is the owner's model at one even scale, a little bigger and sitting lower so it covers the top of the face. The back flap is drawn in to the neck, and the lower sides are wider around the face. A hood-coloured lining inside the hood wraps the back and underside of the head, and the back of the head and neck are hidden, so no head or neck shows from behind in jumps or punches. Owner-approved ("ok thats fine").
+- Files: `games/looting-legends-playtest/assets/outfits/druid_hood.glb`; `index.html` version → 0.7.205 only.
+- Tested headless with these website files served locally: the Druid with the new base and hood through 11 animations from several sides, plus a body-colour check; no console errors. Not tested: real play, first person, hood toggled off in the menu.
+
 ## 2026-12-09 02:00 ET — Claude — Baby Battle Central: trampolines, Nerf War free-for-all, proximity voice, smarter bots, licence clean-up
 
 - Shark Attack: a little trampoline on each deck at the pool edge. Walk into it to slide it along the edge, jump on it and get flung out over the sharks (you're safe in the air). Some bots use it too. Synced online.
