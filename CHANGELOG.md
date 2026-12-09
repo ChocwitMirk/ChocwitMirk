@@ -65,6 +65,16 @@
 
 # Changelog
 
+## 2026-12-09 02:28 ET · Claude · GCA V1 v1.0.36: buy houses and garages
+
+- All 191 houses on the map are for sale, from $2,500 to $12,000. A red FOR SALE sign with the price stands out front of the closest few. Press E at the sign to buy.
+- At a house you own, the sign turns green (HOME) and E lets you **sleep**: the clock jumps to 7 AM and you're back to full health.
+- A ring on the ground in front of your house is the garage spot. Stand in it and press E to **build a garage** for $3,000.
+- Drive a car into the ring and press E to **store it** (up to 4 per garage). On foot in the ring, press E to **take one out**. Police cruisers can be stored too. The lawn mower stays by the POLICE booth.
+- Houses, garages and stored cars are saved with your game.
+- Tested headless with these website files served locally: buying a house, sleeping, building a garage, storing a car and taking it back out. No console errors. Not tested: real play, phones, many houses at once.
+- Rollback revision: `0623874`
+
 ## 2026-12-09 02:17 ET · Claude · GCA V1 v1.0.35: odd jobs around town and the ride-on lawn mower
 
 - Up to three job markers stand around town: a yellow beam with a **$** over it. Walk up and press E to take the job. You get one job at a time, and the goal shows at the top of the screen with an arrow over what you're after.

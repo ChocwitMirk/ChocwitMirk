@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.35</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.36</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33319,7 +33319,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.35';   // v1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
+const VERSION = '1.0.36';   // v1.0.36: buy houses, sleep, garages that store cars
+// was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
 // was 1.0.33: jail (serve time or escape), evidence room, police booth
 // was 1.0.32: moods, chats, street fights, cops tasing fighters, dogs, fake-cop arrests
@@ -41265,6 +41266,7 @@ function regrowPlants() {
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
+  { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
   { const tk = gcaPolice.interaction(); if (tk) return tk; }   // v1.0.24: pay the 1-star ticket
   { const rb = gcaBucks.interaction(); if (rb) return rb; }
@@ -46139,6 +46141,99 @@ const gcaJobs=(()=>{
   return {tick(dt){tick(dt);mowFx();},interaction,get job(){return job.cur;},offers,end,start};
 })();
 window.gcaJobs=gcaJobs;
+// ===== GCA V1 1.0.36 (owner: "you can earn enough money to buy any house and any garage to store your cars in"): every House on
+// the map is for sale. Near one, a FOR SALE sign stands out front (only the closest few show). Buy it with bucks and it's yours:
+// sleep there (morning, full health) and add a garage. Drive a car up to your garage and store it (4 per garage); take it out
+// again any time. Saved with your game.
+const gcaPlayClock=()=>clock.now();
+const gcaHomes=(()=>{
+  let houses=null,forWorld=null;const signs=[],S=()=>settings.data;
+  const owned=()=>S().gcaHomes||(S().gcaHomes={});   // key -> {garage: bool, cars: [{carId, name, family}]}
+  function list(){
+    if(houses&&forWorld===world)return houses;houses=[];forWorld=world;
+    const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta,objs=(m&&m.libraryObjects)||[];
+    for(const o of objs){if(!/^House\b/i.test(o.name||'')||!o.position)continue;const [x,y,z]=o.position;const key=Math.round(x)+','+Math.round(z);
+      const h=Math.abs(Math.round(x*13.7+z*7.3));houses.push({x,y,z,key,price:2500+(h%39)*250,front:null});}
+    return houses;
+  }
+  // the spot out front: walk from the middle toward the nearest road until you're out on the ground
+  function front(H){
+    if(H.front!==null)return H.front;H.front=false;let best=null;
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;for(let r=3;r<16;r+=.75){const x=H.x+Math.sin(a)*r,z=H.z+Math.cos(a)*r,y=cityPedestrians.safe(x,z,H.y+1.2);
+      if(y===null||Math.abs(y-H.y)>.8)continue;let road=99;for(let q=0;q<14;q+=1)if(cityTraffic.roadAt(x+Math.sin(a)*q,z+Math.cos(a)*q)){road=q;break;}
+      if(!best||road<best.road)best={x,y,z,a,road};break;}}
+    if(best)H.front=best;return H.front;
+  }
+  function signMesh(){
+    const g=new THREE.Group(),post=new THREE.Mesh(new THREE.BoxGeometry(.08,1.4,.08),new THREE.MeshStandardMaterial({color:0xf2f2f2}));post.position.y=.7;g.add(post);
+    const cv=document.createElement('canvas');cv.width=256;cv.height=160;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+    const board=new THREE.Mesh(new THREE.BoxGeometry(1.1,.68,.05),new THREE.MeshStandardMaterial({map:tex}));board.position.set(.45,1.2,0);g.add(board);
+    const pad=new THREE.Mesh(new THREE.RingGeometry(2.4,2.6,36),new THREE.MeshBasicMaterial({color:0x5cff8a,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));pad.rotation.x=-Math.PI/2;pad.position.set(-3.5,.05,0);pad.visible=false;g.add(pad);
+    g.userData={cv,tex,pad,house:null,label:''};scene.add(g);return g;
+  }
+  function paint(g,H){
+    const own=owned()[H.key],label=own?(own.garage?'HOME+GARAGE':'HOME'):'SALE'+H.price;if(g.userData.label===label)return;g.userData.label=label;
+    const c=g.userData.cv.getContext('2d');c.fillStyle=own?'#1f7a3a':'#c62828';c.fillRect(0,0,256,160);c.fillStyle='#fff';c.fillRect(8,8,240,144);
+    c.fillStyle=own?'#1f7a3a':'#c62828';c.textAlign='center';c.font='bold 46px system-ui,sans-serif';c.fillText(own?'HOME':'FOR SALE',128,64);
+    c.fillStyle='#222';c.font='bold 34px system-ui,sans-serif';c.fillText(own?(own.garage?'+ garage':'sweet home'):'$'+H.price.toLocaleString(),128,118);
+    g.userData.tex.needsUpdate=true;g.userData.pad.visible=!!own;g.userData.pad.material.opacity=own&&own.garage?.45:.15;
+  }
+  // the closest few houses get a sign
+  let clock=0;
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||(window.gcaJail&&gcaJail.inside)){for(const g of signs)g.visible=false;return;}
+    clock-=dt;if(clock>0)return;clock=.5;
+    const dc=vehicles.driving,P=dc?{x:dc.x,y:dc.y,z:dc.z}:ctrl.pos,near=list().filter(H=>Math.abs(H.x-P.x)<45&&Math.abs(H.z-P.z)<45).sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z)).slice(0,5);
+    while(signs.length<5)signs.push(signMesh());
+    let i=0;for(const H of near){const f=front(H);if(!f)continue;const g=signs[i++];g.visible=true;g.userData.house=H;g.position.set(f.x,f.y,f.z);g.rotation.y=f.a+Math.PI/2;paint(g,H);}
+    for(;i<signs.length;i++){signs[i].visible=false;signs[i].userData.house=null;}
+  }
+  function nearSign(r){let best=null,bd=r;for(const g of signs){if(!g.visible||!g.userData.house)continue;const d=Math.hypot(g.position.x-ctrl.pos.x,g.position.z-ctrl.pos.z);if(d<bd&&Math.abs(g.position.y-ctrl.pos.y)<2.5){bd=d;best=g;}}return best;}
+  function sleep(){
+    const D=S();D.hour=7;try{sky.hour=7;if(D.dayCycle!==false)D.dayOffset=daySeconds(7)-(clock_now()%10800);}catch(_){}
+    try{health.hp=health.max;}catch(_){}settings.save();hud.toast('You sleep in your own bed. Good morning! (Full health.)',3);
+  }
+  const clock_now=()=>{try{return gcaPlayClock();}catch(_){return 0;}};
+  function store(H,c){
+    const own=owned()[H.key];if(own.cars.length>=4){hud.toast('Your garage is full (4 cars).',2);return;}
+    if(c.isMower){hud.toast('The mower lives by the POLICE booth.',2);return;}
+    own.cars.push({carId:c.carId,name:c.name||'Car',family:c.family,police:!!(c.policeModel||c.police)});settings.save();
+    try{vehicles.exit(true);}catch(_){}
+    setTimeout(()=>{const i=vehicles.list.indexOf(c);if(i>=0&&vehicles.driving!==c){c.obj.removeFromParent();vehicles.list.splice(i,1);}},50);
+    hud.toast('Stored the '+(c.name||'car')+' in your garage ('+own.cars.length+'/4).',2.4);
+  }
+  function takeOut(H,g){
+    const own=owned()[H.key],k=own.cars.shift();if(!k)return;
+    const src=vehicles.list.find(v=>v.carId===k.carId&&!v.isMower&&v.obj)||vehicles.list.find(v=>v.family===k.family&&!v.isMower&&!v.policeModel&&v.obj);
+    if(!src){own.cars.unshift(k);hud.toast("Can't find that model right now.",2);return;}
+    const a=(g.rotation.y-Math.PI/2),pp=padAt(g),x=pp.x,z=pp.z,y=cityPedestrians.safe(x,z,g.position.y+1)??g.position.y;
+    const obj=src.obj.clone(true);areaGroup.add(obj);
+    const c=vehicles.add({...src,obj,x,y,z,yaw:a+Math.PI/2-(src.axisYaw||0),ambient:false,traffic:false,noTraffic:true,path:null,police:null,name:k.name});c.heading=a+Math.PI/2;c.speed=0;vehicles._place(c);
+    settings.save();hud.toast('Your '+k.name+' is out front.',2);
+  }
+  function padAt(g){const a=g.rotation.y-Math.PI/2;return {x:g.position.x+Math.sin(a)*3.5,y:g.position.y,z:g.position.z+Math.cos(a)*3.5};}
+  function interaction(){
+    if(health.dead||(window.gcaJail&&gcaJail.inside))return null;
+    const dc=vehicles.driving,P=dc?{x:dc.x,y:dc.y,z:dc.z}:ctrl.pos;let best=null,bd=99,onPad=false;
+    for(const g of signs){if(!g.visible||!g.userData.house||Math.abs(g.position.y-P.y)>2.5)continue;const own=owned()[g.userData.house.key];
+      const ds=Math.hypot(g.position.x-P.x,g.position.z-P.z);if(!vehicles.driving&&ds<2&&ds<bd){bd=ds;best=g;onPad=false;}
+      if(own){const p=padAt(g),dp=Math.hypot(p.x-P.x,p.z-P.z);if(dp<(vehicles.driving?3.5:2)&&dp<bd){bd=dp;best=g;onPad=true;}}}
+    if(!best)return null;const g=best,H=g.userData.house,own=owned()[H.key];
+    if(vehicles.driving){if(onPad&&own&&own.garage&&Math.abs(vehicles.driving.speed||0)<2)return {label:'Store this car in your garage',run:()=>store(H,vehicles.driving)};return null;}
+    if(!onPad){
+      if(!own)return {label:'Buy this house ($'+H.price.toLocaleString()+')',run:()=>{
+        if(!inv.spendGold(H.price)){hud.toast("You can't afford this one yet ($"+H.price.toLocaleString()+', you have $'+inv.gold.toLocaleString()+'). Jobs pay!',2.6);return;}
+        owned()[H.key]={garage:false,cars:[]};settings.save();g.userData.label='';paint(g,H);hud.toast('You bought a house! Sleep here any time (E at the sign). Stand in the ring out front to build a garage.',3.6);}};
+      return {label:'Sleep (skip to morning)',run:sleep};
+    }
+    if(!own.garage)return {label:'Build a garage here ($3,000)',run:()=>{if(!inv.spendGold(3000)){hud.toast('A garage costs $3,000.',2);return;}
+      own.garage=true;settings.save();g.userData.label='';paint(g,H);hud.toast('Garage built! Drive a car into the green ring and press E to store it.',3.2);}};
+    if(own.cars.length)return {label:'Take out your '+own.cars[0].name+' ('+own.cars.length+' stored)',run:()=>takeOut(H,g)};
+    return null;
+  }
+  return {tick,interaction,get houses(){return list();},owned,sleep};
+})();
+window.gcaHomes=gcaHomes;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -46602,6 +46697,7 @@ function renderFrame(dt) {
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
+  try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
@@ -46679,7 +46775,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
