@@ -1,3 +1,12 @@
+## 2026-12-09 15:57 ET · Claude · GCA V1 v1.0.52: the junkyard
+
+- **Crusty's Salvage** is a fenced scrap yard at the edge of town, with its gate facing the road. Inside are about 30 rusty wrecks in rows and stacks up to three high, an office trailer with the yard boss, a car crusher and a yellow sorting pad.
+- **The magnet crane:** press E at the ladder to climb in. Left and right swing the boom, and up and down run the trolley in and out. Jump or attack drops the magnet: it grabs the top wreck, or any car under it (even one off the street), and lifts it. Press again to let go. If the boom is still swinging when you let go, the car flies. Wrecks stack where they land. E climbs back down.
+- **The crusher:** drop a wreck or a car into it and the press flattens it, for $15 each. Fresh wrecks get dropped off by the gate now and then.
+- **Odd jobs:** ask the yard boss for work. Jobs are: crane 3 wrecks into the crusher ($90), move the 3 wrecks with orange arrows onto the sorting pad ($80), or pick up 6 pieces of scrap around the yard ($50). Progress shows on screen, and you get paid when the job is done.
+- **Fixer-uppers:** some wrecks have a green "FIXER-UPPER" tag, and one usually starts buried in a stack. Use the crane to lift the cars off it, then walk up and press E to fix it ($150, about 6 seconds, stay close). It turns back into its real paint and becomes a car you can drive away. A new fixer-upper turns up every few minutes, two at most.
+- Tested headless with these website files served locally: the yard was built on a free lot and the crane lifted the top wreck. A wreck was crushed for +$15, and a wreck was flung 51 m and landed. A street car was picked up and set down, the boss handed out jobs, and fixing a fixer-upper added a drivable car. No console errors. Not tested: real play at full frame rate, and the crane in multiplayer (other players see cars move but not the crane itself).
+- Rollback revision: `7d54f9a`
 ## 2026-12-09 14:15 ET · Claude · GCA V1 v1.0.51: golf at Glitch Greens
 
 - **Glitch Greens clubhouse** is a white building with a green roof and a flag on the Kokomo Beach strip, near Glitch Lanes. E at the door takes the shuttle up to the course.
