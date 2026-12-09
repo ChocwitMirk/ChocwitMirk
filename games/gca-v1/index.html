@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.44</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.45</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8386,7 +8386,7 @@ const { Appearance } = __M["app/view/appearance.js"];
 const { Clothes } = __M["app/view/clothes.js"];
 
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-const ROOM_PREFIX = 'looting-legends-test-';
+const ROOM_PREFIX = 'gca-v1-room-';   // GCA V1 v1.0.45: its own rooms (was Looting Legends' 'looting-legends-test-')
 const STATE_HZ = 15, CREATURE_HZ = 10;
 const INTERP_DELAY = 0.1;                 // remote players are drawn this many seconds behind (smooth)
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -8452,6 +8452,8 @@ class Net {
 
   // ------------------------------------------------------------------ connection
   get on() { return this.mode === 'host' || this.mode === 'client'; }
+  /** GCA V1 v1.0.45: a one-off thing everyone should see */
+  sendEvent(e) { if (this.on) this._broadcast({ t: 'gev', id: this.myId, ...e }); }
   get isHost() { return this.mode === 'host'; }
   get isClient() { return this.mode === 'client'; }
   /** client in the host's area: the host's creatures and buildings are shown instead of our own */
@@ -8500,7 +8502,7 @@ class Net {
       const early = [];
       c.on('data', (m) => { if (this.isClient) this._recv('host', m); else early.push(m); });
       await new Promise((res, rej) => {
-        const to = setTimeout(() => rej(new Error('No answer from room ' + code)), 15000);
+        const to = setTimeout(() => rej(new Error('No answer from room ' + code)), 40000);
         c.on('open', () => { clearTimeout(to); res(); });
         c.on('error', (e) => { clearTimeout(to); rej(e); });
       });
@@ -8610,6 +8612,19 @@ class Net {
       case 'bops': this._applyBuild(m, from); break;
       case 'fx': if (this.isHost) { m.id = from; this._relay(from, m); } this._replayFx(m); break;
       case 'pets': if (this.isHost) { m.id = from; this._relay(from, m); } this._applyPets(m.id, m); break;
+      case 'gx': {      // GCA V1 v1.0.45: a player's car, board, jet ski, ball
+        if (this.isHost) m.id = from;
+        const rp = this.remotes.get(m.id);
+        if (rp) { rp.gx = m; rp.gxT = performance.now() / 1000; }
+        if (this.isHost) this._relay(from, m);
+        break;
+      }
+      case 'gev': {     // GCA V1 v1.0.45: a thrown ball, a gunshot
+        if (this.isHost) m.id = from;
+        try { if (this.ctx.gxEvent) this.ctx.gxEvent(m); } catch (e) { console.warn('net gev', e); }
+        if (this.isHost) this._relay(from, m);
+        break;
+      }
       default: break;
     }
   }
@@ -8643,6 +8658,7 @@ class Net {
     this._applyPets(id, { a: null, p: [] });
     const rp = this.remotes.get(id);
     if (!rp) return;
+    try { if (this.ctx.gxDrop) this.ctx.gxDrop(rp); } catch (e) { console.warn('net gx', e); }
     this.ctx.scene.remove(rp.view.root);
     rp.view.root.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
     this.remotes.delete(id);
@@ -8671,6 +8687,8 @@ class Net {
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
         s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0] });
     }
+    // GCA V1 v1.0.45: our car, board, jet ski and ball, 10 times a second
+    if (c.gx) { this.gxT = (this.gxT || 0) - dt; if (this.gxT <= 0) { this.gxT = 0.1; try { this._broadcast({ t: 'gx', id: this.myId, ...c.gx() }); } catch (e) { console.warn('net gx', e); } } }
     // remote players, drawn a little in the past so they glide between updates
     const area = c.areaKey();
     for (const rp of this.remotes.values()) {
@@ -8692,6 +8710,7 @@ class Net {
       if (!st) continue;
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
     }
+    if (c.gxShow) for (const rp of this.remotes.values()) { try { c.gxShow(rp, rp.area === area && rp.buf.length > 0 && rp.view.loaded, dt); } catch (e) { console.warn('net gx', e); } }
     this.petT = (this.petT || 0) - dt;
     if (this.petT <= 0) { this.petT = 0.2; this._sendPets(); }
     if (this.isHost) {
@@ -28553,7 +28572,7 @@ class Vehicles {
   }
   /** library-objects.js hands over each car it draws: { obj (THREE.Group), x, y, z, yaw, len, wid, axisYaw } */
   add(c) {
-    const car = { ...c, heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
+    const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
     this.list.push(car);
     this._place(car);
@@ -28571,6 +28590,7 @@ class Vehicles {
     if(this.bailT>0 || this.exitLock>0)return null;
     let best = null, bd = Infinity;
     for (const c of this.list) {
+      if (c.netT && performance.now() / 1000 - c.netT < 1.5) continue;   // GCA V1 v1.0.45: another player is driving it
       const dx=P.x-c.x,dz=P.z-c.z,fx=Math.sin(c.heading),fz=Math.cos(c.heading);
       const d=Math.hypot(Math.max(0,Math.abs(dx*fx+dz*fz)-c.len*.5),
                          Math.max(0,Math.abs(dx*fz-dz*fx)-c.wid*.5));
@@ -33321,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.44';   // v1.0.44: Kokomo Beach, jet skis, surfboards, hoops (was 1.0.43: city ambience and screams)
+const VERSION = '1.0.45';   // v1.0.45: multiplayer shares cars, boards, rides, balls, shots (was 1.0.44: Kokomo Beach)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -33722,8 +33742,8 @@ class Menu {
            <button class="btn" id="mp-leave">Leave the game</button>`
         : `<div class="row"><span>Host a game</span><button class="btn" id="mp-host" ${busy ? 'disabled' : ''}>Host</button></div>
            <div class="row"><span>Join with a code</span><span><input id="mp-code" maxlength="8" placeholder="ABCDE" style="width:90px;text-transform:uppercase;letter-spacing:2px"> <button class="btn" id="mp-join" ${busy ? 'disabled' : ''}>Join</button></span></div>`;
-      parts = [{ html: `<div class="group"><h4>Multiplayer (test)</h4>
-          <p class="note">Peer-to-peer test games: one player hosts, friends join with the room code. You share the world: each other, the host's creatures, buildings, and loot (the killing blow gets the body). Needs an internet connection.</p>
+      parts = [{ html: `<div class="group"><h4>Multiplayer</h4>
+          <p class="note">Play Glitch City with friends: one player presses Host and reads out the room code, everyone else types it in and presses Join. You see each other walking, driving, skating, on jet skis and surfboards, shooting hoops and shooting. Needs an internet connection; the 👥 button opens this page.</p>
           ${body}
           <p class="note">${esc(N.status || '')}</p>
           <details style="margin-top:8px"><summary>Relay server (if friends can't connect)</summary>
@@ -33732,7 +33752,7 @@ class Menu {
             <div class="row"><span>Username</span><input id="mp-turn-user" style="width:220px" value="${esc((N.relay() || {}).user || '')}"></div>
             <div class="row"><span>Password</span><input id="mp-turn-pass" type="password" style="width:220px" value="${esc((N.relay() || {}).pass || '')}"></div>
             <button class="btn" id="mp-turn-save">Save relay</button></details>
-          <p class="note">Testing only. The Steam version will use proper servers.</p></div>`,
+          <p class="note">Peer to peer: the host's browser runs the game for everyone, so the host should stay on.</p></div>`,
         bind: () => {
           const h = this.root.querySelector('#mp-host'), j = this.root.querySelector('#mp-join'), c = this.root.querySelector('#mp-code'), l = this.root.querySelector('#mp-leave');
           if (h) h.onclick = () => N.host();
@@ -37937,7 +37957,9 @@ function cityAttack(){
         new THREE.Vector3(t.x+r,t.y+h*(human?.68:1),t.z+r)),false);
       if(human)test(t,new THREE.Sphere(new THREE.Vector3(t.x,t.y+h*.82,t.z),h*.185),true);
     }
-    return {point:ray.at(Math.min(distance,range),new THREE.Vector3()),victim,head,miss:!Number.isFinite(distance)||distance>=range};
+    const _pt=ray.at(Math.min(distance,range),new THREE.Vector3());
+    if(!trace.sent){trace.sent=1;try{gcaNet.event({k:'shot',a:[+origin.x.toFixed(2),+origin.y.toFixed(2),+origin.z.toFixed(2)],b:[+_pt.x.toFixed(2),+_pt.y.toFixed(2),+_pt.z.toFixed(2)]});}catch(_){}}   // v1.0.45: others see and hear it
+    return {point:_pt,victim,head,miss:!Number.isFinite(distance)||distance>=range};
   }
   const area=item[5]||0, pellets=(G&&G.pellets)||1, cone=thrown?0:gcaGun.spreadNow();
   const hurtOne=(t,dmg,pos,dir,pop)=>{
@@ -41749,6 +41771,7 @@ net = new Net({
   gear: () => ({ w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out) }),
   dressGear: (rig, g) => dressGear(rig, g),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
+  gx: () => gcaNet.mine(), gxShow: (rp, here, dt) => gcaNet.show(rp, here, dt), gxEvent: (m) => gcaNet.onEvent(m), gxDrop: (rp) => gcaNet.drop(rp),   // GCA V1 v1.0.45
 });
 net.installFx(spellFx, runeFx);
 creatures.net = net;
@@ -48213,6 +48236,7 @@ const gcaBalls=(()=>{
       b.vx=(tx-x0)/T;b.vz=(tz-z0)/T;b.vy=(ty-y0+.5*9.8*T*T)/T;b.from={x:P.x,z:P.z,three:Math.hypot(h.x-P.x,h.z-P.z)>6.6};ctrl.facing=Math.atan2(h.x-P.x,h.z-P.z);
       b.spin=-6;}
     else{const fw=b.kind==='fb'?17:9.5,up=b.kind==='fb'?6.5:5.5;b.vx=Math.sin(f)*fw;b.vz=Math.cos(f)*fw;b.vy=up;b.from=null;b.spin=b.kind==='fb'?25:-5;}
+    b.mine=true;try{gcaNet.event({k:'ball',kind:b.kind,p:[+b.x.toFixed(2),+b.y.toFixed(2),+b.z.toFixed(2)],v:[+b.vx.toFixed(2),+b.vy.toFixed(2),+b.vz.toFixed(2)]});}catch(_){}   // v1.0.45
     tone(b.kind==='bb'?180:140,.08,.08,'sine');
   }
   // ---------- sound ----------
@@ -48222,7 +48246,7 @@ const gcaBalls=(()=>{
   function swishSnd(){const C=sfx&&sfx.ctx;if(!C)return;const n=C.createBuffer(1,C.sampleRate*.3,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);
     const s=C.createBufferSource();s.buffer=n;const f=C.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;const g=C.createGain();g.gain.value=.25*(settings.data.sfxVolume??.8);s.connect(f);f.connect(g);g.connect(C.destination);s.start();}
   function score(b,h,how){
-    if(b.scored)return;b.scored=true;h.swish=.6;swishSnd();
+    if(b.scored)return;b.scored=true;h.swish=.6;swishSnd();if(b.mine===false)return;   // v1.0.45: someone else's shot
     const pts=b.from&&b.from.three?3:2;B.streak++;const pay=pts*2;inv.addGold(pay);
     const msg=(b.kind==='fb'?'Football through the hoop! ':how==='rim'?'Off the rim... in! ':pick(['Swish! ','Nothing but net! ','Bucket! ','Count it! ']))+pts+' points'+(B.streak>2?' · '+B.streak+' in a row':'')+' · +$'+pay;
     hud.toast(msg,1.8);try{spellFx.text({x:h.x,y:h.y+.8,z:h.z},'+'+pts,'#ffe066',{h:.3,life:1.4});}catch(_){}}
@@ -48288,6 +48312,73 @@ const gcaBalls=(()=>{
   return {tick,court,shoot,drop,pickInteraction,dropInteraction,spawn,B,get held(){return B.held;}};
 })();
 window.gcaBalls=gcaBalls;
+// ===== GCA V1 1.0.45 (owner: "making sure that multiplayer is live and a thing")
+//  · Menu → Multiplayer: host a game and get a room code, or join a friend's code (peer to peer, from Looting Legends).
+//    GCA rooms are their own now (they used to share Looting Legends' room names).
+//  · On top of walking players, everyone now sees each other's GCA things: the car you're driving (the same car moves on
+//    their screen, and nobody else can jump into it), your skateboard, your jet ski or surfboard, the ball you're holding,
+//    balls you shoot or throw (they fly and bounce for everyone; only the thrower gets paid for a bucket), and your gunshots.
+const gcaNet=(()=>{
+  const r2=v=>Math.round(v*100)/100,now=()=>performance.now()/1000;
+  const G={sendT:0};
+  let carMap=null,carMapN=-1;
+  function carByKey(k){if(!carMap||carMapN!==vehicles.list.length){carMap=new Map();for(const c of vehicles.list)if(c.netKey)carMap.set(c.netKey,c);carMapN=vehicles.list.length;}return carMap.get(k);}
+  // what we send, 10 times a second
+  function mine(){
+    const o={},d=vehicles.driving;
+    if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
+    try{if(gcaSkate.on)o.sk=1;}catch(_){}
+    try{if(gcaIsland.riding){const R=gcaIsland.I.ride;o.rd=[R.r.kind==='ski'?1:2,r2(R.r.x),r2(R.r.y),r2(R.r.z),r2(R.r.yaw)];}}catch(_){}
+    try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
+    return o;
+  }
+  // the extra meshes for one remote player
+  function ghosts(rp){
+    if(rp.gxG)return rp.gxG;const g=rp.gxG={};
+    try{const b=new ddBoard.SkateboardModel({design:'classic'});b.group.scale.setScalar(1.45);g.board=new THREE.Group();g.board.add(b.group);g.boardH=(b.deckHeight||.074)*1.45;}catch(_){g.board=new THREE.Group();g.boardH=.1;}
+    const m=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.4});
+    g.ski=new THREE.Group();{const h=new THREE.Mesh(new THREE.BoxGeometry(.85,.32,2.3),m(0xf1f3f5));h.position.y=.16;g.ski.add(h);const s=new THREE.Mesh(new THREE.BoxGeometry(.87,.12,2.32),m(0x7048e8));s.position.y=.27;g.ski.add(s);
+      const n=new THREE.Mesh(new THREE.ConeGeometry(.6,.9,4),m(0x7048e8));n.rotation.set(Math.PI/2,Math.PI/4,0);n.scale.set(1,1,.45);n.position.set(0,.22,1.55);g.ski.add(n);}
+    g.surf=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),m(0x20c997));g.surf.scale.set(.3,.045,1.05);
+    g.ball={bb:new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),m(0xe8590c)),fb:new THREE.Mesh(new THREE.SphereGeometry(1,12,8),m(0x7a3e17))};g.ball.fb.scale.set(.16,.1,.1);
+    for(const o of [g.board,g.ski,g.surf,g.ball.bb,g.ball.fb]){o.visible=false;scene.add(o);}
+    return g;
+  }
+  function drop(rp){const g=rp.gxG;if(!g)return;for(const o of [g.board,g.ski,g.surf,g.ball.bb,g.ball.fb])o.removeFromParent();rp.gxG=null;
+    const c=rp.gx&&rp.gx.car&&carByKey(rp.gx.car);if(c)c.netT=0;}
+  // every frame, for each remote player (after the net code placed their character)
+  function show(rp,here,dt){
+    const m=rp.gx||{},g=ghosts(rp),v=rp.view,R=v.root,t=now(),k=1-Math.exp(-12*dt);
+    for(const o of [g.board,g.ski,g.surf,g.ball.bb,g.ball.fb])o.visible=false;
+    if(!here||!m||t-(rp.gxT||0)>3)return;
+    if(m.car&&m.cp){const c=carByKey(m.car);
+      if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
+        c.x=fresh?x:c.x+(x-c.x)*k;c.y=fresh?y:c.y+(y-c.y)*k;c.z=fresh?z:c.z+(z-c.z)*k;const dh=Math.atan2(Math.sin(h-c.heading),Math.cos(h-c.heading));c.heading=fresh?h:c.heading+dh*k;c.speed=sp;c.netT=t;
+        try{vehicles._place(c);}catch(_){}R.visible=false;return;}}
+    if(m.rd){const [kind,x,y,z,yaw]=m.rd,o=kind===1?g.ski:g.surf;o.visible=true;const P=o.position;
+      if(P.distanceTo(new THREE.Vector3(x,y,z))>6)P.set(x,y,z);else{P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;}o.rotation.y=yaw;if(kind===2)P.y=y+.03;return;}
+    if(m.sk){g.board.visible=true;g.board.position.set(R.position.x,R.position.y-g.boardH,R.position.z);g.board.rotation.y=R.rotation.y+Math.PI/2;}
+    if(m.ball){const b=g.ball[m.ball]||g.ball.bb,f=R.rotation.y;b.visible=true;b.position.set(R.position.x+Math.sin(f)*.42,R.position.y+1.05,R.position.z+Math.cos(f)*.42);}
+  }
+  // one-off things everyone should see: a thrown ball, a gunshot
+  function event(e){try{if(net&&net.on)net.sendEvent(e);}catch(_){}}
+  function onEvent(m){
+    if(m.k==='ball'){try{const b=gcaBalls.spawn(m.kind==='fb'?'fb':'bb',m.p[0],m.p[1],m.p[2]);b.vx=m.v[0];b.vy=m.v[1];b.vz=m.v[2];b.mine=false;b.age=0;b.spin=m.kind==='fb'?25:-6;}catch(e){console.warn('GCA net ball:',e);}}
+    else if(m.k==='shot'){try{const a=new THREE.Vector3(...m.a),b=new THREE.Vector3(...m.b);const geo=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xffe066,transparent:true,opacity:.9}));scene.add(l);
+        setTimeout(()=>{l.removeFromParent();geo.dispose();},90);const d=Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z);
+        const C=sfx&&sfx.ctx;if(C&&d<120){const n=C.createBuffer(1,C.sampleRate*.18,C.sampleRate),q=n.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*Math.exp(-i/(C.sampleRate*.025));
+          const s=C.createBufferSource();s.buffer=n;const g=C.createGain();g.gain.value=.5*(settings.data.sfxVolume??.8)*Math.max(.05,1-d/120);s.connect(g);g.connect(C.destination);s.start();}}catch(e){console.warn('GCA net shot:',e);}}
+  }
+  // the 👥 button: opens Menu → Multiplayer; shows how many people are in your game
+  function button(){let b=document.getElementById('gca-mp-btn');
+    if(!b){if(!document.body)return;b=document.createElement('button');b.id='gca-mp-btn';b.title='Multiplayer: host a game or join a friend';
+      b.style.cssText='position:fixed;right:10px;top:calc(50% + 96px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:17px;cursor:pointer;color:#fff;padding:0';
+      b.onclick=e=>{e.stopPropagation();try{menu.tab='multi';menu.show(true);}catch(_){}};document.body.append(b);}
+    const n=net&&net.on?net.remotes.size+1:0,txt=n?'👥'+n:'👥';if(b.textContent!==txt){b.textContent=txt;b.style.fontSize=n?'13px':'17px';}
+    b.hidden=!hud.started||!!vehicles.driving;}
+  return {mine,show,drop,event,onEvent,carByKey,tick(){try{button();}catch(_){}}};
+})();
+window.gcaNet=gcaNet;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -48756,6 +48847,7 @@ function renderFrame(dt) {
   try{gcaAmbience.tick(dt);}catch(e){console.warn('GCA ambience:',e);}   // v1.0.43
   try{gcaIsland.tick(dt);}catch(e){console.warn('GCA island:',e);}   // v1.0.44
   try{gcaBalls.tick(dt);}catch(e){console.warn('GCA balls:',e);}   // v1.0.44
+  gcaNet.tick();   // v1.0.45
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
@@ -48839,7 +48931,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 window.__lab = { get gcaReplay() { return gcaReplay; }, get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
-Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
+Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped }); Object.defineProperty(window.__lab, 'net', { get: () => net }); Object.defineProperty(window.__lab, 'vehicles', { get: () => vehicles });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
 // ---------------------------------------------------------------- map import
