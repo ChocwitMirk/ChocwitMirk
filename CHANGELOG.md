@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 ## 2026-12-09 04:15 ET — Claude (outfit refit) — Looting Legends v0.7.212: Evil Druid mantle at the original model's shape
 
 - The Evil Druid fur mantle is the owner's EvilDruidAddon3 at one even scale (0.64) over the v0.7.209 base, cloth pushed only outward, live texture kept. It's longer and less squashed than before, like the original: feathered layers, claw necklace, pouch and straps. Owner-approved ("Publish it").
@@ -27,6 +28,22 @@
 - Files: `games/looting-legends-playtest/assets/outfits/evildruid_base.glb`; `index.html` version → 0.7.209 only.
 - Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, hood and mantle off and on; no console errors. Not tested: real play, first person.
 - Rollback revision: `3cde95d` (main before this release).
+=======
+## 2026-12-09 04:14 ET · Claude · GCA V1 v1.0.42: radio songs by MC MuffnMan and a radio dial
+
+- The car radio now plays the owner's songs, 20 tracks by **MC MuffnMan**, sorted into stations by genre:
+  - **89.1 Glitch FM** (pop and party): Kitty OG, Poop in Your Pants, Poop From, Nooooo.
+  - **92.7 Kokomo Waves** (jazz, lo-fi and chill): Apollo (Jazz Remix), Crisis Theme (Lo-fi).
+  - **96.3 Back Alley Beats** (hip hop and rap): Smoke (Dank Remix), Chase (Remix), Snap Crackle Pop (Hard Remix), Turn Up the Script / Play Dead, Play Dead (Original Remix), Play Dead (Remix).
+  - **99.9 Rust Belt Rock** (rock and metal): Work Sucks, I Skate, Perfect Tool (Remix), Mind (Hard Remix).
+  - **103.5 Neon Night Drive** (electronic): Falling Drops, Finch (Remix), Time.
+  - **106.7 Dusty Roads Country** (gospel and country): Thank Jesus (Cover).
+- A small **FM radio dial** sits at the top of the screen while you drive: a glowing scale with a dot for each station, a red needle that slides to the station you pick, and the station and song name. Tap its left or right half to change station, or use , and . as before.
+- Music plays only while you're in a car, and the default radio volume is lower (32%, was 55%). The songs are evened out to the same loudness so none blasts louder than the rest, and compressed to 128 kbps MP3 (43 MB in all).
+- Stations with no songs are skipped. One upload, a screen recording of Messages, isn't on the radio.
+- Tested headless: the station list loads, and two songs load and play in the browser. Not tested: listening in real play.
+- Rollback revision: `bfee1fc`
+>>>>>>> Stashed changes
 
 ## 2026-12-09 03:42 ET · Claude · GCA V1 v1.0.41: school, playground and the Hip Hugger
 

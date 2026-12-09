@@ -1,41 +1,153 @@
 {
-  "_how": "Put MP3s in assets/radio/<station id>/ and list them in that station's tracks, e.g. \"glitch/my-song.mp3\" or {\"file\":\"glitch/my-song.mp3\",\"title\":\"My Song\",\"artist\":\"Me\"}. Stations can be renamed, added or removed.",
+  "_how": "Put MP3s in assets/radio/<station id>/ and list them in that station's tracks, e.g. \"glitch/my-song.mp3\" or {\"file\":\"glitch/my-song.mp3\",\"title\":\"My Song\",\"artist\":\"Me\"}. Stations can be renamed, added or removed. Stations with no songs are skipped when you change station.",
   "stations": [
     {
       "id": "glitch",
       "name": "Glitch FM",
       "tag": "Pop & party hits",
-      "tracks": []
+      "tracks": [
+        {
+          "file": "glitch/kitty-og.mp3",
+          "title": "Kitty OG",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "glitch/poop-in-your-pants.mp3",
+          "title": "Poop in Your Pants",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "glitch/poop-from.mp3",
+          "title": "Poop From",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "glitch/nooooo.mp3",
+          "title": "Nooooo",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "89.1"
     },
     {
       "id": "kokomo",
       "name": "Kokomo Waves",
-      "tag": "Island, reggae & surf",
-      "tracks": []
+      "tag": "Jazz, lo-fi & chill",
+      "tracks": [
+        {
+          "file": "kokomo/apollo-jazz-remix.mp3",
+          "title": "Apollo (Jazz Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "kokomo/crisis-theme-lofi.mp3",
+          "title": "Crisis Theme (Lo-fi)",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "92.7"
     },
     {
       "id": "backalley",
       "name": "Back Alley Beats",
       "tag": "Hip hop & rap",
-      "tracks": []
+      "tracks": [
+        {
+          "file": "backalley/smoke-dank-remix.mp3",
+          "title": "Smoke (Dank Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "backalley/chase-remix.mp3",
+          "title": "Chase (Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "backalley/snap-crackle-pop-hard-remix.mp3",
+          "title": "Snap Crackle Pop (Hard Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "backalley/turn-up-the-script-play-dead.mp3",
+          "title": "Turn Up the Script / Play Dead",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "backalley/play-dead-original-remix.mp3",
+          "title": "Play Dead (Original Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "backalley/play-dead-remix.mp3",
+          "title": "Play Dead (Remix)",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "96.3"
     },
     {
       "id": "rustbelt",
       "name": "Rust Belt Rock",
       "tag": "Rock & metal",
-      "tracks": []
+      "tracks": [
+        {
+          "file": "rustbelt/work-sucks.mp3",
+          "title": "Work Sucks",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "rustbelt/i-skate.mp3",
+          "title": "I Skate",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "rustbelt/perfect-tool-remix.mp3",
+          "title": "Perfect Tool (Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "rustbelt/mind-hard-remix.mp3",
+          "title": "Mind (Hard Remix)",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "99.9"
     },
     {
       "id": "neon",
       "name": "Neon Night Drive",
       "tag": "Synthwave & electronic",
-      "tracks": []
+      "tracks": [
+        {
+          "file": "neon/falling-drops.mp3",
+          "title": "Falling Drops",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "neon/finch-remix.mp3",
+          "title": "Finch (Remix)",
+          "artist": "MC MuffnMan"
+        },
+        {
+          "file": "neon/time.mp3",
+          "title": "Time",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "103.5"
     },
     {
       "id": "country",
       "name": "Dusty Roads Country",
-      "tag": "Country",
-      "tracks": []
+      "tag": "Gospel & country",
+      "tracks": [
+        {
+          "file": "country/thank-jesus-cover.mp3",
+          "title": "Thank Jesus (Cover)",
+          "artist": "MC MuffnMan"
+        }
+      ],
+      "freq": "106.7"
     }
   ]
 }
