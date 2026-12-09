@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.24</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.25</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33271,7 +33271,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.24';   // v1.0.24: police by wanted level (1-6 stars), punch knockback, poop throw like LL stones, easier hills, bucks, cash drops, robberies
+const VERSION = '1.0.25';   // v1.0.25: explosion freeze fix, tougher cars, bouncing grenades with a wind-up throw, LL starter outfit
+// was 1.0.24: v1.0.24: police by wanted level (1-6 stars), punch knockback, poop throw like LL stones, easier hills, bucks, cash drops, robberies
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -37268,7 +37269,7 @@ const cityItems={
   ak:['AK-47',.76,19,.21,30],m4:['M4 carbine',.74,18,.18,32],rifle:['Rifle',.82,23,.4,34],
   tactical:['Tactical firearm',.66,19,.25,28],shotgun:['Shotgun',.80,33,.8,13],
   'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
-  launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.16,27,.95,12,2.6],
+  launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.16,60,.95,12,5],
   charge:['C4 charge',.24,32,1.15,5,3],
   bat:['Baseball bat',.82,30,.62,2.1]};   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
@@ -37881,14 +37882,24 @@ function cityAttack(){
     if(!area)try{gcaPolice.shootHelis(from,dir,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2]);}catch(_){}   // v1.0.24: helicopters
     let gcaCarHit=null;try{gcaCarHit=window.gcaCars?.rayCars(from,dir,impact.miss?item[4]:from.distanceTo(to))||null;if(gcaCarHit){to.copy(gcaCarHit.point);impact.victim=null;impact.miss=false;}}catch(e){console.warn('GCA car hit:',e);}   // v1.0.23: cars stop bullets
     if(area){
-      const land=()=>{
-        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);rig.kick(.12);try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
-        for(const t of targets){
-          if(t.dead||Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z)>=area)continue;
-          hurtOne(t,item[2],new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
+      const land=(at)=>{
+        const to=at||impact.point;   // v1.0.25: a thrown grenade / C4 blows up where it ended up after bouncing
+        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
+        {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.z-to.z);rig.kick(Math.max(.08,.5-dP/40));}
+        try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
+        for(const t of [...people,...creatures.list]){
+          if(t.dead||t.extracting)continue;
+          const d=Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z);if(d>=area)continue;
+          const k=1-d/area;
+          if(people.includes(t)&&cityPedestrians.startBody&&!t.rag){   // v1.0.25: people near a blast are thrown
+            const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=item[2]*(.45+.55*k),lethal=dmg>=t.hp;
+            try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
+          }
+          hurtOne(t,Math.ceil(item[2]*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
         }
+        {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.y+.9-to.y,ctrl.pos.z-to.z);if(dP<area&&!health.dead){try{hurt(Math.max(1,health.max*.7*(1-dP/area)),Math.atan2(to.x-ctrl.pos.x,to.z-ctrl.pos.z),{explosion:true});}catch(_){}}}
       };
-      if(thrown)gcaGun.projectile(cityEquipped==='charge'?'c4':'grenade',from,to,land);
+      if(thrown){gcaLob.toss(cityEquipped==='charge'?'c4':'grenade',from,aim0,land);break;}
       else{gcaGun.flash(from,.5);gcaGun.projectile('rocket',from,to,land);}
       continue;
     }
@@ -37902,6 +37913,86 @@ function cityAttack(){
   }
   gcaGun.fired();
 }
+// v1.0.25 (owner: "grenades need to bounce and have a longer time before blowing up to feel more like a grenade. Throwing them
+// should work like throwing poop"): hold attack to wind up (the same power bar as poop, 1.2 s), let go to throw at the camera's
+// angle, 6 m/s tossed .. 19 m/s wound up. A grenade bounces and rolls off the ground and walls and blows up 3.5 s after the throw
+// (a red light blinks faster as it gets close). C4 sticks where it lands and goes off after 2 s.
+const gcaLob = (() => {
+  const CHARGE_T = 1.2, live = [];
+  let chargeT = -1, el = null, power = .5;
+  const geo = { grenade: new THREE.SphereGeometry(.055, 12, 9).scale(1, 1.25, 1), c4: new THREE.BoxGeometry(.16, .06, .1) };
+  const bodyMat = { grenade: new THREE.MeshStandardMaterial({ color: 0x4f5b33, roughness: .6, metalness: .2 }), c4: new THREE.MeshStandardMaterial({ color: 0xb9ad8a, roughness: .7 }) };
+  const leverMat = new THREE.MeshStandardMaterial({ color: 0x9a9a92, roughness: .4, metalness: .7 });
+  const blinkOn = new THREE.MeshBasicMaterial({ color: 0xff2a1a }), blinkOff = new THREE.MeshBasicMaterial({ color: 0x3a0806 });
+  const blinkGeo = new THREE.SphereGeometry(.014, 6, 4);
+  function meter(p) {
+    if (!el) { el = document.createElement('div'); el.style.cssText = 'position:fixed;left:50%;top:62%;width:140px;height:7px;margin-left:-70px;border-radius:4px;background:rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(255,255,255,.25);pointer-events:none;z-index:30;display:none'; el.innerHTML = '<div style="height:100%;width:0;border-radius:4px;background:#cfe6ff"></div>'; document.body.appendChild(el); }
+    if (p < 0) { el.style.display = 'none'; return; }
+    el.style.display = 'block'; el.firstChild.style.width = Math.round(p * 100) + '%'; el.firstChild.style.background = p >= 1 ? '#ffd257' : '#cfe6ff';
+  }
+  function chargeTick(dt, down, pressed) {
+    if (health.dead || performance.now() / 1000 < health.stunUntil || performance.now() < cityReady) { if (chargeT >= 0) { chargeT = -1; meter(-1); } return; }
+    if (chargeT < 0 && (pressed || down)) chargeT = 0;
+    if (chargeT < 0) return;
+    if (down) { chargeT += dt; const pw = Math.min(1, chargeT / CHARGE_T); meter(pw); if (pw >= 1) rig.kick(.3 + Math.random() * .1); }
+    else { power = Math.min(1, chargeT / CHARGE_T); chargeT = -1; meter(-1); attackPress('L'); }
+  }
+  function toss(kind, from, camDir, land) {
+    const yaw = Math.atan2(camDir.x, camDir.z), elev = Math.max(-.5, Math.min(.95, Math.asin(Math.max(-1, Math.min(1, camDir.y))) + .2));
+    ctrl.facing = yaw;
+    const o = new THREE.Group(), body = new THREE.Mesh(geo[kind], bodyMat[kind]); body.castShadow = true; o.add(body);
+    let blink = null;
+    if (kind === 'grenade') { const lv = new THREE.Mesh(new THREE.BoxGeometry(.018, .07, .012), leverMat); lv.position.set(.045, .04, 0); o.add(lv); }
+    blink = new THREE.Mesh(blinkGeo, blinkOff); blink.position.set(0, kind === 'grenade' ? .07 : .035, 0); o.add(blink);
+    o.position.copy(from); scene.add(o);
+    const sp = 6 + 13 * power;
+    const vel = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(sp);
+    vel.x += ctrl.vel ? ctrl.vel.x * .5 : 0; vel.z += ctrl.vel ? ctrl.vel.z * .5 : 0;
+    live.push({ kind, o, blink, pos: from.clone(), vel, t: 0, fuse: kind === 'grenade' ? 3.5 : 2, stuck: false, land, spin: new THREE.Vector3(Math.random() * 10 - 5, Math.random() * 6 - 3, Math.random() * 10 - 5), clinkT: 0 });
+    power = .5;
+    try { const clip = ['Right_Jab_from_Guard', 'Left_Jab_from_Guard'].find(n => hero.clips[n]); if (clip) hero.playPreview(clip, false, false, true, { speed: 1.2 }); } catch (_) {}
+  }
+  function clink(p, v) { const d = Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z); if (d < 40 && v > 1.2) try { streetSound.play('gun_shell_01', Math.min(.5, v * .05) * Math.max(.2, 1 - d / 40), 'clink', .08); } catch (_) {} }
+  function tick(dt) {
+    for (let i = live.length - 1; i >= 0; i--) {
+      const g = live[i]; g.t += dt; g.clinkT -= dt;
+      // the blink: slow at first, fast near the end
+      const left = g.fuse - g.t, rate = left < 1 ? 12 : left < 2 ? 6 : 2.5;
+      g.blink.material = Math.sin(g.t * rate * Math.PI * 2) > 0 ? blinkOn : blinkOff;
+      if (g.t >= g.fuse) { live.splice(i, 1); g.o.removeFromParent(); g.o.children.forEach(c => { if (c.geometry && c.geometry !== geo[g.kind] && c.geometry !== blinkGeo) c.geometry.dispose(); }); try { g.land(g.pos.clone()); } catch (e) { console.warn('GCA grenade:', e); } continue; }
+      if (g.stuck) continue;
+      const steps = Math.max(1, Math.ceil(g.vel.length() * dt / .15)), h = dt / steps;
+      for (let k = 0; k < steps; k++) {
+        g.vel.y -= 9.8 * h;
+        const a = g.pos, move = g.vel.clone().multiplyScalar(h), len = move.length();
+        if (len > 1e-5) {
+          const dir = move.clone().divideScalar(len), d = world.raycast(a.toArray(), dir.toArray(), len + .06);
+          if (d < len + .06) {   // a wall: bounce back off it (the side facing the throw)
+            const n = Math.abs(dir.x) > Math.abs(dir.z) ? new THREE.Vector3(-Math.sign(dir.x), 0, 0) : new THREE.Vector3(0, 0, -Math.sign(dir.z));
+            if (dir.y < -.7) n.set(0, 1, 0);
+            if (g.kind === 'c4') { g.stuck = true; g.pos.addScaledVector(dir, Math.max(0, d - .04)); break; }
+            const vn = g.vel.dot(n); if (vn < 0) { g.vel.addScaledVector(n, -1.45 * vn); g.vel.multiplyScalar(.75); clink(g.pos, -vn); }
+            continue;
+          }
+          g.pos.add(move);
+        }
+        let gh = -1e9; try { const s = world.surfaceAt(g.pos.x, g.pos.z, g.pos.y + .3); if (s && Number.isFinite(s.h)) gh = s.h; } catch (_) {}
+        const wl = world.waterAt ? world.waterAt(g.pos.x, g.pos.z) : null;
+        if (wl !== undefined && wl !== null && g.pos.y < wl) { g.vel.multiplyScalar(Math.exp(-4 * h)); g.vel.y = Math.max(g.vel.y, -1.2); }
+        if (g.pos.y <= gh + .05) {
+          g.pos.y = gh + .05;
+          if (g.kind === 'c4') { g.stuck = true; g.vel.set(0, 0, 0); break; }
+          if (g.vel.y < -1.4) { clink(g.pos, -g.vel.y); g.vel.y = -g.vel.y * .42; g.vel.x *= .72; g.vel.z *= .72; g.spin.multiplyScalar(.7); }
+          else { g.vel.y = 0; const f = Math.exp(-3.5 * h); g.vel.x *= f; g.vel.z *= f; }   // rolling
+        }
+      }
+      g.o.position.copy(g.pos);
+      const roll = Math.hypot(g.vel.x, g.vel.z);
+      if (!g.stuck && (g.vel.y !== 0 || roll > .05)) { g.o.rotation.x += g.spin.x * dt * Math.min(1, roll / 2 + .2); g.o.rotation.z += g.spin.z * dt * Math.min(1, roll / 2 + .2); }
+    }
+  }
+  return { chargeTick, toss, tick, get live() { return live.length; } };
+})();
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
   if (!hero.loaded || health.dead || performance.now() / 1000 < health.stunUntil || runes.disguise) return;
@@ -39280,6 +39371,9 @@ clothes.onMesh = (m) => look.attachOutfit(m);
 function wardrobe() {
   const W = settings.data.wardrobe || (settings.data.wardrobe = { owned: {}, colors: {}, wear: true });
   W.owned = W.owned || {}; W.colors = W.colors || {};
+  // v1.0.25 (owner: "starter outfit should look like looting legends starter outfit not naked"): everyone starts in Looting
+  // Legends' Citizen clothes (blue shirt, brown trousers, brown shoes). Given once, so a player who takes them off keeps that.
+  if (!W.starter1025) { W.starter1025 = true; W.owned.shirt = W.owned.pants = W.owned.shoes = true; W.wear = true; }
   return W;
 }
 // the clothes show on the basic human; a class outfit is worn instead of them
@@ -42250,6 +42344,10 @@ function frameBody(now) {
     // v1.0.24: a poop in hand: hold attack to wind up, let go to throw (Looting Legends' small stones)
     const pressed = input.takeUiEdge('attack'); input.takeUiEdge('heavy'); atkHold = -1;
     gcaCritters.chargeTick(real, !!f.attackHeld, pressed);
+  } else if ((cityEquipped === 'grenade' || cityEquipped === 'charge') && !wheel.isOpen && !vehicles.driving && !carry.held && !corpses.dragging) {
+    // v1.0.25 (owner: "throwing them should work like throwing poop"): hold attack to wind up, let go to throw
+    const pressed = input.takeUiEdge('attack'); input.takeUiEdge('heavy'); atkHold = -1;
+    gcaLob.chargeTick(real, !!f.attackHeld, pressed);
   } else if (carry.held || corpses.dragging) {
     if (input.takeUiEdge('attack') && carry.held) carry.throw_(ctrl.pos, ctrl.facing);
     input.takeUiEdge('heavy'); atkHold = -1;
@@ -45313,7 +45411,8 @@ function renderFrame(dt) {
   M('city pedestrians'); cityPedestrians.tick(dt, vis.x, vis.z);
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
-  M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
+  M('animals'); gcaCritters.tick(dt,vis.x,vis.z);
+  try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25   // v1.0.22: dogs, cats, poop
   M('bucks'); gcaBucks.tick(dt);   // v1.0.24: the money counter, cash on the ground, robberies
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
@@ -45387,7 +45486,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
@@ -45582,14 +45681,15 @@ const CFG = {
   },
   ee: { min: .02, max: .04, cap: .25, minAir: .12 },
   dmg: {
-    hp: 100, crashMin: 4, crashK: .12,   // crash damage = crashK * (closing speed - crashMin)^2  (m/s)
-    bulletK: .22, explosiveK: 3,        // bullet damage = weapon damage * bulletK; explosive weapons * explosiveK
+    hp: 250, crashMin: 5, crashK: .09,   // crash damage = crashK * (closing speed - crashMin)^2  (m/s)
+    bulletK: .18, explosiveK: 3,        // bullet damage = weapon damage * bulletK; explosive weapons * explosiveK
     smoke: 70, heavy: 40, fire: 15,     // % of the vehicle's max HP: light smoke, heavy black smoke, fire (instant is % too)
     fuseMin: 5, fuseMax: 8, instant: -40,
   },
   // per-vehicle-class overrides (any vehicle: set c.vclass, or it is guessed from c.family / size). hp = max HP, burn = fuel use x, tank: fuel-gauge
   // label; bikes are lighter, burn less and catch fire sooner. A later driving / motorcycle release can add classes here or call gcaCars.setClass(c, name).
-  classes: { car: { hp: 100, burn: 1 }, sports: { hp: 90, burn: 1.25 }, truck: { hp: 160, burn: 1.5 }, bus: { hp: 180, burn: 1.6 }, bike: { hp: 60, burn: .55 }, dirtbike: { hp: 55, burn: .6 }, police: { hp: 130, burn: 1.1 } },
+  // v1.0.25 (owner: "cars need to last longer"): about 2.5x the HP of v1.0.23, and crashes / bullets do a bit less
+  classes: { car: { hp: 250, burn: 1 }, sports: { hp: 220, burn: 1.25 }, truck: { hp: 400, burn: 1.5 }, bus: { hp: 450, burn: 1.6 }, bike: { hp: 120, burn: .55 }, dirtbike: { hp: 110, burn: .6 }, police: { hp: 320, burn: 1.1 } },
   blast: { radius: 9, carGap: 6.5, carDmg: 160, pedDmg: 150, playerMax: .85, push: 9, maxWrecks: 8, wreckFar: 150 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -45719,9 +45819,24 @@ function installGcaCarSystem(ctx) {
     }
   }
   let ringGeo = null, ballGeo = null, chunkGeo = null, scorchGeo = null;
+  // v1.0.25 (owner: "explosions are freezing the game for a bit"): a new PointLight per blast changed the scene's light count, so
+  // three.js recompiled every lit material on the spot. Two lights now live in the scene from the start at intensity 0 and are reused.
+  const blastLights = [];
+  function ensureBlastLights() {
+    const sc = scene(); if (!sc) return false;
+    if (!blastLights.length) for (let i = 0; i < 2; i++) { const L = new THREE.PointLight(0xffa040, 0, 70, 2); L.name = 'gca blast light'; blastLights.push({ L, t: 1, dur: 1, peak: 0 }); }
+    for (const b of blastLights) if (b.L.parent !== sc) sc.add(b.L);
+    return true;
+  }
+  function blastLight(pos, peak = 4000, dur = .7) {
+    if (!ensureBlastLights()) return;
+    let b = blastLights[0]; for (const o of blastLights) if (o.t / o.dur > b.t / b.dur) b = o;
+    b.L.position.copy(pos); b.L.position.y += 1.5; b.t = 0; b.dur = dur; b.peak = peak; b.L.intensity = peak;
+  }
+  function stepBlastLights(dt) { for (const b of blastLights) { if (b.t >= b.dur) { if (b.L.intensity) b.L.intensity = 0; continue; } b.t += dt; b.L.intensity = b.peak * Math.pow(Math.max(0, 1 - b.t / b.dur), 2); } }
+  root.gcaBlastLight = blastLight;
   function blastFx(pos) {
-    const L = new THREE.PointLight(0xffa040, 4000, 70, 2); L.position.copy(pos).y += 1.5;
-    addFx({ obj: L, t: 0, dur: .7, step: (u) => { L.intensity = 4000 * Math.pow(1 - u, 2); } });
+    blastLight(pos);
     ballGeo = ballGeo || new THREE.SphereGeometry(1, 20, 14);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const ball = new THREE.Mesh(ballGeo, bm); ball.position.copy(pos).y += 1;
@@ -45910,7 +46025,7 @@ function installGcaCarSystem(ctx) {
     } catch (e) { console.warn('[GCA cars] interaction', e); }
     return origInteraction(P);
   };
-  V.update = function (dt, look) { origUpdate(dt, look); try { tick(dt); } catch (e) { if (!S.failed) console.warn('[GCA cars] paused:', e); S.failed = true; } };
+  V.update = function (dt, look) { origUpdate(dt, look); try { ensureBlastLights(); stepBlastLights(dt); tick(dt); } catch (e) { if (!S.failed) console.warn('[GCA cars] paused:', e); S.failed = true; } };
 
   // ---------- every frame
   const _v = new THREE.Vector3();

@@ -8,6 +8,16 @@
 
 # Changelog
 
+## 2026-12-08 23:40 ET · Claude · GCA V1 v1.0.25: no explosion freeze, tougher cars, bouncing grenades, starter clothes
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.25** (was v1.0.24). First section of the big update. Spells stay off.
+  - **Explosions no longer freeze the game** (owner: "explosions are freezing the game for a bit"): every car blast added a new light to the scene, which made the browser rebuild every lit material at once. Two blast lights now sit in the scene from the start and are reused. Grenade and RPG blasts flash with them too.
+  - **Cars last longer**: about 2.5 times the health (car 250, sports 220, police 320, truck 400, bus 450, bikes 110 to 120), crashes need more speed to hurt and do less, and bullets do a bit less to cars.
+  - **Grenades bounce and have a real fuse**: hold attack to wind up (the same power bar as throwing poop), let go to throw where the camera looks. Grenades bounce off the ground and walls, roll, and go off 3.5 s after the throw with a red light that blinks faster near the end. C4 sticks where it lands and goes off after 2 s. Bigger blast (5 m, 60 damage), people near it get thrown, and it can hurt you too.
+  - **Starter clothes**: everyone starts in Looting Legends' Citizen clothes (blue shirt, brown trousers, brown shoes) instead of bare. Given once per save, so taking them off in the wardrobe still works.
+- Tested headless (software rendering) with these website files served locally: the game loads with no new console errors, a new save wears the clothes, cars report the new health, and a grenade and a C4 thrown in code bounce or stick and go off on time. Not tested: real play on a GPU (the freeze fix could not be timed with software rendering), mobile.
+- Rollback revision: `fe56329` (main before this release).
+
 ## 2026-12-08 22:45 ET — Claude (outfit refit) — Looting Legends v0.7.199: Knight cape and shoulder plates at the original model's shape
 
 - The Knight cape (KnightAddon3, armour cut away) is fitted at one even scale onto the refit base, so it hangs in the owner's long trapezoid from a gold collar instead of the short bunched cape. The shoulder plates are turned up with the levelled sleeves and keep their round layered shape (no crumpling or loose flaps). The cape's front sides sit behind the arms, and the back of the cape follows the legs so boots don't go through it. Owner-approved ("looks good").
