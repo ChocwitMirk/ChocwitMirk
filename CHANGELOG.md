@@ -1,4 +1,10 @@
-## 2026-12-09 04:55 ET · Claude · GCA V1 v1.0.44: Kokomo Beach, the Hip Hugger's new home, jet skis, surfboards and hoops
+## 2026-12-09 09:05 ET · Claude (Fred's Claude, for Freddy) · Looting Legends v0.7.214: pirate hat refit, the jester hat, Tibia-style outfit colours
+
+- **Pirate hat:** Levi's original hat at one even scale (0.72), no more stretched-down back; tilted back 6° and set on the head. Fits every class look; nothing pokes through in any animation.
+- **Jester hat (new):** three floppy points with bells, purple and pink. Pick it in the Hat row (No hat / Pirate hat / Jester hat); open for testing like the pirate hat.
+- **Outfit colours:** the Outfit window has a Colours section: Head, Body, Pants, Shoes, Reset and a 133-colour palette, Tibia style. Only each area's main colour family changes (the Knight's blue cloth and plume, the pirate hat's feather, the jester hat's purple), so steel and gold stay. Changes show live, are saved per look, and Cancel undoes them.
+- Tested headless: both hats on all 8 class looks and through 11 animations (body painted to show any skin: none pokes through); colours on all 8 looks and both hats; the Colours section recolours live and saves; no page errors. Not tested: real play, phones, other players seeing your colours.
+- Rollback revision: `11790cd`## 2026-12-09 04:55 ET · Claude · GCA V1 v1.0.44: Kokomo Beach, the Hip Hugger's new home, jet skis, surfboards and hoops
 
 - **Kokomo Beach:** Route 73 is open. The "west island coming" barriers are gone, and the road ends at a new beach strip on the west island's east shore, across the bridge from downtown. The map file now has a sand beach that slopes gently into the water. Built on top of it: palm trees, beach umbrellas and towels, a lifeguard tower, a "Kokomo Beach" welcome sign, the Wave Rentals shack and a dock. The rest of the west island is still plain grass, saved for later.
 - **The Hip Hugger moved to the island:** it has a new building at the road end with a neon front, a marquee, the velvet rope and a paved lot. Inside, it's the same club as before. The old downtown building is just a building now.
