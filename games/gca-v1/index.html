@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.39</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.40</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33321,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.39';   // v1.0.39: walk-in banks (was 1.0.38: skateboards)
+const VERSION = '1.0.40';   // v1.0.40: paintball (was 1.0.39: walk-in banks)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37334,7 +37334,8 @@ const cityItems={
   'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
   launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.21,60,.95,12,5],
   charge:['C4 charge',.31,32,1.15,5,3],
-  bat:['Baseball bat',.98,30,.62,2.1]};   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
+  bat:['Baseball bat',.98,30,.62,2.1],
+  paintball:['Paintball marker',.6,0,.16,40]};   // v1.0.40: paint, not bullets (gcaPaint)   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
@@ -37370,6 +37371,7 @@ async function selectCityWeapon(id){
         // v1.0.31: the decimated Meshy bat read as a grey lump; a clean turned-wood bat built in code instead
         held=new THREE.Group();const b=makeBat();b.scale.setScalar(cityItems.bat[1]/.822);b.rotation.x=Math.PI/2;b.position.z=-.07;
         held.add(b);
+      }else if(id==='paintball'){held=gcaPaint.marker();   // v1.0.40: the paintball marker, built in code (already in the gun's frame)
       }else{
       const pack=await loadCityBytes(id);let model;
       if(pack&&typeof pack==='object'&&pack.format==='fbx'){   // v1.0.16: FBX weapons (no GLB in the source pack)
@@ -37422,6 +37424,7 @@ const GCA_GUN = {
   shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .6, spread: .065, mag: 6, reload: 2.6, pump: 1 },
   'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .85, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .55, spread: .06, mag: 8, reload: 2.4 },
   sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.2, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .65, spread: .05, adsSpread: 0, mag: 5, reload: 2.8, bolt: 1 },
+  paintball:      { old: .6, len: .6, g: [0, 0], m: [.6, .095], s: [-.12, .2], f: [.3, .04], cls: 'smg', auto: 1, kick: .12, sounds: ['gun_throw_01'], vol: .1, spread: .03, mag: 60, reload: 1.6 },   // v1.0.40: built in code
   launcher:       { old: .94, len: .94, g: [.150, -.060], f: [.270, -.070], m: [.639, .000], s: [.200, .100], cls: 'launcher', shoulder: 1, kick: 1, sounds: ['gun_launcher_01', 'gun_launcher_02'], vol: .6, spread: .012, mag: 1, reload: 2.6 },
 };
 const GCA_THROW_SOUND = 'gun_throw_01';
@@ -37708,6 +37711,7 @@ const gcaGun = (() => {
   }
   // one sound per action: a different take from the last one, a little pitch and volume variation
   function sound(gid) {
+    if (gid === 'paintball') return;   // v1.0.40: gcaPaint makes its own pop (and the cops don't care)
     const d = GCA_GUN[gid], list = d ? d.sounds : [GCA_THROW_SOUND];
     const pool = list.length > 1 ? list.filter(n => n !== lastSound[gid]) : list, name = pool[Math.floor(Math.random() * pool.length)];
     lastSound[gid] = name;
@@ -37952,6 +37956,7 @@ function cityAttack(){
     const sight=trace(eye,aim,item[4]+eye.distanceTo(from));
     const dir=sight.point.clone().sub(from).normalize();
     const impact=trace(from,dir,item[4]),to=impact.point;
+    if(cityEquipped==='paintball'){if(i===0)try{gcaPaint.shot(from,to,impact.victim,dir,impact.miss);}catch(e){console.warn('GCA paint:',e);}continue;}   // v1.0.40
     if(!area)try{gcaPolice.shootHelis(from,dir,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2]);}catch(_){}   // v1.0.24: helicopters
     let gcaCarHit=null;try{gcaCarHit=window.gcaCars?.rayCars(from,dir,impact.miss?item[4]:from.distanceTo(to))||null;if(gcaCarHit){to.copy(gcaCarHit.point);impact.victim=null;impact.miss=false;}}catch(e){console.warn('GCA car hit:',e);}   // v1.0.23: cars stop bullets
     if(area){
@@ -41273,6 +41278,7 @@ function interaction() {
   { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
   { const tk = gcaPolice.interaction(); if (tk) return tk; }   // v1.0.24: pay the 1-star ticket
+  { const pb = gcaPaint.interaction(); if (pb) return pb; }   // v1.0.40: the paintball bus
   { const rb = gcaBucks.interaction(); if (rb) return rb; }
   { const pp = cityPedestrians.pickInteraction(); if (pp) return pp; }   // v1.0.29: pickpocket    // v1.0.24: rob a bank or the gas station
   { const pp = gcaCritters.interaction(ctrl.pos); if (pp) return pp; }   // v1.0.22: Pick up poop
@@ -42599,7 +42605,7 @@ function frameBody(now) {
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
   if (input.takeUiEdge('runePrev')) cycleRune(-1);
-  if (input.takeUiEdge('spell')) { if (cityEquipped && GCA_GUN[cityEquipped]) gcaGun.reload(); else castSpell('attack'); }   // v1.0.21: R reloads a gun
+  if (input.takeUiEdge('spell')) { if (cityEquipped && GCA_GUN[cityEquipped]) { gcaGun.reload(); if (cityEquipped === 'paintball') gcaPaint.nextColor(); } else castSpell('attack'); }   // v1.0.21: R reloads a gun
   if (input.takeUiEdge('heal')) castSpell('heal');
   if (input.takeUiEdge('zoomCycle')) hud.toast('Camera: ' + rig.cyclePreset(), 1.2);
   { const z = document.getElementById('t-zoom-lbl'); const n = rig.presetName(); if (z && z.textContent !== n) z.textContent = n; }
@@ -45996,7 +46002,7 @@ window.gcaRadio=gcaRadio;
 //  · Mow the lawn: push the mower over every patch of long grass. The first time unlocks the ride-on Lawn Mower, which waits by
 //    the POLICE booth (and runs people over very well).
 const gcaJobs=(()=>{
-  const TYPES=[['dog','Lost dog',90],['hit','Hit job',300],['tow','Tow job',150],['mow','Mow the lawn',70]];
+  const TYPES=[['dog','Lost dog',90],['hit','Hit job',300],['tow','Tow job',150],['mow','Mow the lawn',70],['paint','Paint a house',120]];   // v1.0.40: paint
   const offers=[],job={cur:null};let el=null,offerClock=2,mower=null,mowerFor=null,hudMsg='';
   const yellow=new THREE.MeshBasicMaterial({color:0xffd23c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending});
   const beamGeo=new THREE.CylinderGeometry(.55,.55,40,12,1,true).translate(0,20,0);
@@ -46023,6 +46029,7 @@ const gcaJobs=(()=>{
     if(J.target){J.target.jobTarget=false;}
     if(J.grass){J.grass.removeFromParent();}if(J.pushMower){J.pushMower.removeFromParent();}if(J.buzz){try{J.buzz.o.stop();}catch(_){}J.buzz=null;}
     if(J.home){J.home.removeFromParent();}
+    if(J.fn){try{gcaPaint.offSplat(J.fn);}catch(_){}}
     if(ok){try{gcaBucks.add(J.pay,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
     try{hud.toast(msg||(ok?'Job done! +$'+J.pay:'Job failed.'),3);}catch(_){}
     panel();
@@ -46058,6 +46065,13 @@ const gcaJobs=(()=>{
         J.tufts.push({x,y,z,cut:false});m.makeTranslation(x,y,z);im.setMatrixAt(J.tufts.length-1,m);}
       im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;scene.add(im);J.grass=im;
       J.pushMower=pushMowerMesh();scene.add(J.pushMower);J.arrow=arrowOver();hudMsg='mow all the long grass';
+    }else if(o.type==='paint'){   // v1.0.40: paint someone's house with the paintball marker (every side)
+      let H=null,bd=1e9;try{for(const h of gcaHomes.houses){const d=Math.hypot(h.x-o.x,h.z-o.z);if(d<bd&&d>6&&d<160&&Math.abs(h.y-o.y)<10){bd=d;H=h;}}}catch(_){}
+      if(!H){end(false,'No house needs painting round here.');return;}
+      J.house=H;J.sides=[0,0,0,0];J.need=8;J.arrow=arrowOver();
+      J.fn=(at)=>{const dx=at.x-H.x,dz=at.z-H.z;if(Math.hypot(dx,dz)>12||at.y<H.y+.4)return;J.sides[Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz>0?0:2)]++;};
+      gcaPaint.onSplat(J.fn);hudMsg='paint the house under the arrow, every side';
+      if(cityEquipped!=='paintball')selectCityWeapon('paintball');
     }
     try{hud.toast('Job: '+o.name+'. '+hudMsg.charAt(0).toUpperCase()+hudMsg.slice(1)+'.',3);}catch(_){}
     panel();
@@ -46137,8 +46151,13 @@ const gcaJobs=(()=>{
       if(!left){const first=!settings.data.gcaMower;settings.data.gcaMower=true;settings.save();
         end(true,first?'Lawn mowed! +$'+J.pay+'. UNLOCKED: the ride-on Lawn Mower, parked by the POLICE booth. Go mow some people down.':'Lawn mowed! +$'+J.pay);return;}
       if(Math.hypot(P.x-J.lawn.x,P.z-J.lawn.z)>200){end(false,'You left the job.');return;}
+    }else if(J.type==='paint'){
+      const H=J.house,done=J.sides.filter(n=>n>=J.need).length;pin(H.x,H.y+10,H.z);
+      const msg='paint every side of the house: '+done+'/4 sides ('+J.sides.map(n=>Math.round(Math.min(n,J.need)/J.need*100)+'%').join(' · ')+')';if(msg!==hudMsg){hudMsg=msg;panel();}
+      if(done>=4){end(true,'The house looks amazing! +$'+J.pay);return;}
+      if(Math.hypot(P.x-H.x,P.z-H.z)>250){end(false,'You left the job.');return;}
     }
-    if(J.type!=='hit'&&J.type!=='mow'&&Math.hypot(P.x-J.x,P.z-J.z)>320){end(false,'You wandered too far. Job cancelled.');return;}
+    if(J.type!=='hit'&&J.type!=='mow'&&J.type!=='paint'&&Math.hypot(P.x-J.x,P.z-J.z)>320){end(false,'You wandered too far. Job cancelled.');return;}
   }
   // the mower runs people over with a flourish
   function mowFx(){const c=vehicles.driving;if(!c||!c.isMower||Math.abs(c.speed||0)<2.5)return;
@@ -47150,7 +47169,7 @@ const gcaBank=(()=>{
     return {label:'Walk into the bank',run:()=>enter(pl,'door')};
   }
   // ---- inside: what E does
-  const gunOut=()=>typeof cityEquipped==='string'&&!!cityEquipped&&!!cityItems[cityEquipped]&&!!GCA_GUN[cityEquipped]&&!/grenade|charge/.test(cityEquipped);
+  const gunOut=()=>typeof cityEquipped==='string'&&!!cityEquipped&&!!cityItems[cityEquipped]&&!!GCA_GUN[cityEquipped]&&!/grenade|charge|paintball/.test(cityEquipped);
   const armed=()=>typeof cityEquipped==='string'&&!!cityEquipped;
   const alive=p=>p&&!p.dead&&!p.rag&&cityPedestrians.people.includes(p);
   function interaction(){
@@ -47254,6 +47273,257 @@ const gcaBank=(()=>{
   return {enter,leave,tick,interaction,outsideInteraction,get inside(){return st.in;},st,get B(){return B;},kiosks,robbed};
 })();
 window.gcaBank=gcaBank;
+// ===== GCA V1 1.0.40 (owner: paintball, and "painting someones house using the paintball gun"): the Paintball Marker.
+//  · A new weapon in the list: a neon marker with a hopper of paintballs, built in code. Each shot is a real flying ball that
+//    leaves a splat of paint wherever it lands (walls, roads, cars, people). Paint doesn't hurt anyone: people yell and run.
+//    Reloading (R) swaps the hopper to the next colour.
+//  · Paintball Park: the PAINTBALL bus stop by the police booth takes you (a short bus ride) to an arena built out of sight above
+//    the city, on one of two maps (the Junkyard or the Forts). You and 2 teammates (blue) against 3 (orange). 3 hits and you're
+//    out; 2 hits and a bot is out. Knock out the other team to win 250 bucks. Then the bus takes you home.
+//  · The house-painting odd job lives in gcaJobs; it counts the splats that land on the house (gcaPaint.onSplat).
+const gcaPaint=(()=>{
+  const COLORS=[0xff3d7f,0x29e0ff,0x7dff1f,0xffd23c,0xa86bff,0xff8a1a];
+  const st={color:0,balls:[],splats:[],listeners:[],match:null,busEl:null,stop:null,stopFor:null};
+  const MAXS=400,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const cur=()=>COLORS[st.color%COLORS.length];
+  // ---- the marker (built in the gun's frame: grip at the origin, +Z = muzzle, +Y = up)
+  function marker(){
+    const outer=new THREE.Group();outer.name='gca gun paintball';const root=new THREE.Group(),K=1.5;root.scale.setScalar(K);outer.add(root);   // held big, like the other guns
+    const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45},o||{}));
+    const body=M(0x39d353),blk=M(0x1d1f22,{metalness:.4,roughness:.4}),hop=M(0xffffff,{transparent:true,opacity:.55,roughness:.15}),tank=M(0xb9c0c9,{metalness:.8,roughness:.25});
+    const add=(geo,m,x,y,z,rx,ry,rz)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;root.add(me);return me;};
+    add(new THREE.BoxGeometry(.075,.12,.38),body,0,.07,.07);
+    add(new THREE.CylinderGeometry(.024,.026,.34,14),blk,0,.095,.42,Math.PI/2);
+    add(new THREE.CylinderGeometry(.03,.03,.04,14),body,0,.095,.27,Math.PI/2);
+    add(new THREE.BoxGeometry(.055,.15,.065),blk,0,-.05,0,-.25);
+    add(new THREE.TorusGeometry(.035,.007,6,12,Math.PI),blk,0,-.005,.06,0,Math.PI/2);
+    add(new THREE.CylinderGeometry(.045,.045,.24,14),tank,0,-.02,-.2,Math.PI/2);
+    add(new THREE.SphereGeometry(.045,12,8),tank,0,-.02,-.32);
+    const h=add(new THREE.SphereGeometry(.085,16,12),hop,0,.22,.06);h.scale.set(.9,1,1.25);
+    add(new THREE.CylinderGeometry(.025,.025,.06,10),blk,0,.14,.06);
+    const balls=new THREE.Group();root.add(balls);root.userData.paintBalls=balls;
+    for(let i=0;i<7;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.024,8,6),M(cur()));b.position.set((i%3-1)*.035,.19+Math.floor(i/3)*.035,.04+(i%2)*.04);balls.add(b);}
+    outer.userData.gun={id:'paintball',muzzle:new THREE.Vector3(0,.095*K,.6*K),sight:new THREE.Vector3(0,.2*K,-.12*K),fore:new THREE.Vector3(0,.04*K,.3*K)};
+    outer.userData.paintBalls=balls;
+    outer.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});
+    return outer;
+  }
+  function tintHopper(){try{const r=cityModel&&cityModel.userData.paintBalls;if(r)r.children.forEach(b=>b.material.color.setHex(cur()));}catch(_){}}
+  function nextColor(){st.color=(st.color+1)%COLORS.length;tintHopper();}
+  // ---- splats (a blob drawn once per colour, reused)
+  const texCache={};
+  function splatTex(){if(texCache.t)return texCache.t;const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d');c.fillStyle='#fff';
+    c.beginPath();c.arc(64,64,30,0,7);c.fill();for(let i=0;i<14;i++){const a=i/14*6.28+Math.random()*.3,r=26+Math.random()*30,s=4+Math.random()*9;c.beginPath();c.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,s,0,7);c.fill();
+      c.beginPath();c.moveTo(64,64);c.lineTo(64+Math.cos(a-.12)*r*.8,64+Math.sin(a-.12)*r*.8);c.lineTo(64+Math.cos(a+.12)*r*.8,64+Math.sin(a+.12)*r*.8);c.fill();}
+    const t=new THREE.CanvasTexture(cv);texCache.t=t;return t;}
+  const matCache={};
+  function splatMat(col){return matCache[col]||(matCache[col]=new THREE.MeshStandardMaterial({color:col,map:splatTex(),transparent:true,alphaTest:.4,roughness:.35,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false}));}
+  const splatGeo=new THREE.PlaneGeometry(1,1);
+  function splat(at,normal,col,size,parent){
+    const m=new THREE.Mesh(splatGeo,splatMat(col));const s=size||(.45+Math.random()*.35);m.scale.set(s,s,s);
+    const n=normal.clone().normalize();m.position.copy(at).addScaledVector(n,.02);m.lookAt(at.clone().add(n));m.rotateZ(Math.random()*6.28);
+    if(parent){parent.worldToLocal(m.position);m.quaternion.premultiply(parent.getWorldQuaternion(new THREE.Quaternion()).invert());parent.add(m);}else scene.add(m);
+    st.splats.push(m);if(st.splats.length>MAXS){const o=st.splats.shift();o.removeFromParent();}
+    return m;
+  }
+  // where a ball hit: the floor (up) when it's at the ground, else a wall facing back the way the ball came
+  function normalAt(to,dir){
+    const g=world.surfaceAt(to.x,to.z,to.y+.3);
+    if(g&&Number.isFinite(g.h)&&Math.abs(to.y-g.h)<.25)return new THREE.Vector3(0,1,0);
+    const n=new THREE.Vector3(-dir.x,0,-dir.z);if(n.lengthSq()<1e-4)n.set(0,1,0);
+    // snap to the nearer axis (city walls are mostly square to the grid)
+    if(Math.abs(n.x)>Math.abs(n.z))n.set(Math.sign(n.x),0,0);else n.set(0,0,Math.sign(n.z));
+    return n;
+  }
+  // ---- a shot: called by cityAttack with the gun's trace
+  const ballGeo=new THREE.SphereGeometry(.05,8,6);
+  function shot(from,to,victim,dir,miss){
+    const col=cur(),m=new THREE.Mesh(ballGeo,new THREE.MeshBasicMaterial({color:col}));m.position.copy(from);scene.add(m);
+    const d=from.distanceTo(to);st.balls.push({m,from:from.clone(),to:to.clone(),t:0,dur:Math.max(.05,d/48),victim,dir:dir.clone(),miss,col,arc:Math.min(.8,d*.012),mine:true});
+    pop();
+  }
+  // a bot's shot at a point (in the arena)
+  function botShot(from,to,col,onHit){const m=new THREE.Mesh(ballGeo,new THREE.MeshBasicMaterial({color:col}));m.position.copy(from);scene.add(m);
+    const d=from.distanceTo(to);st.balls.push({m,from:from.clone(),to:to.clone(),t:0,dur:Math.max(.05,d/40),dir:to.clone().sub(from).normalize(),col,arc:Math.min(.8,d*.012),onHit});}
+  function land(b){
+    b.m.removeFromParent();b.m.material.dispose();
+    if(b.onHit&&b.onHit(b))return;
+    const v=b.victim,people=cityPedestrians.people;
+    if(v&&people.includes(v)&&!v.dead){
+      const P=new THREE.Vector3(v.x,v.y+(v.height||1.6)*(.45+Math.random()*.35),v.z),n=b.dir.clone().negate();n.y=0;n.normalize();
+      try{splat(P.clone().addScaledVector(n,.22),n,b.col,.35,v.root);}catch(_){}
+      if(st.match&&v.pbTeam){hitBot(v);return;}
+      try{spellFx.text({x:v.x,y:v.y+(v.height||1.7)+.3,z:v.z},pick(['OW!','HEY!','My shirt!','Not cool!','Ouch!']),'#ffe9a8',{h:.2,life:1.6});}catch(_){}
+      if(!v.cop&&!v.jailGuard&&v.mode!=='down'){v.mode='flee';v.alert=6;v.pause=0;}
+      return;
+    }
+    if(b.miss)return;
+    const n=normalAt(b.to,b.dir),sp=splat(b.to,n,b.col);
+    for(const f of st.listeners)try{f(b.to,n,b.col,sp);}catch(e){console.warn('GCA paint listener:',e);}
+  }
+  function pop(){const C=sfx&&sfx.ctx;if(!C)return;const n=C.createBuffer(1,C.sampleRate*.08,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(C.sampleRate*.012));
+    const s=C.createBufferSource();s.buffer=n;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;const g=C.createGain();g.gain.value=.5*(settings.data.sfxVolume??.8);s.connect(f);f.connect(g);g.connect(C.destination);s.start();}
+  function ballsTick(dt){
+    for(let i=st.balls.length-1;i>=0;i--){const b=st.balls[i];b.t+=dt;const u=Math.min(1,b.t/b.dur);
+      b.m.position.lerpVectors(b.from,b.to,u);b.m.position.y+=Math.sin(u*Math.PI)*b.arc;
+      if(u>=1){st.balls.splice(i,1);land(b);}}
+  }
+  // ===================== Paintball Park =====================
+  let A=null,builtFor=null;
+  function O(){const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)+120,y:340,z:Math.round(s.z)-40};}
+  function buildArena(map){
+    if(A){A.g.removeFromParent();for(const b of A.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
+    const o=O(),g=new THREE.Group();g.name='gca paintball';scene.add(g);const boxes=[];
+    const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}),geo=new THREE.BoxGeometry(1,1,1);
+    const mats={ground:M(map==='forts'?0x6b8f3a:0x8a7a5c),wall:M(0x3b4a5c),net:new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.35,side:THREE.DoubleSide}),
+      crate:M(0xa0743f),tire:M(0x222222),barrel:M(0x2f6fb5),barrel2:M(0xc9452e),wood:M(0x8b5a2b),hay:M(0xd8b45a),sky:new THREE.MeshBasicMaterial({color:0x8fc9ff,side:THREE.BackSide}),
+      lamp:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:1.2})};
+    function bx(x0,y0,z0,x1,y1,z1,m,solid=true){const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set(o.x+(x0+x1)/2,o.y+(y0+y1)/2,o.z+(z0+z1)/2);g.add(me);
+      if(solid)boxes.push(world.addBox(o.x+x0,o.y+y0,o.z+z0,o.x+x1,o.y+y1,o.z+z1,{color:'none',tag:'paintball'}));return me;}
+    const W=24,D=34;   // x -W..W, z -D..D; blue spawns at z -D+3, orange at z D-3
+    bx(-W-2,-1,-D-2,W+2,0,D+2,mats.ground);
+    bx(-W-1,0,-D-1,-W,4,D+1,mats.wall);bx(W,0,-D-1,W+1,4,D+1,mats.wall);bx(-W-1,0,-D-1,W+1,4,-D,mats.wall);bx(-W-1,0,D,W+1,4,D+1,mats.wall);
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(90,24,12),mats.sky);sky.position.set(o.x,o.y,o.z);g.add(sky);
+    for(const [x,z] of [[-W+.5,0],[W-.5,0]]){const n=new THREE.Mesh(new THREE.PlaneGeometry(2*D,6),mats.net);n.rotation.y=Math.PI/2;n.position.set(o.x+x,o.y+7,o.z+z);g.add(n);}
+    // cover, mirrored so both sides are fair
+    const both=(fn)=>{fn(1);fn(-1);};
+    if(map==='forts'){
+      both(s=>{const z=s*(D-9);bx(-6,0,z-.4,6,1.4,z+.4,mats.wood);bx(-6,0,z-.4+(s>0?0:0),-5.2,2.6,z+3*s>z?z+3:z,mats.wood);
+        bx(-6.4,0,Math.min(z,z+4*s),-5.6,1.4,Math.max(z,z+4*s),mats.wood);bx(5.6,0,Math.min(z,z+4*s),6.4,1.4,Math.max(z,z+4*s),mats.wood);
+        for(const x of [-15,15])bx(x-1.2,0,s*(D-14)-1.2,x+1.2,1.3,s*(D-14)+1.2,mats.hay);
+        for(const x of [-9,0,9])bx(x-1,0,s*6-.5,x+1,1.2,s*6+.5,mats.hay);});
+      bx(-3,0,-1,3,1.5,1,mats.wood);for(const x of [-18,18])bx(x-1,0,-2,x+1,1.6,2,mats.wood);
+    }else{
+      both(s=>{for(const [x,z,h] of [[-14,20,1.6],[-6,15,1.2],[5,22,2.2],[14,13,1.4],[-18,8,1.8],[10,6,1.2],[-2,9,1.6],[19,24,1.2]]){bx(x-1,0,s*z-1,x+1,h,s*z+1,mats.crate);}
+        for(const [x,z] of [[-10,26],[12,28],[0,25]]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1.2,14),Math.random()<.5?mats.barrel:mats.barrel2);b.position.set(o.x+x,o.y+.6,o.z+s*z);g.add(b);boxes.push(world.addBox(o.x+x-.5,o.y,o.z+s*z-.5,o.x+x+.5,o.y+1.2,o.z+s*z+.5,{color:'none',tag:'paintball'}));}});
+      for(const [x,z] of [[-12,0],[0,0],[12,0]]){bx(x-2.4,0,z-.6,x+2.4,1.3,z+.6,mats.tire);}
+      bx(-20,0,-3,-18,2,3,mats.crate);bx(18,0,-3,20,2,3,mats.crate);
+    }
+    world._grid=null;
+    // a light rig over the field
+    for(const [x,z] of [[-W,-D],[W,-D],[-W,D],[W,D]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,10,8),mats.wall);p.position.set(o.x+x,o.y+5,o.z+z);g.add(p);const l=new THREE.Mesh(new THREE.BoxGeometry(1.4,.3,.6),mats.lamp);l.position.set(o.x+x,o.y+10,o.z+z);g.add(l);}
+    A={o,g,boxes,W,D,map};builtFor=world;return A;
+  }
+  const Lp=(x,y,z)=>({x:A.o.x+x,y:A.o.y+y,z:A.o.z+z});
+  function teleport(P,f){try{if(vehicles.driving)vehicles.exit(true);}catch(_){}try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}ctrl.reset({x:P.x,y:P.y+.05,z:P.z},f||0);prev=ctrl.snapshot();rig.yaw=f||0;rig.pivotInit=false;}
+  function teamLook(p,col){try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;p.gear='none';
+    p.root.traverse(o=>{if(!o.isMesh)return;if(!o.isSkinnedMesh){o.visible=false;return;}const c=o.userData.clothes;if(!c)return;for(const m of [].concat(o.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set('#222');else if(/pant/.test(c))m.color.set('#30343b');else{m.color.set(col);m.map=null;m.needsUpdate=true;}}});
+    const mk=marker();mk.scale.setScalar(.6);mk.position.set(.18,1.05,.25);p.root.add(mk);p.pbGun=mk;}catch(e){console.warn('GCA paintball look:',e);}}
+  function startMatch(){
+    const map=Math.random()<.5?'junkyard':'forts';buildArena(map);
+    const m={map,t:0,bots:[],hits:0,over:false,from:{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing},hadWeapon:cityEquipped};
+    st.match=m;
+    const D=A.D;
+    for(const [x,team] of [[-6,'blue'],[6,'blue'],[-8,'orange'],[0,'orange'],[8,'orange']]){
+      const z=team==='blue'?-D+3:D-3,P=Lp(x,0,z),p=gcaPolice.jailGuard(P.x,A.o.y,P.z,team==='blue'?0:Math.PI);
+      if(!p)continue;p.pbTeam=team;p.pbHits=0;p.pbOut=false;p.pbCd=1.5+Math.random()*2;p.pbGoal=null;p.pbThink=0;
+      teamLook(p,team==='blue'?'#2f7dff':'#ff8a1a');m.bots.push(p);}
+    teleport(Lp(0,0,-D+3),0);
+    if(cityEquipped!=='paintball')selectCityWeapon('paintball');
+    banner('PAINTBALL · '+(map==='forts'?'THE FORTS':'THE JUNKYARD'),'Blue team (you + 2) vs Orange (3). 3 hits and you\'re out. Knock out the orange team!');
+    panel();
+  }
+  function endMatch(won,msg){
+    const m=st.match;if(!m||m.over)return;m.over=true;
+    hud.toast(msg,3.5);if(won){try{gcaBucks.add(250,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
+    setTimeout(()=>{
+      for(const p of m.bots)try{gcaPolice.removeGuard(p);}catch(_){}
+      st.match=null;panel();
+      bus('Riding the bus back to town...',()=>{const s=stopSpot();teleport(s?{x:s.x,y:s.y,z:s.z}:m.from,s?s.f+Math.PI:m.from.f);});
+    },2600);
+  }
+  function hitBot(p){
+    if(p.pbOut)return;p.pbHits++;
+    try{spellFx.text({x:p.x,y:p.y+2,z:p.z},p.pbHits>=2?'OUT!':'HIT!',p.pbHits>=2?'#ff5a5a':'#ffe9a8',{h:.22,life:1.4});}catch(_){}
+    if(p.pbHits>=2){p.pbOut=true;p.pbGoal={x:p.x+(p.x-A.o.x>0?1:-1)*40,z:p.z};}
+    panel();check();
+  }
+  function hitPlayer(){
+    const m=st.match;if(!m||m.over)return;m.hits++;rig.kick&&rig.kick(.15);
+    try{spellFx.text({x:ctrl.pos.x,y:ctrl.pos.y+2.1,z:ctrl.pos.z},m.hits>=3?'YOU\'RE OUT!':'SPLAT!','#ff5a5a',{h:.24,life:1.4});}catch(_){}
+    panel();if(m.hits>=3)endMatch(false,'You\'re out! Orange team wins this one.');
+  }
+  function check(){const m=st.match;if(!m||m.over)return;
+    if(!m.bots.some(p=>p.pbTeam==='orange'&&!p.pbOut))endMatch(true,'Blue team wins! +250 bucks');}
+  function los(a,b){const d=new THREE.Vector3(b.x-a.x,b.y-a.y,b.z-a.z),L=d.length();d.normalize();const h=world.raycast([a.x,a.y,a.z],[d.x,d.y,d.z],L);return !(Number.isFinite(h)&&h<L-.4);}
+  function botsTick(dt){
+    const m=st.match;if(!m)return;m.t+=dt;
+    const P=ctrl.pos,me={x:P.x,y:P.y+1.2,z:P.z,player:true};
+    for(const p of m.bots){
+      if(!cityPedestrians.people.includes(p))continue;
+      if(p.pbOut){const dx=p.pbGoal.x-p.x,dz=p.pbGoal.z-p.z,d=Math.hypot(dx,dz);if(d>1&&Math.abs(p.x-A.o.x)<A.W-1.2){p.yaw=Math.atan2(dx,dz);p.x+=Math.sin(p.yaw)*1.4*dt;p.z+=Math.cos(p.yaw)*1.4*dt;gcaPolice.guardAnim(p,dt,true,1.4);}else gcaPolice.guardAnim(p,dt,false,0);continue;}
+      if(m.over){gcaPolice.guardAnim(p,dt,false,0);continue;}
+      // targets: players and bots on the other team, in sight
+      const foes=[];if(p.pbTeam==='orange'&&m.hits<3)foes.push(me);for(const q of m.bots)if(q.pbTeam!==p.pbTeam&&!q.pbOut)foes.push({x:q.x,y:q.y+1.2,z:q.z,bot:q});
+      const eye={x:p.x,y:p.y+1.3,z:p.z};let tgt=null,td=1e9;
+      for(const f of foes){const d=Math.hypot(f.x-p.x,f.z-p.z);if(d<td&&d<34&&los(eye,f)){td=d;tgt=f;}}
+      // move: every few seconds pick a new spot ahead toward the middle, with some sideways drift
+      p.pbThink-=dt;
+      if(p.pbThink<=0||!p.pbGoal){p.pbThink=2.5+Math.random()*3;const s=p.pbTeam==='blue'?1:-1,lz=p.z-A.o.z;
+        const gz=cl(lz+s*(3+Math.random()*7)*(tgt?.3:1),-A.D+2,A.D-2),gx=cl(p.x-A.o.x+(Math.random()-.5)*10,-A.W+2,A.W-2);p.pbGoal={x:A.o.x+gx,z:A.o.z+gz};}
+      const dx=p.pbGoal.x-p.x,dz=p.pbGoal.z-p.z,d=Math.hypot(dx,dz);
+      if(tgt){p.yaw=Math.atan2(tgt.x-p.x,tgt.z-p.z);}
+      if(d>.6&&!(tgt&&td<14)){const want=Math.atan2(dx,dz);if(!tgt)p.yaw=want;const sp=2.2,nx=p.x+Math.sin(want)*sp*dt,nz=p.z+Math.cos(want)*sp*dt;
+        if(los({x:p.x,y:p.y+.6,z:p.z},{x:nx+Math.sin(want)*.5,y:p.y+.6,z:nz+Math.cos(want)*.5})){p.x=nx;p.z=nz;}else p.pbThink=0;gcaPolice.guardAnim(p,dt,true,sp);}
+      else gcaPolice.guardAnim(p,dt,false,0);
+      p.y=A.o.y;
+      if(p.pbGun){p.pbGun.rotation.y=0;}
+      // shoot
+      p.pbCd-=dt;
+      if(tgt&&p.pbCd<=0){p.pbCd=.9+Math.random()*1.1;
+        const miss=Math.min(.95,.35+td*.018)+(tgt.player?.05:0),hit=Math.random()>miss;
+        const to=new THREE.Vector3(tgt.x+(hit?0:(Math.random()-.5)*2.2),tgt.y-.1+(hit?0:(Math.random()-.4)*1.2),tgt.z+(hit?0:(Math.random()-.5)*2.2));
+        const from=new THREE.Vector3(eye.x+Math.sin(p.yaw)*.5,eye.y-.15,eye.z+Math.cos(p.yaw)*.5);
+        botShot(from,to,p.pbTeam==='blue'?0x2f7dff:0xff8a1a,(b)=>{
+          if(hit){if(tgt.player){const dd=Math.hypot(ctrl.pos.x-tgt.x,ctrl.pos.z-tgt.z);if(dd<1.6){hitPlayer();return true;}}else if(tgt.bot&&!tgt.bot.pbOut&&Math.hypot(tgt.bot.x-tgt.x,tgt.bot.z-tgt.z)<1.6){
+            const n=b.dir.clone().negate();n.y=0;n.normalize();try{splat(new THREE.Vector3(tgt.bot.x,tgt.bot.y+1.1,tgt.bot.z).addScaledVector(n,.22),n,b.col,.35,tgt.bot.root);}catch(_){}hitBot(tgt.bot);return true;}}
+          const n=normalAt(b.to,b.dir);splat(b.to,n,b.col,.4);return true;});
+        pop();
+      }
+    }
+    // left the field somehow
+    const lp={x:P.x-A.o.x,y:P.y-A.o.y,z:P.z-A.o.z};if(lp.y<-5||Math.abs(lp.x)>A.W+3||Math.abs(lp.z)>A.D+3)teleport(Lp(0,0,-A.D+3),0);
+    panel();
+  }
+  // ---- the bus stop (by the police booth) and the ride
+  function stopSpot(){
+    if(st.stop&&st.stopFor===world)return st.stop;
+    let s=null;try{s=gcaJail.stationSpot();}catch(_){}if(!s)return null;
+    let best=null;for(const r of [9,11,13,8])for(let k=0;k<12&&!best;k++){const a=s.facing+Math.PI/2+k/12*Math.PI*2,x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r;if(cityTraffic.roadAt(x,z))continue;const y=cityPedestrians.safe(x,z,s.y+2);if(y===null||Math.abs(y-s.y)>1.5)continue;best={x,y,z,f:s.facing};}
+    if(!best)return null;st.stop=best;st.stopFor=world;
+    const g=new THREE.Group();g.position.set(best.x,best.y,best.z);g.rotation.y=best.f;scene.add(g);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.8,8),new THREE.MeshStandardMaterial({color:0x666a70,metalness:.5}));post.position.y=1.4;g.add(post);
+    const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#1a1a1a';c.fillRect(0,0,256,128);
+    const cols=['#ff3d7f','#29e0ff','#7dff1f','#ffd23c'];for(let i=0;i<12;i++){c.fillStyle=cols[i%4];c.beginPath();c.arc(Math.random()*256,Math.random()*128,6+Math.random()*10,0,7);c.fill();}
+    c.fillStyle='#fff';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('🚌 PAINTBALL',128,56,240);c.font='bold 20px sans-serif';c.fillText('BUS TO THE PARK',128,96);
+    const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;const sm=new THREE.MeshStandardMaterial({map:tex});
+    const sign=new THREE.Mesh(new THREE.BoxGeometry(1.5,.75,.06),[sm,sm,sm,sm,sm,sm]);sign.position.y=2.6;g.add(sign);
+    const bench=new THREE.Mesh(new THREE.BoxGeometry(1.6,.12,.5),new THREE.MeshStandardMaterial({color:0x2f6fb5}));bench.position.set(1.4,.45,0);g.add(bench);
+    st.stopMesh=g;return best;
+  }
+  function bus(text,then){
+    if(!st.busEl){st.busEl=document.createElement('div');st.busEl.id='gca-bus';st.busEl.style.cssText='position:fixed;inset:0;z-index:40;background:#0b0f18;color:#ffd23c;display:flex;align-items:center;justify-content:center;flex-direction:column;font:800 24px system-ui;opacity:0;transition:opacity .4s;pointer-events:none';document.body.append(st.busEl);}
+    const el=st.busEl;el.innerHTML='<div style="font-size:64px">🚌</div><div>'+text+'</div>';el.style.opacity='1';
+    setTimeout(()=>{try{then();}catch(e){console.warn('GCA bus:',e);}setTimeout(()=>{el.style.opacity='0';},500);},1800);
+  }
+  function banner(a,b){hud.toast(a+' · '+b,4.5);}
+  let pEl=null;
+  function panel(){
+    if(!pEl){pEl=document.createElement('div');pEl.id='gca-paintball';pEl.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;background:rgba(14,18,30,.8);color:#fff;font:700 13px system-ui;padding:6px 14px;border-radius:10px;border:1px solid #7dff1f;pointer-events:none';document.body.append(pEl);}
+    const m=st.match;pEl.hidden=!m;if(!m)return;
+    const left=t=>m.bots.filter(p=>p.pbTeam===t&&!p.pbOut).length;
+    const s='🎯 PAINTBALL · 🔵 '+(left('blue')+(m.hits<3?1:0))+' left · 🟠 '+left('orange')+' left · your hits: '+m.hits+'/3';if(pEl.textContent!==s)pEl.textContent=s;
+  }
+  function interaction(){
+    if(st.match||vehicles.driving||health.dead)return null;
+    const s=stopSpot();if(!s||Math.hypot(ctrl.pos.x-s.x,ctrl.pos.z-s.z)>2.6||Math.abs(ctrl.pos.y-s.y)>3)return null;
+    return {label:'Take the bus to Paintball Park',run:()=>bus('Riding the bus to Paintball Park...',startMatch)};
+  }
+  function tick(dt){ballsTick(dt);try{botsTick(dt);}catch(e){console.warn('GCA paintball:',e);st.match=null;panel();}if(hud.started&&!st.stop)try{stopSpot();}catch(_){}}
+  return {marker,shot,tick,interaction,nextColor,splat,onSplat(f){st.listeners.push(f);},offSplat(f){const i=st.listeners.indexOf(f);if(i>=0)st.listeners.splice(i,1);},
+    startMatch,endMatch,stopSpot,st,get inMatch(){return !!st.match;},get color(){return cur();}};
+})();
+window.gcaPaint=gcaPaint;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -47717,6 +47987,7 @@ function renderFrame(dt) {
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
+  try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
