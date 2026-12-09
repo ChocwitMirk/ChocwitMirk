@@ -1,3 +1,12 @@
+## 2026-12-09 03:27 ET · Claude · GCA V1 v1.0.40: paintball, Paintball Park and the house-painting job
+
+- **Paintball marker:** a new weapon in the weapon list. It's a neon-green marker with a see-through hopper of paintballs, built in the game. It fires real flying balls (hold to keep firing) that leave a splat of paint wherever they land: walls, houses, roads and people. Paint doesn't hurt: people yell "OW!" and run, and the cops don't care. Reload (R) swaps the hopper to the next of 6 colours. 60 balls a hopper.
+- **Paintball Park:** a PAINTBALL bus stop stands by the police booth. Press E to ride the bus to the park, an outdoor arena above the city, on one of two maps: **the Junkyard** (crates, barrels and tyre walls) or **the Forts** (two wooden forts and hay bales). It's you and 2 blue teammates against 3 orange players. The bots take cover, push up and shoot paint at you and at each other. 3 hits and you're out; 2 hits and a bot is out. Knock out the orange team to win 250 bucks, then the bus takes you back.
+- **House-painting job:** a new odd job, "Paint a house" ($120). A red arrow marks a house nearby, and you get the paintball marker. Cover every side of the house (8 splats per side); the job banner shows each side's progress.
+- The bank guard doesn't count the paintball marker as a gun.
+- Tested headless with these website files served locally: the marker in hand, splats landing on a house wall, the paint job counting the four sides and paying $120, the bus stop prompt, and a match starting on the Forts with the bots moving. No console errors. Not tested: real play at full frame rate, a full match to the end, phones.
+- Rollback revision: `47308a8`
+
 ## 2026-12-09 03:19 ET · Claude · GCA V1 v1.0.39: walk-in banks, bank tubes and the vault
 
 - Every bank's front door now takes you **inside**: Glitch City Savings & Loan, with a marble lobby, velvet ropes, four teller windows behind glass, a STAFF ONLY gate, the back room and the vault. Robbing a bank from the street is gone; you rob it from inside now.
