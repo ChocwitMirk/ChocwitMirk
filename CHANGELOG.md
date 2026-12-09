@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-08 19:37 ET — Claude — Looting Legends v0.7.193
+
+- Looting Legends playtest v0.7.193: the Sorcerer's wizard hat is shaped like the owner's reference picture. The brim bends down at the sides (front and back stay nearly level) and the hat is tilted back about 13° on the head. The crown and bent tip are the original model's, unchanged. Approved by the owner from in-game views of all four sides.
+- `games/looting-legends-playtest/index.html` → v0.7.193 (version number only). Replaced `assets/outfits/sorcerer_hat.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `b445685` (main before this release).
+
 ## 2026-12-08 18:42 ET — Claude — Looting Legends v0.7.192
 
 - Looting Legends playtest v0.7.192: the Sorcerer's robe (the outfit the Oracle gives) now looks like the owner's original model. The whole robe is sized by one even scale, so the boots are no longer blown up and the robe is no longer squeezed flat. The sleeves sit on the arms, the boots are a little bigger so the feet fit, and the cloth only moves out where the body would poke through. Approved by the owner from an in-game before/after.
