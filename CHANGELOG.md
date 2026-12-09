@@ -1,3 +1,15 @@
+## 2026-12-09 10:42 ET · Claude · GCA V1 v1.0.45: multiplayer with cars, boards, jet skis, balls and gunshots
+
+- **Multiplayer is easy to find:** a new 👥 button on the right opens Menu → Multiplayer. One player presses Host and reads out the room code, and friends type it in and press Join. While you're in a game, the button shows how many people are playing. The page's text now describes GCA instead of Looting Legends.
+- **GCA has its own rooms:** room codes used to share Looting Legends' room names, so the two games could collide. They don't now.
+- **You see what your friends are doing,** not just them walking:
+  - The car they're driving moves on your screen too, and nobody else can jump into it while they drive.
+  - Their skateboard, their jet ski or surfboard, and the basketball or football they're holding.
+  - Balls they shoot or throw fly and bounce for everyone. Only the thrower gets paid for a bucket.
+  - Their gunshots: a tracer and the bang, quieter far away.
+- Joining now waits up to 40 seconds for the host instead of 15, so slow computers and networks have time to connect.
+- Tested headless with these website files served locally: two players in one browser, with PeerJS's own server running locally because this test machine can't reach the public one. Host and join worked. The joiner saw the host's car move to the same spot and heading, with the host hidden inside it, saw the ball in the host's hand, and saw the host's shot fly (not counted as theirs). No console errors. Not tested: two real computers over the internet using the public PeerJS server, which works the same way as before.
+- Rollback revision: `ddbe3a4`
 ## 2026-12-09 09:05 ET · Claude (Fred's Claude, for Freddy) · Looting Legends v0.7.214: pirate hat refit, the jester hat, Tibia-style outfit colours
 
 - **Pirate hat:** Levi's original hat at one even scale (0.72), no more stretched-down back; tilted back 6° and set on the head. Fits every class look; nothing pokes through in any animation.
