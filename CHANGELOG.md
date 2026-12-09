@@ -65,6 +65,17 @@
 
 # Changelog
 
+## 2026-12-09 02:17 ET · Claude · GCA V1 v1.0.35: odd jobs around town and the ride-on lawn mower
+
+- Up to three job markers stand around town: a yellow beam with a **$** over it. Walk up and press E to take the job. You get one job at a time, and the goal shows at the top of the screen with an arrow over what you're after.
+- **Lost dog ($90):** find the runaway dog, which dodges when you get close, grab it (it slips away sometimes) and walk it back to the 🏠.
+- **Hit job ($300):** a target marked with a red arrow, nearby. They run when you get close, and you have 2½ minutes. The police react the usual way.
+- **Tow job ($150):** get in the marked parked car and drive it to the impound at the POLICE booth.
+- **Mow the lawn ($70):** push a mower over 36 patches of long grass, with engine buzz. The first time unlocks the **ride-on Lawn Mower**, which is parked by the POLICE booth from then on. Running people over with it shows a "MOWED!" gag and extra splatter.
+- Still to come: painting a house with the paintball gun (with the paintball section), and buying houses and garages (next section).
+- Tested headless with these website files served locally: offers appear, and each of the four jobs starts with its dog, target, car or lawn. Finishing a lawn unlocks and parks the mower. No console errors. Not tested: playing each job start to finish by hand, phones.
+- Rollback revision: `5e65d6f`
+
 ## 2026-12-09 02:06 ET · Claude · GCA V1 v1.0.34: car radio stations (waiting for songs)
 
 - Every car has a radio. Getting in tunes to your last station partway through a song, like real radio. **.** and **,** change station; on a phone, tap the station banner. "Radio off" is in the list too. A banner at the top shows the station and song. Static plays between stations.

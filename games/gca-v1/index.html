@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.34</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.35</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33319,7 +33319,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.34';   // v1.0.34: car radio stations
+const VERSION = '1.0.35';   // v1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
+// was 1.0.34: car radio stations
 // was 1.0.33: jail (serve time or escape), evidence room, police booth
 // was 1.0.32: moods, chats, street fights, cops tasing fighters, dogs, fake-cop arrests
 // was 1.0.31: bigger weapons in hand, new bat, arm pose fix
@@ -41263,6 +41264,7 @@ function regrowPlants() {
 }
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
+  { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
   { const tk = gcaPolice.interaction(); if (tk) return tk; }   // v1.0.24: pay the 1-star ticket
   { const rb = gcaBucks.interaction(); if (rb) return rb; }
@@ -43810,7 +43812,7 @@ const cityPedestrians = (() => {
     // Cap crowd size and animate only the nearby crowd. Expand gradually on faster machines.
     const limit=(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
-    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||q.jobTarget&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
@@ -43906,7 +43908,7 @@ const cityPedestrians = (() => {
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,spawnAt(x,z){const y=safe(x,z);if(y===null)return null;return spawn(x,z,{x,y,z})||null;},pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -45975,6 +45977,168 @@ const gcaRadio=(()=>{
   return {tick,change,get stations(){return stations;},get current(){return cur;},load};
 })();
 window.gcaRadio=gcaRadio;
+// ===== GCA V1 1.0.35 (owner: "random missions all over town. from helping catch a dog to being a hitman to towing cars ... you can
+// mow someones yard to unlock a lawn mower that you can mow people over with"): odd jobs. Up to three job markers (a yellow beam
+// with a $ over it) stand around town; walk up and press E. One job at a time, shown at the top of the screen:
+//  · Lost dog: find the runaway dog, grab it (it dodges), walk it home.
+//  · Hit job: a marked target somewhere nearby; take them out (the police care, as usual).
+//  · Tow job: a marked parked car; drive it to the impound at the POLICE booth.
+//  · Mow the lawn: push the mower over every patch of long grass. The first time unlocks the ride-on Lawn Mower, which waits by
+//    the POLICE booth (and runs people over very well).
+const gcaJobs=(()=>{
+  const TYPES=[['dog','Lost dog',90],['hit','Hit job',300],['tow','Tow job',150],['mow','Mow the lawn',70]];
+  const offers=[],job={cur:null};let el=null,offerClock=2,mower=null,mowerFor=null,hudMsg='';
+  const yellow=new THREE.MeshBasicMaterial({color:0xffd23c,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending});
+  const beamGeo=new THREE.CylinderGeometry(.55,.55,40,12,1,true).translate(0,20,0);
+  function textSprite(t,col,size=1){const cv=document.createElement('canvas');cv.width=128;cv.height=128;const c=cv.getContext('2d');c.font='bold 92px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.lineWidth=12;c.strokeStyle='#1a1a1a';c.strokeText(t,64,68);c.fillStyle=col;c.fillText(t,64,68);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));s.scale.setScalar(size);s.renderOrder=999;return s;}
+  const inCity=()=>!!(world&&world.gcaRoads&&world.gcaRoads.length);
+  function spot(cx,cz,r0,r1,{road=false}={}){for(let i=0;i<30;i++){const a=Math.random()*6.28,r=r0+Math.random()*(r1-r0),x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;
+    if(!road&&cityTraffic.roadAt(x,z))continue;const y=cityPedestrians.safe(x,z,ctrl.pos.y+3);if(y===null||Math.abs(y-ctrl.pos.y)>8)continue;return {x,y,z};}return null;}
+  function addOffer(){
+    const s=spot(ctrl.pos.x,ctrl.pos.z,35,120);if(!s)return;
+    const T=TYPES[Math.floor(Math.random()*TYPES.length)],g=new THREE.Group();g.position.set(s.x,s.y,s.z);
+    g.add(new THREE.Mesh(beamGeo,yellow));const t=textSprite('$','#ffd23c',1.1);t.position.y=2.6;g.add(t);scene.add(g);
+    offers.push({...s,type:T[0],name:T[1],pay:T[2],g,t});
+  }
+  function dropOffer(o){o.g.removeFromParent();o.t.material.map.dispose();offers.splice(offers.indexOf(o),1);}
+  function panel(){if(!el){el=document.createElement('div');el.id='gca-job';el.style.cssText='position:fixed;top:96px;left:50%;transform:translateX(-50%);background:rgba(40,32,8,.82);color:#ffe9a8;font:600 14px system-ui,sans-serif;padding:6px 14px;border-radius:10px;border:1px solid #b08a1c;z-index:30;pointer-events:none;text-align:center;max-width:80vw';document.body.append(el);}
+    el.hidden=!job.cur;if(job.cur)el.textContent='💼 '+job.cur.name+' · '+hudMsg+' · $'+job.cur.pay;}
+  function arrowOver(){const s=textSprite('▼','#ffd23c',.7);scene.add(s);return s;}
+  function end(ok,msg){
+    const J=job.cur;if(!J)return;job.cur=null;
+    if(J.arrow){J.arrow.removeFromParent();J.arrow.material.map.dispose();}
+    if(J.dog&&J.dog.r&&!J.dog.r.compiling)try{creatures.despawn(J.dog.r);}catch(_){}
+    if(J.target){J.target.jobTarget=false;}
+    if(J.grass){J.grass.removeFromParent();}if(J.pushMower){J.pushMower.removeFromParent();}if(J.buzz){try{J.buzz.o.stop();}catch(_){}J.buzz=null;}
+    if(J.home){J.home.removeFromParent();}
+    if(ok){try{gcaBucks.add(J.pay,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}}
+    try{hud.toast(msg||(ok?'Job done! +$'+J.pay:'Job failed.'),3);}catch(_){}
+    panel();
+  }
+  // ---- the jobs
+  async function start(o){
+    dropOffer(o);const J={type:o.type,name:o.name,pay:o.pay,x:o.x,y:o.y,z:o.z,t:0};job.cur=J;
+    if(o.type==='dog'){
+      const s=spot(o.x,o.z,20,40)||spot(o.x,o.z,8,20);if(!s){end(false,'The dog got clean away.');return;}
+      J.home=textSprite('🏠','#ffffff',1.2);J.home.position.set(o.x,o.y+2.2,o.z);scene.add(J.home);
+      J.dog={r:null,caught:false};J.arrow=arrowOver();hudMsg='find the runaway dog';
+      try{const r=await creatures.spawn('Dog',s.x,s.z,0);if(!r||job.cur!==J){if(r)creatures.despawn(r);return;}
+        J.dog.r=r;r.friend=true;r.friendUntil=Infinity;r.gcaDog=true;J.dog.wander={x:s.x,z:s.z};
+        r.leashTo=()=>{if(J.dog.caught)return {x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,near:1.6,far:30,look:null};
+          const d=Math.hypot(r.x-ctrl.pos.x,r.z-ctrl.pos.z);
+          if(d<6){const a=Math.atan2(r.x-ctrl.pos.x,r.z-ctrl.pos.z)+(Math.sin(J.t*1.3)*.9);return {x:r.x+Math.sin(a)*5,y:r.y,z:r.z+Math.cos(a)*5,near:.5,far:99};}
+          return {x:J.dog.wander.x,y:r.y,z:J.dog.wander.z,near:.8,far:99};};
+      }catch(e){console.warn('GCA job dog:',e);end(false,'The dog got clean away.');}
+    }else if(o.type==='hit'){
+      J.spot=spot(o.x,o.z,30,70);if(!J.spot){end(false,'The target skipped town.');return;}
+      J.arrow=arrowOver();hudMsg='find the target (red arrow)';J.arrow.material.color.set(0xff5040);J.limit=150;
+    }else if(o.type==='tow'){
+      const cars=vehicles.list.filter(c=>!c.ambient&&!c.police&&!c.policeModel&&!c.isMower&&c!==vehicles.driving&&!c.wrecked&&Math.hypot(c.x-o.x,c.z-o.z)>25&&Math.hypot(c.x-o.x,c.z-o.z)<160);
+      if(!cars.length){end(false,'No cars to tow right now.');return;}
+      J.car=cars[Math.floor(Math.random()*cars.length)];J.arrow=arrowOver();hudMsg='get in the marked car';
+      try{gcaJail.stationSpot();}catch(_){}
+    }else if(o.type==='mow'){
+      // the lawn: 6 x 6 patches of long grass beside the marker, and a push mower in your hands
+      const c=spot(o.x,o.z,3,8)||{x:o.x,y:o.y,z:o.z};J.lawn=c;
+      const geo=new THREE.ConeGeometry(.32,.55,5).translate(0,.27,0),mat=new THREE.MeshStandardMaterial({color:0x4f9a2e,roughness:.9});
+      const im=new THREE.InstancedMesh(geo,mat,36),m=new THREE.Matrix4();J.tufts=[];
+      for(let i=0;i<6;i++)for(let k=0;k<6;k++){const x=c.x+(i-2.5)*1.15,z=c.z+(k-2.5)*1.15,y=cityPedestrians.safe(x,z,c.y+1)??c.y;
+        J.tufts.push({x,y,z,cut:false});m.makeTranslation(x,y,z);im.setMatrixAt(J.tufts.length-1,m);}
+      im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;scene.add(im);J.grass=im;
+      J.pushMower=pushMowerMesh();scene.add(J.pushMower);J.arrow=arrowOver();hudMsg='mow all the long grass';
+    }
+    try{hud.toast('Job: '+o.name+'. '+hudMsg.charAt(0).toUpperCase()+hudMsg.slice(1)+'.',3);}catch(_){}
+    panel();
+  }
+  function pushMowerMesh(){const g=new THREE.Group(),red=new THREE.MeshStandardMaterial({color:0xc62828,roughness:.5}),blk=new THREE.MeshStandardMaterial({color:0x202224,roughness:.7});
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(.55,.18,.6),red);deck.position.y=.17;g.add(deck);const eng=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.18,10),blk);eng.position.y=.35;g.add(eng);
+    for(const [x,z] of [[-.28,-.24],[.28,-.24],[-.28,.24],[.28,.24]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.05,10).rotateZ(Math.PI/2),blk);w.position.set(x,.08,z);g.add(w);}
+    for(const x of [-.2,.2]){const h=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.8,6),blk);h.position.set(x,.55,-.5);h.rotation.x=-.75;g.add(h);}
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.44,6).rotateZ(Math.PI/2),blk);bar.position.set(0,.83,-.78);g.add(bar);return g;}
+  function buzz(J,on){const ctx=sfx&&sfx.ctx;if(!ctx)return;
+    if(on&&!J.buzz){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=72;f.type='lowpass';f.frequency.value=900;g.gain.value=0;o.connect(f);f.connect(g);g.connect(ctx.destination);o.start();J.buzz={o,g};}
+    if(J.buzz)J.buzz.g.gain.setTargetAtTime(on?.05*Math.max(0,Math.min(1,settings.data.sfxVolume??.8)):0,ctx.currentTime,.08);}
+  // ---- the ride-on mower (unlocked by mowing a lawn)
+  function mowerModel(){const g=new THREE.Group(),grn=new THREE.MeshStandardMaterial({color:0x2e7d32,roughness:.45,metalness:.1}),yel=new THREE.MeshStandardMaterial({color:0xf2c014,roughness:.5}),blk=new THREE.MeshStandardMaterial({color:0x1d1f21,roughness:.8});
+    const add=(geo,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=true;g.add(me);return me;};
+    add(new THREE.BoxGeometry(.9,.32,1.55),grn,0,.42,0);add(new THREE.BoxGeometry(.86,.3,.6),grn,0,.66,.42);add(new THREE.BoxGeometry(1.15,.12,.8),yel,0,.24,.1);
+    add(new THREE.BoxGeometry(.5,.12,.45),blk,0,.66,-.35);add(new THREE.BoxGeometry(.5,.45,.1),blk,0,.92,-.58);
+    const col=add(new THREE.CylinderGeometry(.025,.025,.45,6),blk,0,.92,.12);col.rotation.x=-.5;const wh=add(new THREE.TorusGeometry(.13,.025,6,14),blk,0,1.1,.03);wh.rotation.x=1.1;
+    for(const [x,z,r] of [[-.48,-.5,.27],[.48,-.5,.27],[-.44,.55,.18],[.44,.55,.18]]){const w=add(new THREE.CylinderGeometry(r,r,.2,14).rotateZ(Math.PI/2),blk,x,r,z);}
+    return g;}
+  function ensureMower(){
+    if(!settings.data.gcaMower||!inCity())return;
+    if(mower&&mowerFor===world&&vehicles.list.includes(mower))return;
+    let s=null;try{s=gcaJail.stationSpot();}catch(_){}if(!s)return;
+    const a=(s.facing||0)+1.2,x=s.x+Math.sin(a)*3.2,z=s.z+Math.cos(a)*3.2,y=cityPedestrians.safe(x,z,s.y+1)??s.y;
+    const obj=mowerModel();areaGroup.add(obj);const sh=__M["app/game/vehicles.js"].carShape(obj,'+z');
+    mower=vehicles.add({obj,x,y,z,yaw:a-sh.axisYaw,name:'Lawn mower',family:'compact',len:sh.len,wid:sh.wid,axisYaw:sh.axisYaw,carId:'gca#mower',isMower:true,ambient:false,traffic:false,noTraffic:true,path:null});
+    mower.heading=a;mower.speed=0;mowerFor=world;
+  }
+  // ---- what E does
+  function interaction(){
+    if(health.dead||(window.gcaJail&&gcaJail.inside))return null;
+    const P=ctrl.pos;
+    if(!job.cur&&!vehicles.driving){for(const o of offers)if(Math.hypot(o.x-P.x,o.z-P.z)<2.4&&Math.abs(o.y-P.y)<2)return {label:'Start job: '+o.name+' ($'+o.pay+')',run:()=>start(o)};}
+    const J=job.cur;
+    if(J&&J.type==='dog'&&J.dog&&J.dog.r&&!J.dog.caught&&!vehicles.driving){const r=J.dog.r;if(Math.hypot(r.x-P.x,r.z-P.z)<1.8)return {label:'Grab the dog',run:()=>{
+      if(Math.random()<.6){J.dog.caught=true;hudMsg='walk the dog home (🏠)';try{hud.toast('Got him! Walk him home.',2);}catch(_){}panel();}
+      else{J.dog.wander={x:r.x+(Math.random()-.5)*16,z:r.z+(Math.random()-.5)*16};try{hud.toast('He slipped away!',1.4);}catch(_){}}}};}
+    return null;
+  }
+  // ---- every frame
+  function tick(dt){
+    if(!hud.started||!inCity()||health.dead)return;
+    ensureMower();
+    // offers come and go
+    for(const o of [...offers]){o.t.position.y=2.6+Math.sin(performance.now()/400)*.15;if(Math.hypot(o.x-ctrl.pos.x,o.z-ctrl.pos.z)>220)dropOffer(o);}
+    offerClock-=dt;if(offerClock<=0){offerClock=8;if(offers.length<3&&!(window.gcaJail&&gcaJail.inside))addOffer();}
+    const J=job.cur;if(!J){return;}
+    J.t+=dt;const P=ctrl.pos,bob=Math.sin(performance.now()/300)*.15;
+    const pin=(x,y,z)=>{if(J.arrow)J.arrow.position.set(x,y+bob,z);};
+    if(J.type==='dog'){const r=J.dog&&J.dog.r;
+      if(r){if(!creatures.list.includes(r)){end(false,'The dog ran off for good.');return;}pin(r.x,r.y+1.4,r.z);
+        if(!J.dog.caught&&Math.hypot(r.x-J.dog.wander.x,r.z-J.dog.wander.z)<1.2&&Math.random()<dt*.5){const s=spot(r.x,r.z,4,12);if(s)J.dog.wander={x:s.x,z:s.z};}
+        if(J.dog.caught&&Math.hypot(r.x-J.x,r.z-J.z)<4){end(true,'The owner is so happy! +$'+J.pay);return;}}
+      if(J.home)J.home.position.y=J.y+2.2+bob;
+    }else if(J.type==='hit'){
+      if(!J.target&&Math.hypot(J.spot.x-P.x,J.spot.z-P.z)<34){const p=cityPedestrians.spawnAt(J.spot.x,J.spot.z);if(p){J.target=p;p.jobTarget=true;p.mood='nervous';p.personality='runner';hudMsg='take out the target';panel();}}
+      if(J.target){const p=J.target;if(p.dead||p.rag&&p.hp<=0){end(true,'Target down. Payment sent. +$'+J.pay);return;}
+        if(!cityPedestrians.people.includes(p)){end(false,'The target got away.');return;}
+        pin(p.x,p.y+p.height+.7,p.z);if(Math.hypot(p.x-P.x,p.z-P.z)<9&&p.mode==='wander'){p.mode='flee';p.alert=10;}}
+      else pin(J.spot.x,J.spot.y+3,J.spot.z);
+      J.limit-=dt;if(J.limit<=0){end(false,'Too slow. The client cancelled the hit.');return;}
+    }else if(J.type==='tow'){
+      const c=J.car;if(!vehicles.list.includes(c)||c.wrecked){end(false,'The car was wrecked.');return;}
+      const s=gcaJail.stationSpot();
+      if(vehicles.driving===c){if(hudMsg!=='drive it to the impound (POLICE booth)'){hudMsg='drive it to the impound (POLICE booth)';panel();}pin(s.x,s.y+4,s.z);
+        if(Math.hypot(c.x-s.x,c.z-s.z)<9&&Math.abs(c.speed||0)<2){try{vehicles.exit(false);}catch(_){}end(true,'Impounded! +$'+J.pay);
+          setTimeout(()=>{try{if(!vehicles.driving){const i=vehicles.list.indexOf(c);if(i>=0){c.obj.removeFromParent();vehicles.list.splice(i,1);}}}catch(_){}},2500);return;}}
+      else pin(c.x,c.y+2.6,c.z);
+    }else if(J.type==='mow'){
+      const fa=ctrl.facing||0,mx=P.x+Math.sin(fa)*.75,mz=P.z+Math.cos(fa)*.75;
+      J.pushMower.visible=!vehicles.driving;J.pushMower.position.set(mx,cityPedestrians.safe(mx,mz,P.y+1)??P.y,mz);J.pushMower.rotation.y=fa;
+      const moving=(ctrl.horizSpeed||0)>.4&&!vehicles.driving;buzz(J,!vehicles.driving&&Math.hypot(P.x-J.lawn.x,P.z-J.lawn.z)<30);
+      let left=0;const m=new THREE.Matrix4().makeScale(0,0,0);
+      for(let i=0;i<J.tufts.length;i++){const t=J.tufts[i];if(t.cut)continue;if(moving&&Math.hypot(t.x-mx,t.z-mz)<.75){t.cut=true;J.grass.setMatrixAt(i,m);J.grass.instanceMatrix.needsUpdate=true;}else left++;}
+      pin(J.lawn.x,J.lawn.y+2.5,J.lawn.z);hudMsg=left+' patches of long grass left';panel();
+      if(!left){const first=!settings.data.gcaMower;settings.data.gcaMower=true;settings.save();
+        end(true,first?'Lawn mowed! +$'+J.pay+'. UNLOCKED: the ride-on Lawn Mower, parked by the POLICE booth. Go mow some people down.':'Lawn mowed! +$'+J.pay);return;}
+      if(Math.hypot(P.x-J.lawn.x,P.z-J.lawn.z)>200){end(false,'You left the job.');return;}
+    }
+    if(J.type!=='hit'&&J.type!=='mow'&&Math.hypot(P.x-J.x,P.z-J.z)>320){end(false,'You wandered too far. Job cancelled.');return;}
+  }
+  // the mower runs people over with a flourish
+  function mowFx(){const c=vehicles.driving;if(!c||!c.isMower||Math.abs(c.speed||0)<2.5)return;
+    for(const p of cityPedestrians.people){if(p.mowed||!p.rag||Math.hypot(p.x-c.x,p.z-c.z)>2.6)continue;p.mowed=true;
+      try{blood.spray(new THREE.Vector3(p.x,p.y+.5,p.z),14,1,c.heading,'blood',false);}catch(_){}
+      try{spellFx.text({x:p.x,y:p.y+p.height+.3,z:p.z},pick(['MOWED!','Trimmed!','Lawn care!','Weed whacked!']),'#7cff5a',{h:.28});}catch(_){}}}
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  return {tick(dt){tick(dt);mowFx();},interaction,get job(){return job.cur;},offers,end,start};
+})();
+window.gcaJobs=gcaJobs;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -46437,6 +46601,7 @@ function renderFrame(dt) {
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
+  try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
@@ -46514,7 +46679,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
