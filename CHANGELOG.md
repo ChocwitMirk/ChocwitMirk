@@ -1,3 +1,9 @@
+## 2026-12-09 00:50 ET — Claude (outfit refit) — Looting Legends v0.7.202: Ranger cloak at the original model's shape
+
+- The Ranger cloak (RangerAddon3: leaf collar, cape, strap, pouch, quiver) is the owner's model at one even scale over the refit Ranger base. The quiver and arrows are rebuilt from the full-detail model, so they're clean, and the arrow feathers are white again. The quiver is a little bigger, as one solid piece, so the arrows show past the head. The front coat tails are rounded, and the tips of the cape at the back are softened (the back stays wide). Same green and charcoal colours as before. Owner-approved ("thats good").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_cloak.glb`; `index.html` version → 0.7.202 only.
+- Tested headless with the new cloak on these website files served locally: the Ranger with hood and cloak, and the cloak alone, through 11 animations from several sides; no console errors. Not tested: real play, first person.
+
 ## 2026-12-09 00:15 ET — Claude (outfit refit) — Looting Legends v0.7.201: Ranger hood at the original model's shape
 
 - The Ranger hood (RangerAddon2) is the owner's model at one even scale, with its curled-back tip and cowl, sitting low and forward so the brim covers the top of the face. The bottom of the hood is drawn in at the neck, and the back of the head is hidden under it, so the neck doesn't show from behind in a jump. Same green and charcoal as before. Owner-approved ("that looks good").
