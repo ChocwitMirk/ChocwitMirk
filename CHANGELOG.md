@@ -1,3 +1,14 @@
+## 2026-12-09 14:15 ET · Claude · GCA V1 v1.0.51: golf at Glitch Greens
+
+- **Glitch Greens clubhouse** is a white building with a green roof and a flag on the Kokomo Beach strip, near Glitch Lanes. E at the door takes the shuttle up to the course.
+- **The course** is nine original holes up in the sky, par 35: three par 3s (one is an island green), four par 4s and two par 5s. They have fairways, rough, sand bunkers, ponds and a creek, lots of trees, and sloping greens with arrows that show the break. Each tee has a sign with the hole, par and yards. Walk to the first tee and press E to play 9 holes ($10). The shuttle sign takes you back to town.
+- **The swing** is a three-click meter. Click once (Jump or attack) to start it, again to set the power, and a third time in the white impact zone. Click early and it hooks, late and it slices. Miss the zone and it's a duff. Hold up or down during the swing for topspin or backspin, and left or right to curve the ball.
+- **Clubs:** Driver (from the tee only), 3 Wood, 5 Iron, 7 Iron, 9 Iron, Wedge, Sand Wedge and Putter. The game picks a club for you, and up/down changes it. Left/right aims, and a ring shows where a full shot lands. On the green, the putter's range changes from 6 to 48 metres.
+- **Conditions:** wind changes every hole and shows on a compass. Rough and sand cut your distance, and trees knock the ball down. Water costs a stroke with a drop where the ball went in. Out of bounds costs a stroke and you play again from the same spot.
+- **Scoring:** the camera follows the ball with a trail. Each hole ends with "Birdie!", "Par" and so on, plus a scorecard. A hole-in-one pays $100. Finishing the round pays more the lower you score (36 pays $30), and your best round is saved.
+- **Multiplayer:** other players on the course see your ball fly and roll.
+- Tested headless with these website files served locally. A scripted golfer played full rounds and shot 36. Also checked: the island green, putting, the meter, the camera, and the drive's carry and roll (about 230 yards plus roll). With two players, the second player saw the first one's ball in flight. Fixed along the way: an empty line in the scene had been stopping other players' characters from loading. No console errors. Not tested: real mouse, keyboard and touch play at full frame rate.
+- Rollback revision: `00c74fc`
 ## 2026-12-09 13:05 ET · Claude · GCA V1 v1.0.50: Shred Shack, boards and bikes to find or steal, gun shop, start with a bat
 
 - **You start with only a baseball bat.** Every gun now has to be bought, and the weapon wheel only shows weapons you own. Old saves keep their skateboard and bike if you'd already used them.
