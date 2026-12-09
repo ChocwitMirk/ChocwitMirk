@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-08 19:45 ET — Claude — Looting Legends v0.7.194
+
+- Looting Legends playtest v0.7.194: deer (and the other land animals) no longer get stuck at the shoreline of the Home Island.
+  - An animal that ends up in the shallows wades straight out to the nearest dry ground. Before, every step it tried was "into the water", so it turned and froze there for good.
+  - Animals no longer appear in the shallows or right on the waterline.
+  - Wandering goals must be walkable (no water, no cliff on the way). On the narrow beach under the east cliffs, where inland is a wall, a deer walks along the beach to open ground instead of pacing back and forth.
+  - Headless test, 40 deer placed along the shoreline for 5 minutes, 3 runs: 23 stuck deer before, 0 after.
+- `games/looting-legends-playtest/index.html` → v0.7.194 (creature wandering only). No outfit files changed.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `823cfde` (main before this release).
+
 ## 2026-12-08 19:25 ET — Claude — Santa's Slay: laser vision, combos, Bunzilla, sleigh escape
 
 - Laser Vision: beating Dark Santa unlocks it. Hold L (keyboard), hold D-pad ▼ (controller; a tap is still the Jingle Wave) or the new Laser touch button. It locks onto the nearest enemy and has a heat gauge.
