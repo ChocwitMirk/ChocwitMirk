@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.30</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.31</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33304,7 +33304,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.30';   // v1.0.30: old people, fishing license, night ghouls
+const VERSION = '1.0.31';   // v1.0.31: bigger weapons in hand, new bat, arm pose fix
+// was 1.0.30: old people, fishing license, night ghouls
 // was 1.0.29: hold-ups, pickpocketing, limbs, headless walkers, punches from the start
 // was 1.0.28: phones upright and sideways
 // was 1.0.27: street lights and car lights at night
@@ -37308,9 +37309,9 @@ const cityItems={
   ak:['AK-47',.76,19,.21,30],m4:['M4 carbine',.74,18,.18,32],rifle:['Rifle',.82,23,.4,34],
   tactical:['Tactical firearm',.66,19,.25,28],shotgun:['Shotgun',.80,33,.8,13],
   'auto-shotgun':['Autoloader shotgun',.80,28,.48,15],sniper:['Sniper rifle',.93,42,.95,48],
-  launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.16,60,.95,12,5],
-  charge:['C4 charge',.24,32,1.15,5,3],
-  bat:['Baseball bat',.82,30,.62,2.1]};   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
+  launcher:['RPG launcher',.94,36,1.2,30,3],grenade:['Grenade',.21,60,.95,12,5],
+  charge:['C4 charge',.31,32,1.15,5,3],
+  bat:['Baseball bat',.98,30,.62,2.1]};   // v1.0.21: melee [name, length, damage, seconds between swings, reach]
 let cityModel=null, cityEquipped='', cityRequest=0,cityReady=0;
 const armory=document.getElementById('city-armory'),weaponSelect=document.getElementById('city-weapon'),weaponStatus=document.getElementById('city-weapon-status');
 weaponSelect.add(new Option('Regular equipment',''));
@@ -37342,14 +37343,8 @@ async function selectCityWeapon(id){
     if(cityItems[id]){
       weaponStatus.textContent='Loading '+cityItems[id][0]+'…';
       if(id==='bat'){   // v1.0.21: Levi's Meshy bat, decimated (assets/gca-weapons/bat.js); the knob just below your hand, the barrel along the fist
-        held=new THREE.Group();let b;
-        try{const pack=await loadCityBytes('bat');const bytes=Uint8Array.from(atob(pack),c=>c.charCodeAt(0));
-          b=(await new GLTFLoader().parseAsync(bytes.buffer,'')).scene;
-          const bb=new THREE.Box3().setFromObject(b),dm=bb.getSize(new THREE.Vector3());b.position.sub(bb.getCenter(new THREE.Vector3()));
-          const piv=new THREE.Group();piv.add(b);piv.scale.setScalar(cityItems.bat[1]/Math.max(dm.x,.001));
-          b.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.55,flatShading:true});}});
-          piv.rotation.y=Math.PI/2;b=piv;b.position.z=cityItems.bat[1]/2-.07;   // the model's +X end is the knob
-        }catch(e){console.warn('GCA bat model:',e);b=makeBat();b.rotation.x=Math.PI/2;b.position.z=-.07;}   // fallback: a plain bat made in code
+        // v1.0.31: the decimated Meshy bat read as a grey lump; a clean turned-wood bat built in code instead
+        held=new THREE.Group();const b=makeBat();b.scale.setScalar(cityItems.bat[1]/.822);b.rotation.x=Math.PI/2;b.position.z=-.07;
         held.add(b);
       }else{
       const pack=await loadCityBytes(id);let model;
@@ -37399,7 +37394,7 @@ const GCA_GUN = {
   ak:             { old: .76, len: .76, g: [-.021, -.025], f: [.250, .060], m: [.517, .085], s: [.100, .110], cls: 'rifle', auto: 1, kick: .45, sounds: ['gun_rifle_01', 'gun_rifle_02', 'gun_rifle_03'], vol: .5, spread: .03, mag: 30, reload: 2.2 },
   m4:             { old: .74, len: .74, g: [-.021, -.035], f: [.240, .030], m: [.503, .050], s: [.070, .120], cls: 'carbine', auto: 1, kick: .38, sounds: ['gun_carbine_01', 'gun_carbine_02', 'gun_carbine_03'], vol: .5, spread: .026, mag: 30, reload: 2.0 },
   rifle:          { old: .82, len: .82, flip: 1, g: [-.336, -.045], f: [-.028, .010], m: [.262, .040], s: [-.250, .120], cls: 'huntrifle', scope: 22, kick: .9, sounds: ['gun_huntrifle_01', 'gun_huntrifle_02'], vol: .6, spread: .02, mag: 5, reload: 2.5, bolt: 1 },
-  tactical:       { old: .66, len: .46, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .3, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .45, spread: .038, mag: 32, reload: 1.8 },
+  tactical:       { old: .66, len: .54, flip: 1, g: [-.228, -.020], f: [.019, -.040], m: [.211, .140], s: [-.300, .260], cls: 'smg', auto: 1, kick: .3, sounds: ['gun_smg_01', 'gun_smg_02'], vol: .45, spread: .038, mag: 32, reload: 1.8 },
   shotgun:        { old: .80, len: .80, flip: 1, g: [-.328, .010], f: [.005, .020], m: [.256, .060], s: [-.200, .085], cls: 'shotgun', pellets: 8, kick: 1, sounds: ['gun_shotgun_01', 'gun_shotgun_02'], vol: .6, spread: .065, mag: 6, reload: 2.6, pump: 1 },
   'auto-shotgun': { old: .80, len: .80, flip: 1, g: [-.510, -.040], f: [-.110, .000], m: [.256, .050], s: [-.300, .090], cls: 'autoshotgun', pellets: 7, kick: .85, sounds: ['gun_autoshotgun_01', 'gun_autoshotgun_02'], vol: .55, spread: .06, mag: 8, reload: 2.4 },
   sniper:         { old: .93, len: .93, flip: 1, g: [-.341, -.040], f: [-.128, -.020], m: [.298, .010], s: [-.300, .070], cls: 'sniper', scope: 11, kick: 1.2, sounds: ['gun_sniper_01', 'gun_sniper_02'], vol: .65, spread: .05, adsSpread: 0, mag: 5, reload: 2.8, bolt: 1 },
@@ -37423,7 +37418,9 @@ const gcaGun = (() => {
   // wrap the 1.0.20 pivot: flip backwards models, rescale, and put the grip at the origin (+Z = muzzle, +Y = up)
   function prepare(gid, held) {
     const d = GCA_GUN[gid]; if (!d || !held) return held;
-    const k = d.len / d.old, root = new THREE.Group(), inner = new THREE.Group(), flip = new THREE.Group();
+    // 1.0.31: everything is held bigger so it reads next to the chibi body (pistols most of all)
+    const big = d.pistol ? 1.6 : d.shoulder ? 1.25 : 1.4;
+    const k = d.len / d.old * big, root = new THREE.Group(), inner = new THREE.Group(), flip = new THREE.Group();
     root.name = 'gca gun ' + gid; flip.rotation.y = d.flip ? Math.PI : 0; flip.add(held);
     inner.scale.setScalar(k); inner.position.set(0, -d.g[1] * k, -d.g[0] * k); inner.add(flip); root.add(inner);
     root.userData.gun = { id: gid, muzzle: new THREE.Vector3(0, (d.m[1] - d.g[1]) * k, (d.m[0] - d.g[0]) * k),
@@ -37462,8 +37459,19 @@ const gcaGun = (() => {
     const wq = bone.getWorldQuaternion(Q()); setWorldQuat(bone, wq.premultiply(q));
   }
   // two-bone IK: upper arm, forearm, hand; the wrist goes to 'target', the elbow bends toward 'pole', the hand turns to handQ
+  // v1.0.31: one bad frame (collapsed bones on the first frame, a non-finite target) used to leave NaN in the arm for good,
+  // which hid the arm and whatever it held (the starter bat). Now a bad solve is undone.
   function ik(A, B, C, target, pole, handQ) {
-    if (!A || !B || !C) return;
+    if (!A || !B || !C || !Number.isFinite(target.x + target.y + target.z) || !Number.isFinite(pole.x + pole.y + pole.z)) return;
+    const qa = A.quaternion.clone(), qb = B.quaternion.clone(), qc = C.quaternion.clone();
+    ikSolve(A, B, C, target, pole, handQ);
+    const ok = q => Number.isFinite(q.x + q.y + q.z + q.w);
+    if (!ok(A.quaternion) || !ok(B.quaternion) || !ok(C.quaternion)) {
+      A.quaternion.copy(ok(qa) ? qa : new THREE.Quaternion()); B.quaternion.copy(ok(qb) ? qb : new THREE.Quaternion()); C.quaternion.copy(ok(qc) ? qc : new THREE.Quaternion());
+      A.updateWorldMatrix(false, true);
+    }
+  }
+  function ikSolve(A, B, C, target, pole, handQ) {
     A.updateWorldMatrix(true, true);
     const a = A.getWorldPosition(V()), b = B.getWorldPosition(V()), c = C.getWorldPosition(V());
     const l1 = a.distanceTo(b), l2 = b.distanceTo(c), at = V().subVectors(target, a);
@@ -37787,12 +37795,12 @@ for (const n of ['gun_pistol_01', 'gun_pistol_02', 'gun_magnum_01', 'gun_smg_01'
 function makeBat() {
   const pts = [[0, 0], [.03, 0], [.034, .012], [.022, .03], [.015, .05], [.015, .25], [.02, .36], [.03, .5], [.036, .66], [.037, .76], [.033, .8], [.02, .82], [0, .822]]
     .map(([r, y]) => new THREE.Vector2(r, y));
-  const wood = new THREE.MeshStandardMaterial({ color: 0xc89a5c, roughness: .55, flatShading: true });
-  const tape = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: .85, flatShading: true });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xd2a066, roughness: .42, metalness: .02 });
+  const tape = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: .85 });
   const g = new THREE.Group(); g.name = 'baseball bat';
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 10), wood); body.castShadow = true; g.add(body);
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.0175, .0175, .2, 10).translate(0, .15, 0), tape); grip.castShadow = true; g.add(grip);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.03, .004, 4, 12).rotateX(Math.PI / 2).translate(0, .62, 0), new THREE.MeshStandardMaterial({ color: 0x8e2a22, roughness: .6 })); g.add(ring);
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), wood); body.castShadow = true; g.add(body);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.0185, .0185, .2, 16).translate(0, .15, 0), tape); grip.castShadow = true; g.add(grip);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.0305, .004, 6, 24).rotateX(Math.PI / 2).translate(0, .62, 0), new THREE.MeshStandardMaterial({ color: 0x8e2a22, roughness: .6 })); g.add(ring);
   return g;
 }
 const gcaMelee = (() => {
@@ -45890,7 +45898,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaLob() { return gcaLob; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
