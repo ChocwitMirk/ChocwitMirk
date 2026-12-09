@@ -59,6 +59,17 @@
 
 # Changelog
 
+## 2026-12-09 01:53 ET · Claude · GCA V1 v1.0.32: people with personalities, street fights, dogs, fake-cop arrests
+
+- Every pedestrian gets a mood: chill (slow, stops a lot), hurried (fast, never stops), chatty, grumpy, nervous or show-off. Each says things that fit as you pass, and show-offs do a little twirl.
+- People stop and chat with each other in pairs, with a short back-and-forth over their heads.
+- When a grumpy person is in the chat it can turn into an argument and then a street fight. People nearby stop to watch and cheer, and nervous people and some old folks run off. The loser is knocked down and gets up later.
+- Cops break up fights. A patrol cop nearby runs over, tases a fighter from a few metres (or uses the baton up close), then goes after the other one. If no cop is around, a fight that keeps going usually brings one over.
+- About 1 walker in 9 has a dog on a red leash (at most 2 at once). Very rarely a stray dog finds you and follows you around. Dogs bark now and then, and you can't hurt them.
+- In a stolen police uniform, with the police car you stole parked nearby, you can **Arrest** people (up to 3). They follow you with their hands cuffed behind their back, get in your cruiser when you drive off, and get out wherever you stop. Booking them at the jail comes with the jail itself in the next section.
+- Tested headless with these website files served locally: moods and chats; a forced street fight, with the cop tasing both fighters; a dog walker and a stray following; a cuffed person following and being dropped off from a car. No console errors. Not tested: real play, phones, long sessions, a full drive with people in the back.
+- Rollback revision: `8b6efdb`
+
 ## 2026-12-09 01:30 ET · Claude · GCA V1 v1.0.31: bigger weapons in hand, a new bat
 
 - Every weapon is held bigger so it reads next to the big-headed body: pistols 1.6x, rifles, shotguns and SMGs 1.4x, the RPG 1.25x. The muzzle, sights and front grip scale with it, so aiming and the left hand still line up. The tactical SMG was the smallest of all and is now in line with the rest.
