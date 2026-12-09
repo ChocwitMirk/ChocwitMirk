@@ -18,7 +18,7 @@
     { t: 0.0, subj: 'village', from: [0, 26, -30], to: [0, 9, -15], look: 1.6, fov: 50, act: { attackers: 'PREP' } },
     { t: 1.55, subj: 'oldSanta', from: [1.2, 1.4, 3.4], to: [0.8, 1.45, 2.6], look: 1.35, fov: 40, cut: 'hard', ev: 'attack' },
     { t: 3.65, subj: 'oldSanta', from: [-4.5, 2.4, 4.5], to: [-3.6, 2.0, 3.6], look: 1.0, fov: 46, cut: 'hard', ev: 'stagger' },
-    { t: 4.85, subj: 'oldSanta', from: [4.2, 0.7, -0.6], to: [4.8, 0.9, -1.4], look: 0.5, fov: 44, cut: 'hard', ev: 'fall' },
+    { t: 4.85, subj: 'oldSanta', from: [0.8, 1.3, 4.0], to: [0.4, 1.2, 5.6], look: 1.0, fov: 50, cut: 'hard', ev: 'rip' },
     { t: 6.05, subj: 'bunny', from: [0.9, 0.35, 6.5], to: [0.6, 0.45, 4.6], look: 2.4, fov: 44, cut: 'hard', ev: 'walk' },
     { t: 7.9, subj: 'pile', from: [-9, 4, 8], to: [-3, 3.2, 9], look: 1.2, fov: 46, cut: 'hard', act: { elves: 'PREP' }, ev: 'pile' },
     { t: 9.65, subj: 'bunnyFace', from: [-3.5, 0.1, 1.2], to: [0.15, 0.05, 1.05], look: 0, fov: 30, cut: 'whip', act: { bunny: 'TAUNT' } },
@@ -69,19 +69,64 @@
     },
     buildOldSanta() {
       const g = (this.oldSanta = new THREE.Group()); G.scene.add(g); this.oldSantaMesh = null;
-      const attach = () => { const src = G.CHARS && G.CHARS.santasack; if (!src || !src.scene || !src.scene.clone || this.oldSantaMesh) return !!this.oldSantaMesh; if (!src.scene || !src.scene.clone) return true;
-        const m = src.scene.clone(true); const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, k = 1.9 / (h || 1); m.scale.setScalar(k); m.position.y = -box.min.y * k;
-        m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(m); this.oldSantaMesh = m; return true; };
+      const attach = () => { const src = G.CHARS && G.CHARS.santasack; if (!src || !src.scene || !src.scene.clone || this.oldSantaMesh) return !!this.oldSantaMesh;
+        const m = src.scene.clone(true); const box = new THREE.Box3().setFromObject(m), h = box.max.y - box.min.y, k = 1.9 / (h || 1); m.scale.setScalar(k); m.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
+        g.add(m); g.updateMatrixWorld(true); const gi = new THREE.Matrix4().copy(g.matrixWorld).invert(), rel = new THREE.Matrix4();
+        // carve him into chunks: left/right halves × four height bands × front/back, so the elves can tear him in two
+        this.pieces = []; const meshes = []; m.traverse((o) => { if (o.isMesh) meshes.push(o); });
+        for (const o of meshes) {
+          const geo = o.geometry.clone(); geo.applyMatrix4(rel.multiplyMatrices(gi, o.matrixWorld));
+          const P = geo.attributes.position, ix = geo.index ? geo.index.array : null, n = ix ? ix.length : P.count, buckets = {};
+          for (let t = 0; t + 2 < n; t += 3) {
+            const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2;
+            const cx = (P.getX(a) + P.getX(b) + P.getX(c)) / 3, cy = (P.getY(a) + P.getY(b) + P.getY(c)) / 3, cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
+            const key = (cx < 0 ? 0 : 8) + Math.max(0, Math.min(3, Math.floor(cy / 1.9 * 4))) * 2 + (cz < 0 ? 0 : 1);
+            const bk = buckets[key] || (buckets[key] = { tri: [], c: new V(), n: 0, side: cx < 0 ? -1 : 1 }); bk.tri.push(a, b, c); bk.c.x += cx; bk.c.y += cy; bk.c.z += cz; bk.n++;
+          }
+          for (const key in buckets) {
+            const bk = buckets[key], sub = new THREE.BufferGeometry(); bk.c.multiplyScalar(1 / bk.n);
+            for (const nm in geo.attributes) sub.setAttribute(nm, geo.attributes[nm]);
+            sub.setIndex(new THREE.BufferAttribute(new Uint32Array(bk.tri), 1));
+            const pm = new THREE.Mesh(sub, o.material); pm.position.copy(bk.c).negate(); pm.castShadow = true; pm.frustumCulled = false;
+            const pg = new THREE.Group(); pg.add(pm); pg.position.copy(bk.c); g.add(pg);
+            this.pieces.push({ g: pg, home: bk.c.clone(), side: bk.side, v: new V(), w: new V(), rest: false });
+          }
+        }
+        g.remove(m); this.oldSantaMesh = m; return true; };
       if (!attach()) { const iv = setInterval(() => { if (attach() || !this.on) clearInterval(iv); }, 500); }
     },
-    oldSantaPose() { // sways and waves, staggers under the pile-on, then topples over backwards
-      const g = this.oldSanta, f = this.fallT, st = this.staggerT; let rx = 0, rz = 0, dx = 0;
-      g.position.set(VILLAGE[0], G.world.floorAt(VILLAGE[0], VILLAGE[1]), VILLAGE[1]);
-      if (st != null) { rz = Math.sin(st * 17) * 0.09; rx = Math.sin(st * 11) * 0.05 + Math.min(0.15, st * 0.1); dx = Math.sin(st * 23) * 0.05; }
-      else if (f == null) rz = Math.sin(this.t * 2) * 0.03;
-      if (f != null) { const u = Math.min(1, f / 0.45), e = u * u; rx = 0.15 + e * 1.42; rz = 0.08 * (1 - u);
-        if (u >= 1 && !this.fallen) { this.fallen = true; G.fx.snowBurst(g.position, 1.8); $('flash').style.opacity = 0.7; G.Audio.impact && G.Audio.impact(1.2); } }
-      g.rotation.set(-rx, 0, rz); g.position.x += dx;
+    oldSantaPose(rdt) { // sways and waves, staggers under the pile-on, then the elves rip him in half and he comes apart in pieces
+      const g = this.oldSanta, r = this.ripT, st = this.staggerT, fl = G.world.floorAt(VILLAGE[0], VILLAGE[1]); let rx = 0, rz = 0, dx = 0;
+      g.position.set(VILLAGE[0], fl, VILLAGE[1]);
+      if (r == null) {
+        if (st != null) { rz = Math.sin(st * 17) * 0.09; rx = Math.sin(st * 11) * 0.05 + Math.min(0.12, st * 0.08); dx = Math.sin(st * 23) * 0.05; }
+        else rz = Math.sin(this.t * 2) * 0.03;
+        g.rotation.set(-rx, 0, rz); g.position.x += dx; return;
+      }
+      g.rotation.set(0, 0, 0); const P = this.pieces || [];
+      if (r < 0.4) { // the two halves tear apart, each tipping outward from the hips
+        const e = (r / 0.4) * (r / 0.4), shake = Math.sin(r * 90) * 0.02 * (1 - e);
+        for (const p of P) { const ang = -p.side * e * 0.55, hx = p.home.x, hy = p.home.y - 0.95, c = Math.cos(ang), sn = Math.sin(ang);
+          p.g.position.set(hx * c - hy * sn + p.side * (e * 0.45 + shake), hx * sn + hy * c + 0.95 + e * 0.12, p.home.z); p.g.rotation.set(0, 0, ang); }
+        if (!this.ripSnd && r > 0.12) { this.ripSnd = true; G.Audio.punch && G.Audio.punch(3); }
+        return;
+      }
+      if (!this.fallen) { // POP: the pieces burst everywhere with the presents from his sack
+        this.fallen = true; const at = t2.set(g.position.x, fl + 1.0, g.position.z);
+        for (const p of P) { p.v.set(p.side * G.rand(2.5, 7) + G.rand(-1.5, 1.5), G.rand(3, 8.5), G.rand(-3.5, 3.5) + (p.home.z > 0 ? 1.5 : -1.5)); p.w.set(G.rand(-8, 8), G.rand(-8, 8), G.rand(-8, 8)); p.rest = false; }
+        G.safe('rip burst', () => G.Death && G.Death.items && G.Death.explode(at, new V(0, 0, 1)));
+        G.fx.snowBurst(at, 2); $('flash').style.opacity = 0.8; G.Audio.boom && G.Audio.boom(); G.Audio.impact && G.Audio.impact(1.6);
+      }
+      for (const p of P) { if (p.rest) continue; // tumble and settle in the snow (local to the group, which sits on the snow)
+        p.v.y -= 20 * rdt; p.g.position.addScaledVector(p.v, rdt); p.g.rotation.x += p.w.x * rdt; p.g.rotation.y += p.w.y * rdt; p.g.rotation.z += p.w.z * rdt;
+        const ground = G.world.floorAt(g.position.x + p.g.position.x, g.position.z + p.g.position.z) - fl + 0.12;
+        if (p.g.position.y < ground) { p.g.position.y = ground; p.v.y = Math.abs(p.v.y) > 2 ? -p.v.y * 0.3 : 0; p.v.x *= 0.55; p.v.z *= 0.55; p.w.multiplyScalar(0.5); if (Math.hypot(p.v.x, p.v.y, p.v.z) < 0.3) p.rest = true; }
+      }
+    },
+    resetOldSanta() {
+      for (const p of this.pieces || []) { p.g.position.copy(p.home); p.g.rotation.set(0, 0, 0); p.v.set(0, 0, 0); p.rest = false; }
+      if (G.Death && G.Death.items) for (const it of G.Death.items) { it.g.visible = false; it.rest = true; }
+      this.ripSnd = false;
     },
     buildCave() {
       if (this.cave) return;
@@ -112,7 +157,7 @@
     },
     reset() { // back to the top of the loop
       const c = this.cast; this.done = {};
-      this.staggerT = this.fallT = this.attackT2 = null; this.fallen = false; this.walkOn = false; this.hat.visible = false;
+      this.staggerT = this.ripT = this.attackT2 = null; this.fallen = false; this.resetOldSanta(); this.walkOn = false; this.hat.visible = false;
       c.bunny.pos.set(VILLAGE[0], G.world.floorAt(VILLAGE[0], BUNNY_FROM), BUNNY_FROM); c.bunny.titleWalk = null; c.bunny.titleYaw = c.bunny.yaw = Math.PI;
       for (const e of c.attackers) { e.pos.set(e.ring.x, G.world.floorAt(e.ring.x, e.ring.z), e.ring.z); e.titlePose = S.PREP; e.titleYaw = Math.atan2(VILLAGE[0] - e.ring.x, VILLAGE[1] - e.ring.z); }
       this.block.visible = true; this.blkMat.opacity = 0.55; for (const m of this.cracks) m.visible = false; for (const s of this.shards) G.scene.remove(s.m); this.shards = [];
@@ -125,7 +170,7 @@
     begin() { this.t = 0; this.shot = -1; G.Audio.start(); G.Audio.startMusic(); },
     exit() {
       this.on = false; G.mode = 'game'; this.cap(''); this.inCave = false;
-      const c = this.cast; if (this.oldSanta) this.oldSanta.visible = false; for (const e of [c.bunny, c.caveElf, ...c.elves, ...c.attackers]) { if (!e) continue; e.active = false; e.alive = false; e.rig.root.visible = false; e.ind.visible = e.stunS.visible = false; if (e.glowLight) e.glowLight.intensity = 0; if (e.laser) G.King.off(e); }
+      const c = this.cast; if (this.oldSanta) this.oldSanta.visible = false; this.resetOldSanta(); for (const e of [c.bunny, c.caveElf, ...c.elves, ...c.attackers]) { if (!e) continue; e.active = false; e.alive = false; e.rig.root.visible = false; e.ind.visible = e.stunS.visible = false; if (e.glowLight) e.glowLight.intensity = 0; if (e.laser) G.King.off(e); }
       this.pile.visible = false; this.hat.visible = false; this.cave.visible = false; for (const s of this.shards) G.scene.remove(s.m); this.shards = [];
       const p = G.player; p.pos.set(0, G.world.floorAt(0, 10), 10); p.yaw = Math.PI; p.combat.inCombat = false;
       G.Audio.stopMusic(); $('flash').style.opacity = 0; const fd = $('fade'); if (fd) fd.style.opacity = 0;
@@ -172,7 +217,7 @@
       const c = this.cast, B = c.bunny;
       if (ev === 'attack') { this.attackT2 = 0; G.Audio.whoosh && G.Audio.whoosh(1.2); }
       if (ev === 'stagger') this.staggerT = 0;
-      if (ev === 'fall') { this.fallT = 0; this.staggerT = null; G.Audio.boom && G.Audio.boom(); }
+      if (ev === 'rip') { this.ripT = 0; this.staggerT = null; }
       if (ev === 'walk') { this.walkOn = true; G.Audio.impact && G.Audio.impact(0.8); }
       if (ev === 'pile') this.pileT = 0;
       if (ev === 'cave') { $('flash').style.opacity = 0.7; G.Audio.impact && G.Audio.impact(1); }
@@ -216,13 +261,13 @@
       const B = c.bunny;
       if (this.t > 6.05 && this.t < 14.45 && B.laser) G.King.eyesOn(B, G.King.eyePos(B, t1), 0.55 + 0.2 * Math.sin(this.t * 5)); else if (B.eyes) B.eyes.forEach((e) => (e.visible = false));
       // the first Santa goes down under a pile of elves
-      if (this.staggerT != null) this.staggerT += rdt; if (this.fallT != null) this.fallT += rdt;
-      if (this.oldSanta) this.oldSantaPose();
+      if (this.staggerT != null) this.staggerT += rdt; if (this.ripT != null) this.ripT += rdt;
+      if (this.oldSanta) this.oldSantaPose(rdt);
       if (this.attackT2 != null) {
         this.attackT2 += rdt; const a = this.attackT2, sy = G.world.floorAt(VILLAGE[0], VILLAGE[1]);
         c.attackers.forEach((e, k) => {
-          const u = G.clamp((a - k * 0.12) / 0.55, 0, 1), ang = (k / 4) * 6.283 + 0.4, r = G.lerp(4.2, this.fallT != null ? 1.5 : 0.95, u);
-          const hop = u < 1 ? Math.sin(u * Math.PI) * 1.4 : this.fallT == null ? 0.5 + 0.15 * Math.sin(a * 20 + k) : 0;
+          const u = G.clamp((a - k * 0.12) / 0.55, 0, 1), ang = (k / 4) * 6.283 + 0.4, r = G.lerp(4.2, this.ripT != null ? 1.1 + Math.min(1, this.ripT * 2) * 0.9 : 0.95, u);
+          const hop = u < 1 ? Math.sin(u * Math.PI) * 1.4 : this.ripT == null ? 0.5 + 0.15 * Math.sin(a * 20 + k) : 0;
           e.pos.set(VILLAGE[0] + Math.cos(ang) * r, sy + hop, VILLAGE[1] + Math.sin(ang) * r);
           e.titleYaw = Math.atan2(VILLAGE[0] - e.pos.x, VILLAGE[1] - e.pos.z);
           e.titlePose = this.fallen ? S.TAUNT : u < 1 ? S.JUMP : [S.ATK.jabL[1], S.ATK.crossR[1], S.ATK.hookL[1]][Math.floor(a * 7 + k) % 3];
@@ -256,6 +301,7 @@
       for (const e of [B, c.caveElf, ...c.elves, ...c.attackers]) { if (!e || !e.active) continue; const keep = e.pos.clone(); e.update(sdt, G.player, G.world); if ((e === B && !B.titleWalk) || e === c.caveElf || c.attackers.includes(e)) e.pos.copy(keep); }
       const fx = $('flash'); fx.style.opacity = Math.max(0, (parseFloat(fx.style.opacity) || 0) - rdt * 2.2);
       G.fx.update(sdt, cam, G.player);
+      if (this.fallen) { G.safe('title death', () => G.Death.update(sdt)); G.safe('title gore', () => { G.Gore.update(sdt); G.Blood.update(sdt); G.BloodFX.update(sdt, cam); }); }
       // dips to black only on 'fade' cuts, and the long fade at the end of the loop
       const toNext = end - this.t, fadeCut = (x) => !x || (!x.cut && !x.slam);
       const black = Math.max(fadeCut(s) ? 1 - G.clamp(since / FADE_IN, 0, 1) : 0, fadeCut(SHOTS[i + 1]) || i + 1 >= SHOTS.length ? 1 - G.clamp(toNext / (i + 1 >= SHOTS.length ? 2.2 : FADE_OUT), 0, 1) : 0);

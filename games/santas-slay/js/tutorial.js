@@ -3,9 +3,9 @@
 (function () {
   const V = THREE.Vector3;
   const KEYS = {
-    pad: { attack: 'X', counter: 'Y', dodge: 'B', stun: 'LB', launch: 'RB', snowball: 'D-pad ◀', special: 'D-pad ▲', slam: 'RS (click)', wave: 'D-pad ▼', stick: 'the left stick' },
-    kbm: { attack: 'Left-click', counter: 'Right-click', dodge: 'Q', stun: 'E', launch: 'R', snowball: 'B', special: 'T', slam: 'X', wave: 'G', stick: 'WASD' },
-    touch: { attack: 'Strike', counter: 'Counter', dodge: 'Dodge', stun: 'Stun', launch: 'Launch', grab: 'Grab', knee: 'Knee', slam: 'Slam', toss: 'Toss', choke: 'Choke', snowball: 'Snow', special: 'Naughty', slam: 'Slam', wave: 'Wave', stick: 'the move stick' },
+    pad: { attack: 'X', counter: 'Y', dodge: 'B', stun: 'LB', launch: 'RB', snowball: 'D-pad ◀', special: 'D-pad ▲', slam: 'RS (click)', wave: 'D-pad ▼', laser: 'hold D-pad ▼', stick: 'the left stick' },
+    kbm: { attack: 'Left-click', counter: 'Right-click', dodge: 'Q', stun: 'E', launch: 'R', snowball: 'B', special: 'T', slam: 'X', wave: 'G', laser: 'L', stick: 'WASD' },
+    touch: { attack: 'Strike', counter: 'Counter', dodge: 'Dodge', stun: 'Stun', launch: 'Launch', grab: 'Grab', knee: 'Knee', slam: 'Slam', toss: 'Toss', choke: 'Choke', snowball: 'Snow', special: 'Naughty', slam: 'Slam', wave: 'Wave', laser: 'Laser', stick: 'the move stick' },
   };
   const STEPS = [
     { title: 'Strike', need: { hit: 4 }, label: 'hits',
@@ -22,12 +22,15 @@
       text: (k) => `Hit the same elf 3 times in a row (or get blocked) and a <i class="ty">Grab</i> prompt appears. Press ${k.grab || k.launch} to grab, then ${k.knee || k.attack} knees, ${k.slam || k.launch} slam, ${k.toss || k.dodge} toss or ${k.choke || k.stun} choke.` },
     { move: 'snow', title: 'Snowballs', need: { throw: 1 }, label: 'throws',
       text: (k) => `Press ${k.snowball} to scoop snow, then press it again to throw. Hold it to charge a bigger one. Getting hit makes you drop it!` },
+    { move: 'snow', title: 'Mix it up: COMBOS!', need: { mix: 1 }, label: 'combos',
+      text: (k) => `Chain <i class="ty">different</i> moves within 2 seconds: punch ${k.attack}, then a snowball ${k.snowball}, then a slam or a launch. Every new kind of move in the chain adds damage (up to ×2.2) and pops a <i class="ty">COMBO!</i> Punch → snowball → slam is the Snowplow.` },
     { move: 'naughty', title: 'Naughty List', need: { special: 1 }, label: 'finishers', meter: true,
       text: (k) => `Landing hits fills the Naughty List meter. It's ready now: get close to an elf and press ${k.special} for a finisher.` },
   ];
   // moves taught later, when they unlock (not in the opening tutorial)
   const EXTRA = {
-    slam: { title: 'Dive Slam', text: (k) => `In the air, press ${k.slam} to dive head-first into the snow. It's the only way to finish Bunzilla.` },
+    slam: { title: 'Chimney Drop', text: (k) => `In the air, press ${k.slam} to dive head-first into the snow. Drop again and again — the exhaust gauge only overheats after three in a row, then vents in a second. It's the only way to finish Bunzilla: snowball him 3–5 times to stun him, punch him 10 times while he's dizzy, then SLAM.` },
+    laser: { title: 'Laser Vision', text: (k) => `You took Dark Santa's eyes! Press and hold ${k.laser} to burn a laser from Santa's eyes wherever you look — it locks onto the nearest enemy. Let go before the heat gauge maxes out.` },
     shout: { title: 'Frost Shout', text: (k) => `Hold ${k.stun} to suck in the snow, then let go to roar a ring of ice that throws everyone back.` },
     wave: { title: 'Jingle Wave', text: (k) => `Press ${k.wave} for a shockwave stomp that knocks down everything around you.` },
   };
@@ -145,7 +148,7 @@
     showNext() {
       const box = document.getElementById('unlock'); if (!box || !box.hidden || !this.queue.length) return;
       const id = this.queue.shift(), c = G.Tut.card(id), m = this.ORDER.find((x) => x.id === id); if (!c) return this.showNext();
-      box.innerHTML = `<div class="uh">New move unlocked!</div><div class="ut">${m.name}</div><div class="ux">${c.html}</div>`;
+      box.innerHTML = `<div class="uh">New move unlocked!</div><div class="ut">${m ? m.name : c.title}</div><div class="ux">${c.html}</div>`;
       box.hidden = false; G.Audio.chime(3); G.UI.toast('NEW MOVE!', 'boom');
       clearTimeout(this.t); this.t = setTimeout(() => { box.hidden = true; this.showNext(); }, 9000);
       box.onclick = () => { box.hidden = true; clearTimeout(this.t); this.showNext(); };

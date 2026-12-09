@@ -53,6 +53,7 @@
     ]],
     ['Powers', [
       ['btn', 'Unlock every move', () => { G.SET.unlockWave = 99; G.saveSettings && G.saveSettings(); toast('All moves unlocked'); }],
+      ['btn', 'Unlock Laser Vision', () => { G.SET.laser = false; G.Laser.unlock(); toast('Laser Vision unlocked (hold L)'); }],
       ['btn', 'Reset unlocks to wave 1', () => { G.SET.unlockWave = 1; G.saveSettings && G.saveSettings(); toast('Moves locked again'); }],
       ['btn', 'Fill Naughty meter', () => { G.player.combat.meter = Math.max(1, G.player.combat.meter); }],
       ['btn', 'Candy cane in hand', () => { G.Cane.take(G.player); }],
@@ -84,6 +85,7 @@
       ['num', 'Jump to chapter', (n) => { killAll(false); G.Talk.on && G.Talk.end(); G.SET.storyCh = Math.min(6, Math.max(0, n - 1)); G.Dev.close(true); G.Story.begin(); }],
       ['btn', 'Skip to next story step', () => { G.Dev.close(true); killAll(false); if (G.Story.on) { G.Story.wait = null; G.Story.next(); } }],
       ['btn', 'Teleport to the city', () => { G.Town.build(); G.Dev.close(true); G.Story.teleport(G.Town.C); G.Town.peopleOn = true; }],
+      ['btn', 'Sleigh Escape', () => { G.Dev.close(true); killAll(false); G.director.hold = true; G.Sleigh.start(() => { if (!G.Story.on) G.director.hold = false; }); }],
       ['btn', 'Jet Chase', () => { G.Dev.close(true); killAll(false); G.director.hold = true; G.Chase.start(() => { if (!G.Story.on) G.director.hold = false; }); }],
       ['btn', 'Sky Rings', () => { G.Dev.close(true); killAll(false); G.director.hold = true; G.Rings.start(() => { if (!G.Story.on) G.director.hold = false; }); }],
       ['btn', 'Present Rush (60 s bonus)', () => { G.Dev.close(true); killAll(false); G.director.hold = true; G.Bonus.start(() => { if (!G.Story.on) G.director.hold = false; }); }],

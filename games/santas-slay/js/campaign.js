@@ -395,6 +395,8 @@
       { talk: [{ who: ON, text: 'A copy of me with no heart and worse manners. He didn\'t even say please.' }, { who: ON, text: 'Now where\'s that cotton-tailed weasel hiding?' }] },
       { talk: [{ who: ON, text: 'Wait. Is that… the sound of tiny jet engines?' }, { who: EB, text: 'Fly, my little sky-thieves! Every present to the Bunny Burrow! Full throttle!' }, { who: ON, text: 'Elves. In JETS. With MY presents. Who gave them pilot licenses?!' }, { who: EB, text: 'Nobody! That\'s what makes it EXCITING!' }, { who: ON, text: 'Right. Nobody outflies Santa. Boost, punch, repeat!' }] },
       { chase: true, n: 6, time: 70 },
+      { talk: [{ who: ON, text: 'Got the presents back! Now to get them to the kids. Sleigh, my old friend — we ride!' }, { who: EB, text: 'Jet squadron! Blast that flying furniture out of the sky!' }, { who: ON, text: 'FURNITURE?! This is a vintage 1843 Model-S Sleigh. It has a cup holder!' }] },
+      { sleigh: true },
       { gifts: true },
       { talk: [{ who: ON, focus: () => G.Bonus.focus(), text: 'Ooh, MORE presents! Hang on, kids — Grandpa\'s coming!' }] },
       { bonus: true },
@@ -480,6 +482,7 @@
       if (s.city) G.Town.build();
       if (s.bonus) { G.Bonus.start(() => this.next()); this.obj('Present Rush!'); return; }
       if (s.rings) { G.Rings.start(() => this.next()); this.obj('Sky Rings!'); return; }
+      if (s.sleigh) { G.Sleigh.start(() => this.next(), { story: true, time: 85, jets: 4 }); this.obj('Fly the sleigh to the green beacon!'); return; }
       if (s.chase) { G.Chase.start(() => this.next(), { story: true, n: s.n || 6, time: s.time || 70 }); this.obj('Catch every jet elf!'); return; }
       if (s.city) { G.Talk.say(ON, 'Fun fact: I can smash buildings. Less fun fact: I should NOT smash the ones I\'m delivering to.', 5); G.Town.begin(() => this.next()); return; }
       if (s.ending) return this.ending();

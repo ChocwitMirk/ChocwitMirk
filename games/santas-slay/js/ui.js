@@ -137,7 +137,7 @@
       if (p.dead) { p.deadT += rdt; const T = this._over ? 7 : 4.2, n = Math.max(1, Math.ceil(T - p.deadT)); if (els.deathN.textContent !== String(n)) els.deathN.textContent = n;
         if (p.deadT > T) { if (this._over) G.Lives.gameOver(); else p.revive(); } }
       hudT -= rdt; if (hudT > 0) return; hudT = 0.1;
-      this.keyStrip(p); this.grabTagTick(p); this.bossBar(); this.lives(); if (G.TOUCH) this.touchTick(p);
+      this.keyStrip(p); this.grabTagTick(p); this.bossBar(); G.Gauges && G.Gauges.update(); this.lives(); if (G.TOUCH) this.touchTick(p);
       els.hp.style.width = (p.hp / p.maxHp) * 100 + '%'; els.hp.parentNode.classList.toggle('crit', p.hp < p.maxHp * 0.1);
       els.fly.style.width = (p.energy / G.CFG.flight.energy) * 100 + '%'; els.fly.parentNode.classList.toggle('low', p.energy < 10);
       els.meter.innerHTML = [0, 1, 2].map((i) => `<i class="${i < c.meter ? 'on' : ''}"></i>`).join('') + `<b style="width:${(c.meterProg / G.CFG.combat.milestones[1]) * 100}%"></b>`;
@@ -161,7 +161,7 @@
       if (b.type.dark) { const st = b.state === 'dBlock' ? 'Blocked! Mix it up' : b.state === 'dBlastP' ? 'Energy blast! Counter to bat it back' : 'Counter his combos · frost-stun him'; if (st !== this._bbs) { this._bbs = st; el.querySelector('.bs').textContent = st; el.classList.remove('ready'); }
         if (k !== this._bbk) { this._bbk = k; el.querySelector('b').style.transform = `scaleX(${k})`; el.querySelector('i').style.transform = `scaleX(${k})`; } return; }
       const open = ['stunned', 'bDizzy', 'countered', 'qte'].includes(b.state), n = b.bossHits || 0;
-      const st = b.slamReadyT > 0 ? 'JUMP & SLAM IT NOW!' : open ? `Stunned! Hits ${Math.min(10, n)}/10` : 'Frost-stun it to open it up';
+      const B = b.boss || {}, st = b.slamReadyT > 0 ? '❸ JUMP & SLAM HIM NOW!' : open ? `❷ Dizzy! Punch him: ${Math.min(10, n)}/10` : b.state === 'bChoke' || b.state === 'bKick' ? 'Ouch! Block his combos next time' : `❶ Snowball him from range: ${B.snow || 0}/${B.snowNeed || 3}`;
       if (st !== this._bbs) { this._bbs = st; el.querySelector('.bs').textContent = st; el.classList.toggle('ready', b.slamReadyT > 0); }
       if (k !== this._bbk) { this._bbk = k; el.querySelector('b').style.transform = `scaleX(${k})`; el.querySelector('i').style.transform = `scaleX(${k})`; }
     },
@@ -187,9 +187,9 @@
     touchTick(p) { // touch buttons: show only what can be used right now, move to the flight layout in the air, flash on threats
       const T = this.tbs || (this.tbs = [...document.querySelectorAll('.tb.main [data-btn]')].map((b) => ({ b, a: b.dataset.btn, pos: b.dataset.pos.split(',').map(Number), shown: null, label: null, xy: null })));
       const air = p.mode !== 'ground', c = p.combat, ball = c.snowball;
-      const FLY = { boost: [1.6, 58], snowball: [2.75, 103], descend: [2.75, 127], slam: [2.75, 151] };
+      const FLY = { boost: [1.6, 58], snowball: [2.75, 103], descend: [2.75, 127], slam: [2.75, 151], laser: [2.75, 79] };
       const U = (id) => G.Unlocks.has(id);
-      const show = { attack: 1, counter: 1, dodge: 1, jump: 1, stun: !air && U('frost'), launch: !air && (U('launch') || (c.grabE && U('grab'))), shock: !air && U('wave'), snowball: ((!air || ball) && U('snow')) || (!air && (!!G.Cane.near || !!G.Cane.held)), special: !air && c.meter >= 1 && U('naughty'), slam: air && U('slam'), boost: 1, descend: air };
+      const show = { laser: G.Laser && G.Laser.has(), attack: 1, counter: 1, dodge: 1, jump: 1, stun: !air && U('frost'), launch: !air && (U('launch') || (c.grabE && U('grab'))), shock: !air && U('wave'), snowball: ((!air || ball) && U('snow')) || (!air && (!!G.Cane.near || !!G.Cane.held)), special: !air && c.meter >= 1 && U('naughty'), slam: air && U('slam'), boost: 1, descend: air };
       const grab = c.action && c.action.kind === 'grab' && !c.action.move, offer = !!c.grabE && !grab;
       const lab = grab ? { attack: 'Knee', launch: 'Slam', dodge: 'Toss', stun: 'Choke', jump: 'Jump', snowball: ball ? 'Throw' : 'Snow' } : { attack: 'Strike', launch: offer ? 'Grab' : 'Launch', stun: c.action && c.action.kind === 'shoutC' ? 'Shout!' : 'Stun', jump: air ? 'Up' : 'Jump', boost: air ? 'Boost' : 'Sprint', dodge: air ? 'Dash' : 'Dodge', snowball: G.Cane.near && !G.Cane.held ? 'Pick up' : G.Cane.held && !ball ? 'Drop' : ball ? 'Throw' : 'Snow' };
       const tb = document.getElementById('touch'), u = parseFloat(getComputedStyle(tb).getPropertyValue('--u')) || tb.querySelector('.big').offsetWidth / 1.55 || 54;
@@ -204,6 +204,8 @@
         if (t.a === 'counter') t.b.classList.toggle('alert', !!threat);
         if (t.a === 'dodge') t.b.classList.toggle('alert', !!red);
         if (t.a === 'shock') t.b.classList.toggle('cd', c.shockCD > 0);
+        if (t.a === 'laser') t.b.classList.toggle('cd', !!G.Laser.over);
+        if (t.a === 'slam') t.b.classList.toggle('cd', !!G.Exhaust.over);
         if (t.a === 'launch') { t.b.classList.toggle('cd', c.launchCD > 0 && !offer && !grab); t.b.classList.toggle('gold', offer || grab); }
         if (grab && (t.a === 'attack' || t.a === 'dodge' || t.a === 'stun')) t.b.classList.add('grab'); else t.b.classList.remove('grab');
       }

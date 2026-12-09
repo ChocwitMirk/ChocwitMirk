@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-08 19:25 ET — Claude — Santa's Slay: laser vision, combos, Bunzilla, sleigh escape
+
+- Laser Vision: beating Dark Santa unlocks it. Hold L (keyboard), hold D-pad ▼ (controller; a tap is still the Jingle Wave) or the new Laser touch button. It locks onto the nearest enemy and has a heat gauge.
+- Chimney Drop (dive slam) runs on an exhaust gauge: drop again and again; three in a row overheats it for a moment.
+- Mixed combos: chaining different moves (punch → snowball → slam, etc.) within ~2.4 s adds damage (up to ×2.2) and pops COMBO! / SUPER / MEGA comic words. New tutorial step explains it.
+- Bunzilla: snowball him 3–5 times to stun him, punch him up to 10 times while he's dizzy, then slam — about 2–4 rounds depending on combos. The boss bar shows the current step. Fumbling his swipe combo or the button-press clash gets you choke-slammed or drop-kicked.
+- New Sleigh Escape level: fly the present-loaded sleigh to a beacon while elf jets shoot at the cargo. In the story after the jet chase, every 10 waves in endless (7, 17…), and in the developer menu.
+- `games/santas-slay/`: new `js/moves.js`, `js/sleigh.js`; updated `index.html` (keeps `noindex, nofollow`) and several game scripts. No other site files changed.
+- Rollback revision: `18218f6` (main before this release).
+
+## 2026-12-08 19:05 ET — Claude — Santa's Slay: rip-in-half intro, ragdolls
+
+- Santa's Slay (hidden link): in the title trailer the elves now rip the first Santa in half and his pieces burst across the snow with blood, garland and presents, instead of him falling over.
+- Enemies go ragdoll when they're knocked flying or knocked down: floppy limbs, whiplash, a bounce off the snow on big hits, and a different sprawl (on the back or face down) every time.
+- `games/santas-slay/`: updated `index.html` (adds `js/ragdoll.js`, keeps `noindex, nofollow`), `js/title.js`, `js/enemies.js`; new `js/ragdoll.js`. No other site files changed.
+- Rollback revision: `18218f6` (main before this release).
+
 ## 2026-12-08 19:37 ET — Claude — Looting Legends v0.7.193
 
 - Looting Legends playtest v0.7.193: the Sorcerer's wizard hat is shaped like the owner's reference picture. The brim bends down at the sides (front and back stay nearly level) and the hat is tilted back about 13° on the head. The crown and bent tip are the original model's, unchanged. Approved by the owner from in-game views of all four sides.

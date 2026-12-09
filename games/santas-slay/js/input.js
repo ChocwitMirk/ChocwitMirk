@@ -10,7 +10,7 @@ G.Input = (function () {
   // Action → keyboard codes
   const KB = {
     jump: ['Space'], descend: ['KeyC'], boost: ['ShiftLeft', 'ShiftRight'], fly: ['KeyF'],
-    dodge: ['KeyQ'], stun: ['KeyE'], launch: ['KeyR'], slam: ['KeyX'], special: ['KeyT'], shock: ['KeyG'],
+    dodge: ['KeyQ'], stun: ['KeyE'], launch: ['KeyR'], slam: ['KeyX'], special: ['KeyT'], shock: ['KeyG'], laser: ['KeyL'],
     counter: ['KeyV'], debug: ['Tab', 'Backquote'], menu: ['KeyP', 'Escape'], help: ['KeyH'], spawn: ['KeyK'],
     walk: ['KeyZ'], elemNext: ['Digit2'], elemPrev: ['Digit1'], mute: ['KeyM'], snowball: ['KeyB'],
   };

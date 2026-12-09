@@ -182,7 +182,7 @@ void main(){
       player.combat.update(dt, I);
       player.update(dt, I, G.camRig);
       G.director.update(dt, player);
-      G.safe('story', () => G.Story.update(dt)); G.safe('bonus', () => G.Bonus.update(dt)); G.safe('rings', () => G.Rings.update(dt)); G.safe('chase', () => G.Chase.update(dt)); G.safe('town', () => G.Town.update(dt)); for (const e of G.director.enemies) if (e.type.king) G.King.tick(e);
+      G.safe('story', () => G.Story.update(dt)); G.safe('bonus', () => G.Bonus.update(dt)); G.safe('rings', () => G.Rings.update(dt)); G.safe('sleigh', () => G.Sleigh.update(dt)); G.safe('laser', () => G.Laser.update(dt, I)); G.safe('exhaust', () => G.Exhaust.update(dt)); G.safe('chase', () => G.Chase.update(dt)); G.safe('town', () => G.Town.update(dt)); for (const e of G.director.enemies) if (e.type.king) G.King.tick(e);
       G.Tut.update(dt);
       G.safe('igloos', () => G.Igloos.update(dt)); G.safe('power-ups', () => G.Powerups.update(dt, player)); G.safe('buffs', () => G.Buffs.update(dt)); G.safe('scenery', () => G.Decor.update(dt, camera));
       G.safe('gore', () => G.Gore.update(dt)); G.safe('blood', () => G.Blood.update(dt)); G.safe('blood fx', () => G.BloodFX.update(dt, camera)); G.safe('fatality', () => G.Fatality.update(dt)); G.safe('death', () => G.Death.update(dt)); G.safe('crumbs', () => G.Crumbs.update(dt)); G.safe('cane', () => G.Cane.update(dt, player)); G.safe('ground', () => G.Ground.update(dt, player)); G.safe('snow', () => G.Snow.update(dt, player));
