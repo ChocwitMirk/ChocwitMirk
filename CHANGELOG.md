@@ -24,6 +24,15 @@
 
 # Changelog
 
+## 2026-12-09 00:20 ET · Claude · GCA V1 v1.0.28: playable on phones upright and sideways
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.28** (was v1.0.27). Fourth section of the big update.
+  - **Phone held upright**: the HP bar moves under the top row of buttons (it covered the Camera and View buttons) and the quest box drops below it. The camera opens its field of view when the screen is taller than it is wide (up to 1.38x), so you see more of the street to each side instead of a narrow slice.
+  - **Phone on its side**: the quest box is smaller and sits lower so it stays clear of the buttons on short screens.
+  - Turning the phone resizes the game as before; nothing restarts.
+- Tested headless as a touch phone at 390x844 (upright) and 844x390 (sideways): title screen, then in game with the touch buttons; no overlaps in the top HUD. Not tested: a real phone. The title screen still shows the full picture as a strip across the middle when upright.
+- Rollback revision: `7d07bbe` (main before this release).
+
 ## 2026-12-09 00:10 ET · Claude · GCA V1 v1.0.27: street lights and headlights at night
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.27** (was v1.0.26). Third section of the big update.
