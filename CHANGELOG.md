@@ -1,4 +1,13 @@
-## 2026-12-09 11:05 ET · Claude · GCA V1 v1.0.46: speedboats and water skiing at Kokomo Beach
+## 2026-12-09 10:52 ET · Claude · GCA V1 v1.0.47: bikes
+
+- **A BMX bike, anywhere:** press Shift+Y or the new 🚲 button to pull out a bike, and press it again to put it away. Right-click the 🚲 button for another colour (seven to pick from).
+- **Riding:** hold a direction to pedal and steer, and hold Shift to pedal hard (up to about 13 m/s, faster than skating). Pull back to brake. Jump bunny-hops. Steer in the air to spin, and land a clean 180, 360 or more for a few bucks. Slam into a wall at speed and you wipe out.
+- The bike and the skateboard swap: taking one out puts the other away. Changing skateboard designs moved to right-clicking the 🛹 button, since Shift+Y is the bike now.
+- Other players see your bike, in your colour.
+- Fixed the time on the v1.0.46 entry below. It was logged ahead of time.
+- Tested headless with these website files served locally: pulling out the bike, pedalling hard (34 m in four seconds, top speed 13 m/s) and a bunny-hop. No console errors. Not tested: real play at full frame rate, phones.
+- Rollback revision: `2b0cb81`
+## 2026-12-09 10:49 ET · Claude · GCA V1 v1.0.46: speedboats and water skiing at Kokomo Beach
 
 - **Speedboat ($40):** it's moored by the dock at Kokomo Beach. It's bigger and heavier than a jet ski: slower to turn, top speed about 25 m/s, and it hops waves when you hit them fast. E near the dock or the beach gets you off, and it waits where you left it.
 - **Water skiing ($20 a run):** at the "Water Ski" sign halfway down the dock. A driver in an orange tow boat pulls you round a loop in the channel on a rope. Steer left and right to swing out wide and cut back across the wake (+$2 a crossing). Press Jump while you're on the wake for air (+$8). A run is two laps, about a minute and a half, and pays out at the end. Hit a pier or the shore and you wipe out. E lets go of the rope. Either way you end up back on the dock.

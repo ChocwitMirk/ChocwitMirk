@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.46</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.47</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.46';   // v1.0.46: speedboats and water skiing (was 1.0.45: multiplayer shares GCA things)
+const VERSION = '1.0.47';   // v1.0.47: bikes (was 1.0.46: speedboats and water skiing)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -42703,12 +42703,12 @@ function frameBody(now) {
       if (steps > 8) { acc = 0; break; }
       continue;
     }
-    const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : null;   // v1.0.38: skateboard tricks
+    const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,
     }, SIM_DT);
-    if (skPre) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
+    if (skPre && gcaSkate.on) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
     for (const ev of ctrl.events) handleEvent(ev);
@@ -46960,7 +46960,7 @@ const gcaSkate=(()=>{
   }
   function on(){
     const why=blocked();if(why){hud.toast(why,1.2);return;}
-    build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
+    try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     ctrl.skateStep=step;S.grp.visible=true;
     if(!settings.data.gcaSkateHelp){settings.data.gcaSkateHelp=1;try{settings.save();}catch(_){}hud.toast('Skateboard: hold forward to push, Shift to push harder, back to brake. Jump = ollie, jump again in the air = kickflip, Q = shove-it',6);}
     else hud.toast('🛹 Skating',.9);
@@ -47075,7 +47075,7 @@ const gcaSkate=(()=>{
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 48px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();cycleDesign();};document.body.append(b);}
   window.addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!hud.started||(typeof menu!=='undefined'&&menu.open))return;
-    if(e.code==='KeyY'){e.preventDefault();e.shiftKey?cycleDesign():toggle();}});
+    if(e.code==='KeyY'){e.preventDefault();e.shiftKey?gcaBike.toggle():toggle();}});   // v1.0.47: Shift+Y = bike (board designs: right-click 🛹)
   function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;}
   return {toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
 })();
@@ -48391,6 +48391,7 @@ const gcaNet=(()=>{
     const o={},d=vehicles.driving;
     if(d&&d.netKey){o.car=d.netKey;o.cp=[r2(d.x),r2(d.y),r2(d.z),r2(d.heading),r2(d.speed||0)];}
     try{if(gcaSkate.on)o.sk=1;}catch(_){}
+    try{if(gcaBike.on)o.bk=gcaBike.colour();}catch(_){}
     try{if(gcaIsland.riding){const R=gcaIsland.I.ride,T=gcaIsland.I.tow;o.rd=[{ski:1,surf:2,boat:3,wski:4}[R.r.kind]||1,r2(R.r.x),r2(R.r.y),r2(R.r.z),r2(R.r.yaw)];if(T)o.rd.push(r2(T.bx),r2(T.bz),r2(T.byaw));}}catch(_){}
     try{if(gcaBalls.held)o.ball=gcaBalls.held.kind;}catch(_){}
     return o;
@@ -48405,17 +48406,18 @@ const gcaNet=(()=>{
     g.surf=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),m(0x20c997));g.surf.scale.set(.3,.045,1.05);
     const boat=(c)=>{const b=new THREE.Group(),h=new THREE.Mesh(new THREE.BoxGeometry(1.9,.7,4.2),m(0xf8f9fa));h.position.set(0,.35,-.3);b.add(h);const st=new THREE.Mesh(new THREE.BoxGeometry(1.92,.18,4.22),m(c));st.position.set(0,.55,-.3);b.add(st);
       const n=new THREE.Mesh(new THREE.ConeGeometry(1.34,1.6,4),m(0xf8f9fa));n.rotation.set(Math.PI/2,Math.PI/4,0);n.scale.set(1,1,.52);n.position.set(0,.36,2.6);b.add(n);return b;};
-    g.boat=boat(0x1971c2);g.tow=boat(0xf08c00);g.skis=new THREE.Mesh(new THREE.BoxGeometry(.45,.04,1.5),m(0xfab005));
+    g.boat=boat(0x1971c2);g.tow=boat(0xf08c00);
+    g.bike=new THREE.Group();g.bikeM=m(0xe03131);for(const z of [-.52,.52]){const w=new THREE.Mesh(new THREE.TorusGeometry(.31,.035,6,18),m(0x1a1a1a));w.rotation.y=Math.PI/2;w.position.set(0,.34,z);g.bike.add(w);}{const f=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,1),g.bikeM);f.position.set(0,.62,0);f.rotation.x=.25;g.bike.add(f);const h=new THREE.Mesh(new THREE.BoxGeometry(.6,.03,.03),m(0xced4da));h.position.set(0,.95,.34);g.bike.add(h);}g.skis=new THREE.Mesh(new THREE.BoxGeometry(.45,.04,1.5),m(0xfab005));
     g.ball={bb:new THREE.Mesh(new THREE.SphereGeometry(.12,12,8),m(0xe8590c)),fb:new THREE.Mesh(new THREE.SphereGeometry(1,12,8),m(0x7a3e17))};g.ball.fb.scale.set(.16,.1,.1);
-    for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.ball.bb,g.ball.fb]){o.visible=false;scene.add(o);}
+    for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb]){o.visible=false;scene.add(o);}
     return g;
   }
-  function drop(rp){const g=rp.gxG;if(!g)return;for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.ball.bb,g.ball.fb])o.removeFromParent();rp.gxG=null;
+  function drop(rp){const g=rp.gxG;if(!g)return;for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb])o.removeFromParent();rp.gxG=null;
     const c=rp.gx&&rp.gx.car&&carByKey(rp.gx.car);if(c)c.netT=0;}
   // every frame, for each remote player (after the net code placed their character)
   function show(rp,here,dt){
     const m=rp.gx||{},g=ghosts(rp),v=rp.view,R=v.root,t=now(),k=1-Math.exp(-12*dt);
-    for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.ball.bb,g.ball.fb])o.visible=false;
+    for(const o of [g.board,g.ski,g.surf,g.boat,g.tow,g.skis,g.bike,g.ball.bb,g.ball.fb])o.visible=false;
     if(!here||!m||t-(rp.gxT||0)>3)return;
     if(m.car&&m.cp){const c=carByKey(m.car);
       if(c&&c!==vehicles.driving){const [x,y,z,h,sp]=m.cp,fresh=!c.netT||t-c.netT>1;
@@ -48424,6 +48426,7 @@ const gcaNet=(()=>{
     if(m.rd){const [kind,x,y,z,yaw,bx,bz,byaw]=m.rd,o=kind===1?g.ski:kind===3?g.boat:kind===4?g.skis:g.surf;o.visible=true;const P=o.position;
       if(kind===4&&bx!=null){g.tow.visible=true;g.tow.position.set(bx,-.2,bz);g.tow.rotation.y=byaw;}if(kind===3)o.position.y-=.2;
       if(P.distanceTo(new THREE.Vector3(x,y,z))>6)P.set(x,y,z);else{P.x+=(x-P.x)*k;P.y+=(y-P.y)*k;P.z+=(z-P.z)*k;}o.rotation.y=yaw;if(kind===2)P.y=y+.03;return;}
+    if(m.bk){g.bike.visible=true;g.bikeM.color.setHex(m.bk);g.bike.position.set(R.position.x,R.position.y-.32,R.position.z);g.bike.rotation.y=R.rotation.y;}
     if(m.sk){g.board.visible=true;g.board.position.set(R.position.x,R.position.y-g.boardH,R.position.z);g.board.rotation.y=R.rotation.y+Math.PI/2;}
     if(m.ball){const b=g.ball[m.ball]||g.ball.bb,f=R.rotation.y;b.visible=true;b.position.set(R.position.x+Math.sin(f)*.42,R.position.y+1.05,R.position.z+Math.cos(f)*.42);}
   }
@@ -48446,6 +48449,75 @@ const gcaNet=(()=>{
   return {mine,show,drop,event,onEvent,carByKey,tick(){try{button();}catch(_){}}};
 })();
 window.gcaNet=gcaNet;
+// ===== GCA V1 1.0.47 (owner: "bikes"): a BMX bike you can pull out anywhere, like the skateboard. Shift+Y or the 🚲 button
+//  (right-click it for another colour). Hold a direction to pedal and steer, Shift to pedal hard, pull back to brake. Jump
+//  bunny-hops; steer in the air to spin, and land a 360 or a 180 for a few bucks. Slam into a wall fast and you fall off.
+const gcaBike=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+  const COLS=[0xe03131,0x1971c2,0x2f9e44,0xf08c00,0x7048e8,0x212529,0xf06595];
+  const B={on:false,speed:0,dir:0,grp:null,wheels:[],crank:null,col:-1,spin:0,air:false,lastAir:0,snd:null,wasGround:true};
+  const RW=.34,SEAT=.32;
+  function build(){
+    const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(B.grp&&B.col===ci)return;if(B.grp)B.grp.removeFromParent();B.col=ci;
+    const g=new THREE.Group();g.name='GCA bike';const fr=new THREE.MeshStandardMaterial({color:COLS[ci],metalness:.5,roughness:.35}),blk=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.8}),chr=new THREE.MeshStandardMaterial({color:0xced4da,metalness:.8,roughness:.25});
+    const tube=(a,b,r,m)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),d=Bv.clone().sub(A),me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),m);me.position.copy(A).add(Bv).multiplyScalar(.5);me.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(me);return me;};
+    B.wheels=[];for(const z of [-.52,.52]){const w=new THREE.Group();w.position.set(0,RW,z);const t=new THREE.Mesh(new THREE.TorusGeometry(RW-.03,.035,8,24),blk);t.rotation.y=Math.PI/2;w.add(t);
+      for(let k=0;k<6;k++){const s=new THREE.Mesh(new THREE.BoxGeometry(.008,RW*2-.08,.008),chr);s.rotation.x=k/6*Math.PI;w.add(s);}g.add(w);B.wheels.push(w);}
+    // frame: rear axle (z -.52), bottom bracket (z -.05, y .3), head tube (z .38, y .72), seat (z -.22, y .8)
+    tube([0,RW,-.52],[0,.3,-.05],.022,fr);tube([0,.3,-.05],[0,.72,.36],.026,fr);tube([0,.3,-.05],[0,.78,-.2],.024,fr);tube([0,.78,-.2],[0,.72,.36],.022,fr);tube([0,RW,-.52],[0,.78,-.2],.018,fr);
+    tube([0,RW,.52],[0,.8,.4],.02,chr);tube([0,.8,.4],[0,.95,.34],.018,chr);tube([-.3,.95,.34],[.3,.95,.34],.016,chr);
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(.12,.05,.24),blk);seat.position.set(0,.82,-.22);g.add(seat);
+    B.crank=new THREE.Group();B.crank.position.set(0,.3,-.05);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.02,.17,.03),chr);arm.position.set(s*.08,s*.08,0);B.crank.add(arm);const ped=new THREE.Mesh(new THREE.BoxGeometry(.11,.02,.06),blk);ped.position.set(s*.12,s*.16,0);B.crank.add(ped);}g.add(B.crank);
+    g.visible=false;scene.add(g);B.grp=g;
+  }
+  function blocked(){
+    if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
+    if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No bikes in jail';if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
+    if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
+    if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
+    return null;}
+  function on(){const why=blocked();if(why){hud.toast(why,1.2);return;}
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}build();B.on=true;B.speed=Math.min(3,ctrl.horizSpeed);B.dir=ctrl.facing;B.spin=0;ctrl.skateStep=step;B.grp.visible=true;
+    if(!settings.data.gcaBikeHelp){settings.data.gcaBikeHelp=1;try{settings.save();}catch(_){}hud.toast('Bike: hold a direction to pedal and steer, Shift to pedal hard, pull back to brake. Jump bunny-hops; steer in the air to spin. Shift+Y puts it away.',6);}
+    else hud.toast('🚲 Biking',.9);}
+  function off(msg){B.on=false;if(ctrl.skateStep===step)ctrl.skateStep=null;if(B.grp)B.grp.visible=false;if(msg)hud.toast(msg,1);}
+  function toggle(){B.on?off('Bike away'):on();}
+  function recolor(){settings.data.gcaBikeCol=((settings.data.gcaBikeCol|0)+1)%COLS.length;try{settings.save();}catch(_){}const was=B.on;build();if(was)B.grp.visible=true;hud.toast('New bike colour',.9);}
+  // inside Controller.step, in place of walking
+  function step(input,mx,mz,mag,dt){
+    const c=ctrl;
+    if(c.grounded){
+      const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
+      if(mag>.1&&along<-.6&&B.speed>.4)B.speed=Math.max(0,B.speed-11*dt);
+      else if(mag>.1){const d=wrap(Math.atan2(mx,mz)-c.facing),rate=B.speed<1.5?4.5:3.2-Math.min(1.8,B.speed*.12);c.facing=wrap(c.facing+cl(d*5*dt,-rate*dt,rate*dt));
+        const hard=input.gait==='sprint'||input.gait==='run',top=hard?13:9;if(B.speed<top)B.speed=Math.min(top,B.speed+(hard?5:3.4)*dt*Math.max(.3,along));}
+      B.speed=Math.max(0,B.speed-(.12+.003*B.speed*B.speed)*dt);B.dir=c.facing;
+    }else if(mag>.1){const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*7*dt,-7*dt,7*dt);c.facing=wrap(c.facing+turn);B.spin+=turn;}
+    c.vel.x=Math.sin(B.dir)*B.speed;c.vel.z=Math.cos(B.dir)*B.speed;
+  }
+  function ac(){return sfx&&sfx.ctx;}
+  function tick(){button();const b=document.getElementById('gca-bike-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;}
+  function frame(dt,vis,facing){
+    if(B.on&&(blocked()||vehicles.driving))off(null);
+    if(!B.on||!B.grp)return;
+    // landing: tricks, or a bad landing
+    if(!ctrl.grounded){if(B.wasGround){B.spin=0;B.lastAir=0;}B.lastAir+=dt;}
+    else if(!B.wasGround){const turns=Math.abs(B.spin)/(Math.PI*2),off180=Math.abs(wrap(B.spin));
+      if(B.lastAir>.25&&Math.abs(B.spin)>2.6){const n=Math.round(Math.abs(B.spin)/Math.PI)*180,cash=Math.min(12,Math.round(n/180)*2);if(Math.abs(Math.abs(B.spin)-n*Math.PI/180)<.9){inv.addGold(cash);try{spellFx.text({x:vis.x,y:vis.y+2.2,z:vis.z},n+'! +$'+cash,'#ffe066',{h:.22,life:1.3});}catch(_){}}}
+      B.dir=ctrl.facing;B.spin=0;}
+    B.wasGround=ctrl.grounded;
+    // ran into a wall hard: fall off
+    const real=Math.hypot(ctrl.vel.x,ctrl.vel.z);if(ctrl.grounded&&B.speed>8&&real<B.speed*.3){B.speed=0;off('Ouch! Wiped out');try{health.hurt?health.hurt(5):null;}catch(_){}return;}
+    if(ctrl.grounded)B.speed=Math.min(B.speed,real+.6);
+    B.grp.position.set(vis.x,vis.y,vis.z);B.grp.rotation.set(0,facing,0);
+    for(const w of B.wheels)w.rotation.x+=B.speed/RW*dt;B.crank.rotation.x+=B.speed/RW*dt*.45;
+  }
+  function button(){if(document.getElementById('gca-bike-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-bike-btn';b.textContent='🚲';b.title='Bike (Shift+Y) · right-click: change colour';
+    b.style.cssText='position:fixed;right:10px;top:calc(50% + 144px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
+    b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();recolor();};document.body.append(b);}
+  return {toggle,start:on,stop:off,frame,tick,recolor,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
+})();
+window.gcaBike=gcaBike;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -48887,11 +48959,11 @@ function renderFrame(dt) {
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
-  const riding = gcaIsland.riding, skating = gcaSkate.on || riding;   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
+  const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking;   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
   const speed = chatting || skating ? 0 : ctrl.horizSpeed;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
-    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating ? 0 : ctrl.vel.x, vz: chatting || skating ? 0 : ctrl.vel.z, vy: chatting || skating ? 0 : ctrl.vel.y,
+    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating ? 0 : ctrl.vel.x, vz: chatting || skating ? 0 : ctrl.vel.z, vy: chatting || skating ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
@@ -48920,6 +48992,7 @@ function renderFrame(dt) {
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
   try{gcaReplay.tick();}catch(e){console.warn('GCA replay:',e);}   // v1.0.37
   try{gcaSkate.tick();gcaSkate.frame(dt,vis,facing);}catch(e){console.warn('GCA skate:',e);}   // v1.0.38
+  try{gcaBike.tick();gcaBike.frame(dt,vis,facing);}catch(e){console.warn('GCA bike:',e);}   // v1.0.47
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
