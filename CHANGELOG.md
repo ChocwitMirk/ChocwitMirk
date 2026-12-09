@@ -1,3 +1,9 @@
+## 2026-12-09 00:15 ET — Claude (outfit refit) — Looting Legends v0.7.201: Ranger hood at the original model's shape
+
+- The Ranger hood (RangerAddon2) is the owner's model at one even scale, with its curled-back tip and cowl, sitting low and forward so the brim covers the top of the face. The bottom of the hood is drawn in at the neck, and the back of the head is hidden under it, so the neck doesn't show from behind in a jump. Same green and charcoal as before. Owner-approved ("that looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_hood.glb`; `index.html` version → 0.7.201 only.
+- Tested headless with these website files served locally: the Ranger with the hood through 11 animations from several sides; no console errors. Not tested: real play, first person, hood toggled off in the game menu.
+
 ## 2026-12-08 23:55 ET — Claude (outfit refit) — Looting Legends v0.7.200: Ranger base outfit at the original model's shape
 
 - The Ranger's coat, trousers and boots (RangerAddon1, worn on the Paladin class) are fitted at one even scale, like the Sorcerer and Knight, so the coat keeps the owner's model shape. The high collar now covers the neck and upper chest (no skin in the V). The back of the coat hangs straighter below the belt. The trousers move with the legs. The owner's v0.7.190 forest green and charcoal colours are kept, and the grey and white leaf splotches on the coat are painted green (owner's ask). The cuffs and buckle are unchanged. Owner-approved ("yes").
