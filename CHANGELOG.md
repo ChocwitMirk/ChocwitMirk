@@ -82,6 +82,15 @@
 
 # Changelog
 
+## 2026-12-09 02:54 ET · Claude · GCA V1 v1.0.37: replay and video clips
+
+- The game keeps recording the last 20 to 40 seconds of what's on screen. Press **P** or the 🎬 button on the right edge to open the **Replay** screen. It pauses the game on that moment.
+- In the replay you can drag the bar to scrub, jump back or forward 5 seconds, and play at 0.25x, 0.5x, 1x or 2x. Set **[ Start here** and **End here ]**, then **💾 Save clip** to download that stretch as a video, with a small "GLITCH CITY" tag. Saved clips are listed below the player until the page is closed. Press P again to go back to the game.
+- Recording can be turned off on the replay screen. It's off by default on phones to save battery.
+- Different from Skate 3: the clips are what was on your screen, so there's no free camera angle.
+- Tested headless with these website files served locally: recording keeps rolling, the replay screen loads the last stretch, and a 2.5-second clip saves. No console errors. Not tested: real play, long sessions, Safari.
+- Rollback revision: `83514d9`
+
 ## 2026-12-09 02:28 ET · Claude · GCA V1 v1.0.36: buy houses and garages
 
 - All 191 houses on the map are for sale, from $2,500 to $12,000. A red FOR SALE sign with the price stands out front of the closest few. Press E at the sign to buy.
