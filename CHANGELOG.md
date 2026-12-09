@@ -1,3 +1,11 @@
+## 2026-12-09 18:40 ET · Claude · GCA V1 v1.0.54: speed fix, riders, jail wall, building walls
+
+- **Runs faster.** The last few updates had raised the number of lights in the scene from 14 to 31, and every light costs every pixel on screen even when it's off. The bowling alley now has 2 lights that are only on while you're inside (its neon is now glowing strips). The crane, the UFO, the alley lamp and the ghost now glow without real lights. Street lamps, headlights and cave lights are switched fully off by day. In the town by day, lit lights went from 14 to 4.
+- **Riders:** at most one skater and one cyclist in town at a time. Each one belongs to one person, who keeps the ride until you knock them off it (or hurt, arrest or rob them). Being startled or running away no longer makes them hop off. A new rider only turns up a couple of minutes after one is lost, out of your view. Skaters now stand side-on on the deck with feet apart, knees bent and arms out, leaning into turns and kick-pushing now and then, instead of walking with a board on their feet. Cyclists no longer walk in the saddle either.
+- **Jail:** the flashing square on the cell wall (the glitchy spot you can phase through) is now a calm shimmer of broken pixels instead of a strobing block.
+- **Building walls:** town buildings' hit boxes are now built from each model's real walls at street level, with the roof edge, awnings and signs counted separately above head height, and kerbs and steps under half a metre left out. In a sample of 200 or so rays toward buildings, the average invisible gap in front of a wall dropped from about 1.1 m to 0.3 m.
+- Tested headless with these website files served locally: light counts before and after, the skater and cyclist (forced to spawn) seen up close, and building gaps measured against the old version. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `a789c66`
 ## 2026-12-09 17:39 ET · Claude · GCA V1 v1.0.53: six easter eggs around town
 
 - **Six hidden scenes** to stumble on, in the spirit of open-world easter eggs. Each one pays $50 the first time you find it, with a toast that counts how many you've found (x/6). Finds are saved.

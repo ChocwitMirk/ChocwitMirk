@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.53</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.54</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28442,6 +28442,26 @@ function addEditorCollision(world, o, def, parts, M) {
     if (_b.isEmpty()) continue;
     const w = _b.max.x - _b.min.x, d = _b.max.z - _b.min.z, h = _b.max.y - _b.min.y;
     if (h < 0.3 && w < 0.7 && d < 0.7) continue; // pebbles, grass tufts: walk over them
+    // v1.0.54: a building's box came from its model's box turned with it, so a turned building, or an awning, sign or roof edge,
+    // pushed an invisible wall out past the real walls. Big parts now use their own corners: the walls at street level for the bottom (steps and kerbs
+    // under half a metre left out, you stand on those), the rest above.
+    const pos = (w > 2.5 || d > 2.5) && h > 2 && geo.attributes && geo.attributes.position;
+    if (pos) {
+      const Mx = _m.multiplyMatrices(M, rel), e = Mx.elements, n = pos.count, step = Math.max(1, Math.floor(n / 40000)), band = _b.min.y + 2.6;
+      let lx0 = Infinity, lz0 = Infinity, lx1 = -Infinity, lz1 = -Infinity, ux0 = Infinity, uz0 = Infinity, ux1 = -Infinity, uz1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < n; i += step) {
+        const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+        const x = e[0] * vx + e[4] * vy + e[8] * vz + e[12], y = e[1] * vx + e[5] * vy + e[9] * vz + e[13], z = e[2] * vx + e[6] * vy + e[10] * vz + e[14];
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (y < band) { if (y < _b.min.y + .5) continue; if (x < lx0) lx0 = x; if (x > lx1) lx1 = x; if (z < lz0) lz0 = z; if (z > lz1) lz1 = z; }
+        else { if (x < ux0) ux0 = x; if (x > ux1) ux1 = x; if (z < uz0) uz0 = z; if (z > uz1) uz1 = z; }
+      }
+      if (y1 > y0) {
+        if (lx1 > lx0 && lz1 > lz0) { world.addBox(lx0, y0, lz0, lx1, Math.min(y1, band), lz1, { color: 'none', tag: 'editor' }); added++; }
+        if (ux1 > ux0 && uz1 > uz0 && y1 > band) { world.addBox(ux0, band, uz0, ux1, y1, uz1, { color: 'none', tag: 'editor' }); added++; }
+        continue;
+      }
+    }
     world.addBox(_b.min.x, _b.min.y, _b.min.z, _b.max.x, _b.max.y, _b.max.z, { color: 'none', tag: 'editor' });
     added++;
   }
@@ -29735,6 +29755,7 @@ class RuneFx {
     this.scorchTex = scorchTexture();
     // one light reused for every flash, so the scene never changes its light count
     this.flash = new THREE.PointLight(0xffb050, 0, 9, 2);
+    this.flash.userData.keep = true;
     scene.add(this.flash);
     this.flashT = 0;
   }
@@ -33341,7 +33362,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.53';   // v1.0.53: easter eggs (was 1.0.52: the junkyard)
+const VERSION = '1.0.54';   // v1.0.54: speed fix, riders, jail wall, building walls (was 1.0.53: easter eggs)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -42460,6 +42481,7 @@ let stepOffset = 0;
 let simTicks = 0, tickWindow = 0, ticksPerSec = 60, fps = 0, frameCount = 0, fpsWindow = 0;
 let lastInput = null;
 
+let lightSweepT = 0; const sweptLights = [];   // v1.0.54: see the end of frameBody
 function frame(now) {
   requestAnimationFrame(frame);
   M('frame start'); try { frameBody(now); ddJelly(now); } catch (e) {
@@ -43893,7 +43915,7 @@ const cityPedestrians = (() => {
     // Cap crowd size and animate only the nearby crowd. Expand gradually on faster machines.
     const limit=(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
-    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||q.jobTarget&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed||(q.jobTarget||q.riding)&&Math.hypot(q.x-px,q.z-pz)<90)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
     spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
@@ -43981,10 +44003,11 @@ const cityPedestrians = (() => {
       p.weight+=(Number(moving)-p.weight)*Math.min(1,dt*8);
       const busy=p.react>0||p.attackTime>0,run=p.mode==='flee'&&p.anim.run;
       if(p.anim.hit){p.anim.hit.setEffectiveWeight(p.react>0?1:0);if(p.react<=0)p.anim.hit.stop();}
-      if(p.walk){p.walk.setEffectiveWeight(busy||run?0:p.weight);p.walk.setEffectiveTimeScale(speed/1.1);}
-      if(p.anim.run){p.anim.run.setEffectiveWeight(busy||!run?0:p.weight);p.anim.run.setEffectiveTimeScale(speed/2.8);}
+      const rides=!!p.riding&&!busy;   // v1.0.54: on a board or a bike the legs stay still (no walking with a board stuck to the feet)
+      if(p.walk){p.walk.setEffectiveWeight(busy||run||rides?0:p.weight);p.walk.setEffectiveTimeScale(speed/1.1);}
+      if(p.anim.run){p.anim.run.setEffectiveWeight(busy||!run||rides?0:p.weight);p.anim.run.setEffectiveTimeScale(speed/2.8);}
       if(p.anim.guard)p.anim.guard.setEffectiveWeight(!busy&&p.mode==='fight'?1-p.weight:0);
-      if(p.idle)p.idle.setEffectiveWeight(busy||p.mode==='fight'?0:1-p.weight);
+      if(p.idle)p.idle.setEffectiveWeight(busy||p.mode==='fight'?0:rides?1:1-p.weight);
       p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
@@ -45795,7 +45818,10 @@ const gcaJail=(()=>{
       mattress:new THREE.MeshStandardMaterial({color:0xe07a2e,roughness:.9}),white:new THREE.MeshStandardMaterial({color:0xeef0f2,roughness:.3}),
       wood:new THREE.MeshStandardMaterial({color:0x8a5a32,roughness:.7}),grate:new THREE.MeshStandardMaterial({color:0x2a2d31,metalness:.5,roughness:.5}),
       shelf:new THREE.MeshStandardMaterial({color:0x6f7378,metalness:.5,roughness:.5}),box:new THREE.MeshStandardMaterial({color:0xa88a5c,roughness:.8}),
-      glitch:new THREE.MeshBasicMaterial({color:0xff3df0,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}),
+      glitch:new THREE.MeshBasicMaterial({map:(()=>{   // v1.0.54: a calm shimmer of broken pixels in the plaster, not a strobing square
+        const cv=document.createElement('canvas');cv.width=64;cv.height=96;const c=cv.getContext('2d');let a=7;const r=()=>((a=(a*16807)%2147483647)/2147483647);
+        for(let i=0;i<260;i++){const x=Math.floor(r()*16)*4,y=Math.floor(r()*24)*4,d=Math.hypot(x-32,(y-48)*.66)/34;if(r()<d)continue;c.fillStyle=['#ff3df0','#3df0ff','#b16bff','#ffffff'][Math.floor(r()*4)];c.globalAlpha=.35+r()*.5*(1-d);c.fillRect(x,y,4,4);}
+        const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t;})(),transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),
       exit:new THREE.MeshStandardMaterial({color:0x2e7d32,emissive:0x1b5e20,emissiveIntensity:.6})};
     const geo=new THREE.BoxGeometry(1,1,1),boxes=[];
     // a solid box in local coordinates: a mesh, and (unless solid is false) a world collider
@@ -45988,7 +46014,7 @@ const gcaJail=(()=>{
       if(st.bounces.length>=5){st.bounces=[];leave('*GLITCH* You bounced right through the ceiling!');return;}}
     if(p.y<.8)st.high=false;
     // the flicker and the HUD
-    B.glitch.material.opacity=.15+Math.random()*.4*(Math.random()<.15?1.6:1);B.glitch.position.x=B.o.x+.02+(Math.random()<.08?.05:0);
+    {const t=performance.now()/1000;B.glitch.material.opacity=.45+.2*Math.sin(t*1.6);B.glitch.material.map.offset.y=Math.floor(t*3)%4===0?.03:0;}
     hudTick();
   }
   function hudTick(){
@@ -48664,7 +48690,9 @@ const gcaBowl=(()=>{
       for(const s2 of [-1,1])bx(o.x+lx+s2*(HALF+.12)-.12,o.y-.06,o.z,o.x+lx+s2*(HALF+.12)+.12,o.y-.04,o.z+LEN+1.2,M(0x555566),false);
       for(let k=0;k<7;k++){const a=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,3),M(0x7048e8));a.rotation.x=-Math.PI/2;a.position.set(o.x+lx+(k-3)*.13,o.y+.025,o.z+4.6);g.add(a);}}
     bx(o.x-4,o.y,o.z-.02,o.x+4,o.y+.025,o.z+.02,M(0xe03131),false);   // the foul line
-    for(let i=0;i<14;i++){const l=new THREE.PointLight(i%2?0xff4fd8:0x29e0ff,.6,10);l.position.set(o.x+(i%2?2:-2),o.y+4.5,o.z-6+i*2);g.add(l);}
+    // v1.0.54: two lights, on only while you're inside (14 always-on lights slowed the whole city down); neon strips do the rest
+    B.lights=[];for(let i=0;i<2;i++){const l=new THREE.PointLight(i?0xff4fd8:0x29e0ff,2.2,22);l.position.set(o.x+(i?2:-2),o.y+4.5,o.z+3+i*8);l.visible=false;l.userData.keep=true;g.add(l);B.lights.push(l);}
+    for(const sx of [-3.6,3.6]){const n=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:sx<0?0x29e0ff:0xff4fd8}));n.scale.set(.08,.08,LEN+10);n.position.set(o.x+sx,o.y+4.8,o.z+LEN/2-3);g.add(n);}
     const sc=new THREE.Mesh(new THREE.PlaneGeometry(6,1.4),sign('GLITCH LANES','Strike it rich','#12001f','#29e0ff'));sc.position.set(o.x,o.y+4,o.z+LEN+3.9);sc.rotation.y=Math.PI;g.add(sc);
     const ex=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),sign('EXIT','','#2f9e44','#fff'));ex.position.set(o.x+2.6,o.y+2.6,o.z-7.95);g.add(ex);
     B.lane={x:o.x-1.6,y:o.y+.02,z:o.z};
@@ -48731,6 +48759,7 @@ const gcaBowl=(()=>{
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     if(B.built!==world){try{build();}catch(e){console.warn('GCA bowl build:',e);B.built=world;}}
+    if(B.lights)for(const l of B.lights)l.visible=!!B.inside;
     if(B.inside){const o=B.O,p=ctrl.pos;if(health.dead){quit(true);B.inside=false;return;}if(p.y<o.y-4||p.y>o.y+8||Math.abs(p.x-o.x)>5||p.z<o.z-9||p.z>o.z+LEN+5)teleport({x:o.x+2.6,y:o.y,z:o.z-6.5},0);}
     if(B.active){for(let k=0;k<10;k++)physics(dt/10);if(B.state==='roll'){B.t+=dt;if(!B.ball&&B.t>1.2||B.t>7){if(B.ball){B.ball.m.removeFromParent();B.ball=null;}B.state='wait';B.t=0;}}else if(B.state==='wait'){for(let k=0;k<10;k++)physics(dt/10);B.t+=dt;if(B.t>1.2)settle();}}
   }
@@ -49131,8 +49160,8 @@ const gcaJunk=(()=>{
     const mast=new THREE.Mesh(geo,yel);mast.scale.set(.5,4,.5);mast.position.set(0,4.4,0);head.add(mast);
     C.trolley=new THREE.Mesh(geo,M(0x343a40));C.trolley.scale.set(1.1,.5,1.1);head.add(C.trolley);
     C.cable=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,6),M(0x212529));g.add(C.cable);
-    C.magnet=new THREE.Group();const mg=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.45,20),M(0x343a40,{metalness:.6,roughness:.4}));C.magnet.add(mg);const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.12,20),M(0xe03131));ring.position.y=-.2;C.magnet.add(ring);
-    C.glow=new THREE.PointLight(0x74c0fc,0,8);C.glow.position.y=-.8;C.magnet.add(C.glow);g.add(C.magnet);
+    C.magnet=new THREE.Group();const mg=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.45,20),M(0x343a40,{metalness:.6,roughness:.4}));C.magnet.add(mg);const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.12,20),M(0xe03131,{emissive:0x74c0fc,emissiveIntensity:0}));ring.position.y=-.2;C.magnet.add(ring);
+    C.glow={set intensity(v){ring.material.emissiveIntensity=v?1.4:0;}};g.add(C.magnet);   // v1.0.54: a glowing ring, not a light
     const ladder=W(J.craneUV.u,J.craneUV.v+1.6);J.ladder={x:ladder.x,z:ladder.z};
     updateCrane(0);}
   function updateCrane(dt){const C=J.crane;if(!C)return;C.head.rotation.y=C.yaw;const fx=Math.sin(C.yaw),fz=Math.cos(C.yaw),Y=J.lot.y;
@@ -49282,7 +49311,7 @@ const gcaEggs=(()=>{
     const dome=new THREE.Mesh(new THREE.SphereGeometry(2,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8ce99a,{emissive:0x2f9e44,emissiveIntensity:.8,transparent:true,opacity:.7}));dome.position.y=.6;g.add(dome);
     g.userData.lights=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffe066}));l.position.set(Math.sin(a)*4.7,-.1,Math.cos(a)*4.7);g.add(l);g.userData.lights.push(l);}
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.6,4.2,18,24,1,true),new THREE.MeshBasicMaterial({color:0xb2f2bb,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=-9.4;g.add(beam);g.userData.beam=beam;
-    const glow=new THREE.PointLight(0x8ce99a,3,40);glow.position.y=-4;g.add(glow);return g;}
+    return g;}
   function abductTick(dt){const A=E.s.abduct;if(!A)return;const night=nightK()>.6,t=performance.now()/1000;
     if(!night){if(A.ufo){A.ufo.removeFromParent();A.ufo=null;dropFig(A.man);A.man=null;}A.done=false;return;}
     if(A.done&&!A.ufo)return;
@@ -49306,8 +49335,9 @@ const gcaEggs=(()=>{
     part(-3.6,0,-7,-2,7,7,bm);part(2,0,-7,3.6,7,7,bm);part(-2,0,-7.6,2,7,-6.4,bm);
     const dump=part(.6,0,-5.8,1.95,1.4,-3.6,M(0x2b8a3e,{metalness:.3}));
     {const fl=new THREE.Mesh(new THREE.PlaneGeometry(4,14),M(0x3b3b3b,{roughness:1}));fl.rotation.set(-Math.PI/2,0,face);const c=W(0,0);fl.position.set(c.x,Y+.04,c.z);fl.receiveShadow=true;g.add(fl);}
-    const lampP=W(-1.9,-2),lamp=new THREE.PointLight(0xffd8a8,2.2,12);lamp.position.set(lampP.x,Y+4.5,lampP.z);g.add(lamp);
-    const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffe8cc}));bulb.position.copy(lamp.position);g.add(bulb);
+    const lampP=W(-1.9,-2),bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffe8cc}));bulb.position.set(lampP.x,Y+4.5,lampP.z);g.add(bulb);
+    const pool2=disc(2.2,0xffd8a8,.12);pool2.position.set(lampP.x+.8,Y+.06,lampP.z);g.add(pool2);
+    const lamp={set intensity(v){const on=v>1;bulb.material.color.setHex(on?0xffe8cc:0x5c5040);pool2.visible=on;}};   // v1.0.54: a fake light, not a real one
     const pool=disc(1.3,0x5c0a0a,.75);const pc=W(-.4,-3);pool.position.set(pc.x,Y+.05,pc.z);pool.scale.set(1,1.4,1);g.add(pool);
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),new THREE.MeshStandardMaterial({color:0xffffff,map:(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=80;const c=cv.getContext('2d');c.fillStyle='#ffd43b';c.fillRect(0,0,256,80);c.fillStyle='#111';c.font='bold 40px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('DEAD END',128,42);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;})()}));
     const sc=W(-2.02,5.5);sg.position.set(sc.x,Y+2.4,sc.z);sg.rotation.y=face-Math.PI/2;g.add(sg);
@@ -49375,7 +49405,7 @@ const gcaEggs=(()=>{
     {const A=buildAlley();if(A){E.s.alley=A;alleySetup(A);}}
     {const r=roofSpot();if(r){const mg=moonieMesh();mg.position.set(r.x,r.y,r.z);mg.rotation.y=rnd(0,6);g.add(mg);E.s.moonie={x:r.x,y:r.y,z:r.z,g:mg,moo:0};}}
     {const lot=gcaTown.findLot(1820,-260,1,1,8,300);if(lot){const lampPole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,4.6,8),M(0x212529));lampPole.position.set(lot.x+1,lot.y+2.3,lot.z);g.add(lampPole);
-      const l=new THREE.PointLight(0xdbe4ff,1.2,10);l.position.set(lot.x+1,lot.y+4.6,lot.z);g.add(l);E.s.ghost={x:lot.x,y:lot.y,z:lot.z,p:null,lamp:l};}}
+      const l=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshBasicMaterial({color:0xdbe4ff}));l.position.set(lot.x+1,lot.y+4.6,lot.z);g.add(l);E.s.ghost={x:lot.x,y:lot.y,z:lot.z,p:null,lamp:l};}}
     {const lot=gcaTown.findLot(1380,-520,3,3,20,500);if(lot)E.s.squatch={x:lot.x,y:lot.y,z:lot.z,dir:rnd(0,6),p:null};}
     {const c=crossroad(),y=(cityPedestrians.safe(c.x,c.z,20)??2.3)+30,p=fig(c.x,y,c.z,0,{shirt:'#7048e8',pants:'#1c1c1c',shoes:'#fafafa'});
       if(p){const ghost=p.root.clone(true);ghost.traverse(q=>{if(q.isMesh&&q.material){const one=m=>{m=m.clone();m.wireframe=true;m.transparent=true;m.opacity=.5;if(m.color)m.color.set(0x00ffd5);return m;};q.material=Array.isArray(q.material)?q.material.map(one):one(q.material);}});g.add(ghost);E.s.glitch={p,ghost,x:c.x,y,z:c.z};}}
@@ -49453,22 +49483,49 @@ const gcaGear=(()=>{
     const lot=gcaTown.findLot(1760,-60,6,5,20,220);if(!lot)return;let best=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<20;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;best=a;}break;}}
     G.townShop=shop(lot.x,lot.z,best,'downtown');}
   // ---------- people riding round town ----------
+  // v1.0.54: feet apart on the deck, knees bent, arms out: laid over the idle pose each time the mixer moves
+  const SKP={thigh:[.3,0,.22],shin:[-.5,0,0],thighBack:[-.6,0,0],arm:[0,0,.9],arm2:[0,0,-.9]};
+  function skatePose(p,r,kick){
+    if(!r.bones){r.bones={};p.root.traverse(o=>{if(o.isBone)r.bones[o.name]=o;});}
+    const B=r.bones,mt=p.mixer&&p.mixer.time;if(mt===r.mt)return;r.mt=mt;const P=G.pose||SKP;
+    // the idle clip leaves some bones alone, so start each one from what the mixer gave it, or from its own rest pose when the mixer left it as we did
+    r.rest=r.rest||{};r.mine=r.mine||{};
+    for(const n of ['thighL','thighR','shinL','shinR','upper_armL','upper_armR']){const b=B[n];if(!b)continue;
+      if(r.mine[n]&&b.quaternion.equals(r.mine[n]))b.quaternion.copy(r.rest[n]);else r.rest[n]=b.quaternion.clone();}
+    const add=(b,v,k=1)=>{if(b){b.rotation.x+=v[0]*k;b.rotation.y+=v[1]*k;b.rotation.z+=v[2]*k;}};
+    add(B.thighL,P.thigh);add(B.thighR,P.thigh,-1);add(B.shinL,P.shin);add(B.shinR,P.shin);
+    if(kick>0)add(B.thighR,P.thighBack,kick);
+    add(B.upper_armL,P.arm);add(B.upper_armR,P.arm2);
+    for(const n in r.rest)if(B[n])r.mine[n]=B[n].quaternion.clone();}
+  function unpose(r){if(r.bones&&r.rest)for(const n in r.rest)if(r.bones[n])r.bones[n].quaternion.copy(r.rest[n]);}
   function riderTick(dt){
+    // v1.0.54: one skater and one cyclist at most, each tied to one person who keeps the ride until you knock them off it
     const P=cityPedestrians.people;
     for(const r of [...G.riders]){const p=r.p;
-      const gone=!P.includes(p);if(gone||p.dead||p.mode!=='wander'||p.react>0||p.rag||p.extracting){
+      const gone=!P.includes(p),hurt=!gone&&p.hp<r.hp;
+      if(gone||hurt||p.dead||p.rag||p.extracting||['down','cuffed','headless','holdup','fight'].includes(p.mode)){
         if(!gone&&r.m){drop(r.kind,p.x+rnd(-.6,.6),p.y,p.z+rnd(-.6,.6),'stolen',r.m);if(p.mode!=='down'&&!p.dead)try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},pick(['My board!','Hey, my bike!','Not my ride!','Aaah!']),'#ffe9a8',{h:.2,life:1.6});}catch(_){}}
         else if(r.m)r.m.removeFromParent();
-        p.speed=r.base;p.riding=null;G.riders.splice(G.riders.indexOf(r),1);continue;}
-      const deck=r.kind==='skate'?r.m.userData.deck:.32;p.root.position.y=p.y+deck;
-      if(p.walk)p.walk.setEffectiveWeight(0);if(p.idle)p.idle.setEffectiveWeight(1);
-      r.m.position.set(p.x,p.y,p.z);r.m.rotation.set(0,p.yaw+(r.kind==='skate'?0:0),0);if(r.kind==='skate'){p.root.rotation.y=p.yaw-Math.PI/2;}
-      if(r.kind==='bike'){const Q=r.m.userData.P;if(Q){const sp=(r.lx!=null?Math.hypot(p.x-r.lx,p.z-r.lz)/Math.max(dt,1e-3):0);for(const w of Q.wheels)w.rotation.x+=sp/.34*dt;Q.crank.rotation.x+=sp/.34*dt*.45;}}
+        if(!gone){unpose(r);p.speed=r.base;p.root.rotation.set(0,p.yaw,0,'XYZ');if(p.root.userData.s0)p.root.scale.y=p.root.userData.s0;}p.riding=null;G.riders.splice(G.riders.indexOf(r),1);G.wait[r.kind]=rnd(90,150);continue;}
+      r.hp=p.hp;
+      const mv=r.lx!=null?Math.hypot(p.x-r.lx,p.z-r.lz)/Math.max(dt,1e-3):0;r.t=(r.t||0)+dt;
+      r.m.position.set(p.x,p.y,p.z);r.m.rotation.set(0,p.yaw,0);
+      if(r.kind==='skate'){
+        // side-on, knees soft, leaning into the carve, a kick-push every few seconds
+        const deck=r.m.userData.deck,carve=Math.sin(r.t*1.7)*.12*Math.min(1,mv/2);r.m.rotation.z=-carve*.6;
+        r.push=(r.push||rnd(2,4))-dt;let kick=0;if(r.push<0){kick=Math.sin(Math.min(1,-r.push/.5)*Math.PI);if(r.push<-.5)r.push=rnd(2.5,4.5);}
+        p.root.position.set(p.x,p.y+deck-.06+kick*.05,p.z);p.root.rotation.set(-.08,p.yaw-Math.PI/2+carve,carve*.5+kick*.06,'YXZ');
+        if(p.root.scale){const s=p.root.userData.s0||(p.root.userData.s0=p.root.scale.y);p.root.scale.y=s*.95;}
+        skatePose(p,r,kick);}
+      else{p.root.position.y=p.y+.32;p.root.rotation.set(.12,p.yaw,0,'YXZ');
+        const Q=r.m.userData.P;if(Q){for(const w of Q.wheels)w.rotation.x+=mv/.34*dt;Q.crank.rotation.x+=mv/.34*dt*.45;}}
       r.lx=p.x;r.lz=p.z;}
-    G.nextRider-=dt;if(G.nextRider>0)return;G.nextRider=3;
-    const want={skate:3,bike:2};for(const k of ['skate','bike']){if(G.riders.filter(r=>r.kind===k).length>=want[k])continue;
-      const c=P.filter(p=>!p.cop&&!p.dead&&!p.elder&&!p.dog&&!p.riding&&p.mode==='wander'&&!p.jailGuard&&Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z)<120&&Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z)>5);
-      const p=pick(c);if(!p)continue;const m=k==='skate'?skateMesh():bikeMesh();scene.add(m);p.riding=k;G.riders.push({p,kind:k,m,base:p.speed});p.speed=p.speed*(k==='skate'?3.2:4.2);}
+    if(!G.wait)G.wait={skate:rnd(20,40),bike:rnd(30,60)};
+    for(const k of ['skate','bike']){if(G.riders.some(r=>r.kind===k))continue;G.wait[k]-=dt;if(G.wait[k]>0)continue;G.wait[k]=10;
+      // picked out of sight, far enough that you don't see them climb on
+      const fw=new THREE.Vector3();camera.getWorldDirection(fw);
+      const c=P.filter(p=>!p.cop&&!p.dead&&!p.elder&&!p.dog&&!p.riding&&p.mode==='wander'&&!p.jailGuard&&!p.rag&&(G.testAny||Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z)>22&&((p.x-ctrl.pos.x)*fw.x+(p.z-ctrl.pos.z)*fw.z)<0));
+      const p=pick(c);if(!p)continue;const m=k==='skate'?skateMesh():bikeMesh();scene.add(m);p.riding=k;G.riders.push({p,kind:k,m,base:p.speed,hp:p.hp});p.speed=p.speed*(k==='skate'?3.2:4.2);}
   }
   // ---------- surfers at Kokomo Beach ----------
   function surferTick(dt){
@@ -49488,7 +49545,7 @@ const gcaGear=(()=>{
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
-    if(G.builtFor!==world){for(const it of [...G.items])take(it,true);for(const r of G.riders){if(r.m)r.m.removeFromParent();r.p.speed=r.base;r.p.riding=null;}G.riders=[];
+    if(G.builtFor!==world){for(const it of [...G.items])take(it,true);for(const r of G.riders){if(r.m)r.m.removeFromParent();r.p.speed=r.base;r.p.riding=null;r.p.root.rotation.set(0,r.p.yaw,0,'XYZ');if(r.p.root.userData.s0)r.p.root.scale.y=r.p.root.userData.s0;}G.riders=[];G.wait=null;
       try{buildShops();}catch(e){console.warn('GCA shop:',e);}G.builtFor=world;G.seeded=false;G.found=0;}
     G.seedT=(G.seedT||0)-dt;if(!G.seeded&&G.seedT<=0&&cityPedestrians.people.length>=2){G.seedT=5;G.found=(G.found||0)+seedFinds(4-(G.found||0));if(G.found>=4)G.seeded=true;}
     try{townShop();}catch(e){console.warn('GCA town shop:',e);G.shopTry=99;}
@@ -50120,6 +50177,10 @@ function renderFrame(dt) {
     if (dockShift) camera.setViewOffset(w, h, dockShift, 0, w, h); else camera.clearViewOffset();
     lastDockShift = dockShift;
   }
+  // v1.0.54: a light at zero still costs every pixel on screen, so the street lamps, headlights and cave lights go dark (hidden) by day.
+  // The blast lights, the gun flash and the bowling lights keep their own switch, so a shot or a blast never changes the light count.
+  lightSweepT -= dt; if (lightSweepT <= 0) { lightSweepT = 2; sweptLights.length = 0; scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && !o.userData.keep && o.name !== 'gca blast light') sweptLights.push(o); }); }
+  for (const L of sweptLights) L.visible = L.intensity > .01;
   M('drawing the frame'); renderer.render(scene, camera);
 }
 
