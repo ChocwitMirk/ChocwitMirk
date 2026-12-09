@@ -1,3 +1,10 @@
+## 2026-12-09 03:15 ET — Claude (outfit refit) — Looting Legends v0.7.208: Evil Knight base at the original model's shape
+
+- The Evil Knight base (fitted by Fred's Claude, M150) is the owner's EvilKnightAddon1 at one even scale like the Knight base: dark armour with the red tabard and jagged hems, boots at 0.94x. Owner-approved ("evil knight body looks good"). The Evil Knight helmet is being redone next (tighter round the face, lower on the body).
+- Files: `games/looting-legends-playtest/assets/outfits/evilknight_base.glb`; `index.html` version → 0.7.208 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, helmet and cape off and on; no console errors. With the helmet off a little neck shows in the front collar. Not tested: real play, first person.
+- Rollback revision: `ec0cc1a` (main before this release).
+
 ## 2026-12-09 03:10 ET · Claude · GCA V1 v1.0.38: skateboards from Downhill Delinquents
 
 - Press **Y** or the 🛹 button on the right edge to drop your skateboard and ride it round the city. Press Y again to put it away. Shift+Y, or right-clicking the 🛹 button, changes the board's design. There are 7 designs from Downhill Delinquents: Classic, Graffiti, Neon, Lil Skull, Good Boy, Cop Donut and Dizzy.
