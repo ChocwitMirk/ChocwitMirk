@@ -1,3 +1,10 @@
+## 2026-12-09 02:55 ET — Claude (outfit refit) — Looting Legends v0.7.206: Evil Sorcerer hat and mantle refit
+
+- Evil Sorcerer hat: reshaped to match the good Sorcerer hat. The drooping hood is opened out into a thick, sloped brim about as wide as the good hat's, and the crown is about the same height. The hat sits down to just above the eyes and leans back a little. It keeps the owner's red and black design with the silver band and curled tip, and the brim edge is smooth all round. Owner-approved ("looks good").
+- Evil Sorcerer mantle (by Fred's Claude, M146): the owner's evilsorcaddon3 at one even scale over the refit base, like the good Sorcerer mantle. The collar stands up at the back like the original, the cape keeps the original's flare and the potion keeps its shape. Owner-approved together with the hat.
+- Files: `games/looting-legends-playtest/assets/outfits/evilsorcerer_hood.glb`, `evilsorcerer_mantle.glb`; `index.html` version → 0.7.206 only.
+- Tested headless with these website files served locally: the Evil Sorcerer style with the new base, hat and mantle through 11 animations from several sides; no console errors. Not tested: real play, first person, pieces toggled off in the menu.
+
 ## 2026-12-09 02:55 ET — Claude — Baby Battle Central: toon repaint of the three babies
 
 - The three baby models keep their shapes and animations; only their textures changed. Photo-like skin noise and baked shading are smoothed into clean, flat toon colours (soft shading, rosy cheeks and lips kept; eyes kept exactly as painted).
