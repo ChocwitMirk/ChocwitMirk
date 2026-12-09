@@ -1,0 +1,19 @@
+# City ambience and screams (v1.0.43)
+
+The owner supplied these sound effects (Pixabay / Freesound community uploads, going by the file names). They were trimmed, made mono, loudness-matched and re-encoded for the game.
+
+| Game file | Source file |
+|---|---|
+| amb_city.mp3 | freesound_community-city-street-downtown-52115.mp3 (first 150 s) |
+| amb_crowd.mp3 | kunal_acharjee-people-talking-from-distant-271396.mp3 |
+| amb_kids.mp3 | freesound_community-children-playing-14828.mp3 |
+| amb_police_radio.mp3 | freesound_community-police-radio-chatter-30048.mp3 |
+| fx_heli.mp3 | freesound_community-060376_remote-control-helecopter-85708.mp3 |
+| fx_scream_man.mp3 | u_xg7ssi08yr-screaming-man-389826.mp3 |
+| fx_scream_frantic.mp3 | phobiix-frantic-screaming-213549.mp3 |
+| fx_scream_woman.mp3 | dragon-studio-woman-screaming-sfx-screaming-sound-effect-320169.mp3 |
+| fx_scream_scared.mp3 | freesound_community-scared-and-then-scream-82622.mp3 |
+| fx_car_explode.mp3 | yafonoob-oh-no-the-car-exploded-10632.mp3 |
+| fx_retro_explode.mp3 | driken5482-retro-explode-1-236678.mp3 |
+| fx_splatter_explode.mp3 | ragecore29-htf-blood-splatter-explode-478992.mp3 |
+| fx_blood_splatter.mp3 | universfield-blood-splatter-122253.mp3 |

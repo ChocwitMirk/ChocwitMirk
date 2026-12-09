@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.42</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.43</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33321,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.42';   // v1.0.42: radio songs and the dial (was 1.0.41: school, playground, the Hip Hugger)
+const VERSION = '1.0.43';   // v1.0.43: city ambience and screams (was 1.0.42: radio songs and the dial)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37962,7 +37962,7 @@ function cityAttack(){
     if(area){
       const land=(at)=>{
         const to=at||impact.point;   // v1.0.25: a thrown grenade / C4 blows up where it ended up after bouncing
-        streetSound.play('6288',.57,'blast',.3);gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
+        streetSound.play('6288',.57,'blast',.3);try{gcaAmbience.shot('fx_retro_explode',to,.45,80);}catch(_){}gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.z-to.z);rig.kick(Math.max(.08,.5-dP/40));}
         try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
         for(const t of [...people,...creatures.list]){
@@ -37971,7 +37971,7 @@ function cityAttack(){
           const k=1-d/area;
           if(people.includes(t)&&cityPedestrians.startBody&&!t.rag){   // v1.0.25: people near a blast are thrown
             const nx=(t.x-to.x)/(d||1),nz=(t.z-to.z)/(d||1),dmg=item[2]*(.45+.55*k),lethal=dmg>=t.hp;
-            try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
+            t.blastHit=true;try{if(!lethal)cityPedestrians.hit(t,Math.ceil(dmg),'gun');cityPedestrians.startBody(t,nx*9*k,nz*9*k,null,false,lethal);continue;}catch(_){}
           }
           hurtOne(t,Math.ceil(item[2]*(.45+.55*k)),new THREE.Vector3(t.x,t.y+(t.height||1.6)*.55,t.z),dir,false);
         }
@@ -47843,6 +47843,88 @@ const gcaTown=(()=>{
     get inClub(){return CB.inside;},SC,CB,enterClub,leaveClub,clubDoor,endRide};
 })();
 window.gcaTown=gcaTown;
+// ===== GCA V1 1.0.43 (owner: "here is background noise and some scream fx people talking, kids playin etc"): the city's sound.
+//  · Beds that loop and fade with where you are: downtown street noise everywhere in the city, people chatting when there's a
+//    crowd round you, kids playing near the school playground in the daytime, police radio chatter near cops, and the police
+//    helicopter's rotor when one is overhead. All of it goes quiet inside the jail, the bank, the club and Paintball Park.
+//  · One-shots: people scream when they panic or get hurt (a man, a woman, a frantic scream, a scared yelp), a splat when
+//    someone's head pops, a squelchy burst when people are caught in a blast, a car explosion when a car blows up, and a little
+//    retro pop for a grenade's blast. Screams have a short cooldown so a crowd doesn't turn into a wall of noise.
+//  Files: assets/gca-audio/amb_*.mp3 and fx_*.mp3 (see AMBIENCE_CREDITS.md).
+const gcaAmbience=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const sfxVol=()=>cl(settings.data.sfxVolume??.8,0,1);
+  const src=n=>'assets/gca-audio/'+n+'.mp3';
+  const beds={};
+  function bed(name){if(beds[name])return beds[name];const a=new Audio(src(name));a.loop=true;a.preload='auto';a.volume=0;const b={a,v:0,want:0,playing:false};beds[name]=b;return b;}
+  function setBed(name,want,dt){
+    const b=bed(name);b.want=want;b.v+=(want-b.v)*Math.min(1,dt*1.5);
+    const v=cl(b.v*sfxVol(),0,1);
+    if(v>.004){b.a.volume=v;if(!b.playing){b.playing=true;if(!b.a.currentTime&&isFinite(b.a.duration)&&b.a.duration>20)try{b.a.currentTime=Math.random()*b.a.duration*.8;}catch(_){}b.a.play().catch(()=>{b.playing=false;});}}
+    else if(b.playing){b.a.pause();b.playing=false;}
+  }
+  function allOff(){for(const k in beds){const b=beds[k];b.v=0;if(b.playing){b.a.pause();b.playing=false;}}}
+  // one-shots, positional by distance
+  let live=0;
+  function shot(name,at,base,range){
+    if(document.hidden||!sfxVol())return;
+    const d=at?Math.hypot(at.x-ctrl.pos.x,(at.y||ctrl.pos.y)-ctrl.pos.y,at.z-ctrl.pos.z):0,k=cl(1-d/(range||40),0,1);if(k<.05||live>5)return;
+    const a=new Audio(src(name));a.volume=cl(base*k*k*sfxVol(),0,1);live++;a.onended=a.onerror=()=>{live--;};
+    try{a.preservesPitch=false;a.playbackRate=.92+Math.random()*.16;}catch(_){}
+    a.play().catch(()=>{live--;});
+  }
+  const SCREAMS=['fx_scream_man','fx_scream_woman','fx_scream_frantic','fx_scream_scared'];
+  let screamCd=0,lastScream='';
+  function scream(p,big){
+    if(screamCd>0)return;screamCd=big?.9:1.6;
+    const opts=SCREAMS.filter(s=>s!==lastScream);lastScream=pick(opts);shot(lastScream,{x:p.x,y:p.y+1.5,z:p.z},big?.55:.42,45);
+  }
+  // watch the crowd for panic and pain
+  const seen=new WeakMap(),wrecks=new WeakSet();
+  function watch(dt){
+    screamCd-=dt;
+    const P=ctrl.pos;
+    for(const p of cityPedestrians.people){
+      if(p.cop||p.figure||p.jailGuard)continue;
+      const d=Math.hypot(p.x-P.x,p.z-P.z);if(d>50)continue;
+      const s=seen.get(p);
+      const now={mode:p.mode,hp:p.hp,dead:!!p.dead,rag:!!p.rag,head:!!p.headGone};
+      if(s){
+        if(now.head&&!s.head){shot('fx_blood_splatter',{x:p.x,y:p.y+1.6,z:p.z},.6,35);if(Math.random()<.6)scream(p,true);}
+        else if(now.hp<s.hp&&!now.dead){if(Math.random()<.55)scream(p,false);}
+        else if(now.mode==='flee'&&s.mode!=='flee'&&Math.random()<.35)scream(p,false);
+        if(now.rag&&!s.rag&&p.blastHit)shot('fx_splatter_explode',{x:p.x,y:p.y+1,z:p.z},.5,40);
+      }
+      seen.set(p,now);
+    }
+    for(const c of vehicles.list){if(c.wrecked&&!wrecks.has(c)){wrecks.add(c);if(c.ambientChecked)shot('fx_car_explode',{x:c.x,y:c.y,z:c.z},.7,90);}if(!c.wrecked&&wrecks.has(c))wrecks.delete(c);c.ambientChecked=true;}
+  }
+  function inside(){try{return (gcaJail&&gcaJail.inside)||(gcaBank&&gcaBank.inside)||(gcaTown&&gcaTown.inClub)||(gcaPaint&&gcaPaint.inMatch);}catch(_){return false;}}
+  function tick(dt){
+    if(!hud.started||document.hidden||health.dead||menu.open){allOff();return;}
+    const city=!!(world&&world.gcaRoads&&world.gcaRoads.length),inn=inside(),P=ctrl.pos,car=!!vehicles.driving;
+    if(!city||inn){allOff();if(city)try{watch(dt);}catch(_){}return;}
+    // downtown bed: a little quieter in a car (the engine and the radio take over) and at night
+    const h=(typeof sky!=='undefined'&&Number.isFinite(sky.hour))?sky.hour:12,night=h<6||h>21;
+    setBed('amb_city',(car?.07:.16)*(night?.6:1),dt);
+    // a crowd round you
+    let n=0;for(const p of cityPedestrians.people){if(p.cop||p.dead)continue;if(Math.hypot(p.x-P.x,p.z-P.z)<22)n++;}
+    setBed('amb_crowd',car?0:cl((n-1)/6,0,1)*(night?.15:.28),dt);
+    // kids at the playground
+    let kids=0;try{const S=gcaTown.SC;if(S.lot&&S.kids.length){const d=Math.hypot(S.lot.x-P.x,S.lot.z-P.z);kids=cl(1-d/70,0,1);}}catch(_){}
+    setBed('amb_kids',kids*kids*.45,dt);
+    // police radio near cops (and louder when they're after you)
+    let cop=99;for(const p of (gcaPolice.cops||[])){if(p.dead||p.jailGuard)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<cop)cop=d;}
+    const lvl=gcaPolice.level||0;setBed('amb_police_radio',cl(1-cop/(lvl?26:14),0,1)*(lvl?.32:.2),dt);
+    // the police helicopter
+    let heli=0;for(const H of (gcaPolice.helis||[])){const d=Math.hypot(H.x-P.x,(H.y||0)-P.y,H.z-P.z);heli=Math.max(heli,cl(1-d/140,0,1));}
+    setBed('fx_heli',heli*.5,dt);
+    try{watch(dt);}catch(e){console.warn('GCA ambience watch:',e);}
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)allOff();});
+  return {tick,shot,scream,beds,allOff};
+})();
+window.gcaAmbience=gcaAmbience;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -48308,6 +48390,7 @@ function renderFrame(dt) {
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
+  try{gcaAmbience.tick(dt);}catch(e){console.warn('GCA ambience:',e);}   // v1.0.43
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
