@@ -42,6 +42,15 @@
 
 # Changelog
 
+## 2026-12-09 01:30 ET · Claude · GCA V1 v1.0.31: bigger weapons in hand, a new bat
+
+- Every weapon is held bigger so it reads next to the big-headed body: pistols 1.6x, rifles, shotguns and SMGs 1.4x, the RPG 1.25x. The muzzle, sights and front grip scale with it, so aiming and the left hand still line up. The tactical SMG was the smallest of all and is now in line with the rest.
+- The grenade, C4 charge and baseball bat are bigger in the hand too.
+- The baseball bat was a low-detail scanned model that looked like a grey lump. It is now a smooth turned-wood bat with black grip tape and a red ring.
+- Fix: the right arm could get a broken pose on the very first frame (most often with the starter bat), which hid the arm and whatever it held until a reload. A bad arm solve is now undone on the spot.
+- Tested headless with these website files served locally: all 12 weapons and the bat rendered in the hand from behind; no broken bones in the scene after starting with the bat; no console errors. Not tested: real play, aiming down the sights, first person, phones.
+- Rollback revision: `e49789b`
+
 ## 2026-12-09 00:50 ET · Claude · GCA V1 v1.0.30: old people, fishing licenses, ghouls at night
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.30** (was v1.0.29). Sixth section of the big update.
