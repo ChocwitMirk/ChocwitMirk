@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.38</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.39</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33321,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.38';   // v1.0.38: skateboards (was 1.0.37: replay and video clips)
+const VERSION = '1.0.39';   // v1.0.39: walk-in banks (was 1.0.38: skateboards)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41268,6 +41268,7 @@ function regrowPlants() {
 }
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
+  if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
   { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
@@ -44398,6 +44399,7 @@ const gcaBucks=(()=>{
   function interaction(){
     if(rob||vehicles.driving||health.dead)return null;
     const pl=placeAt(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);if(!pl)return null;
+    if(pl.kind==='bank'){try{if(!gcaBank.inside)return gcaBank.outsideInteraction(pl);}catch(e){console.warn('GCA bank:',e);}return null;}   // v1.0.39: walk-in banks
     const left=(lastSeen[pl.id]||-1e9)+pl.cool-clock();
     if(left>0)return {label:`${pl.kind==='bank'?'The bank':'The till'} is empty (${Math.ceil(left/60)} min)`,run:()=>hud.toast(`Nothing left to take. Try again in ${Math.ceil(left/60)} min.`,1.8)};
     const armed=typeof cityEquipped==='string'&&!!cityEquipped,gun=armed&&!!cityItems[cityEquipped]&&!!GCA_GUN[cityEquipped]&&!/grenade|charge/.test(cityEquipped);   // any weapon (the bat too); the bank wants a gun
@@ -46995,6 +46997,263 @@ const gcaSkate=(()=>{
   return {toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
 })();
 window.gcaSkate=gcaSkate;
+// ===== GCA V1 1.0.39 (owner: "The bank needs to be a place you walk inside and rob with bank tellers etc but there is a security
+// guard (we can just use a cop) that is always in the lobby which makes it hard to rob it because if you pull a gun out you
+// automatically get 5 stars. thats why the bank tubes are nice to smash yourself into because you can go to the back and rob the
+// vault as long as you dont let anyone snitch on you").
+// Every bank's front door now takes you inside (the inside is built once, out of sight above the city, like the jail):
+//  · the lobby, with a security guard (a cop) who walks it. Pull a gun out in the lobby and he sees it: 5 stars at once, and he
+//    comes to cuff you. Shoot him first and you can make the tellers empty their drawers (but you'll have the stars).
+//  · three tellers behind the counter and glass. A STAFF ONLY gate keeps you out.
+//  · the bank tubes: the drive-up tube outside the corner of the bank, or the one in the lobby (only when the guard isn't
+//    looking). Smash yourself in and you shoot through to the back room.
+//  · in the back, tellers who see you start for the alarm. Get to them first: tell them to keep quiet (works every time with a
+//    weapon out, half the time without) or knock them out. If one gets to the alarm: 4 stars and the guard comes through.
+//  · the vault: crack it (8 s), grab the cash (3,000-8,000 bucks), leave by the back door. Nobody snitched = a clean getaway, no stars.
+//    Each bank's vault refills after 8 minutes.
+const gcaBank=(()=>{
+  const st={in:false,bank:null,guard:null,tellers:[],gateOpen:false,alarmed:false,busy:null,vaultOpen:false,looted:false,drawn:0,hudEl:null,tubeT:0,fx:null};
+  let B=null,builtFor=null;const robbed={},kiosks={};
+  const H=4,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],now=()=>performance.now()/1000;
+  function O(){const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)-70,y:300,z:Math.round(s.z)-70};}
+  function canvasTex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;}
+  function sign(text,sub,bg,fg){return new THREE.MeshStandardMaterial({map:canvasTex(256,96,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 40px sans-serif';c.fillText(text,w/2,sub?38:h/2);if(sub){c.font='bold 18px sans-serif';c.fillText(sub,w/2,74);}})});}
+  // ---- the inside (local: x 0..20, z 0..17; lobby z 0..8, counter z 8..9, teller area z 9..12, vault room z 12..17)
+  function build(){
+    const o=O(),g=new THREE.Group();g.name='gca bank';scene.add(g);
+    const M=(c,o2)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o2||{}));
+    const mats={floor:M(0xd9d2c3,{roughness:.35}),tile:M(0x2f4f4a,{roughness:.4}),wall:M(0xece4d2),trim:M(0x8a6a3a),ceil:M(0xf4f0e6,{emissive:0x5a554a}),marble:M(0xe8e4dc,{roughness:.25}),
+      wood:M(0x6e4424),glass:new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.22,roughness:.05,depthWrite:false}),
+      steel:M(0x9aa3ad,{metalness:.8,roughness:.3}),dark:M(0x3a3f46,{metalness:.5,roughness:.5}),gold:M(0xd8b04a,{metalness:.7,roughness:.3}),
+      cash:M(0x5c9e4e),lamp:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:1.4}),
+      tube:new THREE.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.35,roughness:.05,metalness:.2,depthWrite:false}),
+      red:M(0xc62828,{emissive:0x400000}),exit:M(0x2e7d32,{emissive:0x1b5e20,emissiveIntensity:.6}),rope:M(0x8b1e2b)};
+    const geo=new THREE.BoxGeometry(1,1,1),boxes=[];
+    function bx(x0,y0,z0,x1,y1,z1,m,solid=true){const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set(o.x+(x0+x1)/2,o.y+(y0+y1)/2,o.z+(z0+z1)/2);g.add(me);
+      let b=null;if(solid){b=world.addBox(o.x+x0,o.y+y0,o.z+z0,o.x+x1,o.y+y1,o.z+z1,{color:'none',tag:'bank'});boxes.push(b);}return {me,b};}
+    // shell
+    bx(-1,-.5,-1,21,0,18,mats.floor);bx(-1,H,-1,21,H+.4,18,mats.ceil);
+    for(let x=1;x<20;x+=2)bx(x,-.001,.5,x+1,.004,7.5,mats.tile,false);   // checkered strip
+    bx(-1,0,-1,21,H,0,mats.wall);bx(-1,0,17,21,H,18,mats.wall);bx(-1,0,0,0,H,17,mats.wall);bx(20,0,0,21,H,17,mats.wall);
+    bx(-.01,0,-.01,20.01,.5,.05,mats.trim,false);
+    // front door (the way out) and a big sign over it
+    const door=bx(8.6,0,.02,11.4,2.6,.12,mats.exit,false).me;
+    const s1=new THREE.Mesh(new THREE.PlaneGeometry(4,1.4),sign('GLITCH CITY','SAVINGS & LOAN','#1d3557','#f1d27a'));s1.position.set(o.x+10,o.y+3.25,o.z+.14);g.add(s1);
+    // counter with glass, STAFF ONLY gate (x 17..19), wall to the east of it
+    bx(1,0,8,17,1.1,9,mats.wood);bx(1,1.1,8,17,1.16,9,mats.marble,false);bx(1,1.16,8.45,17,2.9,8.55,mats.glass);
+    for(let x=1;x<=17;x+=4)bx(x-.05,1.16,8.4,x+.05,2.9,8.6,mats.steel,false);
+    for(const x of [3,7,11,15]){const w=new THREE.Mesh(new THREE.PlaneGeometry(.9,.35),sign('TELLER '+((15-x)/4+1),null,'#1d3557','#ffffff'));w.position.set(o.x+x,o.y+3.05,o.z+8.4);w.rotation.y=Math.PI;g.add(w);
+      const w2=w.clone();w2.rotation.y=0;w2.position.z=o.z+8.38;g.add(w2);}
+    bx(19,0,8,20,H,9,mats.wall);
+    const gate=bx(17,0,8.4,19,1.2,8.6,mats.wood);
+    const gs=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.4),sign('STAFF ONLY',null,'#b71c1c','#ffffff'));gs.position.set(o.x+18,o.y+.75,o.z+8.36);gs.rotation.y=Math.PI;g.add(gs);
+    // lobby: velvet ropes, benches, a plant, a deposit desk
+    for(const x of [4,6,8,10,12,14]){bx(x-.05,0,6,x+.05,1,6.1,mats.gold,false);}bx(4,.85,6.03,14,.92,6.07,mats.rope,false);
+    bx(2,0,1.4,5,.45,2,mats.wood);bx(15,0,1.4,18,.45,2,mats.wood);bx(9,0,3.6,11,1,4.4,mats.marble);
+    // teller area: desks, drawers, the alarm button panel on the back wall
+    for(const x of [3,7,11,15])bx(x-.9,0,9.3,x+.9,.8,9.9,mats.wood);
+    const alarm=bx(9.6,1.2,11.9,10.4,1.8,12,mats.red,false).me;
+    // wall between teller area and vault room, doorway x 8..12
+    bx(0,0,12,8,H,12.3,mats.wall);bx(12,0,12,20,H,12.3,mats.wall);bx(8,2.8,12,12,H,12.3,mats.wall);
+    // vault: thick wall, the round door, cash inside (behind the door) on shelves
+    bx(0,0,15.6,8.5,H,16,mats.steel);bx(11.5,0,15.6,20,H,16,mats.steel);bx(8.5,3,15.6,11.5,H,16,mats.steel);
+    const vg=new THREE.Group();vg.position.set(o.x+8.5,o.y+1.5,o.z+15.75);g.add(vg);
+    const vd=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.4,32),mats.steel);vd.rotation.x=Math.PI/2;vd.position.x=1.5;vg.add(vd);
+    for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.08,1.1,.08),mats.dark);sp.position.set(1.5,0,-.26);sp.rotation.z=i*Math.PI/3;vg.add(sp);}
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.2,16),mats.gold);hub.rotation.x=Math.PI/2;hub.position.set(1.5,0,-.3);vg.add(hub);
+    const vb=world.addBox(o.x+8.5,o.y,o.z+15.55,o.x+11.5,o.y+3,o.z+15.95,{color:'none',tag:'bank'});boxes.push(vb);
+    const cash=new THREE.Group();g.add(cash);
+    for(let i=0;i<14;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(.5,.18,.3),mats.cash);c.position.set(o.x+8.9+(i%5)*.55,o.y+.3+Math.floor(i/5)*.22,o.z+16.4+(i%2)*.1);cash.add(c);}
+    bx(8.5,0,16,11.5,.2,17,mats.dark,false);
+    // the back door (east wall of the teller area)
+    const back=bx(19.9,0,9.8,19.98,2.3,11.4,mats.exit,false).me;
+    // tubes: the lobby one (x 1, z 5) and the arrival one in the back (x 1, z 10.6)
+    const tubes=[];
+    for(const [x,z] of [[.9,5],[.9,10.6]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,H,20,1,true),mats.tube);t.position.set(o.x+x,o.y+H/2,o.z+z);g.add(t);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.56,.05,8,24),mats.steel);ring.rotation.x=Math.PI/2;ring.position.set(o.x+x,o.y+.05,o.z+z);g.add(ring);const r2=ring.clone();r2.position.y=o.y+2.2;g.add(r2);tubes.push(t);}
+    const ts=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.4),sign('BANK TUBE',null,'#1d3557','#9fe3ff'));ts.position.set(o.x+.05,o.y+2.6,o.z+5);ts.rotation.y=Math.PI/2;g.add(ts);
+    // lights
+    for(const [x,z] of [[4,3],[10,3],[16,3],[4,6.5],[16,6.5],[5,10.5],[15,10.5],[10,14],[10,16.5]])bx(x-.6,H-.06,z-.3,x+.6,H,z+.3,mats.lamp,false);
+    world._grid=null;
+    return {o,g,boxes,gate,door,back,alarm,vg,cash,tubes,mats};
+  }
+  function L(x,y,z){const o=B.o;return {x:o.x+x,y:o.y+y,z:o.z+z};}
+  function local(){const o=B.o;return {x:ctrl.pos.x-o.x,y:ctrl.pos.y-o.y,z:ctrl.pos.z-o.z};}
+  function teleport(x,y,z,facing){try{if(vehicles.driving)vehicles.exit(true);}catch(_){}ctrl.reset({x,y:y+.05,z},facing||0);prev=ctrl.snapshot();rig.yaw=facing||0;rig.pivotInit=false;}
+  function tpLocal(x,z,f){const P=L(x,0,z);teleport(P.x,P.y,P.z,f);}
+  function setGate(open){st.gateOpen=open;const g=B.gate;g.me.visible=!open;const i=world.boxes.indexOf(g.b);if(open&&i>=0)world.boxes.splice(i,1);else if(!open&&i<0)world.boxes.push(g.b);world._grid=null;}
+  function say(p,t,col){try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},t,col||'#ffe9a8',{h:.2,life:2.2});}catch(_){}}
+  // tellers: cops out of uniform (no cap, shades or gear; a bank shirt)
+  function staffLook(p,i){
+    try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;p.gear='none';
+      const shirts=['#f4f1ea','#cfe3f2','#e9d6e8'];
+      p.root.traverse(o=>{if(!o.isMesh)return;if(!o.isSkinnedMesh){o.visible=false;return;}const c=o.userData.clothes;if(!c)return;
+        for(const m of [].concat(o.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set('#2a2622');else if(/pant/.test(c))m.color.set('#3a3d46');else{m.color.set(shirts[i%3]);m.map=null;m.needsUpdate=true;}}});
+    }catch(e){console.warn('GCA bank staff:',e);}
+  }
+  function clearPeople(){for(const p of [st.guard,...st.tellers])if(p)try{gcaPolice.removeGuard(p);}catch(_){}st.guard=null;st.tellers.length=0;}
+  function spawnPeople(){
+    clearPeople();
+    const gp=L(10,0,5.2);st.guard=gcaPolice.jailGuard(gp.x,B.o.y,gp.z,0);if(st.guard){st.guard.role='bankGuard';st.guard.walkTo=4;}
+    [3,7,15].forEach((x,i)=>{const P=L(x,0,10.4);const t=gcaPolice.jailGuard(P.x,B.o.y,P.z,Math.PI);if(t){t.role='teller';t.home=x;t.state='work';staffLook(t,i);st.tellers.push(t);}});
+  }
+  // ---- in and out
+  function enter(pl,how){
+    try{
+      if(builtFor!==world||!B){if(B){B.g.removeFromParent();for(const b of B.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}B=build();builtFor=world;}
+      st.in=true;st.bank=pl;st.outside={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};st.alarmed=false;st.busy=null;st.drawn=0;
+      const left=(robbed[pl.id]||-1e9)+480-now();st.looted=left>0;st.vaultOpen=st.looted;
+      B.vg.rotation.y=st.vaultOpen?-1.9:0;B.cash.visible=!st.looted;
+      setGate(false);spawnPeople();
+      try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}
+      if(how==='tube'){tube();tpLocal(2.2,10.6,Math.PI/2);hud.toast('THWOOMP! You shot through the bank tube into the back room. Don\'t let the tellers snitch!',4);}
+      else{tpLocal(10,1.2,0);hud.toast(st.looted?'Glitch City Savings & Loan. (The vault was just hit. Try again in '+Math.ceil(left/60)+' min.)':'Glitch City Savings & Loan. The guard has his eye on the lobby...',3.5);}
+      panel();return true;
+    }catch(e){console.warn('GCA bank:',e);st.in=false;return false;}
+  }
+  function leave(how){
+    if(!st.in)return;st.in=false;clearPeople();if(st.hudEl)st.hudEl.hidden=true;
+    const pl=st.bank;let P=st.outside;
+    if(how==='back'||how==='tube'){const k=kiosks[pl.id];if(k)P={x:k.x+Math.sin(k.f)*1.6,y:k.y,z:k.z+Math.cos(k.f)*1.6,f:k.f};}
+    teleport(P.x,P.y,P.z,P.f);
+    if(how==='back'&&st.loot){hud.toast(st.alarmed?'You got out the back with '+st.loot.toLocaleString()+' bucks. The cops are coming!':'Clean getaway! Nobody snitched: '+st.loot.toLocaleString()+' bucks.',3.5);}
+    st.loot=0;
+  }
+  function busted(){leave('front');try{gcaPolice.busted('guard');}catch(_){}}
+  // the bank tube: a whoosh and a flash
+  function tube(){
+    try{const C=sfx&&sfx.ctx;if(C){const n=C.createBuffer(1,C.sampleRate*.7,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);
+      const s=C.createBufferSource();s.buffer=n;const f=C.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(300,C.currentTime);f.frequency.exponentialRampToValueAtTime(3000,C.currentTime+.6);const gn=C.createGain();gn.gain.value=.5;s.connect(f);f.connect(gn);gn.connect(C.destination);s.start();}}catch(_){}
+    let el=document.getElementById('gca-tube-fx');if(!el){el=document.createElement('div');el.id='gca-tube-fx';el.style.cssText='position:fixed;inset:0;z-index:30;pointer-events:none;background:radial-gradient(circle,rgba(200,240,255,.0) 10%,rgba(160,220,255,.95) 70%);opacity:0;transition:opacity .45s';document.body.append(el);}
+    el.style.transition='none';el.style.opacity='1';requestAnimationFrame(()=>{el.style.transition='opacity .6s';el.style.opacity='0';});
+  }
+  // the drive-up tube kiosk outside a bank: at the corner of the building nearest where you first walked up
+  function kioskFor(pl){
+    if(kiosks[pl.id])return kiosks[pl.id];if(!pl.box)return null;
+    const b=pl.box,cs=[[b.min[0],b.min[2]],[b.max[0],b.min[2]],[b.min[0],b.max[2]],[b.max[0],b.max[2]]];let best=null,bd=1e9;
+    for(const [x,z] of cs){const d=Math.hypot(x-ctrl.pos.x,z-ctrl.pos.z);if(d<bd){bd=d;best=[x,z];}}
+    const cx=(b.min[0]+b.max[0])/2,cz=(b.min[2]+b.max[2])/2,f=Math.atan2(best[0]-cx,best[1]-cz),x=best[0]+Math.sin(f)*1.4,z=best[1]+Math.cos(f)*1.4;
+    const y=cityPedestrians.safe(x,z,pl.y+2);if(y===null)return null;
+    const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+    const tm=new THREE.MeshStandardMaterial({color:0xcfefff,transparent:true,opacity:.4,roughness:.05,depthWrite:false}),sm=new THREE.MeshStandardMaterial({color:0x9aa3ad,metalness:.8,roughness:.3});
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,3.2,20,1,true),tm);t.position.y=1.6;g.add(t);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.7,.75,.25,20),sm);base.position.y=.12;g.add(base);
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.7,.6,.3,20),sm);cap.position.y=3.3;g.add(cap);
+    const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,2.2,12),sm);pipe.rotation.z=Math.PI/2;pipe.position.set(0,3.2,0);pipe.rotation.y=f;g.add(pipe);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.4),sign('BANK TUBE',null,'#1d3557','#9fe3ff'));sg.position.set(Math.sin(f)*.72,2.2,Math.cos(f)*.72);sg.rotation.y=f;g.add(sg);
+    return kiosks[pl.id]={x,y,z,f,g};
+  }
+  // called from the bucks robbery code when you're at a bank
+  function outsideInteraction(pl){
+    const k=kioskFor(pl);
+    if(k&&Math.hypot(ctrl.pos.x-k.x,ctrl.pos.z-k.z)<2)return {label:'Smash yourself into the bank tube',run:()=>enter(pl,'tube')};
+    return {label:'Walk into the bank',run:()=>enter(pl,'door')};
+  }
+  // ---- inside: what E does
+  const gunOut=()=>typeof cityEquipped==='string'&&!!cityEquipped&&!!cityItems[cityEquipped]&&!!GCA_GUN[cityEquipped]&&!/grenade|charge/.test(cityEquipped);
+  const armed=()=>typeof cityEquipped==='string'&&!!cityEquipped;
+  const alive=p=>p&&!p.dead&&!p.rag&&cityPedestrians.people.includes(p);
+  function interaction(){
+    if(!st.in||!B||health.dead)return null;
+    const p=local(),near=(x,z,r)=>Math.hypot(p.x-x,p.z-z)<r;
+    if(st.busy)return null;
+    if(p.z<8){
+      if(near(10,.6,1.6))return {label:'Leave the bank',run:()=>leave('front')};
+      if(near(1.4,5,1.4))return {label:'Squeeze into the bank tube',run:()=>{
+        const g=st.guard;if(alive(g)&&sees(g,10)){say(g,'Hey! Get out of there!');hud.toast('The guard saw you. He throws you out.',2.4);try{gcaPolice.setWanted(Math.max(1,gcaPolice.level));}catch(_){}leave('front');return;}
+        tube();tpLocal(2.2,10.6,Math.PI/2);hud.toast('THWOOMP! You\'re in the back room. Don\'t let the tellers snitch!',3);}};
+      if(p.z>6.6&&p.x>1&&p.x<17){const t=st.tellers.find(q=>alive(q)&&Math.abs(q.home-p.x)<2&&q.state==='work');
+        if(t){if(gunOut()&&!alive(st.guard)&&!t.emptied)return {label:'Make the teller empty the drawer',run:()=>{t.emptied=true;const n=Math.round((400+Math.random()*500)/5)*5;try{gcaBucks.add(n,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}say(t,pick(["Don't shoot!","Take it, take it!"]));if(!st.alarmed){st.alarmed=true;try{gcaPolice.alarm('robbery',L(10,0,5),4);}catch(_){}}}};
+          return {label:'Talk to the teller',run:()=>say(t,pick(['Welcome to Glitch City Savings!','Next in line, please.','Our vault is the safest in town.','The bank tubes are for deposits only, sir.']))};}}
+      return null;
+    }
+    if(p.z<12.2){
+      if(near(19.4,10.6,1.5))return {label:st.loot?'Slip out the back door':'Leave by the back door',run:()=>leave('back')};
+      if(near(2.2,10.6,1.4))return {label:'Back into the bank tube',run:()=>{tube();leave('tube');}};
+      const t=st.tellers.find(q=>alive(q)&&q.state!=='quiet'&&Math.hypot(q.x-ctrl.pos.x,q.z-ctrl.pos.z)<2.2);
+      if(t)return {label:'Tell the teller to keep quiet',run:()=>hush(t)};
+      return null;
+    }
+    if(!st.vaultOpen&&near(10,15.2,1.8))return {label:'Crack the vault',run:()=>{st.busy={t:8,what:'vault'};hud.toast('Cracking the vault...',2);}};
+    if(st.vaultOpen&&!st.looted&&near(10,16,2.2))return {label:'Grab the cash',run:grab};
+    return null;
+  }
+  function hush(t){
+    if(armed()||Math.random()<.5){t.state='quiet';t.snitchT=0;say(t,pick(["OK! OK! I didn't see anything!","I'm not moving, I swear!","*hides under the desk*"]));}
+    else{say(t,pick(['Nice try!','Security!!']));t.snitchT=Math.min(t.snitchT||2.5,1);}
+    panel();
+  }
+  function grab(){
+    st.looted=true;robbed[st.bank.id]=now();B.cash.visible=false;
+    const n=Math.round((3000+Math.random()*5000)/50)*50;st.loot=n;
+    try{gcaBucks.add(n,{x:ctrl.pos.x,y:ctrl.pos.y+2,z:ctrl.pos.z});}catch(_){}
+    try{spellFx.text({x:ctrl.pos.x,y:ctrl.pos.y+2.2,z:ctrl.pos.z},'+'+n.toLocaleString(),'#7dff8a',{h:.3,life:2});}catch(_){}
+    hud.toast('You cleaned out the vault: '+n.toLocaleString()+' bucks! Get out the back door.',3);
+  }
+  function sees(g,range){const P=ctrl.pos,dx=P.x-g.x,dz=P.z-g.z,d=Math.hypot(dx,dz);if(d>range)return false;
+    const a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-g.yaw),Math.cos(Math.atan2(dx,dz)-g.yaw)));return a<1.25;}
+  function move(g,dt,x,z,sp){const T=L(x,0,z),dx=T.x-g.x,dz=T.z-g.z,d=Math.hypot(dx,dz);
+    const want=Math.atan2(dx,dz),dl=Math.atan2(Math.sin(want-g.yaw),Math.cos(want-g.yaw));g.yaw+=cl(dl,-dt*6,dt*6);
+    if(d<.2||Math.abs(dl)>1.2){gcaPolice.guardAnim(g,dt,false,0);return d<.2;}
+    const s=Math.min(d,sp*dt);g.x+=Math.sin(g.yaw)*s;g.z+=Math.cos(g.yaw)*s;g.y=B.o.y;gcaPolice.guardAnim(g,dt,true,sp);return false;}
+  function face(g,dt,yaw){g.yaw+=cl(Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw)),-dt*5,dt*5);gcaPolice.guardAnim(g,dt,false,0);}
+  function alarmNow(by){
+    if(st.alarmed)return;st.alarmed=true;
+    if(by)say(by,'*presses the alarm*','#ff8a80');
+    try{gcaPolice.alarm('robbery',L(10,0,5),4);}catch(_){}
+    hud.toast('A teller hit the alarm! The guard is coming and the cops are on their way!',3);setGate(true);
+    if(st.guard)st.guard.chase=true;
+  }
+  // ---- every frame
+  function tick(dt){
+    if(!st.in||!B)return;
+    if(health.dead){st.in=false;clearPeople();if(st.hudEl)st.hudEl.hidden=true;return;}
+    if(typeof gcaJail!=='undefined'&&gcaJail.inside){st.in=false;clearPeople();if(st.hudEl)st.hudEl.hidden=true;return;}
+    const p=local();
+    if(p.y<-4||p.y>8||p.x<-2||p.x>22||p.z<-2||p.z>19){tpLocal(10,1.2,0);return;}
+    if(st.busy){st.busy.t-=dt;if(Math.hypot(p.x-10,p.z-15.2)>2.4){st.busy=null;hud.toast('You stopped cracking the vault.',1.2);}
+      else if(st.busy.t<=0){st.busy=null;st.vaultOpen=true;hud.toast('The vault swings open!',2);}}
+    if(st.vaultOpen&&B.vg.rotation.y>-1.9)B.vg.rotation.y=Math.max(-1.9,B.vg.rotation.y-dt*1.2);
+    // the guard: walks the lobby; a gun out in the lobby = 5 stars and he comes to cuff you
+    const g=st.guard;
+    if(alive(g)){
+      const inLobby=p.z<8.1;
+      if(inLobby&&gunOut()&&!g.chase){g.chase=true;say(g,'DROP THE WEAPON!','#ff8a80');try{gcaPolice.setWanted(5);}catch(_){}hud.toast('The guard saw your gun! 5 stars!',2.6);if(!st.alarmed){st.alarmed=true;}}
+      if(g.chase){
+        const P=ctrl.pos,d=Math.hypot(P.x-g.x,P.z-g.z);
+        if(p.z>8.4&&!st.gateOpen){move(g,dt,18,7.6,2.2);}
+        else{const Lp=local();move(g,dt,Lp.x,Lp.z,3.4);if(d<1.3){say(g,'You\'re under arrest!','#9fd0ff');busted();return;}}
+      }else if(move(g,dt,g.walkTo,4.6,1.1)){g.walkTo=g.walkTo<10?16:4;}
+    }
+    // tellers: back to work; if you're behind the counter and one sees you, she goes for the alarm
+    for(const t of st.tellers){
+      if(!alive(t))continue;
+      const behind=p.z>8.7&&p.z<12.3;
+      if(t.state==='quiet'){t.y=B.o.y-.35;gcaPolice.guardAnim(t,dt,false,0);continue;}
+      if(t.state==='work'){t.y=B.o.y;face(t,dt,Math.PI);if(behind&&!st.alarmed&&(Math.hypot(ctrl.pos.x-t.x,ctrl.pos.z-t.z)<2.6||sees(t,8))){t.state='snitch';t.snitchT=4;say(t,pick(["Hey! You can't be back here!","Who are YOU?","Security!"]),'#ff8a80');panel();}}
+      else if(t.state==='snitch'){
+        if(st.alarmed){t.state='quiet';continue;}
+        t.snitchT-=dt;if(move(t,dt,10,11.4,1.6)||t.snitchT<=0){alarmNow(t);t.state='quiet';}
+      }
+    }
+    panel();
+  }
+  function panel(){
+    if(!st.hudEl){st.hudEl=document.createElement('div');st.hudEl.id='gca-bank';st.hudEl.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:22;background:rgba(14,18,30,.78);color:#fff;font:600 13px system-ui;padding:6px 14px;border-radius:10px;border:1px solid #f1d27a;text-align:center;pointer-events:none';document.body.append(st.hudEl);}
+    if(!st.in){st.hudEl.hidden=true;return;}st.hudEl.hidden=false;
+    const sn=st.tellers.filter(t=>alive(t)&&t.state==='snitch');
+    let s='🏦 BANK';
+    if(st.busy)s+=' · cracking the vault '+Math.ceil(st.busy.t)+'s';
+    else if(sn.length)s+=' · ⚠ a teller is going for the alarm! '+Math.max(0,sn[0].snitchT).toFixed(1)+'s. Stop her!';
+    else if(st.alarmed)s+=' · ALARM! Get out!';
+    else if(st.loot)s+=' · '+st.loot.toLocaleString()+' bucks: out the back door';
+    else if(local().z>8.7)s+=' · back room: crack the vault, and don\'t let anyone snitch';
+    else s+=' · the guard is watching the lobby';
+    if(st.hudEl.textContent!==s)st.hudEl.textContent=s;
+  }
+  return {enter,leave,tick,interaction,outsideInteraction,get inside(){return st.in;},st,get B(){return B;},kiosks,robbed};
+})();
+window.gcaBank=gcaBank;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -47457,6 +47716,7 @@ function renderFrame(dt) {
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
+  try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36

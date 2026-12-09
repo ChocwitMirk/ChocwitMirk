@@ -1,3 +1,13 @@
+## 2026-12-09 03:19 ET · Claude · GCA V1 v1.0.39: walk-in banks, bank tubes and the vault
+
+- Every bank's front door now takes you **inside**: Glitch City Savings & Loan, with a marble lobby, velvet ropes, four teller windows behind glass, a STAFF ONLY gate, the back room and the vault. Robbing a bank from the street is gone; you rob it from inside now.
+- A **security guard** (a cop) always walks the lobby. Pull a gun out in the lobby and he sees it: **5 stars at once**, and he comes to cuff you. If you shoot him first, you can make the tellers empty their drawers ($400 to $900 each), but you'll have the stars.
+- **Bank tubes:** there's a drive-up tube outside the corner of each bank, and one in the lobby. The lobby tube only works when the guard isn't looking; if he sees you, he throws you out with a star. Smash yourself in (E) and you shoot through to the back room.
+- **Snitches:** in the back, a teller who sees you, or who you walk right past, heads for the alarm, and you have about 4 seconds. Tell her to keep quiet (it always works with a weapon out, and half the time without) or knock her out. If one hits the alarm: 4 stars, the staff gate opens and the guard comes for you.
+- **The vault:** crack it (8 seconds), grab the cash ($3,000 to $8,000), and slip out the back door by the outside tube. If nobody snitched, it's a clean getaway with no stars. Each vault refills after 8 minutes.
+- A banner at the top shows what's going on: the guard, a teller going for the alarm, the vault, or "get out the back door".
+- Tested headless with these website files served locally: walking in, the guard and three tellers, a gun in the lobby giving 5 stars and the guard chasing, the tube into the back, a teller snitching and being hushed, cracking the vault, grabbing $3,600, and leaving by the back door. No console errors. Not tested: real play at full frame rate, the guard actually cuffing you, phones.
+- Rollback revision: `ec0cc1a`
 ## 2026-12-09 03:15 ET — Claude (outfit refit) — Looting Legends v0.7.208: Evil Knight base at the original model's shape
 
 - The Evil Knight base (fitted by Fred's Claude, M150) is the owner's EvilKnightAddon1 at one even scale like the Knight base: dark armour with the red tabard and jagged hems, boots at 0.94x. Owner-approved ("evil knight body looks good"). The Evil Knight helmet is being redone next (tighter round the face, lower on the body).
