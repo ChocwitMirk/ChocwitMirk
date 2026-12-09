@@ -319,7 +319,7 @@
   <div class="panel" style="text-align:left;font-size:13px;line-height:1.5">
     <h2 style="text-align:center">Credits</h2>
     <b>Baby Battle Central</b> — Chocwit Mirk Studios<br>
-    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios. Model created with Meshy – CC BY 4.0.<br><br>
+    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios. Model created with Meshy – CC BY 4.0.<br>Babies: Baby A shared on the Meshy community by Chocwit Mirk; all three babies repainted in toon colours by Chocwit Mirk Studios.<br><br>
     <b>Licensed models (CC BY 4.0)</b><br>
     “Shotgun” by Pieter Ferreira — <a href="https://sketchfab.com/3d-models/shotgun-120ea3daf7f844999f56caac1b4a1c84" target="_blank" rel="noopener">Sketchfab</a><br>
     “Cake”, “Candy” and “Cookies” by charalamboscharalambous8 — <a href="https://sketchfab.com/3d-models/cake-2a7fb109c3654e28860b8ca99c6f1fbd" target="_blank" rel="noopener">cake</a>, <a href="https://sketchfab.com/3d-models/candy-34bbb16e80dd4b768089b9b31d291aea" target="_blank" rel="noopener">candy</a>, <a href="https://sketchfab.com/3d-models/cookies-8b3696b48ff5404e88b60f127ffc7f22" target="_blank" rel="noopener">cookies</a> (Sketchfab)<br>
@@ -5320,7 +5320,7 @@ const Assets = {
     return new Promise((res, rej) => {
       if (window.BBC_ASSETS && window.BBC_ASSETS[name]) return res();
       const s = document.createElement('script');
-      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby796-crawl2' : '';
+      const version = ['baby_a', 'baby_b', 'explorer'].includes(name) ? '?v=baby1209-toon' : '';
       s.src = 'assets/models/' + name + '.js' + version;
       s.onload = () => (window.BBC_ASSETS && window.BBC_ASSETS[name]) ? res() : rej(new Error('empty ' + name));
       s.onerror = () => rej(new Error('missing ' + name));
@@ -10002,7 +10002,7 @@ function makeFistGeometryData(chub = 1) {
   return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), palm };
 }
 // skin and palm-side tones taken from each baby's own model texture, so your fists match the baby you picked
-const FP_SKIN_TONE = { baby_a: [0xd8b0a4, 0xe4bdb1], baby_b: [0x56392f, 0xc89a87], explorer: [0xf0b092, 0xf5c2a6] };
+const FP_SKIN_TONE = { baby_a: [0xd9a895, 0xedbca7], baby_b: [0x6d4a3b, 0xcca18e], explorer: [0xf1b397, 0xfec5ad] };
 const FPFists = {
   root: null, hands: [], side: 0, lastAct: null, lastT: 9, phase: 0,
   build() {
