@@ -1,3 +1,9 @@
+## 2026-12-08 23:55 ET — Claude (outfit refit) — Looting Legends v0.7.200: Ranger base outfit at the original model's shape
+
+- The Ranger's coat, trousers and boots (RangerAddon1, worn on the Paladin class) are fitted at one even scale, like the Sorcerer and Knight, so the coat keeps the owner's model shape. The high collar now covers the neck and upper chest (no skin in the V). The back of the coat hangs straighter below the belt. The trousers move with the legs. The owner's v0.7.190 forest green and charcoal colours are kept, and the grey and white leaf splotches on the coat are painted green (owner's ask). The cuffs and buckle are unchanged. Owner-approved ("yes").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_base.glb`; `index.html` version → 0.7.200 only.
+- Tested headless with these website files served locally: the Ranger base on the Paladin through 11 animations from several sides; no console errors. Not tested: real play, first person, with the hood and cloak on (they are unchanged).
+
 ## 2026-12-08 — Simply TechWorks v0.19 pricing demo
 - Updated trip minimum, printer example, membership, no-show policy and aligned booking estimates. No real transactions.
 - Rollback: `d081fcf35e5e8f6bf09a26a812b6f2ef3f5d0e97`. Static pricing consistency checks completed; browser testing pending.
