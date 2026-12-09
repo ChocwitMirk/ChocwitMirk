@@ -1,3 +1,7 @@
+## 2026-12-08 — Simply TechWorks v0.19 pricing demo
+- Updated trip minimum, printer example, membership, no-show policy and aligned booking estimates. No real transactions.
+- Rollback: `d081fcf35e5e8f6bf09a26a812b6f2ef3f5d0e97`. Static pricing consistency checks completed; browser testing pending.
+
 ## 2026-12-08 — Simply TechWorks v0.18
 - Integrated sample scheduling with guest booking and added fictional autofill and touch form improvements.
 - Rollback: `eb65656250b067a7e652fbfa5a2fb706c19dfcef`. Live v0.17 service selection verified; v0.18 JavaScript syntax checks pass. Mobile viewport testing pending.

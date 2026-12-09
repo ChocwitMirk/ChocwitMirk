@@ -1,3 +1,8 @@
+# v0.19 — 2026-12-08
+- Owner-approved $99 included trip minimum, $179 printer example, $199 annual membership, future eligible labor half-price, and 15-minute no-show policy ($50 refund/$49 retention in standard area).
+- Align homepage, pricing and booking estimates. Existing other sample prices retained; $99 services have no separate labor estimate. Demo only, no real membership enrollment or payments.
+- Rollback: d081fcf35e5e8f6bf09a26a812b6f2ef3f5d0e97.
+
 # v0.18 — 2026-12-08\n- Integrate sample availability directly into guest booking; exclude Sunday/Monday, past dates and same-tab reserved slots.\n- Add one-tap fictional customer details and touch-friendly form controls.\n- All bookings and payments remain simulated; no calendar or payment credentials added.\n- Verified v0.17 live service selection; v0.18 syntax checks performed before deployment.\n\n# v0.17 — 2026-12-08 — public static demo
 - Preserve full v0.13 website; replace server-dependent calendar with v0.16 browser-only preview.
 - Clarify fictional data and demo-only sign-in; session-scoped account data.

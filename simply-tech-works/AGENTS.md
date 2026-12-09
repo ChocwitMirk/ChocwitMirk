@@ -1,3 +1,3 @@
 # Simply TechWorks website handoff
-Current build: v0.18. Read CHANGELOG.md and README.txt before edits. Preserve prior builds and purple identity. One owner per file at a time; record changes and test results. Never present demo data as confirmed availability, payment, customer review, or completed job.
+Current build: v0.19. Read CHANGELOG.md and README.txt before edits. Preserve prior builds and purple identity. One owner per file at a time; record changes and test results. Never present demo data as confirmed availability, payment, customer review, or completed job.
 Production priorities: secure server-owned service catalog and pricing, real jurisdiction review and booking holds, verified Stripe events, Google Calendar only (no Gmail scopes), service order ID and technician app reconciliation. Inspect actual app source before integration. No secrets in frontend. Do not publish or charge without owner approval.
