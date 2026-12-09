@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.40</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.41</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33321,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.40';   // v1.0.40: paintball (was 1.0.39: walk-in banks)
+const VERSION = '1.0.41';   // v1.0.41: school, playground, the Hip Hugger (was 1.0.40: paintball)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41274,6 +41274,7 @@ function regrowPlants() {
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
+  { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
   { const hm = gcaHomes.interaction(); if (hm) return hm; }   // v1.0.36: houses and garages
   { const v = vehicles.interaction(ctrl.pos); if (v) return v; }   // GCA V1: get in / out of a car
@@ -45686,7 +45687,9 @@ const gcaPolice=(()=>{
   // v1.0.24: an alarm (a robbery): the police know at once; atLeast lifts the stars to that many
   function alarm(type,at,atLeast){if(!enabled||failed||!inCity()||health.dead||S.busted)return;commit(type,at,'reported');if(atLeast&&S.level<atLeast){S.heat=Math.max(S.heat,HEAT[atLeast]);setLevel(atLeast,'Robbery');}}
   const api={tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,startTicket,payTicket,   // v1.0.24
-    jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},   // v1.0.33
+    jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
+    figure(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them
+guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},   // v1.0.33
     toggleSiren,wearUniform,takeUniform,get uniform(){return uniform;},get playerSiren(){return playerSiren;},   // v1.0.26
     get enabled(){return enabled;},set enabled(v){enabled=!!v;if(!enabled){clearAll();sirenStop();}},
     get level(){return S.level;},state:S,cops,cruisers,T,CRIMES,
@@ -47524,6 +47527,296 @@ const gcaPaint=(()=>{
     startMatch,endMatch,stopSpot,st,get inMatch(){return !!st.match;},get color(){return cur();}};
 })();
 window.gcaPaint=gcaPaint;
+// ===== GCA V1 1.0.41 (owner: "a school and playground" (kids can't be shot) and "a Hip Hugger club on Kokomo island", tasteful)
+//  · Glitch City Elementary and its playground, by Foster Park. In the daytime kids play there: swings, the slide, the
+//    merry-go-round, tag. The kids aren't part of the street crowd, so nothing can hurt them: bullets, cars, fists and
+//    blasts go straight past. You can use the playground too: sit on a swing, go down the slide, ride the merry-go-round.
+//  · The Hip Hugger, a nightclub in the building that was the strip club. A $20 cover at the door, then: a dance floor with
+//    light-up tiles and a disco ball, a DJ (ask for a different track), a bar (a Glitch Fizz, no alcohol), and dancers in
+//    party outfits on the stage that you can tip. The music is made in the game.
+const gcaTown=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],now=()=>performance.now()/1000,rnd=(a,b)=>a+Math.random()*(b-a);
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  function canvasMat(w,h,draw,emis){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial(emis?{map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:emis}:{map:t});}
+  function textMat(text,sub,bg,fg,emis){return canvasMat(512,160,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(text,w/2,sub?62:h/2,w-20);if(sub){c.font='bold 28px sans-serif';c.fillText(sub,w/2,124,w-20);}},emis);}
+  function say(p,t,col){try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},t,col||'#ffe9a8',{h:.2,life:2});}catch(_){}}
+  function teleport(P,f){try{if(vehicles.driving)vehicles.exit(true);}catch(_){}try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}ctrl.reset({x:P.x,y:P.y+.05,z:P.z},f||0);prev=ctrl.snapshot();rig.yaw=f||0;rig.pivotInit=false;}
+  const bone=(p,re)=>{let b=null;p.model.traverse(o=>{if(!b&&o.isBone&&re.test(o.name))b=o;});return b;};
+  // a person who is not part of the street crowd (nothing in the game targets them), dressed in the given colours
+  function figure(x,y,z,yaw,o){
+    const p=gcaPolice.figure(x,y,z,yaw);if(!p)return null;
+    try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;
+      if(o.scale){p.root.scale.setScalar(o.scale);p.height*=o.scale;}
+      p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){q.visible=false;return;}const c=q.userData.clothes;if(!c)return;
+        for(const m of [].concat(q.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set(o.shoes||'#222');else if(/pant/.test(c)){m.color.set(o.pants||'#333');}else{m.color.set(o.shirt||'#fff');m.map=null;}
+          if(o.shine&&!/shoe/.test(c)){m.metalness=.55;m.roughness=.25;m.emissive=new THREE.Color(o.shine);m.emissiveIntensity=.25;}m.needsUpdate=true;}});
+      p.armL=bone(p,/^upper_arm\.?L$/);p.armR=bone(p,/^upper_arm\.?R$/);p.spine=bone(p,/^spine\.?00[12]$/);
+    }catch(e){console.warn('GCA figure:',e);}
+    return p;
+  }
+  const drop=p=>{try{gcaPolice.removeFigure(p);}catch(_){}};
+  // ---- a spot: a flat, empty, roadless rectangle (half sizes hx, hz) near (cx, cz)
+  function findLot(cx,cz,hx,hz,r0,r1){
+    const y0=cityPedestrians.safe(cx,cz,10);
+    // things already standing there (buildings aren't solid to the ground test, so check the map's objects too)
+    const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta,objs=((m&&m.libraryObjects)||[]).filter(o=>o.position&&!/^(Pavement|Road|Crossing)/i.test(o.name||''));
+    const blocked=(x,z)=>{for(const o of objs){const big=!/^(Tree|Street light|Traffic light|Parked car)/i.test(o.name||''),M=big?11:2.5;if(Math.abs(o.position[0]-x)<hx+M&&Math.abs(o.position[2]-z)<hz+M)return true;}
+      for(const c of vehicles.list)if(Math.abs(c.x-x)<hx+3&&Math.abs(c.z-z)<hz+3)return true;return false;};
+    for(let r=r0;r<=r1;r+=6)for(let k=0;k<24;k++){const a=k/24*Math.PI*2+r*.1,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;let ok=true,ys=[];
+      for(let i=-hx;i<=hx&&ok;i+=3)for(let j=-hz;j<=hz&&ok;j+=3){const px=x+i,pz=z+j;if(cityTraffic.roadAt(px,pz)){ok=false;break;}const y=cityPedestrians.safe(px,pz,(y0??2.4)+6);if(y===null){ok=false;break;}ys.push(y);}
+      if(ok&&ys.length&&Math.max(...ys)-Math.min(...ys)<.5&&!blocked(x,z))return {x,y:Math.max(...ys),z};}
+    return null;
+  }
+  // ===================== the school and playground =====================
+  const SC={built:null,builtFor:null,kids:[],ride:null,g:null,swings:[],slide:null,mgr:null,saw:null,lot:null,tries:0,nextTry:0,spin:0};
+  function buildSchool(){
+    const lot=findLot(1646,-108,14,15,26,400);if(!lot)return false;SC.lot=lot;
+    const g=new THREE.Group();g.name='gca school';g.position.set(lot.x,lot.y,lot.z);scene.add(g);SC.g=g;
+    const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{})),geo=new THREE.BoxGeometry(1,1,1);
+    const box=(x0,y0,z0,x1,y1,z1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.add(me);
+      if(solid){const b=world.addBox(lot.x+x0,lot.y+y0,lot.z+z0,lot.x+x1,lot.y+y1,lot.z+z1,{color:'none',tag:'school'});SC.boxes.push(b);}return me;};
+    SC.boxes=[];
+    // the school (north half): brick with rows of windows, a flat roof, the sign, a flagpole
+    const brick=canvasMat(256,128,(c,w,h)=>{c.fillStyle='#a0522d';c.fillRect(0,0,w,h);c.fillStyle='#8a4424';for(let y=0;y<h;y+=8)for(let x=(y/8%2)*8;x<w;x+=16)c.fillRect(x,y,15,1);for(let y=0;y<h;y+=8)c.fillRect(0,y,w,1);});
+    brick.map.wrapS=brick.map.wrapT=THREE.RepeatWrapping;brick.map.repeat.set(4,2);
+    box(-13,0,9,13,7.2,15,brick,true);box(-13.3,7.2,8.7,13.3,7.6,15.3,M(0x5a5f66),false);
+    const win=M(0x9fd3ff,{roughness:.1,metalness:.3,emissive:0x203040});
+    for(const y of [1.4,4.4])for(let x=-11;x<=11;x+=3.2)if(!(y<2&&Math.abs(x)<1.7))box(x-1,y,8.94,x+1,y+1.6,8.97,win,false);
+    box(-1.4,0,8.9,1.4,2.7,8.98,M(0xc62828),false);   // doors
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.1),textMat('GLITCH CITY ELEMENTARY',null,'#1d3557','#ffd23c'));sg.position.set(0,6.4,8.9);sg.rotation.y=Math.PI;g.add(sg);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,8,8),M(0xcfd4da,{metalness:.7}));pole.position.set(-9,4,6);g.add(pole);
+    const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),canvasMat(64,40,(c)=>{c.fillStyle='#7dff1f';c.fillRect(0,0,64,40);c.fillStyle='#ff3df0';c.fillRect(0,14,64,12);c.fillStyle='#fff';c.font='bold 12px sans-serif';c.fillText('GCE',20,25);}));
+    flag.material.side=THREE.DoubleSide;flag.position.set(-8.15,7.4,6);g.add(flag);SC.flag=flag;
+    // the playground (south half): rubber ground, a low fence
+    box(-11,-.02,-8,11,.04,7,M(0x2f8a6a,{roughness:.95}),false);
+    const fm=M(0xe8e8e8,{metalness:.4});for(const [x0,z0,x1,z1] of [[-11,-8,11,-7.9],[-11,-8,-10.9,7],[10.9,-8,11,7]])box(x0,.9,z0,x1,1,z1,fm,false);
+    for(let x=-11;x<=11;x+=2){box(x-.04,0,-8.04,x+.04,1,-7.96,fm,false);}
+    // swings
+    const red=M(0xe53935,{metalness:.3,roughness:.4}),yel=M(0xfdd835),blu=M(0x1e88e5,{metalness:.2,roughness:.4}),chain=M(0x9aa0a6,{metalness:.8});
+    const SX=-6,SZ=-3.5,TOP=2.6;
+    for(const x of [SX-3,SX+3])for(const dz of [-.7,.7]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.8,8),red);l.position.set(x,1.3,SZ+dz*.55);l.rotation.x=dz*.28;g.add(l);}
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,6.2,8),red);bar.rotation.z=Math.PI/2;bar.position.set(SX,TOP,SZ);g.add(bar);
+    SC.swings=[];for(const dx of [-1.8,0,1.8]){const piv=new THREE.Group();piv.position.set(SX+dx,TOP,SZ);g.add(piv);
+      for(const s of [-.22,.22]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,2,4),chain);r.position.set(s,-1,0);piv.add(r);}
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(.6,.06,.3),M(0x212121));seat.position.y=-2;piv.add(seat);
+      SC.swings.push({piv,x:SX+dx,z:SZ,ang:0,vel:0,who:null,ph:Math.random()*6});}
+    // slide: ladder up to a platform, a yellow chute down toward +z
+    const LX=5,LZ=-6;
+    for(const dx of [-.4,.4]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.3,6),blu);l.position.set(LX+dx,1.15,LZ);g.add(l);}
+    for(let y=.3;y<2.1;y+=.35)box(LX-.4,y,LZ-.03,LX+.4,y+.04,LZ+.03,blu,false);
+    box(LX-.6,2,LZ+.05,LX+.6,2.1,LZ+1.1,blu,false);for(const dx of [-.6,.6])box(LX+dx-.03,2.1,LZ+.05,LX+dx+.03,2.8,LZ+1.1,blu,false);
+    const chute=new THREE.Mesh(new THREE.BoxGeometry(.8,.06,4.2),yel);chute.position.set(LX,1.1,LZ+3);chute.rotation.x=Math.atan2(1.75,4)*1;g.add(chute);
+    for(const dx of [-.42,.42]){const w=new THREE.Mesh(new THREE.BoxGeometry(.05,.25,4.2),yel);w.position.set(LX+dx,1.22,LZ+3);w.rotation.x=chute.rotation.x;g.add(w);}
+    SC.slide={top:V(LX,2.12,LZ+.6),bot:V(LX,.35,LZ+5.1),ladder:V(LX,0,LZ-.6),who:null};
+    // merry-go-round
+    const mg=new THREE.Group();mg.position.set(-5,0,3.5);g.add(mg);
+    const disk=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.15,24),canvasMat(128,128,(c)=>{const cols=['#e53935','#fdd835','#1e88e5','#43a047'];for(let i=0;i<8;i++){c.fillStyle=cols[i%4];c.beginPath();c.moveTo(64,64);c.arc(64,64,64,i*Math.PI/4,(i+1)*Math.PI/4);c.fill();}}));disk.position.y=.3;mg.add(disk);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2,h=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.9,6),chain);h.position.set(Math.sin(a)*1.2,.75,Math.cos(a)*1.2);mg.add(h);
+      const t=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,6),chain);t.rotation.z=Math.PI/2;t.rotation.y=a;t.position.set(Math.sin(a)*.6,1.2,Math.cos(a)*.6);mg.add(t);}
+    SC.mgr={g:mg,x:-5,z:3.5,riders:[]};
+    // see-saw and sandbox
+    const saw=new THREE.Group();saw.position.set(3,0,3.5);g.add(saw);const fulc=new THREE.Mesh(new THREE.ConeGeometry(.3,.5,4),red);fulc.position.y=.25;saw.add(fulc);
+    const plank=new THREE.Mesh(new THREE.BoxGeometry(.3,.08,3.6),yel);plank.position.y=.52;saw.add(plank);SC.saw=plank;
+    box(6.5,0,2,9.5,.25,5,M(0x8d6e63),false);box(6.7,.2,2.2,9.3,.24,4.8,M(0xe8d39a),false);
+    world._grid=null;return true;
+  }
+  const P=(x,z)=>({x:SC.lot.x+x,y:SC.lot.y,z:SC.lot.z+z});
+  const KIDS=[['#ff7043','#1565c0'],['#ab47bc','#37474f'],['#26a69a','#5d4037'],['#ffee58','#283593'],['#ec407a','#455a64'],['#42a5f5','#3e2723'],['#9ccc65','#263238']];
+  const KID_LINES=["Tag, you're it!","Wheee!","Push me higher!","Last one to the slide is a rotten egg!","I'm the king of the castle!","Recess is the best!","Watch this!","You're too big for the swings!"];
+  function schoolOpen(){const h=(typeof sky!=='undefined'&&Number.isFinite(sky.hour))?sky.hour:(settings.data.hour??12);return h>=7.5&&h<17.5;}
+  function spawnKids(){
+    for(let i=0;i<7;i++){const q=P(rnd(-9,9),rnd(-6,6)),k=figure(q.x,SC.lot.y,q.z,Math.random()*6.28,{scale:.62,shirt:KIDS[i][0],pants:KIDS[i][1],shoes:'#fafafa'});
+      if(k){k.kid=true;k.act='run';k.goal=null;k.t=rnd(1,4);k.line=rnd(4,12);SC.kids.push(k);}}
+  }
+  function clearKids(){for(const k of SC.kids){free(k);drop(k);}SC.kids.length=0;}
+  function free(k){for(const s of SC.swings)if(s.who===k)s.who=null;if(SC.slide.who===k)SC.slide.who=null;const i=SC.mgr.riders.indexOf(k);if(i>=0)SC.mgr.riders.splice(i,1);}
+  function kidMove(k,dt,tx,tz,sp){const dx=tx-k.x,dz=tz-k.z,d=Math.hypot(dx,dz);const want=Math.atan2(dx,dz);k.yaw+=cl(Math.atan2(Math.sin(want-k.yaw),Math.cos(want-k.yaw)),-dt*7,dt*7);
+    if(d<.25){gcaPolice.guardAnim(k,dt,false,0);return true;}const s=Math.min(d,sp*dt);k.x+=Math.sin(k.yaw)*s;k.z+=Math.cos(k.yaw)*s;k.y=SC.lot.y;gcaPolice.guardAnim(k,dt,true,sp*1.4);return false;}
+  function kidsTick(dt){
+    const pl={x:ctrl.pos.x,z:ctrl.pos.z};
+    for(const k of SC.kids){
+      k.t-=dt;k.line-=dt;
+      if(k.line<=0){k.line=rnd(6,16);if(Math.hypot(k.x-pl.x,k.z-pl.z)<14)say(k,pick(KID_LINES),'#fff59d');}
+      if(k.t<=0&&k.act!=='slide'){free(k);k.t=rnd(5,11);const r=Math.random();
+        const sw=SC.swings.find(s=>!s.who);
+        if(r<.3&&sw){k.act='toSwing';k.sw=sw;sw.who=k;}else if(r<.5&&!SC.slide.who){k.act='toSlide';SC.slide.who=k;}else if(r<.7){k.act='toMgr';}else{k.act='run';k.goal=null;}}
+      const L=k.root.position;
+      if(k.act==='run'){if(!k.goal||kidMove(k,dt,k.goal.x,k.goal.z,2.6)){const q=P(rnd(-9.5,9.5),rnd(-7,6));k.goal=q;}}
+      else if(k.act==='toSwing'){const s=k.sw,T=P(s.x,s.z+.1);if(kidMove(k,dt,T.x,T.z,2.4)){k.act='swing';}}
+      else if(k.act==='swing'){const s=k.sw;s.vel+=(-Math.sin(s.ang)*9.8/2-s.vel*.05)*dt;if(Math.abs(s.ang)<.05)s.vel+=Math.sign(s.vel||1)*.6*dt*10;s.ang=cl(s.ang+s.vel*dt,-1,1);
+        const W=P(s.x,s.z),y=SC.lot.y+2.6-Math.cos(s.ang)*2+.02;k.x=W.x;k.z=W.z+Math.sin(s.ang)*2;k.y=y-.45;k.yaw=0;gcaPolice.guardAnim(k,dt,false,0);if(k.legs!==false){}}
+      else if(k.act==='toSlide'){const T=P(SC.slide.ladder.x,SC.slide.ladder.z);if(kidMove(k,dt,T.x,T.z,2.4)){k.act='slide';k.u=0;}}
+      else if(k.act==='slide'){k.u+=dt;const s=SC.slide;if(k.u<1.2){const t=k.u/1.2;k.x=SC.lot.x+s.ladder.x;k.z=SC.lot.z+s.ladder.z+t*.5;k.y=SC.lot.y+t*2.1;k.yaw=0;gcaPolice.guardAnim(k,dt,true,1);}
+        else{const t=Math.min(1,(k.u-1.2)/1.1);const a=s.top.clone().lerp(s.bot,t);k.x=SC.lot.x+a.x;k.y=SC.lot.y+a.y-.1;k.z=SC.lot.z+a.z;k.yaw=0;gcaPolice.guardAnim(k,dt,false,0);
+          if(t>=1){k.act='run';k.goal=null;k.t=rnd(2,5);s.who=null;k.y=SC.lot.y;if(Math.random()<.5)say(k,'Again!','#fff59d');}}}
+      else if(k.act==='toMgr'){const m=SC.mgr,T=P(m.x+Math.sin(k.yaw+1)*1.9,m.z+Math.cos(k.yaw+1)*1.9);if(kidMove(k,dt,T.x,T.z,2.4)){k.act='mgr';k.a=Math.atan2(k.x-P(m.x,m.z).x,k.z-P(m.x,m.z).z);m.riders.push(k);}}
+      else if(k.act==='mgr'){const m=SC.mgr,c=P(m.x,m.z);k.a+=SC.spin*dt;k.x=c.x+Math.sin(k.a)*1.25;k.z=c.z+Math.cos(k.a)*1.25;k.y=SC.lot.y+.38;k.yaw=k.a+Math.PI/2;gcaPolice.guardAnim(k,dt,false,0);}
+      L.set(k.x,k.y,k.z);k.root.rotation.y=k.yaw;
+    }
+  }
+  // the player on the playground
+  function ride(kind,data){SC.ride={kind,u:0,...data};if(kind==='mgr')SC.mgr.riders.push('you');hud.toast(kind==='swing'?'Swinging! Press E to get off.':kind==='mgr'?'Hold on! Press E to get off.':'Wheee!',1.6);}
+  function endRide(){const r=SC.ride;if(!r)return;SC.ride=null;if(r.kind==='swing')r.sw.who=null;if(r.kind==='slide')SC.slide.who=null;const i=SC.mgr.riders.indexOf('you');if(i>=0)SC.mgr.riders.splice(i,1);
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;prev=ctrl.snapshot();}
+  function rideTick(dt){
+    const r=SC.ride;if(!r)return;r.u+=dt;health.stunUntil=Math.max(health.stunUntil||0,now()+.15);
+    let pos=null,f=ctrl.facing;
+    if(r.kind==='swing'){const s=r.sw;s.vel+=(-Math.sin(s.ang)*4.9-s.vel*.04)*dt;if(Math.abs(s.ang)<.06)s.vel+=Math.sign(s.vel||1)*6*dt;s.ang=cl(s.ang+s.vel*dt,-1.05,1.05);
+      const W=P(s.x,s.z);pos={x:W.x,y:SC.lot.y+2.6-Math.cos(s.ang)*2-.55,z:W.z+Math.sin(s.ang)*2};f=0;}
+    else if(r.kind==='slide'){const s=SC.slide;if(r.u<1){pos={x:SC.lot.x+s.ladder.x,y:SC.lot.y+r.u*2.1,z:SC.lot.z+s.ladder.z+r.u*.5};f=0;}
+      else{const t=Math.min(1,(r.u-1)/.9),a=s.top.clone().lerp(s.bot,t);pos={x:SC.lot.x+a.x,y:SC.lot.y+a.y-.05,z:SC.lot.z+a.z};f=0;if(t>=1){endRide();ctrl.vel.z=3;return;}}}
+    else if(r.kind==='mgr'){const c=P(SC.mgr.x,SC.mgr.z);r.a=(r.a??Math.atan2(ctrl.pos.x-c.x,ctrl.pos.z-c.z))+SC.spin*dt;pos={x:c.x+Math.sin(r.a)*1.3,y:SC.lot.y+.38,z:c.z+Math.cos(r.a)*1.3};f=r.a+Math.PI/2;}
+    if(pos){ctrl.pos.x=pos.x;ctrl.pos.y=pos.y;ctrl.pos.z=pos.z;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.facing=f;ctrl.grounded=true;}
+  }
+  function schoolInteraction(){
+    if(!SC.lot)return null;const lp={x:ctrl.pos.x-SC.lot.x,z:ctrl.pos.z-SC.lot.z};
+    if(SC.ride)return {label:SC.ride.kind==='slide'?'Wheee!':'Get off',run:()=>{if(SC.ride&&SC.ride.kind!=='slide')endRide();}};
+    if(Math.abs(lp.x)>12||lp.z<-9||lp.z>9.5||vehicles.driving)return null;
+    if(Math.abs(lp.x-0)<1.6&&Math.abs(lp.z-8.4)<1)return {label:'Read the school sign',run:()=>hud.toast(schoolOpen()?'Glitch City Elementary. Recess is on! (Grown-ups: please play nice.)':'Glitch City Elementary. School\'s out for the day. The playground is open to everyone.',3)};
+    for(const s of SC.swings)if(!s.who&&Math.hypot(lp.x-s.x,lp.z-s.z)<1.1)return {label:'Sit on the swing',run:()=>{s.who='you';s.ang=0;s.vel=1.2;ride('swing',{sw:s});}};
+    const sl=SC.slide;if(!sl.who&&Math.hypot(lp.x-sl.ladder.x,lp.z-sl.ladder.z)<1.3)return {label:'Go down the slide',run:()=>{sl.who='you';ride('slide',{});}};
+    if(Math.hypot(lp.x-SC.mgr.x,lp.z-SC.mgr.z)<2.4)return {label:'Ride the merry-go-round',run:()=>ride('mgr',{})};
+    return null;
+  }
+  function schoolTick(dt){
+    if(!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(SC.builtFor!==world){if(now()<SC.nextTry||SC.tries>5)return;SC.tries++;SC.nextTry=now()+3;
+      if(SC.g){SC.g.removeFromParent();for(const b of SC.boxes||[]){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}clearKids();
+      if(!buildSchool())return;SC.builtFor=world;}
+    const d=Math.hypot(ctrl.pos.x-SC.lot.x,ctrl.pos.z-SC.lot.z);
+    // spin the merry-go-round (faster with riders) and sway the flag
+    SC.spin=SC.mgr.riders.length?2.2:Math.max(0,SC.spin-dt*.4);SC.mgr.g.rotation.y+=SC.spin*dt;
+    SC.flag.rotation.y=Math.sin(now()*2)*.15;SC.saw.rotation.x=Math.sin(now()*1.6)*.22*(SC.kids.length?1:0);
+    for(const s of SC.swings){if(!s.who){s.vel+=(-Math.sin(s.ang)*4.9-s.vel*.6)*dt;s.ang+=s.vel*dt;}s.piv.rotation.x=s.ang;}
+    const want=schoolOpen()&&d<120;
+    if(want&&!SC.kids.length&&gcaPolice.figure)spawnKids();
+    if(!want&&SC.kids.length)clearKids();
+    if(SC.kids.length)kidsTick(dt);
+    rideTick(dt);
+  }
+  // ===================== the Hip Hugger =====================
+  const CB={inside:false,B:null,builtFor:null,door:null,doorFor:null,people:[],beat:null,track:0,tileT:0,drinkT:0};
+  const CLUB={x:1595,z:-539};
+  function clubDoor(){
+    if(CB.door&&CB.doorFor===world)return CB.door;CB.doorFor=world;CB.door=null;
+    const y0=cityPedestrians.safe(CLUB.x+20,CLUB.z,12)??2.33;let best=null;
+    // the building's walls: rays from 25 m out toward the middle; the door goes just outside the wall that faces a road
+    const rc=new THREE.Raycaster();
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);rc.set(V(CLUB.x+dx*25,y0+1.4,CLUB.z+dz*25),V(-dx,0,-dz));rc.far=25;
+      const h=rc.intersectObject(areaGroup,true).find(q=>q.object.visible&&q.object.isMesh&&!q.object.isSkinnedMesh);if(!h)continue;
+      const r=Math.hypot(h.point.x-CLUB.x,h.point.z-CLUB.z);if(r>22||r<2)continue;
+      const x=h.point.x+dx*1.4,z=h.point.z+dz*1.4,y=cityPedestrians.safe(x,z,y0+1.2);if(y===null||Math.abs(y-y0)>.8)continue;
+      let road=99;for(let q=0;q<16;q++)if(cityTraffic.roadAt(x+dx*q,z+dz*q)){road=q;break;}
+      if(!best||road<best.score)best={x,y,z,a,score:road};}
+    if(!best)return null;CB.door=best;
+    const g=new THREE.Group();g.position.set(best.x,best.y,best.z);g.rotation.y=best.a;scene.add(g);
+    const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.05),textMat('HIP HUGGER','NIGHTCLUB · 21+','#12001f','#ff4fd8',1));sign.position.set(0,3.4,-.3);g.add(sign);
+    const back=sign.clone();back.rotation.y=Math.PI;back.position.z=-.32;g.add(back);
+    for(const s of [-1.7,1.7]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.4,8),new THREE.MeshStandardMaterial({color:0x222}));p.position.set(s,1.7,-.3);g.add(p);}
+    const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.3,32),new THREE.MeshBasicMaterial({color:0xff4fd8,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;g.add(ring);
+    const rope=new THREE.Mesh(new THREE.BoxGeometry(2.2,.05,.05),new THREE.MeshStandardMaterial({color:0x8b1e2b}));rope.position.set(0,.9,.9);g.add(rope);
+    for(const s of [-1.1,1.1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.95,8),new THREE.MeshStandardMaterial({color:0xd8b04a,metalness:.7}));p.position.set(s,.47,.9);g.add(p);}
+    CB.doorG=g;return best;
+  }
+  function CO(){const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)-70,y:380,z:Math.round(s.z)+70};}
+  function buildClub(){
+    if(CB.B){CB.B.g.removeFromParent();for(const b of CB.B.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
+    const o=CO(),g=new THREE.Group();g.name='gca club';scene.add(g);const boxes=[],geo=new THREE.BoxGeometry(1,1,1);
+    const M=(c,x)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},x||{}));
+    const bx=(x0,y0,z0,x1,y1,z1,m,solid=true)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set(o.x+(x0+x1)/2,o.y+(y0+y1)/2,o.z+(z0+z1)/2);g.add(me);
+      if(solid)boxes.push(world.addBox(o.x+x0,o.y+y0,o.z+z0,o.x+x1,o.y+y1,o.z+z1,{color:'none',tag:'club'}));return me;};
+    const H=5,wall=M(0x1a1024),floor=M(0x0d0d12,{roughness:.3,metalness:.3}),neonP=M(0xff4fd8,{emissive:0xff4fd8,emissiveIntensity:1.2}),neonB=M(0x29e0ff,{emissive:0x29e0ff,emissiveIntensity:1.2});
+    bx(-1,-.5,-1,23,0,17,floor);bx(-1,H,-1,23,H+.4,17,M(0x08080c));
+    bx(-1,0,-1,23,H,0,wall);bx(-1,0,16,23,H,17,wall);bx(-1,0,0,0,H,16,wall);bx(22,0,0,23,H,16,wall);
+    for(const [m,y] of [[neonP,3.6],[neonB,3.9]]){bx(.02,y,0,.06,y+.06,16,m,false);bx(21.94,y,0,21.98,y+.06,16,m,false);bx(0,y,15.94,22,y+.06,15.98,m,false);}
+    bx(9.6,0,.02,12.4,2.6,.1,M(0x2e7d32,{emissive:0x1b5e20,emissiveIntensity:.6}),false);
+    const sgn=new THREE.Mesh(new THREE.PlaneGeometry(6,1.6),textMat('HIP HUGGER',null,'#12001f','#ff4fd8',1.2));sgn.position.set(o.x+11,o.y+4.1,o.z+15.9);sgn.rotation.y=Math.PI;g.add(sgn);
+    // stage (north) with a light-up front edge, no poles: a dance stage
+    bx(5,0,12,17,.7,16,M(0x2a1840,{roughness:.3,metalness:.4}));bx(5,.7,11.96,17,.74,12.02,neonP,false);
+    // dance floor tiles
+    const tiles=[];for(let i=0;i<5;i++)for(let j=0;j<4;j++){const m=new THREE.MeshStandardMaterial({color:0x111111,emissive:0xff00ff,emissiveIntensity:.6,roughness:.2});tiles.push(bx(6+i*2,0,3+j*2,8+i*2-.05,.03,5+j*2-.05,m,false));}
+    // bar (west) with glowing bottles
+    bx(1.8,0,3,2.6,1.1,12,M(0x3b2416));bx(1.7,1.1,2.9,2.7,1.16,12.1,M(0x111,{metalness:.6,roughness:.2}),false);
+    for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.32,8),M([0x29e0ff,0xff4fd8,0x7dff1f,0xffd23c][i%4],{emissive:[0x29e0ff,0xff4fd8,0x7dff1f,0xffd23c][i%4],emissiveIntensity:.8,transparent:true,opacity:.8}));b.position.set(o.x+.25,o.y+1.5+(i%2)*.5,o.z+3.5+Math.floor(i/2)*1.2);g.add(b);}
+    bx(0,1.35,3,.4,1.4,12,M(0x444),false);bx(0,1.85,3,.4,1.9,12,M(0x444),false);
+    // DJ booth (east)
+    bx(19,0,6,20.2,1.1,10,M(0x222,{metalness:.5}));for(const z of [7,9]){const d=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.04,20),M(0x111,{metalness:.6}));d.position.set(o.x+19.6,o.y+1.13,o.z+z);g.add(d);}
+    bx(19.02,.2,6,19.06,.9,10,neonB,false);
+    // couches (south-east)
+    const velvet=M(0x5e1a8a,{roughness:.9});bx(15,0,.6,21,.45,1.6,velvet);bx(15,.45,.6,21,1,.9,velvet);bx(20.2,0,.6,21.4,.45,4,velvet);
+    // disco ball and light beams
+    const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,1),M(0xffffff,{metalness:1,roughness:.1,flatShading:true}));ball.position.set(o.x+11,o.y+4.3,o.z+7);g.add(ball);
+    const beams=[];for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.9,4.3,12,1,true),new THREE.MeshBasicMaterial({color:[0xff4fd8,0x29e0ff,0x7dff1f][i%3],transparent:true,opacity:.12,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+      c.position.set(o.x+11,o.y+2.15,o.z+7);g.add(c);beams.push(c);}
+    world._grid=null;
+    CB.B={o,g,boxes,tiles,ball,beams};CB.builtFor=world;
+  }
+  const CL=(x,y,z)=>({x:CB.B.o.x+x,y:CB.B.o.y+y,z:CB.B.o.z+z});
+  const OUTFITS=[{shirt:'#ff4fd8',pants:'#ff4fd8',shine:0xff4fd8},{shirt:'#29e0ff',pants:'#1b1b2f',shine:0x29e0ff},{shirt:'#ffd23c',pants:'#ffd23c',shine:0xffb300}];
+  function clubPeople(){
+    for(const p of CB.people)drop(p);CB.people.length=0;
+    OUTFITS.forEach((o,i)=>{const q=CL(8+i*3,.7,14);const p=figure(q.x,q.y,q.z,Math.PI,{...o,shoes:'#111'});if(p){p.role='dancer';p.ph=i*1.3;p.baseY=q.y;CB.people.push(p);}});
+    const dj=CL(20.6,0,8),d=figure(dj.x,dj.y,dj.z,-Math.PI/2,{shirt:'#111',pants:'#222'});if(d){d.role='dj';d.ph=0;CB.people.push(d);}
+    const bt=CL(1,0,7.5),b=figure(bt.x,bt.y,bt.z,Math.PI/2,{shirt:'#fafafa',pants:'#111'});if(b){b.role='bar';CB.people.push(b);}
+    for(let i=0;i<5;i++){const q=CL(rnd(7,15),0,rnd(4,10));const p=figure(q.x,q.y,q.z,Math.random()*6.28,{shirt:pick(['#e53935','#43a047','#fb8c00','#8e24aa','#3949ab','#00897b']),pants:pick(['#263238','#3e2723','#1a237e'])});if(p){p.role='floor';p.ph=Math.random()*6;p.baseY=q.y;CB.people.push(p);}}
+  }
+  function enterClub(){
+    if(!inv.spendGold(20)){hud.toast('The bouncer: "Cover is 20 bucks, pal."',2.2);return;}
+    try{if(CB.builtFor!==world||!CB.B)buildClub();clubPeople();CB.inside=true;CB.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};
+      teleport(CL(11,0,1.3),0);beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the left, DJ on the right. Tip the dancers at the stage.',4);}catch(e){console.warn('GCA club:',e);CB.inside=false;}
+  }
+  function leaveClub(){CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
+  // the music: a little four-on-the-floor loop made with WebAudio
+  const TRACKS=[{bpm:124,bass:[55,55,65.4,49]},{bpm:118,bass:[61.7,61.7,73.4,55]},{bpm:128,bass:[49,58.3,65.4,43.7]}];
+  function beat(on){
+    const C=sfx&&sfx.ctx;if(!C)return;
+    if(!on){if(CB.beat){clearInterval(CB.beat.iv);try{CB.beat.g.gain.setTargetAtTime(0,C.currentTime,.1);}catch(_){}CB.beat=null;}return;}
+    if(CB.beat)return;const g=C.createGain();g.gain.value=.35*Math.max(0,Math.min(1,settings.data.sfxVolume??.8));g.connect(C.destination);
+    let next=C.currentTime+.1,n=0;
+    const kick=t=>{const o=C.createOscillator(),e=C.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);e.gain.setValueAtTime(.9,t);e.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(e);e.connect(g);o.start(t);o.stop(t+.3);};
+    const hat=t=>{const b=C.createBuffer(1,C.sampleRate*.04,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=C.createBufferSource();s.buffer=b;const f=C.createBiquadFilter();f.type='highpass';f.frequency.value=7000;const e=C.createGain();e.gain.setValueAtTime(.25,t);e.gain.exponentialRampToValueAtTime(.001,t+.04);s.connect(f);f.connect(e);e.connect(g);s.start(t);};
+    const bass=(t,fq,len)=>{const o=C.createOscillator(),f=C.createBiquadFilter(),e=C.createGain();o.type='sawtooth';o.frequency.value=fq;f.type='lowpass';f.frequency.value=380;e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.35,t+.01);e.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(f);f.connect(e);e.connect(g);o.start(t);o.stop(t+len+.02);};
+    const iv=setInterval(()=>{const T=TRACKS[CB.track%TRACKS.length],q=60/T.bpm/2;while(next<C.currentTime+.25){if(n%2===0)kick(next);else hat(next);if(n%2===1)bass(next,T.bass[Math.floor(n/8)%4]*2,q*.9);next+=q;n++;}},60);
+    CB.beat={iv,g};
+  }
+  function clubInteraction(){
+    if(!CB.inside){
+      if(vehicles.driving||health.dead)return null;const d=clubDoor();if(!d||Math.hypot(ctrl.pos.x-d.x,ctrl.pos.z-d.z)>2||Math.abs(ctrl.pos.y-d.y)>3)return null;
+      return {label:'Go into the Hip Hugger ($20 cover)',run:enterClub};
+    }
+    const o=CB.B.o,lp={x:ctrl.pos.x-o.x,z:ctrl.pos.z-o.z};
+    if(Math.hypot(lp.x-11,lp.z-.8)<1.6)return {label:'Leave the club',run:leaveClub};
+    if(lp.x<3.6&&lp.z>3&&lp.z<12)return {label:'Buy a Glitch Fizz ($5)',run:()=>{if(!inv.spendGold(5)){hud.toast('Five bucks for a Fizz.',1.6);return;}const b=CB.people.find(p=>p.role==='bar');if(b)say(b,pick(['One Glitch Fizz, coming up!','Extra fizzy.','On the house... just kidding, $5.']));CB.drinkT=12;hud.toast('A Glitch Fizz: neon green and very bubbly. (No alcohol.)',2.2);}};
+    if(lp.x>17.5&&lp.z>5&&lp.z<11)return {label:'Ask the DJ for another track',run:()=>{CB.track++;const d=CB.people.find(p=>p.role==='dj');if(d)say(d,pick(['Turning it up!','This one\'s a banger.','Request taken!']));beat(false);beat(true);}};
+    if(lp.z>10.2&&lp.z<12&&lp.x>5&&lp.x<17)return {label:'Tip the dancers ($10)',run:()=>{if(!inv.spendGold(10)){hud.toast('You need $10 to tip.',1.6);return;}
+      const ds=CB.people.filter(p=>p.role==='dancer'),d=ds.sort((a,b)=>Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z)-Math.hypot(b.x-ctrl.pos.x,b.z-ctrl.pos.z))[0];
+      if(d){say(d,pick(['Thank you!','You\'re sweet!','Love this song!','Woo!']),'#ff9ff3');d.spin=1.2;}
+      for(let i=0;i<4;i++)setTimeout(()=>{try{spellFx.text({x:ctrl.pos.x+rnd(-.6,.6),y:ctrl.pos.y+1.6+rnd(0,.8),z:ctrl.pos.z+.8},'$','#7dff8a',{h:.25,life:1.3});}catch(_){}},i*120);}};
+    return null;
+  }
+  function clubTick(dt){
+    if(!CB.inside||!CB.B)return;
+    if(health.dead){CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;return;}
+    const t=now(),T=TRACKS[CB.track%TRACKS.length],bp=t*T.bpm/60*Math.PI;
+    const lp={x:ctrl.pos.x-CB.B.o.x,y:ctrl.pos.y-CB.B.o.y,z:ctrl.pos.z-CB.B.o.z};if(lp.y<-4||lp.y>8||lp.x<-2||lp.x>24||lp.z<-2||lp.z>18)teleport(CL(11,0,1.3),0);
+    CB.B.ball.rotation.y+=dt*.8;CB.B.beams.forEach((c,i)=>{const a=t*.7+i*1.05;c.rotation.set(Math.sin(a)*.6,0,Math.cos(a*1.3)*.6);});
+    CB.tileT-=dt;if(CB.tileT<=0){CB.tileT=60/T.bpm;const cols=[0xff00ff,0x00e5ff,0x76ff03,0xffea00,0xff3d00,0x651fff];for(const m of CB.B.tiles){m.material.emissive.setHex(pick(cols));m.material.emissiveIntensity=Math.random()<.3?.15:.8;}}
+    for(const p of CB.people){
+      gcaPolice.guardAnim(p,dt,false,0);
+      if(p.role==='dancer'||p.role==='floor'){const ph=bp+p.ph,amp=p.role==='dancer'?1:.7;
+        p.root.position.y=p.baseY+Math.abs(Math.sin(ph))*.08*amp;if(p.spin>0){p.spin-=dt;p.root.rotation.y+=dt*8;}else p.root.rotation.y=(p.role==='dancer'?Math.PI:p.yaw)+Math.sin(ph*.5)*.5*amp;
+        if(p.armL)p.armL.rotation.z+=(-1.2-Math.sin(ph)*.6)*amp;if(p.armR)p.armR.rotation.z+=(1.2+Math.sin(ph+1)*.6)*amp;if(p.spine)p.spine.rotation.z+=Math.sin(ph)*.18*amp;}
+      else if(p.role==='dj'){if(p.armR)p.armR.rotation.x+=-.8+Math.sin(bp*2)*.15;p.root.position.y=p.y+Math.abs(Math.sin(bp))*.03;}
+    }
+    if(CB.drinkT>0){CB.drinkT-=dt;}
+  }
+  return {
+    tick(dt){try{schoolTick(dt);}catch(e){console.warn('GCA school:',e);}try{clubTick(dt);if(!CB.inside&&hud.started&&world&&world.gcaRoads&&world.gcaRoads.length&&CB.doorFor!==world)clubDoor();}catch(e){console.warn('GCA club:',e);}},
+    interaction(){return (CB.inside?clubInteraction():null)||schoolInteraction()||clubInteraction();},
+    get inClub(){return CB.inside;},SC,CB,enterClub,leaveClub,clubDoor,endRide};
+})();
+window.gcaTown=gcaTown;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -47988,6 +48281,7 @@ function renderFrame(dt) {
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
+  try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
