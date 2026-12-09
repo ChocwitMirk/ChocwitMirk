@@ -1,0 +1,41 @@
+{
+  "_how": "Put MP3s in assets/radio/<station id>/ and list them in that station's tracks, e.g. \"glitch/my-song.mp3\" or {\"file\":\"glitch/my-song.mp3\",\"title\":\"My Song\",\"artist\":\"Me\"}. Stations can be renamed, added or removed.",
+  "stations": [
+    {
+      "id": "glitch",
+      "name": "Glitch FM",
+      "tag": "Pop & party hits",
+      "tracks": []
+    },
+    {
+      "id": "kokomo",
+      "name": "Kokomo Waves",
+      "tag": "Island, reggae & surf",
+      "tracks": []
+    },
+    {
+      "id": "backalley",
+      "name": "Back Alley Beats",
+      "tag": "Hip hop & rap",
+      "tracks": []
+    },
+    {
+      "id": "rustbelt",
+      "name": "Rust Belt Rock",
+      "tag": "Rock & metal",
+      "tracks": []
+    },
+    {
+      "id": "neon",
+      "name": "Neon Night Drive",
+      "tag": "Synthwave & electronic",
+      "tracks": []
+    },
+    {
+      "id": "country",
+      "name": "Dusty Roads Country",
+      "tag": "Country",
+      "tracks": []
+    }
+  ]
+}
