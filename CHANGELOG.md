@@ -65,6 +65,14 @@
 
 # Changelog
 
+## 2026-12-09 02:06 ET · Claude · GCA V1 v1.0.34: car radio stations (waiting for songs)
+
+- Every car has a radio. Getting in tunes to your last station partway through a song, like real radio. **.** and **,** change station; on a phone, tap the station banner. "Radio off" is in the list too. A banner at the top shows the station and song. Static plays between stations.
+- Six stations to start: Glitch FM (pop and party), Kokomo Waves (island, reggae, surf), Back Alley Beats (hip hop), Rust Belt Rock, Neon Night Drive (synthwave) and Dusty Roads Country. They're set in `games/gca-v1/assets/radio/stations.json` and can be renamed, added or removed.
+- **No songs yet.** Each station says "no songs yet" until the owner's music is added. The MP3s go in `assets/radio/<station id>/` and are listed in stations.json. Each station plays its songs shuffled, one after another.
+- Tested headless with these website files served locally: getting in a car turns the radio on, changing stations works, a test track plays with its name in the banner. No console errors. Not tested: real music, phones, long drives.
+- Rollback revision: `f738370`
+
 ## 2026-12-09 02:00 ET · Claude · GCA V1 v1.0.33: jail, escapes and the evidence room
 
 - Getting busted now sends you to **Glitch City Correctional**, a jail with cells, a hall, a guard desk, a crawlway behind the cells and an evidence room. The sentence is 25 seconds plus 12 per star. A bar at the top shows the time left.

@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.33</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.34</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33319,7 +33319,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.33';   // v1.0.33: jail (serve time or escape), evidence room, police booth
+const VERSION = '1.0.34';   // v1.0.34: car radio stations
+// was 1.0.33: jail (serve time or escape), evidence room, police booth
 // was 1.0.32: moods, chats, street fights, cops tasing fighters, dogs, fake-cop arrests
 // was 1.0.31: bigger weapons in hand, new bat, arm pose fix
 // was 1.0.30: old people, fishing license, night ghouls
@@ -45912,6 +45913,68 @@ const gcaJail=(()=>{
   return {enter,tick,interaction,book,caught,stationSpot,get inside(){return st.in;},seized:id=>seized().includes(id),st,get B(){return B;}};
 })();
 window.gcaJail=gcaJail;
+// ===== GCA V1 1.0.34 (owner: "car radio stations like GTA, using music I'll upload"): the radio in every car. Stations and their
+// songs come from assets/radio/stations.json (drop the MP3s in assets/radio/<station id>/ and list them there). Getting in a car
+// tunes in to the last station partway through a song, like real radio; . and , (or tapping the station banner) change station,
+// and "Radio off" is in the list. A station with no songs yet plays a moment of static.
+const gcaRadio=(()=>{
+  const DEFAULTS=[{id:'glitch',name:'Glitch FM',tag:'Pop & party hits'},{id:'kokomo',name:'Kokomo Waves',tag:'Island, reggae & surf'},
+    {id:'backalley',name:'Back Alley Beats',tag:'Hip hop & rap'},{id:'rustbelt',name:'Rust Belt Rock',tag:'Rock & metal'},
+    {id:'neon',name:'Neon Night Drive',tag:'Synthwave & electronic'},{id:'country',name:'Dusty Roads Country',tag:'Country'}];
+  let stations=DEFAULTS.map(s=>({...s,tracks:[]})),loaded=false,loading=false,cur=-1,audio=null,el=null,hideT=0,was=false,order=new Map();
+  const vol=()=>Math.max(0,Math.min(1,settings.data.radioVolume??.55));
+  function load(){
+    if(loaded||loading)return;loading=true;
+    fetch('assets/radio/stations.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
+      if(j&&Array.isArray(j.stations)&&j.stations.length)stations=j.stations.map(s=>({id:String(s.id||s.name||'station'),name:String(s.name||s.id||'Station'),tag:String(s.tag||''),
+        tracks:(Array.isArray(s.tracks)?s.tracks:[]).map(t=>typeof t==='string'?{file:t}:t).filter(t=>t&&t.file)}));
+    }).catch(()=>{}).finally(()=>{loaded=true;loading=false;});
+  }
+  function css(){
+    if(el)return;el=document.createElement('div');el.id='gca-radio';
+    el.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:220px;text-align:center;background:rgba(14,18,30,.78);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 16px 8px;font:700 18px system-ui,sans-serif;z-index:31;cursor:pointer;transition:opacity .4s;opacity:0;pointer-events:none;text-shadow:0 1px 2px #000';
+    el.innerHTML='<div class="n"></div><div class="t" style="font:500 12px system-ui,sans-serif;opacity:.8;margin-top:2px"></div><div style="font:500 10px system-ui,sans-serif;opacity:.55;margin-top:3px">. next · , back · tap to change</div>';
+    el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();change(1);});
+    document.body.append(el);
+  }
+  function show(sub){css();const s=cur>=0?stations[cur]:null;el.querySelector('.n').textContent=s?'📻 '+s.name:'📻 Radio off';
+    el.querySelector('.t').textContent=sub!=null?sub:s?s.tag:'';el.style.opacity='1';el.style.pointerEvents='auto';hideT=4;}
+  const nice=f=>decodeURIComponent(String(f).split('/').pop().replace(/\.[a-z0-9]+$/i,'')).replace(/[_-]+/g,' ').trim();
+  function stop(){if(audio){try{audio.pause();}catch(_){}audio.src='';audio=null;}}
+  function staticBurst(){const ctx=sfx&&sfx.ctx;if(!ctx)return;const n=ctx.sampleRate*.6|0,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;g.gain.value=.12*vol();s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();}
+  function nextTrack(s){let q=order.get(s.id);if(!q||!q.length){q=s.tracks.map((_,i)=>i).sort(()=>Math.random()-.5);order.set(s.id,q);}return s.tracks[q.shift()];}
+  function play(midSong){
+    stop();const s=cur>=0?stations[cur]:null;if(!s)return;
+    if(!s.tracks.length){staticBurst();show(s.tag+' · no songs yet');return;}
+    const t=nextTrack(s),a=new Audio();audio=a;a.volume=vol();a.preload='auto';
+    a.src=/^(https?:)?\/\//.test(t.file)||t.file.startsWith('assets/')?t.file:'assets/radio/'+t.file;
+    a.addEventListener('loadedmetadata',()=>{if(midSong&&audio===a&&isFinite(a.duration)&&a.duration>30)try{a.currentTime=a.duration*(.1+Math.random()*.45);}catch(_){}},{once:true});
+    a.addEventListener('ended',()=>{if(audio===a)play(false);});
+    a.addEventListener('error',()=>{if(audio===a){console.warn('GCA radio: cannot play',a.src);setTimeout(()=>{if(audio===a)play(false);},400);}});
+    a.play().catch(()=>{});show(t.title||nice(t.file)+(t.artist?' · '+t.artist:''));
+  }
+  function change(dir){
+    if(!vehicles.driving)return;load();const n=stations.length+1;   // +1: radio off
+    let i=(cur+1+dir+n)%n;cur=i-1;settings.data.radioStation=cur>=0?stations[cur].id:'off';settings.save();
+    staticBurst();play(true);if(cur<0)show();
+  }
+  function tick(dt){
+    if(!hud.started)return;
+    const d=!!vehicles.driving&&!health.dead;
+    if(d&&!was){load();const want=settings.data.radioStation;
+      const go=()=>{cur=want==='off'?-1:Math.max(0,stations.findIndex(s=>s.id===want));if(want===undefined)cur=Math.floor(Math.random()*stations.length);play(true);if(cur<0)show();};
+      if(loaded)go();else{const w=setInterval(()=>{if(loaded){clearInterval(w);if(vehicles.driving)go();}},150);}}
+    if(!d&&was){stop();if(el){el.style.opacity='0';el.style.pointerEvents='none';}}
+    was=d;
+    if(audio)audio.volume=vol()*(document.hidden?0:1);
+    if(hideT>0){hideT-=dt;if(hideT<=0&&el){el.style.opacity='0';el.style.pointerEvents='none';}}
+  }
+  window.addEventListener('keydown',e=>{if(e.repeat||!vehicles.driving||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(e.code==='Period'){e.preventDefault();change(1);}else if(e.code==='Comma'){e.preventDefault();change(-1);}});
+  return {tick,change,get stations(){return stations;},get current(){return cur;},load};
+})();
+window.gcaRadio=gcaRadio;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -46373,6 +46436,7 @@ function renderFrame(dt) {
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
+  try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
@@ -46450,7 +46514,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
