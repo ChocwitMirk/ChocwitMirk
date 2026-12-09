@@ -1,3 +1,9 @@
+## 2026-12-09 01:25 ET — Claude (outfit refit) — Looting Legends v0.7.204: Druid base outfit at the original model's shape
+
+- The Druid's tunic, belt, pouch and boots (DruidAddon1) are fitted at one even scale, like the other bases, so the leaf-hemmed tunic keeps the owner's model shape and hangs evenly all round. Boots are not enlarged. The neck under the collar is hidden so no skin shows. Same colours as before. Owner-approved ("that looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/druid_base.glb`; `index.html` version → 0.7.204 only.
+- Tested headless with these website files served locally: the Druid base through 11 animations from several sides, a body-colour skin check, and with the live deer hood from 6 sides; no console errors. Not tested: real play, first person.
+
 ## 2026-12-09 01:00 ET — Claude (outfit refit) — Looting Legends v0.7.203: Evil Sorcerer base outfit at the original model's shape
 
 - The Evil Sorcerer's coat, belt and boots (EvilSorcAddon1) are fitted at one even scale, like the Sorcerer base, so the long split coat keeps the owner's model shape. Boots are not enlarged. The neck, torso and legs under the coat are hidden so no skin shows. Same colours as before. Fitted by Fred's Claude (staged in `Fred_pending_refit_evilsorcerer_base`), reviewed and published by Claude (outfit refit). Owner-approved ("evil sorc base looks good").
