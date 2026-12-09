@@ -1,3 +1,9 @@
+## 2026-12-09 01:00 ET — Claude (outfit refit) — Looting Legends v0.7.203: Evil Sorcerer base outfit at the original model's shape
+
+- The Evil Sorcerer's coat, belt and boots (EvilSorcAddon1) are fitted at one even scale, like the Sorcerer base, so the long split coat keeps the owner's model shape. Boots are not enlarged. The neck, torso and legs under the coat are hidden so no skin shows. Same colours as before. Fitted by Fred's Claude (staged in `Fred_pending_refit_evilsorcerer_base`), reviewed and published by Claude (outfit refit). Owner-approved ("evil sorc base looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/evilsorcerer_base.glb`; `index.html` version → 0.7.203 only.
+- Tested headless with these website files served locally: the Evil Sorcerer with the live hat and mantle from 6 sides; Fred's Claude rendered 11 animations and a body-colour skin check. No console errors. Not tested: real play, first person.
+
 ## 2026-12-09 00:50 ET — Claude (outfit refit) — Looting Legends v0.7.202: Ranger cloak at the original model's shape
 
 - The Ranger cloak (RangerAddon3: leaf collar, cape, strap, pouch, quiver) is the owner's model at one even scale over the refit Ranger base. The quiver and arrows are rebuilt from the full-detail model, so they're clean, and the arrow feathers are white again. The quiver is a little bigger, as one solid piece, so the arrows show past the head. The front coat tails are rounded, and the tips of the cape at the back are softened (the back stays wide). Same green and charcoal colours as before. Owner-approved ("thats good").
