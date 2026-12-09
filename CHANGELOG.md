@@ -1,3 +1,13 @@
+## 2026-12-09 13:05 ET · Claude · GCA V1 v1.0.50: Shred Shack, boards and bikes to find or steal, gun shop, start with a bat
+
+- **You start with only a baseball bat.** Every gun now has to be bought, and the weapon wheel only shows weapons you own. Old saves keep their skateboard and bike if you'd already used them.
+- **Glitch Guns & Ammo** is a downtown shop. E at the door opens the counter. Guns cost $250 for the Glock up to $4,000 for the launcher, and grenades are $150 and charges $250. Each gun takes its own ammo, sold in packs. Guns no longer have endless ammo: the HUD shows rounds in the gun and rounds in reserve, and you can't reload with an empty reserve.
+- **Shred Shack** extreme sports shops sell skateboards ($60), bikes ($120) and surfboards ($80). There's one on Kokomo Beach and one downtown, each with a clerk and the gear on the counter. Y (skateboard) and Shift+Y (bike) only work once you own one, and the 🛹 and 🚲 buttons stay hidden until then.
+- **Find them around town:** a few skateboards and bikes are left lying around the streets for you to pick up.
+- **Riders:** some people skate or bike down the street, and surfers ride the waves at Kokomo Beach. Punch a skater or cyclist off their ride and they drop it, so you can take the board or bike. If you already own one, you pawn the extra for $20.
+- **Your own surfboard:** stand at the water's edge and press E to paddle out. The surf rental is free if you own a board.
+- Tested headless with these website files served locally: a fresh start had only the bat and the shops were built. Y was refused until a skateboard was bought, then worked. In the gun shop, buying a Glock and a grenade worked and charged the right price. Picking an unowned AK was refused. A board was found lying in town. A skater was knocked off, dropped the board, and taking it gave ownership. No console errors. Not tested: surfers up close and real play at full frame rate, where riders appear every few seconds.
+- Rollback revision: `8dd04f4`
 ## 2026-12-09 11:00 ET · Claude · GCA V1 v1.0.49: bowling at Glitch Lanes
 
 - **Glitch Lanes** is a blue bowling alley with a big glowing pin on the roof, on the Kokomo Beach strip next to the basketball court. E at the door takes you inside: a neon-lit alley with two lanes. The left lane is yours; the right one is set up for show.

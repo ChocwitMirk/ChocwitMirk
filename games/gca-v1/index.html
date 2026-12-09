@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.49</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.50</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.49';   // v1.0.49: bowling (was 1.0.48: street racing)
+const VERSION = '1.0.50';   // v1.0.50: Shred Shack, gun shop, start with a bat (was 1.0.49: bowling)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37380,6 +37380,7 @@ function releaseCityModel(group){
   resources.forEach(v=>v.dispose());
 }
 async function selectCityWeapon(id){
+  if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast('You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown.',2.4);weaponSelect.value=cityEquipped;return;}   // v1.0.50
   if(id&&window.gcaJail&&gcaJail.seized(id)){hud.toast('The police have your '+(cityItems[id]?cityItems[id][0]:id)+'. Serve your time, or find the evidence room in the jail.',3);weaponSelect.value=cityEquipped;return;}   // v1.0.33
   const token=++cityRequest;weaponSelect.disabled=true;
   try{
@@ -37547,6 +37548,7 @@ const gcaGun = (() => {
   function reload() {
     const d = GCA_GUN[cityEquipped];
     if (!active() || reloadT >= 0 || !d || ammo[cityEquipped] >= d.mag || drawT < .85) return false;
+    if (window.gcaArms && gcaArms.reserve(cityEquipped) <= 0) { if (!reload.told || performance.now() - reload.told > 2500) { reload.told = performance.now(); gcaArms.outOfAmmo(cityEquipped); } return false; }   // v1.0.50
     reloadT = 0; reloadDur = d.reload; reloadSnd = 0; return true;
   }
   function reloadSounds(d) {
@@ -37569,7 +37571,7 @@ const gcaGun = (() => {
     if (ammo[id] <= 0 && reloadT < 0 && fireT > .25) reload();
     if (reloadT >= 0) {
       reloadT += dt; reloadSounds(d);
-      if (reloadT >= reloadDur) { reloadT = -1; ammo[id] = d.mag; }
+      if (reloadT >= reloadDur) { reloadT = -1; const need = d.mag - Math.max(0, ammo[id] || 0); ammo[id] = Math.max(0, ammo[id] || 0) + (window.gcaArms ? gcaArms.takeAmmo(id, need) : need); }   // v1.0.50: from your spare rounds
     }
     const aimHeld = !!(lastInput && lastInput.aim) && !vehicles.driving && !health.dead && !menu.open && reloadT < 0 && !holsterP;
     adsT = Math.max(0, Math.min(1, adsT + (aimHeld ? 1 : -1) * dt / .2));
@@ -37695,7 +37697,7 @@ const gcaGun = (() => {
     if (show && hud.el && hud.el.cross) hud.el.cross.hidden = true;
     if (!show) return;
     const d = GCA_GUN[cityEquipped];
-    const txt = reloadT >= 0 ? 'Reloading…' : (ammo[cityEquipped] ?? d.mag) + ' / ' + d.mag;
+    const txt = reloadT >= 0 ? 'Reloading…' : (ammo[cityEquipped] ?? d.mag) + ' / ' + (window.gcaArms && cityEquipped !== 'paintball' ? gcaArms.reserve(cityEquipped) : d.mag);   // v1.0.50: in the gun / spare
     if (ammoEl.textContent !== txt) ammoEl.textContent = txt;
     const sb = scopeEl.querySelector('b'); const st = scoped ? (holding ? 'Holding breath' : breathOut ? '' : 'Hold Sprint to steady') : '';
     if (sb.textContent !== st) sb.textContent = st;
@@ -37932,6 +37934,7 @@ function cityAttack(){
   const G=GCA_GUN[cityEquipped], thrown=!G;
   if(G&&!gcaGun.canFire())return;   // drawing, putting away or reloading
   if(G&&gcaGun.ammo()<=0){gcaGun.dryFire();gcaGun.reload();cityReady=performance.now()+300;return;}
+  if(thrown&&window.gcaArms&&!gcaArms.useThrowable(cityEquipped)){cityReady=performance.now()+300;return;}   // v1.0.50: grenades and C4 get used up
   gcaGun.sound(cityEquipped);
   cityReady=performance.now()+item[3]*1000;
   const eye=camera.getWorldPosition(new THREE.Vector3());
@@ -38720,8 +38723,9 @@ function equipHotkey(i) {
 const KIND_NAME = { missile: 'Missile rune', area: 'Area rune', field: 'Field rune', heal: 'Healing rune', chameleon: 'Disguise rune' };
 const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const wheelWeapons = ['', ...Object.keys(cityItems)];
+let wheelWeapons = ['', ...Object.keys(cityItems)];
 function wheelEntries() {
+  wheelWeapons = ['', ...Object.keys(cityItems).filter((id) => id !== 'paintball' && (!window.gcaArms || gcaArms.has(id)))];   // v1.0.50: only what you own
   return wheelWeapons.map((id,i) => ({
     name: id ? cityItems[id][0] : 'Holster', icon: String(i+1).padStart(2,'0'),
     cost: '', sub: 'Weapon wheel', info: id ? 'Range '+cityItems[id][4]+' m' : 'Return to regular equipment',
@@ -41300,7 +41304,9 @@ function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
-  { const il = gcaIsland.interaction(); if (il) return il; }   // v1.0.44: jet skis, surfboards (and hopping off)
+  { const il = gcaIsland.interaction(); if (il) return il; }
+  { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
+  { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
   { const jb = gcaJobs.interaction(); if (jb) return jb; }   // v1.0.35: odd jobs
@@ -42387,7 +42393,8 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   hero.model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.outfit) look.attachBody(o); });
   setLook(settings.data.look || APPEARANCE_DEFAULTS, false);
   attachPlayerStyle();
-  if(cityItems[settings.data.cityWeapon])selectCityWeapon(settings.data.cityWeapon);
+  if(cityItems[settings.data.cityWeapon]&&(!window.gcaArms||gcaArms.has(settings.data.cityWeapon)))selectCityWeapon(settings.data.cityWeapon);
+  else if(cityItems[settings.data.cityWeapon])selectCityWeapon('bat');   // v1.0.50: a gun you don't own any more
   else if(settings.data.cityWeapon===undefined)selectCityWeapon('bat');   // v1.0.21: new players start with the baseball bat
   hud.loading(null);
   refreshClothes();
@@ -46967,6 +46974,7 @@ const gcaSkate=(()=>{
     return null;
   }
   function on(){
+    if(window.gcaGear&&!gcaGear.needs('skate'))return;   // v1.0.50: you need a board
     const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     ctrl.skateStep=step;S.grp.visible=true;
@@ -48088,6 +48096,7 @@ const gcaIsland=(()=>{
   function place(r,t){const w=waveAt(r.x,r.z);r.y=WL()+w.h+Math.sin(t*2+r.x)*.04;r.m.position.set(r.x,r.y+(r.kind==='ski'?-.05:r.kind==='boat'?-.2:.03),r.z);r.m.rotation.set(r.kind!=='surf'?-w.s*(r.kind==='boat'?.3:.6):0,r.yaw,0,'YXZ');}
   const RIDE={ski:{max:21,acc:7,turn:2.1,deck:.38,cost:25,name:'jet ski'},surf:{max:3.4,acc:2.5,turn:2.6,deck:.07,cost:10,name:'surfboard'},boat:{max:25,acc:5.5,turn:1.25,deck:.55,cost:40,name:'speedboat'},wski:{max:13,acc:0,turn:0,deck:.06,cost:20,name:'water skis'}};
   function startRide(r){
+    if(!r.rented&&r.kind==='surf'&&window.gcaGear&&gcaGear.owns('surf'))r.rented=true;   // v1.0.50: your own board
     if(!r.rented){if(!inv.spendGold(RIDE[r.kind].cost)){hud.toast('The '+RIDE[r.kind].name+' is $'+RIDE[r.kind].cost+'.',1.6);return;}r.rented=true;}
     try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}
     I.ride={r,speed:0,vy:0,air:false,airT:0,spin:0,waveT:0,beached:0,pts:0};
@@ -48231,7 +48240,8 @@ const gcaIsland=(()=>{
     clubSpot(){return I.builtFor===world&&I.club?I.club:null;},
     deckH(){return I.ride?RIDE[I.ride.r.kind].deck:0;},
     yawOff(){return I.ride&&I.ride.r.kind==='surf'?-Math.PI/2:0;},
-    stop(){endRide(null,true);},I,waveAt,towAt};
+    stop(){endRide(null,true);},I,waveAt,towAt,
+    paddle(x,z,yaw){const r=I.surf[0];if(!r||I.ride)return;r.x=x;r.z=z;r.yaw=yaw;r.rented=true;startRide(r);}};
 })();
 window.gcaIsland=gcaIsland;
 // ===== GCA V1 1.0.44 (owner: "basketballs and footballs you can throw or shoot at basketball baskets if you find a court")
@@ -48466,18 +48476,21 @@ const gcaBike=(()=>{
   const COLS=[0xe03131,0x1971c2,0x2f9e44,0xf08c00,0x7048e8,0x212529,0xf06595];
   const B={on:false,speed:0,dir:0,grp:null,wheels:[],crank:null,col:-1,spin:0,air:false,lastAir:0,snd:null,wasGround:true};
   const RW=.34,SEAT=.32;
-  function build(){
-    const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(B.grp&&B.col===ci)return;if(B.grp)B.grp.removeFromParent();B.col=ci;
+  // v1.0.50: a bike model (also for people riding round town)
+  function mk(ci){const P={wheels:[],crank:null};
     const g=new THREE.Group();g.name='GCA bike';const fr=new THREE.MeshStandardMaterial({color:COLS[ci],metalness:.5,roughness:.35}),blk=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.8}),chr=new THREE.MeshStandardMaterial({color:0xced4da,metalness:.8,roughness:.25});
     const tube=(a,b,r,m)=>{const A=new THREE.Vector3(...a),Bv=new THREE.Vector3(...b),d=Bv.clone().sub(A),me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),8),m);me.position.copy(A).add(Bv).multiplyScalar(.5);me.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(me);return me;};
-    B.wheels=[];for(const z of [-.52,.52]){const w=new THREE.Group();w.position.set(0,RW,z);const t=new THREE.Mesh(new THREE.TorusGeometry(RW-.03,.035,8,24),blk);t.rotation.y=Math.PI/2;w.add(t);
-      for(let k=0;k<6;k++){const s=new THREE.Mesh(new THREE.BoxGeometry(.008,RW*2-.08,.008),chr);s.rotation.x=k/6*Math.PI;w.add(s);}g.add(w);B.wheels.push(w);}
+    for(const z of [-.52,.52]){const w=new THREE.Group();w.position.set(0,RW,z);const t=new THREE.Mesh(new THREE.TorusGeometry(RW-.03,.035,8,24),blk);t.rotation.y=Math.PI/2;w.add(t);
+      for(let k=0;k<6;k++){const s=new THREE.Mesh(new THREE.BoxGeometry(.008,RW*2-.08,.008),chr);s.rotation.x=k/6*Math.PI;w.add(s);}g.add(w);P.wheels.push(w);}
     // frame: rear axle (z -.52), bottom bracket (z -.05, y .3), head tube (z .38, y .72), seat (z -.22, y .8)
     tube([0,RW,-.52],[0,.3,-.05],.022,fr);tube([0,.3,-.05],[0,.72,.36],.026,fr);tube([0,.3,-.05],[0,.78,-.2],.024,fr);tube([0,.78,-.2],[0,.72,.36],.022,fr);tube([0,RW,-.52],[0,.78,-.2],.018,fr);
     tube([0,RW,.52],[0,.8,.4],.02,chr);tube([0,.8,.4],[0,.95,.34],.018,chr);tube([-.3,.95,.34],[.3,.95,.34],.016,chr);
     const seat=new THREE.Mesh(new THREE.BoxGeometry(.12,.05,.24),blk);seat.position.set(0,.82,-.22);g.add(seat);
-    B.crank=new THREE.Group();B.crank.position.set(0,.3,-.05);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.02,.17,.03),chr);arm.position.set(s*.08,s*.08,0);B.crank.add(arm);const ped=new THREE.Mesh(new THREE.BoxGeometry(.11,.02,.06),blk);ped.position.set(s*.12,s*.16,0);B.crank.add(ped);}g.add(B.crank);
-    g.visible=false;scene.add(g);B.grp=g;
+    P.crank=new THREE.Group();P.crank.position.set(0,.3,-.05);for(const s of [-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.02,.17,.03),chr);arm.position.set(s*.08,s*.08,0);P.crank.add(arm);const ped=new THREE.Mesh(new THREE.BoxGeometry(.11,.02,.06),blk);ped.position.set(s*.12,s*.16,0);P.crank.add(ped);}g.add(P.crank);
+    P.g=g;return P;}
+  function build(){
+    const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(B.grp&&B.col===ci)return;if(B.grp)B.grp.removeFromParent();B.col=ci;
+    const P=mk(ci);B.wheels=P.wheels;B.crank=P.crank;P.g.visible=false;scene.add(P.g);B.grp=P.g;
   }
   function blocked(){
     if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
@@ -48485,7 +48498,7 @@ const gcaBike=(()=>{
     if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
     return null;}
-  function on(){const why=blocked();if(why){hud.toast(why,1.2);return;}
+  function on(){if(window.gcaGear&&!gcaGear.needs('bike'))return;const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}build();B.on=true;B.speed=Math.min(3,ctrl.horizSpeed);B.dir=ctrl.facing;B.spin=0;ctrl.skateStep=step;B.grp.visible=true;
     if(!settings.data.gcaBikeHelp){settings.data.gcaBikeHelp=1;try{settings.save();}catch(_){}hud.toast('Bike: hold a direction to pedal and steer, Shift to pedal hard, pull back to brake. Jump bunny-hops; steer in the air to spin. Shift+Y puts it away.',6);}
     else hud.toast('🚲 Biking',.9);}
@@ -48524,7 +48537,7 @@ const gcaBike=(()=>{
   function button(){if(document.getElementById('gca-bike-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-bike-btn';b.textContent='🚲';b.title='Bike (Shift+Y) · right-click: change colour';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 144px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();recolor();};document.body.append(b);}
-  return {toggle,start:on,stop:off,frame,tick,recolor,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
+  return {toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
 })();
 window.gcaBike=gcaBike;
 // ===== GCA V1 1.0.48 (owner: "street racing"): checkered start pads on the road. Drive onto one in any car and stop:
@@ -48713,6 +48726,199 @@ const gcaBowl=(()=>{
   return {tick,interaction,step,roll,get active(){return B.active;},get inside(){return !!B.inside;},B,score};
 })();
 window.gcaBowl=gcaBowl;
+// ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
+// little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
+// off and take their skateboard or bicycle")
+//  · You own gear now: a skateboard, a bike, a surfboard. Y / Shift+Y and the 🛹 / 🚲 buttons only work once you have one.
+//  · Shred Shack: an extreme sports shop at Kokomo Beach, and another one in town. Skateboard $60, bike $120, surfboard $80.
+//  · Finds: a few boards and bikes lie around town by the sidewalks. Take one and it's yours (got one already? You pawn it).
+//  · People ride: some of the crowd skate and bike down the street. Hit one and they fall off and run; the board or bike
+//    stays on the ground for you to take. Surfers ride the swells at Kokomo Beach.
+//  · Your own surfboard: paddle out from the edge of the water at Kokomo Beach, and the rental at the dock is free.
+const gcaGear=(()=>{
+  const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const NAME={skate:'skateboard',bike:'bike',surf:'surfboard'},PRICE={skate:60,bike:120,surf:80};
+  const G={builtFor:null,items:[],shops:[],riders:[],surfers:[],nextRider:0,shopTry:0,townShop:null,hint:0};
+  const own=()=>settings.data.gcaOwn||(settings.data.gcaOwn={skate:!!settings.data.gcaSkateHelp,bike:!!settings.data.gcaBikeHelp,surf:false});
+  const owns=k=>!!own()[k];
+  function give(k){own()[k]=true;try{settings.save();}catch(_){}}
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+  function skateMesh(design){try{const b=new ddBoard.SkateboardModel({design:design||pick(['classic','graffiti','neon','skull','donut','dizzy'])});b.group.scale.setScalar(1.45);const g=new THREE.Group();g.add(b.group);g.userData.deck=(b.deckHeight||.074)*1.45;return g;}
+    catch(_){const g=new THREE.Group(),d=new THREE.Mesh(geo,M(0x8d5524));d.scale.set(.22,.03,.8);d.position.y=.1;g.add(d);g.userData.deck=.12;return g;}}
+  function bikeMesh(){const P=gcaBike.mk(Math.floor(Math.random()*7));P.g.userData.P=P;return P.g;}
+  function surfMesh(c){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(1,18,8),M(c||pick([0xff922b,0x4dabf7,0xf06595,0xffe066,0x20c997]),{roughness:.35}));b.scale.set(.3,.045,1.05);g.add(b);
+    const st=new THREE.Mesh(new THREE.SphereGeometry(1,12,6),M(0xffffff,{roughness:.35}));st.scale.set(.06,.048,.95);g.add(st);return g;}
+  function meshFor(k){return k==='skate'?skateMesh():k==='bike'?bikeMesh():surfMesh();}
+  // ---------- things lying on the ground ----------
+  function drop(kind,x,y,z,why,mesh){
+    const m=mesh||meshFor(kind);if(!m.parent)scene.add(m);m.position.set(x,y,z);
+    if(kind==='bike'){m.rotation.set(0,rnd(0,6.28),Math.PI/2*.92);m.position.y=y+.06;}else m.rotation.set(0,rnd(0,6.28),0);
+    const it={kind,x,y,z,m,why,t:0};G.items.push(it);if(G.items.length>14){const o=G.items.find(q=>q.why==='find')||G.items[0];take(o,true);}return it;}
+  function take(it,silent){it.m.removeFromParent();const i=G.items.indexOf(it);if(i>=0)G.items.splice(i,1);
+    if(silent)return;const k=it.kind;
+    if(owns(k)){inv.addGold(20);hud.toast('You already have a '+NAME[k]+', so you pawn this one for $20.',2);return;}
+    give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?'Y or 🛹 to ride.':k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
+  function seedFinds(max=4){
+    const P=cityPedestrians.people.filter(p=>!p.cop&&!p.dead);let n=0;
+    for(let tries=0;tries<40&&n<max;tries++){const p=pick(P);if(!p)break;const x=p.x+rnd(-6,6),z=p.z+rnd(-6,6),y=cityPedestrians.safe(x,z,p.y+1);if(y==null||Math.abs(y-p.y)>.6)continue;
+      if(G.items.some(q=>Math.hypot(q.x-x,q.z-z)<30))continue;drop(n%3===2?'bike':'skate',x,y+(n%3===2?0:0),z,'find');n++;}
+    return n;}
+  // ---------- Shred Shack ----------
+  function shop(x,z,face,label){   // face: the way the open front looks
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;scene.add(g);const y=world.terrainHeight(x,z),Y=Number.isFinite(y)?y:2.3,boxes=[];
+    const bx=(x0,y0,z0,x1,y1,z1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,Y+(y0+y1)/2,(z0+z1)/2);g.add(me);
+      if(solid){const v=new THREE.Vector3((x0+x1)/2,0,(z0+z1)/2).applyAxisAngle(new THREE.Vector3(0,1,0),face),hw=Math.abs(Math.cos(face))*(x1-x0)/2+Math.abs(Math.sin(face))*(z1-z0)/2,hd=Math.abs(Math.sin(face))*(x1-x0)/2+Math.abs(Math.cos(face))*(z1-z0)/2;
+        boxes.push(world.addBox(x+v.x-hw,Y+y0,z+v.z-hd,x+v.x+hw,Y+y1,z+v.z+hd,{color:'none',tag:'shop'}));}return me;};
+    bx(-4,-.2,-3,4,0,3,M(0x495057),false);bx(-4,0,-3,4,4,-2.7,M(0xf76707),true);bx(-4,0,-3,-3.7,4,3,M(0xf76707),true);bx(3.7,0,-3,4,4,3,M(0xf76707),true);bx(-4.3,4,-3.3,4.3,4.3,3.4,M(0x212529),false);
+    bx(-3,0,1.6,3,1,2.2,M(0x343a40),true);   // the counter
+    const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#212529';c.fillRect(0,0,512,128);c.fillStyle='#ffd43b';c.textAlign='center';c.font='bold 58px sans-serif';c.fillText('SHRED SHACK',256,60,500);c.fillStyle='#fff';c.font='bold 24px sans-serif';c.fillText('skate · bike · surf',256,104);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.5}));sg.position.set(0,Y+5,3.42);g.add(sg);
+    {const p=new THREE.Mesh(geo,M(0x212529));p.scale.set(7.2,1.9,.1);p.position.set(0,Y+5,3.35);g.add(p);}
+    // the goods on the counter: a skateboard, a bike, a surfboard standing up
+    const sk=skateMesh('classic');sk.position.set(-2,Y+1.02,1.9);g.add(sk);
+    const bk=bikeMesh();bk.position.set(0,Y,-1.4);bk.rotation.y=Math.PI/2;g.add(bk);
+    const sf=surfMesh(0x4dabf7);sf.rotation.x=-1.45;sf.position.set(2.2,Y+1.7,1.2);g.add(sf);
+    // the clerk
+    let clerk=null;try{clerk=gcaTown.figure(x+Math.sin(face)*0,Y,z,face,{shirt:'#f76707',pants:'#1c1c1c',shoes:'#fafafa'});if(clerk){const v=new THREE.Vector3(0,0,.4).applyAxisAngle(new THREE.Vector3(0,1,0),face);clerk.x=x+v.x;clerk.z=z+v.z;clerk.y=Y;clerk.yaw=face;}}catch(_){}
+    const spots={};for(const [k,lx] of [['skate',-2],['bike',0],['surf',2.2]]){const v=new THREE.Vector3(lx,0,3).applyAxisAngle(new THREE.Vector3(0,1,0),face);spots[k]={x:x+v.x,z:z+v.z,y:Y};}
+    world._grid=null;const S={g,boxes,spots,clerk,label};G.shops.push(S);return S;}
+  function buildShops(){
+    for(const S of G.shops){S.g.removeFromParent();for(const b of S.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}if(S.clerk)try{gcaPolice.removeFigure(S.clerk);}catch(_){}}
+    G.shops=[];shop(530,-160,0,'Kokomo Beach');G.townShop=null;G.shopTry=0;}
+  function townShop(){if(G.townShop||G.shopTry>5||!window.gcaTown||!gcaTown.findLot)return;G.shopTry++;
+    const lot=gcaTown.findLot(1760,-60,6,5,20,220);if(!lot)return;let best=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<20;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;best=a;}break;}}
+    G.townShop=shop(lot.x,lot.z,best,'downtown');}
+  // ---------- people riding round town ----------
+  function riderTick(dt){
+    const P=cityPedestrians.people;
+    for(const r of [...G.riders]){const p=r.p;
+      const gone=!P.includes(p);if(gone||p.dead||p.mode!=='wander'||p.react>0||p.rag||p.extracting){
+        if(!gone&&r.m){drop(r.kind,p.x+rnd(-.6,.6),p.y,p.z+rnd(-.6,.6),'stolen',r.m);if(p.mode!=='down'&&!p.dead)try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},pick(['My board!','Hey, my bike!','Not my ride!','Aaah!']),'#ffe9a8',{h:.2,life:1.6});}catch(_){}}
+        else if(r.m)r.m.removeFromParent();
+        p.speed=r.base;p.riding=null;G.riders.splice(G.riders.indexOf(r),1);continue;}
+      const deck=r.kind==='skate'?r.m.userData.deck:.32;p.root.position.y=p.y+deck;
+      if(p.walk)p.walk.setEffectiveWeight(0);if(p.idle)p.idle.setEffectiveWeight(1);
+      r.m.position.set(p.x,p.y,p.z);r.m.rotation.set(0,p.yaw+(r.kind==='skate'?0:0),0);if(r.kind==='skate'){p.root.rotation.y=p.yaw-Math.PI/2;}
+      if(r.kind==='bike'){const Q=r.m.userData.P;if(Q){const sp=(r.lx!=null?Math.hypot(p.x-r.lx,p.z-r.lz)/Math.max(dt,1e-3):0);for(const w of Q.wheels)w.rotation.x+=sp/.34*dt;Q.crank.rotation.x+=sp/.34*dt*.45;}}
+      r.lx=p.x;r.lz=p.z;}
+    G.nextRider-=dt;if(G.nextRider>0)return;G.nextRider=3;
+    const want={skate:3,bike:2};for(const k of ['skate','bike']){if(G.riders.filter(r=>r.kind===k).length>=want[k])continue;
+      const c=P.filter(p=>!p.cop&&!p.dead&&!p.elder&&!p.dog&&!p.riding&&p.mode==='wander'&&!p.jailGuard&&Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z)<120&&Math.hypot(p.x-ctrl.pos.x,p.z-ctrl.pos.z)>5);
+      const p=pick(c);if(!p)continue;const m=k==='skate'?skateMesh():bikeMesh();scene.add(m);p.riding=k;G.riders.push({p,kind:k,m,base:p.speed});p.speed=p.speed*(k==='skate'?3.2:4.2);}
+  }
+  // ---------- surfers at Kokomo Beach ----------
+  function surferTick(dt){
+    if(!window.gcaIsland||!gcaIsland.I.builtFor)return;const W=gcaIsland.I.waves;
+    const near=Math.hypot(ctrl.pos.x-700,ctrl.pos.z+10)<260;
+    if(!near){for(const s of G.surfers){s.b.removeFromParent();if(s.p)try{gcaPolice.removeFigure(s.p);}catch(_){}}G.surfers=[];return;}
+    while(G.surfers.length<3){const b=surfMesh();scene.add(b);let p=null;try{p=gcaTown.figure(720,0,0,-Math.PI/2,{shirt:pick(['#ffd43b','#ff6b6b','#69db7c','#4dabf7']),pants:pick(['#1864ab','#e8590c','#212529']),shoes:'#d9b38c'});}catch(_){}G.surfers.push({b,p,x:rnd(700,760),z:rnd(-70,60),w:null,ph:rnd(0,6)});}
+    for(const s of G.surfers){
+      if(s.w&&!W.includes(s.w))s.w=null;
+      if(!s.w){const w=W.find(q=>q.x>700&&q.x<770&&!G.surfers.some(o=>o.w===q)&&s.z>q.z0+8&&s.z<q.z1-8);if(w&&Math.abs(w.x-s.x)<10)s.w=w;}
+      let y=(world.waterLevel||0),stand=false,yaw=-Math.PI/2;
+      if(s.w){s.x=s.w.x-1.5;y+=s.w.a*.9;stand=s.w.a>.35;s.z+=Math.sin(performance.now()/900+s.ph)*dt*1.5;if(s.x<650){s.w=null;s.x=rnd(720,770);}}
+      else{s.x+=(Math.min(760,s.x+0)-s.x);s.x+=dt*.8;if(s.x>765)s.x=765;yaw=Math.PI/2;y+=Math.sin(performance.now()/700+s.ph)*.05;}
+      s.b.position.set(s.x,y+.03,s.z);s.b.rotation.set(0,yaw,0);
+      if(s.p){const p=s.p;p.x=s.x;p.z=s.z;p.y=y+(stand?.07:-.45);p.yaw=stand?yaw-Math.PI/2:yaw;try{gcaPolice.guardAnim(p,dt,false,0);}catch(_){}p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}}
+  }
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(G.builtFor!==world){for(const it of [...G.items])take(it,true);for(const r of G.riders){if(r.m)r.m.removeFromParent();r.p.speed=r.base;r.p.riding=null;}G.riders=[];
+      try{buildShops();}catch(e){console.warn('GCA shop:',e);}G.builtFor=world;G.seeded=false;G.found=0;}
+    G.seedT=(G.seedT||0)-dt;if(!G.seeded&&G.seedT<=0&&cityPedestrians.people.length>=2){G.seedT=5;G.found=(G.found||0)+seedFinds(4-(G.found||0));if(G.found>=4)G.seeded=true;}
+    try{townShop();}catch(e){console.warn('GCA town shop:',e);G.shopTry=99;}
+    for(const S of G.shops)if(S.clerk){const p=S.clerk;try{gcaPolice.guardAnim(p,dt,false,0);}catch(_){}p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
+    try{riderTick(dt);}catch(e){console.warn('GCA riders:',e);}
+    try{surferTick(dt);}catch(e){console.warn('GCA surfers:',e);}
+    for(const it of G.items){it.t+=dt;if(it.why==='stolen'&&it.t>240&&Math.hypot(it.x-ctrl.pos.x,it.z-ctrl.pos.z)>60)it.dead=true;}
+    for(const it of G.items.filter(q=>q.dead))take(it,true);
+    // the 🛹 / 🚲 buttons only once you own one
+    const a=document.getElementById('gca-skate-btn'),b=document.getElementById('gca-bike-btn');if(a&&!owns('skate'))a.hidden=true;if(b&&!owns('bike'))b.hidden=true;
+  }
+  function waterEdge(){const P=ctrl.pos,wl=world.waterLevel||0;if(!window.gcaIsland||gcaIsland.riding)return null;const h=world.terrainHeight(P.x,P.z);if(!Number.isFinite(h)||h>wl+1.2)return null;
+    for(let k=0;k<12;k++){const a=k/12*Math.PI*2;for(const r of [3,5,7]){const x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r,hh=world.terrainHeight(x,z);if(Number.isFinite(hh)&&hh<wl-.5&&!blockedBox(x,z))return {x,z,yaw:a};}}return null;}
+  function blockedBox(x,z){for(const b of world.near(x,z))if(x>b.min[0]-.6&&x<b.max[0]+.6&&z>b.min[2]-.6&&z<b.max[2]+.6&&b.max[1]>-.2)return true;return false;}
+  function interaction(){
+    if(vehicles.driving||health.dead)return null;const P=ctrl.pos;
+    for(const S of G.shops)for(const k of ['skate','bike','surf']){const s=S.spots[k];if(Math.hypot(P.x-s.x,P.z-s.z)<1.3&&Math.abs(P.y-s.y)<2)
+      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride.':k==='bike'?'Shift+Y to ride.':'Paddle out at Kokomo Beach.'),1.8)}
+        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride.':k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
+    let best=null,bd=1.6;for(const it of G.items){const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd&&Math.abs(P.y-it.y)<2){bd=d;best=it;}}
+    if(best)return {label:'Take the '+NAME[best.kind],run:()=>take(best)};
+    if(owns('surf')){const w=waterEdge();if(w)return {label:'Paddle out on your surfboard',run:()=>{try{gcaIsland.paddle(w.x,w.z,w.yaw);}catch(e){console.warn('GCA paddle:',e);}}};}
+    return null;}
+  function needs(k){if(owns(k))return true;const t=performance.now();if(t-G.hint>1500){G.hint=t;hud.toast('You don\'t have a '+NAME[k]+' yet. Buy one at the Shred Shack (Kokomo Beach or downtown), find one lying around, or knock a rider off theirs.',3.5);}return false;}
+  return {tick,interaction,owns,give,needs,G,drop};
+})();
+window.gcaGear=gcaGear;
+// ===== GCA V1 1.0.50 (owner: "add a guns and ammo shop and only give the player a baseball bat to start")
+//  · You start with just the baseball bat. Guns, grenades and C4 are bought at Glitch Guns & Ammo downtown.
+//  · Guns come with a loaded magazine and two spare ones. Reloading uses your spare rounds; when they're gone you're out
+//    until you buy more. Grenades and C4 are used up as you throw them. The ammo counter shows "in the gun / spare".
+//  · The paintball marker isn't sold: Paintball Park lends you one for a match, as before.
+const gcaArms=(()=>{
+  const SHOP={glock:250,'desert-eagle':500,tactical:900,shotgun:700,'auto-shotgun':1400,ak:1500,m4:1700,rifle:1200,sniper:2500,launcher:4000,grenade:150,charge:250};
+  const AMMO={glock:[26,40],'desert-eagle':[14,50],tactical:[64,70],shotgun:[16,60],'auto-shotgun':[16,70],ak:[60,80],m4:[60,80],rifle:[10,60],sniper:[10,120],launcher:[2,300],grenade:[2,250],charge:[2,400]};
+  const THROW={grenade:1,charge:1};
+  const A={shop:null,builtFor:null,tries:0,panel:null};
+  const S=()=>{if(!settings.data.gcaArms){settings.data.gcaArms={bat:true};settings.data.gcaAmmo={};}if(!settings.data.gcaAmmo)settings.data.gcaAmmo={};return settings.data;};
+  const has=id=>!id||id==='paintball'||id==='bat'||!!S().gcaArms[id];
+  const reserve=id=>id==='paintball'?999:(S().gcaAmmo[id]|0);
+  function save(){try{settings.save();}catch(_){}}
+  function takeAmmo(id,n){if(id==='paintball')return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
+  function outOfAmmo(id){hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown.',2.4);}
+  function useThrowable(id){if(!THROW[id])return true;const n=reserve(id);if(n<=0){outOfAmmo(id);return false;}S().gcaAmmo[id]=n-1;
+    if(n-1<=0){delete S().gcaArms[id];setTimeout(()=>{try{selectCityWeapon('bat');}catch(_){}},400);hud.toast('That was your last '+cityItems[id][0].toLowerCase()+'.',1.6);}save();refresh();return true;}
+  function refresh(){try{for(const o of [...weaponSelect.options])o.hidden=!!o.value&&!has(o.value);}catch(_){}}
+  function buy(id){const p=SHOP[id];if(!p)return;if(!THROW[id]&&has(id)){hud.toast('You already have a '+cityItems[id][0]+'.',1.4);return;}
+    if(!inv.spendGold(p)){hud.toast('The '+cityItems[id][0]+' is $'+p+'. You have $'+inv.gold+'.',1.8);return;}
+    S().gcaArms[id]=true;const per=THROW[id]?1:(GCA_GUN[id]?GCA_GUN[id].mag*2:AMMO[id][0]);S().gcaAmmo[id]=reserve(id)+per;save();refresh();
+    hud.toast('🔫 Bought: '+cityItems[id][0]+(THROW[id]?'':' (+'+per+' spare rounds)')+'. Pick it in the weapon wheel or the armory (;).',3);render();}
+  function buyAmmo(id){const [n,p]=AMMO[id];if(!has(id)){return;}if(!inv.spendGold(p)){hud.toast('That ammo is $'+p+'.',1.6);return;}S().gcaAmmo[id]=reserve(id)+n;save();hud.toast('+'+n+' rounds for the '+cityItems[id][0],1.4);render();}
+  // ---------- the shop panel ----------
+  function render(){const P=A.panel;if(!P||P.hidden)return;const rows=Object.keys(SHOP).filter(id=>cityItems[id]).map(id=>{const owned=has(id)&&!THROW[id],[n,ap]=AMMO[id];
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #333"><b style="flex:1">${cityItems[id][0]}${THROW[id]?' <small>(you have '+reserve(id)+')</small>':owned?' <small>(owned · '+reserve(id)+' spare)</small>':''}</b>`+
+        (THROW[id]?`<button data-buy="${id}">+1 · $${SHOP[id]}</button>`:owned?`<button data-ammo="${id}">+${n} rounds · $${ap}</button>`:`<button data-buy="${id}">Buy · $${SHOP[id]}</button>`)+`</div>`;}).join('');
+    P.querySelector('.rows').innerHTML=rows;P.querySelector('.cash').textContent='$'+inv.gold;}
+  function open(){if(!A.panel){const P=A.panel=document.createElement('div');P.id='gca-gunshop';
+      P.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(440px,92vw);max-height:80vh;overflow:auto;background:#15171c;color:#f1f3f5;border:2px solid #e03131;border-radius:12px;padding:14px 16px;font:600 14px system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6)';
+      P.innerHTML='<div style="display:flex;align-items:center"><h3 style="margin:0;flex:1;color:#ff8787">GLITCH GUNS &amp; AMMO</h3><span class="cash" style="color:#8ce99a;margin-right:10px"></span><button class="x">Close</button></div><div class="rows"></div><p style="opacity:.7;font-weight:500;margin:8px 0 0">Guns come loaded with two spare magazines. Equip with the weapon wheel or the armory (;).</p>';
+      P.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('x'))close();else if(b.dataset.buy)buy(b.dataset.buy);else if(b.dataset.ammo)buyAmmo(b.dataset.ammo);});
+      P.addEventListener('keydown',e=>{if(e.key==='Escape')close();e.stopPropagation();});
+      for(const b of []);document.body.append(P);
+      const st=document.createElement('style');st.textContent='#gca-gunshop button{background:#2b2f36;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 10px;font:600 13px system-ui;cursor:pointer}#gca-gunshop button:hover{background:#e03131}';document.head.append(st);}
+    try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}A.panel.hidden=false;render();}
+  function close(){if(A.panel)A.panel.hidden=true;try{if(!TOUCH&&hud.started&&!menu.open)input.requestLock();}catch(_){}}
+  // ---------- the shop building, downtown ----------
+  function build(){
+    if(A.shop){A.shop.g.removeFromParent();for(const b of A.shop.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}if(A.shop.clerk)try{gcaPolice.removeFigure(A.shop.clerk);}catch(_){}A.shop=null;}
+    if(!window.gcaTown||!gcaTown.findLot)return false;
+    const lot=gcaTown.findLot(1700,-250,6,5,10,260);if(!lot)return false;
+    let face=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<20;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;face=a;}break;}}
+    const g=new THREE.Group();g.position.set(lot.x,lot.y,lot.z);g.rotation.y=face;scene.add(g);const boxes=[],geo=new THREE.BoxGeometry(1,1,1);
+    const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+    const add=(w,h,d,x,y,z,m)=>{const me=new THREE.Mesh(geo,m);me.scale.set(w,h,d);me.position.set(x,y,z);g.add(me);return me;};
+    add(10,5,8,0,2.5,0,M(0x343a40));add(10.4,.4,8.4,0,5.2,0,M(0x1a1a1a));
+    add(2,2.6,.08,0,1.3,4.02,M(0x111111,{metalness:.6,roughness:.3}));for(const sx of [-3,3])add(2.6,1.6,.06,sx,1.9,4.03,M(0x99a6b3,{metalness:.3,roughness:.1,emissive:0x223344,emissiveIntensity:.4}));
+    const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,512,128);c.fillStyle='#ff6b6b';c.textAlign='center';c.font='bold 52px sans-serif';c.fillText('GLITCH GUNS',256,58,500);c.fillStyle='#fff';c.font='bold 26px sans-serif';c.fillText('& AMMO',256,102);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.6}));sg.position.set(0,4,4.06);g.add(sg);
+    // collider (axis-aligned bounds of the rotated box)
+    const hw=Math.abs(Math.cos(face))*5+Math.abs(Math.sin(face))*4,hd=Math.abs(Math.sin(face))*5+Math.abs(Math.cos(face))*4;boxes.push(world.addBox(lot.x-hw,lot.y,lot.z-hd,lot.x+hw,lot.y+5,lot.z+hd,{color:'none',tag:'gunshop'}));world._grid=null;
+    const dv=new THREE.Vector3(0,0,5).applyAxisAngle(new THREE.Vector3(0,1,0),face);
+    let clerk=null;try{const cv2=new THREE.Vector3(2.2,0,4.8).applyAxisAngle(new THREE.Vector3(0,1,0),face);clerk=gcaTown.figure(lot.x+cv2.x,lot.y,lot.z+cv2.z,face,{shirt:'#2b2b2b',pants:'#556b2f',shoes:'#222'});if(clerk){clerk.x=lot.x+cv2.x;clerk.z=lot.z+cv2.z;clerk.y=lot.y;clerk.yaw=face;}}catch(_){}
+    A.shop={g,boxes,door:{x:lot.x+dv.x,y:lot.y,z:lot.z+dv.z},clerk};return true;}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(A.builtFor!==world){if(A.tries++<6&&!build())return;A.builtFor=world;refresh();}
+    if(A.shop&&A.shop.clerk){const p=A.shop.clerk;try{gcaPolice.guardAnim(p,dt,false,0);}catch(_){}p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
+    if(A.panel&&!A.panel.hidden&&(vehicles.driving||health.dead||!A.shop||Math.hypot(ctrl.pos.x-A.shop.door.x,ctrl.pos.z-A.shop.door.z)>4))close();
+  }
+  function interaction(){if(!A.shop||vehicles.driving||health.dead)return null;const d=A.shop.door;
+    if(Math.hypot(ctrl.pos.x-d.x,ctrl.pos.z-d.z)<2.2&&Math.abs(ctrl.pos.y-d.y)<2)return {label:'Shop at Glitch Guns & Ammo',run:open};return null;}
+  return {has,reserve,takeAmmo,outOfAmmo,useThrowable,refresh,tick,interaction,open,close,A,SHOP};
+})();
+window.gcaArms=gcaArms;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -49190,6 +49396,8 @@ function renderFrame(dt) {
   try{gcaBike.tick();gcaBike.frame(dt,vis,facing);}catch(e){console.warn('GCA bike:',e);}   // v1.0.47
   try{gcaRace.tick(dt);}catch(e){console.warn('GCA race:',e);}   // v1.0.48
   try{gcaBowl.tick(dt);}catch(e){console.warn('GCA bowling:',e);}   // v1.0.49
+  try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
+  try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
