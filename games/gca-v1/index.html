@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.31</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.32</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16625,6 +16625,20 @@ class Creatures {
     if (r.root) { const old = r.root.getObjectByName('friendRing'); if (old) r.root.remove(old); }
     this.makeFriend(r, Infinity, 0xffcf4a); r.pet = true;
   }
+  // v1.0.32: a dog that keeps near someone. r.leashTo() gives {x, y, z, near, far}: where to stay, how close, when to catch up in a puff
+  _leashThink(r, dt) {
+    const L = r.leashTo(r, dt); r.want = 0; r.face = null;
+    if (!L) { r.goal = null; this._steer(r, dt, false); return; }
+    const d = Math.hypot(L.x - r.x, L.z - r.z), near = L.near || 1.4;
+    if (d > (L.far || 24)) {
+      const a = Math.random() * Math.PI * 2, x = L.x + Math.sin(a) * near, z = L.z + Math.cos(a) * near, h = this.ground(x, z, (L.y || 0) + 2);
+      if (h != null) { r.x = x; r.z = z; r.y = h; r.goal = null; }
+    }
+    if (d > near + .5) { const a = Math.atan2(r.x - L.x, r.z - L.z); r.goal = { x: L.x + Math.sin(a) * near, z: L.z + Math.cos(a) * near }; r.run = d > near + 3; }
+    else if (r.goal && d < near) r.goal = null;
+    if (!r.goal && L.look) { const target = Math.atan2(L.look.x - r.x, L.look.z - r.z); let dd = target - r.yaw; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); r.yaw += Math.max(-1, Math.min(1, dd)) * Math.min(1, dt * 4); }
+    this._steer(r, dt, false);
+  }
   _friendThink(r, dt, player) {
     // fight whatever hostile creature is nearest (around you), else keep close to you
     let tgt = null, best = 1e9;
@@ -16850,7 +16864,8 @@ class Creatures {
         r.pending = null; r.aggro = false;
         this._behave(r, dt, { x: r.x + 1e4, z: r.z, alive: false });
         if (r.drunkUntil > this.clock) r.yaw += Math.sin(r.t * 7) * dt * 2.5;
-      } else if (r.friend) this._friendThink(r, dt, player);
+      } else if (r.leashTo) this._leashThink(r, dt);   // v1.0.32: GCA dogs (walked on a leash, or a stray tagging along)
+      else if (r.friend) this._friendThink(r, dt, player);
       else {
         // a creature with a job (raid, hunting farm animals): its objective says what it is after this moment
         // (an animal, a chest, a wall, or you); otherwise it deals with you as usual
@@ -33304,7 +33319,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.31';   // v1.0.31: bigger weapons in hand, new bat, arm pose fix
+const VERSION = '1.0.32';   // v1.0.32: moods, chats, street fights, cops tasing fighters, dogs, fake-cop arrests
+// was 1.0.31: bigger weapons in hand, new bat, arm pose fix
 // was 1.0.30: old people, fishing license, night ghouls
 // was 1.0.29: hold-ups, pickpocketing, limbs, headless walkers, punches from the start
 // was 1.0.28: phones upright and sideways
@@ -42859,6 +42875,7 @@ const cityPedestrians = (() => {
   }
   function remove(p){
     if(p.dizzy)dizzy(p,false);
+    if(p.dog){dropDog(p.dog);p.dog=null;}   // v1.0.32
     p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);
     p.root.removeFromParent();p.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material||[]))m.dispose();});
   }
@@ -42965,6 +42982,8 @@ const cityPedestrians = (() => {
     // about 2.3x the punches. 55% fighters (was 45%).
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
+    moodOf(person);   // v1.0.32
+    if(Math.random()<.11&&dogs.filter(D=>!D.stray&&!D.gone).length<2)walkDog(person).catch(e=>console.warn('GCA dog:',e));
     people.unshift(person);return person;
   }
 
@@ -43292,6 +43311,7 @@ const cityPedestrians = (() => {
     const fl=world.surfaceAt(p.x,p.z,p.y+.6);if(fl&&Number.isFinite(fl.h))p.y=fl.h;
     p.yaw=Math.random()*6.28;p.root.rotation.set(0,p.yaw,0);
     p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.4?'fight':'flee';p.alert=12;p.pause=0;p.react=.6;p.driverGrudge=p.mode==='fight'?10:0;
+    if(p.noGrudge){p.noGrudge=false;p.mode='flee';p.alert=4;p.driverGrudge=0;}   // v1.0.32: lost a street fight; it wasn't you
     playOnce(p,'hit');
   }
   function vehicleContact(p,cars){
@@ -43454,6 +43474,11 @@ const cityPedestrians = (() => {
   function pickInteraction(){
     if(vehicles.driving||health.dead||!hud.started)return null;
     if((ctrl.horizSpeed||0)>3.2)return null;
+    if(canArrest()&&people.filter(q=>q.cuffed).length<MAX_CUFFED){   // v1.0.32: in a stolen uniform with your cruiser nearby
+      let tgt=null,td=1.7;for(const p of people){if(p.cop||p.dead||p.rag||p.extracting||p.cuffed||p.mode==='down')continue;
+        const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d<td&&Math.abs(ctrl.pos.y-p.y)<1){td=d;tgt=p;}}
+      if(tgt)return {label:'Arrest',run:()=>arrest(tgt)};
+    }
     let best=null,bd=1.35;
     for(const p of people){if(p.cop||p.dead||p.rag||p.extracting||p.picked||p.mode!=='wander')continue;
       const dx=ctrl.pos.x-p.x,dz=ctrl.pos.z-p.z,d=Math.hypot(dx,dz);if(d>bd||Math.abs(ctrl.pos.y-p.y)>1)continue;
@@ -43536,6 +43561,244 @@ const cityPedestrians = (() => {
     }
     limbTick(dt);
   }
+  // ---- v1.0.32 (owner: "random people walking around need to feel like they have different personalities and they should be
+  // interacting with one another as well. if two people get in a fight the cops might show up and try to attack or taze them.
+  // if you have stolen a cops uniform and a cop car you can get handcuffs and go around arresting people, putting them in your
+  // car, then dropping them off wherever you want" / "some pedestrians are walking their dogs, stray dogs are very rare but
+  // follow you around"): moods, chats, arguments that turn into street fights (with people stopping to watch), dog walkers,
+  // a rare stray that tags along, and arrests in a stolen uniform and cruiser.
+  const MOODS=[['chill',30],['hurried',15],['chatty',20],['grumpy',12],['nervous',13],['showoff',10]];
+  function rollMood(){let t=Math.random()*100;for(const [m,w] of MOODS){if((t-=w)<0)return m;}return 'chill';}
+  const MOOD_LINES={chill:['Nice day out.','Easy does it.','*whistles*','Mmm, smells like hot dogs.'],hurried:['Late, late, late!','Outta my way!','No time, no time!','My boss is gonna kill me.'],
+    chatty:['Hey there!','Love your shirt!','Lovely day, huh?','Hi neighbor!','Have we met?'],grumpy:["What're you looking at?",'Hmph.','Kids these days...','Get off my sidewalk.'],
+    nervous:["...don't mind me",'Eep!','Was that a siren?','Did you hear something?'],showoff:['Check these moves!','Who wants an autograph?','Yeah, I work out.','Fresh fit, right?']};
+  const CHAT_LINES=[['Did you see the game last night?','Total robbery!'],['Nice weather today.','Ghouls tonight, though.'],['How is the family?','Oh, you know. Glitchy.'],
+    ['Lost my car keys again.','Classic you.'],['Heard about the bank job?','Wild, right?'],['Is that a glitch in the sky?',"Don't look at it."],['Want to grab a hot dog?','Always.'],
+    ['My cousin is a cop.','Uh huh. Sure.'],['Did you see that guy with a rocket launcher?','This city, man.'],['I just got a new dog!','Aww, what kind?']];
+  const ARGUE=[['Hey! You bumped me!','So what?'],['That was my parking spot!','Finders keepers!'],['You owe me twenty bucks!','I paid you back!'],['Nice shirt. NOT.','Say that again!']];
+  const FIGHT_TALK=['You wanna go?!','Come on then!',"You're done!",'Put em up!'];
+  const CHEER=['Fight! Fight!','Oooh!','Somebody call the cops!','Get him!','Ha! Classic.','Worldstar!'];
+  const turnTo=(p,g,rate,dt)=>{const delta=Math.atan2(Math.sin(g-p.yaw),Math.cos(g-p.yaw));p.yaw+=Math.max(-dt*rate,Math.min(dt*rate,delta));return delta;};
+  // walk or run a person toward a point, stopping 'stop' metres short; true when they moved
+  function stepTo(p,dt,tx,tz,speed,stop){
+    const dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz),delta=turnTo(p,Math.atan2(dx,dz),4,dt);
+    if(dd<=stop||Math.abs(delta)>1.2||p.react>0||p.attackTime>0)return false;
+    const step=Math.min(dd-stop,speed*dt),nx=p.x+Math.sin(p.yaw)*step,nz=p.z+Math.cos(p.yaw)*step;
+    const y=safe(nx,nz,p.y);if(y===null||Math.abs(y-p.y)>.45)return false;p.x=nx;p.z=nz;p.y=y;return true;
+  }
+  // the end of the usual per-person animation, for the modes below
+  function animP(p,dt,moving,speed,guard,run){
+    p.weight+=(Number(moving)-p.weight)*Math.min(1,dt*8);
+    const busy=p.react>0||p.attackTime>0,useRun=!!(run&&p.anim.run);
+    if(p.anim.hit){p.anim.hit.setEffectiveWeight(p.react>0?1:0);if(p.react<=0)p.anim.hit.stop();}
+    if(p.walk){p.walk.setEffectiveWeight(busy||useRun?0:p.weight);p.walk.setEffectiveTimeScale(Math.max(.4,speed)/1.1);}
+    if(p.anim.run){p.anim.run.setEffectiveWeight(busy||!useRun?0:p.weight);p.anim.run.setEffectiveTimeScale(Math.max(.4,speed)/2.8);}
+    if(p.anim.guard)p.anim.guard.setEffectiveWeight(!busy&&guard?1-p.weight:0);
+    if(p.idle)p.idle.setEffectiveWeight(busy||guard?0:1-p.weight);
+    p.mixer.update(dt);p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;
+  }
+  function moodOf(p){
+    p.mood=rollMood();
+    if(p.mood==='grumpy'||p.mood==='showoff')p.personality='fighter';else if(p.mood==='nervous')p.personality='runner';
+    if(!p.elder){if(p.mood==='hurried')p.speed*=1.35;else if(p.mood==='chill')p.speed*=.85;}
+    p.chatCd=3+Math.random()*10;p.lineCd=5+Math.random()*12;
+  }
+  let brawlCd=20;
+  function startChat(p,q){
+    const argue=(p.mood==='grumpy'||q.mood==='grumpy')&&brawlCd<=0&&Math.random()<.3;
+    const T=5+Math.random()*6;
+    for(const [a,b] of [[p,q],[q,p]]){a.mode='chat';a.mate=b;a.chatT=T;a.pause=0;a.attackTime=0;}
+    p.leadChat=true;q.leadChat=false;p.argue=argue;q.argue=false;p.chatLines=argue?pick(ARGUE):pick(CHAT_LINES);p.chatI=0;p.lineT=.5+Math.random();
+    if(argue)brawlCd=45;
+  }
+  function endChat(p){
+    const q=p.mate,fight=p.argue;
+    for(const a of [p,q])if(a&&a.mode==='chat'){a.mode='wander';a.mate=null;a.chatCd=18+Math.random()*25;a.timer=0;a.yaw+=(Math.random()-.5)*.6;a.argue=false;a.leadChat=false;}
+    if(fight&&q&&!p.dead&&!q.dead&&!p.rag&&!q.rag)startBrawl(p,q);
+  }
+  function startBrawl(a,b){
+    for(const [x,y] of [[a,b],[b,a]]){x.mode='brawl';x.foe=y;x.brawlT=0;x.alert=0;x.pause=0;x.cooldown=.3+Math.random()*.6;}
+    say(a,pick(FIGHT_TALK),'#ff9a7a');
+    for(const o of people){if(o===a||o===b||o.cop||o.dead||o.rag||o.mode!=='wander')continue;const d=Math.hypot(o.x-a.x,o.z-a.z);if(d>13)continue;
+      if(o.mood==='nervous'||o.elder&&Math.random()<.5){o.mode='flee';o.alert=5;o.pause=0;continue;}
+      if(Math.random()<.65){o.mode='watch';o.watching=a;o.watchT=8+Math.random()*10;o.lineCd=1+Math.random()*4;}}
+  }
+  function brawlHit(f,p){
+    if(!f||f.dead)return;
+    const dmg=6+Math.floor(Math.random()*9);f.hp=Math.max(1,f.hp-dmg);f.react=.34;f.attackTime=0;playOnce(f,'hit');
+    try{const d=Math.hypot(f.x-ctrl.pos.x,f.z-ctrl.pos.z);if(d<25)sfx.play('punch_l'+String(1+Math.floor(Math.random()*14)).padStart(2,'0'),{vol:.6*(1-d/25)});}catch(_){}
+    if(f.hp<(f.maxHp||90)*.35){f.noGrudge=true;f.koFor=4+Math.random()*3;startBody(f,Math.sin(p.yaw)*3.2,Math.cos(p.yaw)*3.2,null,false,false);}
+  }
+  function brawlTick(p,dt){
+    const f=p.foe;p.brawlT+=dt;p.cooldown=Math.max(0,p.cooldown-dt);p.react=Math.max(0,p.react-dt);
+    if(!f||f.dead||f.rag||f.mode!=='brawl'||f.foe!==p||p.brawlT>30){
+      p.mode='wander';p.foe=null;p.timer=0;if(p.attackTime){p.attackTime=0;p.anim[p.swing]?.stop();}
+      if(f&&(f.rag||f.dead))say(p,pick(['And stay down!','Hmph!',"Who's next?",'Shoulda kept walking.']),'#ff9a7a');
+      return false;
+    }
+    const dd=Math.hypot(f.x-p.x,f.z-p.z);let moving=false;
+    if(dd>1.2)moving=stepTo(p,dt,f.x,f.z,2.3,1.15);else turnTo(p,Math.atan2(f.x-p.x,f.z-p.z),6,dt);
+    if(dd<1.5&&p.cooldown<=0&&!p.attackTime&&p.react<=0){
+      p.attackTime=.64;p.struck=false;p.cooldown=.8+Math.random()*1;
+      const punch=hero.clips.Left_Jab_from_Guard||hero.clips.Right_Jab_from_Guard;
+      if(punch&&!p.anim.punch){p.anim.punch=p.mixer.clipAction(punch);p.anim.punch.setLoop(THREE.LoopOnce,1);p.anim.punch.clampWhenFinished=true;}
+      p.swing=p.anim.punch&&Math.random()<.75?'punch':'kick';playOnce(p,p.swing);
+    }
+    if(p.attackTime>0){p.attackTime=Math.max(0,p.attackTime-dt);if(!p.struck&&p.attackTime<=.25){p.struck=true;if(Math.hypot(f.x-p.x,f.z-p.z)<1.75&&Math.random()<.8)brawlHit(f,p);}if(!p.attackTime&&p.anim[p.swing])p.anim[p.swing].stop();}
+    animP(p,dt,moving,2.3,true,false);return true;
+  }
+  // the police: who's fighting, and a cop dealing with them (a taser from a few metres, else a baton up close)
+  function brawlers(){return people.filter(q=>!q.cop&&!q.dead&&!q.rag&&!q.inCar&&(q.mode==='brawl'||q.copWant));}
+  function subdue(p,cop){
+    if(!p||p.dead||p.rag)return;
+    const f=p.foe;p.copWant=false;p.noGrudge=true;p.koFor=60;p.arrested=true;p.mode='down';
+    if(p.attackTime){p.attackTime=0;p.anim[p.swing]?.stop();}
+    startBody(p,Math.sin(cop.yaw)*1.6,Math.cos(cop.yaw)*1.6,null,false,false);
+    if(f&&f.foe===p&&!f.dead&&!f.rag){f.mode='flee';f.foe=null;f.alert=4;f.copWant=true;say(f,pick(['Okay, okay!',"I didn't start it!",'Not me, officer!']),'#ff9a7a');}
+  }
+  // ---- dogs: about 1 walker in 9 has a dog on a leash; a stray now and then (rare) tags along behind you
+  const dogs=[];let strayClock=90,strayToldOnce=false;
+  const leashMat=new THREE.MeshStandardMaterial({color:0xc0392b,roughness:.6}),leashGeo=new THREE.CylinderGeometry(.012,.012,1,5).translate(0,.5,0).rotateX(Math.PI/2);
+  function woof(x,z){
+    const ctx=sfx&&sfx.ctx;if(!ctx)return;const d=Math.hypot(x-ctrl.pos.x,z-ctrl.pos.z);
+    const v=Math.max(0,Math.min(1,settings.data.sfxVolume??.8))*.32*Math.max(0,1-d/30);if(v<.01)return;
+    const t=ctx.currentTime,n=Math.random()<.55?2:1,base=380+Math.random()*180;
+    for(let i=0;i<n;i++){const t0=t+i*.21,o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+      o.type='sawtooth';o.frequency.setValueAtTime(base*1.25,t0);o.frequency.exponentialRampToValueAtTime(base*.5,t0+.13);
+      f.type='bandpass';f.frequency.value=base*1.8;f.Q.value=1.4;
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.012);g.gain.exponentialRampToValueAtTime(.001,t0+.15);
+      o.connect(f);f.connect(g);g.connect(ctx.destination);o.start(t0);o.stop(t0+.17);}
+  }
+  async function walkDog(p){
+    const a=p.yaw+1.5,x=p.x+Math.sin(a)*1,z=p.z+Math.cos(a)*1;
+    const D={owner:p,r:null,line:null,barkT:4+Math.random()*10};dogs.push(D);p.dog=D;p.speed*=.85;
+    let r=null;try{r=await creatures.spawn('Dog',x,z,p.yaw);}catch(e){console.warn('GCA dog:',e);}
+    if(!r){dogs.splice(dogs.indexOf(D),1);p.dog=null;return;}
+    D.r=r;r.friend=true;r.friendUntil=Infinity;r.gcaDog=true;r.aggro=false;
+    if(D.gone){r.leashTo=()=>null;return;}
+    r.leashTo=()=>{const o=D.owner;if(!o)return null;const s=o.yaw+1.4;return {x:o.x+Math.sin(s)*.25,y:o.y,z:o.z+Math.cos(s)*.25,near:1.05,far:12,look:o.rag||o.dead?o:null};};
+    const line=new THREE.Mesh(leashGeo,leashMat);line.frustumCulled=false;areaGroup.add(line);D.line=line;   // a red leash
+  }
+  function dropDog(D){D.gone=true;D.owner=null;if(D.line){D.line.removeFromParent();D.line=null;}if(D.r)D.r.leashTo=()=>null;}
+  async function strayDog(){
+    const back=(typeof rig!=='undefined'?rig.yaw:ctrl.facing)+Math.PI;
+    for(let i=0;i<10;i++){
+      const a=back+(Math.random()-.5)*2,d=14+Math.random()*8,x=ctrl.pos.x+Math.sin(a)*d,z=ctrl.pos.z+Math.cos(a)*d;
+      const y=safe(x,z,ctrl.pos.y);if(y===null||Math.abs(y-ctrl.pos.y)>4)continue;
+      const D={owner:null,r:null,line:null,stray:true,barkT:1};dogs.push(D);
+      let r=null;try{r=await creatures.spawn('Dog',x,z,Math.atan2(ctrl.pos.x-x,ctrl.pos.z-z));}catch(e){console.warn('GCA stray dog:',e);}
+      if(!r){dogs.splice(dogs.indexOf(D),1);return;}
+      D.r=r;r.friend=true;r.friendUntil=Infinity;r.gcaDog=true;r.stray=true;
+      r.leashTo=()=>vehicles.driving?null:{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,near:2.1,far:Infinity,look:ctrl.pos};
+      if(!strayToldOnce){strayToldOnce=true;try{hud.toast('A stray dog has started following you.',2.6);}catch(_){}}
+      return;
+    }
+  }
+  const _h=new THREE.Vector3();
+  function dogTick(dt){
+    for(let i=dogs.length-1;i>=0;i--){const D=dogs[i],r=D.r;if(!r)continue;
+      if(!creatures.list.includes(r)||r.dead){dropDog(D);dogs.splice(i,1);continue;}
+      const far=Math.hypot(r.x-ctrl.pos.x,r.z-ctrl.pos.z);
+      if((D.gone||far>(D.stray?85:50))&&!r.compiling){creatures.despawn(r);dropDog(D);dogs.splice(i,1);continue;}
+      if(D.line&&D.owner){const o=D.owner,h=bonesOf(o).hL||bonesOf(o).hR;if(h&&o.root.visible){h.getWorldPosition(_h);}else _h.set(o.x,o.y+o.height*.45,o.z);
+        const hh=(r.height||.55)*.62;_a.set(r.x+Math.sin(r.yaw)*.26,r.y+hh,r.z+Math.cos(r.yaw)*.26);
+        D.line.position.copy(_h);D.line.lookAt(_a);D.line.scale.set(1,1,Math.max(.05,_h.distanceTo(_a)));D.line.visible=!!r.root&&r.root.visible&&o.root.visible;}
+      // stuck behind something (a post, a kerb, a bench) for a few seconds: it trots round out of sight and is beside you again
+      {const L=r.leashTo&&r.leashTo(r,0);if(L&&!r.compiling){const dl=Math.hypot(L.x-r.x,L.z-r.z),moved=Math.hypot(r.x-(D.px??1e9),r.z-(D.pz??1e9));
+        D.stuck=dl>(L.near||1.4)+1.5&&moved<.03?(D.stuck||0)+dt:0;D.px=r.x;D.pz=r.z;
+        if(D.stuck>2.5){D.stuck=0;for(let k=0;k<8;k++){const a=Math.random()*6.28,x=L.x+Math.sin(a)*(L.near||1.4),z=L.z+Math.cos(a)*(L.near||1.4),y=safe(x,z,(L.y||r.y)+.5);
+          if(y!==null&&Math.abs(y-(L.y||r.y))<1){r.x=x;r.z=z;r.y=y;r.goal=null;break;}}}}}
+      D.barkT-=dt;if(D.barkT<=0){D.barkT=(D.stray?6:9)+Math.random()*14;if(far<22&&!r.compiling)woof(r.x,r.z);}
+    }
+    strayClock-=dt;
+    if(strayClock<=0){strayClock=60;if(!dogs.some(D=>D.stray)&&!vehicles.driving&&Math.random()<.07)strayDog().catch(e=>console.warn('GCA stray dog:',e));}
+  }
+  // ---- arrests in a stolen uniform with a stolen cruiser parked nearby: cuff, walk them to the car, drive, get out to drop them off
+  let lastCopCar=null,cuffTold=false;
+  const MAX_CUFFED=3;
+  function canArrest(){
+    if(vehicles.driving&&vehicles.driving.police&&!vehicles.driving.police.army)lastCopCar=vehicles.driving;
+    try{if(!gcaPolice.uniform||!gcaPolice.uniform.on)return false;}catch(_){return false;}
+    return !!(lastCopCar&&vehicles.list.includes(lastCopCar)&&Math.hypot(lastCopCar.x-ctrl.pos.x,lastCopCar.z-ctrl.pos.z)<70);
+  }
+  const CUFF_LINES=['Hey! I know my rights!','What did I do?!','This is a mistake!','Not again...','I want my lawyer!','Is that badge even real?'];
+  const DROP_LINES=['Where am I?!','Thanks for the ride... I guess?',"You're not a real cop!",'I\'m free!','Worst. Taxi. Ever.','I am SO calling my mom.'];
+  function arrest(p){
+    const m=p.mate||p.foe;if(m&&(m.mate===p||m.foe===p)){m.mode='wander';m.mate=m.foe=null;}
+    p.mate=p.foe=null;p.cuffed=true;p.mode='cuffed';p.copWant=false;p.attackTime=0;p.pause=0;p.alert=0;if(p.anim[p.swing])p.anim[p.swing].stop();
+    say(p,pick(CUFF_LINES),'#ff9a7a');
+    try{const ctx=sfx&&sfx.ctx;if(ctx){const v=Math.max(0,Math.min(1,settings.data.sfxVolume??.8))*.25;for(const t0 of [0,.09]){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=2400;g.gain.setValueAtTime(v,ctx.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t0+.04);o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t0);o.stop(ctx.currentTime+t0+.05);}}}catch(_){}
+    if(!cuffTold){cuffTold=true;try{hud.toast('Cuffed! They follow you. Drive off in your police car and they ride along; get out anywhere to drop them off.',4);}catch(_){}}
+  }
+  function cuffPose(p){
+    const B=bonesOf(p);p.root.updateMatrixWorld(true);const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);
+    for(const [ua,fa] of [[B.uaL,B.faL],[B.uaR,B.faR]]){if(!ua||!fa)continue;ua.getWorldPosition(_a);
+      let ox=_a.x-p.x,oz=_a.z-p.z;const ol=Math.hypot(ox,oz)||1;ox/=ol;oz/=ol;
+      _w.set(-fx*.42+ox*.12,-1,-fz*.42+oz*.12).normalize();pointBone(ua,fa,_w);
+      const h=fa.children.find(c=>c.isBone);if(h){_w.set(-ox*.95-fx*.35,.15,-oz*.95-fz*.35).normalize();pointBone(fa,h,_w);}}
+  }
+  function release(p,lines){
+    p.cuffed=false;p.inCar=null;p.mode='wander';p.timer=0;p.alert=0;p.root.visible=true;p.chatCd=20;
+    if(lines)say(p,pick(lines),'#ffe08a');
+  }
+  function cuffTick(p,dt,px,pz){
+    if(p.dead||p.rag){p.cuffed=false;p.inCar=null;return false;}
+    const car=p.inCar;
+    if(car){
+      if(!vehicles.list.includes(car)){p.x=px;p.z=pz;release(p,DROP_LINES);return true;}
+      p.x=car.x;p.z=car.z;p.y=car.y;p.root.visible=false;
+      if(vehicles.driving!==car){   // you got out: drop off beside the car (in section 9 the jail books them)
+        const side=(car.heading||0)+Math.PI/2*(Math.random()<.5?1:-1);
+        for(const k of [2.2,3,4]){const x=car.x+Math.sin(side)*k,z=car.z+Math.cos(side)*k,y=safe(x,z,car.y+1);if(y!==null){p.x=x;p.z=z;p.y=y;break;}}
+        p.yaw=side;p.root.position.set(p.x,p.y,p.z);
+        let booked=false;try{booked=!!(window.gcaJail&&window.gcaJail.book&&window.gcaJail.book(p));}catch(_){}
+        if(!booked)release(p,DROP_LINES);
+      }
+      return true;
+    }
+    p.mode='cuffed';
+    const dd=Math.hypot(p.x-px,p.z-pz);
+    if(vehicles.driving){
+      const c=vehicles.driving;
+      if(c===lastCopCar&&Math.hypot(c.x-p.x,c.z-p.z)<10&&people.filter(q=>q.inCar===c).length<MAX_CUFFED){p.inCar=c;p.root.visible=false;return true;}
+      if(dd>45){release(p,["I'm outta here!"]);p.mode='flee';p.alert=6;return true;}
+    }
+    p.root.visible=dd<60;
+    const fx=Math.sin(ctrl.facing||0),fz=Math.cos(ctrl.facing||0);
+    const moving=vehicles.driving?false:stepTo(p,dt,px-fx*1.3,pz-fz*1.3,dd>4?3.4:1.5,.35);
+    animP(p,dt,moving,dd>4?3.4:1.5,false,dd>4);cuffPose(p);
+    return true;
+  }
+  // chats, fights, people watching a fight; a passing remark now and then. true: this person is handled for this frame
+  function socialTick(p,dt,d){
+    if(p.mode==='chat'){
+      const q=p.mate;p.chatT-=dt;
+      if(!q||q.dead||q.rag||q.mode!=='chat'||q.mate!==p||p.chatT<=0){endChat(p);return false;}
+      turnTo(p,Math.atan2(q.x-p.x,q.z-p.z),3,dt);
+      if(p.leadChat){p.lineT-=dt;if(p.lineT<=0&&p.chatI<2){p.lineT=2.4;say(p.chatI===0?p:q,p.chatLines[p.chatI],p.argue?'#ffb08a':'#f4f0e0');p.chatI++;}}
+      animP(p,dt,false,0,!!(p.argue||q.argue)&&p.chatI>=2,false);return true;
+    }
+    if(p.mode==='brawl')return brawlTick(p,dt);
+    if(p.mode==='watch'){
+      const w=p.watching;p.watchT-=dt;
+      if(!w||w.mode!=='brawl'||p.watchT<=0){p.mode='wander';p.watching=null;p.timer=0;return false;}
+      const dw=Math.hypot(w.x-p.x,w.z-p.z);let moving=false;
+      if(dw>7)moving=stepTo(p,dt,w.x,w.z,p.speed,6);else turnTo(p,Math.atan2(w.x-p.x,w.z-p.z),3,dt);
+      p.lineCd-=dt;if(p.lineCd<=0){p.lineCd=4+Math.random()*7;if(Math.random()<.5)say(p,pick(CHEER),'#f4f0e0');}
+      animP(p,dt,moving,p.speed,false,false);return true;
+    }
+    if(p.mode!=='wander'||!p.mood)return false;
+    if(p.spinT>0){p.spinT-=dt;p.yaw+=dt*11;animP(p,dt,false,0,false,false);return true;}   // a show-off's twirl
+    p.chatCd-=dt;p.lineCd-=dt;
+    if(p.lineCd<=0){p.lineCd=12+Math.random()*18;if(d<8&&Math.random()<.55){say(p,pick(MOOD_LINES[p.mood]||MOOD_LINES.chill),'#f4f0e0');if(p.mood==='showoff')p.spinT=1.1;}}
+    if(p.chatCd<=0){p.chatCd=2+Math.random()*2;
+      const want=p.mood==='chatty'?.7:p.mood==='hurried'||p.mood==='nervous'?.06:.28;
+      if(Math.random()<want)for(const q of people){if(q===p||q.cop||q.dead||q.rag||q.cuffed||q.mode!=='wander'||!q.mood||(q.chatCd>0&&q.mood!=='chatty'))continue;
+        if(Math.hypot(q.x-p.x,q.z-p.z)<3.4&&Math.abs(q.y-p.y)<.6){startChat(p,q);return true;}}
+    }
+    return false;
+  }
+  function socialFrame(dt){brawlCd-=dt;dogTick(dt);canArrest();}
   function tick(dt,px,pz){
     if(failed||!hud.started||!hero.loaded||dt<=0)return;
     if(activeWorld!==world){reset();activeWorld=world;}
@@ -43543,12 +43806,14 @@ const cityPedestrians = (() => {
     // Cap crowd size and animate only the nearby crowd. Expand gradually on faster machines.
     const limit=(TOUCH||((typeof fps==='number')&&fps>0&&fps<26))?4:8;
     // v1.0.22: cops (gcaPolice) share this list for hits, gunfire and car knocks, but the police add and remove them
-    {let civ=people.filter(q=>!q.cop).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
-    spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop).length<limit){spawnClock=.75;spawn(px,pz);}
+    {let civ=people.filter(q=>!q.cop&&!q.cuffed).length;for(let i=people.length-1;i>=0;i--){const q=people[i];if(q.cop||q.cuffed)continue;civ--;if(Math.hypot(q.x-px,q.z-pz)>43||q.downFor>14||civ>=limit){remove(q);people.splice(i,1);}}}
+    spawnClock-=dt;if(spawnClock<=0&&people.filter(q=>!q.cop&&!q.cuffed).length<limit){spawnClock=.75;spawn(px,pz);}
     const movingCars=captureCars();
     goreTick(dt);   // v1.0.21
+    socialFrame(dt);   // v1.0.32: dogs, fight cooldown
     findAimed(px,pz);   // v1.0.29
-    for(const p of people){
+    for(const p of [...people]){
+      if(p.cuffed&&!p.extracting&&cuffTick(p,dt,px,pz))continue;   // v1.0.32: in your cuffs (or your back seat)
       const d=Math.hypot(p.x-px,p.z-pz);p.root.visible=d<(p.cop?95:40);if(!p.root.visible)continue;
 
       if(p.extracting)continue;
@@ -43567,6 +43832,7 @@ const cityPedestrians = (() => {
       if(p.dead){p.downFor=(p.downFor||0)+dt;p.mixer.update(dt);if(p.headGone && p.headBone)p.headBone.scale.setScalar(.001);if(p.downFor>14){p.root.visible=false;}continue;}
       if(p.cop)continue;   // v1.0.22: gcaPolice moves and animates the cops
       if(holdupTick(p,dt,d))continue;   // v1.0.29: hands up
+      if(socialTick(p,dt,d))continue;   // v1.0.32: chatting, fighting, watching a fight
       p.timer-=dt;p.cooldown=Math.max(0,p.cooldown-dt);p.react=Math.max(0,p.react-dt);p.detour=Math.max(0,(p.detour||0)-dt);
       if(p.alert>0){p.alert-=dt;if(p.alert<=0&&p.mode!=='wander'){p.mode='wander';p.attackTime=0;if(p.anim[p.swing])p.anim[p.swing].stop();}}
       // Predict closest approach and sidestep the travel path. Remember the threat
@@ -43608,7 +43874,7 @@ const cityPedestrians = (() => {
         const zn=p.crossing?'x':zoneAt(p.x,p.z), back=zn===''?nearestWalk(p.x,p.z):null;
         if(p.crossing){p.timer=1;if(zn!=='x'||(p.crossT=(p.crossT||0)+1)>12){p.crossing=false;p.crossT=0;}}
         else if(back){p.goal=Math.atan2(back.x-p.x,back.z-p.z);p.timer=2;p.pause=0;}
-        else{p.goal=p.yaw+(Math.random()-.5)*2.8;p.timer=1.5+Math.random()*5;p.pause=Math.random()<.21?.7+Math.random()*2:0;}
+        else{p.goal=p.yaw+(Math.random()-.5)*2.8;p.timer=1.5+Math.random()*5;p.pause=Math.random()<(p.mood==='chill'?.36:p.mood==='hurried'?.04:.21)?.7+Math.random()*(p.mood==='chill'?3.5:2):0;}
       }
       if(p.pause>0)p.pause-=dt;
       const delta=Math.atan2(Math.sin(p.goal-p.yaw),Math.cos(p.goal-p.yaw));p.yaw+=Math.max(-dt*3.2,Math.min(dt*3.2,delta));
@@ -43636,7 +43902,7 @@ const cityPedestrians = (() => {
     }
     partsTick(dt);   // v1.0.29: lost heads and limbs, bleeding, limbs on the ground
   }
-  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,pickInteraction,shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
+  return {tick(dt,x,z){try{tick(dt,x,z);}catch(e){failed=true;console.warn("GCA pedestrian system paused:",e);reset();}},reset,people,pickInteraction,brawlers,subdue,canArrest,arrest,startBrawl,startChat,strayDog,get dogs(){return dogs;},shotPart,headless,get aimed(){return aimed;},offend,get hpRange(){return [PED_HP_MIN,PED_HP_MAX];},safe,startBody,fleeSpeed,batHit,punchImpact,burst,PUNCH,melee(move,k){try{return melee(move,k);}catch(e){console.warn("GCA civilian melee:",e);return {count:0,dead:false};}},nearest,hit,takeCar,pullStep};
 })();
 
 
@@ -44557,6 +44823,7 @@ const gcaPolice=(()=>{
     const sees=S.level>0&&copSees(p,p.state==='chase');
     if(sees){p.seenT=now();}
     if(S.level>0&&p.state!=='chase'&&(sees||d<45))p.state='chase';
+    if(S.level===0&&breakUp(p,dt))return;   // v1.0.32: a street fight to break up
     if(S.level===0||p.state==='patrol'){
       // patrol: an easy walk on the pavements
       if(p.timer<=0){p.goal=p.yaw+rnd(-1.4,1.4);p.timer=rnd(3,8);p.pause=Math.random()<.25?rnd(1,3):0;}
@@ -44655,6 +44922,48 @@ const gcaPolice=(()=>{
   // ---- v1.0.24: tasers (Downhill Delinquents' TASER: dart, wire, the X-ray-skeleton shock and the synthesized zap)
   const dartMat={body:new THREE.MeshStandardMaterial({color:0xffd23c,roughness:.4}),tip:new THREE.MeshBasicMaterial({color:0x9ff0ff}),glow:new THREE.MeshBasicMaterial({color:0x29e0ff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}),wire:new THREE.LineBasicMaterial({color:0xe8e8e8})};
   const ballGeo=new THREE.SphereGeometry(1,10,8),dartGeo=new THREE.CylinderGeometry(.035,.035,.22,8).rotateX(Math.PI/2);
+  // ---- v1.0.32 (owner: "if two people get in a fight the cops might show up and try to attack or taze them"): a patrol cop
+  // near a street fight runs over, tases one fighter from a few metres (or a baton up close), then the other; most fights that
+  // go on a while bring a cop over if none is around
+  const wires=[];let dispatchCd=10;
+  function wireFx(from,to){
+    const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([from.clone(),to.clone()]),new THREE.LineBasicMaterial({color:0xbff6ff,transparent:true}));l.frustumCulled=false;scene.add(l);
+    const g=new THREE.Mesh(ballGeo,dartMat.glow);g.scale.setScalar(.14);g.position.copy(to);scene.add(g);wires.push({l,g,t:.8});
+  }
+  function wireTick(dt){for(let i=wires.length-1;i>=0;i--){const w=wires[i];w.t-=dt;w.l.material.opacity=Math.max(0,w.t/.8);w.g.scale.setScalar(.08+Math.random()*.1);
+    if(w.t<=0){w.l.removeFromParent();w.l.geometry.dispose();w.l.material.dispose();w.g.removeFromParent();wires.splice(i,1);}}}
+  function breakUp(p,dt){
+    if(p.overT>0){p.overT-=dt;gear(p,'');const q=p.downTgt;if(q)p.yaw+=clampN(wrapA(Math.atan2(q.x-p.x,q.z-p.z)-p.yaw),-dt*4,dt*4);animate(p,dt,false,0,false);
+      if(p.overT<=0&&q){say(p,pick(["You're under arrest!",'Book em.','Stay down!','Night in the cells for you.']));p.downTgt=null;}return true;}
+    let tgt=p.brawlTgt;
+    if(!tgt||tgt.dead||tgt.rag||tgt.cuffed||!(tgt.mode==='brawl'||tgt.copWant)||!cityPedestrians.people.includes(tgt)){
+      tgt=null;let bd=55;for(const q of cityPedestrians.brawlers()){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;tgt=q;}}p.brawlTgt=tgt;}
+    if(!tgt){p.saidBreak=false;return false;}
+    if(!p.saidBreak){p.saidBreak=true;say(p,pick(['Break it up!','Police! Break it up!','Hey! Knock it off!']));}
+    const d=Math.hypot(tgt.x-p.x,tgt.z-p.z),face=()=>{p.yaw+=clampN(wrapA(Math.atan2(tgt.x-p.x,tgt.z-p.z)-p.yaw),-dt*7,dt*7);};
+    p.taserCd=(p.taserCd??rnd(.5,2))-dt;p.meleeCd=(p.meleeCd||0)-dt;
+    if(p.taserAim>0){gear(p,'taser');face();animate(p,dt,false,0,true);pointArm(p,tgt.x,tgt.y+tgt.height*.6,tgt.z);
+      p.taserAim-=dt;
+      if(p.taserAim<=0){p.taserAim=0;p.taserCd=rnd(3,5);const from=handPt(p),to=new THREE.Vector3(tgt.x,tgt.y+tgt.height*.55,tgt.z);
+        if(clear(from.x,from.y,from.z,to.x,to.y,to.z)){wireFx(from,to);const dp=Math.hypot(tgt.x-ctrl.pos.x,tgt.z-ctrl.pos.z);if(dp<35)zap(Math.max(.15,.7*(1-dp/35)),.5);
+          say(p,'Taser! Taser!');cityPedestrians.subdue(tgt,p);p.overT=2.2;p.downTgt=tgt;p.brawlTgt=null;}}
+      return true;}
+    if(d<7.5&&d>2.2&&p.taserCd<=0&&Math.random()<.75){p.taserAim=.5;gear(p,'taser');face();animate(p,dt,false,0,true);return true;}
+    if(d<1.45){gear(p,'baton');face();
+      if(p.meleeCd<=0){p.meleeCd=1.4;const a=p.anim.kick;if(a)a.reset().setEffectiveWeight(1).play();
+        try{const dp=Math.hypot(tgt.x-ctrl.pos.x,tgt.z-ctrl.pos.z);if(dp<25)sfx.play('punch_h0'+(1+Math.floor(Math.random()*3)),{vol:.8*(1-dp/25)});}catch(_){}
+        cityPedestrians.subdue(tgt,p);p.overT=2.2;p.downTgt=tgt;p.brawlTgt=null;}
+      animate(p,dt,false,0,false);return true;}
+    gear(p,'');const moving=moveCop(p,dt,tgt.x,tgt.z,T.copRun);animate(p,dt,moving,T.copRun,false);return true;
+  }
+  function brawlWatch(dt){
+    dispatchCd-=dt;let B=null;try{B=cityPedestrians.brawlers();}catch(_){}
+    if(!B||!B.length){S.brawlT=0;S.brawlRoll=null;return;}
+    S.brawlT=(S.brawlT||0)+dt;if(S.level>0||S.brawlT<4||dispatchCd>0)return;
+    if(S.brawlRoll==null)S.brawlRoll=Math.random()<.75;if(!S.brawlRoll)return;
+    const b=B[0];if(cops.some(c=>!c.dead&&!c.rag&&Math.hypot(c.x-b.x,c.z-b.z)<55))return;
+    dispatchCd=30;const c=spawnCopNear(16,28,'patrol');if(c)c.brawlTgt=b;
+  }
   function dartMesh(){
     const g=new THREE.Group();g.add(new THREE.Mesh(dartGeo,dartMat.body));
     const tip=new THREE.Mesh(ballGeo,dartMat.tip);tip.scale.setScalar(.04);tip.position.z=.13;g.add(tip);
@@ -45288,6 +45597,7 @@ const gcaPolice=(()=>{
       dt=Math.min(dt,.1);simClock+=dt;const t=now();
       S.flash=Math.max(0,S.flash-dt);
       witnessTick();tracerTick(dt);dartTick(dt);shockTick(dt);ticketTick(dt);   // v1.0.24
+      wireTick(dt);brawlWatch(dt);   // v1.0.32
       // crimes you can see happening: a gun out in front of a cop, a gun pointed at people, a car taken from its driver
       const armed=!!(typeof cityEquipped==='string'&&cityEquipped&&cityItems[cityEquipped])&&!vehicles.driving;
       if(armed&&S.level===0&&!health.dead){
