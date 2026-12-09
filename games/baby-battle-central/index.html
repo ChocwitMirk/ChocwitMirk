@@ -70,6 +70,8 @@
   #hpFill{height:100%;width:100%;background:#6fdc6f;transition:width .15s}
   #heldBox{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);color:#fff;font-weight:800;font-size:16px;text-shadow:1px 1px 0 #2b2240;white-space:nowrap}
   #heldBox span{font-size:12px;opacity:.8;font-weight:700;margin-left:6px}
+  #micBtn{position:absolute;right:12px;top:54px;z-index:6;background:rgba(20,16,36,.7);color:#fff;border:2px solid rgba(255,255,255,.25);border-radius:10px;font:800 14px system-ui;padding:5px 10px;cursor:pointer}
+  #micBtn.on{background:#1f8a4c;border-color:#7dffb0}
   #modeBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(20,16,36,.7);color:#fff;font:800 17px system-ui;padding:6px 16px;border-radius:12px;white-space:nowrap;pointer-events:none}
   #hideMap{position:absolute;right:12px;top:48px;width:clamp(100px,20vw,156px);padding:7px;box-sizing:border-box;border:1px solid #756987;border-radius:10px;background:rgba(20,16,36,.88);color:#fff;pointer-events:none}
   #propStatus{position:absolute;left:12px;top:48px;padding:8px 11px;border-radius:10px;background:rgba(20,16,36,.87);color:#fff;font:800 13px system-ui;pointer-events:none}
@@ -92,6 +94,7 @@
   #modeBar b{color:#ffd54a} #modeBar.it{background:rgba(200,30,70,.85)} #modeBar.zomb{background:rgba(60,120,40,.9)} #modeBar.cold{background:rgba(40,120,200,.85)}
   #blind{position:absolute;inset:0;background:#0b0816;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 30px system-ui;text-align:center;pointer-events:none}
   #blind small{font-size:17px;font-weight:700;opacity:.8;margin-top:8px}
+  #blind.porch{inset:auto 0 18% 0;background:none;text-shadow:0 2px 6px #000,0 0 14px #000}
   #aliveBox{position:absolute;right:14px;top:12px;background:rgba(20,16,36,.6);color:#fff;font-weight:900;font-size:16px;padding:6px 12px;border-radius:10px}
   #feed{position:absolute;right:14px;top:50px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
   #feed .kf{background:rgba(20,16,36,.62);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px;transition:opacity .6s}
@@ -192,6 +195,7 @@
   <div id="heldBox"></div>
   <div id="aliveBox"></div>
   <div id="modeBar" class="hidden"></div>
+  <button id="micBtn" class="hidden" type="button">🎙 Mic off (M)</button>
   <div id="propStatus" class="hidden"><b id="propName"></b><span id="propTimer"></span></div>
   <div id="seekerWaypoint" class="hidden" aria-hidden="true"><span>◆</span><span></span></div>
   <aside id="hideMap" class="hidden" aria-label="Seeker proximity">
@@ -315,10 +319,12 @@
   <div class="panel" style="text-align:left;font-size:13px;line-height:1.5">
     <h2 style="text-align:center">Credits</h2>
     <b>Baby Battle Central</b> — Chocwit Mirk Studios<br>
-    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios.<br><br>
+    Furniture, appliances, babies, doors, handgun &amp; props: Meshy AI models generated for Chocwit Mirk Studios. Model created with Meshy – CC BY 4.0.<br><br>
     <b>Licensed models (CC BY 4.0)</b><br>
     “Shotgun” by Pieter Ferreira — <a href="https://sketchfab.com/3d-models/shotgun-120ea3daf7f844999f56caac1b4a1c84" target="_blank" rel="noopener">Sketchfab</a><br>
-    Minivan and lava texture supplied by Chocwit Mirk Studios.<br>
+    “Cake”, “Candy” and “Cookies” by charalamboscharalambous8 — <a href="https://sketchfab.com/3d-models/cake-2a7fb109c3654e28860b8ca99c6f1fbd" target="_blank" rel="noopener">cake</a>, <a href="https://sketchfab.com/3d-models/candy-34bbb16e80dd4b768089b9b31d291aea" target="_blank" rel="noopener">candy</a>, <a href="https://sketchfab.com/3d-models/cookies-8b3696b48ff5404e88b60f127ffc7f22" target="_blank" rel="noopener">cookies</a> (Sketchfab)<br>
+    “Air Balloons” by leha_pu — <a href="https://sketchfab.com/3d-models/air-balloons-72fedbfe779d475586e31f2ef2920d2e" target="_blank" rel="noopener">Sketchfab</a> (adapted as one tethered balloon)<br>
+    Minivan and lava texture supplied by Chocwit Mirk Studios. The guitar amp has had its brand logo removed.<br>
     Licence: <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0</a>. Models were optimised (decimated, re-textured, toon-shaded).<br><br>
     Engine: three.js (MIT).
     <button class="big gray" id="btnCreditsBack">Back</button>
@@ -1540,7 +1546,8 @@ function stepPlayer(s, inp, dt) {
     s.swim = true;
   }
   const speed = (s.swim ? (inp.sprint && !s.walkOnly ? P.swimSprint : P.swimSpeed) : s.crouched ? P.crouchSpeed : (inp.sprint && !s.walkOnly ? P.sprintSpeed : P.walkSpeed)) * (s.speedMul || 1);
-  const k = Math.min(1, (s.grounded ? P.accel : P.airAccel) * dt);
+  if (s.grounded || s.swim) s.launch = false;
+  const k = Math.min(1, (s.grounded ? P.accel : s.launch ? P.airAccel * 0.15 : P.airAccel) * dt);   // launched off a trampoline: you mostly fly where it threw you
   s.vx += (inp.dx * speed - s.vx) * k;
   s.vz += (inp.dz * speed - s.vz) * k;
 
@@ -2180,6 +2187,8 @@ function loadPoolLevel() {
   deckBox(X1 - 0.66, X1 - 0.16, 2.5, 3.3, 0xffd23f); deckBox(X1 - 0.66, X1 - 0.16, 4.7, 5.5, 0x5ba8d6);
   // rubber ducks to throw at the sharks (a few on each deck, a couple bobbing in the water)
   for (const [x, z] of [[2.4, 2.2], [2.4, 4.0], [2.4, 5.8], [10.6, 2.2], [10.6, 4.0], [10.6, 5.8], [4.2, 1.4], [8.8, 6.6], [6.5, 3.4]]) PICKUPS.push({ x, y: 0, z, type: 'duck', color: 0xffd23f });
+  for (const [x, z] of [[4.9, 2.35], [11.3, 7.0], [1.6, 1.1], [7.6, 5.2]]) PICKUPS.push({ x, y: 0, z, type: 'beachball' });   // pick up and throw
+  for (const [x, z, c] of [[6.1, 1.3, 0x7ed957], [9.2, 5.4, 0xff5fa2], [3.9, 3.6, 0xffb13b], [11.6, 1.4, 0x5fd0ff]]) PICKUPS.push({ x, y: 0, z, type: 'noodle', color: c });   // bop babies;
   for (let i = 0; i < 6; i++) {
     const z = P.z0 + 0.7 + i * (P.z1 - P.z0 - 1.4) / 5;
     SPAWNS.push({ x: 1.6, z, yaw: -Math.PI / 2 }, { x: X1 - 1.6, z, yaw: Math.PI / 2 });
@@ -2548,7 +2557,7 @@ const COMBAT = {
   spikes: { dmg: 40, hold: 1.5, radius: 0.2, cd: 0.6 },                // stepping on a set spike trap: 40 HP + stuck for 1.5 s
   pistol: { range: 30, cd: 0.45, ammo: 8, spread: 0.0 },                 // pinpoint
   shotgun: { range: 4.5, cd: 1.0, ammo: 4, pellets: 12, spread: 0.17 }, // wide, close range
-  nerf: { speed: 13, drop: 3.2, cd: 0.3, ammo: 6, reload: 1.6, dmg: 4, warDmg: 20, life: 2.2 },   // foam darts: a sting in a normal game, 5 hits and you're out in Nerf War
+  nerf: { speed: 13, drop: 3.2, cd: 0.3, ammo: 6, reload: 1.6, dmg: 25, headDmg: 67, head: 0.68, life: 2.2 },   // foam darts: a quarter of your health on the body, two thirds to the head
   cone: 0.45,                                           // melee: target must be roughly in front (cos ~63°)
   eye: 0.43, eyeCrouch: 0.2
 };
@@ -2561,8 +2570,10 @@ const MELEE = {
   duck:   { name: 'Rubber duck', icon: '🦆', hit: 5, thr: 20, reach: 0.4, cd: 0.35 },
   jar:    { name: 'Cookie jar', icon: '🍪', hit: 15, thr: 45, reach: 0.44, cd: 0.6 },
   bottle: { name: 'Glass bottle', icon: '🍾', hit: 12, thr: 30, reach: 0.46, cd: 0.56 },
+  noodle: { name: 'Pool noodle', icon: '🟢', hit: 6, thr: 4, reach: 0.78, cd: 0.45, push: 2.4 },   // long, soft, very boppy: a big shove, hardly any hurt
+  beachball: { name: 'Beach ball', icon: '🏐', hit: 3, thr: 6, reach: 0.44, cd: 0.4, push: 1.6 },   // throw it at babies to knock them about
 };
-const ITEM_NAMES = { pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', bottle: 'Glass bottle', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', nerf: 'Nerf blaster', keys: 'Car keys',
+const ITEM_NAMES = { noodle: 'Pool noodle', beachball: 'Beach ball', pan: 'Frying pan', guitar: 'Toy guitar', book: 'Big book', duck: 'Rubber duck', jar: 'Cookie jar', bottle: 'Glass bottle', block: 'Toy block', wire: 'Extension cord', pistol: 'Pistol', shotgun: 'Sawed-off shotgun', nerf: 'Nerf blaster', keys: 'Car keys',
                      spikes: 'Spike trap', candy: 'Candy', cookie: 'Cookie', cake: 'Cake', cupcake: 'Cupcake', poopcake: 'Brown cupcake' };
 // Power-ups are eaten as soon as you pick them up. Tweak freely:
 const POWERUPS = {
@@ -2756,12 +2767,17 @@ function damage(t, amount, src, cause, ruled) {
   if (match.mode === 'hide' && src && src.id === match.it) {
     amount = cause === 'punch' ? COMBAT.hp / 2 : amount * 2;
   }
+  if (match.mode === 'lava' && src && src !== t) {   // Floor is Lava: babies only shove each other (and a punch combo stuns); only the lava hurts
+    emit({ type: 'hit', target: t.id, src: src.id, amount: 0, cause, hp: t.hp });
+    return;
+  }
   t.hp = Math.max(0, t.hp - amount);
   emit({ type: 'hit', target: t.id, src: src && src.id, amount, cause, hp: t.hp });
   if (t.hp <= 0) kill(t, src, cause, true);
 }
 function kill(t, src, cause, ruled) {
   if (!t.alive || t.devGod) return;
+  if (match.mode === 'lava' && src && src !== t && cause !== 'lava' && cause !== 'sameRoom') { shove(t, src, 3); knockDown(t, src); return; }   // only the lava knocks you out
   if (!ruled && ruleHit(t, src, cause) !== 'normal') return;
   if (t.inCar) exitCar(t, true);
   t.alive = false; t.hp = 0; t.stun = 0; t.down = 0; t.sugar = 0; t.strong = 0; t.root = 0; t.deadT = 0; t.s.hang = null; t.s.climb = null; t.cause = cause;
@@ -2795,12 +2811,12 @@ const MODES = {
   tag:    { name: 'Tag', blurb: 'Bonk or throw a toy to pass IT', limit: 120 },
   freeze: { name: 'Freeze Tag', blurb: 'IT freezes, friends thaw', limit: 150 },
   zombie: { name: 'Zombie Tag', blurb: 'Infect with direct hits or traps', limit: 150 },
-  shark:  { name: 'Shark Attack', blurb: "Swim across the pool without getting eaten. Caught, or too slow? You're a shark!", limit: 600, ready: 4, swim: 22 },
+  shark:  { name: 'Shark Attack', blurb: "Swim across the pool without getting eaten — or push a trampoline into place and bounce out over the sharks. Caught, or too slow? You're a shark!", limit: 600, ready: 4, swim: 22 },
   keepy:  { name: 'Keepy Uppy', blurb: 'Keep one shared balloon off the floor. Last touch is safe', limit: 240 },
   balloon: { name: 'Balloon Pop', blurb: 'Throw toys at balloons. Last balloon standing wins', limit: 180 },
   lava:   { name: 'Floor is Lava', blurb: 'Climb above rising waves! Shove babies in', warn: 30, limit: 135 },
   hide:   { name: 'Hide & Seek', blurb: 'Hide… or get found and bonked', hideTime: 30, limit: 180 },
-  nerf:   { name: 'Nerf War', blurb: 'Everyone gets a foam blaster. Five dart hits and you\'re out' }
+  nerf:   { name: 'Nerf War', blurb: 'Free-for-all with foam blasters. Knocked out? You pop back in somewhere random. First to 10 KOs wins', limit: 300, goal: 10, respawn: 3 }
 };
 // Each wave: rise to a peak (higher every wave), hold, drain SLOWLY all the way below the floor, then a few seconds
 // of safe floor so babies can move to somewhere higher before the next, taller wave.
@@ -2945,6 +2961,11 @@ function checkKeepyWinner() {
 function keepyPace(b) {
   return 1 + Math.min(1, b.airTime / 25);
 }
+// an invisible wall rising above the yard's privacy fence: the balloon bounces off it instead of landing on the boards
+function overFence(x, z, r) {
+  for (const c of colliders) if (c.tag === 'yardFence' && c.enabled && x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return true;
+  return false;
+}
 function updateKeepy(dt) {
   const b = match.keepy;
   if (!b || match.over) return;
@@ -2977,7 +2998,7 @@ function updateKeepy(dt) {
           if (Math.abs(dx) >= Math.abs(dz)) b.vx = dx < 0 ? -1 : 1;
           else b.vz = dz < 0 ? -1 : 1;
         }
-      } else if (block || (axis !== 'y' && !roomAt(next.x, next.z))) b[velocity] *= -0.65;
+      } else if (block || (axis !== 'y' && (!roomAt(next.x, next.z) || overFence(next.x, next.z, r)))) b[velocity] *= -0.65;
       else b[axis] = next[axis];
     }
     const support = b.restOn;
@@ -3144,9 +3165,19 @@ function updateHideProps(dt) {
   for (const f of fighters) {
     if (!f.alive || !f.hideProp) continue;
     if (f.hidePropTime > 0) {
+      // a prop that scoots across the floor gives itself away to any bot looking its way
+      const last = f.propLast || (f.propLast = { x: f.s.x, z: f.s.z });
+      const moved = Math.hypot(f.s.x - last.x, f.s.z - last.z);
+      if (moved > 0.06) {
+        for (const g of fighters) if (g !== f && g.alive && g.bot && !f.propWitness?.has(g.id) && fdist(g, f) < 10 && botFacing(g, f) && canSee(g, f)) {
+          (f.propWitness || (f.propWitness = new Set())).add(g.id);
+          g.bot.lastSeenId = f.id; g.bot.lastSeenAt = match.time;
+        }
+        last.x = f.s.x; last.z = f.s.z;
+      }
       f.hidePropTime = Math.max(0, f.hidePropTime - dt);
       if (!f.hidePropTime) {
-        f.propWitness = null;
+        f.propWitness = null; f.propLast = null;
         f.hideProp = nextHideProp(f.hideProp);
         f.hidePropCooldown = PROP_COOLDOWN;
         emit({ type: 'propOff', target: f.id, x: f.s.x, y: f.s.y, z: f.s.z });
@@ -3164,6 +3195,7 @@ function setupMode() {
     for (const f of pool.slice(0, fighters.length >= 10 ? 2 : 1)) f.zombie = true;
     match.it = pool[0].id;
   }
+  match.tramps = null;
   if (match.mode === 'shark') setupShark();
   match.keepy = null;
   if (match.mode === 'keepy') setupKeepy();
@@ -3171,6 +3203,9 @@ function setupMode() {
   if (match.mode === 'hide') {
     match.it = fighters[Math.floor(Math.random() * fighters.length)].id;
     match.phase = 'hide'; match.left = M.hideTime;
+    // the seeker counts out on the front porch, facing the street, so they can't see where anyone hides
+    const seeker = fighterById(match.it), porch = porchSpot();
+    if (seeker && porch) { seeker.seekHome = { x: seeker.s.x, z: seeker.s.z }; seeker.s = newPlayerState(porch); seeker.yaw = 0; seeker.pitch = 0; seeker.tp = (seeker.tp | 0) + 1; }
     for (const f of fighters) {
       if (f.id === match.it) continue;
       f.hideProp = nextHideProp();
@@ -3178,6 +3213,18 @@ function setupMode() {
       if (f.bot) f.bot.hideSpot = null;
     }
   }
+}
+// a clear spot a step outside the front of the house (the low-z side), or null on a map that is all yard
+function porchSpot() {
+  const house = ROOMS.filter(r => r.id !== 'outdoor' && r.id !== 'yard');
+  if (!house.length) return null;
+  const minZ = Math.min(...house.map(r => r.z0)), midX = (Math.min(...house.map(r => r.x0)) + Math.max(...house.map(r => r.x1))) / 2;
+  const front = house.filter(r => r.z0 === minZ && r.id !== 'garage').map(r => (r.x0 + r.x1) / 2).sort((a, b) => Math.abs(a - midX) - Math.abs(b - midX));
+  for (const dz of [1.1, 1.6, 2.2]) for (const x of front.length ? front : [midX]) {
+    const z = minZ - dz;
+    if (!roomAt(x, z) && !firstOverlap(boxAt(x, 0.001, z, PLAYER.height))) return { x, z };
+  }
+  return null;
 }
 // ---- Shark Attack: babies swim from one end of the pool to the other; anyone caught (or still not across when time's up)
 // turns into a shark. Rounds go back and forth until one baby is left.
@@ -3190,6 +3237,41 @@ function setupShark() {
   babies.forEach((f, i) => { const z = POOL.z0 + 0.5 + (i + 0.5) * (POOL.z1 - POOL.z0 - 1) / babies.length; f.s = newPlayerState({ x: POOL.x0 - 0.9 - (i % 2) * 0.55, z, yaw: -Math.PI / 2 }); f.yaw = -Math.PI / 2; });
   sharks.forEach((f, i) => { f.s = newPlayerState({ x: (POOL.x0 + POOL.x1) / 2 + i * 0.8, z: (POOL.z0 + POOL.z1) / 2 + (i ? 1 : -0.6), yaw: Math.PI / 2 }); f.yaw = Math.PI / 2; });
   for (const f of fighters) { f.s.waterOnly = !!f.shark; f.tp = (f.tp | 0) + 1; }
+  // a little trampoline at the pool edge on each deck: push it along the edge, jump on it and get flung out over the sharks
+  const mid = (POOL.z0 + POOL.z1) / 2;
+  match.tramps = [{ id: 0, x: POOL.x0 - 0.4, z: mid + 1.2, dir: 1 }, { id: 1, x: POOL.x1 + 0.4, z: mid - 1.2, dir: -1 }];
+}
+const TRAMP = { r: 0.28, top: 0.2, vy: 6.2, v: 5.2 };
+// walking into a trampoline slides it along the deck edge; the baby can't walk through it
+function trampPush(f) {
+  if (!match.tramps || !f.alive || f.shark) return;
+  const s = f.s;
+  for (const t of match.tramps) {
+    if (s.y > TRAMP.top - 0.03) continue;                  // up on it (or over it) doesn't push
+    const dx = t.x - s.x, dz = t.z - s.z, d = Math.hypot(dx, dz), m = TRAMP.r + PLAYER.radius;
+    if (d >= m || d < 1e-4) continue;
+    const o = m - d, nx = dx / d, nz = dz / d;
+    const z0 = POOL.z0 + TRAMP.r, z1 = POOL.z1 - TRAMP.r, before = t.z;
+    t.z = Math.max(z0, Math.min(z1, t.z + nz * o * 1.1));
+    const back = { x: s.x - nx * o, z: s.z - (nz * o - (t.z - before)) };
+    if (!firstOverlap(boxAt(back.x, s.y + 0.001, back.z, s.height))) { s.x = back.x; s.z = back.z; }
+  }
+}
+// falling onto a trampoline: BOING, mostly across the pool, steered a little by how you were moving
+function trampBounce(f, quiet) {
+  if (!match.tramps || !POOL || f.shark || !f.alive) return false;
+  const s = f.s;
+  if (s.grounded || s.vy >= 0 || s.y > TRAMP.top + 0.1 || s.y < 0.01 || s.hang || s.climb) return false;
+  for (const t of match.tramps) {
+    if (Math.hypot(s.x - t.x, s.z - t.z) > TRAMP.r + 0.05) continue;
+    const hs = Math.hypot(s.vx, s.vz);
+    let ax = t.dir, az = hs > 0.2 ? Math.max(-0.55, Math.min(0.55, s.vz / hs)) : 0;
+    const L = Math.hypot(ax, az); ax /= L; az /= L;
+    Object.assign(s, { y: TRAMP.top, vy: TRAMP.vy, vx: ax * TRAMP.v, vz: az * TRAMP.v, grounded: false, launch: true, coyote: 0, jumpBuffer: 0 });
+    if (!quiet) emit({ type: 'boing', id: t.id, f: f.id, x: t.x, z: t.z });
+    return true;
+  }
+  return false;
 }
 const sharkAcross = f => !!POOL && f.s.y < 0.4 && (match.side === 'east' ? f.s.x > POOL.x1 + 0.12 : f.s.x < POOL.x0 - 0.12);
 function turnShark(t, by, why) {
@@ -3209,6 +3291,7 @@ function updateShark(dt) {
   for (const f of fighters) { f.lungeT = Math.max(0, (f.lungeT || 0) - dt); f.s.waterOnly = !!f.shark && f.alive; }
   if (!POOL) return;
   const babies = () => fighters.filter(f => f.alive && !f.shark);
+  for (const f of babies()) { trampPush(f); if (!f.remote) trampBounce(f); }   // online guests bounce themselves (they own their movement)
   if (match.phase === 'ready') {
     for (const f of babies()) f.root = Math.max(f.root || 0, 0.1);              // everyone lines up on the deck
     if (match.left <= 0) { match.phase = 'swim'; match.left = M.swim; emit({ type: 'sharkGo', side: match.side, round: match.round }); }
@@ -3231,6 +3314,25 @@ function updateShark(dt) {
       emit({ type: 'sharkRound', round: match.round, side: match.side, left: still.length });
     }
   }
+}
+// Nerf War: back in at a random spawn point, preferring ones away from other babies, with your blaster reloaded
+function nerfRespawn(f) {
+  const spots = SPAWNS.filter(sp => sp.valid).map(sp => {
+    let near = 99;
+    for (const o of fighters) if (o !== f && o.alive) near = Math.min(near, Math.hypot(o.s.x - sp.x, o.s.z - sp.z));
+    return { sp, score: Math.min(near, 6) + Math.random() * 2.5 };
+  }).filter(o => !firstOverlap(boxAt(o.sp.x, 0.001, o.sp.z, PLAYER.height))).sort((a, b) => b.score - a.score);
+  const sp = spots.length ? spots[0].sp : pickSpawn();
+  Object.assign(f, { alive: true, hp: COMBAT.hp, stun: 0, down: 0, deadT: 0, sugar: 0, strong: 0, root: 0, cause: '', act: null, actT: 9, cd: 0 });
+  f.s = newPlayerState({ x: sp.x, z: sp.z }); f.pitch = 0;
+  const room = roomAt(sp.x, sp.z);                         // face into the room, not at a wall
+  f.yaw = room ? Math.atan2(-((room.x0 + room.x1) / 2 - sp.x), -((room.z0 + room.z1) / 2 - sp.z)) + (Math.random() - 0.5) * 0.6 : Math.random() * Math.PI * 2; f.tp = (f.tp | 0) + 1;
+  let it = f.blaster && items.find(i => i === f.blaster && !i.holder);
+  if (!it) { it = { id: 'i' + (++itemSeq), type: 'nerf', x: 0, y: 0, z: 0, holder: null, ammo: 0 }; items.push(it); }
+  Object.assign(it, { holder: f.id, ammo: COMBAT.nerf.ammo, reloadT: 0, flying: false, pocket: false, x: f.s.x, y: f.s.y, z: f.s.z });
+  f.held = it; f.blaster = it;
+  if (f.bot) f.bot = { style: f.bot.style, side: f.bot.side, tempo: f.bot.tempo, think: 0 };   // fresh plans after a respawn
+  emit({ type: 'respawn', f: f.id, nerf: 1, name: f.name });
 }
 function endMode(winnerId, text) {
   if (match.over) return;
@@ -3265,6 +3367,14 @@ function updateModes(dt) {
   } else if (m === 'keepy') {
     checkKeepyWinner();
     if (match.left <= 0) endMode(null, 'Time! The remaining babies survived.');
+  } else if (m === 'nerf') {
+    for (const f of fighters) if (!f.alive && !f.dummy && f.deadT > M.respawn) nerfRespawn(f);
+    const best = fighters.slice().sort((a, b) => b.kills - a.kills)[0];
+    if (best && best.kills >= M.goal) endMode(best.id, best.name + ' got ' + M.goal + ' knockouts!');
+    else if (match.left <= 0) {
+      const tie = best && fighters.filter(f => f.kills === best.kills).length > 1;
+      endMode(best && best.kills > 0 && !tie ? best.id : null, 'Time! ' + (best && best.kills > 0 ? (tie ? 'A tie at ' + best.kills + ' knockouts.' : best.name + ' wins with ' + best.kills + ' knockout' + (best.kills === 1 ? '' : 's') + '.') : 'Nobody got a knockout.'));
+    }
   } else if (m === 'balloon') {
     checkWinner();
     if (match.left <= 0) endMode(null, 'Time! The remaining balloons survived.');
@@ -3312,7 +3422,11 @@ function updateModes(dt) {
     updateHideProps(dt);
     if (match.phase === 'hide') {
       if (it) { it.root = 0.25; it.s.vx = it.s.vz = 0; }
-      if (match.left <= 0) { match.phase = 'seek'; match.left = M.limit; emit({ type: 'seek', it: match.it, name: it ? it.name : '' }); }
+      if (match.left <= 0) {
+        match.phase = 'seek'; match.left = M.limit;
+        if (it && it.seekHome && !roomAt(it.s.x, it.s.z)) { it.s = newPlayerState(it.seekHome); it.yaw = Math.PI; it.tp = (it.tp | 0) + 1; }   // back in through the front door
+        emit({ type: 'seek', it: match.it, name: it ? it.name : '' });
+      }
     } else {
       const hiders = fighters.filter(f => f.alive && f.id !== match.it);
       if (!it || !it.alive) endMode(null, 'The seeker is out — the hiders win!');
@@ -3322,7 +3436,7 @@ function updateModes(dt) {
   }
 }
 function checkWinner() {
-  if (match.over || (match.mode !== 'battle' && match.mode !== 'balloon' && match.mode !== 'nerf')) return;
+  if (match.over || (match.mode !== 'battle' && match.mode !== 'balloon')) return;
   const alive = fighters.filter(f => f.alive);
   // over when one baby is left (knocked-out players keep watching: their killer, then whoever gets them, and so on)
   if (alive.length <= 1) {
@@ -3490,7 +3604,7 @@ function updateDarts(dt) {
         if (!t.alive || t === d.owner || t.inCar) continue;
         const b = bodyBox(t);
         if (d.x > b.minX - 0.03 && d.x < b.maxX + 0.03 && d.y > b.minY - 0.02 && d.y < b.maxY + 0.03 && d.z > b.minZ - 0.03 && d.z < b.maxZ + 0.03) {
-          end = { hit: t };
+          end = { hit: t, head: d.y > b.minY + (b.maxY - b.minY) * w.head };   // babies are mostly head: the top third counts
           break;
         }
       }
@@ -3498,10 +3612,10 @@ function updateDarts(dt) {
     }
     if (!end) continue;
     darts.splice(i, 1);
-    emit({ type: 'dartEnd', id: d.id, x: r3c(d.x), y: r3c(Math.max(0.01, d.y)), z: r3c(d.z), target: end.hit ? end.hit.id : null });
+    emit({ type: 'dartEnd', id: d.id, x: r3c(d.x), y: r3c(Math.max(0.01, d.y)), z: r3c(d.z), target: end.hit ? end.hit.id : null, head: end.head ? 1 : 0, src: d.owner ? d.owner.id : null });
     if (end.hit) {
       const t = end.hit;
-      damage(t, match.mode === 'nerf' ? w.warDmg : w.dmg, d.owner, 'nerf');
+      damage(t, end.head ? w.headDmg : w.dmg, d.owner, 'nerf');
       if (t.alive && match.mode === 'lava') shove(t, d.owner, 1.2);
     }
   }
@@ -3515,6 +3629,7 @@ function swingItem(f, h) {
   if (ruleHit(t, f, cause) !== 'normal') return;
   damage(t, m.hit * (f.strong > 0 ? COMBAT.strongMul : 1), f, cause, true);
   if (match.mode === 'lava' && t.alive) shove(t, f, m.knock ? 3.2 : 2.2);
+  else if (m.push && t.alive) shove(t, f, m.push);
   if (t.alive && m.daze) stun(t, COMBAT.combo.stun, f);
   if (t.alive && m.knock) knockDown(t, f);
   return { kind: cause, hit: true, target: t.id };
@@ -3670,7 +3785,10 @@ function updateCombat(dt) {
         if (!t.alive || (t === p.owner && p.age < 0.3)) continue;
         const b = bodyBox(t);
         if (p.x > b.minX - 0.06 && p.x < b.maxX + 0.06 && p.y > b.minY - 0.06 && p.y < b.maxY + 0.06 && p.z > b.minZ - 0.06 && p.z < b.maxZ + 0.06) {
-          damage(t, p.dmg || COMBAT.blockThrow.dmg, p.owner, p.cause || 'blockThrow'); p.vx *= -0.2; p.vz *= -0.2; p.vy = 0; done = true; break;
+          damage(t, p.dmg || COMBAT.blockThrow.dmg, p.owner, p.cause || 'blockThrow');
+          if (match.mode === 'lava' && t.alive && p.owner) shove(t, p.owner, 1.4);
+          if (p.item.type === 'beachball' && t.alive) { t.s.vx += p.vx * 0.35; t.s.vz += p.vz * 0.35; p.vx *= -0.45; p.vz *= -0.45; p.vy = 1.2; break; }   // boing: it bounces off them
+          p.vx *= -0.2; p.vz *= -0.2; p.vy = 0; done = true; break;
         }
       }
       if (!done && (firstOverlap({ minX: p.x - 0.05, maxX: p.x + 0.05, minY: p.y - 0.05, maxY: p.y + 0.05, minZ: p.z - 0.05, maxZ: p.z + 0.05 }) || p.y < -0.5 || p.age > 4)) done = true;
@@ -3798,6 +3916,7 @@ function botThinkRaw(f, dt) {
   const b = f.bot, inp = { dx: 0, dz: 0, sprint: false, crouch: false, jumpPressed: false };
   if (!f.alive || f.down > 0 || f.dummy || f.inCar) return inp;
   b.think = (b.think || 0) - dt; b.repath = (b.repath || 0) - dt;
+  b._dt = dt; b._inp = inp;
   // pick a target: nearest visible enemy (memory of the last seen spot for a while)
   if (b.think <= 0) {
     b.think = b.style.reaction * b.tempo;
@@ -3821,7 +3940,8 @@ function botThinkRaw(f, dt) {
   const goTo = (x, z, run) => {
     if (!b.path || b.repath <= 0 || !b.goal || Math.hypot(b.goal.x - x, b.goal.z - z) > 0.7) { b.path = findPath(f.s.x, f.s.z, x, z) || []; b.goal = { x, z }; b.repath = b.style.pathTime * b.tempo; }
     while (b.path.length && Math.hypot(b.path[0].x - f.s.x, b.path[0].z - f.s.z) < 0.18) b.path.shift();
-    const wp = b.path[0] || { x, z };
+    if (b.detourT > 0 && b.detour) { b.detourT -= dt; if (Math.hypot(b.detour.x - f.s.x, b.detour.z - f.s.z) < 0.25) b.detourT = 0; }
+    const wp = b.detourT > 0 && b.detour ? b.detour : b.path[0] || { x, z };
     const dx = wp.x - f.s.x, dz = wp.z - f.s.z, d = Math.hypot(dx, dz);
     if (d > 0.02) { inp.dx = dx / d; inp.dz = dz / d; f.yaw = Math.atan2(-inp.dx, -inp.dz); }
     if (car.p && Math.abs(car.speed) > 0.3 && inCarBox(f.s.x, f.s.z, 1.2)) {   // dodge a moving car sideways
@@ -3836,7 +3956,18 @@ function botThinkRaw(f, dt) {
     }
     // stuck? hop
     b.stuck = (Math.hypot(f.s.vx, f.s.vz) < 0.05 && d > 0.2) ? (b.stuck || 0) + dt : 0;
-    if (b.stuck > 0.75 * b.tempo) { inp.jumpPressed = true; b.stuck = 0; b.repath = 0; }
+    if (b.stuck > 0.75 * b.tempo) {
+      inp.jumpPressed = true; b.stuck = 0; b.repath = 0;
+      // hopping isn't working: back off sideways to a clear spot for a moment, then path again from there
+      if ((b.stuckN = (b.stuckN || 0) + 1) >= 3) {
+        b.stuckN = 0; b.detour = null;
+        for (let k = 0; k < 10 && !b.detour; k++) {
+          const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 0.7, px = f.s.x + Math.cos(a) * r, pz = f.s.z + Math.sin(a) * r;
+          if (roomAt(px, pz) && !firstOverlap(boxAt(px, f.s.y + 0.001, pz, PLAYER.height)) && raycast(f.s.x, f.s.y + 0.15, f.s.z, Math.cos(a), 0, Math.sin(a), r) >= r - 0.05) b.detour = { x: px, z: pz };
+        }
+        b.detourT = b.detour ? 1.2 : 0;
+      }
+    } else if (Math.hypot(f.s.vx, f.s.vz) > 0.3) b.stuckN = 0;
   };
   if (match.mode === 'keepy' && !match.over) {
     const balloon = match.keepy, eye = eyeOf(f);
@@ -3936,6 +4067,8 @@ function botThinkRaw(f, dt) {
     } else if (MELEE[h] && MELEE[h].thr && sees && d > 1.2 && d < 5) {
       face(); b.aim = (b.aim || 0) + dt;
       if (b.aim > b.style.aim * b.tempo) { f.pitch += 0.12; act(f, 'secondary'); b.aim = 0; }
+    } else if (upOnSomething(f, tgt)) {
+      pursueZombieTarget(f, tgt, dt, inp, goTo);
     } else if (d < 2 * PLAYER.radius + 0.3) {
       face();
       if (f.cd <= 0) act(f, MELEE[h] || Math.random() < 0.75 ? 'primary' : 'secondary');
@@ -3981,7 +4114,10 @@ function fleeFrom(f, b, th, dt, goTo) {
   }
   if (b.flee) goTo(b.flee.x, b.flee.z, true);
 }
-function chaseBonk(f, t, goTo, lunge) {
+// a baby up on furniture (or a bot mid-climb): climb after them instead of punching the air underneath
+const upOnSomething = (f, t) => t.s.y - f.s.y > 0.3 || f.s.hang || f.s.climb;
+function chaseBonk(f, t, goTo, lunge, noClimb) {
+  if (!noClimb && f.bot?._inp && upOnSomething(f, t)) return pursueZombieTarget(f, t, f.bot._dt, f.bot._inp, goTo);
   const dx = t.s.x - f.s.x, dz = t.s.z - f.s.z, d = Math.hypot(dx, dz);
   if (d < 2 * PLAYER.radius + 0.32) {
     f.yaw = Math.atan2(-dx, -dz); const e = eyeOf(f), te = eyeOf(t); f.pitch = Math.atan2(te.y - 0.12 - e.y, Math.max(0.05, d));
@@ -4086,8 +4222,31 @@ function pursueZombieTarget(f, target, dt, inp, goTo) {
   } else {
     b.climbRoute = null;
   }
-  if (canSee(f, target)) chaseBonk(f, target, goTo);
+  if (target.s.y - state.y > 0.3) { outOfReach(f, target, inp, goTo); return; }
+  if (canSee(f, target)) chaseBonk(f, target, goTo, undefined, true);
   else goTo(target.s.x, target.s.z, false);
+}
+// up somewhere no bot can climb: don't stand underneath. Back off a little, throw whatever's handy, or go and get something to throw.
+function outOfReach(f, t, inp, goTo) {
+  const b = f.bot, dx = t.s.x - f.s.x, dz = t.s.z - f.s.z, d = Math.hypot(dx, dz) || 0.01;
+  const thr = f.held && MELEE[f.held.type]?.thr;
+  if (thr && canSee(f, t) && d < 5) {
+    if (d < 1.1) { const bx = t.s.x - dx / d * 1.6, bz = t.s.z - dz / d * 1.6; if (!firstOverlap(boxAt(bx, f.s.y + 0.001, bz, PLAYER.height))) { goTo(bx, bz, false); return; } }
+    const e = eyeOf(f), te = eyeOf(t);
+    f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.atan2(te.y - e.y, d) + 0.1 + d * 0.03;
+    b.aim = (b.aim || 0) + (b._dt || 0.03);
+    if (b.aim > 0.45 * b.tempo && f.cd <= 0) { act(f, 'secondary'); b.aim = 0; }
+    return;
+  }
+  if (!f.held) {
+    let toy = null, td = 7;
+    for (const i of items) { if (!MELEE[i.type]?.thr || i.holder || i.flying || i.placed || Math.abs(i.y - f.s.y) > 0.4) continue; const di = Math.hypot(i.x - f.s.x, i.z - f.s.z); if (di < td) { td = di; toy = i; } }
+    if (toy) { if (td < 0.45) pickUp(f, toy); else goTo(toy.x, toy.z, true); return; }
+  }
+  // nothing to throw: wait close by (not glued underneath) and jump when they come down
+  if (d < 0.9) { inp.dx = -dx / d; inp.dz = -dz / d; }
+  else if (d > 2) goTo(t.s.x, t.s.z, false);
+  f.yaw = Math.atan2(-dx, -dz);
 }
 
 function hideSpotDoor(spot) {
@@ -4343,6 +4502,17 @@ function sharkBot(f, b, dt, inp, goTo) {
     if (sharkAcross(f) && Math.abs(f.s.x - goalX) > 0.4) steer(goalX, f.s.z, false);     // step back from the edge
     return;
   }
+  // some babies take the trampoline on their side: line up behind it, then run and jump on
+  if (b.trampRound !== match.round) { b.trampRound = match.round; b.useTramp = Math.random() < (b.style.name === 'bold' ? 0.6 : 0.35); }
+  const tr = b.useTramp && match.tramps?.find(t => t.dir === (match.side === 'east' ? 1 : -1));
+  if (tr && !inPool(f.s) && f.s.y < 0.1 && Math.abs(f.s.x - tr.x) < 3) {
+    const ax = tr.x - tr.dir * 0.62, az = tr.z;
+    if (Math.hypot(f.s.x - ax, f.s.z - az) > 0.12 && !b.trampRun) { steer(ax, az, true); return; }
+    b.trampRun = true; steer(tr.x + tr.dir, tr.z, true);
+    if (Math.abs(f.s.x - tr.x) < 0.5 && f.s.grounded) inp.jumpPressed = true;
+    return;
+  }
+  if (f.s.y > 0.3 || inPool(f.s)) b.trampRun = false;
   // a shark close by: duck at it, or hop up on a pad
   if (f.held?.type === 'duck' && sh && sd < 2.4 && sd > 0.5 && f.cd <= 0 && sh.root <= 0) {
     f.yaw = Math.atan2(-(sh.s.x - f.s.x), -(sh.s.z - f.s.z)); f.pitch = 0.12; act(f, 'secondary'); return;
@@ -4620,7 +4790,7 @@ function setupMatch(opts) {
   if (match.mode === 'nerf') {                 // Nerf War: every baby starts with a loaded blaster
     for (const f of fighters) {
       const it = { id: 'i' + (++itemSeq), type: 'nerf', x: f.s.x, y: f.s.y, z: f.s.z, holder: f.id, ammo: COMBAT.nerf.ammo };
-      items.push(it); f.held = it;
+      items.push(it); f.held = it; f.blaster = it;
     }
   }
   setupMode();
@@ -4635,7 +4805,7 @@ global.CORE = {
   ROOMS, ROOM_BY_ID, OPENINGS, SPAWNS, SWITCH_DEFS, MATCH_CONFIG, WEAPON_TYPES, LOOT_SPOTS, PET_CONFIG,
   specs, colliders, doors, switches, lights,
   overlap, boxAt, playerBox, firstOverlap, depenetrate, stepPlayer, newPlayerState,
-  groundHeightBelow, raycast, raycastHit, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, HIDE_DRAWERS, hideDrawerById, useHideDrawer, leaveHideDrawer, hidingSpotOf, hdBed, hideSpots, searchDrawer, DRAWER_LOOT,
+  groundHeightBelow, raycast, raycastHit, trampBounce, TRAMP, porchSpot, HIDE_ZONES, shiftPlacement, grabFurniture, releaseFurniture, PUSHABLE, lockDoor, brokenLights, FIXTURES, roomAt, findInteractable, interactLabel, drawers, HIDE_DRAWERS, hideDrawerById, useHideDrawer, leaveHideDrawer, hidingSpotOf, hdBed, hideSpots, searchDrawer, DRAWER_LOOT,
   updateDoors, toggleDoor, toggleOven, toggleLight, findLedge, HANG, pickSpawn, pickSpawns, spawnValid, resetWorld,
   floodReachable, selfTest,
   exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
@@ -6170,11 +6340,11 @@ const HOLD_POSES = {
   block: [['upper_arm.R', nrm(0.2, -0.85, 0.5)], ['forearm.R', nrm(0.15, -0.25, 1)], ['hand.R', nrm(0.1, -0.1, 1)]]
 };
 HOLD_POSES.wire = HOLD_POSES.block; HOLD_POSES.keys = HOLD_POSES.block;
-for (const k of ['pan', 'guitar', 'bottle']) HOLD_POSES[k] = HOLD_POSES.block;
+for (const k of ['pan', 'guitar', 'bottle', 'noodle']) HOLD_POSES[k] = HOLD_POSES.block;
 HOLD_POSES.nerf = HOLD_POSES.shotgun;   // the blaster is held in both hands
 // long things are swung like a bat (third person: arm keyframes; first person: an arc across the screen)
-const SWING_ITEMS = { pan: 1, guitar: 1 };
-const FP_SCALE = { guitar: 0.45, jar: 0.7, book: 0.8, nerf: 0.42 };
+const SWING_ITEMS = { pan: 1, guitar: 1, noodle: 1 };
+const FP_SCALE = { guitar: 0.45, jar: 0.7, book: 0.8, nerf: 0.42, beachball: 0.55, noodle: 0.6 };
 const GUNLIKE = t => t === 'pistol' || t === 'shotgun' || t === 'nerf';
 // right arm directions (model space: +Z forward, +Y up, the right hand is at -X) through a swing
 const SWING_KEYS = [
@@ -6191,8 +6361,8 @@ function swingPose(p) {
   return [['upper_arm.R', _sw[0]], ['forearm.R', _sw[1]], ['hand.R', _sw[2]]];
 }
 // boxy things are hugged in front with BOTH hands (half-width of the thing, metres)
-const CARRY = { block: 0.045, jar: 0.055, book: 0.065, duck: 0.045, spikes: 0.09 };
-const CARRY_DROP = { block: 0, jar: 0.065, book: 0.019, duck: 0.06, spikes: 0.03 };   // centre height above the model's origin
+const CARRY = { block: 0.045, jar: 0.055, book: 0.065, duck: 0.045, spikes: 0.09, beachball: 0.1 };
+const CARRY_DROP = { block: 0, jar: 0.065, book: 0.019, duck: 0.06, spikes: 0.03, beachball: 0.1 };   // centre height above the model's origin
 for (const k in CARRY) HOLD_POSES[k] = 'carry';
 const _aq = new THREE.Quaternion(), _aq2 = new THREE.Quaternion(), _aq3 = new THREE.Quaternion(), _ay = new THREE.Vector3(), _ad = new THREE.Vector3(), _ae = new THREE.Euler();
 function poseArms(v, f, dt) {
@@ -6511,6 +6681,8 @@ function glintTexture() {
 //  'palm'   — held against the palm, fingers around it; `grip` is the item point that touches the palm, item +Y points out of the palm
 const HOLD_GRIP = {
   pan:    { mode: 'handle', grip: [0.175, 0.02, 0], dir: [-1, 0, 0], face: [0, 1, 0] },
+  noodle: { mode: 'handle', grip: [0.04, 0.028, 0], dir: [1, 0, 0], face: [0, 1, 0] },
+  beachball: { mode: 'palm', grip: [0, -0.1, 0] },
   guitar: { mode: 'handle', gripH: 0.9, dir: [0, -1, 0], face: [0, 0, 1] },
   block:  { mode: 'palm', grip: [0, -0.045, 0] },
   book:   { mode: 'palm', grip: [0, 0, 0] },
@@ -6689,6 +6861,37 @@ const SharkViews = {
   clear() { for (const g of this.map.values()) scene.remove(g); this.map.clear(); }
 };
 // the water, the tiled basin under it, the coping round the edge, and pool toys bobbing about
+// Shark Attack trampolines: a padded blue frame, a black mat and stubby legs; squashes when someone bounces
+const TrampFX = {
+  views: [],
+  make() {
+    const g = new THREE.Group(), R = C.TRAMP.r, top = C.TRAMP.top;
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(R, 0.035, 10, 28), toonMat(0x2e7bd6)); frame.rotation.x = Math.PI / 2; frame.position.y = top; g.add(frame);
+    const mat = new THREE.Mesh(new THREE.CircleGeometry(R - 0.02, 28), toonMat(0x222228)); mat.rotation.x = -Math.PI / 2; mat.position.y = top - 0.01; g.add(mat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 0.55, 0.01, 6, 24), toonMat(0xffd23f)); ring.rotation.x = Math.PI / 2; ring.position.y = top - 0.005; g.add(ring);
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, top, 8), toonMat(0x9aa3ad)); leg.position.set(Math.cos(a) * (R - 0.02), top / 2, Math.sin(a) * (R - 0.02)); g.add(leg); }
+    addOutlines(g, 0.003);
+    g.userData.mat = mat; scene.add(g);
+    return { g, mat, squash: 0 };
+  },
+  boing(i, k) {
+    const v = this.views[i]; if (v) v.squash = 1;
+    Sfx.tone(180, 0.22, 'sine', 0.16 * (k ?? 1), 520); setTimeout(() => Sfx.tone(260, 0.12, 'triangle', 0.07 * (k ?? 1), 700), 60);
+  },
+  update(dt) {
+    const T = Game.state !== 'menu' && C.match.mode === 'shark' ? C.match.tramps : null;
+    for (let i = 0; i < Math.max(this.views.length, T ? T.length : 0); i++) {
+      const t = T && T[i];
+      if (t && !this.views[i]) this.views[i] = this.make();
+      const v = this.views[i]; if (!v) continue;
+      v.g.visible = !!t; if (!t) continue;
+      v.g.position.x += (t.x - v.g.position.x) * Math.min(1, dt * 20); v.g.position.z += (t.z - v.g.position.z) * Math.min(1, dt * 20);
+      if (Math.hypot(t.x - v.g.position.x, t.z - v.g.position.z) > 1) v.g.position.set(t.x, 0, t.z);
+      v.squash = Math.max(0, v.squash - dt * 3);
+      v.mat.position.y = C.TRAMP.top - 0.01 - Math.sin(v.squash * Math.PI) * 0.06;
+    }
+  }
+};
 const PoolFX = {
   g: null, water: null, toys: [], goal: null, t: 0,
   build() {
@@ -6721,8 +6924,8 @@ const PoolFX = {
     };
     const noodle = (x, z, c, a) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), toonMat(c)); o.rotation.set(0, a, Math.PI / 2); o.position.set(x, 0.0, z); g.add(o); this.toys.push({ o, x, z, y: 0.005, ph: Math.random() * 6, spin: 0, keep: true }); };
     ring(P.x0 + 1.0, P.z1 - 0.7, 0xff6fa5, 0xffffff); ring(P.x1 - 1.2, P.z0 + 0.6, 0xffd23f, 0xff8a1f); ring(cx + 0.4, P.z1 - 1.0, 0x5fd0ff, 0xffffff);
-    ball(cx - 1.6, -0.03, P.z0 + 1.6); ball(P.x1 + 1.3, 0, P.z1 - 0.2, 0.15, false); ball(P.x0 - 1.4, 0, P.z0 + 0.3, 0.15, false);
-    noodle(cx - 0.4, P.z0 + 0.5, 0x7ed957, 0.3); noodle(P.x1 - 0.8, cz + 1.4, 0xff5fa2, -0.6); noodle(P.x0 + 0.9, cz - 0.4, 0xffb13b, 1.2);
+    // the beach balls and noodles are real items now (pick them up, throw them, bop babies): see the pool level's PICKUPS
+    void ball; void noodle;
     // a striped umbrella over the east deck table
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), toonMat(0xf4f1ea)); pole.position.set(12.25, 0.85, 4.0); g.add(pole);
     for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.3, 8, 1, true, k * Math.PI / 4, Math.PI / 4), toonMat(k % 2 ? 0xffffff : 0xe8423a)); c.material.side = THREE.DoubleSide; c.position.set(12.25, 1.75, 4.0); g.add(c); }
@@ -6907,6 +7110,13 @@ const Items = {
         add(new THREE.SphereGeometry(0.03, 12, 10), 0xffd23f, 0.03, 0.092, 0);
         add(new THREE.BoxGeometry(0.028, 0.012, 0.022), 0xff8a2a, 0.064, 0.088, 0);
         for (const zz of [-0.014, 0.014]) add(new THREE.SphereGeometry(0.0055, 6, 5), 0x1d1d22, 0.05, 0.1, zz);
+      } else if (T === 'noodle') {                   // a foam noodle along +X: you hold the near end
+        const n = add(new THREE.CylinderGeometry(0.028, 0.028, 0.62, 12), it.color || 0x7ed957, 0.31, 0.028, 0); n.rotation.z = Math.PI / 2;
+        v.half = 0;
+      } else if (T === 'beachball') {
+        const cols = [0xe8423a, 0xffffff, 0x2e7bd6, 0xffd23f, 0xffffff, 0x3cb371];
+        cols.forEach((c, k) => add(new THREE.SphereGeometry(0.1, 14, 10, k * Math.PI / 3, Math.PI / 3), c, 0, 0.1, 0));
+        v.half = 0;
       } else if (T === 'book') {
         const cols = [0xc94c4c, 0x3e6fb0, 0x6b9b5a, 0x8a5ab0]; const c = cols[(parseInt(String(it.id).replace(/\D/g, ''), 10) || 0) % 4];
         add(new THREE.BoxGeometry(0.13, 0.038, 0.17), c, 0, 0.019, 0);
@@ -7312,7 +7522,7 @@ const Sfx = {
   climb() { this.tone(330, 0.25, 'sine', 0.1, 520); setTimeout(() => this.tone(520, 0.15, 'sine', 0.08, 660), 350); },
   // recorded samples from the asset folder (HTMLAudio works from file:// too)
   samples: { reload: 'assets/sounds/reload.mp3', gunshot: 'assets/sounds/gunshot.mp3',
-             splatWet: 'assets/sounds/splat_wet.mp3', splatLancer: 'assets/sounds/splat_lancer.mp3' },
+             splatWet: 'assets/sounds/splat_wet.mp3' },
   // laughs are cut into many short bits; each play picks one that wasn't heard recently, at a slightly different pitch
   pools: { balloon: [
     'universfield-party-balloon-pop-323588', 'freesound_community-balloon-pop-93436',
@@ -7373,6 +7583,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Enter' && !Net.role && Game.state === 'playing' && Player.f && !Player.f.alive && Game.mode !== 'practice' && Game.mode !== 'keepy') Game.showEnd();
   if (e.code === 'KeyF') Game.engine();
   if (e.code === 'KeyV') Game.toggleCamera();
+  if (e.code === 'KeyM') Voice.toggleMic();
   if (e.code === 'KeyT') babyTantrum();
   if (e.code === 'KeyG') Game.giggle();
   if (e.code === 'KeyY') babyTantrum('dance');
@@ -7655,7 +7866,7 @@ function ghostLook(v, a) {
   for (const o of v.outlineList) o.visible = a >= 1;
 }
 // sag: how fast the aim drops (rad/s); wob: how far it wanders (rad)
-const GUN_HEAVY = { pistol: { sag: 0.55, wob: 0.022 }, shotgun: { sag: 0.95, wob: 0.035 }, nerf: { sag: 0.2, wob: 0.012 } };   // a nerf blaster is light plastic
+const GUN_HEAVY = { pistol: { sag: 0.55, wob: 0.022 }, shotgun: { sag: 0.95, wob: 0.035 } };   // a nerf blaster is light plastic: you just hold it
 const Player = {
   f: null, spawn: null, room: null, stepTimer: 0, carInp: null, tucked: null, tuckMsg: false,
   gs: null, deadClock: 0, ghostF: null,
@@ -7687,7 +7898,7 @@ const Player = {
     if (!f.alive) {
       // knocked out: watch your body for 10 s, then get up as a see-through ghost who can wander but not touch anything
       this.deadClock += dt;
-      if (!this.gs && (Game.mode === 'keepy' || this.deadClock > GHOST_DELAY) && Game.mode !== 'practice') {
+      if (!this.gs && (Game.mode === 'keepy' || this.deadClock > GHOST_DELAY) && Game.mode !== 'practice' && Game.mode !== 'nerf') {
         this.gs = f.ghostState || C.newPlayerState({ x: f.s.x, z: f.s.z }); this.gs.y = f.s.y;
         if (C.firstOverlap(C.playerBox(this.gs))) { const sp = f.spawn || C.SPAWNS[0]; this.gs = C.newPlayerState({ x: sp.x, z: sp.z }); }
         if (Game.mode === 'keepy') f.ghostState = this.gs;
@@ -7729,6 +7940,9 @@ const Player = {
       if (Net.role !== 'client') { const hd = C.hideDrawerById(f.inDrawer); if (hd) { const b = C.hdBed(hd); Object.assign(f.s, { x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0 }); } }
       return 0;
     }
+    if (C.match.mode === 'hide' && C.match.phase === 'hide' && C.match.it === f.id && !C.roomAt(f.s.x, f.s.z)) {   // on the porch: face the street
+      Cam.yaw = 0; Cam.pitch = Math.max(-0.5, Math.min(0.35, Cam.pitch));
+    }
     f.yaw = Cam.yaw; f.pitch = Cam.pitch;            // aim where the camera looks
     const stunned = f.down > 0 || f.root > 0, dazed = f.stun > 0;
     C.syncFighterMovement(f);
@@ -7743,6 +7957,7 @@ const Player = {
     };
     jumpPressed = false;
     const ev = C.stepPlayer(f.s, inp, dt);
+    if (Net.role === 'client' && C.match.mode === 'shark' && C.trampBounce(f, true)) TrampFX.boing(C.match.tramps.findIndex(t => Math.hypot(t.x - f.s.x, t.z - f.s.z) < 0.5), 1);
     if (ev.jumped) Sfx.jump();
     if (ev.landed) Sfx.land();
     if (ev.grabbed) { Sfx.grab(); UI.msg(touchMode ? 'Hanging! JUMP = climb up · CRAWL = let go' : 'Hanging! W / Space = climb up · S / Ctrl = let go'); }
@@ -7955,8 +8170,8 @@ const Debug = {
 };
 
 // ======================================================= GAME STATE
-const CAUSE_ICON = { panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', nerf: '🎯', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈', sameRoom: '🚪' };
-const CAUSE_TEXT = { panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', nerf: 'foam darts', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor', sameRoom: 'staying in the same room' };
+const CAUSE_ICON = { noodleHit: '🟢', noodleThrow: '🟢💨', beachballHit: '🏐', beachballThrow: '🏐💨', panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', nerf: '🎯', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈', sameRoom: '🚪' };
+const CAUSE_TEXT = { noodleHit: 'a pool noodle', noodleThrow: 'a flying pool noodle', beachballHit: 'a beach ball', beachballThrow: 'a beach ball', panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', nerf: 'foam darts', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor', sameRoom: 'staying in the same room' };
 const Game = {
   state: 'menu', pausedAt: 0, target: null, mode: 'battle', endT: 0, endShown: false, place: 0,
   startMatch(mode) {
@@ -8005,8 +8220,8 @@ const Game = {
     Touch.resetSticks(); Touch.crouch = false; Touch.brake = false; $('tCrouch').classList.remove('on');
     $('touch').classList.toggle('hidden', !touchMode);
     $('hint').style.opacity = 1; clearTimeout(this.hintTimer); this.hintTimer = setTimeout(() => { $('hint').style.opacity = 0; }, 11000);
-    UI.toast(this.mode === 'nerf' ? '🎯 Nerf War!' : this.mode === 'keepy' ? '🎈 Keepy Uppy!' : this.mode === 'balloon' ? '🎈 Balloon Pop!' : this.mode === 'practice' ? 'Practice!' : 'Last baby standing!');
-    UI.msg(this.mode === 'nerf' ? (touchMode ? 'SHOOT foam darts — five hits and a baby is out' : 'Left click to fire foam darts — five hits and a baby is out') : this.mode === 'keepy' ? 'Aim and bat the balloon upward. Last touch is safe if it hits the floor.' : this.mode === 'balloon' ? (touchMode ? 'Use THROW and aim above a baby' : 'Aim at a balloon and right-click to throw') : this.mode === 'practice' ? 'Beat up the dummies — they pop back up' : Net.role ? `${C.fighters.length} babies in this round — last one standing wins` : `${C.fighters.length - 1} bot babies are loose in the house`);
+    UI.toast(this.mode === 'nerf' ? '🎯 Nerf War!' : this.mode === 'keepy' ? '🎈 Keepy Uppy!' : this.mode === 'balloon' ? '🎈 Balloon Pop!' : this.mode === 'practice' ? 'Practice!' : C.MODES[this.mode] && this.mode !== 'battle' ? C.MODES[this.mode].name + '!' : 'Last baby standing!');
+    UI.msg(this.mode === 'nerf' ? (touchMode ? 'Free-for-all! SHOOT foam darts — aim for the head. First to 10 KOs' : 'Free-for-all! Left click to fire foam darts — aim for the head. First to 10 KOs') : this.mode === 'keepy' ? 'Aim and bat the balloon upward. Last touch is safe if it hits the floor.' : this.mode === 'balloon' ? (touchMode ? 'Use THROW and aim above a baby' : 'Aim at a balloon and right-click to throw') : this.mode === 'practice' ? 'Beat up the dummies — they pop back up' : Net.role ? `${C.fighters.length} babies in this round — last one standing wins` : `${C.fighters.length - 1} bot babies are loose in the house`);
     if (touchMode) { if (Settings.data.autoFull) Fullscreen.enter(); }
     else if (!Pad.active) lockPointer();
     onResize();
@@ -8199,7 +8414,7 @@ const Game = {
           else if (src === me) UI.msg('Dazed ' + tgt.name + '! They\'re slowed down for a second');
           break;
         case 'knockdown':
-          if (tgt) { const k = Math.max(vol(tgt), src === me ? 1 : 0); Sfx.kick(k); Sfx.sample('splatLancer', k); FX.stars(tgt); }
+          if (tgt) { const k = Math.max(vol(tgt), src === me ? 1 : 0); Sfx.kick(k); Sfx.sample('splatWet', 0.8 * k); FX.stars(tgt); }
           if (tgt === me) UI.msg('Knocked down!');
           else if (src === me) UI.msg('Punch, punch, KICK! ' + tgt.name + ' is down');
           break;
@@ -8214,6 +8429,7 @@ const Game = {
             if (this.mode !== 'practice') this.spectate(src && src !== me && src.alive ? src : null, true);
             UI.toast(e.cause === 'balloon' ? '🎈 Your balloon popped!' : e.cause === 'sameRoom' ? '🚪 You stayed in the same room!' : 'Knocked out!');
             if (this.mode === 'practice') UI.msg('Back up in 3 seconds…');
+            else if (this.mode === 'nerf') UI.msg('Back in somewhere random in ' + C.MODES.nerf.respawn + ' seconds…');
             else if (this.mode !== 'keepy') UI.msg('You\'ll rise as a ghost in ' + GHOST_DELAY + ' seconds…');
           } else if (src === me) UI.toast(tgt.name + ' is out!');
           if (me && !me.alive && tgt && tgt.id === this.specId && tgt !== me) {            // the baby you're watching went down: follow whoever got them
@@ -8270,7 +8486,8 @@ const Game = {
           DartFX.end(e);
           const k = Sfx.volAt(e.x, e.z);
           if (k > 0.04) { if (e.target) Sfx.tone(620, 0.05, 'sine', 0.12 * k, 900); else Sfx.tone(320, 0.04, 'triangle', 0.08 * k, 200); }
-          if (e.target && e.target === me?.id) { UI.toast('🎯 Hit by a foam dart!'); if (me.view) me.view.flash = 0.15; }
+          if (e.target && e.target === me?.id) { UI.toast(e.head ? '🎯 Foam dart to the head!' : '🎯 Hit by a foam dart!'); if (me.view) me.view.flash = e.head ? 0.25 : 0.15; }
+          else if (e.target && e.src && e.src === me?.id) { if (e.head) { UI.toast('🎯 Headshot!'); Sfx.tone(1250, 0.06, 'square', 0.08, 1600); } }
           break;
         }
         case 'reload': if (who === me) { Sfx.tone(700, 0.05, 'square', 0.06, 500); setTimeout(() => Sfx.tone(900, 0.05, 'square', 0.06, 1100), 900); UI.msg('Reloading foam darts…'); } break;
@@ -8342,6 +8559,16 @@ const Game = {
           if (tgt === me) UI.toast('🔥 Thawed! Run!'); else if (e.src && byId(e.src) === me) UI.toast('You thawed ' + tgt.name + '!');
           if (tgt) Sfx.giggle(vol(tgt));
           break;
+        case 'respawn':
+          if (!e.nerf) break;
+          if (tgt === me) {
+            Player.gs = null; Player.ghostF = null; Player.deadClock = 0;
+            this.specId = null; this.specHold = null; Cam.yaw = me.yaw; Cam.pitch = 0; baby.tposed = false; ghostLook(baby, 1);
+            UI.toast('🎯 Back in the fight!'); Sfx.tone(520, 0.08, 'triangle', 0.08, 880);
+          }
+          if (tgt && tgt.view) { tgt.view.tposed = false; ghostLook(tgt.view, 1); }
+          break;
+        case 'boing': if (!(Net.role === 'client' && e.f === me?.id)) TrampFX.boing(e.id, Math.max(0.2, Sfx.volAt(e.x, e.z))); break;
         case 'keepyHit': Sfx.thud(Math.max(0.15, Sfx.volAt(e.x, e.z))); break;
         case 'keepyPop':
           Sfx.fromPool('balloon', Math.max(0.35, Sfx.volAt(e.x, e.z)), 0);
@@ -8409,7 +8636,7 @@ const Game = {
         case 'spikesSet': if (who === me) { Sfx.tone(220, 0.08, 'square', 0.12); Sfx.noise(0.1, 0.15, 900); UI.msg(e.hidden ? 'Trap hidden under the rug — only you can see it!' : 'Trap set — anyone else who steps in it gets chomped (tip: set it on a rug to hide it)'); } break;
         case 'snap': {
           const k = Math.max(0.25, Sfx.volAt(e.x, e.z));
-          Sfx.tone(900, 0.05, 'square', 0.2 * k, 300); Sfx.noise(0.15, 0.5 * k, 2500); Sfx.sample('splatLancer', 0.7 * k);
+          Sfx.tone(900, 0.05, 'square', 0.2 * k, 300); Sfx.noise(0.15, 0.5 * k, 2500); Sfx.sample('splatWet', 0.6 * k);
           FX.flash(e.x, 0.08, e.z, 0xffffff, 0.35, 0.15);
           if (tgt === me) UI.msg('OUCH! Stuck in a spike trap!');
           break;
@@ -8425,7 +8652,7 @@ const Game = {
     if (isLocked()) document.exitPointerLock();
     UI.hide('touch'); UI.hide('prompt');
     const me = Player.f, total = C.fighters.length;
-    if (C.MODES[this.mode] && this.mode !== 'battle' && this.mode !== 'nerf') {
+    if (C.MODES[this.mode] && this.mode !== 'battle') {
       const m = C.MODES[this.mode], seeker = this.mode === 'hide' && me.id === C.match.it;
       const iWon = this.won || (this.mode === 'freeze' && !C.match.winner && me.id !== C.match.it) || (this.mode === 'zombie' && (C.fighters.some(x => !x.zombie) ? !me.zombie : me.zombie)) || (this.mode === 'hide' && !C.match.winner && !seeker && me.alive) || (this.mode === 'shark' && (C.match.winner === me.id || (!C.fighters.some(x => !x.shark) && me.shark)));
       $('endTitle').textContent = (iWon ? '🏆 You win! ' : '🏁 ') + m.name;
@@ -8581,7 +8808,7 @@ const Hud = {
       const pick = Pad.active ? 'X to pick up' : kb ? 'E to pick up' : 'USE to pick up';
       if (!f.alive) held = '👻 Ghost · ' + (h ? C.ITEM_NAMES[h] + ' · ' + toss : pick + ' a throwable toy');
       else held = '🎈 ' + bat + (h ? ' · ' + C.ITEM_NAMES[h] + ' · ' + toss : '');
-    } else if (!f.alive && Game.mode !== 'practice') held = Player.gs ? '👻 Ghost — just watching' + (kb && !Net.role ? ' <span>Enter skip to results</span>' : '') : `💀 Knocked out… rising as a ghost in <b>${Math.max(0, Math.ceil(GHOST_DELAY - Player.deadClock))}</b>`;
+    } else if (!f.alive && Game.mode !== 'practice') held = Player.gs ? '👻 Ghost — just watching' + (kb && !Net.role ? ' <span>Enter skip to results</span>' : '') : Game.mode === 'nerf' ? `💀 Knocked out… back in somewhere random in <b>${Math.max(0, Math.ceil(C.MODES.nerf.respawn - Player.deadClock))}</b>` : `💀 Knocked out… rising as a ghost in <b>${Math.max(0, Math.ceil(GHOST_DELAY - Player.deadClock))}</b>`;
     if (f.hasKeys) held += ' · 🔑';
     if (f.sugar > 0) held += ` · 🍬 <b>${Math.ceil(f.sugar)}</b>`;
     if (f.strong > 0) held += ` · 🎂💪 <b>${Math.ceil(f.strong)}</b>`;
@@ -8594,7 +8821,7 @@ const Hud = {
     else if (f.inCar && C.fighters.some(t => t.carPull > 0)) held += ' · Someone is at the driver’s door!';
     if ($('heldBox').innerHTML !== held) $('heldBox').innerHTML = held;
     // game-mode status bar + the seeker's blindfold
-    const M = C.match, mm = C.MODES[M.mode] && M.mode !== 'battle' && M.mode !== 'nerf' ? M.mode : null;
+    const M = C.match, mm = C.MODES[M.mode] && M.mode !== 'battle' ? M.mode : null;
     const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
     let bar = '', cls = '';
     const itF = mm && C.fighters.find(x => x.id === M.it), amIt = itF === f;
@@ -8612,6 +8839,9 @@ const Hud = {
         last ? 'Last touch: ' + last.name.replace(/</g, '&lt;') : 'Nobody has touched it';
       bar = `🎈 <b>Keepy Uppy</b> · ${left} left · ${clock(M.left)} · ${status}`;
       if (!f.alive) bar += ' · Throw a block and be last to touch for a comeback';
+    } else if (mm === 'nerf') {
+      const lead = C.fighters.slice().sort((a, b) => b.kills - a.kills)[0];
+      bar = `🎯 <b>Nerf War</b> · Your KOs <b>${f.kills || 0}</b>/${C.MODES.nerf.goal} · ${clock(M.left)}` + (lead && lead !== f && lead.kills > 0 ? ` · Leader: ${lead.name.replace(/</g, '&lt;')} (${lead.kills})` : lead === f && f.kills > 0 ? ' · You\'re in the lead!' : '');
     } else if (mm === 'balloon') {
       const left = C.fighters.filter(x => x.alive).length;
       bar = `🎈 <b>Balloon Pop</b> · ${left} left · ${clock(M.left)} · Throw toys at balloons`;
@@ -8665,8 +8895,10 @@ const Hud = {
     if (bar && $('modeBar').innerHTML !== bar) $('modeBar').innerHTML = bar;
     $('modeBar').className = (bar && Game.state === 'playing' ? '' : 'hidden ') + cls;
     const blind = mm === 'hide' && M.phase === 'hide' && amIt && Game.state === 'playing';
+    const porch = blind && !C.roomAt(f.s.x, f.s.z);           // counting outside on the front porch: you see the street, not the house
     $('blind').classList.toggle('hidden', !blind);
-    if (blind) { const t = `🙈 Counting… ${Math.ceil(M.left)}<small>Everyone is hiding. No peeking!</small>`; if ($('blind').innerHTML !== t) $('blind').innerHTML = t; }
+    $('blind').classList.toggle('porch', porch);
+    if (blind) { const t = porch ? `🙈 Counting on the porch… ${Math.ceil(M.left)}<small>Everyone is hiding inside. No peeking!</small>` : `🙈 Counting… ${Math.ceil(M.left)}<small>Everyone is hiding. No peeking!</small>`; if ($('blind').innerHTML !== t) $('blind').innerHTML = t; }
     const alive = C.fighters.filter(x => x.alive).length;
     const al = Game.mode === 'practice' ? '🎯 Practice' : mm === 'tag' || mm === 'freeze' ? '👶 ' + C.fighters.length : mm === 'zombie' ? `👶 ${C.fighters.filter(x => !x.zombie).length} · 🧟 ${C.fighters.filter(x => x.zombie).length}` : mm === 'shark' ? `👶 ${C.fighters.filter(x => !x.shark).length} · 🦈 ${C.fighters.filter(x => x.shark).length}` : `👶 ${alive} left`;
     if ($('aliveBox').textContent !== al) $('aliveBox').textContent = al;
@@ -8977,6 +9209,7 @@ const Net = {
       for (let i = 0; i < 3 && !r; i++) { try { r = await tryOpen(); } catch (e) { if (e.type !== 'unavailable-id') throw e; } }
       if (!r) throw new Error('Could not get a room code, try again');
       this.peer = r.peer; this.code = r.code; this.role = 'host';
+      Voice.bind(this.peer);
       this.peer.on('connection', c => this.onGuest(c));
       this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (e) {} });
       this.peer.on('error', e => this.status('Network: ' + (e.type || e.message), true));
@@ -9107,12 +9340,13 @@ const Net = {
         g: f.s.grounded ? 1 : 0, cr: f.s.crouched ? 1 : 0, hg: f.s.hang ? [r3(f.s.hang.nx), r3(f.s.hang.nz)] : 0, cl: f.s.climb ? [r3(f.s.climb.nx), r3(f.s.climb.nz), r3(f.s.climb.ease || 0)] : 0,
         prop: f.hideProp ? [f.hideProp, r3(f.hidePropTime), r3(f.hidePropCooldown)] : null, dr: f.inDrawer || '', pk: f.peek ? 1 : 0, sh: f.shark ? 1 : 0, lu: r3(f.lungeT || 0),
         gh: C.match.mode === 'keepy' && f.ghostState ? [r3(f.ghostState.x), r3(f.ghostState.y), r3(f.ghostState.z), f.ghostState.crouched ? 1 : 0] : null,
-        kl: f.kills, ca: f.cause || '', tp: f.tp | 0, hu: f.human || f.isPlayer ? 1 : 0, du: f.dummy ? 1 : 0 })),
+        kl: f.kills, pi: f.remote || (f.isPlayer && this.peer ? this.peer.id : ''), ca: f.cause || '', tp: f.tp | 0, hu: f.human || f.isPlayer ? 1 : 0, du: f.dummy ? 1 : 0 })),
       i: C.items.map(i => ({ id: i.id, ty: i.type, x: r3(i.x), y: r3(i.y), z: r3(i.z), ho: i.holder || '', po: i.pocket ? 1 : 0, fl: i.flying ? 1 : 0, am: i.ammo, co: i.color, mo: i.model, pl: i.placed ? 1 : 0, lv: i.live ? 1 : 0, hi: i.hidden ? 1 : 0, ar: i.armed ? 1 : 0, ow: i.owner, sp: i.sprungT ? r3(i.sprungT) : 0 })),
       tr: C.traps.map(t => ({ o: C.OUTLETS.indexOf(t.outlet), lv: t.live ? 1 : 0, ow: t.owner, y: r3(t.y), it: t.item ? t.item.id : '' })),
       ou: C.OUTLETS.map(o => o.used ? 1 : 0),
       d: C.doors.map(d => d.target), dp: C.doors.map(d => d.peekBy != null ? 1 : 0), hd: C.HIDE_DRAWERS.map(h => [h.goal, h.occ || '', r3(h.closeT)]), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
+      tr: C.match.tramps ? C.match.tramps.map(t => [r3(t.x), r3(t.z), t.dir]) : null,
       sd: [C.match.side || '', C.match.round || 0], m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
         last: C.match.keepy.last, delay: r3(C.match.keepy.delay), round: C.match.keepy.round } : null,
@@ -9137,6 +9371,7 @@ const Net = {
       this.status('Connecting to room ' + code + '…');
       const peer = new Peer(undefined, { debug: 0 });
       this.peer = peer; this.role = 'client'; this.code = code;
+      Voice.bind(peer);
       peer.on('error', e => { this.status(e.type === 'peer-unavailable' ? 'No room with code <b>' + code + '</b> — check the code, and that the host is still in the lobby' : 'Network: ' + (e.type || e.message), true); if (e.type === 'peer-unavailable') this.leave(true); });
       peer.on('open', () => {
         const c = peer.connect(NET_PREFIX + code, { reliable: true, serialization: 'json' });
@@ -9221,7 +9456,7 @@ const Net = {
       f.shark = !!q.sh; f.lungeT = q.lu || 0; f.s.waterOnly = f.shark && C.match.mode === 'shark';
       f.carPull = q.cp || 0;
       f.grab = q.gr?.[0] ?? null; f.grabSide = q.gr?.[1] ?? null;
-      f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
+      f.name = q.n; f.hp = q.hp; f.kills = q.kl; f.pid = q.pi || ''; f.cause = q.ca || null; f.dummy = !!q.du; f.human = !!q.hu; f.isPlayer = mine;
       if (!f.alive && q.a) f.deadT = 0;
       f.alive = !!q.a;
       if (q.gh && (!mine || !Player.gs)) {
@@ -9284,6 +9519,7 @@ const Net = {
     }
     C.match.keepy = S.keepy || null;
     if (S.sd) { C.match.side = S.sd[0] || null; C.match.round = S.sd[1] || 0; }
+    C.match.tramps = S.tr ? S.tr.map((q, i) => Object.assign((C.match.tramps && C.match.tramps[i]) || { id: i }, { x: q[0], z: q[1], dir: q[2] })) : null;
     C.match.mode = S.m[0]; C.match.over = !!S.m[1]; C.match.winner = S.m[2] || null; C.match.it = S.m[3] || null; C.match.phase = S.m[4] || null; C.match.left = S.m[5] || 0; C.match.lavaY = S.m[6] || 0;
   },
   clientTick(dt) {
@@ -9336,6 +9572,7 @@ const Net = {
     this.heartbeatTimer = null;
     this.lastHostMessage = null;
     this.guestHeartbeats.clear();
+    Voice.stop();
     this.peer = null; this.host = null; this.conns.clear(); this.players.clear(); this.inputs.clear(); this.role = null; this.youId = null; this.outEv = [];
     try { host?.close(); } catch (e) {}
     for (const guest of guests) { try { guest.close(); } catch (e) {} }
@@ -9343,6 +9580,91 @@ const Net = {
     if (!quiet) this.showStart();
   }
 };
+// ---- proximity voice chat (online rooms): every baby calls every other baby over WebRTC. You hear babies in your
+// own room clearly (a little quieter across the room), babies in a room next door very, very faintly, and nobody further.
+const Voice = {
+  peer: null, calls: new Map(), mic: null, micOn: false, silent: null, adj: null, adjFor: null,
+  ctx() { if (!Sfx.ctx) Sfx.init(); return Sfx.ctx; },
+  outStream() {                                     // what we send: the mic when it's on, otherwise silence
+    if (this.micOn && this.mic) return this.mic;
+    if (!this.silent) { const ac = this.ctx(); this.silent = ac.createMediaStreamDestination().stream; }
+    return this.silent;
+  },
+  bind(peer) {
+    this.peer = peer;
+    peer.on('call', call => { if (this.calls.has(call.peer)) { try { this.calls.get(call.peer).call.close(); } catch (e) {} } call.answer(this.outStream()); this.attach(call); });
+  },
+  attach(call) {
+    const v = { call, gain: null, el: null };
+    this.calls.set(call.peer, v);
+    call.on('stream', stream => {
+      const ac = this.ctx();
+      v.el = new Audio(); v.el.muted = true; v.el.srcObject = stream; v.el.play().catch(() => {});   // Chrome only feeds WebAudio from a playing element
+      const src = ac.createMediaStreamSource(stream);
+      v.gain = ac.createGain(); v.gain.gain.value = 0;
+      src.connect(v.gain).connect(Sfx.master || ac.destination);   // through the game's master volume
+    });
+    const gone = () => { if (this.calls.get(call.peer) === v) { this.calls.delete(call.peer); try { v.gain?.disconnect(); } catch (e) {} if (v.el) v.el.srcObject = null; } };
+    call.on('close', gone); call.on('error', gone);
+  },
+  async toggleMic() {
+    if (!Net.role) { UI.toast('🎙 Voice chat works in online rooms'); return; }
+    if (this.micOn) { this.micOn = false; this.swapTracks(); UI.toast('🎙 Mic off'); this.button(); return; }
+    try {
+      if (!this.mic) this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      this.micOn = true; this.swapTracks(); UI.toast('🎙 Mic on — babies in your room can hear you');
+    } catch (e) { UI.toast('🎙 Could not use the microphone'); }
+    this.button();
+  },
+  swapTracks() {
+    const track = this.outStream().getAudioTracks()[0];
+    for (const v of this.calls.values()) for (const snd of v.call.peerConnection?.getSenders() || []) if (snd.track?.kind === 'audio' || !snd.track) snd.replaceTrack(track).catch(() => {});
+  },
+  button() { const b = $('micBtn'); if (!b) return; b.classList.toggle('hidden', !Net.role); b.textContent = this.micOn ? '🎙 Mic on (M)' : '🎙 Mic off (M)'; b.classList.toggle('on', this.micOn); },
+  stop() {
+    for (const v of this.calls.values()) { try { v.call.close(); } catch (e) {} try { v.gain?.disconnect(); } catch (e) {} }
+    this.calls.clear(); this.peer = null; this.micOn = false;
+    if (this.mic) { for (const t of this.mic.getTracks()) t.stop(); this.mic = null; }
+    this.button();
+  },
+  // rooms that touch each other along a wall count as "next door"
+  adjacency() {
+    if (this.adjFor === C.ROOMS) return this.adj;
+    const adj = {}, R = C.ROOMS, e = 0.05;
+    for (const a of R) { adj[a.id] = new Set(); for (const b of R) if (a !== b) {
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
+      if ((ox > 0.3 && oz > -e && oz < e) || (oz > 0.3 && ox > -e && ox < e)) adj[a.id].add(b.id);
+    } }
+    this.adjFor = R; this.adj = adj; return adj;
+  },
+  level(me, f) {
+    const a = me.x, b = me.z, room = id => { const r = C.roomAt(id.x, id.z); return r ? r.id : 'outside'; };
+    const mine = room(me), theirs = room(f), d = Math.hypot(f.x - a, f.z - b);
+    if (mine === theirs) return Math.max(0.45, 1 - Math.max(0, d - 1.5) * 0.08);
+    if (this.adjacency()[mine]?.has(theirs)) return 0.05;                        // next door: very, very quiet
+    return 0;
+  },
+  update() {
+    if (!Net.role || !this.peer || !this.peer.id) return;
+    this.button();
+    const me = Player.f, myPid = this.peer.id;
+    // call anyone we don't have a line to yet (the lower id rings, so each pair makes one call)
+    for (const f of C.fighters) {
+      const pid = f.pid || (Net.role === 'host' ? f.remote : '');
+      if (!pid || pid === myPid || this.calls.has(pid) || myPid > pid) continue;
+      try { const call = this.peer.call(pid, this.outStream()); if (call) this.attach(call); } catch (e) {}
+    }
+    const at = me ? (Player.gs || me.s) : null, ac = Sfx.ctx;
+    if (!ac) return;
+    for (const [pid, v] of this.calls) {
+      if (!v.gain) continue;
+      const f = C.fighters.find(x => (x.pid || x.remote) === pid);
+      const g = !at || !f ? 0 : this.level(at, f.alive || !f.ghostState ? f.s : f.ghostState) * 1.6;
+      v.gain.gain.setTargetAtTime(g, ac.currentTime, 0.12);
+    }
+  }
+};
+$('micBtn').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); Voice.toggleMic(); });
 try { $('netName').value = localStorage.getItem('bbc_name') || ''; } catch (e) {}
 $('btnOnline').onclick = () => { UI.hide('menu'); UI.show('lobby'); if (!Net.role) Net.showStart(); };
 $('btnHost').onclick = () => { Sfx.init(); Net.hostGame(); };
@@ -9603,34 +9925,118 @@ function updatePropHud() {
   if ($('propTimer').textContent !== timer) $('propTimer').textContent = timer;
 }
 // ---- first person: your own chubby fists at the bottom of the screen (jab when you punch, step aside for a held item)
-const FP_SKIN_TONE = { baby_a: 0xf4c9a8, baby_b: 0x7a4b34, explorer: 0xf1c3a0 };
+// BEGIN-FPFIST
+// A chubby baby fist + forearm, built once as a smooth blobby surface (signed distance field -> surface nets).
+// Right hand: wrist at the origin, knuckles toward -Z, back of the hand toward +Y, thumb on the -X side. Metres.
+function makeFistGeometryData(chub = 1) {
+  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+  const seg = (px, py, pz, a, b, ra, rb) => {          // rounded cone along a->b
+    const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], qx = px - a[0], qy = py - a[1], qz = pz - a[2];
+    const t = Math.max(0, Math.min(1, (qx * bx + qy * by + qz * bz) / (bx * bx + by * by + bz * bz)));
+    const dx = qx - bx * t, dy = qy - by * t, dz = qz - bz * t;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t) * chub;
+  };
+  const ell = (px, py, pz, c, r) => { const x = (px - c[0]) / r[0], y = (py - c[1]) / r[1], z = (pz - c[2]) / r[2]; const k = Math.sqrt(x * x + y * y + z * z); return (k - 1) * Math.min(r[0], r[1], r[2]); };
+  // four curled fingers: index on the thumb side (-X) to pinky (+X)
+  const F = [[-0.0128, 0.0062], [-0.0043, 0.0065], [0.0043, 0.0062], [0.0124, 0.0055]].map(([x, r], i) => {
+    const back = i === 3 ? 0.002 : i === 0 ? 0.001 : 0;
+    return { r, k: [x, 0.007, -0.028 + back], m: [x * 1.04, -0.0005, -0.0385 + back], t: [x * 1.02, -0.0105, -0.0355 + back], e: [x, -0.0125, -0.026 + back] };
+  });
+  const sdf = (x, y, z) => {
+    // forearm: chubby, a little narrower at the wrist crease
+    const crease = 0.0016 * Math.exp(-(((z - 0.007) / 0.0035) ** 2));
+    let d = seg(x, y, z, [0, -0.004, 0.11], [0, 0, 0.004], 0.0158, 0.0128) + crease;
+    d = smin(d, ell(x, y, z, [0.0005, 0.0015, -0.0175], [0.0215 * chub, 0.0145 * chub, 0.0185]), 0.007);   // back of the hand / palm
+    let fd = 1;
+    for (const f of F) {
+      let s = seg(x, y, z, f.k, f.m, f.r, f.r * 0.96);
+      s = smin(s, seg(x, y, z, f.m, f.t, f.r * 0.96, f.r * 0.9), 0.0025);
+      s = smin(s, seg(x, y, z, f.t, f.e, f.r * 0.9, f.r * 0.82), 0.0025);
+      fd = smin(fd, s, 0.0012);                         // fingers stay separate rolls with little creases between
+    }
+    d = smin(d, fd, 0.0032);
+    // thumb wraps across the front of the first two fingers
+    let t = seg(x, y, z, [-0.0185, -0.002, -0.008], [-0.0185, -0.008, -0.025], 0.0074, 0.0066);
+    t = smin(t, seg(x, y, z, [-0.0185, -0.008, -0.025], [-0.0065, -0.0145, -0.034], 0.0066, 0.0058), 0.0025);
+    d = smin(d, t, 0.003);
+    return d;
+  };
+  const h = 0.0014, X0 = -0.032, Y0 = -0.03, Z0 = -0.054, nx = 46, ny = 42, nz = Math.ceil((0.115 - Z0) / h);
+  const V = new Float32Array((nx + 1) * (ny + 1) * (nz + 1));
+  const id = (i, j, k) => (k * (ny + 1) + j) * (nx + 1) + i;
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) V[id(i, j, k)] = sdf(X0 + i * h, Y0 + j * h, Z0 + k * h);
+  const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [], nrm = [];
+  const cid = (i, j, k) => (k * ny + j) * nx + i;
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const cv = new Float32Array(8);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let mask = 0;
+    for (let c = 0; c < 8; c++) { cv[c] = V[id(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))]; if (cv[c] < 0) mask |= 1 << c; }
+    if (mask === 0 || mask === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E) {
+      if ((cv[a] < 0) === (cv[b] < 0)) continue;
+      const t = cv[a] / (cv[a] - cv[b]);
+      sx += (a & 1) + (((b & 1) - (a & 1)) * t); sy += ((a >> 1) & 1) + ((((b >> 1) & 1) - ((a >> 1) & 1)) * t); sz += (a >> 2) + (((b >> 2) - (a >> 2)) * t); n++;
+    }
+    const px = X0 + (i + sx / n) * h, py = Y0 + (j + sy / n) * h, pz = Z0 + (k + sz / n) * h, e = h * 0.5;
+    let gx = sdf(px + e, py, pz) - sdf(px - e, py, pz), gy = sdf(px, py + e, pz) - sdf(px, py - e, pz), gz = sdf(px, py, pz + e) - sdf(px, py, pz - e);
+    const gl = Math.hypot(gx, gy, gz) || 1;
+    vid[cid(i, j, k)] = pos.length / 3; pos.push(px, py, pz); nrm.push(gx / gl, gy / gl, gz / gl);
+  }
+  const idx = [];
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
+  for (let k = 1; k < nz; k++) for (let j = 1; j < ny; j++) for (let i = 1; i < nx; i++) {
+    const inside = V[id(i, j, k)] < 0;
+    if (i < nx && (V[id(i + 1, j, k)] < 0) !== inside) quad(vid[cid(i, j - 1, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i, j - 1, k)], !inside);
+    if (j < ny && (V[id(i, j + 1, k)] < 0) !== inside) quad(vid[cid(i - 1, j, k - 1)], vid[cid(i - 1, j, k)], vid[cid(i, j, k)], vid[cid(i, j, k - 1)], !inside);
+    if (k < nz && (V[id(i, j, k + 1)] < 0) !== inside) quad(vid[cid(i - 1, j - 1, k)], vid[cid(i, j - 1, k)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)], !inside);
+  }
+  // where the palm-side skin shows (finger fronts and the inside of the curl): lighter on babies with darker skin
+  const palm = new Float32Array(pos.length / 3);
+  for (let v = 0; v < palm.length; v++) {
+    const y = pos[v * 3 + 1], z = pos[v * 3 + 2], ny_ = nrm[v * 3 + 1];
+    const inHand = Math.min(1, Math.max(0, (-0.016 - z) / 0.008));
+    palm[v] = inHand * Math.min(1, Math.max(0, (-ny_ + 0.15) * 1.6)) * Math.min(1, Math.max(0, (0.004 - y) / 0.008));
+  }
+  return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), palm };
+}
+// skin and palm-side tones taken from each baby's own model texture, so your fists match the baby you picked
+const FP_SKIN_TONE = { baby_a: [0xd8b0a4, 0xe4bdb1], baby_b: [0x56392f, 0xc89a87], explorer: [0xf0b092, 0xf5c2a6] };
 const FPFists = {
   root: null, hands: [], side: 0, lastAct: null, lastT: 9, phase: 0,
   build() {
     this.root = new THREE.Group();
-    const mat = new THREE.MeshToonMaterial({ color: 0xf4c9a8, gradientMap: GRADIENT });
+    const d = makeFistGeometryData();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(d.nrm, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(d.pos.length), 3));
+    geo.setIndex(new THREE.BufferAttribute(d.idx, 1));
+    geo.computeBoundingSphere();
+    this.geo = geo; this.palm = d.palm;
+    const mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: GRADIENT });
     mat.userData.base = mat.color.clone();
     this.mat = mat;
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1a1210, side: THREE.BackSide });
     for (const sx of [-1, 1]) {
       const hand = new THREE.Group();
-      const fist = new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 12), mat);
-      fist.scale.set(1.12, 0.92, 1.18);
-      const knuckles = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 12, 8), mat);
-      knuckles.position.set(0, 0.008, -0.014); knuckles.scale.set(1.5, 0.75, 0.8);
-      const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), mat);
-      thumb.position.set(-sx * 0.017, 0.004, -0.008); thumb.scale.set(0.9, 0.8, 1.5);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.02, 0.11, 14), mat);
-      arm.rotation.x = Math.PI / 2 - 0.35; arm.position.set(0, -0.016, 0.055);
-      const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.0175, 12, 10), mat);   // a little baby crease at the wrist
-      wrist.position.set(0, -0.004, 0.017); wrist.scale.set(1, 0.95, 0.7);
-      hand.add(fist, knuckles, thumb, wrist, arm);
+      const inner = new THREE.Group(); inner.scale.set(sx, 1, 1);          // the left fist is the right one mirrored
+      const fist = new THREE.Mesh(geo, mat);
+      const line = new THREE.Mesh(geo, outlineMat); line.scale.setScalar(1.025); line.position.z = -0.0008;   // a thin ink line like the babies have
+      inner.add(line, fist); hand.add(inner);
       hand.userData.side = sx;
-      hand.scale.setScalar(0.85);
+      hand.scale.setScalar(0.74);
       this.hands.push(hand);
       this.root.add(hand);
     }
     this.root.visible = false;
     scene.add(this.root);
+  },
+  setTone(tone) {
+    const c = new THREE.Color(tone[0]), p = new THREE.Color(tone[1]), col = this.geo.attributes.color;
+    for (let v = 0; v < this.palm.length; v++) { const k = this.palm[v]; col.setXYZ(v, c.r + (p.r - c.r) * k, c.g + (p.g - c.g) * k, c.b + (p.b - c.b) * k); }
+    col.needsUpdate = true;
   },
   update(dt, speed) {
     if (!this.root) this.build();
@@ -9638,9 +10044,9 @@ const FPFists = {
     const show = Game.state === 'playing' && Cam.mode === 'fp' && f && f.alive && !f.inCar && !f.inDrawer && !(C.match.mode === 'shark' && f.shark) && !(f.hidePropTime > 0) && !Player.gs && !baby.emote;
     this.root.visible = !!show;
     if (!show) return;
-    const tone = FP_SKIN_TONE[f.skin] ?? 0xf4c9a8;
-    if (this.tone !== tone) { this.tone = tone; this.mat.color.setHex(tone); this.mat.userData.base = this.mat.color.clone(); }
-    this.mat.color.copy(this.mat.userData.base).multiplyScalar(lightAt(f.s.x, f.s.z));
+    const tone = FP_SKIN_TONE[f.skin] || FP_SKIN_TONE.baby_a;
+    if (this.tone !== tone) { this.tone = tone; this.setTone(tone); }
+    this.mat.color.setScalar(1).multiplyScalar(lightAt(f.s.x, f.s.z));
     // a new punch alternates hands
     if (f.act === 'punch' && (this.lastAct !== 'punch' || f.actT < this.lastT)) this.side = this.side ? 0 : 1;
     this.lastAct = f.act; this.lastT = f.actT;
@@ -9650,7 +10056,7 @@ const FPFists = {
     this.hands.forEach((hand, i) => {
       const sx = hand.userData.side;
       hand.visible = !(holding && sx > 0);                     // the right hand is busy holding the item
-      let x = sx * 0.072, y = -0.074, z = -0.19, rx = 0.25, ry = sx * 0.18, rz = sx * -0.25;
+      let x = sx * 0.078, y = -0.082, z = -0.19, rx = 0.32, ry = sx * 0.2, rz = sx * -0.3;
       y += Math.sin(this.phase + i * Math.PI) * (0.003 + moving * 0.006);   // walk sway
       x += Math.cos(this.phase * 0.5 + i) * moving * 0.003;
       y -= kick * 0.03;
@@ -9813,7 +10219,7 @@ function tick(fixedDt) {
     UI.setPrompt(Game.target);
     Cam.update(dt, speed);
     updateFighterViews(dt, speed);
-    Items.update(dt); Traps.update(dt); FX.update(dt); DartFX.update(dt); PoolFX.update(dt); CarView.update(dt); Hud.update(dt); FPFists.update(dt, speed);
+    Items.update(dt); Traps.update(dt); FX.update(dt); DartFX.update(dt); PoolFX.update(dt); TrampFX.update(dt); CarView.update(dt); Hud.update(dt); FPFists.update(dt, speed); Voice.update();
     Debug.update(dt, Game.target);
   } else if (Game.state === 'menu') {
     menuT += dt;
