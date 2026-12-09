@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.197 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.198 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16277,6 +16277,12 @@ function refined(body) {
 // per-point outfit data (one byte per original point) carried onto this body's points.
 //  v0.7.34 refined mesh: original points first, each new point is the average of its two parents.
 //  v0.7.39 new body (basic_human.glb): every point takes its nearest original point (llVertMap).
+/** v0.7.198: OR several base64 body-triangle bitmasks into one */
+function orBits(list) {
+  const L = list.map((h) => Uint8Array.from(atob(h), (c) => c.charCodeAt(0))), out = new Uint8Array(Math.max(...L.map((x) => x.length)));
+  for (const x of L) for (let i = 0; i < x.length; i++) out[i] |= x[i];
+  return out;
+}
 function perVertex(body, t) {
   const R = refined(body);
   if (R.vmap) { const out = new Float32Array(R.vmap.length); for (let i = 0; i < out.length; i++) out[i] = t[R.vmap[i]] || 0; return out; }
@@ -16335,7 +16341,7 @@ class OutfitManager {
           return { parts, ex: (gltf.parser.json.meshes[0] || {}).extras || {} };
         }))).then((all) => {
           const parts = [], ex0 = all[0].ex;
-          all.forEach((a) => a.parts.forEach((p) => { p.hidesHair = !!a.ex.hidesHair; parts.push(p); }));
+          all.forEach((a) => a.parts.forEach((p) => { p.hidesHair = !!a.ex.hidesHair; p.hideBody = a !== all[0] ? a.ex.hideBody || '' : ''; parts.push(p); }));   // v0.7.198: an add-on can hide body triangles too (a closed helm hides the head)
           return { parts, tuckDepth: TUCK_DEPTH, joints: ex0.joints || [], hide: ex0.hideBody || '', tuck: ex0.tuckBody || '', under: '', underColor: '', under2: '', underColor2: '', coversCheeks: !!ex0.coversCheeks };
         });
       this.cache[ck].catch(() => { delete this.cache[ck]; });
@@ -16432,9 +16438,10 @@ class OutfitManager {
         for (let i = 0; i < n; i++) under2Attr.array[i] = t[i] / 255;
         under2Attr.needsUpdate = true;
       }
-      // hide the body triangles this outfit covers
-      if (data.hide) {
-        const bits = Uint8Array.from(atob(data.hide), (c) => c.charCodeAt(0)), triParent = refined(body).tri;
+      // hide the body triangles this outfit covers (v0.7.198: plus those of each add-on that is worn)
+      const hides = [data.hide, ...data.parts.filter((p) => p.addon && p.hideBody && this.addonOn(key, p.piece)).map((p) => p.hideBody)].filter(Boolean);
+      if (hides.length) {
+        const bits = orBits(hides), triParent = refined(body).tri;
         const full = body.userData.fullIndex.array, keep = [];
         for (let t = 0; t < full.length / 3; t++) {
           const o = triParent ? triParent[t] : t;      // v0.7.34: the original triangle this one was cut from
@@ -17322,6 +17329,12 @@ function setPuppetSource(hero, outfits) {
 const puppetReady = () => !!src.pristine;
 
 const cache = {};
+/** v0.7.198: OR several base64 body-triangle bitmasks into one */
+function orBits(list) {
+  const L = list.map((h) => Uint8Array.from(atob(h), (c) => c.charCodeAt(0))), out = new Uint8Array(Math.max(...L.map((x) => x.length)));
+  for (const x of L) for (let i = 0; i < x.length; i++) out[i] |= x[i];
+  return out;
+}
 // a template scene + clips for "Leafling in <outfit>"; clipMap: { idle: 'Combat_Stance', ... }
 function loadPuppet(key, clipMap) {
   const id = key + JSON.stringify(clipMap);
@@ -17353,8 +17366,9 @@ function loadPuppet(key, clipMap) {
         }
         const tuck = body.geometry.attributes.tuck;
         if (data.tuck && tuck) { const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0))); for (let i = 0; i < Math.min(t.length, tuck.count); i++) tuck.array[i] = (t[i] / 255) * data.tuckDepth; }
-        if (data.hide) {
-          const bits = Uint8Array.from(atob(data.hide), (c) => c.charCodeAt(0));
+        const hides = [data.hide, ...data.parts.filter((p) => p.addon && p.hideBody).map((p) => p.hideBody)].filter(Boolean);   // v0.7.198: add-ons too
+        if (hides.length) {
+          const bits = orBits(hides);
           const f = full.array, keep = [], tp = refined(body).tri;   // v0.7.34: triangles cut at the joints keep their original's bit
           for (let t = 0; t < f.length / 3; t++) { const o = tp ? tp[t] : t; if (bits[o >> 3] & (1 << (o & 7))) continue; keep.push(f[t * 3], f[t * 3 + 1], f[t * 3 + 2]); }
           body.geometry.setIndex(keep);
@@ -34824,7 +34838,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.197';
+const VERSION = '0.7.198';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
