@@ -24,6 +24,16 @@
 
 # Changelog
 
+## 2026-12-09 00:50 ET · Claude · GCA V1 v1.0.30: old people, fishing licenses, ghouls at night
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.30** (was v1.0.29). Sixth section of the big update.
+  - **Old pedestrians** (owner: "there needs to be old men and old woman pedestrians that it says 'extra points!' when you run them over. Or makes a joke about not having to pay their social security anymore"): about 1 in 5 people is old: white or grey hair, a little shorter, a slow shuffle and a wooden cane. Running one over shows a big gag line ("EXTRA POINTS!", "One less Social Security check!", "Pension fund says thanks!", "Bingo night is one short!" and others) and pays 25 bucks.
+  - **Fishing license** (owner: "cops will try to arrest you if they see you because you don't have a fishing license"): a cop who sees you with the rod out asks "Got a fishing license?" and books you: a 150 buck ticket (1 star). Can't pay, you're arrested. Paying it gets you a fishing license, and then the police let you fish.
+  - **Ghouls at night** (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): when night falls in Glitch City, Looting Legends' ghouls (its ghoul model and Ghoul stats) rise 22 to 40 m away, usually behind you, and hunt you: up to 4 at a time, 6 after midnight. At dawn the ones out of sight crumble away.
+- New: `games/gca-v1/assets/creatures/ghoul.glb` (copied from Looting Legends).
+- Tested headless (software rendering) with these website files served locally: old people spawn with canes and a car kill shows the joke; a cop seeing the rod out gives the fishing ticket; at 23:00 a ghoul rises in the street (rendered). No console errors. Not tested: real play on a GPU, mobile.
+- Rollback revision: `2a64528` (main before this release).
+
 ## 2026-12-09 00:45 ET · Claude · GCA V1 v1.0.29: hold-ups, pickpocketing, shooting off limbs, punches that throw people
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.29** (was v1.0.28). Fifth section of the big update.
