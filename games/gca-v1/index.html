@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.51</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.52</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.51';   // v1.0.51: golf at Glitch Greens (was 1.0.50: Shred Shack, gun shop)
+const VERSION = '1.0.52';   // v1.0.52: the junkyard (was 1.0.51: golf)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38248,6 +38248,7 @@ function attackPress(key) {
   if(gcaIsland.riding)return;   // v1.0.44: hands on the jet ski
   if(gcaBowl.active){gcaBowl.roll();return;}   // v1.0.49: bowl
   if(gcaGolf.active){gcaGolf.click();return;}   // v1.0.51: golf swing
+  if(gcaJunk.crane){gcaJunk.magnet();return;}   // v1.0.52: the junkyard crane's magnet
   if(gcaBalls.held){gcaBalls.shoot();return;}   // v1.0.44: holding a ball: attack shoots / throws it
   if(cityEquipped){cityAttack();return;}
   const mv = fighter.press(key);
@@ -41306,6 +41307,7 @@ function interaction() {
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
+  { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }   // v1.0.52: the junkyard
   { const il = gcaIsland.interaction(); if (il) return il; }
   { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
@@ -42696,6 +42698,12 @@ function frameBody(now) {
       else lastJumpTap = t;
     }
     if(vehicles.takeover){cityPedestrians.pullStep(SIM_DT);acc-=SIM_DT;steps++;simTicks++;if(steps>8){acc=0;break;}continue;}
+    if (gcaJunk.crane) {   // v1.0.52: driving the junkyard crane
+      try { gcaJunk.craneStep(f, e, SIM_DT); } catch (er) { console.warn('GCA crane:', er); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     if (gcaGolf.active) {   // v1.0.51: golfing
       try { gcaGolf.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA golf:', er); }
       acc -= SIM_DT; steps++; simTicks++;
@@ -49021,6 +49029,227 @@ const gcaGolf=(()=>{
   return {tick,interaction,step,click,cam,get active(){return R.active;},get inside(){return R.inside;},R,HOLES,surf,surfL,CLUBS,PAR,_swing:(p,u=0,top=0,side=0)=>{R.power=p;R.spin={t:top,s:side};hit(u);},_hole:(i)=>startHole(i)};
 })();
 window.gcaGolf=gcaGolf;
+// ===== GCA V1 1.0.52 (owner: "junkyard"): Crusty's Salvage, a scrap yard at the edge of town. Rows and stacks of rusty
+//  wrecks, an office trailer with the yard boss (odd jobs: crush wrecks, sort the marked ones onto the pad, pick up
+//  scrap), a car crusher, and a big magnet crane you climb into: swing it, run the trolley in and out, grab a wreck
+//  or any car (even off the street) and drop it, stack it, crush it or fling it. Some wrecks are fixer-uppers: dig
+//  them out of the pile and fix one up ($150) to get a car you can drive.
+const gcaJunk=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const HX=18,HZ=18,FIX=150;
+  const J={builtFor:null,tries:0,next:0,lot:null,g:null,boxes:[],junk:[],fly:[],crane:null,inCrane:false,job:null,boss:null,hud:null,scrap:[],crushing:[],tpl:[],fixing:null,lastFix:0,face:0,cam:{p:new THREE.Vector3(),l:new THREE.Vector3(),init:false}};
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
+  // local yard coordinates (u along the yard's x, v along its z) to the world and back
+  function W(u,v){const a=J.face,c=Math.cos(a),s=Math.sin(a);return {x:J.lot.x+u*c+v*s,z:J.lot.z-u*s+v*c};}
+  function L(x,z){const a=J.face,c=Math.cos(a),s=Math.sin(a),dx=x-J.lot.x,dz=z-J.lot.z;return {u:dx*c-dz*s,v:dx*s+dz*c};}
+  function sign(a,b,bg,fg,w=512,h=160){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.round(h*.38)+'px sans-serif';c.fillText(a,w/2,h*.38,w-12);if(b){c.font='bold '+Math.round(h*.17)+'px sans-serif';c.fillText(b,w/2,h*.78,w-12);}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.55});}
+  // ---------- rusty paint for the wrecks ----------
+  const RUST=[0x7a4a2a,0x6b5a45,0x5a3b2a,0x8a6a4a,0x4a4038,0x7d5f3c],rustCache=new Map();
+  function rusty(obj,tint){obj.traverse(n=>{if(!n.isMesh||!n.material)return;const one=m=>{const k=m.uuid+':'+tint;let r=rustCache.get(k);if(!r){r=m.clone();const col=new THREE.Color(RUST[tint]);if(r.color&&!r.map)r.color.lerp(col,.72);
+      // the cars paint themselves in the shader, so the rust goes in there too
+      const rc=col.toArray().map(v=>v.toFixed(3)).join(',');r.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float g=dot(diffuseColor.rgb,vec3(.3,.59,.11));bool glass=diffuseColor.b>diffuseColor.r+.12&&g<.5;if(!glass)diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+rc+')*(.45+g*.9),.72);}');};r.customProgramCacheKey=()=>'gcaRust'+tint;
+      if('roughness' in r)r.roughness=1;if('metalness' in r)r.metalness=.15;if(r.emissive)r.emissive.setRGB(0,0,0);if('envMapIntensity' in r)r.envMapIntensity=.2;if(r.transparent){r.opacity=Math.min(r.opacity,.55);}rustCache.set(k,r);}return r;};
+    n.material=Array.isArray(n.material)?n.material.map(one):one(n.material);n.castShadow=true;});}
+  function sources(){return vehicles.list.filter(c=>c.obj&&!c.policeModel&&!c.policeDeco&&!c.armyPaint&&!c.isMower&&!c.wrecked&&!c.junkFixed&&c.len>3.2&&c.len<6.2);}
+  function height(obj){try{const b=new THREE.Box3().setFromObject(obj);return {h:cl(b.max.y-b.min.y,.9,3.2),y0:b.min.y-obj.position.y};}catch(_){return {h:1.5,y0:0};}}
+  function template(src){let t=J.tpl.find(q=>q.carId===src.carId&&q.carId);if(t)return t;const o=src.obj.clone(true);o.position.set(0,0,0);o.rotation.set(0,0,0);const hh=height(o);
+    t={carId:src.carId||('t'+J.tpl.length),obj:o,len:src.len,wid:src.wid,axisYaw:src.axisYaw||0,family:src.family,name:src.name&&!/^car$/i.test(src.name)?src.name:'Fixer-upper',h:hh.h,src};J.tpl.push(t);return t;}
+  // ---------- the yard ----------
+  function free(x,z){const y=J.lot.y;for(const b of world.boxes){if(!b.min||b.tag==='junk'||b.tag==='junkcar')continue;if(b.max[0]>x-HX-2&&b.min[0]<x+HX+2&&b.max[2]>z-HZ-2&&b.min[2]<z+HZ+2&&b.max[1]>y+.3&&b.min[1]<y+5)return false;}return true;}
+  function build(){
+    if(!window.gcaTown||!gcaTown.findLot)return false;const srcs=sources();if(srcs.length<3)return false;
+    let lot=null;for(let r0=0;r0<=360&&!lot;r0+=40){const l=gcaTown.findLot(1480,-380,HX,HZ,r0,r0+40);if(l){J.lot=l;if(free(l.x,l.z))lot=l;}}
+    if(!lot)return false;J.lot=lot;
+    // face the gate (+v) at the nearest road
+    let best=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=HZ+2;q<HZ+40;q+=3)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;best=a;}break;}}J.face=best;
+    const g=J.g=new THREE.Group();g.name='GCA junkyard';scene.add(g);const Y=lot.y;
+    const part=(u0,y0,v0,u1,y1,v1,m,solid,tag)=>{const me=new THREE.Mesh(geo,m),c=W((u0+u1)/2,(v0+v1)/2);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set(c.x,Y+(y0+y1)/2,c.z);me.rotation.y=J.face;g.add(me);
+      if(solid){const a=W(u0,v0),b=W(u1,v1);J.boxes.push(world.addBox(Math.min(a.x,b.x),Y+y0,Math.min(a.z,b.z),Math.max(a.x,b.x),Y+y1,Math.max(a.z,b.z),{color:'none',tag:tag||'junk'}));}me.castShadow=true;return me;};
+    // gravel, fence (gate on +v), office, crusher, sorting pad
+    {const p=new THREE.Mesh(new THREE.PlaneGeometry(HX*2,HZ*2),M(0x6e6658,{roughness:1}));p.rotation.set(-Math.PI/2,0,J.face);const c=W(0,0);p.position.set(c.x,Y+.03,c.z);p.receiveShadow=true;g.add(p);}
+    const fm=M(0x8a8f96,{metalness:.4,roughness:.6});
+    part(-HX,0,-HZ,HX,2.6,-HZ+.2,fm,true);part(-HX,0,-HZ,-HX+.2,2.6,HZ,fm,true);part(HX-.2,0,-HZ,HX,2.6,HZ,fm,true);part(-HX,0,HZ-.2,-4,2.6,HZ,fm,true);part(4,0,HZ-.2,HX,2.6,HZ,fm,true);
+    for(const u of [-4.3,4.3])part(u-.3,0,HZ-.5,u+.3,3.4,HZ+.1,M(0x495057),true);
+    {const s=new THREE.Mesh(new THREE.PlaneGeometry(8,1.6),sign("CRUSTY'S SALVAGE",'scrap · parts · fixer-uppers · we buy wrecks','#2b2118','#ffa94d'));const c=W(0,HZ+.15);s.position.set(c.x,Y+4.1,c.z);s.rotation.y=J.face;g.add(s);
+      part(-4.3,3.3,HZ-.1,4.3,3.4,HZ+.1,M(0x495057),false);}
+    // the office trailer and the boss
+    part(-HX+1,0,-HZ+1,-HX+8,3,-HZ+4.2,M(0xe9ecef),true);part(-HX+.8,3,-HZ+.8,-HX+8.2,3.25,-HZ+4.4,M(0x868e96),false);
+    {const s=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.8),sign('OFFICE','','#1864ab','#fff',256,64));const c=W(-HX+4.5,-HZ+4.22);s.position.set(c.x,Y+2.4,c.z);s.rotation.y=J.face;g.add(s);}
+    const bp=W(-HX+4.5,-HZ+5.4);J.bossAt={x:bp.x,z:bp.z};try{J.boss=gcaTown.figure(bp.x,Y,bp.z,J.face,{shirt:'#2b8a3e',pants:'#343a40',shoes:'#5c3d1e'});if(J.boss){J.boss.x=bp.x;J.boss.z=bp.z;J.boss.y=Y;J.boss.yaw=J.face;}}catch(_){}
+    // the crusher: an open hopper with a press plate
+    J.crusher={u:HX-5,v:-HZ+4.5,hu:3.2,hv:2.4};const cu=J.crusher;
+    part(cu.u-cu.hu-.3,0,cu.v-cu.hv-.3,cu.u+cu.hu+.3,.6,cu.v+cu.hv+.3,M(0x343a40),false);
+    for(const [a,b,c2,d] of [[-1,-1,1,-1],[-1,1,1,1]])part(cu.u+a*cu.hu-.3*(a<0?1:0),0,cu.v+b*cu.hv-(b<0?.3:0),cu.u+c2*cu.hu+(c2>0?.3:0),1.8,cu.v+d*cu.hv+(d>0?.3:0),M(0xf08c00,{metalness:.3}),true);
+    for(const s2 of [-1,1])part(cu.u+s2*cu.hu-(s2<0?.3:0),0,cu.v-cu.hv,cu.u+s2*cu.hu+(s2>0?.3:0),1.8,cu.v+cu.hv,M(0xf08c00,{metalness:.3}),true);
+    for(const s2 of [-1,1])part(cu.u+s2*(cu.hu+.6)-.25,0,cu.v-.25,cu.u+s2*(cu.hu+.6)+.25,6.2,cu.v+.25,M(0x495057),false);
+    J.press=part(cu.u-cu.hu,5.4,cu.v-cu.hv,cu.u+cu.hu,6,cu.v+cu.hv,M(0x868e96,{metalness:.5}),false);J.pressY=5.7;
+    {const s=new THREE.Mesh(new THREE.PlaneGeometry(4,.9),sign('CRUSHER','$15 a wreck','#c92a2a','#fff',256,64));const c=W(cu.u,cu.v+cu.hv+.35);s.position.set(c.x,Y+2.4,c.z);s.rotation.y=J.face;g.add(s);}
+    // the sorting pad
+    J.pad={u:HX-6,v:HZ-8,h:4};{const c=W(J.pad.u,J.pad.v),cv=document.createElement('canvas');cv.width=cv.height=256;const q=cv.getContext('2d');q.fillStyle='#8d8a80';q.fillRect(0,0,256,256);q.strokeStyle='#fcc419';q.lineWidth=14;q.strokeRect(8,8,240,240);
+      for(let i=-256;i<512;i+=48){q.beginPath();q.moveTo(i,248);q.lineTo(i+32,248);q.stroke();}q.fillStyle='#fcc419';q.font='bold 40px sans-serif';q.textAlign='center';q.fillText('SORTING',128,140);
+      const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(J.pad.h*2,J.pad.h*2),M(0xffffff,{map:t}));p.rotation.set(-Math.PI/2,0,J.face);p.position.set(c.x,Y+.05,c.z);p.receiveShadow=true;g.add(p);}
+    buildCrane();
+    // the wrecks: rows of stacks
+    const spots=[];for(let u=-HX+3;u<=HX-3;u+=5.2)for(let v=-HZ+3;v<=HZ-3;v+=3.2){
+      if(u<-HX+10&&v<-HZ+8)continue;if(Math.abs(u-cu.u)<cu.hu+3.5&&Math.abs(v-cu.v)<cu.hv+3)continue;if(Math.abs(u-J.pad.u)<J.pad.h+3&&Math.abs(v-J.pad.v)<J.pad.h+2.5)continue;
+      if(Math.hypot(u-J.craneUV.u,v-J.craneUV.v)<5.5)continue;if(Math.abs(u)<5&&v>HZ-10)continue;if(Math.abs(u)<2.5)continue;spots.push({u,v});}
+    J.junk=[];let n=0;for(const s of spots){const stack=Math.random()<.35?1:Math.random()<.6?2:3;for(let k=0;k<stack&&n<30;k++,n++){const t=template(pick(srcs));addJunk(t,s.u+rnd(-.3,.3),s.v+rnd(-.2,.2),Math.PI/2+rnd(-.12,.12),true);}}
+    // two fixer-uppers, one of them buried
+    const ground=J.junk.filter(q=>q.level===0),buried=J.junk.filter(q=>q.level>0);if(buried.length)markSalvage(pick(buried.filter(q=>q.level===1).length?buried.filter(q=>q.level===1):buried));if(ground.length)markSalvage(pick(ground));
+    world._grid=null;J.builtFor=world;return true;}
+  function unbuild(){if(J.g){J.g.removeFromParent();J.g=null;}for(const b of J.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}J.boxes=[];
+    for(const q of J.junk)unbox(q);J.junk=[];J.fly=[];J.crushing=[];if(J.boss)try{gcaPolice.removeFigure(J.boss);}catch(_){}J.boss=null;if(J.inCrane)leaveCrane();J.crane=null;J.job=null;for(const s of J.scrap)s.m.removeFromParent();J.scrap=[];world._grid=null;}
+  // ---------- the wrecks ----------
+  function addJunk(t,u,v,yaw,stackUp){const p=W(u,v),obj=t.obj.clone(true);rusty(obj,Math.floor(Math.random()*RUST.length));J.g.add(obj);
+    const q={t,obj,x:p.x,z:p.z,y:J.lot.y,yaw:yaw+J.face,tilt:[rnd(-.04,.04),rnd(-.05,.05)],h:t.h*.92,len:t.len,wid:t.wid,level:0,box:null,salv:false,marked:false,id:Math.random()};
+    if(stackUp){const below=J.junk.filter(o=>Math.hypot(o.x-q.x,o.z-q.z)<1.2);q.level=below.length;q.y=J.lot.y+below.reduce((s,o)=>s+o.h,0);}
+    J.junk.push(q);place(q);box(q);return q;}
+  function place(q){q.obj.position.set(q.x,q.y,q.z);q.obj.rotation.set(q.tilt[0],q.yaw-(q.t.axisYaw||0),q.tilt[1],'YXZ');if(q.tag)q.tag.position.set(q.x,q.y+q.h+1.2,q.z);}
+  function box(q){unbox(q);const c=Math.abs(Math.cos(q.yaw)),s=Math.abs(Math.sin(q.yaw)),hx=(s*q.len+c*q.wid)/2*.92,hz=(c*q.len+s*q.wid)/2*.92;q.box=world.addBox(q.x-hx,q.y,q.z-hz,q.x+hx,q.y+q.h,q.z+hz,{color:'none',tag:'junkcar'});world._grid=null;}
+  function unbox(q){if(!q.box)return;const i=world.boxes.indexOf(q.box);if(i>=0)world.boxes.splice(i,1);q.box=null;world._grid=null;}
+  function tagSprite(text,bg){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle=bg;c.beginPath();c.roundRect?c.roundRect(2,2,252,60,14):c.rect(2,2,252,60);c.fill();c.fillStyle='#fff';c.font='bold 30px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(text,128,33);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.6,.65,1);s.renderOrder=5;J.g.add(s);return s;}
+  function markSalvage(q){if(!q||q.salv)return;q.salv=true;if(q.tag)q.tag.removeFromParent();q.tag=tagSprite('🔧 FIXER-UPPER','rgba(43,138,62,.9)');place(q);}
+  function onTop(q){return J.junk.some(o=>o!==q&&!o.held&&!o.flying&&o.y>q.y+.3&&Math.hypot(o.x-q.x,o.z-q.z)<Math.max(q.len,o.len)*.45);}
+  // the surface under a spot: the top of a wreck, a roof, the yard, or the ground
+  function support(x,z,y,self){let s=null;const lp=L(x,z);
+    if(Math.abs(lp.u)<HX&&Math.abs(lp.v)<HZ)s=J.lot.y;else{const t=cityPedestrians.safe(x,z,y+.5);s=t!=null?t:world.terrainHeight(x,z);if(!Number.isFinite(s))s=J.lot.y;}
+    for(const o of J.junk){if(o===self||o.held||o.flying)continue;const d=Math.hypot(o.x-x,o.z-z);if(d<(o.len+(self?self.len:2))*.3&&o.y+o.h<=y+.6)s=Math.max(s,o.y+o.h);}
+    return s;}
+  // ---------- the crane ----------
+  function buildCrane(){const g=J.g,Y=J.lot.y;J.craneUV={u:-2,v:-4};const b=W(J.craneUV.u,J.craneUV.v),yel=M(0xfab005,{metalness:.3,roughness:.5});
+    const C=J.crane={x:b.x,z:b.z,top:Y+19,yaw:J.face+Math.PI,w:0,r:14,rv:0,hy:12,mode:'idle',held:null,mag:new THREE.Vector3(),magV:new THREE.Vector3(),prevMag:null};
+    for(const [dx,dz] of [[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]]){const leg=new THREE.Mesh(geo,yel);leg.scale.set(.22,19,.22);leg.position.set(b.x+dx,Y+9.5,b.z+dz);g.add(leg);}
+    for(let h=1;h<19;h+=2.2){const r=new THREE.Mesh(geo,yel);r.scale.set(1.62,.14,1.62);r.position.set(b.x,Y+h,b.z);g.add(r);}
+    J.boxes.push(world.addBox(b.x-.9,Y,b.z-.9,b.x+.9,Y+19,b.z+.9,{color:'none',tag:'junk'}));
+    const base=new THREE.Mesh(geo,M(0x495057));base.scale.set(3,.6,3);base.position.set(b.x,Y+.3,b.z);g.add(base);
+    const head=C.head=new THREE.Group();head.position.set(b.x,Y+19,b.z);g.add(head);
+    const cab=new THREE.Mesh(geo,yel);cab.scale.set(2,1.8,2);cab.position.set(0,.9,-.4);head.add(cab);const win=new THREE.Mesh(geo,M(0x74c0fc,{metalness:.6,roughness:.15}));win.scale.set(1.8,.9,.1);win.position.set(0,1.2,.62);head.add(win);
+    const jib=new THREE.Mesh(geo,yel);jib.scale.set(.8,.8,28);jib.position.set(0,2.2,14);head.add(jib);const cj=new THREE.Mesh(geo,yel);cj.scale.set(.8,.8,8);cj.position.set(0,2.2,-4);head.add(cj);
+    const cw=new THREE.Mesh(geo,M(0x495057));cw.scale.set(2,1.6,2);cw.position.set(0,1.6,-7.2);head.add(cw);
+    const mast=new THREE.Mesh(geo,yel);mast.scale.set(.5,4,.5);mast.position.set(0,4.4,0);head.add(mast);
+    C.trolley=new THREE.Mesh(geo,M(0x343a40));C.trolley.scale.set(1.1,.5,1.1);head.add(C.trolley);
+    C.cable=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,6),M(0x212529));g.add(C.cable);
+    C.magnet=new THREE.Group();const mg=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.45,20),M(0x343a40,{metalness:.6,roughness:.4}));C.magnet.add(mg);const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.45,.12,20),M(0xe03131));ring.position.y=-.2;C.magnet.add(ring);
+    C.glow=new THREE.PointLight(0x74c0fc,0,8);C.glow.position.y=-.8;C.magnet.add(C.glow);g.add(C.magnet);
+    const ladder=W(J.craneUV.u,J.craneUV.v+1.6);J.ladder={x:ladder.x,z:ladder.z};
+    updateCrane(0);}
+  function updateCrane(dt){const C=J.crane;if(!C)return;C.head.rotation.y=C.yaw;const fx=Math.sin(C.yaw),fz=Math.cos(C.yaw),Y=J.lot.y;
+    C.trolley.position.set(0,1.6,C.r);const mx=C.x+fx*C.r,mz=C.z+fz*C.r,my=Y+C.hy;C.mag.set(mx,my,mz);C.magnet.position.copy(C.mag);C.magnet.rotation.y=C.yaw;
+    const topY=C.top+1.35,len=Math.max(.1,topY-my-.2);C.cable.scale.set(1,len,1);C.cable.position.set(mx,my+.2+len/2,mz);
+    if(dt>0){if(C.prevMag)C.magV.copy(C.mag).sub(C.prevMag).multiplyScalar(1/dt);C.prevMag=(C.prevMag||new THREE.Vector3()).copy(C.mag);}
+    const H=C.held;if(H){const hgt=H.junk?H.junk.h:H.car._hgt||1.5,x=mx,z=mz,y=my-.25-hgt;
+      if(H.junk){const q=H.junk;q.x=x;q.z=z;q.y=y;q.yaw=C.yaw+H.off;place(q);}else{const c=H.car;c.x=x;c.z=z;c.y=y;c.heading=C.yaw+H.off;c.speed=0;c.vx=c.vz=0;vehicles._place(c);}}
+    C.glow.intensity=H?1.6:0;}
+  function enterCrane(){J.inCrane=true;J.cam.init=false;try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
+    hud.toast('In the crane: ←/→ swing · ↑/↓ trolley out/in · Jump or attack: magnet (grab / drop) · E: climb down. Swing fast and drop to throw!',5);}
+  function leaveCrane(){J.inCrane=false;const p=J.ladder;try{ctrl.reset({x:p.x,y:J.lot.y+.05,z:p.z},J.face);prev=ctrl.snapshot();}catch(_){}}
+  function magnet(){const C=J.crane;if(!C||C.mode==='down'||C.mode==='lift')return;
+    if(C.held){release();return;}C.mode='down';C.target=null;}
+  function grabTarget(){const C=J.crane,m=C.mag;
+    // the highest wreck under the magnet wins
+    const under=J.junk.filter(q=>!q.flying&&!q.crushed&&Math.hypot(q.x-m.x,q.z-m.z)<2.4).sort((a,b)=>b.y-a.y);if(under.length)return {junk:under[0]};
+    for(const c of vehicles.list){if(c===vehicles.driving||c.isMower||c.junkHeld)continue;if(c.netT&&performance.now()/1000-c.netT<1.5)continue;if(Math.hypot(c.x-m.x,c.z-m.z)<2.6&&c.y<m.y)return {car:c};}
+    return null;}
+  function attach(T){const C=J.crane;C.held=T;if(T.junk){const q=T.junk;unbox(q);q.held=true;q.level=0;T.off=q.yaw-C.yaw;}
+    else{const c=T.car;c.junkHeld=true;c.ambient=false;c.traffic=false;c.noTraffic=true;c.path=null;c.cruise=0;c.speed=0;if(!c._hgt)c._hgt=height(c.obj).h;T.off=c.heading-C.yaw;}
+    clank();}
+  function release(){const C=J.crane,H=C.held;if(!H)return;C.held=null;const v=C.magV.clone().multiplyScalar(1.15);v.y+=1;
+    const f={vx:v.x,vy:v.y,vz:v.z,spin:rnd(-1,1)*Math.min(2,v.length()*.08)};
+    if(H.junk){const q=H.junk;q.held=false;q.flying=true;Object.assign(q,f);J.fly.push(q);}else{const c=H.car;c.junkHeld=false;c.junkFly=f;J.fly.push(c);}
+    C.mode='up';}
+  function clank(){try{const C=sfx&&sfx.ctx;if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=110;g.gain.setValueAtTime(.18*(settings.data.sfxVolume??.8),C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+.25);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+.3);}catch(_){}}
+  function thud(d){try{const C=sfx&&sfx.ctx;if(!C||d>90)return;const n=C.createBuffer(1,C.sampleRate*.3,C.sampleRate),q=n.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(Math.random()*2-1)*Math.exp(-i/(C.sampleRate*.06));
+    const s=C.createBufferSource();s.buffer=n;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=C.createGain();g.gain.value=.7*(settings.data.sfxVolume??.8)*Math.max(.05,1-d/90);s.connect(f);f.connect(g);g.connect(C.destination);s.start();}catch(_){}}
+  function craneStep(f,e,dt){const C=J.crane;if(!C)return;
+    const tw=-(f.moveX||0)*1.1;C.w+=(tw-C.w)*Math.min(1,dt*2.2);C.yaw+=C.w*dt;
+    const tr=(f.moveY||0)*7;C.rv+=(tr-C.rv)*Math.min(1,dt*4);C.r=cl(C.r+C.rv*dt,5,27);if(C.r<=5||C.r>=27)C.rv=0;
+    if(e.jump)magnet();
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.grounded=true;ctrl.airTime=0;}
+  function craneTick(dt){const C=J.crane;if(!C)return;const Y=J.lot.y;
+    if(C.mode==='down'){if(!C.target)C.target=grabTarget();const T=C.target,stop=T?(T.junk?T.junk.y+T.junk.h:T.car.y+(T.car._hgt||(T.car._hgt=height(T.car.obj).h)))+.25:support(C.mag.x,C.mag.z,C.mag.y,null)+.6;
+      C.hy-=9*dt;if(Y+C.hy<=stop){C.hy=stop-Y;if(T)attach(T);else hud.toast('Nothing under the magnet.',1);C.mode='up';}}
+    else if(C.mode==='up'){C.hy+=7*dt;if(C.hy>=12){C.hy=12;C.mode='idle';}}
+    updateCrane(dt);}
+  // ---------- things in the air, the crusher ----------
+  function flyTick(dt){for(const o of [...J.fly]){const car=!o.t,F=car?o.junkFly:o;if(!F){J.fly.splice(J.fly.indexOf(o),1);continue;}
+      F.vy-=9.8*dt;o.x+=F.vx*dt;o.y+=F.vy*dt;o.z+=F.vz*dt;if(car)o.heading+=F.spin*dt;else o.yaw+=F.spin*dt;
+      const s=support(o.x,o.z,o.y,car?null:o);
+      if(o.y<=s){o.y=s;const sp=Math.hypot(F.vx,F.vy,F.vz);thud(Math.hypot(o.x-ctrl.pos.x,o.z-ctrl.pos.z));J.fly.splice(J.fly.indexOf(o),1);
+        if(car){o.junkFly=null;o.speed=0;o.vx=o.vz=0;vehicles._place(o);if(sp>13)try{gcaCars&&gcaCars.damage(o,(sp-13)*6,'crash',true);}catch(_){}}
+        else{o.flying=false;o.tilt=[rnd(-.05,.05),rnd(-.06,.06)];place(o);box(o);}
+        landed(o,car);continue;}
+      if(car)vehicles._place(o);else place(o);}
+    for(const k of [...J.crushing]){k.t+=dt;const o=k.o,s=Math.max(.22,1-k.t/1.4*0.78);if(k.t<1.6){J.press.position.y=J.lot.y+Math.max(.6+o.h*s,J.pressY-k.t*4);o.obj.scale.y=s;}
+      if(k.t>2.6){J.press.position.y+=(J.lot.y+J.pressY-J.press.position.y)*Math.min(1,dt*3);}
+      if(k.t>3.2){o.obj.removeFromParent();if(o.tag)o.tag.removeFromParent();J.crushing.splice(J.crushing.indexOf(k),1);J.press.position.y=J.lot.y+J.pressY;}}}
+  function inCrusher(x,z){const p=L(x,z),c=J.crusher;return Math.abs(p.u-c.u)<c.hu&&Math.abs(p.v-c.v)<c.hv;}
+  function onPad(x,z){const p=L(x,z),c=J.pad;return Math.abs(p.u-c.u)<c.h&&Math.abs(p.v-c.v)<c.h;}
+  function landed(o,car){
+    if(inCrusher(o.x,o.z)){crush(o,car);return;}
+    if(!car&&o.marked&&onPad(o.x,o.z)&&J.job&&J.job.kind==='sort'){o.marked=false;if(o.arrow){o.arrow.removeFromParent();o.arrow=null;}J.job.done++;progress();}}
+  function crush(o,car){
+    if(car){const i=vehicles.list.indexOf(o);if(i>=0&&vehicles.driving!==o)vehicles.list.splice(i,1);const q={obj:o.obj,h:o._hgt||1.5,tag:null};J.crushing.push({o:q,t:0});}
+    else{unbox(o);o.crushed=true;const i=J.junk.indexOf(o);if(i>=0)J.junk.splice(i,1);J.crushing.push({o,t:0});if(o.arrow){o.arrow.removeFromParent();o.arrow=null;}}
+    inv.addGold(15);hud.toast('Crushed! +$15',1.4);thud(0);
+    if(o.salv)hud.toast('Oops, that was a fixer-upper.',1.6);
+    if(J.job&&J.job.kind==='crush'){J.job.done++;progress();}
+    // the yard always has wrecks: a new one gets dropped off by the gate now and then
+    setTimeout(()=>{try{if(J.g&&J.junk.length<30){const s=sources();if(s.length){const q=addJunk(template(pick(s)),rnd(-HX+3,-4),rnd(HZ-7,HZ-3),rnd(0,Math.PI),false);if(Math.random()<.2)markSalvage(q);}}}catch(_){}},20000);}
+  // ---------- odd jobs ----------
+  const JOBS={crush:{need:3,pay:90,txt:'Crane 3 wrecks into the crusher'},sort:{need:3,pay:80,txt:'Move the 3 marked wrecks onto the sorting pad'},scrap:{need:6,pay:50,txt:'Pick up 6 pieces of scrap around the yard'}};
+  function hudEl(){if(J.hud)return J.hud;const d=document.createElement('div');d.style.cssText='position:fixed;left:12px;top:150px;z-index:26;background:rgba(43,33,24,.85);color:#ffe8cc;border-radius:10px;padding:8px 12px;font:700 14px system-ui,sans-serif;pointer-events:none;white-space:pre';d.hidden=true;document.body.append(d);return J.hud=d;}
+  function progress(){const j=J.job;if(!j)return;if(j.done>=j.need){inv.addGold(j.pay);hud.toast('Job done! The boss pays you $'+j.pay+'.',2.6);clearJob();return;}hudEl().textContent='JUNKYARD JOB\n'+JOBS[j.kind].txt+'\n'+j.done+' / '+j.need+'   ($'+j.pay+')';hudEl().hidden=false;}
+  function clearJob(){if(J.job&&J.job.kind==='sort')for(const q of J.junk){q.marked=false;if(q.arrow){q.arrow.removeFromParent();q.arrow=null;}}for(const s of J.scrap)s.m.removeFromParent();J.scrap=[];J.job=null;if(J.hud)J.hud.hidden=true;}
+  function giveJob(){const kinds=['crush','sort','scrap'].filter(k=>k!==J.lastKind);const kind=pick(kinds);J.lastKind=kind;J.job={kind,done:0,need:JOBS[kind].need,pay:JOBS[kind].pay};
+    if(kind==='sort'){const c=J.junk.filter(q=>!q.salv&&!q.crushed&&!onPad(q.x,q.z));for(let i=0;i<3&&c.length;i++){const q=c.splice(Math.floor(Math.random()*c.length),1)[0];q.marked=true;q.arrow=new THREE.Mesh(new THREE.ConeGeometry(.45,1,8),M(0xff922b,{emissive:0xff922b,emissiveIntensity:.8}));q.arrow.rotation.x=Math.PI;J.g.add(q.arrow);}}
+    if(kind==='scrap'){for(let i=0;i<6;i++){let u,v,ok=false;for(let k=0;k<30&&!ok;k++){u=rnd(-HX+2,HX-2);v=rnd(-HZ+2,HZ-2);const p=W(u,v);ok=!J.junk.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<2.6)&&!inCrusher(p.x,p.z)&&Math.hypot(p.x-J.crane.x,p.z-J.crane.z)>2.5;}
+      const p=W(u,v),m=scrapMesh(i%3);m.position.set(p.x,J.lot.y+.05,p.z);m.rotation.y=rnd(0,6);J.g.add(m);J.scrap.push({m,x:p.x,z:p.z});}}
+    hud.toast('Boss: "'+JOBS[kind].txt+'. $'+JOBS[kind].pay+' when it\'s done."'+(kind!=='scrap'?' Climb the crane by the ladder.':''),3.5);progress();}
+  function scrapMesh(k){const g=new THREE.Group();if(k===0){const t=new THREE.Mesh(new THREE.TorusGeometry(.32,.13,8,16),M(0x212529));t.rotation.x=Math.PI/2;t.position.y=.13;g.add(t);}
+    else if(k===1){const m=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,1,10),M(0x868e96,{metalness:.6}));m.rotation.z=Math.PI/2;m.position.y=.14;g.add(m);}
+    else{const m=new THREE.Mesh(new THREE.BoxGeometry(.6,.35,.45),M(0x5c3d1e,{metalness:.4}));m.position.y=.18;g.add(m);}
+    const glow=new THREE.Mesh(new THREE.RingGeometry(.55,.7,20),new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true,opacity:.7,side:THREE.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.03;g.add(glow);return g;}
+  // ---------- fixing a wreck ----------
+  function startFix(q){if(onTop(q)){hud.toast('There\'s a wreck on top of it. Use the crane to dig it out first.',2.4);return;}
+    if(!inv.spendGold(FIX)){hud.toast('Fixing it up costs $'+FIX+'.',1.6);return;}J.fixing={q,t:0};hud.toast('Fixing it up... stay close.',2);}
+  function fixTick(dt){const F=J.fixing;if(!F)return;const q=F.q;if(!J.junk.includes(q)||q.held||q.flying||Math.hypot(ctrl.pos.x-q.x,ctrl.pos.z-q.z)>5){J.fixing=null;inv.addGold(FIX);hud.toast('Stopped fixing (refunded).',1.6);return;}
+    F.t+=dt;hudEl().textContent='FIXING UP THE CAR\n'+'█'.repeat(Math.floor(F.t/6*14))+'░'.repeat(14-Math.floor(F.t/6*14))+'  '+Math.floor(F.t/6*100)+'%';hudEl().hidden=false;
+    if(F.t>=6){J.fixing=null;finishFix(q);if(J.job)progress();else J.hud.hidden=true;}}
+  function finishFix(q){const t=q.t,obj=t.obj.clone(true);areaGroup.add(obj);unbox(q);q.obj.removeFromParent();if(q.tag)q.tag.removeFromParent();J.junk.splice(J.junk.indexOf(q),1);
+    const c=vehicles.add({...t.src,obj,x:q.x,y:q.y,z:q.z,yaw:q.yaw-(t.axisYaw||0),ambient:false,traffic:false,noTraffic:true,path:null,police:null,name:t.name,junkFixed:true});c.heading=q.yaw;c.speed=0;c.wrecked=false;vehicles._place(c);
+    try{if(gcaCars&&gcaCars.ensure){gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}}catch(_){}
+    J.lastFix=performance.now()/1000;hud.toast('Fixed! The '+t.name+' runs again. It\'s yours: E to drive it.',3);
+    try{spellFx.text({x:c.x,y:c.y+2.2,z:c.z},'FIXED!','#8ce99a',{h:.35,life:2});}catch(_){}}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(J.builtFor!==world){if(J.g)unbuild();const t=performance.now()/1000;if(t>J.next&&J.tries<8){J.tries++;J.next=t+3;try{if(!build()){if(J.g)unbuild();}}catch(e){console.warn('GCA junkyard:',e);unbuild();J.tries=99;}}if(J.builtFor!==world)return;}
+    if(health.dead&&J.inCrane)leaveCrane();
+    craneTick(dt);flyTick(dt);fixTick(dt);
+    if(J.boss){const p=J.boss;try{gcaPolice.guardAnim(p,dt,false,0);}catch(_){}p.root.position.set(p.x,p.y,p.z);p.root.rotation.y=p.yaw;}
+    const tt=performance.now()/1000;for(const q of J.junk){if(q.arrow)q.arrow.position.set(q.x,q.y+q.h+1.4+Math.sin(tt*3)*.25,q.z);}
+    for(const s of J.scrap){s.m.children[s.m.children.length-1].scale.setScalar(1+Math.sin(tt*4)*.1);}
+    // a new fixer-upper every few minutes, up to two
+    if(J.junk.filter(q=>q.salv).length<2&&tt-J.lastFix>180&&J.junk.length){J.lastFix=tt;markSalvage(pick(J.junk.filter(q=>!q.salv)));}
+    if(J.inCrane){const el=hudEl();if(!J.job&&!J.fixing){el.textContent='CRANE\n←/→ swing  ↑/↓ trolley\nJump/attack: magnet\nE: climb down';el.hidden=false;}}else if(!J.job&&!J.fixing&&J.hud)J.hud.hidden=true;
+  }
+  function cam(camera,dt){if(!J.inCrane||!J.crane)return;const C=J.crane,fx=Math.sin(C.yaw),fz=Math.cos(C.yaw);
+    const P=new THREE.Vector3(C.x-fx*7+fz*9,C.top+5,C.z-fz*7-fx*9),Lk=new THREE.Vector3(C.mag.x,J.lot.y+Math.min(C.hy,4),C.mag.z);
+    if(!J.cam.init){J.cam.p.copy(P);J.cam.l.copy(Lk);J.cam.init=true;}else{const k=1-Math.exp(-6*dt);J.cam.p.lerp(P,k);J.cam.l.lerp(Lk,k);}camera.position.copy(J.cam.p);camera.lookAt(J.cam.l);}
+  function interaction(){
+    if(!J.builtFor||health.dead)return null;
+    if(J.inCrane)return {label:'Climb down from the crane',run:leaveCrane};
+    if(vehicles.driving)return null;const p=ctrl.pos;if(Math.abs(p.y-J.lot.y)>3.5)return null;
+    if(Math.hypot(p.x-J.ladder.x,p.z-J.ladder.z)<2.2)return {label:'Climb into the crane',run:enterCrane};
+    if(J.bossAt&&Math.hypot(p.x-J.bossAt.x,p.z-J.bossAt.z)<2.6)return J.job?{label:'Quit the junkyard job',run:()=>{clearJob();hud.toast('Boss: "Suit yourself."',1.4);}}:{label:'Ask the yard boss for work',run:giveJob};
+    for(const s of J.scrap)if(Math.hypot(p.x-s.x,p.z-s.z)<1.6)return {label:'Pick up the scrap',run:()=>{s.m.removeFromParent();J.scrap.splice(J.scrap.indexOf(s),1);if(J.job&&J.job.kind==='scrap'){J.job.done++;progress();}}};
+    for(const q of J.junk)if(q.salv&&!q.held&&!q.flying&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(2.6,q.len*.6)&&!J.fixing)return {label:'Fix up this car ($'+FIX+')',run:()=>startFix(q)};
+    return null;}
+  return {tick,interaction,cam,craneStep,magnet,get crane(){return J.inCrane;},J,support,_grab:()=>{const T=grabTarget();if(T)attach(T);return !!T;},_release:release};
+})();
+window.gcaJunk=gcaJunk;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -49692,6 +49921,7 @@ function renderFrame(dt) {
   try{gcaRace.tick(dt);}catch(e){console.warn('GCA race:',e);}   // v1.0.48
   try{gcaBowl.tick(dt);}catch(e){console.warn('GCA bowling:',e);}   // v1.0.49
   try{gcaGolf.tick(dt);}catch(e){console.warn('GCA golf:',e);}   // v1.0.51
+  try{gcaJunk.tick(dt);}catch(e){console.warn('GCA junkyard:',e);}   // v1.0.52
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
@@ -49731,6 +49961,7 @@ function renderFrame(dt) {
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
+  try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);
