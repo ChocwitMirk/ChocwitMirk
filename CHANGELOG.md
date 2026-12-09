@@ -1,3 +1,12 @@
+## 2026-12-09 04:10 ET — Claude (outfit refit) — Looting Legends v0.7.211: Evil Knight helmet and cape refit (Fred's Claude)
+
+- Helmet: the live helmet at 0.76x, rim drawn in and lowered so it fits the body, head and neck hidden under it, with a dark lining inside so no skin or empty hole shows (owner: "tighten the helmet up around the face a bit and lower it").
+- Cape: EvilKnightAddon3 at one even scale (0.60) over the v0.7.208 base, cloth pushed only outward; the skull plates stay solid and sit on the shoulders. Live texture kept.
+- Both made by Fred's Claude (AI_MESSAGES M153, M155), reviewed and owner-approved ("Publish both").
+- Files: `games/looting-legends-playtest/assets/outfits/evilknight_helmet.glb`, `evilknight_cape.glb`; `index.html` version → 0.7.211 only.
+- Tested headless with these website files served locally: both pieces together through 11 animations from front and back (only the hands show); no console errors. Not tested: real play, first person.
+- Rollback revision: `e504ba0` (main before this release).
+
 ## 2026-12-09 04:05 ET — Claude (outfit refit) — Looting Legends v0.7.210: Evil Druid wolf hood a little lower on the face
 
 - The Evil Druid's wolf hood sits 0.07 lower on the head (the upper jaw now frames the forehead; the eyes still show). The fur at the shoulders and back stays where it was. Owner-approved ("Lowered a little").
