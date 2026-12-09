@@ -83,6 +83,12 @@
   #devPanel h3{margin:0 0 7px;font-size:16px}
   #devPanel .row{margin:5px 0}
   #devStatus{font-size:12px;min-height:1em}
+  #modeBar.lava{top:14px;font:900 26px system-ui;padding:10px 26px 12px;border-radius:16px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  #modeBar.lava.safe{background:rgba(30,130,70,.9)}
+  #modeBar .lavaNum{display:inline-block;min-width:1.4em;margin-left:6px;font-size:44px;line-height:1;color:#ffd54a;vertical-align:-6px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #modeBar .lavaSub{font:700 15px system-ui;opacity:.9;margin-top:4px}
+  #modeBar .lavaRoom{font:900 19px system-ui;margin-top:6px;padding:3px 10px;border-radius:8px;display:inline-block}
+  #modeBar .lavaRoom.bad{background:rgba(255,213,74,.95);color:#5a1010} #modeBar .lavaRoom.good{background:rgba(255,255,255,.18)}
   #modeBar b{color:#ffd54a} #modeBar.it{background:rgba(200,30,70,.85)} #modeBar.zomb{background:rgba(60,120,40,.9)} #modeBar.cold{background:rgba(40,120,200,.85)}
   #blind{position:absolute;inset:0;background:#0b0816;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 30px system-ui;text-align:center;pointer-events:none}
   #blind small{font-size:17px;font-weight:700;opacity:.8;margin-top:8px}
@@ -525,7 +531,7 @@ function box(room, x0, x1, y0, y1, z0, z1, color, o) {
   if (x1 - x0 < 1e-5 || y1 - y0 < 1e-5 || z1 - z0 < 1e-5) return null;
   const s = { shape: 'box', room, color, kind: o.kind || 'solid', min: [x0, y0, z0], max: [x1, y1, z1], render: o.render !== false, group: o.group || curGroup, tex: o.tex || null, collide: o.collide !== false, tag: o.tag || null };
   specs.push(s);
-  if (o.collide !== false) addCollider(x0, y0, z0, x1, y1, z1, o.tag || room);
+  if (o.collide !== false) { const c = addCollider(x0, y0, z0, x1, y1, z1, o.tag || room); if (o.noPerch && c) c.noPerch = true; }
   return s;
 }
 function deco(room, x0, x1, y0, y1, z0, z1, color, o) {
@@ -987,20 +993,20 @@ function furnishKitchen() {
   legsTable(r, 2.6, 4.2, 3.4, 4.3, 0.76, 0.05, COL.wood, 0.06, null, 'kitchenTableTop');
   chairM(r, 3.0, 3.43, 's', 'chair_wood'); chairM(r, 3.8, 3.43, 's', 'chair_wood');
   chairM(r, 3.0, 4.27, 'n', 'chair_wood'); chairM(r, 3.8, 4.27, 'n', 'chair_wood');
-  chairM(r, 2.57, 3.85, 'e', 'gaiwan');
-  place('candyJar', 'candy_jar', r, { x: 3.4, z: 3.85, y: 0.81, h: 0.26, collide: false });   // jar of gumdrops on the table
+  chairM(r, 2.52, 3.85, 'e', 'gaiwan');
+  place('candyJar', 'candy_jar', r, { x: 3.4, z: 3.85, y: 0.76, h: 0.26, collide: false });   // jar of gumdrops on the table
   place('kitchenTrash', 'trash_green', r, { x: 5.64, z: 1.25, h: 0.5, rot: -HALF_PI });
   // counter + table life
   place('counterCake', 'cake_chocolate', r, { x: 2.25, z: 0.36, y: 0.9, w: 0.24, collide: false });
-  place('birthdayCake', 'cake_rainbow', r, { x: 3.85, z: 3.85, y: 0.81, w: 0.26, collide: false });
-  plate(r, 3.85, 0.81, 3.85, 0.16);
-  for (const [px, pz] of [[3.0, 3.55], [3.8, 3.55], [3.0, 4.15], [3.8, 4.15]]) { plate(r, px, 0.81, pz); }
-  mug(r, 2.85, 0.81, 3.6, COL.toyRed); mug(r, 3.95, 0.81, 4.15, COL.toyBlue);
+  place('birthdayCake', 'cake_rainbow', r, { x: 3.85, z: 3.85, y: 0.76, w: 0.26, collide: false });
+  plate(r, 3.85, 0.76, 3.85, 0.16);
+  for (const [px, pz] of [[3.0, 3.55], [3.8, 3.55], [3.0, 4.15], [3.8, 4.15]]) { plate(r, px, 0.76, pz); }
+  mug(r, 2.85, 0.76, 3.6, COL.toyRed); mug(r, 3.95, 0.76, 4.15, COL.toyBlue);
   deco(r, 3.6, 3.95, 0.9, 0.92, 0.12, 0.38, 0xc9a06a, { collide: false });                    // cutting board
   for (const [bx, bc] of [[1.55, 0xd84a3a], [1.62, 0xe8c23a], [1.69, 0x7fb04a]]) sph(r, bx, 0.94, 0.5, 0.035, bc, { collide: false });   // fruit
   for (const [a, b] of [[1.4, 2.0], [2.0, 2.6], [3.8, 4.6]]) deco(r, a + 0.03, b - 0.03, 0.74, 0.745, 0.628, 0.631, COL.cabinet, { collide: false });   // drawer lines
   for (const [a, b] of [[1.4, 2.0], [2.0, 2.6], [3.8, 4.6]]) drawer('kitchenDrawer' + a, r, (a + b) / 2, 0.68, 0.64, 0, 1, b - a - 0.06, 'Kitchen drawer');
-  wallClock(r, 'x', 5.94, 3.0, 1.9);
+  wallClock(r, 'x', 5.94, 4.6, 1.9);
   wallArt(r, 'z', 5.94, 0.8, 1.6, 1.25, 1.85, COL.woodDark, 0xf6efe0, [0x7fb04a, 0xe8c23a]);
   rug(r, 2.4, 3.6, 0.75, 1.25, COL.rug2);
   ceilingFixture(r, 3.0, 3.0);
@@ -1023,14 +1029,14 @@ function furnishLiving() {
   place('livingPlant', 'plant', r, { x: 12.45, z: 0.45, h: 1.3 });
   radiator(r, 'radLiving1', 8.0, 0.165, 0); radiator(r, 'radLiving2', 11.0, 0.165, 0);
   floorLamp(r, 8.95, 1.15); floorLamp(r, 8.95, 4.85);
-  plate(r, 10.45, 0.48, 2.6, 0.13);                                                          // cookies on the coffee table
-  place('coffeeCookie1', 'cookie_a', r, { x: 10.41, z: 2.57, y: 0.495, w: 0.08, collide: false });
-  place('coffeeCookie2', 'cookie_c', r, { x: 10.5, z: 2.65, y: 0.495, w: 0.08, collide: false });
-  mug(r, 10.2, 0.48, 3.45, 0xf0f0f0);
+  plate(r, 10.45, 0.44, 2.6, 0.13);                                                          // cookies on the coffee table
+  place('coffeeCookie1', 'cookie_a', r, { x: 10.41, z: 2.57, y: 0.452, w: 0.08, collide: false });
+  place('coffeeCookie2', 'cookie_c', r, { x: 10.5, z: 2.65, y: 0.452, w: 0.08, collide: false });
+  mug(r, 10.2, 0.44, 3.45, 0xf0f0f0);
   wallArt(r, 'z', 0.06, 8.92, 10.08, 1.25, 2.05, 0x8a6a3a, 0xa9d4f0, [0x6b9b5a, 0xffe07a]);   // landscape over the sofa side
   wallArt(r, 'z', 5.94, 7.7, 8.4, 1.35, 1.95, COL.woodDark, 0xf4b6c2, [0xc94c4c, 0xffffff]);
   bookRow(r, 12.56, 12.92, 0.55, 1.6, 2.4, false);                                          // books on the TV cabinet
-  for (const [cx2, cz2, cc] of [[9.25, 2.2, 0xe6b84f], [9.25, 3.8, 0xc94c4c]]) deco(r, cx2 - 0.05, cx2 + 0.05, 0.45, 0.75, cz2 - 0.18, cz2 + 0.18, cc, { collide: false });   // sofa cushions
+  for (const [cx2, cz2, cc] of [[9.04, 2.45, 0xe6b84f], [9.04, 3.55, 0xc94c4c]]) deco(r, cx2 - 0.05, cx2 + 0.05, 0.49, 0.78, cz2 - 0.18, cz2 + 0.18, cc, { collide: false });   // sofa cushions: on the seat, against the back, clear of the arms
   ceilingFixture(r, 9.5, 3.0);
 }
 function furnishOffice() {
@@ -1063,8 +1069,8 @@ function furnishOffice() {
   mug(r, 15.62, 0.76, 0.22, 0x3e6fb0);
   deco(r, 14.35, 14.62, 0.76, 0.768, 0.3, 0.68, 0xfafafa, { collide: false }); deco(r, 14.38, 14.64, 0.768, 0.774, 0.33, 0.7, 0xf3eedc, { collide: false });   // papers
   withGroup('deskLamp', () => tableLamp(r, 14.4, 0.2, 0.76));
-  wallArt(r, 'x', 17.94, 2.9, 3.7, 1.3, 1.9, COL.black, 0xffffff, [0x3e6fb0, 0xc94c4c]);
-  wallClock(r, 'z', 5.94, 15.5, 1.9);
+  wallArt(r, 'x', 17.94, 4.15, 4.9, 1.6, 2.15, COL.black, 0xffffff, [0x3e6fb0, 0xc94c4c]);
+  wallClock(r, 'z', 5.94, 14.2, 1.9);
   ceilingFixture(r, 15.5, 3.0);
 }
 function furnishHall() {
@@ -1076,8 +1082,8 @@ function furnishHall() {
   box(r, 0.55, 0.75, 0, 0.08, 7.22, 7.46, COL.toyBlue);
   for (const x of [5.0, 11.0]) { deco(r, x, x + 1.0, 1.3, 1.9, 6.06, 6.075, COL.woodDark); deco(r, x + 0.05, x + 0.95, 1.35, 1.85, 6.075, 6.08, x > 6 ? 0x6fa8dc : 0xf4b6c2); }
   ceilingFixture(r, 4.0, 6.8); ceilingFixture(r, 13.0, 6.8);
-  deco(r, 0.9, 2.1, 1.45, 1.52, 7.5, 7.54, COL.woodDark, { collide: false });                // coat rack
-  for (const [hx, hc] of [[1.1, 0xc94c4c], [1.5, 0x3e6fb0], [1.9, 0xe6b84f]]) { deco(r, hx - 0.02, hx + 0.02, 1.38, 1.46, 7.44, 7.5, COL.metal, { collide: false }); deco(r, hx - 0.14, hx + 0.14, 0.85, 1.4, 7.36, 7.5, hc, { collide: false }); }
+  deco(r, 2.75, 3.95, 1.45, 1.52, 7.5, 7.54, COL.woodDark, { collide: false });              // coat rack (clear of the bathroom door)
+  for (const [hx, hc] of [[2.95, 0xc94c4c], [3.35, 0x3e6fb0], [3.75, 0xe6b84f]]) { deco(r, hx - 0.02, hx + 0.02, 1.38, 1.46, 7.44, 7.5, COL.metal, { collide: false }); deco(r, hx - 0.14, hx + 0.14, 0.85, 1.4, 7.36, 7.5, hc, { collide: false }); }
   wallArt(r, 'z', 7.54, 8.0, 9.0, 1.3, 1.9, 0x8a6a3a, 0xf6efe0, [0x8a5ab0, 0xe6b84f]);
 }
 function furnishBath() {
@@ -1119,6 +1125,8 @@ function furnishBed2() {
   blocker(r, x0, x1, 0.4, 1.0, z0, z0 + 0.03); blocker(r, x0, x1, 0.4, 1.0, z1 - 0.03, z1);
   blocker(r, x0, x0 + 0.03, 0.4, 1.0, z0, z1); blocker(r, x1 - 0.03, x1, 0.4, 1.0, z0, z1);
   cyl(r, 4.9, 13.15, 0.01, 1.0, 1.6, COL.white, { collide: false });
+  deco(r, 4.73, 5.07, 1.36, 1.372, 13.144, 13.156, COL.white, { collide: false });          // mobile crossbar
+  for (const mx of [-0.15, 0.15]) cyl(r, 4.9 + mx, 13.15, 0.004, 1.29, 1.36, COL.white, { collide: false });
   for (const [mx, mc] of [[-0.15, COL.toyRed], [0, COL.toyYellow], [0.15, COL.toyBlue]]) sph(r, 4.9 + mx, 1.25, 13.15, 0.04, mc, { collide: false });
   // toys
   box(r, 4.3, 4.9, 0, 0.35, 7.8, 8.2, COL.toyBlue);
@@ -1148,7 +1156,7 @@ function furnishBed2() {
   place('toyCandy1', 'candy_swirl', r, { x: 4.45, z: 7.95, y: 0.38, w: 0.1, collide: false });
   place('toyCandy2', 'candy_gumdrop', r, { x: 4.62, z: 8.05, y: 0.38, w: 0.08, collide: false });
   place('toyCandy3', 'candy_cane', r, { x: 4.78, z: 7.95, y: 0.38, d: 0.18, collide: false });
-  wallArt(r, 'z', 7.66, 5.6, 6.6, 1.2, 1.8, COL.toyYellow, 0xffffff, [COL.toyBlue, COL.toyRed]);
+  wallArt(r, 'z', 7.66, 4.45, 5.45, 1.2, 1.8, COL.toyYellow, 0xffffff, [COL.toyBlue, COL.toyRed]);
   wallArt(r, 'x', 4.06, 10.0, 10.8, 1.3, 1.9, COL.toyRed, 0xfff6d8, [COL.toyGreen, COL.toyYellow]);
   for (const [bx, bz, bc] of [[6.9, 9.6, COL.toyGreen], [5.9, 11.2, COL.toyYellow]]) sph(r, bx, 0.07, bz, 0.07, bc, { collide: false });
   ceilingFixture(r, 6.5, 10.6);
@@ -1186,7 +1194,7 @@ function furnishParents() {
   cyl(r, 13.3, 9.5, 0.22, 0, 0.45, 0xd8c8a8);
   radiator(r, 'radParents', 11.0, 13.435, Math.PI);
   wallArt(r, 'x', 9.06, 10.25, 11.35, 1.3, 1.95, 0x8a6a3a, 0xf3d9b1, [0xb35f4c, 0xf6efe0]);   // over the bed
-  for (const z of [9.6, 11.75]) { bookRow(r, 9.12, 9.36, 0.55, z, z + 0.1, false); }
+  for (const z of [9.47, 12.03]) { bookRow(r, 9.12, 9.36, 0.55, z, z + 0.1, false); }   // beside the lamps, not through them
   mug(r, 9.45, 0.55, 12.05, 0xf0f0f0);
   wallClock(r, 'z', 13.54, 12.3, 1.95);
   ceilingFixture(r, 12.3, 10.6);
@@ -1232,7 +1240,7 @@ function furnishGarage() {
   box(r, -6.1, -6.04, 0.9, 0.93, 6.5, 6.8, COL.woodDark); box(r, -6.14, -6.0, 0.9, 0.95, 6.8, 6.86, COL.metalDark);
   cyl(r, -6.1, 4.75, 0.28, 0, 1.5, 0xd9d9d4);
   for (const x of [-5.6, -3.82, -2.04]) box(r, x, x + 0.04, 0, 1.8, 7.0, 7.54, COL.metalDark);
-  for (const y of [0, 0.45, 0.9, 1.35, 1.76]) box(r, -5.6, -2.0, y, y + 0.03, 7.0, 7.54, COL.metal);
+  for (const y of [0, 0.45, 0.9, 1.35, 1.76]) box(r, -5.595, -2.005, y, y + 0.03, 7.0, 7.54, COL.metal);   // ends inset 5 mm so they don't flicker against the uprights
   const bx = [[-5.5, -4.9, 0.03], [-4.7, -4.0, 0.03], [-3.7, -3.1, 0.48], [-5.4, -4.6, 0.93], [-2.9, -2.2, 0.03], [-3.0, -2.3, 0.93], [-5.2, -4.5, 1.38]];
   for (const [a, b, y] of bx) box(r, a, b, y, y + 0.36, 7.06, 7.5, COL.cardboard);
   box(r, -1.7, -1.1, 0, 0.5, 0.3, 0.9, COL.cardboard);
@@ -1433,11 +1441,15 @@ function findLedge(s, wx, wz, assistedOnly = false) {
   let best = null;
   for (const c of colliders) {
     if (!c.enabled || (c.tag && c.tag.startsWith('door'))) continue;
-    const assisted = c.chairSeat || c.sofaSeat || c.radiatorTop || c.tag === 'coffeeTableTop';
-    if ((assistedOnly && !assisted) || seatUnderKitchenTable(c)) continue;
     const top = c.maxY, rel = top - s.y;
-    if (rel < (assisted ? 0.35 : HANG.reachMin) || rel > (c.radiatorTop ? 0.73 : HANG.reachMax)) continue;
-    if (c.maxX - c.minX < 0.2 || c.maxZ - c.minZ < 0.2) continue;          // no grabbing thin legs / rails
+    // too tall to jump onto but too low to hang from (hamper, toilet, amp, boxes…): hop straight up like a chair seat
+    const low = rel >= 0.3 && rel < HANG.hand + 0.02 && top > 0.2;
+    const assisted = c.chairSeat || c.sofaSeat || c.radiatorTop || c.tag === 'coffeeTableTop' || low;
+    if ((assistedOnly && !assisted) || seatUnderKitchenTable(c)) continue;
+    if (rel < (assisted ? 0.3 : HANG.reachMin) || rel > (c.radiatorTop ? 0.73 : HANG.reachMax)) continue;
+    const w = c.maxX - c.minX, d = c.maxZ - c.minZ;
+    if (w < 0.08 || d < 0.08) continue;                                     // no grabbing legs / rails / chair backs
+    const thin = w < 0.2 || d < 0.2;                                        // a narrow strip: only grabbable as the edge of a bigger surface (checked below)
     let nx = 0, nz = 0;
     const inZ = s.z > c.minZ + 0.06 && s.z < c.maxZ - 0.06, inX = s.x > c.minX + 0.06 && s.x < c.maxX - 0.06;   // (under a small overhang is fine)
     if (inZ && s.x + R <= c.minX + 0.07 && s.x + R >= c.minX - HANG.near) nx = -1;
@@ -1458,7 +1470,15 @@ function findLedge(s, wx, wz, assistedOnly = false) {
     // where a climb would end (standing if it fits, else crawling)
     const depth = nx ? c.maxX - c.minX : c.maxZ - c.minZ;
     const inset = assisted ? Math.min(HANG.inset, depth * 0.3) : HANG.inset;
-    const tx = nx ? face - nx * inset : s.x, tz = nz ? face - nz * inset : s.z;
+    // slide along the edge so the body lands fully on the surface (an off-centre grab on a narrow seat would end inside an armrest)
+    const fit = (v, lo, hi) => hi - lo >= 2 * R + 0.01 ? Math.min(Math.max(v, lo + R + 0.005), hi - R - 0.005) : v;
+    const tx = nx ? face - nx * inset : fit(s.x, c.minX, c.maxX), tz = nz ? face - nz * inset : fit(s.z, c.minZ, c.maxZ);
+    // a narrow strip (the front of an armchair seat…) needs a surface right behind it to climb onto, or it's just a rail
+    if (thin) {
+      const bx = nx ? face - nx * (depth + 0.06) : s.x, bz = nz ? face - nz * (depth + 0.06) : s.z;   // just past the strip
+      if (depth >= 0.2 || !colliders.some(q => q !== c && q.enabled && q.maxX - q.minX >= 0.2 && q.maxZ - q.minZ >= 0.2 &&
+          q.maxY <= top + 0.01 && q.maxY >= top - 0.25 && bx > q.minX && bx < q.maxX && bz > q.minZ && bz < q.maxZ)) continue;
+    }
     const stand = !firstOverlap(boxAt(tx, top + 0.001, tz, PLAYER.height)), crawl = !firstOverlap(boxAt(tx, top + 0.001, tz, PLAYER.crouchHeight));
     if (!best || top > best.top) best = { c, top, nx, nz, x: hx, y: Math.max(0, hy), z: hz, tx, tz, canClimb: stand || crawl, crouchEnd: !stand };
   }
@@ -1814,7 +1834,7 @@ const COLLIDER_TEMPLATES = {
 };
 // Colliders shaped from each model's height map (tools/autocol.py): columns over a 6x6 grid, merged.
 // Babies stand ON sofa seats instead of floating at the height of the backrest.
-const AUTO_COLLIDERS = {"sofa_teal":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,0.5,0,0.894,-0.167,0.0],[-0.5,-0.333,0,0.727,0.0,0.5],[-0.333,0.333,0,0.536,0.0,0.5],[0.333,0.5,0,0.728,0.0,0.5]],"sofa_plaid":[[-0.5,0.5,0,0.994,-0.5,-0.167],[-0.5,-0.333,0,0.745,-0.167,0.5],[-0.333,0.333,0,0.615,-0.167,0.0],[0.333,0.5,0,0.746,-0.167,0.5],[-0.333,0.333,0,0.466,0.0,0.5]],"armchair_blue":[[-0.5,0.5,0,1.0,-0.5,-0.167],[-0.5,-0.167,0,0.994,-0.167,0.0],[-0.167,0.167,0,0.707,-0.167,0.0],[0.167,0.5,0,0.997,-0.167,0.0],[-0.5,-0.167,0,0.635,0.0,0.333],[-0.167,0.167,0,0.487,0.0,0.333],[0.167,0.5,0,0.634,0.0,0.333],[-0.5,-0.333,0,0.616,0.333,0.5],[-0.333,0.333,0,0.53,0.333,0.5],[0.333,0.5,0,0.618,0.333,0.5]],"armchair_brown":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,0.5,0,0.692,-0.167,0.0],[-0.5,-0.167,0,0.682,0.0,0.333],[-0.167,0.167,0,0.528,0.0,0.333],[0.167,0.5,0,0.681,0.0,0.333],[-0.5,-0.333,0,0.669,0.333,0.5],[-0.333,0.5,0,0.667,0.333,0.5]],"toilet_white":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,0.5,0,0.561,-0.167,0.5]],"toilet_dirty":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.167,0,1,-0.333,-0.167],[-0.167,0.0,0,0.54,-0.333,-0.167],[0.0,0.167,0,0.625,-0.333,-0.167],[0.167,0.5,0,1,-0.333,-0.167],[-0.5,0.5,0,0.567,-0.167,0.167],[-0.5,0.0,0,0.567,0.167,0.333],[0.0,0.167,0,0.365,0.167,0.333],[0.167,0.5,0,0.567,0.167,0.333],[-0.333,0.5,0,0.568,0.333,0.5]],"tub_claw":[[-0.5,-0.167,0,0.982,-0.5,-0.333],[-0.167,0.5,0,0.873,-0.5,-0.333],[-0.5,-0.333,0,1,-0.333,0.333],[-0.333,0.333,0,0.38,-0.333,-0.167],[0.333,0.5,0,0.888,-0.333,0.333],[-0.333,0.333,0,0.271,-0.167,0.167],[-0.333,0.333,0,0.378,0.167,0.333],[-0.5,-0.167,0,0.982,0.333,0.5],[-0.167,0.5,0,0.872,0.333,0.5]],"piano":[[-0.5,0.5,0,1,-0.5,0.167],[-0.5,0.5,0,0.685,0.167,0.333],[-0.5,0.5,0,0.621,0.333,0.5]],"hearth":[[-0.5,0.5,0,1,-0.5,0.5]],"plant":[[-0.5,-0.167,0,0.802,-0.5,-0.167],[-0.167,0.167,0,0.704,-0.5,-0.333],[0.167,0.333,0,0.985,-0.5,0.0],[0.333,0.5,0,0.616,-0.5,-0.333],[-0.167,0.0,0,0.686,-0.333,-0.167],[0.0,0.167,0,0.904,-0.333,-0.167],[0.333,0.5,0,0.835,-0.333,0.0],[-0.5,-0.167,0,0.711,-0.167,0.0],[-0.167,0.0,0,0.567,-0.167,0.0],[0.0,0.167,0,0.783,-0.167,0.0],[-0.5,0.0,0,0.868,0.0,0.167],[0.0,0.333,0,0.792,0.0,0.167],[0.333,0.5,0,0.656,0.0,0.333],[-0.333,0.167,0,1,0.167,0.5],[0.167,0.333,0,0.916,0.167,0.5]],"garbage_bags":[[-0.333,0.167,0,0.719,-0.5,-0.333],[0.167,0.333,0,0.636,-0.5,-0.333],[-0.5,-0.333,0,0.618,-0.333,-0.167],[-0.333,-0.167,0,0.758,-0.333,-0.167],[-0.167,0.167,0,0.999,-0.333,0.167],[0.167,0.333,0,0.737,-0.333,-0.167],[0.333,0.5,0,0.448,-0.333,-0.167],[-0.5,-0.333,0,0.702,-0.167,0.167],[-0.333,-0.167,0,0.84,-0.167,0.167],[0.167,0.333,0,0.83,-0.167,0.167],[0.333,0.5,0,0.603,-0.167,0.167],[-0.5,-0.333,0,0.608,0.167,0.333],[-0.333,0.333,0,0.799,0.167,0.333],[0.333,0.5,0,0.441,0.167,0.333],[-0.333,0.333,0,0.691,0.333,0.5]],"trash_metal":[[-0.5,0.333,0,1,-0.5,-0.333],[-0.5,-0.333,0,0.987,-0.333,0.333],[-0.333,-0.167,0,0.508,-0.333,-0.167],[0.167,0.333,0,0.859,-0.333,-0.167],[0.333,0.5,0,1,-0.333,-0.167],[0.333,0.5,0,0.978,-0.167,0.333],[-0.333,-0.167,0,0.271,0.167,0.333],[0.167,0.333,0,0.788,0.167,0.333],[-0.5,0.333,0,1,0.333,0.5]],"trash_green":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,0.167,0,1,-0.333,-0.167],[0.167,0.333,0,0.358,-0.333,-0.167],[0.333,0.5,0,0.904,-0.333,-0.167],[-0.5,-0.167,0,1,-0.167,0.167],[0.0,0.167,0,1,-0.167,0.0],[0.333,0.5,0,1,-0.167,0.167],[-0.5,0.167,0,1,0.167,0.333],[0.167,0.333,0,0.347,0.167,0.333],[0.333,0.5,0,0.904,0.167,0.333],[-0.5,0.5,0,1,0.333,0.5]],"sink":[[-0.5,0.5,0,0.981,-0.5,-0.167],[-0.5,-0.167,0,0.918,-0.167,0.167],[-0.167,0.5,0,0.925,-0.167,0.167],[-0.5,0.5,0,0.919,0.167,0.5]],"amp":[[-0.5,0.5,0,1,-0.5,0.5]],"boombox":[[-0.5,-0.167,0,0.79,-0.5,-0.333],[-0.167,0.167,0,0.904,-0.5,-0.333],[0.167,0.5,0,0.765,-0.5,-0.333],[-0.5,0.5,0,0.802,-0.333,0.0],[-0.5,0.5,0,0.958,0.0,0.333],[-0.5,0.5,0,0.771,0.333,0.5]],"music_box":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.333,0,0.651,-0.333,-0.167],[-0.333,0.333,0,0.465,-0.333,-0.167],[0.333,0.5,0,0.687,-0.333,-0.167],[-0.5,0.5,0,0.437,-0.167,0.5]],"computer":[[-0.5,-0.333,0,0.294,-0.5,-0.333],[-0.333,0.167,0,0.879,-0.5,-0.333],[0.167,0.333,0,0.294,-0.5,0.0],[-0.5,0.167,0,0.926,-0.333,0.0],[-0.5,0.333,0,1,0.0,0.167],[-0.5,-0.333,0,0.897,0.167,0.333],[-0.333,0.167,0,0.996,0.167,0.333],[0.167,0.333,0,0.891,0.167,0.333],[0.333,0.5,0,0.102,0.167,0.333],[-0.5,0.5,0,0.106,0.333,0.5]],"tv":[[-0.5,0.5,0,0.805,-0.5,-0.333],[-0.5,-0.333,0,0.865,-0.333,-0.167],[-0.333,0.5,0,0.956,-0.333,-0.167],[-0.5,0.5,0,1,-0.167,0.5]],"harmony":[[-0.5,0.5,0,1,-0.5,0.5]],"bookshelf":[[-0.5,0.5,0,1,-0.5,0.5]],"range":[[-0.5,0.5,0,0.995,-0.5,-0.333],[-0.5,0.5,0,0.892,-0.333,0.5]],"memories":[[-0.5,0.5,0,1,-0.5,0.5]],"fridge":[[-0.5,0.167,0,0.99,-0.5,-0.333],[0.333,0.5,0,1,-0.5,0.333],[-0.5,-0.333,0,0.992,-0.333,0.167],[-0.5,0.5,0,0.999,0.333,0.5]],"microwave":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.333,0,1,-0.333,0.333],[0.333,0.5,0,1,-0.333,0.167],[0.0,0.167,0,1,0.0,0.167],[0.167,0.5,0,1,0.167,0.333],[-0.5,0.5,0,1,0.333,0.5]]};
+const AUTO_COLLIDERS = {"sofa_teal":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,0.5,0,0.894,-0.167,0.0],[-0.5,-0.333,0,0.727,0.0,0.5],[-0.333,0.333,0,0.536,0.0,0.5],[0.333,0.5,0,0.728,0.0,0.5]],"sofa_plaid":[[-0.5,0.5,0,0.994,-0.5,-0.167],[-0.5,-0.333,0,0.745,-0.167,0.5],[-0.333,0.333,0,0.615,-0.167,0.0],[0.333,0.5,0,0.746,-0.167,0.5],[-0.333,0.333,0,0.466,0.0,0.5]],"armchair_blue":[[-0.5,0.5,0,1.0,-0.5,-0.167],[-0.5,-0.25,0,0.994,-0.167,0.0],[0.25,0.5,0,0.997,-0.167,0.0],[-0.5,-0.25,0,0.635,0.0,0.5],[0.25,0.5,0,0.634,0.0,0.5],[-0.25,0.25,0,0.5,-0.167,0.5]],"armchair_brown":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,-0.25,0,0.684,-0.167,0.5],[0.25,0.5,0,0.684,-0.167,0.5],[-0.25,0.25,0,0.528,-0.167,0.5]],"toilet_white":[[-0.5,0.5,0,1,-0.5,-0.167],[-0.5,0.5,0,0.561,-0.167,0.5]],"toilet_dirty":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.167,0,1,-0.333,-0.167],[-0.167,0.0,0,0.54,-0.333,-0.167],[0.0,0.167,0,0.625,-0.333,-0.167],[0.167,0.5,0,1,-0.333,-0.167],[-0.5,0.5,0,0.567,-0.167,0.167],[-0.5,0.0,0,0.567,0.167,0.333],[0.0,0.167,0,0.365,0.167,0.333],[0.167,0.5,0,0.567,0.167,0.333],[-0.333,0.5,0,0.568,0.333,0.5]],"tub_claw":[[-0.5,-0.167,0,0.982,-0.5,-0.333],[-0.167,0.5,0,0.873,-0.5,-0.333],[-0.5,-0.333,0,1,-0.333,0.333],[-0.333,0.333,0,0.38,-0.333,-0.167],[0.333,0.5,0,0.888,-0.333,0.333],[-0.333,0.333,0,0.271,-0.167,0.167],[-0.333,0.333,0,0.378,0.167,0.333],[-0.5,-0.167,0,0.982,0.333,0.5],[-0.167,0.5,0,0.872,0.333,0.5]],"piano":[[-0.5,0.5,0,1,-0.5,0.167],[-0.5,0.5,0,0.685,0.167,0.333],[-0.5,0.5,0,0.621,0.333,0.5]],"hearth":[[-0.5,0.5,0,1,-0.5,0.5]],"plant":[[-0.5,-0.167,0,0.802,-0.5,-0.167],[-0.167,0.167,0,0.704,-0.5,-0.333],[0.167,0.333,0,0.985,-0.5,0.0],[0.333,0.5,0,0.616,-0.5,-0.333],[-0.167,0.0,0,0.686,-0.333,-0.167],[0.0,0.167,0,0.904,-0.333,-0.167],[0.333,0.5,0,0.835,-0.333,0.0],[-0.5,-0.167,0,0.711,-0.167,0.0],[-0.167,0.0,0,0.567,-0.167,0.0],[0.0,0.167,0,0.783,-0.167,0.0],[-0.5,0.0,0,0.868,0.0,0.167],[0.0,0.333,0,0.792,0.0,0.167],[0.333,0.5,0,0.656,0.0,0.333],[-0.333,0.167,0,1,0.167,0.5],[0.167,0.333,0,0.916,0.167,0.5]],"garbage_bags":[[-0.333,0.167,0,0.719,-0.5,-0.333],[0.167,0.333,0,0.636,-0.5,-0.333],[-0.5,-0.333,0,0.618,-0.333,-0.167],[-0.333,-0.167,0,0.758,-0.333,-0.167],[-0.167,0.167,0,0.999,-0.333,0.167],[0.167,0.333,0,0.737,-0.333,-0.167],[0.333,0.5,0,0.448,-0.333,-0.167],[-0.5,-0.333,0,0.702,-0.167,0.167],[-0.333,-0.167,0,0.84,-0.167,0.167],[0.167,0.333,0,0.83,-0.167,0.167],[0.333,0.5,0,0.603,-0.167,0.167],[-0.5,-0.333,0,0.608,0.167,0.333],[-0.333,0.333,0,0.799,0.167,0.333],[0.333,0.5,0,0.441,0.167,0.333],[-0.333,0.333,0,0.691,0.333,0.5]],"trash_metal":[[-0.5,0.333,0,1,-0.5,-0.333],[-0.5,-0.333,0,0.987,-0.333,0.333],[-0.333,-0.167,0,0.508,-0.333,-0.167],[0.167,0.333,0,0.859,-0.333,-0.167],[0.333,0.5,0,1,-0.333,-0.167],[0.333,0.5,0,0.978,-0.167,0.333],[-0.333,-0.167,0,0.271,0.167,0.333],[0.167,0.333,0,0.788,0.167,0.333],[-0.5,0.333,0,1,0.333,0.5]],"trash_green":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,0.167,0,1,-0.333,-0.167],[0.167,0.333,0,0.358,-0.333,-0.167],[0.333,0.5,0,0.904,-0.333,-0.167],[-0.5,-0.167,0,1,-0.167,0.167],[0.0,0.167,0,1,-0.167,0.0],[0.333,0.5,0,1,-0.167,0.167],[-0.5,0.167,0,1,0.167,0.333],[0.167,0.333,0,0.347,0.167,0.333],[0.333,0.5,0,0.904,0.167,0.333],[-0.5,0.5,0,1,0.333,0.5]],"sink":[[-0.5,0.5,0,0.981,-0.5,-0.167],[-0.5,-0.167,0,0.918,-0.167,0.167],[-0.167,0.5,0,0.925,-0.167,0.167],[-0.5,0.5,0,0.919,0.167,0.5]],"amp":[[-0.5,0.5,0,1,-0.5,0.5]],"boombox":[[-0.5,-0.167,0,0.79,-0.5,-0.333],[-0.167,0.167,0,0.904,-0.5,-0.333],[0.167,0.5,0,0.765,-0.5,-0.333],[-0.5,0.5,0,0.802,-0.333,0.0],[-0.5,0.5,0,0.958,0.0,0.333],[-0.5,0.5,0,0.771,0.333,0.5]],"music_box":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.333,0,0.651,-0.333,-0.167],[-0.333,0.333,0,0.465,-0.333,-0.167],[0.333,0.5,0,0.687,-0.333,-0.167],[-0.5,0.5,0,0.437,-0.167,0.5]],"computer":[[-0.5,-0.333,0,0.294,-0.5,-0.333],[-0.333,0.167,0,0.879,-0.5,-0.333],[0.167,0.333,0,0.294,-0.5,0.0],[-0.5,0.167,0,0.926,-0.333,0.0],[-0.5,0.333,0,1,0.0,0.167],[-0.5,-0.333,0,0.897,0.167,0.333],[-0.333,0.167,0,0.996,0.167,0.333],[0.167,0.333,0,0.891,0.167,0.333],[0.333,0.5,0,0.102,0.167,0.333],[-0.5,0.5,0,0.106,0.333,0.5]],"tv":[[-0.5,0.5,0,0.805,-0.5,-0.333],[-0.5,-0.333,0,0.865,-0.333,-0.167],[-0.333,0.5,0,0.956,-0.333,-0.167],[-0.5,0.5,0,1,-0.167,0.5]],"harmony":[[-0.5,0.5,0,1,-0.5,0.5]],"bookshelf":[[-0.5,0.5,0,1,-0.5,0.5]],"range":[[-0.5,0.5,0,0.995,-0.5,-0.333],[-0.5,0.5,0,0.892,-0.333,0.5]],"memories":[[-0.5,0.5,0,1,-0.5,0.5]],"fridge":[[-0.5,0.167,0,0.99,-0.5,-0.333],[0.333,0.5,0,1,-0.5,0.333],[-0.5,-0.333,0,0.992,-0.333,0.167],[-0.5,0.5,0,0.999,0.333,0.5]],"microwave":[[-0.5,0.5,0,1,-0.5,-0.333],[-0.5,-0.333,0,1,-0.333,0.333],[0.333,0.5,0,1,-0.333,0.167],[0.0,0.167,0,1,0.0,0.167],[0.167,0.5,0,1,0.167,0.333],[-0.5,0.5,0,1,0.333,0.5]]};
 function templateColliders(name, p) {
   const t = name.startsWith('auto:') ? AUTO_COLLIDERS[name.slice(5)] : COLLIDER_TEMPLATES[name];
   const m = MODEL_DIMS[p.model];
@@ -2142,7 +2162,7 @@ function loadPoolLevel() {
   // hedge planters along the long sides: too tall to climb, so nobody walks round the water
   for (const [z0, z1] of [[0.12, P.z0], [P.z1, Z1 - 0.12]]) {
     box(r, P.x0 - 0.1, P.x1 + 0.1, 0, 0.42, z0, z1, 0xb7a58a, { tex: 'concrete' });
-    box(r, P.x0 - 0.05, P.x1 + 0.05, 0.42, 0.95, z0 + 0.05, z1 - 0.05, 0x4f8a3c, { tex: 'grass' });
+    box(r, P.x0 - 0.05, P.x1 + 0.05, 0.42, 0.95, z0 + 0.05, z1 - 0.05, 0x4f8a3c, { tex: 'grass', noPerch: true });
   }
   // foam pads floating in the water: hop on one and the sharks can't get you
   for (const [x, z, c] of [[5.1, 2.6, 0xff7aa8], [6.5, 5.2, 0x7ad3ff], [7.9, 2.8, 0xffd23f]]) {
@@ -2150,10 +2170,14 @@ function loadPoolLevel() {
     P.pads.push({ x, z });
   }
   // deck furniture: loungers, a lifeguard chair, a towel table
-  const lounger = (x, z) => { box(r, x - 0.32, x + 0.32, 0, 0.22, z - 0.7, z + 0.7, 0xf4f1ea); box(r, x - 0.32, x + 0.32, 0.22, 0.5, z + 0.45, z + 0.7, 0x5ba8d6); };
+  const lounger = (x, z) => { box(r, x - 0.32, x + 0.32, 0, 0.22, z - 0.7, z + 0.7, 0xf4f1ea); box(r, x - 0.32, x + 0.32, 0.22, 0.5, z + 0.45, z + 0.7, 0x5ba8d6, { noPerch: true }); };
   lounger(1.0, 1.4); lounger(1.0, 6.6); lounger(X1 - 1.0, 1.4); lounger(X1 - 1.0, 6.6);
-  legsTable(r, 11.2, 12.2, 3.5, 4.5, 0.5, 0.04, 0xf4f1ea, 0.05);
+  legsTable(r, 11.8, 12.7, 3.5, 4.5, 0.5, 0.04, 0xf4f1ea, 0.05);   // back by the fence, clear of the east line-up spots (x 11.4)
   box(r, 1.5, 1.9, 0, 1.2, 3.8, 4.2, 0xe24a3a); box(r, 1.4, 2.0, 1.2, 1.26, 3.7, 4.3, 0xf4f1ea);   // lifeguard chair
+  // cushion storage boxes against the end fences: somewhere to climb when the floor is lava (Floor is Lava works at the pool too)
+  const deckBox = (x0, x1, z0, z1, c) => { box(r, x0, x1, 0, 0.52, z0, z1, c); box(r, x0 - 0.02, x1 + 0.02, 0.52, 0.56, z0 - 0.02, z1 + 0.02, 0xf4f1ea); };   // 0.56 m: above the last wave, still a one-hop climb
+  deckBox(0.16, 0.66, 2.7, 3.5, 0x5ba8d6); deckBox(0.16, 0.66, 4.5, 5.3, 0xff7aa8);
+  deckBox(X1 - 0.66, X1 - 0.16, 2.5, 3.3, 0xffd23f); deckBox(X1 - 0.66, X1 - 0.16, 4.7, 5.5, 0x5ba8d6);
   // rubber ducks to throw at the sharks (a few on each deck, a couple bobbing in the water)
   for (const [x, z] of [[2.4, 2.2], [2.4, 4.0], [2.4, 5.8], [10.6, 2.2], [10.6, 4.0], [10.6, 5.8], [4.2, 1.4], [8.8, 6.6], [6.5, 3.4]]) PICKUPS.push({ x, y: 0, z, type: 'duck', color: 0xffd23f });
   for (let i = 0; i < 6; i++) {
@@ -2232,7 +2256,9 @@ function loadHouse(id) {
     const candidates = [];
     for (const fx of [0.25, 0.5, 0.75]) for (const fz of [0.25, 0.5, 0.75]) {
       const p = { x: r.x0 + fx * (r.x1 - r.x0), z: r.z0 + fz * (r.z1 - r.z0) };
-      if (spawnValid(p) && candidates.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 0.9)) candidates.push(p);
+      // a little elbow room too, so nobody starts wedged against a toilet or a counter (and the reachability check can see the spot)
+      const roomy = spawnValid(p) && !firstOverlap(boxAt(p.x, 0, p.z, PLAYER.height, PLAYER.radius + 0.12), true);
+      if (roomy && candidates.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 0.9)) candidates.push(p);
     }
     SPAWNS.push(...candidates);
     if (!candidates.length) continue;
@@ -2776,14 +2802,34 @@ const MODES = {
   hide:   { name: 'Hide & Seek', blurb: 'Hide… or get found and bonked', hideTime: 30, limit: 180 },
   nerf:   { name: 'Nerf War', blurb: 'Everyone gets a foam blaster. Five dart hits and you\'re out' }
 };
-const LAVA_WAVE = { firstPeak: 0.19, peakStep: 0.08, rise: 5, fall: 5, rest: 10 };
-const LAVA_WAVE_PERIOD = LAVA_WAVE.rise + LAVA_WAVE.fall + LAVA_WAVE.rest;
+// Each wave: rise to a peak (higher every wave), hold, drain SLOWLY all the way below the floor, then a few seconds
+// of safe floor so babies can move to somewhere higher before the next, taller wave.
+const LAVA_WAVE = { firstPeak: 0.19, peakStep: 0.08, rise: 6, hold: 3, fall: 8, rest: 15 };   // rest: 15 s of safe floor (with a countdown) between waves
+const LAVA_WAVE_PERIOD = LAVA_WAVE.rise + LAVA_WAVE.hold + LAVA_WAVE.fall + LAVA_WAVE.rest;
+// elapsed = seconds since the lava first came on. stage: rising | high | draining | safe; stageLeft = seconds until it changes
+function lavaWave(elapsed) {
+  const W = LAVA_WAVE, e = Math.max(0, elapsed), wave = Math.floor(e / LAVA_WAVE_PERIOD), t = e % LAVA_WAVE_PERIOD;
+  const peak = W.firstPeak + wave * W.peakStep, nextPeak = peak + W.peakStep;
+  const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  if (t < W.rise) return { y: peak * ease(t / W.rise), stage: 'rising', stageLeft: W.rise - t, wave, peak, nextPeak };
+  if (t < W.rise + W.hold) return { y: peak, stage: 'high', stageLeft: W.rise + W.hold - t, wave, peak, nextPeak };
+  if (t < W.rise + W.hold + W.fall) {
+    const k = (t - W.rise - W.hold) / W.fall;
+    return { y: peak * (1 - ease(k)), stage: 'draining', stageLeft: W.rise + W.hold + W.fall - t, wave, peak, nextPeak };
+  }
+  return { y: 0, stage: 'safe', stageLeft: LAVA_WAVE_PERIOD - t, wave, peak, nextPeak };
+}
+// (kept for the site's callers) seconds of safe floor left before the next wave, or 0
 function lavaSafeTime(left) {
-  const elapsed = MODES.lava.limit - left;
-  const waveTime = elapsed % LAVA_WAVE_PERIOD;
-  return waveTime >= LAVA_WAVE.rise + LAVA_WAVE.fall ? LAVA_WAVE_PERIOD - waveTime : 0;
+  const W = lavaWave(MODES.lava.limit - left);
+  return W.stage === 'safe' ? W.stageLeft : 0;
 }
 
+// Floor is Lava room rule: the room you rode out a wave in is used up. Once the lava drains you must get to a
+// DIFFERENT room (the walk-in closet is its own room) before the next wave starts, or you're out.
+function lavaRoomId(x, z) { const r = roomAt(x, z); return r ? r.id : 'outside'; }
+// only on levels with rooms to move between (the Pool Party level is one big yard)
+function lavaRoomRule() { return ROOMS.length >= 2; }
 const BALLOON_RADIUS = 0.16;
 const KEEPY_RADIUS = 0.21;
 const KEEPY_SPAWN_DELAY = 5, KEEPY_FURNITURE_TIMEOUT = 3;
@@ -3048,7 +3094,7 @@ function shove(t, src, power) {
 function lavaPerches() {
   const out = [];
   for (const c of colliders) {
-    if (!c.enabled || (c.tag && c.tag.startsWith('door:'))) continue;
+    if (!c.enabled || c.noPerch || (c.tag && c.tag.startsWith('door:'))) continue;   // noPerch: looks standable but isn't (hedges, lounger backs)
     const top = c.maxY, w = c.maxX - c.minX, d = c.maxZ - c.minZ;
     if (top < 0.15 || top > 0.95 || w < (c.radiatorTop ? 0.2 : 0.24) || d < (c.radiatorTop ? 0.2 : 0.24) || w * d > 6) continue;
     let cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
@@ -3057,7 +3103,7 @@ function lavaPerches() {
       if (p) { cx += Math.sin(p.rot) * 0.05; cz += Math.cos(p.rot) * 0.05; }
     }
     if (!c.chairSeat && firstOverlap({ minX: cx - 0.12, maxX: cx + 0.12, minY: top + 0.02, maxY: top + 0.5, minZ: cz - 0.12, maxZ: cz + 0.12 })) continue;   // no headroom
-    out.push({ collider: c, x: cx, z: cz, y: top, w, d, minX: c.minX, maxX: c.maxX, minZ: c.minZ, maxZ: c.maxZ });
+    out.push({ collider: c, x: cx, z: cz, y: top, w, d, minX: c.minX, maxX: c.maxX, minZ: c.minZ, maxZ: c.maxZ, room: lavaRoomId(cx, cz) });
   }
   return out;
 }
@@ -3121,7 +3167,7 @@ function setupMode() {
   if (match.mode === 'shark') setupShark();
   match.keepy = null;
   if (match.mode === 'keepy') setupKeepy();
-  if (match.mode === 'lava') { match.phase = 'warn'; match.left = M.warn; match.lavaY = 0; match.perches = lavaPerches(); for (const f of fighters) f.lavaT = 0; }
+  if (match.mode === 'lava') { match.phase = 'warn'; match.left = M.warn; match.lavaY = 0; match.perches = lavaPerches(); for (const f of fighters) { f.lavaT = 0; f.lavaRoom = null; } }
   if (match.mode === 'hide') {
     match.it = fighters[Math.floor(Math.random() * fighters.length)].id;
     match.phase = 'hide'; match.left = M.hideTime;
@@ -3224,19 +3270,25 @@ function updateModes(dt) {
     if (match.left <= 0) endMode(null, 'Time! The remaining balloons survived.');
   } else if (m === 'lava') {
     if (match.phase === 'warn') {
-      if (match.left <= 0) { match.phase = 'lava'; match.left = M.limit; match.lavaY = 0; emit({ type: 'lavaOn' }); }
+      if (match.left <= 0) { match.phase = 'lava'; match.left = M.limit; match.lavaY = 0; match.lavaStage = 'rising'; emit({ type: 'lavaOn' }); }
     } else {
-      const elapsed = M.limit - match.left;
-      const wave = Math.floor(elapsed / LAVA_WAVE_PERIOD);
-      const waveTime = elapsed % LAVA_WAVE_PERIOD;
-      const { firstPeak, peakStep, rise, fall } = LAVA_WAVE;
-      const peak = firstPeak + wave * peakStep;
-      const progress = waveTime < rise ? waveTime / rise : Math.max(0, 1 - (waveTime - rise) / fall);
-      const eased = progress * progress * (3 - 2 * progress);
-      match.lavaY = peak * eased;
-      if (match.left > 0 && wave > Math.floor((M.limit - previousLeft) / LAVA_WAVE_PERIOD)) {
-        emit({ type: 'lavaRise', y: match.lavaY });
+      const W = lavaWave(M.limit - match.left);
+      match.lavaY = W.y;
+      if (match.left > 0 && W.stage !== match.lavaStage) {
+        if (W.stage === 'rising') {
+          // new wave: anyone still in the room they used last wave is out
+          for (const f of fighters) {
+            if (f.alive && f.lavaRoom && !f.inCar && lavaRoomId(f.s.x, f.s.z) === f.lavaRoom) kill(f, null, 'sameRoom', true);
+            f.lavaRoom = null;
+          }
+          emit({ type: 'lavaRise', y: W.peak });
+        } else if (W.stage === 'draining') {
+          if (lavaRoomRule()) for (const f of fighters) if (f.alive) f.lavaRoom = lavaRoomId(f.s.x, f.s.z);   // this room is now used up
+          emit({ type: 'lavaDrain' });
+        }
+        else if (W.stage === 'safe') emit({ type: 'lavaSafe', left: W.stageLeft, rooms: lavaRoomRule() });
       }
+      match.lavaStage = W.stage;
       for (const f of fighters) {
         if (!f.alive) continue;
         const onFloor = match.lavaY > 0 && f.s.y < match.lavaY && (f.s.grounded || f.s.y < match.lavaY - 0.1) && !f.inCar;
@@ -4077,8 +4129,18 @@ function modeBot(f, b, dt, inp, goTo) {
     if (b.wander) goTo(b.wander.x, b.wander.z, false);
   };
   if (m === 'lava') {
-    const lv = match.lavaY || 0.07, P = (match.perches || []).filter(p => p.y > lv + 0.08 && !seatUnderKitchenTable(p.collider));
-    const onTop = f.s.grounded && f.s.y > Math.max(0.1, lv + 0.02);
+    const lv = match.lavaY || 0, lw = match.phase === 'lava' ? lavaWave(MODES.lava.limit - match.left) : null;
+    // while the floor is safe, anyone whose perch won't clear the next (taller) wave climbs down and finds a higher one
+    const moving = lw && lw.stage === 'safe' && lw.stageLeft > 1.5;
+    const need = moving ? lw.nextPeak + 0.06 : lv + 0.08;
+    // the room used last wave is off limits once the floor is safe: pick perches elsewhere and get out of it
+    const banned = lw && lw.stage === 'safe' && f.lavaRoom ? f.lavaRoom : null;
+    const leaving = !!banned && lavaRoomId(f.s.x, f.s.z) === banned;
+    const ok = p => !seatUnderKitchenTable(p.collider) && p.room !== banned;
+    let P = (match.perches || []).filter(p => p.y > need && ok(p));
+    if (!P.length) P = (match.perches || []).filter(p => p.y > lv + 0.08 && ok(p));
+    if (!P.length) P = (match.perches || []).filter(p => p.y > lv + 0.08 && !seatUnderKitchenTable(p.collider));
+    const onTop = f.s.grounded && f.s.y > Math.max(0.1, lv + 0.02) && !leaving && !(moving && f.s.y < need - 0.08 && P.some(p => p.y > need));
     if (onTop) {                                          // safe: shove anyone close, and now and then go pick a fight
       let t = null, td = 0.75;
       for (const g of fighters) if (g !== f && g.alive && Math.abs(g.s.y - f.s.y) < 0.3) { const d = fdist(f, g); if (d < td) { td = d; t = g; } }
@@ -4107,7 +4169,7 @@ function modeBot(f, b, dt, inp, goTo) {
     const p = b.perch; if (!p) { wander(); return; }
     const ex = Math.max(p.minX, Math.min(p.maxX, f.s.x)), ez = Math.max(p.minZ, Math.min(p.maxZ, f.s.z));
     const de = Math.hypot(ex - f.s.x, ez - f.s.z);
-    if (de > 0.45) goTo(ex, ez, true);
+    if (de > 0.45 || lavaRoomId(f.s.x, f.s.z) !== p.room) goTo(ex, ez, true);   // (a perch just through a wall: go round by the door)
     else {                                                // at the edge: jump up and on
       const dx = p.x - f.s.x, dz = p.z - f.s.z, L = Math.hypot(dx, dz) || 1;
       inp.dx = dx / L; inp.dz = dz / L; inp.sprint = false;
@@ -4578,7 +4640,7 @@ global.CORE = {
   floodReachable, selfTest,
   exportMap, loadMap, loadDefaultHouse, loadHouse, mapState, MAP_FORMAT, FURNITURE, naturalScale, COLLIDER_TEMPLATES, PIECE,
   COMBAT, ITEM_NAMES, PICKUPS, OUTLETS, fighters, items, projectiles, darts, traps, match, drainEvents, newFighter, eyeOf, aimOf,
-  MODES, lavaSafeTime, spawnDeveloperItem, HIDE_PROPS, hidePropScale, activateHideProp, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
+  MODES, lavaSafeTime, LAVA_WAVE, lavaWave, lavaRoomId, lavaRoomRule, spawnDeveloperItem, HIDE_PROPS, hidePropScale, activateHideProp, syncFighterMovement, BALLOON_RADIUS, KEEPY_RADIUS, keepyGhostPickup, updateKeepyBotGhost, balloonCenter, ruleHit, act, pickUp, dropHeld, itemNear, outletNear, plugWire, updateCombat, botThink, buildNav, findPath, setupMatch, damage, kill, stun, knockDown, canSee, MELEE, POWERUPS, SPAWN_EXTRAS, spawnExtra, onRug, frontOf, CORD, cordEnd,
   CAR, car, setupCar, canEnterCar, enterCar, exitCar, toggleEngine, updateCar, inCarBox, syncCarCollider
 };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4640,6 +4702,12 @@ function applyBrightness() { hemi.intensity = 1.55 * Settings.data.brightness; s
 applyBrightness();
 
 // ======================================================= ART STYLE: toon shading + procedural textures
+// Cel bands (95 / 175 / 255) with a short soft blend at each edge instead of a hard step: on low-poly scanned models
+// a hard step snaps along triangle edges and the surface reads as a triangle mosaic.
+function celBand(x) {
+  const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return Math.round(95 + 80 * ss(1 / 3 - 0.045, 1 / 3 + 0.045, x) + 80 * ss(2 / 3 - 0.045, 2 / 3 + 0.045, x));
+}
 // A shared texture keeps the shading switch live across every toon material.
 const rampData = new Uint8Array(256);
 const GRADIENT = new THREE.DataTexture(rampData, 256, 1, THREE.RedFormat);
@@ -4647,7 +4715,7 @@ GRADIENT.minFilter = GRADIENT.magFilter = THREE.LinearFilter;
 GRADIENT.generateMipmaps = false;
 function refreshShading() {
   for (let i = 0; i < rampData.length; i++) {
-    rampData[i] = Settings.data.celShading ? (i < 85 ? 95 : i < 171 ? 175 : 255) : Math.round(62 + i * 193 / 255);
+    rampData[i] = Settings.data.celShading ? celBand((i + 0.5) / rampData.length) : Math.round(62 + i * 193 / 255);
   }
   GRADIENT.needsUpdate = true;
 }
@@ -4917,8 +4985,138 @@ function fixNormals(root) {
     }
     n.needsUpdate = true; tmp.dispose();
   });
+  smoothNormals(root);
+  splitTwoSided(root);   // before fixWinding: it needs the file's own winding to tell each pair's front from its back
   fixWinding(root);
 }
+// Many scanned models store thin surfaces (tub walls, door panels, leaves, bins…) as two copies of the same triangles:
+// one wound to face out, one wound to face in, each with its own texture. Drawn double-sided, both copies show on
+// both sides at the same depth and flicker against each other. Move those pairs into a child mesh drawn one-sided, so
+// each copy only shows from its own side (back copies get flipped normals so they light correctly). Exact copies
+// facing the same way are dropped.
+function splitTwoSided(root) {
+  const meshes = []; root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.userData.isOutline) meshes.push(o); });
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const o of meshes) {
+    const g = o.geometry;
+    if (!g || g.userData.sided || g.groups.length > 1) continue;
+    g.userData.sided = true;
+    const p = g.attributes.position, n = g.attributes.normal;
+    if (!p || !n || p.itemSize !== 3 || p.isInterleavedBufferAttribute) continue;
+    const idx = g.index ? g.index.array : Uint32Array.from({ length: p.count }, (_, i) => i);
+    const pos = p.array instanceof Float32Array && !p.normalized ? p.array : Float32Array.from({ length: p.count * 3 }, (_, k) => [p.getX, p.getY, p.getZ][k % 3].call(p, (k / 3) | 0));
+    const { single, paired, dropped } = sortTwoSidedTriangles(pos, idx);
+    if (!paired.length && !dropped) continue;
+    g.setIndex(single);
+    if (!paired.length) continue;
+    const pair = new THREE.BufferGeometry();
+    for (const name of Object.keys(g.attributes)) {
+      const at = g.attributes[name], k = at.itemSize, arr = new Float32Array(paired.length * k);
+      const get = [at.getX, at.getY, at.getZ, at.getW];
+      for (let i = 0; i < paired.length; i++) for (let j = 0; j < k; j++) arr[i * k + j] = get[j].call(at, paired[i]);
+      pair.setAttribute(name, new THREE.BufferAttribute(arr, k));
+    }
+    const pp = pair.attributes.position, pn = pair.attributes.normal;
+    for (let t = 0; t < pp.count; t += 3) {                     // a copy wound against its own normals is a back face: flip its normals
+      a.fromBufferAttribute(pp, t); b.fromBufferAttribute(pp, t + 1); c.fromBufferAttribute(pp, t + 2);
+      const fx = (c.y - b.y) * (a.z - b.z) - (c.z - b.z) * (a.y - b.y), fy = (c.z - b.z) * (a.x - b.x) - (c.x - b.x) * (a.z - b.z), fz = (c.x - b.x) * (a.y - b.y) - (c.y - b.y) * (a.x - b.x);
+      let d = 0; for (let k = 0; k < 3; k++) d += fx * pn.getX(t + k) + fy * pn.getY(t + k) + fz * pn.getZ(t + k);
+      if (d < 0) for (let k = 0; k < 3; k++) pn.setXYZ(t + k, -pn.getX(t + k), -pn.getY(t + k), -pn.getZ(t + k));
+    }
+    pair.userData.sided = pair.userData.wound = pair.userData.smoothed = true;
+    const child = new THREE.Mesh(pair, o.material);
+    child.name = (o.name || 'mesh') + '_twoSided';
+    child.userData.frontOnly = true;                            // toonify keeps this one-sided
+    o.add(child);
+  }
+}
+function sortTwoSidedTriangles(p, idx) {
+  const count = p.length / 3;
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < count; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+    if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z; if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z; }
+  const q = 20000 / (Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) || 1);
+  const weld = new Int32Array(count), ids = new Map();
+  for (let i = 0; i < count; i++) {
+    const k = Math.round((p[i * 3] - minX) * q) + ',' + Math.round((p[i * 3 + 1] - minY) * q) + ',' + Math.round((p[i * 3 + 2] - minZ) * q);
+    let w = ids.get(k); if (w === undefined) { w = ids.size; ids.set(k, w); } weld[i] = w;
+  }
+  // per set of three corners: which windings we've seen (+1 / -1) and the triangles carrying them
+  const groups = new Map(), order = [];
+  let dropped = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = weld[idx[t]], b = weld[idx[t + 1]], c = weld[idx[t + 2]];
+    if (a === b || b === c || a === c) { dropped++; continue; }                       // zero-area sliver
+    const lo = Math.min(a, b, c), hi = Math.max(a, b, c), mid = a + b + c - lo - hi;
+    const next = a === lo ? b : b === lo ? c : a;                                       // corner after lo, going round the triangle
+    const wind = next === mid ? 1 : -1;
+    const key = lo + ',' + mid + ',' + hi;
+    let gr = groups.get(key);
+    if (!gr) { gr = { tris: [], winds: new Set() }; groups.set(key, gr); order.push(key); }
+    if (gr.winds.has(wind)) { dropped++; continue; }                                    // exact copy facing the same way: nothing to show
+    gr.winds.add(wind); gr.tris.push(t);
+  }
+  const single = [], paired = [];
+  for (const key of order) {
+    const gr = groups.get(key), out = gr.tris.length > 1 ? paired : single;
+    for (const t of gr.tris) out.push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  return { single, paired, dropped };
+}
+
+// Scanned (Meshy) models are bumpy and heavily simplified: neighbouring vertex normals differ by 15–20°, which the toon
+// bands turn into a speckled triangle pattern. Average each normal with its neighbours a few times, but never across a
+// sharp edge (> 50° apart), so curved surfaces read smooth while corners stay crisp.
+const NORMAL_SMOOTH = { iterations: 6, creaseDeg: 50 };
+function smoothNormals(root) {
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry || o.geometry.userData.smoothed) return;
+    const g = o.geometry; g.userData.smoothed = true;
+    const p = g.attributes.position, n = g.attributes.normal;
+    if (!p || !n || p.itemSize !== 3 || n.itemSize !== 3 || p.isInterleavedBufferAttribute || n.isInterleavedBufferAttribute) return;
+    const pos = p.normalized || !(p.array instanceof Float32Array) ? Float32Array.from({ length: p.count * 3 }, (_, k) => [p.getX, p.getY, p.getZ][k % 3].call(p, (k / 3) | 0)) : p.array;
+    const nrm = Float32Array.from({ length: n.count * 3 }, (_, k) => [n.getX, n.getY, n.getZ][k % 3].call(n, (k / 3) | 0));
+    const out = smoothNormalArrays(pos, nrm, g.index ? g.index.array : null, NORMAL_SMOOTH.iterations, NORMAL_SMOOTH.creaseDeg);
+    g.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+  });
+}
+function smoothNormalArrays(p, n, idx, iterations, creaseDeg) {
+  const count = p.length / 3, cosCrease = Math.cos(creaseDeg * Math.PI / 180);
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < count; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+    if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z; if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z; }
+  const q = 20000 / (Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) || 1);   // weld tolerance ~0.005% of the model
+  const weld = new Int32Array(count), ids = new Map();
+  for (let i = 0; i < count; i++) {
+    const k = Math.round((p[i * 3] - minX) * q) + ',' + Math.round((p[i * 3 + 1] - minY) * q) + ',' + Math.round((p[i * 3 + 2] - minZ) * q);
+    let w = ids.get(k); if (w === undefined) { w = ids.size; ids.set(k, w); } weld[i] = w;
+  }
+  const W = ids.size, members = Array.from({ length: W }, () => []), nbr = Array.from({ length: W }, () => new Set());
+  for (let i = 0; i < count; i++) members[weld[i]].push(i);
+  const tris = idx ? idx.length : count;
+  for (let t = 0; t < tris; t += 3) {
+    const a = weld[idx ? idx[t] : t], b = weld[idx ? idx[t + 1] : t + 1], c = weld[idx ? idx[t + 2] : t + 2];
+    if (a !== b) { nbr[a].add(b); nbr[b].add(a); } if (b !== c) { nbr[b].add(c); nbr[c].add(b); } if (a !== c) { nbr[a].add(c); nbr[c].add(a); }
+  }
+  const nb = nbr.map(s => [...s]);
+  let cur = Float32Array.from(n), next = new Float32Array(n.length);
+  for (let it = 0; it < iterations; it++) {
+    for (let i = 0; i < count; i++) {
+      const ox = n[i * 3], oy = n[i * 3 + 1], oz = n[i * 3 + 2];               // crease test against the ORIGINAL normal, so hard edges stay hard
+      let sx = cur[i * 3] * 2, sy = cur[i * 3 + 1] * 2, sz = cur[i * 3 + 2] * 2;
+      for (const w of nb[weld[i]]) for (const j of members[w]) {
+        if (ox * n[j * 3] + oy * n[j * 3 + 1] + oz * n[j * 3 + 2] < cosCrease) continue;
+        sx += cur[j * 3]; sy += cur[j * 3 + 1]; sz += cur[j * 3 + 2];
+      }
+      const L = Math.hypot(sx, sy, sz);
+      if (L > 1e-8) { next[i * 3] = sx / L; next[i * 3 + 1] = sy / L; next[i * 3 + 2] = sz / L; }
+      else { next[i * 3] = ox; next[i * 3 + 1] = oy; next[i * 3 + 2] = oz; }
+    }
+    const t = cur; cur = next; next = t;
+  }
+  return cur;
+}
+
 // Scanned (Meshy) models often have triangles wound the wrong way round. Their stored normals still point out, so
 // flip any triangle whose winding disagrees with its own vertex normals — otherwise the outline shell shows through
 // those triangles as dark patches.
@@ -5033,7 +5231,8 @@ function toonify(root, room, model) {
       const t = new THREE.MeshToonMaterial({
         color: m.color ? m.color.clone() : new THREE.Color(0xffffff), map: m.map || null, gradientMap: GRADIENT,
         transparent: !!m.transparent, opacity: m.opacity != null ? m.opacity : 1, alphaTest: m.alphaTest || 0,
-        side: THREE.DoubleSide, vertexColors: !!m.vertexColors   // scanned models have inside-out patches: draw both sides so nothing shows through
+        side: o.userData.frontOnly ? THREE.FrontSide : THREE.DoubleSide,   // scanned models have inside-out patches: draw both sides so nothing shows through
+        vertexColors: !!m.vertexColors                               // (except a model's paired front/back copies — see splitTwoSided)
       });
       if (t.map) t.map.colorSpace = THREE.SRGBColorSpace;
       t.userData.base = t.color.clone();
@@ -5110,7 +5309,7 @@ function splitCabinetFront(g, dims) {
       return out;
     };
     if (!panel.get('position').length) { src.dispose(); continue; }
-    const mats = [].concat(o.material); mats.forEach(m => { m.side = THREE.DoubleSide; });
+    const mats = [].concat(o.material); if (!o.userData.frontOnly) mats.forEach(m => { m.side = THREE.DoubleSide; });
     const door = new THREE.Mesh(take(panel), o.material);
     door.matrixAutoUpdate = false; door.matrix.copy(M); door.matrix.decompose(door.position, door.quaternion, door.scale); door.matrixAutoUpdate = true;
     front.add(door);
@@ -5838,6 +6037,7 @@ function makePrimBaby(mats) {
 }
 // Every baby on screen (you, bots, dummies) is a "view": its own skinned model clone + mixer.
 const BabyGLTF = {};
+const FailedSkins = new Set();   // baby models that couldn't load (e.g. assets folder missing): those babies use the placeholder
 const babyViews = [];
 const blobGeo = new THREE.CircleGeometry(0.17, 20);
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
@@ -5845,10 +6045,10 @@ function makeBabyView(outlines, menuOnly = false) {
   const v = { root: new THREE.Group(), pitch: new THREE.Group(), body: new THREE.Group(), mats: [], skins: {}, active: null, wanted: null,
               phase: 0, crouch: 0, air: 0, airT: 0, punchIndex: -1, kickAlt: false, emote: false, ledgeK: 0, outlines: outlines !== false, flash: 0, jab: 0, prevActT: 9, onStep: null, tag: null };
   v.root.add(v.pitch); v.pitch.add(v.body);
-  if (!menuOnly) {
-    v.prim = makePrimBaby(v.mats);
-    v.body.add(v.prim.root);
-  }
+  v.menuOnly = menuOnly;
+  v.prim = makePrimBaby(v.mats);          // menu babies only show it once their model has failed to load
+  v.body.add(v.prim.root);
+  if (menuOnly) v.prim.root.visible = false;
   v.blob = new THREE.Mesh(blobGeo, blobMat); v.blob.rotation.x = -Math.PI / 2; v.blob.renderOrder = 1; v.blob.visible = false;
   scene.add(v.root); scene.add(v.blob);
   v.root.visible = false;
@@ -5903,7 +6103,7 @@ function setBabySkin(v, name) {
   v.wanted = name;
   const sk = attachSkin(v, name);
   for (const k in v.skins) v.skins[k].group.visible = false;
-  if (v.prim) v.prim.root.visible = !sk;
+  if (v.prim) v.prim.root.visible = !sk && (!v.menuOnly || FailedSkins.has(name));
   v.active = sk;
   if (sk) {
     sk.group.visible = true;
@@ -5917,7 +6117,11 @@ function loadBabySkins() {
       BabyGLTF[name] = gltf;
       for (const v of babyViews) if (v.wanted === name) setBabySkin(v, name);
       SkinPicker.refresh();
-    }).catch(() => { SkinPicker.failed.add(name); SkinPicker.refresh(); });
+    }).catch(() => {
+      FailedSkins.add(name);
+      for (const v of babyViews) if (v.wanted === name) setBabySkin(v, name);   // show the placeholder instead
+      SkinPicker.refresh();
+    });
   }
 }
 const randomSkin = () => { const n = Object.keys(BABY_SKINS); return n[Math.floor(Math.random() * n.length)]; };
@@ -6270,8 +6474,10 @@ const Lava = {
     this.mesh.visible = warn || C.match.lavaY > 0;
     if (!this.mesh.visible) return;
     this.mesh.material.opacity = warn ? Math.max(0, 0.55 - C.match.left / C.MODES.lava.warn * 0.55) * (0.6 + 0.4 * Math.sin(this.t * 6)) : 0.93;
-    this.mesh.position.y = warn ? 0.03 : Math.max(0.003, C.match.lavaY);
-    if (!warn && Math.random() < dt * 3) Sfx.noise(0.12, 0.04, 300 + Math.random() * 400);   // bubbling
+    const ly = C.match.lavaY || 0;
+    this.mesh.position.y = warn ? 0.03 : ly - Math.min(0.03, ly * 0.5);   // sinks under the floor as it drains
+    if (!warn && ly <= 0.0005) this.mesh.visible = false;                  // floor is safe
+    if (!warn && ly > 0.0005 && Math.random() < dt * 3) Sfx.noise(0.12, 0.04, 300 + Math.random() * 400);   // bubbling
   }
 };
 // bullet holes left in walls, furniture and doors (the oldest fade away)
@@ -6361,7 +6567,7 @@ function splitJaws(g) {
     parts.forEach((tris, k) => {
       if (!tris.length) return;
       const gg = geo.clone(); gg.setIndex(tris);
-      const m = new THREE.Mesh(gg, o.material); m.position.set(0, -hy, 0);
+      const m = new THREE.Mesh(gg, o.material); m.position.set(0, -hy, 0); m.userData.frontOnly = !!o.userData.frontOnly;
       jaws[k].add(m);
     });
   });
@@ -6518,8 +6724,8 @@ const PoolFX = {
     ball(cx - 1.6, -0.03, P.z0 + 1.6); ball(P.x1 + 1.3, 0, P.z1 - 0.2, 0.15, false); ball(P.x0 - 1.4, 0, P.z0 + 0.3, 0.15, false);
     noodle(cx - 0.4, P.z0 + 0.5, 0x7ed957, 0.3); noodle(P.x1 - 0.8, cz + 1.4, 0xff5fa2, -0.6); noodle(P.x0 + 0.9, cz - 0.4, 0xffb13b, 1.2);
     // a striped umbrella over the east deck table
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), toonMat(0xf4f1ea)); pole.position.set(11.7, 0.85, 4.0); g.add(pole);
-    for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.35, 8, 1, true, k * Math.PI / 4, Math.PI / 4), toonMat(k % 2 ? 0xffffff : 0xe8423a)); c.material.side = THREE.DoubleSide; c.position.set(11.7, 1.75, 4.0); g.add(c); }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 8), toonMat(0xf4f1ea)); pole.position.set(12.25, 0.85, 4.0); g.add(pole);
+    for (let k = 0; k < 8; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.8, 0.3, 8, 1, true, k * Math.PI / 4, Math.PI / 4), toonMat(k % 2 ? 0xffffff : 0xe8423a)); c.material.side = THREE.DoubleSide; c.position.set(12.25, 1.75, 4.0); g.add(c); }
     // where to swim to: a glowing strip on the far deck (Shark Attack)
     this.goal = new THREE.Mesh(new THREE.PlaneGeometry(0.55, D - 0.3), new THREE.MeshBasicMaterial({ color: 0x5dff8a, transparent: true, opacity: 0.4, depthWrite: false }));
     this.goal.rotation.x = -Math.PI / 2; this.goal.position.set(0, 0.015, cz); this.goal.visible = false; g.add(this.goal);
@@ -7749,8 +7955,8 @@ const Debug = {
 };
 
 // ======================================================= GAME STATE
-const CAUSE_ICON = { panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', nerf: '🎯', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈' };
-const CAUSE_TEXT = { panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', nerf: 'foam darts', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor' };
+const CAUSE_ICON = { panHit: '🍳', panThrow: '🍳💨', guitarHit: '🎸', bookHit: '📕', bookThrow: '📕💨', duckHit: '🦆', duckThrow: '🦆💨', jarHit: '🍪', jarThrow: '🍪💨', spikes: '🪤', punch: '👊', kick: '🦶', blockHit: '🧱', blockThrow: '🧱💨', pistol: '🔫', shotgun: '💥', nerf: '🎯', trap: '⚡', car: '🚗', lava: '🔥', balloon: '🎈', keepy: '🎈', sameRoom: '🚪' };
+const CAUSE_TEXT = { panHit: 'a frying pan', panThrow: 'a flying frying pan', guitarHit: 'a guitar', bookHit: 'a big book', bookThrow: 'a flying book', duckHit: 'a rubber duck', duckThrow: 'a flying rubber duck', jarHit: 'a cookie jar', jarThrow: 'a flying cookie jar', spikes: 'a bear trap', punch: 'fists', kick: 'a kick', blockHit: 'a toy block', blockThrow: 'a thrown block', pistol: 'the pistol', shotgun: 'the shotgun', nerf: 'foam darts', trap: 'a live wire', car: 'the car', lava: 'the lava', balloon: 'a popped balloon', keepy: 'the balloon hitting the floor', sameRoom: 'staying in the same room' };
 const Game = {
   state: 'menu', pausedAt: 0, target: null, mode: 'battle', endT: 0, endShown: false, place: 0,
   startMatch(mode) {
@@ -8006,7 +8212,7 @@ const Game = {
             this.place = C.fighters.filter(f => f.alive && f !== me).length + 1;
             this.killer = src && src !== me ? src.name : null; this.killCause = e.cause;
             if (this.mode !== 'practice') this.spectate(src && src !== me && src.alive ? src : null, true);
-            UI.toast(e.cause === 'balloon' ? '🎈 Your balloon popped!' : 'Knocked out!');
+            UI.toast(e.cause === 'balloon' ? '🎈 Your balloon popped!' : e.cause === 'sameRoom' ? '🚪 You stayed in the same room!' : 'Knocked out!');
             if (this.mode === 'practice') UI.msg('Back up in 3 seconds…');
             else if (this.mode !== 'keepy') UI.msg('You\'ll rise as a ghost in ' + GHOST_DELAY + ' seconds…');
           } else if (src === me) UI.toast(tgt.name + ' is out!');
@@ -8156,7 +8362,9 @@ const Game = {
           else if (tgt === me) Pad.rumble(180, 0.4);
           break;
         case 'lavaOn': UI.toast('🔥 THE FLOOR IS LAVA! 🔥'); Sfx.noise(0.8, 0.35, 500); Pad.rumble(400, 0.5); break;
-        case 'lavaRise': UI.toast('🔥 The lava is rising!'); Sfx.noise(0.6, 0.3, 400); break;
+        case 'lavaRise': UI.toast('🔥 The lava is rising — higher this time!'); Sfx.noise(0.6, 0.3, 400); break;
+        case 'lavaDrain': UI.toast('⬇️ The lava is draining…'); break;
+        case 'lavaSafe': UI.toast(e.rooms === false ? '✅ Floor is safe — move somewhere higher!' : '🚪 Floor is safe — run to a different room!'); Pad.rumble(150, 0.3); break;
         case 'propOn':
           if (tgt === me) UI.toast('Disguised as ' + C.HIDE_PROPS[e.prop]);
           break;
@@ -8235,7 +8443,7 @@ const Game = {
       $('endSub').innerHTML = `You finished <b>#${this.place || total}</b> of ${total} · <b>${this.winnerName.replace(/</g, '&lt;')}</b> won the round.`;
     } else {
       $('endTitle').textContent = '😭 Knocked out!';
-      $('endSub').innerHTML = (this.killer ? `<b>${this.killer.replace(/</g, '&lt;')}</b> got you with ${CAUSE_TEXT[this.killCause] || 'something'}.` : `You got ${this.killCause === 'trap' ? 'zapped' : 'knocked out'}.`) +
+      $('endSub').innerHTML = (this.killer ? `<b>${this.killer.replace(/</g, '&lt;')}</b> got you with ${CAUSE_TEXT[this.killCause] || 'something'}.` : this.killCause === 'sameRoom' ? `You didn't get to a new room before the lava came back.` : `You got ${this.killCause === 'trap' ? 'zapped' : 'knocked out'}.`) +
         `<br>You finished <b>#${this.place || total}</b> of ${total} · ${me.kills} knockout${me.kills === 1 ? '' : 's'}`;
     }
     const client = Net.role === 'client';
@@ -8409,20 +8617,34 @@ const Hud = {
       bar = `🎈 <b>Balloon Pop</b> · ${left} left · ${clock(M.left)} · Throw toys at balloons`;
     } else if (mm === 'lava') {
       const up = C.fighters.filter(x => x.alive).length;
-      const safe = M.phase === 'lava' ? C.lavaSafeTime(M.left) : 0;
-      if (M.phase === 'warn') bar = `🔥 The floor turns to <b>LAVA</b> in <b>${Math.ceil(M.left)}</b> — get up on something!`;
-      else if (safe > 0) bar = `<b>Floor is safe</b> · Next wave in <b>${Math.ceil(safe)}s</b>`;
-      else bar = `🔥 <b>Floor is Lava!</b> ${up} babies left · ${clock(M.left)} <span style="font-size:13px;opacity:.85">(punch & kick to shove)</span>`;
-      if (f.alive && !f.ghost && !M.over) {
+      const W = M.phase === 'warn' ? null : C.lavaWave(C.MODES.lava.limit - M.left);
+      const n = t => `<span class="lavaNum">${Math.max(0, Math.ceil(t))}</span>`;
+      const sub = `<div class="lavaSub">${up} babies left · ${clock(M.left)} · punch & kick to shove</div>`;
+      // which room this wave used up for me (tracked here too so online clients see it)
+      const roomRule = C.lavaRoomRule();
+      if (W && W.stage === 'draining' && this.lavaRec !== W.wave) { this.lavaRec = W.wave; this.lavaRoomMine = f.alive && roomRule ? C.lavaRoomId(f.s.x, f.s.z) : null; }
+      if (!W || W.stage === 'rising') { this.lavaRoomMine = null; if (!W) this.lavaRec = -1; }
+      const used = f.alive && (W && (W.stage === 'draining' || W.stage === 'safe')) ? (Net.role !== 'client' && f.lavaRoom ? f.lavaRoom : this.lavaRoomMine) : null;
+      const roomName = id => id === 'outside' ? 'outside' : 'the ' + ((C.ROOMS.find(r => r.id === id) || {}).name || id);
+      const here = f.alive ? C.lavaRoomId(f.s.x, f.s.z) : null, stuck = used && here === used;
+      const roomLine = !used ? '' : stuck ? `<div class="lavaRoom bad">🚪 Leave ${roomName(used)}! Get to a different room</div>`
+        : `<div class="lavaRoom good">✅ New room — you're clear of ${roomName(used)}</div>`;
+      bar = !W ? `🔥 The floor turns to <b>LAVA</b> in ${n(M.left)}<div class="lavaSub">Get up on something!</div>`
+        : W.stage === 'rising' ? `🔥 Lava <b>rising</b> — peaks in ${n(W.stageLeft)}${sub}`
+        : W.stage === 'high' ? `🔥 Lava is <b>high</b> — hold on! ${n(W.stageLeft + C.LAVA_WAVE.fall)}<div class="lavaSub">until the floor is safe${roomRule ? ' · then run to a different room' : ''} · ${up} babies left</div>`
+        : W.stage === 'draining' ? `⬇️ Lava <b>draining</b> — floor safe in ${n(W.stageLeft)}${roomLine}${sub}`
+        : roomRule ? `🚪 Floor is <b>safe</b> — change rooms! Lava rises in ${n(W.stageLeft)}${roomLine}${sub}`
+        : `✅ Floor is <b>safe</b> — move higher! Lava rises in ${n(W.stageLeft)}${sub}`;
+      cls = 'lava' + (!W ? '' : W.stage === 'safe' ? (stuck ? ' it' : ' safe') : ' it');
+      if (f.alive && !f.ghost && !M.over && W) {                 // how you stack up (from the site's lava HUD)
         const height = (Player.gs || f.s).y;
         const others = C.fighters.filter(g => g !== f && g.alive && !g.ghost);
         const higher = others.filter(g => g.s.y > height + 0.05).length;
         const tied = others.some(g => Math.abs(g.s.y - height) <= 0.05);
         const rank = higher ? higher + (higher === 1 ? ' baby higher than you' : ' babies higher than you') :
           tied ? 'Tied for highest' : 'You’re the highest baby!';
-        bar += '<div><b>' + rank + '</b></div>';
+        bar += `<div class="lavaSub"><b>${rank}</b></div>`;
       }
-      cls = M.phase === 'warn' ? '' : 'it';
     } else if (mm === 'shark') {
       const hum = C.fighters.filter(x => x.alive && !x.shark).length, where = M.side === 'east' ? 'far' : 'other';
       if (f.shark) bar = `🦈 <b>You're a SHARK!</b> ${touchMode ? 'LUNGE' : 'Click to lunge'} at swimmers · ${hum} left` + (M.phase === 'swim' ? ' · ' + clock(M.left) : ' · get ready');
@@ -8521,7 +8743,7 @@ function drawBabyPortrait(canvas, name) {
   }
 }
 const SkinPicker = {
-  pending: null, selected: null, failed: new Set(),
+  pending: null, selected: null, failed: FailedSkins,
   choices: [...document.querySelectorAll('#skinPicker [data-skin]')],
   open(panel, done, label = 'Play') {
     if (this.pending) return;
@@ -8535,7 +8757,7 @@ const SkinPicker = {
     for (const button of this.choices) {
       const name = button.dataset.skin;
       button.setAttribute('aria-pressed', String(name === this.selected));
-      button.disabled = this.failed.has(name);
+      button.disabled = false;              // a baby whose model is missing still plays, as the placeholder
       if (this.pending && BabyGLTF[name] && !button.dataset.portrait) {
         button.dataset.portrait = 'drawn';
         try { drawBabyPortrait(button.querySelector('canvas'), name); }
@@ -8544,12 +8766,12 @@ const SkinPicker = {
     }
     const waiting = this.selected && !BabyGLTF[this.selected] && !this.failed.has(this.selected);
     const failed = this.selected && this.failed.has(this.selected);
-    $('skinStatus').textContent = failed ? 'That baby couldn’t load. Choose another.' : waiting ? 'Loading baby…' : '';
+    $('skinStatus').textContent = failed ? 'Model missing (is the assets folder next to the game?), so this baby uses placeholder art.' : waiting ? 'Loading baby…' : '';
     $('skinStatus').classList.toggle('hidden', !waiting && !failed);
-    $('skinConfirm').disabled = !this.selected || !BabyGLTF[this.selected];
+    $('skinConfirm').disabled = !this.selected || (!BabyGLTF[this.selected] && !failed);
   },
   choose(name) {
-    if (!this.pending || this.failed.has(name)) return;
+    if (!this.pending) return;
     this.selected = name;
     if (Game.state === 'menu') setBabySkin(menuBabies[0], name);
     this.refresh();
@@ -8567,7 +8789,7 @@ const SkinPicker = {
     if (panel) UI.show(panel);
   },
   confirm() {
-    if (!this.pending || !BabyGLTF[this.selected]) return;
+    if (!this.pending || !this.selected || (!BabyGLTF[this.selected] && !this.failed.has(this.selected))) return;
     const { panel, done } = this.pending;
     Settings.data.skin = this.selected;
     Settings.save();
@@ -9600,7 +9822,7 @@ function tick(fixedDt) {
     camera.rotation.set(0.08, mv.yaw + Math.sin(menuT * 0.15) * 0.10, 0);
     for (const [i, v] of menuBabies.entries()) {
       const actor = mv.actors[i];
-      const ready = !!(actor && v.active);
+      const ready = !!(actor && (v.active || v.prim.root.visible));
       v.root.visible = v.blob.visible = ready;
       if (!ready) continue;
       v.root.position.set(actor.x, actor.y, actor.z);

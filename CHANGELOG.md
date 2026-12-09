@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-08 21:00 ET — Claude — Baby Battle Central: Nov 28 fixes merged, change-rooms lava, pool fixes
+
+- Baby Battle Central: merged a Nov 28 Claude draft that had never been published into the Dec 2 build (`6232502`, Pool Party / Shark Attack). Nothing from Dec 1–2 was dropped.
+  - Floor is Lava: waves rise 6 s, hold 3 s, drain slowly all the way down, then 15 s of safe floor. New rule: after each wave you must run to a different room or you're out (closets count as their own room; off on the Pool Party level). Bigger countdown at the top centre; the "babies higher than you" line is kept. Bots change rooms too and go round through doors.
+  - Climbing: hampers, toilet, amp and boxes can be hopped onto; climbs onto narrow seats slide you onto the seat (bots used to hang forever); simpler armchair shapes.
+  - Models: smoother lighting on bumpy scanned models and no more flicker on thin two-sided surfaces (tubs, doors, leaves, bins). Soft band edges when cel shading is on.
+  - Original House: items now sit on the kitchen and coffee tables, clocks / a painting / the coat rack / a bedroom picture moved out of doorways and a window, and a few other clipping fixes.
+  - If a baby model can't load, the game still starts with a placeholder baby.
+  - Fixed: Backyard House spawn wedged against the toilet (spawn points now keep clear of furniture); two Pool Party spawns inside the towel table (table moved); Floor is Lava at the pool, where every bot ended up in the lava (bots skip hedges and lounger backs; four cushion boxes added).
+- Verified headless: self-tests pass in all four levels; all 10 modes × 4 levels run with bots and no errors; lava matches in every level; model cleanup on all 63 models.
+- `games/baby-battle-central/index.html` only (no asset changes). The local workspace and G: drive copies already match.
+- Rollback revision: `d579cc2` (main before this release; its Baby Battle Central file is the `6232502` build).
+
 ## 2026-12-08 20:24 ET — Claude — Looting Legends v0.7.195
 
 - Looting Legends playtest v0.7.195: the Sorcerer's mantle and cape now keep the owner's original shape at one even size. The old fit stretched it wider and deeper than the model and left a square ledge across the back. The potion moves as one piece. Approved by the owner from in-game views of all four sides ("we will call this good for now"; the back may get another pass later). This finishes the Sorcerer's three pieces.
