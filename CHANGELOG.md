@@ -1,3 +1,7 @@
+## 2026-12-08 — Simply TechWorks v0.17 demo
+- Added isolated `/simply-tech-works/` static preview with 29 pages and simulated scheduling. No real transactions or customer submissions.
+- Rollback revision: `1d02bc51590c6d5a1e24d3d69efa01849c656e0d`. HTML link and JavaScript syntax checks passed; local browser runtime unavailable for visual testing.
+
 # Changelog
 
 ## 2026-12-08 22:45 ET — Claude (outfit refit) — Looting Legends v0.7.199: Knight cape and shoulder plates at the original model's shape
