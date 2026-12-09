@@ -12,6 +12,12 @@
 - These are the owner's 15 uploads, made into 13 game files (two uploads were exact duplicates), trimmed, made mono, loudness-matched and compressed: about 2.2 MB in all. The sources are listed in `assets/gca-audio/AMBIENCE_CREDITS.md`. Everything follows the sound-effects volume.
 - Tested headless with these website files served locally: the street and kids sounds playing by the playground, and a scream playing. No console errors. Not tested: listening in real play.
 - Rollback revision: `23bb330`
+## 2026-12-09 04:25 ET — Claude (outfit refit) — Looting Legends v0.7.213: Evil Ranger cloak at the original model's shape, corners rounded
+
+- The Evil Ranger cloak is the owner's EvilRangerAddon3 at one even scale (0.646) over the v0.7.207 base, cloth pushed only outward, live texture kept, and the flared bottom corners rounded off like the other capes. Owner-approved ("evil ranger is good"). EVIL RANGER DONE (live hood kept).
+- Files: `games/looting-legends-playtest/assets/outfits/evilranger_cloak.glb`; `index.html` version → 0.7.213 only.
+- Tested headless with these website files served locally: 11 animations from several sides; no console errors. Not tested: real play, first person.
+- Rollback revision: `bfee1fc` (main before this release).
 
 ## 2026-12-09 04:14 ET · Claude · GCA V1 v1.0.42: radio songs by MC MuffnMan and a radio dial
 
