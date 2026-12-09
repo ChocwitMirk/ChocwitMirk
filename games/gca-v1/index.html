@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.41</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.42</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33321,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.41';   // v1.0.41: school, playground, the Hip Hugger (was 1.0.40: paintball)
+const VERSION = '1.0.42';   // v1.0.42: radio songs and the dial (was 1.0.41: school, playground, the Hip Hugger)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -45943,17 +45943,18 @@ const gcaRadio=(()=>{
     {id:'backalley',name:'Back Alley Beats',tag:'Hip hop & rap'},{id:'rustbelt',name:'Rust Belt Rock',tag:'Rock & metal'},
     {id:'neon',name:'Neon Night Drive',tag:'Synthwave & electronic'},{id:'country',name:'Dusty Roads Country',tag:'Country'}];
   let stations=DEFAULTS.map(s=>({...s,tracks:[]})),loaded=false,loading=false,cur=-1,audio=null,el=null,hideT=0,was=false,order=new Map();
-  const vol=()=>Math.max(0,Math.min(1,settings.data.radioVolume??.55));
+  const vol=()=>Math.max(0,Math.min(1,settings.data.radioVolume??.32));   // v1.0.42: quieter by default (owner: "make sure the music isnt really loud")
   function load(){
     if(loaded||loading)return;loading=true;
     fetch('assets/radio/stations.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
-      if(j&&Array.isArray(j.stations)&&j.stations.length)stations=j.stations.map(s=>({id:String(s.id||s.name||'station'),name:String(s.name||s.id||'Station'),tag:String(s.tag||''),
+      if(j&&Array.isArray(j.stations)&&j.stations.length)stations=j.stations.map(s=>({id:String(s.id||s.name||'station'),name:String(s.name||s.id||'Station'),tag:String(s.tag||''),freq:s.freq?String(s.freq):'',
         tracks:(Array.isArray(s.tracks)?s.tracks:[]).map(t=>typeof t==='string'?{file:t}:t).filter(t=>t&&t.file)}));
+      {const has=stations.filter(s=>s.tracks.length);if(has.length)stations=has;}   // v1.0.42: skip stations with no songs
     }).catch(()=>{}).finally(()=>{loaded=true;loading=false;});
   }
   function css(){
     if(el)return;el=document.createElement('div');el.id='gca-radio';
-    el.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);min-width:220px;text-align:center;background:rgba(14,18,30,.78);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 16px 8px;font:700 18px system-ui,sans-serif;z-index:31;cursor:pointer;transition:opacity .4s;opacity:0;pointer-events:none;text-shadow:0 1px 2px #000';
+    el.style.cssText='position:fixed;top:58px;left:50%;transform:translateX(-50%);min-width:220px;text-align:center;background:rgba(14,18,30,.78);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:7px 16px 8px;font:700 18px system-ui,sans-serif;z-index:31;cursor:pointer;transition:opacity .4s;opacity:0;pointer-events:none;text-shadow:0 1px 2px #000';
     el.innerHTML='<div class="n"></div><div class="t" style="font:500 12px system-ui,sans-serif;opacity:.8;margin-top:2px"></div><div style="font:500 10px system-ui,sans-serif;opacity:.55;margin-top:3px">. next · , back · tap to change</div>';
     el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();change(1);});
     document.body.append(el);
@@ -45962,6 +45963,30 @@ const gcaRadio=(()=>{
     el.querySelector('.t').textContent=sub!=null?sub:s?s.tag:'';el.style.opacity='1';el.style.pointerEvents='auto';hideT=4;}
   const nice=f=>decodeURIComponent(String(f).split('/').pop().replace(/\.[a-z0-9]+$/i,'')).replace(/[_-]+/g,' ').trim();
   function stop(){if(audio){try{audio.pause();}catch(_){}audio.src='';audio=null;}}
+  // v1.0.42 (owner: "Show a little radio dial at the top"): an FM dial while you're driving; the needle slides to the station.
+  let dial=null,needle=0;
+  const fq=(s,i)=>s&&s.freq?parseFloat(s.freq):88.5+(i+.5)*(19/Math.max(1,stations.length));
+  function dialEl(){
+    if(dial)return dial;dial=document.createElement('div');dial.id='gca-dial';
+    dial.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(330px,70vw);height:42px;z-index:31;background:linear-gradient(#1b1408,#0c0904);border:2px solid #6b5326;border-radius:9px;box-shadow:inset 0 0 10px rgba(255,170,60,.35),0 2px 8px rgba(0,0,0,.5);cursor:pointer;overflow:hidden;font:700 9px system-ui,sans-serif;color:#ffcf7a;user-select:none;transition:opacity .3s';
+    dial.innerHTML='<div class="sc" style="position:absolute;left:8px;right:8px;top:4px;height:16px"></div><div class="nd" style="position:absolute;top:2px;width:2px;height:24px;background:#ff3b2f;box-shadow:0 0 6px #ff3b2f;border-radius:1px"></div><div class="lb" style="position:absolute;left:0;right:0;bottom:3px;text-align:center;font:800 11px system-ui,sans-serif;color:#ffe2a8;text-shadow:0 0 6px rgba(255,170,60,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px"></div>';
+    dial.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=dial.getBoundingClientRect();change(e.clientX<r.left+r.width/2?-1:1);});
+    document.body.append(dial);drawScale();return dial;
+  }
+  function drawScale(){
+    if(!dial)return;const sc=dial.querySelector('.sc');let h='';
+    for(let f=88;f<=108;f+=1){const x=(f-88)/20*100;h+=`<div style="position:absolute;left:${x}%;top:${f%4===0?0:5}px;width:1px;height:${f%4===0?9:4}px;background:#c99a4a"></div>`;if(f%4===0)h+=`<div style="position:absolute;left:calc(${x}% - 8px);top:9px;width:16px;text-align:center;font-size:7px;opacity:.7">${f}</div>`;}
+    stations.forEach((s,i)=>{const x=(fq(s,i)-88)/20*100;h+=`<div style="position:absolute;left:calc(${x}% - 2px);top:-1px;width:4px;height:4px;border-radius:50%;background:#7dff8a;box-shadow:0 0 4px #7dff8a"></div>`;});
+    sc.innerHTML=h;dial.dataset.n=stations.length;
+  }
+  function dialTick(dt,on){
+    if(!on){if(dial)dial.style.opacity='0',dial.style.pointerEvents='none';return;}
+    dialEl();if(+dial.dataset.n!==stations.length)drawScale();dial.style.opacity='1';dial.style.pointerEvents='auto';
+    const s=cur>=0?stations[cur]:null,target=s?fq(s,cur):88;needle+=(target-needle)*Math.min(1,dt*6);
+    const w=dial.clientWidth-16;dial.querySelector('.nd').style.left=(8+(needle-88)/20*w-1)+'px';
+    const t=s?(s.freq||fq(s,cur).toFixed(1))+' FM · '+s.name+(audio&&audio.dataset&&audio.dataset.title?' · '+audio.dataset.title:''):'RADIO OFF';
+    const lb=dial.querySelector('.lb');if(lb.textContent!==t)lb.textContent=t;
+  }
   function staticBurst(){const ctx=sfx&&sfx.ctx;if(!ctx)return;const n=ctx.sampleRate*.6|0,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;g.gain.value=.12*vol();s.connect(f);f.connect(g);g.connect(ctx.destination);s.start();}
   function nextTrack(s){let q=order.get(s.id);if(!q||!q.length){q=s.tracks.map((_,i)=>i).sort(()=>Math.random()-.5);order.set(s.id,q);}return s.tracks[q.shift()];}
@@ -45973,7 +45998,7 @@ const gcaRadio=(()=>{
     a.addEventListener('loadedmetadata',()=>{if(midSong&&audio===a&&isFinite(a.duration)&&a.duration>30)try{a.currentTime=a.duration*(.1+Math.random()*.45);}catch(_){}},{once:true});
     a.addEventListener('ended',()=>{if(audio===a)play(false);});
     a.addEventListener('error',()=>{if(audio===a){console.warn('GCA radio: cannot play',a.src);setTimeout(()=>{if(audio===a)play(false);},400);}});
-    a.play().catch(()=>{});show(t.title||nice(t.file)+(t.artist?' · '+t.artist:''));
+    a.dataset.title=t.title||nice(t.file);a.play().catch(()=>{});show(t.title||nice(t.file)+(t.artist?' · '+t.artist:''));
   }
   function change(dir){
     if(!vehicles.driving)return;load();const n=stations.length+1;   // +1: radio off
@@ -45989,11 +46014,12 @@ const gcaRadio=(()=>{
     if(!d&&was){stop();if(el){el.style.opacity='0';el.style.pointerEvents='none';}}
     was=d;
     if(audio)audio.volume=vol()*(document.hidden?0:1);
+    dialTick(dt,d);
     if(hideT>0){hideT-=dt;if(hideT<=0&&el){el.style.opacity='0';el.style.pointerEvents='none';}}
   }
   window.addEventListener('keydown',e=>{if(e.repeat||!vehicles.driving||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
     if(e.code==='Period'){e.preventDefault();change(1);}else if(e.code==='Comma'){e.preventDefault();change(-1);}});
-  return {tick,change,get stations(){return stations;},get current(){return cur;},load};
+  return {tick,change,get stations(){return stations;},get current(){return cur;},load,get audio(){return audio;}};
 })();
 window.gcaRadio=gcaRadio;
 // ===== GCA V1 1.0.35 (owner: "random missions all over town. from helping catch a dog to being a hitman to towing cars ... you can
