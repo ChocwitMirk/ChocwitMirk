@@ -8,6 +8,12 @@
 - A banner at the top shows what's going on: the guard, a teller going for the alarm, the vault, or "get out the back door".
 - Tested headless with these website files served locally: walking in, the guard and three tellers, a gun in the lobby giving 5 stars and the guard chasing, the tube into the back, a teller snitching and being hushed, cracking the vault, grabbing $3,600, and leaving by the back door. No console errors. Not tested: real play at full frame rate, the guard actually cuffing you, phones.
 - Rollback revision: `ec0cc1a`
+## 2026-12-09 03:15 ET — Claude (outfit refit) — Looting Legends v0.7.208: Evil Knight base at the original model's shape
+
+- The Evil Knight base (fitted by Fred's Claude, M150) is the owner's EvilKnightAddon1 at one even scale like the Knight base: dark armour with the red tabard and jagged hems, boots at 0.94x. Owner-approved ("evil knight body looks good"). The Evil Knight helmet is being redone next (tighter round the face, lower on the body).
+- Files: `games/looting-legends-playtest/assets/outfits/evilknight_base.glb`; `index.html` version → 0.7.208 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, helmet and cape off and on; no console errors. With the helmet off a little neck shows in the front collar. Not tested: real play, first person.
+- Rollback revision: `ec0cc1a` (main before this release).
 
 ## 2026-12-09 03:10 ET · Claude · GCA V1 v1.0.38: skateboards from Downhill Delinquents
 
