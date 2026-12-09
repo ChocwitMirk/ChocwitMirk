@@ -1,3 +1,10 @@
+## 2026-12-09 03:55 ET — Claude (outfit refit) — Looting Legends v0.7.209: Evil Druid base at the original model's shape
+
+- The Evil Druid base is the owner's EvilDruidAddon1 at one even scale: the layered leaf skirt, gold buckle, red rune front and back, small boots. Neck, upper chest and upper arms are hidden under the tunic so no skin shows through. Owner-approved ("other than that it looks good"; the wolf hood is being lowered next).
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_base.glb`; `index.html` version → 0.7.209 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, hood and mantle off and on; no console errors. Not tested: real play, first person.
+- Rollback revision: `3cde95d` (main before this release).
+
 ## 2026-12-09 03:42 ET · Claude · GCA V1 v1.0.41: school, playground and the Hip Hugger
 
 - **Glitch City Elementary** is built on an empty lot near Foster Park: a two-storey brick school with its sign and a flag. Next to it is a fenced **playground** with swings, a slide, a merry-go-round, a see-saw and a sandbox.
