@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.37</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.38</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2021,7 +2021,9 @@ class Controller {
     }
 
     // ---- horizontal velocity
-    if (this.dodge) {
+    if (this.skateStep) {   // v1.0.38: riding a skateboard
+      this.skateStep(input, mx, mz, mag, dt);
+    } else if (this.dodge) {
       const d = this.dodge;
       d.t += dt;
       const u = Math.min(1, d.t / t.dodgeDuration);
@@ -2075,7 +2077,7 @@ class Controller {
     }
 
     // ---- facing
-    if (this.dodge) {
+    if (this.dodge || this.skateStep) {
       // locked to roll direction
     } else if (input.strafe) {
       this.facing = input.aimFacing;
@@ -33319,7 +33321,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.37';   // v1.0.37: replay and video clips
+const VERSION = '1.0.38';   // v1.0.38: skateboards (was 1.0.37: replay and video clips)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -42659,10 +42661,12 @@ function frameBody(now) {
       if (steps > 8) { acc = 0; break; }
       continue;
     }
+    const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : null;   // v1.0.38: skateboard tricks
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
-      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !lowHp && !!e.dodge,
+      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,
     }, SIM_DT);
+    if (skPre) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
     for (const ev of ctrl.events) handleEvent(ev);
@@ -46346,6 +46350,651 @@ const gcaReplay=(()=>{
   return {tick(){button();const b=document.getElementById('gca-replay-btn');if(b)b.hidden=!hud.started;tick();},open:openReplay,close,get isOpen(){return open;},get segs(){return segs;},T};
 })();
 window.gcaReplay=gcaReplay;
+// v1.0.38: the skateboard model from Downhill Delinquents (dd/src/render/EquipmentModels.js), ported as-is (drawn-in-code designs only).
+const ddBoard=(()=>{
+
+const SKATE_DIMS = {
+  length: 0.62,
+  width: 0.2,          // Get Downs proportions: ~1/3 as wide as long
+  thick: 0.012,
+  kickStart: 0.2,     // kicktails begin this far from center
+  kickRise: 0.042,    // nose/tail lift at the tips
+  concave: 0.004,     // edges higher than the center
+  wheelbase: 0.34,
+  wheelR: 0.028,
+  wheelW: 0.024,
+  wheelX: 0.08,       // wheel center offset from the board's centerline
+  truckH: 0.034,      // axle -> deck underside: keeps wheel tops 6 mm clear of the deck
+};
+const D = SKATE_DIMS;
+const deckBottomY = D.wheelR + D.truckH;           // underside of the deck at the trucks
+
+/**
+ * Board designs (unlockables from the design brief). Shared geometry, different materials.
+ *  classic  — "Classic Deck": wood ply, simple stripe
+ *  graffiti — "Graffiti Grinder": street-art splats on the bottom
+ *  neon     — "Neon Nightmare": dark deck with glowing edges + wheels
+ */
+const BOARD_DESIGNS = {
+  classic: { name: 'Classic Deck', bottom: 0xd9a066, graphic: 'stripe', accent: 0x7dff1f, ply: 0xe9c48a, wheel: 0xfff3d6, truck: 0xb9c0c9 },
+  graffiti: { name: 'Graffiti Grinder', bottom: 0xf2f2f2, graphic: 'graffiti', accent: 0xff4fb8, ply: 0xe9c48a, wheel: 0x29e0ff, truck: 0x2b2b2b },
+  neon: { name: 'Neon Nightmare', bottom: 0x15151c, graphic: 'neon', accent: 0x29e0ff, ply: 0x29e0ff, wheel: 0x7dff1f, truck: 0x2b2b2b, glow: true },
+  skull: { name: 'Lil Skull', bottom: 0x111216, graphic: 'skull', accent: 0xff4fb8, ply: 0xe9c48a, wheel: 0xf2f2ee, truck: 0x2b2b2b },
+  shepherd: { name: 'Good Boy', bottom: 0xffd23c, graphic: 'shepherd', accent: 0xc8873e, ply: 0xe9c48a, wheel: 0xff7a1a, truck: 0xb9c0c9 },
+  moonie: { name: 'Moonie', bottom: 0x7bd36a, graphic: 'moonie', accent: 0xf6a8b8, ply: 0xe9c48a, wheel: 0xf6a8b8, truck: 0xb9c0c9 },
+  donut: { name: 'Cop Donut', bottom: 0x29b6e8, graphic: 'donut', accent: 0xff7ab8, ply: 0xf0c27a, wheel: 0xff7ab8, truck: 0xb9c0c9 },
+  dizzy: { name: 'Dizzy', bottom: 0x2a0f4a, graphic: 'dizzy', accent: 0x7dff1f, ply: 0x8a4fff, wheel: 0x7dff1f, truck: 0x2b2b2b },
+  'getdowns-pink': { name: 'Get Downs — Pink', image: 'getdowns-pink.jpg', bottom: 0xffffff, ply: 0xff1f8f, wheel: 0xffe600, truck: 0x2b2b2b },
+  'getdowns-lime': { name: 'Get Downs — Lime', image: 'getdowns-lime.jpg', bottom: 0xffffff, ply: 0xff1f8f, wheel: 0xa8ff2a, truck: 0x2b2b2b },
+  'getdowns-blue': { name: 'Get Downs — Blue', image: 'getdowns-blue.jpg', bottom: 0xffffff, ply: 0xff1f8f, wheel: 0x2ad4ff, truck: 0x2b2b2b },
+  'pandamonium': { name: 'Panda-monium', image: 'pandamonium.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xa8e02a, truck: 0x2b2b2b },
+  'devil': { name: 'Horny Little Devil', image: 'devil.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xff7a1a, truck: 0x2b2b2b },
+  'grim': { name: 'Grim Shredder', image: 'grim.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0x8a4fff, truck: 0x2b2b2b },
+  'pizza': { name: 'Slice of Violence', image: 'pizza.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xffb21a, truck: 0x2b2b2b },
+  'royalflush': { name: 'Royal Flush', image: 'royalflush.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0x7dff1f, truck: 0x2b2b2b },
+  'moofo': { name: 'Moo-F-O', image: 'moofo.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xc8ff2a, truck: 0x2b2b2b },
+  'meltdown': { name: 'Total Meltdown', image: 'meltdown.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xff7a1a, truck: 0x2b2b2b },
+  'brainrot': { name: 'Brain Rot', image: 'brainrot.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0x29e0ff, truck: 0x2b2b2b },
+  'sharkbait': { name: 'Shark Bait', image: 'sharkbait.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0x2ad4ff, truck: 0x2b2b2b },
+  'ddlogo': { name: 'DD Crew', image: 'ddlogo.jpg', bottom: 0x0a0a0c, ply: 0x111216, wheel: 0xf2f2f2, truck: 0x2b2b2b },
+  'bone': { name: 'Bad to the Bone', image: 'bone.jpg', bottom: 0xffffff, ply: 0x111216, wheel: 0xe0343c, truck: 0x2b2b2b },
+};
+
+// --------------------------------------------------------------------------------------
+// Deck surface: a grid over (u along length, v across width), with rounded nose/tail,
+// kicktails and concave. top=true gives the upper surface, false the lower.
+/**
+ * Deck shapes (outline = half-width along the length; +z = nose).
+ *  popsicle — stadium shape like the Get Downs decks (default)
+ *  oldschool — late-80s: narrow rounded nose, wide body, broad square-ish tail, tail kick only
+ *  fishtail — 90s: pointy nose, wide tail with a swallow-tail notch
+ *  pintail — cruiser: pointed at both ends, flat
+ */
+const DECK_SHAPES = {
+  popsicle: { name: 'Popsicle', kicks: [1, 1] },
+  oldschool: { name: 'Old School', kicks: [0, 1] },
+  fishtail: { name: 'Fishtail', kicks: [0, 1] },
+  pintail: { name: 'Pintail', kicks: [0, 0] },
+  guitar: { name: 'Guitar', kicks: [1, 1] },   // the secret one
+};
+let SHAPE = 'popsicle'; // shape used by the geometry builders below (set per board)
+function deckHalfWidth(z) {
+  const L = D.length / 2, a = Math.abs(z), W = D.width / 2, u = z / L; // u: -1 tail .. +1 nose
+  switch (SHAPE) {
+    case 'oldschool': {
+      const w = u > 0 ? W * (1.0 - 0.25 * u) : W * (1.12 + 0.1 * u);           // wider toward the tail
+      const tip = u > 0 ? Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.62) / 0.38) ** 2)) : Math.sqrt(Math.max(0, 1 - Math.max(0, (-u - 0.86) / 0.14) ** 2));
+      return w * tip;
+    }
+    case 'fishtail': {
+      if (u > 0) return W * 0.95 * Math.sqrt(Math.max(0, 1 - u * u)) ** 0.8;  // pointy-round nose
+      return W * (1.08 + 0.12 * -u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (-u - 0.9) / 0.1) ** 2));
+    }
+    case 'pintail': return W * 1.05 * Math.max(0, 1 - u * u) ** 0.6;
+    case 'guitar': {   // big lower bout at the tail, waist, smaller upper bout, neck, rounded headstock at the nose
+      const lobe = (c, r, w) => w * Math.sqrt(Math.max(0, 1 - ((u - c) / r) ** 2));
+      let w = Math.max(lobe(-0.6, 0.4, 1.35 * W), lobe(0.0, 0.26, 0.95 * W));
+      if (u > -0.2) w = Math.max(w, 0.72 * W * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.8) / 0.2) ** 2)) * (u > 0.8 ? 0.85 : 1));
+      return w;
+    }
+    default: { const r = W, straight = L - r; return a <= straight ? r : Math.sqrt(Math.max(0, r * r - (a - straight) ** 2)); }
+  }
+}
+/** Fishtail notch: for the swallow tail, the middle of the very tail is cut away. */
+function notch() { return false; } // (swallow-tail cut-out left for a later art pass — it needs a matching edge wall)
+function deckTopY(x, z) {
+  const a = Math.abs(z);
+  const kk = DECK_SHAPES[SHAPE].kicks[z > 0 ? 0 : 1];
+  const k = kk && a > D.kickStart ? D.kickRise * ((a - D.kickStart) / (D.length / 2 - D.kickStart)) ** 2 : 0;
+  const c = D.concave * (x / (D.width / 2)) ** 2;
+  return deckBottomY + D.thick + k + c;
+}
+
+function deckSurface(which, inset = 1, lift = 0) {
+  const NU = 40, NV = 10;
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= NU; i++) {
+    const u = i / NU;
+    // cluster samples toward the tips so the rounded ends stay smooth
+    const s = Math.sin((u - 0.5) * Math.PI);
+    const z = s * (D.length / 2) * 0.999;
+    const hw = deckHalfWidth(z) * inset;
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV * 2 - 1;
+      const x = v * hw;
+      const top = deckTopY(x, z);
+      const y = which === 'top' ? top + lift : top - D.thick;
+      pos.push(x, y, z);
+      // absolute UVs over the deck's bounding box. The bottom is NOT mirrored: seen from underneath (the deck
+      // wall, a flipped board) +x is on the viewer's right, so the art and its lettering read the right way round.
+      const uu = 0.5 + x / D.width; // image fills the popsicle outline exactly
+      uv.push(uu, (s + 1) / 2);
+    }
+  }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+    const a = i * (NV + 1) + j, b = a + 1, c = a + NV + 1, d = c + 1;
+    const cx = (pos[a * 3] + pos[d * 3]) / 2, cz = (pos[a * 3 + 2] + pos[d * 3 + 2]) / 2;
+    if (notch(cx, cz)) continue;
+    if (which === 'top') idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); // CCW seen from outside
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The thin ply edge around the deck (closes the top and bottom surfaces). */
+function deckEdge() {
+  const NU = 80;
+  const pos = [], idx = [];
+  const ring = [];
+  for (let i = 0; i <= NU; i++) { const s = Math.sin((i / NU - 0.5) * Math.PI); ring.push([s * D.length / 2 * 0.999, 1]); }
+  for (let i = NU; i >= 0; i--) { const s = Math.sin((i / NU - 0.5) * Math.PI); ring.push([s * D.length / 2 * 0.999, -1]); }
+  for (const [z, sd] of ring) {
+    const x = sd * deckHalfWidth(z);
+    const top = deckTopY(x, z);
+    pos.push(x, top, z, x, top - D.thick, z);
+  }
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const a = i * 2, b = ((i + 1) % n) * 2;
+    idx.push(a, b, a + 1, b, b + 1, a + 1); // outward-facing
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const geoCache = {};
+
+// ---- Original deck art drawn in code ----
+/** Draw a label that shrinks to fit the deck width. */
+function fitText(x, text, cx, y, maxW, size, fill, stroke = null) {
+  x.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+  const w = x.measureText(text).width;
+  if (w > maxW) x.font = `900 ${Math.floor(size * maxW / w)}px "Arial Black", Impact, sans-serif`;
+  x.textAlign = 'center';
+  if (stroke) { x.strokeStyle = stroke; x.lineWidth = 5; x.strokeText(text, cx, y); }
+  x.fillStyle = fill; x.fillText(text, cx, y);
+}
+
+const DRAW = {
+  // Little skull with crossbones on a black deck with a pink pinstripe
+  skull(x, W, H) {
+    x.fillStyle = '#111216'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#ff4fb8'; x.lineWidth = 4; x.strokeRect(10, 10, W - 20, H - 20);
+    const cx = W / 2, cy = H / 2;
+    x.save(); x.translate(cx, cy);
+    x.strokeStyle = '#f2f2ee'; x.lineWidth = 10; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(-34, 30); x.lineTo(34, 70); x.moveTo(34, 30); x.lineTo(-34, 70); x.stroke();
+    x.fillStyle = '#f2f2ee';
+    x.beginPath(); x.ellipse(0, -6, 30, 28, 0, 0, Math.PI * 2); x.fill();
+    x.fillRect(-16, 14, 32, 20);
+    x.fillStyle = '#111216';
+    x.beginPath(); x.ellipse(-11, -6, 8, 9, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.ellipse(11, -6, 8, 9, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.moveTo(0, 6); x.lineTo(-4, 13); x.lineTo(4, 13); x.fill();
+    for (let i = -1; i <= 1; i++) x.fillRect(i * 8 - 1.5, 22, 3, 12);
+    x.restore();
+    fitText(x, 'DELINQUENT', cx, H - 40, W - 34, 22, '#ff4fb8');
+  },
+  // GOOD BOY: an anime-style German shepherd (thick outlines, glossy cel shading, big sparkly eyes) over a
+  // yellow/cyan ring burst, with a chunky lightning-bolt logo, like the Get Downs decks
+  shepherd(x, W, H) {
+    const cx = W / 2, cy = H * 0.37;
+    for (let i = 12; i >= 0; i--) { x.fillStyle = i % 2 ? '#2ad4ff' : '#ffe600'; x.beginPath(); x.ellipse(cx, cy + 20, 12 + i * 11, 18 + i * 22, 0, 0, 7); x.fill(); }
+    x.lineJoin = 'round'; x.lineCap = 'round';
+    const ink = '#17110f', tan = '#e09a45', tanDk = '#b86f26', blk = '#26201d', cream = '#fff0d0';
+    const stroke = (w = 4) => { x.lineWidth = w; x.strokeStyle = ink; x.stroke(); };
+    // frame
+    x.lineWidth = 6; x.strokeStyle = '#ff2b9a'; x.strokeRect(3, 3, W - 6, H - 6);
+    // chest + body under the head (sitting good boy), red collar with a gold bone tag
+    x.fillStyle = tan; x.beginPath(); x.moveTo(cx - 40, cy + 70); x.quadraticCurveTo(cx - 52, cy + 150, cx - 34, cy + 190); x.lineTo(cx + 34, cy + 190); x.quadraticCurveTo(cx + 52, cy + 150, cx + 40, cy + 70); x.closePath(); x.fill(); stroke();
+    x.fillStyle = blk; x.beginPath(); x.moveTo(cx - 30, cy + 80); x.quadraticCurveTo(cx - 44, cy + 130, cx - 28, cy + 176); x.lineTo(cx - 12, cy + 176); x.quadraticCurveTo(cx - 24, cy + 130, cx - 14, cy + 84); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(cx + 30, cy + 80); x.quadraticCurveTo(cx + 44, cy + 130, cx + 28, cy + 176); x.lineTo(cx + 12, cy + 176); x.quadraticCurveTo(cx + 24, cy + 130, cx + 14, cy + 84); x.closePath(); x.fill();
+    x.fillStyle = cream; x.beginPath(); x.ellipse(cx, cy + 128, 15, 44, 0, 0, 7); x.fill(); stroke(3);
+    // paws
+    for (const sd of [-1, 1]) { x.fillStyle = cream; x.beginPath(); x.ellipse(cx + sd * 20, cy + 192, 17, 11, 0, 0, 7); x.fill(); stroke(3.5); x.lineWidth = 2; x.beginPath(); x.moveTo(cx + sd * 20 - 5, cy + 196); x.lineTo(cx + sd * 20 - 5, cy + 202); x.moveTo(cx + sd * 20 + 5, cy + 196); x.lineTo(cx + sd * 20 + 5, cy + 202); x.stroke(); }
+    x.fillStyle = '#ff2b4a'; x.beginPath(); x.roundRect(cx - 34, cy + 60, 68, 14, 7); x.fill(); stroke(3.5);
+    x.fillStyle = '#ffd23c'; x.beginPath(); x.arc(cx, cy + 84, 8, 0, 7); x.fill(); stroke(3);
+    x.fillStyle = '#fff'; x.globalAlpha = 0.7; x.beginPath(); x.arc(cx - 2.5, cy + 81.5, 2.4, 0, 7); x.fill(); x.globalAlpha = 1;
+    // ears: big, upright, black rim, pink inside
+    for (const sd of [-1, 1]) {
+      x.fillStyle = blk; x.beginPath(); x.moveTo(cx + sd * 18, cy - 56); x.quadraticCurveTo(cx + sd * 56, cy - 70, cx + sd * 44, cy - 128); x.quadraticCurveTo(cx + sd * 22, cy - 104, cx + sd * 6, cy - 70); x.closePath(); x.fill(); stroke();
+      x.fillStyle = '#ff9bb8'; x.beginPath(); x.moveTo(cx + sd * 22, cy - 66); x.quadraticCurveTo(cx + sd * 42, cy - 80, cx + sd * 38, cy - 108); x.quadraticCurveTo(cx + sd * 26, cy - 92, cx + sd * 16, cy - 74); x.closePath(); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(cx + sd * 40, cy - 100, 3, 9, sd * 0.4, 0, 7); x.fill();
+    }
+    // head: wide tan face with fluffy cheek tufts
+    x.fillStyle = tan; x.beginPath(); x.moveTo(cx - 50, cy - 12);
+    x.quadraticCurveTo(cx - 54, cy - 60, cx, cy - 66); x.quadraticCurveTo(cx + 54, cy - 60, cx + 50, cy - 12);
+    x.lineTo(cx + 62, cy + 2); x.lineTo(cx + 50, cy + 8); x.lineTo(cx + 60, cy + 22); x.lineTo(cx + 44, cy + 26);
+    x.quadraticCurveTo(cx + 36, cy + 56, cx, cy + 58); x.quadraticCurveTo(cx - 36, cy + 56, cx - 44, cy + 26);
+    x.lineTo(cx - 60, cy + 22); x.lineTo(cx - 50, cy + 8); x.lineTo(cx - 62, cy + 2); x.closePath(); x.fill(); stroke(4.5);
+    // black saddle mask on the forehead
+    x.fillStyle = blk; x.beginPath(); x.moveTo(cx - 36, cy - 44); x.quadraticCurveTo(cx, cy - 76, cx + 36, cy - 44); x.quadraticCurveTo(cx + 12, cy - 30, cx, cy - 12); x.quadraticCurveTo(cx - 12, cy - 30, cx - 36, cy - 44); x.closePath(); x.fill();
+    // cel shade on the cheeks + glossy highlight on the brow
+    x.fillStyle = tanDk; x.beginPath(); x.ellipse(cx - 40, cy + 14, 8, 20, 0.2, 0, 7); x.fill(); x.beginPath(); x.ellipse(cx + 40, cy + 14, 8, 20, -0.2, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(cx - 18, cy - 46, 9, 4, -0.5, 0, 7); x.fill();
+    // muzzle
+    x.fillStyle = cream; x.beginPath(); x.ellipse(cx, cy + 28, 27, 25, 0, 0, 7); x.fill(); stroke(3.5);
+    // big anime eyes: white, huge brown iris, two glints, lashes
+    for (const sd of [-1, 1]) {
+      const ex = cx + sd * 25, ey = cy - 8;
+      x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex, ey, 14, 17, 0, 0, 7); x.fill(); stroke(3.5);
+      x.save(); x.beginPath(); x.ellipse(ex, ey, 14, 17, 0, 0, 7); x.clip();
+      const ig = x.createLinearGradient(0, ey - 16, 0, ey + 16); ig.addColorStop(0, '#3a1d0a'); ig.addColorStop(0.55, '#8a4a16'); ig.addColorStop(1, '#e8a84a');
+      x.fillStyle = ig; x.beginPath(); x.ellipse(ex + sd * -1, ey + 2, 10.5, 14, 0, 0, 7); x.fill();
+      x.fillStyle = '#0d0806'; x.beginPath(); x.ellipse(ex - sd, ey + 2, 5.5, 8, 0, 0, 7); x.fill();
+      x.restore();
+      x.fillStyle = '#fff'; x.beginPath(); x.ellipse(ex - 4, ey - 6, 4.6, 5.4, 0, 0, 7); x.fill(); x.beginPath(); x.arc(ex + 4, ey + 8, 2.2, 0, 7); x.fill();
+      x.strokeStyle = ink; x.lineWidth = 4.5; x.beginPath(); x.arc(ex, ey, 14.5, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
+      x.lineWidth = 3; x.beginPath(); x.moveTo(ex + sd * 13, ey - 11); x.lineTo(ex + sd * 20, ey - 15); x.stroke();
+      x.fillStyle = 'rgba(255,70,120,.55)'; x.beginPath(); x.ellipse(ex + sd * 5, cy + 16, 9, 5, 0, 0, 7); x.fill();   // blush
+    }
+    // glossy nose
+    x.fillStyle = ink; x.beginPath(); x.moveTo(cx - 12, cy + 12); x.quadraticCurveTo(cx, cy + 6, cx + 12, cy + 12); x.quadraticCurveTo(cx + 9, cy + 26, cx, cy + 27); x.quadraticCurveTo(cx - 9, cy + 26, cx - 12, cy + 12); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(cx - 4.5, cy + 13, 4.2, 2.2, -0.2, 0, 7); x.fill();
+    // open happy mouth + tongue
+    x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy + 27); x.lineTo(cx, cy + 33); x.stroke();
+    x.fillStyle = '#7a1630'; x.beginPath(); x.moveTo(cx - 15, cy + 33); x.quadraticCurveTo(cx, cy + 62, cx + 15, cy + 33); x.quadraticCurveTo(cx, cy + 40, cx - 15, cy + 33); x.fill(); stroke(3);
+    x.fillStyle = '#ff6a8a'; x.beginPath(); x.ellipse(cx, cy + 47, 7, 8, 0, 0, 7); x.fill(); x.lineWidth = 2; x.strokeStyle = '#a02850'; x.beginPath(); x.moveTo(cx, cy + 41); x.lineTo(cx, cy + 53); x.stroke();
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx - 13, cy + 34); x.lineTo(cx - 9, cy + 34); x.lineTo(cx - 11, cy + 41); x.fill(); x.beginPath(); x.moveTo(cx + 13, cy + 34); x.lineTo(cx + 9, cy + 34); x.lineTo(cx + 11, cy + 41); x.fill();
+    // sparkles + hearts
+    const spark = (sx, sy, r, col) => { x.fillStyle = col; x.beginPath(); x.moveTo(sx, sy - r); x.quadraticCurveTo(sx, sy, sx + r, sy); x.quadraticCurveTo(sx, sy, sx, sy + r); x.quadraticCurveTo(sx, sy, sx - r, sy); x.quadraticCurveTo(sx, sy, sx, sy - r); x.fill(); x.lineWidth = 1.5; x.strokeStyle = ink; x.stroke(); };
+    spark(18, 38, 10, '#fff'); spark(W - 20, 70, 8, '#fff'); spark(20, cy + 98, 7, '#ffe600'); spark(W - 18, cy + 120, 9, '#fff');
+    const heart = (hx, hy, r) => { x.fillStyle = '#ff2b6a'; x.beginPath(); x.moveTo(hx, hy + r); x.bezierCurveTo(hx - r * 1.6, hy - r * 0.3, hx - r * 0.5, hy - r * 1.3, hx, hy - r * 0.35); x.bezierCurveTo(hx + r * 0.5, hy - r * 1.3, hx + r * 1.6, hy - r * 0.3, hx, hy + r); x.fill(); x.lineWidth = 2; x.strokeStyle = ink; x.stroke(); };
+    heart(W - 22, cy - 30, 8); heart(24, cy + 44, 6);
+    // logo: chunky GOOD BOY + lightning bolt
+    x.save(); x.translate(cx, H - 56); x.rotate(-0.07);
+    fitText(x, 'GOOD BOY', 0, 0, W - 18, 34, '#ffe600', ink);
+    x.fillStyle = '#ff2b9a'; x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(-46, 12); x.lineTo(46, 12); x.lineTo(34, 18); x.lineTo(44, 18); x.lineTo(14, 36); x.lineTo(20, 22); x.lineTo(-46, 22); x.closePath(); x.fill(); x.stroke();
+    x.restore();
+  },
+  // DIZZY (NatAspin achievement): a hypnotic lime/purple spiral, swirly eyes, stars circling
+  dizzy(x, W, H) {
+    x.fillStyle = '#2a0f4a'; x.fillRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    x.save(); x.translate(cx, cy); x.scale(1, 1.6);
+    for (let k = 0; k < 2; k++) {               // two interleaved spiral arms
+      x.beginPath();
+      for (let t = 0; t < 26; t += 0.05) { const r = t * 2.6, a = t + k * Math.PI; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      x.lineWidth = 9; x.strokeStyle = k ? '#7dff1f' : '#b47cff'; x.stroke();
+    }
+    x.restore();
+    // swirly-eyed face in the middle
+    x.fillStyle = '#fff'; x.strokeStyle = '#111'; x.lineWidth = 3;
+    for (const ex of [-22, 22]) {
+      x.beginPath(); x.arc(cx + ex, cy - 10, 17, 0, 7); x.fill(); x.stroke();
+      x.beginPath(); for (let t = 0; t < 14; t += 0.2) x.lineTo(cx + ex + Math.cos(t) * t * 1.1, cy - 10 + Math.sin(t) * t * 1.1); x.stroke();
+    }
+    x.beginPath(); x.moveTo(cx - 20, cy + 22); for (let i = 0; i <= 8; i++) x.lineTo(cx - 20 + i * 5, cy + 22 + (i % 2 ? 6 : -2)); x.stroke();   // woozy wavy mouth
+    // stars orbiting
+    const star = (sx, sy, r) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.closePath(); x.fill(); x.stroke(); };
+    x.fillStyle = '#ffd23c'; x.lineWidth = 2;
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; star(cx + Math.cos(a) * 46, cy - 70 + Math.sin(a) * 16, 9); }
+    fitText(x, 'NATASPIN', cx, H - 44, W - 20, 24, '#7dff1f', '#111216');
+  },
+  // Moonie the cow (from Moonie's Fun Farm) on a green field deck
+  /** COP DONUT (earned: bust 10 skaters as a cop): a big pink-frosted sprinkle donut with a cop badge. */
+  donut(x, W, H) {
+    const cx = W / 2, cy = H * 0.5, R = W * 0.44;
+    // dough
+    x.fillStyle = '#d9954a'; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+    x.fillStyle = '#f0c27a'; x.beginPath(); x.arc(cx, cy - 3, R * 0.96, 0, 7); x.fill();
+    // wavy pink frosting
+    x.fillStyle = '#ff7ab8'; x.beginPath();
+    for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, r = R * (0.84 + 0.06 * Math.sin(i * 1.7) + 0.04 * Math.sin(i * 4.1)); const px = cx + Math.cos(a) * r, py = cy - 4 + Math.sin(a) * r; i ? x.lineTo(px, py) : x.moveTo(px, py); }
+    x.fill();
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.ellipse(cx - R * 0.35, cy - R * 0.45, R * 0.28, R * 0.1, -0.6, 0, 7); x.fill();
+    // sprinkles
+    const cols = ['#ffffff', '#7dff1f', '#29e0ff', '#ffd23c', '#8a4fff', '#ff3b3b'];
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.39996, r = R * (0.42 + 0.38 * ((i * 0.618) % 1)), px = cx + Math.cos(a) * r, py = cy - 4 + Math.sin(a) * r;
+      x.save(); x.translate(px, py); x.rotate(i * 1.3); x.fillStyle = cols[i % cols.length]; x.fillRect(-5, -1.6, 10, 3.2); x.restore();
+    }
+    // the hole
+    x.fillStyle = '#29b6e8'; x.beginPath(); x.arc(cx, cy, R * 0.3, 0, 7); x.fill();
+    x.strokeStyle = '#c87d3a'; x.lineWidth = 4; x.stroke();
+    // badge + lettering
+    x.fillStyle = '#ffd23c'; x.strokeStyle = '#111216'; x.lineWidth = 3;
+    x.beginPath(); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 14 : 24; x.lineTo(cx + Math.cos(a) * r, H * 0.17 + Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke();
+    x.font = '900 26px Arial Black, sans-serif'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = '#111216'; x.fillStyle = '#fff';
+    x.strokeText('BUSTED', cx, H * 0.86); x.fillText('BUSTED', cx, H * 0.86);
+  },
+  moonie(x, W, H) {
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9be86a'); g.addColorStop(1, '#4fbf3a');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 ? '#ff9fd0' : '#fff6a0'; x.beginPath(); x.arc((i * 37) % W, (i * 71) % H, 4, 0, 7); x.fill(); }
+    const cx = W / 2, cy = H / 2 + 10;
+    x.save(); x.translate(cx, cy);
+    const white = '#fbf6ec', brown = '#7a4a2a', pink = '#f6a8b8', ink = '#1a1412';
+    x.lineWidth = 3; x.strokeStyle = ink;
+    // legs + hooves
+    for (const lx of [-22, -8, 8, 22]) { x.fillStyle = white; x.fillRect(lx - 6, 52, 12, 26); x.strokeRect(lx - 6, 52, 12, 26); x.fillStyle = brown; x.fillRect(lx - 6, 72, 12, 8); }
+    // body
+    x.fillStyle = white; x.beginPath(); x.ellipse(0, 40, 36, 28, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.fillStyle = brown; x.beginPath(); x.ellipse(-16, 34, 11, 9, 0.4, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(18, 46, 9, 8, 0, 0, Math.PI * 2); x.fill();
+    // big head
+    x.fillStyle = '#e8c08a'; x.beginPath(); x.moveTo(-28, -62); x.lineTo(-36, -76); x.lineTo(-20, -66); x.fill(); x.beginPath(); x.moveTo(28, -62); x.lineTo(36, -76); x.lineTo(20, -66); x.fill(); // horns
+    x.fillStyle = white; x.beginPath(); x.ellipse(-40, -40, 12, 8, -0.5, 0, Math.PI * 2); x.fill(); x.stroke(); x.beginPath(); x.ellipse(40, -40, 12, 8, 0.5, 0, Math.PI * 2); x.fill(); x.stroke(); // ears
+    x.fillStyle = white; x.beginPath(); x.ellipse(0, -30, 38, 36, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.fillStyle = brown; x.beginPath(); x.ellipse(15, -42, 16, 14, 0.3, 0, Math.PI * 2); x.fill(); // eye patch
+    x.fillStyle = ink; x.beginPath(); x.ellipse(-13, -36, 5, 8, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(13, -36, 5, 8, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = pink; x.beginPath(); x.ellipse(0, -10, 22, 13, 0, 0, Math.PI * 2); x.fill(); x.stroke(); // snout
+    x.fillStyle = ink; x.beginPath(); x.ellipse(-8, -10, 3, 4, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(8, -10, 3, 4, 0, 0, Math.PI * 2); x.fill();
+    x.restore();
+    fitText(x, 'MOONIE', cx, 58, W - 30, 26, '#fff', '#1a1412');
+  },
+};
+const sharedGeo = (key, make) => geoCache[key] || (geoCache[key] = make());
+
+/** Top-down outline of a deck shape for menu previews: [[x, z], …] with x in -1..1 (of the popsicle's
+ *  half width) and z in -1 (tail) .. 1 (nose). */
+function deckOutline(shape = 'popsicle', n = 48) {
+  const keep = SHAPE; SHAPE = DECK_SHAPES[shape] ? shape : 'popsicle';
+  const L = D.length / 2, W = D.width / 2, right = [], left = [];
+  for (let i = 0; i <= n; i++) {
+    const s = Math.sin((i / n - 0.5) * Math.PI), z = s * L * 0.999, hw = deckHalfWidth(z) / W;
+    right.push([hw, z / L]); left.unshift([-hw, z / L]);
+  }
+  SHAPE = keep;
+  return right.concat(left);
+}
+/** The deck graphic as an image URL (for menu previews). */
+const artUrlCache = {};
+function deckArtURL(designId, assetUrl) {
+  if (artUrlCache[designId]) return artUrlCache[designId];
+  const B = BOARD_DESIGNS[designId] || BOARD_DESIGNS.classic;
+  let url = '';
+  if (B.image) url = assetUrl ? assetUrl('decks/' + B.image) : `./decks/${B.image}`;
+  else { try { url = graphicTexture(B).image.toDataURL?.('image/png') || ''; } catch { url = ''; } }
+  return (artUrlCache[designId] = url);
+}
+
+const imgCache = {};
+function deckArtTexture(design) {
+  if (design.image) {
+    if (!imgCache[design.image]) {
+      const t = new THREE.TextureLoader().load(((window.__DD_ASSETS || {})['decks/' + design.image] || `./decks/${design.image}`));
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      imgCache[design.image] = t;
+    }
+    return imgCache[design.image];
+  }
+  return graphicTexture(design);
+}
+
+/** Canvas deck graphics (128 x 384, nose at the top). */
+function graphicTexture(design) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 384;
+  const x = c.getContext('2d');
+  x.scale(2, 1.5); // the older 64x256 drawings below scale up to fill the canvas
+  const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+  x.fillStyle = hex(design.bottom); x.fillRect(0, 0, 64, 256);
+  if (design.graphic === 'skull' || design.graphic === 'shepherd' || design.graphic === 'moonie' || design.graphic === 'dizzy' || design.graphic === 'donut') {
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    DRAW[design.graphic](x, 128, 384, design);
+  }
+  if (design.graphic === 'stripe') {
+    x.fillStyle = hex(design.accent); x.fillRect(24, 0, 16, 256);
+    x.fillStyle = '#111216'; x.fillRect(20, 0, 4, 256); x.fillRect(40, 0, 4, 256);
+  } else if (design.graphic === 'graffiti') {
+    const cols = [design.accent, 0x7dff1f, 0xffc93c, 0x29e0ff, 0x111216];
+    for (let i = 0; i < 26; i++) {
+      x.fillStyle = hex(cols[i % cols.length]);
+      x.beginPath(); x.ellipse(8 + ((i * 37) % 48), 10 + ((i * 53) % 236), 6 + (i % 4) * 3, 4 + (i % 3) * 4, i, 0, Math.PI * 2); x.fill();
+    }
+  } else if (design.graphic === 'neon') {
+    x.strokeStyle = hex(design.accent); x.lineWidth = 4;
+    for (let y = 20; y < 256; y += 36) { x.beginPath(); x.moveTo(6, y); x.lineTo(32, y + 14); x.lineTo(58, y); x.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// --------------------------------------------------------------------------------------
+class SkateboardModel {
+  constructor({ design = 'classic', deck: deckColor = null, shape = 'popsicle', wheels = null } = {}) {
+    SHAPE = DECK_SHAPES[shape] ? shape : 'popsicle';
+    this.shape = SHAPE;
+    const B = { ...(BOARD_DESIGNS[design] || BOARD_DESIGNS.classic) };
+    if (deckColor !== null) B.bottom = deckColor;
+    if (wheels?.color != null) { B.wheel = wheels.color; B.wheelGlow = !!wheels.glow; B.wheelMetal = !!wheels.metal; }   // unlocked wheel colour
+    this.id = 'skateboard';
+    this.design = B;
+    this.group = new THREE.Group();
+    this.group.name = 'Skateboard';
+    this.deckHeight = deckTopY(0, 0);
+    this.attach = {
+      frontFoot: new THREE.Vector3(0, this.deckHeight, D.wheelbase / 2 - 0.01),
+      backFoot: new THREE.Vector3(0, this.deckHeight, -D.wheelbase / 2 + 0.01),
+    };
+
+    // Trick pivot at the deck center; all parts hang off it
+    const pivotY = deckBottomY + D.thick / 2;
+    this.trick = new THREE.Group();
+    this.trick.position.y = pivotY;
+    this.pivotY = pivotY;
+    this.group.add(this.trick);
+    const parts = new THREE.Group();
+    parts.position.y = -pivotY;
+    this.trick.add(parts);
+
+    const grip = new THREE.MeshStandardMaterial({ color: 0x1d1d22, roughness: 0.95 });
+    const bottomMat = new THREE.MeshStandardMaterial({ map: deckArtTexture(B), roughness: 0.55 });
+    const plyMat = new THREE.MeshStandardMaterial({ color: B.ply, roughness: 0.6, ...(B.glow ? { emissive: B.ply, emissiveIntensity: 0.9 } : {}) });
+    const truckMat = new THREE.MeshStandardMaterial({ color: B.truck, roughness: 0.35, metalness: 0.7 });
+    const wheelGlow = B.wheelGlow ?? B.glow;
+    const wheelMat = new THREE.MeshStandardMaterial({ color: B.wheel, roughness: B.wheelMetal ? 0.25 : 0.45, metalness: B.wheelMetal ? 0.8 : 0, side: THREE.DoubleSide, ...(wheelGlow ? { emissive: B.wheel, emissiveIntensity: B.wheelGlow ? 1.1 : 0.5 } : {}) });
+    const hubMat = new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.3, metalness: 0.8 });
+
+    // Deck = grip tape (top) + graphic (bottom) + ply edge
+    parts.add(
+      new THREE.Mesh(sharedGeo('deckTop-' + SHAPE, () => deckSurface('top', 1)), grip),
+      new THREE.Mesh(sharedGeo('deckBottom-' + SHAPE, () => deckSurface('bottom')), bottomMat),
+      new THREE.Mesh(sharedGeo('deckEdge-' + SHAPE, deckEdge), plyMat),
+    );
+
+    // Trucks: baseplate bolted to the deck, hanger, axle; wheels with hubs on the axle ends
+    this.wheels = [];
+    const baseG = sharedGeo('base', () => new THREE.BoxGeometry(0.05, 0.007, 0.065));
+    const hangerG = sharedGeo('hanger', () => { const g = new THREE.CylinderGeometry(0.011, 0.013, 0.12, 12); g.rotateZ(Math.PI / 2); return g; });
+    const hangerTop = D.wheelR + 0.004 + 0.012;
+    const neckH = deckBottomY - 0.007 - hangerTop + 0.002; // kingpin/bushing column up to the baseplate
+    const neckG = sharedGeo('neck', () => new THREE.CylinderGeometry(0.011, 0.015, neckH, 10));
+    const axleG = sharedGeo('axle', () => { const g = new THREE.CylinderGeometry(0.004, 0.004, (D.wheelX + D.wheelW / 2) * 2 + 0.006, 8); g.rotateZ(Math.PI / 2); return g; });
+    const wheelG = sharedGeo('wheel', () => {
+      // rounded urethane wheel: lathe profile (soft edges, toy look)
+      const r = D.wheelR, w = D.wheelW / 2, e = 0.006;
+      const pts = [[0.006, -w], [r - e, -w], [r - e * 0.3, -w + e * 0.3], [r, -w + e], [r, w - e], [r - e * 0.3, w - e * 0.3], [r - e, w], [0.006, w]]
+        .map(([a, b]) => new THREE.Vector2(a, b));
+      const g = new THREE.LatheGeometry(pts, 20);
+      g.rotateZ(Math.PI / 2);
+      return g;
+    });
+    const hubG = sharedGeo('hub', () => { const g = new THREE.CylinderGeometry(0.011, 0.011, D.wheelW + 0.002, 12); g.rotateZ(Math.PI / 2); return g; });
+    for (const z of [D.wheelbase / 2, -D.wheelbase / 2]) {
+      const base = new THREE.Mesh(baseG, truckMat);
+      base.position.set(0, deckBottomY - 0.0035, z);
+      const neck = new THREE.Mesh(neckG, truckMat);
+      neck.position.set(0, hangerTop - 0.001 + neckH / 2, z);
+      const hanger = new THREE.Mesh(hangerG, truckMat);
+      hanger.position.set(0, D.wheelR + 0.004, z);
+      const axle = new THREE.Mesh(axleG, truckMat);
+      axle.position.set(0, D.wheelR, z);
+      parts.add(base, neck, hanger, axle);
+      for (const x of [D.wheelX, -D.wheelX]) {
+        const w = new THREE.Group();
+        w.position.set(x, D.wheelR, z);
+        w.add(new THREE.Mesh(wheelG, wheelMat), new THREE.Mesh(hubG, hubMat));
+        parts.add(w);
+        this.wheels.push(w);
+      }
+    }
+    this.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  }
+
+  update(dt, speed) {
+    const spin = (speed / D.wheelR) * dt;
+    for (const w of this.wheels) w.rotation.x += spin;
+  }
+}
+return {SkateboardModel,BOARD_DESIGNS,SKATE_DIMS};
+})();
+// v1.0.38 (owner: "skateboards from Downhill Delinquents"): Y (or the 🛹 button) drops your Downhill Delinquents board
+// and you ride it round the city. Hold forward to kick-push (run key = push harder), steer with the stick, pull back to
+// brake. Jump = ollie; in the air jump again = kickflip (steer left while you do it = heelflip), dodge = pop shove-it, and
+// steering spins you (180 / 360 / 540). Land with the board caught and straight or you bail. Hit a wall fast and you bail.
+const gcaSkate=(()=>{
+  const SC=1.9, DESIGNS=['classic','graffiti','neon','skull','shepherd','donut','dizzy'];
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+  const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1}};
+  const S={on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
+  const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
+  function build(){
+    const d=settings.data.gcaBoard||'classic';
+    if(S.grp&&S.design===d)return;
+    if(S.grp){scene.remove(S.grp);}
+    S.grp=new THREE.Group();S.grp.name='GCA skateboard';
+    S.model=new ddBoard.SkateboardModel({design:d});S.model.group.scale.setScalar(SC);
+    S.grp.add(S.model.group);S.grp.visible=false;scene.add(S.grp);S.design=d;
+  }
+  function blocked(){
+    if(vehicles.driving)return 'Get out of the car first';
+    if(health.dead)return 'Not right now';
+    if(typeof gcaJail!=='undefined'&&gcaJail.inside)return 'No skateboards in jail';
+    if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
+    if(state.flying)return 'Land first';
+    return null;
+  }
+  function on(){
+    const why=blocked();if(why){hud.toast(why,1.2);return;}
+    build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
+    ctrl.skateStep=step;S.grp.visible=true;
+    if(!settings.data.gcaSkateHelp){settings.data.gcaSkateHelp=1;try{settings.save();}catch(_){}hud.toast('Skateboard: hold forward to push, Shift to push harder, back to brake. Jump = ollie, jump again in the air = kickflip, Q = shove-it',6);}
+    else hud.toast('🛹 Skating',.9);
+  }
+  function off(msg){
+    S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;if(S.grp)S.grp.visible=false;
+    if(msg)hud.toast(msg,1);
+  }
+  function toggle(){S.on?off('Board away'):on();}
+  function cycleDesign(){const i=DESIGNS.indexOf(settings.data.gcaBoard||'classic');settings.data.gcaBoard=DESIGNS[(i+1)%DESIGNS.length];try{settings.save();}catch(_){}build();if(S.on)S.grp.visible=true;hud.toast('Board: '+ddBoard.BOARD_DESIGNS[settings.data.gcaBoard].name,1.2);}
+  // runs inside Controller.step in place of walking
+  function step(input,mx,mz,mag,dt){
+    const c=ctrl;
+    if(c.grounded){
+      const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
+      S.braking=false;S.pushing=false;
+      if(mag>.1&&along<-.55&&S.speed>.3){S.speed=Math.max(0,S.speed-9*dt);S.braking=true;}
+      else if(mag>.1){
+        const d=wrap(Math.atan2(mx,mz)-c.facing),rate=S.speed<1.2?5:2.6-Math.min(1.2,S.speed*.08);
+        c.facing=wrap(c.facing+cl(d*5*dt,-rate*dt,rate*dt));
+        if(along>.25){const hard=input.gait==='sprint',top=hard?11.5:8;if(S.speed<top)S.speed=Math.min(top,S.speed+(hard?4.4:2.9)*dt*along);S.pushing=true;}
+      }
+      S.speed=Math.max(0,S.speed-(.16+.0035*S.speed*S.speed)*dt);
+      S.dir=c.facing;
+    }else if(mag>.1){   // air: steering spins you
+      const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*7*dt,-8*dt,8*dt);c.facing=wrap(c.facing+turn);S.spin+=turn;
+    }
+    c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;
+  }
+  // before each controller step: tricks from this frame's button edges
+  function pre(e,wx,wz){
+    if(!S.on)return {dodge:false};
+    if(!ctrl.grounded&&S.air&&!S.trick&&S.airT>.03){
+      let k=null;
+      if(e.jump){const side=-wx*Math.cos(ctrl.facing)+wz*Math.sin(ctrl.facing);k=side< -.3?'heelflip':'kickflip';}
+      else if(e.dodge)k='shove';
+      if(k){S.trick={k,t:0};flick();}
+    }
+    return {dodge:false};
+  }
+  function bail(msg){
+    off(null);S.lastBail=performance.now();
+    const now=performance.now()/1000;health.stunUntil=Math.max(health.stunUntil||0,now+1.3);
+    try{hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}
+    ctrl.vel.x*=.3;ctrl.vel.z*=.3;
+    hud.toast('BAIL! '+(msg||''),1.6);thud();
+  }
+  function land(){
+    if(S.trick){if(S.trick.t/TR[S.trick.k].dur<.75){bail('Landed mid-flip');return;}S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}   // nearly caught: sketchy but counts
+    const off_=Math.abs(wrap(ctrl.facing-S.dir));
+    if(off_>.9&&off_<Math.PI-.9){bail('Landed sideways');return;}
+    if(off_>=Math.PI-.9){S.speed*=.85;}   // landed fakie: roll on the way you were going
+    ctrl.facing=off_>=Math.PI-.9?wrap(S.dir):ctrl.facing;S.dir=ctrl.facing;
+    const names=[];let pts=0;
+    if(S.pop&&S.airT>.3){names.push('Ollie');pts+=25;}
+    for(const k of S.done){names.push(TR[k].name);pts+=TR[k].pts;}
+    const sp=Math.abs(S.spin)*180/Math.PI;
+    if(sp>=500){names.push('540');pts+=250;}else if(sp>=320){names.push('360');pts+=150;}else if(sp>=150){names.push('180');pts+=75;}
+    if(pts){
+      if(S.done.length>1)pts=Math.round(pts*(1+.25*(S.done.length-1)));
+      const best=settings.data.gcaSkateBest||0;
+      hud.toast(names.join(' + ')+'  ·  '+pts+(pts>best?'  NEW BEST!':''),1.8);
+      if(pts>best){settings.data.gcaSkateBest=pts;try{settings.save();}catch(_){}}
+    }
+    S.pop=0;S.done=[];S.spin=0;S.airT=0;
+  }
+  // after each controller step
+  function post(p,dt){
+    if(!S.on)return;
+    for(const ev of ctrl.events)if(ev.type==='jump'){ctrl.vel.y*=1.3;ctrl.jumping=false;S.pop=1;pop();}
+    const moved=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z),exp=S.speed*dt;
+    if(ctrl.grounded&&exp>1e-4){
+      if(S.speed>5.5&&moved<exp*.35){bail('Slammed into a wall');return;}
+      if(moved<exp*.8)S.speed=Math.max(0,moved/dt);
+    }
+    if(!ctrl.grounded&&!S.air){S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;}
+    if(S.air){
+      S.airT+=dt;
+      if(S.trick){const d=TR[S.trick.k];S.trick.t+=dt;const u=Math.min(1,S.trick.t/d.dur),ez=u<.5?2*u*u:1-2*(1-u)*(1-u);
+        S.flip=(d.flip||0)*ez*Math.PI*2;S.shove=(d.shove||0)*ez*Math.PI;
+        if(u>=1){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}}
+      if(ctrl.grounded){S.air=false;land();}
+    }
+    if(ctrl.wadeDepth>.25||ctrl.medium)bail('Into the water');
+  }
+  // sounds (WebAudio, made here)
+  function ac(){return sfx&&sfx.ctx;}
+  function rollSound(){
+    const C=ac();if(!C||S.snd)return S.snd;
+    const n=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=n.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.96+(Math.random()*2-1)*.04;d[i]=b*3+(Math.random()*2-1)*.05*(i%1200<40?1:0);}
+    const src=C.createBufferSource();src.buffer=n;src.loop=true;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.value=900;const g=C.createGain();g.gain.value=0;
+    src.connect(f);f.connect(g);g.connect(C.destination);src.start();S.snd={g,f};return S.snd;
+  }
+  function blip(freq,len,vol,type){const C=ac();if(!C)return;const o=C.createOscillator(),g=C.createGain();o.type=type||'square';o.frequency.setValueAtTime(freq,C.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.4,C.currentTime+len);g.gain.setValueAtTime(vol,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+len+.02);}
+  const pop=()=>blip(420,.07,.12),flick=()=>blip(900,.09,.05,'triangle'),thud=()=>blip(120,.25,.25,'sine');
+  let wasGround=true;
+  // each frame: place the board under the rider
+  function frame(dt,vis,facing){
+    if(S.on&&blocked()&&!vehicles.driving)off(null);
+    if(S.on&&vehicles.driving)off(null);
+    const snd=S.snd||(S.on?rollSound():null);
+    if(snd){const C=ac();const v=S.on&&ctrl.grounded?Math.min(.22,S.speed*.022):0;snd.g.gain.setTargetAtTime(v,C.currentTime,.05);snd.f.frequency.setTargetAtTime(500+S.speed*90,C.currentTime,.1);}
+    if(S.on&&ctrl.grounded&&!wasGround&&!S.air)blip(160,.12,.15,'sine');
+    wasGround=ctrl.grounded;
+    if(!S.on||!S.grp)return;
+    S.grp.position.set(vis.x,vis.y+.02,vis.z);S.grp.rotation.set(0,facing,0);
+    const m=S.model;m.trick.rotation.set(S.air&&S.pop&&S.airT<.25?-.35*(1-S.airT/.25):0,S.shove,S.flip);
+    m.update(dt,S.speed/SC);
+  }
+  // the 🛹 button
+  function button(){if(document.getElementById('gca-skate-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-skate-btn';b.textContent='🛹';b.title='Skateboard (Y) · right-click: change board';
+    b.style.cssText='position:fixed;right:10px;top:calc(50% + 48px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
+    b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();cycleDesign();};document.body.append(b);}
+  window.addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!hud.started||(typeof menu!=='undefined'&&menu.open))return;
+    if(e.code==='KeyY'){e.preventDefault();e.shiftKey?cycleDesign():toggle();}});
+  function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;}
+  return {toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
+})();
+window.gcaSkate=gcaSkate;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -46787,11 +47436,12 @@ function renderFrame(dt) {
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
-  const speed = chatting ? 0 : ctrl.horizSpeed;
+  const skating = gcaSkate.on;   // v1.0.38: stand sideways on the board
+  const speed = chatting || skating ? 0 : ctrl.horizSpeed;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
-    x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
-    grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
+    x: vis.x, y: vis.y + (skating ? gcaSkate.deckH() : 0), z: vis.z, facing: skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating ? 0 : ctrl.vel.x, vz: chatting || skating ? 0 : ctrl.vel.z, vy: chatting || skating ? 0 : ctrl.vel.y,
+    grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
@@ -46811,6 +47461,7 @@ function renderFrame(dt) {
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
   try{gcaReplay.tick();}catch(e){console.warn('GCA replay:',e);}   // v1.0.37
+  try{gcaSkate.tick();gcaSkate.frame(dt,vis,facing);}catch(e){console.warn('GCA skate:',e);}   // v1.0.38
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30

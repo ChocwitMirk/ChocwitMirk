@@ -1,3 +1,15 @@
+## 2026-12-09 03:10 ET · Claude · GCA V1 v1.0.38: skateboards from Downhill Delinquents
+
+- Press **Y** or the 🛹 button on the right edge to drop your skateboard and ride it round the city. Press Y again to put it away. Shift+Y, or right-clicking the 🛹 button, changes the board's design. There are 7 designs from Downhill Delinquents: Classic, Graffiti, Neon, Lil Skull, Good Boy, Cop Donut and Dizzy.
+- The board is the Downhill Delinquents skateboard model, ported from its source: the same deck shape, trucks, spinning wheels and deck art, sized up for GCA's characters.
+- Hold forward to kick-push. Hold run to push harder, up to about 11 m/s. Steer with the stick, and pull back to brake. You coast when you let go.
+- Jump does an ollie. In the air, jump again for a **kickflip**, or steer left while you press it for a **heelflip**. Dodge (Q) does a **pop shove-it**. Steering in the air spins you for a 180, 360 or 540.
+- Land with the board caught and straight, or forwards or backwards, and you score: Ollie 25, Kickflip or Heelflip 100, Shove-It 75, 180 75, 360 150, 540 250, with a bonus for doing more than one trick in a jump. Your best score is saved.
+- You **bail** if you land in the middle of a flip, land sideways, or hit a wall fast. You're knocked down for a moment and the board goes away until you press Y again. Riding into deep water also ends the ride.
+- Rolling, pop, flick and landing sounds are made in the game.
+- Tested headless with these website files served locally: pushing to top speed, braking, an ollie kickflip landing for 125, a sideways landing bail, and the rider standing sideways on the board. No console errors. Not tested: real play at full frame rate, phones, controllers.
+- Rollback revision: `858da3c`
+
 ## 2026-12-09 03:10 ET — Claude (outfit refit) — Looting Legends v0.7.207: Evil Ranger base at the original model's shape
 
 - The Evil Ranger base (worn on the Paladin in the evil style) is the owner's evilrangeraddon1 at one even scale: the long dark coat with red trim, belt, front emblem and pointed hem, small boots. Sleeve-cuff points that had leg weights (thin spikes in the jump) are fixed. Owner-approved ("looks good").
