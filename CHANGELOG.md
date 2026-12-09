@@ -1,3 +1,10 @@
+## 2026-12-09 03:10 ET — Claude (outfit refit) — Looting Legends v0.7.207: Evil Ranger base at the original model's shape
+
+- The Evil Ranger base (worn on the Paladin in the evil style) is the owner's evilrangeraddon1 at one even scale: the long dark coat with red trim, belt, front emblem and pointed hem, small boots. Sleeve-cuff points that had leg weights (thin spikes in the jump) are fixed. Owner-approved ("looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/evilranger_base.glb`; `index.html` version → 0.7.207 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, hood and cloak off and on; no console errors. Not tested: real play, first person.
+- Rollback revision: `539cb9e` (main before this release).
+
 ## 2026-12-09 02:55 ET — Claude (outfit refit) — Looting Legends v0.7.206: Evil Sorcerer hat and mantle refit
 
 - Evil Sorcerer hat: reshaped to match the good Sorcerer hat. The drooping hood is opened out into a thick, sloped brim about as wide as the good hat's, and the crown is about the same height. The hat sits down to just above the eyes and leans back a little. It keeps the owner's red and black design with the silver band and curled tip, and the brim edge is smooth all round. Owner-approved ("looks good").
