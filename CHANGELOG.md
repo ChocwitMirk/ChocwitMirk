@@ -1,3 +1,11 @@
+## 2026-12-09 11:05 ET · Claude · GCA V1 v1.0.46: speedboats and water skiing at Kokomo Beach
+
+- **Speedboat ($40):** it's moored by the dock at Kokomo Beach. It's bigger and heavier than a jet ski: slower to turn, top speed about 25 m/s, and it hops waves when you hit them fast. E near the dock or the beach gets you off, and it waits where you left it.
+- **Water skiing ($20 a run):** at the "Water Ski" sign halfway down the dock. A driver in an orange tow boat pulls you round a loop in the channel on a rope. Steer left and right to swing out wide and cut back across the wake (+$2 a crossing). Press Jump while you're on the wake for air (+$8). A run is two laps, about a minute and a half, and pays out at the end. Hit a pier or the shore and you wipe out. E lets go of the rope. Either way you end up back on the dock.
+- Other players see your speedboat, or you on skis behind the tow boat.
+- Getting off a boat now looks farther for dry land, up to 14 m, because the boat's nose stops it a few metres from the beach.
+- Tested headless with these website files served locally: renting the speedboat, driving out, coming back and stepping off onto the sand all worked. So did a full ski run (steering across the wake, a jump, both laps, paid and back on the dock). No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `bddf099`
 ## 2026-12-09 10:42 ET · Claude · GCA V1 v1.0.45: multiplayer with cars, boards, jet skis, balls and gunshots
 
 - **Multiplayer is easy to find:** a new 👥 button on the right opens Menu → Multiplayer. One player presses Host and reads out the room code, and friends type it in and press Join. While you're in a game, the button shows how many people are playing. The page's text now describes GCA instead of Looting Legends.
