@@ -1,3 +1,10 @@
+## 2026-12-09 04:05 ET — Claude (outfit refit) — Looting Legends v0.7.210: Evil Druid wolf hood a little lower on the face
+
+- The Evil Druid's wolf hood sits 0.07 lower on the head (the upper jaw now frames the forehead; the eyes still show). The fur at the shoulders and back stays where it was. Owner-approved ("Lowered a little").
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_hood.glb`; `index.html` version → 0.7.210 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check (no neck or back of the head shows; the same face edge as before in Left Jab from behind); no console errors. Not tested: real play, first person.
+- Rollback revision: `a18e019` (main before this release).
+
 ## 2026-12-09 03:55 ET — Claude (outfit refit) — Looting Legends v0.7.209: Evil Druid base at the original model's shape
 
 - The Evil Druid base is the owner's EvilDruidAddon1 at one even scale: the layered leaf skirt, gold buckle, red rune front and back, small boots. Neck, upper chest and upper arms are hidden under the tunic so no skin shows through. Owner-approved ("other than that it looks good"; the wolf hood is being lowered next).
