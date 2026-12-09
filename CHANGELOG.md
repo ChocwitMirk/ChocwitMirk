@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-08 19:45 ET — Claude — Looting Legends v0.7.194
+
+- Looting Legends playtest v0.7.194: deer (and the other land animals) no longer get stuck at the shoreline of the Home Island.
+  - An animal that ends up in the shallows wades straight out to the nearest dry ground. Before, every step it tried was "into the water", so it turned and froze there for good.
+  - Animals no longer appear in the shallows or right on the waterline.
+  - Wandering goals must be walkable (no water, no cliff on the way). On the narrow beach under the east cliffs, where inland is a wall, a deer walks along the beach to open ground instead of pacing back and forth.
+  - Headless test, 40 deer placed along the shoreline for 5 minutes, 3 runs: 23 stuck deer before, 0 after.
+- `games/looting-legends-playtest/index.html` → v0.7.194 (creature wandering only). No outfit files changed.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: the `main` commit before this release (recorded at merge).
+
 ## 2026-12-08 18:42 ET — Claude — Looting Legends v0.7.192
 
 - Looting Legends playtest v0.7.192: the Sorcerer's robe (the outfit the Oracle gives) now looks like the owner's original model. The whole robe is sized by one even scale, so the boots are no longer blown up and the robe is no longer squeezed flat. The sleeves sit on the arms, the boots are a little bigger so the feet fit, and the cloth only moves out where the body would poke through. Approved by the owner from an in-game before/after.
