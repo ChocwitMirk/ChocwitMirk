@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.26</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.27</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33291,7 +33291,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.26';   // v1.0.26: City Pack cars everywhere, police siren switch, cop uniform disguise
+const VERSION = '1.0.27';   // v1.0.27: street lights and car lights at night
+// was 1.0.26: City Pack cars everywhere, police siren switch, cop uniform disguise
 // was 1.0.25: explosion freeze fix, tougher cars, bouncing grenades with a wind-up throw, LL starter outfit
 // was 1.0.24: v1.0.24: police by wanted level (1-6 stars), punch knockback, poop throw like LL stones, easier hills, bucks, cash drops, robberies
 const BUILD_DATE = '12/07/26';     // mm/dd/yy
@@ -38014,6 +38015,114 @@ const gcaLob = (() => {
     }
   }
   return { chargeTick, toss, tick, get live() { return live.length; } };
+})();
+// v1.0.27 (owner: "lighting headlights and lamp post need to look much nicer"): street lights and car lights at night.
+// Every City Pack street light (nature #9, about 350 on the map) gets a warm glow round its lantern, a soft cone of light under it
+// and a pool of light on the pavement; the 4 lamps nearest the camera also light the scene for real (4 point lights that stay in
+// the scene all day at 0, so turning them on never recompiles materials). Cars within 140 m get headlights and tail lights
+// (glows), a beam of light on the road ahead, and your own car a real spotlight. All of it fades in at dusk and out at dawn.
+const gcaNightLights = (() => {
+  const LAMP_ID = 'builtin_city-citypack-nature', LAMP_PART = 9, LAMP_H = 7.64, NEAR_LAMPS = 4, CAR_FAR = 140, MAX_CARS = 70;
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function nightK() { const h = (typeof sky !== 'undefined' && sky.hour != null) ? sky.hour : 12; return h >= 12 ? smooth(17.6, 19.6, h) : 1 - smooth(5.2, 7, h); }
+  function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  const glowTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.18, 'rgba(255,255,255,.85)'); r.addColorStop(.45, 'rgba(255,255,255,.25)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const poolTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(.75, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  // a headlight beam on the road: narrow and bright at the car (v = 0), wide and fading far ahead (v = 1)
+  const beamTex = canvasTex(64, 128, (g, w, h) => { const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = y / (h - 1), u = Math.abs(x / (w - 1) - .5) * 2, half = .28 + .72 * v, side = Math.max(0, 1 - Math.pow(u / half, 2.2)), a = side * Math.pow(1 - v, .75) * Math.min(1, v * 5 + .35); const i = (y * w + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * Math.min(1, a)); }
+    g.putImageData(img, 0, 0); });
+  const coneTex = canvasTex(32, 64, (g, w, h) => { const r = g.createLinearGradient(0, 0, 0, h); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const WARM = new THREE.Color(0xffc879), HEAD = new THREE.Color(0xfff4dc), TAIL = new THREE.Color(0xff2418);
+  const group = new THREE.Group(); group.name = 'gca night lights';
+  let lampWorld = null, lamps = [], lampGlow = null, lampPools = null, lampCones = null;
+  const realLamps = [], picked = []; let pickT = 0, built = false;
+  // ---- cars: glows (one Points for heads and tails), beams (instanced planes), and a spotlight for yours
+  const MAXP = MAX_CARS * 4, cPos = new Float32Array(MAXP * 3), cCol = new Float32Array(MAXP * 3), cSize = new Float32Array(MAXP);
+  const carPts = new THREE.BufferGeometry(); carPts.setAttribute('position', new THREE.BufferAttribute(cPos, 3)); carPts.setAttribute('color', new THREE.BufferAttribute(cCol, 3)); carPts.setAttribute('size', new THREE.BufferAttribute(cSize, 1));
+  const glowMat = (sizeAtt) => { const m = new THREE.PointsMaterial({ map: glowTex, size: 1, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: sizeAtt, opacity: 0 });
+    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('uniform float size;', 'uniform float size;\nattribute float size2;').replace('gl_PointSize = size;', 'gl_PointSize = size * size2;'); }; return m; };
+  carPts.setAttribute('size2', carPts.getAttribute('size'));
+  const carGlowMat = glowMat(true), carGlow = new THREE.Points(carPts, carGlowMat); carGlow.frustumCulled = false; carGlow.renderOrder = 5; group.add(carGlow);
+  const beamGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5);
+  const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xfff1d0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3 });
+  const beams = new THREE.InstancedMesh(beamGeo, beamMat, MAX_CARS); beams.count = 0; beams.frustumCulled = false; beams.renderOrder = 4; group.add(beams);
+  const spot = new THREE.SpotLight(0xfff1d6, 0, 45, .55, .5, 1.4); spot.name = 'gca headlights'; const spotTarget = new THREE.Object3D(); spot.target = spotTarget;
+  group.add(spot, spotTarget);
+  for (let i = 0; i < NEAR_LAMPS; i++) { const L = new THREE.PointLight(0xffc27a, 0, 16, 1.6); L.name = 'gca street light'; realLamps.push(L); group.add(L); }
+  function buildLamps() {
+    lampWorld = world; lamps = [];
+    for (const o of [lampGlow, lampPools, lampCones]) if (o) { o.removeFromParent(); o.geometry.dispose(); }
+    lampGlow = lampPools = lampCones = null;
+    const map = world && (world.rook || world.home), L = map && map.meta && map.meta.libraryObjects;
+    if (!L) return;
+    for (const o of L) { if (o.lib !== LAMP_ID || o.part !== LAMP_PART || !o.position) continue; const sy = (o.scale && o.scale[1]) || 1; lamps.push({ x: o.position[0], y: o.position[1], z: o.position[2], head: o.position[1] + LAMP_H * sy - .62, d: 0 }); }
+    if (!lamps.length) return;
+    const n = lamps.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
+    lamps.forEach((l, i) => { pos.set([l.x, l.head, l.z], i * 3); col.set([WARM.r, WARM.g, WARM.b], i * 3); sz[i] = 4.2; });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size2', new THREE.BufferAttribute(sz, 1));
+    lampGlow = new THREE.Points(g, glowMat(true)); lampGlow.frustumCulled = false; lampGlow.renderOrder = 5; group.add(lampGlow);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
+    lampPools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolTex, color: 0xffc070, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3 }), n);
+    lamps.forEach((l, i) => { lampPools.setMatrixAt(i, m.compose(v.set(l.x, l.y + .04, l.z), q.identity(), sc.set(11, 1, 11))); });
+    lampPools.frustumCulled = false; lampPools.renderOrder = 4; group.add(lampPools);
+    // the cone: an open cylinder from the lantern down, faint at the ground
+    const cg = new THREE.CylinderGeometry(.3, 2.8, 1, 20, 1, true).translate(0, -.5, 0);
+    lampCones = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ map: coneTex, color: 0xffcf8a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, side: THREE.DoubleSide }), n);
+    lamps.forEach((l, i) => { lampCones.setMatrixAt(i, m.compose(v.set(l.x, l.head - .15, l.z), q.identity(), sc.set(1, Math.max(1, l.head - .15 - l.y), 1))); });
+    lampCones.frustumCulled = false; lampCones.renderOrder = 3; group.add(lampCones);
+  }
+  const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+  function carsTick(k) {
+    let np = 0, nb = 0;
+    const cam = camera.position, mine = vehicles.driving;
+    const list = vehicles.list.filter((c) => !c.wrecked && c.obj && c.obj.parent && Math.hypot(c.x - cam.x, c.z - cam.z) < CAR_FAR)
+      .sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)).slice(0, MAX_CARS);
+    for (const c of list) {
+      const h = c.heading || 0, fx = Math.sin(h), fz = Math.cos(h), rx = Math.cos(h), rz = -Math.sin(h), half = (c.len || 4.5) * .5, w = (c.wid || 1.9) * .34, y = (c.y || 0) + .72;
+      const bike = (c.wid || 2) < 1.1, on = c === mine || c.ambient || c.traffic || c.police || Math.abs(c.speed || 0) > .5;   // parked cars stay dark
+      if (!on) continue;
+      for (const sgn of bike ? [0] : [-1, 1]) {
+        cPos.set([c.x + fx * (half - .05) + rx * w * sgn, y, c.z + fz * (half - .05) + rz * w * sgn], np * 3); cCol.set([HEAD.r, HEAD.g, HEAD.b], np * 3); cSize[np] = 1.5; np++;
+        cPos.set([c.x - fx * (half - .05) + rx * w * sgn, y, c.z - fz * (half - .05) + rz * w * sgn], np * 3); cCol.set([TAIL.r * .8, TAIL.g, TAIL.b], np * 3); cSize[np] = .8; np++;
+      }
+      if (nb < MAX_CARS) {   // the beam lies on the road surface ahead (the car's own y can sit a little under the asphalt)
+        let gy = (c.y || 0); try { const sf = world.surfaceAt(c.x + fx * (half + 4), c.z + fz * (half + 4), gy + 1.5); if (sf && Number.isFinite(sf.h) && Math.abs(sf.h - gy) < 1.5) gy = Math.max(gy, sf.h); } catch (_) {}
+        _q.setFromAxisAngle(_up, h); _m.compose(_v.set(c.x + fx * (half - .2), gy + .08, c.z + fz * (half - .2)), _q, _s.set(bike ? 3 : 5.2, 1, bike ? 12 : 18)); beams.setMatrixAt(nb++, _m); }
+    }
+    carPts.setDrawRange(0, np); for (const n of ['position', 'color', 'size']) carPts.getAttribute(n).needsUpdate = true;
+    beams.count = nb; beams.instanceMatrix.needsUpdate = true;
+    carGlowMat.opacity = k; beamMat.opacity = .75 * k;
+    if (mine && !mine.wrecked && k > .01) {
+      const h = mine.heading || 0, fx = Math.sin(h), fz = Math.cos(h), half = (mine.len || 4.5) * .5;
+      spot.position.set(mine.x + fx * half, (mine.y || 0) + .9, mine.z + fz * half); spotTarget.position.set(mine.x + fx * (half + 14), (mine.y || 0) - .4, mine.z + fz * (half + 14));
+      spot.intensity = 160 * k;
+    } else spot.intensity = 0;
+  }
+  function lampsTick(k, dt) {
+    if (lampWorld !== world) buildLamps();
+    if (!lamps.length) { for (const L of realLamps) L.intensity = 0; return; }
+    lampGlow.material.opacity = k; lampPools.material.opacity = .5 * k; lampCones.material.opacity = .085 * k;
+    pickT -= dt;
+    if (pickT <= 0) {   // the lamps nearest the camera get the real lights
+      pickT = .4; const c = camera.position;
+      for (const l of lamps) l.d = (l.x - c.x) ** 2 + (l.z - c.z) ** 2;
+      picked.length = 0; for (const l of lamps) { if (picked.length < NEAR_LAMPS) { picked.push(l); picked.sort((a, b) => a.d - b.d); } else if (l.d < picked[NEAR_LAMPS - 1].d) { picked[NEAR_LAMPS - 1] = l; picked.sort((a, b) => a.d - b.d); } }
+    }
+    realLamps.forEach((L, i) => { const l = picked[i]; if (!l || k < .01) { L.intensity = 0; return; } L.position.set(l.x, l.head - .3, l.z); L.intensity = 55 * k * Math.max(0, 1 - Math.sqrt(l.d) / 90); });
+  }
+  const api = {
+    failed: false,
+    tick(dt) {
+      if (!built) { scene.add(group); built = true; }
+      else if (group.parent !== scene) scene.add(group);
+      const k = api.force != null ? api.force : nightK();
+      group.visible = true;
+      lampsTick(k, dt); carsTick(k);
+    },
+    nightK, force: null, get lamps() { return lamps.length; }, group,
+  };
+  return api;
 })();
 // an attack button press: 'L' light or 'H' heavy
 function attackPress(key) {
@@ -45463,8 +45572,9 @@ function renderFrame(dt) {
   M('city pedestrians'); cityPedestrians.tick(dt, vis.x, vis.z);
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
-  M('animals'); gcaCritters.tick(dt,vis.x,vis.z);
-  try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25   // v1.0.22: dogs, cats, poop
+  M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
+  try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
+  try { gcaNightLights.tick(dt); } catch (e) { if (!gcaNightLights.failed) console.warn('GCA night lights:', e); gcaNightLights.failed = true; }   // v1.0.27
   M('bucks'); gcaBucks.tick(dt);   // v1.0.24: the money counter, cash on the ground, robberies
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
@@ -45538,7 +45648,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaLob() { return gcaLob; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaLob() { return gcaLob; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.

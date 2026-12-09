@@ -24,6 +24,19 @@
 
 # Changelog
 
+## 2026-12-09 00:10 ET · Claude · GCA V1 v1.0.27: street lights and headlights at night
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.27** (was v1.0.26). Third section of the big update.
+  - **Street lights** (owner: "lighting headlights and lamp post need to look much nicer"): all 352 street lights on the map now glow at night: a warm glow round the lantern, a soft cone of light under it and a pool of light on the pavement. The 4 lamps nearest the camera also light up people, cars and buildings for real.
+  - **Car lights**: moving cars, police cars and the car you drive have glowing headlights, red tail lights and a beam of light on the road ahead. Your own car also has a real headlight that lights what is in front of you. Parked cars stay dark.
+  - It all fades in at dusk and out at dawn. The lights that light the scene stay loaded all day (at zero), so turning them on at night causes no stutter.
+- Tested headless (software rendering) with these website files served locally: at 22:00 the lamps, cones, pools, headlights, tail lights and road beam show and nothing errors; by day they are off. Not tested: real play on a GPU (frame rate), mobile.
+- Rollback revision: `1b30a99` (main before this release).
+
+### GCA V1: planned for later (on hold at the owner's request, 2026-12-08)
+
+- Wrestling, a fighting game (original, in the genre of Mortal Kombat), Fall Guys-style party games and tennis. Not started; to be added in a later update.
+
 ## 2026-12-08 23:50 ET · Claude · GCA V1 v1.0.26: matching cars, police siren switch, cop uniform disguise
 
 - `games/gca-v1/index.html` → GCA V1 **v1.0.26** (was v1.0.25). Second section of the big update.
