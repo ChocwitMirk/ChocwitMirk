@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.36</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.37</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33319,7 +33319,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.36';   // v1.0.36: buy houses, sleep, garages that store cars
+const VERSION = '1.0.37';   // v1.0.37: replay and video clips
+// was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
 // was 1.0.33: jail (serve time or escape), evidence room, police booth
@@ -42446,6 +42447,7 @@ function frameBody(now) {
   const f = input.poll(real);
   streetSound.tick(vehicles.driving,f);
   if(armory.open){input.takeEdges();acc=0;return;}
+  if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   lastInput = f;
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
@@ -46234,6 +46236,116 @@ const gcaHomes=(()=>{
   return {tick,interaction,get houses(){return list();},owned,sleep};
 })();
 window.gcaHomes=gcaHomes;
+// ===== GCA V1 1.0.37 (owner: "add a 'replay' option so you can go back and get clips of your game similar to how skate 3 lets you
+// get videos"): the game keeps recording the last ~40 seconds of what's on screen (two rolling 20 s pieces). Press P (or the 🎬
+// button) to open the replay: it pauses on the moment you pressed it, and you can scrub back through, play it at 1/4, 1/2, 1x or 2x,
+// set where your clip starts and ends, and save it as a video file. Saved clips also stay in a list in the replay screen until the
+// page is closed. Turn recording off there if your machine is slow (it's off by default on phones).
+const gcaReplay=(()=>{
+  const SEG=20000;let segs=[],rec=null,stream=null,on=null,ui=null,open=false,clips=[],failed=false;
+  const supported=()=>!!(window.MediaRecorder&&canvas&&canvas.captureStream);
+  const mime=()=>['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(_){return false;}})||'';
+  const enabled=()=>{if(on===null)on=settings.data.gcaReplay??!TOUCH;return on;};
+  function startSeg(){
+    if(failed||!supported()||!enabled()||open)return;
+    try{
+      if(!stream)stream=canvas.captureStream(30);
+      const chunks=[],r=new MediaRecorder(stream,{mimeType:mime()||undefined,videoBitsPerSecond:4e6}),seg={chunks,t0:performance.now(),blob:null,r};
+      r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+      r.onstop=()=>{seg.blob=new Blob(chunks,{type:r.mimeType||'video/webm'});seg.t1=performance.now();};
+      r.start(1000);rec=seg;segs.push(seg);while(segs.length>3)segs.shift();
+      setTimeout(()=>{if(rec===seg&&!open){r.stop();startSeg();}},SEG);
+    }catch(e){failed=true;console.warn('GCA replay: recording is not available here',e);}
+  }
+  function stopAll(){return new Promise(res=>{if(rec&&rec.r.state!=='inactive'){const s=rec;s.r.addEventListener('stop',()=>setTimeout(res,30),{once:true});s.r.stop();}else res();rec=null;});}
+  // ---- the replay screen
+  function css(){
+    if(ui)return;ui=document.createElement('div');ui.id='gca-replay';
+    ui.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(6,8,14,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#eef;font:600 14px system-ui,sans-serif';
+    ui.innerHTML=`<div style="font:800 22px system-ui;letter-spacing:.08em">🎬 REPLAY</div>
+      <video playsinline muted style="max-width:92vw;max-height:58vh;background:#000;border-radius:10px;box-shadow:0 6px 30px #000"></video>
+      <div class="bar" style="position:relative;width:min(860px,92vw);height:26px;background:#1b2234;border-radius:8px;cursor:pointer;touch-action:none">
+        <div class="sel" style="position:absolute;top:0;bottom:0;background:rgba(255,210,60,.28);border-left:3px solid #ffd23c;border-right:3px solid #ffd23c"></div>
+        <div class="head" style="position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff"></div></div>
+      <div class="row" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
+      <div class="msg" style="opacity:.8;min-height:18px"></div><div class="clips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:92vw"></div>`;
+    document.body.append(ui);
+    const row=ui.querySelector('.row'),btn=(t,f,tip)=>{const b=document.createElement('button');b.textContent=t;b.title=tip||t;b.style.cssText='background:#2a3550;color:#fff;border:1px solid #4a5a80;border-radius:8px;padding:7px 11px;font:700 13px system-ui;cursor:pointer';b.onclick=e=>{e.stopPropagation();f(b);};row.append(b);return b;};
+    btn('⏮ −5s',()=>seek(T.cur-5));btn('⏯ Play',()=>{T.playing?pause():play();});btn('+5s ⏭',()=>seek(T.cur+5));
+    for(const r of [.25,.5,1,2])btn(r+'x',()=>{T.rate=r;if(T.v)T.v.playbackRate=r;msg('Speed '+r+'x');},'Playback speed');
+    btn('[ Start here',()=>{T.a=Math.min(T.cur,T.b-.5);draw();});btn('End here ]',()=>{T.b=Math.max(T.cur,T.a+.5);draw();});
+    btn('💾 Save clip',saveClip);btn('🎥 Recording: '+(enabled()?'on':'off'),b=>{on=!enabled();settings.data.gcaReplay=on;settings.save();b.textContent='🎥 Recording: '+(on?'on':'off');});
+    btn('✕ Back to the game (P)',close);
+    const bar=ui.querySelector('.bar');const at=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*T.total;};
+    bar.addEventListener('pointerdown',e=>{bar.setPointerCapture(e.pointerId);seek(at(e));bar.onpointermove=ev=>seek(at(ev));});bar.addEventListener('pointerup',()=>{bar.onpointermove=null;});
+    ui.addEventListener('keydown',e=>e.stopPropagation());
+  }
+  const T={parts:[],total:0,cur:0,a:0,b:0,rate:1,playing:false,v:null,idx:-1};
+  const msg=t=>{ui.querySelector('.msg').textContent=t;};
+  // a recorded piece's length: the browser often reports Infinity for a fresh webm until it has been seeked once
+  function duration(url){return new Promise(res=>{const v=document.createElement('video');v.muted=true;v.preload='metadata';v.src=url;
+    v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>0){res(v.duration);return;}v.currentTime=1e6;v.ontimeupdate=()=>{v.ontimeupdate=null;res(isFinite(v.duration)?v.duration:0);};};v.onerror=()=>res(0);});}
+  async function openReplay(){
+    if(open||!hud.started)return;
+    if(!supported()||failed){hud.toast('Replay needs a browser that can record the game (Chrome, Edge or Firefox).',3);return;}
+    if(!enabled()){css();ui.style.display='flex';open=true;msg('Recording is off. Turn it on below, play a bit, then come back.');T.parts=[];T.total=0;draw();pauseGame(true);return;}
+    open=true;pauseGame(true);await stopAll();css();ui.style.display='flex';msg('Loading the last moments...');
+    const ready=segs.filter(s=>s.blob&&s.blob.size>2000).slice(-2);T.parts=[];
+    for(const s of ready){const url=URL.createObjectURL(s.blob),d=(await duration(url))||((s.t1||performance.now())-s.t0)/1000;if(d>.3)T.parts.push({url,d,off:0});}
+    let off=0;for(const p of T.parts){p.off=off;off+=p.d;}T.total=off;T.a=Math.max(0,off-10);T.b=off;T.cur=Math.max(0,off-.1);
+    if(!T.parts.length){msg('Nothing recorded yet: play for a few seconds first.');draw();return;}
+    msg('Drag the bar to scrub. Set the start and end, then save your clip.');T.idx=-1;seek(T.cur);draw();
+  }
+  function partAt(t){for(let i=0;i<T.parts.length;i++){const p=T.parts[i];if(t<p.off+p.d||i===T.parts.length-1)return i;}return 0;}
+  function seek(t){
+    if(!T.parts.length)return;t=Math.max(0,Math.min(T.total-.05,t));T.cur=t;const i=partAt(t),p=T.parts[i];
+    const v=ui.querySelector('video');T.v=v;if(T.idx!==i){T.idx=i;v.src=p.url;}
+    const go=()=>{try{v.currentTime=Math.max(0,t-p.off);}catch(_){}};if(v.readyState>=1)go();else v.addEventListener('loadedmetadata',go,{once:true});
+    v.playbackRate=T.rate;draw();
+  }
+  function play(){if(!T.v)return;T.playing=true;if(T.cur>=T.b-.05)seek(T.a);T.v.playbackRate=T.rate;T.v.play().catch(()=>{});loop();}
+  function pause(){T.playing=false;if(T.v)T.v.pause();}
+  function loop(){if(!T.playing||!open)return;const p=T.parts[T.idx];if(p&&T.v){T.cur=p.off+T.v.currentTime;
+      if(T.cur>=T.b-.03){pause();seek(T.b);return;}
+      if(T.v.ended&&T.idx<T.parts.length-1){seek(T.parts[T.idx+1].off);T.v.play().catch(()=>{});}}
+    draw();requestAnimationFrame(loop);}
+  function draw(){if(!ui)return;const k=v=>(T.total?v/T.total*100:0)+'%';const sel=ui.querySelector('.sel');sel.style.left=k(T.a);sel.style.width=(T.total?(T.b-T.a)/T.total*100:0)+'%';
+    ui.querySelector('.head').style.left=k(T.cur);
+    const c=ui.querySelector('.clips');if(c.childElementCount!==clips.length){c.innerHTML='';clips.forEach((x,i)=>{const a=document.createElement('a');a.href=x.url;a.download=x.name;a.textContent='⬇ Clip '+(i+1)+' ('+x.len.toFixed(1)+'s)';a.style.cssText='color:#ffd23c;text-decoration:none;border:1px solid #6a5a20;border-radius:8px;padding:5px 9px';c.append(a);});}}
+  // save: play the chosen stretch through an off-screen canvas and record that
+  async function saveClip(){
+    if(!T.parts.length||T.saving)return;T.saving=true;pause();const len=T.b-T.a;msg('Saving your clip... ('+len.toFixed(1)+' s'+(T.rate!==1?' at '+T.rate+'x':'')+')');
+    try{
+      const v=T.v,w=v.videoWidth||1280,h=v.videoHeight||720,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+      const st=cv.captureStream(30),chunks=[],r=new MediaRecorder(st,{mimeType:mime()||undefined,videoBitsPerSecond:6e6});r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      seek(T.a);await new Promise(res=>setTimeout(res,250));r.start(500);T.playing=true;v.playbackRate=T.rate;v.play().catch(()=>{});
+      await new Promise(res=>{const step=()=>{const p=T.parts[T.idx];if(!p){res();return;}T.cur=p.off+v.currentTime;g.drawImage(v,0,0,w,h);
+        g.font='bold '+Math.round(h/28)+'px system-ui';g.fillStyle='rgba(255,255,255,.7)';g.fillText('GLITCH CITY',Math.round(w*.02),Math.round(h*.96));draw();
+        if(T.cur>=T.b-.03||!T.playing){res();return;}
+        if(v.ended&&T.idx<T.parts.length-1){seek(T.parts[T.idx+1].off);v.play().catch(()=>{});}
+        requestAnimationFrame(step);};step();});
+      pause();await new Promise(res=>{r.onstop=res;r.stop();});
+      const blob=new Blob(chunks,{type:r.mimeType||'video/webm'}),url=URL.createObjectURL(blob),ext=/mp4/.test(blob.type)?'mp4':'webm';
+      const name='glitch-city-clip-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+ext;clips.push({url,name,len});
+      const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();msg('Saved! It is in your downloads, and listed below.');
+    }catch(e){console.warn('GCA replay save:',e);msg('Could not save the clip here.');}
+    T.saving=false;draw();
+  }
+  let pausedByUs=false;
+  function pauseGame(p){try{if(p){if(document.pointerLockElement)document.exitPointerLock();}}catch(_){}pausedByUs=p;}
+  function close(){
+    if(!open)return;pause();open=false;ui.style.display='none';pauseGame(false);try{if(menu.open)menu.show(false);}catch(_){}
+    for(const p of T.parts)URL.revokeObjectURL(p.url);T.parts=[];segs=segs.filter(s=>!s.blob);setTimeout(startSeg,200);
+  }
+  function tick(){if(!rec&&!open&&hud.started&&enabled()&&!failed)startSeg();}
+  window.addEventListener('keydown',e=>{if(e.code!=='KeyP'||e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!hud.started)return;e.preventDefault();open?close():openReplay();});
+  // a button for phones and for anyone who prefers clicking
+  function button(){if(document.getElementById('gca-replay-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-replay-btn';b.textContent='🎬';b.title='Replay (P)';
+    b.style.cssText='position:fixed;right:10px;top:50%;z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
+    b.onclick=e=>{e.stopPropagation();open?close():openReplay();};document.body.append(b);}
+  return {tick(){button();const b=document.getElementById('gca-replay-btn');if(b)b.hidden=!hud.started;tick();},open:openReplay,close,get isOpen(){return open;},get segs(){return segs;},T};
+})();
+window.gcaReplay=gcaReplay;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -46698,6 +46810,7 @@ function renderFrame(dt) {
   try{gcaRadio.tick(dt);}catch(e){console.warn('GCA radio:',e);}   // v1.0.34
   try{gcaJobs.tick(dt);}catch(e){console.warn('GCA jobs:',e);}   // v1.0.35
   try{gcaHomes.tick(dt);}catch(e){console.warn('GCA homes:',e);}   // v1.0.36
+  try{gcaReplay.tick();}catch(e){console.warn('GCA replay:',e);}   // v1.0.37
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
@@ -46775,7 +46888,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
+window.__lab = { get gcaReplay() { return gcaReplay; }, get gcaHomes() { return gcaHomes; }, get gcaJobs() { return gcaJobs; }, get gcaRadio() { return gcaRadio; }, get gcaJail() { return gcaJail; }, get gcaLob() { return gcaLob; }, get cityModel() { return cityModel; }, get gcaGhouls() { return gcaGhouls; }, get fishing() { return fishing; }, get gcaBucks() { return gcaBucks; }, get gcaNightLights() { return gcaNightLights; }, get sky() { return sky; }, get mods() { return __M; }, selectCityWeapon, get cityEquipped() { return cityEquipped; }, get waterFx() { return waterFx; }, get openWater() { return openWater; }, get gcaPolice() { return gcaPolice; }, get gcaCritters() { return gcaCritters; }, get cityPedestrians() { return cityPedestrians; }, get cityTraffic() { return cityTraffic; }, get gcaStyle() { return gcaStyleDebug; }, vehicles, net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky };
 Object.assign(window.__lab, { gcaGun, gcaMelee, gcaCarSolid, selectCityWeapon, cityAttack, camera }); Object.defineProperty(window.__lab, 'cityEquipped', { get: () => cityEquipped });   // v1.0.21 test hooks
 
 // City is loaded before engine initialization; URL hashes never select another map.
