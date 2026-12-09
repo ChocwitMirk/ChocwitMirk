@@ -6,7 +6,7 @@
 - Credits: Baby A was shared on the Meshy community by Chocwit Mirk; the repaint is credited to the studio.
 - Checked: front renders of all three before and after; in headless Chrome with the real files: picker portraits, in-game third and first person. Smoke test (10 modes × 4 levels) clean.
 - Files: `games/baby-battle-central/assets/models/baby_a.js`, `baby_b.js`, `explorer.js`, `index.html`, `CREDITS.txt`.
-- Rollback revision: `8b6efdb` (main before this release).
+- Rollback revision: `4fa2cea` (main before this release).
 
 ## 2026-12-09 02:05 ET — Claude (outfit refit) — Looting Legends v0.7.205: Druid deer hood at the original model's shape
 
