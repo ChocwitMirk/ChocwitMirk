@@ -84,6 +84,10 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const enteredCode = code.value.trim().toLowerCase();
+    if (enteredCode === 'chocolate milk pad') {
+      window.location.assign('apps/chocolate-milk-pad/');
+      return;
+    }
     if (enteredCode === 'chocwitmirkworldeditor') {
       window.location.assign('tools/world-editor/');
       return;
