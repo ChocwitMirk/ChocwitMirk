@@ -1,4 +1,4 @@
-# v0.17 — 2026-12-08 — public static demo
+# v0.18 — 2026-12-08\n- Integrate sample availability directly into guest booking; exclude Sunday/Monday, past dates and same-tab reserved slots.\n- Add one-tap fictional customer details and touch-friendly form controls.\n- All bookings and payments remain simulated; no calendar or payment credentials added.\n- Verified v0.17 live service selection; v0.18 syntax checks performed before deployment.\n\n# v0.17 — 2026-12-08 — public static demo
 - Preserve full v0.13 website; replace server-dependent calendar with v0.16 browser-only preview.
 - Clarify fictional data and demo-only sign-in; session-scoped account data.
 - Calendar clears stale choices, blocks past days and duplicate sample slots.

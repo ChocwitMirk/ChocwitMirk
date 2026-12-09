@@ -1,3 +1,7 @@
+## 2026-12-08 — Simply TechWorks v0.18
+- Integrated sample scheduling with guest booking and added fictional autofill and touch form improvements.
+- Rollback: `eb65656250b067a7e652fbfa5a2fb706c19dfcef`. Live v0.17 service selection verified; v0.18 JavaScript syntax checks pass. Mobile viewport testing pending.
+
 ## 2026-12-08 — Simply TechWorks v0.17 demo
 - Added isolated `/simply-tech-works/` static preview with 29 pages and simulated scheduling. No real transactions or customer submissions.
 - Rollback revision: `1d02bc51590c6d5a1e24d3d69efa01849c656e0d`. HTML link and JavaScript syntax checks passed; local browser runtime unavailable for visual testing.
