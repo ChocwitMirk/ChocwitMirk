@@ -1,3 +1,9 @@
+## 2026-12-09 11:00 ET · Claude · GCA V1 v1.0.49: bowling at Glitch Lanes
+
+- **Glitch Lanes** is a blue bowling alley with a big glowing pin on the roof, on the Kokomo Beach strip next to the basketball court. E at the door takes you inside: a neon-lit alley with two lanes. The left lane is yours; the right one is set up for show.
+- **Bowling:** walk up to the left lane and press E ($5 a game). Move left and right to line up, then Jump or attack to bowl. Hold left or right while the ball rolls to hook it. The ball can go in the gutter, and pins knock each other over. A game is ten frames with real scoring: strikes, spares and the extra balls in the tenth frame. A scoreboard at the top keeps track, and the game pays $1 for every 10 points. E quits a game, and the Exit sign takes you back outside.
+- Tested headless with these website files served locally: entering, starting a game and bowling full games. One game scored 205 with strikes, spares and a tenth-frame bonus ball. Scoring was checked separately: a perfect game is 300, all spares on 5s is 150, all 9s is 90. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `10ab6fe`
 ## 2026-12-09 10:55 ET · Claude · GCA V1 v1.0.48: street racing
 
 - **Two races**, each with a checkered start pad on the road and a sign showing your best time:

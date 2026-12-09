@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.48</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.49</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33341,7 +33341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.48';   // v1.0.48: street racing (was 1.0.47: bikes)
+const VERSION = '1.0.49';   // v1.0.49: bowling (was 1.0.48: street racing)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38243,6 +38243,7 @@ function attackPress(key) {
   if(vehicles.takeover)return;
   if(gcaCritters.holding()){gcaCritters.throwPoop();return;}   // v1.0.22: holding a poop: attack throws it
   if(gcaIsland.riding)return;   // v1.0.44: hands on the jet ski
+  if(gcaBowl.active){gcaBowl.roll();return;}   // v1.0.49: bowl
   if(gcaBalls.held){gcaBalls.shoot();return;}   // v1.0.44: holding a ball: attack shoots / throws it
   if(cityEquipped){cityAttack();return;}
   const mv = fighter.press(key);
@@ -41298,6 +41299,7 @@ function regrowPlants() {
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
+  { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
   { const il = gcaIsland.interaction(); if (il) return il; }   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
@@ -42685,6 +42687,12 @@ function frameBody(now) {
       else lastJumpTap = t;
     }
     if(vehicles.takeover){cityPedestrians.pullStep(SIM_DT);acc-=SIM_DT;steps++;simTicks++;if(steps>8){acc=0;break;}continue;}
+    if (gcaBowl.active) {   // v1.0.49: at the bowling line
+      try { gcaBowl.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA bowl:', er); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     if (gcaIsland.riding) {   // v1.0.44: jet ski or surfboard
       try { gcaIsland.rideStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA ride:', er); gcaIsland.stop(); }
       acc -= SIM_DT; steps++; simTicks++;
@@ -48594,6 +48602,117 @@ const gcaRace=(()=>{
   return {tick,onNet,R,start,stop,get racing(){return !!R.run;}};
 })();
 window.gcaRace=gcaRace;
+// ===== GCA V1 1.0.49 (owner: "bowling"): Glitch Lanes, a bowling alley on the Kokomo Beach strip. $5 a game of ten
+//  frames with real scoring (strikes, spares, the tenth frame). At the line: move left and right to line up, then Jump or
+//  attack to bowl. Hold left or right as it rolls to hook it. The pins knock each other down. Pays $1 for every 10 points.
+const gcaBowl=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
+  const LEN=18.29,HALF=.53,BR=.109,PR=.06,DOOR={x:458.6,z:-98};
+  const B={built:null,g:null,boxes:[],O:null,lane:null,pins:[],ball:null,active:false,state:'idle',aimX:0,rolls:[],frame:0,t:0,from:null,hud:null,ext:null,hook:0};
+  function O(){const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)+150,y:420,z:Math.round(s.z)+150};}
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+  function sign(a,b,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(a,256,62,500);c.font='bold 26px sans-serif';c.fillText(b,256,124,500);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.9});}
+  // the building on the beach strip, and the alley up in the sky
+  function build(){
+    if(B.g)B.g.removeFromParent();for(const b of B.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}B.boxes=[];
+    const g=B.g=new THREE.Group();g.name='GCA Glitch Lanes';scene.add(g);
+    const bx=(x0,y0,z0,x1,y1,z1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.add(me);if(solid)B.boxes.push(world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'bowl'}));return me;};
+    const gy=world.terrainHeight(450,-98),y=Number.isFinite(gy)?gy:2.3;
+    bx(442,y-.3,-107,458,y+6,-89,M(0x1864ab),true);bx(457.98,y,-99.4,458.06,y+2.6,-96.6,M(0x111111,{metalness:.5}),false);
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(10,2.6),sign('GLITCH LANES','BOWLING · $5 A GAME','#0b1f3a','#ffd43b'));s.rotation.y=Math.PI/2;s.position.set(458.1,y+4.4,-98);g.add(s);
+    const pin=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,2.2,12),M(0xffffff,{emissive:0xffffff,emissiveIntensity:.3}));pin.position.set(458.6,y+7.2,-92);g.add(pin);
+    B.ext={x:DOOR.x+.6,y,z:DOOR.z};
+    // the alley: two lanes side by side, we bowl on the left one (lane axis +z)
+    const o=B.O=O();
+    bx(o.x-4,o.y-.4,o.z-8,o.x+4,o.y,o.z+LEN+4,M(0x2b2b33),true);bx(o.x-4,o.y+5,o.z-8,o.x+4,o.y+5.4,o.z+LEN+4,M(0x111118),false);
+    for(const sx of [-4,4])bx(o.x+sx-(sx>0?0:.4),o.y,o.z-8,o.x+sx+(sx>0?.4:0),o.y+5,o.z+LEN+4,M(0x3b2a5a),true);
+    bx(o.x-4,o.y,o.z-8.4,o.x+4,o.y+5,o.z-8,M(0x3b2a5a),true);bx(o.x-4,o.y,o.z+LEN+4,o.x+4,o.y+5,o.z+LEN+4.4,M(0x111111),true);
+    for(const lx of [-1.6,1.6]){bx(o.x+lx-HALF,o.y,o.z,o.x+lx+HALF,o.y+.02,o.z+LEN+1.2,M(0xd8a65a,{roughness:.25}),false);
+      for(const s2 of [-1,1])bx(o.x+lx+s2*(HALF+.12)-.12,o.y-.06,o.z,o.x+lx+s2*(HALF+.12)+.12,o.y-.04,o.z+LEN+1.2,M(0x555566),false);
+      for(let k=0;k<7;k++){const a=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,3),M(0x7048e8));a.rotation.x=-Math.PI/2;a.position.set(o.x+lx+(k-3)*.13,o.y+.025,o.z+4.6);g.add(a);}}
+    bx(o.x-4,o.y,o.z-.02,o.x+4,o.y+.025,o.z+.02,M(0xe03131),false);   // the foul line
+    for(let i=0;i<14;i++){const l=new THREE.PointLight(i%2?0xff4fd8:0x29e0ff,.6,10);l.position.set(o.x+(i%2?2:-2),o.y+4.5,o.z-6+i*2);g.add(l);}
+    const sc=new THREE.Mesh(new THREE.PlaneGeometry(6,1.4),sign('GLITCH LANES','Strike it rich','#12001f','#29e0ff'));sc.position.set(o.x,o.y+4,o.z+LEN+3.9);sc.rotation.y=Math.PI;g.add(sc);
+    const ex=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),sign('EXIT','','#2f9e44','#fff'));ex.position.set(o.x+2.6,o.y+2.6,o.z-7.95);g.add(ex);
+    B.lane={x:o.x-1.6,y:o.y+.02,z:o.z};
+    // decoration pins on the other lane
+    for(const p of rack(o.x+1.6,o.z))g.add(pinMesh(p.x,o.y+.02,p.z));
+    world._grid=null;B.built=world;
+  }
+  function rack(x,z){const out=[];const S=.3048;let n=0;for(let row=0;row<4;row++)for(let k=0;k<=row;k++){out.push({x:x+(k-row/2)*S,z:z+LEN+row*S*.866,n:n++});}return out;}
+  function pinMesh(x,y,z){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.03,.06,.38,10),M(0xffffff,{roughness:.3}));b.position.y=.19;g.add(b);
+    const n=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),M(0xffffff,{roughness:.3}));n.position.y=.34;g.add(n);const st=new THREE.Mesh(new THREE.CylinderGeometry(.034,.036,.03,10),M(0xe03131));st.position.y=.27;g.add(st);g.position.set(x,y,z);return g;}
+  function setPins(all){const L=B.lane;for(const p of B.pins)if(p.m)p.m.removeFromParent();
+    const keep=all?null:B.pins.filter(p=>!p.down).map(p=>p.n);B.pins=[];
+    for(const p of rack(L.x,L.z)){if(keep&&!keep.includes(p.n))continue;const m=pinMesh(p.x,L.y,p.z);B.g.add(m);B.pins.push({n:p.n,x:p.x,z:p.z,vx:0,vz:0,down:false,tilt:0,m,ax:0});}}
+  // ---------- scoring ----------
+  function score(r){let s=0,i=0;const out=[];for(let f=0;f<10;f++){if(r[i]==null)break;
+      if(r[i]===10){if(r[i+1]==null||r[i+2]==null){out.push(null);break;}s+=10+r[i+1]+r[i+2];i++;}
+      else{if(r[i+1]==null){out.push(null);break;}if(r[i]+r[i+1]===10){if(r[i+2]==null){out.push(null);break;}s+=10+r[i+2];}else s+=r[i]+r[i+1];i+=2;}
+      out.push(s);}return out;}
+  function frameOf(r){let i=0,f=0;while(f<9&&i<r.length){if(r[i]===10)i++;else{if(r[i+1]==null)return {f,second:true};i+=2;}f++;}return {f,tenth:r.slice(i),second:false};}
+  function over(r){const fo=frameOf(r);if(fo.f<9)return false;const t=fo.tenth||[];if(t.length<2)return false;if(t.length===3)return true;return t[0]+t[1]<10;}
+  // ---------- play ----------
+  function hudEl(){if(B.hud)return B.hud;const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:26;padding:6px 12px;border-radius:10px;background:rgba(10,12,20,.78);color:#fff;font:700 14px ui-monospace,monospace;pointer-events:none;white-space:pre;text-align:center';d.hidden=true;document.body.append(d);return B.hud=d;}
+  function showScore(){const r=B.rolls,sc=score(r);let top='',bot='',i=0;
+    for(let f=0;f<10;f++){let cell='';if(f<9){if(r[i]===10){cell=' X';i++;}else if(r[i]!=null){cell=(r[i]||'-')+''+(r[i+1]==null?' ':r[i]+r[i+1]===10?'/':(r[i+1]||'-'));i+=2;}}
+      else{const t=r.slice(i);cell=t.map((v,k)=>v===10?'X':k>0&&t[k-1]!==10&&t[k-1]+v===10?'/':(v||'-')).join('');}
+      top+='|'+(cell+'   ').slice(0,3);bot+='|'+((sc[f]!=null?sc[f]:'')+'   ').slice(0,3);}
+    hudEl().textContent=top+'|\n'+bot+'|';hudEl().hidden=false;}
+  function teleport(P,f){try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}ctrl.reset({x:P.x,y:P.y+.05,z:P.z},f||0);prev=ctrl.snapshot();rig.yaw=f||0;rig.pivotInit=false;}
+  function enter(){B.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};B.inside=true;const o=B.O;teleport({x:o.x+2.6,y:o.y,z:o.z-6.5},0);hud.toast('Glitch Lanes. Walk up to the left lane and press E to bowl ($5).',2.6);}
+  function leave(){quit(true);B.inside=false;const f=B.from||B.ext;teleport(f,f.f||-Math.PI/2);}
+  function startGame(){if(!inv.spendGold(5)){hud.toast('A game is $5.',1.4);return;}B.active=true;B.rolls=[];B.aimX=0;B.state='aim';setPins(true);B.standing=10;placeBowler();showScore();
+    hud.toast('Move left/right to line up, Jump or attack to bowl. Hold left/right while it rolls to hook it. E to quit.',4);}
+  function quit(silent){B.active=false;B.state='idle';if(B.ball){B.ball.m.removeFromParent();B.ball=null;}if(B.hud)B.hud.hidden=true;if(!silent)hud.toast('Game over',1);}
+  function placeBowler(){const L=B.lane;ctrl.reset({x:L.x+B.aimX,y:L.y,z:L.z-1.2},0);prev=ctrl.snapshot();rig.yaw=0;rig.pivotInit=false;}
+  function roll(){if(!B.active||B.state!=='aim')return;const L=B.lane;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(BR,16,12),M(0x7048e8,{roughness:.2,metalness:.3}));B.g.add(m);
+    B.ball={x:L.x+B.aimX,z:L.z+.2,vx:rnd(-.06,.06),vz:rnd(7.6,8.4),gutter:false,m,spin:0};B.state='roll';B.t=0;B.hook=0;}
+  function step(wx,wz,f,e,dt){   // runs in place of walking while you bowl
+    const L=B.lane;if(B.state==='aim'){B.aimX=cl(B.aimX+wx*1.2*dt,-HALF+.12,HALF-.12);ctrl.pos.x=L.x+B.aimX;ctrl.pos.z=L.z-1.2;ctrl.pos.y=L.y;ctrl.facing=0;if(e.jump)roll();}
+    else{B.hook=cl(wx,-1,1);ctrl.pos.x=L.x+B.aimX;ctrl.pos.z=L.z-1.2;ctrl.pos.y=L.y;ctrl.facing=0;}
+    ctrl.vel.x=ctrl.vel.z=ctrl.vel.y=0;ctrl.grounded=true;ctrl.airTime=0;
+  }
+  function physics(dt){const b=B.ball,L=B.lane;
+    if(b){if(!b.gutter){b.vx+=B.hook*.55*dt*(b.z-L.z>6?1:.3);b.x+=b.vx*dt;if(Math.abs(b.x-L.x)>HALF){b.gutter=true;b.x=L.x+Math.sign(b.x-L.x)*(HALF+.12);b.vx=0;}}
+      b.z+=b.vz*dt;b.spin+=b.vz/BR*dt;b.m.position.set(b.x,L.y+(b.gutter?-.04:BR),b.z);b.m.rotation.x=b.spin;
+      if(!b.gutter)for(const p of B.pins){const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz);if(d<BR+PR&&d>1e-4){const nx=dx/d,nz=dz/d,rel=(b.vx-p.vx)*nx+(b.vz-p.vz)*nz;if(rel>0){const j=rel*1.6;p.vx+=nx*j*.9;p.vz+=nz*j*.9;b.vx-=nx*j*.12;b.vz-=nz*j*.12;p.down=true;}
+        const push=BR+PR-d;p.x+=nx*push;p.z+=nz*push;}}
+      if(b.z>L.z+LEN+2){b.m.removeFromParent();B.ball=null;}}
+    for(const p of B.pins){p.x+=p.vx*dt;p.z+=p.vz*dt;const sp=Math.hypot(p.vx,p.vz);p.vx*=1-dt*2.2;p.vz*=1-dt*2.2;
+      if(sp>.3)for(const q of B.pins){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<(p.down?.2:PR*2.2)&&d>1e-4){const nx=dx/d,nz=dz/d,rel=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;if(rel>0){q.vx+=nx*rel*.62;q.vz+=nz*rel*.62;p.vx-=nx*rel*.35;p.vz-=nz*rel*.35;if(rel>.25)q.down=true;}}}
+      if(Math.abs(p.x-L.x)>HALF+.1||p.z>L.z+LEN+1.3)p.down=true;
+      if(p.down&&p.tilt<1){p.tilt=Math.min(1,p.tilt+dt*5);if(!p.ax)p.ax=Math.atan2(p.vx||rnd(-1,1),p.vz||1);}
+      p.m.position.set(p.x,L.y,p.z);p.m.rotation.set(p.tilt*Math.PI/2*Math.cos(p.ax),0,-p.tilt*Math.PI/2*Math.sin(p.ax));}
+  }
+  function settle(){
+    const r=B.rolls,before=B.standing||10,up=B.pins.filter(p=>!p.down).length,n=cl(before-up,0,10);r.push(n);
+    const strike=n===10&&before===10,spare=!strike&&up===0;
+    hud.toast(strike?'STRIKE!':spare?'Spare!':n===0?'Gutter...':n+(n===1?' pin':' pins'),1.4);
+    try{if(strike||spare)spellFx.text({x:B.lane.x,y:B.lane.y+1.4,z:B.lane.z+LEN},strike?'STRIKE!':'SPARE!','#ffd43b',{h:.35,life:1.6});}catch(_){}
+    showScore();
+    if(over(r)){const tot=score(r)[9]||0,cash=Math.floor(tot/10);inv.addGold(cash);hud.toast('Final score '+tot+'! +$'+cash,3.5);B.active=false;B.state='idle';setTimeout(()=>{if(!B.active&&B.hud)B.hud.hidden=true;},4000);return;}
+    const fo=frameOf(r),full=up===0||(fo.f<9?!fo.second:(fo.tenth||[]).length===0);
+    setPins(full);B.standing=full?10:up;B.state='aim';}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(B.built!==world){try{build();}catch(e){console.warn('GCA bowl build:',e);B.built=world;}}
+    if(B.inside){const o=B.O,p=ctrl.pos;if(health.dead){quit(true);B.inside=false;return;}if(p.y<o.y-4||p.y>o.y+8||Math.abs(p.x-o.x)>5||p.z<o.z-9||p.z>o.z+LEN+5)teleport({x:o.x+2.6,y:o.y,z:o.z-6.5},0);}
+    if(B.active){for(let k=0;k<10;k++)physics(dt/10);if(B.state==='roll'){B.t+=dt;if(!B.ball&&B.t>1.2||B.t>7){if(B.ball){B.ball.m.removeFromParent();B.ball=null;}B.state='wait';B.t=0;}}else if(B.state==='wait'){for(let k=0;k<10;k++)physics(dt/10);B.t+=dt;if(B.t>1.2)settle();}}
+  }
+  function interaction(){
+    if(B.inside){const o=B.O,p=ctrl.pos;if(B.active)return {label:'Quit the game',run:()=>quit(false)};
+      if(Math.hypot(p.x-(o.x+2.6),p.z-(o.z-7.4))<1.6)return {label:'Leave Glitch Lanes',run:leave};
+      if(Math.abs(p.x-B.lane.x)<1.4&&p.z<o.z+1&&p.z>o.z-4)return {label:'Bowl a game ($5)',run:startGame};
+      return null;}
+    if(!B.ext||vehicles.driving||health.dead)return null;
+    if(Math.hypot(ctrl.pos.x-B.ext.x,ctrl.pos.z-B.ext.z)<2.2&&Math.abs(ctrl.pos.y-B.ext.y)<2)return {label:'Go into Glitch Lanes (bowling)',run:enter};
+    return null;}
+  return {tick,interaction,step,roll,get active(){return B.active;},get inside(){return !!B.inside;},B,score};
+})();
+window.gcaBowl=gcaBowl;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -49070,6 +49189,7 @@ function renderFrame(dt) {
   try{gcaSkate.tick();gcaSkate.frame(dt,vis,facing);}catch(e){console.warn('GCA skate:',e);}   // v1.0.38
   try{gcaBike.tick();gcaBike.frame(dt,vis,facing);}catch(e){console.warn('GCA bike:',e);}   // v1.0.47
   try{gcaRace.tick(dt);}catch(e){console.warn('GCA race:',e);}   // v1.0.48
+  try{gcaBowl.tick(dt);}catch(e){console.warn('GCA bowling:',e);}   // v1.0.49
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
