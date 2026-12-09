@@ -9,7 +9,14 @@
   - Headless test, 40 deer placed along the shoreline for 5 minutes, 3 runs: 23 stuck deer before, 0 after.
 - `games/looting-legends-playtest/index.html` → v0.7.194 (creature wandering only). No outfit files changed.
 - Keeps `noindex, nofollow`. GCA untouched.
-- Rollback revision: the `main` commit before this release (recorded at merge).
+- Rollback revision: `18218f6` (main before this release).
+
+## 2026-12-08 19:37 ET — Claude — Looting Legends v0.7.193
+
+- Looting Legends playtest v0.7.193: the Sorcerer's wizard hat is shaped like the owner's reference picture. The brim bends down at the sides (front and back stay nearly level) and the hat is tilted back about 13° on the head. The crown and bent tip are the original model's, unchanged. Approved by the owner from in-game views of all four sides.
+- `games/looting-legends-playtest/index.html` → v0.7.193 (version number only). Replaced `assets/outfits/sorcerer_hat.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `b445685` (main before this release).
 
 ## 2026-12-08 18:42 ET — Claude — Looting Legends v0.7.192
 
