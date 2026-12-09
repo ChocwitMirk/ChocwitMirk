@@ -1,13 +1,13 @@
 // Enemies + combat director (attack tokens, spacing slots, waves), projectiles. Entities are pooled and sleep when far away.
 (function () {
   const V = THREE.Vector3, S = G.Poses, P = G.P;
-  const t1 = new V(), t2 = new V(), UP = new V(0, 1, 0), XA = new V(1, 0, 0);
+  const t1 = new V(), t2 = new V(), UP = new V(0, 1, 0), XA = new V(1, 0, 0), ZA = new V(0, 0, 1);
   G.Boss = {};
   // three lives per run; lose them all and the waves start over from wave 1 (unlocked moves are kept)
   G.Lives = {
     n: 3,
     gameOver() {
-      const D = G.director, p = G.player; if (G.Chase) G.Chase.abort();
+      const D = G.director, p = G.player; if (G.Chase) G.Chase.abort(); if (G.Sleigh) G.Sleigh.abort(); if (G.Combo) G.Combo.reset();
       for (const e of D.enemies) { e.active = false; e.alive = false; e.hp = 0; e.rig.root.visible = false; e.ind.visible = e.stunS.visible = false; if (e.glowLight) e.glowLight.intensity = 0; if (e.dark) e.dark.aura.visible = false; }
       for (const g of G.Igloos.list) if (g.alive) { g.alive = g.active = false; g.mesh.visible = false; G.Igloos.removeBox(g.box); }
       for (const b of D.bolts) { b.alive = false; b.mesh.visible = false; }
@@ -116,7 +116,7 @@
       this.hp = 0; this.alive = false; this.setState('defeated'); this.airborne = false; G.director.onDefeat(this); }
     launch(d, horiz, up) {
       if (this.type.boss && this.hp > 0) { this.vel.x += d.x * Math.min(3, horiz * 0.2); this.vel.z += d.z * Math.min(3, horiz * 0.2); return; }
-      this.juggle = false; this.airborne = true; this.setState('airborne'); this.vel.set(d.x * horiz, up, d.z * horiz); this.spinV = G.rand(4, 9) * (horiz > 6 ? 1.5 : 1); this.hitDir = d.clone(); }
+      this.juggle = false; this.airborne = true; this.setState('airborne'); this.vel.set(d.x * horiz, up, d.z * horiz); this.spinV = G.rand(4, 9) * (horiz > 6 ? 1.5 : 1); this.hitDir = d.clone(); this.bounced = false; G.Rag.start(this, 0.5 + horiz / 10); }
     // Bunzilla, the boss rabbit: a three-hit swipe combo (counter it), a leaping ground slam (get out of the ring or
     // jump), a horn-down charge (dodge it, then punish it while it's dizzy), roars that call in elves, and boss clashes.
     bossAI(dt, p, world, dist, face) {
@@ -130,6 +130,9 @@
       B.farT = highOrFar ? (B.farT || 0) + dt : Math.max(0, (B.farT || 0) - dt * 2);
       if (this.state === 'bIdle' && B.farT > 2.5 && !(B.throwAt > G.now) && !G.DEBUG.passive && !G.locked) { this.setState('bThrowP'); B.throwAt = G.now + 3.2; G.Audio.warn(); }
       if (this.state === 'bIdle' && ((!B.roared[0] && hpK < 0.66) || (!B.roared[1] && hpK < 0.33))) { B.roared[B.roared[0] ? 1 : 0] = true; this.setState('bRoar'); B.summon = true; }
+      if (B.lockP && this.state !== 'bChoke') { B.lockP = false; G.locked = false; } // never leave Santa stuck
+      if (this.state === 'bChoke' || this.state === 'bKick') return this.punishAI(dt, p, world, face);
+      if (!B.told && this.state === 'bIdle') { B.told = true; setTimeout(() => G.UI.toast('Beat Bunzilla: ❶ snowball him 3–5 times from range ❷ punch him 10 times while he\'s dizzy ❸ jump and SLAM!', 'hint'), 600); }
       const reach = T.reach;
       switch (this.state) {
         case 'bIntro': { // drops out of the sky
@@ -158,8 +161,8 @@
         case 'bSwipeA': {
           pose = B.combo % 2 ? S.ATK.hookL[1] : S.ATK.heavyR[1]; rate = 26; turn(5);
           if (this.st < 0.16 && dist > reach * 0.5) this.mv.set(Math.sin(face) * 9, 0, Math.cos(face) * 9);
-          if (!this.resolved && this.st > 0.1) { this.resolved = true; if (dist < reach + 0.5 && p.pos.y - this.pos.y < 4) { p.takeHit(T.dmg * 0.45, this.pos, 2); G.camRig.shake(0.3); } }
-          if (this.st > 0.38) { B.combo++; if (B.combo < 3) { this.tele = 0.4 * G.director.teleMul(); this.setState('bSwipeP'); } else { this.setState('bRecover'); B.next = G.rand(1.1, 2); } }
+          if (!this.resolved && this.st > 0.1) { this.resolved = true; if (B.combo === 0) B.landed = 0; if (dist < reach + 0.5 && p.pos.y - this.pos.y < 4) { if (p.takeHit(T.dmg * 0.45, this.pos, 2) === 'hit') B.landed++; G.camRig.shake(0.3); } }
+          if (this.st > 0.38) { B.combo++; if (B.combo < 3) { this.tele = 0.4 * G.director.teleMul(); this.setState('bSwipeP'); } else if (B.landed > 0 && dist < reach + 4) { this.punish(p); } else { this.setState('bRecover'); B.next = G.rand(1.1, 2); } }
           break;
         }
         case 'bLeapP': { // crouches and marks where it will land
@@ -277,17 +280,68 @@
     }
     slamHit(p) { // Santa's dive slam landing on Bunzilla
       if (!(this.slamReadyT > 0) || (this.bossHits || 0) < 10) {
-        this.hp = Math.max(1, this.hp - 2); G.UI.toast('Stun it and land 10 hits first, then slam!', 'hint'); return;
+        this.hp = Math.max(1, this.hp - 2); G.UI.toast('Snowball him dizzy and land 10 punches first, then SLAM!', 'hint'); return;
       }
       const dir = t1.subVectors(this.pos, p.pos).setY(0); if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1); dir.normalize();
-      this.hp -= this.type.hp * 0.36; this.bossHits = 0; this.slamReadyT = 0;
+      G.Combo.note('slam'); const k = G.Combo.mul(); this.hp -= this.type.hp * 0.14 * k; this.bossHits = 0; this.slamReadyT = 0; if (this.boss) this.boss.snow = 0;
+      if (k > 1.05) { G.Comic.cd = 0; G.Comic.pop(this.center, k >= 1.9 ? 'MEGA SLAM!' : 'COMBO SLAM!'); }
       G.fx.groundShock(this.pos, 14, 1); G.camRig.shake(0.8); G.hitstop(0.15); G.Audio.impact(1.3);
       if (this.hp <= 0) { // the final slam: it explodes
         this.exploded = true; G.UI.toast('BUNZILLA EXPLODED!', 'fatal'); G.slowmo(0.3, 1.2);
         for (let i = 0; i < 3; i++) setTimeout(() => G.fx.flash(this.center, 8, [1, 0.6, 0.4], 0.25), i * 120);
         G.UI.fireWarn(false); this.gib(dir.clone()); return;
       }
-      G.UI.toast('CANDY CANE CRATER!', 'boom'); this.setState('bRecover'); this.nextStunAt = G.now + 2;
+      G.UI.toast('CANDY CANE CRATER! Again: snowballs → punches → SLAM', 'boom'); this.setState('bRecover'); this.nextStunAt = G.now + 2;
+    }
+    snowHit(ch, dir) { // Bunzilla: 3–5 snowballs (a big charged one counts double) knock him dizzy
+      const B = this.boss || (this.boss = { next: 2, combo: 0, roared: [false, false] });
+      G.fx.flash(this.center, 2, [0.85, 0.92, 1], 0.12); this.armorFx = 0.12;
+      if (['stunned', 'bDizzy', 'countered', 'qte'].includes(this.state)) return this.receiveHit({ dmg: 2, power: 1 + ch, dir });
+      if (this.bossAir || this.state === 'bIntro' || this.state === 'bChoke' || this.state === 'bKick') return;
+      if (!B.snowNeed) B.snowNeed = 3 + Math.floor(Math.random() * 3);
+      B.snow = (B.snow || 0) + (ch > 0.6 ? 2 : 1);
+      if (B.snow >= B.snowNeed) {
+        B.snow = 0; B.snowNeed = 3 + Math.floor(Math.random() * 3); this.bossHits = 0; this.nextStunAt = 0;
+        if (this.stun(7)) { G.UI.toast(G.UI.device === 'pad' ? 'DIZZY! Get in close and punch (X) — up to 10 hits!' : G.TOUCH ? 'DIZZY! Get in close and Strike — up to 10 hits!' : 'DIZZY! Get in close and punch — up to 10 hits!', 'boom'); G.Audio.chime && G.Audio.chime(2); G.fx.ring(this.center.clone(), UP, 1, 6, 0.4, 0xbfe4ff, 0.8); G.Comic.cd = 0; G.Comic.pop(this.center, 'BRAIN FREEZE!'); }
+      } else if (this.state === 'bIdle' || this.state === 'bRecover') { this.yaw += G.rand(-0.15, 0.15); }
+    }
+    punish(p, kind) { // you fumbled the block: a signature move
+      if (!this.alive || this.state === 'bChoke' || this.state === 'bKick') return;
+      kind = kind || (Math.random() < 0.5 ? 'bChoke' : 'bKick'); this.setState(kind); this.boss.pun = { grabbed: false, hit: false, from: this.pos.clone() };
+      if (p.combat) p.combat.action = null; G.Audio.warn();
+    }
+    punishAI(dt, p, world, face) {
+      const B = this.boss, U = B.pun, T = this.type, sz = this.size, fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); let pose = S.GUARD, rate = 14;
+      const S2 = G.Poses; S2.CHOKE = S2.CHOKE || G.P.make({ spine: [-0.2], neck: [-0.1], shR: [-2.75, 0, -0.25], elR: [-0.15], shL: [-0.4, 0, 0.6], elL: [-0.8] }, S.GUARD);
+      if (this.state === 'bChoke') { // grabs Santa by the beard, lifts him overhead and slams him into the snow
+        if (this.st < 0.3) { pose = S.ATK.lungeR[1]; this.yaw = G.dampAngle(this.yaw, face, 12, dt); const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); if (d > 1.6 * sz) this.mv.set(Math.sin(face) * 14, 0, Math.cos(face) * 14); }
+        else {
+          if (!U.grabbed) { U.grabbed = true; G.locked = true; B.lockP = true; p.inv = 0; G.UI.toast('CHOKE SLAM!', 'fatal'); G.Audio.punch(2); G.camRig.shake(0.3); }
+          const up = this.st < 1.0 ? G.sstep(0.3, 0.95, this.st) : 1 - G.sstep(1.05, 1.22, this.st);
+          const hx = this.pos.x + fx * 1.1 * sz, hz = this.pos.z + fz * 1.1 * sz, fl = world.floorAt(hx, hz), hy = this.pos.y + G.lerp(0.9, 2.2, up) * sz;
+          pose = this.st < 1.05 ? S2.CHOKE : S.ATK.heavyR[1]; rate = this.st < 1.05 ? 10 : 30;
+          p.mode = 'air'; p.vel.set(0, 0, 0); p.pos.set(hx, Math.max(fl, hy - 1.5), hz); p.yaw = this.yaw + Math.PI;
+          if (this.st >= 1.22 && !U.hit) {
+            U.hit = true; G.locked = false; B.lockP = false; p.pos.y = fl; p.mode = 'ground';
+            p.takeHit(T.dmg * 1.6, this.pos, 3); p.vel.set(0, 0, 0); p.inv = 1.2;
+            G.Snow.crater(p.pos, 1.6); G.fx.groundShock(p.pos, 9, 0.9); G.fx.snowBurst(p.pos, 2); G.camRig.shake(0.9); G.hitstop(0.12); G.Audio.impact(1.3); G.Audio.bodyFall && G.Audio.bodyFall(true);
+          }
+          if (this.st > 1.9) { this.setState('bRecover'); B.next = G.rand(1.4, 2.2); }
+        }
+      } else { // drop kick: hops in and plants both feet in Santa's chest
+        const k = Math.min(1, this.st / 0.5);
+        if (this.st < 0.5) { this.yaw = G.dampAngle(this.yaw, face, 10, dt); pose = this.st < 0.2 ? S.PREP : S.JUMP; rate = 16;
+          if (this.st > 0.2) { this.bossAir = true; const to = t1.set(p.pos.x - fx * 1.4 * sz, 0, p.pos.z - fz * 1.4 * sz); this.pos.x = G.lerp(this.pos.x, to.x, Math.min(1, dt * 9)); this.pos.z = G.lerp(this.pos.z, to.z, Math.min(1, dt * 9)); this.pos.y = world.floorAt(this.pos.x, this.pos.z) + Math.sin(Math.PI * (k - 0.4) / 0.6) * 2.2 * sz; } }
+        else {
+          pose = S.ATK.kickR ? S.ATK.kickR[1] : S.LAND; rate = 26;
+          if (!U.hit) { U.hit = true; const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z);
+            if (d < 3 * sz && p.pos.y - this.pos.y < 4) { p.inv = 0; p.takeHit(T.dmg * 1.4, this.pos, 3); p.mode = 'air'; p.vel.set(fx * 26, 10, fz * 26); p.noFlyT = 1.2; G.UI.toast('DROP KICK!', 'fatal'); G.camRig.shake(0.7); G.hitstop(0.1); G.Audio.punch(3, 'kick'); G.fx.sparks(p.center, t2.set(fx, 0.3, fz), 30, [1, 0.85, 0.5], 12); }
+            else G.UI.toast('Dodged the drop kick!', 'big'); }
+          const fl = world.floorAt(this.pos.x, this.pos.z); this.pos.y = Math.max(fl, this.pos.y - 14 * dt); if (this.pos.y <= fl + 0.01) { if (this.bossAir) { this.bossAir = false; this.slamFx(5); } pose = S.LAND; }
+          if (this.st > 1.5) { this.bossAir = false; this.pos.y = world.floorAt(this.pos.x, this.pos.z); this.setState('bRecover'); B.next = G.rand(1.2, 2); }
+        }
+      }
+      return [pose, rate];
     }
     slamFx(r) {
       G.Snow.crater(this.pos, Math.min(3.2, r * 0.3));
@@ -309,8 +363,9 @@
       if (T.boss && ground) { // armoured: only a stun opens it up; 10 hits while stunned set up the finishing slam
         const open = ['stunned', 'bDizzy', 'countered', 'qte'].includes(this.state);
         this.hitDir = d.clone(); this.armorFx = 0.12;
-        if (!open) { this.hp = Math.max(1, this.hp - h.dmg * 0.12); if (!this.toldArmor) { this.toldArmor = true; G.UI.toast('Too tough! Frost-stun Bunzilla first', 'hint'); } return 'hit'; }
-        this.hp = Math.max(1, this.hp - h.dmg * 0.6);
+        if (!open) { this.hp = Math.max(1, this.hp - h.dmg * 0.12); if (!this.toldArmor) { this.toldArmor = true; G.UI.toast('Too tough! Snowball Bunzilla from a distance to stun him', 'hint'); } return 'hit'; }
+        if ((this.bossHits || 0) >= 10) return 'hit'; // 10 is the most a stun allows — now SLAM
+        this.hp = Math.max(1, this.hp - T.hp * 0.016 * G.Combo.mul() * G.clamp(h.power || 1, 0.8, 1.25));
         this.bossHits = (this.bossHits || 0) + 1;
         if (this.state === 'stunned') this.stunT = Math.max(this.stunT, this.st + 0.6);
         if (this.bossHits === 10) { // the opening: keep it stunned long enough to jump and slam
@@ -328,7 +383,7 @@
       if (h.special) { this.hp = 0; this.launch(d, 18, 13); return 'ko'; }
       if (h.launch) { this.launch(d, 1.5, 15.5); this.juggle = true; return 'hit'; }
       if (h.spike) { this.airborne = true; this.setState('airborne'); this.vel.set(d.x * 5, -32, d.z * 5); this.spiked = true; return this.hp <= 0 ? 'ko' : 'hit'; }
-      if (this.airborne) { this.vel.y = Math.max(this.vel.y, 4.5); this.vel.x = d.x * 1.5; this.vel.z = d.z * 1.5; this.st = 0; return this.hp <= 0 ? 'ko' : 'hit'; }
+      if (this.airborne) { G.Rag.kick(this, 0.6); this.vel.y = Math.max(this.vel.y, 4.5); this.vel.x = d.x * 1.5; this.vel.z = d.z * 1.5; this.st = 0; return this.hp <= 0 ? 'ko' : 'hit'; }
       if (this.state === 'stunned' && T.needsStun) {
         this.stunT = Math.max(this.stunT, this.st + 0.45); this.beat++;
         if (this.hp <= 0 || this.beat >= 8) { this.launch(d, 9, 6); return 'ko'; }
@@ -475,11 +530,18 @@
         const f = world.floorAt(this.pos.x, this.pos.z);
         if (this.pos.y <= f && this.vel.y <= 0) {
           if (this._slamKill) { this._slamKill = false; this.pos.y = f; this.airborne = false; G.AirQTE.burst(this); return; }
-          const imp = -this.vel.y; this.pos.y = f; this.airborne = false; this.thrown = 0; this.thrownAt = null; this.juggle = false; this.vel.set(this.vel.x * 0.3, 0, this.vel.z * 0.3);
+          const imp = -this.vel.y;
+          if (!this.bounced && imp > 9 && !this.spiked) { // ragdoll bounce: one hop off the snow before flopping down
+            this.bounced = true; this.pos.y = f; this.vel.set(this.vel.x * 0.6, imp * 0.3, this.vel.z * 0.6); this.spinV *= 0.45; G.Rag.impact(this, imp);
+            G.fx.burstDust(this.pos, 10, 3, 1); G.Audio.bodyFall && G.Audio.bodyFall(this.size > 1.2);
+          } else {
+          this.lieDir = Math.sin(this.tumble) >= 0 ? -Math.PI / 2 : Math.PI / 2; this.lieRoll = G.rand(-0.35, 0.35); G.Rag.impact(this, imp);
+          this.pos.y = f; this.airborne = false; this.thrown = 0; this.thrownAt = null; this.juggle = false; this.vel.set(this.vel.x * 0.3, 0, this.vel.z * 0.3);
           if (imp > 14 || this.spiked) { if (this.spiked) this.hp -= 2; G.fx.groundShock(this.pos, 3 + Math.min(imp, 40) / 10, 0.25); G.camRig.shake(0.12); G.Audio.impact(0.3); G.Audio.bodyFall(this.size > 1.2); world.impulse(this.pos, 5, 6); }
           else G.fx.burstDust(this.pos, 12, 3, 1);
           this.spiked = false;
           if (this.hp <= 0) this.defeat(); else this.setState('knocked');
+          }
         }
       } else {
         this.vel.x = G.damp(this.vel.x, 0, 6, dt); this.vel.z = G.damp(this.vel.z, 0, 6, dt);
@@ -497,13 +559,15 @@
       if (k > 0) { this.phase += dt * (this.mv.length() / (k > 1 ? 2.3 : 1.4)) * 6.283; G.Anim.loco(this.anim.tgt, this.phase, k === 2 ? 2 : 0.9, S.GUARD); }
       else this.anim.tgt.set(pose);
       this.anim.update(dt, rate);
+      const flop = this.airborne || this.state === 'knocked' || this.state === 'defeated';
+      if (flop && this.state !== 'title') G.safe('ragdoll', () => G.Rag.step(this, dt, !this.airborne)); else if (this.rag && this.rag.on) G.Rag.stop(this);
       // orientation: upright / tumbling / lying on back
       const R = this.rig.root;
       q1.setFromAxisAngle(UP, this.yaw);
       const lying = this.state === 'knocked' || this.state === 'defeated';
       if (this.airborne) q1.multiply(q2.setFromAxisAngle(XA, -this.tumble));
       else if (this.state === 'grabbed' && this.heldTilt) q1.multiply(q2.setFromAxisAngle(XA, -this.heldTilt));
-      else if (lying) q1.multiply(q2.setFromAxisAngle(XA, -Math.PI / 2));
+      else if (lying) { q1.multiply(q2.setFromAxisAngle(XA, this.lieDir || -Math.PI / 2)); if (this.lieRoll) q1.multiply(q2.setFromAxisAngle(ZA, this.lieRoll)); }
       this.qVis.slerp(q1, 1 - Math.exp(-(this.airborne ? 20 : this.state === 'grabbed' ? 28 : 9) * dt));
       R.quaternion.copy(this.qVis);
       const hip = this.rig.hipH; this.lieK = G.damp(this.lieK || 0, lying ? 1 : 0, 8, dt);
@@ -609,7 +673,7 @@
     onDefeat(e) { this.defeated++;
       if (e && e.type && e.type.king) { G.King.off(e); G.UI.toast('THE EASTER BUNNY IS DOWN!', 'boom'); G.slowmo(0.12, 1.6); G.camRig.zoomFx = 1; G.fx.flash(e.center, 8, [1, 0.2, 0.3], 0.5); G.fx.groundShock(e.pos, 20, 1.2); G.Audio.boom(); G.Audio.rareHoho && G.Audio.rareHoho(); for (let i = 0; i < 4; i++) G.Powerups.drop(e.pos.clone().add(new V(G.rand(-5, 5), 0, G.rand(-5, 5)))); return; }
       if (e && e.type && e.type.decoy) { G.UI.toast('The "Easter Bunny" is down!', 'boom'); G.slowmo(0.2, 1); }
-      if (e && e.type && e.type.dark) { G.UI.toast('Dark Santa is on the Naughty List!', 'boom'); G.slowmo(0.15, 1.2); G.camRig.zoomFx = 1; G.fx.flash(e.center, 6, [1, 0.2, 0.1], 0.4); G.fx.groundShock(e.pos, 16, 1); G.Audio.boom(); G.Audio.rareHoho && G.Audio.rareHoho();
+      if (e && e.type && e.type.dark) { G.Laser.unlock(); G.UI.toast('Dark Santa is on the Naughty List!', 'boom'); G.slowmo(0.15, 1.2); G.camRig.zoomFx = 1; G.fx.flash(e.center, 6, [1, 0.2, 0.1], 0.4); G.fx.groundShock(e.pos, 16, 1); G.Audio.boom(); G.Audio.rareHoho && G.Audio.rareHoho();
         for (let i = 0; i < 3; i++) G.Powerups.drop(e.pos.clone().add(new V(G.rand(-4, 4), 0, G.rand(-4, 4)))); return; }
       if (e && e.type && e.type.boss) { if (!e.exploded) G.UI.toast('Bunzilla is toast!', 'boom'); for (let i = 0; i < 3; i++) G.Powerups.drop(e.pos.clone().add(new V(G.rand(-4, 4), 0, G.rand(-4, 4)))); return; } if (e && e.type && !G.Tut.active && Math.random() < (e.type.needsStun || e.type.flyer ? 0.6 : 0.08)) G.Powerups.drop(e.pos.clone()); }
     attachModels() { for (const e of this.enemies) e.attachModel(); }
@@ -633,6 +697,7 @@
       if (!alive.length && !igl) {
         this.waveT += dt;
         if (!this.hold && this.wave % 5 === 3 && this.ringsAt !== this.wave && this.waveT > 2.5 && !G.Story.on) { this.ringsAt = this.wave; this.hold = true; G.Rings.start(() => { this.hold = false; this.waveT = 2; }); }
+        else if (!this.hold && this.wave % 10 === 7 && this.sleighAt !== this.wave && this.waveT > 2.5 && !G.Story.on) { this.sleighAt = this.wave; this.hold = true; G.Sleigh.start(() => { this.hold = false; this.waveT = 2; }, { time: 80, jets: Math.min(6, 3 + Math.floor(this.wave / 15)) }); }
         else if (!this.hold && this.wave % 5 === 4 && this.chaseAt !== this.wave && this.waveT > 2.5 && !G.Story.on) { this.chaseAt = this.wave; this.hold = true; G.Chase.start(() => { this.hold = false; this.waveT = 2; }, { n: Math.min(10, 5 + Math.floor(this.wave / 10)), time: 60, speed: Math.min(95, 60 + this.wave) }); }
         else if (!this.hold && this.wave > 0 && this.wave % 5 === 0 && this.bonusAt !== this.wave && this.waveT > 2.5 && !G.Story.on) { this.bonusAt = this.wave; this.hold = true; G.Bonus.start(() => { this.hold = false; this.waveT = 2; }); }
         else if (!this.hold && this.waveT > 3.5 && p.mode === 'ground' && !this.world.lastWater && p.pos.y < 700) { this.waveT = 0; this.spawnWave(p.pos); }

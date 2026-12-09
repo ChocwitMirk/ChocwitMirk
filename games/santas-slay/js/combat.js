@@ -375,7 +375,8 @@
     startAttack(dir) {
       const p = this.p;
       if (G.Cane.held) return this.startCaneSwing(dir);
-      if (G.Chase.on) { const j = G.Chase.near(p); if (j) return this.startJetPunch(j); }
+      if (G.Chase.on) { const j = G.Chase.near(p); if (j) return this.startJetPunch(j, G.Chase); }
+      if (G.Sleigh.on) { const j = G.Sleigh.near(p); if (j) return this.startJetPunch(j, G.Sleigh); }
       const range = p.mode === 'flight' ? CC.air : p.mode === 'air' ? 30 : CC.fly;
       const e = this.pickTarget(dir, range, p.airborne);
       if (!e) return this.whiff(dir);
@@ -393,15 +394,15 @@
       this.action = new AttackAction(this, name, e, def);
       G.Audio.whoosh(def.power * 0.6);
     }
-    startJetPunch(j) { // lunge onto a jet elf's plane and clobber it
+    startJetPunch(j, sys = G.Chase) { // lunge onto a jet elf's plane and clobber it
       const p = this.p, c = this, hand = this.closeIdx++ % 2 ? S.ATK.crossR : S.ATK.hookL;
       if (p.mode !== 'flight') p.enterFlight(8);
       this.action = new TimedAction(this, { kind: 'jetpunch', dur: 0.34, chainAt: 0.24, anim: 'attack', rate: 30, gravity: false, hitDone: false,
         pose(out) { P.blend(out, S.HOVER, hand[1], Math.sin(Math.min(1, this.t / 0.34) * Math.PI)); },
         tick(dt) {
-          const at = G.Chase.pos(j, new V()), to = at.sub(p.center), d = to.length(); p.yaw = Math.atan2(to.x, to.z);
+          const at = sys.pos(j, new V()), to = at.sub(p.center), d = to.length(); p.yaw = Math.atan2(to.x, to.z);
           if (!this.hitDone) { p.pos.addScaledVector(to, Math.min(1, dt * 16)); p.vel.copy(j.vel); }
-          if (!this.hitDone && this.t > 0.12 && d < 6.5) { this.hitDone = true; G.Chase.hit(j, to.normalize()); c.addCombo(1, 'hit'); }
+          if (!this.hitDone && this.t > 0.12 && d < 6.5) { this.hitDone = true; sys.hit(j, to.normalize()); c.addCombo(1, 'hit'); }
         } });
       G.Audio.whoosh(2);
     }
@@ -579,9 +580,12 @@
         let down = null, bd = 3.8;
         for (const e of G.director.enemies) if (e.alive && e.state === 'knocked') { const d = e.pos.distanceTo(p.pos); if (d < bd) { bd = d; down = e; } }
         if (down) return this.groundTakedown(down);
+        if (G.Exhaust.blocked()) { G.Exhaust.deny(); return; }
         p.vel.y = 9; p.mode = 'air';
       }
-      // dive: aim at the densest group below, otherwise straight down
+      // dive: aim at the densest group below, otherwise straight down. The Chimney Drop runs on an exhaust gauge
+      if (G.Exhaust.blocked()) { G.Exhaust.deny(); return; }
+      G.Exhaust.use(); G.Combo.note('slam');
       let aim = G.director.enemies.find((e) => e.type.boss && e.active && e.alive && e.slamReadyT > 0 && e.pos.distanceTo(p.pos) < 40) || null, bd = aim ? -1 : 32;
       for (const e of G.director.enemies) { if (!e.alive || e.airborne) continue; const d = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z); if (d < bd && e.pos.y < p.pos.y) { bd = d; aim = e; } }
       const up0 = p.mode === 'air' && p.pos.y - p.floor < 1.5;
@@ -704,7 +708,9 @@
       G.Audio.impact(0.45 + ch * 0.5); G.camRig.shake(0.12 + ch * 0.4);
       if (e === 'ground') return;
       const dir = b.vel.clone().setY(0).normalize();
-      const pw = 1 + ch * 1.2;
+      G.Combo.note('snowball');
+      if (e.type && e.type.boss) { e.snowHit(ch, dir); this.addCombo(1, 'snowball'); return; }
+      const pw = (1 + ch * 1.2) * G.Combo.mul();
       const blast = (x, power) => {
         if (x.flying) { x.receiveHit({ dmg: 2 * power, power: 3 * power, dir }); return true; }
         if (x.type.needsStun && x.state !== 'stunned' && ch < 0.9) { x.hp -= 0.5; x.vel.addScaledVector(dir, 3); x.setState('hit'); return false; }
@@ -741,7 +747,7 @@
     }
     landHit(e, def, dir) {
       const p = this.p;
-      if (def.special && e.type && e.type.boss) { G.UI.toast("Naughty List won't work on Bunzilla. Stun, 10 hits, then slam!", 'hint'); this.meter = Math.min(1, this.meter + 1); return 'blocked'; }
+      if (def.special && e.type && e.type.boss) { G.UI.toast("Naughty List won't work on Bunzilla. Snowball him dizzy, punch 10 times, then SLAM!", 'hint'); this.meter = Math.min(1, this.meter + 1); return 'blocked'; }
       if (def.special && !e.isIgloo) { // bunnies can block the Naughty attack: rabbits 1 in 10, the Shadow Bunny 1 in 2, Bunzilla 1 in 2 (never while dazed)
         const T = e.type, dazed = ['stunned', 'bDizzy', 'countered', 'qte'].includes(e.state);
         const chance = dazed ? 0 : T.boss || T.flyer || T.dark ? 0.5 : T.needsStun ? 0.1 : 0;
@@ -759,7 +765,8 @@
       }
       const cane = !!def.cane;
       if (G.DEV.oneHit && !e.type.boss) def = Object.assign({}, def, { dmg: 999 });
-      const h = { dmg: def.dmg * (G.Buffs.rush > 0 ? 1.5 : 1) * (cane ? 1.8 : 1), power: def.power * (this.combo >= 20 ? 1.15 : 1) + (cane ? 0.6 : 0), dir, launch: def.launch, spike: def.spike,
+      G.Combo.note(cane ? 'cane' : def.launch ? 'launch' : 'hit');
+      const h = { dmg: def.dmg * (G.Buffs.rush > 0 ? 1.5 : 1) * (cane ? 1.8 : 1) * G.Combo.mul(), power: def.power * (this.combo >= 20 ? 1.15 : 1) + (cane ? 0.6 : 0), dir, launch: def.launch, spike: def.spike,
         aerial: def.aerial || p.mode === 'flight', flying: def.homing, special: def.special, counter: def.counter, beat: def.beat };
       if (def.homing) { const s = Math.min(p.speed, 400); h.power = 2.5 + Math.min(3, s / 50); h.dmg = 2 + Math.min(4, s / 60); }
       const el = G.Elements[this.element]; if (el && el.onHit) el.onHit(h, e);
@@ -806,6 +813,7 @@
       return r;
     }
     addCombo(n, src) {
+      G.Combo.note(src);
       const prev = this.combo; this.combo += n; this.best = Math.max(this.best, this.combo); this.lastEngage = G.now; this.misses = 0;
       this.meterProg += n;
       while (this.meterProg >= CC.milestones[1]) { this.meterProg -= CC.milestones[1]; if (this.meter < 3) { this.meter++; G.UI.toast('Naughty List ready! (T / D-pad up)'); } }
@@ -839,7 +847,7 @@
       const a = this.action;
       if (a) { a.update(dt); if (a.done) this.action = null; }
       if (this.action && this.action.kind === 'grab') this.action.input(I);
-      else for (const k of ['counter', 'dodge', 'attack', 'stun', 'launch', 'slam', 'special', 'shock', 'snowball']) if (I.pressed[k]) this.request(k, I);
+      else for (const k of ['counter', 'dodge', 'attack', 'stun', 'launch', 'slam', 'special', 'shock', 'snowball']) if (I.pressed[k] && !(k === 'shock' && G.Laser.has())) this.request(k, I); // with Laser Vision, G.Laser decides tap (wave) vs hold (laser)
       if (this.grabE && (G.now > this.grabUntil || !this.canGrab(this.grabE))) this.grabE = null;
       this.updateBalls(dt);
       if (I.pressed.elemNext || I.pressed.elemPrev) {
