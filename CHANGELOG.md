@@ -1,3 +1,20 @@
+## 2026-12-09 02:00 ET — Claude — Baby Battle Central: trampolines, Nerf War free-for-all, proximity voice, smarter bots, licence clean-up
+
+- Shark Attack: a little trampoline on each deck at the pool edge. Walk into it to slide it along the edge, jump on it and get flung out over the sharks (you're safe in the air). Some bots use it too. Synced online.
+- Pool Party: beach balls can be picked up and thrown (they bounce off babies and knock them about); pool noodles bop babies with a big shove and a little damage.
+- Nerf War is a free-for-all: knocked out → back in 3 s at a random spawn point, away from other babies, blaster reloaded. First to 10 KOs, or most KOs after 5 minutes, wins. Blasters are light (no sag or wobble). Darts take 25% for a body shot and 67% for a headshot (all modes), with a "Headshot!" callout.
+- Floor is Lava: babies can't hurt each other any more. Punches, kicks, toys and darts only shove; a punch combo still stuns. Only the lava knocks you out.
+- Hide & Seek: the seeker counts on the front porch, facing the street (camera locked), instead of behind a blindfold. Then they walk back in when the count ends.
+- Bots: they climb up after babies on furniture (they used to punch the air underneath). If they can't reach, they throw things or wait nearby. A bot that keeps getting stuck steps sideways and finds a new path. In Hide & Seek, a disguised baby that moves while a bot is looking gets spotted.
+- Online rooms: proximity voice chat (M or the 🎙 button, mic off by default). You hear babies in your room clearly, babies in a room next door very quietly, and nobody further away.
+- First person: new smooth chubby fists, tinted to match each baby (Baby B has lighter palms and fingertips).
+- Keepy Uppy: the balloon can no longer land on the yard fences (an invisible wall above the privacy fence).
+- The start banner shows the mode's name (it said "Last baby standing!" in every mode).
+- Licences: removed the unused branded car models (Subaru, Lancer, Lolita) and the "lancer splat" sound (replaced with the existing wet splat). The guitar amp's brand logo is painted out of its texture, and the old texture is no longer in the file. Credits (in game and CREDITS.txt) now list "Model created with Meshy – CC BY 4.0", the cake/candy/cookie models and the air balloon.
+- Verified headless: self-tests pass in all four levels; all 10 modes × 4 levels run with bots and no errors; lava, Nerf War, trampoline, prop-spotting and perch-chase sims. Checked in headless Chrome with the real assets: first-person fists for all three babies, trampoline bounce, porch view, Nerf respawn, held noodle and beach ball. Voice chat could not be tested here (it needs two real players).
+- Files: `games/baby-battle-central/index.html`, `CREDITS.txt`, `assets/models/amp.js`; removed `assets/models/car_subaru.js`, `car_lancer.js`, `car_lolita.js`, `assets/sounds/splat_lancer.mp3`.
+- Rollback revision: `8b62c94` (main before this release).
+
 ## 2026-12-09 01:25 ET — Claude (outfit refit) — Looting Legends v0.7.204: Druid base outfit at the original model's shape
 
 - The Druid's tunic, belt, pouch and boots (DruidAddon1) are fitted at one even scale, like the other bases, so the leaf-hemmed tunic keeps the owner's model shape and hangs evenly all round. Boots are not enlarged. The neck under the collar is hidden so no skin shows. Same colours as before. Owner-approved ("that looks good").
