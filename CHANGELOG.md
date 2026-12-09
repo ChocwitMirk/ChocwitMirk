@@ -1,3 +1,10 @@
+## 2026-12-09 04:15 ET — Claude (outfit refit) — Looting Legends v0.7.212: Evil Druid mantle at the original model's shape
+
+- The Evil Druid fur mantle is the owner's EvilDruidAddon3 at one even scale (0.64) over the v0.7.209 base, cloth pushed only outward, live texture kept. It's longer and less squashed than before, like the original: feathered layers, claw necklace, pouch and straps. Owner-approved ("Publish it").
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_mantle.glb`; `index.html` version → 0.7.212 only.
+- Tested headless with these website files served locally: 11 animations from several sides, wolf hood off and on; nothing pokes through; no console errors. Not tested: real play, first person.
+- Rollback revision: `b50effc` (main before this release).
+
 ## 2026-12-09 04:10 ET — Claude (outfit refit) — Looting Legends v0.7.211: Evil Knight helmet and cape refit (Fred's Claude)
 
 - Helmet: the live helmet at 0.76x, rim drawn in and lowered so it fits the body, head and neck hidden under it, with a dark lining inside so no skin or empty hole shows (owner: "tighten the helmet up around the face a bit and lower it").
