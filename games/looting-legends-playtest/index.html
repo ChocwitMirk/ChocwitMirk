@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.195 — 12/08/2026</title>
+<title>Looting Legends Movement Lab — v0.7.196 — 12/08/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12015,8 +12015,11 @@ const MOVES = {
   // ---- shots: the arm points, the projectile hits
   bowShot:  { name: 'shot', from: [8, 10], to: [0, 12], twist: [-25, -25], power: 0.35, t: [0.06, 0.06, 0.2], shot: 'bow', trail: false },
   powerShot:{ name: 'power shot', from: [8, 14], to: [0, 12], twist: [-30, -30], power: 0.8, t: [0.32, 0.06, 0.26], shot: 'bow', heavy: true, trail: false },
-  wandBolt: { name: 'bolt', from: [20, -10], to: [0, 14], twist: [-10, 10], power: 0.35, t: [0.05, 0.07, 0.18], shot: 'wand', trail: false },
-  wandPulse:{ name: 'charged pulse', from: [30, 40], to: [0, 10], twist: [-15, 15], power: 0.8, t: [0.3, 0.08, 0.28], shot: 'wand', heavy: true, trail: false },
+  wandBolt: { name: 'bolt', from: [20, -10], to: [0, 14], twist: [-10, 10], power: 0.35, t: [0.1, 0.07, 0.2], shot: 'wand', trail: false },   // Fred's Claude (M121): a wind-up long enough to see the flick
+  wandPulse:{ name: 'charged pulse', from: [30, 40], to: [0, 10], twist: [-15, 15], power: 0.8, t: [0.38, 0.09, 0.3], shot: 'wand', heavy: true, trail: false },
+  // Fred's Claude (M121): a rod is swung wider than a wand is flicked, so its casts take a little longer (view/combat.js castPose)
+  rodBolt:  { name: 'bolt', from: [30, 30], to: [0, 10], twist: [-15, 15], power: 0.35, t: [0.13, 0.09, 0.24], shot: 'wand', trail: false },
+  rodPulse: { name: 'charged pulse', from: [30, 60], to: [0, 5], twist: [-15, 15], power: 0.8, t: [0.42, 0.1, 0.32], shot: 'wand', heavy: true, trail: false },
   // v0.7.145: a small stone, flicked overarm: quick, light, any class
   stoneThrow:{ name: 'stone throw', from: [35, 40], to: [0, 8], twist: [-25, 20], power: 0.2, t: [0.12, 0.06, 0.2], shot: 'throw', stone: true, trail: false },
   spearThrow:{ name: 'spear throw', from: [30, 50], to: [0, 5], twist: [-35, 25], power: 0.7, t: [0.2, 0.09, 0.3], shot: 'throw', heavy: true, trail: false },
@@ -12077,7 +12080,7 @@ const ATTACK_PROFILES = {
   knight:      { ...MELEE, blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
   paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
   sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
-  druid:       { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
+  druid:       { wand: { L: 'rodBolt', H: 'rodPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
   necromancer: { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
   monk:        { fist: FISTS, note: 'Fist combos.' },
 };
@@ -12249,6 +12252,8 @@ class Combat {
       if (this.bowW > 0.01 && this.blockW <= 0.01) { this.bowPose(this._bowHeld, smooth(clamp(this.bowW, 0, 1)), drawing ? 0 : this._bowAfter || 0); this._bowOn = true; }
       else { if (this._bowOn) { this._bowOn = false; this._restore(); } this.bowRest(); }
     }
+    // v0.7.196: a wand or rod held at rest points forward and down beside the leg, not straight up through the sleeve
+    if (hero.loaded && this.castObj && !(this.cur && this.cur.move.shot === 'wand')) this.castRest(dt);
     if (!this.cur || !hero.loaded) { this.busy = !!this.cur; return; }
     const c = this.cur, s = c.move;
     const [T_WIND, T_SWING, T_RECOVER] = s.t || DEF_T;
@@ -12267,6 +12272,7 @@ class Combat {
     if (c.t >= total) { this.lastSeq = c.seq; this.lastEnd = this.clock; this.cur = null; this.busy = false; this._restore(); return; }
     if (s.clip) this.swipe(s, c);      // the clip moves the whole body; we only draw the swipe
     else if (s.shot === 'bow' && this.bowObj) this.bowShotPose(s, c, w);
+    else if (s.shot === 'wand' && this.castObj) this.castPose(s, c, w);   // Fred's Claude (M121): wands and rods cast their own way
     else this.pose(s, u, w, c, wind);
     if (this.bowObj && !(s.shot === 'bow')) this.bowRest();
   }
@@ -12540,6 +12546,124 @@ class Combat {
       this.pts.push(pt);
       while (this.pts.length > this.N) this.pts.shift();
     }
+  }
+
+  // ---- Fred's Claude (M121): wands and rods cast with poses of their own ----
+  // main.js hands us castObj (the wand or rod model in the right hand), castKind ('wand' or 'rod'), castEl (its element),
+  // castPitch (how far up or down the target is, radians) and onCastCharge(tipWorld, k, heavy, el), which draws the charge
+  // gathering at the tip during the wind-up. Hand places are from the right shoulder in his own space (+Z forward, -X his
+  // right, +Y up), in metres (the arm reaches about 0.36).
+  //   wand bolt:  the wand cocked up beside the shoulder, the free hand pointing at the target, then a quick flick
+  //   rod bolt:   the rod raised high over the right shoulder, then swept down in a wide arc to point at the target
+  //   wand pulse: both hands gather the charge on the wand in front of the chest, then thrust it out with both arms
+  //   rod pulse:  the rod held upright in front with both hands while it charges, then brought down like a lever
+  // castTip: where the tip of the held wand or rod is now (world), or null. The tip is the point of the model furthest
+  // from the grip, found once per model.
+  castTip(out = new THREE.Vector3()) {
+    const o = this.castObj;
+    if (!o || !o.parent) return null;
+    let tip = o.userData.castTip;
+    if (!tip) {
+      let bd = -1; tip = new THREE.Vector3(); o.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), v = new THREE.Vector3();
+      o.traverse((k) => {
+        const pa = k.isMesh && k.geometry && k.geometry.attributes.position;
+        if (!pa) return;
+        for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(k.matrixWorld).applyMatrix4(inv); const d = v.lengthSq(); if (d > bd) { bd = d; tip.copy(v); } }
+      });
+      if (bd <= 0) tip.set(0, 0, 0.3);
+      o.userData.castTip = tip;
+    }
+    o.updateWorldMatrix(true, false);
+    return o.localToWorld(out.copy(tip));
+  }
+  // v0.7.196: where a wand or rod rests when you're not casting. Its grip stays in the fist; we turn it (in its socket) so
+  // the line from the grip to the tip points forward, down and a little out to his right, whatever the hand is doing in
+  // the walk cycle (like bowRest). A cast eases it back to the hand's own frame (castPose aims the hand by the real tip).
+  castRest(dt) {
+    const o = this.castObj;
+    if (!o || !o.parent || !this.castTip(new THREE.Vector3())) return;
+    const model = this.hero.model, mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const rod = this.castKind === 'rod';
+    const want = new THREE.Vector3(-0.22, rod ? -0.62 : -0.55, rod ? 0.75 : 0.8).normalize().applyQuaternion(mq);   // -X is his right
+    o.parent.updateWorldMatrix(true, false);
+    const pq = o.parent.getWorldQuaternion(new THREE.Quaternion());
+    // the tip's direction in the socket's frame with no turn of our own
+    const tipDir = o.userData.castTip.clone().normalize();
+    const now = tipDir.clone().applyQuaternion(pq);
+    const wq = new THREE.Quaternion().setFromUnitVectors(now, want).multiply(pq);
+    const lq = pq.invert().multiply(wq);
+    o.quaternion.slerp(lq, dt > 0 ? 1 - Math.exp(-dt * 16) : 1);
+  }
+  castPose(s, c, w) {
+    const hero = this.hero, rig = hero.rig;
+    if (!rig) return;
+    if (this.castObj) { this.castObj.quaternion.slerp(_q4.identity(), 1 - Math.exp(-(this._dtMove || 1 / 60) * 30)); this.castObj.updateMatrixWorld(true); }   // v0.7.196: out of the rest turn
+    const model = hero.model;
+    model.updateMatrixWorld(true);
+    const mq = model.getWorldQuaternion(new THREE.Quaternion());
+    const [TW, TS, TR] = s.t || DEF_T, t = c.t;
+    const pw = smooth(clamp(t / TW, 0, 1)), ps = clamp((t - TW) / TS, 0, 1), pr = clamp((t - TW - TS) / TR, 0, 1);
+    const winding = t < TW, rod = this.castKind === 'rod', heavy = !!s.heavy;
+    const pitch = clamp(this.castPitch || 0, -0.7, 0.7), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    // two keys, wound up and released: [right hand from the right shoulder, the wand's direction, left hand from the right
+    // hand (null: the left arm is free), chest twist (deg, + turns the chest to his right), lean (deg, + forward)]
+    const K = heavy ? (rod
+      ? [[V(0.05, -0.07, 0.23), V(-0.12, 1, 0.3), V(0.1, -0.08, 0.0), 16, -5], [V(0.1, -0.05 + sp * 0.12, 0.3), V(0, sp - 0.15, cp), V(0.09, -0.03, -0.07), -6, 10]]
+      : [[V(0.13, -0.09, 0.22), V(0.05, 0.5, 1), V(0.12, 0.0, 0.03), 10, -7], [V(0.11, -0.02 + sp * 0.12, 0.32), V(0, sp, cp), V(0.1, -0.02, -0.02), -4, 9]])
+      : (rod
+      ? [[V(-0.3, 0.06, 0.06), V(-0.6, 1, -0.35), null, 22, -3], [V(0.06, -0.07 + sp * 0.12, 0.31), V(0, sp - 0.1, cp), null, -14, 7]]
+      : [[V(-0.31, 0.03, 0.12), V(-0.35, 1, 0.15), null, 14, -2], [V(0.05, 0.0 + sp * 0.12, 0.33), V(0.02, sp, cp), null, -10, 4]]);
+    const [A, B] = K;
+    // where between the keys: wound up (the weight w eases it in from the walk), the cast (a wand snaps, a rod sweeps), held
+    const k = winding ? 0 : t < TW + TS ? (rod ? smooth(ps) : easeOut(ps)) : 1;
+    const hand = A[0].clone().lerp(B[0], k), tool = A[1].clone().normalize().lerp(B[1].clone().normalize(), k).normalize();
+    if (!winding && t < TW + TS) { const a = Math.sin(k * Math.PI); hand.y += a * (rod ? 0.06 : 0.025); hand.z += a * (rod ? 0.05 : 0.02); }
+    if (t >= TW + TS) tool.y -= 0.35 * Math.sin(pr * Math.PI * 0.5) * (rod ? 1 : 0.6);       // follow-through: the tip dips
+    if (heavy && winding && pw > 0.5) { const j = (pw - 0.5) * 0.012; hand.x += Math.sin(t * 95) * j; hand.y += Math.cos(t * 83) * j; }   // the charge trembles
+    tool.normalize();
+    const lft = A[2] ? A[2].clone().lerp(B[2], k) : null;
+    const tw = lerp(A[3], B[3], k) * DEG * w, lean = lerp(A[4], B[4], k) * DEG * w;
+    const names = ['spine.001', 'spine.002', 'spine.003', 'upper_arm.R', 'forearm.R', 'hand.R', 'upper_arm.L', 'forearm.L', 'hand.L'];
+    const touched = names.map((n) => rig.bone(n)).filter(Boolean);
+    for (const bn of touched) this._guard(bn);
+    for (const [n, kt, kl] of [['spine.001', 0.25, 0.3], ['spine.002', 0.4, 0.4], ['spine.003', 0.35, 0.3]]) {
+      const bn = rig.bone(n);
+      if (!bn) continue;
+      bn.updateWorldMatrix(true, false);
+      _q1.setFromAxisAngle(_v3.set(0, 1, 0), -tw * kt);
+      _v2.set(1, 0, 0).applyQuaternion(mq);
+      _q2.setFromAxisAngle(_v2, lean * kl); _q1.premultiply(_q2);
+      const wq = bn.getWorldQuaternion(_q2).premultiply(_q1);
+      bn.parent.getWorldQuaternion(_q3).invert();
+      bn.quaternion.copy(_q3.multiply(wq));
+      bn.updateMatrixWorld(true);
+    }
+    const uaR = rig.bone('upper_arm.R'), hd = rig.bone('hand.R');
+    if (uaR && hd) {
+      uaR.updateWorldMatrix(true, false);
+      const target = uaR.getWorldPosition(new THREE.Vector3()).add(hand.clone().applyQuaternion(mq));
+      this._reach('R', target, mq, w);
+      // turn the hand so the line from the grip to the tip points along `tool`
+      hd.updateWorldMatrix(true, true);
+      const grip = this.castObj.getWorldPosition(new THREE.Vector3()), tip = this.castTip(new THREE.Vector3());
+      if (tip && tip.distanceToSquared(grip) > 1e-6) {
+        const axis = tip.sub(grip).normalize().applyQuaternion(hd.getWorldQuaternion(new THREE.Quaternion()).invert());
+        aimBone(hd, null, tool.clone().applyQuaternion(mq), w, axis);
+      }
+      if (lft) { hd.updateWorldMatrix(true, false); this._reach('L', hd.getWorldPosition(new THREE.Vector3()).add(lft.applyQuaternion(mq)), mq, w); }
+      else {
+        // the free hand: a wand caster points at the target while winding up and pulls it back as the wand snaps out;
+        // a rod caster's free arm swings out for balance
+        const la = rig.bone('upper_arm.L'), lf = rig.bone('forearm.L');
+        const ld = rod ? V(0.75, -0.55 + 0.25 * k, 0.15 - 0.3 * k) : V(0.25 + 0.3 * k, -0.25 - 0.55 * k, 0.9 - 1.05 * k);
+        if (la && lf) aimBone(la, lf, ld.normalize().applyQuaternion(mq), (rod ? 0.45 : 0.7) * w);
+      }
+    }
+    for (const bn of touched) this._wrote(bn);
+    // the charge gathers at the tip while winding up
+    if (winding && this.onCastCharge) { const tip = this.castTip(new THREE.Vector3()); if (tip) this.onCastCharge(tip, pw, heavy, this.castEl); }
   }
 
   // v0.7.177: two-bone reach for an arm ('L' or 'R'): shoulder, elbow (bent down and out), hand on `target` (world)
@@ -20016,6 +20140,12 @@ const tex = () => TEX || (TEX = { flame: flameTex(), fcore: null, glow: softTex(
 // colour of a flame over its life: white-hot, yellow, orange, deep red, then sooty
 const FIRE_RAMP = [[1, 0.78, 0.22], [1, 0.52, 0.06], [0.96, 0.3, 0.03], [0.78, 0.13, 0.02], [0.42, 0.06, 0.02]];
 const ZAP_BLUE = [0xa8e4ff, 0x3a8cff];
+// Fred's Claude (M121): wand and rod bolts. w_energy: a crackling violet orb; w_ice: a spinning ice shard; w_earth: a
+// thorny green seed. Fire and death wands use the 'fire' and 'dark' looks. TIP_GLOW: the charge / flash colour at the tip.
+const ZAP_VIOLET = [0xe2c8ff, 0x9a4cff];
+const TIP_GLOW = { energy: [0xe2c8ff, 0x9a4cff], fire: [0xfff0b0, 0xff6a18], ice: [0xeafcff, 0x4fc0ff], earth: [0xd8ffb0, 0x4fbf1f], death: [0xc8a0f0, 0x3a0a5a] };
+const shard = new THREE.OctahedronGeometry(1, 0);
+const thorn = new THREE.ConeGeometry(0.35, 1, 5);
 // how a missile / impact looks: from the rune or spell (lmm, hmm) or its element
 //   dark: death and physical — black dark matter    fire: real flames
 function styleOf(element, style) {
@@ -20165,6 +20295,36 @@ class SpellFx {
       this.flames(pos.x, pos.z, { y: pos.y - 0.12, radius: 0.1 * k, count: Math.round(4 * k), height: 0.35 * k, embers: 2, smoke: false });
       return;
     }
+    if (st === 'w_energy') {   // Fred's Claude (M121): a crackling violet pop
+      this.zaps(pos, Math.round(n * 0.7), 0.35 * power + 0.15, ZAP_VIOLET);
+      this.sprite(pos, 'glow', { size: 0.5 * power, color: 0xb67bff, life: 0.22, grow: 1.6 * power, op: 0.9 });
+      this.sprite(pos, 'glow', { size: 0.25 * power, color: 0xffffff, life: 0.12, grow: 0.8, op: 1 });
+    } else if (st === 'w_ice') {   // the shard shatters: splinters of ice fly and fall, a puff of frost
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, u = Math.random(), s = (1 + Math.random() * 1.8) * power, q = Math.sqrt(1 - u * u);
+        const sp = new THREE.Mesh(shard, new THREE.MeshBasicMaterial({ color: i % 3 ? 0x6cc4ff : 0xe8faff, transparent: true, opacity: 0.95, depthWrite: false }));
+        const sz = 0.03 + Math.random() * 0.04; sp.scale.set(sz, sz, sz * 2.4); sp.position.set(pos.x, pos.y, pos.z); sp.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+        this.scene.add(sp);
+        this.parts.push({ mesh: sp, vel: new THREE.Vector3(Math.cos(a) * q * s, u * s + 0.8, Math.sin(a) * q * s), life: 0.5 + Math.random() * 0.3, max: 0.8, grow: 0, gravity: 6, size: sz, arc: false, op: 0.95, spinMesh: 9 });
+      }
+      this.sprite(pos, 'smoke', { size: 0.35 * power, color: 0xe6f8ff, life: 0.6, grow: 0.7 * power, op: 0.35 });
+      this.sprite(pos, 'glow', { size: 0.5 * power, color: 0x6fd0ff, life: 0.22, grow: 1.3, op: 0.8 }); this.sprite(pos, 'glow', { size: 0.25 * power, color: 0xffffff, life: 0.12, grow: 0.8, op: 1 });
+    } else if (st === 'w_earth') {   // the seed bursts in a splash of green sap and a cloud of spores
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, u = Math.random(), s = (0.9 + Math.random() * 1.6) * power, q = Math.sqrt(1 - u * u);
+        this.spark(pos, i % 3 ? 0x6fcf3a : 0x2f6a12, { size: 0.025 + Math.random() * 0.03, vel: [Math.cos(a) * q * s, u * s + 0.6, Math.sin(a) * q * s], life: 0.45 + Math.random() * 0.3, gravity: 5, dark: true, op: 1 });
+      }
+      for (let i = 0; i < 3; i++) this.sprite({ x: pos.x + (Math.random() - 0.5) * 0.2, y: pos.y, z: pos.z + (Math.random() - 0.5) * 0.2 }, 'smoke', { size: 0.25 * power, color: 0x9cdc4a, vel: [0, 0.25, 0], life: 0.8, grow: 0.5 * power, op: 0.3, swirl: 2 });
+      this.sprite(pos, 'glow', { size: 0.4 * power, color: 0x6fcf3a, life: 0.2, grow: 1.1, op: 0.7 });
+    }
+    if (st === 'w_energy' || st === 'w_ice' || st === 'w_earth') {
+      const rc = st === 'w_energy' ? 0xc58bff : st === 'w_ice' ? 0xbff0ff : 0x9cff5a;
+      const m = new THREE.Mesh(ring, this._mat(rc, 0.8));
+      m.rotation.x = -Math.PI / 2; m.position.set(pos.x, pos.y - 0.1, pos.z); m.scale.setScalar(0.1);
+      this.scene.add(m);
+      this.parts.push({ mesh: m, vel: new THREE.Vector3(), life: 0.35, max: 0.35, grow: 2 * power, gravity: 0, size: 0.1 });
+      return;
+    }
     const col = element === 'dust' ? 0xcbb48a : ELEMENT_COLORS[element] || 0xffffff;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, s = (1.2 + Math.random() * 2.2) * power;
@@ -20176,6 +20336,33 @@ class SpellFx {
     m.rotation.x = -Math.PI / 2; m.position.set(pos.x, pos.y - 0.1, pos.z); m.scale.setScalar(0.1);
     this.scene.add(m);
     this.parts.push({ mesh: m, vel: new THREE.Vector3(), life: 0.35, max: 0.35, grow: 2.2 * power, gravity: 0, size: 0.1 });
+  }
+
+  // Fred's Claude (M121): the charge gathering at a wand's / rod's tip while a cast winds up (k 0..1, called every frame):
+  // motes of the element drawn in to the tip, and a glow that swells with the charge (bigger for a charged pulse)
+  castCharge(tip, element, k = 1, heavy = false) {
+    const [c0, c1] = TIP_GLOW[element] || TIP_GLOW.energy, n = heavy ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, r = (heavy ? 0.26 : 0.16) * (0.6 + Math.random() * 0.4), q = Math.sqrt(1 - u * u), life = 0.16;
+      const p = { x: tip.x + Math.cos(a) * q * r, y: tip.y + u * r, z: tip.z + Math.sin(a) * q * r };
+      this.spark(p, i % 2 ? c1 : c0, { size: 0.016 + Math.random() * 0.014, vel: [(tip.x - p.x) / life, (tip.y - p.y) / life, (tip.z - p.z) / life], life, op: 1 });
+    }
+    this.sprite(tip, 'glow', { size: (heavy ? 0.2 + 0.36 * k : 0.14 + 0.2 * k), color: c1, life: 0.05, op: 0.85 });
+    this.sprite(tip, 'glow', { size: (heavy ? 0.07 + 0.12 * k : 0.05 + 0.05 * k), color: c0, life: 0.05, op: 1 });
+    if (element === 'energy' && Math.random() < 0.35 + 0.4 * k) this.zaps(tip, 1, 0.08 + 0.1 * k, ZAP_VIOLET);
+    if (element === 'fire' && Math.random() < 0.5) this.sprite(tip, 'flame', { size: 0.06 + 0.06 * k, stretch: 1.4, vel: [0, 0.5, 0], life: 0.18, grow: -0.2, ramp: FIRE_RAMP, op: 0.9 });
+    if (element === 'death' && Math.random() < 0.5) this.spark(tip, DARK[Math.floor(Math.random() * 3)], { size: 0.03 + 0.03 * k, vel: [0, 0.15, 0], life: 0.25, grow: 0.08, dark: true, op: 0.9, swirl: 4 });
+  }
+  // the flash at the tip as the bolt leaves it
+  castFlash(tip, element, heavy = false) {
+    const [c0, c1] = TIP_GLOW[element] || TIP_GLOW.energy, k = heavy ? 1.7 : 1;
+    this.sprite(tip, 'glow', { size: 0.22 * k, color: c1, life: 0.16, grow: 1.4 * k, op: 0.9 });
+    this.sprite(tip, 'glow', { size: 0.1 * k, color: c0, life: 0.1, grow: 0.8 * k, op: 1 });
+    for (let i = 0; i < 6 * k; i++) {
+      const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, q = Math.sqrt(1 - u * u), s = 0.8 + Math.random() * 1.2;
+      this.spark(tip, i % 2 ? c1 : c0, { size: 0.02 + Math.random() * 0.015, vel: [Math.cos(a) * q * s, u * s, Math.sin(a) * q * s], life: 0.18 + Math.random() * 0.1, op: 1 });
+    }
+    if (element === 'energy') this.zaps(tip, Math.round(4 * k), 0.16 * k, ZAP_VIOLET);
   }
 
   // a glowing bolt from caster to target; onHit runs on arrival
@@ -20197,6 +20384,37 @@ class SpellFx {
         const halo = new THREE.Mesh(sphere, this._mat(0x5a1a9a, 0.35)); halo.scale.setScalar(1.5); m.add(halo);
         const T = tex(), sk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.skull, transparent: true, depthWrite: false, opacity: 0.95 }));
         sk.scale.set(2.9, 2.9, 1); sk.renderOrder = 4; sk.name = 'skull'; m.add(sk);
+      } else if (st === 'w_energy' || st === 'w_ice' || st === 'w_earth') {
+        // Fred's Claude (M121): wand and rod bolts (a charged pulse flies bigger)
+        const T = tex(), big = opts.heavy ? (st === 'w_ice' ? 1.3 : 1.6) : 1;
+        const glowS = (color, s, op) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.glow, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); g.scale.set(s, s, 1); m.add(g); return g; };
+        m = new THREE.Group(); m.scale.setScalar(0.095 * big);
+        if (st === 'w_energy') {
+          // a white-hot core in a violet glow, jagged arcs crackling out of it (re-drawn every frame in update)
+          glowS(0x7a2aff, 6.5, 0.55); glowS(0xb67bff, 3.6, 0.9);
+          // a solid violet heart (normal blending) so the bolt still reads against a bright sky, and a white-hot centre
+          const heart = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: 0x7a2ae0 })); heart.scale.setScalar(0.85); m.add(heart);
+          const hot = new THREE.Mesh(sphere, this._mat(0xffffff, 1)); hot.scale.setScalar(0.5); m.add(hot); glowS(0xf4e8ff, 1.9, 1);
+          const pts = new Float32Array(4 * 6 * 2 * 3), geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+          const bolts = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xe6d0ff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+          bolts.name = 'bolts'; m.add(bolts);
+        } else if (st === 'w_ice') {
+          // a long clear ice shard (points the way it flies and spins about its length) in a cold glow
+          const sh = new THREE.Mesh(shard, new THREE.MeshBasicMaterial({ color: 0x3a9cff }));
+          sh.scale.set(0.75, 0.75, 2.6); sh.name = 'spin'; m.add(sh);
+          const core = new THREE.Mesh(shard, new THREE.MeshBasicMaterial({ color: 0xdff8ff })); core.scale.set(0.55, 0.55, 0.8); core.position.z = 0.08; sh.add(core);
+          glowS(0x3fb0ff, 5, 0.5); glowS(0xbff0ff, 2.4, 0.6);
+        } else {
+          // a thorny seed of earth: a dark green heart bristling with thorns, tumbling, in a green glow
+          const core = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: 0x2f7a12 })); core.scale.setScalar(1); core.name = 'spin'; m.add(core);
+          const tm = new THREE.MeshBasicMaterial({ color: 0xc8ee6a });
+          for (let i = 0; i < 9; i++) {
+            const y = 1 - (i + 0.5) * 2 / 9, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+            const th = new THREE.Mesh(thorn, tm); th.scale.setScalar(0.85); th.position.copy(d).multiplyScalar(0.95); th.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); core.add(th);
+          }
+          glowS(0x4fbf1f, 4.6, 0.5); glowS(0xb8ff7a, 2.2, 0.55);
+        }
       } else if (st === 'fire' || st === 'lmm' || st === 'hmm') {
         // fire: a ball of flame (white-hot core, orange body, red rim). Magic missiles: a tiny fireball inside a blue
         // halo with jagged bolts of electricity zapping around it
@@ -20221,7 +20439,7 @@ class SpellFx {
     this.scene.add(m);
     const dur = Math.max(0.08, from.distanceTo(to) / speed);
     this.missiles.push({ mesh: m, own: !opts.obj, from: from.clone(), to: to.clone(), t: 0, dur, onHit, element, col, trailT: 0,
-      align: !!opts.align, spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st });
+      align: !!opts.align || st === 'w_ice', spin: opts.spin || 0, arc: opts.arc != null ? opts.arc : 0.15, trail: opts.trail !== false, burst: opts.burst !== false, st, heavy: !!opts.heavy });
   }
   // what a missile leaves behind as it flies
   _trail(m) {
@@ -20238,6 +20456,17 @@ class SpellFx {
       const sz = 0.16 + Math.random() * 0.1;
       this.sprite(p, 'flame', { size: sz, stretch: 1.35, vel: [j() * 0.6, 0.55 + Math.random() * 0.45, j() * 0.6], life: 0.26 + Math.random() * 0.16, grow: -sz * 1.2, ramp: FIRE_RAMP, swirl: 3, op: 0.9 });
       if (Math.random() < 0.18) this.sprite(p, 'smoke', { size: 0.12, color: 0x2a2420, vel: [j() * 0.3, 0.45, j() * 0.3], life: 0.7, grow: 0.35, op: 0.22 });
+    } else if (m.st === 'w_energy') {   // Fred's Claude (M121)
+      this.sprite(p, 'glow', { size: m.heavy ? 0.2 : 0.13, color: 0x9a4cff, life: 0.16, grow: -0.5, op: 0.55 });
+      if (Math.random() < 0.55) this.zaps(p, 1, m.heavy ? 0.3 : 0.2, ZAP_VIOLET);
+    } else if (m.st === 'w_ice') {
+      this.sprite(p, 'glow', { size: 0.1, color: 0x4fc0ff, life: 0.14, grow: -0.4, op: 0.45 });
+      if (Math.random() < 0.6) this.spark({ x: p.x + j() * 0.25, y: p.y + j() * 0.25, z: p.z + j() * 0.25 }, Math.random() < 0.5 ? 0xffffff : 0xbff0ff, { size: 0.012 + Math.random() * 0.012, vel: [j() * 0.3, -0.2, j() * 0.3], life: 0.45, gravity: 1.5, op: 1 });
+      if (Math.random() < 0.15) this.sprite(p, 'smoke', { size: 0.1, color: 0xdff6ff, vel: [0, -0.1, 0], life: 0.5, grow: 0.25, op: 0.25 });
+    } else if (m.st === 'w_earth') {
+      this.sprite(p, 'glow', { size: 0.1, color: 0x4fbf1f, life: 0.14, grow: -0.4, op: 0.45 });
+      if (Math.random() < 0.5) this.spark({ x: p.x + j() * 0.2, y: p.y + j() * 0.2, z: p.z + j() * 0.2 }, Math.random() < 0.5 ? 0x9cdc4a : 0x3f8a1a, { size: 0.02 + Math.random() * 0.015, vel: [j() * 0.4, 0.05, j() * 0.4], life: 0.6, gravity: 0.6, swirl: 3, confetti: true, dark: true, op: 1 });
+      if (Math.random() < 0.2) this.sprite(p, 'smoke', { size: 0.1, color: 0x8acf5a, vel: [j() * 0.2, 0.15, j() * 0.2], life: 0.6, grow: 0.3, op: 0.22, swirl: 2 });
     } else if (m.st === 'lmm' || m.st === 'hmm') {
       const sz = m.st === 'hmm' ? 0.1 : 0.075;
       this.sprite(p, 'flame', { size: sz, stretch: 1.3, vel: [j() * 0.3, 0.35, j() * 0.3], life: 0.18, grow: -sz * 2, ramp: FIRE_RAMP, op: 0.85 });
@@ -20303,7 +20532,8 @@ class SpellFx {
       if (m.spin) { m.mesh.rotation.x += m.spin * dt; m.mesh.rotation.y += m.spin * 0.7 * dt; }
       m.trailT -= dt;
       if (m.trail && m.trailT <= 0) { m.trailT = m.st === 'dark' ? 0.016 : 0.012; this._trail(m); }
-      if (m.own && (m.st === 'fire' || m.st === 'lmm' || m.st === 'hmm')) {
+      if (m.own && (m.st === 'w_ice' || m.st === 'w_earth')) { const s = m.mesh.getObjectByName('spin'); if (s) { if (m.st === 'w_ice') s.rotation.z += dt * 14; else { s.rotation.x += dt * 9; s.rotation.y += dt * 6; } } }   // Fred's Claude (M121)
+      if (m.own && (m.st === 'fire' || m.st === 'lmm' || m.st === 'hmm' || m.st === 'w_energy')) {
         const fl = m.mesh.getObjectByName('flame'); if (fl) { const k = 2.7 + Math.random() * 0.7; fl.scale.set(k, k * (1 + Math.random() * 0.25), 1); fl.material.rotation = Math.random() * 6; }
         const bolts = m.mesh.getObjectByName('bolts');
         if (bolts) {   // four jagged arcs of electricity, re-drawn every frame so they crackle
@@ -20336,6 +20566,7 @@ class SpellFx {
       p.mesh.position.addScaledVector(p.vel, dt);
       if (p.grow) { const s = Math.max(0.002, p.mesh.scale.x + p.grow * dt); p.mesh.scale.set(s, s * (p.stretch || 1), s); }
       if (p.confetti) { p.mesh.rotation.x += dt * 7; p.mesh.rotation.y += dt * 10; }
+      if (p.spinMesh) { p.mesh.rotation.x += dt * p.spinMesh; p.mesh.rotation.y += dt * p.spinMesh * 0.7; }   // Fred's Claude (M121): ice splinters
       if (p.arc) { p.mesh.rotation.x += dt * 25; p.mesh.rotation.y += dt * 17; const k = p.size * (0.7 + Math.random() * 0.6); p.mesh.scale.set(k, k, k); }
       if (p.sprite) {
         if (p.spin) p.mesh.material.rotation += p.spin * dt;
@@ -34593,7 +34824,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.195';
+const VERSION = '0.7.196';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -38840,7 +39071,7 @@ const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
-const { WANDS, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
+const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
 const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
 const { Npcs } = __M["app/game/npc.js"];
@@ -39034,6 +39265,8 @@ function weaponElement(w) {
     : /snake|terra|necrotic|swamp|nature|wood|spring|underworld|quagmire|tempest/.test(n) ? 'earth' : /decay|death|draining/.test(n) ? 'death' : 'energy';
 }
 function hasWand() { const w = inv.equipped('weapon'); return !!(w && w.weaponType === 'wand'); }
+// Fred's Claude (M121): how a wand or rod bolt looks, by element (view/spells.js)
+const WAND_STYLE = { energy: 'w_energy', ice: 'w_ice', earth: 'w_earth', fire: 'fire', death: 'dark' };
 setPadLayout(settings.data.padLayout);
 const combat = new Combat(scene, hero);
 let hitStop = 0;
@@ -39146,6 +39379,8 @@ function smokePuff(c, dir, power = 0.4) {
       { size: 0.12 + power * 0.08, color: 0xd9d3c9, vel: [Math.sin(dir) * sp + j() * 0.3, 0.25 + Math.random() * 0.2, Math.cos(dir) * sp + j() * 0.3], life: 0.45 + Math.random() * 0.2, grow: 0.5, op: 0.35, swirl: 1 });
   }
 }
+// Fred's Claude (M121): the charge gathering at the tip of a wand or rod while the cast winds up
+combat.onCastCharge = (tip, k, heavy, el) => spellFx.castCharge(tip, el, k, heavy);
 combat.onHit = (move) => {
   if (move.shot) { fireShot(move); return; }
   let any = false, killed = false;
@@ -44325,7 +44560,10 @@ function dressGear(rig, g) {
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
       combat.bowObj = hb;
     } else rig.attach('main_hand', m);
+    // Fred's Claude (M121): your own wand or rod: the combat view casts with it (its own pose, the charge at its tip)
+    if (rig === hero.rig && t === 'wand') { combat.castObj = m; combat.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; combat.castEl = el; }
   }
+  if (rig === hero.rig && !(w && !g.net && !g.tool && w.weaponType === 'wand')) { combat.castObj = null; combat.castKind = ''; }
   if (rig === hero.rig && !(w && !g.net && !g.tool && isBow(w))) { combat.bowObj = null; combat.bowDraw = -1; }
   // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
@@ -44570,7 +44808,11 @@ function fireShot(move) {
     let dmg; wandLast = null;
     if (spec) {
       const cost = spec.mana * (move.heavy ? 3 : 1), kit = currentKit();
-      const why = wandCheck(spec, classKey(), kit.level, magic.mana, cost);
+      let why = wandCheck(spec, classKey(), kit.level, magic.mana, cost);
+      // v0.7.196: say why when your class isn't counted (the Necromancer and Monk are developer-only for now: without the
+      // developer window you play as a Human, so "Only sorcerers and necromancers" was confusing for a Necromancer)
+      if (why && classKey() === 'none' && WAND_CLASSES[spec.kind].includes(state.outfit))
+        why = !allowedClass(state.outfit) ? `The ${state.outfit[0].toUpperCase() + state.outfit.slice(1)} class isn't open yet (developer only), so its ${spec.kind}s can't be used.` : `Classes open at level ${CLASS_LEVEL}: ${spec.kind}s need one.`;
       if (why) { hud.toast(why, 1.6); fighter.shotReady = 0; return; }
       magic.mana -= cost;
       { const up = inv.addManaSpent(cost); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }
@@ -44579,14 +44821,18 @@ function fireShot(move) {
     } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;   // a wand the table doesn't know: the old flat roll
     if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
     if (wandLast) wandLast.dealt = dmg;
-    spellFx.missile(handPos(), to, el, target ? () => {
+    // Fred's Claude (M121): the bolt leaves the tip of the wand or rod with a flash; each element flies and lands its own
+    // way (view/spells.js: a crackling orb of energy, an ice shard, a thorny seed of earth, fire and death as before)
+    const from = combat.castTip() || handPos(), wst = WAND_STYLE[el];
+    spellFx.castFlash(from, el, !!move.heavy);
+    spellFx.missile(from, to, el, target ? () => {
       damageCreature(target, dmg, { element: el, blockArmor: false }, move.power);
       if (move.heavy) {
-        spellFx.burst(to, el, 30, 1.3);
+        spellFx.burst(to, el, 30, 1.3, wst);
         // the charged pulse splashes onto creatures right next to the target
         for (const c of creatures.list) if (c !== target && !c.dead && Math.hypot(c.x - target.x, c.z - target.z) < SHOTS.wand.heavyArea) damageCreature(c, Math.round(dmg * 0.5), { element: el, blockArmor: false }, 0.5);
       }
-    } : null, move.heavy ? 16 : 20);
+    } : null, move.heavy ? 16 : 20, { style: wst, heavy: !!move.heavy });
     rig.kick(move.heavy ? 0.14 : 0.06);
     return;
   }
@@ -45130,6 +45376,8 @@ function frameBody(now) {
   if (input.takeUiEdge('heavy')) attackPress('H');
   // v0.7.182 (distance): the bow comes up and the string comes back while Attack is held (combat.bowPose)
   combat.bowDraw = chargeShot && chargeShot.kind === 'bow' && combat.bowObj ? chargePower() : -1;
+  // Fred's Claude (M121): how far up or down a wand / rod cast points (at the target you're fighting)
+  if (combat.castObj) { const t = combatTarget && !combatTarget.dead ? combatTarget : null; combat.castPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.95), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
   if (combat.bowObj) { const t = bowTarget(); combat.bowPitch = t ? Math.atan2((t.y + (t.hitH || Math.max(0.2, (t.height || 0.5) * 0.55))) - (ctrl.pos.y + 0.75), Math.max(0.5, Math.hypot(t.x - ctrl.pos.x, t.z - ctrl.pos.z))) : 0; }
   if (input.takeUiEdge('rune')) useRune();
   if (input.takeUiEdge('runeNext')) cycleRune(1);
