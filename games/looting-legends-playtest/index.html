@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.220 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.221 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -594,6 +594,18 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 </style>
 
 <style>
+/* v0.7.221 (Freddy): the developer window on phones: its button, big enough buttons, and a bottom sheet so you still see yourself */
+#menu .tabs #m-dev { color: #ffe7b8; border-color: #e0a63a; background: linear-gradient(180deg, #7a5a12, #3d2a08); }
+body.touch .qc-row { gap: 7px; margin: 10px 0; } body.touch .qc-row > b { flex-basis: 100%; }
+body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px; }
+.qc-row button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 640px) {
+  #menu.devwin #m-resume { right: 12px; transform: none; font-size: 17px; padding: 7px 18px; } #menu.devwin #m-devoff { top: auto; bottom: 8px; left: 12px; transform: none; }
+  #menu.dock { place-items: end center; padding: 0 6px 6px; background: none; }
+  #menu.dock .menu-card { width: 100%; height: 60vh; height: 60dvh; }
+  #menu.dock .menu-card header { padding: 4px 12px 52px; min-height: 0; } #menu.dock .menu-card h2, #menu.dock .menu-card .eyebrow { display: none; }
+  #menu.dock .tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; } #menu.dock .tabs button { flex: none; }
+}
 #quest-hud { position: fixed; top: max(64px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8; max-width: min(320px, 52vw); padding: .55rem .75rem; border: 1px solid #a88154; border-radius: 8px; background: #171d22ee; color: #f7e9d2; font: 600 .78rem/1.45 system-ui, sans-serif; text-align: right; white-space: pre-line; cursor: pointer; }
 #quest-hud:hover, #quest-hud:focus-visible { background: #2b3438; outline: 1px solid #ead7a5; }
 </style>
@@ -35103,7 +35115,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.220';
+const VERSION = '0.7.221';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -35227,7 +35239,7 @@ class Menu {
     this.ctx.onDevChange?.(on);
     this.tab = on ? 'lab' : 'controls';
     this.build(); this.render();
-    if (this.ctx.toast) this.ctx.toast(on ? 'Chocwit Mirk Studios developer window open. Type "developer" again to close it.' : 'Developer window closed.', 2.2);
+    if (this.ctx.toast) this.ctx.toast(on ? 'Chocwit Mirk Studios developer window open.' + (this.ctx.input.touch ? '' : ' Type "developer" again to close it.') : 'Developer window closed.', 2.2);
   }
   build() {
     this.root.classList.toggle('devwin', this.dev);
@@ -35239,13 +35251,15 @@ class Menu {
           <button class="btn primary" id="m-resume">Resume</button>
         </header>
         <nav class="tabs" role="tablist">
+          ${!this.dev && this.ctx.input.touch ? '<button type="button" id="m-dev">🛠 Dev menu</button>' : ''}
           ${this.tabList().map(([id, l]) => `<button role="tab" data-tab="${id}">${l}</button>`).join('')}
         </nav>
         <section class="menu-body" id="m-body"></section>
       </div>`;
     this.root.querySelector('#m-resume').onclick = () => this.show(false);
     const off = this.root.querySelector('#m-devoff'); if (off) off.onclick = () => this.setDev(false);
-    this.root.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.render(); }; });
+    const devOn = this.root.querySelector('#m-dev'); if (devOn) devOn.onclick = () => this.setDev(true);   // v0.7.221: phones have no keyboard to type "developer" on
+    this.root.querySelectorAll('.tabs [data-tab]').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.render(); }; });
   }
 
   refreshRig() { if (this.open && this.tab === 'lab') this.render(); }
@@ -35331,7 +35345,7 @@ class Menu {
     const { settings, input, rig, hero, state, ctrl } = this.ctx;
     const S = settings.data;
     const save = () => settings.save();
-    this.root.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
+    this.root.querySelectorAll('.tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === this.tab)));
     let parts = [];
     // outfits and character editing dock to the side so you can see him while you change things
     const dock = this.tab === 'outfits' || this.tab === 'character';
@@ -35361,11 +35375,17 @@ class Menu {
       // v0.7.191 (owner: "can we put a quick check for those outfits and addons in the dev menu?"): every class, every style,
       // with its base alone, everything on, or one add-on at a time, one click each
       const qc = this.ctx.quickOutfits ? this.ctx.quickOutfits() : [];
-      const qcHtml = qc.length ? `<div class="group"><h3>Quick outfit check</h3><p class="note">One click puts it on: Base is the outfit alone, Full is every add-on, a piece's name switches just that one on or off.</p>${qc.map((r) => `<div class="qc-row"><b>${r.name}</b>
+      const qcHtml = qc.length ? `<div class="group"><h3>Outfits and add-ons</h3><p class="note">One click puts it on: Base is the outfit alone, Full is every add-on, a piece's name switches just that one on or off.</p>${qc.map((r) => `<div class="qc-row"><b>${r.name}</b>
         <button data-qo="${r.key}|${r.style}|base" class="${r.worn && r.base ? 'on' : ''}">Base</button><button data-qo="${r.key}|${r.style}|all" class="${r.worn && r.full ? 'on' : ''}">Full</button>
         ${r.addons.map((a) => `<button data-qo="${r.key}|${r.style}|${a.id}" class="${r.worn && a.on ? 'on' : ''}" title="Switch this piece on or off">${a.on ? '✔' : '✘'} ${a.name}</button>`).join('')}</div>`).join('')}</div>` : '';
+      // v0.7.221 (Freddy: "make sure the addons are in the dev menu"): mark the Oracle's add-on hunts earned or not, for testing
+      const hr = this.ctx.huntRows ? this.ctx.huntRows() : [];
+      const hrHtml = hr.length ? `<div class="group"><h3>Earned add-ons</h3><p class="note">In this window every add-on can be worn. These buttons set what the character keeps after you close it. A class you have never played has nothing to set yet.</p>${hr.map((r) => `<div class="qc-row"><b>${r.name}</b>
+        <button data-hunt="${r.key}|all"${r.played ? '' : ' disabled'}>Earn all</button><button data-hunt="${r.key}|none"${r.played ? '' : ' disabled'}>Take back all</button>
+        ${r.hunts.map((h) => `<button data-hunt="${r.key}|${h.tag}" class="${h.done ? 'on' : ''}"${r.played ? '' : ' disabled'} title="${h.how}">${h.done ? '✔' : '🔒'} ${h.name} (${h.look})</button>`).join('')}</div>`).join('')}</div>` : '';
       parts = [
         ...(qcHtml ? [{ html: qcHtml, bind: () => this.root.querySelectorAll('[data-qo]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) { const [k, st, w] = b.dataset.qo.split('|'); this.ctx.quickOutfit(k, st, w); } }; }) }] : []),
+        ...(hrHtml ? [{ html: hrHtml, bind: () => this.root.querySelectorAll('[data-hunt]').forEach((b) => { b.onclick = () => { const i = b.dataset.hunt.indexOf('|'); this.ctx.setHunt(b.dataset.hunt.slice(0, i), b.dataset.hunt.slice(i + 1)); }; }) }] : []),
         ...(stHtml ? [{ html: stHtml, bind: () => this.root.querySelectorAll('[data-ostyle]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) this.ctx.onOutfitStyle(state.outfit, b.dataset.ostyle); }; }) }] : []),
         ...(htHtml ? [{ html: htHtml, bind: () => this.root.querySelectorAll('[data-ohat]').forEach((b) => { b.onclick = () => { if (hero.loaded && !state.outfitLoading) this.ctx.onOutfitHat(b.dataset.ohat); }; }) }] : []),
         ...(adHtml ? [{ html: adHtml, bind: () => this.root.querySelectorAll('[data-addon]').forEach((c) => { c.onchange = () => this.ctx.onAddon(state.outfit, c.dataset.addon, c.checked); }) }] : []),
@@ -41413,6 +41433,15 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   onArea: (k) => switchArea(k),
   outfits: OUTFITS,
   canUseClass: allowedClass,
+  huntRows: () => Object.keys(ADDON_HUNTS).map((key) => ({ key, name: OUTFITS.find((o) => o.key === key).name, played: inv.hasLegend(key),
+    hunts: addonHunts(key).map((h) => ({ tag: h.tag, done: addonBook(key).done.includes(h.tag), how: `Hunt ${h.n} ${h.many}`, ...huntPiece(key, h) })) })),
+  setHunt: (key, what) => {
+    if (!isDev() || !inv.hasLegend(key)) return;
+    const b = addonBook(key), all = addonHunts(key).map((h) => h.tag);
+    b.done = what === 'all' ? all : what === 'none' ? [] : b.done.includes(what) ? b.done.filter((x) => x !== what) : [...b.done, what];
+    if (what === 'none' || b.done.includes(b.on)) { b.on = ''; b.n = 0; }
+    inv.changed(); menu.refreshOutfits();
+  },
   onDevChange: (on) => {
     setTimeout(rewearOutfit, 0);   // v0.7.220: the developer window opens every add-on
     if (!on && (!allowedClass(state.outfit) || !allowedClass(state.outfitLoading))) {
@@ -46014,7 +46043,8 @@ function renderFrame(dt) {
   const dockShift = menu.open && menu.docked ? Math.round(renderer.domElement.width * 0.2) : 0;
   if (dockShift !== lastDockShift) {
     const w = renderer.domElement.width, h = renderer.domElement.height;
-    if (dockShift) camera.setViewOffset(w, h, dockShift, 0, w, h); else camera.clearViewOffset();
+    if (dockShift && innerWidth <= 640) camera.setViewOffset(w, h, 0, Math.round(h * 0.3), w, h);   // v0.7.221: on a phone the window is along the bottom, so you stand above it
+  else if (dockShift) camera.setViewOffset(w, h, dockShift, 0, w, h); else camera.clearViewOffset();
     lastDockShift = dockShift;
   }
   try { gfx.tick(now); } catch (_) { /* counter */ }

@@ -1,3 +1,10 @@
+## 2026-12-10 16:34 ET · Claude · Looting Legends v0.7.221: Dev menu on phones
+
+- **Phones:** a Dev menu button in the menu, on touch devices only.
+- **Add-ons in the dev menu:** the Outfits tab wears any add-on and can mark them earned or not.
+- Tested headless with touch at phone size. Not tested: a real phone.
+- Rollback revision: `11562f0`
+
 ## GCA V1 v1.0.76: Dutch braid mohawk, golden crown, fart reactions
 
 - New hairstyle: **Dutch Braid Mohawk** (Customize > Hair). It's made from the owner's model: a braided crown that ends in a bun, wisps in front, and a long braid down the back. The hair colour wheel tints it like the other studio hairstyles.
