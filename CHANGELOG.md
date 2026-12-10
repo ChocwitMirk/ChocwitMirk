@@ -1,3 +1,15 @@
+## GCA V1 v1.0.77: hood camera, dev reset for skills and level
+
+- First person in a car is now the classic hood camera. It sits just above the front of the bonnet and looks straight down the road, with the hood along the bottom of the screen. It turns with the car, follows the car's pitch and lean on bumps (smoothed), dips a touch when you brake hard, and gets the same speed feel as the chase camera (a wider view and a rumble). The crosshair is hidden.
+- Each car's hood height and windscreen are measured once from its own model, so the camera sits right on a low sports car, a sedan or a tall truck.
+- Third person while driving is unchanged. Switching back to third person or getting out starts the camera behind the car.
+- Developer window: "Reset all skills & level" now has its own Progress box at the top of Lab tools. Before, it was tucked inside the Health test box. Press it twice to confirm. It now resets every class's level, experience, skills and magic level, clears the skill tree, and heals you.
+
+Tested: headless. The hood view in 4 cars (2 sports cars, 2 sedans), including one with a short hood whose bonnet first fell out of view (fixed by moving the camera back to the windscreen). Switching to third person. The reset: level 16 with a fist skill of 40 went back to level 1, skill 10, skill tree empty.
+Not tested: driving with the hood camera with a keyboard or controller.
+
+Rollback revision: `92deecf`
+
 ## 2026-12-10 16:34 ET · Claude · Looting Legends v0.7.221: Dev menu on phones
 
 - **Phones:** a Dev menu button in the menu, on touch devices only.

@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.76</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.77</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30541,7 +30541,14 @@ class Inventory {
 
   // ---- experience and skills
   // GCA V1 1.0.62 (owner: "the dev menu needs a reset all skills / level menu"): back to level 1 and every skill at its start
-  resetProgress() { Object.assign(this.L, { exp: 0, attackSkill: 0, points: 0 }, blankSkills()); this.changed(); }
+  // v1.0.77 (owner: "there needs to be a reset all skills and level button in dev menu"): every class's record, the magic level and the
+  // skill tree too, and the hit points back to the level-1 start
+  resetProgress() {
+    for (const k of Object.keys(this.data.legends)) Object.assign(this.data.legends[k], { exp: 0, attackSkill: 0, points: 0 }, blankSkills());
+    Object.assign(this.L, { exp: 0, attackSkill: 0, points: 0 }, blankSkills());
+    this.data.constellation = []; this.perks = constellationBonuses(this.data.constellation);
+    this.changed();
+  }
   addExp(n) {
     const before = this.level;
     this.L.exp += n;
@@ -33493,7 +33500,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.76';   // v1.0.76: Dutch braid mohawk, golden crown, fart reactions (was 1.0.75: comic pop-ups for surf tricks)
+const VERSION = '1.0.77';   // v1.0.77: hood camera, dev Progress reset (was 1.0.76: Dutch braid mohawk, golden crown, fart reactions)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -33999,7 +34006,7 @@ class Menu {
         this.group('Reset', [this.button('hk-reset', 'Restore this class\'s default hotkeys', () => { H.reset(); this.render(); })]),
       ];
     }
-    let hpGroup = null;
+    let hpGroup = null, progGroup = null;   // v1.0.77: + the Progress box
     if (this.tab === 'lab' && this.ctx.health) {
       const h = this.ctx.health;
       hpGroup = (this.group('Health test', [
@@ -34007,11 +34014,15 @@ class Menu {
         this.button('hp-big', 'Big hit (25 HP)', () => this.ctx.onHurt(25)),
         this.button('hp-huge', 'Huge hit (60 HP)', () => this.ctx.onHurt(60)),
         this.button('hp-heal', 'Heal to full', () => { this.ctx.onHeal(); this.render(); }),
-        this.button('dev-reset-xp', 'Reset all skills & level', () => { const I = window.__lab && window.__lab.inv; if (!I || !I.resetProgress) return;
-          if (this.resetArm !== true) { this.resetArm = true; this.ctx.toast?.('Press again to reset your level, experience and every skill to the start.', 2.4); setTimeout(() => { this.resetArm = false; }, 3000); return; }
-          this.resetArm = false; I.resetProgress(); this.ctx.toast?.('Level, experience and skills reset: level 1, every skill back to 10.', 2.4); this.render(); }),   // v1.0.62
         this.button('dev-skydrop', 'Drop in from the sky', () => { try { this.show(false); } catch (_) {} setTimeout(() => { try { window.gcaSkyDrop.start(); } catch (_) {} }, 300); }),   // v1.0.62: replay the first-game skydive
       ], `HP: ${h.hp} / ${h.max}. Keyboard: <kbd>H</kbd> small hit, <kbd>J</kbd> big hit, <kbd>K</kbd> heal. Below 10% he stumbles and wobbles.`));
+      // v1.0.77 (owner): its own box at the top of Lab tools (was tucked into Health test since v1.0.62). Press twice: it can't be undone.
+      const I0 = window.__lab && window.__lab.inv, lv = I0 ? I0.level : '?';
+      progGroup = this.group('Progress', [
+        this.button('dev-reset-xp', this.resetArm ? 'Press again to confirm: reset everything' : '⟲ Reset all skills & level', () => { const I = window.__lab && window.__lab.inv; if (!I || !I.resetProgress) return;
+          if (this.resetArm !== true) { this.resetArm = true; this.ctx.toast?.('Press again to reset your level, experience, every skill, magic level and the skill tree.', 2.6); clearTimeout(this.resetArmT); this.resetArmT = setTimeout(() => { this.resetArm = false; if (this.open && this.tab === 'lab') this.render(); }, 4000); this.render(); return; }
+          this.resetArm = false; I.resetProgress(); try { this.ctx.onHeal && this.ctx.onHeal(); } catch (_) {} this.ctx.toast?.('Reset: level 1, every skill back to 10, magic level 0, skill tree cleared (all classes).', 2.8); this.render(); }),
+      ], `Level ${lv}. Resets the level, experience, every skill, the magic level and the skill tree, for every class. Press twice.`);
     }
     if (this.tab === 'lab') {
       const clipNames = hero.clips ? Object.keys(hero.clips) : [];
@@ -34086,6 +34097,7 @@ class Menu {
     }
 
     if (hpGroup) parts.unshift(hpGroup);
+    if (progGroup) parts.unshift(progGroup);
     if (this.tab === 'lab' && this.ctx.sky) {
       const sky = this.ctx.sky;
       parts.unshift(this.group('Day & night', [
@@ -51147,7 +51159,7 @@ const gcaDriveFx=(()=>{
   }
   // the view: wider with speed, a fine rumble, then the rig's usual shake on top
   function cam(camera,dt){
-    const c=vehicles.driving,on=!!c&&rig.mode!=='first';
+    const c=vehicles.driving,on=!!c&&(rig.mode!=='first'||gcaHoodCam.on);   // v1.0.77: the hood camera gets the speed feel too
     const sp=on?Math.hypot(c.vx,c.vz):0,k=Math.min(1,sp/44);
     const want=on?(13*Math.pow(k,1.35)+(c.boosting?7:0)):0;D.fov+=(want-D.fov)*(1-Math.exp(-(want>D.fov?2.5:4)*dt));
     if(D.fov>.05){camera.fov+=D.fov;camera.updateProjectionMatrix();}
@@ -51156,6 +51168,62 @@ const gcaDriveFx=(()=>{
   return {tick,cam,D};
 })();
 window.gcaDriveFx=gcaDriveFx;
+// ===== GCA V1 1.0.77 (owner: "clean up the first person mode when youre driving so its the classic camera above the hood"):
+//  first person in a car is the hood camera. It sits low over the front of the bonnet, a little above it, and looks straight down
+//  the road with the hood along the bottom of the screen. It follows the car's heading, pitch and lean on bumps (smoothed), dips
+//  a touch under hard braking, and holds the car's speed feel (gcaDriveFx). Each car's hood height is measured once from its own
+//  model (a ray down onto the bonnet), so it sits right on a low sports car and on a tall truck. Third person is unchanged.
+const gcaHoodCam=(()=>{
+  const H={on:false,car:null,pos:new THREE.Vector3(),look:new THREE.Vector3(),fwdS:0,pitch:0,roll:0,init:false};
+  const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),v=new THREE.Vector3(),q=new THREE.Vector3();
+  // the top of the car's model at a point len*f in front of its centre (local height above c.y), or null
+  function topAt(c,f){
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),L=c.len||4.4;
+    v.set(c.x+fx*L*f,(c.y||0)+6,c.z+fz*L*f);ray.set(v,down);ray.far=8;
+    c.obj.updateMatrixWorld(true);const hits=ray.intersectObject(c.obj,true).filter(h=>h.object.visible!==false&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.5));
+    return hits.length?hits[0].point.y-(c.y||0):null;
+  }
+  function measure(c){
+    if(c._hood&&c._hood.obj===c.obj)return c._hood;
+    const L=c.len||4.4,keepH=c.heading,keepP=c.pitch,keepR=c.roll;
+    // sample along the front half: the bonnet is the low flat part ahead of the windscreen
+    const pts=[];for(const f of [.44,.38,.32,.26,.2,.14,.08,.02]){const y=topAt(c,f);if(y!=null)pts.push([f,y]);}
+    let hood=null,cam=.12;
+    if(pts.length>=3){
+      const front=pts.slice(0,4).map(p=>p[1]),hy=front.sort((a,b)=>a-b)[Math.floor(front.length/2)];   // the bonnet height (median of the front samples)
+      hood=hy;
+      // the windscreen: the first sample going back that rises well above the bonnet. The camera sits just ahead of it.
+      for(const [f,y] of pts){if(y>hy+.28){cam=Math.max(.02,Math.min(.28,f+.02));break;}cam=Math.max(.02,f);}
+    }
+    if(hood==null){hood=(c.hgt||1.4)*.62;cam=.15;}
+    const under=topAt(c,cam);c._hood={obj:c.obj,y:Math.max(hood,under!=null?under-.38:hood),f:cam,len:L};   // never inside the windscreen framec.heading=keepH;c.pitch=keepP;c.roll=keepR;
+    return c._hood;
+  }
+  function cam(camera,dt){
+    const c=vehicles.driving;
+    const busy=!c||rig.mode!=='first'||(window.gcaJunk&&gcaJunk.crane)||health.dead||!c.obj;
+    if(busy){if(H.on){H.on=false;H.init=false;}return;}
+    if(H.car!==c){H.car=c;H.init=false;}
+    const M=measure(c),fx=Math.sin(c.heading),fz=Math.cos(c.heading),cp=Math.cos(c.pitch||0);
+    // the car's lean, smoothed so bumps don't shake the view
+    const k=1-Math.exp(-8*dt);H.pitch+=((c.pitch||0)-H.pitch)*k;H.roll+=((c.roll||0)-H.roll)*k;
+    const sp=Math.abs(c.speed||0),acc=dt>0&&H.sp!=null?(sp-H.sp)/dt:0;H.sp=sp;H.acc=(H.acc||0)+(acc-(H.acc||0))*(1-Math.exp(-6*dt));
+    const brake=Math.max(0,Math.min(1,-H.acc/18));
+    const want=q.set(c.x+fx*M.len*M.f,(c.y||0)+M.y+.5-brake*.05,c.z+fz*M.len*M.f);
+    want.y+=Math.sin(H.pitch)*M.len*M.f;   // nose up/down moves the bonnet up/down under you
+    if(!H.init){H.pos.copy(want);H.init=true;}else H.pos.lerp(want,1-Math.exp(-30*dt));
+    camera.position.copy(H.pos);
+    // straight down the road, the hood along the bottom of the screen (a 2.5 degree tilt), following the car's pitch and roll
+    const tilt=-.045+H.pitch;H.look.set(H.pos.x+fx*Math.cos(tilt)*20,H.pos.y+Math.sin(tilt)*20,H.pos.z+fz*Math.cos(tilt)*20);
+    camera.up.set(Math.cos(c.heading)*Math.sin(H.roll)*.6,1,-Math.sin(c.heading)*Math.sin(H.roll)*.6).normalize();
+    camera.lookAt(H.look);camera.up.set(0,1,0);
+    camera.near=.05;camera.updateProjectionMatrix();
+    rig.yaw=c.heading;rig.pitch=0;   // so stepping out or switching to third person starts behind the car
+    H.on=true;
+  }
+  return {cam,get on(){return H.on;},H,measure,topAt};
+})();
+window.gcaHoodCam=gcaHoodCam;
 
 // ===================== v1.0.59: Glitch City General =====================
 // (owner: a hospital on the map, "where you wake up after dying"): a hospital on a free lot in town, its doors facing the road,
@@ -52267,6 +52335,7 @@ function renderFrame(dt) {
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
+  try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
@@ -52277,6 +52346,7 @@ function renderFrame(dt) {
   M('laneTimer'); laneTimer(x, z);
   state.weaponReticle=!!cityEquipped && cityEquipped!=='bat' && !vehicles.driving && !wheel.isOpen && !menu.open && !health.dead;
   M('hud.update'); hud.update({ ctrl, rig, hero, input, state, f: lastInput, fps, ticksPerSec, settings, vis });
+  if (gcaHoodCam.on && hud.el && hud.el.cross) hud.el.cross.hidden = true;   // v1.0.77: no crosshair over the hood
   if (cityEquipped && GCA_GUN[cityEquipped] && hud.el && hud.el.cross && document.getElementById('gca-gun-cross') && !document.getElementById('gca-gun-cross').hidden) hud.el.cross.hidden = true;   // v1.0.21: the gun's own crosshair
   // while the outfit / character screens are docked on the right, shift the view so he stands in the open space
   const dockShift = menu.open && menu.docked ? Math.round(renderer.domElement.width * 0.2) : 0;
