@@ -1,3 +1,15 @@
+## GCA V1 v1.0.73: cops and townsfolk talk (recorded voice lines)
+
+- 20 recorded voice lines are in the game (assets/voice), played through the "NPC voices" volume, quieter with distance and panned left or right.
+- Cops: a cruiser chasing your car tells you to pull over over its loudspeaker (radio-filtered). Stopped next to one with 2+ stars, it tells you to get out of the car. A cop running you down on foot yells to get on the ground. A cop warns you once before opening fire. Cops walking their beat (no stars) chat now and then.
+- Townsfolk: someone who sees your gun calls it out. Someone held up, or hurt while running, begs you not to hurt them. People who start a fight shout at you. Someone you offend or keep bumping asks if you think you're funny. People standing around say a random line or talk on the phone (and stop walking while they do). Land a skate trick near someone and they cheer it ("that was gnarly" for big ones).
+- Every person gets their own voice: a pitch (women and kids higher, older people lower), a tone colour, and a little extra pitch change every time they talk, so the same clip doesn't sound the same twice. At most two lines play at once, a person says one thing at a time, and each kind of line has a cooldown.
+
+Tested: headless. All 20 clips decode in the browser. Lines play from nearby people with their own pitch and tone, the scared line fires when a person is held up, the get-on-the-ground line fires from a chasing cop at 1 star, and the loudspeaker and warning lines play.
+Not tested: listening to the lines by ear, or a real police chase in a car (the cops couldn't spawn at the headless test spot).
+
+Rollback revision: `54a83a2`
+
 ## GCA V1 v1.0.72: steal a plane at the airport
 
 - There's a runway north of the airport hangars, with edge lights. Two planes are parked at its south end: the Skylark, a forgiving high-wing prop plane, and the Dart, a small jet that is twice as fast and needs more runway. Walk up and press E to steal one (2 stars). Both are on the town map.
