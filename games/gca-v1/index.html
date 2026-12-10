@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.75</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.76</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8005,12 +8005,15 @@ const GCA_ITEMS = [
   { id: 'gca-top-none', slot: 'top', name: 'Nothing (or your sewn shirt)', value: { kind: 'gca-none' }, color: 0x888888 },
   { id: 'gca-bottoms-none', slot: 'bottoms', name: 'Nothing (or your sewn trousers)', value: { kind: 'gca-none' }, color: 0x888888 },
   { id: 'gca-shoes-none', slot: 'shoes', name: 'Nothing (or your sewn shoes)', value: { kind: 'gca-none' }, color: 0x888888 },
+  // v1.0.76 (owner's model): a tall pointed golden crown on top of the head (GCA_V1.html gcaCrownWear), alone or with shades
+  { id: 'gca-crown', slot: 'extras', name: 'Golden Crown', value: { gcaCrown: true }, color: 0xffc83a },
+  { id: 'gca-crown-shades', slot: 'extras', name: 'Golden Crown + Shades', value: { gcaCrown: true, glasses: true }, color: 0xffc83a },
 ];
 // the studio hairstyles (owner's reference sheet: short crop, side quiff, bob, long straight, pompadour, top bun, mohawk). One
 // GLB each in assets/hair/ (master copies + README in G:\Game Design\shared\hair\), drawn on the head holder by GCA_V1.html
 // (studioHair). Their own colour is warm chocolate brown; the colour wheel tints them.
 const STUDIO_HAIR = [['short_crop', 'Short Crop'], ['side_quiff', 'Side Quiff'], ['bob', 'Bob'], ['long_straight', 'Long Straight'],
-  ['pompadour', 'Pompadour'], ['top_bun', 'Top Bun'], ['mohawk', 'Mohawk']];
+  ['pompadour', 'Pompadour'], ['top_bun', 'Top Bun'], ['mohawk', 'Mohawk'], ['dutch_braid', 'Dutch Braid Mohawk']];   // v1.0.76: + the owner's Dutch braid mohawk
 const STUDIO_HAIR_COLOR = 0x5a3620;
 const STUDIO_ITEMS = STUDIO_HAIR.map(([id, name]) => ({ id: 'studio-hair-' + id, slot: 'hair', name, studio: id, value: { style: 'studio:' + id, color: STUDIO_HAIR_COLOR }, color: STUDIO_HAIR_COLOR }));
 // GCA's own hairstyles that neither the studio set nor DD has (DD's Buzz Cut, Ponytail and Shiny Dome replace GCA's versions)
@@ -33490,7 +33493,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.75';   // v1.0.75: comic pop-ups for surf tricks (was 1.0.74: the dirty cop mission)
+const VERSION = '1.0.76';   // v1.0.76: Dutch braid mohawk, golden crown, fart reactions (was 1.0.75: comic pop-ups for surf tricks)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37350,7 +37353,7 @@ const streetSound=(()=>{
       if(clip){tick.lastEmote=clip;try{clip.preservesPitch=false;clip.playbackRate=.9+Math.random()*.2;}catch(_){}}
       if(wasBurp){try{gcaBurpMouth(clip);}catch(e){console.warn('GCA burp mouth:',e);}}   // v1.0.19: the little black mouth
       // v1.0.19 (owner: "When you fart or burp near random people they run away or sometimes will get offended and want to fight you")
-      try{cityPedestrians.offend(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);}catch(e){console.warn('GCA burp reaction:',e);}
+      try{cityPedestrians.offend(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y,{fart:!wasBurp});}catch(e){console.warn('GCA burp reaction:',e);}
       try{gcaCritters.scare(ctrl.pos.x,ctrl.pos.z,8);}catch(e){}   // v1.0.22: dogs and cats run from it too
     }
     if(document.hidden||!hud.started||menu.open||invUI.open||armory.open||health.dead){stop();return;}
@@ -42384,6 +42387,26 @@ function studioHairLoad(id){
     .then(buf=>new GLTFLoader().parseAsync(buf,'')).then(g=>g.scene).catch(e=>{console.warn('GCA studio hair',id,e);delete studioHairGLB[id];return null;});
   return studioHairGLB[id];
 }
+// v1.0.76: the golden crown (assets/hair/crown_gold.glb, made from the owner's Meshy model: vertex colours, 22k triangles). Sits on
+// the head holder above the head (higher over a tall studio hairstyle), a little smaller than the head is wide.
+let crownGLB=null,crownObj=null;
+const CROWN_LIFT={short_crop:1.18,side_quiff:1.28,bob:1.2,long_straight:1.2,pompadour:1.42,top_bun:1.2,mohawk:1.5,dutch_braid:1.24};
+function gcaCrownWear(){
+  const L=ddLookNow(),want=!!(L.extras&&L.extras.gcaCrown)&&!L.costume3d;
+  if(crownObj&&(!want||crownObj.parent!==cosmeticAnchor)){crownObj.removeFromParent();crownObj=null;}
+  if(!want||!cosmeticAnchor)return;
+  const h=L.hair,sid=typeof h==='string'&&h.startsWith('studio:')?h.slice(7):null,lift=(sid&&CROWN_LIFT[sid])||(h==='bald'||h==='gca:Bald'?1.02:1.22);
+  if(crownObj){crownObj.position.y=lift+.3;return;}
+  if(!crownGLB)crownGLB=fetch('assets/hair/crown_gold.glb').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,'')).then(g=>g.scene).catch(e=>{console.warn('GCA crown',e);crownGLB=null;return null;});
+  const anchor=cosmeticAnchor;
+  crownGLB.then(src=>{
+    if(!src||cosmeticAnchor!==anchor||crownObj)return;
+    const o=src.clone(true);o.name='gca-crown';
+    o.traverse(m=>{if(m.isMesh){m.material=new THREE.MeshStandardMaterial({color:0xffd45a,vertexColors:!!m.geometry.attributes.color,metalness:.55,roughness:.32,emissive:0x3a2600,emissiveIntensity:.35,side:THREE.DoubleSide});m.castShadow=true;}});
+    o.scale.setScalar(.66);crownObj=o;anchor.add(o);gcaCrownWear();
+    try{if(studio.open)renderPortrait(portrait.getContext('2d'),!['hair','extras'].includes(ddTab));}catch(e){}
+  });
+}
 function studioHairTint(){if(!studioHairObj)return;const c=ddState.hairColor||'#'+DDW.STUDIO_HAIR_COLOR.toString(16).padStart(6,'0');studioHairObj.traverse(o=>{if(o.isMesh)o.material.color.set(c);});}
 function studioHair(){
   const h=ddLookNow().hair,id=typeof h==='string'&&h.startsWith('studio:')?h.slice(7):null;
@@ -42458,6 +42481,7 @@ function updatePlayerStyle(){
   }
   refreshClothes();   // v1.0.20: DD clothes and details (they need the head holder too)
   try{studioHair();}catch(e){console.warn('GCA studio hair',e);}
+  try{gcaCrownWear();}catch(e){console.warn('GCA crown',e);}   // v1.0.76
   if(ctx&&!renderPortrait(ctx,!['hair','extras'].includes(ddTab))){
     ctx.clearRect(0,0,220,180);
     const draw=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,Math.PI*2);ctx.fill();};
@@ -43391,15 +43415,21 @@ const cityPedestrians = (() => {
   }
   // v1.0.19: a burp or fart within 6 m: most people run off, about one in four takes offence and comes at you (the same fight AI as a punch)
   const OFFEND_RANGE=6, OFFEND_FIGHT=.25;
-  function offend(x,z,y){
+  function offend(x,z,y,o={}){
     const out={fled:0,fight:0};
     for(const p of people){
       if(p.cop||p.dead||p.rag||p.extracting||Math.abs(p.y-y)>1.6||Math.hypot(p.x-x,p.z-z)>OFFEND_RANGE)continue;
       if(p.mode==='fight'){out.fight++;continue;}
+      // v1.0.76 (owner's fart reaction clips): after a fart, now and then someone loves it (rare and weird: they stay and cheer),
+      // an old man grumbles and shuffles off, and the ones who come at you say the mad line
+      if(o.fart&&!out.voiced&&Math.random()<.08){out.voiced=true;out.nice=(out.nice||0)+1;p.mode='wander';p.pause=4;p.goal=Math.atan2(x-p.x,z-p.z);
+        try{window.gcaVoices&&gcaVoices.fart('nice',p);}catch(_){}try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},pick(['Nice!','Beautiful.','Do it again!','Bravo!']),'#ffb3f0',{h:.2});}catch(_){}continue;}
+      if(o.fart&&p.elder&&!out.voiced&&Math.random()<.7){out.voiced=true;p.mode='flee';p.alert=4;p.pause=0;p.timer=0;p.irritation=0;out.fled++;
+        try{window.gcaVoices&&gcaVoices.fart('old',p);}catch(_){}try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},'Hmph.','#d8d0b0',{h:.2});}catch(_){}continue;}
       const mad=Math.random()<OFFEND_FIGHT;
       p.mode=mad?'fight':'flee';p.alert=mad?12:6+Math.random()*3;p.pause=0;p.timer=0;p.irritation=0;
       if(mad)out.fight++;else out.fled++;
-      if(mad&&!out.voiced){out.voiced=true;try{window.gcaVoices&&gcaVoices.offended(p);}catch(_){}}   // v1.0.73
+      if(mad&&!out.voiced){out.voiced=true;try{window.gcaVoices&&(o.fart&&Math.random()<.75?gcaVoices.fart('mad',p):gcaVoices.offended(p));}catch(_){}}   // v1.0.73 (v1.0.76: farts have their own mad line)
       try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},mad?'Hey!':'Ew!',mad?'#ff8a6a':'#d8f2a6',{h:.2});}catch(_){}
     }
     return out;
@@ -48575,13 +48605,14 @@ const gcaVoices=(()=>{
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
   const DUR={'cop-pullover-1':3.5,'cop-pullover-2':5.5,'cop-pullover-long':28,'cop-get-out-car':2.6,'cop-warn-shoot':7.8,'cop-get-on-ground':4.9,
     'cop-walk-1':11.5,'cop-walk-2':7.8,'cop-walk-3':9.1,'cop-walk-4':2.7,'ped-scared-gun':1.9,'ped-scared-dont-hurt':4.7,'ped-fight-1':10.7,'ped-fight-2':4.2,
-    'ped-offended':2.2,'skater-1':4.2,'skater-2':2.8,'skater-gnarly':2.9,'ped-random':3.6,'ped-phone':13.1,'cop-club-wife':3.5,'cop-club-picture':2.8,'cop-club-spaz':3.5};
+    'ped-offended':2.2,'skater-1':4.2,'skater-2':2.8,'skater-gnarly':2.9,'ped-random':3.6,'ped-phone':13.1,'cop-club-wife':3.5,'cop-club-picture':2.8,'cop-club-spaz':3.5,'fart-old-neutral':2.1,'fart-mad':2.1,'fart-nice-1':3,'fart-nice-2':6.7};
   const G={
     pullover:['cop-pullover-1','cop-pullover-2','cop-pullover-1','cop-pullover-2','cop-pullover-long'],
     getOut:['cop-get-out-car'],ground:['cop-get-on-ground'],warn:['cop-warn-shoot'],beat:['cop-walk-1','cop-walk-2','cop-walk-3','cop-walk-4'],
     gun:['ped-scared-gun'],dontHurt:['ped-scared-dont-hurt'],fight:['ped-fight-1','ped-fight-2'],offended:['ped-offended'],
     skate:['skater-1','skater-2'],gnarly:['skater-gnarly','skater-1'],idle:['ped-random','ped-random','ped-phone'],
-    club:['cop-club-wife','cop-club-picture','cop-club-spaz'],   // v1.0.74: the dirty cop (played by key)
+    club:['cop-club-wife','cop-club-picture','cop-club-spaz'],
+    fartOld:['fart-old-neutral'],fartMad:['fart-mad'],fartNice:['fart-nice-1','fart-nice-2'],   // v1.0.76   // v1.0.74: the dirty cop (played by key)
   };
   const now=()=>performance.now()/1000;
   const last={};                       // group -> time it can play again
@@ -48668,6 +48699,7 @@ const gcaVoices=(()=>{
     tick,say,G,DUR,get peds(){return cityPedestrians;},get sfx(){return sfx;},
     copFire(p){if(p&&!p.soldier&&!p.vWarned){p.vWarned=true;say('warn',p,{cd:30,max:3});}},
     offended(p){if(p){p.vOffended=true;say('offended',p,{cd:5});}},
+    fart(kind,p){if(!p)return;p.vOffended=true;say(kind==='nice'?'fartNice':kind==='old'?'fartOld':'fartMad',p,{cd:3,force:true,max:4});},
     gun(p){say('gun',p,{cd:5});},
     scared(p){say('dontHurt',p,{cd:8});},
     trick(pts){
