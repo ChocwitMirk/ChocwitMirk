@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.58</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.59</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33444,7 +33444,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.58';   // v1.0.58: speed feel, smoke and skid marks (was 1.0.57: driving physics overhaul)
+const VERSION = '1.0.59';   // v1.0.59: the hospital (was 1.0.58: speed feel, smoke and skid marks)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41021,10 +41021,12 @@ function onPlayerDeath(by) {
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
     await makePlayerCorpse(x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
-    const at = SPAWN;
-    const S = safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
+    let hosp = null; try { hosp = gcaHospital.spot(); } catch (_) {}   // v1.0.59: in town you wake up at the hospital
+    const at = hosp || SPAWN;
+    const S = hosp ? { x: hosp.x, y: hosp.y + .1, z: hosp.z, facing: hosp.facing } : safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
     ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
     getUp();
+    if (hosp) try { gcaHospital.woke(); } catch (_) {}
   }, 3200);
 }
 function getUp() {
@@ -49565,7 +49567,7 @@ window.gcaRamps=gcaRamps;
 // place in the list to jump to it. Shift+M (or the button on the map) is the quest log now.
 const gcaMap=(()=>{
   const MP={open:false,el:null,cv:null,list:null,bg:null,bgFor:null,bounds:null,cx:0,cz:0,k:1,drag:null,padPrev:false,padB:false,sel:null,places:[]};
-  const CATS={me:['#ffffff','You'],fun:['#f783ac','Fun'],shop:['#ffd43b','Shops'],law:['#4dabf7','Law and money'],work:['#ff922b','Work'],place:['#b197fc','Landmarks'],gas:['#69db7c','Gas'],ramp:['#ffe066','Stunt ramps']};
+  const CATS={me:['#ffffff','You'],health:['#ff6b6b','Hospital'],fun:['#f783ac','Fun'],shop:['#ffd43b','Shops'],law:['#4dabf7','Law and money'],work:['#ff922b','Work'],place:['#b197fc','Landmarks'],gas:['#69db7c','Gas'],ramp:['#ffe066','Stunt ramps']};
   const P=(n,x,z,cat,icon)=>Number.isFinite(x)&&Number.isFinite(z)?{n,x,z,cat,icon}:null;
   function places(){
     const out=[],add=p=>{if(p)out.push(p);},q=f=>{try{return f();}catch(_){return null;}};
@@ -49579,6 +49581,7 @@ const gcaMap=(()=>{
     const I=q(()=>gcaIsland.I);if(I){const sk=I.ski&&I.ski[0];if(sk)add(P('Jet skis',sk.x,sk.z,'fun','≈'));if(I.rack)add(P('Surfboards',I.rack.x,I.rack.z,'fun','≈'));const bt=I.boat&&I.boat[0];if(bt)add(P('Boats',bt.x,bt.z,'fun','≈'));if(I.court)add(P('Beach court',I.court.x,I.court.z,'fun','◎'));}
     const bl=q(()=>gcaBalls.B.town&&gcaBalls.B.town.lot);if(bl)add(P('Basketball court',bl.x,bl.z,'fun','◎'));
     const pb=q(()=>gcaPaint.st.stop);if(pb)add(P('Paintball',pb.x,pb.z,'fun','✶'));
+    const hp=q(()=>gcaHospital.spot());if(hp)add(P('Glitch City General (hospital)',hp.x,hp.z,'health','✚'));
     const sc=q(()=>gcaTown.SC.lot);if(sc)add(P('School and playground',sc.x,sc.z,'place','✎'));
     const jk=q(()=>gcaJunk.J.lot);if(jk)add(P("Crusty's Salvage junkyard",jk.x,jk.z,'work','⚙'));
     for(const g of q(()=>window.__gcaGas)||[])add(P('Gas station',g.x,g.z,'gas','⛽'));
@@ -49716,6 +49719,57 @@ const gcaDriveFx=(()=>{
   return {tick,cam,D};
 })();
 window.gcaDriveFx=gcaDriveFx;
+
+// ===================== v1.0.59: Glitch City General =====================
+// (owner: a hospital on the map, "where you wake up after dying"): a hospital on a free lot in town, its doors facing the road,
+// with a red cross, an EMERGENCY entrance, a roof helipad and an ambulance out front. In town you now wake up at its doors
+// after dying, with a small medical bill (10% of your cash, $20 to $250).
+const gcaHospital=(()=>{
+  const H={builtFor:null,g:null,boxes:[],spot:null,tries:0,next:0};
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+  function sign(a,b,bg,fg,w=512,h=128){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
+    c.font='bold '+Math.round(h*(b?.42:.6))+'px sans-serif';c.fillText(a,w/2,b?h*.38:h/2,w-16);if(b){c.font='bold '+Math.round(h*.2)+'px sans-serif';c.fillText(b,w/2,h*.78,w-16);}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.55});}
+  function clear(){if(H.g){H.g.removeFromParent();H.g=null;}for(const b of H.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}H.boxes=[];H.spot=null;world._grid=null;}
+  function build(){
+    if(!window.gcaTown||!gcaTown.findLot)return false;H.tries++;
+    let lot=null;for(const [cx,cz] of [[1700,-300],[1500,-250],[1650,-420],[1450,-120]]){lot=gcaTown.findLot(cx,cz,14,11,0,160);if(lot)break;}if(!lot)return false;
+    // face the nearest road
+    let face=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=12;q<34;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;face=a;}break;}}
+    clear();const g=H.g=new THREE.Group();g.name='GCA hospital';g.position.set(lot.x,lot.y,lot.z);g.rotation.y=face;scene.add(g);
+    const cs=Math.cos(face),sn=Math.sin(face),W=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs});   // local u across, v toward the road
+    const bx=(u0,y0,v0,u1,y1,v1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2);me.castShadow=me.receiveShadow=true;g.add(me);
+      if(solid){const a=W(u0,v0),b=W(u1,v1);H.boxes.push(world.addBox(Math.min(a.x,b.x),lot.y+y0,Math.min(a.z,b.z),Math.max(a.x,b.x),lot.y+y1,Math.max(a.z,b.z),{color:'none',tag:'hospital'}));}return me;};
+    const white=M(0xf1f3f5),glass=M(0x74c0fc,{roughness:.15,metalness:.3}),red=M(0xe03131),grey=M(0x868e96),dark=M(0x343a40);
+    bx(-12,0,-9,12,11,7,white,true);                       // the main block
+    for(let y=2;y<11;y+=3)for(let u=-10.5;u<=10.5;u+=3)bx(u-1,y,6.98,u+1,y+1.5,7.04,glass,false);   // windows on the front
+    bx(-12.3,11,-9.3,12.3,11.4,7.3,grey,false);              // roof edge
+    bx(-4,0,7,4,3.4,11,white,true);bx(-4.4,3.4,6.8,4.4,3.7,11.6,red,false);   // the EMERGENCY porch
+    bx(-1.6,0,10.98,1.6,2.6,11.04,glass,false);              // its glass doors
+    const em=new THREE.Mesh(new THREE.PlaneGeometry(7,1),sign('EMERGENCY','', '#e03131','#fff',512,80));em.position.set(0,3.1,11.62);g.add(em);
+    const nm=new THREE.Mesh(new THREE.PlaneGeometry(16,2.4),sign('GLITCH CITY GENERAL','HOSPITAL','#ffffff','#c92a2a'));nm.position.set(0,9.6,7.06);g.add(nm);
+    // red crosses: on the front and up on the roof
+    for(const [u,y,v] of [[9,8.2,7.06],[-9,8.2,7.06]]){bx(u-.35,y-1.1,v,u+.35,y+1.1,v+.06,red,false);bx(u-1.1,y-.35,v,u+1.1,y+.35,v+.06,red,false);}
+    // the helipad
+    {const pad=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,.12,32),dark);pad.position.set(0,11.46,-1);g.add(pad);
+      const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#343a40';c.fillRect(0,0,256,256);c.strokeStyle='#ffd43b';c.lineWidth=10;c.beginPath();c.arc(128,128,112,0,7);c.stroke();c.fillStyle='#fff';c.font='bold 150px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('H',128,136);
+      const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const top=new THREE.Mesh(new THREE.CircleGeometry(4,32),new THREE.MeshStandardMaterial({map:t,roughness:.8}));top.rotation.x=-Math.PI/2;top.position.set(0,11.53,-1);g.add(top);}
+    // an ambulance parked by the porch (scenery)
+    {const a=new THREE.Group();a.position.set(7.5,0,11.5);a.rotation.y=Math.PI/2;g.add(a);const ab=(x0,y0,z0,x1,y1,z1,m)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=true;a.add(me);};
+      ab(-1.1,.45,-2.6,1.1,2.7,1.3,white);ab(-1.05,.45,1.3,1.05,1.9,2.7,white);ab(-1.12,1.2,-2.6,1.12,1.45,2.7,red);ab(-.9,1.35,2.1,.9,1.85,2.72,glass);ab(-.5,2.7,1,.0,2.9,1.25,red);ab(0,2.7,1,.5,2.9,1.25,M(0x1c7ed6));
+      for(const [x,z] of [[-1.05,-1.8],[1.05,-1.8],[-1.05,1.9],[1.05,1.9]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.3,14).rotateZ(Math.PI/2),dark);w.position.set(x,.42,z);a.add(w);}
+      const p=W(7.5,11.5);H.boxes.push(world.addBox(p.x-2.8,lot.y,p.z-2.8,p.x+2.8,lot.y+2.9,p.z+2.8,{color:'none',tag:'hospital'}));}
+    const d=W(0,13);H.spot={x:d.x,y:lot.y,z:d.z,facing:face};world._grid=null;H.builtFor=world;return true;}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(H.builtFor!==world&&H.tries<6){H.next-=dt;if(H.next<=0){H.next=5;try{build();}catch(e){console.warn('GCA hospital:',e);H.tries=99;}}}
+  }
+  function spot(){return H.builtFor===world&&H.spot?H.spot:null;}
+  function woke(){const g=inv.gold||0;if(g<=0){hud.toast('You wake up at Glitch City General. No cash, so the doctors let it slide.',3.5);return;}
+    const bill=Math.max(Math.min(20,g),Math.min(250,Math.round(g*.1)));inv.spendGold(bill);hud.toast('You wake up at Glitch City General. Medical bill: $'+bill+'.',3.5);}
+  return {tick,spot,woke,H};
+})();
+window.gcaHospital=gcaHospital;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -50419,6 +50473,7 @@ function renderFrame(dt) {
   try{gcaRamps.tick(dt);}catch(e){console.warn('GCA ramps:',e);}   // v1.0.55
   try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
+  try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
