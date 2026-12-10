@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.61</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.62</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30500,6 +30500,8 @@ class Inventory {
   addBless(i) { (this.L.bless = this.L.bless || []).push(i); this.changed(); }
 
   // ---- experience and skills
+  // GCA V1 1.0.62 (owner: "the dev menu needs a reset all skills / level menu"): back to level 1 and every skill at its start
+  resetProgress() { Object.assign(this.L, { exp: 0, attackSkill: 0, points: 0 }, blankSkills()); this.changed(); }
   addExp(n) {
     const before = this.level;
     this.L.exp += n;
@@ -33451,7 +33453,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.61';   // v1.0.61: pet ragdolls, police station, simpler Select menu, steadier driving (was 1.0.60: skateboard on a controller, radio, water)
+const VERSION = '1.0.62';   // v1.0.62: touch Use button, first-game sky drop, dev reset (was 1.0.61: pet ragdolls, police station, Select menu, driving)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -33961,6 +33963,10 @@ class Menu {
         this.button('hp-big', 'Big hit (25 HP)', () => this.ctx.onHurt(25)),
         this.button('hp-huge', 'Huge hit (60 HP)', () => this.ctx.onHurt(60)),
         this.button('hp-heal', 'Heal to full', () => { this.ctx.onHeal(); this.render(); }),
+        this.button('dev-reset-xp', 'Reset all skills & level', () => { const I = window.__lab && window.__lab.inv; if (!I || !I.resetProgress) return;
+          if (this.resetArm !== true) { this.resetArm = true; this.ctx.toast?.('Press again to reset your level, experience and every skill to the start.', 2.4); setTimeout(() => { this.resetArm = false; }, 3000); return; }
+          this.resetArm = false; I.resetProgress(); this.ctx.toast?.('Level, experience and skills reset: level 1, every skill back to 10.', 2.4); this.render(); }),   // v1.0.62
+        this.button('dev-skydrop', 'Drop in from the sky', () => { try { this.show(false); } catch (_) {} setTimeout(() => { try { window.gcaSkyDrop.start(); } catch (_) {} }, 300); }),   // v1.0.62: replay the first-game skydive
       ], `HP: ${h.hp} / ${h.max}. Keyboard: <kbd>H</kbd> small hit, <kbd>J</kbd> big hit, <kbd>K</kbd> heal. Below 10% he stumbles and wobbles.`));
     }
     if (this.tab === 'lab') {
@@ -42160,6 +42166,17 @@ function lootAll() {
 const lootPrompt = document.createElement('div');
 lootPrompt.id = 'interaction-prompt'; lootPrompt.className = 'loot-prompt'; lootPrompt.hidden = true;
 document.body.appendChild(lootPrompt);
+// GCA V1 1.0.62 (owner: "on touch controls there is no way to get into the cars, when tapping it on the screen it doesnt let you in"):
+// touch had no button for the context action at all (E / Y). Now the prompt itself can be tapped, and a round "Use" button sits
+// above Jump whenever there's something to do: get in or out of a car, talk, pick up, open, buy...
+const touchUse = document.createElement('button');
+touchUse.id = 't-use'; touchUse.className = 'tb'; touchUse.type = 'button'; touchUse.hidden = true; touchUse.setAttribute('aria-label', 'Use');
+touchUse.style.cssText = 'width:64px;height:64px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);font-size:15px;background:rgba(242,196,90,.78);color:#3a2410;font-weight:800;z-index:21';
+(document.getElementById('t-jump')?.parentElement || document.body).appendChild(touchUse);
+const tapUse = (e) => { e.preventDefault(); e.stopPropagation(); input.latched.talk = true; };
+touchUse.addEventListener('pointerdown', tapUse);
+lootPrompt.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('touch') || input.device === 'touch') tapUse(e); });
+{ const st = document.createElement('style'); st.textContent = 'body.touch #interaction-prompt{pointer-events:auto;cursor:pointer}'; document.head.appendChild(st); }
 let glintT = 0;
 function updateLoot(dt) {
   glintT -= dt;
@@ -42176,8 +42193,12 @@ function updateLoot(dt) {
     const bars=document.getElementById('vitals')?.getBoundingClientRect();
     if(bars){lootPrompt.style.top=Math.max(0,bars.top-5)+'px';lootPrompt.style.bottom='auto';lootPrompt.style.transform='translate(-50%,-100%)';}
   }else{lootPrompt.style.top='';lootPrompt.style.bottom='';lootPrompt.style.transform='';}
+  { const touch = document.body.classList.contains('touch') || input.device === 'touch';
+    const want = touch && !!act;   // the round Use button (touch only)
+    if (touchUse.hidden === want) touchUse.hidden = !want;
+    if (want) { const w = /out of the car/i.test(act.label) ? 'Exit' : /^(drive|take) the/i.test(act.label) ? 'Get in' : 'Use'; if (touchUse.textContent !== w) touchUse.textContent = w; } }
   if (act) {
-    const key = input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
+    const key = (document.body.classList.contains('touch') || input.device === 'touch') ? 'Tap' : input.device === 'gamepad' ? (padLayout().talk || 'X') : keyName((settings.data.bindings.talk || ['KeyT'])[0]);
     const t = `<kbd>${key}</kbd> ${act.label}`;
     if (lootPrompt.dataset.t !== t) { lootPrompt.dataset.t = t; lootPrompt.innerHTML = t; }
   }
@@ -49859,6 +49880,54 @@ const gcaHospital=(()=>{
   return {tick,spot,woke,H};
 })();
 window.gcaHospital=gcaHospital;
+// ===== GCA V1 1.0.62 (owner: "when the game first starts you fall out of the sky like fortnite on you very first game"): your very
+// first time in Glitch City you start 150 m up and skydive down. Steer as you fall; at about 45 m over the ground a glider pops open
+// and you drift down the rest of the way. Only once per player (settings.data.gcaDropped); the developer window can replay it.
+const gcaSkyDrop=(()=>{
+  const D={on:false,glide:false,g:null,t:0,snd:null,dist0:null};
+  const ground=()=>{try{const g=world.surfaceAt(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y);return g&&Number.isFinite(g.h)?g.h:ctrl.pos.y-200;}catch(_){return ctrl.pos.y-200;}};
+  function canopy(){
+    const g=new THREE.Group();g.name='GCA glider';
+    const cols=[0xff6b6b,0xffd43b,0x4dabf7,0x69db7c,0xcc5de8,0xff922b];
+    for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1.9,10,6,i/6*Math.PI*2,Math.PI*2/6,0,Math.PI*.42),new THREE.MeshStandardMaterial({color:cols[i],roughness:.6,side:THREE.DoubleSide}));m.scale.set(1.25,.55,.85);g.add(m);}
+    const lm=new THREE.LineBasicMaterial({color:0x333333}),pts=[];for(const [x,z] of [[-2.1,0],[2.1,0],[0,1.4],[0,-1.4],[-1.5,1],[1.5,-1]]){pts.push(new THREE.Vector3(x,.05,z),new THREE.Vector3(0,-2.2,0));}
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),lm));
+    g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.visible=false;scene.add(g);return g;
+  }
+  function wind(){try{const C=sfx&&sfx.ctx;if(!C)return null;const n=C.sampleRate*2,b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const s=C.createBufferSource();s.buffer=b;s.loop=true;const f=C.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.6;const g=C.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(C.destination);s.start();return {s,f,g};}catch(_){return null;}}
+  function start(){
+    if(!hud.started||vehicles.driving||health.dead)return false;
+    try{if(window.gcaJail&&gcaJail.inside)return false;}catch(_){}
+    const h=ground();ctrl.pos.y=Math.min(215,h+150);ctrl.vel.y=0;ctrl.grounded=false;try{prev=ctrl.snapshot();}catch(_){}
+    D.on=true;D.glide=false;D.t=0;if(!D.g)D.g=canopy();D.g.visible=false;D.dist0=rig.distTarget;rig.distTarget=11;
+    if(!D.snd)D.snd=wind();
+    hud.toast('Welcome to Glitch City! You\'re skydiving in. Steer as you fall; your glider opens on its own.',4.5);
+    return true;
+  }
+  function end(){
+    D.on=false;if(D.g)D.g.visible=false;if(D.snd){try{D.snd.g.gain.value=0;D.snd.s.stop();}catch(_){}D.snd=null;}
+    if(D.dist0!=null){rig.distTarget=D.dist0;D.dist0=null;}
+  }
+  function tick(dt){
+    if(!D.on){
+      if(!settings.data.gcaDropped&&hud.started&&hero.loaded&&world&&world.gcaRoads&&world.gcaRoads.length&&!vehicles.driving){
+        settings.data.gcaDropped=1;try{settings.save();}catch(_){}start();}
+      return;}
+    D.t+=dt;
+    if(vehicles.driving||health.dead||D.t>90){end();return;}
+    const above=ctrl.pos.y-ground();
+    if(!D.glide&&above<45){D.glide=true;try{sfx.play('whoosh_03',{vol:.6,rate:.7});}catch(_){}hud.toast('Glider open!',1.2);}
+    const cap=D.glide?5.5:24;if(ctrl.vel.y<-cap)ctrl.vel.y+=(-cap-ctrl.vel.y)*Math.min(1,dt*(D.glide?3:6));
+    // a little help steering: move input pushes you the way you're facing (air control on its own is slow)
+    const sp=Math.min(1,ctrl.horizSpeed/2);if(sp>.05){const k=(D.glide?6:9)*dt;ctrl.pos.x+=Math.sin(ctrl.facing)*k;ctrl.pos.z+=Math.cos(ctrl.facing)*k;}
+    if(D.g){D.g.visible=D.glide;if(D.glide){const s=Math.min(1,(D.t%1e9)*3);D.g.position.set(ctrl.pos.x,ctrl.pos.y+(hero.height||1.7)+2.4,ctrl.pos.z);D.g.rotation.set(Math.sin(D.t*1.3)*.05,ctrl.facing,Math.sin(D.t*.9)*.06);}}
+    if(D.snd){const v=Math.min(1,-ctrl.vel.y/24);try{D.snd.g.gain.setTargetAtTime((D.glide?.05:.16)*v*Math.max(0,Math.min(1,settings.data.sfxVolume??.8)),sfx.ctx.currentTime,.1);D.snd.f.frequency.value=400+v*900;}catch(_){}}
+    if(ctrl.grounded&&D.t>.5){end();hud.toast('Touchdown!',1.2);}
+  }
+  return {tick,start,end,D};
+})();
+window.gcaSkyDrop=gcaSkyDrop;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -50680,6 +50749,7 @@ function renderFrame(dt) {
   try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
+  try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop

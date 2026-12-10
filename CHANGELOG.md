@@ -1,3 +1,14 @@
+## 2026-12-10 03:05 ET · Claude · GCA V1 v1.0.62: get in cars on touch, a first-game sky drop, a dev reset for skills and level
+
+- **Touch: get in and out of cars:** touch controls had no button for the use action (E on a keyboard, Y on a controller), so you couldn't tap your way into a car. Now a round yellow button appears above Slash, left of Jump, whenever there's something to do. It says **Get in** next to a car, **Exit** while driving, and **Use** for everything else (talk, pick up, buy, open). The prompt in the middle of the screen can be tapped too, and on touch it reads "Tap" instead of a key.
+- **Drop in from the sky:** the very first time a player enters Glitch City, they start about 150 m up and skydive down, Fortnite style, with rushing wind. Moving steers the fall. About 45 m over the ground a striped glider pops open and you float down the rest of the way, then "Touchdown!". It happens once per player.
+- **Dev menu:** the developer window's Lab tab has a **Reset all skills & level** button. Press it twice to confirm. It puts you back to level 1 with 0 experience, no spare points, and every skill back to its start (10). There's also a **Drop in from the sky** button to replay the skydive.
+- Tested headless with these website files served locally.
+  - On a phone-sized touch screen, standing by a car showed "Get in" and "Tap Drive the sports car". Tapping the button got in, it changed to "Exit", and tapping again got out. Screenshots show the button clear of the other buttons.
+  - A fresh player started 150 m up, fell, opened the glider near 45 m, and the first-drop flag was saved.
+  - Reset took a level-8 player with fist fighting at 14 back to level 1 with 0 experience and fist fighting at 10.
+- Not tested: a real phone, and how the skydive feels at a normal frame rate.
+- Rollback revision: `da6401e`
 ## 2026-12-10 02:45 ET · Claude · GCA V1 v1.0.61: pet ragdolls, a walk-in police station, a simpler Select menu, steadier driving
 
 - **Cats and dogs ragdoll:** punching, kicking, batting, shooting, blowing up or running over a cat or dog now throws it as a ragdoll. Its body, legs, tail and head flop and tumble, bounce off the ground and walls, then it lies still for a moment, gets up and runs off. It's cartoon style: no blood, and they always get back up. This replaces the old canned flip when a car bumped one.
