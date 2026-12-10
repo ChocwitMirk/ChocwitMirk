@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.57</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.58</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28710,7 +28710,7 @@ class Vehicles {
     const {world}=this.ctx;
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
-    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;
+    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;
     const heavy=fam==='bus'?3.2:fam==='utility'?1.45:1;
     const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
     let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
@@ -28784,7 +28784,7 @@ class Vehicles {
       nh=wrap(nh+r*h);
       const nfx=Math.sin(nh),nfz=Math.cos(nh),nlx=nfz,nlz=-nfx;
       c.vx=nfx*u+nlx*v;c.vz=nfz*u+nlz*v;c.yawRate=clamp(r,-4,4);
-      c._ax=ax;driveAcc=Fx/m;
+      c._ax=ax;driveAcc=Fx/m;c.skid=!c.air&&(Math.abs(beta)>.2&&us>5||braking&&Math.abs(gas)>.6&&us>7||hb&&us>3||gas>.9&&u<7&&fam==='sport');   // v1.0.58: marks and smoke
     }
     {const fx=Math.sin(nh),fz=Math.cos(nh),u=c.vx*fx+c.vz*fz,v=c.vx*fz-c.vz*fx,sp=Math.hypot(c.vx,c.vz);
       const slide=sp>5?Math.min(1,Math.abs(Math.atan2(v,Math.abs(u)+.1))/.32):0;c.drift+=(slide-c.drift)*(1-Math.exp(-10*dt));c.slip=Math.atan2(v,Math.abs(u)+.1);}
@@ -28806,6 +28806,7 @@ class Vehicles {
       const impulse=closing*(1+TUNE.bounce);
       c.vx+=impulse*share*dx;c.vz+=impulse*share*dz;
       if(closing>2){
+        if(c===this.driving&&closing>5)this.ctx.rig?.kick?.(Math.min(1.5,closing*.07));   // v1.0.58: feel the hit
         this.jolt(c,dx,dz,closing,contact);
         if(other){
           other.vx=ox-impulse*(1-share)*dx;other.vz=oz-impulse*(1-share)*dz;
@@ -28861,7 +28862,7 @@ class Vehicles {
       if (!Number.isFinite(g) && c.y < -50) { c.air = false; c.vy = 0; }
       if (Number.isFinite(g) && c.y <= g) {
         const hitV = -c.vy; c.y = g; c.air = false; c.vy = 0;
-        if (hitV > 4) { c.pitchImpulse = clamp((c.pitchImpulse || 0) + Math.min(2.2, hitV * .16), -3, 3); c.collisionAge = 0;
+        if (hitV > 4) { c.pitchImpulse = clamp((c.pitchImpulse || 0) + Math.min(2.2, hitV * .16), -3, 3); c.collisionAge = 0; if (c === this.driving) this.ctx.rig?.kick?.(Math.min(1.3, hitV * .09));
           const d = Math.hypot(c.x - this.ctx.ctrl.pos.x, c.z - this.ctx.ctrl.pos.z); if (d < 30) this.ctx.audio?.play(hitV > 10 ? '376874' : '92001', Math.min(.5, hitV * .035) * (1 - d / 30), 'impact', .5); }
         if (c === this.driving && c.airT > .6) { try { window.gcaStunt && gcaStunt(c.airT, Math.hypot(c.x - c.airX, c.z - c.airZ)); } catch (_) {} }
       }
@@ -28894,8 +28895,10 @@ class Vehicles {
       hero.root.visible = false;
       if(rig)rig.distTarget=7.5+Math.min(4,Math.hypot(c.vx,c.vz)*.083);
       if (rig && TUNE.camFollow > 0 && Math.abs(c.speed) > 2 && !lookInput) {
-        const want = c.speed >= 0 ? c.heading : c.heading + Math.PI;
-        rig.yaw += wrap(want - rig.yaw) * (1 - Math.exp(-TUNE.camFollow * dt));
+        // v1.0.58: in a slide the camera looks partly down the road you're travelling, so you see the car sideways in a drift
+        const velDir = Math.atan2(c.vx, c.vz), sp = Math.hypot(c.vx, c.vz);
+        const want = c.speed >= 0 ? (sp > 6 ? c.heading + wrap(velDir - c.heading) * .6 : c.heading) : c.heading + Math.PI;
+        rig.yaw += wrap(want - rig.yaw) * (1 - Math.exp(-(TUNE.camFollow + Math.min(3, sp * .06)) * dt));
       }
       return;
     }
@@ -33441,7 +33444,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.57';   // v1.0.57: driving physics overhaul (was 1.0.56: the town map)
+const VERSION = '1.0.58';   // v1.0.58: speed feel, smoke and skid marks (was 1.0.57: driving physics overhaul)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -49670,6 +49673,49 @@ const gcaMap=(()=>{
   return {open,close,tick,MP,get isOpen(){return MP.open;},places,ready:()=>!!(hud.started&&world&&world.gcaRoads&&world.gcaRoads.length)};
 })();
 window.gcaMap=gcaMap;
+
+// ===================== v1.0.58: speed you can feel =====================
+// (owner: driving should feel as good as the big racers): the view widens with speed and more on boost, a faint road rumble at
+// speed, a jolt on hard landings and hits (rig.kick), tyre smoke and black skid marks wherever a car slides, locks up or spins its wheels.
+const gcaDriveFx=(()=>{
+  const D={fov:0,t:0,marks:null,smoke:[],last:new Map(),n:0};
+  const N=700;   // skid mark quads kept (oldest are reused)
+  function markMesh(){if(D.marks)return D.marks;const pos=new Float32Array(N*4*3),idx=new Uint32Array(N*6);
+    for(let i=0;i<N;i++){const a=i*4;idx.set([a,a+1,a+2,a+2,a+1,a+3],i*6);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.setDrawRange(0,0);
+    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+    m.frustumCulled=false;m.renderOrder=1;m.name='GCA skid marks';scene.add(m);D.marks={m,g,pos,used:0,next:0};return D.marks;}
+  function addMark(ax,az,bx,bz,y){const M=markMesh(),w=.11,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);if(l<.05||l>4)return;const px=-dz/l*w,pz=dx/l*w,o=M.next*12,p=M.pos;
+    p[o]=ax+px;p[o+1]=y;p[o+2]=az+pz;p[o+3]=ax-px;p[o+4]=y;p[o+5]=az-pz;p[o+6]=bx+px;p[o+7]=y;p[o+8]=bz+pz;p[o+9]=bx-px;p[o+10]=y;p[o+11]=bz-pz;
+    M.next=(M.next+1)%N;M.used=Math.min(N,M.used+1);M.g.setDrawRange(0,M.used*6);M.g.attributes.position.needsUpdate=true;}
+  let smokeTex=null;
+  function tex(){if(smokeTex)return smokeTex;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,30);r.addColorStop(0,'rgba(235,235,235,.9)');r.addColorStop(.6,'rgba(220,220,220,.35)');r.addColorStop(1,'rgba(220,220,220,0)');g.fillStyle=r;g.fillRect(0,0,64,64);smokeTex=new THREE.CanvasTexture(c);return smokeTex;}
+  function puff(x,y,z,vx,vz,big){let s=D.smoke.find(q=>q.t>=q.life);if(!s){if(D.smoke.length>=56)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(),transparent:true,depthWrite:false,opacity:0}));sp.name='GCA tyre smoke';scene.add(sp);s={sp,t:1,life:1};D.smoke.push(s);}
+    s.t=0;s.life=big?1.6:1.1;s.vx=vx*.25+(Math.random()-.5)*.8;s.vz=vz*.25+(Math.random()-.5)*.8;s.vy=.5+Math.random()*.5;s.s0=big?.9:.6;s.sp.position.set(x,y+.25,z);s.sp.visible=true;}
+  function tick(dt){
+    if(!hud.started)return;D.t+=dt;
+    // marks and smoke from every car that is sliding near you
+    for(const c of vehicles.list){
+      if(!c.skid||Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z)>80){if(D.last.has(c))D.last.delete(c);continue;}
+      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),rx=fz,rz=-fx,back=(c.len||4.4)*.33,half=(c.wid||1.8)*.38,y=(c.y||0)+.03;
+      const w=[[c.x-fx*back+rx*half,c.z-fz*back+rz*half],[c.x-fx*back-rx*half,c.z-fz*back-rz*half]];
+      const prev=D.last.get(c);if(prev){for(let i=0;i<2;i++)addMark(prev[i][0],prev[i][1],w[i][0],w[i][1],y);}D.last.set(c,w);
+      D.n+=dt*(c===vehicles.driving?26:12);while(D.n>1){D.n-=1;const i=Math.random()<.5?0:1;puff(w[i][0],c.y||0,w[i][1],c.vx||0,c.vz||0,Math.abs(c.slip||0)>.4);}
+    }
+    for(const s of D.smoke){if(s.t>=s.life){if(s.sp.visible)s.sp.visible=false;continue;}s.t+=dt;const k=s.t/s.life;s.sp.position.x+=s.vx*dt;s.sp.position.z+=s.vz*dt;s.sp.position.y+=s.vy*dt;s.vx*=1-dt*1.5;s.vz*=1-dt*1.5;
+      const sc=s.s0+k*2.6;s.sp.scale.set(sc,sc,1);s.sp.material.opacity=.55*(1-k)*Math.min(1,s.t*8);}
+  }
+  // the view: wider with speed, a fine rumble, then the rig's usual shake on top
+  function cam(camera,dt){
+    const c=vehicles.driving,on=!!c&&rig.mode!=='first';
+    const sp=on?Math.hypot(c.vx,c.vz):0,k=Math.min(1,sp/44);
+    const want=on?(13*Math.pow(k,1.35)+(c.boosting?7:0)):0;D.fov+=(want-D.fov)*(1-Math.exp(-(want>D.fov?2.5:4)*dt));
+    if(D.fov>.05){camera.fov+=D.fov;camera.updateProjectionMatrix();}
+    if(on&&sp>12&&!c.air&&settings.data.cameraShake!==false){const a=.006+.022*k*k+(c.skid?.012:0),t=D.t;camera.position.x+=Math.sin(t*61)*a;camera.position.y+=Math.sin(t*47+1.3)*a*.8;camera.position.z+=Math.sin(t*53+2.1)*a;}
+  }
+  return {tick,cam,D};
+})();
+window.gcaDriveFx=gcaDriveFx;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -50372,6 +50418,7 @@ function renderFrame(dt) {
   try{gcaEggs.tick(dt);}catch(e){console.warn('GCA easter eggs:',e);}   // v1.0.53
   try{gcaRamps.tick(dt);}catch(e){console.warn('GCA ramps:',e);}   // v1.0.55
   try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
+  try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
@@ -50412,6 +50459,7 @@ function renderFrame(dt) {
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
+  try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);

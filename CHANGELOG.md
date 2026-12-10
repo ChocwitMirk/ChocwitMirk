@@ -1,3 +1,13 @@
+## 2026-12-09 22:20 ET · Claude · GCA V1 v1.0.58: speed feel, tire smoke and skid marks
+
+- **Wider view at speed:** the field of view opens up as you go faster, by up to 13° at top speed and 7° more on boost, then eases back when you slow down.
+- **Road rumble:** above about 45 km/h the camera has a fine vibration that grows with speed and gets stronger while the tires are sliding. Turning off "Camera shake" in settings turns it off too.
+- **Hits you can feel:** hard landings off jumps and crashes above about 18 km/h jolt the camera, scaled by how hard you hit.
+- **Drift camera:** at speed the chase camera points partly along the way the car is actually travelling, so in a drift you see the car sideways. It also swings round faster the faster you go.
+- **Tire smoke:** sliding, locking the brakes, handbrake turns and sports-car burnouts puff smoke from the rear wheels. It drifts, grows and fades.
+- **Skid marks:** black rubber marks are left on the ground wherever a car slides or locks up, including other cars within 80 m. The last 700 marks stay, and the oldest are reused.
+- Tested headless with these website files served locally: a car entered in town and driven with real physics steps. Accelerating to 90 km/h widened the view, and a handbrake into throttle drift held 28 to 32°, left 102 skid mark pieces and kept 22 puffs of smoke going. Both were seen in a screenshot. No console errors. Not tested: how the rumble and view widening feel at a real frame rate.
+- Rollback revision: `7dda2bc`
 ## 2026-12-09 21:40 ET · Claude · GCA V1 v1.0.57: driving physics overhaul
 
 - **New tire model:** each car now has front and rear tires with their own grip. The grip runs out at the limit, and weight shifts onto the front under braking and onto the back under power. Brake into a corner and the nose bites. Floor it mid-corner in a sports car and the tail wants to come round.
