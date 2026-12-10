@@ -1,3 +1,18 @@
+## GCA V1 v1.0.75: comic pop-ups for surf tricks
+
+- Land a trick on the surfboard and a comic-book burst pops onto the screen: a jagged two-colour starburst with a big outlined word, tilted, that pops in and floats away, with a "boing" sound.
+- The bigger the trick, the bigger the word:
+  - A small aerial: "Nautical!", "Stoked!", "Shaka!", "Sploosh!" and more.
+  - Big air or a 180: "Gnarly!", "Tubular!", "Hang Ten!", "Fin-tastic!", "Shell Yeah!" and more.
+  - A 360 or more: "NAUTICAL!!", "MEGA SWELL!", "BARRELED!", "POSEIDON MODE!", "KA-SPLOOSH!" and more.
+- The same word never shows twice in a row, and the colours change each time.
+- The floating trick text now names the spin (Aerial 180, 360 or 720).
+
+Tested: headless. A screenshot of the burst on screen at each size.
+Not tested: landing a real surf trick headless (the burst comes from the same landing code that pays out for the trick).
+
+Rollback revision: `002e453`
+
 ## GCA V1 v1.0.74: the Hip Hugger's secret mission, the dirty cop
 
 - There's an off-duty cop, still in uniform, at the edge of the Hip Hugger's stage, cheering and waving bills. He's there on every visit until you've finished the mission, and now and then after that.

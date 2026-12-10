@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.74</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.75</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33490,7 +33490,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.74';   // v1.0.74: the strip club's secret mission, the dirty cop (was 1.0.73: recorded NPC voice lines)
+const VERSION = '1.0.75';   // v1.0.75: comic pop-ups for surf tricks (was 1.0.74: the dirty cop mission)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -48833,6 +48833,33 @@ const gcaIsland=(()=>{
     for(let rr=1.5;rr<=14&&!best;rr+=1.5)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,px=x+Math.sin(a)*rr,pz=z+Math.cos(a)*rr,s=world.surfaceAt(px,pz,y+3);
       if(s.h>WL()+.15&&s.h<y+3&&!world.isDeepWater(px,pz)){best={x:px,y:s.h,z:pz,a};break;}}
     return best;}
+  // v1.0.75 (owner: "When doing crazy tricks on the surfboard it pops up like Pow! But it says nautical! And other fun stuff"):
+  // a comic-book burst on screen when you land a surf trick: a jagged starburst with a big outlined word, tilted, that pops and
+  // fades. Bigger tricks get bigger words (a 360 or more gets the biggest).
+  const POP_WORDS=[
+    ['Nautical!','Splash!','Stoked!','Shaka!','Sick!','Whoosh!','Swell!','Salty!','Ahoy!','Sploosh!'],
+    ['Nautical!','Gnarly!','Tubular!','Radical!','Bodacious!','Hang Ten!','Fin-tastic!','Shell Yeah!','Whoa, Dude!','Totally Tidal!'],
+    ['NAUTICAL!!','MEGA SWELL!','BARRELED!','AQUA-BATIC!','TOTALLY TUBULAR!','POSEIDON MODE!','KA-SPLOOSH!','SHARK-TASTIC!','MAXIMUM NAUTICAL!'],
+  ];
+  const POP_COLS=[['#ffe14d','#ff3d7f'],['#4dfff3','#1d4bff'],['#ff8a1d','#ffe14d'],['#b6ff3d','#ff3dd2'],['#ff4d4d','#fff14d'],['#ffffff','#29b6ff']];
+  let popLast='';
+  function comicPop(level){
+    if(!document.getElementById('gca-pop-css')){const st=document.createElement('style');st.id='gca-pop-css';st.textContent=`.gca-pop{position:fixed;top:34%;z-index:28;pointer-events:none;display:grid;place-items:center;transform:translate(-50%,-50%) scale(.2) rotate(var(--r));opacity:0;animation:gcaPop 1.5s cubic-bezier(.2,1.6,.4,1) forwards}
+.gca-pop i{position:absolute;inset:0;background:var(--b);clip-path:polygon(50% 0,60% 22%,82% 6%,76% 30%,100% 28%,84% 48%,100% 66%,76% 68%,84% 94%,60% 78%,50% 100%,40% 78%,16% 94%,24% 68%,0 66%,16% 48%,0 28%,24% 30%,18% 6%,40% 22%)}
+.gca-pop i+i{inset:8%;background:var(--a)}
+.gca-pop b{position:relative;padding:0 .2em;font:900 var(--s)/1 Impact,'Arial Black',system-ui;letter-spacing:.02em;text-transform:uppercase;color:#fff;-webkit-text-stroke:.08em #111;paint-order:stroke fill;text-shadow:.06em .07em 0 #111;white-space:nowrap}
+@keyframes gcaPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(var(--r))}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(var(--r))}22%{transform:translate(-50%,-50%) scale(1) rotate(var(--r))}75%{opacity:1;transform:translate(-50%,-55%) scale(1.03) rotate(var(--r))}100%{opacity:0;transform:translate(-50%,-70%) scale(1.25) rotate(var(--r))}}`;document.head.append(st);}
+    level=Math.max(0,Math.min(2,level|0));const ws=POP_WORDS[level].filter(w=>w!==popLast);const w=ws[Math.floor(Math.random()*ws.length)];popLast=w;
+    const [a,b]=POP_COLS[Math.floor(Math.random()*POP_COLS.length)];
+    for(const o of document.querySelectorAll('.gca-pop'))o.remove();
+    const el=document.createElement('div');el.className='gca-pop';el.setAttribute('aria-hidden','true');
+    const size=[34,44,56][level],wpx=Math.min(innerWidth*.92,(w.length*size*.6+size*1.4)*1.3);
+    el.style.cssText=`--r:${(Math.random()*24-12).toFixed(1)}deg;--a:${a};--b:${b};--s:${size}px;width:${Math.round(wpx)}px;height:${Math.round(size*3.1)}px;left:${(50+Math.random()*16-8).toFixed(1)}%`;
+    el.innerHTML='<i></i><i></i><b></b>';el.querySelector('b').textContent=w;document.body.append(el);
+    setTimeout(()=>el.remove(),1600);
+    try{const C=sfx.ctx,v=Math.max(0,Math.min(1,settings.data.sfxVolume??.8));if(C&&v>0){const t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.setValueAtTime(320+level*90,t);o.frequency.exponentialRampToValueAtTime(980+level*200,t+.12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(C.destination);o.start(t);o.stop(t+.25);}}catch(_){}
+    return w;
+  }
   function endRide(spot,quiet){const R=I.ride;if(!R)return;I.ride=null;R.r.m.visible=true;R.r.air=false;
     if(R.r.kind==='wski'){endTow();if(R.pts>0){inv.addGold(R.pts);hud.toast('Ski run: +$'+R.pts,1.8);R.pts=0;}if(!spot)spot={x:DOCK.x1-1.2,y:DOCK.top,z:(DOCK.z0+DOCK.z1)/2};}
     if(spot){ctrl.reset({x:spot.x,y:spot.y+.05,z:spot.z},ctrl.facing);prev=ctrl.snapshot();rig.pivotInit=false;}
@@ -48861,7 +48888,10 @@ const gcaIsland=(()=>{
     else{r.x=nx;r.z=nz;R.beached=0;R.told=0;}
     const surf=WL()+waveAt(r.x,r.z).h;
     if(R.air){R.airT+=dt;R.vy-=16*dt;r.y+=R.vy*dt;if(mag>.1&&r.kind==='surf')R.spin+=dt*7;
-      if(r.y<=surf){r.y=surf;R.air=false;splash(r.x,r.z,1);if(R.airT>.5){const p=r.kind==='surf'?(R.spin>4?15:6):Math.min(10,Math.round(R.airT*6));R.pts+=p;try{spellFx.text({x:r.x,y:r.y+2.4,z:r.z},(r.kind==='surf'?'Aerial':'Big air')+' +$'+p,'#ffe066',{h:.22,life:1.4});}catch(_){}}}}
+      if(r.y<=surf){r.y=surf;R.air=false;splash(r.x,r.z,1);if(R.airT>.5){const p=r.kind==='surf'?(R.spin>4?15:6):Math.min(10,Math.round(R.airT*6));R.pts+=p;
+        const sp=Math.abs(R.spin),nm=r.kind!=='surf'?'Big air':sp>=11?'Aerial 720':sp>=5.5?'Aerial 360':sp>=2.6?'Aerial 180':'Aerial';
+        try{spellFx.text({x:r.x,y:r.y+2.4,z:r.z},nm+' +$'+p,'#ffe066',{h:.22,life:1.4});}catch(_){}
+        if(r.kind==='surf')try{comicPop(sp>=5.5?2:R.airT>.9||sp>=2.6?1:0);}catch(_){}}}}   // v1.0.75: comic pop-ups
     else r.y=surf+Math.sin(performance.now()/350+r.x)*.03*(1-R.speed/30);
     ctrl.pos.x=r.x;ctrl.pos.y=r.y;ctrl.pos.z=r.z;ctrl.vel.x=Math.sin(r.yaw)*R.speed;ctrl.vel.z=Math.cos(r.yaw)*R.speed;ctrl.vel.y=0;
     ctrl.facing=r.yaw+(r.kind==='surf'?R.spin:0);ctrl.grounded=true;ctrl.airTime=0;
@@ -48960,7 +48990,7 @@ const gcaIsland=(()=>{
     if(I.rack&&Math.hypot(P.x-I.rack.x,P.z-I.rack.z)<2)return {label:'Read the rack',run:()=>hud.toast('Surfboards rent at the end of the dock. Catch a swell and ride it in!',2.4)};
     return null;
   }
-  return {tick,interaction,rideStep,
+  return {comicPop,tick,interaction,rideStep,
     get riding(){return !!I.ride;},
     clubSpot(){return I.builtFor===world&&I.club?I.club:null;},
     deckH(){return I.ride?RIDE[I.ride.r.kind].deck:0;},
