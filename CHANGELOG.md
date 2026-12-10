@@ -1,3 +1,14 @@
+## 2026-12-10 09:40 ET — Claude — Baby Battle Central: online second-round fix, shark pool fixes
+
+- Online: after the first round, guests could get stuck on the lobby screen while the host's round started (even in a new room). The Dec 9 trampoline sync reused the snapshot key `tr`, which already carries the outlet traps. The guest crashed reading the start message of any round that wasn't Shark Attack. The trampolines now use their own key. Guests now show an error message instead of staying silently on the menu if a round ever fails to load.
+- Shark Attack trampoline: gentler bounce (about 2.6 m out instead of about 5), and the landing spot is always kept inside the pool, so nobody gets thrown over a hedge or the fence.
+- Pool hedges: their tops slope down toward the water (drawn as a leafy wedge). Climb or land on one and you slide into the pool within about half a second, so you can't run along them past the sharks.
+- Pool level: anyone who ends up outside the yard (over a fence or through a wall) is put back on a deck (sharks back in the water).
+- `window.BBC` now also exposes `Net` and `Voice` for debugging.
+- Verified: two-player online test in headless Chrome with a stand-in network. Six rounds back to back (shark, battle, nerf, hide, shark, lava) start for both players. Guest movement reaches the host; bots match within 4 cm; a guest's Nerf respawn comes back armed; trampolines sync and bounce the guest; a guest can rejoin a fresh room after the host closes one. Self-tests pass in all four levels; smoke test, Nerf, lava and trampoline sims clean.
+- Files: `games/baby-battle-central/index.html`.
+- Rollback revision: `5632396` (main before this release).
+
 ## GCA V1 v1.0.71: steal the police helicopter
 
 - The police station has a helipad on its roof with the police helicopter parked on it, and yellow-railed stairs up the side. Walk up and press E to steal it, which gets you a 3-star wanted level.

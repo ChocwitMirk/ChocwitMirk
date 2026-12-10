@@ -537,7 +537,7 @@ function box(room, x0, x1, y0, y1, z0, z1, color, o) {
   if (x1 - x0 < 1e-5 || y1 - y0 < 1e-5 || z1 - z0 < 1e-5) return null;
   const s = { shape: 'box', room, color, kind: o.kind || 'solid', min: [x0, y0, z0], max: [x1, y1, z1], render: o.render !== false, group: o.group || curGroup, tex: o.tex || null, collide: o.collide !== false, tag: o.tag || null };
   specs.push(s);
-  if (o.collide !== false) { const c = addCollider(x0, y0, z0, x1, y1, z1, o.tag || room); if (o.noPerch && c) c.noPerch = true; }
+  if (o.collide !== false) { const c = addCollider(x0, y0, z0, x1, y1, z1, o.tag || room); if (o.noPerch && c) c.noPerch = true; if (o.slide && c) c.slide = o.slide; }
   return s;
 }
 function deco(room, x0, x1, y0, y1, z0, z1, color, o) {
@@ -1550,6 +1550,8 @@ function stepPlayer(s, inp, dt) {
   const k = Math.min(1, (s.grounded ? P.accel : s.launch ? P.airAccel * 0.15 : P.airAccel) * dt);   // launched off a trampoline: you mostly fly where it threw you
   s.vx += (inp.dx * speed - s.vx) * k;
   s.vz += (inp.dz * speed - s.vz) * k;
+  const sl = s.grounded && slideUnder(s);                  // a sloped top (the pool hedges): you can't stand on it, you slide off
+  if (sl) { if (sl[0]) s.vx = sl[0] * 2.2; if (sl[1]) s.vz = sl[1] * 2.2; }
 
   s.jumpBuffer = inp.jumpPressed ? 0.15 : Math.max(0, s.jumpBuffer - dt);
   s.coyote = s.grounded ? 0.1 : Math.max(0, s.coyote - dt);
@@ -1589,6 +1591,11 @@ function stepPlayer(s, inp, dt) {
     if (L) { s.hang = Object.assign(L, { t: 0 }); s.x = L.x; s.y = L.y; s.z = L.z; s.vx = s.vz = s.vy = 0; return { jumped, grabbed: true }; }
   }
   return { jumped, landed: !wasGrounded && s.grounded && preVy < -1.5 };
+}
+function slideUnder(s) {
+  const r = PLAYER.radius * 0.6;
+  for (const c of colliders) if (c.slide && c.enabled && Math.abs(s.y - c.maxY) < 0.04 && s.x > c.minX - r && s.x < c.maxX + r && s.z > c.minZ - r && s.z < c.maxZ + r) return c.slide;
+  return null;
 }
 function groundHeightBelow(x, z, y) {
   let best = -0.1;
@@ -2167,9 +2174,10 @@ function loadPoolLevel() {
   fence(0, 0.12, 0, Z1); fence(X1 - 0.12, X1, 0, Z1); fence(0, X1, 0, 0.12); fence(0, X1, Z1 - 0.12, Z1);
   privacyFence('z', 0, 0, Z1, 1); privacyFence('z', X1, 0, Z1, -1); privacyFence('x', 0, 0, X1, 1); privacyFence('x', Z1, 0, X1, -1);
   // hedge planters along the long sides: too tall to climb, so nobody walks round the water
-  for (const [z0, z1] of [[0.12, P.z0], [P.z1, Z1 - 0.12]]) {
-    box(r, P.x0 - 0.1, P.x1 + 0.1, 0, 0.42, z0, z1, 0xb7a58a, { tex: 'concrete' });
-    box(r, P.x0 - 0.05, P.x1 + 0.05, 0.42, 0.95, z0 + 0.05, z1 - 0.05, 0x4f8a3c, { tex: 'grass', noPerch: true });
+  // their tops slope down toward the water: climb or land on one and you slide off into the pool
+  for (const [z0, z1, dz] of [[0.12, P.z0, 1], [P.z1, Z1 - 0.12, -1]]) {
+    box(r, P.x0 - 0.1, P.x1 + 0.1, 0, 0.42, z0, z1, 0xb7a58a, { tex: 'concrete', slide: [0, dz] });
+    box(r, P.x0 - 0.1, P.x1 + 0.1, 0.42, 0.95, z0, z1, 0x4f8a3c, { tex: 'grass', noPerch: true, slide: [0, dz] });
   }
   // foam pads floating in the water: hop on one and the sharks can't get you
   for (const [x, z, c] of [[5.1, 2.6, 0xff7aa8], [6.5, 5.2, 0x7ad3ff], [7.9, 2.8, 0xffd23f]]) {
@@ -3241,7 +3249,7 @@ function setupShark() {
   const mid = (POOL.z0 + POOL.z1) / 2;
   match.tramps = [{ id: 0, x: POOL.x0 - 0.4, z: mid + 1.2, dir: 1 }, { id: 1, x: POOL.x1 + 0.4, z: mid - 1.2, dir: -1 }];
 }
-const TRAMP = { r: 0.28, top: 0.2, vy: 6.2, v: 5.2 };
+const TRAMP = { r: 0.28, top: 0.2, vy: 5.4, v: 3.4 };
 // walking into a trampoline slides it along the deck edge; the baby can't walk through it
 function trampPush(f) {
   if (!match.tramps || !f.alive || f.shark) return;
@@ -3265,8 +3273,12 @@ function trampBounce(f, quiet) {
   for (const t of match.tramps) {
     if (Math.hypot(s.x - t.x, s.z - t.z) > TRAMP.r + 0.05) continue;
     const hs = Math.hypot(s.vx, s.vz);
-    let ax = t.dir, az = hs > 0.2 ? Math.max(-0.55, Math.min(0.55, s.vz / hs)) : 0;
+    let ax = t.dir, az = hs > 0.2 ? Math.max(-0.3, Math.min(0.3, s.vz / hs)) : 0;
     const L = Math.hypot(ax, az); ax /= L; az /= L;
+    // never throw anyone over a hedge or the fence: keep the landing spot inside the water
+    const g = PLAYER.gravity, T = (TRAMP.vy + Math.sqrt(TRAMP.vy * TRAMP.vy + 2 * g * TRAMP.top)) / g;
+    const lz = t.z + az * TRAMP.v * T, zlo = POOL.z0 + 0.5, zhi = POOL.z1 - 0.5;
+    if (lz < zlo || lz > zhi) { az = (Math.max(zlo, Math.min(zhi, lz)) - t.z) / (TRAMP.v * T); ax = t.dir * Math.sqrt(Math.max(0, 1 - az * az)); }
     Object.assign(s, { y: TRAMP.top, vy: TRAMP.vy, vx: ax * TRAMP.v, vz: az * TRAMP.v, grounded: false, launch: true, coyote: 0, jumpBuffer: 0 });
     if (!quiet) emit({ type: 'boing', id: t.id, f: f.id, x: t.x, z: t.z });
     return true;
@@ -3291,7 +3303,16 @@ function updateShark(dt) {
   for (const f of fighters) { f.lungeT = Math.max(0, (f.lungeT || 0) - dt); f.s.waterOnly = !!f.shark && f.alive; }
   if (!POOL) return;
   const babies = () => fighters.filter(f => f.alive && !f.shark);
-  for (const f of babies()) { trampPush(f); if (!f.remote) trampBounce(f); }   // online guests bounce themselves (they own their movement)
+  for (const f of babies()) { trampPush(f); if (!f.remote) trampBounce(f); }
+  // anyone who ends up outside the yard (over a fence, through a wall) goes back where they belong
+  for (const f of fighters) {
+    if (!f.alive) continue;
+    const s = f.s;
+    if (s.x > 0.12 && s.x < 12.88 && s.z > 0.12 && s.z < 7.88 && s.y > -1 && s.y < 3) continue;
+    const back = f.shark ? { x: (POOL.x0 + POOL.x1) / 2, z: (POOL.z0 + POOL.z1) / 2 } : (pickSpawn() || { x: 1.6, z: 4 });
+    f.s = newPlayerState(back); f.s.waterOnly = !!f.shark; f.tp = (f.tp | 0) + 1;
+    emit({ type: 'rescued', f: f.id });
+  }   // online guests bounce themselves (they own their movement)
   if (match.phase === 'ready') {
     for (const f of babies()) f.root = Math.max(f.root || 0, 0.1);              // everyone lines up on the deck
     if (match.left <= 0) { match.phase = 'swim'; match.left = M.swim; emit({ type: 'sharkGo', side: match.side, round: match.round }); }
@@ -6906,6 +6927,17 @@ const PoolFX = {
     box(0.03, depth, D, P.x0 + 0.015, -depth / 2, cz, tile); box(0.03, depth, D, P.x1 - 0.015, -depth / 2, cz, tile);
     box(W + 0.36, 0.03, 0.18, cx, 0.012, P.z0 - 0.06, coping); box(W + 0.36, 0.03, 0.18, cx, 0.012, P.z1 + 0.06, coping);
     box(0.18, 0.03, D, P.x0 - 0.06, 0.012, cz, coping); box(0.18, 0.03, D, P.x1 + 0.06, 0.012, cz, coping);
+    // the hedges slope down toward the water (you slide off them): a leafy wedge on top shows the slant
+    const hedgeMat = Mat.get('yard', 0x4f8a3c, 'solid', 'grass');
+    for (const [zFence, zPool] of [[0.12, P.z0], [8 - 0.12, P.z1]]) {
+      const x0 = P.x0 - 0.1, x1 = P.x1 + 0.1, lo = 0.95, hi = 1.2;
+      const v = [x0, lo, zPool, x1, lo, zPool, x1, hi, zFence, x0, hi, zFence, x0, lo, zFence, x1, lo, zFence];
+      const idx = [0, 1, 2, 0, 2, 3, 4, 3, 2, 4, 2, 5, 0, 3, 4, 1, 5, 2];
+      const wgeo = new THREE.BufferGeometry(); wgeo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); wgeo.setIndex(idx);
+      const uv = []; for (let k = 0; k < 6; k++) uv.push(v[k * 3] * 0.8, v[k * 3 + 2] * 0.8 + v[k * 3 + 1]); wgeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      wgeo.computeVertexNormals();
+      const wm = new THREE.Mesh(wgeo, hedgeMat.clone()); wm.material.side = THREE.DoubleSide; g.add(wm);
+    }
     const wg = new THREE.PlaneGeometry(W - 0.02, D - 0.02, 28, 22); wg.rotateX(-Math.PI / 2);
     this.water = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: 0x2fa6dc, specular: 0x6fa8c8, shininess: 30, transparent: true, opacity: 0.78, depthWrite: false }));
     this.water.position.set(cx, -0.01, cz); this.water.renderOrder = 2; g.add(this.water);
@@ -9346,7 +9378,7 @@ const Net = {
       ou: C.OUTLETS.map(o => o.used ? 1 : 0),
       d: C.doors.map(d => d.target), dp: C.doors.map(d => d.peekBy != null ? 1 : 0), hd: C.HIDE_DRAWERS.map(h => [h.goal, h.occ || '', r3(h.closeT)]), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
-      tr: C.match.tramps ? C.match.tramps.map(t => [r3(t.x), r3(t.z), t.dir]) : null,
+      tramp: C.match.tramps ? C.match.tramps.map(t => [r3(t.x), r3(t.z), t.dir]) : null,   // (not 'tr': that key is the outlet traps)
       sd: [C.match.side || '', C.match.round || 0], m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
         last: C.match.keepy.last, delay: r3(C.match.keepy.delay), round: C.match.keepy.round } : null,
@@ -9385,7 +9417,13 @@ const Net = {
           }
           if (this.lastHostMessage !== null) this.lastHostMessage = performance.now();
           if (m?.t === 'ping') c.send({ t: 'pong' });
-          else this.fromHost(m);
+          else {
+            try { this.fromHost(m); }
+            catch (err) {                                     // never sit silently on the menu: say what went wrong
+              console.error('Online message failed', m && m.t, err);
+              if (m && m.t === 'start') this.status('Could not start that round (' + String(err && err.message || err).slice(0, 80) + ') — ask the host to start again', true);
+            }
+          }
         });
         c.on('close', () => { if (this.host === c) this.lostHost(); });
         c.on('error', () => { if (this.host === c) this.lostHost(); });
@@ -9519,7 +9557,7 @@ const Net = {
     }
     C.match.keepy = S.keepy || null;
     if (S.sd) { C.match.side = S.sd[0] || null; C.match.round = S.sd[1] || 0; }
-    C.match.tramps = S.tr ? S.tr.map((q, i) => Object.assign((C.match.tramps && C.match.tramps[i]) || { id: i }, { x: q[0], z: q[1], dir: q[2] })) : null;
+    C.match.tramps = S.tramp ? S.tramp.map((q, i) => Object.assign((C.match.tramps && C.match.tramps[i]) || { id: i }, { x: q[0], z: q[1], dir: q[2] })) : null;
     C.match.mode = S.m[0]; C.match.over = !!S.m[1]; C.match.winner = S.m[2] || null; C.match.it = S.m[3] || null; C.match.phase = S.m[4] || null; C.match.left = S.m[5] || 0; C.match.lavaY = S.m[6] || 0;
   },
   clientTick(dt) {
@@ -9751,7 +9789,7 @@ chooseMenuBabies(); loadBabySkins(); Items.init();
 if (!MapIO.restoreLast()) rebuildWorld();      // remembers the last imported house
 Debug.selftest = C.selfTest();
 console.log('[BBC] self-test\n' + Debug.selftest.lines.join('\n'));
-window.BBC = { CORE: C, Game, Player, Cam, scene, renderer, MapIO, rebuildWorld, Items, FX, runFullSelfTest: () => C.selfTest({ flood: true }) };
+window.BBC = { CORE: C, Game, Player, Cam, Net, Voice, scene, renderer, MapIO, rebuildWorld, Items, FX, runFullSelfTest: () => C.selfTest({ flood: true }) };
 
 const clock = new THREE.Clock();
 let menuT = 0;
