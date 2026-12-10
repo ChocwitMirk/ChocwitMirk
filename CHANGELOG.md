@@ -1,3 +1,16 @@
+## GCA V1 v1.0.70: the town rearranged, better driving and skating
+
+- The town matches the owner's marked-up map: the bank moved a block south-east, Burger Shot moved into the grid next to it, the strip club moved to the open ground north of the city, the courthouse moved up into the downtown blocks, the police station and jail moved north into the grid, the basketball court moved into the block by Ember Crew turf, and Foster Park (gazebo, whale and skatepark) moved to the south-west point. The blocks they left are filled with the shops that were displaced.
+- Driving: the path can no longer bend harder than the tyres can grip. A handbrake turn used to circle at 100 km/h on a 7 m radius; now it slides and scrubs speed. Normal cornering is about 1.2 g (1.45 g in the sports car) and bleeds a little speed instead of feeling on rails.
+- Driving: letting go of the steering after a corner no longer fishtails the car back the other way, and a spinning car no longer stops dead when it goes sideways.
+- Driving: a handbrake tap into a corner starts a drift that you can hold and steer with the stick. Steer into the turn for more angle and countersteer for less. Let go and the car straightens up within about a second.
+- Skating: hills roll you everywhere, not just in the skatepark. Downhill you pick up speed without pushing; uphill you slow and roll back. Turns carve, so your roll follows the board a beat later and hard turns scrub a little speed. The top speed is 16 m/s.
+
+Tested: headless driving runs at 60 Hz on a flat test world (acceleration, braking, steady turns at 20 and 38 m/s, slalom, handbrake turns at 16 and 32 m/s, drift and countersteer in the sedan and sports car, reverse), the town map and 3D views of each moved place, and skate speed on a real hill.
+Not tested: how the driving feels in hand with a controller.
+
+Rollback revision: `2e2d471`
+
 ## 2026-12-10 00:38 ET · Claude · Looting Legends v0.7.219: Alt Druid belt fix
 
 - **Alt Druid:** red no longer comes through the belt in the jump.

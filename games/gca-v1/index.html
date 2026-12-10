@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.69</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.70</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28723,7 +28723,7 @@ class Vehicles {
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
     c.muK=Number.isFinite(c.muK)?c.muK+((onRoad?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
-    const mu=(1.38*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
+    const mu=(1.16*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
     const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?5.5:11;
     c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-sRate*dt));
@@ -28732,7 +28732,7 @@ class Vehicles {
     c.yawRate=c.yawRate||0;
     for(let it=0;it<N;it++){
       const fx=Math.sin(nh),fz=Math.cos(nh),lx=fz,lz=-fx;   // l = the side the car turns to when yawRate > 0
-      let u=c.vx*fx+c.vz*fz,v=c.vx*lx+c.vz*lz,r=c.yawRate;
+      let u=c.vx*fx+c.vz*fz,v=c.vx*lx+c.vz*lz,r=c.yawRate;const vx0=c.vx,vz0=c.vz;let FyfS=0;
       const spd=Math.hypot(u,v);
       // engine, brakes, reverse
       const motor=TUNE.accel*tune.power*(.32+.68*Math.max(0,1-Math.abs(u)/top))*(boost?1.45:1)*(onRoad?1:.8);
@@ -28756,15 +28756,15 @@ class Vehicles {
       const capR=Math.sqrt(Math.max(.05,(muR*Nr)**2-FxR*FxR*(drifting?(fam==='sport'?.75:.45):(fam==='sport'?.35:.15)))),capF=Math.sqrt(Math.max(.05,(muF*Nf)**2-FxF*FxF*.6));
       const dmax=.62/(1+Math.max(0,Math.abs(u))/10.5)*tune.turn,us=Math.abs(u);
       // counter-steer help: while the tail is out, the front wheels lean toward the slide (less when you steer into it on purpose)
-      const beta=us>2?Math.atan2(v,us):0,assist=clamp(beta*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));
+      const beta=us>2?Math.atan2(v,us):0,assist=clamp(Math.sign(beta)*Math.max(0,Math.abs(beta)-.12)*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));   // v1.0.70: only in a real slide
       const delta=(-c.steerNow*dmax+assist*Math.sign(u||1))*(c.air?.0:1);
-      const k=clamp((u-1.5)/4,0,1);   // 0: kinematic (parking speeds and reversing), 1: tyres
+      const k=clamp((u-1.5)/4,0,1)*(1-clamp((Math.abs(v)-2)/3,0,1))+clamp((Math.abs(v)-2)/3,0,1)*clamp((spd-3)/3,0,1);   // 0: kinematic (parking speeds and reversing), 1: tyres. v1.0.70: a car sliding sideways stays on its tyres (it used to stop dead when the nose swung across)
       let dv=0,dr=0;
       if(k>0&&!c.air){
         const af=Math.atan2(v+a*r,us)-delta,ar=Math.atan2(v-b*r,us);
         const Cf=Nf*9,Cr=Nr*10.5;
         const sat=(F,cap,drop)=>Math.abs(F)<=cap?F:Math.sign(F)*cap*drop;
-        const Fyf=sat(-Cf*af,capF,.92),Fyr=sat(-Cr*ar,capR,drifting?.88:.98);
+        const Fyf=sat(-Cf*af,capF,.92),Fyr=sat(-Cr*ar,capR,drifting?.88:.98);FyfS=Fyf;
         dv=(Fyf*Math.cos(delta)+Fyr)/m-u*r;
         dr=(a*Fyf*Math.cos(delta)-b*Fyr)/I;
         c._slipR=Math.abs(Fyr)>=capR*.89?1:0;
@@ -28774,25 +28774,40 @@ class Vehicles {
       if(c.air){dv=0;dr=-r*.6;}
       r+=(k*dr+(1-k)*((rKin-r)*12))*h;
       // arcade keeps: hold a drift angle instead of spinning out, unless the handbrake is still on
-      const sp0=Math.hypot(u,v),keep=(nv)=>{v=nv;if(u>0)u=Math.sqrt(Math.max(0,sp0*sp0-v*v));};   // turn the slide back toward the nose without losing speed
+      const sp0=Math.hypot(u,v),keep=(nv)=>{v=nv;u=(u<0?-1:1)*Math.sqrt(Math.max(0,sp0*sp0-v*v));};   // v1.0.70: backwards too (it used to just delete the sideways speed, a dead stop mid-spin)   // turn the slide back toward the nose without losing speed
       const maxBeta=hb?1.25:latched?.55:.85;if(Math.abs(beta)>maxBeta&&us>4)keep(v*(1-(latched?6:3)*h));
       // stability help (like a gentle traction control): unless you've started a drift, the yaw can't outrun what the tyres can hold,
       // and a slide that starts by itself is reined back in
-      if(!drifting&&k>0&&!c.air){const rMax=mu*G*1.0/Math.max(us,4);if(Math.abs(r)>rMax)r+=(Math.sign(r)*rMax-r)*Math.min(1,10*h);
-        if(Math.abs(beta)>.08)keep(v*(1-7*h));}   // v1.0.61: tighter, like a modern car's stability control
+      if(!drifting&&k>0&&!c.air){const rMax=mu*G*1.0/Math.max(spd,4);if(Math.abs(r)>rMax)r+=(Math.sign(r)*rMax-r)*Math.min(1,10*h);
+        if(Math.abs(beta)>.08&&Math.abs(beta)<.9&&u>0)keep(v*(1-(Math.abs(beta)>.3?3.5:7)*h));}   // v1.0.61: tighter, like a modern car's stability control
       if(Math.abs(beta)>.2&&!hb&&gas>.2)r-=r*.6*h*(1-Math.abs(c.steerNow));   // throttle steadies the slide
+      // v1.0.70: a caught drift holds an angle you choose with the stick (steer into the turn for more, countersteer for less)
+      // by easing the spin, not by bending the path, so the car really slides and you steer it with the throttle and the stick
+      if(latched&&us>5&&Math.sign(r)===-Math.sign(beta)){const into=-c.steerNow*Math.sign(r),bT=clamp(.45+.3*into,.15,.75);
+        if(Math.abs(beta)>bT)r-=r*Math.min(1,(Math.abs(beta)-bT)*14*h+4*h);else if(into<-.3)r-=r*1.5*h*(-into);}
+      // hands off the stick after a slide: the nose swings back in line with where the car is going instead of spinning on
+      else if(!drifting&&!c.air&&us>5&&Math.abs(c.steerNow)<.5&&Math.abs(beta)>.1&&Math.sign(r)===-Math.sign(beta))r-=r*Math.min(1,(Math.abs(beta)-.1)*10*h+3*h);
       v+=(k*dv+(1-k)*(-v*10))*h;
       // drive and drag along the car
       const roll=TUNE.roll*(onRoad?1:2.6)*Math.sign(u),drag=TUNE.drag*u*Math.abs(u);
       const push=latched&&gas>0?Math.min(.4,Math.abs(Math.sin(beta))*1.1)*G*gas*(u<top*.6?1:.3):0;   // the throttle keeps a drift's speed up instead of scrubbing it all off
-      const du=Fx/m+push-(Math.abs(u)>.05?roll+drag:0)+(hb&&Math.abs(u)>.5?-Math.sign(u)*TUNE.handbrake*.6:0)+v*r;   // v*r: the body frame turns under the velocity
+      const scrub=k*(Math.abs(FyfS*Math.sin(delta))/m+G*.4*Math.abs(Math.sin(beta))*(hb?1.3:1))*Math.sign(u);   // v1.0.70: turning and sliding cost speed
+      const du=Fx/m+push-scrub-(Math.abs(u)>.05?roll+drag:0)+(hb&&Math.abs(u)>.5?-Math.sign(u)*TUNE.handbrake*.6:0)+v*r;   // v*r: the body frame turns under the velocity
       const u0=u;u+=du*h;if(Math.abs(u)<.06&&Math.abs(gas)<.1)u=0;
       if(braking&&u0*u<0)u=0;
       u=clamp(u,-TUNE.maxReverse,top);
       ax=(u-u0)/h;ay=u*r;
       nh=wrap(nh+r*h);
       const nfx=Math.sin(nh),nfz=Math.cos(nh),nlx=nfz,nlz=-nfx;
-      c.vx=nfx*u+nlx*v;c.vz=nfz*u+nlz*v;c.yawRate=clamp(r,-4,4);
+      c.vx=nfx*u+nlx*v;c.vz=nfz*u+nlz*v;
+      // v1.0.70 (owner: "the driving physics ... still need a lot of work"): the path can't bend harder than the tyres can pull.
+      // The arcade helpers above (drift hold, stability) turned the velocity with the nose for free, so a handbrake turn could
+      // circle at 28 m/s on a 7 m radius (over 10 g) and a full-lock corner pulled 2 g without losing speed.
+      {const s0=Math.hypot(vx0,vz0);if(s0>3&&!c.air){const dx=vx0/s0,dz=vz0/s0,Ax=(c.vx-vx0)/h,Az=(c.vz-vz0)/h,Al=Ax*dx+Az*dz;
+        let Px=Ax-Al*dx,Pz=Az-Al*dz;const Pm=Math.hypot(Px,Pz),lim=G*1.3*tune.grip*c.muK*(drifting?.85:1);
+        if(Pm>lim){Px*=lim/Pm;Pz*=lim/Pm;c.vx=vx0+(Al*dx+Px)*h;c.vz=vz0+(Al*dz+Pz)*h;}}}
+      {const yMax=Math.min(4,1.2+18/Math.max(4,Math.hypot(u,v)));r=clamp(r,-yMax,yMax);}   // a spin can't whip round faster than the car can rotate
+      c.yawRate=clamp(r,-4,4);
       c._ax=ax;driveAcc=Fx/m;c.skid=!c.air&&(Math.abs(beta)>.2&&us>5||braking&&Math.abs(gas)>.6&&us>7||hb&&us>3||gas>.9&&u<7&&fam==='sport');   // v1.0.58: marks and smoke
     }
     {const fx=Math.sin(nh),fz=Math.cos(nh),u=c.vx*fx+c.vz*fz,v=c.vx*fz-c.vz*fx,sp=Math.hypot(c.vx,c.vz);
@@ -33459,7 +33474,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.69';   // v1.0.69: townsfolk with minds that remember and learn (was 1.0.68: crane pickup glitch, crushing drops, cops in police cars)
+const VERSION = '1.0.70';   // v1.0.70: town map rearranged, driving and skate physics (was 1.0.69: townsfolk with minds that remember and learn)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37199,6 +37214,7 @@ function decodeCityMap(buffer, source) {
     // The old GCA build reused the tutorial filename: verify contents, not the filename alone.
     const urban = descriptors.filter(o => o.metadata?.vehicle || /cartocity|more.?vehicles|sports.?car|city.?pack|street.?road|traffic.?light|skyscraper/i.test(String(o.assetId || '')+' '+String(o.name || '')));
     if (!/glitch[ _-]*city|\bgca\b/i.test(title) && urban.length < 2) throw new Error('Rejected a non-city map: '+(title || source));
+    try { gcaRelayout(map); } catch (e) { console.warn('GCA relayout:', e); }
     const data = convertCmworld(map,{hasAsset:hasEditorAsset});
     if (!data.meta || !data.heights.length) throw new Error('City terrain is empty.');
     data.meta.name = 'Glitch City';
@@ -37212,6 +37228,36 @@ function decodeCityMap(buffer, source) {
     return data;
   });
 }
+// v1.0.70 (owner, a marked-up screenshot of the town map: "please fix the map to match that one"): the city's places move into the
+// grid. Done on the map file's objects before the city is built, so every system that reads them (the town map, robberies, interiors,
+// Foster Park) follows. Blocks are the 48 m squares between the grid's roads (columns from x 1318, rows from z -694, every 60 m).
+// Only runs while the courthouse is still where the original map put it, so a map re-saved from the editor is left alone.
+let GCA_MOVED_SHOPS=[];
+function gcaRelayout(map){
+  const O=(map&&map.objects)||[],named=n=>O.find(o=>o.name===n&&Array.isArray(o.position));
+  const ch=named('Howard County Courthouse');if(!ch||Math.abs(ch.position[0]-1582)>2||Math.abs(ch.position[2]+190)>2)return;
+  const FIXED=/^(Road|Crossing|Traffic light|Pavement|Street light)/i;
+  const cell=(i,j)=>({x0:1318+60*i,z0:-694+60*j,x1:1366+60*i,z1:-646+60*j});
+  const ctr=r=>[(r.x0+r.x1)/2,(r.z0+r.z1)/2];
+  const inR=(o,r)=>Array.isArray(o.position)&&o.position[0]>=r.x0&&o.position[0]<=r.x1&&o.position[2]>=r.z0&&o.position[2]<=r.z1&&!FIXED.test(String(o.name||''));
+  const shift=(L,dx,dz,snap)=>{for(const o of L){o.position=[o.position[0]+dx,snap?NaN:o.position[1],o.position[2]+dz];}};
+  const swap=(A,B)=>{const a=O.filter(o=>inR(o,A)),b=O.filter(o=>inR(o,B)),[ax,az]=ctr(A),[bx,bz]=ctr(B);shift(a,bx-ax,bz-az);shift(b,ax-bx,az-bz);};
+  const vacate=r=>{for(const o of O)if(inR(o,r))o.visible=false;};
+  // the bank (with its block) one block south-east; the courthouse block up two blocks and one east
+  swap(cell(0,4),cell(1,5));
+  swap(cell(4,8),cell(5,6));
+  // Burger Shot (its building, parking and cars) from the west edge into the block east of the bank's old block
+  {const r={x0:1220,x1:1275,z0:-333,z1:-300},T=cell(2,4),L=O.filter(o=>inR(o,r)),[tx,tz]=ctr(T),old=O.filter(o=>inR(o,T));shift(L,tx-1247,tz+318);GCA_MOVED_SHOPS=old;}
+  // the strip club (with its lot and cars) out of the grid to the open ground north of it
+  {const r=cell(4,2),L=O.filter(o=>inR(o,r));shift(L,1520-1582,-735+545,true);
+    const [ax,az]=ctr(cell(2,4)),[bx,bz]=ctr(r);shift(GCA_MOVED_SHOPS,bx-ax,bz-az);}   // the shops Burger Shot displaced take the strip club's old block
+  // the police station and jail, and the basketball court: built by the game on a free lot, so their blocks are cleared for them
+  vacate(cell(6,7));vacate(cell(2,8));
+  window.__gcaSpots={police:{x:ctr(cell(6,7))[0],z:ctr(cell(6,7))[1]},court:{x:ctr(cell(2,8))[0],z:ctr(cell(2,8))[1]},reserve:[cell(6,7),cell(2,8)]};__gcaSpots.police.cell=__gcaSpots.reserve[0];__gcaSpots.court.cell=__gcaSpots.reserve[1];   // kept for them: other lots look elsewhere
+  // Foster Park (the gazebo; the whale and the skatepark are built around it) to the south-west point
+  {const g=named('Foster Park gazebo');if(g)g.position=[GCA_FOSTER_AT[0],NaN,GCA_FOSTER_AT[1]];}
+}
+const GCA_FOSTER_AT=[1230,-20];
 async function loadCityOnly() {
   // Explicit city paths first; the original asset alias is accepted only if city contents pass validation.
   for (const url of ['assets/areas/glitch_city.cmworld','assets/areas/gca_city.cmworld','assets/areas/tutorial_home_island.cmworld']) {
@@ -46056,7 +46102,8 @@ const gcaJail=(()=>{
   // ---- the booth in the city: release point and where cuffed people you drop off get booked
   function stationSpot(){
     if(station&&stationFor===world)return station;
-    const s=AREAS[areaKey].spawn||{x:0,z:0},y0=s.y??ctrl.pos.y;let best=null;
+    const T0=world&&world.gcaRoads&&world.gcaRoads.length&&window.__gcaSpots&&__gcaSpots.police;   // v1.0.70: its block in the grid
+    const s=T0?{x:T0.x,z:T0.z,y:2}:AREAS[areaKey].spawn||{x:0,z:0},y0=s.y??ctrl.pos.y;let best=null;
     for(let r=14;r<60&&!best;r+=4)for(let k=0;k<16&&!best;k++){const a=k/16*Math.PI*2,x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r;
       if(cityTraffic.roadAt(x,z))continue;const y=cityPedestrians.safe(x,z,y0+2);if(y===null||Math.abs(y-y0)>2)continue;
       if(!cityTraffic.roadAt(x+Math.sin(a)*6,z+Math.cos(a)*6)&&!cityTraffic.roadAt(x-Math.sin(a)*6,z-Math.cos(a)*6))continue;best={x,y,z,facing:a};}
@@ -46073,7 +46120,7 @@ const gcaJail=(()=>{
   function buildStation(near){
     if(!window.gcaTown||!gcaTown.findLot)return null;
     let lot=null,face=0;
-    for(let r0=0;r0<=200&&!lot;r0+=12){const L=gcaTown.findLot(near.x,near.z,9,9,r0,r0+12);if(!L)continue;
+    for(let r0=0;r0<=200&&!lot;r0+=12){const SP=window.__gcaSpots;if(SP&&SP.police)SP.claim=SP.police.cell;let L;try{L=gcaTown.findLot(near.x,near.z,9,9,r0,r0+12);}finally{if(SP)SP.claim=null;}if(!L)continue;
       let f=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=9;q<30;q+=2)if(cityTraffic.roadAt(L.x+Math.sin(a)*q,L.z+Math.cos(a)*q)){if(q<bd){bd=q;f=a;}break;}}
       L.x-=Math.sin(f)*2;L.z-=Math.cos(f)*2;   // set back from the road, so the steps in front stay off the street
       if(stationClear(L,f)){lot=L;face=f;}}
@@ -47258,7 +47305,19 @@ const gcaSkate=(()=>{
         if(along>.25){const hard=input.gait==='sprint',top=hard?11.5:8;if(S.speed<top)S.speed=Math.min(top,S.speed+(hard?4.4:2.9)*dt*along);S.pushing=true;}
       }
       S.speed=Math.max(0,S.speed-(.16+.0035*S.speed*S.speed)*dt);
-      S.dir=c.facing;
+      // v1.0.70 (owner: "the driving physics and skate physics both still need a lot of work"): hills roll you. Downhill you pick up
+      // speed without pushing, uphill you slow and, out of speed, roll back down (turning round, like a kick-turn). The skatepark's
+      // own ramps keep their park() physics.
+      {const P=c.pos,s0=world.surfaceAt(P.x,P.z,P.y+.3);
+        if(!(s0.src&&s0.src.kind==='ramp'&&/^skp/.test(s0.src.tag||''))){
+          const hf=world.surfaceAt(P.x+fx*.5,P.z+fz*.5,P.y+.6).h,hb=world.surfaceAt(P.x-fx*.5,P.z-fz*.5,P.y+.6).h;
+          if(Number.isFinite(hf)&&Number.isFinite(hb)&&Math.abs(hf-hb)<.55){const gr=(hf-hb)/1;S.grade=gr;
+            S.speed-=9.8*gr/Math.sqrt(1+gr*gr)*.8*dt;
+            if(S.speed<0){S.speed=Math.min(2.5,-S.speed);c.facing=wrap(c.facing+Math.PI);}}}}
+      S.speed=Math.min(S.speed,16);
+      // carving: the board points where you steer and your roll follows it a beat later, scrubbing a little speed on hard turns
+      {const dd=wrap(c.facing-S.dir),k=Math.min(1,(S.speed<2?20:7)*dt);S.dir=wrap(S.dir+dd*k);
+        S.speed=Math.max(0,S.speed-Math.abs(dd)*S.speed*.5*dt);if(Math.abs(dd)>1.2)S.dir=c.facing;}
     }else if(mag>.1){   // air: steering spins you
       const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*7*dt,-8*dt,8*dt);c.facing=wrap(c.facing+turn);S.spin+=turn;
     }
@@ -48068,7 +48127,9 @@ const gcaTown=(()=>{
     // things already standing there (buildings aren't solid to the ground test, so check the map's objects too)
     const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta,objs=((m&&m.libraryObjects)||[]).filter(o=>o.position&&!/^(Pavement|Road|Crossing)/i.test(o.name||''));
     const blocked=(x,z)=>{for(const o of objs){const big=!/^(Tree|Street light|Traffic light|Parked car)/i.test(o.name||''),M=big?11:2.5;if(Math.abs(o.position[0]-x)<hx+M&&Math.abs(o.position[2]-z)<hz+M)return true;}
-      for(const c of vehicles.list)if(Math.abs(c.x-x)<hx+3&&Math.abs(c.z-z)<hz+3)return true;return false;};
+      for(const c of vehicles.list)if(Math.abs(c.x-x)<hx+3&&Math.abs(c.z-z)<hz+3)return true;
+      for(const q of (window.__gcaSpots&&__gcaSpots.reserve)||[]){const mine=__gcaSpots.claim===q;if(!mine&&x+hx>q.x0-4&&x-hx<q.x1+4&&z+hz>q.z0-4&&z-hz<q.z1+4)return true;}   // v1.0.70
+      return false;};
     for(let r=r0;r<=r1;r+=6)for(let k=0;k<24;k++){const a=k/24*Math.PI*2+r*.1,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;let ok=true,ys=[];
       for(let i=-hx;i<=hx&&ok;i+=3)for(let j=-hz;j<=hz&&ok;j+=3){const px=x+i,pz=z+j;if(cityTraffic.roadAt(px,pz)){ok=false;break;}const y=cityPedestrians.safe(px,pz,(y0??2.4)+6);if(y===null){ok=false;break;}ys.push(y);}
       if(ok&&ys.length&&Math.max(...ys)-Math.min(...ys)<.5&&!blocked(x,z))return {x,y:Math.max(...ys),z};}
@@ -48729,7 +48790,7 @@ const gcaBalls=(()=>{
   function townCourt(){
     if(B.townFor===world||!world.gcaRoads||!world.gcaRoads.length)return;
     if(performance.now()<B.next)return;B.next=performance.now()+4000;
-    if(!window.gcaTown||!gcaTown.findLot)return;const lot=gcaTown.findLot(1600,-60,17,10,30,260);if(!lot){if(++B.tries>4)B.townFor=world;return;}
+    if(!window.gcaTown||!gcaTown.findLot)return;const C0=window.__gcaSpots&&__gcaSpots.court;if(C0)__gcaSpots.claim=C0.cell;let lot;try{lot=C0?(gcaTown.findLot(C0.x,C0.z,17,10,0,30)||gcaTown.findLot(C0.x,C0.z,17,10,30,200)):gcaTown.findLot(1600,-60,17,10,30,260);}finally{if(C0)__gcaSpots.claim=null;}   // v1.0.70: its blockif(!lot){if(++B.tries>4)B.townFor=world;return;}
     if(B.town){B.town.g.removeFromParent();for(const b of B.town.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}
     const g=new THREE.Group();g.name='GCA town court';scene.add(g);const boxes=[];court(lot.x,lot.y,lot.z,g,boxes);B.town={g,boxes,lot};B.townFor=world;
   }
