@@ -1,3 +1,11 @@
+## 2026-12-10 00:35 ET · Claude · Looting Legends v0.7.218: Alt outfits, no pack or potions
+
+- **Names:** the Evil Knight, Ranger, Sorcerer and Druid outfits are now called Alt.
+- **Alt Druid:** the pack is gone.
+- **Sorcerer and Alt Sorcerer:** the potion is gone.
+- Tested headless: standing, walking, running, jumping, rolling, kicking and casting. Not tested: real play.
+- Rollback revision: `f5fba2f`
+
 ## GCA V1 v1.0.69: townsfolk with minds of their own
 
 - Up to 48 townsfolk now get a name and a little mind: fear, anger, trust, how often they've met you, who hurt them and how wary they are of cars.

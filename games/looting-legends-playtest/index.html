@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.217 — 12/09/2026</title>
+<title>Looting Legends Movement Lab — v0.7.218 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16212,7 +16212,7 @@ const OUTFITS = [
       { id: 'cape', file: 'knight_cape', addon: 2, name: 'Shoulder plates and cape' }],
     // v0.7.170 (owner's evil set): the Evil Knight, the same class in black plate: armour (base), horned helmet (add-on 1),
     // skull shoulder plates, red cowl and ragged cape (add-on 2)
-    styles: [{ id: 'evil', name: 'Evil Knight', pieces: [{ id: 'base', file: 'evilknight_base' },
+    styles: [{ id: 'evil', name: 'Alt Knight', pieces: [{ id: 'base', file: 'evilknight_base' },
       { id: 'helmet', file: 'evilknight_helmet', addon: 1, name: 'Horned helmet' },
       { id: 'cape', file: 'evilknight_cape', addon: 2, name: 'Skull plates and red cape' }] }] },
   // v0.7.168 (owner): the bow class wears Levi's Ranger pieces ("Ranger: scout of the wild" on the sheet): green tunic and
@@ -16222,7 +16222,7 @@ const OUTFITS = [
       { id: 'cloak', file: 'ranger_cloak', addon: 2, name: 'Leaf cloak and quiver' }],
     // v0.7.172 (owner's evil set): the Evil Ranger ("dark ranger" sheet): dark tunic and boots (base), the dark hood (add-on 1),
     // the feather mantle with the skull, red cape, strap, belt and pouches (add-on 2)
-    styles: [{ id: 'evil', name: 'Evil Ranger', pieces: [{ id: 'base', file: 'evilranger_base' },
+    styles: [{ id: 'evil', name: 'Alt Ranger', pieces: [{ id: 'base', file: 'evilranger_base' },
       { id: 'hood', file: 'evilranger_hood', addon: 1, name: 'Dark hood' },
       { id: 'cloak', file: 'evilranger_cloak', addon: 2, name: 'Feather mantle and red cape' }] }] },
   // v0.7.167 (owner): the Sorcerer from Levi's Meshy pieces: purple robe and boots (base), the wizard hat (add-on 1),
@@ -16232,7 +16232,7 @@ const OUTFITS = [
       { id: 'mantle', file: 'sorcerer_mantle', addon: 2, name: 'Mantle and cape' }],
     // v0.7.171 (owner's evil set): the Evil Sorcerer: dark red robe and boots (base), the hood with the pointed hat (add-on 1),
     // the mantle and cape with the strap, rings, belt and potion (add-on 2)
-    styles: [{ id: 'evil', name: 'Evil Sorcerer', pieces: [{ id: 'base', file: 'evilsorcerer_base' },
+    styles: [{ id: 'evil', name: 'Alt Sorcerer', pieces: [{ id: 'base', file: 'evilsorcerer_base' },
       { id: 'hat', file: 'evilsorcerer_hood', addon: 1, name: 'Hood and hat' },
       { id: 'mantle', file: 'evilsorcerer_mantle', addon: 2, name: 'Mantle, cape and potion' }] }] },
   // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
@@ -16241,7 +16241,7 @@ const OUTFITS = [
     pieces: [{ id: 'base', file: 'druid_base' }, { id: 'hood', file: 'druid_hood', addon: 1, name: 'Deer hood and antlers' }],
     // v0.7.174 (owner's evil set): the Evil Druid: dark leaf tunic and boots (base), the wolf-head hood with its pelt (add-on 1),
     // the fur mantle with the bone necklace, belt, pouches and streamers (add-on 2)
-    styles: [{ id: 'evil', name: 'Evil Druid', pieces: [{ id: 'base', file: 'evildruid_base' },
+    styles: [{ id: 'evil', name: 'Alt Druid', pieces: [{ id: 'base', file: 'evildruid_base' },
       { id: 'hood', file: 'evildruid_hood', addon: 1, name: 'Wolf hood' },
       { id: 'mantle', file: 'evildruid_mantle', addon: 2, name: 'Fur mantle and bones' }] }] },
   { key: 'monk', name: 'Monk', cls: 'Fists and focus', color: '#6b3a1f' },
@@ -35099,8 +35099,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.217';
-const BUILD_DATE = '12/08/26';     // mm/dd/yy
+const VERSION = '0.7.218';
+const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
