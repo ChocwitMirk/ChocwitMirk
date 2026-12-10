@@ -1,3 +1,12 @@
+## 2026-12-09 20:30 ET · Claude · GCA V1 v1.0.56: the town map
+
+- **Press M for the map:** a full-screen map of Glitch City and Kokomo Island, drawn from the real ground, water, roads and buildings. Drag it (or use the arrow keys or WASD) to scroll around, and zoom with the mouse wheel or the + and − buttons. "Find me" jumps back to you, and the white arrow shows where you are and which way you're facing. The game pauses while the map is open. M, Esc or the ✕ closes it.
+- **Places marked (30):** the golf course, the bowling alley, both strip clubs, jet skis, surfboards and boats, both basketball courts, paintball, the police station and jail, the bank, the courthouse, the safe house, the gun shop, both Shred Shacks, Burger Shot, Markland Mall, the junkyard, the factory, the airport, the school, the IU Kokomo campus, Foster Park, the gas station and the stunt ramps. They're grouped in a list on the right. Click a place in the list or on the map to jump to it and highlight it. Easter eggs stay secret.
+- **Controller:** open the inventory (View) and pick the Map tab. In town, that opens this map. The left stick scrolls, the triggers zoom and B closes.
+- **Quest log** moved to Shift+M (and the Quest log button on the map). The HUD hint now reads "Map [M] · Quests [Shift+M]".
+- There is no hospital in the game yet, so the map doesn't show one.
+- Tested headless with these website files served locally: M opened the map with all 30 places, scrolling and zooming worked, clicking Glitch Greens in the list jumped to it, Esc closed it and Shift+M opened the quest log. No console errors. Not tested: a real controller.
+- Rollback revision: `7137e5f`
 ## 2026-12-09 19:40 ET · Claude · GCA V1 v1.0.55: drifting, stunt ramps, car sounds, cop cars
 
 - **Left trigger drift:** the left trigger (or S) is still the brake, but braking hard while steering at speed now lets the back of the car step out into a slide. The brakes ease off while you slide, so you carry speed round the corner. The handbrake drift is unchanged. The tires now screech for as long as the car is sliding, not just once at the start.
