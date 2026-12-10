@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.73</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.74</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6325,6 +6325,9 @@ const ITEMS = [
   { id: 'costume-none', slot: 'costume', name: 'No Costume', price: 0, value: { look: null }, color: 0xdddddd },
   { id: 'costume-cop', slot: 'costume', name: 'Officer Delinquent', price: 6000, realPrice: '$1.99', rarity: 'legendary',
     value: { look: { hat: 'cop', hair: 'buzz', hairColor: 0x2a1c14, top: { kind: 'longsleeve', color: 0x1f3d8a }, jacket: { kind: 'vest', color: 0x14213f }, bottoms: { kind: 'pants', color: 0x14213f }, shoes: { color: 0x111111, lace: 0x111111 }, extras: { glasses: true, chain: true } } }, color: 0x1f3d8a },
+  // GCA V1 1.0.74: the Dirty Cop, unlocked by the strip club's secret mission (gcaLock: locked in Customize until then)
+  { id: 'costume-dirtycop', slot: 'costume', name: 'Dirty Cop', price: 0, achievement: 'dirtycop', gcaLock: 'dirtycop', rarity: 'legendary',
+    value: { look: { hat: 'cop', hair: 'buzz', hairColor: 0x2a1c14, top: { kind: 'longsleeve', color: 0x2a4a8c }, jacket: { kind: 'leather', color: 0x16161c }, bottoms: { kind: 'pants', color: 0x14213f }, shoes: { color: 0x111111, lace: 0x111111 }, extras: { glasses: true, goldchain: true } } }, color: 0x16161c },
   { id: 'costume-gold', slot: 'costume', name: '24K Legend', price: 12000, realPrice: '$4.99', rarity: 'legendary',
     value: { look: { hair: 'pompadour', hairColor: 0x111111, top: { kind: 'hoodie', color: 0xffc21a }, jacket: { kind: 'none' }, bottoms: { kind: 'pants', color: 0xd4a017 }, shoes: { color: 0xffd23c, lace: 0xffffff }, extras: { glasses: true, goldchain: true } } }, color: 0xffc21a },
   { id: 'costume-ninja', slot: 'costume', name: 'Midnight Ninja', price: 8000, realPrice: '$2.99', rarity: 'legendary',
@@ -33487,7 +33490,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.73';   // v1.0.73: recorded NPC voice lines (was 1.0.72: planes at the airport)
+const VERSION = '1.0.74';   // v1.0.74: the strip club's secret mission, the dirty cop (was 1.0.73: recorded NPC voice lines)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -42538,8 +42541,10 @@ function renderDD(){
   list.textContent='';
   for(const it of DDW.ITEMS.filter(i=>i.slot===ddTab)){
     const b=document.createElement('button');b.type='button';b.dataset.id=it.id;b.setAttribute('aria-pressed',String(ddState[ddTab]===it.id));
-    const dot=document.createElement('i');dot.style.background=ddHex(it.color);b.append(dot,document.createTextNode(it.name));
-    b.onclick=()=>{ddState[ddTab]=it.id;saveStyle();updatePlayerStyle();renderDD();};list.appendChild(b);
+    const locked=it.gcaLock&&!((settings.data.gcaUnlocks||{})[it.gcaLock]);   // v1.0.74: secret costumes
+    const dot=document.createElement('i');dot.style.background=locked?'#444':ddHex(it.color);b.append(dot,document.createTextNode(locked?'🔒 Secret (find it in town)':it.name));
+    if(locked){b.disabled=true;b.title='Locked: a secret mission unlocks this';}
+    b.onclick=()=>{if(locked)return;ddState[ddTab]=it.id;saveStyle();updatePlayerStyle();renderDD();};list.appendChild(b);
   }
   hc.hidden=ddTab!=='hair';document.getElementById('dd-gca-extra').hidden=ddTab!=='extras';
   const cos=DDW.ITEM[ddState.costume];
@@ -48147,7 +48152,7 @@ const gcaTown=(()=>{
     const p=gcaPolice.figure(x,y,z,yaw);if(!p)return null;
     try{if(p.baton)p.baton.visible=false;if(p.gun)p.gun.visible=false;if(p.taserObj)p.taserObj.visible=false;
       if(o.scale){p.root.scale.setScalar(o.scale);p.height*=o.scale;}
-      p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){q.visible=false;return;}const c=q.userData.clothes;if(!c)return;
+      if(!o.keep)p.root.traverse(q=>{if(!q.isMesh)return;if(!q.isSkinnedMesh){q.visible=false;return;}const c=q.userData.clothes;if(!c)return;
         for(const m of [].concat(q.material)){if(!m.color)continue;if(/shoe/.test(c))m.color.set(o.shoes||'#222');else if(/pant/.test(c)){m.color.set(o.pants||'#333');}else{m.color.set(o.shirt||'#fff');m.map=null;}
           if(o.shine&&!/shoe/.test(c)){m.metalness=.55;m.roughness=.25;m.emissive=new THREE.Color(o.shine);m.emissiveIntensity=.25;}m.needsUpdate=true;}});
       p.armL=bone(p,/^upper_arm\.?L$/);p.armR=bone(p,/^upper_arm\.?R$/);p.spine=bone(p,/^spine\.?00[12]$/);
@@ -48353,13 +48358,18 @@ const gcaTown=(()=>{
     const dj=CL(20.6,0,8),d=figure(dj.x,dj.y,dj.z,-Math.PI/2,{shirt:'#111',pants:'#222'});if(d){d.role='dj';d.ph=0;CB.people.push(d);}
     const bt=CL(1,0,7.5),b=figure(bt.x,bt.y,bt.z,Math.PI/2,{shirt:'#fafafa',pants:'#111'});if(b){b.role='bar';CB.people.push(b);}
     for(let i=0;i<5;i++){const q=CL(rnd(7,15),0,rnd(4,10));const p=figure(q.x,q.y,q.z,Math.random()*6.28,{shirt:pick(['#e53935','#43a047','#fb8c00','#8e24aa','#3949ab','#00897b']),pants:pick(['#263238','#3e2723','#1a237e'])});if(p){p.role='floor';p.ph=Math.random()*6;p.baseY=q.y;CB.people.push(p);}}
+    // v1.0.74: the secret mission. An off-duty cop in uniform at the edge of the stage, cheering a bit too hard. Every visit until
+    // you've earned the Dirty Cop costume, then now and then.
+    CB.dc=null;CB.panic=false;
+    if(!((settings.data.gcaUnlocks||{}).dirtycop)||Math.random()<.3||window.__gcaDirtyCop){const q=CL(15.6,0,10.6),c=figure(q.x,q.y,q.z,0,{keep:true});
+      if(c){c.role='dirtycop';c.ph=0;c.baseY=q.y;CB.people.push(c);CB.dc={p:c,st:'enjoy',t:0,shotT:1.2,cashT:.5,home:{x:q.x,z:q.z}};}}
   }
   function enterClub(){
     if(!inv.spendGold(20)){hud.toast('The bouncer: "Cover is 20 bucks, pal."',2.2);return;}
     try{if(CB.builtFor!==world||!CB.B)buildClub();clubPeople();CB.inside=true;CB.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};
       teleport(CL(11,0,1.3),0);beat(true);hud.toast('Welcome to the Hip Hugger! Dance floor, bar on the left, DJ on the right. Tip the dancers at the stage.',4);}catch(e){console.warn('GCA club:',e);CB.inside=false;}
   }
-  function leaveClub(){CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
+  function leaveClub(){try{dcLeave();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
   // the music: a little four-on-the-floor loop made with WebAudio
   const TRACKS=[{bpm:124,bass:[55,55,65.4,49]},{bpm:118,bass:[61.7,61.7,73.4,55]},{bpm:128,bass:[49,58.3,65.4,43.7]}];
   function beat(on){
@@ -48380,6 +48390,7 @@ const gcaTown=(()=>{
     }
     const o=CB.B.o,lp={x:ctrl.pos.x-o.x,z:ctrl.pos.z-o.z};
     if(Math.hypot(lp.x-11,lp.z-.8)<1.6)return {label:'Leave the club',run:leaveClub};
+    {const D=CB.dc;if(D&&D.st==='caught'&&Math.hypot(D.p.x-ctrl.pos.x,D.p.z-ctrl.pos.z)<10)return {label:'Take his picture (phone)',run:()=>dcPhoto()};}   // v1.0.74
     if(lp.x<3.6&&lp.z>3&&lp.z<12)return {label:'Buy a Glitch Fizz ($5)',run:()=>{if(!inv.spendGold(5)){hud.toast('Five bucks for a Fizz.',1.6);return;}const b=CB.people.find(p=>p.role==='bar');if(b)say(b,pick(['One Glitch Fizz, coming up!','Extra fizzy.','On the house... just kidding, $5.']));CB.drinkT=12;hud.toast('A Glitch Fizz: neon green and very bubbly. (No alcohol.)',2.2);}};
     if(lp.x>17.5&&lp.z>5&&lp.z<11)return {label:'Ask the DJ for another track',run:()=>{CB.track++;const d=CB.people.find(p=>p.role==='dj');if(d)say(d,pick(['Turning it up!','This one\'s a banger.','Request taken!']));beat(false);beat(true);}};
     if(lp.z>10.2&&lp.z<12&&lp.x>5&&lp.x<17)return {label:'Tip the dancers ($10)',run:()=>{if(!inv.spendGold(10)){hud.toast('You need $10 to tip.',1.6);return;}
@@ -48397,17 +48408,74 @@ const gcaTown=(()=>{
     CB.tileT-=dt;if(CB.tileT<=0){CB.tileT=60/T.bpm;const cols=[0xff00ff,0x00e5ff,0x76ff03,0xffea00,0xff3d00,0x651fff];for(const m of CB.B.tiles){m.material.emissive.setHex(pick(cols));m.material.emissiveIntensity=Math.random()<.3?.15:.8;}}
     for(const p of CB.people){
       gcaPolice.guardAnim(p,dt,false,0);
+      if(CB.panic&&p.role!=='dirtycop'){if(p.spine)p.spine.rotation.x+=.5;if(p.armL)p.armL.rotation.x+=-2.4;if(p.armR)p.armR.rotation.x+=-2.4;p.root.position.y=(p.baseY??p.y);continue;}   // v1.0.74: ducking
       if(p.role==='dancer'||p.role==='floor'){const ph=bp+p.ph,amp=p.role==='dancer'?1:.7;
         p.root.position.y=p.baseY+Math.abs(Math.sin(ph))*.08*amp;if(p.spin>0){p.spin-=dt;p.root.rotation.y+=dt*8;}else p.root.rotation.y=(p.role==='dancer'?Math.PI:p.yaw)+Math.sin(ph*.5)*.5*amp;
         if(p.armL)p.armL.rotation.z+=(-1.2-Math.sin(ph)*.6)*amp;if(p.armR)p.armR.rotation.z+=(1.2+Math.sin(ph+1)*.6)*amp;if(p.spine)p.spine.rotation.z+=Math.sin(ph)*.18*amp;}
       else if(p.role==='dj'){if(p.armR)p.armR.rotation.x+=-.8+Math.sin(bp*2)*.15;p.root.position.y=p.y+Math.abs(Math.sin(bp))*.03;}
     }
     if(CB.drinkT>0){CB.drinkT-=dt;}
+    try{dcTick(dt,t,bp);}catch(e){console.warn('GCA dirty cop:',e);}   // v1.0.74
   }
+  // ===================== v1.0.74 (owner): the strip club's secret mission, the dirty cop =====================
+  // He's cheering at the stage. Come close and he spots you and panics: "please don't tell my wife". Take his picture with your
+  // phone and he asks if you just took his picture. Get out the door fast or he snaps and starts shooting, which earns the
+  // "Say Cheese" achievement and unlocks the Dirty Cop costume (Customize -> Costumes).
+  const DC_RUN=4.5;
+  function dcLine(key,p,txt,col){say(p,txt,col||'#9fd0ff');try{gcaVoices.say('club',p,{key,cd:0,max:6,range:40,vol:1.1,force:true});}catch(_){}}
+  function dcPhoto(){
+    const D=CB.dc;if(!D||D.st!=='caught')return;D.st='photo';D.t=0;
+    phoneSnap();
+  }
+  function phoneSnap(){
+    let url=null;try{renderer.render(scene,camera);url=renderer.domElement.toDataURL('image/jpeg',.6);}catch(_){}
+    let ph=document.getElementById('gca-phone');
+    if(!ph){const st=document.createElement('style');st.textContent=`#gca-phone{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:120px;width:132px;height:238px;border-radius:20px;background:#0c0c10;border:3px solid #2a2a33;box-shadow:0 8px 24px #000a;z-index:30;padding:20px 7px 26px;box-sizing:border-box;pointer-events:none;transform:translateY(30px) rotate(-6deg);opacity:0;transition:transform .25s,opacity .25s}
+#gca-phone.on{transform:none;opacity:1}#gca-phone img{width:100%;height:100%;object-fit:cover;border-radius:6px;background:#222;display:block}
+#gca-phone:after{content:'';position:absolute;left:50%;bottom:7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #444}
+#gca-flash{position:fixed;inset:0;background:#fff;z-index:31;pointer-events:none;opacity:0;transition:opacity .45s}#gca-flash.on{opacity:.85;transition:none}`;document.head.append(st);
+      ph=document.createElement('div');ph.id='gca-phone';ph.innerHTML='<img alt="Photo">';document.body.append(ph);const fl=document.createElement('div');fl.id='gca-flash';document.body.append(fl);}
+    const img=ph.querySelector('img');if(url)img.src=url;ph.classList.add('on');
+    const fl=document.getElementById('gca-flash');fl.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('on')));
+    try{const C=sfx.ctx;if(C){const n=Math.floor(C.sampleRate*.09),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(i<n*.35||i>n*.6&&i<n*.8?1:.1);
+      const src=C.createBufferSource(),g=C.createGain(),f=C.createBiquadFilter();f.type='highpass';f.frequency.value=1800;g.gain.value=.4*Math.max(0,Math.min(1,settings.data.sfxVolume??.8));src.buffer=b;src.connect(f);f.connect(g);g.connect(C.destination);src.start();}}catch(_){}
+    clearTimeout(phoneSnap.tm);phoneSnap.tm=setTimeout(()=>ph.classList.remove('on'),2600);
+  }
+  function dcTracer(a,b){const g=new THREE.BufferGeometry().setFromPoints([a,b]),m=new THREE.LineBasicMaterial({color:0xfff1b0,transparent:true,opacity:.9,depthWrite:false}),l=new THREE.Line(g,m);scene.add(l);setTimeout(()=>{l.removeFromParent();g.dispose();m.dispose();},70);}
+  function dcTick(dt,t,bp){
+    const D=CB.dc;if(!D)return;const p=D.p,P=ctrl.pos,d=Math.hypot(p.x-P.x,p.z-P.z),face=Math.atan2(P.x-p.x,P.z-p.z);D.t+=dt;
+    const turn=(a,k)=>{const w=Math.atan2(Math.sin(a-p.yaw),Math.cos(a-p.yaw));p.yaw+=w*Math.min(1,dt*k);p.root.rotation.y=p.yaw;};
+    if(D.st==='enjoy'){
+      // cheering at the stage: bouncing, fists pumping, waving bills
+      p.root.position.y=D.p.baseY+Math.abs(Math.sin(bp))*.07;turn(0,4);
+      if(p.armL)p.armL.rotation.z+=-1.9-Math.sin(bp*2)*.5;if(p.armR)p.armR.rotation.z+=1.9+Math.sin(bp*2+1)*.5;
+      D.cashT-=dt;if(D.cashT<=0){D.cashT=rnd(.7,1.4);try{spellFx.text({x:p.x+rnd(-.4,.4),y:p.y+2+rnd(0,.4),z:p.z+.5},pick(['$','$','WOOO!','Yeah!']),'#7dff8a',{h:.22,life:1.1});}catch(_){}}
+      if(d<4.5){D.st='caught';D.t=0;dcLine('cop-club-wife',p,"Don't tell my wife!",'#ffd08a');hud.toast('He looks nervous... (you could take his picture)',2.6);}
+    }else if(D.st==='caught'){
+      turn(face,5);p.root.position.y=D.p.baseY;if(p.armR)p.armR.rotation.x+=-.9;   // hands up, sheepish
+      if(d>14&&D.t>8){D.st='enjoy';D.t=0;}
+    }else if(D.st==='photo'){
+      turn(face,6);p.root.position.y=D.p.baseY;
+      if(D.t>.7&&!D.asked){D.asked=true;dcLine('cop-club-picture',p,'Did you take my picture?!','#ff9a7a');setTimeout(()=>{try{if(CB.inside&&CB.dc===D&&D.st==='photo')hud.toast('Get out of here before he snaps!',2.2);}catch(_){}},900);}
+      if(D.t>.7+DC_RUN){D.st='spaz';D.t=0;D.shotT=1.4;CB.panic=true;if(p.gun)p.gun.visible=true;
+        dcLine('cop-club-spaz',p,'Give me that phone!','#ff5a4a');
+        try{gcaAmbience.shot('fx_scream_woman',{x:p.x,y:p.y+1.6,z:p.z+3},.5,40);setTimeout(()=>{try{gcaAmbience.shot('fx_scream_frantic',{x:p.x-3,y:p.y+1.6,z:p.z},.45,40);}catch(_){}},500);}catch(_){}
+        gcaAchieve('dirtycop','Say Cheese','You caught a dirty cop at the Hip Hugger. Dirty Cop costume unlocked (Customize > Costumes).');}
+    }else if(D.st==='spaz'){
+      // he chases you round the club and shoots
+      turn(face,8);if(p.armR)p.armR.rotation.x+=-1.45;
+      if(d>2.2){const sp=2.6*dt,nx=p.x+Math.sin(face)*sp,nz=p.z+Math.cos(face)*sp,o=CB.B.o;if(nx-o.x>.5&&nx-o.x<21.5&&nz-o.z>.5&&nz-o.z<11.6){p.x=nx;p.z=nz;p.root.position.x=nx;p.root.position.z=nz;}}
+      D.shotT-=dt;if(D.shotT<=0&&!health.dead){D.shotT=rnd(.6,.95);
+        const from=p.gun&&p.gun.userData.muzzle?p.gun.localToWorld(p.gun.userData.muzzle.clone()):new THREE.Vector3(p.x,p.y+1.4,p.z),to=new THREE.Vector3(P.x+rnd(-.5,.5),P.y+1.2+rnd(-.3,.3),P.z+rnd(-.5,.5));
+        dcTracer(from,to);try{streetSound.play('gun_pistol_01',.4,'dirtycop',.09);}catch(_){}
+        D.shots=(D.shots||0)+1;if(Math.random()<Math.max(.25,.6-d*.02))hurt(Math.round(rnd(5,9)),Math.atan2(P.x-p.x,P.z-p.z),{by:{def:{name:'dirty cop'}}});}
+    }
+  }
+  function dcLeave(){const D=CB.dc;if(!D)return;if(D.st==='photo')hud.toast('You got out with the picture before he snapped.',2.6);else if(D.st==='spaz')hud.toast('You got out of the Hip Hugger alive.',2.4);CB.dc=null;CB.panic=false;}
   return {
     tick(dt){try{schoolTick(dt);}catch(e){console.warn('GCA school:',e);}try{clubTick(dt);if(!CB.inside&&hud.started&&world&&world.gcaRoads&&world.gcaRoads.length&&CB.doorFor!==world)clubDoor();}catch(e){console.warn('GCA club:',e);}},
     interaction(){return (CB.inside?clubInteraction():null)||schoolInteraction()||clubInteraction();},
-    get inClub(){return CB.inside;},SC,CB,enterClub,leaveClub,clubDoor,endRide,findLot,figure};
+    get inClub(){return CB.inside;},SC,CB,dcPhoto,enterClub,leaveClub,clubDoor,endRide,findLot,figure};
 })();
 window.gcaTown=gcaTown;
 // ===== GCA V1 1.0.43 (owner: "here is background noise and some scream fx people talking, kids playin etc"): the city's sound.
@@ -48507,12 +48575,13 @@ const gcaVoices=(()=>{
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
   const DUR={'cop-pullover-1':3.5,'cop-pullover-2':5.5,'cop-pullover-long':28,'cop-get-out-car':2.6,'cop-warn-shoot':7.8,'cop-get-on-ground':4.9,
     'cop-walk-1':11.5,'cop-walk-2':7.8,'cop-walk-3':9.1,'cop-walk-4':2.7,'ped-scared-gun':1.9,'ped-scared-dont-hurt':4.7,'ped-fight-1':10.7,'ped-fight-2':4.2,
-    'ped-offended':2.2,'skater-1':4.2,'skater-2':2.8,'skater-gnarly':2.9,'ped-random':3.6,'ped-phone':13.1};
+    'ped-offended':2.2,'skater-1':4.2,'skater-2':2.8,'skater-gnarly':2.9,'ped-random':3.6,'ped-phone':13.1,'cop-club-wife':3.5,'cop-club-picture':2.8,'cop-club-spaz':3.5};
   const G={
     pullover:['cop-pullover-1','cop-pullover-2','cop-pullover-1','cop-pullover-2','cop-pullover-long'],
     getOut:['cop-get-out-car'],ground:['cop-get-on-ground'],warn:['cop-warn-shoot'],beat:['cop-walk-1','cop-walk-2','cop-walk-3','cop-walk-4'],
     gun:['ped-scared-gun'],dontHurt:['ped-scared-dont-hurt'],fight:['ped-fight-1','ped-fight-2'],offended:['ped-offended'],
     skate:['skater-1','skater-2'],gnarly:['skater-gnarly','skater-1'],idle:['ped-random','ped-random','ped-phone'],
+    club:['cop-club-wife','cop-club-picture','cop-club-spaz'],   // v1.0.74: the dirty cop (played by key)
   };
   const now=()=>performance.now()/1000;
   const last={};                       // group -> time it can play again
@@ -48533,7 +48602,7 @@ const gcaVoices=(()=>{
     if(!sfx.ctx||(sfx.voiceVolume??1)<=0)return false;
     const t=now();if((last[g]||0)>t)return false;
     ends=ends.filter(e=>e>t);if(ends.length>=(o.max||2))return false;
-    if(p&&talking(p))return false;
+    if(p&&talking(p)&&!o.force)return false;
     const at=p?{x:p.x,y:p.y!=null?p.y:P().y,z:p.z}:P(),d=Math.hypot(at.x-P().x,at.z-P().z),range=o.range||40;
     if(d>range)return false;
     const opts=G[g].filter(k=>G[g].length<2||k!==lastClip[g]),key=o.key||pick(opts);lastClip[g]=key;
@@ -48609,6 +48678,21 @@ const gcaVoices=(()=>{
   };
 })();
 window.gcaVoices=gcaVoices;
+// v1.0.74: GCA achievements (settings.data.gcaAchievements) with a gold banner; some unlock things (settings.data.gcaUnlocks)
+function gcaAchieve(id,name,desc){
+  const A=settings.data.gcaAchievements||(settings.data.gcaAchievements={});const U=settings.data.gcaUnlocks||(settings.data.gcaUnlocks={});
+  const fresh=!A[id];A[id]=A[id]||Date.now();U[id]=true;try{settings.save();}catch(_){}try{renderDD();}catch(_){}
+  if(!fresh)return false;
+  let el=document.getElementById('gca-achieve');
+  if(!el){const st=document.createElement('style');st.textContent=`#gca-achieve{position:fixed;left:50%;top:max(70px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:45;min-width:260px;max-width:min(92vw,460px);padding:12px 18px 12px 58px;border-radius:14px;background:linear-gradient(135deg,#2b2109,#4a3a0e);border:2px solid #ffd23c;box-shadow:0 8px 28px #000b;color:#fff5d6;font:600 14px/1.35 system-ui,Arial;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.3,.4,1)}
+#gca-achieve.on{transform:translate(-50%,0)}#gca-achieve:before{content:'🏆';position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:28px}#gca-achieve b{display:block;color:#ffd23c;font:900 12px/1.2 system-ui;letter-spacing:.12em;text-transform:uppercase}#gca-achieve i{display:block;font:900 18px/1.2 system-ui;font-style:normal;margin:2px 0}`;document.head.append(st);
+    el=document.createElement('div');el.id='gca-achieve';el.setAttribute('role','status');document.body.append(el);}
+  el.innerHTML='';const b=document.createElement('b');b.textContent='Achievement unlocked';const i=document.createElement('i');i.textContent=name;el.append(b,i,document.createTextNode(desc||''));
+  el.classList.add('on');try{sfx.synth&&sfx.synth('levelUp',{milestone:true,vol:.7});}catch(_){}
+  clearTimeout(gcaAchieve.tm);gcaAchieve.tm=setTimeout(()=>el.classList.remove('on'),5200);
+  return true;
+}
+window.gcaAchieve=gcaAchieve;
 // ===== GCA V1 1.0.44 (owner: "make a quick island for Kokomo and put the strip club there", "surfboards and jetskis")
 //  · Route 73 is open: past the old "west island coming" barriers is Kokomo Beach on the west island's east shore. The map
 //    file gives it a sand beach that slopes into the water; this module builds the rest: palms, umbrellas and towels, a
