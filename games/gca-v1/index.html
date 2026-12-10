@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.55</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.56</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17916,7 +17916,7 @@ class Hud {
 
   questSummary(place, safety, task) {
     const button = this.questButton;
-    const label = `${place} · ${safety}\n${task}\nQuest log [M]`;
+    const label = `${place} · ${safety}\n${task}\nMap [M] · Quests [Shift+M]`;
     if (button.textContent !== label) button.textContent = label;
     button.hidden = false;
   }
@@ -30702,7 +30702,8 @@ class InventoryUI {
     e.preventDefault();
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
-    if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
+    if (a === 'tab' && v === 'map' && window.gcaMap && window.toggleInventory && gcaMap.ready()) { window.toggleInventory(false); setTimeout(() => gcaMap.open(), 0); }   // v1.0.56: in town the Map tab opens the full town map (that's the controller's way in: View, then Map)
+    else if (a === 'tab') { this.tab = v; this.pi = 0; this.mapPan = null; this.render(); }
     else if (a === 'mapzoom' && this.automap) {                       // v0.7.108: the map's zoom, 1 to 6 pixels a metre
       const Z = [1, 2, 3, 4, 6], k = Z.indexOf(this.automap.zoom);
       this.automap.zoom = Z[Math.max(0, Math.min(Z.length - 1, (k < 0 ? 1 : k) + (v === 'in' ? 1 : -1)))];
@@ -33381,7 +33382,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.55';   // v1.0.55: drifting, stunt ramps, car sounds, cop cars (was 1.0.54: speed fix, riders, jail wall, building walls)
+const VERSION = '1.0.56';   // v1.0.56: the town map (was 1.0.55: drifting, stunt ramps, car sounds, cop cars)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -40106,7 +40107,7 @@ function openQuestLog() {
 }
 hud.createQuestLog(openQuestLog);
 document.addEventListener('keydown', (event) => {
-  if (event.code !== 'KeyM' || event.repeat || event.ctrlKey || event.altKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '')) return;
+  if (event.code !== 'KeyM' || !event.shiftKey || event.repeat || event.ctrlKey || event.altKey || event.metaKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName || '')) return;   // v1.0.56: plain M is the map now
   openQuestLog();
 });
 // Grizzly Adams' hunting missions (game/kitno.js)
@@ -41895,6 +41896,7 @@ function toggleInventory(on = !invUI.open) {
   if (on && !TOUCH && document.pointerLockElement) document.exitPointerLock();
   else if (!on && !TOUCH && hud.started && !menu.open) input.requestLock();
 }
+window.toggleInventory = toggleInventory;   // v1.0.56: the inventory's Map tab hands over to the town map
 function setGod(on) {
   state.god = on;
   if (!on) { state.flying = false; }
@@ -42544,6 +42546,7 @@ function frameBody(now) {
   streetSound.tick(vehicles.driving,f);
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
+  if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
   lastInput = f;
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
@@ -49493,6 +49496,121 @@ const gcaRamps=(()=>{
   return {tick,R,place};
 })();
 window.gcaRamps=gcaRamps;
+
+// ===================== v1.0.56: the town map =====================
+// (owner: "need to be able to scroll around the map which should have places like the golf course, strip club, jail, hospital, jet skis etc")
+// M opens a full-screen map of Glitch City and Kokomo Island: drag or the left stick to scroll, the wheel / + − / triggers to zoom, click a
+// place in the list to jump to it. Shift+M (or the button on the map) is the quest log now.
+const gcaMap=(()=>{
+  const MP={open:false,el:null,cv:null,list:null,bg:null,bgFor:null,bounds:null,cx:0,cz:0,k:1,drag:null,padPrev:false,padB:false,sel:null,places:[]};
+  const CATS={me:['#ffffff','You'],fun:['#f783ac','Fun'],shop:['#ffd43b','Shops'],law:['#4dabf7','Law and money'],work:['#ff922b','Work'],place:['#b197fc','Landmarks'],gas:['#69db7c','Gas'],ramp:['#ffe066','Stunt ramps']};
+  const P=(n,x,z,cat,icon)=>Number.isFinite(x)&&Number.isFinite(z)?{n,x,z,cat,icon}:null;
+  function places(){
+    const out=[],add=p=>{if(p)out.push(p);},q=f=>{try{return f();}catch(_){return null;}};
+    const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
+    const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
+    const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
+    for(const S of q(()=>gcaGear.G.shops)||[]){const v=S.spots&&S.spots.skate;if(v)add(P('Shred Shack ('+(S.label||'shop')+')',v.x,v.z,'shop','⛸'));}
+    const gx=q(()=>gcaGolf.R.ext);if(gx)add(P('Glitch Greens golf',gx.x,gx.z,'fun','⛳'));
+    const bw=q(()=>gcaBowl.B.ext);if(bw)add(P('Glitch Lanes bowling',bw.x,bw.z,'fun','●'));
+    const cd=q(()=>gcaTown.clubDoor());if(cd)add(P('Strip club (island)',cd.x,cd.z,'fun','♥'));
+    const I=q(()=>gcaIsland.I);if(I){const sk=I.ski&&I.ski[0];if(sk)add(P('Jet skis',sk.x,sk.z,'fun','≈'));if(I.rack)add(P('Surfboards',I.rack.x,I.rack.z,'fun','≈'));const bt=I.boat&&I.boat[0];if(bt)add(P('Boats',bt.x,bt.z,'fun','≈'));if(I.court)add(P('Beach court',I.court.x,I.court.z,'fun','◎'));}
+    const bl=q(()=>gcaBalls.B.town&&gcaBalls.B.town.lot);if(bl)add(P('Basketball court',bl.x,bl.z,'fun','◎'));
+    const pb=q(()=>gcaPaint.st.stop);if(pb)add(P('Paintball',pb.x,pb.z,'fun','✶'));
+    const sc=q(()=>gcaTown.SC.lot);if(sc)add(P('School and playground',sc.x,sc.z,'place','✎'));
+    const jk=q(()=>gcaJunk.J.lot);if(jk)add(P("Crusty's Salvage junkyard",jk.x,jk.z,'work','⚙'));
+    for(const g of q(()=>window.__gcaGas)||[])add(P('Gas station',g.x,g.z,'gas','⛽'));
+    for(const r of q(()=>gcaRamps.R.list)||[])add(P('Stunt ramp',r.x,r.z,'ramp','▲'));
+    const m=q(()=>(world.rook||world.home).meta),lib=(m&&m.libraryObjects)||[];
+    const L={'Safe House':['Safe house','law','⌂'],'Strip club':['Strip club (downtown)','fun','♥'],'Howard County Courthouse':['Courthouse','law','⚖'],'Foster Park gazebo':['Foster Park','place','♣'],
+      'Airport terminal':['Airport','place','✈'],'Burger Shot':['Burger Shot','shop','🍔'],'IU Kokomo hall':['IU Kokomo campus','place','✎'],'Markland Mall':['Markland Mall','shop','🛍'],'Factory':['Factory and warehouses','work','⚙']};
+    for(const o of lib){const d=L[o.name];if(d&&o.position)add(P(d[0],o.position[0],o.position[2],d[1],d[2]));}
+    return out;}
+  // ---------- the base drawing: land, water, roads, buildings (once per map) ----------
+  function bounds(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const grow=(x,z)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);};
+    for(const r of world.gcaRoads||[]){grow(r.x0,r.z0);grow(r.x1,r.z1);}for(const p of MP.places)grow(p.x,p.z);grow(ctrl.pos.x,ctrl.pos.z);
+    return {x0:x0-160,x1:x1+160,z0:z0-160,z1:z1+160};}
+  function base(){
+    const B=MP.bounds=bounds(),S=2.5,W=Math.ceil((B.x1-B.x0)/S),H=Math.ceil((B.z1-B.z0)/S);
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),img=c.createImageData(W,H),d=img.data,wl=world.waterLevel||0;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=B.x0+(i+.5)*S,z=B.z0+(j+.5)*S;let h=world.terrainHeight(x,z);const o=(j*W+i)*4;let r,g,b;
+      if(!Number.isFinite(h)||h<wl){const dd=Number.isFinite(h)?Math.min(1,(wl-h)/6):1;r=40-dd*18;g=120-dd*40;b=190-dd*30;}
+      else if(h<wl+.9){r=222;g=205;b=150;}else{const t=Math.min(1,Math.max(0,(h-wl)/30));r=92-t*20;g=150-t*25;b=72-t*15;}
+      d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255;}
+    c.putImageData(img,0,0);const sc=1/S;
+    c.fillStyle='#3b3f46';for(const r of world.gcaRoads||[])c.fillRect((r.x0-B.x0)*sc,(r.z0-B.z0)*sc,Math.max(1,(r.x1-r.x0)*sc),Math.max(1,(r.z1-r.z0)*sc));
+    c.fillStyle='#c9c3b8';c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=.5;
+    for(const b of world.boxes){if(!b.min||b.max[1]-b.min[1]<2.5)continue;const w=(b.max[0]-b.min[0]),h2=(b.max[2]-b.min[2]);if(w<2||h2<2||w>90||h2>90)continue;
+      const x=(b.min[0]-B.x0)*sc,y=(b.min[2]-B.z0)*sc;if(x<0||y<0||x>W||y>H)continue;c.fillRect(x,y,w*sc,h2*sc);c.strokeRect(x,y,w*sc,h2*sc);}
+    MP.bg=cv;MP.bgS=S;MP.bgFor=world;}
+  // ---------- the overlay ----------
+  function ui(){if(MP.el)return;const el=MP.el=document.createElement('div');el.id='gca-map';el.hidden=true;
+    el.innerHTML='<canvas></canvas><div class="gm-top"><b>MAP</b><span class="gm-help">Drag or left stick: scroll · Wheel, + − or triggers: zoom · Click a place to find it · M, Esc or B: close</span><span class="gm-btns"><button data-a="in">+</button><button data-a="out">−</button><button data-a="me">Find me</button><button data-a="quest">Quest log</button><button data-a="close">✕</button></span></div><div class="gm-list"></div>';
+    const st=document.createElement('style');st.textContent='#gca-map{position:fixed;inset:0;z-index:60;background:#0b1a2a;font:600 13px system-ui,sans-serif;color:#fff;user-select:none}#gca-map canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}#gca-map canvas.drag{cursor:grabbing}'+
+      '#gca-map .gm-top{position:absolute;left:0;right:0;top:0;display:flex;gap:12px;align-items:center;padding:8px 12px;background:linear-gradient(#0b1a2ae6,#0b1a2a00)}#gca-map .gm-top b{font-size:18px;letter-spacing:2px}#gca-map .gm-help{opacity:.75;font-weight:500;flex:1}'+
+      '#gca-map button{background:#22344a;color:#fff;border:1px solid #4a6585;border-radius:8px;padding:5px 10px;font:700 13px system-ui;cursor:pointer;margin-left:4px}#gca-map button:hover{background:#2f4b6b}'+
+      '#gca-map .gm-list{position:absolute;right:10px;top:52px;bottom:10px;width:220px;overflow-y:auto;background:#0b1a2acc;border:1px solid #2c4560;border-radius:10px;padding:6px}#gca-map .gm-list h4{margin:8px 4px 2px;font-size:11px;text-transform:uppercase;opacity:.7}'+
+      '#gca-map .gm-list div{padding:4px 6px;border-radius:6px;cursor:pointer;display:flex;gap:6px;align-items:center}#gca-map .gm-list div:hover,#gca-map .gm-list div.sel{background:#2f4b6b}#gca-map .gm-list i{font-style:normal;display:inline-block;width:18px;height:18px;border-radius:50%;text-align:center;line-height:18px;font-size:11px;color:#111}'+
+      '@media (max-width:700px){#gca-map .gm-list{top:auto;height:30%;width:auto;left:10px}#gca-map .gm-help{display:none}}';
+    document.head.append(st);document.body.append(el);MP.cv=el.querySelector('canvas');MP.list=el.querySelector('.gm-list');
+    el.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;if(k==='in')zoom(1.4);else if(k==='out')zoom(1/1.4);else if(k==='me'){MP.cx=ctrl.pos.x;MP.cz=ctrl.pos.z;MP.sel=null;}else if(k==='close')close();else if(k==='quest'){close();try{openQuestLog();}catch(_){}}draw();});
+    const cv=MP.cv;cv.addEventListener('pointerdown',e=>{MP.drag={x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId);cv.classList.add('drag');e.stopPropagation();});
+    cv.addEventListener('pointermove',e=>{const D=MP.drag;if(!D)return;const dx=e.clientX-D.x,dy=e.clientY-D.y;D.moved+=Math.abs(dx)+Math.abs(dy);MP.cx-=dx/MP.k;MP.cz-=dy/MP.k;D.x=e.clientX;D.y=e.clientY;draw();});
+    const up=e=>{const D=MP.drag;MP.drag=null;cv.classList.remove('drag');if(D&&D.moved<5)pickAt(e.clientX,e.clientY);};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{MP.drag=null;cv.classList.remove('drag');});
+    cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2,wx=MP.cx+mx/MP.k,wz=MP.cz+my/MP.k;
+      zoom(e.deltaY<0?1.18:1/1.18);MP.cx=wx-mx/MP.k;MP.cz=wz-my/MP.k;draw();},{passive:false});
+    window.addEventListener('resize',()=>{if(MP.open)draw();});}
+  function zoom(f){MP.k=Math.max(.25,Math.min(8,MP.k*f));}
+  function pickAt(px,py){const r=MP.cv.getBoundingClientRect();let best=null,bd=18;for(const p of MP.places){const sx=(p.x-MP.cx)*MP.k+r.width/2,sy=(p.z-MP.cz)*MP.k+r.height/2,d=Math.hypot(sx-(px-r.left),sy-(py-r.top));if(d<bd){bd=d;best=p;}}MP.sel=best;listHtml();draw();}
+  function listHtml(){const by={};for(const p of MP.places)(by[p.cat]||(by[p.cat]=[])).push(p);let h='';
+    for(const k of Object.keys(CATS)){if(!by[k])continue;const seen=new Set();h+='<h4>'+CATS[k][1]+'</h4>';for(const p of by[k]){const i=MP.places.indexOf(p);const nm=p.n+(seen.has(p.n)?' ':'');seen.add(p.n);
+      h+='<div data-p="'+i+'" class="'+(MP.sel===p?'sel':'')+'"><i style="background:'+CATS[k][0]+'">'+p.icon+'</i>'+nm.replace(/</g,'&lt;')+'</div>';}}
+    MP.list.innerHTML=h;for(const d of MP.list.querySelectorAll('[data-p]'))d.onclick=()=>{const p=MP.places[+d.dataset.p];MP.sel=p;MP.cx=p.x;MP.cz=p.z;MP.k=Math.max(MP.k,1.6);listHtml();draw();};}
+  function draw(){
+    const cv=MP.cv,r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(r.width*dpr),H=Math.round(r.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1e4f7a';c.fillRect(0,0,r.width,r.height);
+    const B=MP.bounds,k=MP.k,ox=r.width/2-MP.cx*k,oz=r.height/2-MP.cz*k;
+    c.imageSmoothingEnabled=k<2;c.drawImage(MP.bg,ox+B.x0*k,oz+B.z0*k,(B.x1-B.x0)*k,(B.z1-B.z0)*k);
+    // the places
+    const pts=MP.places.map(p=>({p,x:ox+p.x*k,y:oz+p.z*k}));const labels=[];
+    for(const {p,x,y} of pts){if(x<-20||y<-20||x>r.width+20||y>r.height+20)continue;const col=CATS[p.cat][0],sel=MP.sel===p,R=sel?13:p.cat==='ramp'?7:10;
+      c.beginPath();c.arc(x,y,R,0,7);c.fillStyle=col;c.fill();c.lineWidth=2;c.strokeStyle=sel?'#fff':'#111';c.stroke();c.fillStyle='#111';c.font='700 '+(R+1)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(p.icon,x,y+1);
+      if(p.cat!=='ramp'&&p.cat!=='gas'||sel||k>2)labels.push({t:p.n,x,y:y+R+9,sel});}
+    c.font='700 12px system-ui';c.textAlign='center';const used=[];
+    for(const L of labels.sort((a,b)=>b.sel-a.sel)){const w=c.measureText(L.t).width+8;if(!L.sel&&used.some(u=>Math.abs(u.x-L.x)<(u.w+w)/2&&Math.abs(u.y-L.y)<15))continue;used.push({x:L.x,y:L.y,w});
+      c.fillStyle='rgba(0,0,0,.65)';c.fillRect(L.x-w/2,L.y-8,w,16);c.fillStyle=L.sel?'#ffd43b':'#fff';c.fillText(L.t,L.x,L.y);}
+    // you: an arrow the way you face (camera forward), and your car if driving
+    const px=ox+ctrl.pos.x*k,py=oz+ctrl.pos.z*k,f=vehicles.driving?vehicles.driving.heading:ctrl.facing||0;
+    c.save();c.translate(px,py);c.rotate(-f+Math.PI);c.beginPath();c.moveTo(0,-11);c.lineTo(8,9);c.lineTo(0,4);c.lineTo(-8,9);c.closePath();c.fillStyle='#fff';c.fill();c.lineWidth=2;c.strokeStyle='#e03131';c.stroke();c.restore();
+    // scale bar
+    const m=k>2?50:k>.8?100:250,len=m*k;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(12,r.height-34,len+16,24);c.fillStyle='#fff';c.fillRect(20,r.height-18,len,3);c.font='600 11px system-ui';c.textAlign='left';c.fillText(m+' m',22,r.height-26);
+  }
+  function open(){
+    if(MP.open||!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;ui();
+    try{if(!MP.bg||MP.bgFor!==world){MP.places=places();base();}}catch(e){console.warn('GCA map:',e);return;}
+    MP.places=places();MP.open=true;MP.el.hidden=false;MP.cx=ctrl.pos.x;MP.cz=ctrl.pos.z;MP.sel=null;
+    const r=MP.el.getBoundingClientRect();MP.k=Math.max(.35,Math.min(1.2,Math.min(r.width/(MP.bounds.x1-MP.bounds.x0),r.height/(MP.bounds.z1-MP.bounds.z0))*2.2));
+    try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}try{input.keys.clear();}catch(_){}listHtml();draw();}
+  function close(){if(!MP.open)return;MP.open=false;MP.el.hidden=true;try{input.keys.clear();}catch(_){}try{if(!TOUCH&&hud.started&&!menu.open)input.requestLock();}catch(_){}}
+  // keys: M toggles, Shift+M is the quest log; while open the map takes the keyboard
+  window.addEventListener('keydown',e=>{
+    if(/INPUT|TEXTAREA|SELECT/.test(e.target&&e.target.tagName||''))return;
+    if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(e.shiftKey){if(MP.open)close();return;}e.stopImmediatePropagation();MP.open?close():open();return;}
+    if(!MP.open)return;e.stopImmediatePropagation();e.preventDefault();
+    const st=60/MP.k;if(e.code==='Escape')close();else if(e.code==='ArrowLeft'||e.code==='KeyA')MP.cx-=st;else if(e.code==='ArrowRight'||e.code==='KeyD')MP.cx+=st;else if(e.code==='ArrowUp'||e.code==='KeyW')MP.cz-=st;else if(e.code==='ArrowDown'||e.code==='KeyS')MP.cz+=st;
+    else if(e.code==='Equal'||e.code==='NumpadAdd')zoom(1.3);else if(e.code==='Minus'||e.code==='NumpadSubtract')zoom(1/1.3);else if(e.code==='KeyF'){MP.cx=ctrl.pos.x;MP.cz=ctrl.pos.z;}if(MP.open)draw();},true);
+  window.addEventListener('keyup',e=>{if(MP.open)e.stopImmediatePropagation();},true);
+  // the controller: opened from the inventory's Map tab (View, then Map); left stick scrolls, triggers zoom, B closes
+  function tick(dt){
+    let pad=null;try{pad=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);}catch(_){}
+    if(!MP.open)return;if(!hud.started||health.dead){close();return;}
+    if(pad){const ax=pad.axes[0]||0,ay=pad.axes[1]||0,dz=v=>Math.abs(v)<.15?0:v;const sp=500/MP.k*dt;MP.cx+=dz(ax)*sp;MP.cz+=dz(ay)*sp;
+      const zi=(pad.buttons[7]&&pad.buttons[7].value)||0,zo=(pad.buttons[6]&&pad.buttons[6].value)||0;if(zi>.1)zoom(1+zi*1.5*dt);if(zo>.1)zoom(1/(1+zo*1.5*dt));
+      const b=!!(pad.buttons[1]&&pad.buttons[1].pressed);if(b&&!MP.padB)close();MP.padB=b;}
+    if(MP.open)draw();}
+  return {open,close,tick,MP,get isOpen(){return MP.open;},places,ready:()=>!!(hud.started&&world&&world.gcaRoads&&world.gcaRoads.length)};
+})();
+window.gcaMap=gcaMap;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -50194,6 +50312,7 @@ function renderFrame(dt) {
   try{gcaJunk.tick(dt);}catch(e){console.warn('GCA junkyard:',e);}   // v1.0.52
   try{gcaEggs.tick(dt);}catch(e){console.warn('GCA easter eggs:',e);}   // v1.0.53
   try{gcaRamps.tick(dt);}catch(e){console.warn('GCA ramps:',e);}   // v1.0.55
+  try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}   // v1.0.56
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
