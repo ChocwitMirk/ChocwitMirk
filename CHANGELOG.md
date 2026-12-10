@@ -1,3 +1,14 @@
+## 2026-12-09 23:45 ET · Claude · GCA V1 v1.0.66: swimming
+
+- **Swim in deep water:** deep water no longer pushes you back to the shore. Walk, fall or jump into the creek, the lakes or the sea and once it's over about chest deep you swim. You float with your head out of the water. Move to swim (about a jog), hold Shift or run to swim faster, and you slow down and drift when you let go.
+- **How it looks:** while moving, you lie forward into a stroke with splashes from your hands and a wake behind you. When you stop, you tread water upright and bob gently.
+- **Getting out:** swim to a shallow bank and you walk out. Swim into a dock, a pier or a low edge just above the water and you climb up onto it.
+- **No boards or bikes in deep water:** skate into deep water and you bail into a swim. Ride a bike in and you ditch it and swim.
+- Tested headless with these website files served locally.
+  - Dropping into the creek near Foster Park started a swim, and the player floated at the surface.
+  - Holding forward swam along. Screenshots show the stroke and treading water.
+- Not tested: climbing onto a dock, the sea far from shore, and how it feels at a normal frame rate.
+- Rollback revision: `b77efad`
 ## 2026-12-09 23:20 ET · Claude · GCA V1 v1.0.65: the Foster Park whale and a skatepark
 
 - **The whale:** a big smooth white whale now stands on the creek bank by Foster Park. Its tail is toward the water and curls up over its back. It has blue eyes, side fins and a wide-open mouth facing the path. You can walk right in through the mouth, and the floor inside is pink. Low white posts with black chains ring it, with a gap in front of the mouth and a "THE WHALE" sign. The map shows it under Landmarks.

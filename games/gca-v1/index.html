@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.65</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.66</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2281,7 +2281,7 @@ class Controller {
         }
       }
       // deep water: push back toward the shore (no swimming yet)
-      if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z)) {
+      if (w.terrain && !this.swimOK && !this.below() && w.isDeepWater(this.pos.x, this.pos.z)) {   // GCA v1.0.66: swimming (gcaSwim sets swimOK)
         const e = 0.25, x = this.pos.x, z = this.pos.z;
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
@@ -33458,7 +33458,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.65';   // v1.0.65: Foster Park whale and skatepark (was 1.0.64: right-stick skate tricks, fall scrapes, parked bikes)
+const VERSION = '1.0.66';   // v1.0.66: swimming (was 1.0.65: Foster Park whale and skatepark)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -42884,12 +42884,14 @@ function frameBody(now) {
       if (steps > 8) { acc = 0; break; }
       continue;
     }
+    try { gcaSwim.pre(); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
     const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,
     }, SIM_DT);
     if (skPre && gcaSkate.on) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
+    try { gcaSwim.post(SIM_DT); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
     for (const ev of ctrl.events) handleEvent(ev);
@@ -50020,6 +50022,69 @@ const gcaFoster=(()=>{
 })();
 window.gcaFoster=gcaFoster;
 
+// ===================== v1.0.66: swimming =====================
+// (owner: "swimming in water need to be a thing"): deep water isn't a wall any more. Walk, fall or bail into water deeper than
+// about chest height and you swim: you float with your head out, the left stick (WASD) swims (Shift / run swims faster), and you
+// lie forward into a stroke while moving and tread water upright when you stop. Swim to a shallow bank and you walk out; swim
+// into a dock or a boat's side and you climb up onto it. No board or bike in deep water: a skateboard or bike rider who goes in
+// bails into a swim.
+const gcaSwim=(()=>{
+  const S={on:false,pitch:0,splashT:0,bob:0,said:0,climbT:0};
+  const FLOAT=1.05;   // feet below the surface while treading water
+  function water(){const wl=ctrl.waterHere();if(wl===undefined)return null;const s=world.surfaceAt(ctrl.pos.x,ctrl.pos.z,ctrl.pos.y+.6);return {wl,floor:s.h};}
+  function step(input,mx,mz,mag,dt){
+    const c=ctrl,top=input.gait==='sprint'?3.9:input.gait==='walk'?1.6:2.7,want=mag>.08?top*Math.min(1,mag):0;
+    if(mag>.08){const d=wrapAngle(Math.atan2(mx,mz)-c.facing);c.facing=wrapAngle(c.facing+Math.max(-4.5*dt,Math.min(4.5*dt,d*6*dt)));}
+    const fx=Math.sin(c.facing),fz=Math.cos(c.facing),k=1-Math.exp(-(want>0?2.6:1.6)*dt);
+    c.vel.x+=(fx*want-c.vel.x)*k;c.vel.z+=(fz*want-c.vel.z)*k;
+  }
+  function start(){
+    S.on=true;
+    try{if(gcaSkate.on)gcaSkate.bail('Into the water');}catch(_){}
+    try{if(gcaBike.on)gcaBike.stop('You ditch the bike and swim');}catch(_){}
+    if(!ctrl.skateStep)ctrl.skateStep=step;
+    const t=performance.now();if(t-S.said>60000){S.said=t;hud.toast('🏊 Swimming. Shift to swim faster. Swim to the bank or a dock to climb out.',2.6);}
+  }
+  function stop(){S.on=false;if(ctrl.skateStep===step)ctrl.skateStep=null;}
+  // before each controller step
+  function pre(){
+    if(vehicles.driving||health.dead||state.flying||areaKey==='underwater'||(window.gcaIsland&&gcaIsland.riding)){if(S.on)stop();return;}
+    ctrl.swimOK=true;
+    const W=water();
+    if(!S.on){if(W&&W.wl-W.floor>FLOAT+.08&&ctrl.pos.y<W.wl-.6)start();}
+    else if(!W||W.wl-W.floor<FLOAT-.05){stop();}
+    if(S.on&&ctrl.skateStep!==step)ctrl.skateStep=step;
+  }
+  // after each controller step: float at the surface, climb out onto docks
+  function post(dt){
+    if(!S.on)return;
+    const W=water();if(!W){stop();return;}
+    const c=ctrl,target=W.wl-FLOAT;
+    if(c.vel.y<=0&&c.pos.y<=target+.05){c.pos.y+=(target-c.pos.y)*Math.min(1,dt*7);if(c.pos.y<target-.6)c.pos.y=target-.6;c.vel.y=0;c.grounded=true;c.jumping=false;c.airTime=0;c.sinceGrounded=0;}
+    c.wadeDepth=FLOAT;
+    // a dock or a boat edge just ahead: pull yourself up
+    S.climbT-=dt;
+    if(S.climbT<=0&&c.horizSpeed>.6){const fx=Math.sin(c.facing),fz=Math.cos(c.facing);
+      for(const d of [.55,.8]){const x=c.pos.x+fx*d,z=c.pos.z+fz*d,s=world.surfaceAt(x,z,W.wl+1.3);
+        if(s.h>W.wl-.3&&s.h<W.wl+1.3&&!world.near(x,z).some(b=>b.min[1]>s.h+.05&&b.min[1]<s.h+1.7&&x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2])){
+          c.pos.x=x+fx*.3;c.pos.z=z+fz*.3;c.pos.y=s.h;c.vel.x=c.vel.z=c.vel.y=0;S.climbT=1;stop();hud.toast('You climb out',.9);
+          try{waterFx&&waterFx.splash(x,W.wl,z,10,.5);}catch(_){}return;}}}
+  }
+  // each frame, after the hero is posed: lie forward into a stroke, bob while treading
+  function frame(dt){
+    if(!S.on){if(S.pitch>.01&&hero.root){S.pitch=0;hero.root.rotation.x=0;}return;}
+    const W=water();if(!W||!hero.root)return;
+    const sp=ctrl.horizSpeed,goal=sp>.7?1.2:.12;S.pitch+=(goal-S.pitch)*(1-Math.exp(-4*dt));S.bob+=dt;
+    hero.root.rotation.order='YXZ';hero.root.rotation.x=S.pitch;
+    const feet=W.wl-.15-.9*Math.cos(S.pitch)+.3*Math.min(1,S.pitch/1.2)+Math.sin(S.bob*(sp>.7?6:2.2))*(sp>.7?.03:.05);
+    hero.root.position.y=feet;
+    S.splashT-=dt;if(sp>.7&&S.splashT<=0){S.splashT=.42-Math.min(.18,sp*.04);
+      try{const fx=Math.sin(ctrl.facing),fz=Math.cos(ctrl.facing),side=(Math.random()<.5?-1:1)*.3;waterFx.splash(ctrl.pos.x+fx*1.1+fz*side,W.wl,ctrl.pos.z+fz*1.1-fx*side,6,.38);}catch(_){}}
+  }
+  return {pre,post,frame,S,get on(){return S.on;},stop};
+})();
+window.gcaSwim=gcaSwim;
+
 // ===================== v1.0.56: the town map =====================
 // (owner: "need to be able to scroll around the map which should have places like the golf course, strip club, jail, hospital, jet skis etc")
 // M opens a full-screen map of Glitch City and Kokomo Island: drag or the left stick to scroll, the wheel / + − / triggers to zoom, click a
@@ -51209,6 +51274,7 @@ function renderFrame(dt) {
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
   });
+  try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
   M('blood.update'); blood.update(wdt);
