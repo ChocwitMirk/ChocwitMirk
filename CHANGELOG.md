@@ -1,3 +1,14 @@
+## 2026-12-09 21:40 ET · Claude · GCA V1 v1.0.57: driving physics overhaul
+
+- **New tire model:** each car now has front and rear tires with their own grip. The grip runs out at the limit, and weight shifts onto the front under braking and onto the back under power. Brake into a corner and the nose bites. Floor it mid-corner in a sports car and the tail wants to come round.
+- **Cornering:** cars hold about 1.2 g on the road (more than real cars, like an arcade racer). Pushing past that makes the car run wide, not spin. A stability assist keeps the car from spinning on its own, but stays out of the way once you start a drift on purpose. Grass and dirt have about 70% of the road's grip and slow you down more.
+- **Steering:** it turns in quickly and comes back to centre faster. Full lock narrows with speed, so it's twitchy when parking and steady at 150 km/h. Below walking pace and in reverse it steers like a normal car, with no sliding.
+- **Drifting:** start a drift with the handbrake or with the left trigger plus steer at speed. It then holds at about 30° for as long as you stay on the throttle and keep steering, and the throttle keeps your speed up through it. Let go of the steering and it straightens out. The front wheels counter-steer a little on their own while you slide.
+- **Handbrake turns:** a quick handbrake flick at speed now swings the car round about 160° and drives out.
+- **Brakes:** stopping power is about half of the old 2.5 g. A stop from top speed now takes about 2.4 seconds instead of 1.4, so braking points matter.
+- **Suspension:** the body rolls in corners and dips under braking with a little springy overshoot, instead of tilting stiffly.
+- Measured in a test harness with no world around the car: 0 to 100 km/h in 2.9 s (sedan) or 2.2 s (sports car), top speeds of 139 to 162 km/h by type, and 1.2 to 1.6 g held in full-lock turns at 36 to 144 km/h with no spin. A slalom at 100 km/h stayed under 8° of slide, a brake-and-steer drift held 31 to 33° for 3 seconds, and both drifts straightened out about a second after the steering was let go. A 10-second drive in town with a car entered for real had no glitches. Not tested: the feel with a real controller.
+- Rollback revision: `e41a3fc`
 ## 2026-12-09 20:04 ET · Claude · Looting Legends v0.7.215: pirate hat, Evil Paladin cloak and Evil Druid mantle refits
 
 - **Pirate hat:** back to the uploaded hat's shape at one even scale, lower on the head, and the head no longer comes through the front or top. A sliver hole under the crossbones is closed.
