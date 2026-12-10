@@ -1,3 +1,12 @@
+## 2026-12-09 23:50 ET · Claude · Looting Legends v0.7.217: outfit colours for each piece, stars on the mage's cape
+
+- **Colours:** the head piece, cape and outfit each take their own colour, from the grid or a colour wheel. Copy colours and Paste carry them between outfits.
+- **Mage's cape:** stars and moons along the bottom in place of the splotches.
+- **Evil Paladin:** the quiver sits against the back.
+- **Evil Druid and Evil Sorcerer:** recolouring no longer leaves flecks on the dark fur and cape.
+- Tested headless: recolouring on all eight looks, the Outfit window's colour controls, poses, and bow shots. Not tested: real play.
+- Rollback revision: `7adaaa5`
+
 ## 2026-12-09 23:45 ET · Claude · GCA V1 v1.0.66: swimming
 
 - **Swim in deep water:** deep water no longer pushes you back to the shore. Walk, fall or jump into the creek, the lakes or the sea and once it's over about chest deep you swim. You float with your head out of the water. Move to swim (about a jog), hold Shift or run to swim faster, and you slow down and drift when you let go.
