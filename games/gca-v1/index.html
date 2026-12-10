@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.64</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.65</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33458,7 +33458,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.64';   // v1.0.64: right-stick skate tricks, fall scrapes, parked bikes (was 1.0.63: street gangs with turf)
+const VERSION = '1.0.65';   // v1.0.65: Foster Park whale and skatepark (was 1.0.64: right-stick skate tricks, fall scrapes, parked bikes)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -47198,7 +47198,7 @@ const gcaSkate=(()=>{
   const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1},
     fsshove:{name:'Frontside Shove-It',pts:75,dur:.28,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.36,flip:1,shove:1},
     tre:{name:'360 Flip',pts:200,dur:.42,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.38,flip:-1,shove:-1}};
-  const S={on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
+  const S={grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
   const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
   function build(){
     const d=settings.data.gcaBoard||'classic';
@@ -47226,7 +47226,7 @@ const gcaSkate=(()=>{
     else hud.toast('🛹 Skating',.9);
   }
   function off(msg){
-    S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;if(S.grp)S.grp.visible=false;
+    S.on=false;ctrl.skateStep=null;S.trick=null;S.flip=S.shove=0;S.grind=null;S.grinds=[];S.auto=0;if(S.grp)S.grp.visible=false;
     if(msg)hud.toast(msg,1);
   }
   function toggle(){S.on?off('Board away'):on();}
@@ -47234,6 +47234,7 @@ const gcaSkate=(()=>{
   // runs inside Controller.step in place of walking
   function step(input,mx,mz,mag,dt){
     const c=ctrl;
+    if(S.grind){c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
     if(c.grounded){
       const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
       S.braking=false;S.pushing=false;
@@ -47324,8 +47325,9 @@ const gcaSkate=(()=>{
     if(off_>=Math.PI-.9){S.speed*=.85;}   // landed fakie: roll on the way you were going
     ctrl.facing=off_>=Math.PI-.9?wrap(S.dir):ctrl.facing;S.dir=ctrl.facing;
     const names=[];let pts=0;
-    if(S.pop&&S.airT>.3){names.push(S.popName||'Ollie');pts+=S.popName==='Nollie'?35:25;}
+    if(S.pop&&S.airT>.3){names.push(S.popName||'Ollie');pts+=S.popName==='Nollie'?35:S.popName==='Air'?60:25;}
     for(const k of S.done){names.push(TR[k].name);pts+=TR[k].pts;}
+    for(const g of S.grinds||[]){names.push(g.name);pts+=g.pts;}S.grinds=[];
     const sp=Math.abs(S.spin)*180/Math.PI;
     if(sp>=500){names.push('540');pts+=250;}else if(sp>=320){names.push('360');pts+=150;}else if(sp>=150){names.push('180');pts+=75;}
     if(pts){
@@ -47353,7 +47355,43 @@ const gcaSkate=(()=>{
         if(u>=1){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}}
       if(ctrl.grounded){S.air=false;land();}
     }
+    try{park(dt);}catch(e){console.warn('GCA skatepark:',e);}
     if(ctrl.wadeDepth>.25||ctrl.medium)bail('Into the water');
+  }
+  // v1.0.65: skatepark physics. On a skatepark ramp (tag skp*) gravity pulls you back down: ride up a quarter pipe, run out of speed
+  // and you roll back down the other way. Hit the lip with speed and you launch straight up and turn round in the air for a 180.
+  // Rails and ledges (gcaFoster.rails, all along x): ollie onto one (or roll up a ledge) going along it and you lock into a grind.
+  function park(dt){
+    const P=ctrl.pos,now=performance.now()/1000;
+    if(S.auto>0){const st=Math.min(S.auto,7.5*dt);ctrl.facing=wrap(ctrl.facing+st);S.spin+=st;S.auto-=st;if(ctrl.grounded)S.auto=0;}
+    const rails=(window.gcaFoster&&gcaFoster.rails)||[];
+    if(S.grind){const g=S.grind,r=g.r;g.t+=dt;
+      const off=P.x<r.x0-.15||P.x>r.x1+.15||P.y<r.y-.25||ctrl.vel.y>.5;
+      if(off){S.grinds.push({name:r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((r.kind==='rail'?60:45)+g.t*70)});S.grind=null;
+        if(ctrl.grounded&&P.y>r.y-.25){ctrl.grounded=false;}return;}
+      P.z+=(r.z-P.z)*Math.min(1,dt*20);S.dir=ctrl.facing=g.sgn>0?Math.PI/2:-Math.PI/2;S.speed=Math.max(2.2,S.speed-.5*dt);
+      if(now-(g.snd||0)>.11){g.snd=now;blip(1800+Math.random()*900,.06,.025,'sawtooth');}
+      return;}
+    if(S.speed>1.4&&ctrl.vel.y<=.6)for(const r of rails){
+      if(P.x<r.x0-.1||P.x>r.x1+.1||Math.abs(P.z-r.z)>.75||P.y<r.y-.35||P.y>r.y+.45)continue;
+      const sx=Math.sin(S.dir);if(Math.abs(sx)<.62)continue;
+      if(ctrl.grounded&&Math.abs(P.y-r.y)>.06)continue;   // rolling past it on the flat
+      if(S.trick){S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}
+      S.grind={r,sgn:Math.sign(sx),t:0};P.z=r.z;P.y=r.y;ctrl.vel.y=0;S.dir=ctrl.facing=sx>0?Math.PI/2:-Math.PI/2;
+      if(S.air){S.air=false;land();}ctrl.grounded=true;blip(700,.08,.08,'square');return;}
+    if(!ctrl.grounded)return;
+    const s=world.surfaceAt(P.x,P.z,P.y+.06),src=s.src;
+    if(src&&src.kind==='ramp'&&/^skp/.test(src.tag||'')){
+      const d=src.down,along=Math.sin(S.dir)*d[0]+Math.cos(S.dir)*d[1];
+      S.speed+=9.8*Math.sin(s.slope)*along*dt*.92;
+      if(src.tag==='skp-lip'&&along<-.5){S.lipT=now;S.lipTop=src.max[1];}
+      if(S.speed<0){S.speed=Math.min(3,-S.speed);S.dir=ctrl.facing=wrap(S.dir+Math.PI);}   // ran out: kick-turn and roll back down
+    }
+    // off the top of a quarter pipe with speed: launch
+    if(S.lipT&&now-S.lipT<.18&&S.speed>4.2&&P.y>S.lipTop-.22){
+      const v=S.speed;S.lipT=0;ctrl.vel.y=Math.min(9.5,v*.9);ctrl.grounded=false;ctrl.jumping=false;S.air=true;S.airT=0;S.spin=0;S.done=[];S.pop=1;S.popName='Air';S.trick=null;
+      S.speed=.7;S.dir=wrap(S.dir+Math.PI);S.auto=Math.PI;pop();
+    }
   }
   // sounds (WebAudio, made here)
   function ac(){return sfx&&sfx.ctx;}
@@ -48913,6 +48951,7 @@ const gcaBike=(()=>{
   // inside Controller.step, in place of walking
   function step(input,mx,mz,mag,dt){
     const c=ctrl;
+    if(S.grind){c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
     if(c.grounded){
       const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
       if(mag>.1&&along<-.6&&B.speed>.4)B.speed=Math.max(0,B.speed-11*dt);
@@ -49827,6 +49866,160 @@ const gcaRamps=(()=>{
 })();
 window.gcaRamps=gcaRamps;
 
+// ===================== v1.0.65: Foster Park, the whale and the skatepark =====================
+// (owner: "foster park in kokomo needs this whale next to the water. There should also be a skatepark there", with a photo of a
+// smooth white walk-in whale with blue eyes, a curled-up tail and a chain-post fence). Both are GCA's own builds:
+//  · The Foster Park whale stands on the creek bank near the gazebo, tail toward the water. Its mouth is wide open and you can
+//    walk right inside. Low white posts with black chains ring it, open at the mouth.
+//  · Foster Park Skatepark: a concrete pad with two quarter pipes facing each other, a funbox in the middle, a grind rail and a
+//    ledge. On a skateboard, quarter pipes pull you back down (ride up, roll back fakie) and at speed you launch off the lip and
+//    turn a 180 in the air. Jump onto the rail or ledge to grind it (gcaSkate).
+const gcaFoster=(()=>{
+  const F={builtFor:null,tries:0,next:2,g:null,boxes:[],ramps:[],rails:[],whale:null,park:null,inside:false,saidIn:0};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+  function textMat(text,sub,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 58px sans-serif';c.fillText(text,256,sub?60:80,490);if(sub){c.font='bold 28px sans-serif';c.fillText(sub,256,124,490);}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t});}
+  const solid=(x0,y0,z0,x1,y1,z1,tag)=>{const b=world.addBox(Math.min(x0,x1),y0,Math.min(z0,z1),Math.max(x0,x1),y1,Math.max(z0,z1),{color:'none',tag:tag||'foster'});F.boxes.push(b);return b;};
+  function gazebo(){const m=world&&(world.rook||world.home)&&(world.rook||world.home).meta,o=((m&&m.libraryObjects)||[]).find(o=>o.name==='Foster Park gazebo'&&o.position);
+    return o?{x:o.position[0],z:o.position[2]}:{x:1646,z:-108};}
+  const wet=(x,z)=>{const h=world.terrainHeight(x,z);return !Number.isFinite(h)||h<(world.waterLevel||0)+.15;};
+  const roadNear=(x,z,r)=>{for(let i=-r;i<=r;i+=1.5)for(let j=-r;j<=r;j+=1.5)if(cityTraffic.roadAt(x+i,z+j))return true;return false;};
+  const boxNear=(x,z,r)=>world.near(x,z).some(b=>b.max[1]-b.min[1]>.5&&x+r>b.min[0]&&x-r<b.max[0]&&z+r>b.min[2]&&z-r<b.max[2]);
+  // ---------- the whale ----------
+  function findWhaleSpot(G){
+    let best=null;
+    for(let r=6;r<=90;r+=3)for(let k=0;k<36;k++){const a=k/36*Math.PI*2,x=G.x+Math.cos(a)*r,z=G.z+Math.sin(a)*r;
+      if(wet(x,z)||roadNear(x,z,6)||boxNear(x,z,6))continue;
+      // the water's direction: nearest wet sample within 4-11 m
+      let wd=null;for(let d=4;d<=11&&!wd;d+=1)for(let q=0;q<16;q++){const b=q/16*Math.PI*2;if(wet(x+Math.cos(b)*d,z+Math.sin(b)*d)){wd={a:b,d};break;}}
+      if(!wd||wd.d<6.5)continue;
+      let ok=true,ys=[];for(let i=-6;i<=6&&ok;i+=1.5)for(let j=-6;j<=6&&ok;j+=1.5){if(i*i+j*j>37)continue;if(wet(x+i,z+j)){ok=false;break;}ys.push(world.terrainHeight(x+i,z+j));}
+      if(!ok||Math.max(...ys)-Math.min(...ys)>.7)continue;
+      const sc=r+wd.d*2;if(!best||sc<best.sc)best={x,z,y:Math.min(...ys),wa:wd.a,sc};}
+    return best;}
+  function buildWhale(S){
+    const g=new THREE.Group();g.name='GCA Foster Park whale';g.position.set(S.x,S.y,S.z);
+    // local +x is the snout (toward the land), -x the tail (toward the water)
+    g.rotation.y=-(S.wa+Math.PI);F.g.add(g);
+    const white=M(0xf3f5f7,{roughness:.32,metalness:.05}),inner=M(0xd5dade,{roughness:.6,side:THREE.BackSide}),blue=M(0x2f7fe0,{roughness:.15,emissive:0x0b2a55,emissiveIntensity:.4}),blk=M(0x14161a,{roughness:.4});
+    const L=4.6,H=2.5,W=2.4,CY=1.25;
+    // the body: an egg-shaped shell with the front cut away for the open mouth
+    const shell=new THREE.SphereGeometry(1,40,24,0,Math.PI*2,.78,Math.PI-.78);shell.rotateZ(-Math.PI/2);   // polar axis -> +x, front cap removed
+    const body=new THREE.Mesh(shell,white);body.scale.set(L,H,W);body.position.y=CY;body.castShadow=body.receiveShadow=true;g.add(body);
+    const bin=new THREE.Mesh(shell,inner);bin.scale.set(L*.97,H*.97,W*.97);bin.position.y=CY;g.add(bin);
+    // lips round the mouth, a tongue-pink floor inside
+    const mx=L*Math.cos(.78),ry=H*Math.sin(.78),rz=W*Math.sin(.78);
+    const lip=new THREE.Mesh(new THREE.TorusGeometry(1,.09,10,40),white);lip.rotation.y=Math.PI/2;lip.scale.set(rz,ry,1);lip.position.set(mx,CY,0);g.add(lip);
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(1,32),M(0xf2a5b5,{roughness:.8}));floor.rotation.x=-Math.PI/2;floor.scale.set(L*.84,W*.84,1);floor.position.set(0,.03,0);g.add(floor);
+    // blue eyes with a dark pupil, just behind the mouth
+    for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),blue);e.position.set(mx-.75,CY+ry*.62,s*rz*.98);e.scale.set(1,1.15,.55);g.add(e);
+      const p=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),blk);p.position.set(mx-.62,CY+ry*.66,s*(rz*.98+.13));g.add(p);
+      const fin=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),white);fin.scale.set(1,.16,.55);fin.position.set(-.4,.55,s*(W*.95));fin.rotation.set(s*.5,s*-.5,0);g.add(fin);}
+    // the tail: a tapering curl that rises off the back and rolls over, with flukes at the tip
+    const pts=[];for(let i=0;i<=26;i++){const u=i/26,a=u*Math.PI*1.35;pts.push(new THREE.Vector3(-L*.86-Math.sin(a)*1.25+u*.2,CY-.4+(1-Math.cos(a))*1.5+u*1.1,0));}
+    for(let i=0;i<pts.length;i++){const u=i/(pts.length-1),r=.95*(1-u)+.2;const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),white);s.position.copy(pts[i]);s.castShadow=true;g.add(s);}
+    const tip=pts[pts.length-1];for(const s of [-1,1]){const fl=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),white);fl.scale.set(.5,.12,.95);fl.position.set(tip.x+.15,tip.y+.05,s*.75);fl.rotation.set(0,s*.35,s*.25);g.add(fl);}
+    // a spout hole on top
+    const sp=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.05,12),blk);sp.position.set(-.6,CY+H-.02,0);g.add(sp);
+    // walls: a ring of thin boxes round the shell, open at the mouth (and the tail base is solid)
+    const wpt=(lx,lz)=>{const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);return {x:S.x+lx*c+lz*s,z:S.z-lx*s+lz*c};};
+    const N=22;for(let i=0;i<N;i++){const a=(i+.5)/N*Math.PI*2;if(Math.cos(a)>.62)continue;   // skip the mouth
+      const P=wpt(Math.cos(a)*L*.82,Math.sin(a)*W*.82);solid(P.x-.32,S.y,P.z-.32,P.x+.32,S.y+2.2,P.z+.32,'whale');}
+    {const P=wpt(-L-.6,0);solid(P.x-.9,S.y,P.z-.9,P.x+.9,S.y+2.6,P.z+.9,'whale');}
+    // the chain fence: white posts with black chains, a gap in front of the mouth
+    const post=M(0xffffff,{roughness:.5}),chain=M(0x1c1c1c,{metalness:.6,roughness:.4});const RX=L+2.4,RZ=W+2.2,NP=18,posts=[];
+    for(let i=0;i<NP;i++){const a=i/NP*Math.PI*2;if(Math.cos(a)>.86)continue;const lx=Math.cos(a)*RX,lz=Math.sin(a)*RZ;
+      const pm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.8,10),post);pm.position.set(lx,.4,lz);g.add(pm);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),post);cap.position.set(lx,.82,lz);g.add(cap);posts.push({lx,lz,a});
+      const P=wpt(lx,lz);solid(P.x-.1,S.y,P.z-.1,P.x+.1,S.y+.8,P.z+.1,'whale');}
+    for(let i=0;i+1<posts.length;i++){const a=posts[i],b=posts[i+1];if(b.a-a.a>Math.PI*2/NP*1.5)continue;
+      const cv=new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.lx,.7,a.lz),new THREE.Vector3((a.lx+b.lx)/2,.42,(a.lz+b.lz)/2),new THREE.Vector3(b.lx,.7,b.lz));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(cv,10,.025,5,false),chain));}
+    // a little sign at the gap
+    {const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),textMat('THE WHALE','Foster Park · walk on in','#1864ab','#ffffff'));sg.position.set(RX+.4,1.1,-1.3);sg.rotation.y=Math.PI/2;g.add(sg);
+      const sp2=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,8),post);sp2.position.set(RX+.38,.55,-1.3);g.add(sp2);}
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    const mouth=wpt(L+1.2,0);F.whale={x:S.x,y:S.y,z:S.z,rot:g.rotation.y,L,W,mouth,g};
+  }
+  // ---------- the skatepark ----------
+  function buildPark(lot){
+    const g=new THREE.Group();g.name='GCA Foster Park skatepark';g.position.set(lot.x,lot.y,lot.z);F.g.add(g);
+    const X=lot.x,Y=lot.y,Z=lot.z,HX=13,HZ=9;
+    const conc=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#a9adb1';c.fillRect(0,0,256,256);
+      for(let i=0;i<2500;i++){c.fillStyle=`rgba(${Math.random()<.5?60:255},${Math.random()<.5?60:255},${Math.random()<.5?60:255},.06)`;c.fillRect(Math.random()*256,Math.random()*256,2,2);}
+      c.strokeStyle='rgba(60,60,60,.35)';c.lineWidth=2;c.strokeRect(0,0,256,256);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,4);t.colorSpace=THREE.SRGBColorSpace;return M(0xffffff,{map:t,roughness:.85});})();
+    const coping=M(0xd8dde2,{metalness:.85,roughness:.25}),paint=[M(0xff6b35),M(0x2ec4b6),M(0xb388ff),M(0xffd23c)];
+    const geo1=new THREE.BoxGeometry(1,1,1);
+    const box=(x0,y0,z0,x1,y1,z1,m,isSolid)=>{const me=new THREE.Mesh(geo1,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=me.receiveShadow=true;g.add(me);
+      if(isSolid)solid(X+x0,Y+y0,Z+z0,X+x1,Y+y1,Z+z1,'skatepark');return me;};
+    // the pad: a thin slab that you stand on
+    box(-HX,-.3,-HZ,HX,.06,HZ,conc,true);
+    const top=.06;
+    // a ramp face mesh between two heights (rising toward +x when dir>0), x0..x1 in local space, z0..z1
+    function face(x0,x1,y0,y1,z0,z1,m){const geo=new THREE.BufferGeometry(),a=[x0,y0,z0,x1,y1,z0,x1,y1,z1,x0,y0,z1];geo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));geo.setIndex([0,2,1,0,3,2]);
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));geo.computeVertexNormals();const me=new THREE.Mesh(geo,m);me.material.side=THREE.DoubleSide;me.receiveShadow=true;g.add(me);return me;}
+    const addRamp=(lx0,lx1,y0,y1,lz0,lz1,dir,tag)=>{const r=world.addRamp({x0:X+lx0,x1:X+lx1,z0:Z+lz0,z1:Z+lz1,base:Y+y0,rise:y1-y0,axis:'x',dir,color:'none',tag:tag||'skp'});F.ramps.push(r);return r;};
+    // quarter pipes at both ends: a curved face from flat up to 1.9 m (segments under the walkable limit), a deck behind
+    const QH=1.9,QD=3.4,DECK=1.6;
+    function qp(side){   // side +1: at +x end, rising toward +x
+      const N=6;let prevY=top,prevU=0;const prof=u=>{const a=u*.82;return top+(1-Math.cos(a))/(1-Math.cos(.82))*(QH-top);};
+      for(let i=1;i<=N;i++){const u=i/N,y=prof(u),lx0=side>0?HX-DECK-QD+prevU*QD:-(HX-DECK-QD+u*QD),lx1=side>0?HX-DECK-QD+u*QD:-(HX-DECK-QD+prevU*QD);
+        addRamp(Math.min(lx0,lx1),Math.max(lx0,lx1),prevY,y,-HZ+1,HZ-1,side,i>=N-1?'skp-lip':'skp');
+        const xa=side>0?lx0:lx1,xb=side>0?lx1:lx0;face(xa,xb,prevY,y,-HZ+1,HZ-1,conc);prevY=y;prevU=u;}
+      const dx0=side>0?HX-DECK:-HX,dx1=side>0?HX:-HX+DECK;box(dx0,0,-HZ+1,dx1,QH,HZ-1,conc,true);
+      const cp=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,HZ*2-2,10),coping);cp.rotation.x=Math.PI/2;cp.position.set(side>0?HX-DECK:-HX+DECK,QH,0);g.add(cp);
+      // side walls under the curve, painted
+      for(const s of [-1,1]){const sw=new THREE.Shape();const x0=HX-DECK-QD;sw.moveTo(0,0);for(let i=1;i<=12;i++){const u=i/12;sw.lineTo(u*QD,prof(u));}sw.lineTo(QD,0);sw.lineTo(0,0);
+        const sm=new THREE.Mesh(new THREE.ShapeGeometry(sw),paint[(side>0?0:1)]);sm.material.side=THREE.DoubleSide;if(side>0){sm.position.set(x0,0,s*(HZ-1));}else{sm.scale.x=-1;sm.position.set(-x0,0,s*(HZ-1));}g.add(sm);}
+      // a rail on the deck so you don't fall off the back
+      box(side>0?HX-.12:-HX,QH,-HZ+1,side>0?HX:-HX+.12,QH+.9,HZ-1,coping,true);
+    }
+    qp(1);qp(-1);
+    // the funbox in the middle: up, flat, down
+    const FH=.7,FL=2.6,FT=1.6,FZ=3;
+    addRamp(-FT-FL,-FT,top,FH,-FZ,FZ,1);face(-FT-FL,-FT,top,FH,-FZ,FZ,paint[2]);
+    box(-FT,0,-FZ,FT,FH,FZ,paint[2],true);
+    addRamp(FT,FT+FL,top,FH,-FZ,FZ,-1);face(FT+FL,FT,top,FH,-FZ,FZ,paint[2]);
+    const fcp=new THREE.Mesh(new THREE.BoxGeometry(FT*2,.05,.08),coping);for(const s of [-1,1]){const c=fcp.clone();c.position.set(0,FH+.02,s*FZ);g.add(c);}
+    // a grind rail (north side) and a ledge (south side), both along x
+    const RY=.55,RZ=HZ-2.6;
+    const rail=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,12,10),coping);rail.rotation.z=Math.PI/2;rail.position.set(0,RY,RZ);g.add(rail);
+    for(const x of [-5.5,0,5.5]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,RY,8),coping);l.position.set(x,RY/2,RZ);g.add(l);}
+    solid(X-6,Y,Z+RZ-.05,X+6,Y+RY,Z+RZ+.05,'skatepark');
+    F.rails.push({x0:X-6,x1:X+6,z:Z+RZ,y:Y+RY,kind:'rail'});
+    const LY=.45,LZ=-(HZ-2.6);
+    box(-5,0,LZ-.45,5,LY,LZ+.45,conc,true);const lc=new THREE.Mesh(new THREE.BoxGeometry(10,.04,.06),coping);lc.position.set(0,LY+.01,LZ+.45);g.add(lc);
+    F.rails.push({x0:X-5,x1:X+5,z:Z+LZ,y:Y+LY,kind:'ledge'});
+    // a low fence round the pad with gaps at the middle of each long side, and the sign
+    const fm=M(0x495057,{metalness:.6,roughness:.4});
+    for(const s of [-1,1]){for(const [a,b] of [[-HX,-2.5],[2.5,HX]]){box(a,.95,s*HZ-.03,b,1.0,s*HZ+.03,fm,false);for(let x=a;x<=b+.01;x+=1.5)box(x-.03,0,s*HZ-.03,x+.03,1,s*HZ+.03,fm,false);
+      solid(X+a,Y,Z+s*HZ-.06,X+b,Y+1,Z+s*HZ+.06,'skatepark');}}
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(5,1.2),textMat('FOSTER PARK SKATEPARK','Skate at your own risk · No bikes on the rail','#212529','#ffd23c'));sg.position.set(0,2.4,-HZ-.05);sg.rotation.y=Math.PI;g.add(sg);
+    for(const x of [-2.3,2.3]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.4,8),fm);p.position.set(x,1.2,-HZ-.1);g.add(p);}
+    const sg2=sg.clone();sg2.position.set(0,2.4,HZ+.05);sg2.rotation.y=0;g.add(sg2);for(const x of [-2.3,2.3]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.4,8),fm);p.position.set(x,1.2,HZ+.1);g.add(p);}
+    F.park={x:X,y:Y,z:Z,HX,HZ};
+  }
+  function clear(){if(F.g){F.g.removeFromParent();F.g=null;}for(const b of F.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}for(const r of F.ramps){const i=world.ramps.indexOf(r);if(i>=0)world.ramps.splice(i,1);}
+    F.boxes=[];F.ramps=[];F.rails=[];F.whale=null;F.park=null;world._grid=null;}
+  function build(){
+    const G=gazebo();F.g=new THREE.Group();F.g.name='GCA Foster Park';scene.add(F.g);
+    if(!F.whale){const s=findWhaleSpot(G);if(s)buildWhale(s);}
+    if(!F.park&&window.gcaTown&&gcaTown.findLot){for(let r0=14;r0<=200&&!F.park;r0+=14){const lot=gcaTown.findLot(G.x,G.z,13,9,r0,r0+14);
+      if(lot&&(!F.whale||Math.hypot(lot.x-F.whale.x,lot.z-F.whale.z)>22))buildPark(lot);}}
+    world._grid=null;return !!(F.whale&&F.park);}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(F.builtFor!==world){if(F.g)clear();F.next-=dt;if(F.next>0||F.tries>5)return;F.tries++;F.next=5;
+      try{const ok=build();if(ok||F.tries>=3)F.builtFor=world;else clear();}catch(e){console.warn('GCA Foster Park:',e);clear();F.tries=99;}return;}
+    // inside the whale
+    const W=F.whale;if(W&&!vehicles.driving){const c=Math.cos(W.rot),s=Math.sin(W.rot),dx=ctrl.pos.x-W.x,dz=ctrl.pos.z-W.z,lx=dx*c-dz*s,lz=dx*s+dz*c;
+      const inn=(lx/(W.L*.9))**2+(lz/(W.W*.9))**2<1&&Math.abs(ctrl.pos.y-W.y)<1.5;
+      if(inn&&!F.inside&&performance.now()-F.saidIn>30000){F.saidIn=performance.now();hud.toast('🐋 You\'re inside the Foster Park whale!',2);}F.inside=inn;}
+  }
+  return {tick,F,get rails(){return F.rails;},get whale(){return F.whale;},get park(){return F.park;}};
+})();
+window.gcaFoster=gcaFoster;
+
 // ===================== v1.0.56: the town map =====================
 // (owner: "need to be able to scroll around the map which should have places like the golf course, strip club, jail, hospital, jet skis etc")
 // M opens a full-screen map of Glitch City and Kokomo Island: drag or the left stick to scroll, the wheel / + − / triggers to zoom, click a
@@ -49853,6 +50046,7 @@ const gcaMap=(()=>{
     const jk=q(()=>gcaJunk.J.lot);if(jk)add(P("Crusty's Salvage junkyard",jk.x,jk.z,'work','⚙'));
     for(const g of q(()=>window.__gcaGas)||[])add(P('Gas station',g.x,g.z,'gas','⛽'));
     for(const r of q(()=>gcaRamps.R.list)||[])add(P('Stunt ramp',r.x,r.z,'ramp','▲'));
+    {const w=q(()=>gcaFoster.whale);if(w)add(P('Foster Park whale',w.x,w.z,'place','🐋'));const k=q(()=>gcaFoster.park);if(k)add(P('Foster Park skatepark',k.x,k.z,'fun','🛹'));}   // v1.0.65
     const m=q(()=>(world.rook||world.home).meta),lib=(m&&m.libraryObjects)||[];
     const L={'Safe House':['Safe house','law','⌂'],'Strip club':['Strip club (downtown)','fun','♥'],'Howard County Courthouse':['Courthouse','law','⚖'],'Foster Park gazebo':['Foster Park','place','♣'],
       'Airport terminal':['Airport','place','✈'],'Burger Shot':['Burger Shot','shop','🍔'],'IU Kokomo hall':['IU Kokomo campus','place','✎'],'Markland Mall':['Markland Mall','shop','🛍'],'Factory':['Factory and warehouses','work','⚙']};
@@ -51050,6 +51244,7 @@ function renderFrame(dt) {
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
+  try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop

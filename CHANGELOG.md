@@ -1,3 +1,14 @@
+## 2026-12-09 23:20 ET · Claude · GCA V1 v1.0.65: the Foster Park whale and a skatepark
+
+- **The whale:** a big smooth white whale now stands on the creek bank by Foster Park. Its tail is toward the water and curls up over its back. It has blue eyes, side fins and a wide-open mouth facing the path. You can walk right in through the mouth, and the floor inside is pink. Low white posts with black chains ring it, with a gap in front of the mouth and a "THE WHALE" sign. The map shows it under Landmarks.
+- **Foster Park Skatepark:** a fenced concrete pad near the park. It has two quarter pipes facing each other with decks and steel coping, a funbox in the middle, a grind rail and a ledge. It's on the map under Fun.
+- **Skating in the park:** on a skateboard, the quarter pipes pull you back down. Ride up one without much speed and you roll back down the other way. Hit the lip fast and you launch into the air, turn round, and drop back in for an "Air + 180". Ollie onto the rail or the ledge while rolling along it and you lock into a 50-50 or a 5-0 grind with a metal scrape. The longer you grind, the more points it's worth, and it adds to the trick score when you land.
+- Tested headless with these website files served locally.
+  - The whale was placed on the creek bank about 35 m from the gazebo, and the skatepark on an empty lot nearby. Screenshots show both.
+  - Skating at the quarter pipe at speed climbed it, launched off the lip and scored "Air + 180".
+  - Dropping onto the rail locked into a grind and slid along it.
+- Not tested: how it all feels at a normal frame rate, and the walk-in toast inside the whale.
+- Rollback revision: `afcab4d`
 ## 2026-12-09 22:50 ET · Claude · GCA V1 v1.0.64: right-stick skate tricks, scrapes when you fall, bikes you park
 
 - **Skate tricks on the right stick:** on a controller, skating now works with flicks of the right stick, in the style of skate games. Pull the stick down then flick it up to ollie. Flick up-left for a kickflip and up-right for a heelflip. Flick up then down for a nollie. Roll it from down through left and up for a tre flip, or through right and up for a varial. Flick straight left or right for a shove-it or a frontside shove-it. A flick in the air adds a flip or a shove to the jump you're already in. The camera follows behind the board while you skate, and a help tip shows the first time. Keyboard and touch controls work as before.
