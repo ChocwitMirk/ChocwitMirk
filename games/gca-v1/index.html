@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.72</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.73</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3803,14 +3803,24 @@ class Sfx {
     const cur = this.talking[who];
     if (!cur || cur.token !== token) return;          // someone said something newer meanwhile
     this.stopOld && this.stopOld(who);
-    const g = this.ctx.createGain(); g.gain.value = opts.vol != null ? opts.vol : 1; g.connect(this.voiceBus);
+    const g = this.ctx.createGain(); g.gain.value = opts.vol != null ? opts.vol : 1;
+    // v1.0.73: a voice can be pitched (rate), coloured (a peak or dip in the mids), muffled or radio-thin, and panned,
+    // so the same clip from two people doesn't sound the same
+    let out = g; const C = this.ctx;
+    if (opts.tone) { const f = C.createBiquadFilter(); f.type = 'peaking'; f.frequency.value = opts.tone.hz || 1400; f.Q.value = opts.tone.q || 1; f.gain.value = opts.tone.db || 0; out.connect(f); out = f; }
+    if (opts.radio) { const hp = C.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420; const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; const sh = C.createWaveShaper(); const n = 256, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(x * 2.2); } sh.curve = cv; out.connect(hp); hp.connect(lp); lp.connect(sh); out = sh; }
+    else if (opts.muffle) { const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = opts.muffle; out.connect(lp); out = lp; }
+    if (opts.pan && C.createStereoPanner) { const pn = C.createStereoPanner(); pn.pan.value = Math.max(-1, Math.min(1, opts.pan)); out.connect(pn); out = pn; }
+    out.connect(this.voiceBus);
+    const rate = opts.rate || 1;
     let t = this.ctx.currentTime + 0.02;
     for (const b of bufs) {
       if (!b) continue;
-      const src = this.ctx.createBufferSource(); src.buffer = b; src.connect(g); src.start(t);
+      const src = this.ctx.createBufferSource(); src.buffer = b; src.playbackRate.value = rate; src.connect(g); src.start(t);
       cur.srcs.push(src);
+      if (opts.onEnd && b === bufs[bufs.length - 1]) src.onended = opts.onEnd;
       // the next piece starts as this one's words end (its reverb tail overlaps a little)
-      t += Math.max(0.15, b.duration - (keys.length > 1 ? 0.18 : 0));
+      t += Math.max(0.15, b.duration / rate - (keys.length > 1 ? 0.18 : 0));
     }
     (this.playing = this.playing || {})[who] = cur.srcs;
   }
@@ -33477,7 +33487,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.72';   // v1.0.72: planes at the airport (was 1.0.71: the police helicopter, strip club east, dev window on mobile)
+const VERSION = '1.0.73';   // v1.0.73: recorded NPC voice lines (was 1.0.72: planes at the airport)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43287,7 +43297,7 @@ const cityPedestrians = (() => {
     const anim={};
     for(const n of ['run','guard','kick','hit','die'])if(template.clips[n]){anim[n]=mixer.clipAction(template.clips[n]);anim[n].enabled=true;anim[n].play().setEffectiveWeight(0);if(['kick','hit','die'].includes(n)){anim[n].setLoop(THREE.LoopOnce,1);anim[n].clampWhenFinished=true;anim[n].stop();}}
     const yaw=Math.random()*6.28;root.position.set(loc.x,loc.y,loc.z);root.rotation.y=yaw;areaGroup.add(root);
-    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
+    const person={...loc,model,root,mixer,idle,walk,yaw,goal:yaw,female,timer:.4+Math.random()*3,speed:elder?.42+Math.random()*.18:.7+Math.random()*.55,elder,weight:0,anim,hp:0,radius:.32,height:template.height*h,personality:Math.random()<.55?"fighter":"runner",mode:"wander",react:0,cooldown:0,attackTime:0,dead:false};
     // v1.0.19 (owner: "give the people walking around a little more health so it takes a bit to beat someone up"): 75-110 HP (was 30-49),
     // about 2.3x the punches. 55% fighters (was 45%).
     person.hp=person.maxHp=PED_HP_MIN+Math.floor(Math.random()*(PED_HP_MAX-PED_HP_MIN+1));
@@ -43384,6 +43394,7 @@ const cityPedestrians = (() => {
       const mad=Math.random()<OFFEND_FIGHT;
       p.mode=mad?'fight':'flee';p.alert=mad?12:6+Math.random()*3;p.pause=0;p.timer=0;p.irritation=0;
       if(mad)out.fight++;else out.fled++;
+      if(mad&&!out.voiced){out.voiced=true;try{window.gcaVoices&&gcaVoices.offended(p);}catch(_){}}   // v1.0.73
       try{spellFx.text({x:p.x,y:p.y+p.height+.25,z:p.z},mad?'Hey!':'Ew!',mad?'#ff8a6a':'#d8f2a6',{h:.2});}catch(_){}
     }
     return out;
@@ -44175,7 +44186,7 @@ const cityPedestrians = (() => {
       const bump=!vehicles.driving&&!vehicles.takeover&&d<.88&&Math.abs(ctrl.pos.y-p.y)<1.25&&ctrl.horizSpeed>1.2;
       if(bump&&!p.touching&&p.mode==='wander'){
         p.irritation=(p.irritation||0)+1;
-        if(p.irritation>1.75){p.mode=p.personality==='fighter'?'fight':'flee';p.alert=8;p.pause=0;p.irritation=0;}
+        if(p.irritation>1.75){p.mode=p.personality==='fighter'?'fight':'flee';p.alert=8;p.pause=0;p.irritation=0;if(p.mode==='fight')try{window.gcaVoices&&gcaVoices.offended(p);}catch(_){}}   // v1.0.73: the offended line
       }
       if(bump)p.touching=true;else if(d>1.35)p.touching=false;
       p.irritation=Math.max(0,(p.irritation||0)-dt*.04);
@@ -45092,6 +45103,7 @@ const gcaPolice=(()=>{
   function tracerTick(dt){for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.t-=dt;t.l.material.opacity=Math.max(0,t.t/.07)*.85;if(t.t<=0){t.l.removeFromParent();t.l.geometry.dispose();t.l.material.dispose();tracers.splice(i,1);}}}
   let COP_SHOT='gun_pistol_01';   // v1.0.22: 1.0.21's pistol (the gun_pistol_* takes alternate)
   function copFire(p,d){
+    try{window.gcaVoices&&gcaVoices.copFire(p);}catch(_){}   // v1.0.73
     p.fireT=(p.soldier?T.soldierCd:T.shootCd[clampN(S.level-1,0,5)])*rnd(.85,1.2);
     const muzzle=p.gun.userData.muzzle?p.gun.localToWorld(p.gun.userData.muzzle.clone()):new THREE.Vector3(p.x,p.y+p.height*.7,p.z);
     const target=new THREE.Vector3(ctrl.pos.x,chestY(),ctrl.pos.z);
@@ -47424,7 +47436,7 @@ const gcaSkate=(()=>{
     for(const g of S.grinds||[]){names.push(g.name);pts+=g.pts;}S.grinds=[];
     const sp=Math.abs(S.spin)*180/Math.PI;
     if(sp>=500){names.push('540');pts+=250;}else if(sp>=320){names.push('360');pts+=150;}else if(sp>=150){names.push('180');pts+=75;}
-    if(pts){
+    if(pts){try{window.gcaVoices&&gcaVoices.trick(pts);}catch(_){}   // v1.0.73
       if(S.done.length>1)pts=Math.round(pts*(1+.25*(S.done.length-1)));
       const best=settings.data.gcaSkateBest||0;
       hud.toast(names.join(' + ')+'  ·  '+pts+(pts>best?'  NEW BEST!':''),1.8);
@@ -48481,6 +48493,122 @@ const gcaAmbience=(()=>{
   return {tick,shot,scream,beds,allOff};
 })();
 window.gcaAmbience=gcaAmbience;
+// ===== GCA V1 1.0.73 (owner: "Here are some NPC sounds for cops and for other characters", "pitch them or change the audio a
+//  little bit so they don't always sound the exact same"): recorded voice lines for cops and townsfolk.
+//  · Cops: a cruiser behind your car calls on you to pull over (through its loudspeaker); stopped next to one with 2+ stars it
+//    tells you to get out of the car; a cop running you down on foot yells to get on the ground; before a cop opens fire
+//    they warn you; cops walking their beat chat now and then.
+//  · Townsfolk: someone who sees your gun calls it out; someone held up or hurt begs you not to hurt them; people in a fight
+//    shout; someone you offend asks if you think you're funny; people standing round mutter a line or talk on the phone;
+//    land a skate trick near someone and they cheer it.
+//  · Every person gets their own voice: a pitch (higher for women), a tone colour, a little different each time they talk,
+//    panned and quieter with distance. Goes through the "NPC voices" volume. Files: assets/voice/*.mp3.
+const gcaVoices=(()=>{
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const DUR={'cop-pullover-1':3.5,'cop-pullover-2':5.5,'cop-pullover-long':28,'cop-get-out-car':2.6,'cop-warn-shoot':7.8,'cop-get-on-ground':4.9,
+    'cop-walk-1':11.5,'cop-walk-2':7.8,'cop-walk-3':9.1,'cop-walk-4':2.7,'ped-scared-gun':1.9,'ped-scared-dont-hurt':4.7,'ped-fight-1':10.7,'ped-fight-2':4.2,
+    'ped-offended':2.2,'skater-1':4.2,'skater-2':2.8,'skater-gnarly':2.9,'ped-random':3.6,'ped-phone':13.1};
+  const G={
+    pullover:['cop-pullover-1','cop-pullover-2','cop-pullover-1','cop-pullover-2','cop-pullover-long'],
+    getOut:['cop-get-out-car'],ground:['cop-get-on-ground'],warn:['cop-warn-shoot'],beat:['cop-walk-1','cop-walk-2','cop-walk-3','cop-walk-4'],
+    gun:['ped-scared-gun'],dontHurt:['ped-scared-dont-hurt'],fight:['ped-fight-1','ped-fight-2'],offended:['ped-offended'],
+    skate:['skater-1','skater-2'],gnarly:['skater-gnarly','skater-1'],idle:['ped-random','ped-random','ped-phone'],
+  };
+  const now=()=>performance.now()/1000;
+  const last={};                       // group -> time it can play again
+  const lastClip={};                   // group -> last clip, so a group doesn't repeat itself back to back
+  const busy=new Map();                // speaker -> time they stop talking
+  let ends=[],ids=new WeakMap(),nid=0,idleT=rnd(8,16),beatT=rnd(10,20);
+  const P=()=>ctrl.pos;
+  function voiceOf(p){
+    if(!p)return {rate:1,tone:null};
+    if(!p.vox){const f=!!p.female&&!p.cop;
+      p.vox={rate:f?rnd(1.12,1.24):p.elder?rnd(.86,.94):rnd(.9,1.07),tone:{hz:rnd(600,2600),db:rnd(-5,5),q:rnd(.7,1.6)}};}
+    return p.vox;
+  }
+  function idOf(p){if(!p)return 'v';let i=ids.get(p);if(!i){i='v'+(++nid);ids.set(p,i);}return i;}
+  function talking(p){return (busy.get(idOf(p))||0)>now();}
+  // play group g from speaker p (a person, a car, or a point); cd = seconds before the group can play again
+  function say(g,p,o={}){
+    if(!sfx.ctx||(sfx.voiceVolume??1)<=0)return false;
+    const t=now();if((last[g]||0)>t)return false;
+    ends=ends.filter(e=>e>t);if(ends.length>=(o.max||2))return false;
+    if(p&&talking(p))return false;
+    const at=p?{x:p.x,y:p.y!=null?p.y:P().y,z:p.z}:P(),d=Math.hypot(at.x-P().x,at.z-P().z),range=o.range||40;
+    if(d>range)return false;
+    const opts=G[g].filter(k=>G[g].length<2||k!==lastClip[g]),key=o.key||pick(opts);lastClip[g]=key;
+    const v=voiceOf(p),rate=cl(v.rate*rnd(.95,1.05)*(o.rate||1),.75,1.35),len=(DUR[key]||3)/rate;
+    // where it is: quieter with distance, panned left/right of the camera
+    let pan=0;try{const f=new THREE.Vector3();camera.getWorldDirection(f);const dx=at.x-camera.position.x,dz=at.z-camera.position.z,n=Math.hypot(dx,dz)||1;pan=cl((-f.z*dx+f.x*dz)/n*-.7,-.7,.7);}catch(_){}
+    const k=cl(1-d/range,0,1),vol=(o.vol||1)*(.25+.75*k*k);
+    sfx.voice(key,{speaker:idOf(p),vol,rate,pan,tone:v.tone,radio:!!o.radio,muffle:o.muffle});
+    busy.set(idOf(p),t+len);ends.push(t+len);
+    last[g]=t+(o.cd!=null?o.cd:len+2);
+    return true;
+  }
+  // ---- what the crowd and the cops are up to
+  const seen=new WeakMap();
+  function gunOut(){try{return !!(window.gcaGun&&gcaGun.strafe&&gcaGun.strafe());}catch(_){return false;}}
+  function watch(dt){
+    const pp=P(),t=now(),lvl=(window.gcaPolice&&gcaPolice.level)||0,car=vehicles.driving;
+    // townsfolk
+    let idleCand=null,idleD=99;
+    for(const p of cityPedestrians.people){
+      if(p.cop||p.figure||p.jailGuard||p.dead)continue;
+      const d=Math.hypot(p.x-pp.x,p.z-pp.z);if(d>45){seen.delete(p);continue;}
+      const s=seen.get(p),m=p.mode;
+      if(s){
+        if(m!==s.mode){
+          if(m==='holdup')say('dontHurt',p,{cd:6});
+          else if(m==='fight'&&!p.vOffended)say('fight',p,{cd:9});
+          else if(m==='flee'&&d<20&&gunOut()&&!car)say('gun',p,{cd:5});
+          else if(m==='flee'&&p.hp<s.hp&&Math.random()<.5)say('dontHurt',p,{cd:8});
+        }else if(p.hp<s.hp&&m!=='fight'&&d<18&&Math.random()<.35)say('dontHurt',p,{cd:8});
+        if(m!=='fight')p.vOffended=false;
+      }
+      seen.set(p,{mode:m,hp:p.hp});
+      if(m==='wander'&&!p.rag&&d<12&&d<idleD){idleD=d;idleCand=p;}
+    }
+    idleT-=dt;if(idleT<=0){idleT=rnd(14,28);if(idleCand&&!lvl&&say('idle',idleCand,{range:16,vol:.8})&&lastClip.idle==='ped-phone')idleCand.pause=Math.max(idleCand.pause||0,6);}
+    if(!window.gcaPolice)return;
+    // cops on foot
+    let beatCop=null,beatD=99;
+    for(const c of gcaPolice.cops||[]){
+      if(c.dead||c.jailGuard||c.rag)continue;const d=Math.hypot(c.x-pp.x,c.z-pp.z);
+      if(lvl>=1&&!car&&c.state==='chase'&&d<10&&!health.dead)say('ground',c,{cd:12,max:3});
+      if(!lvl&&c.state==='patrol'&&d<14&&d<beatD){beatD=d;beatCop=c;}
+    }
+    beatT-=dt;if(beatT<=0){beatT=rnd(22,40);if(beatCop)say('beat',beatCop,{range:18,vol:.85});}
+    // cruisers behind your car
+    if(car&&lvl>=1){
+      for(const k of gcaPolice.cruisers||[]){
+        if(k.mode==='patrol'||k.mode==='leave'||k.empty||k.army)continue;const c=k.car,d=Math.hypot(c.x-pp.x,c.z-pp.z);
+        const spot={x:c.x,y:c.y+1,z:c.z};
+        if(Math.abs(car.speed)<1.5&&lvl>=2&&d<16){say('getOut',spot,{cd:10,radio:true,vol:1.1,max:3});break;}
+        if(Math.abs(car.speed)>3&&d<40){say('pullover',spot,{range:70,cd:rnd(14,20),radio:true,vol:1.15,max:3});break;}
+      }
+    }
+  }
+  function tick(dt){
+    if(!hud.started||document.hidden||health.dead||menu.open)return;
+    if(!(world&&world.gcaRoads&&world.gcaRoads.length))return;
+    try{watch(dt);}catch(e){console.warn('GCA voices:',e);}
+  }
+  // ---- called from the moments themselves
+  return {
+    tick,say,G,DUR,get peds(){return cityPedestrians;},get sfx(){return sfx;},
+    copFire(p){if(p&&!p.soldier&&!p.vWarned){p.vWarned=true;say('warn',p,{cd:30,max:3});}},
+    offended(p){if(p){p.vOffended=true;say('offended',p,{cd:5});}},
+    gun(p){say('gun',p,{cd:5});},
+    scared(p){say('dontHurt',p,{cd:8});},
+    trick(pts){
+      const pp=P();let best=null,bd=25;
+      for(const p of cityPedestrians.people){if(p.cop||p.dead||p.rag||p.figure||p.jailGuard||p.mode==='flee'||p.mode==='fight')continue;const d=Math.hypot(p.x-pp.x,p.z-pp.z);if(d<bd){bd=d;best=p;}}
+      if(best&&pts>=40)say(pts>=150?'gnarly':'skate',best,{cd:8,range:30});
+    },
+  };
+})();
+window.gcaVoices=gcaVoices;
 // ===== GCA V1 1.0.44 (owner: "make a quick island for Kokomo and put the strip club there", "surfboards and jetskis")
 //  · Route 73 is open: past the old "west island coming" barriers is Kokomo Beach on the west island's east shore. The map
 //    file gives it a sand beach that slopes into the water; this module builds the rest: palms, umbrellas and towels, a
@@ -51927,6 +52055,7 @@ function renderFrame(dt) {
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
   try{gcaAmbience.tick(dt);}catch(e){console.warn('GCA ambience:',e);}   // v1.0.43
+  try{gcaVoices.tick(dt);}catch(e){console.warn('GCA voices:',e);}   // v1.0.73
   try{gcaIsland.tick(dt);}catch(e){console.warn('GCA island:',e);}   // v1.0.44
   try{gcaBalls.tick(dt);}catch(e){console.warn('GCA balls:',e);}   // v1.0.44
   gcaNet.tick();   // v1.0.45
