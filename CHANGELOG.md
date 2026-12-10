@@ -1,3 +1,10 @@
+## 2026-12-09 23:00 ET · Claude · GCA V1 v1.0.59: Glitch City General hospital
+
+- **A hospital in town:** Glitch City General stands on a free lot downtown, with its doors facing the road. It has a red EMERGENCY porch with glass doors, a big GLITCH CITY GENERAL sign and red crosses on the front, a helipad on the roof and an ambulance parked by the entrance. The building and the ambulance are solid.
+- **Wake up there:** when you die in town, you now get up at the hospital doors instead of the safe house, with a medical bill of 10% of your cash (0 minimum, 50 maximum, nothing if you're broke). Outside town, nothing changes.
+- **On the map:** the hospital has its own red ✚ marker and a "Hospital" group at the top of the list.
+- Tested headless with these website files served locally: the hospital was built on its first try, facing the road, and looked right from above. A forced death woke the player at its doors with "Medical bill: $50" from $500 cash. The map showed the marker. No console errors. Not tested: the hospital in multiplayer (every player builds the same lot, since the lot search is the same).
+- Rollback revision: `7b6340e`
 ## 2026-12-09 22:20 ET · Claude · GCA V1 v1.0.58: speed feel, tire smoke and skid marks
 
 - **Wider view at speed:** the field of view opens up as you go faster, by up to 13° at top speed and 7° more on boost, then eases back when you slow down.
