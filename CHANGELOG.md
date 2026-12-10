@@ -1,3 +1,19 @@
+## GCA V1 v1.0.76: Dutch braid mohawk, golden crown, fart reactions
+
+- New hairstyle: **Dutch Braid Mohawk** (Customize > Hair). It's made from the owner's model: a braided crown that ends in a bun, wisps in front, and a long braid down the back. The hair colour wheel tints it like the other studio hairstyles.
+- New extras: **Golden Crown** and **Golden Crown + Shades** (Customize > Extras), from the owner's crown model. It sits on top of the head and rides higher over tall hairstyles like the mohawk and pompadour.
+- Both models were shrunk for the web. The braid went from 19 MB to 0.3 MB and the crown from 27 MB to 0.7 MB (about 22,000 triangles). The texture colours were baked into the models.
+- Fart reactions (the owner's 4 recorded lines). When you fart near people:
+  - Rarely (about 1 in 12), someone loves it. They stay, turn to you, say one of the two weird happy lines, and "Nice!" or "Bravo!" pops up.
+  - Old men grumble the neutral line ("Hmph.") and shuffle off.
+  - The ones who come at you usually say the new mad line.
+  - Burps keep the "Think you're funny" line.
+
+Tested: headless. The braid and the crown on the character, front and side, with the crown alone, with shades, on a bald head and on short hair. 30 farts in a row next to 4 people: the nice, old man and mad lines all fired.
+Not tested: the Customize screen by hand.
+
+Rollback revision: `c64d336`
+
 ## GCA V1 v1.0.75: comic pop-ups for surf tricks
 
 - Land a trick on the surfboard and a comic-book burst pops onto the screen: a jagged two-colour starburst with a big outlined word, tilted, that pops in and floats away, with a "boing" sound.
