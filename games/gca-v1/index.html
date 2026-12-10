@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.59</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.60</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33444,7 +33444,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.59';   // v1.0.59: the hospital (was 1.0.58: speed feel, smoke and skid marks)
+const VERSION = '1.0.60';   // v1.0.60: skateboard on a controller, radio as the game music, no walking in the water (was 1.0.59: the hospital)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43135,9 +43135,12 @@ const cityPedestrians = (() => {
   }
   function safe(x,z,y){
     const t=world.terrain;if(t){const width=(t.n?t.n-1:(t.nx||0)-1)*t.cs;const depth=(t.n?t.n-1:(t.nz||0)-1)*t.cs;if(width>0&&(x<t.x0+1||z<t.z0+1||x>t.x0+width-1||z>t.z0+depth-1))return null;}
-    if(y===undefined)return standAt(world,x,z,{allowRoof:false});
+    if(y===undefined){const h0=standAt(world,x,z,{allowRoof:false});if(Number.isFinite(h0)&&x>900&&world.terrain){const wl=world.waterAt?world.waterAt(x,z):world.terrain.waterLevel;if(Number.isFinite(wl)&&h0<wl+.02)return null;}return h0;}   // v1.0.60: no spawning in the water either
     const floor=world.surfaceAt(x,z,y+.5);
     if(!floor||!Number.isFinite(floor.h)||floor.h<-1000||floor.slope>.65||world.isDeepWater?.(x,z)||world.lavaAt?.(x,z))return null;
+    // v1.0.60 (owner: "people and animals need to not walk through the water unless theyre at the beach area"): ground under the water
+    // line is off limits, except on Kokomo Island's beach side (west of town) where wading is fine; bridges and docks stand above it
+    if(x>900&&world.terrain){const wl=world.waterAt?world.waterAt(x,z):world.terrain.waterLevel;if(Number.isFinite(wl)&&floor.h<wl+.02)return null;}
     for(const b of world.nearRect(x-.28,z-.28,x+.28,z+.28)){
       if(b.max[0]<x-.28||b.min[0]>x+.28||b.max[2]<z-.28||b.min[2]>z+.28)continue;
       if(b.max[1]>floor.h+.06&&b.min[1]<floor.h+1.72)return null;
@@ -46128,7 +46131,11 @@ const gcaRadio=(()=>{
     {id:'backalley',name:'Back Alley Beats',tag:'Hip hop & rap'},{id:'rustbelt',name:'Rust Belt Rock',tag:'Rock & metal'},
     {id:'neon',name:'Neon Night Drive',tag:'Synthwave & electronic'},{id:'country',name:'Dusty Roads Country',tag:'Country'}];
   let stations=DEFAULTS.map(s=>({...s,tracks:[]})),loaded=false,loading=false,cur=-1,audio=null,el=null,hideT=0,was=false,order=new Map();
-  const vol=()=>Math.max(0,Math.min(1,settings.data.radioVolume??.32));   // v1.0.42: quieter by default (owner: "make sure the music isnt really loud")
+  // v1.0.60 (owner: "the car radio songs need to be the game music just like gta ... the volume in settings should turn the volume of the
+  // music up and down in the cars as well"): the radio follows the Music slider (0.2, the default, gives the old .32 level), and the
+  // GCA theme fades out while you're in a car and comes back when you get out.
+  const vol=()=>Math.max(0,Math.min(1,(settings.data.musicVolume??.2)*1.6));
+  let duck=1;
   function load(){
     if(loaded||loading)return;loading=true;
     fetch('assets/radio/stations.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{
@@ -46199,12 +46206,14 @@ const gcaRadio=(()=>{
     if(!d&&was){stop();if(el){el.style.opacity='0';el.style.pointerEvents='none';}}
     was=d;
     if(audio)audio.volume=vol()*(document.hidden?0:1);
+    {duck+=((d?0:1)-duck)*Math.min(1,dt*(d?2.5:.8));if(duck<.002)duck=0;
+     try{const bus=ambience.buses&&ambience.buses.music;if(bus)bus.gain.value=ambience.musicVolume*duck;}catch(_){}}
     dialTick(dt,d);
     if(hideT>0){hideT-=dt;if(hideT<=0&&el){el.style.opacity='0';el.style.pointerEvents='none';}}
   }
   window.addEventListener('keydown',e=>{if(e.repeat||!vehicles.driving||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
     if(e.code==='Period'){e.preventDefault();change(1);}else if(e.code==='Comma'){e.preventDefault();change(-1);}});
-  return {tick,change,get stations(){return stations;},get current(){return cur;},load,get audio(){return audio;}};
+  return {tick,change,get stations(){return stations;},get current(){return cur;},load,get audio(){return audio;},get duck(){return duck;}};
 })();
 window.gcaRadio=gcaRadio;
 // ===== GCA V1 1.0.35 (owner: "random missions all over town. from helping catch a dog to being a hitman to towing cars ... you can
@@ -47228,7 +47237,21 @@ const gcaSkate=(()=>{
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();cycleDesign();};document.body.append(b);}
   window.addEventListener('keydown',e=>{if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!hud.started||(typeof menu!=='undefined'&&menu.open))return;
     if(e.code==='KeyY'){e.preventDefault();e.shiftKey?gcaBike.toggle():toggle();}});   // v1.0.47: Shift+Y = bike (board designs: right-click 🛹)
-  function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;}
+  // v1.0.60 (owner: "the skateboard still doesnt seem to be ridable, im pressing Y holding down Y and nothings happening"): on a
+  // controller Y is the interact button and nothing rode the board. Now HOLD Y on foot (about half a second) to hop on your
+  // skateboard (or your bike if you only have a bike) and hold it again to put it away. A tap of Y still picks things up.
+  let padY=0,padYDone=false;
+  function padHold(){
+    let pad=null;try{const ps=navigator.getGamepads?navigator.getGamepads():[];for(const q of ps)if(q&&q.connected!==false&&q.buttons&&q.buttons.length>3){pad=q;break;}}catch(_){}
+    const y=!!(pad&&pad.buttons[3]&&(pad.buttons[3].pressed||pad.buttons[3].value>.5));
+    const ok=y&&hud.started&&!vehicles.driving&&!health.dead&&!(typeof menu!=='undefined'&&menu.open)&&!(typeof invUI!=='undefined'&&invUI.open);
+    if(!ok){padY=0;padYDone=false;return;}
+    const t=performance.now();if(!padY)padY=t;
+    if(!padYDone&&t-padY>450){padYDone=true;
+      if(S.on)off('Board away');else if(window.gcaBike&&gcaBike.on)gcaBike.toggle();
+      else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
+  }
+  function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{padHold();}catch(_){}}
   return {toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
 })();
 window.gcaSkate=gcaSkate;
@@ -49801,7 +49824,7 @@ const gcaGear=(()=>{
   function take(it,silent){it.m.removeFromParent();const i=G.items.indexOf(it);if(i>=0)G.items.splice(i,1);
     if(silent)return;const k=it.kind;
     if(owns(k)){inv.addGold(20);hud.toast('You already have a '+NAME[k]+', so you pawn this one for $20.',2);return;}
-    give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?'Y or 🛹 to ride.':k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
+    give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
   function seedFinds(max=4){
     const P=cityPedestrians.people.filter(p=>!p.cop&&!p.dead);let n=0;
     for(let tries=0;tries<40&&n<max;tries++){const p=pick(P);if(!p)break;const x=p.x+rnd(-6,6),z=p.z+rnd(-6,6),y=cityPedestrians.safe(x,z,p.y+1);if(y==null||Math.abs(y-p.y)>.6)continue;
@@ -49913,8 +49936,8 @@ const gcaGear=(()=>{
   function interaction(){
     if(vehicles.driving||health.dead)return null;const P=ctrl.pos;
     for(const S of G.shops)for(const k of ['skate','bike','surf']){const s=S.spots[k];if(Math.hypot(P.x-s.x,P.z-s.z)<1.3&&Math.abs(P.y-s.y)<2)
-      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride.':k==='bike'?'Shift+Y to ride.':'Paddle out at Kokomo Beach.'),1.8)}
-        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride.':k==='bike'?'Shift+Y or 🚲 to ride.':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
+      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride (controller: hold Y).':k==='bike'?'Shift+Y to ride.':'Paddle out at Kokomo Beach.'),1.8)}
+        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
     let best=null,bd=1.6;for(const it of G.items){const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd&&Math.abs(P.y-it.y)<2){bd=d;best=it;}}
     if(best)return {label:'Take the '+NAME[best.kind],run:()=>take(best)};
     if(owns('surf')){const w=waterEdge();if(w)return {label:'Paddle out on your surfboard',run:()=>{try{gcaIsland.paddle(w.x,w.z,w.yaw);}catch(e){console.warn('GCA paddle:',e);}}};}

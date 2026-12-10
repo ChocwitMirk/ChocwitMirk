@@ -1,3 +1,10 @@
+## 2026-12-10 01:55 ET · Claude · GCA V1 v1.0.60: skateboard on a controller, radio as the game music, no walking in the water
+
+- **Skateboard on a controller:** on a controller, Y is the button for picking things up, so it never got you on the board. Now you hold Y on foot for about half a second to hop on your skateboard, and hold it again to put it away. If you only own a bike, holding Y gets the bike out. A quick tap of Y still picks things up. The "you got a skateboard" messages now say "controller: hold Y". On the keyboard, Y works as before.
+- **The car radio is the game music:** when you get in a car, the GCA theme fades out and only the radio plays. It fades back in when you get out. The radio's volume now follows the Music slider in settings and changes right away. The default of 0.2 gives the same level as before.
+- **No walking in the water:** people and animals in town no longer walk or spawn in water. Over on the Kokomo Island beach side they can still wade at the water's edge.
+- Tested headless with these website files served locally. A skateboard picked up off the ground was owned straight away. Keyboard Y got on the board and put it away. A simulated controller holding Y got on the board. In a car, the theme faded to 0 and the radio played at 0.32. With the Music slider at 0.5, the radio went up to 0.8. Out of the car, the theme came back. All 1,934 water spots in town were blocked, 221 of 340 beach samples stayed walkable, and no people or animals stood in the water. Not tested: a real controller, and how the music fades sound.
+- Rollback revision: `5fc5e3a`
 ## 2026-12-09 23:00 ET · Claude · GCA V1 v1.0.59: Glitch City General hospital
 
 - **A hospital in town:** Glitch City General stands on a free lot downtown, with its doors facing the road. It has a red EMERGENCY porch with glass doors, a big GLITCH CITY GENERAL sign and red crosses on the front, a helipad on the roof and an ambulance parked by the entrance. The building and the ambulance are solid.
