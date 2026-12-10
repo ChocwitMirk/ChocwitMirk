@@ -1,3 +1,17 @@
+## GCA V1 v1.0.72: steal a plane at the airport
+
+- There's a runway north of the airport hangars, with edge lights. Two planes are parked at its south end: the Skylark, a forgiving high-wing prop plane, and the Dart, a small jet that is twice as fast and needs more runway. Walk up and press E to steal one (2 stars). Both are on the town map.
+- Controls: Space, A or RT opens the throttle. C, B or LT closes it, and brakes on the ground. On the ground the stick or A/D steers. Get up to speed down the runway, then pull back (S, or the stick down) to lift off. In the air, left and right bank you into a turn, forward pushes the nose down and back pulls it up.
+- The flight model is arcade. Steep climbs cost speed. With your hands off, the plane eases back to level flight. Below stall speed it sinks and drops its nose, and a "STALL" warning shows. Throttle off and hands off, it glides down to a landing it can survive.
+- A readout at the bottom of the screen shows the throttle, the speed and the height.
+- Land gently (wings level, nose not pointing down, not dropping fast) on the runway or any flat ground, then press E to get out once you've stopped. In the air, E bails out.
+- Flying into a building or the water, or landing too hard, wrecks the plane. A wreck, or a plane left far away, is back at the airport a minute later.
+
+Tested: headless, with the flight model stepped at 60 Hz. Stealing both planes, the take-off run (the Skylark reaches take-off speed in about 5.5 s, the Dart in about 6 s, both inside the runway), lift-off, climbing, banked turns, flying level with hands off, a glide landing on the runway, and the crash when a plane overran the runway into the sea. Screenshots of the apron and of both planes flying.
+Not tested: flying by hand with a keyboard or controller.
+
+Rollback revision: `7389f3f`
+
 ## 2026-12-10 09:40 ET — Claude — Baby Battle Central: online second-round fix, shark pool fixes
 
 - Online: after the first round, guests could get stuck on the lobby screen while the host's round started (even in a new room). The Dec 9 trampoline sync reused the snapshot key `tr`, which already carries the outlet traps. The guest crashed reading the start message of any round that wasn't Shark Attack. The trampolines now use their own key. Guests now show an error message instead of staying silently on the menu if a round ever fails to load.
