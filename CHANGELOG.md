@@ -1,3 +1,16 @@
+## 2026-12-10 03:30 ET · Claude · GCA V1 v1.0.63: street gangs with their own turf
+
+- **Three gangs, all GCA's own:** the **Ember Crew** (orange), the **Tide Runners** (teal) and the **Static Kings** (magenta). Each holds a quarter of town. The quarter where you start has no gang. The map shows each turf under a new red "Gang turf" group.
+- **Their look:** on a gang's turf, about half the people out walking are members. They wear the gang's colour on top and a dark shade of it below, plus a sock hat with a bobble (Ember Crew) or a bandana tied round the head (Tide Runners). The Static Kings wear either. Now and then a rival crew wanders over the line.
+- **Turf wars:** when members of rival gangs see each other within about 24 m, they pull pistols and shoot it out with tracers and gunshots. Their crew-mates near by join in, everyone else runs, and animals scatter. Gang bullets only hit the gangster they're aimed at, so bystanders (and kids) never get hurt. The winner shouts something like "That's our turf!".
+- **Mess with one, meet them all:** hit or shoot a member and every member of that gang within 30 m pulls a pistol on you. They keep about 11–13 m away and shoot (5–9 damage a hit, half that in a car, worse aim the faster you move). They give up once you're over 42 m away or after about 20 seconds.
+- Tested headless with these website files served locally.
+  - Turfs were placed in three quarters of town, away from the start.
+  - Members spawned in their colours with hats; a screenshot shows an Ember Crew member in a bobble hat.
+  - An Ember Crew member next to a Tide Runner started a shoot-out, and two more Ember members joined.
+  - Hitting a member turned three Ember members on the player.
+- Not tested: how the shoot-outs look and sound at a normal frame rate.
+- Rollback revision: `93ef7c9`
 ## 2026-12-10 03:05 ET · Claude · GCA V1 v1.0.62: get in cars on touch, a first-game sky drop, a dev reset for skills and level
 
 - **Touch: get in and out of cars:** touch controls had no button for the use action (E on a keyboard, Y on a controller), so you couldn't tap your way into a car. Now a round yellow button appears above Slash, left of Jump, whenever there's something to do. It says **Get in** next to a car, **Exit** while driving, and **Use** for everything else (talk, pick up, buy, open). The prompt in the middle of the screen can be tapped too, and on touch it reads "Tap" instead of a key.
