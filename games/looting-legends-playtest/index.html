@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.216 — 12/09/2026</title>
+<title>Looting Legends Movement Lab — v0.7.217 — 12/09/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -866,6 +866,13 @@ body.touch #vitals { top: calc(env(safe-area-inset-top, 0px) + 10px); bottom: au
 #outfit-win .ow-pal button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(0,0,0,.55); border-radius: 2px; cursor: pointer; }
 #outfit-win .ow-pal button.on { outline: 2px solid #ffe27a; outline-offset: 0; z-index: 1; }
 #outfit-win .ow-pal button.orig { background: repeating-linear-gradient(45deg, #7a5a3a 0 3px, #d8c09a 3px 6px); grid-column: span 19; aspect-ratio: auto; height: 14px; }
+#outfit-win .ow-ctools { display: grid; grid-template-columns: 1.3fr 1.3fr .8fr .8fr; gap: 4px; margin-top: 6px; }
+#outfit-win .ow-ctools button, #outfit-win .ow-ctools label { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 2px; border-radius: 7px; border: 1.5px solid #23140a; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; font: 700 12px var(--ll-serif); cursor: pointer; white-space: nowrap; }
+#outfit-win .ow-ctools label.on { border-color: #ffe27a; }
+#outfit-win .ow-ctools button:disabled { opacity: .5; cursor: default; }
+#outfit-win .ow-ctools input { width: 20px; height: 20px; padding: 0; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+#outfit-win .ow-ctools input::-webkit-color-swatch-wrapper { padding: 0; }
+#outfit-win .ow-ctools input::-webkit-color-swatch { border: 0; border-radius: 50%; }
 #outfit-win .ow-note { color: #d0bc97; font: italic 13px var(--ll-serif); margin: 6px 0; }
 #outfit-win .ow-foot { display: flex; gap: 8px; margin-top: 12px; }
 #outfit-win .ow-foot button { flex: 1; padding: 7px 8px; border-radius: 9px; font: 700 15px var(--ll-serif); cursor: pointer; }
@@ -16254,16 +16261,16 @@ const HATS = [{ id: 'pirate', name: 'Pirate hat', file: 'piratehat', tint: { hea
 // base below SHOE_Y). In each region only ONE colour family of the texture changes (TINTS: hue in degrees, band width, and the
 // least saturation that counts), e.g. the Knight's blue cloth, not its steel and gold; the pirate hat's feather, not the hat.
 // The choice keeps the texture's shading: the region's main colour becomes the chosen one, lighter and darker spots follow.
-const COLOR_PARTS = ['head', 'body', 'pants', 'shoes'], SHOE_Y = 0.25;
+const COLOR_PARTS = ['head', 'body', 'pants', 'shoes', 'cape'], SHOE_Y = 0.25;   // v0.7.217 (owner): 'cape' = the second add-on, a colour of its own
 const TINTS = {
   knight: { head: [210, 26], body: [220, 28], pants: [220, 28], shoes: [22, 16] },
   'knight:evil': { head: [345, 24], body: [350, 22], pants: [350, 22], shoes: [320, 20] },
   paladin: { head: [120, 30], body: [120, 30], pants: [120, 30], shoes: [25, 30, 0.06] },
   'paladin:evil': { head: [350, 22], body: [350, 22], pants: [350, 22], shoes: [0, 18] },
   sorcerer: { head: [290, 26], body: [290, 26], pants: [290, 26], shoes: [10, 16] },
-  'sorcerer:evil': { head: [350, 22], body: [350, 22], pants: [350, 22], shoes: [320, 18] },
+  'sorcerer:evil': { head: [350, 22, 0.22, 0.26], body: [350, 22, 0.22, 0.26], pants: [350, 22], shoes: [320, 18] },
   druid: { head: [15, 18], body: [20, 14], pants: [15, 14], shoes: [10, 14] },
-  'druid:evil': { head: [340, 20], body: [5, 16], pants: [10, 14], shoes: [0, 14] },
+  'druid:evil': { head: [340, 20], body: [5, 16], cape: [5, 16, 0.22, 0.17], pants: [10, 14], shoes: [0, 14], soft: 1 },   // soft (v0.7.217): a noisy texture, so which spots change is worked out for patches of the model, not pixel by pixel (no speckles)
 };
 // the palette: 7 shades of 18 hues plus a grey column, like Tibia's 133 colours (index 0 = the outfit's own colours)
 const OUTFIT_PALETTE = (() => {
@@ -16271,16 +16278,26 @@ const OUTFIT_PALETTE = (() => {
   rows.forEach(([s, v], r) => { P.push([0, 0, greys[r]]); for (let h = 0; h < 18; h++) P.push([h * 20, s, v]); });
   return P;
 })();
+/** v0.7.217: a colour choice (a palette number, or any colour as '#rrggbb') as [hue deg, saturation, value]; null = the outfit's own */
+const colorHsv = (v) => {
+  if (typeof v !== 'string') return OUTFIT_PALETTE[v || 0] || null;
+  const m = /^#([0-9a-f]{6})$/i.exec(v); if (!m) return null;
+  const n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, mx ? d / mx : 0, mx];
+};
 const paletteCss = (i) => {
+  if (typeof i === 'string') return /^#[0-9a-f]{6}$/i.test(i) ? i : 'transparent';
   const c = OUTFIT_PALETTE[i]; if (!c) return 'transparent';
   const [h, s, v] = c, f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return `rgb(${Math.round(f(5) * 255)},${Math.round(f(3) * 255)},${Math.round(f(1) * 255)})`;
 };
-const TINT_VERT = 'attribute float llRegion;\nvarying float vLLRegion;\n';
-const TINT_FRAG = `uniform vec4 llSrcA[4];
-uniform vec4 llSrcB[4];
-uniform vec4 llDst[4];
+const TINT_VERT = 'attribute float llRegion;\nattribute float llSoft;\nvarying float vLLRegion;\nvarying float vLLSoft;\n';
+const TINT_FRAG = `uniform vec4 llSrcA[5];
+uniform vec4 llSrcB[5];
+uniform vec4 llDst[5];
 varying float vLLRegion;
+varying float vLLSoft;
 vec3 llRgb2Hsv(vec3 c) { vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
   vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); float e = 1.0e-10;
   return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x); }
@@ -16288,15 +16305,16 @@ vec3 llHsv2Rgb(vec3 c) { vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3
 `;
 const TINT_CODE = `#include <map_fragment>
   {
-    int llr = int(clamp(floor(vLLRegion + 0.5), 0.0, 3.0));
+    int llr = int(clamp(floor(vLLRegion + 0.5), 0.0, 4.0));
     vec4 D = llDst[llr];
     if (D.w > 0.5) {
       vec4 A = llSrcA[llr]; vec4 B = llSrcB[llr];
       vec3 c = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
       vec3 hsv = llRgb2Hsv(c);
       float dh = abs(fract(hsv.x - A.x + 0.5) - 0.5);
-      float m = (1.0 - smoothstep(A.y * 0.65, A.y, dh)) * smoothstep(A.z * 0.6, A.z, hsv.y) * smoothstep(0.02, 0.06, hsv.z);
-      vec3 n = llHsv2Rgb(vec3(D.x, clamp(hsv.y * D.y / max(B.x, 0.05), 0.0, 1.0), clamp(hsv.z * clamp(mix(1.0, D.z / max(B.y, 0.05), 0.7), 0.25, 1.8), 0.0, 1.0)));
+      float m = (1.0 - smoothstep(A.y * 0.65, A.y, dh)) * smoothstep(A.z * 0.6, A.z, hsv.y) * smoothstep(0.02, 0.06, hsv.z) * (A.w > 0.0 ? smoothstep(A.w * 0.65, A.w, hsv.z) : 1.0);
+      if (vLLSoft > 0.5) { m = smoothstep(0.55, 0.7, vLLSoft - 1.0); hsv.y = mix(hsv.y, B.x, 0.8); }
+      vec3 n = llHsv2Rgb(vec3(D.x, clamp(hsv.y * D.y / max(B.x, 0.05), 0.0, 1.0), clamp(hsv.z * clamp(mix(1.0, D.z / max(B.y, 0.05), 0.85), 0.2, 2.6), 0.0, 1.0)));
       diffuseColor.rgb = mix(diffuseColor.rgb, pow(n, vec3(2.2)), m);
     }
   }`;
@@ -16304,7 +16322,7 @@ const TINT_CODE = `#include <map_fragment>
 // v0.7.216 (owner: "I want the quiver to be empty unless you have arrows ... The arrows in the back should slow disappear as you
 // shoot them like they do on skyrim"): the Paladin cloaks' quivers are empty models; the arrows are this separate mesh, up to 12
 // of them, standing in the quiver's mouth (m: its middle, e1/e2/r: its oval, dir: the way the arrows lean, w: the bones it follows).
-const QUIVERS = {"ranger_cloak": {"m": [-0.225, 0.97, -0.45], "e1": [0.9929, 0.1191, 0.0029], "e2": [0.0, -0.024, 0.9997], "r": [0.095, 0.06], "w": {"spine004": 0.55, "spine001": 0.35, "spine": 0.1}, "dir": [-0.1691, 0.9926, -0.0162], "len": 0.3, "fan": 0.5, "shaft": 4863270, "vane": 14209732, "vane2": 9406588}, "evilranger_cloak": {"m": [-0.235, 0.92, -0.55], "e1": [0.9897, 0.1417, -0.0192], "e2": [0.0, 0.1342, 0.991], "r": [0.095, 0.06], "w": {"spine004": 0.55, "spine001": 0.35, "spine": 0.1}, "dir": [-0.193, 0.9808, -0.2328], "len": 0.3, "fan": 0.5, "shaft": 3023398, "vane": 8022656, "vane2": 9182244}};
+const QUIVERS = {"ranger_cloak": {"m": [-0.225, 0.97, -0.45], "e1": [0.9929, 0.1191, 0.0029], "e2": [0.0, -0.024, 0.9997], "r": [0.095, 0.06], "w": {"spine004": 0.55, "spine001": 0.35, "spine": 0.1}, "dir": [-0.1691, 0.9926, -0.0162], "len": 0.3, "fan": 0.5, "shaft": 4863270, "vane": 14209732, "vane2": 9406588}, "evilranger_cloak": {"m": [-0.235, 0.92, -0.505], "e1": [0.9897, 0.1425, -0.0163], "e2": [-0.0, 0.1138, 0.9935], "r": [0.095, 0.06], "w": {"spine004": 0.55, "spine001": 0.35, "spine": 0.1}, "dir": [-0.1934, 0.9832, -0.2127], "len": 0.3, "fan": 0.5, "shaft": 3023398, "vane": 8022656, "vane2": 9182244}};
 // how many of the 12 show for so many arrows in the backpack: the last few one for one, then one more every 15 or so
 const QUIVER_STEPS = [1, 2, 3, 4, 5, 8, 15, 25, 40, 55, 75, 95];
 const quiverCount = (n) => QUIVER_STEPS.filter((s) => n >= s).length;
@@ -16433,10 +16451,10 @@ class OutfitManager {
   /** v0.7.214: the colour choices of the look being worn: 'key' or 'key:style' -> { head, body, pants, shoes } palette indexes */
   colorKey(key) { const st = this.styleOf(key); return st ? key + ':' + st.id : key; }
   colorsOf(key) { const C = (this.colorState && this.colorState()) || {}; return C[this.colorKey(key)] || {}; }
-  /** the colour family each region changes on this piece: [hue deg, width deg, least saturation] or null */
+  /** the colour family each region changes on this piece: [hue deg, width deg, least saturation, least brightness] or null */
   tintOf(key, part, region) {
     if (part.hat) { const h = HATS.find((x) => x.file === part.hat); return (h && h.tint && h.tint[COLOR_PARTS[region]]) || null; }
-    const T = TINTS[this.colorKey(key)]; return (T && T[COLOR_PARTS[region]]) || null;
+    const T = TINTS[this.colorKey(key)], cp = COLOR_PARTS[region]; return (T && (T[cp] || (cp === 'cape' && T.body))) || null;
   }
   /** per point: 0 head, 1 body, 2 pants, 3 shoes (worked out once per piece file) */
   regions(part, data) {
@@ -16444,7 +16462,7 @@ class OutfitManager {
     if (g.attributes.llRegion) return g.attributes.llRegion;
     const n = g.attributes.position.count, R = new Float32Array(n);
     if (part.hat || part.addon === 1) R.fill(0);
-    else if (part.addon) R.fill(1);
+    else if (part.addon) R.fill(4);
     else {
       const J = g.attributes.skinIndex, W = g.attributes.skinWeight, Y = g.attributes.position, names = data.joints || [];
       for (let i = 0; i < n; i++) {
@@ -16462,13 +16480,13 @@ class OutfitManager {
     const mat = part.material, ck = this.colorKey(key) + '|' + (part.hat || part.piece);
     const S = mat.userData.llTintStats || (mat.userData.llTintStats = {});
     if (S[ck]) return S[ck];
-    const out = [[0.6, 0.6], [0.6, 0.6], [0.6, 0.6], [0.6, 0.6]], img = mat.map && mat.map.image;
+    const out = [[0.6, 0.6], [0.6, 0.6], [0.6, 0.6], [0.6, 0.6], [0.6, 0.6]], img = mat.map && mat.map.image;
     try {
       if (img) {
         const w = Math.min(512, img.width), h = Math.min(512, img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h); const px = cx.getImageData(0, 0, w, h).data;
         const UV = part.geometry.attributes.uv, flipY = mat.map.flipY;
-        for (let r = 0; r < 4; r++) {
+        for (let r = 0; r < 5; r++) {
           const t = this.tintOf(key, part, r); if (!t) continue;
           const hue = t[0] / 360, wid = t[1] / 360, minS = t[2] != null ? t[2] : 0.22, ss = [], vv = [];
           for (let i = 0; i < UV.count; i += 3) {
@@ -16487,23 +16505,58 @@ class OutfitManager {
     } catch (e) { /* a texture we can't read keeps the defaults */ }
     return (S[ck] = out);
   }
+  /** v0.7.217 (owner: "there is some bleeding color"): for looks marked soft, how much each point's surroundings are in the colour
+   *  family (1..2; no attribute = 0 = decide pixel by pixel), so a dark fur keeps no stray specks and a coloured one no holes */
+  softMask(part, key, R) {
+    const T = TINTS[this.colorKey(key)], g = part.geometry; if (!T || !T.soft || part.hat) return null;
+    if (g.attributes.llSoft) return g.attributes.llSoft;
+    const img = part.material.map && part.material.map.image; if (!img || !g.index) return null;
+    try {
+      const w = Math.min(512, img.width), h = Math.min(512, img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h); const px = cx.getImageData(0, 0, w, h).data;
+      const P = g.attributes.position, UV = g.attributes.uv, I = g.index, n = P.count, ids = new Map(), weld = new Int32Array(n), tints = [0, 1, 2, 3, 4].map((r) => this.tintOf(key, part, r));
+      for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); if (!ids.has(k)) ids.set(k, ids.size); weld[i] = ids.get(k); }
+      const N = ids.size, a = new Float32Array(N), c = new Float32Array(N), tri = [], nt = I.count / 3;
+      const hit = (u, v, t) => {
+        u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; if (part.material.map.flipY) v = 1 - v;
+        const o = (Math.min(h - 1, Math.floor(v * h)) * w + Math.min(w - 1, Math.floor(u * w))) * 4, r = px[o] / 255, gg = px[o + 1] / 255, b = px[o + 2] / 255, mx = Math.max(r, gg, b), d = mx - Math.min(r, gg, b), s = mx ? d / mx : 0;
+        if (!t || s < (t[2] != null ? t[2] : 0.22) || mx < (t[3] || 0.04) || !d) return 0;
+        const hh = (mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4) / 6;
+        return Math.abs(((hh - t[0] / 360 + 1.5) % 1) - 0.5) < t[1] / 360 ? 1 : 0;
+      };
+      for (let f = 0; f < nt; f++) {
+        const A = I.getX(f * 3), B = I.getX(f * 3 + 1), C = I.getX(f * 3 + 2), t = tints[Math.round(R.array[A])]; let m = 0;
+        for (const [x, y, z] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) m += hit(UV.getX(A) * x + UV.getX(B) * y + UV.getX(C) * z, UV.getY(A) * x + UV.getY(B) * y + UV.getY(C) * z, t) / 4;
+        const q = [weld[A], weld[B], weld[C]]; tri.push(q); for (const j of q) { a[j] += m; c[j]++; }
+      }
+      for (let j = 0; j < N; j++) a[j] /= Math.max(1, c[j]);
+      for (let it = 0; it < 4; it++) {
+        const b = new Float32Array(N); for (const q of tri) { const s = (a[q[0]] + a[q[1]] + a[q[2]]) / 3; for (const j of q) b[j] += s; }
+        for (let j = 0; j < N; j++) if (c[j]) a[j] = b[j] / c[j];
+      }
+      const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = 1 + Math.min(1, a[weld[i]]);
+      g.setAttribute('llSoft', new THREE.BufferAttribute(out, 1));
+      return g.attributes.llSoft;
+    } catch (e) { return null; }
+  }
   /** v0.7.214: give a worn piece its colour region and the recolour step in its shader, then the current choices */
   tint(sm, part, key, data) {
     const R = this.regions(part, data);
     if (!sm.geometry.attributes.llRegion) sm.geometry.setAttribute('llRegion', R);
     const mat = sm.material;
     if (!mat.userData.llTint) {
-      const u = mat.userData.llTint = { llSrcA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, llSrcB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0.6, 0.6, 0, 0)) }, llDst: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
+      const u = mat.userData.llTint = { llSrcA: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) }, llSrcB: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0.6, 0.6, 0, 0)) }, llDst: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) } };
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (sh, r) => {
         if (prev) prev(sh, r);
         Object.assign(sh.uniforms, u);
-        sh.vertexShader = TINT_VERT + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLLRegion = llRegion;');
+        sh.vertexShader = TINT_VERT + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLLRegion = llRegion;\n\tvLLSoft = llSoft;');
         sh.fragmentShader = TINT_FRAG + sh.fragmentShader.replace('#include <map_fragment>', TINT_CODE);
       };
       mat.customProgramCacheKey = () => 'll-app-cloth-tint';
       mat.needsUpdate = true;
     }
+    const soft = this.softMask(part, key, R); if (soft) sm.geometry.setAttribute('llSoft', soft);
     sm.userData.tintPart = part; sm.userData.tintKey = key;
     this.applyColors(sm);
   }
@@ -16512,10 +16565,10 @@ class OutfitManager {
     const part = sm.userData.tintPart, key = sm.userData.tintKey, u = sm.material.userData.llTint;
     if (!part || !u) return;
     const C = this.colorsOf(key), st = this.tintStats(part, key, part.geometry.attributes.llRegion);
-    for (let r = 0; r < 4; r++) {
-      const t = this.tintOf(key, part, r), c = OUTFIT_PALETTE[C[COLOR_PARTS[r]] || 0];
+    for (let r = 0; r < 5; r++) {
+      const t = this.tintOf(key, part, r), c = colorHsv(C[COLOR_PARTS[r]]);
       u.llDst.value[r].set(c ? c[0] / 360 : 0, c ? c[1] : 0, c ? c[2] : 0, t && c ? 1 : 0);
-      u.llSrcA.value[r].set(t ? t[0] / 360 : 0, t ? t[1] / 360 : 0.05, t && t[2] != null ? t[2] : 0.22, 0);
+      u.llSrcA.value[r].set(t ? t[0] / 360 : 0, t ? t[1] / 360 : 0.05, t && t[2] != null ? t[2] : 0.22, t && t[3] || 0);   // w: the least brightness that changes (v0.7.217), so near-black cloth keeps no specks
       u.llSrcB.value[r].set(st[r][0], st[r][1], 0, 0);
     }
   }
@@ -35046,7 +35099,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.216';
+const VERSION = '0.7.217';
 const BUILD_DATE = '12/08/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -41163,11 +41216,13 @@ function setOutfitHat(id) {
   else menu.refreshOutfits();
 }
 // v0.7.214 (owner): Tibia-style outfit colours (head, body, pants, shoes), saved per look ('knight' / 'knight:evil'); changed live
+// v0.7.217: the cape add-on has its own colour now; looks coloured before keep the cape they had (it followed the body)
+if (!settings.data.outfitColorsV) { for (const c of Object.values(settings.data.outfitColors || {})) if (c && c.body && c.cape == null) c.cape = c.body; settings.data.outfitColorsV = 2; }
 outfits.colorState = () => settings.data.outfitColors || {};
 function setOutfitColor(part, idx) {
   if (!state.outfit || state.outfit === 'none') return;
   const C = settings.data.outfitColors || (settings.data.outfitColors = {}), ck = outfits.colorKey(state.outfit), c = C[ck] || (C[ck] = {});
-  if (part === 'reset') delete C[ck]; else if (idx) c[part] = idx; else delete c[part];
+  if (part === 'reset') delete C[ck]; else if (part === 'all') C[ck] = { ...idx }; else if (idx) c[part] = idx; else delete c[part];
   if (C[ck] && !Object.keys(C[ck]).length) delete C[ck];
   settings.save(); outfits.recolor();
 }
@@ -44461,9 +44516,15 @@ const outfitWin = (() => {
     const e = L[W.current()], human = !k || k === 'none';
     const ads = human ? [] : menu.ctx.outfitAddons(k), hat = !human && outfits.hasHatSlot(k) ? (outfits.hatOf() || { name: 'No hat' }).name : null;
     // v0.7.214 (owner): Tibia-style colours: pick Head, Body, Pants or Shoes, then a colour (the first swatch = the outfit's own)
-    const cols = !human && outfits.hasHatSlot(k) ? outfits.colorsOf(k) : null, cp = W.cpart || 'head';
-    const colHtml = cols ? `<h5>Colours</h5><div class="ow-cparts">${COLOR_PARTS.map((p) => `<button data-w="cpart:${p}" class="${p === cp ? 'on' : ''}"><i style="background:${cols[p] ? paletteCss(cols[p]) : 'transparent'}"></i>${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}<button data-w="creset" title="Back to the outfit's own colours">Reset</button></div>
-      <div class="ow-pal">${OUTFIT_PALETTE.map((c, i) => `<button data-w="col:${i}" class="${(cols[cp] || 0) === i ? 'on' : ''}${i ? '' : ' orig'}" style="background:${i ? paletteCss(i) : ''}" title="${i ? 'Colour ' + i : 'Own colours'}"></button>`).join('')}</div>` : '';
+    // v0.7.217 (owner: "The 3 different addons should also be able to be changed to any color by using the color wheel"): the head
+    // piece, the cape and the outfit each have their own colour (plus pants and shoes): Tibia's grid, or any colour from the wheel
+    const cols = !human && outfits.hasHatSlot(k) ? outfits.colorsOf(k) : null, hat1 = outfits.hatOf(), ad1 = ads.find((a) => a.addon === 1), ad2 = ads.find((a) => a.addon === 2);
+    const cparts = [...(hat1 || ad1 ? [['head', hat1 ? 'Hat' : 'Head', hat1 ? hat1.name : ad1.name]] : []), ...(ad2 ? [['cape', 'Cape', ad2.name]] : []), ['body', 'Body', 'The outfit itself'], ['pants', 'Pants', 'Trousers and the lower part'], ['shoes', 'Shoes', 'Boots']];
+    const cp = cparts.some(([p]) => p === W.cpart) ? W.cpart : cparts[0][0], cv = cols && cols[cp], hex = typeof cv === 'string' ? cv : cv ? '#' + (paletteCss(cv).match(/\d+/g) || [255, 255, 255]).map((x) => (+x).toString(16).padStart(2, '0')).join('') : '#ffffff';
+    const colHtml = cols ? `<h5>Colours</h5><div class="ow-cparts" style="grid-template-columns:repeat(${cparts.length}, 1fr)">${cparts.map(([p, nm, tip]) => `<button data-w="cpart:${p}" class="${p === cp ? 'on' : ''}" title="${escH(tip)}"><i style="background:${cols[p] ? paletteCss(cols[p]) : 'transparent'}"></i>${nm}</button>`).join('')}</div>
+      <div class="ow-pal">${OUTFIT_PALETTE.map((c, i) => `<button data-w="col:${i}" class="${(cv || 0) === i ? 'on' : ''}${i ? '' : ' orig'}" style="background:${i ? paletteCss(i) : ''}" title="${i ? 'Colour ' + i : 'Own colours'}"></button>`).join('')}</div>
+      <div class="ow-ctools"><label class="ow-wheel${typeof cv === 'string' ? ' on' : ''}" title="Pick any colour from the colour wheel"><input type="color" data-wheel="1" value="${hex}"> Any colour</label><button data-w="ccopy" title="Copy all of this outfit's colours">Copy colours</button><button data-w="cpaste"${W.colorClip ? '' : ' disabled'} title="Put the copied colours on this outfit">Paste</button><button data-w="creset" title="Back to the outfit's own colours">Reset</button></div>` : '';
+    W.cpNow = cp;
     const html =`<header><b>Outfit</b><button data-w="cancel" aria-label="Close">✕</button></header>
       <div class="ow-stage" title="Drag to turn"><canvas class="ow-pic"></canvas><button class="ow-turn l" data-w="turn:-1" aria-label="Turn left">⟲</button><button class="ow-turn r" data-w="turn:1" aria-label="Turn right">⟳</button></div>
       <div class="ow-pick"><button data-w="step:-1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Previous outfit">◀</button>
@@ -44484,7 +44545,9 @@ const outfitWin = (() => {
         else if (w === 'addon') W.addon(v);
         else if (w === 'hat') W.hat(+v);
         else if (w === 'cpart') { W.cpart = v; W.render(); }
-        else if (w === 'col') { setOutfitColor(W.cpart || 'head', +v); W.render(); }
+        else if (w === 'col') { setOutfitColor(W.cpNow || 'head', +v); W.render(); }
+        else if (w === 'ccopy') { W.colorClip = JSON.stringify(outfits.colorsOf(state.outfit)); W.render(); }
+        else if (w === 'cpaste') { if (W.colorClip) { setOutfitColor('all', JSON.parse(W.colorClip)); W.render(); } }
         else if (w === 'creset') { setOutfitColor('reset'); W.render(); }
         else if (w === 'ok') W.show(false);
         else if (w === 'cancel') W.cancel();
@@ -44492,6 +44555,8 @@ const outfitWin = (() => {
       };
       if (b.tagName === 'INPUT') b.onchange = go; else b.onclick = go;
     });
+    const wheel = el.querySelector('[data-wheel]');      // v0.7.217: live while you drag on the wheel; the window itself is redrawn when you let go
+    if (wheel) { const part = W.cpNow; wheel.oninput = () => setOutfitColor(part, wheel.value); wheel.onchange = () => { setOutfitColor(part, wheel.value); W.render(); }; }
     const stage = el.querySelector('.ow-stage');
     stage.onpointerdown = (ev) => { if (ev.target.tagName === 'BUTTON') return; W.drag = ev.clientX; try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ } };
     stage.onpointermove = (ev) => { if (W.drag == null) return; W.turn -= (ev.clientX - W.drag) * 0.012; W.drag = ev.clientX; };
