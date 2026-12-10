@@ -1,3 +1,12 @@
+## 2026-12-09 19:40 ET · Claude · GCA V1 v1.0.55: drifting, stunt ramps, car sounds, cop cars
+
+- **Left trigger drift:** the left trigger (or S) is still the brake, but braking hard while steering at speed now lets the back of the car step out into a slide. The brakes ease off while you slide, so you carry speed round the corner. The handbrake drift is unchanged. The tires now screech for as long as the car is sliding, not just once at the start.
+- **Ramps and jumps:** cars keep their upward speed now, so driving fast off the top of a ramp or a crest sends the car flying, nose up then down, with a thump on landing. Driving doesn't push or steer much in the air. Up to five yellow-and-black stunt ramps sit on open lots round town, each lined up with a road for the run-up and a clear landing beyond. A jump with about a second of airtime pays a little cash and shows the distance.
+- **Engine sounds:** engines are about half as loud. The diesel start and the rumbly muscle-car idle are now only for trucks, buses and sports cars. Everyday cars use a smoother engine sound, and each kind of car has its own pitch (compacts highest, trucks lowest).
+- **Police cars:** on some cruiser models the flashing lamps covered the whole roof as big red and blue blocks. Those now get a slim light bar on the roof instead. Models that have a proper light bar keep it.
+- **Crowd chatter:** the background noise of people talking is about a quarter as loud as before.
+- Tested headless with these website files served locally: a car sent up a stunt ramp at 26 m/s left the ground, flew about a second and 3 m high, and landed. The cop cars were looked at up close and the ramps from the run-up. No console errors. Not tested: how the drift and the new sounds feel with a real controller and speakers.
+- Rollback revision: `b7a195b`
 ## 2026-12-09 18:40 ET · Claude · GCA V1 v1.0.54: speed fix, riders, jail wall, building walls
 
 - **Runs faster.** The last few updates had raised the number of lights in the scene from 14 to 31, and every light costs every pixel on screen even when it's off. The bowling alley now has 2 lights that are only on while you're inside (its neon is now glowing strips). The crane, the UFO, the alley lamp and the ghost now glow without real lights. Street lamps, headlights and cave lights are switched fully off by day. In the town by day, lit lights went from 14 to 4.

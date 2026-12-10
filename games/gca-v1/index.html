@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.54</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.55</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28628,7 +28628,7 @@ class Vehicles {
   enter(c) {
     const { hero, ctrl, hud } = this.ctx;
     if(c.ambient && this.ctx.startTakeover){this.ctx.startTakeover(c);return;}
-    this.ctx.audio?.play('372469',.35);this.ctx.audio?.play('490819',.30);
+    this.ctx.audio?.play('372469',.35);if(/utility|bus/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
     this.driving = c;
     if(c.ambient){c.ambient=false;c.traffic=false;}
     if(!c.coasting){c.vx=Math.sin(c.heading)*c.speed;c.vz=Math.cos(c.heading)*c.speed;}
@@ -28710,18 +28710,21 @@ class Vehicles {
     let forward=c.vx*fx+c.vz*fz, lateral=c.vx*rx+c.vz*rz;
     const sp=Math.hypot(c.vx,c.vz), top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     const motor=TUNE.accel*tune.power*(.32+.68*Math.max(0,1-Math.abs(forward)/top))*(boost?1.45:1);
-    const drive=gas* (gas*forward<-.4?TUNE.brake*tune.brakes:gas<0?motor*.55:motor);
-    const before=forward;forward+=drive*dt;
+    // v1.0.55 (owner: the left trigger should work like a brake and drift you round corners): braking hard while steering at speed
+    // lets the back step out, like the handbrake but gentler, and the brakes ease off while it slides so you carry speed through the turn
+    const brakeIn=forward>3?Math.max(0,-gas):0,brakeSlide=!hb&&brakeIn>.3&&Math.abs(steer)>.35&&sp>9?Math.min(.85,brakeIn*Math.abs(steer)*1.5):0;
+    const drive=gas* (gas*forward<-.4?TUNE.brake*tune.brakes*(1-.55*Math.min(1,c.drift/.85)*(brakeSlide>0?1:0)):gas<0?motor*.55:motor);
+    const before=forward;forward+=drive*dt*(c.air?0:1);
     if(gas*before<0 && before*forward<0)forward=0;
     const resistance=(TUNE.roll+TUNE.drag*forward*forward+(hb?TUNE.handbrake:0))*dt;
     forward=Math.sign(forward)*Math.max(0,Math.abs(forward)-resistance);
     forward=clamp(forward,-TUNE.maxReverse,top);
     c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-8*dt));
-    const driftTarget=hb&&sp>5?1:0;
-    c.drift+=(driftTarget-c.drift)*(1-Math.exp(-(hb?9:3)*dt));
+    const driftTarget=hb&&sp>5?1:brakeSlide;
+    c.drift+=(driftTarget-c.drift)*(1-Math.exp(-(hb?9:brakeSlide?6:3)*dt));
     const steerRate=TUNE.steer*tune.turn*Math.min(1,sp/5)*(1-.65*Math.min(1,sp/TUNE.maxSpeed));
     const desired=-c.steerNow*steerRate*Math.sign(forward)*(1+c.drift*.65);
-    c.yawRate+=(desired-c.yawRate)*(1-Math.exp(-7*dt));
+    c.yawRate+=(desired*(c.air?.25:1)-c.yawRate)*(1-Math.exp(-7*dt));
     const nh=wrap(c.heading+c.yawRate*dt);
     // Tire grip acts against lateral velocity, not directly against heading.
     const vx=fx*forward+rx*lateral,vz=fz*forward+rz*lateral;
@@ -28791,8 +28794,24 @@ class Vehicles {
     c.speed=c.vx*Math.sin(nh)+c.vz*Math.cos(nh);
     c.x = nx; c.z = nz; c.heading = wrap(nh);
     // ride the ground
+    // v1.0.55 (owner: you should be able to ramp cars off things): the car keeps its upward speed, so off the top of a ramp or a crest it flies
     const g = world.surfaceAt(c.x, c.z, c.y + 1.2).h;
-    if (Number.isFinite(g)) c.y += (g - c.y) * (1 - Math.exp(-12 * dt));
+    if (c.air) {
+      c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
+      c.pitch += (clamp(-c.vy * .022, -.3, .3) - c.pitch) * (1 - Math.exp(-4 * dt));
+      if (!Number.isFinite(g) && c.y < -50) { c.air = false; c.vy = 0; }
+      if (Number.isFinite(g) && c.y <= g) {
+        const hitV = -c.vy; c.y = g; c.air = false; c.vy = 0;
+        if (hitV > 4) { c.pitchImpulse = clamp((c.pitchImpulse || 0) + Math.min(2.2, hitV * .16), -3, 3); c.collisionAge = 0;
+          const d = Math.hypot(c.x - this.ctx.ctrl.pos.x, c.z - this.ctx.ctrl.pos.z); if (d < 30) this.ctx.audio?.play(hitV > 10 ? '376874' : '92001', Math.min(.5, hitV * .035) * (1 - d / 30), 'impact', .5); }
+        if (c === this.driving && c.airT > .6) { try { window.gcaStunt && gcaStunt(c.airT, Math.hypot(c.x - c.airX, c.z - c.airZ)); } catch (_) {} }
+      }
+    } else if (Number.isFinite(g)) {
+      const ny = c.y + (g - c.y) * (1 - Math.exp(-12 * dt)), v = clamp((ny - c.y) / Math.max(dt, 1e-3), -20, 20);
+      const up = c.vy || 0;
+      if (up > 2.2 && g < c.y - .08 && Math.hypot(c.vx, c.vz) > 8) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = up * 1.15; c.y += c.vy * dt; }
+      else { c.vy = up + (v - up) * Math.min(1, dt * 20); c.y = ny; }
+    }
     this._place(c);
   }
   /** every frame: swing the camera behind a moving car; keep walkers out of parked cars */
@@ -33362,7 +33381,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.54';   // v1.0.54: speed fix, riders, jail wall, building walls (was 1.0.53: easter eggs)
+const VERSION = '1.0.55';   // v1.0.55: drifting, stunt ramps, car sounds, cop cars (was 1.0.54: speed fix, riders, jail wall, building walls)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37190,12 +37209,16 @@ const streetSound=(()=>{
     for(const [a,v] of voices)a.volume=gain()*v;
     if(!c||window.gcaCars?.engineDead(c)){if(engine)stopEngine();if(c&&!blocked&&held)play('386166',.44,'horn',1.3);return;}   // v1.0.23: out of gas / wrecked
     const speed=Math.hypot(c.vx,c.vz),gear=Math.min(5,1+Math.floor(speed/9));
-    const key=speed<2?'437781':rig.mode==='first'?'7087':'372477';
-    if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;engine.play().catch(()=>{});}
-    engine.volume=gain()*(speed<2?.19:.25);engine.playbackRate=.86+.35*Math.min(1,(speed%9)/9)+.12*Math.max(0,f.carGas||0);
+    // v1.0.55 (owner: engines way too loud, normal cars sounding like diesel trucks): the rumbly muscle idle is for sports cars and trucks only,
+    // everyday cars idle on the smoother engine loop pitched up; each kind of car gets its own pitch, and everything is about half as loud
+    const fam=c.family||'sedan',heavy=fam==='utility'||fam==='bus',sport=fam==='sport';
+    const key=speed<2?(sport||heavy?'437781':'321224'):rig.mode==='first'?'7087':'372477';
+    const pitch=heavy?.78:sport?1:fam==='compact'?1.22:1.12;
+    if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;try{engine.preservesPitch=false;}catch(_){}engine.play().catch(()=>{});}
+    engine.volume=gain()*(speed<2?(sport?.1:.07):(sport?.14:.1));engine.playbackRate=Math.max(.5,Math.min(2,pitch*(.86+.35*Math.min(1,(speed%9)/9)+.12*Math.max(0,f.carGas||0))));
     if(lastGear&&gear!==lastGear)play('188962',.32,'shift',.85);lastGear=gear;
-    const slide=c.drift>.48&&speed>5,brake=f.carGas<-.4&&c.speed>6,boost=f.carBoost&&f.carGas>.3;
-    if(slide&&!wasDrifting)play('6098',.35,'skid',2);
+    const slide=c.drift>.4&&speed>5,brake=f.carGas<-.4&&c.speed>6,boost=f.carBoost&&f.carGas>.3;
+    if(slide)play('6098',.35,'skid',wasDrifting?1.5:.2);   // v1.0.55: the tires keep screeching for as long as you slide
     if(brake&&!wasBraking&&!slide)play('325519',.3,'skid',2);
     if(boost&&!wasBoosting)play('376881',.32,'boost',2);
     wasDrifting=slide;wasBraking=brake;wasBoosting=boost;
@@ -45270,12 +45293,16 @@ const gcaPolice=(()=>{
     const bar0=new THREE.Box3(),v=new THREE.Vector3();
     obj.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i+=1){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(v.y>H-.22)bar0.expandByPoint(v);}});
     obj.position.copy(save.p);obj.rotation.copy(save.r);obj.updateMatrixWorld(true);
-    const cx=bar0.isEmpty()?(box.min.x+box.max.x)/2:(bar0.min.x+bar0.max.x)/2,cz=bar0.isEmpty()?(box.min.z+box.max.z)/2:(bar0.min.z+bar0.max.z)/2;
-    const W=bar0.isEmpty()?c.wid*.6:Math.max(.5,bar0.max.x-bar0.min.x),D=bar0.isEmpty()?.25:Math.max(.12,bar0.max.z-bar0.min.z),top=bar0.isEmpty()?H:bar0.min.y;
+    // v1.0.55 (owner: the cop cars need cleaned up): on some models the top 22 cm is the whole cab roof, and the lamps were drawn over all of it
+    // as big red and blue blocks. A real bar is narrow front to back; when the top isn't one, a slim bar of our own goes on the roof instead.
+    const sx=box.max.x-box.min.x,okBar=!bar0.isEmpty()&&bar0.max.z-bar0.min.z<.5&&bar0.max.x-bar0.min.x<sx*.85;
+    const cx=okBar?(bar0.min.x+bar0.max.x)/2:(box.min.x+box.max.x)/2,cz=okBar?(bar0.min.z+bar0.max.z)/2:(bar0.isEmpty()?(box.min.z+box.max.z)/2:(bar0.min.z+bar0.max.z)/2);
+    const W=okBar?Math.max(.5,bar0.max.x-bar0.min.x):Math.min(1.15,sx*.58),D=okBar?Math.max(.12,bar0.max.z-bar0.min.z):.24,top=okBar?bar0.min.y:H;
     const deco=new THREE.Group();deco.rotation.y=c.axisYaw||0;deco.scale.setScalar(1/(obj.scale.x||1));obj.add(deco);
     const bar=new THREE.Group();bar.position.set(cx,top,cz);deco.add(bar);
     const red=new THREE.MeshBasicMaterial({color:0x550000}),blue=new THREE.MeshBasicMaterial({color:0x000a55});
-    const hgt=Math.max(.08,H-top)+.012;
+    const hgt=okBar?Math.max(.08,H-top)+.012:.11;
+    if(!okBar){const bs=new THREE.Mesh(new THREE.BoxGeometry(W+.04,.05,D+.04),new THREE.MeshStandardMaterial({color:0x15161a,roughness:.5}));bs.position.y=.025;bar.add(bs);bar.position.y+=.04;}
     const lr=new THREE.Mesh(new THREE.BoxGeometry(W*.47+.01,hgt,D+.012),red);lr.position.set(W*.25,hgt/2,0);bar.add(lr);
     const lb=new THREE.Mesh(new THREE.BoxGeometry(W*.47+.01,hgt,D+.012),blue);lb.position.set(-W*.25,hgt/2,0);bar.add(lb);
     const sm=(col)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(1.6,1.6,1);s.visible=false;return s;};
@@ -47994,7 +48021,7 @@ const gcaAmbience=(()=>{
     setBed('amb_city',(car?.07:.16)*(night?.6:1),dt);
     // a crowd round you
     let n=0;for(const p of cityPedestrians.people){if(p.cop||p.dead)continue;if(Math.hypot(p.x-P.x,p.z-P.z)<22)n++;}
-    setBed('amb_crowd',car?0:cl((n-1)/6,0,1)*(night?.15:.28),dt);
+    setBed('amb_crowd',car?0:cl((n-1)/6,0,1)*(night?.04:.07),dt);   // v1.0.55: crowd chatter much quieter (was .15 / .28)
     // kids at the playground
     let kids=0;try{const S=gcaTown.SC;if(S.lot&&S.kids.length){const d=Math.hypot(S.lot.x-P.x,S.lot.z-P.z);kids=cl(1-d/70,0,1);}}catch(_){}
     setBed('amb_kids',kids*kids*.45,dt);
@@ -49420,6 +49447,52 @@ const gcaEggs=(()=>{
   return {tick,E,found,get count(){return Object.keys(settings.data.gcaEggs||{}).filter(k=>NAMES[k]).length;}};
 })();
 window.gcaEggs=gcaEggs;
+
+// ===================== v1.0.55: stunt ramps =====================
+// (owner: "you shoud be able to ramp cars off things"): a few yellow-and-black kicker ramps on open lots round town, each lined up so you
+// can come at it off the road. Cars now keep their upward speed off a ramp or a crest (Vehicles.advance), and a big jump gets a toast.
+const gcaRamps=(()=>{
+  const R={builtFor:null,list:[],tries:0,nextTry:0,best:0};
+  const geo=(()=>{const L=8,W=4.6,H=2;const g=new THREE.BoxGeometry(W,H,L,1,1,1);const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){if(p.getZ(i)<0&&p.getY(i)>0)p.setY(i,-H/2);}g.translate(0,H/2,L/2);g.computeVertexNormals();return {g,L,W,H};})();
+  let mat=null;
+  function material(){if(mat)return mat;const cv=document.createElement('canvas');cv.width=128;cv.height=256;const c=cv.getContext('2d');c.fillStyle='#ffd43b';c.fillRect(0,0,128,256);
+    c.fillStyle='#212529';for(let y=-64;y<256;y+=64){c.beginPath();c.moveTo(0,y+32);c.lineTo(64,y);c.lineTo(128,y+32);c.lineTo(128,y+56);c.lineTo(64,y+24);c.lineTo(0,y+56);c.closePath();c.fill();}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;mat=new THREE.MeshStandardMaterial({map:t,roughness:.6});return mat;}
+  function clear(){for(const r of R.list){r.mesh.removeFromParent();const i=world.ramps.indexOf(r.ramp);if(i>=0)world.ramps.splice(i,1);for(const b of r.boxes){const j=world.boxes.indexOf(b);if(j>=0)world.boxes.splice(j,1);}}R.list=[];world._grid=null;}
+  function place(lot){
+    // come at it from the nearest road: the ramp rises away from the road
+    let best=null;for(const [ax,dir] of [['x',1],['x',-1],['z',1],['z',-1]]){for(let q=6;q<30;q+=2){const x=lot.x-(ax==='x'?dir*q:0),z=lot.z-(ax==='z'?dir*q:0);if(cityTraffic.roadAt(x,z)){if(!best||q<best.q)best={ax,dir,q};break;}}}
+    if(!best)return false;
+    const {L,W,H}=geo,{ax,dir}=best,y=lot.y;
+    // the run-up from the road and the landing beyond must be clear of walls
+    const ux=ax==='x'?dir:0,uz=ax==='z'?dir:0;
+    for(let d=-best.q;d<=L/2+34;d+=2)for(const w of [-2.5,0,2.5]){const px=lot.x+ux*d+uz*w,pz=lot.z+uz*d+ux*w;
+      for(const b of world.near(px,pz)){if(b.tag==='stunt')continue;if(px>b.min[0]-.5&&px<b.max[0]+.5&&pz>b.min[2]-.5&&pz<b.max[2]+.5&&b.max[1]>y+.5&&b.min[1]<y+5)return false;}
+      if(d>L/2){const t=world.terrainHeight(px,pz);if(!Number.isFinite(t)||t<(world.waterLevel||0)+.3||t>y+1.5)return false;}}
+    const x0=ax==='x'?lot.x-L/2:lot.x-W/2,x1=ax==='x'?lot.x+L/2:lot.x+W/2,z0=ax==='z'?lot.z-L/2:lot.z-W/2,z1=ax==='z'?lot.z+L/2:lot.z+W/2;
+    const ramp=world.addRamp({x0,x1,z0,z1,base:y,rise:H,axis:ax,dir,color:'none',tag:'stunt'});
+    const mesh=new THREE.Mesh(geo.g,material());mesh.castShadow=mesh.receiveShadow=true;mesh.name='GCA stunt ramp';
+    mesh.position.set(lot.x-(ax==='x'?dir*L/2:0),y,lot.z-(ax==='z'?dir*L/2:0));mesh.rotation.y=ax==='z'?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2);scene.add(mesh);
+    // the tall end is a wall from behind, and low enough that a car on the ramp passes over it
+    const ex=lot.x+(ax==='x'?dir*(L/2-.15):0),ez=lot.z+(ax==='z'?dir*(L/2-.15):0),hx=ax==='x'?.15:W/2,hz=ax==='z'?.15:W/2;
+    const boxes=[world.addBox(ex-hx,y,ez-hz,ex+hx,y+.7,ez+hz,{color:'none',tag:'stunt'})];
+    world._grid=null;R.list.push({mesh,ramp,boxes,x:lot.x,z:lot.z});return true;}
+  function build(){
+    if(!window.gcaTown||!gcaTown.findLot)return;R.tries++;
+    const spots=[[1760,-60],[1640,-200],[1900,40],[1560,60],[1840,-260],[1700,140]];
+    for(const [cx,cz] of spots){if(R.list.length>=5)break;if(R.list.some(r=>Math.hypot(r.x-cx,r.z-cz)<70))continue;
+      for(let r0=0;r0<=120;r0+=12){const lot=gcaTown.findLot(cx,cz,5,5,r0,r0+12);if(!lot||R.list.some(r=>Math.hypot(r.x-lot.x,r.z-lot.z)<60))continue;let ok=false;try{ok=place(lot);}catch(e){console.warn('GCA ramp:',e);}if(ok)break;}}}
+  window.gcaStunt=(t,d)=>{if(t<.9||d<12)return;const big=d>R.best&&R.best>0;R.best=Math.max(R.best,d);const pay=Math.min(60,Math.round(d/3));try{inv.addGold(pay);}catch(_){}
+    hud.toast((big?'New best! ':'')+'Stunt jump: '+Math.round(d)+' m, '+t.toFixed(1)+' s airtime. +$'+pay,2.2);};
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    if(R.builtFor!==world){if(R.builtFor)try{clear();}catch(_){}R.list=[];R.builtFor=world;R.tries=0;R.nextTry=3;}
+    if(R.list.length<3&&R.tries<4){R.nextTry-=dt;if(R.nextTry<=0){R.nextTry=8;try{build();}catch(e){console.warn('GCA ramps:',e);R.tries=99;}}}
+  }
+  return {tick,R,place};
+})();
+window.gcaRamps=gcaRamps;
 // ===== GCA V1 1.0.50 (owner: "bikes and skateboards need to be something you can find randomly around town or buy at a
 // little extreme sports shop ... see people skating down the street or surfing or riding a bike ... punch them, knock them
 // off and take their skateboard or bicycle")
@@ -50120,6 +50193,7 @@ function renderFrame(dt) {
   try{gcaGolf.tick(dt);}catch(e){console.warn('GCA golf:',e);}   // v1.0.51
   try{gcaJunk.tick(dt);}catch(e){console.warn('GCA junkyard:',e);}   // v1.0.52
   try{gcaEggs.tick(dt);}catch(e){console.warn('GCA easter eggs:',e);}   // v1.0.53
+  try{gcaRamps.tick(dt);}catch(e){console.warn('GCA ramps:',e);}   // v1.0.55
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
