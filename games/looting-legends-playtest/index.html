@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.219 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.220 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6411,10 +6411,14 @@ NPCS["Farmer's Catalog"] = {
 // talk panel as everyone else. Each class is a topic; she asks once and Yes makes you that class (main.js answers the topics).
 NPCS['The Oracle'] = {
   name: 'The Oracle', still: true, muteSpeech: true, answerOnlyWhenAsked: true,
-  greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a vocation below, or ask me about vocations.',
+  greet: '|PLAYERNAME|, I have watched you grow. Who will you be? Choose a vocation below, or ask me about vocations or add-ons.',
   farewell: 'Go well, |PLAYERNAME|. Come back to me whenever you wish to change.', walkaway: 'Come back when you are ready to choose.',
   keywords: [
     { keywords: ['vocation', 'vocations', 'class', 'classes', 'help'], action: 'info', topic: 'oracle-help', text: '', children: [] },
+    { keywords: ['add-ons', 'add-on', 'addons', 'addon', 'outfit', 'hunt'], action: 'info', topic: 'oracle-addons', text: '', children: [
+      { keywords: ['yes'], action: 'info', topic: 'oracle-addons-yes', text: '', children: [] },
+      { keywords: ['no'], action: 'say', reset: true, text: 'Then come back when you are ready to hunt.', children: [] },
+    ] },
     ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((c) => ({ keywords: [c], action: 'info', topic: 'oracle-class', cls: c, text: '', children: [
       { keywords: ['yes'], action: 'info', topic: 'oracle-class-yes', cls: c, text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then think it over. I will be here.', children: [] },
@@ -16234,7 +16238,7 @@ const OUTFITS = [
     // the mantle and cape with the strap, rings, belt and potion (add-on 2)
     styles: [{ id: 'evil', name: 'Alt Sorcerer', pieces: [{ id: 'base', file: 'evilsorcerer_base' },
       { id: 'hat', file: 'evilsorcerer_hood', addon: 1, name: 'Hood and hat' },
-      { id: 'mantle', file: 'evilsorcerer_mantle', addon: 2, name: 'Mantle, cape and potion' }] }] },
+      { id: 'mantle', file: 'evilsorcerer_mantle', addon: 2, name: 'Mantle and cape' }] }] },
   // v0.7.165 (owner): the Druid redone as a fawn, from Levi's Meshy pieces. Add-ons work like Tibia's: the base outfit,
   // then pieces earned later (quests to come). For testing every add-on is open and free.
   { key: 'druid', name: 'Druid', cls: 'Nature and healing', color: '#a0582a',
@@ -16435,7 +16439,7 @@ class OutfitManager {
   piecesOf(key) { const o = OUTFITS.find((x) => x.key === key); if (!o) return null; const s = this.styleOf(key); return s ? s.pieces : o.pieces; }
   /** the add-ons of an outfit (pieces past the base), and which are worn */
   addons(key) { const P = this.piecesOf(key); return P ? P.filter((p) => p.addon) : []; }
-  addonOn(key, id) { const A = (this.addonState && this.addonState()) || {}; return !(A[key] && A[key][id] === false); }   // all open and free for now (owner)
+  addonOn(key, id) { if (this.addonLocked && this.addonLocked(key, id)) return false; const A = (this.addonState && this.addonState()) || {}; return !(A[key] && A[key][id] === false); }   // all open and free for now (owner)
   hidesHair() { return (this.meshes || []).some((m) => m.userData.hidesHair); }
 
   /** v0.7.175: the hat worn over any outfit with pieces (null = none). hatState() gives the hat id or ''. */
@@ -35099,7 +35103,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.219';
+const VERSION = '0.7.220';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -35347,7 +35351,7 @@ class Menu {
       }).join('');
       // v0.7.165: the worn outfit's add-ons (all open and free while they're fine-tuned)
       const ads = state.outfit && this.ctx.outfitAddons ? this.ctx.outfitAddons(state.outfit) : [];
-      const adHtml = ads.length ? `<div class="group"><h3>Add-ons</h3><p class="note">Add-ons are open and free for testing. Later they'll be earned through quests, like in Tibia.</p>${ads.map((a) => `<label class="row check"><span>${a.name}</span><input type="checkbox" data-addon="${a.id}"${a.on ? ' checked' : ''}><i class="sw"></i></label>`).join('')}</div>` : '';
+      const adHtml = ads.length ? `<div class="group"><h3>Add-ons</h3><p class="note">Add-ons are earned by hunting for the Oracle. With the developer window on they are all open.</p>${ads.map((a) => `<label class="row check"><span>${a.name}</span><input type="checkbox" data-addon="${a.id}"${a.on ? ' checked' : ''}><i class="sw"></i></label>`).join('')}</div>` : '';
       // v0.7.170 (owner's evil set): the worn outfit's styles, e.g. Knight / Evil Knight (the same class, another look)
       const sts = state.outfit && this.ctx.outfitStyles ? this.ctx.outfitStyles(state.outfit) : [];
       const stHtml = sts.length > 1 ? `<div class="group"><h3>Style</h3><div class="outfit-grid">${sts.map((s) => `<button class="outfit-card${s.on ? ' on' : ''}" data-ostyle="${s.id}" aria-pressed="${s.on}"><span class="oc-name">${s.name}</span><span class="pill${s.on ? ' used' : ''}">${s.on ? 'Wearing' : 'Wear'}</span></button>`).join('')}</div></div>` : '';
@@ -41201,7 +41205,59 @@ outfits.arrowState = () => {
   return kind ? total(kind) : total('arrow') || total('bolt');
 };
 outfits.addonState = () => settings.data.addons || {};
+// v0.7.220 (Freddy: "go ahead and keep building"): add-ons are earned. Each class hunts for the Oracle, one hunt at a time, in this
+// order; the count and what's earned sit on that class's own record (legends[key].quests.addons). The developer window opens everything.
+// The creatures are ones the Home and Hunting Islands have. Numbers are PROVISIONAL.
+const ADDON_HUNTS = {
+  knight: [['', 'helmet', 'Orc', 'orcs', 10], ['', 'cape', 'Minotaur', 'minotaurs', 10], ['evil', 'helmet', 'Troll', 'trolls', 15], ['evil', 'cape', 'Skeleton', 'skeletons', 8]],
+  paladin: [['', 'hood', 'Wolf', 'wolves', 10], ['', 'cloak', 'Snake', 'snakes', 10], ['evil', 'hood', 'Poison Spider', 'poison spiders', 15], ['evil', 'cloak', 'Skeleton', 'skeletons', 8]],
+  sorcerer: [['', 'hat', 'Poison Spider', 'poison spiders', 10], ['', 'mantle', 'Orc', 'orcs', 10], ['evil', 'hat', 'Rotworm', 'rotworms', 8], ['evil', 'mantle', 'Minotaur', 'minotaurs', 12]],
+  druid: [['', 'hood', 'Snake', 'snakes', 10], ['evil', 'hood', 'Wolf', 'wolves', 15], ['evil', 'mantle', 'Troll', 'trolls', 15]],
+};
+const addonHunts = (key) => (ADDON_HUNTS[key] || []).map(([style, id, kind, many, n]) => ({ style, id, kind, many, n, tag: style + ':' + id }));
+function addonBook(key) { const L = inv.data.legends[key]; if (!L) return { done: [], on: '', n: 0 }; const q = L.quests || (L.quests = {}); return q.addons || (q.addons = { done: [], on: '', n: 0 }); }
+const huntHere = (key, id) => { const st = (outfits.styleOf(key) || { id: '' }).id; return addonHunts(key).find((h) => h.style === st && h.id === id); };
+outfits.addonLocked = (key, id) => { if (isDev() || state.god) return false; const h = huntHere(key, id); return !!h && !addonBook(key).done.includes(h.tag); };
+const addonHow = (key, id) => { const h = huntHere(key, id), b = addonBook(key); return !h ? '' : b.on === h.tag ? `${Math.min(b.n, h.n)}/${h.n} ${h.many}` : `Earned from the Oracle: hunt ${h.n} ${h.many}`; };
+function huntPiece(key, h) { const o = OUTFITS.find((x) => x.key === key), s = h.style ? o.styles.find((x) => x.id === h.style) : o; return { look: s.name, name: (s.pieces.find((p) => p.id === h.id) || {}).name }; }
+function rewearOutfit() {
+  const key = state.outfit; if (!key || key === 'none' || state.outfitLoading) return;
+  outfits.wear(key).then(() => { applyArmMargin(); refreshHair(); menu.refreshOutfits(); });
+}
+// a kill by your hand: returns a message for the hunt, or null
+function addonKill(kind) {
+  if (!addonHunts(inv.current).length) return null;
+  const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on);
+  if (!h || h.kind !== kind || b.n >= h.n) return null;
+  b.n++; inv.save();
+  return b.n >= h.n ? `Hunt done: ${h.n} ${h.many}. Go back to the Oracle for your add-on!` : `Outfit hunt: ${h.many} ${b.n}/${h.n}`;
+}
+// what the Oracle says about add-ons: step 'ask' (also hands the finished one over) or 'yes'
+function addonTalk(step) {
+  const key = inv.current, H = addonHunts(key);
+  if (!H.length) return { text: 'Choose a vocation first. Then we can speak of add-ons.' };
+  const b = addonBook(key), on = H.find((h) => h.tag === b.on), next = H.find((h) => !b.done.includes(h.tag));
+  if (step === 'yes') {
+    if (on || !next) return { text: 'Ask me about add-ons.' };
+    b.on = next.tag; b.n = 0; inv.changed();
+    return { text: `Then go. Hunt ${next.n} ${next.many} as a ${OUTFITS.find((o) => o.key === key).name}, and come back to me.` };
+  }
+  if (on && b.n < on.n) return { text: `${b.n} of ${on.n} ${on.many} so far. Keep hunting, and the reward is yours: ${huntPiece(key, on).name}.` };
+  if (on) {
+    const p = huntPiece(key, on);
+    b.done.push(on.tag); b.on = ''; b.n = 0;
+    const A = settings.data.addons; if (A && A[key]) delete A[key][on.id];   // earned: it goes on, even if it was switched off before
+    settings.save(); inv.changed(); rewearOutfit();
+    hud.toast(`Add-on earned: ${p.name} (${p.look})`, 4);
+    const more = H.some((h) => !b.done.includes(h.tag));
+    return { text: `Well hunted. You have earned a new add-on for the ${p.look}: ${p.name}. Wear it from your Outfit window.${more ? ' Ask me again when you want the next one.' : ' You have earned them all.'}` };
+  }
+  if (!next) return { text: 'You have earned every add-on of your vocation.' };
+  const p = huntPiece(key, next);
+  return { ask: true, text: `Your next add-on for the ${p.look} is: ${p.name}. Hunt ${next.n} ${next.many} for me and it is yours. Will you?` };
+}
 function setAddon(key, id, on) {
+  if (on && outfits.addonLocked(key, id)) { hud.toast(addonHow(key, id), 2); return; }
   const A = settings.data.addons || (settings.data.addons = {});
   (A[key] || (A[key] = {}))[id] = !!on; settings.save();
   if (state.outfit === key) outfits.wear(key).then(() => { applyArmMargin(); refreshHair(); menu.refreshOutfits(); });
@@ -41358,13 +41414,14 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   outfits: OUTFITS,
   canUseClass: allowedClass,
   onDevChange: (on) => {
+    setTimeout(rewearOutfit, 0);   // v0.7.220: the developer window opens every add-on
     if (!on && (!allowedClass(state.outfit) || !allowedClass(state.outfitLoading))) {
       if (!allowedClass(inv.current)) inv.setLegend('none');
       setOutfit('none', true);
     }
   },
   onOutfit: (k) => setOutfit(k),
-  outfitAddons: (k) => outfits.addons(k).filter((a) => !(a.addon === 1 && outfits.hatOf())).map((a) => ({ ...a, on: outfits.addonOn(k, a.id) })),   // v0.7.175: a hat replaces the head add-on
+  outfitAddons: (k) => outfits.addons(k).filter((a) => !(a.addon === 1 && outfits.hatOf())).map((a) => ({ ...a, on: outfits.addonOn(k, a.id), locked: outfits.addonLocked(k, a.id), how: addonHow(k, a.id) })),   // v0.7.175: a hat replaces the head add-on
   onAddon: (k, id, on) => setAddon(k, id, on),
   outfitStyles: (k) => { const cur = (outfits.styleOf(k) || { id: '' }).id; return outfits.styles(k).map((s) => ({ ...s, on: s.id === cur })); },   // v0.7.170
   onOutfitStyle: (k, id) => setOutfitStyle(k, id),
@@ -41757,6 +41814,7 @@ function questRows() {
     ['Voyage Supplies', supplies],
     ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
     ['Choose a class', classOpen() ? 'Unlocked at level 8 on Home Island.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
+    ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Mainland, by the temple) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
   ];
 }
@@ -42736,8 +42794,14 @@ const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a sh
   }
   return null;
 }; }
+// v0.7.220: the Oracle's outfit hunts
+{ const info3 = npcs.info; npcs.info = (npc, k) => {
+  if (npc.name !== 'The Oracle' || !/^oracle-addons/.test(k.topic || '')) return info3(npc, k);
+  return addonTalk(k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
+}; }
 { const vis0 = npcs.topicVisible; npcs.topicVisible = (npc, k) => {
   if (npc.name !== 'The Oracle') return vis0(npc, k);
+  if (k.topic === 'oracle-addons' && !addonHunts(inv.current).length) return false;
   if (!classOpen() && !isDev()) return false;
   return k.topic !== 'oracle-class' || allowedClass(k.cls);
 }; }
@@ -44518,7 +44582,7 @@ const outfitWin = (() => {
     // v0.7.214 (owner): Tibia-style colours: pick Head, Body, Pants or Shoes, then a colour (the first swatch = the outfit's own)
     // v0.7.217 (owner: "The 3 different addons should also be able to be changed to any color by using the color wheel"): the head
     // piece, the cape and the outfit each have their own colour (plus pants and shoes): Tibia's grid, or any colour from the wheel
-    const cols = !human && outfits.hasHatSlot(k) ? outfits.colorsOf(k) : null, hat1 = outfits.hatOf(), ad1 = ads.find((a) => a.addon === 1), ad2 = ads.find((a) => a.addon === 2);
+    const cols = !human && outfits.hasHatSlot(k) ? outfits.colorsOf(k) : null, hat1 = outfits.hatOf(), ad1 = ads.find((a) => a.addon === 1 && !a.locked), ad2 = ads.find((a) => a.addon === 2 && !a.locked);
     const cparts = [...(hat1 || ad1 ? [['head', hat1 ? 'Hat' : 'Head', hat1 ? hat1.name : ad1.name]] : []), ...(ad2 ? [['cape', 'Cape', ad2.name]] : []), ['body', 'Body', 'The outfit itself'], ['pants', 'Pants', 'Trousers and the lower part'], ['shoes', 'Shoes', 'Boots']];
     const cp = cparts.some(([p]) => p === W.cpart) ? W.cpart : cparts[0][0], cv = cols && cols[cp], hex = typeof cv === 'string' ? cv : cv ? '#' + (paletteCss(cv).match(/\d+/g) || [255, 255, 255]).map((x) => (+x).toString(16).padStart(2, '0')).join('') : '#ffffff';
     const colHtml = cols ? `<h5>Colours</h5><div class="ow-cparts" style="grid-template-columns:repeat(${cparts.length}, 1fr)">${cparts.map(([p, nm, tip]) => `<button data-w="cpart:${p}" class="${p === cp ? 'on' : ''}" title="${escH(tip)}"><i style="background:${cols[p] ? paletteCss(cols[p]) : 'transparent'}"></i>${nm}</button>`).join('')}</div>
@@ -44531,7 +44595,7 @@ const outfitWin = (() => {
         <div class="nm">${escH(human ? 'Human' : e ? e.name : o ? o.name : k)}<small>${busy ? 'Putting it on…' : escH(o && !human ? o.cls : 'No class yet')}</small></div>
         <button data-w="step:1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Next outfit">▶</button></div>
       ${human ? `<p class="ow-note">${classOpen() ? 'Ask the Oracle on your Home Island about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : ''}
-      ${ads.length ? `<h5>Add-ons</h5>${ads.map((a) => `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
+      ${ads.length ? `<h5>Add-ons</h5>${ads.map((a) => a.locked ? `<div class="ow-add" style="cursor:default;opacity:.75;flex-wrap:wrap">🔒 Add-on ${a.addon}: ${escH(a.name)}<small>${escH(a.how)}</small></div>` : `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
       ${hat ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
       ${colHtml}
       <div class="ow-foot"><button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">Clothes &amp; skin</button><button class="alt" data-w="cancel">Cancel</button><button class="ok" data-w="ok">Ok</button></div>`;
@@ -44888,6 +44952,7 @@ function gainExp(c) {
   if (c.adventurer) { rollLoot(c); return; }      // a player's death has its own messages (creatures.onDeath)
   if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
+  if (c.def && !c.friend) { const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400); }   // v0.7.220: the Oracle's outfit hunts
   setTimeout(() => levelNotices(), 400);
   let xp = Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0)));
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
