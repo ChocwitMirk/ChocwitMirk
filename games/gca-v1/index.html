@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.70</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.71</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,6 +93,9 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
   background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8;
   box-shadow: 0 0 0 3px #6b3d12, 0 0 18px rgba(255, 180, 60, .55), inset 0 -3px 0 rgba(120, 60, 0, .35); text-shadow: 0 1px 0 rgba(255, 240, 190, .6); cursor: pointer; }
 #menu #m-resume:hover { filter: brightness(1.08); }
+/* GCA V1 1.0.71: the code box for the developer window, on touch screens only */
+#menu #m-devcode { display: none; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 86px; font: 600 14px Georgia, serif; padding: 6px 8px; border-radius: 8px; border: 1px solid #7a5228; background: rgba(20, 12, 6, .6); color: #f4dfae; }
+body.touch #menu #m-devcode { display: block; }
 #menu #m-devoff { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
 #menu .tabs { justify-content: safe center; gap: 6px; padding: 8px 12px; margin: 2px 4px 0; border-bottom: 0; background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
 #menu .tabs button { font: 600 14.5px Georgia, serif; color: #e9d6ad; padding: 7px 13px; border-radius: 6px; border: 1.5px solid #6b4a26;
@@ -33474,7 +33477,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.70';   // v1.0.70: town map rearranged, driving and skate physics (was 1.0.69: townsfolk with minds that remember and learn)
+const VERSION = '1.0.71';   // v1.0.71: the police helicopter, strip club east, dev window on mobile (was 1.0.70: town map rearranged, driving and skate physics)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -33618,7 +33621,7 @@ class Menu {
       <div class="menu-card" role="dialog" aria-label="${this.dev ? 'Developer window' : 'Settings'}">
         <header>
           <div><p class="eyebrow">${this.dev ? 'Chocwit Mirk Studios · developer window' : 'GCA V1 · Glitch City Adventure'} · v${VERSION} · ${BUILD_DATE}</p><h2>${this.dev ? 'Developer' : 'Settings'}</h2></div>
-          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : ''}
+          ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : '<input id="m-devcode" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code">'}
           <button class="btn primary" id="m-resume">Resume</button>
         </header>
         <nav class="tabs" role="tablist">
@@ -33628,6 +33631,10 @@ class Menu {
       </div>`;
     this.root.querySelector('#m-resume').onclick = () => this.show(false);
     const off = this.root.querySelector('#m-devoff'); if (off) off.onclick = () => this.setDev(false);
+    // GCA V1 1.0.71 (owner: "make the dev menu accessible on mobile"): a phone or tablet has no keyboard to type "developer" on,
+    // so touch screens get a small code box in the settings header; type the word there and the developer window opens
+    const code = this.root.querySelector('#m-devcode');
+    if (code) code.oninput = () => { if (code.value.trim().toLowerCase() === 'developer') { code.value = ''; code.blur(); this.setDev(true); } };
     this.root.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.render(); }; });
   }
 
@@ -37248,9 +37255,9 @@ function gcaRelayout(map){
   swap(cell(4,8),cell(5,6));
   // Burger Shot (its building, parking and cars) from the west edge into the block east of the bank's old block
   {const r={x0:1220,x1:1275,z0:-333,z1:-300},T=cell(2,4),L=O.filter(o=>inR(o,r)),[tx,tz]=ctr(T),old=O.filter(o=>inR(o,T));shift(L,tx-1247,tz+318);GCA_MOVED_SHOPS=old;}
-  // the strip club (with its lot and cars) out of the grid to the open ground north of it
-  {const r=cell(4,2),L=O.filter(o=>inR(o,r));shift(L,1520-1582,-735+545,true);
-    const [ax,az]=ctr(cell(2,4)),[bx,bz]=ctr(r);shift(GCA_MOVED_SHOPS,bx-ax,bz-az);}   // the shops Burger Shot displaced take the strip club's old block
+  // v1.0.71 (owner: "yes it should be east"): the strip club (with its lot and cars) swaps blocks with one on the east side of
+  // downtown, toward the factory; the shops Burger Shot displaced are left out
+  swap(cell(4,2),cell(7,6));for(const o of GCA_MOVED_SHOPS)o.visible=false;
   // the police station and jail, and the basketball court: built by the game on a free lot, so their blocks are cleared for them
   vacate(cell(6,7));vacate(cell(2,8));
   window.__gcaSpots={police:{x:ctr(cell(6,7))[0],z:ctr(cell(6,7))[1]},court:{x:ctr(cell(2,8))[0],z:ctr(cell(2,8))[1]},reserve:[cell(6,7),cell(2,8)]};__gcaSpots.police.cell=__gcaSpots.reserve[0];__gcaSpots.court.cell=__gcaSpots.reserve[1];   // kept for them: other lots look elsewhere
@@ -41482,6 +41489,7 @@ function regrowPlants() {
 }
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
+  { const hc = window.gcaChopper && gcaChopper.interaction(); if (hc) return hc; if (window.gcaChopper && gcaChopper.flying) return null; }   // v1.0.71: the police helicopter
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
@@ -42915,6 +42923,12 @@ function frameBody(now) {
     }
     if (gcaIsland.riding) {   // v1.0.44: jet ski or surfboard
       try { gcaIsland.rideStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA ride:', er); gcaIsland.stop(); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
+    if (window.gcaChopper && gcaChopper.flying) {   // v1.0.71: flying the police helicopter
+      try { gcaChopper.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA helicopter:', er); gcaChopper.bail(); }
       acc -= SIM_DT; steps++; simTicks++;
       if (steps > 8) { acc = 0; break; }
       continue;
@@ -44772,7 +44786,7 @@ const gcaPolice=(()=>{
     assault:{min:1,heat:1,say:'Assault',fine:150}, kill:{min:2,heat:3,say:'Murder'}, shots:{min:1,heat:1,say:'Shots fired',fine:100},
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
-    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150},
+    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150}, stealHeli:{min:3,heat:10,say:'Stole the police helicopter'},
     resist:{min:2,heat:1.5,say:'Resisting arrest'}, fishing:{min:1,heat:.5,say:'Fishing without a license',fine:150}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
   };
   const HEAT=[0,.5,4,10,20,34,55];
@@ -45972,7 +45986,7 @@ const gcaPolice=(()=>{
   function copInside(c){if(!c||c.wrecked||c.copOut||!(c.policeDeco||c.police))return false;const k=c.police;if(k&&(k.empty||k.deployed))return false;if(!copTpl){prepareCop();return false;}return true;}
   function copForCar(c,seat){const p=makeCop(seat.x,c.y+.3,seat.z,c.heading,{soldier:!!(c.police&&c.police.army)});if(p){p.state='chase';p.fromCar=c.police||null;}return p;}
   const api={copInside,copForCar,pistolMesh:()=>pistol(),pointArm,tracer,   // v1.0.63: gangs borrow the cops' pistol, aiming arm and tracers
-    tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,startTicket,payTicket,   // v1.0.24
+    tick,crime,onPedHurt,onShot,onPlayerDeath,trafficCar,busted,interaction,alarm,playerSpeedMul,shootHelis,helis,darts,tasePlayer,spawnHeli,heliMesh,startTicket,payTicket,   // v1.0.24
     jailGuard(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(p){p.jailGuard=true;gear(p,'baton');}return p;},removeGuard(p){if(cops.includes(p))removeCop(p);},
     figure(x,y,z,yaw){const p=makeCop(x,y,z,yaw);if(!p)return null;const i=cops.indexOf(p);if(i>=0)cops.splice(i,1);const j=cityPedestrians.people.indexOf(p);if(j>=0)cityPedestrians.people.splice(j,1);p.figure=true;p.cop=false;return p;},removeFigure(p){if(p&&p.figure)removeCop(p);},   // v1.0.41: people outside the crowd (kids, club staff): nothing targets them
 guardAnim(p,dt,moving,speed){animate(p,dt,moving,speed,false);},   // v1.0.33
@@ -46103,6 +46117,7 @@ const gcaJail=(()=>{
   function stationSpot(){
     if(station&&stationFor===world)return station;
     const T0=world&&world.gcaRoads&&world.gcaRoads.length&&window.__gcaSpots&&__gcaSpots.police;   // v1.0.70: its block in the grid
+    if(window.__gcaSpots&&__gcaSpots.police&&!T0&&areaKey==='island'){const P=__gcaSpots.police;return {x:P.x,y:2.3,z:P.z,facing:0};}   // v1.0.71: the roads aren't in yet; don't build it in the wrong place
     const s=T0?{x:T0.x,z:T0.z,y:2}:AREAS[areaKey].spawn||{x:0,z:0},y0=s.y??ctrl.pos.y;let best=null;
     for(let r=14;r<60&&!best;r+=4)for(let k=0;k<16&&!best;k++){const a=k/16*Math.PI*2,x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r;
       if(cityTraffic.roadAt(x,z))continue;const y=cityPedestrians.safe(x,z,y0+2);if(y===null||Math.abs(y-y0)>2)continue;
@@ -46276,7 +46291,7 @@ const gcaJail=(()=>{
     const s=Math.max(0,Math.ceil(st.left));st.hudEl.hidden=false;
     st.hudEl.textContent='GLITCH CITY CORRECTIONAL · time left '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(st.busy?' · unscrewing...':st.inTunnel?' · in the vents: walk slowly':'');
   }
-  return {enter,tick,interaction,book,caught,stationSpot,get inside(){return st.in;},seized:id=>seized().includes(id),st,get B(){return B;}};
+  return {enter,tick,interaction,book,caught,stationSpot,get lot(){return stationLot;},get inside(){return st.in;},seized:id=>seized().includes(id),st,get B(){return B;}};
 })();
 window.gcaJail=gcaJail;
 // ===== GCA V1 1.0.34 (owner: "car radio stations like GTA, using music I'll upload"): the radio in every car. Stations and their
@@ -48451,6 +48466,7 @@ const gcaAmbience=(()=>{
     const lvl=gcaPolice.level||0;setBed('amb_police_radio',cl(1-cop/(lvl?26:14),0,1)*(lvl?.32:.2),dt);
     // the police helicopter
     let heli=0;for(const H of (gcaPolice.helis||[])){const d=Math.hypot(H.x-P.x,(H.y||0)-P.y,H.z-P.z);heli=Math.max(heli,cl(1-d/140,0,1));}
+    try{const C=window.gcaChopper&&gcaChopper.H;if(C&&C.M&&C.rotor>0){const d=Math.hypot(C.x-P.x,C.y-P.y,C.z-P.z);heli=Math.max(heli,C.rotor*(C.flying?1.4:1)*cl(1-d/140,0,1));}}catch(_){}   // v1.0.71
     setBed('fx_heli',heli*.5,dt);
     try{watch(dt);}catch(e){console.warn('GCA ambience watch:',e);}
   }
@@ -50212,6 +50228,140 @@ const gcaFoster=(()=>{
 })();
 window.gcaFoster=gcaFoster;
 
+// ===================== v1.0.71: the police helicopter =====================
+// (owner: "is there planes and helicopters yet? i want to be able to steal the police helicopter off the roof of the jail")
+// The police station has a helipad on its roof (stairs up the side) with the police helicopter parked on it. Walk up, press E and
+// it's yours, and the police want you for it (3 stars). Flying: the rotor spins up first. Space / A / RT climbs, C / B / LT sinks,
+// and the left stick / WASD flies you where the camera faces, the nose turning into the way you're going; Shift / X is full speed. It has weight: it speeds up and slows down over a second or
+// two and tilts into its moves. Set it down on any roof or road; E gets out (high up, you jump). Fly into a wall fast, or drop
+// out of the sky, and it blows up. Left anywhere, it's back on the roof a minute after you've gone.
+const gcaChopper=(()=>{
+  const H={M:null,lotRef:null,home:null,x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,pitch:0,roll:0,yawRate:0,rotor:0,flying:false,ground:true,
+    pad:null,stairs:null,ramp:null,wreckT:0,awayT:0,camDist:null,told:false};
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+  const ROOF=4.55,SKID=0;   // the station's roof top above its floor; the mesh stands on its skids at y 0
+  function clear(){
+    if(H.flying)exit(true);
+    for(const o of [H.M&&H.M.g,H.pad,H.stairs])if(o)o.removeFromParent();
+    if(H.ramp){const i=world.ramps.indexOf(H.ramp);if(i>=0)world.ramps.splice(i,1);world._grid=null;}
+    H.M=H.pad=H.stairs=H.ramp=null;H.lotRef=null;H.home=null;}
+  function build(){
+    const L=gcaJail.lot;if(!L||!L.lot)return false;
+    clear();H.lotRef=L;const lot=L.lot,face=L.face,cs=Math.cos(face),sn=Math.sin(face),Y=lot.y;
+    const W=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs});
+    H.home={x:lot.x,y:Y+ROOF,z:lot.z,yaw:face};
+    // the helipad: a yellow-ringed H on the roof
+    {const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle='#2b2f36';c.fillRect(0,0,256,256);
+      c.strokeStyle='#ffd43b';c.lineWidth=12;c.beginPath();c.arc(128,128,108,0,Math.PI*2);c.stroke();c.fillStyle='#f8f9fa';c.font='bold 150px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('H',128,136);
+      const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(11,11),new THREE.MeshStandardMaterial({map:t,roughness:.8}));m.rotation.x=-Math.PI/2;m.rotation.z=face;m.position.set(lot.x,Y+ROOF+.02,lot.z);m.receiveShadow=true;scene.add(m);H.pad=m;}
+    // stairs up the right side, front to back, with a rail
+    {const g=new THREE.Group();g.position.set(lot.x,Y,lot.z);g.rotation.y=face;const geo=new THREE.BoxGeometry(1,1,1),mt=new THREE.MeshStandardMaterial({color:0x868e96,roughness:.7}),rl=new THREE.MeshStandardMaterial({color:0xffd43b,roughness:.5});
+      const N=13,v0=5.4,v1=-5.6,u0=7.3,u1=9.3;for(let i=0;i<N;i++){const a=v0+(v1-v0)*i/N,b=v0+(v1-v0)*(i+1)/N,h=ROOF*(i+1)/N;const s=new THREE.Mesh(geo,mt);s.scale.set(u1-u0,h,Math.abs(b-a));s.position.set((u0+u1)/2,h/2,(a+b)/2);s.castShadow=s.receiveShadow=true;g.add(s);}
+      for(let i=0;i<=4;i++){const v=v0+(v1-v0)*i/4,h=ROOF*i/4;const p=new THREE.Mesh(geo,rl);p.scale.set(.08,1,.08);p.position.set(u1-.05,h+.5,v);g.add(p);}
+      const len=Math.hypot(v1-v0,ROOF),rail=new THREE.Mesh(geo,rl);rail.scale.set(.08,.08,len);rail.position.set(u1-.05,ROOF/2+1,(v0+v1)/2);rail.rotation.x=-Math.atan2(ROOF,v0-v1);g.add(rail);
+      scene.add(g);H.stairs=g;
+      const A=W(u0,v1),B=W(u1,v0),axis=Math.abs(sn)>.5?'x':'z',dir=axis==='z'?-Math.sign(cs):-Math.sign(sn);
+      H.ramp=world.addRamp({x0:Math.min(A.x,B.x),x1:Math.max(A.x,B.x),z0:Math.min(A.z,B.z),z1:Math.max(A.z,B.z),base:Y,rise:ROOF,axis,dir,color:'none',tag:'heli-stairs'});world._grid=null;}
+    H.M=gcaPolice.heliMesh(false);scene.add(H.M.g);park();
+    return true;}
+  function park(){const h=H.home;if(!h)return;H.x=h.x;H.y=h.y;H.z=h.z;H.yaw=h.yaw;H.vx=H.vy=H.vz=0;H.pitch=H.roll=H.yawRate=0;H.rotor=0;H.ground=true;H.wreckT=0;H.awayT=0;
+    if(H.M){H.M.g.visible=true;H.M.g.traverse(o=>{if(o.isMesh&&o.userData.burnt){o.material=o.userData.burnt;o.userData.burnt=null;}});}place();}
+  function place(){if(!H.M)return;H.M.g.position.set(H.x,H.y+SKID,H.z);H.M.g.rotation.set(H.pitch,H.yaw,H.roll,'YXZ');}
+  // ---------- getting in and out ----------
+  function interaction(){
+    if(H.flying)return {label:H.ground?'Get out of the helicopter':'Jump out of the helicopter',run:()=>exit(false)};
+    if(!H.M||H.wreckT>0||vehicles.driving||health.dead)return null;
+    const d=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z);if(d>4.2||Math.abs(ctrl.pos.y-H.y)>2.2)return null;
+    return {label:H.home&&Math.hypot(H.x-H.home.x,H.z-H.home.z)<2?'Steal the police helicopter':'Fly the helicopter',run:enter};}
+  function enter(){
+    if(H.flying||H.wreckT>0||!H.M)return;
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}
+    H.flying=true;H.ground=true;H.camDist=rig.distTarget;
+    if(H.home&&Math.hypot(H.x-H.home.x,H.z-H.home.z)<2&&Math.abs(H.y-H.home.y)<1)try{gcaPolice.crime('stealHeli',{x:H.x,y:H.y,z:H.z});}catch(e){console.warn('GCA heli crime:',e);}
+    hud.toast(H.told?'🚁 Rotor spinning up…':input.device==='gamepad'?'🚁 Rotor spinning up. A or RT climbs, B or LT sinks, the left stick flies, X is full speed, the talk button gets out.':'🚁 Rotor spinning up. Space climbs, C sinks, WASD flies, Shift is full speed, E gets out.',H.told?1.2:7);H.told=true;}
+  function exit(quiet){
+    if(!H.flying)return;H.flying=false;rig.distTarget=H.camDist??rig.distTarget;
+    const s=Math.sin(H.yaw+Math.PI/2),c=Math.cos(H.yaw+Math.PI/2);
+    const x=H.x+s*2.6,z=H.z+c*2.6,g=world.surfaceAt(x,z,H.y+2).h;
+    ctrl.reset({x,y:(H.ground&&Number.isFinite(g)&&g>H.y-1.5?g:H.y)+.05,z},H.yaw);ctrl.vel.x=H.vx;ctrl.vel.z=H.vz;
+    if(hero.root)hero.root.visible=true;
+    if(!quiet)hud.toast(H.ground?'Out of the helicopter':'You jumped!',1);}
+  // ---------- flying (one fixed step, in place of walking) ----------
+  function step(wx,wz,f,e,dt){
+    H.rotor=Math.min(1,H.rotor+dt/2.2);
+    const pad=input.device==='gamepad';
+    let up=(f.jumpHeld?1:0)-(f.descendHeld?1:0)+(pad?cl(f.carGas||0,-1,1):0);up=cl(up,-1,1);
+    const fast=f.sprint||f.carBoost?1.45:1,lift=H.rotor>=1;
+    if(!lift)up=Math.min(0,up);
+    const mag=Math.min(1,Math.hypot(wx,wz));let tx=0,tz=0;
+    if(mag>.06&&lift&&!(H.ground&&up<=0)){const n=Math.hypot(wx,wz);tx=wx/n*28*fast*mag;tz=wz/n*28*fast*mag;}
+    // momentum: the speed changes by at most this much a second
+    const acc=(H.ground?14:8)*fast;let dx=tx-H.vx,dz=tz-H.vz;const dm=Math.hypot(dx,dz),lim=acc*dt;if(dm>lim){dx*=lim/dm;dz*=lim/dm;}
+    H.vx+=dx;H.vz+=dz;const ax=dx/dt,az=dz/dt;
+    H.vy+=(up*(up>0?8:7)*(fast>1?1.25:1)-H.vy)*Math.min(1,2.5*dt);
+    if(!lift&&!H.ground)H.vy-=9.8*dt*(1-H.rotor);
+    let nx=H.x+H.vx*dt,ny=H.y+H.vy*dt,nz=H.z+H.vz*dt;
+    // walls: the body (about 1.8 m round, skids to the rotor mast) can't pass through a building's side
+    const hs=Math.hypot(H.vx,H.vz);
+    for(const b of world.near(nx,nz)){if(b.max[1]<=ny+.35||b.min[1]>=ny+2.6)continue;if(b.tag==='police'&&b.max[1]<=H.y+.4)continue;
+      const px=cl(nx,b.min[0],b.max[0]),pz=cl(nz,b.min[2],b.max[2]);let ddx=nx-px,ddz=nz-pz,d=Math.hypot(ddx,ddz);if(d>=1.8)continue;
+      if(d<1e-4){ddx=-H.vx;ddz=-H.vz;d=Math.hypot(ddx,ddz)||1;}
+      if(hs>15){crash('Smashed into a building');return;}
+      nx+=ddx/d*(1.8-Math.min(d,1.8));nz+=ddz/d*(1.8-Math.min(d,1.8));const nd=(H.vx*ddx+H.vz*ddz)/d;if(nd<0){H.vx-=nd*ddx/d*1.3;H.vz-=nd*ddz/d*1.3;}}
+    // the ground, a roof or a road under the skids
+    const g=world.surfaceAt(nx,nz,ny+1.2).h;
+    if(Number.isFinite(g)&&ny<=g){
+      if(H.vy<-11||(!H.ground&&hs>20&&g>ny-1.2&&H.vy<-4)){crash('Came down too hard');return;}
+      ny=g;if(H.vy<0)H.vy=0;if(!H.ground){H.ground=true;H.vx*=.4;H.vz*=.4;try{rig.kick&&rig.kick(.3);}catch(_){}}
+      if(up<=0){H.vx*=Math.max(0,1-6*dt);H.vz*=Math.max(0,1-6*dt);}}
+    else if(ny>(Number.isFinite(g)?g:-1e9)+.15)H.ground=false;
+    if(!Number.isFinite(g)&&ny<-40){crash('Lost in the sea');return;}
+    ny=Math.min(ny,260);
+    // the nose turns into the way you're going; it tilts into what it's doing
+    const yaw0=H.yaw;if(hs>3.5){H.yaw=wrap(H.yaw+wrap(Math.atan2(H.vx,H.vz)-H.yaw)*Math.min(1,(1.2+hs*.05)*dt));}
+    else if(mag>.06&&!H.ground&&lift){H.yaw=wrap(H.yaw+wrap(Math.atan2(wx,wz)-H.yaw)*Math.min(1,1.6*dt));}
+    H.yawRate+=(wrap(H.yaw-yaw0)/dt-H.yawRate)*Math.min(1,6*dt);
+    const fx=Math.sin(H.yaw),fz=Math.cos(H.yaw),aF=ax*fx+az*fz,aS=ax*fz-az*fx,vF=H.vx*fx+H.vz*fz;
+    const tp=H.ground?0:cl(vF*.008+aF*.03,-.4,.4),tr=H.ground?0:cl(-aS*.03-H.yawRate*hs*.012,-.5,.5);
+    H.pitch+=(tp-H.pitch)*Math.min(1,4*dt);H.roll+=(tr-H.roll)*Math.min(1,4*dt);
+    H.x=nx;H.y=ny;H.z=nz;place();
+    ctrl.pos.x=H.x;ctrl.pos.y=H.y+.6;ctrl.pos.z=H.z;ctrl.vel.x=H.vx;ctrl.vel.y=H.vy;ctrl.vel.z=H.vz;ctrl.facing=H.yaw;ctrl.grounded=true;ctrl.airTime=0;
+  }
+  function crash(why){
+    const at=new THREE.Vector3(H.x,H.y+1.2,H.z);
+    try{gcaGun.explode(at,5);}catch(_){}try{streetSound.play('6288',.8,'blast',.3);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,7,220);}catch(_){}
+    const wasIn=H.flying;if(wasIn){exit(true);try{hurt(70);}catch(_){}}
+    H.wreckT=60;H.vx=H.vz=H.vy=0;H.rotor=0;
+    if(H.M)H.M.g.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.burnt){o.userData.burnt=o.material;o.material=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:1});}});
+    hud.toast('💥 '+why+'!',2);}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    const L=window.gcaJail&&gcaJail.lot;
+    if(L&&L!==H.lotRef){try{build();}catch(e){console.warn('GCA helicopter:',e);H.lotRef=L;}}
+    if(!H.M)return;
+    if(H.flying){
+      if(health.dead||vehicles.driving){exit(true);}
+      else{if(hero.root)hero.root.visible=false;rig.distTarget=13+Math.min(6,Math.hypot(H.vx,H.vz)*.15);
+        const sp=Math.hypot(H.vx,H.vz);if(sp>8)rig.yaw+=wrap(H.yaw-rig.yaw)*(1-Math.exp(-1.1*dt));}}
+    else if(!H.ground&&H.wreckT<=0){   // left in the air (you jumped): it drops
+      H.vy-=12*dt;H.y+=H.vy*dt;H.rotor=Math.max(0,H.rotor-dt*.3);const g=world.surfaceAt(H.x,H.z,H.y+1.2).h;
+      if(Number.isFinite(g)&&H.y<=g){H.y=g;if(H.vy<-9)crash('The helicopter crashed');else{H.ground=true;H.vy=0;}}place();}
+    else if(H.rotor>0)H.rotor=Math.max(0,H.rotor-dt*.25);
+    // rotor
+    H.M.rotor.rotation.y+=H.rotor*dt*32;H.M.tail.rotation.x+=H.rotor*dt*45;
+    if(H.M.red){const lit=H.rotor>.2,ph=Math.floor(performance.now()/350)%2;H.M.red.material.color.setHex(lit&&ph===0?0xff2222:0x550000);H.M.blue.material.color.setHex(lit&&ph===1?0x2a55ff:0x000a55);}
+    // a wreck, or one left far from you, goes home after a while
+    const home=H.home;if(!H.flying&&home){
+      if(H.wreckT>0){H.wreckT-=dt;if(H.wreckT<=0&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>40)park();else if(H.wreckT<=0)H.wreckT=5;}
+      else if(Math.hypot(H.x-home.x,H.z-home.z)>2||Math.abs(H.y-home.y)>1){const far=Math.hypot(ctrl.pos.x-H.x,ctrl.pos.z-H.z)>120&&Math.hypot(ctrl.pos.x-home.x,ctrl.pos.z-home.z)>60;
+        H.awayT=far?H.awayT+dt:0;if(H.awayT>60)park();}}
+  }
+  return {tick,step,interaction,enter,exit,crash,H,get flying(){return H.flying;},get home(){return H.home;},bail(){exit(true);}};
+})();
+window.gcaChopper=gcaChopper;
+
 // ===================== v1.0.66: swimming =====================
 // (owner: "swimming in water need to be a thing"): deep water isn't a wall any more. Walk, fall or bail into water deeper than
 // about chest height and you swim: you float with your head out, the left stick (WASD) swims (Shift / run swims faster), and you
@@ -50412,6 +50562,7 @@ const gcaMap=(()=>{
   function places(){
     const out=[],add=p=>{if(p)out.push(p);},q=f=>{try{return f();}catch(_){return null;}};
     const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
+    const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
@@ -51629,6 +51780,7 @@ function renderFrame(dt) {
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
+  try{gcaChopper.tick(dt);}catch(e){console.warn('GCA helicopter:',e);}   // v1.0.71
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
