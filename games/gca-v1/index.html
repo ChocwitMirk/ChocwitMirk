@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.71</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.72</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33477,7 +33477,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.71';   // v1.0.71: the police helicopter, strip club east, dev window on mobile (was 1.0.70: town map rearranged, driving and skate physics)
+const VERSION = '1.0.72';   // v1.0.72: planes at the airport (was 1.0.71: the police helicopter, strip club east, dev window on mobile)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41490,6 +41490,7 @@ function regrowPlants() {
 function interaction() {
   { const jl = gcaJail.inside ? gcaJail.interaction() : null; if (jl) return jl; if (gcaJail.inside) return null; }   // v1.0.33: jail
   { const hc = window.gcaChopper && gcaChopper.interaction(); if (hc) return hc; if (window.gcaChopper && gcaChopper.flying) return null; }   // v1.0.71: the police helicopter
+  { const pl = window.gcaPlanes && gcaPlanes.interaction(); if (pl) return pl; if (window.gcaPlanes && gcaPlanes.flying) return null; }   // v1.0.72: planes
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
@@ -42923,6 +42924,12 @@ function frameBody(now) {
     }
     if (gcaIsland.riding) {   // v1.0.44: jet ski or surfboard
       try { gcaIsland.rideStep(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA ride:', er); gcaIsland.stop(); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
+    if (window.gcaPlanes && gcaPlanes.flying) {   // v1.0.72: flying a plane
+      try { gcaPlanes.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA plane:', er); gcaPlanes.bail(); }
       acc -= SIM_DT; steps++; simTicks++;
       if (steps > 8) { acc = 0; break; }
       continue;
@@ -44786,7 +44793,7 @@ const gcaPolice=(()=>{
     assault:{min:1,heat:1,say:'Assault',fine:150}, kill:{min:2,heat:3,say:'Murder'}, shots:{min:1,heat:1,say:'Shots fired',fine:100},
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
-    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150}, stealHeli:{min:3,heat:10,say:'Stole the police helicopter'},
+    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150}, stealHeli:{min:3,heat:10,say:'Stole the police helicopter'}, stealPlane:{min:2,heat:4,say:'Stole a plane'},
     resist:{min:2,heat:1.5,say:'Resisting arrest'}, fishing:{min:1,heat:.5,say:'Fishing without a license',fine:150}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
   };
   const HEAT=[0,.5,4,10,20,34,55];
@@ -50362,6 +50369,168 @@ const gcaChopper=(()=>{
 })();
 window.gcaChopper=gcaChopper;
 
+// ===================== v1.0.72: planes at the airport =====================
+// (owner, asked if they want planes at the airport: "Yes"): a runway north of the hangars and two planes parked at its south end,
+// the Skylark (a high-wing prop plane, forgiving) and the Dart (a small jet, fast, needs more runway). Walk up, E steals one
+// (2 stars). Arcade flying: Space / A / RT opens the throttle, C / B / LT closes it (and brakes on the ground); the stick or WASD
+// steers on the ground, and in the air left / right banks you into a turn while forward / back pushes the nose down / pulls it up.
+// Get up to speed down the runway and pull back to lift off. Slower than its stall speed a plane sinks and drops its nose. Land
+// gently (wings level, nose not down, not falling fast) on any flat ground; E gets out once you've stopped, or bails out in the air.
+// Hitting a building, the water or the ground too hard wrecks it; a wreck (or one left far away) is back at the airport later.
+const gcaPlanes=(()=>{
+  const RUNWAY={x:1790,z0:-868,z1:-640,w:22};
+  const TYPES={
+    skylark:{name:'Skylark',thrust:10,vmax:58,stall:19,rotate:23,turn:1,color:0xf8f9fa,trim:0xd6336c,len:8.4,span:11},
+    dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.8,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4}};
+  const P={list:[],cur:null,built:false,hud:null,camDist:null,told:{}};
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{}));
+  const box=(g,w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=true;g.add(me);return me;};
+  // ---------- the models (made from simple shapes; nose toward +z, wheels on y 0) ----------
+  function skylarkMesh(T){
+    const g=new THREE.Group(),w=M(T.color),r=M(T.trim),dark=M(0x212529),glass=M(0x74c0fc,{roughness:.1,metalness:.5,transparent:true,opacity:.8});
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.62,.42,6.6,14).rotateX(Math.PI/2),w);body.position.set(0,1.45,.2);body.castShadow=true;g.add(body);
+    const tailCone=new THREE.Mesh(new THREE.CylinderGeometry(.42,.12,2.4,12).rotateX(Math.PI/2),w);tailCone.position.set(0,1.6,-4.2);g.add(tailCone);
+    const nose=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),r);nose.scale.set(1,1,.8);nose.position.set(0,1.45,3.5);g.add(nose);
+    box(g,1.15,.55,1.6,glass,0,2.05,1.6);                                    // cabin windows
+    box(g,T.span,.14,1.55,w,0,2.45,1.1);for(const s of [-1,1])box(g,1.4,.15,1.56,r,s*(T.span/2-.7),2.46,1.1);   // the high wing, red tips
+    for(const s of [-1,1]){const st=box(g,.08,1.2,.08,dark,s*1.6,1.9,1.1);st.rotation.z=s*.6;}            // struts
+    box(g,3.4,.1,1,w,0,1.65,-5);box(g,.1,1.5,1.1,r,0,2.35,-5.1);              // tailplane and fin
+    box(g,.08,.5,6,r,.63,1.3,.2);box(g,.08,.5,6,r,-.63,1.3,.2);               // stripes
+    for(const [x,z] of [[-1.1,1.6],[1.1,1.6],[0,-4.4]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,14).rotateZ(Math.PI/2),dark);wh.position.set(x,.32,z);g.add(wh);
+      box(g,.08,.9,.08,dark,x,.75,z);}
+    const prop=new THREE.Group();prop.position.set(0,1.45,4.05);g.add(prop);box(prop,.18,2.3,.06,dark,0,0,0);box(prop,.18,2.3,.06,dark,0,0,0).rotation.z=Math.PI/2;
+    return {g,prop};}
+  function dartMesh(T){
+    const g=new THREE.Group(),w=M(T.color,{metalness:.45,roughness:.35}),r=M(T.trim),dark=M(0x212529),glass=M(0x1c3d5a,{roughness:.05,metalness:.7,transparent:true,opacity:.85});
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.6,.55,8,16).rotateX(Math.PI/2),w);body.position.set(0,1.5,0);body.castShadow=true;g.add(body);
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(.6,2.4,16).rotateX(Math.PI/2),w);nose.position.set(0,1.5,5.2);g.add(nose);
+    const can=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),glass);can.scale.set(.8,.7,2.2);can.position.set(0,2,2.6);g.add(can);
+    for(const s of [-1,1]){const wing=box(g,T.span/2,.12,2.6,w,s*T.span/4,1.25,-.3);wing.rotation.y=s*.35;const tip=box(g,.6,.13,1.2,r,s*(T.span/2-.3),1.26,-1.6);tip.rotation.y=s*.35;
+      const hs=box(g,1.8,.08,1.1,w,s*1.1,1.7,-3.7);hs.rotation.y=s*.4;}
+    const fin=box(g,.1,1.8,1.8,r,0,2.6,-3.4);fin.rotation.x=-.35;
+    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.6,14).rotateX(Math.PI/2),dark);ex.position.set(0,1.5,-4.2);g.add(ex);
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(.36,14),new THREE.MeshBasicMaterial({color:0xff922b,transparent:true,opacity:0}));glow.position.set(0,1.5,-4.52);glow.rotation.y=Math.PI;g.add(glow);
+    box(g,.08,.4,7,r,.6,1.4,0);box(g,.08,.4,7,r,-.6,1.4,0);
+    for(const [x,z] of [[-1.3,-.6],[1.3,-.6],[0,3.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,12).rotateZ(Math.PI/2),dark);wh.position.set(x,.28,z);g.add(wh);box(g,.08,.9,.08,dark,x,.75,z);}
+    return {g,glow};}
+  // ---------- the runway ----------
+  function runway(g){const Y=world.terrainHeight(RUNWAY.x,(RUNWAY.z0+RUNWAY.z1)/2),L=RUNWAY.z1-RUNWAY.z0;
+    const cv=document.createElement('canvas');cv.width=64;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#343a40';c.fillRect(0,0,64,512);c.fillStyle='#f1f3f5';
+    for(let y=40;y<472;y+=40)c.fillRect(30,y,4,20);for(let x=6;x<58;x+=8){c.fillRect(x,6,4,22);c.fillRect(x,484,4,22);}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(RUNWAY.w,L),new THREE.MeshStandardMaterial({map:t,roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set(RUNWAY.x,Y+.04,(RUNWAY.z0+RUNWAY.z1)/2);m.receiveShadow=true;g.add(m);
+    for(let z=RUNWAY.z0;z<=RUNWAY.z1;z+=19)for(const s of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:z===RUNWAY.z0||z>RUNWAY.z1-19?0xff6b6b:0x8ce99a}));l.position.set(RUNWAY.x+s*(RUNWAY.w/2+.4),Y+.25,z);g.add(l);}}
+  function build(){
+    const g=new THREE.Group();g.name='GCA airport planes';scene.add(g);P.g=g;runway(g);
+    const spots=[['skylark',RUNWAY.x-20,RUNWAY.z1+8],['dart',RUNWAY.x+20,RUNWAY.z1+8]];
+    for(const [k,x,z] of spots){const T=TYPES[k],mm=k==='dart'?dartMesh(T):skylarkMesh(T);scene.add(mm.g);
+      const p={k,T,M:mm,home:{x,z,yaw:Math.PI},x,z,y:0,yaw:Math.PI,pitch:0,roll:0,speed:0,vy:0,thr:0,ground:true,wreckT:0,awayT:0,flying:false};park(p);P.list.push(p);}
+    P.built=true;}
+  function groundAt(x,z,y){const s=world.surfaceAt(x,z,y+1.5);return s;}
+  function park(p){p.x=p.home.x;p.z=p.home.z;p.yaw=p.home.yaw;p.y=world.terrainHeight(p.x,p.z);p.pitch=p.roll=p.speed=p.vy=p.thr=0;p.ground=true;p.wreckT=0;p.awayT=0;
+    p.M.g.visible=true;p.M.g.traverse(o=>{if(o.isMesh&&o.userData.burnt){o.material=o.userData.burnt;o.userData.burnt=null;}});place(p);}
+  function place(p){p.M.g.position.set(p.x,p.y,p.z);p.M.g.rotation.set(-p.pitch,p.yaw,p.roll,'YXZ');}
+  // ---------- in and out ----------
+  function interaction(){
+    const c=P.cur;if(c)return c.ground&&c.speed<3?{label:'Get out of the '+c.T.name,run:()=>exit(false)}:{label:'Bail out',run:()=>exit(false)};
+    if(!P.built||vehicles.driving||health.dead||(window.gcaChopper&&gcaChopper.flying))return null;
+    for(const p of P.list){if(p.wreckT>0||!p.ground)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
+      return {label:(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3?'Steal the ':'Fly the ')+p.T.name+(p.k==='dart'?' jet':' plane'),run:()=>enter(p)};}
+    return null;}
+  function enter(p){
+    if(P.cur||p.wreckT>0)return;
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}
+    P.cur=p;p.flying=true;P.camDist=rig.distTarget;
+    if(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3)try{gcaPolice.crime('stealPlane',{x:p.x,y:p.y,z:p.z});}catch(e){console.warn('GCA plane crime:',e);}
+    const pad=input.device==='gamepad';
+    if(!P.told[p.k]){P.told[p.k]=1;hud.toast('✈ '+p.T.name+': '+(pad?'RT or A throttle up, LT or B down / brake, left stick steers; in the air left / right banks, up / down pitches. Get to speed down the runway, then pull back.':'Space throttle up, C down / brake, A / D steer; in the air A / D bank, W nose down, S pull up. Get to speed down the runway, then pull back (S).'),8);}
+    else hud.toast('✈ '+p.T.name,1);}
+  function exit(quiet){
+    const p=P.cur;if(!p)return;P.cur=null;p.flying=false;rig.distTarget=P.camDist??rig.distTarget;
+    const s=Math.sin(p.yaw+Math.PI/2),c=Math.cos(p.yaw+Math.PI/2),x=p.x+s*3,z=p.z+c*3;
+    const g=world.surfaceAt(x,z,p.y+2).h;ctrl.reset({x,y:(p.ground&&Number.isFinite(g)?g:p.y)+.05,z},p.yaw);
+    if(!p.ground){const v=fwd(p);ctrl.vel.x=v.x*p.speed*.3;ctrl.vel.z=v.z*p.speed*.3;}
+    if(hero.root)hero.root.visible=true;if(P.hud)P.hud.hidden=true;
+    if(!quiet)hud.toast(p.ground?'Out of the '+p.T.name:'You bailed out!',1.2);}
+  const fwd=p=>({x:Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:Math.cos(p.yaw)*Math.cos(p.pitch)});
+  // ---------- the flight model (one fixed step) ----------
+  function sim(p,f,dt,driven){
+    const T=p.T,pad=input.device==='gamepad';
+    let thrIn=driven?((f.jumpHeld?1:0)-(f.descendHeld?1:0)+(pad?cl(f.carGas||0,-1,1):0)):-1;
+    p.thr=cl(p.thr+cl(thrIn,-1,1)*.6*dt,0,1);
+    const sx=driven?cl(f.moveX||0,-1,1):0,sy=driven?cl(f.moveY||0,-1,1):0;
+    const k=T.thrust/(T.vmax*T.vmax);
+    let a=p.thr*T.thrust*(f.carBoost||f.sprint?1.25:1)-k*p.speed*p.speed-9.8*Math.sin(p.pitch)*(p.pitch>0?1.5:1);   // climbing costs speed
+    if(p.ground){a-=p.speed>.1?.4:0;if(thrIn<0&&p.speed>0)a-=6;}
+    p.speed=Math.max(0,p.speed+a*dt);
+    if(p.ground){
+      p.roll+=(0-p.roll)*Math.min(1,6*dt);
+      const yr=-sx*.9*Math.min(1,p.speed/6)*(p.speed>T.rotate?.35:1);p.yaw=wrap(p.yaw+yr*dt);
+      if(p.speed>T.rotate*.9&&sy<-.2)p.pitch=Math.min(.25,p.pitch+(-sy)*.5*dt);else p.pitch+=(0-p.pitch)*Math.min(1,4*dt);
+      if(p.pitch>.06&&p.speed>T.rotate){p.ground=false;p.vy=p.speed*Math.sin(p.pitch);}
+    }else{
+      p.roll+=(sx*1.05-p.roll)*Math.min(1,2.4*dt);
+      const lift=cl((p.speed-T.stall*.7)/(T.stall*.3),0,1);
+      p.pitch=cl(p.pitch+(-sy)*.85*T.turn*lift*dt,-.85,.6);
+      if(Math.abs(sy)<.15&&p.speed>=T.stall)p.pitch+=(0-p.pitch)*Math.min(1,.35*dt);   // hands off: it eases back toward level flight
+      if(p.speed<T.stall){p.pitch+=(-.25-p.pitch)*Math.min(1,(T.stall-p.speed)/T.stall*2.5*dt);}   // stalling: the nose drops
+      p.yaw=wrap(p.yaw-9.8*Math.tan(p.roll)/Math.max(p.speed,14)*T.turn*dt);
+      p.pitch-=Math.abs(Math.sin(p.roll))*.12*dt*(1-lift*.5);   // a steep bank loses a little height
+    }
+    const v=fwd(p),sink=p.ground?0:Math.max(0,T.stall-p.speed)*.9;
+    let nx=p.x+v.x*p.speed*dt,nz=p.z+v.z*p.speed*dt,ny=p.y+(p.ground?0:v.y*p.speed-sink)*dt;
+    p.vy=p.ground?0:v.y*p.speed-sink;
+    // buildings: the nose and the body
+    for(const q of [[nx,nz],[nx+v.x*T.len*.45,nz+v.z*T.len*.45]])for(const b of world.near(q[0],q[1])){
+      if(q[0]<b.min[0]||q[0]>b.max[0]||q[1]<b.min[2]||q[1]>b.max[2]||b.max[1]<=ny+.6||b.min[1]>=ny+2.2)continue;
+      if(p.speed>9){crash(p,'Flew into a building');return false;}p.speed=0;nx=p.x;nz=p.z;}
+    const wl=world.waterLevel||0,th=world.terrainHeight(nx,nz),s=groundAt(nx,nz,ny),gh=Number.isFinite(s.h)?s.h:-1e9;
+    if((!Number.isFinite(th)||th<wl-.2)&&ny<=wl+.3&&!(gh>wl)){crash(p,'Ditched in the water');return false;}
+    if(p.ground){if(Number.isFinite(s.h)&&Math.abs(s.h-p.y)<1.2)ny=s.h;else if(Number.isFinite(s.h)&&s.h<p.y-1.2){p.ground=false;}else if(Number.isFinite(s.h)&&s.h>p.y+1.2){if(p.speed>9){crash(p,'Hit something');return false;}p.speed=0;nx=p.x;nz=p.z;}}
+    else if(ny<=gh){
+      if(p.vy<-8.5||Math.abs(p.roll)>.6||p.pitch<-.35||p.speed>T.vmax*.85){crash(p,'Came down too hard');return false;}
+      ny=gh;p.ground=true;p.vy=0;try{rig.kick&&rig.kick(.25);}catch(_){}if(driven)hud.toast('Touchdown!',.8);}
+    p.x=nx;p.y=Math.min(ny,420);p.z=nz;place(p);
+    return true;}
+  function step(wx,wz,f,e,dt){
+    const p=P.cur;if(!p)return;
+    if(!sim(p,f,dt,true))return;
+    ctrl.pos.x=p.x;ctrl.pos.y=p.y+.8;ctrl.pos.z=p.z;const v=fwd(p);ctrl.vel.x=v.x*p.speed;ctrl.vel.y=p.vy;ctrl.vel.z=v.z*p.speed;ctrl.facing=p.yaw;ctrl.grounded=true;ctrl.airTime=0;}
+  function crash(p,why){
+    const at=new THREE.Vector3(p.x,p.y+1.2,p.z);
+    try{gcaGun.explode(at,6);}catch(_){}try{streetSound.play('6288',.9,'blast',.3);}catch(_){}try{window.gcaCars&&gcaCars.blastAt(at,8,260);}catch(_){}
+    if(P.cur===p){exit(true);try{hurt(80);}catch(_){}}
+    p.wreckT=60;p.speed=0;p.vy=0;p.thr=0;p.ground=true;p.flying=false;
+    {const g=world.surfaceAt(p.x,p.z,p.y+2).h;if(Number.isFinite(g)&&g<p.y)p.y=g;}p.pitch=-.15;p.roll=.4;place(p);
+    p.M.g.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.burnt){o.userData.burnt=o.material;o.material=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:1});}});
+    hud.toast('💥 '+why+'!',2);}
+  function hudUpdate(p){
+    if(!P.hud){const d=P.hud=document.createElement('div');d.id='gca-plane-hud';d.style.cssText='position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:6px 14px;border-radius:10px;background:rgba(10,14,20,.65);color:#e9ecef;font:600 14px system-ui,sans-serif;z-index:40;pointer-events:none;white-space:nowrap';document.body.appendChild(d);}
+    const alt=Math.max(0,p.y-(world.waterLevel||0));P.hud.hidden=false;
+    P.hud.textContent=`${p.T.name} · throttle ${Math.round(p.thr*100)}% · ${Math.round(p.speed*3.6)} km/h · ${Math.round(alt)} m${!p.ground&&p.speed<p.T.stall?' · STALL':''}`;
+    P.hud.style.color=!p.ground&&p.speed<p.T.stall?'#ff8787':'#e9ecef';}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island')return;
+    if(!P.built){try{build();}catch(e){console.warn('GCA planes:',e);P.built=true;}return;}
+    const c=P.cur;
+    if(c){if(health.dead||vehicles.driving)exit(true);else{if(hero.root)hero.root.visible=false;hudUpdate(c);
+      rig.distTarget=15+Math.min(8,c.speed*.08);rig.yaw+=wrap(c.yaw-rig.yaw)*(1-Math.exp(-2.4*dt));}}
+    for(const p of P.list){
+      if(p.M.prop)p.M.prop.rotation.z+=(p.flying||p.thr>0?6+p.thr*50:0)*dt;
+      if(p.M.glow)p.M.glow.material.opacity=p.flying?.25+p.thr*.6:0;
+      if(p!==c&&!p.ground&&p.wreckT<=0){sim(p,{},Math.min(dt,.05),false);}   // left in the air: it glides down
+      if(p===c)continue;
+      if(p.wreckT>0){p.wreckT-=dt;if(p.wreckT<=0){if(Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>60)park(p);else p.wreckT=5;}}
+      else if(p.ground&&Math.hypot(p.x-p.home.x,p.z-p.home.z)>3){const far=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z)>150&&Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>80;
+        p.awayT=far?p.awayT+dt:0;if(p.awayT>60)park(p);}}
+  }
+  return {tick,step,interaction,enter,exit,P,RUNWAY,get flying(){return !!P.cur;},bail(){exit(true);},
+    spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
+})();
+window.gcaPlanes=gcaPlanes;
+
 // ===================== v1.0.66: swimming =====================
 // (owner: "swimming in water need to be a thing"): deep water isn't a wall any more. Walk, fall or bail into water deeper than
 // about chest height and you swim: you float with your head out, the left stick (WASD) swims (Shift / run swims faster), and you
@@ -50563,6 +50732,7 @@ const gcaMap=(()=>{
     const out=[],add=p=>{if(p)out.push(p);},q=f=>{try{return f();}catch(_){return null;}};
     const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
     const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
+    for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
@@ -51781,6 +51951,7 @@ function renderFrame(dt) {
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
   try{gcaChopper.tick(dt);}catch(e){console.warn('GCA helicopter:',e);}   // v1.0.71
+  try{gcaPlanes.tick(dt);}catch(e){console.warn('GCA planes:',e);}   // v1.0.72
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
