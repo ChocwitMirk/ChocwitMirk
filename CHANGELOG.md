@@ -1,3 +1,19 @@
+## 2026-12-10 01:10 ET · Claude · GCA V1 v1.0.68: the crane pickup glitch, deadly drops, officers in every police car
+
+- **The crane pickup:** a blue pickup truck is parked inside the junkyard gate. Get in, line its back up with the big crane, and reverse hard into the crane's tower (about 18 km/h or faster). There's no button for it. The screen tears and flickers, the crane crunches down, and it ends up jammed in the truck bed: a small crane with a leg sticking out through the tailgate that twitches now and then, like a glitch that never got fixed. Drive it anywhere. Stop, then press C (D-pad down on a controller) to work the crane from the driver's seat with the same controls as the big one (swing, trolley, magnet). Press C, D-pad down or E to drive again. Whatever's on the magnet hangs off it while you drive, including cars with people in them. If the pickup is wrecked, the crane is back in the yard, and a new pickup shows up at the gate a minute later.
+- **Dropping cars on things:** a car or wreck dropped from the crane checks what it lands on.
+  - A police car blows up, and so does the car you dropped on it.
+  - Any other car takes a big hit.
+  - A person or a police officer underneath bursts into a bloody mess: a spray of blood, red pools, and chunks in the colour of their clothes that bounce and settle, then fade after about 40 seconds.
+  - You get the blame, so expect stars.
+  - Kids aren't part of the street crowd, so they can never be hit.
+- **Officers in every police car:** every police car (patrolling, parked or chasing) now has an officer at the wheel until they get out. Take one and you drag the officer out like any carjacking, and they come after you. That's assaulting an officer, so you get stars.
+- Tested headless with these website files served locally.
+  - Reversing the pickup into the crane tower moved the crane onto the truck, and C switched to crane controls. Screenshots show the glitch flash and the crane in the bed.
+  - The truck crane grabbed a sedan and dropped it on a police cruiser, and both cars blew up.
+  - A car dropped on a person walking in the street killed and splattered them.
+- Not tested: pulling an officer out of a police car, and how the glitch looks at a normal frame rate.
+- Rollback revision: `e7e42db`
 ## 2026-12-10 00:10 ET · Claude · GCA V1 v1.0.67: wheels on the cars that had none
 
 - **The bare sedans:** one of the city's sedan models (14 of the parked cars) came with empty wheel arches and no wheels, so it looked like it was hovering on the road. Those cars now get four wheels, each a dark tyre with a grey hub, sized to the car and standing on the ground. Every other model already had wheels, including one whose wheels are part of the body, and those are left alone.
