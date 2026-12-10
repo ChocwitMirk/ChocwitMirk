@@ -1,3 +1,17 @@
+## GCA V1 v1.0.71: steal the police helicopter
+
+- The police station has a helipad on its roof with the police helicopter parked on it, and yellow-railed stairs up the side. Walk up and press E to steal it, which gets you a 3-star wanted level.
+- Flying: the rotor spins up first. Space, A or RT climbs. C, B or LT sinks. WASD or the left stick flies toward where the camera faces, and the nose swings round into the direction you're going. Shift or X is full speed (about 145 km/h; normal is about 100). The helicopter has weight, so it builds and loses speed over a second or two and tilts into its moves. It lands on any road or roof, and E gets you out (if you're high up, you jump).
+- Fly into a building fast or drop out of the sky and it blows up. A wreck, or a helicopter you leave far away, is back on the roof a minute later. It's on the town map as "Police helicopter (roof)".
+- The strip club moved east (owner: "yes it should be east"). It swapped blocks with one on the east side of downtown toward the factory.
+- The station now waits for the city's roads to load before it is built, so it no longer appears at the old spot for a few seconds first.
+- On a phone or tablet, the settings screen has a small Code box. Type "developer" in it to open the developer window, since there's no keyboard to type it on.
+
+Tested: headless. The helicopter is on the roof and the stairs climb to the roof height. Stealing it, spinning up, climbing to 68 m, flying, stopping, descending, landing on the street, getting out and a crash into a building all work. The strip club's new spot shows on the town map. The Code box shows on a phone-sized touch screen and opens the developer window.
+Not tested: flying by hand with a controller or keyboard.
+
+Rollback revision: `79af304`
+
 ## 2026-12-10 07:59 ET · Claude · Looting Legends v0.7.220: earn your outfit add-ons
 
 - **Add-ons are earned:** ask the Oracle about add-ons and hunt what she names, one hunt at a time per class. Everyone starts with none earned.
