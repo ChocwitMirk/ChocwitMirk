@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.66</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.67</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33458,7 +33458,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.66';   // v1.0.66: swimming (was 1.0.65: Foster Park whale and skatepark)
+const VERSION = '1.0.67';   // v1.0.67: wheels on the bare sedans (was 1.0.66: swimming)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -50085,6 +50085,44 @@ const gcaSwim=(()=>{
 })();
 window.gcaSwim=gcaSwim;
 
+// ===================== v1.0.67: wheels for the cars that had none =====================
+// (owner: "some of hte cars dont have wheels"): one of the city pack's sedan bodies (#20, 14 of the parked cars) came with empty wheel
+// arches, so it floated on the road. Those cars get four wheels: a dark tyre with a grey hub at each corner,
+// sized to the body and standing on the ground under it.
+const gcaWheels=(()=>{
+  const W={done:new WeakSet(),added:0,mats:null};
+  const BARE=/citypack-vehicles#20$/;   // the pack bodies with empty wheel arches (#33 looks bare by name but its wheels are baked in)
+  const isWheel=o=>/wheel|tire|tyre|rim/i.test((o.name||'')+' '+((o.material&&o.material.name)||''));
+  function mats(){return W.mats||(W.mats={tyre:new THREE.MeshStandardMaterial({color:0x1b1c1f,roughness:.9,name:'gca tyre'}),hub:new THREE.MeshStandardMaterial({color:0xb8bec6,metalness:.75,roughness:.3,name:'gca wheel rim'})});}
+  function fit(c){
+    const o=c.obj;if(!o||!BARE.test(c.carId||''))return;let has=false;o.traverse(q=>{if(q.isMesh&&isWheel(q))has=true;});if(has)return;
+    o.updateWorldMatrix(true,true);
+    const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),box=new THREE.Box3(),tmp=new THREE.Box3(),m=new THREE.Matrix4();
+    o.traverse(q=>{if(!q.isMesh||!q.geometry)return;if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();tmp.copy(q.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv,q.matrixWorld));box.union(tmp);});
+    if(box.isEmpty())return;
+    const sz=box.getSize(new THREE.Vector3()),long=sz.z>=sz.x?'z':'x',L=long==='z'?sz.z:sz.x,Wd=long==='z'?sz.x:sz.z;
+    // the ground under the car, in the car's own space
+    const g=new THREE.Vector3(c.x,c.y,c.z).applyMatrix4(inv);let gy=Number.isFinite(g.y)?g.y:box.min.y;
+    const sc=o.getWorldScale(new THREE.Vector3()).y||1,r=Math.min(.36/sc,sz.y*.24,L*.11),tw=Math.min(.24/sc,Wd*.13);
+    if(gy>box.min.y+r)gy=box.min.y;   // never above the body's underside
+    const T=mats(),grp=new THREE.Group();grp.name='gca wheels';
+    const tg=new THREE.CylinderGeometry(r,r,tw,18),hg=new THREE.CylinderGeometry(r*.55,r*.55,tw*1.08,12);
+    const cx=(box.min.x+box.max.x)/2,cz=(box.min.z+box.max.z)/2,along=L*.34,side=Math.min(Wd/2-tw*.62,Wd*.38);
+    for(const a of [-1,1])for(const s of [-1,1]){
+      const t=new THREE.Mesh(tg,T.tyre),h=new THREE.Mesh(hg,T.hub);t.name=h.name='gca wheel';
+      const px=long==='z'?cx+s*side:cx+a*along,pz=long==='z'?cz+a*along:cz+s*side;
+      for(const me of [t,h]){me.position.set(px,gy+r,pz);if(long==='z')me.rotation.z=Math.PI/2;else me.rotation.x=Math.PI/2;me.castShadow=true;grp.add(me);}
+    }
+    o.add(grp);W.added++;
+  }
+  function tick(){
+    if(!hud.started)return;
+    for(const c of vehicles.list){if(W.done.has(c))continue;W.done.add(c);try{fit(c);}catch(e){console.warn('GCA wheels:',e);}}
+  }
+  return {tick,W};
+})();
+window.gcaWheels=gcaWheels;
+
 // ===================== v1.0.56: the town map =====================
 // (owner: "need to be able to scroll around the map which should have places like the golf course, strip club, jail, hospital, jet skis etc")
 // M opens a full-screen map of Glitch City and Kokomo Island: drag or the left stick to scroll, the wheel / + − / triggers to zoom, click a
@@ -51311,6 +51349,7 @@ function renderFrame(dt) {
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
+  try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop

@@ -1,3 +1,11 @@
+## 2026-12-10 00:10 ET · Claude · GCA V1 v1.0.67: wheels on the cars that had none
+
+- **The bare sedans:** one of the city's sedan models (14 of the parked cars) came with empty wheel arches and no wheels, so it looked like it was hovering on the road. Those cars now get four wheels, each a dark tyre with a grey hub, sized to the car and standing on the ground. Every other model already had wheels, including one whose wheels are part of the body, and those are left alone.
+- Tested headless with these website files served locally.
+  - I checked all 168 cars in town for wheels and found the one bare model.
+  - Before and after screenshots of a green sedan show empty arches, then wheels.
+- Not tested: the new wheels don't turn when the car drives (they're fixed to the body).
+- Rollback revision: `7adaaa5`
 ## 2026-12-09 23:50 ET · Claude · Looting Legends v0.7.217: outfit colours for each piece, stars on the mage's cape
 
 - **Colours:** the head piece, cape and outfit each take their own colour, from the grid or a colour wheel. Copy colours and Paste carry them between outfits.
