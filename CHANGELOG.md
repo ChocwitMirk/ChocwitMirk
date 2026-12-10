@@ -1,3 +1,16 @@
+## GCA V1 v1.0.69: townsfolk with minds of their own
+
+- Up to 48 townsfolk now get a name and a little mind: fear, anger, trust, how often they've met you, who hurt them and how wary they are of cars.
+- What they go through changes them. Hurt someone and they hold a grudge and come back to fight; hurt them again and they learn to either fight or run. Crimes they witness make them scared, and they start avoiding the spots where trouble happens.
+- They recognise you. Someone you've hurt calls you out by name, scared people run when they see you, friendly regulars greet you, and anyone near a drawn gun runs for it.
+- People who've been hit by a car keep more distance from traffic. A death nearby scares everyone around.
+- Feelings fade slowly over time, and every mind is saved with your game, so the town remembers between sessions.
+
+Tested: headless, peds got names and minds, hitting one raised anger and they turned to fight, witnessing a shooting raised fear, minds saved to settings.
+Not tested: long play over several sessions.
+
+Rollback revision: `78602ea`
+
 ## 2026-12-10 01:10 ET · Claude · GCA V1 v1.0.68: the crane pickup glitch, deadly drops, officers in every police car
 
 - **The crane pickup:** a blue pickup truck is parked inside the junkyard gate. Get in, line its back up with the big crane, and reverse hard into the crane's tower (about 18 km/h or faster). There's no button for it. The screen tears and flickers, the crane crunches down, and it ends up jammed in the truck bed: a small crane with a leg sticking out through the tailgate that twitches now and then, like a glitch that never got fixed. Drive it anywhere. Stop, then press C (D-pad down on a controller) to work the crane from the driver's seat with the same controls as the big one (swing, trolley, magnet). Press C, D-pad down or E to drive again. Whatever's on the magnet hangs off it while you drive, including cars with people in them. If the pickup is wrecked, the crane is back in the yard, and a new pickup shows up at the gate a minute later.

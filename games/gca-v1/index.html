@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.68</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.69</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33459,7 +33459,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.68';   // v1.0.68: crane pickup glitch, crushing drops, cops in police cars (was 1.0.67: wheels on the bare sedans)
+const VERSION = '1.0.69';   // v1.0.69: townsfolk with minds that remember and learn (was 1.0.68: crane pickup glitch, crushing drops, cops in police cars)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43228,6 +43228,7 @@ const cityPedestrians = (() => {
     moodOf(person);   // v1.0.32
     let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
     if(!gang&&Math.random()<.11&&dogs.filter(D=>!D.stray&&!D.gone).length<2)walkDog(person).catch(e=>console.warn('GCA dog:',e));
+    if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     people.unshift(person);return person;
   }
 
@@ -43285,6 +43286,7 @@ const cityPedestrians = (() => {
   function hit(p,dmg,src){   // v1.0.22: src = 'melee' | 'gun' | 'car' when the player did it (the police hear about it)
     if(!p||p.dead)return false;
     p.hp=Math.max(0,p.hp-dmg);p.react=.34;p.attackTime=0;
+    if(p.mind)try{gcaMinds.hurt(p,dmg,src,p.hp<=0);}catch(_){}   // v1.0.69: they remember
     if(p.anim.kick)p.anim.kick.stop();if(p.anim.punch)p.anim.punch.stop();
     if(p.hp<=0){p.dead=true;p.mode='down';p.downFor=0;p.weight=0;try{gcaBucks.dropFrom(p);}catch(_){}   // v1.0.24: their cashfor(const a of [p.idle,p.walk,p.anim.run,p.anim.guard,p.anim.hit])if(a)a.stop();playOnce(p,'die');
       if(!p.anim.die)p.root.rotation.z=Math.PI/2;
@@ -43580,6 +43582,7 @@ const cityPedestrians = (() => {
         const S=carShapeOf(c), over=v>7&&S.hood<1.25;
         const lethal=p.dead||p.hp-dmg<=0;
         p.ragSrc=c===vehicles.driving?'car':null;   // v1.0.22
+        if(p.mind)try{gcaMinds.hurt(p,dmg,p.ragSrc,lethal);}catch(_){}   // v1.0.69
         if(!lethal){p.hp-=Math.round(dmg);if(p.ragSrc)try{gcaPolice.onPedHurt(p,'car',false);}catch(_){}for(const o of people)if(o!==p&&!o.dead&&o.mode==='wander'&&Math.hypot(o.x-p.x,o.z-p.z)<10){o.mode='flee';o.alert=6;o.pause=0;}}
         const side=Math.sign(lateral||1)*(.4+.06*v)*(Math.random()*.8+.6);
         const sp=over?v:v*.85;
@@ -44018,6 +44021,7 @@ const cityPedestrians = (() => {
   // chats, fights, people watching a fight; a passing remark now and then. true: this person is handled for this frame
   function socialTick(p,dt,d){
     if(p.gang&&window.gcaGangs){try{if(gcaGangs.pedTick(p,dt,d,GH))return true;}catch(e){console.warn('GCA gangs:',e);}}   // v1.0.63
+    if(p.mind&&window.gcaMinds){try{gcaMinds.setGH(GH);if(gcaMinds.pedTick(p,dt,d))return true;}catch(e){console.warn('GCA minds:',e);}}   // v1.0.69
     if(p.mode==='chat'){
       const q=p.mate;p.chatT-=dt;
       if(!q||q.dead||q.rag||q.mode!=='chat'||q.mate!==p||p.chatT<=0){endChat(p);return false;}
@@ -44087,16 +44091,16 @@ const cityPedestrians = (() => {
       p.scan=(p.scan||0)-dt;
       if(p.scan<=0){
         p.scan=.15+Math.random()*.12;
-        let earliest=1.35;
+        const wary=p.mind?p.mind.carWary:0,base=1.35+wary;let earliest=base;   // v1.0.69: someone who's been hit before sees cars coming sooner
         for(const car of vehicles.list){
           if(Math.abs(car.y-p.y)>2)continue;
           const ai=car.ambient&&!car.coasting;
           const vx=ai?Math.sin(car.heading)*car.speed:car.vx,vz=ai?Math.cos(car.heading)*car.speed:car.vz;
           const dx=p.x-car.x,dz=p.z-car.z,v2=vx*vx+vz*vz,r=Math.hypot(dx,dz);
-          if(car.collisionAge<.65&&r<9&&earliest===1.35){p.escape=Math.atan2(dx,dz);p.escapeTime=1.4;}
+          if(car.collisionAge<.65&&r<9&&earliest===base){p.escape=Math.atan2(dx,dz);p.escapeTime=1.4;}
           if(v2<2)continue;
           const t=(dx*vx+dz*vz)/v2,side=dx*vz-dz*vx;
-          if(t<0||t>=earliest||Math.abs(side)/Math.sqrt(v2)>car.wid*.5+.9)continue;
+          if(t<0||t>=earliest||Math.abs(side)/Math.sqrt(v2)>car.wid*.5+.9+wary*1.2)continue;
           earliest=t;p.escape=Math.atan2(vz,-vx)+(side<0?Math.PI:0);p.escapeTime=1.1;
         }
       }
@@ -44797,6 +44801,7 @@ const gcaPolice=(()=>{
     if(!enabled||failed||!inCity()||health.dead||S.busted)return 'off';
     if(window.gcaJail&&gcaJail.inside){try{gcaJail.caught('trouble with the guards');}catch(_){}return 'jail';}   // v1.0.33
     const C=CRIMES[type];if(!C)return 'unknown';
+    try{window.gcaMinds&&gcaMinds.crime(type,at);}catch(_){}   // v1.0.69: the townsfolk who saw it remember
     if(uniform.cover&&(type==='brandish'||type==='stealCop'))return 'uniform';   // v1.0.26: an officer may carry a gun and drive a cruiser
     const t=now();if(t-(S.lastCrime[type]||-99)<(opts.throttle??.6))return 'throttled';S.lastCrime[type]=t;
     const pos=at||{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};
@@ -50247,6 +50252,94 @@ const gcaWheels=(()=>{
 })();
 window.gcaWheels=gcaWheels;
 
+// ===================== v1.0.69: citizens with their own minds =====================
+// (owner: "All the ai for the citizens need to be better and slowly learn as they play. i want them to all be there own little ai
+// minds almost"). Every person on the street is one of about 48 townsfolk, each with a name and a memory that is saved with your
+// game. It isn't a neural network: each mind keeps a few feelings and lessons that change with what happens to it, and those
+// change how that person acts the next time.
+//  · Fear: seeing crimes (shooting, fights, cars mowing people down, blown-up cars) and being hurt make a person more scared of you.
+//    Scared people flee when you come near or show a gun, and stay away from parts of town where they've seen trouble.
+//  · Anger: being hurt (especially by you) builds a grudge. A fighter with a grudge comes at you when they spot you ("You again!");
+//    someone hurt again and again can learn to fight back, and a fighter who keeps losing can learn to run.
+//  · Trust: peaceful run-ins (you're near them and nothing bad happens) slowly build trust. They greet you by name and wave.
+//  · Car sense: someone hit by a car (or who keeps seeing it) gives traffic a wider berth from then on and steps out of the way sooner.
+//  · Everything fades slowly, so people come round if you leave them alone. A person killed is gone for good, and their friends
+//    are shaken. Lines they say start with their name, so you can tell who remembers you.
+const gcaMinds=(()=>{
+  const CAP=48,FIRST=['Marcy','Dale','Tasha','Rico','Brenda','Hank','Lola','Darnell','Peggy','Vince','Gloria','Mitch','Keisha','Otis','Wanda','Rusty','Nina','Gus','Tammy','Leroy','Bev','Duke','Carla','Ernie','Joy','Slim','Rosa','Cliff','Dot','Boone','Ivy','Moe','Trish','Earl','Vera','Chuck','Pam','Ray','Fern','Lyle','Opal','Skip','Gwen','Art','Babs','Hector','Nell','Zeke'];
+  const S=settings.data.gcaMinds&&settings.data.gcaMinds.v===1?settings.data.gcaMinds:(settings.data.gcaMinds={v:1,minds:[],heat:{},n:0});
+  let dirty=false,saveT=0,decayT=0,lastCrimeT=-99,active=new Set();
+  const now=()=>performance.now()/1000,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)];
+  const name=()=>{const used=new Set(S.minds.map(m=>m.name));const free=FIRST.filter(n=>!used.has(n));return free.length?pick(free):pick(FIRST)+' '+String.fromCharCode(65+Math.floor(Math.random()*26))+'.';};
+  function fresh(){S.n=(S.n||0)+1;const m={id:S.n,name:name(),fear:0,anger:0,trust:0,met:0,hurtBy:0,seen:0,carWary:0,lastMet:0,style:null,sayT:0};S.minds.push(m);dirty=true;return m;}
+  const byId=id=>S.minds.find(m=>m.id===id);
+  function assign(p){
+    if(!p||p.cop||p.gang||p.figure||p.mind)return;
+    const pool=S.minds.filter(m=>!active.has(m.id));let m=null;
+    if(pool.length&&(S.minds.length>=CAP||Math.random()<.6)){let tot=0;const w=pool.map(q=>{const v=1+q.met+q.hurtBy*2+q.seen*.3;tot+=v;return v;});let r=Math.random()*tot;for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){m=pool[i];break;}}m=m||pool[0];}
+    if(!m)m=fresh();
+    p.mind=m;active.add(m.id);
+    // who they are now colours how they carry themselves
+    if(m.style)p.personality=m.style;
+    if(m.fear>.5){p.mood='nervous';p.personality='runner';}else if(m.anger>.5){p.mood='grumpy';p.personality=m.style||'fighter';}else if(m.trust>.5)p.mood='chatty';
+  }
+  function say(p,t,col){try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},p.mind.name+': '+t,col||'#f4f0e0',{h:.2,life:2.6});}catch(_){}}
+  const cellKey=(x,z)=>Math.floor(x/24)+','+Math.floor(z/24);
+  const SEV={kill:1,shootPerson:.8,shots:.55,assault:.4,carKill:1,carHit:.5,carBomb:.8,killCop:1,attackCop:.6,carjack:.35,robbery:.7,animal:.5,aim:.3,brandish:.25,pickpocket:.2,resist:.3};
+  function crime(type,at){
+    const sev=SEV[type];if(!sev)return;const P=at||ctrl.pos;lastCrimeT=now();
+    const k=cellKey(P.x,P.z);S.heat[k]=cl((S.heat[k]||0)+sev,0,4);dirty=true;
+    for(const p of cityPedestrians.people){const m=p.mind;if(!m||p.dead)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d>28)continue;
+      const k2=p.personality==='runner'?1.3:p.personality==='fighter'?.6:1;m.fear=cl(m.fear+sev*.22*k2*(1-d/40),0,1.5);if(p.personality==='fighter')m.anger=cl(m.anger+sev*.08,0,1.5);
+      m.seen++;if((type==='carKill'||type==='carHit'))m.carWary=cl(m.carWary+.15,0,1.5);}
+  }
+  function hurt(p,dmg,src,dead){
+    const m=p&&p.mind;if(!m)return;dirty=true;
+    if(dead){S.minds.splice(S.minds.indexOf(m),1);active.delete(m.id);
+      for(const q of cityPedestrians.people)if(q.mind&&!q.dead&&Math.hypot(q.x-p.x,q.z-p.z)<30){q.mind.fear=cl(q.mind.fear+.2,0,1.5);q.mind.seen++;}return;}
+    const mine=!!src;m.hurtBy+=mine?1:0;m.fear=cl(m.fear+(mine?.22:.1),0,1.5);m.anger=cl(m.anger+(mine?(p.personality==='fighter'?.45:.3):.1),0,1.5);
+    if(src==='car')m.carWary=cl(m.carWary+.5,0,1.5);
+    // lessons: pushed around enough, a timid one learns to fight back; a fighter who keeps getting beaten learns to run
+    if(m.hurtBy>=3&&m.anger>m.fear+.15&&m.style!=='fighter'){m.style='fighter';p.personality='fighter';}
+    else if(m.hurtBy>=4&&m.fear>m.anger+.3&&m.style!=='runner'){m.style='runner';p.personality='runner';}
+  }
+  const L={
+    grudge:['You! You hurt me!','Remember me? I remember you!','You again! Not this time!','I owe you one!'],
+    scared:['Oh no, not you again...','Stay away from me!','Please, just leave me alone!','It\'s that one! Run!'],
+    friend:n=>['Hey '+n+'! Good to see you!','Morning, '+n+'!','Oh hi, '+n+'!','Look who it is, '+n+'!','Stay out of trouble, '+n+'.'],
+    known:['Oh, it\'s you again.','Seen you around.','You again, huh?','Hey... you.'],
+    gun:['Whoa, put that away!','Not the gun again!','I\'m outta here!'],
+  };
+  function gunOut(){try{return !!(window.gcaGun&&gcaGun.strafe&&gcaGun.strafe());}catch(_){return false;}}
+  // each frame for a wandering civilian with a mind; true = handled
+  function pedTick(p,dt,d){
+    const m=p.mind;if(!m||p.mode!=='wander'||p.dead||health.dead)return false;const t=now();
+    if(d<6&&!vehicles.driving&&t-lastCrimeT>30&&t-(m.lastMet||0)>45){m.lastMet=t;m.met++;m.trust=cl(m.trust+.05,0,1.2);m.fear=Math.max(0,m.fear-.04);m.anger=Math.max(0,m.anger-.03);dirty=true;}
+    if(d<10&&m.fear>.35&&gunOut()){if(t>m.sayT){m.sayT=t+12;say(p,pick(L.gun),'#ffd08a');}p.mode='flee';p.alert=7;p.pause=0;return false;}
+    if(d<7&&t>(m.sayT||0)){
+      if(m.anger>.55&&p.personality==='fighter'&&!vehicles.driving){m.sayT=t+30;say(p,pick(L.grudge),'#ff9a7a');p.mode='fight';p.alert=10;p.pause=0;return false;}
+      if(m.fear>.5){m.sayT=t+25;say(p,pick(L.scared),'#ffd08a');p.mode='flee';p.alert=6;p.pause=0;return false;}
+      if(m.trust>.4&&m.met>=3){m.sayT=t+40;let n='friend';try{n=playerName()||n;}catch(_){}say(p,pick(L.friend(n)),'#bff5c4');p.goal=Math.atan2(ctrl.pos.x-p.x,ctrl.pos.z-p.z);p.pause=1.2;try{GHp&&GHp.playOnce&&GHp.playOnce(p,'wave');}catch(_){}return false;}
+      if(m.met>=4&&Math.random()<.4){m.sayT=t+50;say(p,pick(L.known));return false;}
+      m.sayT=t+8;
+    }
+    // trouble spots: a nervous person turns away from where they know things went bad
+    p.mindScan=(p.mindScan||0)-dt;if(p.mindScan<=0){p.mindScan=1.2;if(m.fear>.25){const ax=p.x+Math.sin(p.yaw)*10,az=p.z+Math.cos(p.yaw)*10,h=S.heat[cellKey(ax,az)]||0;if(h>.6&&h*m.fear>.3){p.goal=p.yaw+Math.PI+(Math.random()-.5)*.8;p.timer=2.5;p.pause=0;}}}
+    return false;
+  }
+  let GHp=null;
+  function tick(dt){
+    if(!hud.started)return;
+    decayT+=dt;if(decayT>10){const k=decayT/10;decayT=0;
+      for(const m of S.minds){m.fear*=Math.pow(.985,k);m.anger*=Math.pow(.988,k);m.trust*=Math.pow(.997,k);m.carWary*=Math.pow(.996,k);}
+      for(const key of Object.keys(S.heat)){S.heat[key]*=Math.pow(.97,k);if(S.heat[key]<.05)delete S.heat[key];}dirty=true;
+      active=new Set(cityPedestrians.people.filter(p=>p.mind&&!p.dead).map(p=>p.mind.id));}
+    saveT+=dt;if(dirty&&saveT>20){saveT=0;dirty=false;try{settings.save();}catch(_){}}
+  }
+  return {assign,crime,hurt,pedTick,tick,S,setGH(g){GHp=g;},get list(){return S.minds;},reset(){S.minds.length=0;S.heat={};active.clear();dirty=true;}};
+})();
+window.gcaMinds=gcaMinds;
+
 // ===================== v1.0.56: the town map =====================
 // (owner: "need to be able to scroll around the map which should have places like the golf course, strip club, jail, hospital, jet skis etc")
 // M opens a full-screen map of Glitch City and Kokomo Island: drag or the left stick to scroll, the wheel / + − / triggers to zoom, click a
@@ -51474,6 +51567,7 @@ function renderFrame(dt) {
   try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaFoster.tick(dt);}catch(e){console.warn('GCA Foster Park:',e);}   // v1.0.65
   try{gcaWheels.tick();}catch(e){console.warn('GCA wheels:',e);}   // v1.0.67
+  try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
