@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.56</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.57</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28702,38 +28702,97 @@ class Vehicles {
     ctrl.vel.x=c.vx;ctrl.vel.z=c.vz;ctrl.vel.y=0;ctrl.grounded=true;ctrl.airTime=0;
   }
   advance(c,f,dt){
+    // v1.0.57 (owner: "do a lot of work to the overall driving mechanics, i want this to feel at least as good as" the big open-world racers):
+    // a two-axle tire model. Each axle has its own grip that runs out (and drops a little once it slides), weight shifts forward
+    // under braking and back under power, so a car turns in sharply on the brakes and the tail can step out on the throttle.
+    // Arcade help on top: speed-sensitive steering, a gentle counter-steer while sliding, and a drift that holds its angle on the
+    // throttle (handbrake or left trigger + steer to start one). Below walking pace it falls back to plain kinematic steering.
     const {world}=this.ctx;
-    const tune=roadTune[c.family]||roadTune.sedan;
+    const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;
-    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),rx=-fz,rz=fx;
-    let forward=c.vx*fx+c.vz*fz, lateral=c.vx*rx+c.vz*rz;
-    const sp=Math.hypot(c.vx,c.vz), top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
-    const motor=TUNE.accel*tune.power*(.32+.68*Math.max(0,1-Math.abs(forward)/top))*(boost?1.45:1);
-    // v1.0.55 (owner: the left trigger should work like a brake and drift you round corners): braking hard while steering at speed
-    // lets the back step out, like the handbrake but gentler, and the brakes ease off while it slides so you carry speed through the turn
-    const brakeIn=forward>3?Math.max(0,-gas):0,brakeSlide=!hb&&brakeIn>.3&&Math.abs(steer)>.35&&sp>9?Math.min(.85,brakeIn*Math.abs(steer)*1.5):0;
-    const drive=gas* (gas*forward<-.4?TUNE.brake*tune.brakes*(1-.55*Math.min(1,c.drift/.85)*(brakeSlide>0?1:0)):gas<0?motor*.55:motor);
-    const before=forward;forward+=drive*dt*(c.air?0:1);
-    if(gas*before<0 && before*forward<0)forward=0;
-    const resistance=(TUNE.roll+TUNE.drag*forward*forward+(hb?TUNE.handbrake:0))*dt;
-    forward=Math.sign(forward)*Math.max(0,Math.abs(forward)-resistance);
-    forward=clamp(forward,-TUNE.maxReverse,top);
-    c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-8*dt));
-    const driftTarget=hb&&sp>5?1:brakeSlide;
-    c.drift+=(driftTarget-c.drift)*(1-Math.exp(-(hb?9:brakeSlide?6:3)*dt));
-    const steerRate=TUNE.steer*tune.turn*Math.min(1,sp/5)*(1-.65*Math.min(1,sp/TUNE.maxSpeed));
-    const desired=-c.steerNow*steerRate*Math.sign(forward)*(1+c.drift*.65);
-    c.yawRate+=(desired*(c.air?.25:1)-c.yawRate)*(1-Math.exp(-7*dt));
-    const nh=wrap(c.heading+c.yawRate*dt);
-    // Tire grip acts against lateral velocity, not directly against heading.
-    const vx=fx*forward+rx*lateral,vz=fz*forward+rz*lateral;
-    const nf=Math.sin(nh),nzf=Math.cos(nh),nr=-nzf,nrz=nf;
-    forward=vx*nf+vz*nzf;lateral=(vx*nr+vz*nrz)*Math.exp(-(10*tune.grip*(1-c.drift)+1.4*c.drift)*dt);
-    c.vx=nf*forward+nr*lateral;c.vz=nzf*forward+nrz*lateral;
+    const heavy=fam==='bus'?3.2:fam==='utility'?1.45:1;
+    const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
+    let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
+    const mu=(1.38*tune.grip)*(onRoad?1:.72),top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
+    // steering: quick to turn in, quicker back to centre; the lock narrows with speed
+    const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?7:12;
+    c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-sRate*dt));
+    const N=Math.max(1,Math.ceil(dt/(1/120))),h=dt/N;
+    let nh=c.heading,ax=0,ay=0,driveAcc=0;
+    c.yawRate=c.yawRate||0;
+    for(let it=0;it<N;it++){
+      const fx=Math.sin(nh),fz=Math.cos(nh),lx=fz,lz=-fx;   // l = the side the car turns to when yawRate > 0
+      let u=c.vx*fx+c.vz*fz,v=c.vx*lx+c.vz*lz,r=c.yawRate;
+      const spd=Math.hypot(u,v);
+      // engine, brakes, reverse
+      const motor=TUNE.accel*tune.power*(.32+.68*Math.max(0,1-Math.abs(u)/top))*(boost?1.45:1)*(onRoad?1:.8);
+      const braking=gas*u<-.4&&Math.abs(u)>.5;
+      let Fx=braking?-Math.sign(u)*Math.abs(gas)*TUNE.brake*.55*tune.brakes*m:(gas<0?motor*.55:motor)*gas*m;
+      if(c.air)Fx=0;
+      const brakeIn=u>3?Math.max(0,-gas):0;
+      // weight transfer from the last step's longitudinal acceleration
+      const axPrev=clamp(c._ax||0,-12,8)*.7,Nf=clamp(m*G*b/L-m*axPrev*hcg/L,m*G*.2,m*G*.8),Nr=m*G-Nf;
+      // handbrake: rear wheels locked; left trigger + steer at speed: the rear goes light
+      const brakeSlide=!hb&&brakeIn>.3&&Math.abs(steer)>.35&&u>9?Math.min(1,brakeIn*Math.abs(steer)*1.4):0;
+      // a drift, once started with the handbrake or brake + steer, carries on while you stay on the throttle and keep it sideways
+      const bNow=Math.abs(u)>2?Math.atan2(v,Math.abs(u)):0;
+      if(((hb&&u>9)||brakeSlide>0)&&Math.abs(steer)>.3)c.dl=1;
+      else if(c.dl>0&&(Math.abs(bNow)<.1||u<7||gas<.05||Math.abs(steer)<.15))c.dl=Math.max(0,c.dl-h*(Math.abs(steer)<.15?6:3));
+      const latched=c.dl>0&&!hb&&brakeSlide===0;
+      const drifting=(hb&&Math.abs(u)>3)||brakeSlide>0||c.dl>0;
+      let muF=mu,muR=mu*1.15*(hb&&Math.abs(u)>3?.4:1)*(1-.4*brakeSlide)*(latched?.72:1);   // the rear holds on a little better than the front, so the limit is a gentle push wide, not a spin
+      // rear drive eats into the rear tyres' side grip (power oversteer), most on sports cars
+      const FxR=Fx>0?Fx*(fam==='sport'?.95:.7):Fx*.4,FxF=Fx-FxR;
+      const capR=Math.sqrt(Math.max(.05,(muR*Nr)**2-FxR*FxR*(fam==='sport'?.75:.45))),capF=Math.sqrt(Math.max(.05,(muF*Nf)**2-FxF*FxF*.6));
+      const dmax=.62/(1+Math.max(0,Math.abs(u))/13)*tune.turn,us=Math.abs(u);
+      // counter-steer help: while the tail is out, the front wheels lean toward the slide (less when you steer into it on purpose)
+      const beta=us>2?Math.atan2(v,us):0,assist=clamp(beta*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));
+      const delta=(-c.steerNow*dmax+assist*Math.sign(u||1))*(c.air?.0:1);
+      const k=clamp((u-1.5)/4,0,1);   // 0: kinematic (parking speeds and reversing), 1: tyres
+      let dv=0,dr=0;
+      if(k>0&&!c.air){
+        const af=Math.atan2(v+a*r,us)-delta,ar=Math.atan2(v-b*r,us);
+        const Cf=Nf*9,Cr=Nr*10.5;
+        const sat=(F,cap,drop)=>Math.abs(F)<=cap?F:Math.sign(F)*cap*drop;
+        const Fyf=sat(-Cf*af,capF,.92),Fyr=sat(-Cr*ar,capR,drifting?.88:.98);
+        dv=(Fyf*Math.cos(delta)+Fyr)/m-u*r;
+        dr=(a*Fyf*Math.cos(delta)-b*Fyr)/I;
+        c._slipR=Math.abs(Fyr)>=capR*.89?1:0;
+      }
+      // the kinematic answer, for parking speeds (and blended in)
+      const rKin=u*Math.tan(delta)/L;
+      if(c.air){dv=0;dr=-r*.6;}
+      r+=(k*dr+(1-k)*((rKin-r)*12))*h;
+      // arcade keeps: hold a drift angle instead of spinning out, unless the handbrake is still on
+      const sp0=Math.hypot(u,v),keep=(nv)=>{v=nv;if(u>0)u=Math.sqrt(Math.max(0,sp0*sp0-v*v));};   // turn the slide back toward the nose without losing speed
+      const maxBeta=hb?1.25:latched?.55:.85;if(Math.abs(beta)>maxBeta&&us>4)keep(v*(1-(latched?6:3)*h));
+      // stability help (like a gentle traction control): unless you've started a drift, the yaw can't outrun what the tyres can hold,
+      // and a slide that starts by itself is reined back in
+      if(!drifting&&k>0&&!c.air){const rMax=mu*G*1.1/Math.max(us,4);if(Math.abs(r)>rMax)r+=(Math.sign(r)*rMax-r)*Math.min(1,8*h);
+        if(Math.abs(beta)>.22)keep(v*(1-5*h));}
+      if(Math.abs(beta)>.2&&!hb&&gas>.2)r-=r*.6*h*(1-Math.abs(c.steerNow));   // throttle steadies the slide
+      v+=(k*dv+(1-k)*(-v*10))*h;
+      // drive and drag along the car
+      const roll=TUNE.roll*(onRoad?1:2.6)*Math.sign(u),drag=TUNE.drag*u*Math.abs(u);
+      const push=latched&&gas>0?Math.min(.4,Math.abs(Math.sin(beta))*1.1)*G*gas*(u<top*.6?1:.3):0;   // the throttle keeps a drift's speed up instead of scrubbing it all off
+      const du=Fx/m+push-(Math.abs(u)>.05?roll+drag:0)+(hb&&Math.abs(u)>.5?-Math.sign(u)*TUNE.handbrake*.6:0)+v*r;   // v*r: the body frame turns under the velocity
+      const u0=u;u+=du*h;if(Math.abs(u)<.06&&Math.abs(gas)<.1)u=0;
+      if(braking&&u0*u<0)u=0;
+      u=clamp(u,-TUNE.maxReverse,top);
+      ax=(u-u0)/h;ay=u*r;
+      nh=wrap(nh+r*h);
+      const nfx=Math.sin(nh),nfz=Math.cos(nh),nlx=nfz,nlz=-nfx;
+      c.vx=nfx*u+nlx*v;c.vz=nfz*u+nlz*v;c.yawRate=clamp(r,-4,4);
+      c._ax=ax;driveAcc=Fx/m;
+    }
+    {const fx=Math.sin(nh),fz=Math.cos(nh),u=c.vx*fx+c.vz*fz,v=c.vx*fz-c.vz*fx,sp=Math.hypot(c.vx,c.vz);
+      const slide=sp>5?Math.min(1,Math.abs(Math.atan2(v,Math.abs(u)+.1))/.32):0;c.drift+=(slide-c.drift)*(1-Math.exp(-10*dt));c.slip=Math.atan2(v,Math.abs(u)+.1);}
     let nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;
-    c.roll+=(clamp(-c.yawRate*sp*.008,-.14,.14)-c.roll)*(1-Math.exp(-7*dt));
-    c.pitch+=(clamp(-drive*.003,-.065,.065)-c.pitch)*(1-Math.exp(-6*dt));
+    // springy body: rolls out of corners and dips under braking, with a little overshoot
+    if(!Number.isFinite(c.roll))c.roll=0;if(!Number.isFinite(c.pitch))c.pitch=0;
+    c.rollV=c.rollV||0;c.rollV+=((clamp(-ay*.008,-.09,.09)-c.roll)*70-c.rollV*9)*dt;c.roll+=c.rollV*dt;
+    c.pitchV=c.pitchV||0;c.pitchV+=((clamp(-ax*.0055,-.07,.07)-c.pitch)*60-c.pitchV*8)*dt;if(!c.air)c.pitch+=c.pitchV*dt;
     const impact=(dx,dz,other,contact)=>{
       const movingAI=other?.ambient && !other.coasting;
       const ox=movingAI?Math.sin(other.heading)*other.speed:other?.vx||0;
@@ -33382,7 +33441,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.56';   // v1.0.56: the town map (was 1.0.55: drifting, stunt ramps, car sounds, cop cars)
+const VERSION = '1.0.57';   // v1.0.57: driving physics overhaul (was 1.0.56: the town map)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
