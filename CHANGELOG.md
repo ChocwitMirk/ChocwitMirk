@@ -1,3 +1,9 @@
+## 2026-12-10 00:38 ET · Claude · Looting Legends v0.7.219: Alt Druid belt fix
+
+- **Alt Druid:** red no longer comes through the belt in the jump.
+- Tested headless: standing, walking, running, jumping, rolling, kicking and waving. Not tested: real play.
+- Rollback revision: `d837bb6`
+
 ## 2026-12-10 00:35 ET · Claude · Looting Legends v0.7.218: Alt outfits, no pack or potions
 
 - **Names:** the Evil Knight, Ranger, Sorcerer and Druid outfits are now called Alt.
