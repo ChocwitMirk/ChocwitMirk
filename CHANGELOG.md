@@ -1,3 +1,11 @@
+## 2026-12-09 20:04 ET · Claude · Looting Legends v0.7.215: pirate hat, Evil Paladin cloak and Evil Druid mantle refits
+
+- **Pirate hat:** back to the uploaded hat's shape at one even scale, lower on the head, and the head no longer comes through the front or top. A sliver hole under the crossbones is closed.
+- **Evil Paladin cloak and Evil Druid mantle:** both hang from the shoulders like the uploaded models, without the flat shelf at the elbows.
+- Only these three models and the version number changed.
+- Tested headless: 11 animations for each piece, and the pirate hat on all 8 looks. Not tested: real play, phones, first person.
+- Rollback revision: `6c2384e`
+
 ## 2026-12-09 20:30 ET · Claude · GCA V1 v1.0.56: the town map
 
 - **Press M for the map:** a full-screen map of Glitch City and Kokomo Island, drawn from the real ground, water, roads and buildings. Drag it (or use the arrow keys or WASD) to scroll around, and zoom with the mouse wheel or the + and − buttons. "Find me" jumps back to you, and the white arrow shows where you are and which way you're facing. The game pauses while the map is open. M, Esc or the ✕ closes it.
