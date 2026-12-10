@@ -1,3 +1,14 @@
+## 2026-12-09 22:50 ET · Claude · GCA V1 v1.0.64: right-stick skate tricks, scrapes when you fall, bikes you park
+
+- **Skate tricks on the right stick:** on a controller, skating now works with flicks of the right stick, in the style of skate games. Pull the stick down then flick it up to ollie. Flick up-left for a kickflip and up-right for a heelflip. Flick up then down for a nollie. Roll it from down through left and up for a tre flip, or through right and up for a varial. Flick straight left or right for a shove-it or a frontside shove-it. A flick in the air adds a flip or a shove to the jump you're already in. The camera follows behind the board while you skate, and a help tip shows the first time. Keyboard and touch controls work as before.
+- **Falls leave scrapes:** when you bail off the skateboard or wipe out on a bike, you land hard. Your arms, hands, legs, back or face get red scrapes, and your shirt or pants can rip, leaving a ragged hole. The harder the fall, the more marks and the more health it costs (about 3 to 18). A message says what you scraped and ripped. The marks fade after about five minutes, and they clear when you die or heal up a lot.
+- **Bikes park like vehicles:** a bike no longer goes into your backpack. When you get off, it stays leaning where you left it, and it's still there next time you play. Walk up to it and press use (E or Y) to ride it. Pressing the bike key with your bike far away tells you how far away it's parked. A bike you buy or pick up is parked next to you.
+- Tested headless with these website files served locally.
+  - All ten right-stick patterns gave the right trick, and a flick on the ground popped a kickflip.
+  - Getting off a bike parked it, walking up showed "Ride your bike", and riding off and stopping parked it in the new place.
+  - A hard bail put 8 scrapes and rips on the hero and took health to 66. A screenshot shows a ripped knee and a scrape on the back.
+- Not tested: a real controller, and how the tricks feel at a normal frame rate.
+- Rollback revision: `98fa008`
 ## 2026-12-09 22:40 ET · Claude · Looting Legends v0.7.216: Paladin quivers show your arrows
 
 - **Quivers:** the Paladin and Evil Paladin quivers are empty unless you carry arrows. The arrows in them disappear as you shoot. The quiver now hangs upright on the right side of the back and stays there in the dodge roll.

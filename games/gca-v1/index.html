@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.63</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.64</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3539,8 +3539,13 @@ class Input {
       if (lk[2] > 0.92) this.lookHold += dt; else this.lookHold = 0;
       const boost = 1 + Math.min(1, Math.max(0, this.lookHold - 0.25) / 0.35) * s.padTurnBoost;
       const rate = (s.padLookSens * Math.PI) / 180;
+      // GCA V1 1.0.64: on a skateboard the right stick is for flick tricks (gcaSkate reads it), and the camera follows the board
+      this.rawRight = [rx, ry];
+      const skating = typeof window !== 'undefined' && window.gcaSkate && window.gcaSkate.on;
+      if (!skating) {
       f.lookX += -lk[0] * rate * boost * dt;
       f.lookY += -lk[1] * rate * 0.7 * dt * (s.invertY ? -1 : 1);
+      }
 
       const L = PAD_LAYOUT;
       const now = pad.buttons.map((x, i) => b(i));
@@ -33453,7 +33458,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.63';   // v1.0.63: street gangs with turf (was 1.0.62: touch Use button, sky drop, dev reset)
+const VERSION = '1.0.64';   // v1.0.64: right-stick skate tricks, fall scrapes, parked bikes (was 1.0.63: street gangs with turf)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41435,6 +41440,7 @@ function interaction() {
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
   { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }   // v1.0.52: the junkyard
   { const il = gcaIsland.interaction(); if (il) return il; }
+  { const bk = gcaBike.interaction(); if (bk) return bk; }   // v1.0.64: your parked bike
   { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
@@ -47189,7 +47195,9 @@ return {SkateboardModel,BOARD_DESIGNS,SKATE_DIMS};
 const gcaSkate=(()=>{
   const SC=1.9, DESIGNS=['classic','graffiti','neon','skull','shepherd','donut','dizzy'];
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
-  const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1}};
+  const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1},
+    fsshove:{name:'Frontside Shove-It',pts:75,dur:.28,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.36,flip:1,shove:1},
+    tre:{name:'360 Flip',pts:200,dur:.42,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.38,flip:-1,shove:-1}};
   const S={on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
   const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
   function build(){
@@ -47214,7 +47222,7 @@ const gcaSkate=(()=>{
     const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     ctrl.skateStep=step;S.grp.visible=true;
-    if(!settings.data.gcaSkateHelp){settings.data.gcaSkateHelp=1;try{settings.save();}catch(_){}hud.toast('Skateboard: hold forward to push, Shift to push harder, back to brake. Jump = ollie, jump again in the air = kickflip, Q = shove-it',6);}
+    if(!settings.data.gcaSkateHelp||(input.device==='gamepad'&&!settings.data.gcaStickHelp)){settings.data.gcaSkateHelp=1;if(input.device==='gamepad')settings.data.gcaStickHelp=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: push with the left stick. Right stick: pull down then flick up = Ollie, flick up-left = Kickflip, up-right = Heelflip, sweep sideways = Shove-It':'Skateboard: hold forward to push, Shift to push harder, back to brake. Jump = ollie, jump again in the air = kickflip, Q = shove-it',6);}
     else hud.toast('🛹 Skating',.9);
   }
   function off(msg){
@@ -47243,8 +47251,53 @@ const gcaSkate=(()=>{
     c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;
   }
   // before each controller step: tricks from this frame's button edges
+  // v1.0.64 (owner: "the skating needs to feel more like skate 3 where you can do kickflips ollies etc with the right stick"): flick-it
+  // tricks on a controller's right stick. On the ground: pull the stick down, then flick it up = Ollie (up then down = Nollie);
+  // down then flick up-left = Kickflip, up-right = Heelflip; down then sweep it left / right = Pop / Frontside Shove-It; down, round
+  // the left side and up = 360 Flip; round the right side and up = Varial Kickflip; down then straight up-and-across from the right =
+  // Hardflip (down, then up-right after passing the right side low). In the air (off a ramp or after an ollie), a flick on its own adds a
+  // flip: up-left Kickflip, up-right Heelflip, left / right a Shove-It. While skating, the right stick doesn't move the camera; it
+  // swings round behind you by itself.
+  const G={on:false,pts:[],t0:0,cool:0};
+  function readFlick(){
+    const r=(input.device==='gamepad'&&input.rawRight)||null;if(!r)return null;
+    const [x,y]=r,m=Math.hypot(x,y),t=performance.now()/1000;
+    if(t<G.cool)return null;
+    if(!G.on){if(m>.5){G.on=true;G.pts=[[x,y]];G.t0=t;}return null;}
+    if(m>.42)G.pts.push([x,y]);
+    if(m>.3&&t-G.t0<.5)return null;
+    G.on=false;G.cool=t+.12;const P=G.pts;G.pts=[];return classify(P);
+  }
+  function classify(P){
+    if(!P||P.length<1)return null;
+    const big=P.filter(([a,b])=>Math.hypot(a,b)>.5);if(!big.length)return null;
+    const f=big[0],l=big[big.length-1];
+    const dn=v=>v[1]>.55&&Math.abs(v[0])<.7,up=v=>v[1]<-.55&&Math.abs(v[0])<.55,upL=v=>v[1]<-.3&&v[0]<-.42,upR=v=>v[1]<-.3&&v[0]>.42,
+      lf=v=>v[0]<-.6&&Math.abs(v[1])<.55,rt=v=>v[0]>.6&&Math.abs(v[1])<.55;
+    const passL=big.some(lf),passR=big.some(rt);
+    if(dn(f)){
+      if(up(l))return passL?'tre':passR?'varial':'ollie';
+      if(upL(l))return passL?'tre':'kickflip';
+      if(upR(l))return passR?'hardflip':'heelflip';
+      if(lf(l))return 'shove';if(rt(l))return 'fsshove';
+      return null;
+    }
+    if(up(f)&&l[1]>.55)return 'nollie';
+    return {air:upL(f)||upL(l)?'kickflip':upR(f)||upR(l)?'heelflip':lf(f)||lf(l)?'shove':rt(f)||rt(l)?'fsshove':null};
+  }
+  function popNow(name){
+    const js=(typeof MOVE!=='undefined'&&MOVE.jumpSpeed)||6;
+    ctrl.vel.y=js*1.3;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;pop();
+  }
   function pre(e,wx,wz){
     if(!S.on)return {dodge:false};
+    {const g=S.testFlick!==undefined?S.testFlick:readFlick();S.testFlick=undefined;
+      if(g){const airOnly=typeof g==='object';
+        if(ctrl.grounded&&!airOnly){
+          if(g==='ollie'||g==='nollie')popNow(g==='nollie'?'Nollie':'Ollie');
+          else{popNow('Ollie');S.trick={k:g,t:0};flick();}
+        }else if(!ctrl.grounded&&S.air&&!S.trick){const k=airOnly?g.air:(g==='ollie'||g==='nollie'?null:g);if(k){S.trick={k,t:0};flick();}}
+      }}
     if(!ctrl.grounded&&S.air&&!S.trick&&S.airT>.03){
       let k=null;
       if(e.jump){const side=-wx*Math.cos(ctrl.facing)+wz*Math.sin(ctrl.facing);k=side< -.3?'heelflip':'kickflip';}
@@ -47254,6 +47307,10 @@ const gcaSkate=(()=>{
     return {dodge:false};
   }
   function bail(msg){
+    // v1.0.64 (owner: "the skate physics and falls need to work like the downhill delinquents in the sense as when you fall in scrapes
+    // your arms head body, cltohes etc."): a bail hurts by how fast you were going and leaves scrapes and torn clothes (gcaScrapes)
+    {const sp=Math.max(S.speed,Math.hypot(ctrl.vel.x,ctrl.vel.z)),wet=/water/i.test(msg||'');
+      if(!wet&&sp>1.2)try{gcaScrapes.fall(Math.min(1,sp/11),ctrl.facing);}catch(e){console.warn('GCA scrapes:',e);}}
     off(null);S.lastBail=performance.now();
     const now=performance.now()/1000;health.stunUntil=Math.max(health.stunUntil||0,now+1.3);
     try{hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}
@@ -47267,7 +47324,7 @@ const gcaSkate=(()=>{
     if(off_>=Math.PI-.9){S.speed*=.85;}   // landed fakie: roll on the way you were going
     ctrl.facing=off_>=Math.PI-.9?wrap(S.dir):ctrl.facing;S.dir=ctrl.facing;
     const names=[];let pts=0;
-    if(S.pop&&S.airT>.3){names.push('Ollie');pts+=25;}
+    if(S.pop&&S.airT>.3){names.push(S.popName||'Ollie');pts+=S.popName==='Nollie'?35:25;}
     for(const k of S.done){names.push(TR[k].name);pts+=TR[k].pts;}
     const sp=Math.abs(S.spin)*180/Math.PI;
     if(sp>=500){names.push('540');pts+=250;}else if(sp>=320){names.push('360');pts+=150;}else if(sp>=150){names.push('180');pts+=75;}
@@ -47277,7 +47334,7 @@ const gcaSkate=(()=>{
       hud.toast(names.join(' + ')+'  ·  '+pts+(pts>best?'  NEW BEST!':''),1.8);
       if(pts>best){settings.data.gcaSkateBest=pts;try{settings.save();}catch(_){}}
     }
-    S.pop=0;S.done=[];S.spin=0;S.airT=0;
+    S.pop=0;S.popName=null;S.done=[];S.spin=0;S.airT=0;
   }
   // after each controller step
   function post(p,dt){
@@ -47311,6 +47368,7 @@ const gcaSkate=(()=>{
   let wasGround=true;
   // each frame: place the board under the rider
   function frame(dt,vis,facing){
+    if(S.on&&input.device==='gamepad'&&typeof rig!=='undefined'&&rig&&S.speed>.6){const w=wrap(ctrl.facing-rig.yaw);rig.yaw+=w*(1-Math.exp(-2.6*dt));}   // v1.0.64: the camera swings round behind the board
     if(S.on&&blocked()&&!vehicles.driving)off(null);
     if(S.on&&vehicles.driving)off(null);
     const snd=S.snd||(S.on?rollSound():null);
@@ -47343,9 +47401,79 @@ const gcaSkate=(()=>{
       else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
   }
   function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{padHold();}catch(_){}}
-  return {toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
+  return {classify,toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
 })();
 window.gcaSkate=gcaSkate;
+// ===== GCA V1 1.0.64: scrapes and torn clothes from falls (skateboard and bike bails). Each fall hurts (3-18 HP, by speed) and leaves
+// 1-4 marks where you hit: raw red scrapes on your elbows, knees, hands, chin or forehead, and ripped patches in your shirt or trousers
+// with the scrape showing through. They stay on you (up to 16 marks) and fade after about 5 minutes; dying or a full heal clears them.
+const gcaScrapes=(()=>{
+  const marks=[];let texS=null,texT=null,lastHp=0;
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  function canvasTex(draw){const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+  function scrapeTex(){return texS||(texS=canvasTex(g=>{
+    g.translate(64,64);g.rotate(-.5);
+    for(let i=0;i<26;i++){const y=rnd(-26,26),w=rnd(40,96),x=rnd(-50,50)-w/2;g.strokeStyle=`rgba(${170+rnd(0,60)|0},${30+rnd(0,40)|0},${35+rnd(0,30)|0},${rnd(.35,.8)})`;g.lineWidth=rnd(2,6);g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y+rnd(-5,5));g.stroke();}
+    for(let i=0;i<14;i++){g.fillStyle=`rgba(120,10,15,${rnd(.4,.8)})`;g.beginPath();g.arc(rnd(-40,40),rnd(-20,20),rnd(1.5,4),0,7);g.fill();}
+    g.globalCompositeOperation='destination-in';const gr=g.createRadialGradient(0,0,10,0,0,62);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.7,'rgba(0,0,0,.8)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(-64,-64,128,128);}));}
+  function tornTex(){return texT||(texT=canvasTex(g=>{
+    // a ragged hole: frayed dark edge, skin inside, a scrape on the skin
+    const pts=[];for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=rnd(30,52);pts.push([64+Math.cos(a)*r,64+Math.sin(a)*r*.8]);}
+    g.fillStyle='#2b211c';g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+    g.fillStyle='#e9b58f';g.beginPath();pts.forEach(([x,y],i)=>{const k=.86;const X=64+(x-64)*k,Y=64+(y-64)*k;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.closePath();g.fill();
+    g.strokeStyle='rgba(245,240,230,.9)';g.lineWidth=1.5;for(const [x,y] of pts){if(Math.random()<.6){g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-7,7),y+rnd(-7,7));g.stroke();}}
+    g.save();g.beginPath();pts.forEach(([x,y],i)=>{const X=64+(x-64)*.8,Y=64+(y-64)*.8;i?g.lineTo(X,Y):g.moveTo(X,Y);});g.closePath();g.clip();
+    for(let i=0;i<18;i++){g.strokeStyle=`rgba(${180+rnd(0,50)|0},40,40,${rnd(.4,.85)})`;g.lineWidth=rnd(2,5);g.beginPath();const y=rnd(40,88);g.moveTo(rnd(20,50),y);g.lineTo(rnd(78,108),y+rnd(-6,6));g.stroke();}g.restore();}));}
+  // body parts: bone, the bone its far end points at, how thick it is, whether clothes cover it
+  const PARTS=[['forearmL','handL',.05,0,3],['forearmR','handR',.05,0,3],['upper_armL','forearmL',.06,'shirt',2],['upper_armR','forearmR',.06,'shirt',2],
+    ['shinL','footL',.065,'pants',3],['shinR','footR',.065,'pants',3],['thighL','shinL',.085,'pants',2],['thighR','shinR',.085,'pants',2],
+    ['spine002','spine004',.2,'shirt',1.5],['spine005','spine006_end',.3,0,1.2],['handL','Bone_029',.04,0,1],['handR','Bone_030',.04,0,1]];
+  const NAME={forearmL:'left elbow',forearmR:'right elbow',upper_armL:'left arm',upper_armR:'right arm',shinL:'left knee',shinR:'right knee',thighL:'left leg',thighR:'right leg',spine002:'side',spine005:'face',handL:'left hand',handR:'right hand'};
+  const bone=n=>{let b=null;hero.root.traverse(o=>{if(!b&&o.isBone&&o.name===n)b=o;});return b;};
+  const v1=new THREE.Vector3(),v2=new THREE.Vector3();
+  function addMark(part,dir){
+    const [bn,en,rad,cloth]=part,b=bone(bn),e=bone(en);if(!b)return null;
+    hero.root.updateMatrixWorld(true);
+    const a=b.getWorldPosition(new THREE.Vector3()),z=e?e.getWorldPosition(new THREE.Vector3()):a.clone().add(new THREE.Vector3(0,.1,0));
+    const sc=hero.root.getWorldScale(v1).y||1,at=a.clone().lerp(z,rnd(.25,.75));
+    // the side that hit the ground: the way you were going, a bit to one side, plus some down for the head and torso
+    const out=new THREE.Vector3(Math.sin(dir+rnd(-1.4,1.4)),rnd(-.2,.35),Math.cos(dir+rnd(-1.4,1.4))).normalize();
+    // find the skin's real surface: a ray from outside back toward the bone (skinned meshes answer rays in this three.js)
+    let pos=at.clone().addScaledVector(out,rad*sc*1.6);
+    try{const meshes=[];hero.root.traverse(o=>{if(o.isMesh&&o.visible&&!o.userData.gcaMark)meshes.push(o);});
+      const rc=new THREE.Raycaster(at.clone().addScaledVector(out,1.2),out.clone().negate(),0,1.25);
+      const h=rc.intersectObjects(meshes,false).find(h=>h.distance<1.22);if(h)pos=h.point.clone().addScaledVector(out,.006);}catch(_){}
+    const size=(cloth?rnd(.13,.19):rnd(.09,.15))*sc*(bn==='spine005'?1.5:1);
+    const mat=new THREE.MeshStandardMaterial({map:cloth?tornTex():scrapeTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,roughness:.8,side:THREE.DoubleSide});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),mat);m.userData.gcaMark=true;m.position.copy(pos);m.lookAt(pos.clone().add(out));m.rotateZ(rnd(0,6.28));
+    scene.add(m);b.attach(m);m.renderOrder=3;
+    const mk={m,mat,t:0,life:rnd(280,320),name:NAME[bn],cloth};marks.push(mk);
+    while(marks.length>16)kill(marks[0]);
+    return mk;
+  }
+  function kill(mk){const i=marks.indexOf(mk);if(i>=0)marks.splice(i,1);mk.m.removeFromParent();mk.m.geometry.dispose();mk.mat.dispose();}
+  function clear(){for(const mk of [...marks])kill(mk);}
+  function pickPart(){const tot=PARTS.reduce((s,p)=>s+p[4],0);let r=Math.random()*tot;for(const p of PARTS){r-=p[4];if(r<=0)return p;}return PARTS[0];}
+  function fall(sev,dir){
+    if(!hero||!hero.root||health.dead)return;
+    const n=Math.max(1,Math.round(1+sev*3*Math.random()+sev)),got=[];
+    for(let i=0;i<n;i++){const mk=addMark(pickPart(),dir);if(mk)got.push(mk);}
+    const dmg=Math.round(3+sev*15);try{hurt(dmg,dir+Math.PI,{by:{def:{name:'the pavement'}}});}catch(_){}
+    const torn=got.filter(m=>m.cloth),raw=got.filter(m=>!m.cloth);
+    const bits=[];if(raw.length)bits.push('scraped your '+[...new Set(raw.map(m=>m.name))].slice(0,2).join(' and '));
+    if(torn.length)bits.push('ripped your '+[...new Set(torn.map(m=>m.cloth))].join(' and '));
+    if(bits.length)setTimeout(()=>{try{hud.toast('Ouch! You '+bits.join(', ')+'. -'+dmg+' HP',2.4);}catch(_){}},1700);
+    lastHp=health.hp;
+  }
+  function tick(dt){
+    if(!marks.length){lastHp=health.hp;return;}
+    if(health.dead||health.hp>=health.max&&lastHp<health.max&&health.hp-lastHp>20){clear();lastHp=health.hp;return;}   // died, or healed up in one go
+    lastHp=health.hp;
+    for(const mk of [...marks]){mk.t+=dt;const f=Math.min(1,Math.max(0,(mk.life-mk.t)/20));mk.mat.opacity=f;if(mk.t>=mk.life)kill(mk);}
+  }
+  return {fall,tick,clear,marks};
+})();
+window.gcaScrapes=gcaScrapes;
 // ===== GCA V1 1.0.39 (owner: "The bank needs to be a place you walk inside and rob with bank tellers etc but there is a security
 // guard (we can just use a cop) that is always in the lobby which makes it hard to rob it because if you pull a gun out you
 // automatically get 5 stars. thats why the bank tubes are nice to smash yourself into because you can go to the back and rob the
@@ -48751,12 +48879,36 @@ const gcaBike=(()=>{
     if(state.flying)return 'Land first';if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
     if(window.gcaTown&&gcaTown.inClub)return 'Not in the club';if(window.gcaBank&&gcaBank.inside)return 'Not in the bank';
     return null;}
-  function on(){if(window.gcaGear&&!gcaGear.needs('bike'))return;const why=blocked();if(why){hud.toast(why,1.2);return;}
+  // v1.0.64 (owner: "bicycles need to work more like normal vehicles and not have them go into inventory like a skateboard can"): your
+  // bike is a thing in the world now. Get off and it stays parked where you left it (leaning on its stand, kept between visits);
+  // walk up to it and press E (or Shift+Y / 🚲 next to it) to ride. Far from it, Shift+Y tells you where it is.
+  const PK={g:null,at:null,for:null};
+  function parkedAt(){if(PK.for!==world){PK.for=world;PK.at=null;const a=settings.data.gcaBikeAt;if(a&&world&&world.gcaRoads&&world.gcaRoads.length&&Number.isFinite(a.x))PK.at=a;}return PK.at;}
+  function showParked(){const a=parkedAt();
+    if(!a||B.on){if(PK.g)PK.g.visible=false;return;}
+    const ci=(settings.data.gcaBikeCol|0)%COLS.length;if(!PK.g||PK.g.userData.ci!==ci){if(PK.g)PK.g.removeFromParent();PK.g=mk(ci).g;PK.g.userData.ci=ci;scene.add(PK.g);}
+    PK.g.visible=true;PK.g.position.set(a.x,a.y,a.z);PK.g.rotation.set(0,a.yaw,.13);}
+  function park(x,y,z,yaw){PK.at={x,y,z,yaw};PK.for=world;settings.data.gcaBikeAt=PK.at;try{settings.save();}catch(_){}showParked();}
+  const nearBike=()=>{const a=parkedAt();return a&&Math.hypot(ctrl.pos.x-a.x,ctrl.pos.z-a.z)<2.6&&Math.abs(ctrl.pos.y-a.y)<1.6;};
+  function interaction(){
+    if(vehicles.driving||health.dead)return null;
+    if(B.on)return null;
+    if(!(window.gcaGear&&gcaGear.owns('bike')))return null;
+    if(nearBike())return {label:'Ride your bike',run:()=>on(true)};
+    return null;}
+  function on(force){if(window.gcaGear&&!gcaGear.needs('bike'))return;const why=blocked();if(why){hud.toast(why,1.2);return;}
+    const a=parkedAt();
+    if(!a){park(ctrl.pos.x+Math.cos(ctrl.facing)*1.2,ctrl.pos.y,ctrl.pos.z-Math.sin(ctrl.facing)*1.2,ctrl.facing);hud.toast('Your bike is parked right here. Walk up to it and press E to ride.',2.6);return;}
+    if(!force&&!nearBike()){const d=Math.hypot(ctrl.pos.x-a.x,ctrl.pos.z-a.z),ang=Math.atan2(a.x-ctrl.pos.x,a.z-ctrl.pos.z),dirs=['north','north-east','east','south-east','south','south-west','west','north-west'];
+      hud.toast('Your bike is parked '+Math.round(d)+' m away. Walk to it to ride.',2.4);return;}
+    ctrl.pos.x=a.x;ctrl.pos.z=a.z;ctrl.facing=a.yaw;
     try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}build();B.on=true;B.speed=Math.min(3,ctrl.horizSpeed);B.dir=ctrl.facing;B.spin=0;ctrl.skateStep=step;B.grp.visible=true;
     if(!settings.data.gcaBikeHelp){settings.data.gcaBikeHelp=1;try{settings.save();}catch(_){}hud.toast('Bike: hold a direction to pedal and steer, Shift to pedal hard, pull back to brake. Jump bunny-hops; steer in the air to spin. Shift+Y puts it away.',6);}
     else hud.toast('🚲 Biking',.9);}
-  function off(msg){B.on=false;if(ctrl.skateStep===step)ctrl.skateStep=null;if(B.grp)B.grp.visible=false;if(msg)hud.toast(msg,1);}
-  function toggle(){B.on?off('Bike away'):on();}
+  function off(msg){const was=B.on;B.on=false;if(ctrl.skateStep===step)ctrl.skateStep=null;if(B.grp)B.grp.visible=false;
+    if(was&&world&&world.gcaRoads&&world.gcaRoads.length)park(ctrl.pos.x+Math.cos(ctrl.facing)*.7,ctrl.pos.y,ctrl.pos.z-Math.sin(ctrl.facing)*.7,ctrl.facing);   // v1.0.64: it stays where you got off
+    if(msg)hud.toast(msg,1);}
+  function toggle(){B.on?off('Parked your bike'):on();}
   function recolor(){settings.data.gcaBikeCol=((settings.data.gcaBikeCol|0)+1)%COLS.length;try{settings.save();}catch(_){}const was=B.on;build();if(was)B.grp.visible=true;hud.toast('New bike colour',.9);}
   // inside Controller.step, in place of walking
   function step(input,mx,mz,mag,dt){
@@ -48771,7 +48923,7 @@ const gcaBike=(()=>{
     c.vel.x=Math.sin(B.dir)*B.speed;c.vel.z=Math.cos(B.dir)*B.speed;
   }
   function ac(){return sfx&&sfx.ctx;}
-  function tick(){button();const b=document.getElementById('gca-bike-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;}
+  function tick(){button();const b=document.getElementById('gca-bike-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{showParked();}catch(_){}}
   function frame(dt,vis,facing){
     if(B.on&&(blocked()||vehicles.driving))off(null);
     if(!B.on||!B.grp)return;
@@ -48782,7 +48934,7 @@ const gcaBike=(()=>{
       B.dir=ctrl.facing;B.spin=0;}
     B.wasGround=ctrl.grounded;
     // ran into a wall hard: fall off
-    const real=Math.hypot(ctrl.vel.x,ctrl.vel.z);if(ctrl.grounded&&B.speed>8&&real<B.speed*.3){B.speed=0;off('Ouch! Wiped out');try{health.hurt?health.hurt(5):null;}catch(_){}return;}
+    const real=Math.hypot(ctrl.vel.x,ctrl.vel.z);if(ctrl.grounded&&B.speed>8&&real<B.speed*.3){const sp=B.speed;B.speed=0;off('Wiped out!');try{gcaScrapes.fall(Math.min(1,sp/12),ctrl.facing);hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}return;}   // v1.0.64: scrapes
     if(ctrl.grounded)B.speed=Math.min(B.speed,real+.6);
     B.grp.position.set(vis.x,vis.y,vis.z);B.grp.rotation.set(0,facing,0);
     for(const w of B.wheels)w.rotation.x+=B.speed/RW*dt;B.crank.rotation.x+=B.speed/RW*dt*.45;
@@ -48790,7 +48942,7 @@ const gcaBike=(()=>{
   function button(){if(document.getElementById('gca-bike-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-bike-btn';b.textContent='🚲';b.title='Bike (Shift+Y) · right-click: change colour';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 144px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
     b.onclick=e=>{e.stopPropagation();toggle();};b.oncontextmenu=e=>{e.preventDefault();recolor();};document.body.append(b);}
-  return {toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
+  return {interaction,park,parkedAt,toggle,start:on,stop:off,frame,tick,recolor,mk:(ci)=>mk(ci%COLS.length),COLS,get on(){return B.on;},B,seatH:()=>SEAT,colour:()=>COLS[(settings.data.gcaBikeCol|0)%COLS.length]};
 })();
 window.gcaBike=gcaBike;
 // ===== GCA V1 1.0.48 (owner: "street racing"): checkered start pads on the road. Drive onto one in any car and stop:
@@ -50103,6 +50255,8 @@ const gcaGear=(()=>{
     const it={kind,x,y,z,m,why,t:0};G.items.push(it);if(G.items.length>14){const o=G.items.find(q=>q.why==='find')||G.items[0];take(o,true);}return it;}
   function take(it,silent){it.m.removeFromParent();const i=G.items.indexOf(it);if(i>=0)G.items.splice(i,1);
     if(silent)return;const k=it.kind;
+    // v1.0.64: a bike isn't pocketed: it becomes your bike, and you hop straight on (an old one you had is left for someone else)
+    if(k==='bike'){give(k);try{gcaBike.park(it.x,it.y,it.z,ctrl.facing);gcaBike.start(true);}catch(_){}hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'This bike is yours now. Get off and it stays parked; walk up and press E to ride again.',3.2);return;}
     if(owns(k)){inv.addGold(20);hud.toast('You already have a '+NAME[k]+', so you pawn this one for $20.',2);return;}
     give(k);hud.toast((it.why==='stolen'?'Yoink! ':'Found it! ')+'You got a '+NAME[k]+'. '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach.'),3);}
   function seedFinds(max=4){
@@ -50216,10 +50370,10 @@ const gcaGear=(()=>{
   function interaction(){
     if(vehicles.driving||health.dead)return null;const P=ctrl.pos;
     for(const S of G.shops)for(const k of ['skate','bike','surf']){const s=S.spots[k];if(Math.hypot(P.x-s.x,P.z-s.z)<1.3&&Math.abs(P.y-s.y)<2)
-      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride (controller: hold Y).':k==='bike'?'Shift+Y to ride.':'Paddle out at Kokomo Beach.'),1.8)}
-        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
+      return owns(k)?{label:'You already have a '+NAME[k],run:()=>hud.toast('One '+NAME[k]+' is plenty. '+(k==='skate'?'Y to ride (controller: hold Y).':k==='bike'?'It\'s parked wherever you left it: walk up and press E.':'Paddle out at Kokomo Beach.'),1.8)}
+        :{label:'Buy a '+NAME[k]+' ($'+PRICE[k]+')',run:()=>{if(!inv.spendGold(PRICE[k])){hud.toast('The '+NAME[k]+' is $'+PRICE[k]+'.',1.6);return;}give(k);if(k==='bike'){try{gcaBike.park(ctrl.pos.x+Math.cos(ctrl.facing)*1.3,ctrl.pos.y,ctrl.pos.z-Math.sin(ctrl.facing)*1.3,ctrl.facing);}catch(_){}hud.toast('🛒 You bought a bike! It\'s parked right beside you: press E next to it to ride.',3);return;}hud.toast('🛒 You bought a '+NAME[k]+'! '+(k==='skate'?'Y or 🛹 to ride (controller: hold Y).':k==='bike'?'Shift+Y or 🚲 to ride (controller: hold Y).':'Paddle out from the water\'s edge at Kokomo Beach, or take it out at the dock.'),3);}};}
     let best=null,bd=1.6;for(const it of G.items){const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<bd&&Math.abs(P.y-it.y)<2){bd=d;best=it;}}
-    if(best)return {label:'Take the '+NAME[best.kind],run:()=>take(best)};
+    if(best)return {label:best.kind==='bike'?'Ride the bike':'Take the '+NAME[best.kind],run:()=>take(best)};
     if(owns('surf')){const w=waterEdge();if(w)return {label:'Paddle out on your surfboard',run:()=>{try{gcaIsland.paddle(w.x,w.z,w.yaw);}catch(e){console.warn('GCA paddle:',e);}}};}
     return null;}
   function needs(k){if(owns(k))return true;const t=performance.now();if(t-G.hint>1500){G.hint=t;hud.toast('You don\'t have a '+NAME[k]+' yet. Buy one at the Shred Shack (Kokomo Beach or downtown), find one lying around, or knock a rider off theirs.',3.5);}return false;}
@@ -50895,6 +51049,7 @@ function renderFrame(dt) {
   try{gcaDriveFx.tick(dt);}catch(e){console.warn('GCA drive fx:',e);}   // v1.0.58
   try{gcaHospital.tick(dt);}catch(e){console.warn('GCA hospital:',e);}   // v1.0.59
   try{gcaSkyDrop.tick(dt);}catch(e){console.warn('GCA sky drop:',e);}   // v1.0.62
+  try{gcaScrapes.tick(dt);}catch(e){console.warn('GCA scrapes:',e);}   // v1.0.64
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
