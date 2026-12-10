@@ -1,3 +1,19 @@
+## GCA V1 v1.0.74: the Hip Hugger's secret mission, the dirty cop
+
+- There's an off-duty cop, still in uniform, at the edge of the Hip Hugger's stage, cheering and waving bills. He's there on every visit until you've finished the mission, and now and then after that.
+- Walk up to him and he panics: "Please don't tell my wife I'm here" (recorded voice line).
+- A new action, "Take his picture (phone)", brings up your phone. The camera flashes, the shutter clicks, and the photo you took shows on the phone screen.
+- He asks "Did you just take my picture?" You then have about 4.5 seconds to get out the door. Make it and you get away with the photo.
+- Too slow, and he snaps: he yells at you, pulls his gun, follows you round the club and shoots. The dancers and the crowd duck and people scream.
+- When he snaps you unlock the "Say Cheese" achievement (a gold banner) and the Dirty Cop costume: cop cap, shades, gold chain, a black leather jacket over the uniform. Find it in Customize > Costumes. Until it's unlocked it shows there as a locked secret.
+- GCA has its first achievements. They're saved with your settings, and some of them unlock items.
+- The voice lines from v1.0.73 now play through a shared voice player, so the cop's lines can cut each other off.
+
+Tested: headless. He spots you when you walk up and says the wife line. The phone action shows up and takes the picture (the phone opens with the photo on it). He asks about the picture, then snaps after the time runs out. He shoots and hits (9 shots, 34 damage). The achievement banner shows, the costume unlocks, and leaving the club ends the mission.
+Not tested: playing it with a keyboard or a controller.
+
+Rollback revision: `0af9f85`
+
 ## GCA V1 v1.0.73: cops and townsfolk talk (recorded voice lines)
 
 - 20 recorded voice lines are in the game (assets/voice), played through the "NPC voices" volume, quieter with distance and panned left or right.
