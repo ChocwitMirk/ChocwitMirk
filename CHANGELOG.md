@@ -1,3 +1,11 @@
+## 2026-12-09 22:40 ET · Claude · Looting Legends v0.7.216: Paladin quivers show your arrows
+
+- **Quivers:** the Paladin and Evil Paladin quivers are empty unless you carry arrows. The arrows in them disappear as you shoot. The quiver now hangs upright on the right side of the back and stays there in the dodge roll.
+- **Green cloak:** the old quiver's torn cloth and the jagged shelf at the elbows are gone, and the hem is narrower.
+- **Green hood:** a cloth lining keeps the head from showing in a jump.
+- Tested headless: real bow shots empty the quiver from 6 to 0, and both Paladins were rendered in the animations. Not tested by hand in a normal browser.
+- Files: `games/looting-legends-playtest/index.html`, `ranger_cloak.glb`, `evilranger_cloak.glb` and `ranger_hood.glb` in its `assets/outfits`.
+- Rollback revision: `210e5bc`
 ## 2026-12-10 03:30 ET · Claude · GCA V1 v1.0.63: street gangs with their own turf
 
 - **Three gangs, all GCA's own:** the **Ember Crew** (orange), the **Tide Runners** (teal) and the **Static Kings** (magenta). Each holds a quarter of town. The quarter where you start has no gang. The map shows each turf under a new red "Gang turf" group.
