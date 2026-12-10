@@ -1,3 +1,10 @@
+## 2026-12-10 07:59 ET · Claude · Looting Legends v0.7.220: earn your outfit add-ons
+
+- **Add-ons are earned:** ask the Oracle about add-ons and hunt what she names, one hunt at a time per class. Everyone starts with none earned.
+- **Outfit window and Quest Log:** locked add-ons show what they need, and the Quest Log shows your hunt.
+- Tested headless with simulated kills. Not tested: real play, a controller, multiplayer.
+- Rollback revision: `2db0513`
+
 ## GCA V1 v1.0.70: the town rearranged, better driving and skating
 
 - The town matches the owner's marked-up map: the bank moved a block south-east, Burger Shot moved into the grid next to it, the strip club moved to the open ground north of the city, the courthouse moved up into the downtown blocks, the police station and jail moved north into the grid, the basketball court moved into the block by Ember Crew turf, and Foster Park (gazebo, whale and skatepark) moved to the south-west point. The blocks they left are filled with the shops that were displaced.
