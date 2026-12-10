@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.60</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.61</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28710,13 +28710,16 @@ class Vehicles {
     const {world}=this.ctx;
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
-    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;
+    const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
     const heavy=fam==='bus'?3.2:fam==='utility'?1.45:1;
     const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
     let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
-    const mu=(1.38*tune.grip)*(onRoad?1:.72),top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
+    // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
+    // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
+    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
+    const mu=(1.38*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
-    const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?7:12;
+    const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?5.5:11;
     c.steerNow+=(steer-c.steerNow)*(1-Math.exp(-sRate*dt));
     const N=Math.max(1,Math.ceil(dt/(1/120))),h=dt/N;
     let nh=c.heading,ax=0,ay=0,driveAcc=0;
@@ -28734,18 +28737,18 @@ class Vehicles {
       // weight transfer from the last step's longitudinal acceleration
       const axPrev=clamp(c._ax||0,-12,8)*.7,Nf=clamp(m*G*b/L-m*axPrev*hcg/L,m*G*.2,m*G*.8),Nr=m*G-Nf;
       // handbrake: rear wheels locked; left trigger + steer at speed: the rear goes light
-      const brakeSlide=!hb&&brakeIn>.3&&Math.abs(steer)>.35&&u>9?Math.min(1,brakeIn*Math.abs(steer)*1.4):0;
+      const brakeSlide=!hb&&brakeIn>.55&&Math.abs(steer)>.5&&u>12?Math.min(1,(brakeIn-.3)*Math.abs(steer)*1.6):0;   // v1.0.61: needs a firm brake and real steering, so a normal brake into a turn stays planted
       // a drift, once started with the handbrake or brake + steer, carries on while you stay on the throttle and keep it sideways
       const bNow=Math.abs(u)>2?Math.atan2(v,Math.abs(u)):0;
       if(((hb&&u>9)||brakeSlide>0)&&Math.abs(steer)>.3)c.dl=1;
       else if(c.dl>0&&(Math.abs(bNow)<.1||u<7||gas<.05||Math.abs(steer)<.15))c.dl=Math.max(0,c.dl-h*(Math.abs(steer)<.15?6:3));
       const latched=c.dl>0&&!hb&&brakeSlide===0;
       const drifting=(hb&&Math.abs(u)>3)||brakeSlide>0||c.dl>0;
-      let muF=mu,muR=mu*1.15*(hb&&Math.abs(u)>3?.4:1)*(1-.4*brakeSlide)*(latched?.72:1);   // the rear holds on a little better than the front, so the limit is a gentle push wide, not a spin
+      let muF=mu,muR=mu*(drifting?1.15:1.32)*(hb&&Math.abs(u)>3?.4:1)*(1-.4*brakeSlide)*(latched?.72:1);   // the rear holds on a little better than the front, so the limit is a gentle push wide, not a spin
       // rear drive eats into the rear tyres' side grip (power oversteer), most on sports cars
       const FxR=Fx>0?Fx*(fam==='sport'?.95:.7):Fx*.4,FxF=Fx-FxR;
-      const capR=Math.sqrt(Math.max(.05,(muR*Nr)**2-FxR*FxR*(fam==='sport'?.75:.45))),capF=Math.sqrt(Math.max(.05,(muF*Nf)**2-FxF*FxF*.6));
-      const dmax=.62/(1+Math.max(0,Math.abs(u))/13)*tune.turn,us=Math.abs(u);
+      const capR=Math.sqrt(Math.max(.05,(muR*Nr)**2-FxR*FxR*(drifting?(fam==='sport'?.75:.45):(fam==='sport'?.35:.15)))),capF=Math.sqrt(Math.max(.05,(muF*Nf)**2-FxF*FxF*.6));
+      const dmax=.62/(1+Math.max(0,Math.abs(u))/10.5)*tune.turn,us=Math.abs(u);
       // counter-steer help: while the tail is out, the front wheels lean toward the slide (less when you steer into it on purpose)
       const beta=us>2?Math.atan2(v,us):0,assist=clamp(beta*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));
       const delta=(-c.steerNow*dmax+assist*Math.sign(u||1))*(c.air?.0:1);
@@ -28769,8 +28772,8 @@ class Vehicles {
       const maxBeta=hb?1.25:latched?.55:.85;if(Math.abs(beta)>maxBeta&&us>4)keep(v*(1-(latched?6:3)*h));
       // stability help (like a gentle traction control): unless you've started a drift, the yaw can't outrun what the tyres can hold,
       // and a slide that starts by itself is reined back in
-      if(!drifting&&k>0&&!c.air){const rMax=mu*G*1.1/Math.max(us,4);if(Math.abs(r)>rMax)r+=(Math.sign(r)*rMax-r)*Math.min(1,8*h);
-        if(Math.abs(beta)>.22)keep(v*(1-5*h));}
+      if(!drifting&&k>0&&!c.air){const rMax=mu*G*1.0/Math.max(us,4);if(Math.abs(r)>rMax)r+=(Math.sign(r)*rMax-r)*Math.min(1,10*h);
+        if(Math.abs(beta)>.08)keep(v*(1-7*h));}   // v1.0.61: tighter, like a modern car's stability control
       if(Math.abs(beta)>.2&&!hb&&gas>.2)r-=r*.6*h*(1-Math.abs(c.steerNow));   // throttle steadies the slide
       v+=(k*dv+(1-k)*(-v*10))*h;
       // drive and drag along the car
@@ -28897,7 +28900,8 @@ class Vehicles {
       if (rig && TUNE.camFollow > 0 && Math.abs(c.speed) > 2 && !lookInput) {
         // v1.0.58: in a slide the camera looks partly down the road you're travelling, so you see the car sideways in a drift
         const velDir = Math.atan2(c.vx, c.vz), sp = Math.hypot(c.vx, c.vz);
-        const want = c.speed >= 0 ? (sp > 6 ? c.heading + wrap(velDir - c.heading) * .6 : c.heading) : c.heading + Math.PI;
+        const mix = (c.dl > 0 || c.hbOn) ? .55 : .12;   // v1.0.61: only a real drift swings the view; normal driving stays behind the car
+        const want = c.speed >= 0 ? (sp > 6 ? c.heading + wrap(velDir - c.heading) * mix : c.heading) : c.heading + Math.PI;
         rig.yaw += wrap(want - rig.yaw) * (1 - Math.exp(-(TUNE.camFollow + Math.min(3, sp * .06)) * dt));
       }
       return;
@@ -30904,6 +30908,9 @@ class InventoryUI {
     // tibias"): Tibia's equipment window. Amulet, helmet, backpack; weapon, armour, shield; ring, legs, and the safe pocket
     // where Tibia has the ammo slot; boots between two small boxes (Tibia's Soul and Cap: here gold and pack space).
     // Grey bevelled squares with a faint outline of what goes there; the item's name shows when you point at it.
+    // GCA V1 1.0.61 (owner: "when pressing select it shouldnt show amulet, helmet, pack, weapon, armor, shield, ring, pants, safe, shoes,
+    // it should just show your backpack, your experience, the amount of money"): the equipment window is gone from the main view;
+    // it shows your money, your experience and your backpack. (The slots are still built below for the drag code, just not shown.)
     const slotDef = (k) => SLOTS.find((x) => x.key === k);
     const slot = (k) => {
       const s = slotDef(k), id = L.equip[k];
@@ -30945,20 +30952,20 @@ class InventoryUI {
         <button class="inv-x" data-a="close" aria-label="Close inventory">✕</button>
         <header class="inv-head"><strong class="inv-name">${esc(this.legendName())} <small>· Lv ${lvl}</small></strong><span class="inv-area" title="${esc(this.areaName())}">${esc(this.areaName())}</span></header>
         <nav class="inv-tabs" aria-label="Inventory views">${tabs}</nav>
-        ${extra || `${this.mapHtml(false)}
-        <div class="inv-xp"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>XP ${L.exp - lo}/${hi - lo}</span></div>
-        <div class="inv-friends"><span>Allies</span><div class="ally-marks${allies.length ? '' : ' empty'}" aria-hidden="true">${Array.from({length:Math.min(10, Math.max(1, allies.length))},()=>'<i></i>').join('')}</div><strong>${allies.length}</strong></div>
-        <div class="slots">${slots}</div>
+        ${extra || `
+        <div class="gca-inv-top" style="display:flex;gap:10px;align-items:stretch;margin:6px 0 8px">
+          <div title="Your money" style="flex:1;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px"><small style="display:block;opacity:.7;font-size:11px">Money</small><b style="font-size:20px;color:#8ce99a">$${Number(inv.gold || 0).toLocaleString()}</b></div>
+          <div title="Your experience" style="flex:2;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:8px 10px"><small style="display:block;opacity:.7;font-size:11px">Experience · Level ${lvl}</small><b style="font-size:16px">${Number(L.exp || 0).toLocaleString()} XP</b>
+            <div class="inv-xp" style="margin:6px 0 0"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>${L.exp - lo}/${hi - lo} to level ${lvl + 1}</span></div></div>
+        </div>
         <div class="container">
           <div class="inv-bar cont-head" title="${packNote}"><b>${esc(packName)}</b><em>${L.bag.length}/${size}</em></div>
           <div class="bgrid cont-grid" data-drop="bag:0">${bag}</div>
           <p class="inv-hint">${packNote}</p>
         </div>
-        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for safe pocket · Y to drop" : "Click to use or equip · Drag to wear · Right-click to protect · Shift-click to drop"}</p>
-        ${fullTxt(inv)}
+        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · Y to drop" : "Click to use · Shift-click to drop"}</p>
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
         ${chestGrid}` : ''}
-        <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
         ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}`}
       </div>`;
     this.drawMaps();
@@ -33444,7 +33451,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.60';   // v1.0.60: skateboard on a controller, radio as the game music, no walking in the water (was 1.0.59: the hospital)
+const VERSION = '1.0.61';   // v1.0.61: pet ragdolls, police station, simpler Select menu, steadier driving (was 1.0.60: skateboard on a controller, radio, water)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38097,6 +38104,7 @@ function cityAttack(){
         streetSound.play('6288',.57,'blast',.3);try{gcaAmbience.shot('fx_retro_explode',to,.45,80);}catch(_){}gcaGun.explode(to,area);try{window.gcaBlastLight&&window.gcaBlastLight(to,2600,.5);}catch(_){}
         {const dP=Math.hypot(ctrl.pos.x-to.x,ctrl.pos.z-to.z);rig.kick(Math.max(.08,.5-dP/40));}
         try{window.gcaCars?.blastAt(to,area,item[2]);}catch(e){console.warn('GCA car blast:',e);}   // v1.0.23
+        try{gcaCritters.blast(to,area*1.2);}catch(_){}   // v1.0.61
         for(const t of [...people,...creatures.list]){
           if(t.dead||t.extracting)continue;
           const d=Math.hypot(t.x-to.x,t.y+(t.height||1)*.5-to.y,t.z-to.z);if(d>=area)continue;
@@ -38113,6 +38121,8 @@ function cityAttack(){
       else{gcaGun.flash(from,.5);gcaGun.projectile('rocket',from,to,land);}
       continue;
     }
+    {let ah=null;try{ah=gcaCritters.shot(from,dir,impact.miss&&!gcaCarHit?item[4]:from.distanceTo(to),pellets>1?.6:1);}catch(err){console.warn('GCA animal shot:',err);}   // v1.0.61
+      if(ah){to.copy(ah.point);gcaCarHit=null;impact.victim=null;impact.miss=true;}}
     if(i===0)gcaGun.flash(from,G&&G.pistol?.22:.32);
     gcaGun.tracer(from,to,pellets===1&&(G.cls==='sniper'||G.cls==='huntrifle'));
     if(gcaCarHit){try{window.gcaCars.bullet(gcaCarHit.car,pellets>1?Math.max(1,Math.round(item[2]*.2)):item[2],to,false);}catch(e){console.warn('GCA car damage:',e);}}   // v1.0.23
@@ -38410,6 +38420,7 @@ combat.onHit = (move) => {
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
   const civilians=cityPedestrians.melee(move,k);any=civilians.count>0;killed=civilians.dead;
+  try{if(window.gcaCritters&&gcaCritters.melee(move)>0)any=true;}catch(err){console.warn('GCA animal melee:',err);}   // v1.0.61: cats and dogs
   for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
     const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
@@ -44677,7 +44688,7 @@ const gcaPolice=(()=>{
     assault:{min:1,heat:1,say:'Assault',fine:150}, kill:{min:2,heat:3,say:'Murder'}, shots:{min:1,heat:1,say:'Shots fired',fine:100},
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
-    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150},
+    attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150},
     resist:{min:2,heat:1.5,say:'Resisting arrest'}, fishing:{min:1,heat:.5,say:'Fishing without a license',fine:150}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
   };
   const HEAT=[0,.5,4,10,20,34,55];
@@ -46006,17 +46017,69 @@ const gcaJail=(()=>{
       if(cityTraffic.roadAt(x,z))continue;const y=cityPedestrians.safe(x,z,y0+2);if(y===null||Math.abs(y-y0)>2)continue;
       if(!cityTraffic.roadAt(x+Math.sin(a)*6,z+Math.cos(a)*6)&&!cityTraffic.roadAt(x-Math.sin(a)*6,z-Math.cos(a)*6))continue;best={x,y,z,facing:a};}
     if(!best){const S0=safeSpawn(s);best={x:S0.x,y:S0.y,z:S0.z,facing:0};}
+    // v1.0.61 (owner: "the police station also needs to be a place you can walk in and out of"): a real station building on a free
+    // lot near there, door to the road. You come out (released, or the spot for drop-offs and impounds) on the steps in front.
+    try{const st2=buildStation(best);if(st2){station=st2;stationFor=world;return st2;}}catch(e){console.warn('GCA police station:',e);}
     station=best;stationFor=world;buildBooth(best);return best;
   }
+  let stationG=null,stationBoxes=[],stationLot=null;
+  // every bit of the footprint and its steps is off the road (checked on a 1.5 m grid)
+  function stationClear(L,f){const cs=Math.cos(f),sn=Math.sin(f);for(let u=-7.5;u<=7.5;u+=1.5)for(let v=-6.5;v<=8;v+=1.5)if(cityTraffic.roadAt(L.x+u*cs+v*sn,L.z-u*sn+v*cs))return false;return true;}
+  function clearStation(){if(stationG){stationG.removeFromParent();stationG=null;}for(const b of stationBoxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}stationBoxes=[];stationLot=null;world._grid=null;}
+  function buildStation(near){
+    if(!window.gcaTown||!gcaTown.findLot)return null;
+    let lot=null,face=0;
+    for(let r0=0;r0<=200&&!lot;r0+=12){const L=gcaTown.findLot(near.x,near.z,9,9,r0,r0+12);if(!L)continue;
+      let f=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=9;q<30;q+=2)if(cityTraffic.roadAt(L.x+Math.sin(a)*q,L.z+Math.cos(a)*q)){if(q<bd){bd=q;f=a;}break;}}
+      L.x-=Math.sin(f)*2;L.z-=Math.cos(f)*2;   // set back from the road, so the steps in front stay off the street
+      if(stationClear(L,f)){lot=L;face=f;}}
+    if(!lot)return null;
+    clearStation();if(booth){booth.removeFromParent();booth=null;}
+    stationLot={lot,face};
+    const g=stationG=new THREE.Group();g.name='GCA police station';g.position.set(lot.x,lot.y,lot.z);g.rotation.y=face;scene.add(g);
+    const cs=Math.cos(face),sn=Math.sin(face),W=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs}),Y=lot.y;   // u across, v toward the road
+    const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+    const brick=M(0x8f9aa8),dark=M(0x1f3d8a),trim=M(0xe9ecef),floor=M(0x5c6470),wood=M(0x6b4a2e),glass=M(0x9fc4ff,{roughness:.15,metalness:.3,transparent:true,opacity:.45});
+    const bx=(u0,y0,v0,u1,y1,v1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2);me.castShadow=me.receiveShadow=true;g.add(me);
+      if(solid){const A=W(u0,v0),B=W(u1,v1);stationBoxes.push(world.addBox(Math.min(A.x,B.x),Y+y0,Math.min(A.z,B.z),Math.max(A.x,B.x),Y+y1,Math.max(A.z,B.z),{color:'none',tag:'police'}));}return me;};
+    const H=4.2,D=1.4;   // wall height, door half width
+    bx(-7,-.15,-6,7,.04,6,floor,false);                                   // the floor
+    bx(-7,0,-6,7,H,-5.7,brick,true);bx(-7,0,-6,-6.7,H,6,brick,true);bx(6.7,0,-6,7,H,6,brick,true);   // back and side walls
+    bx(-7,0,5.7,-D,H,6,brick,true);bx(D,0,5.7,7,H,6,brick,true);bx(-D,2.9,5.7,D,H,6,brick,true);    // the front, with the doorway
+    bx(-7.3,H,-6.3,7.3,H+.35,6.3,M(0x3b4252),true);                         // the roof
+    bx(-7.05,H-.6,6,7.05,H-.2,6.08,dark,false);                             // a blue band along the front
+    for(const u of [-4.6,4.6])bx(u-1.4,1.2,5.98,u+1.4,2.6,6.06,glass,false);  // windows
+    bx(-D-.12,0,5.95,-D,2.9,6.12,trim,false);bx(D,0,5.95,D+.12,2.9,6.12,trim,false);bx(-D-.12,2.9,5.95,D+.12,3.02,6.12,trim,false);
+    bx(-2.4,-.02,6,2.4,.12,8,M(0xadb5bd),false);                            // the front step
+    // inside: the front desk, a bench, a notice board, a ceiling light panel
+    bx(-3.5,0,.2,1.5,1.1,1,wood,true);bx(-3.6,1.1,.1,1.6,1.16,1.1,M(0x2b2b2b),false);
+    bx(3.2,0,3.6,6.4,.5,4.6,wood,true);bx(3.2,.5,4.45,6.4,1.1,4.6,wood,false);
+    bx(-4,1.4,-5.65,0,2.6,-5.6,M(0x7a5a3a),false);
+    bx(-3,H-.08,-3,3,H-.02,3,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.9}),false);
+    // the POLICE sign over the door
+    const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#1f3d8a';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 74px sans-serif';c.fillText('★ POLICE ★',256,66);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.35}));sg.position.set(0,H+.95,6.1);g.add(sg);
+    bx(-2.6,H+.3,6.0,2.6,H+1.6,6.08,dark,false);
+    world._grid=null;
+    const d=W(0,7.2);const spot={x:d.x,y:Y+.12,z:d.z,facing:face};
+    // the old blue sign on its pole, off to the side of the steps (and higher up its pole), so nobody appears inside the pole
+    const pp=W(4.6,6.9);buildBooth({x:pp.x,y:Y,z:pp.z},spot);
+    return spot;
+  }
   let booth=null;
-  function buildBooth(p){
+  function buildBooth(p,ringAt){
     if(booth)booth.removeFromParent();booth=new THREE.Group();booth.position.set(p.x,p.y,p.z);scene.add(booth);
-    const blue=new THREE.MeshStandardMaterial({color:0x1f3d8a,roughness:.6}),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.2,8),new THREE.MeshStandardMaterial({color:0x666a70,metalness:.5}));post.position.y=1.6;booth.add(post);
+    // v1.0.61 (owner: "Police sign needs too be alittle higher on the pol"): a taller post with the sign near its top; with no station
+    // building, the post stands 2 m to the side of the release spot so you don't appear inside it
+    const px=ringAt?0:2,pz=0;
+    const blue=new THREE.MeshStandardMaterial({color:0x1f3d8a,roughness:.6}),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,4.4,8),new THREE.MeshStandardMaterial({color:0x666a70,metalness:.5}));post.position.set(px,2.2,pz);booth.add(post);
+    try{const A=booth.position;stationBoxes.push(world.addBox(A.x+px-.1,A.y,A.z+pz-.1,A.x+px+.1,A.y+4.4,A.z+pz+.1,{color:'none',tag:'police'}));world._grid=null;}catch(_){}
     const cv=document.createElement('canvas');cv.width=256;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#1f3d8a';c.fillRect(0,0,256,96);c.strokeStyle='#ffffff';c.lineWidth=6;c.strokeRect(6,6,244,84);
     c.fillStyle='#ffffff';c.font='bold 44px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('POLICE',128,40);c.font='bold 18px sans-serif';c.fillText('BOOKING · RELEASE',128,74);
     const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
-    const sign=new THREE.Mesh(new THREE.BoxGeometry(1.8,.68,.08),[blue,blue,blue,blue,new THREE.MeshStandardMaterial({map:tex}),new THREE.MeshStandardMaterial({map:tex})]);sign.position.y=3.1;booth.add(sign);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(4.2,4.5,48),new THREE.MeshBasicMaterial({color:0x3d7dff,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;booth.add(ring);
+    const sign=new THREE.Mesh(new THREE.BoxGeometry(1.8,.68,.08),[blue,blue,blue,blue,new THREE.MeshStandardMaterial({map:tex}),new THREE.MeshStandardMaterial({map:tex})]);sign.position.set(px,3.85,pz);if(ringAt)sign.rotation.y=ringAt.facing||0;booth.add(sign);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(4.2,4.5,48),new THREE.MeshBasicMaterial({color:0x3d7dff,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.06;if(ringAt)ring.position.set(ringAt.x-p.x,.06+(ringAt.y-p.y),ringAt.z-p.z);booth.add(ring);
   }
   // a cuffed person you drop off at the booth is booked: 60 bucks each
   function book(p){
@@ -46068,7 +46131,10 @@ const gcaJail=(()=>{
     const a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-g.yaw),Math.cos(Math.atan2(dx,dz)-g.yaw)));return a<1.15;}
   let boothT=3;
   function tick(dt){
-    if(!st.in){boothT-=dt;if(boothT<=0&&stationFor!==world&&hud.started&&world&&world.gcaRoads&&world.gcaRoads.length){boothT=5;try{stationSpot();}catch(e){console.warn('GCA police booth:',e);}}return;}
+    if(!st.in){boothT-=dt;
+      // v1.0.61: the town's roads can finish loading after the station was placed: if one now runs through it, place it again
+      if(boothT<=0&&stationFor===world){boothT=5;if(stationLot&&!stationClear(stationLot.lot,stationLot.face)){clearStation();if(booth){booth.removeFromParent();booth=null;}station=null;stationFor=null;boothT=0;}}
+      if(boothT<=0&&stationFor!==world&&hud.started&&world&&world.gcaRoads&&world.gcaRoads.length){boothT=5;try{stationSpot();}catch(e){console.warn('GCA police booth:',e);}}return;}
     if(!B)return;
     if(health.dead){st.in=false;for(const gd of B.guards)try{gcaPolice.removeGuard(gd);}catch(_){}B.guards.length=0;if(st.hudEl)st.hudEl.hidden=true;return;}
     const p=local();
@@ -50121,6 +50187,7 @@ const gcaCritters=(()=>{
   function scare(x,z,r=10){for(const a of animals){const d=Math.hypot(a.x-x,a.z-z);if(d<r){a.state='flee';a.timer=rnd(4,7);a.from={x,z};}}}
   function animalTick(a,dt,px,pz){
     const D=T[a.kind];
+    if(a.rag){ragStep(a,dt);return;}   // v1.0.61
     a.mixer.update(dt);
     if(a.tumble){   // a car bump: a cartoon flip, then off it runs
       const u=a.tumble;u.t+=dt;u.vy-=12*dt;a.x+=u.vx*dt;a.z+=u.vz*dt;a.y+=u.vy*dt;
@@ -50133,8 +50200,8 @@ const gcaCritters=(()=>{
     // dangers: a car coming, you sprinting at it
     for(const c of vehicles.list){const sp=Math.abs(c.speed||0)||Math.hypot(c.vx||0,c.vz||0);if(sp<2.5||Math.abs(c.y-a.y)>2)continue;
       const dx=a.x-c.x,dz=a.z-c.z,d=Math.hypot(dx,dz);
-      if(d<c.len*.5+.45&&sp>3.5&&!a.tumble){const h=c.heading,s=Math.min(9,sp*.6);a.tumble={t:0,vx:Math.sin(h)*s+dx/d*2,vz:Math.cos(h)*s+dz/d*2,vy:4+sp*.15,spin:(Math.random()<.5?-1:1)*rnd(8,12),bounces:0,floor:a.y,fx:c.x,fz:c.z};
-        a.act.hit&&a.act.hit.reset().play().setEffectiveWeight(1);squeak(a);return;}
+      if(d<c.len*.5+.45&&sp>3.5&&!a.tumble&&!a.rag){const h=c.heading,s=Math.min(11,sp*.7);   // v1.0.61: a ragdoll now, not a cartoon flip
+        hitAnimal(a,Math.sin(h)*s+dx/d*2,3+Math.min(5,sp*.18),Math.cos(h)*s+dz/d*2,rnd(7,12),{x:c.x,z:c.z},vehicles.driving===c?'car':null);return;}
       if(d<9&&(dx*Math.sin(c.heading)+dz*Math.cos(c.heading))>0&&a.state!=='flee'){a.state='flee';a.timer=rnd(2.5,4);a.from={x:c.x,z:c.z};}}
     const dp=Math.hypot(a.x-px,a.z-pz);
     if(dp<2.6&&(ctrl.horizSpeed||0)>3.2&&!vehicles.driving&&a.state!=='flee'){a.state='flee';a.timer=rnd(3,5);a.from={x:px,z:pz};}
@@ -50159,6 +50226,122 @@ const gcaCritters=(()=>{
     for(const k of ['walk','run'])if(a.act[k])a.act[k].setEffectiveTimeScale(Math.max(.5,speed/(k==='run'?D.run:D.walk)));
     a.root.position.set(a.x,a.y,a.z);a.root.rotation.y=a.yaw;
   }
+
+  // ---- v1.0.61 (owner: "cats and dogs need to have rag doll physics for when they get hit, if you hit a cat or dog infront of
+  // anyone they will attack you for it"): a hit (your fists or bat, a bullet, a blast, a car) turns the animal into a ragdoll: every
+  // body bone becomes a point mass joined to its parent bone (verlet, like the people's ragdolls), the spine, neck and head are braced
+  // so the body keeps its shape while the legs, tail and head flop. It tumbles, bounces and slides, lies still a moment, then gets up
+  // and bolts. Cartoon rules: no blood, and they always get back up. People who see you do it come at you (cops: animal cruelty).
+  const RAG_SKIP=/^(root|armature)$|(^|[._])ear|jaw|lid|toe/i, RAG_CORE=/hips|spine|chest|neck|head|pelvis/i, _rq=new THREE.Quaternion(), _rv=new THREE.Vector3();
+  function hitAnimal(a,vx,vy,vz,spin,from,byYou){
+    if(!a||!animals.includes(a))return false;
+    if(a.rag){const R=a.rag;for(const n of R.nodes){n.vel.x+=vx*.7;n.vel.y+=vy*.7;n.vel.z+=vz*.7;}R.sleep=false;R.still=0;R.down=0;R.from=from||R.from;}
+    else{
+      a.tumble=null;a.inner.rotation.x=a.inner.rotation.z=0;a.inner.scale.y=a.scale;
+      a.root.position.set(a.x,a.y,a.z);a.root.rotation.y=a.yaw;a.root.updateMatrixWorld(true);
+      const nodes=[],edges=[],by=new Map(),keep=[];
+      a.model.traverse(b=>{if(!b.isBone)return;keep.push([b,b.position.clone(),b.quaternion.clone()]);
+        if(RAG_SKIP.test(b.name))return;
+        const pos=b.getWorldPosition(new THREE.Vector3());let up=b.parent;while(up&&!by.has(up))up=up.parent;
+        const n={b,pos,last:pos.clone(),vel:new THREE.Vector3(),rest:pos.clone(),q:b.getWorldQuaternion(new THREE.Quaternion()),child:null,up:by.get(up)||null,core:RAG_CORE.test(b.name)};
+        if(n.up){const L=n.up.pos.distanceTo(pos);if(L>.002)edges.push([n.up,n,L,false]);if(!n.up.child&&L>.002)n.up.child=n;
+          if(n.up.up){const L2=n.up.up.pos.distanceTo(pos);if(L2>.002)edges.push([n.up.up,n,L2,!n.core]);}}   // a rope to the grandparent: limbs bend, can't fold flat
+        nodes.push(n);by.set(b,n);});
+      if(nodes.length<3){for(const [b,p,q] of keep){b.position.copy(p);b.quaternion.copy(q);}return false;}
+      const core=nodes.filter(n=>n.core);for(let i=0;i<core.length;i++)for(let j=i+2;j<core.length;j++){const L=core[i].pos.distanceTo(core[j].pos);if(L>.002)edges.push([core[i],core[j],L,false]);}
+      // a spin about the horizontal axis across the hit: it tumbles head over heels, a little sideways
+      let cx=0,cy=0,cz=0;for(const n of nodes){cx+=n.pos.x;cy+=n.pos.y;cz+=n.pos.z;}cx/=nodes.length;cy/=nodes.length;cz/=nodes.length;
+      const h=Math.hypot(vx,vz)||1,w=new THREE.Vector3(vz/h*spin,rnd(-1.5,1.5),-vx/h*spin).applyAxisAngle(new THREE.Vector3(vx/h,0,vz/h),rnd(-.5,.5));
+      for(const n of nodes){_rv.set(n.pos.x-cx,n.pos.y-cy,n.pos.z-cz);const rot=new THREE.Vector3().crossVectors(w,_rv);
+        n.vel.set(vx+rot.x+rnd(-.3,.3),vy+rot.y+rnd(-.2,.4),vz+rot.z+rnd(-.3,.3));}
+      // the top bone (root) isn't simulated: it is carried along with the hips, so skin weighted to it doesn't stretch behind
+      let top=nodes[0].b;while(top.parent&&top.parent.isBone)top=top.parent;
+      const topOff=top===nodes[0].b?null:top.getWorldPosition(new THREE.Vector3()).sub(nodes[0].pos);
+      a.rag={nodes,edges,keep,carry:0,age:0,still:0,down:0,sleep:false,ground:a.y,from:from||{x:a.x-vx,z:a.z-vz},hits:0,top:topOff?top:null,topOff};
+      try{a.mixer.stopAllAction();}catch(_){}
+    }
+    squeak(a);
+    if(byYou)witnessed(a,byYou);
+    return true;
+  }
+  function ragStep(a,dt){
+    const R=a.rag,step=1/60;
+    if(!R.sleep){
+      R.carry+=Math.min(dt,.1);
+      const hip=R.nodes[0];
+      while(R.carry>=step){
+        R.carry-=step;R.age+=step;
+        const fl=world.surfaceAt(hip.pos.x,hip.pos.z,R.ground+.7);if(fl&&Number.isFinite(fl.h)&&Math.abs(fl.h-R.ground)<1.2)R.ground=fl.h;
+        const hx=hip.pos.x,hz=hip.pos.z,hy=hip.pos.y;
+        for(const n of R.nodes){n.last.copy(n.pos);n.vel.y-=13*step;n.pos.addScaledVector(n.vel,step);}
+        // walls: the hips can't pass through one; the whole body is pushed back and bounces off
+        {const mx=hip.pos.x-hx,mz=hip.pos.z-hz,ml=Math.hypot(mx,mz);
+          if(ml>1e-4){const d=world.raycast([hx,hy,hz],[mx/ml,0,mz/ml],ml+.12);if(d<ml+.12){const back=ml+.12-d;
+            for(const n of R.nodes){n.pos.x-=mx/ml*back;n.pos.z-=mz/ml*back;const vn=n.vel.x*mx/ml+n.vel.z*mz/ml;if(vn>0){n.vel.x-=1.35*vn*mx/ml;n.vel.z-=1.35*vn*mz/ml;}}
+            if(R.hits++<3)try{sfx.play('stone_land_'+(1+Math.floor(Math.random()*4)),{vol:.25,rate:.55});}catch(_){}}}}
+        for(let it=0;it<6;it++){
+          for(const [p,q,L,rope] of R.edges){const dx=q.pos.x-p.pos.x,dy=q.pos.y-p.pos.y,dz=q.pos.z-p.pos.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+            if(d<1e-5||(rope&&d<=L&&d>=L*.55))continue;const t=rope?(d>L?L:L*.55):L;const k=.5*(d-t)/d;p.pos.x+=dx*k;p.pos.y+=dy*k;p.pos.z+=dz*k;q.pos.x-=dx*k;q.pos.y-=dy*k;q.pos.z-=dz*k;}
+          for(const n of R.nodes)if(n.pos.y<R.ground+.035)n.pos.y=R.ground+.035;
+        }
+        let mv=0;
+        for(const n of R.nodes){n.vel.copy(n.pos).sub(n.last).multiplyScalar(.995/step);
+          if(n.pos.y<=R.ground+.04){const f=R.age<.8?.94:.82;n.vel.x*=f;n.vel.z*=f;if(n.vel.y<0)n.vel.y*=-.3;}
+          mv=Math.max(mv,n.vel.lengthSq());}
+        R.still=mv<.05&&R.age>.6?R.still+step:0;
+        if(R.still>.4||R.age>6){R.sleep=true;break;}
+      }
+      if(R.top){R.top.parent.updateWorldMatrix(true,false);R.top.position.copy(R.top.parent.worldToLocal(_rv.copy(hip.pos).add(R.topOff)));R.top.updateWorldMatrix(false,true);}
+      for(const n of R.nodes){
+        n.b.parent.updateWorldMatrix(true,false);n.b.position.copy(n.b.parent.worldToLocal(_rv.copy(n.pos)));
+        if(n.child){const r0=n.child.rest.clone().sub(n.rest),r1=n.child.pos.clone().sub(n.pos);
+          if(r0.lengthSq()>1e-8&&r1.lengthSq()>1e-8){const q=new THREE.Quaternion().setFromUnitVectors(r0.normalize(),r1.normalize()).multiply(n.q);
+            n.b.quaternion.copy(n.b.parent.getWorldQuaternion(_rq).invert().multiply(q));}}
+        n.b.updateWorldMatrix(false,false);
+      }
+      a.x=hip.pos.x;a.z=hip.pos.z;a.y=R.ground;
+    }else{R.down+=dt;if(R.down>1.4)getUp(a);}
+  }
+  function getUp(a){
+    const R=a.rag;if(!R)return;for(const [b,p,q] of R.keep){b.position.copy(p);b.quaternion.copy(q);}
+    a.rag=null;const y=safeAt(a.x,a.z,a.y+.5);a.y=y??a.y;a.root.position.set(a.x,a.y,a.z);
+    for(const [k,ac] of Object.entries(a.act)){if(k==='hit')continue;ac.play();ac.setEffectiveWeight(k==='run'?1:0);}
+    a.yaw=Math.atan2(a.x-R.from.x,a.z-R.from.z);a.goal=a.yaw;a.state='flee';a.timer=rnd(5,8);a.from=R.from;squeak(a);
+  }
+  // somebody saw that: everyone in sight within 25 m turns on you (kids just run), and a cop who sees it calls it in
+  function witnessed(a,how){
+    const P=ctrl.pos;let n=0;
+    try{gcaPolice.crime('animal',{x:a.x,y:a.y,z:a.z},{throttle:2});}catch(_){}
+    for(const p of cityPedestrians.people){
+      if(p.dead||p.rag||p.cop||p.extracting||p.arrested)continue;
+      const d=Math.hypot(p.x-a.x,p.z-a.z);if(d>25)continue;
+      const eye=[p.x,p.y+(p.height||1.7)*.9,p.z],tx=a.x-p.x,ty=a.y+.3-eye[1],tz=a.z-p.z,tl=Math.hypot(tx,ty,tz)||1;
+      if(world.raycast(eye,[tx/tl,ty/tl,tz/tl],tl)<tl-.3)continue;   // a wall in the way: didn't see it
+      p.pause=0;p.timer=0;p.react=.2+Math.random()*.5;
+      if(p.kid||p.child===true){p.mode='flee';p.alert=8;continue;}
+      p.mode='fight';p.alert=20;p.driverGrudge=vehicles.driving?14:0;n++;
+      if(n<=3)try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.25,z:p.z},pick(['Hey! Leave it alone!','You monster!','Not the '+(a.kind==='cat'?'kitty':'doggy')+'!','You\'re gonna pay for that!','What is WRONG with you?!']),'#ff8a6a',{h:.2});}catch(_){}
+    }
+    return n;
+  }
+  // your fists, feet or bat (from the frame's combat code)
+  function melee(move){
+    if(!animals.length)return 0;let n=0;
+    for(const a of slashTargets(animals.map(a=>Object.assign(a._t||(a._t={a}),{x:a.x,y:a.y,z:a.z,radius:.3,height:.5})),ctrl.pos,combat.facing,move.reach,move.arc)){
+      const A=a.a;let dx=A.x-ctrl.pos.x,dz=A.z-ctrl.pos.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const pw=Math.max(.3,move.power||.4);
+      if(hitAnimal(A,dx*(4+pw*6),2.5+pw*3,dz*(4+pw*6),rnd(5,9),{x:ctrl.pos.x,z:ctrl.pos.z},'melee'))n++;}
+    return n;
+  }
+  // a bullet along from→dir (up to far): the nearest animal it passes through, or null
+  function shot(from,dir,far,power=1){
+    let best=null,bd=far;const ray=new THREE.Ray(from,dir),pt=new THREE.Vector3();
+    for(const a of animals){const r=T[a.kind].len*a.size*.5;const hit=ray.intersectSphere(new THREE.Sphere(new THREE.Vector3(a.x,a.y+r*.6,a.z),r*.75),pt);
+      if(hit){const d=pt.distanceTo(from);if(d<bd){bd=d;best={a,point:pt.clone(),d};}}}
+    if(best){const k=6+4*Math.min(2,power);hitAnimal(best.a,dir.x*k,2+Math.max(0,dir.y)*k+1.5,dir.z*k,rnd(6,10),{x:from.x,z:from.z},'gun');}
+    return best;
+  }
+  function blast(at,r){for(const a of [...animals]){const d=Math.hypot(a.x-at.x,a.y-at.y,a.z-at.z);if(d>=r)continue;const k=1-d/r,nx=(a.x-at.x)/(d||1),nz=(a.z-at.z)/(d||1);
+    hitAnimal(a,nx*12*k,5+6*k,nz*12*k,rnd(8,14),{x:at.x,z:at.z},'blast');}}
 
   // ---- poop: a little swirl (toy style), on the ground, in your hand, in the air
   let poopGeo=null;const poopMat=()=>new THREE.MeshStandardMaterial({color:0x6e4122,roughness:.32,metalness:.05});
@@ -50424,9 +50607,9 @@ const gcaCritters=(()=>{
       flyTick(dt);decalTick(dt);stinkTick(dt);bitsTick(dt);buzzTick();
     }catch(e){failed=true;console.warn('GCA animals / poop paused:',e);}
   }
-  return {tick,scare,interaction,holding,throwPoop,chargeTick,dropPoop,pickUp,dropHeld,stink,animals,poops,decals,stinky,flying,T,COATS,load,
+  return {tick,scare,interaction,holding,throwPoop,chargeTick,dropPoop,pickUp,dropHeld,stink,animals,hitAnimal,melee,shot,blast,witnessed,poops,decals,stinky,flying,T,COATS,load,
     spawn(kind,x,z,coat){return spawn(ctrl.pos.x,ctrl.pos.z,{kind,coat}).then(a=>{if(a&&x!==undefined){a.x=x;a.z=z;a.y=safeAt(x,z)??a.y;a.root.position.set(a.x,a.y,a.z);}return a;});},
-    debug(){return {failed,animals:animals.map(a=>({kind:a.kind,state:a.state,coat:a.coat,mark:a.mark,size:+a.size.toFixed(2),d:+Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z).toFixed(1)})),poops:poops.length,decals:decals.length,stinky:stinky.length,flying:flying.length,holding:!!held};}};
+    debug(){return {failed,animals:animals.map(a=>({kind:a.kind,state:a.rag?'rag':a.state,coat:a.coat,mark:a.mark,size:+a.size.toFixed(2),d:+Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z).toFixed(1)})),poops:poops.length,decals:decals.length,stinky:stinky.length,flying:flying.length,holding:!!held};}};
 })();
 window.gcaCritters=gcaCritters;
 
