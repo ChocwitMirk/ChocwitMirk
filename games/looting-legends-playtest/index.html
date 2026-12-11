@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.221 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.222 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5930,6 +5930,16 @@ class Inventory {
     L.tries[skill] = (L.tries[skill] || 0) + n; let up = 0;
     while (L.tries[skill] >= triesForSkill(this.current, skill, L.skills[skill])) { L.tries[skill] -= triesForSkill(this.current, skill, L.skills[skill]); L.skills[skill]++; up = L.skills[skill]; }
     this.changed(); return up;
+  }
+  // v0.7.222 (Freddy): the dev menu's reset. Level, magic level, every skill, attack skill and level points go back to the start
+  // (a class starts at level 8, the human at 1); items, gold, quests and add-ons stay. 'all' also clears the skill constellation.
+  resetProgress(all, startExp) {
+    for (const key of all ? Object.keys(this.data.legends) : [this.current]) {
+      const L = this.data.legends[key]; if (!L) continue;
+      Object.assign(L, blankSkills(), { exp: key === 'none' ? 0 : startExp, points: 0, attackSkill: 0 });
+    }
+    if (all) { this.data.constellation = []; this.perks = constellationBonuses([]); }
+    this.trimBag(); this.changed();
   }
   spendPoint() {
     if (this.L.points <= 0) return false;
@@ -35115,7 +35125,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.221';
+const VERSION = '0.7.222';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -35693,7 +35703,7 @@ class Menu {
           this.toggle('l-rookdetail', 'Detailed Rookgaard scenery (map editor models)', () => { try { return localStorage.getItem('ll.rookDetail') !== '0'; } catch (_) { return true; } }, (v) => { try { localStorage.setItem('ll.rookDetail', v ? '1' : '0'); } catch (_) { /* storage off */ } this.ctx.toast && this.ctx.toast('Applies the next time the game loads'); }),
           this.button('l-import', 'Import area (.cmworld or .bin)…', () => this.ctx.onImportMap()),
         ], 'The Home Island is where you play. Rookgaard is the first mainland. The test course has stairs, ramps, ledges and a timed speed lane for tuning movement. Import area loads a map from the map editor: a saved map (.cmworld) or a Looting Legends area export (.bin, which keeps the smooth mountains from the editor). You can also drop either file onto the game. Imported areas join the Go to list and last until you reload.'),
-        ...(this.ctx.worldTools ? this.ctx.worldTools().map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)) : []),
+        ...(this.ctx.worldTools ? this.ctx.worldTools().filter((G) => !G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)) : []),
         this.group('Building', [
           this.toggle('l-freebuild', 'Free building (no materials needed)', () => !!(this.ctx.build && this.ctx.build.free), (v) => this.ctx.build && this.ctx.build.setFree(v)),
           this.button('l-buildkit', 'Give a pile of building materials', () => this.ctx.build && this.ctx.build.giveKit()),
@@ -35871,6 +35881,7 @@ class Menu {
         this.button('cr-clear', `Remove all creatures (${n})`, () => { this.ctx.onClearRats(); this.render(); }),
         this.button('cr-export', 'Download this area as .glb', () => this.ctx.onExportArea()),
       ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time.'));
+      if (this.ctx.worldTools) parts.unshift(...this.ctx.worldTools().filter((G) => G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)));   // v0.7.222: at the top, easy to reach on a phone
     }
     const body = this.root.querySelector('#m-body');
     const scroll = body.scrollTop;
@@ -44755,7 +44766,23 @@ build.onSaved = () => net.buildChanged();
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
 menu.ctx.net = net;
 net.onChange = () => { if (menu.open && menu.tab === 'multi') menu.render(); };
+let resetAsk = { id: '', t: 0 };
+function resetTool(id, label, all) {
+  const armed = () => resetAsk.id === id && performance.now() - resetAsk.t < 6000;
+  return [id, armed() ? 'Press again to reset' : label, () => {
+    if (!armed()) { resetAsk = { id, t: performance.now() }; setTimeout(() => { if (menu.open && menu.dev && menu.tab === 'lab' && resetAsk.id === id && !armed()) menu.render(); }, 6100); return true; }
+    resetAsk = { id: '', t: 0 };
+    inv.resetProgress(all, expForLevel(CLASS_START_LEVEL));
+    syncKit(); magic.mana = Math.min(magic.mana, magic.max); health.hp = Math.min(health.hp, health.max);
+    hud.toast(`${all ? 'Every character reset.' : 'Reset.'} ${syncKit().cls}: level ${inv.level}, magic level 0, all skills 10.`, 2.5);
+    return true;
+  }];
+}
 menu.ctx.worldTools = () => [
+  { title: 'Reset level and skills', top: true, items: [
+    resetTool('w-reset-one', 'Reset level and all skills', false),
+    resetTool('w-reset-all', 'Reset every character too', true),
+  ], note: 'The first button resets the character you are playing. A class goes back to level 8, a human to level 1. Items, gold, quests and add-ons stay. The second resets all your characters and the skill constellation.' },
   { title: 'Skin colours (quest rewards)', items: [
     ...SKIN_SETS.filter((s) => s.id !== 'real').map((s) => ['w-skin-' + s.id, (skinUnlocks()[s.id] ? 'Lock ' : 'Unlock ') + s.name + ' colours', () => { if (skinUnlocks()[s.id]) unlockSkin(s.id, false); else earnSkin(s.id); return true; }]),
   ], note: 'For testing: the Ice Raider, Fire Raider and Wilderness quests will unlock these when they exist.' },
