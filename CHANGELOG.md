@@ -1,3 +1,12 @@
+## 2026-12-11 03:44 ET · Claude · Looting Legends v0.7.258: new backpacks and backpack items, early heals, chickens, Esc
+
+- **Backpacks:** all 30 match the pack worn on your back. The special ones follow their Tibia sprites: moving eyes on the demon, minotaur and dragon, springy ladybug antennae, a glowing expedition lantern, and a real camo texture.
+- **Items:** clearer inventory pictures, 166 items got models, and dropped weapons lie on the ground.
+- **Spells:** Druids and Paladins can heal from level 8; new Apprentice's Strike; Sorcerer heals.
+- **Fixes:** chickens appear again, and Esc closes shops, talks and the inventory before it opens Settings.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `90b7b0f`
+
 ## GCA V1 v1.0.82: wheelies, a sharper dirt bike, a faster sprint
 
 - Wheelies: on the motorcycle or the dirt bike, pull the left stick back (or hold C on the keyboard) while rolling and the front wheel comes up. More throttle lifts it faster, and it settles at a balance point with a little wobble. Let go and the front drops back down with a thump. The steering goes light while the front is up. Hold one for 1.5 seconds or more and it pays a few bucks.
