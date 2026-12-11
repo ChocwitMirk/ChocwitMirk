@@ -1,3 +1,9 @@
+## 2026-12-11 16:32 ET · Claude · Looting Legends v0.7.271: a new demon shield
+
+- The demon shield is now a red egg-shaped shield that is one screaming, scowling demon face (glowing slit eyes, fangs), in your hand and in your bag. The dragon shield keeps the red dragon.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `b86db3f`
+
 ## 2026-12-11 16:03 ET · Claude · Looting Legends v0.7.270: the new Mainland, throwable spears, realistic rocks and island trees
 
 - **Mainland:** the teleport list's Mainland is now the Tibia mainland (Thais, Carlin, Venore, Ab'Dendriel, Kazordoon, caves, the glowing cave). The old map is listed as Rookgaard (old mainland); the boat and the mainland characters still go there for now.
