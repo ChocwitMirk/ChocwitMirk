@@ -1,3 +1,12 @@
+## GCA V1 v1.0.78: skateboard push, planted legs, right-stick ollie
+
+- On a controller, pressing A while rolling on the skateboard now kicks a push instead of jumping. Each push adds speed (more if you're holding sprint), with a short cooldown so mashing doesn't launch you. The back foot steps off the deck toward the road and sweeps back while the front knee bends and the body dips. Grinds and the air are unchanged.
+- Punching or swinging while on the board now moves only the upper body. The legs and hips stay planted in the riding stance instead of stepping off the deck with the attack.
+- The right-stick ollie (pull the right stick down, then flick it up) is the way to ollie on a controller. It was already in place and has been re-checked. Space still ollies on the keyboard.
+- Fix: leg bends laid over the riding pose no longer pile up frame after frame when the animation leaves those bones alone.
+
+Rollback revision: `6c98daf`
+
 ## GCA V1 v1.0.77: hood camera, dev reset for skills and level
 
 - First person in a car is now the classic hood camera. It sits just above the front of the bonnet and looks straight down the road, with the hood along the bottom of the screen. It turns with the car, follows the car's pitch and lean on bumps (smoothed), dips a touch when you brake hard, and gets the same speed feel as the chase camera (a wider view and a rumble). The crosshair is hidden.

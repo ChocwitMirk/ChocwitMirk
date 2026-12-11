@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.77</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.78</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33500,7 +33500,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.77';   // v1.0.77: hood camera, dev Progress reset (was 1.0.76: Dutch braid mohawk, golden crown, fart reactions)
+const VERSION = '1.0.78';   // v1.0.78: skateboard A-button push, planted legs while punching (was 1.0.77: hood camera, dev Progress reset)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43007,7 +43007,7 @@ function frameBody(now) {
     const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
-      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,
+      jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,   // v1.0.78: A pushes the board
     }, SIM_DT);
     if (skPre && gcaSkate.on) { try { gcaSkate.post(prev, SIM_DT); } catch (er) { console.warn('GCA skate:', er); } }
     try { gcaSwim.post(SIM_DT); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
@@ -47443,8 +47443,19 @@ const gcaSkate=(()=>{
     const js=(typeof MOVE!=='undefined'&&MOVE.jumpSpeed)||6;
     ctrl.vel.y=js*1.3;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;pop();
   }
+  // v1.0.78 (owner: "pushing the a button when on skateboard should make you push the skateboard"): on a controller, A on the ground is
+  // a push stroke (a kick with the back foot: +2.6 m/s, up to 9, or 11.5 holding sprint), one every 0.45 s. Ollies are on the right
+  // stick (down then flick up). In the air A still flips the board. The keyboard keeps Space = ollie (W pushes).
+  const PUSH={t:-1,cd:0};
+  function pushNow(){
+    const t=performance.now()/1000;if(t<PUSH.cd||!ctrl.grounded||S.grind)return false;
+    const hard=lastInput&&lastInput.gait==='sprint',top=hard?11.5:9;
+    if(S.speed<top)S.speed=Math.min(top,S.speed+(S.speed<1?3.2:2.6));
+    PUSH.t=0;PUSH.cd=t+.45;S.pushStroke=true;blip(220,.09,.05,'triangle');return true;
+  }
   function pre(e,wx,wz){
     if(!S.on)return {dodge:false};
+    if(input.device==='gamepad'&&ctrl.grounded&&!S.grind){if(e.jump)pushNow();return {dodge:false,noJump:true};}
     {const g=S.testFlick!==undefined?S.testFlick:readFlick();S.testFlick=undefined;
       if(g){const airOnly=typeof g==='object';
         if(ctrl.grounded&&!airOnly){
@@ -47571,6 +47582,40 @@ const gcaSkate=(()=>{
     const m=S.model;m.trick.rotation.set(S.air&&S.pop&&S.airT<.25?-.35*(1-S.airT/.25):0,S.shove,S.flip);
     m.update(dt,S.speed/SC);
   }
+  // v1.0.78 (owner: "when punching on the skateboard the legs and hips should stay still"): on the board the lower body (hips, legs,
+  // feet) is held in its riding stance while a punch or kick plays: the stance is copied each frame you aren't attacking and laid back
+  // over the attack clip, so only the arms, chest and head swing. The push stroke bends the front knee and swings the back leg down
+  // beside the board and back.
+  const LOW=/^(spine|pelvis|hips|root)$|thigh|shin|foot|toe|heel|calf|knee/i;
+  let lowBones=null,lowModel=null;const stance=new Map(),guard=new Map();
+  function bones(){
+    const m=hero&&hero.model;if(!m)return null;if(lowModel===m&&lowBones)return lowBones;
+    lowBones=[];m.traverse(o=>{if(o.isBone&&LOW.test(o.name))lowBones.push(o);});lowModel=m;stance.clear();guard.clear();return lowBones;
+  }
+  const bone=(re)=>{const b=bones();return b&&b.find(o=>re.test(o.name));};
+  function pose(dt){
+    if(PUSH.t>=0){PUSH.t+=dt/.5;if(PUSH.t>=1){PUSH.t=-1;S.pushStroke=false;}}
+    if(!S.on||!hero.loaded)return;
+    const B=bones();if(!B||!B.length)return;
+    // bones the clip leaves alone keep last frame's write: put back what was there before we touched them, so nothing piles up
+    for(const b of B){const g=guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of B){let g=guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};guard.set(b,g);}g.b.copy(b.quaternion);}
+    const attacking=(typeof combat!=='undefined'&&combat.busy)||!!(hero.preview&&hero.preview.w>.02&&!hero.preview.loop)||!!hero.fadeAct;
+    if(!attacking){for(const b of B){let s0=stance.get(b);if(!s0){s0={q:new THREE.Quaternion(),p:new THREE.Vector3()};stance.set(b,s0);}s0.q.copy(b.quaternion);s0.p.copy(b.position);}}
+    else{for(const b of B){const s0=stance.get(b);if(s0){b.quaternion.copy(s0.q);b.position.copy(s0.p);}}}
+    // the push kick: the back (right) leg drops off the board to the road and sweeps back, the front knee bends
+    if(PUSH.t>=0&&!attacking){
+      const u=PUSH.t,k=Math.sin(Math.PI*Math.min(1,u*1.15));
+      const tR=bone(/^thigh[._]?R$/i),sR=bone(/^shin[._]?R$/i),tL=bone(/^thigh[._]?L$/i),sL=bone(/^shin[._]?L$/i);
+      // back foot steps forward off the deck, plants, and sweeps toward the tail; the front knee bends so the body drops onto it
+      const sw=Math.sin(Math.PI*u),sweep=.4-.9*u;
+      if(tR){tR.rotateX(.75*k);tR.rotateZ(sweep*sw*1.3);}
+      if(sR)sR.rotateX(-.25*k);
+      if(tL)tL.rotateX(.5*k);if(sL)sL.rotateX(-.95*k);
+      if(hero.root)hero.root.position.y-=.09*k;
+    }
+    for(const b of B){const g=guard.get(b);if(g)g.w.copy(b.quaternion);}
+  }
   // the 🛹 button
   function button(){if(document.getElementById('gca-skate-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-skate-btn';b.textContent='🛹';b.title='Skateboard (Y) · right-click: change board';
     b.style.cssText='position:fixed;right:10px;top:calc(50% + 48px);z-index:25;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,30,.6);font-size:18px;cursor:pointer';
@@ -47592,7 +47637,7 @@ const gcaSkate=(()=>{
       else if(!window.gcaGear||gcaGear.owns('skate')||!gcaGear.owns('bike'))on();else gcaBike.toggle();}
   }
   function tick(){button();const b=document.getElementById('gca-skate-btn');if(b)b.hidden=!hud.started||!!vehicles.driving;try{padHold();}catch(_){}}
-  return {classify,toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH};
+  return {classify,toggle,start:on,stop:off,pre,post,frame,tick,cycleDesign,bail,get on(){return S.on;},S,deckH,pose,pushNow,PUSH,bones};
 })();
 window.gcaSkate=gcaSkate;
 // ===== GCA V1 1.0.64: scrapes and torn clothes from falls (skateboard and bike bails). Each fall hurts (3-18 HP, by speed) and leaves
@@ -52253,6 +52298,7 @@ function renderFrame(dt) {
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
   });
+  try { gcaSkate.pose(dt); } catch (e) { console.warn('GCA skate pose:', e); }   // v1.0.78: planted legs while punching, the push kick
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
