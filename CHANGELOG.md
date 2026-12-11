@@ -1,3 +1,11 @@
+## GCA V1 v1.0.80: jet engine fire on the Dart
+
+- The Dart now has a flame coming out of its engine: an orange outer plume, a yellow middle and a hot white core, with an orange light it throws on the ground and on anything nearby.
+- The flame grows with the throttle, from a short idle flicker to a long plume at full power, and it flickers as it burns. It lights up when you get in and dies away when you get out or crash.
+- Boost (sprint) lights the afterburner: the flame stretches out further, turns a deeper red-orange with a blue-white core, and shows bright shock rings in the plume.
+
+Rollback revision: `67b9c9d`
+
 ## GCA V1 v1.0.79: smoother, weightier plane flight
 
 - The stick now sets how fast the nose and wings move, and those rates build up and settle smoothly. A keyboard tap nudges the plane instead of snapping it, and the controls bite harder the faster you fly.
