@@ -1,3 +1,9 @@
+## 2026-12-10 19:41 ET · Claude · Looting Legends v0.7.222: reset buttons in the dev menu
+
+- **Dev menu:** "Reset level and all skills" for the character you're playing, and "Reset every character too". Press twice to confirm. Items, gold, quests and add-ons stay.
+- Tested headless with touch at phone size. Not tested: a real phone.
+- Rollback revision: `ba162d7`
+
 ## GCA V1 v1.0.78: skateboard push, planted legs, right-stick ollie
 
 - On a controller, pressing A while rolling on the skateboard now kicks a push instead of jumping. Each push adds speed (more if you're holding sprint), with a short cooldown so mashing doesn't launch you. The back foot steps off the deck toward the road and sweeps back while the front knee bends and the body dips. Grinds and the air are unchanged.
