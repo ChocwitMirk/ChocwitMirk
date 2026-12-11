@@ -1,3 +1,11 @@
+## 2026-12-11 02:00 ET · Claude · Looting Legends v0.7.250: You died screen, health by level, Alt Knight skulls
+
+- **You died:** your character falls down and the screen fades to black over 15 seconds before you respawn.
+- **Health by level:** maximum health grows every level, by class.
+- **Alt Knight:** the shoulder skulls keep their original shape and stay solid in every animation.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `830285f`
+
 ## 2026-12-11 00:42 ET · Claude · Looting Legends v0.7.247: levitate, new meat and ham, fishing rod in the hand slot
 
 - **Levitate spell:** every class, level 12, 50 mana. Up or down one floor at a ledge, a short hover anywhere else.
