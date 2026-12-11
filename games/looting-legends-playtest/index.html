@@ -471,7 +471,8 @@ body.touch #mp { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 86px); t
 .item-list { max-height: 260px; overflow-y: auto; display: grid; gap: 4px; }
 .item-row { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(255,243,220,.12); background: rgba(255,243,220,.05); color: var(--cream); cursor: pointer; }
 .item-row:hover { background: rgba(255,243,220,.14); }
-.item-row .ico { grid-row: 1 / 3; font-size: 22px; }
+.item-row .ico { grid-row: 1 / 3; font-size: 22px; width: 30px; height: 30px; display: grid; place-items: center; }
+.item-row .ico .ico-img { width: 30px; height: 30px; object-fit: contain; }
 .item-row b { font: 700 13px var(--f-body); text-transform: capitalize; }
 .item-row small { font: 600 11px var(--f-body); color: var(--cream-dim); }
 /* NPC chat */
@@ -8186,7 +8187,7 @@ function drawTibiaMap(group, world) {
   const T = world.tibia, L = T.layer, CM = T.CM, d = L.data, half = world.rook.meta.half;
   L._buildTransitions = () => {}; L._applyView = () => {};
   const cells = new Map();
-  const cellAt = (x, z) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = cx * 1000 + cz; let c = cells.get(k); if (!c) cells.set(k, (c = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, inst: [], tris: [], far: [], own: [] })); return c; };
+  const cellAt = (x, z) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = cx * 1000 + cz; let c = cells.get(k); if (!c) cells.set(k, (c = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, inst: [], soft: [], tris: [], far: [], own: [] })); return c; };
   const doorSet = new Set(T.doors.filter((o) => !o.low).map((o) => o.i)), lowSet = new Set(T.doors.filter((o) => o.low).map((o) => o.i));
   L._splitForDistance = () => {};
   let mat, doorGeo;
@@ -8207,7 +8208,7 @@ function drawTibiaMap(group, world) {
   for (const o of [...L.group.children]) {
     L.group.remove(o);
     if (o.isInstancedMesh) {
-      const g0 = o.geometry, kind0 = (o.userData.tibia && o.userData.tibia.kind) || '', m1 = Array.isArray(o.material) ? o.material[0] : o.material, g = !m1.map && !m1.transparent ? LIGHT(g0, kind0) : g0, m0 = Array.isArray(o.material) ? o.material[0] : o.material, plain = !m0.map && !m0.transparent, kind = (o.userData.tibia && o.userData.tibia.kind) || '', idx = o.userData.indices || [];
+      const g0 = o.geometry, kind0 = (o.userData.tibia && o.userData.tibia.kind) || '', m1 = Array.isArray(o.material) ? o.material[0] : o.material, sm = m1.name === 'CM_Tibia_Trees', g = !m1.map && !m1.transparent && !sm ? LIGHT(g0, kind0) : g0, m0 = Array.isArray(o.material) ? o.material[0] : o.material, plain = !m0.map && !m0.transparent, kind = (o.userData.tibia && o.userData.tibia.kind) || '', idx = o.userData.indices || [];
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(box); g.boundingBox.getCenter(ctr);
       const farOK = FARKIND.test(kind), by = new Map();
       for (let k = 0; k < o.count; k++) {
@@ -8216,7 +8217,7 @@ function drawTibiaMap(group, world) {
         const c = cellAt(M.elements[12], M.elements[14]);
         if (o.instanceColor) o.getColorAt(k, col); else col.copy(white);
         if (m0.color) col.multiply(m0.color);
-        if (plain) c.inst.push({ k: kind + (o.name || ''), g, m: M.clone(), c: col.getHex(THREE.LinearSRGBColorSpace) });
+        if (plain) (sm ? c.soft : c.inst).push({ k: kind + (o.name || ''), g, m: M.clone(), c: col.getHex(THREE.LinearSRGBColorSpace) });
         else { let l = by.get(c); if (!l) by.set(c, (l = [])); l.push(k); }
         if (farOK && M.elements[5] * box.y > 0.8) { B.makeScale(box.x, box.y, box.z).setPosition(ctr).premultiply(M); const f = col.clone().multiply(meanOf(g)); c.far.push({ round: /^nature/.test(kind), m: B.clone(), c: f }); }
       }
@@ -8239,8 +8240,35 @@ function drawTibiaMap(group, world) {
   const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   for (const s of T.steps) { const c = cellAt(s.x, s.z), n = 9; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; c.inst.push({ g: unit, m: new THREE.Matrix4().makeScale(s.f[0] ? 1 / n : 0.94, H * (k + 1) / n, s.f[0] ? 0.94 : 1 / n).setPosition(s.x + s.f[0] * t, s.y, s.z + s.f[1] * t), c: k % 2 ? 0x4a3018 : 0x5a3a1e }); } }
 
-  // a square's real models, as one mesh
+  // v0.7.268: the island trees and stones, smooth: their own mesh with normals (turned with each model)
+  const SOFT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  function softMesh(c) {
+    let nv = 0, ni = 0;
+    for (const e of c.soft) { nv += e.g.attributes.position.count; ni += e.g.index ? e.g.index.count : e.g.attributes.position.count; }
+    if (!nv) return null;
+    const pos = new Float32Array(nv * 3), nr = new Float32Array(nv * 3), cl = new Uint8Array(nv * 3), ix = new Uint32Array(ni), wh = new THREE.Color(); let v = 0, q = 0;
+    for (const e of c.soft) {
+      const p = e.g.attributes.position, a = e.g.attributes.color, N = e.g.attributes.normal, m = e.m.elements, n = p.count; wh.setHex(e.c, THREE.LinearSRGBColorSpace);
+      const sx = Math.hypot(m[0], m[1], m[2]) || 1, sy = Math.hypot(m[4], m[5], m[6]) || 1, sz = Math.hypot(m[8], m[9], m[10]) || 1;
+      for (let i = 0; i < n; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = (v + i) * 3;
+        pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        if (N) { const nx = N.getX(i) / sx, ny = N.getY(i) / sy, nz = N.getZ(i) / sz, X = (m[0] * nx + m[4] * ny + m[8] * nz) / sx, Y = (m[1] * nx + m[5] * ny + m[9] * nz) / sy, Z = (m[2] * nx + m[6] * ny + m[10] * nz) / sz, l = Math.hypot(X, Y, Z) || 1; nr[o] = X / l; nr[o + 1] = Y / l; nr[o + 2] = Z / l; } else nr[o + 1] = 1;
+        cl[o] = Math.min(255, (a ? a.getX(i) : 1) * wh.r * 255); cl[o + 1] = Math.min(255, (a ? a.getY(i) : 1) * wh.g * 255); cl[o + 2] = Math.min(255, (a ? a.getZ(i) : 1) * wh.b * 255);
+      }
+      if (e.g.index) { const I = e.g.index.array; for (let i = 0; i < I.length; i++) ix[q++] = I[i] + v; } else for (let i = 0; i < n; i++) ix[q++] = v + i;
+      v += n;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3, true)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const mesh = new THREE.Mesh(g, SOFT); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'Tibia square trees'; g.computeBoundingSphere(); return mesh;
+  }
+  // a square's real models, as one mesh (with its trees and stones as a second one)
   function nearMesh(c) {
+    const hard = hardMesh(c), soft = softMesh(c);
+    if (!hard || !soft) return hard || soft;
+    const grp = new THREE.Group(); grp.name = 'Tibia square'; grp.add(hard, soft); return grp;
+  }
+  function hardMesh(c) {
     let nv = 0, ni = 0;
     for (const e of c.inst) { nv += e.g.attributes.position.count; ni += e.g.index ? e.g.index.count : e.g.attributes.position.count; }
     for (const t of c.tris) { nv += t.pos.length / 3; ni += t.pos.length / 3; }
@@ -8286,7 +8314,7 @@ function drawTibiaMap(group, world) {
   if (T.doors.length) group.add(leaves);
 
   const list = [...cells.values()], eye = new THREE.Vector3(); let last = performance.now(), cut = false;
-  const free = (c, k) => { if (c[k]) { group.remove(c[k]); c[k].geometry.dispose(); c[k] = null; } };
+  const free = (c, k) => { if (c[k]) { group.remove(c[k]); c[k].traverse((o) => { if (o.geometry) o.geometry.dispose(); }); c[k] = null; } };
   T.update = (cam) => {
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
     T.doors.forEach((o, k) => { if (!o.moving) return; const to = o.open ? 1 : 0; o.a += Math.sign(to - o.a) * Math.min(Math.abs(to - o.a), dt * 4); if (o.a === to) o.moving = false; place(o, k); leaves.instanceMatrix.needsUpdate = true; });
@@ -8670,6 +8698,7 @@ const PAD_LAYOUTS = {
     attack: 'RT', spell: 'RB', heal: 'X', talk: 'Y', wheel: 'LB', aim: 'LT', jump: 'A', dodge: 'B',
     hotUp: 'UP', hotRight: 'RIGHT', hotDown: 'DOWN', hotLeft: 'LEFT', camera: 'R3', sprint: 'L3', inventory: 'VIEW', menu: 'MENU',
     holdHeavy: true, lbTapRune: true, spellWheel: 'RB', dpadSocial: true,
+    healWheel: 'X',   // v0.7.269 (Freddy: X assignable like LB and RB): tap X uses what it holds (your heal), hold X picks
   },
   classic: {
     jump: 'A', dodge: 'B', equip: 'Y', outfit: 'X', talk: 'X', attack: 'RT', spell: 'RB', wheel: 'LB', rune: 'RIGHT', runeNext: 'LEFT', camera: 'R3', sprint: 'L3', aim: 'LT', inventory: 'VIEW', menu: 'MENU', zoomIn: 'UP', zoomOut: 'DOWN',
@@ -8847,6 +8876,7 @@ class Input {
     f.emoteHeld = this.held('emote');   // v0.7.158
     f.blockHeld = this.held('block');   // v0.7.177
     f.rbHeld = false;
+    f.xHeld = false;   // v0.7.269
     f.dpadHeld = '';
     f.rStickX = 0; f.rStickY = 0;
     f.descendHeld = this.held('walk');
@@ -8891,8 +8921,9 @@ class Input {
         this.viewAt = 0; this.viewFired = false;
       }
       for (const [action, btn] of Object.entries(L)) {
-        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'spellWheel' || action === 'dpadSocial') continue;
-        if (action === 'spell' && L.spellWheel) continue;   // v0.7.158: RB is tap / hold (main.js), not a plain press
+        if (action === 'sprint' || action === 'aim' || action === 'wheel' || action === 'holdHeavy' || action === 'spellWheel' || action === 'dpadSocial' || action === 'healWheel') continue;
+        if (action === 'spell' && L.spellWheel) continue;
+        if (action === 'heal' && L.healWheel) continue;   // v0.7.269: X is tap / hold too   // v0.7.158: RB is tap / hold (main.js), not a plain press
         if (btn === vb) continue;   // handled above (tap / hold)
         if (action === 'dodge' && this.dodgeOnRelease) continue;   // v0.7.177: tap / hold, below
         if (!edge(btn)) continue;
@@ -8909,10 +8940,11 @@ class Input {
       f.rStickX = lk[0]; f.rStickY = -lk[1];
       if (L.wheel && now[PAD[L.wheel]]) f.wheelHeld = true;
       if (L.spellWheel && now[PAD[L.spellWheel]]) f.rbHeld = true;   // v0.7.158
+      if (L.healWheel && now[PAD[L.healWheel]]) f.xHeld = true;   // v0.7.269
       // which D-pad direction is held, for the hotkey wheel (standard layout)
       if (L.hotUp) f.dpadHeld = now[PAD.UP] ? 'up' : now[PAD.RIGHT] ? 'right' : now[PAD.DOWN] ? 'down' : now[PAD.LEFT] ? 'left' : '';
       if (L.heavy && now[PAD[L.heavy]]) f.heavyHeld = true;
-      if (edge(L.sprint)) this.padSprint = !this.padSprint;
+      if (edge(L.sprint)) { this.padSprint = !this.padSprint; this._sprintTap = true; }
       if (mv[2] < 0.25) this.padSprint = false;   // sprint ends when you let go of the stick
       if (this.padSprint) f.sprint = true;
       if (now[PAD[L.jump]]) f.jumpHeld = true;
@@ -8962,6 +8994,9 @@ class Input {
     }
     if (this.latched.walk) { this.walkToggle = !this.walkToggle; this.latched.walk = false; }
     f.alwaysRun = this.walkToggle;
+    // v0.7.270: each press of the sprint key / button (god mode: two quick taps = double speed)
+    { const h = this.held('sprint'); if (h && !this._sprintKey) this._sprintTap = true; this._sprintKey = h; }
+    f.sprintTap = !!this._sprintTap; this._sprintTap = false;
     return f;
   }
 
@@ -12574,7 +12609,7 @@ const ATTACK_PROFILES = {
 const SHOTS = {
   bow:   { cd: 0.75, xbowCd: 1.1, heavyMul: 1.8, heavyCd: 1.6 },
   wand:  { cd: 0.6, heavyMul: 2.2, heavyCd: 2.0, heavyArea: 1.3 },
-  throw: { cd: 1.4, range: 5, mul: 1.6 },
+  throw: { cd: 1.0, range: 8, mul: 1.6 },   // v0.7.269: spears fly for real now (range 5 -> 8, a bit quicker)
   stone: { cd: 0.85, range: 6 },   // v0.7.145: small stones (Tibia: range 4 squares)
 };
 
@@ -14139,12 +14174,22 @@ const TREE_SPECIES = {
   8313: { name: 'birch', crown: 'round', h: 6.0, r: 1.9, trunkR: 0.17, tall: 1.25, birch: true, leaf: [0x1f4a10, 0x2f7a20, 0x66b040], bark: [0xd8d4ca, 0xf4f2ec] },
   2709: { name: 'dead tree', crown: 'bare', h: 4.6, r: 1.9, trunkR: 0.22, leaf: null, bark: [0x544527, 0x836d3f] },
   2710: { name: 'dead tree', crown: 'bare', h: 4.2, r: 1.8, trunkR: 0.24, twist: true, leaf: null, bark: [0x5d4228, 0x866646] },
+  // game v0.7.268 / editor v0.72.0 (Freddy: the mainland's trees with no model of their own get one, in the same style):
+  // the great two-storey trees (8797-8799, their leaves on the floor above are 8800-8818), the mangrove, the brown
+  // autumn tree (6180/6181) and the coconut palm (2726, 5096) with its nuts
+  8797: { name: 'great tree', crown: 'round', h: 8.4, r: 3.4, trunkR: 0.46, tall: 1.15, low: true, leaf: [0x183f0c, 0x2f6a18, 0x5c9a2e], bark: [0x3e2c1c, 0x6a4c30] },
+  5397: { name: 'mangrove', crown: 'clumps', h: 4.0, r: 2.3, trunkR: 0.2, lean: 0.15, twist: true, leaf: [0x1c3e14, 0x2e6224, 0x5a9040], bark: [0x5a5040, 0x8a7c66], blobs: 6, blobR: 0.7 },
+  6180: { name: 'autumn tree', crown: 'round', h: 5.6, r: 2.4, trunkR: 0.28, leaf: [0x5a2a08, 0x9a5414, 0xd89a38], bark: [0x4e3420, 0x7c5636] },
+  2726: { name: 'coconut palm', crown: 'palm', h: 6.6, r: 3.1, trunkR: 0.21, lean: 0.65, leaf: [0x24540c, 0x46901a, 0x80c838], bark: [0x7e5028, 0x9e6a3c], nuts: true },
 };
 /** Trees with no id of their own (older maps, the Home Island) get one of these, picked by where they stand. */
 const TREE_MIX = { tree: [2701, 2707, 2703, 8313, 2705, 2707, 2701, 2702], fir: [2700, 2700, 2712, 2768], dead: [2709, 2710] };
 /** Other Tibia tree ids drawn like one of the above. */
 const ALIAS = { 2697: 2709, 7020: 2709, 7021: 2710, 7022: 2709, 7023: 2698, 7024: 2712, 2105: 2700, 8139: 8313, 2699: 2703, 4006: 2703, 10143: 2703, 5092: 2725, 5093: 2725, 5094: 2725, 5095: 2725, 5156: 2725, 5157: 2725, 5390: 2725, 5391: 2725 };
 for (let id = 2713; id <= 2721; id++) ALIAS[id] = id % 2 ? 2709 : 2710;
+Object.assign(ALIAS, { 8798: 8797, 8799: 8797, 6181: 6180, 5096: 2726 });   // v0.7.268
+/** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
+const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
 const TREE_VARIANTS = 2;
 
 /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
@@ -14156,7 +14201,7 @@ function treeIdAt(kind, x, z) {
 }
 
 /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
-function treeArrays(id, variant) {
+function treeArrays(id, variant, lite) {
   const S = TREE_SPECIES[treeLook(id) || 2701];
   let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
   const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
@@ -14205,7 +14250,7 @@ function treeArrays(id, variant) {
       const t = i / n, sag = Math.sin(t * Math.PI) * bend;
       pts.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + sag, p[2] + (q[2] - p[2]) * t, r0 + (r1 - r0) * t]);
     }
-    tube(pts, 5);
+    tube(pts, lite ? 3 : 5);
   };
 
   // the trunk: tapering, leaning a little, bent (twisted ones more)
@@ -14217,10 +14262,10 @@ function treeArrays(id, variant) {
     const off = lean * H * bendT * 0.5 + Math.sin(t * 5 + la) * twist * t;
     trunk.push([Math.cos(la) * off, t * trunkTop, Math.sin(la) * off, S.trunkR * (1 - t * (S.crown === 'palm' ? 0.35 : 0.62)) * (i === 0 ? 1.25 : 1)]);
   }
-  tube(trunk, S.trunkR > 0.25 ? 10 : 8);
+  tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
   const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
   // root flares
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (lite ? 3 : 5); i++) {
     const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
     branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
   }
@@ -14241,6 +14286,7 @@ function treeArrays(id, variant) {
   };
   // cover a clump (ellipsoid at c, radii rx/ry) with cards; normals lean out from the crown centre cc
   const clump = (c, rx, ry, count, len, cc, shape = LEAF) => {
+    if (lite) { count = Math.max(5, Math.round(count * 0.38)); len *= 1.55; }
     for (let i = 0; i < count; i++) {
       const u = (i + 0.5) / count, el = Math.asin(Math.min(1, -0.55 + u * 1.55)), az = i * 2.39996 + r() * 0.5;
       const d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
@@ -14283,11 +14329,11 @@ function treeArrays(id, variant) {
     }
     if (S.crown === 'droop') {
       // willow: long hanging strands round the dome
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < (lite ? 28 : 70); i++) {
         const a = i * 2.39996 + r() * 0.3, d = R * (0.75 + r() * 0.3), y0 = yc + R * 0.1 * r();
         const p = [crownC[0] + Math.cos(a) * d, y0, crownC[2] + Math.sin(a) * d], len = 1.4 + r() * 1.2;
         const n = norm([Math.cos(a), 0.1, Math.sin(a)]);
-        card(p, n, [0, -1, 0], len, 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
+        card(p, n, [0, -1, 0], len, lite ? 0.45 : 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
       }
     }
   } else if (S.crown === 'column') {
@@ -14303,14 +14349,14 @@ function treeArrays(id, variant) {
     const tiers = S.h > 4 ? 8 : 5, y0 = H * 0.14;
     crownC = [top[0], H * 0.5, top[2]];
     for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round(16 + 52 * (1 - f));
+      const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round((16 + 52 * (1 - f)) * (lite ? 0.4 : 1));
       const c = [top[0] * f, y, top[2] * f];
       for (let i = 0; i < cnt; i++) {
         const a = i * 2.39996 + r() * 0.4, d = R * (0.35 + r() * 0.65);
         const p = [c[0] + Math.cos(a) * d * 0.55, y + (r() - 0.5) * 0.25, c[2] + Math.sin(a) * d * 0.55];
         const outv = norm([Math.cos(a), -0.45 - r() * 0.2, Math.sin(a)]);
         const n = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]);
-        const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f));
+        const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f)) * (lite ? 1.5 : 1);
         card(p, n, outv, len * (R / S.r * 0.6 + 0.6), len * 0.55, NEEDLE, norm([Math.cos(a), 0.3, Math.sin(a)]), 0.85 + r() * 0.25, false);
       }
       core(c, R * 0.55, (H * 0.95 - y0) / tiers * 0.8);
@@ -14335,7 +14381,7 @@ function treeArrays(id, variant) {
     crownC = top.slice(0, 3);
     for (let f = 0; f < 11; f++) {
       const a = f * 2.39996 + r() * 0.3, len = S.r * (0.8 + r() * 0.3), up = 0.75 - r() * 0.55;
-      const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = 10, base = leaf.pos.length / 3;
+      const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = lite ? 6 : 10, base = leaf.pos.length / 3;
       for (let k = 0; k <= segs; k++) {
         const t = k / segs, along = len * t, y = top[1] + up * along - along * along / len * 1.1;
         const c = [top[0] + dir[0] * along, y, top[2] + dir[2] * along];
@@ -14350,6 +14396,7 @@ function treeArrays(id, variant) {
       }
     }
     core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
+    if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
   } else if (S.crown === 'bare') {
     // dead tree: forked bare branches, two levels
     for (let i = 0; i < 7; i++) {
@@ -14392,12 +14439,12 @@ function treeArrays(id, variant) {
     const IV = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
     const IF = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
     const dark = mix(LD, LM, 0.3);
-    for (const [c, rx, ry] of cores) {
+    for (const [c, rx, ry, kc] of cores) {
       const base = leaf.pos.length / 3;
       for (const v of IV) {
         leaf.pos.push(c[0] + v[0] * rx, c[1] + v[1] * ry, c[2] + v[2] * rx);
         leaf.nrm.push(...norm([c[0] + v[0] * rx - crownC[0], (c[1] + v[1] * ry - crownC[1]) * 1.2, c[2] + v[2] * rx - crownC[2]]));
-        leaf.col.push(...dark);
+        leaf.col.push(...(kc || dark));
       }
       for (const i of IF) leaf.idx.push(base + i);
     }
@@ -15206,6 +15253,42 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
     xf(m0, rotZ(tiltZ)); xf(m0, rotX(tiltX), [x, 0, z]);
   }
   function stone(x, y, z, rx, ry, rz, c, amt = 0.25) { const m0 = mark(); ell(x, y, z, rx, ry, rz, c, 12, 7); jitter(m0, Math.min(rx, rz) * amt); }
+  // v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic"): a weathered stone: smooth noise for its shape,
+  // a flatter underside, normals remade, and colour in patches (warmer and cooler greys, darker hollows, damp foot, lichen)
+  function vnz(x, y, z) {   // (a function, so it is ready before the code above it runs)
+    const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (t) => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), u), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u), v), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u), v), w) * 2 - 1;
+  }
+  function rstone(x, y, z, rx, ry, rz, c) {
+    const m0 = mark(), i0 = A.idx.length, sd = rnd() * 50, r0 = Math.min(rx, ry, rz);
+    ell(x, y, z, rx, ry, rz, c, 18, 10);
+    const n = A.pos.length / 3, warm = mix3(c, rgb(0x9a8468), 0.3), cool = mix3(c, rgb(0x6a7280), 0.3), hollow = c.map((v) => v * 0.45);
+    for (let i = m0; i < n; i++) {
+      const px = (A.pos[3 * i] - x) / rx, py = (A.pos[3 * i + 1] - y) / ry, pz = (A.pos[3 * i + 2] - z) / rz;
+      const big = vnz(px * 1.4 + sd, py * 1.4, pz * 1.4), fine = vnz(px * 4.2 + sd, py * 4.2 + 7, pz * 4.2);
+      let d = (big * 0.2 + fine * 0.07) * r0;
+      if (py < -0.35) d -= (-0.35 - py) * ry * 0.5;                 // sits flat
+      A.pos[3 * i] += A.nrm[3 * i] * d; A.pos[3 * i + 1] += A.nrm[3 * i + 1] * d; A.pos[3 * i + 2] += A.nrm[3 * i + 2] * d;
+      const patch = vnz(px * 1.1 + sd + 20, py * 1.1, pz * 1.1);
+      let k = mix3(patch > 0 ? warm : cool, c, 1 - Math.min(1, Math.abs(patch) * 2));
+      k = mix3(k, hollow, Math.max(0, Math.min(0.6, -fine * 0.9)));
+      const up = Math.max(-1, Math.min(1, py)), lit = 0.82 + Math.max(0, up) * 0.22 - Math.max(0, -up) * 0.22;
+      k = k.map((v) => v * lit);
+      if (up > -0.1 && vnz(px * 9 + sd, py * 9, pz * 9) > 0.62) k = mix3(k, rgb(0xc9c79a), 0.4);   // lichen
+      A.col[3 * i] = k[0]; A.col[3 * i + 1] = k[1]; A.col[3 * i + 2] = k[2];
+    }
+    // normals from the new shape (corners at the same place share one)
+    const acc = new Map(), key = (i) => Math.round(A.pos[3 * i] * 1e4) + ',' + Math.round(A.pos[3 * i + 1] * 1e4) + ',' + Math.round(A.pos[3 * i + 2] * 1e4);
+    for (let q = i0; q < A.idx.length; q += 3) {
+      const a = A.idx[q], b = A.idx[q + 1], e = A.idx[q + 2];
+      const ab = [A.pos[3 * b] - A.pos[3 * a], A.pos[3 * b + 1] - A.pos[3 * a + 1], A.pos[3 * b + 2] - A.pos[3 * a + 2]], ae = [A.pos[3 * e] - A.pos[3 * a], A.pos[3 * e + 1] - A.pos[3 * a + 1], A.pos[3 * e + 2] - A.pos[3 * a + 2]];
+      const f = cross(ab, ae);
+      for (const v of [a, b, e]) { const kk = key(v); const s = acc.get(kk) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; acc.set(kk, s); }
+    }
+    for (let i = m0; i < n; i++) { const s = acc.get(key(i)); if (!s) continue; const l = Math.hypot(s[0], s[1], s[2]) || 1; A.nrm[3 * i] = s[0] / l; A.nrm[3 * i + 1] = s[1] / l; A.nrm[3 * i + 2] = s[2] / l; }
+  }
   function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function caveProp(id) {
     const grey = rgb(0x8a8a86), pale = rgb(0xe4e2da), dark = rgb(0x5a5752);
@@ -15296,11 +15379,12 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
     const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
     let dark = 0;                                       // 1: the darker greys of a shut pile
     const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
+    const reals = [0x6b675f, 0x7a756b, 0x8a8478, 0x5f5b54, 0x948d80].map(rgb), real = () => reals[Math.floor(rnd() * reals.length)];   // v0.7.268
     // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
     function stoneRing(R, count, size, y0 = 0) {
       for (let k = 0; k < count; k++) {
         const a = (k / count) * Math.PI * 2 + rnd() * 0.3, d = R * (0.92 + rnd() * 0.18), s = size * (0.75 + rnd() * 0.5);
-        stone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), grey(), 0.35);
+        rstone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), real());
       }
     }
     // the black pit: a dark throat sloping into a black middle
@@ -15334,7 +15418,7 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
     // a pile of stones: rings stacked into a mound
     function pile(R, size) {
       stoneRing(R, 12, size); stoneRing(R * 0.62, 8, size * 0.95, size * 0.55); stoneRing(R * 0.28, 4, size * 0.9, size * 1.05);
-      stone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, grey(), 0.3);
+      rstone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, real());
     }
     const dirt = rgb(0x6e391e), dirtD = rgb(0x4a2410), sand = rgb(0xe2cb8c), sandD = rgb(0xc8b070), mud = rgb(0x6a3a1f), mudL = rgb(0x8a5634);
     const wood = rgb(0x83511f), woodL = rgb(0xb07838), woodD = rgb(0x3b2402), iron = rgb(0x4b4746), ironL = rgb(0x858585);
@@ -15351,13 +15435,13 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
       const m0 = mark();
       for (let k = 0; k < 10; k++) {                     // the inner ring: big stones leaning over the black
         const a = (k / 10) * Math.PI * 2 + rnd() * 0.25, d = 0.62 + rnd() * 0.06, s = 0.2 + rnd() * 0.07;
-        stone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), grey(), 0.3);
+        rstone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), real());
       }
       for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
         const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
-        stone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, grey(), 0.3);
+        rstone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, real());
       }
-      shadeStones(m0);
+      void m0;   // v0.7.268: the weathered stones carry their own light and shade
     } else if (id === 7932 || id === 7933) {
       // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
       const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
@@ -20161,7 +20245,7 @@ function glyphFor(action, device, bindings) {
   return bindings[action] && bindings[action].length ? k(action) : '';
 }
 function defaultRows(mode, device) {
-  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', 'Heal / support spell'],
+  return [['move', 'Move'], ['look', 'Look'], ['attack', device === 'gamepad' && padLayout().holdHeavy ? 'Attack (hold: heavy)' : 'Attack'], ['heavy', 'Heavy attack'], ['spell', 'Attack spell'], ['heal', device === 'gamepad' && padLayout().healWheel ? 'Heal / support (hold: choose)' : 'Heal / support spell'],
     ['rune', 'Use rune'], ['wheel', 'Spell & hotkey wheel'], ['hotkeys', 'Hotkeys'], ['aim', 'Aim / lock on'], ['jump', 'Jump'], ['dodge', device === 'gamepad' ? 'Dodge (tap)' : 'Dodge'], ['block', 'Block with a shield or two-hander (hold)'], ['sprint', 'Run'],
     ['camera', mode === 'first' ? 'Third person' : 'Camera'], ['inventory', 'Inventory'], ['build', 'Build'], ['zoom', 'Zoom'], ['menu', 'Menu']];
 }
@@ -23441,7 +23525,7 @@ return {holeScore,alignHole,sandFind};})();
   });
   A.define({
     id: 'nature.boulder', name: 'Boulder', category: 'Nature', tags: ['rock', 'stone'], profiles: BOTH, randomize: { rot: true, scale: [0.7, 1.4] }, groundOffset: -0.2,
-    build: () => { const b = S.dodeca(0.9, C.rock, [0, 0.65, 0]); b.scale.set(1.2, 0.8, 1); return S.group('Boulder', [b]); },
+    build: () => S.group('Boulder', [CM.style.rockMesh ? CM.style.rockMesh('boulder', 71, [1.08, 0.95, 0.9], 0xa49d91, [0, -0.1, 0]) : S.dodeca(0.9, C.rock, [0, 0.65, 0])]),   // v0.72.0: a real-looking boulder
   });
   A.define({
     id: 'nature.rocks', name: 'Rock Cluster', category: 'Nature', tags: ['rock', 'stone', 'pebbles'], profiles: BOTH, randomize: { rot: true, scale: [0.8, 1.3] }, groundOffset: -0.1,
@@ -24540,62 +24624,96 @@ vec4 cmWallNrm;
   // the games artstyle and aesthetic"): lighter, warmer greys, like the game's beach boulders
   C.rockLight = 0xbdb6a9; C.rockMid = 0xa49d91; C.rockDark = 0x8c867b; C.moss = 0x6aa843; C.snowCap = 0xf4f8ff;
 
-  /** Chiselled stylised rock: a rounded lump with a few broad flat cuts (big clean facets instead of spikes), a flat
-   *  underside, and faces shaded in the geometry itself: tops a touch lighter, undersides darker, a little variation
-   *  per facet. Every step is a function of the corner's position, so the shape stays watertight.
-   *  (key, seed, size [x, y, z], detail, sharp: as before; sharp now sets how lumpy it is, 0.18..0.3) */
-  function rockGeo(key, seed, size, detail = 1, sharp = 0.28) {
-    return S.geo('rock2' + key, () => {
-      const g = new THREE.IcosahedronGeometry(1, Math.min(2, detail + 1));
-      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0);
+  // v0.72.0 / game v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic like the trees on the starting small
+  // island"): rounded, weathered stones in the style of the Tibia trees. Smooth shading, a lumpy noise shape with a few softened
+  // broad faces, a flat underside, and colour baked into the points: patches of lighter and darker stone, faint bands, dark
+  // cracks and hollows, pale lichen spots, and (opts.moss / opts.snow) moss or snow lying on the upward faces.
+  const RN = (() => {
+    const h = (x, y, z, s) => { let n = (x * 374761393 + y * 668265263 + z * 1274126177 + s * 144665) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    const sm = (t) => t * t * (3 - 2 * t), L = (a, b, t) => a + (b - a) * t;
+    const v3 = (x, y, z, s) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = sm(x - ix), fy = sm(y - iy), fz = sm(z - iz);
+      return L(L(L(h(ix, iy, iz, s), h(ix + 1, iy, iz, s), fx), L(h(ix, iy + 1, iz, s), h(ix + 1, iy + 1, iz, s), fx), fy),
+        L(L(h(ix, iy, iz + 1, s), h(ix + 1, iy, iz + 1, s), fx), L(h(ix, iy + 1, iz + 1, s), h(ix + 1, iy + 1, iz + 1, s), fx), fy), fz) * 2 - 1;
+    };
+    const fbm = (x, y, z, s, o = 4) => { let a = 0, f = 1, w = 0.5; for (let i = 0; i < o; i++) { a += v3(x * f, y * f, z * f, s + i * 17) * w; f *= 2.03; w *= 0.5; } return a; };
+    return { h, fbm };
+  })();
+  function rockGeo(key, seed, size, detail = 1, sharp = 0.28, color = C.rockMid, opts = {}) {
+    return S.geo('rock3' + key + ':' + color + ':' + (opts.moss ? 'm' : '') + (opts.snow ? 's' : ''), () => {
+      const big = Math.max(size[0], size[1], size[2]);
+      const sub = big < 0.4 ? 1 : big < 1.1 ? 3 : 4;
+      const src = new THREE.IcosahedronGeometry(1, Math.max(sub, Math.min(4, detail + 1)));
+      // weld the corners (the icosahedron comes as loose triangles) so the shading is smooth
+      const sp = src.attributes.position, at = new Map(), dirs = [], idx = [];
+      for (let i = 0; i < sp.count; i++) {
+        const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), k = Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
+        let j = at.get(k); if (j === undefined) { j = dirs.length / 3; at.set(k, j); dirs.push(x, y, z); }
+        idx.push(j);
+      }
+      src.dispose();
+      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0), sd = seed * 7 + 3;
       const dir = () => { const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u); return new THREE.Vector3(Math.cos(a) * s, u, Math.sin(a) * s); };
       const lump = sharp / 0.28;
-      const lumps = [0, 1].map(() => ({ d: dir(), a: (0.05 + R() * 0.08) * lump }));
-      // broad cuts: one across the top (a flat-ish crown), the rest round the sides
-      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.6, 1, (R() - 0.5) * 0.6).normalize(), o: 0.58 + R() * 0.14 }];
-      const nc = 7 + Math.floor(R() * 3);
-      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.6; d.normalize(); cuts.push({ n: d, o: 0.62 + R() * 0.14 }); }
-      const p = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i).normalize();
-        let r = 0.96;
-        for (const L of lumps) { const k = Math.max(0, v.dot(L.d)); r += L.a * k * k; }
+      // a few broad faces, worn soft at the edges (weathered rock, not a cut gem)
+      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.7, 1, (R() - 0.5) * 0.7).normalize(), o: 0.62 + R() * 0.14 }];
+      const nc = 6 + Math.floor(R() * 3);
+      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.5; d.normalize(); cuts.push({ n: d, o: 0.64 + R() * 0.14 }); }
+      const n = dirs.length / 3, pos = new Float32Array(n * 3), depth = new Float32Array(n), v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        v.set(dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]).normalize();
+        const big1 = RN.fbm(v.x * 1.3, v.y * 1.3, v.z * 1.3, sd, 2), fine = RN.fbm(v.x * 3.6, v.y * 3.6, v.z * 3.6, sd + 5, 4);
+        const crack = Math.max(0, 0.16 - Math.abs(RN.fbm(v.x * 2.6, v.y * 2.6, v.z * 2.6, sd + 9, 2))) * 0.5;   // thin grooves
+        const ridge = 1 - Math.abs(RN.fbm(v.x * 2.2, v.y * 3.4, v.z * 2.2, sd + 13, 3));   // sharp crests between worn faces
+        let r = 0.92 + big1 * 0.16 * lump + fine * 0.09 + ridge * ridge * 0.07 - crack;
+        depth[i] = fine * 0.5 + big1 * 0.3 - crack * 6;   // low = a hollow or a crack: darker
         v.multiplyScalar(r);
-        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) v.addScaledVector(c.n, -(s - c.o)); }
-        if (v.y < -0.42) v.y = -0.42 - (v.y + 0.42) * 0.12;          // sits flat on the ground
-        p.setXYZ(i, v.x * size[0], v.y * size[1], v.z * size[2]);
+        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) { const e = s - c.o; v.addScaledVector(c.n, -e * 0.93); } }
+        if (v.y < -0.4) v.y = -0.4 - (v.y + 0.4) * 0.1;          // sits flat on the ground
+        pos[i * 3] = v.x * size[0]; pos[i * 3 + 1] = v.y * size[1]; pos[i * 3 + 2] = v.z * size[2];
       }
-      g.computeBoundingBox();
-      g.translate(0, -g.boundingBox.min.y, 0);
-      g.computeVertexNormals();
-      // shading per facet (the geometry is one triangle per three corners)
-      const nrm = g.attributes.normal, col = new Float32Array(p.count * 3);
-      for (let f = 0; f < p.count; f += 3) {
-        let ny = 0; for (let k = 0; k < 3; k++) ny += nrm.getY(f + k); ny /= 3;
-        const jit = (CM.util.hash2(f, seed * 31, seed) - 0.5) * 0.09;
-        const s = (ny > 0.55 ? 1.07 : ny < -0.2 ? 0.74 : 0.88 + ny * 0.25) + jit;
-        for (let k = 0; k < 3; k++) { col[(f + k) * 3] = s; col[(f + k) * 3 + 1] = s; col[(f + k) * 3 + 2] = s * 0.98; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+      g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); g.computeVertexNormals();
+      // colour, in linear space: the stone's own colour with patches, bands, hollows, lichen, then moss or snow on top
+      const lin = (hx) => new THREE.Color(hx).toArray().map((c) => c);   // THREE.Color(hex) is already linear in this setup
+      const base = new THREE.Color(color), warm = base.clone().lerp(new THREE.Color(0xb59a78), 0.35), cool = base.clone().lerp(new THREE.Color(0x7d8590), 0.35);
+      const dark = base.clone().multiplyScalar(0.42), lichen = new THREE.Color(0xc9c79a), lichen2 = new THREE.Color(0xe8e4d8);
+      const moss = new THREE.Color(0x4f7d2c), moss2 = new THREE.Color(0x6f9a38), snow = new THREE.Color(0xf2f6fb);
+      const P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(n * 3), c = new THREE.Color();
+      const H = g.boundingBox.max.y - g.boundingBox.min.y || 1;
+      for (let i = 0; i < n; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ny = N.getY(i), q = 1 / Math.max(0.3, big);
+        const patch = RN.fbm(x * 0.9 * q, y * 0.9 * q, z * 0.9 * q, sd + 21, 3);
+        c.copy(patch > 0 ? warm : cool).lerp(base, 1 - Math.min(1, Math.abs(patch) * 2.2));
+        c.multiplyScalar(0.93 + Math.sin(y / H * 9 + patch * 3) * 0.04);                         // faint bands
+        c.lerp(dark, Math.min(0.75, Math.max(0, -depth[i] * 0.9)));                               // hollows and cracks
+        c.multiplyScalar(0.86 + Math.max(0, ny) * 0.16 - Math.max(0, -ny) * 0.18);                // light from the sky
+        if (y < H * 0.08) c.multiplyScalar(0.8);                                                  // damp, dark foot
+        const sp1 = RN.h(Math.floor(x * 16 * q + 99), Math.floor(y * 16 * q + 99), Math.floor(z * 16 * q + 99), sd);
+        if (ny > -0.2 && sp1 > 0.95 && !opts.snow) c.lerp(sp1 > 0.985 ? lichen2 : lichen, 0.4);  // lichen spots
+        if (opts.moss) { const m = Math.max(0, Math.min(1, (ny - 0.32) * 2.4 + RN.fbm(x * 1.6 * q, y * 1.6 * q, z * 1.6 * q, sd + 33, 3) * 1.4)); if (m > 0) c.lerp(RN.fbm(x * 3 * q, 0, z * 3 * q, sd, 2) > 0 ? moss2 : moss, m * 0.92); }
+        if (opts.snow) { const s = Math.max(0, Math.min(1, (ny - 0.5) * 3.5 + (y / H - 0.62) * 3 + RN.fbm(x * 1.5 * q, y * 1.5 * q, z * 1.5 * q, sd + 44, 2) * 0.8)); if (s > 0) c.lerp(snow, s); }
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
+      void lin;
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       return g;
     });
   }
-  const rockMats = new Map();
-  function rockMat(color) {
-    if (!rockMats.has(color)) {
-      const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
-      m.name = 'CM_rock_' + color.toString(16);
-      rockMats.set(color, m);
-    }
-    return rockMats.get(color);
+  let rockMatOne = null;
+  function rockMat() {
+    if (!rockMatOne) { rockMatOne = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.94, metalness: 0 }); rockMatOne.name = 'CM_rock_real'; }
+    return rockMatOne;
   }
-  function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp) {
-    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), rockMat(color));
+  function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp, opts) {
+    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp, color, opts), rockMat(color));
     m.position.set(...pos); m.rotation.set(...rot);
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
   CM.style.rockGeo = rockGeo;
+  CM.style.rockMesh = rock;   // v0.72.0
 
   const def = (id, name, tags, build, extra = {}) => A.define(Object.assign({
     id, name, category: 'Rocks & Mountains', tags: ['rock', 'stone', 'mountain', ...tags], profiles: BOTH,
@@ -24628,12 +24746,10 @@ vec4 cmWallNrm;
     rock('out_d', 34, [0.45, 0.4, 0.45], C.rockMid, [0.3, 0, -1.0]),
   ]));
   def('rock.mossy', 'Mossy Boulder', ['moss', 'boulder', 'forest'], () => {
-    const cap = rock('moss_cap', 41, [1.3, 0.42, 1.1], C.moss, [0, 0.82, 0], [0, 0.3, 0], 1, 0.2);
-    return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid), cap]);
+    return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid, [0, 0, 0], [0, 0, 0], 1, undefined, { moss: true })]);   // moss grows on it now (no separate cap)
   });
   def('rock.snowy', 'Snowy Peak Rock', ['snow', 'peak', 'winter'], () => S.group('Snowy Peak Rock', [
-    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid),
-    rock('snow_cap', 52, [1.0, 0.7, 0.9], C.snowCap, [0, 1.75, 0], [0, 0.4, 0], 1, 0.2),
+    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid, [0, 0, 0], [0, 0, 0], 1, undefined, { snow: true }),   // snow lies on it now
   ]), { groundOffset: -0.4 });
   def('rock.pebbles', 'Pebbles', ['pebble', 'small', 'scatter'], () => S.group('Pebbles', [
     rock('peb_a', 61, [0.25, 0.18, 0.22], C.rockMid, [0, 0, 0]),
@@ -28690,12 +28806,22 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       8313: { name: 'birch', crown: 'round', h: 6.0, r: 1.9, trunkR: 0.17, tall: 1.25, birch: true, leaf: [0x1f4a10, 0x2f7a20, 0x66b040], bark: [0xd8d4ca, 0xf4f2ec] },
       2709: { name: 'dead tree', crown: 'bare', h: 4.6, r: 1.9, trunkR: 0.22, leaf: null, bark: [0x544527, 0x836d3f] },
       2710: { name: 'dead tree', crown: 'bare', h: 4.2, r: 1.8, trunkR: 0.24, twist: true, leaf: null, bark: [0x5d4228, 0x866646] },
+      // game v0.7.268 / editor v0.72.0 (Freddy: the mainland's trees with no model of their own get one, in the same style):
+      // the great two-storey trees (8797-8799, their leaves on the floor above are 8800-8818), the mangrove, the brown
+      // autumn tree (6180/6181) and the coconut palm (2726, 5096) with its nuts
+      8797: { name: 'great tree', crown: 'round', h: 8.4, r: 3.4, trunkR: 0.46, tall: 1.15, low: true, leaf: [0x183f0c, 0x2f6a18, 0x5c9a2e], bark: [0x3e2c1c, 0x6a4c30] },
+      5397: { name: 'mangrove', crown: 'clumps', h: 4.0, r: 2.3, trunkR: 0.2, lean: 0.15, twist: true, leaf: [0x1c3e14, 0x2e6224, 0x5a9040], bark: [0x5a5040, 0x8a7c66], blobs: 6, blobR: 0.7 },
+      6180: { name: 'autumn tree', crown: 'round', h: 5.6, r: 2.4, trunkR: 0.28, leaf: [0x5a2a08, 0x9a5414, 0xd89a38], bark: [0x4e3420, 0x7c5636] },
+      2726: { name: 'coconut palm', crown: 'palm', h: 6.6, r: 3.1, trunkR: 0.21, lean: 0.65, leaf: [0x24540c, 0x46901a, 0x80c838], bark: [0x7e5028, 0x9e6a3c], nuts: true },
     };
     /** Trees with no id of their own (older maps, the Home Island) get one of these, picked by where they stand. */
     const TREE_MIX = { tree: [2701, 2707, 2703, 8313, 2705, 2707, 2701, 2702], fir: [2700, 2700, 2712, 2768], dead: [2709, 2710] };
     /** Other Tibia tree ids drawn like one of the above. */
     const ALIAS = { 2697: 2709, 7020: 2709, 7021: 2710, 7022: 2709, 7023: 2698, 7024: 2712, 2105: 2700, 8139: 8313, 2699: 2703, 4006: 2703, 10143: 2703, 5092: 2725, 5093: 2725, 5094: 2725, 5095: 2725, 5156: 2725, 5157: 2725, 5390: 2725, 5391: 2725 };
     for (let id = 2713; id <= 2721; id++) ALIAS[id] = id % 2 ? 2709 : 2710;
+    Object.assign(ALIAS, { 8798: 8797, 8799: 8797, 6181: 6180, 5096: 2726 });   // v0.7.268
+    /** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
+    const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
     const TREE_VARIANTS = 2;
 
     /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
@@ -28707,7 +28833,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
     }
 
     /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
-    function treeArrays(id, variant) {
+    function treeArrays(id, variant, lite) {
       const S = TREE_SPECIES[treeLook(id) || 2701];
       let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
       const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
@@ -28756,7 +28882,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           const t = i / n, sag = Math.sin(t * Math.PI) * bend;
           pts.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + sag, p[2] + (q[2] - p[2]) * t, r0 + (r1 - r0) * t]);
         }
-        tube(pts, 5);
+        tube(pts, lite ? 3 : 5);
       };
 
       // the trunk: tapering, leaning a little, bent (twisted ones more)
@@ -28768,10 +28894,10 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const off = lean * H * bendT * 0.5 + Math.sin(t * 5 + la) * twist * t;
         trunk.push([Math.cos(la) * off, t * trunkTop, Math.sin(la) * off, S.trunkR * (1 - t * (S.crown === 'palm' ? 0.35 : 0.62)) * (i === 0 ? 1.25 : 1)]);
       }
-      tube(trunk, S.trunkR > 0.25 ? 10 : 8);
+      tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
       const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
       // root flares
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < (lite ? 3 : 5); i++) {
         const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
         branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
       }
@@ -28792,6 +28918,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       };
       // cover a clump (ellipsoid at c, radii rx/ry) with cards; normals lean out from the crown centre cc
       const clump = (c, rx, ry, count, len, cc, shape = LEAF) => {
+        if (lite) { count = Math.max(5, Math.round(count * 0.38)); len *= 1.55; }
         for (let i = 0; i < count; i++) {
           const u = (i + 0.5) / count, el = Math.asin(Math.min(1, -0.55 + u * 1.55)), az = i * 2.39996 + r() * 0.5;
           const d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
@@ -28834,11 +28961,11 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         }
         if (S.crown === 'droop') {
           // willow: long hanging strands round the dome
-          for (let i = 0; i < 70; i++) {
+          for (let i = 0; i < (lite ? 28 : 70); i++) {
             const a = i * 2.39996 + r() * 0.3, d = R * (0.75 + r() * 0.3), y0 = yc + R * 0.1 * r();
             const p = [crownC[0] + Math.cos(a) * d, y0, crownC[2] + Math.sin(a) * d], len = 1.4 + r() * 1.2;
             const n = norm([Math.cos(a), 0.1, Math.sin(a)]);
-            card(p, n, [0, -1, 0], len, 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
+            card(p, n, [0, -1, 0], len, lite ? 0.45 : 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
           }
         }
       } else if (S.crown === 'column') {
@@ -28854,14 +28981,14 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const tiers = S.h > 4 ? 8 : 5, y0 = H * 0.14;
         crownC = [top[0], H * 0.5, top[2]];
         for (let t = 0; t < tiers; t++) {
-          const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round(16 + 52 * (1 - f));
+          const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round((16 + 52 * (1 - f)) * (lite ? 0.4 : 1));
           const c = [top[0] * f, y, top[2] * f];
           for (let i = 0; i < cnt; i++) {
             const a = i * 2.39996 + r() * 0.4, d = R * (0.35 + r() * 0.65);
             const p = [c[0] + Math.cos(a) * d * 0.55, y + (r() - 0.5) * 0.25, c[2] + Math.sin(a) * d * 0.55];
             const outv = norm([Math.cos(a), -0.45 - r() * 0.2, Math.sin(a)]);
             const n = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]);
-            const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f));
+            const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f)) * (lite ? 1.5 : 1);
             card(p, n, outv, len * (R / S.r * 0.6 + 0.6), len * 0.55, NEEDLE, norm([Math.cos(a), 0.3, Math.sin(a)]), 0.85 + r() * 0.25, false);
           }
           core(c, R * 0.55, (H * 0.95 - y0) / tiers * 0.8);
@@ -28886,7 +29013,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         crownC = top.slice(0, 3);
         for (let f = 0; f < 11; f++) {
           const a = f * 2.39996 + r() * 0.3, len = S.r * (0.8 + r() * 0.3), up = 0.75 - r() * 0.55;
-          const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = 10, base = leaf.pos.length / 3;
+          const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = lite ? 6 : 10, base = leaf.pos.length / 3;
           for (let k = 0; k <= segs; k++) {
             const t = k / segs, along = len * t, y = top[1] + up * along - along * along / len * 1.1;
             const c = [top[0] + dir[0] * along, y, top[2] + dir[2] * along];
@@ -28901,6 +29028,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           }
         }
         core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
+        if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
       } else if (S.crown === 'bare') {
         // dead tree: forked bare branches, two levels
         for (let i = 0; i < 7; i++) {
@@ -28943,21 +29071,31 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const IV = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
         const IF = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
         const dark = mix(LD, LM, 0.3);
-        for (const [c, rx, ry] of cores) {
+        for (const [c, rx, ry, kc] of cores) {
           const base = leaf.pos.length / 3;
           for (const v of IV) {
             leaf.pos.push(c[0] + v[0] * rx, c[1] + v[1] * ry, c[2] + v[2] * rx);
             leaf.nrm.push(...norm([c[0] + v[0] * rx - crownC[0], (c[1] + v[1] * ry - crownC[1]) * 1.2, c[2] + v[2] * rx - crownC[2]]));
-            leaf.col.push(...dark);
+            leaf.col.push(...(kc || dark));
           }
           for (const i of IF) leaf.idx.push(base + i);
         }
       }
       return { bark, leaf, height: H };
     }
-    return { TREE_SPECIES, treeArrays, treeLook };
+    return { TREE_SPECIES, treeArrays, treeLook, CANOPY };
   })();
   const treeMeshCache = new Map();
+  // v0.72.0 (game v0.7.268): the Tibia map layer draws every tree with a Tibia look as these (the lighter build), like the
+  // Looting Legends island; the great trees' leaves on the floor above (CANOPY) are left out, their trunk carries them
+  B.treeLook = (id) => TibiaTrees.treeLook(id);
+  B.CANOPY = TibiaTrees.CANOPY;
+  /** One tree as a single mesh in CM.Remaster's form { pos, nor, col, idx } (metres), lite: the lighter build. */
+  B.tibiaTreeArrays = function (id, variant, lite) {
+    const A = TibiaTrees.treeArrays(id, variant, lite), M = { pos: [], nor: [], col: [], idx: [] };
+    for (const P of [A.bark, A.leaf]) { const b = M.pos.length / 3; M.pos.push(...P.pos); M.nor.push(...P.nrm); M.col.push(...P.col); for (const i of P.idx) M.idx.push(i + b); }
+    return M;
+  };
   B.tibiaTree = function (id, variant) {
     const key = id + ':' + variant;
     if (!treeMeshCache.has(key)) {
@@ -29665,6 +29803,42 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         xf(m0, rotZ(tiltZ)); xf(m0, rotX(tiltX), [x, 0, z]);
       }
       function stone(x, y, z, rx, ry, rz, c, amt = 0.25) { const m0 = mark(); ell(x, y, z, rx, ry, rz, c, 12, 7); jitter(m0, Math.min(rx, rz) * amt); }
+  // v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic"): a weathered stone: smooth noise for its shape,
+  // a flatter underside, normals remade, and colour in patches (warmer and cooler greys, darker hollows, damp foot, lichen)
+  function vnz(x, y, z) {   // (a function, so it is ready before the code above it runs)
+    const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (t) => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), u), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u), v), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u), v), w) * 2 - 1;
+  }
+  function rstone(x, y, z, rx, ry, rz, c) {
+    const m0 = mark(), i0 = A.idx.length, sd = rnd() * 50, r0 = Math.min(rx, ry, rz);
+    ell(x, y, z, rx, ry, rz, c, 18, 10);
+    const n = A.pos.length / 3, warm = mix3(c, rgb(0x9a8468), 0.3), cool = mix3(c, rgb(0x6a7280), 0.3), hollow = c.map((v) => v * 0.45);
+    for (let i = m0; i < n; i++) {
+      const px = (A.pos[3 * i] - x) / rx, py = (A.pos[3 * i + 1] - y) / ry, pz = (A.pos[3 * i + 2] - z) / rz;
+      const big = vnz(px * 1.4 + sd, py * 1.4, pz * 1.4), fine = vnz(px * 4.2 + sd, py * 4.2 + 7, pz * 4.2);
+      let d = (big * 0.2 + fine * 0.07) * r0;
+      if (py < -0.35) d -= (-0.35 - py) * ry * 0.5;                 // sits flat
+      A.pos[3 * i] += A.nrm[3 * i] * d; A.pos[3 * i + 1] += A.nrm[3 * i + 1] * d; A.pos[3 * i + 2] += A.nrm[3 * i + 2] * d;
+      const patch = vnz(px * 1.1 + sd + 20, py * 1.1, pz * 1.1);
+      let k = mix3(patch > 0 ? warm : cool, c, 1 - Math.min(1, Math.abs(patch) * 2));
+      k = mix3(k, hollow, Math.max(0, Math.min(0.6, -fine * 0.9)));
+      const up = Math.max(-1, Math.min(1, py)), lit = 0.82 + Math.max(0, up) * 0.22 - Math.max(0, -up) * 0.22;
+      k = k.map((v) => v * lit);
+      if (up > -0.1 && vnz(px * 9 + sd, py * 9, pz * 9) > 0.62) k = mix3(k, rgb(0xc9c79a), 0.4);   // lichen
+      A.col[3 * i] = k[0]; A.col[3 * i + 1] = k[1]; A.col[3 * i + 2] = k[2];
+    }
+    // normals from the new shape (corners at the same place share one)
+    const acc = new Map(), key = (i) => Math.round(A.pos[3 * i] * 1e4) + ',' + Math.round(A.pos[3 * i + 1] * 1e4) + ',' + Math.round(A.pos[3 * i + 2] * 1e4);
+    for (let q = i0; q < A.idx.length; q += 3) {
+      const a = A.idx[q], b = A.idx[q + 1], e = A.idx[q + 2];
+      const ab = [A.pos[3 * b] - A.pos[3 * a], A.pos[3 * b + 1] - A.pos[3 * a + 1], A.pos[3 * b + 2] - A.pos[3 * a + 2]], ae = [A.pos[3 * e] - A.pos[3 * a], A.pos[3 * e + 1] - A.pos[3 * a + 1], A.pos[3 * e + 2] - A.pos[3 * a + 2]];
+      const f = cross(ab, ae);
+      for (const v of [a, b, e]) { const kk = key(v); const s = acc.get(kk) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; acc.set(kk, s); }
+    }
+    for (let i = m0; i < n; i++) { const s = acc.get(key(i)); if (!s) continue; const l = Math.hypot(s[0], s[1], s[2]) || 1; A.nrm[3 * i] = s[0] / l; A.nrm[3 * i + 1] = s[1] / l; A.nrm[3 * i + 2] = s[2] / l; }
+  }
       function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
       function caveProp(id) {
         const grey = rgb(0x8a8a86), pale = rgb(0xe4e2da), dark = rgb(0x5a5752);
@@ -29755,11 +29929,12 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
         let dark = 0;                                       // 1: the darker greys of a shut pile
         const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
+    const reals = [0x6b675f, 0x7a756b, 0x8a8478, 0x5f5b54, 0x948d80].map(rgb), real = () => reals[Math.floor(rnd() * reals.length)];   // v0.7.268
         // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
         function stoneRing(R, count, size, y0 = 0) {
           for (let k = 0; k < count; k++) {
             const a = (k / count) * Math.PI * 2 + rnd() * 0.3, d = R * (0.92 + rnd() * 0.18), s = size * (0.75 + rnd() * 0.5);
-            stone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), grey(), 0.35);
+            rstone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), real());
           }
         }
         // the black pit: a dark throat sloping into a black middle
@@ -29793,7 +29968,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         // a pile of stones: rings stacked into a mound
         function pile(R, size) {
           stoneRing(R, 12, size); stoneRing(R * 0.62, 8, size * 0.95, size * 0.55); stoneRing(R * 0.28, 4, size * 0.9, size * 1.05);
-          stone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, grey(), 0.3);
+          rstone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, real());
         }
         const dirt = rgb(0x6e391e), dirtD = rgb(0x4a2410), sand = rgb(0xe2cb8c), sandD = rgb(0xc8b070), mud = rgb(0x6a3a1f), mudL = rgb(0x8a5634);
         const wood = rgb(0x83511f), woodL = rgb(0xb07838), woodD = rgb(0x3b2402), iron = rgb(0x4b4746), ironL = rgb(0x858585);
@@ -29810,7 +29985,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           const m0 = mark();
           for (let k = 0; k < 10; k++) {                     // the inner ring: big stones leaning over the black
             const a = (k / 10) * Math.PI * 2 + rnd() * 0.25, d = 0.62 + rnd() * 0.06, s = 0.2 + rnd() * 0.07;
-            stone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), grey(), 0.3);
+            rstone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), real());
           }
           for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
             const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
@@ -36196,7 +36371,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.266';
+const VERSION = '0.7.270';
 const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -36862,9 +37037,19 @@ class Menu {
       const list = (q) => {
         q = q.trim().toLowerCase();
         const hits = (q ? items.filter((i) => i.name.includes(q)) : items.filter((i) => ['sword', 'spear', 'wand of vortex', 'snakebite rod', 'wooden shield', 'backpack', 'leather helmet', 'leather armor', 'leather legs', 'leather boots', 'stealth ring', 'scarf', 'crown', 'giant sword', 'plate armor', 'demon shield', 'golden armor', 'magic plate armor', 'boots of haste', 'royal helmet'].includes(i.name))).slice(0, 40);
-        return hits.map((i) => `<button class="item-row" data-item="${i.id}" title="${desc(i)}"><span class="ico">${i.icon}</span><b>${i.name}</b><small>${desc(i)}</small></button>`).join('') || '<p class="note">No item with that name.</p>';
+        // v0.7.270 (Freddy: "fix the previews of the items in dev menu to be the actual image used for the item in inventory"):
+        // the inventory's own picture of each item; the emoji only until that picture has been drawn
+        const pic = (i) => { const u = this.ctx.itemIcon && this.ctx.itemIcon(i.id); return u ? `<img class="ico-img" src="${u}" alt="">` : i.icon; };
+        return hits.map((i) => `<button class="item-row" data-item="${i.id}" title="${desc(i)}"><span class="ico">${pic(i)}</span><b>${i.name}</b><small>${desc(i)}</small></button>`).join('') || '<p class="note">No item with that name.</p>';
       };
-      const bindRows = () => this.d.querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => this.ctx.onSpawnItem(+b.dataset.item); });
+      const fillPics = (tries = 0) => {   // the pictures are drawn a few at a time: put each in as it's ready
+        clearTimeout(this._picT);
+        if (!this.ctx.itemIcon || tries > 40) return;
+        let left = 0;
+        this.d.querySelectorAll('#it-list [data-item]').forEach((b) => { const s = b.querySelector('.ico'); if (s.querySelector('img')) return; const u = this.ctx.itemIcon(+b.dataset.item); if (u) s.innerHTML = `<img class="ico-img" src="${u}" alt="">`; else left++; });
+        if (left) this._picT = setTimeout(() => { if (this.d.getElementById('it-list')) fillPics(tries + 1); }, 300);
+      };
+      const bindRows = () => { this.d.querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => this.ctx.onSpawnItem(+b.dataset.item); }); fillPics(); };
       parts.unshift(this.group('Spawn items', [
         { html: `<input class="item-search" id="it-q" type="search" placeholder="Search ${items.length} items (sword, armor, ring…)" value="${this.itemQuery.replace(/"/g, '&quot;')}"><div class="item-list" id="it-list">${list(this.itemQuery)}</div>`,
           bind: () => {
@@ -38650,12 +38835,12 @@ class Carry {
   }
   save() {
     if (!this.area) return;
-    this.data[this.area] = this.objs.filter((o) => !o.animal && !o.egg && !o.gone).map((o) => ({ id: o.id, kind: o.kind, item: o.item, n: o.n, inside: o.inside, until: o.until, by: o.by, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2), a: +(o.a || 0).toFixed(2), held: o === this.held || undefined }));
+    this.data[this.area] = this.objs.filter((o) => !o.animal && !o.egg && !o.gone).map((o) => ({ id: o.id, kind: o.kind, item: o.item, n: o.n, inside: o.inside, until: o.until, by: o.by, wear: o.wear, x: +o.x.toFixed(2), y: +o.y.toFixed(2), z: +o.z.toFixed(2), a: +(o.a || 0).toFixed(2), held: o === this.held || undefined }));
     try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
   }
   hasSaved(area) { return !!this.data[area]; }
   spawnSaved(s) {
-    if (s.item) return this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, save: false, inside: s.inside, until: s.until, by: s.by });
+    if (s.item) { const o = this.addItem(s.item, s.n || 1, s.x, s.z, { id: s.id, y: s.y, save: false, inside: s.inside, until: s.until, by: s.by }); if (o && s.wear) o.wear = s.wear; return o; }
     return this.addProp(s.kind, s.x, s.z, { id: s.id, y: s.y, a: s.a, save: false });
   }
   groundAt(x, z, y = 50) { const h = this.world.surfaceAt(x, z, y).h; return h > -1e3 ? h : 0; }
@@ -40526,7 +40711,11 @@ const settings = new Settings();
 // Areas: the Home Island is where you play; the test course is for tuning movement.
 const AREAS = {
   island: { name: 'Home Island', build: buildIsland, spawn: ISLAND_SPAWN, map: true },   // the old island until the map loads (prepareArea)
-  rookgaard: { name: 'Mainland', async: true },          // the newest Rookgaard map from the map editor
+  // v0.7.270 (Freddy: the teleport menu's Mainland ran the Rookgaard map, not the new mainland): the Tibia mainland
+  // (Map/Mainland_Buildings.cmworld, packed into assets/areas/mainland.bin by tools/tibia_mainland/pack_mainland.cjs) is the
+  // Mainland now; the old map stays as Rookgaard. The ship, the mainland quests and NPCs still use Rookgaard for now.
+  mainland: { name: 'Mainland', async: true, file: 'assets/areas/mainland.bin' },
+  rookgaard: { name: 'Rookgaard (old mainland)', async: true },          // the newest Rookgaard map from the map editor
   course: { name: 'Test course', build: buildLab, spawn: LAB_SPAWN },
   underwater: { name: 'Under the sea', build: buildUnderwater, spawn: UNDERWATER_SPAWN },   // v0.7.87: dive there with the helmet of the deep (game/diving.js)
   arena: { name: 'Zombie Survival (separate mode)', build: buildArena, spawn: ARENA_SPAWN },
@@ -41440,7 +41629,10 @@ function updateMagic(dt) {
   let hudSpells = SPELLS;
   { const s = padSlotsOn() && bumper('rb');   // v0.7.159: a rune on RB shows on the RB card
     if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.equipped = s.id; magic.cdA = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
-    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...SPELLS, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'attack', sub: 'rune ×' + runeCharges(r) } }; magic.equipped = 'rune:' + r.id; magic.cdA = runes[ck]; } }
+    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'attack', sub: 'rune ×' + runeCharges(r) } }; magic.equipped = 'rune:' + r.id; magic.cdA = runes[ck]; } }
+  { const s = padSlotsOn() && bumper('x');   // v0.7.269: a spell or rune on X shows on the X card
+    if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.support = s.id; magic.cdH = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
+    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'healing', sub: 'rune ×' + runeCharges(r) } }; magic.support = 'rune:' + r.id; magic.cdH = runes[ck]; } }
   if (wheel.isOpen) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());
   const b = settings.data.bindings, kn = (a, d) => keyName((b[a] || [d])[0]);
   // the small button emblem beside each spell (Xbox button on a controller, the key on a keyboard)
@@ -42370,7 +42562,7 @@ function updateRunes(dt) {
   let spellOnLb = null;
   if (lbs && lbs.k === 'spell') { const sp = SPELLS[lbs.id], now = performance.now() / 1000, left = Math.max((magic.cd[lbs.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
     spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} MP · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
-  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB or RB: choose a spell or rune for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
+  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell or rune for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
@@ -42868,6 +43060,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   spawnSel,
   onSpawn: (type, n = 1) => { menu.show(false); spawnCreatures(type, n); },
   items: CATALOG, describeItem: describe,
+  itemIcon: (id) => { const it = itemById(id); return it ? invUI.iconFor(it) : null; },   // v0.7.270
   itemDb: { get link() { return sharedLink; }, info: itemDbInfo, load: async (f) => { const n = await loadItemDbFile(f); if (invUI.open) invUI.render(); updateGear(); hud.toast(`Item database loaded: ${n} items`); return n; }, reset: () => { resetItemDb(); location.reload(); } },
   onSpawnItem: (id) => spawnItem(id),
   getGod: () => state.god, onGod: (v) => setGod(v),
@@ -42913,8 +43106,8 @@ function diveShore() {   // dry, low ground nearest the dive buoys
 }
 function placesOf(key) {
   if (PLACES[key]) return PLACES[key];
-  const out = [['start', key.startsWith('import') ? 'Where you start' : AREAS[key].name, null]];
-  if (key === areaKey && key.startsWith('import')) {
+  const out = [['start', key.startsWith('import') ? 'Where you start' : AREAS[key].file ? AREAS[key].name + ' (Thais temple)' : AREAS[key].name, null]];
+  if (key === areaKey && (key.startsWith('import') || AREAS[key].file)) {
     const tib = world.tibia && world.terrain && world.terrain.n === 1025;
     if (tib) out.push(...TIBIA_PLACES);
     caveWays.forEach((w, i) => { if (w.b) out.push(['w' + i, (tib && w.link === 'kaz1' ? 'Glowing cave under Kazordoon' : 'Cave ' + (i + 1)), { x: w.b.x, z: w.b.z, y: w.b.y, cave: true }]); out.push(['e' + i, 'Cave ' + (i + 1) + ' entrance', { x: w.a.x + 2, z: w.a.z + 2, y: w.a.y }]); });
@@ -42946,6 +43139,17 @@ function prepareArea(key) {
     // the Home Island from the map (sim/island.js): until it loads, the old island stands in
     if (!areaLoads[key]) areaLoads[key] = loadHomeIsland(parseDetail, (map) => convertCmworld(map, { hasAsset: hasEditorAsset })).then((data) => {
       A.build = () => buildHomeIsland(data); A.spawn = homeSpawn(data); A.mapReady = true; return true;
+    }).catch((e) => { delete areaLoads[key]; throw e; });
+    return areaLoads[key];
+  }
+  if (A && A.file && !A.build) {
+    // v0.7.270: an area packed from a World Editor map (the Tibia mainland): its file and the editor's Tibia models
+    if (!areaLoads[key]) areaLoads[key] = Promise.all([fetchAreaFile(A.file), __M["app/sim/tibia-map.js"].loadTibiaLayer()]).then(([buf]) => {
+      const data = parseArea(buf);
+      // the sand mask (beaches) after the colours: one byte per terrain cell
+      const M = data.meta, sc = M.sandCells, o = 4 + new DataView(buf).getUint32(0, true) + M.n * M.n * 5;
+      if (sc && buf.byteLength >= o + sc * sc) { const S = new Uint8Array(buf, o, sc * sc), h = M.half, cs = M.cs; data.sandAt = (x, z) => { const c = Math.floor((x + h) / cs), r = Math.floor((z + h) / cs); return c >= 0 && r >= 0 && c < sc && r < sc ? S[r * sc + c] / 255 : 0; }; }
+      A.build = () => buildRookgaard(data); A.spawn = rookSpawn(data); return true;
     }).catch((e) => { delete areaLoads[key]; throw e; });
     return areaLoads[key];
   }
@@ -45269,6 +45473,7 @@ function useRuneNow(r) { const keep = runes.sel; runes.sel = RUNES.indexOf(r); u
 function tapBumper(b) {
   const s = bumper(b);
   if (b === 'rb') { if (s && s.k === 'rune') useRuneNow(s.r); else if (s && s.k === 'spell') castSpell(s.id); else castSpell('attack'); }
+  else if (b === 'x') { if (s && s.k === 'rune') useRuneNow(s.r); else if (s && s.k === 'spell') castSpell(s.id); else castSpell('heal'); }   // v0.7.269
   else if (s && s.k === 'spell') castSpell(s.id); else useRune();
 }
 function wheelSpellIds() {
@@ -45287,7 +45492,7 @@ function spellEntry(id) {
     cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
     equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'spell', id) : id === equippedSpell() || id === supportSpell() };
 }
-function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : k === 'rune' && v === RUNES[runes.sel]; }
+function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : b === 'x' ? k === 'spell' && v === supportSpell() : k === 'rune' && v === RUNES[runes.sel]; }
 function runeEntry(r) {
   const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
   const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
@@ -45303,14 +45508,14 @@ function calloutEntry(co) { return { name: co.text, sub: 'callout', icon: co.ico
 const chunk8 = (title, items) => { if (!items.length) return [{ title, items: [] }]; const out = []; for (let i = 0; i < items.length; i += 8) out.push({ title: items.length > 8 ? `${title} ${i / 8 + 1}/${Math.ceil(items.length / 8)}` : title, items: items.slice(i, i + 8) }); return out; };
 function buildPages(mode) {
   const pages = [];
-  if (mode === 'rb' || mode === 'lb' || mode === 'key') {
+  if (mode === 'rb' || mode === 'lb' || mode === 'x' || mode === 'key') {
     const ids = wheelSpellIds();
     for (const [g, t] of [['attack', 'Attack spells'], ['healing', 'Healing spells'], ['support', 'Support spells']]) {
       const list = ids.filter((id) => SPELLS[id].group === g).map((id) => ({ act: { k: 'spell', id } }));
       if (list.length) pages.push(...chunk8(t, list));
     }
   }
-  if (mode === 'rb' || mode === 'lb' || mode === 'key') {
+  if (mode === 'rb' || mode === 'lb' || mode === 'x' || mode === 'key') {
     const own = ownedRunes(), grp = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'heal' : ['missile', 'area', 'field', 'wall', 'paralyze', 'disintegrate', 'destroyfield', 'destroywall'].includes(r.kind) ? 'attack' : 'util');
     let any = false;
     for (const [g, t] of [['attack', 'Attack runes'], ['heal', 'Healing runes'], ['util', 'Utility runes']]) {
@@ -45332,7 +45537,7 @@ function showPage(start) {
   wheel.emptyName = pg.emptyName || 'Nothing here'; wheel.emptyInfo = pg.emptyInfo || '';
   const title = n > 1 ? `◀  ${pg.title}  ▶` : pg.title;
   const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · B cancels' : 'Move the mouse to pick · let go of J to say it')
-    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to ${paged.mode === 'lb' ? 'pick (items are used at once)' : 'equip'} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
+    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to ${paged.mode === 'lb' || paged.mode === 'x' ? 'pick (items are used at once)' : 'equip'} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
   wheel.open(pageEntries(pg), start == null ? Math.max(0, pageEntries(pg).findIndex((e) => e && e.equipped)) : start, hint, title);
 }
 function openPaged(mode) {
@@ -45340,12 +45545,12 @@ function openPaged(mode) {
   const pages = buildPages(mode); if (!pages.length) return;
   // open on the page of what's equipped (spells: the attack spell's page)
   let page = 0;
-  if (mode === 'rb' || mode === 'lb') {
-    const s = bumper(mode), cur = s ? s : mode === 'rb' ? { k: 'spell', id: equippedSpell() } : { k: 'rune', r: RUNES[runes.sel] };
+  if (mode === 'rb' || mode === 'lb' || mode === 'x') {
+    const s = bumper(mode), cur = s ? s : mode === 'rb' ? { k: 'spell', id: equippedSpell() } : mode === 'x' ? { k: 'spell', id: supportSpell() } : { k: 'rune', r: RUNES[runes.sel] };
     const i = pages.findIndex((p) => p.items.some((x) => (cur.k === 'spell' && x.act.k === 'spell' && x.act.id === cur.id) || (cur.k === 'rune' && x.act.k === 'rune' && x.act.r === cur.r)));
     if (i >= 0) page = i;
   }
-  paged = { mode, pages, page, bumper: mode === 'rb' || mode === 'lb' ? mode : null };
+  paged = { mode, pages, page, bumper: mode === 'rb' || mode === 'lb' || mode === 'x' ? mode : null };
   showPage(mode === 'dpad' ? DPAD_SLOT[wheelDir] : null);
 }
 function turnPage(d) {
@@ -45364,8 +45569,9 @@ function pagedSelect(i) {
       const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
       if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
       if (sp.utility || (classKey() === 'none' && !/^practise/.test(a.id))) { castSpell(a.id); return; }
-      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else setBumper('lb', { k: 'spell', id: a.id });
-    } else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
+      if (B === 'rb') { setBumper('rb', { k: 'spell', id: a.id }); equipSpell(a.id); } else if (B === 'x') setBumper('x', a.id === supportSpell() ? null : { k: 'spell', id: a.id }); else setBumper('lb', { k: 'spell', id: a.id });
+    } else if (B === 'x') setBumper('x', { k: 'rune', id: a.r.id });
+    else if (B === 'lb') { setBumper('lb', null); runes.sel = RUNES.indexOf(a.r); } else setBumper('rb', { k: 'rune', id: a.r.id });
     hud.toast(`${name} on ${B.toUpperCase()}`, 1.1);
     return;
   }
@@ -46269,7 +46475,7 @@ function updateMagicLight(dt) {
   // Keep the light in the scene's light count so casting does not rebuild map shaders.
   magicLight.intensity = magicLightK > 0.01 ? magicLightK * 40 : 0;
   if (b && b.radius) magicLight.distance = b.radius;
-  magicLight.position.set(ctrl.pos.x, ctrl.pos.y + 2.4, ctrl.pos.z);
+  magicLight.position.set(ctrl.pos.x, ctrl.pos.y + 3.0, ctrl.pos.z);
   updateLightOrbs(dt);
 }
 // v0.7.223 (Freddy): "magic light spells should show a small glowing orb above their head that gets smaller depending the
@@ -46295,11 +46501,11 @@ function showLightOrb(g, left, base, up, dt) {
 }
 function updateLightOrbs(dt) {
   orbT += dt;
-  showLightOrb(lightOrb, lightLeft(), hero.root, 2.2 * (look.values.height || 1), dt);
+  showLightOrb(lightOrb, lightLeft(), hero.root, 2.2 * (look.values.height || 1) + 0.6, dt);   // v0.7.267 (Freddy): floats 0.6 m higher
   for (const rp of net.remotes.values()) {
     const last = rp.buf[rp.buf.length - 1], left = (last && !rp.dead && +last.s[15]) || 0;   // older games send no [15]
     if (!rp.lightOrb) { if (!(left > 0)) continue; rp.lightOrb = makeLightOrb(); scene.add(rp.lightOrb); }
-    showLightOrb(rp.lightOrb, Math.min(1, left), rp.view.root, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1) + 0.45, dt);
+    showLightOrb(rp.lightOrb, Math.min(1, left), rp.view.root, 2.2 * ((rp.info && rp.info.look && rp.info.look.height) || 1) + 0.6, dt);
     if (!otherOrbs.has(rp)) otherOrbs.set(rp, rp.lightOrb);
   }
   for (const [rp, g] of otherOrbs) if (![...net.remotes.values()].includes(rp)) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.isMesh) o.geometry.dispose(); }); otherOrbs.delete(rp); }   // they left
@@ -46368,7 +46574,12 @@ function dayPhaseNotices() {
 let newGameAsk = 0;
 function confirmNewGame() { if (performance.now() - newGameAsk < 4000) return true; newGameAsk = performance.now(); hud.toast('Press "Start a new game" again to delete the save.', 3); return false; }
 function takeWorldItem(o) {
-  if (inv.give(o.item, o.n || 1)) { if (isCoin(o.item)) sfx.playCoins((o.n || 1) * COIN_VALUE[o.item]); carry.remove(o); hud.toast('You take ' + o.name + '.', 1.2); }
+  if (inv.give(o.item, o.n || 1)) {
+    if (isCoin(o.item)) sfx.playCoins((o.n || 1) * COIN_VALUE[o.item]); carry.remove(o); hud.toast('You take ' + o.name + '.', 1.2);
+    // v0.7.269: a thrown spear keeps its throws, and goes straight back in an empty hand
+    const it = itemById(o.item);
+    if (isThrowSpear(it)) { if (o.wear) putSpearWear(o.item, o.wear); if (!inv.L.equip.weapon) { const bi = inv.bagIndex(o.item); if (bi >= 0 && !inv.equipFromBag(bi)) updateGear(); } }
+  }
   else if (carry.canLift(o)) { carry.pick(o); hud.toast('Your backpack is full: you carry it instead.', 1.6); }
   else hud.toast('Your backpack is full.', 1.4);
 }
@@ -46650,7 +46861,7 @@ const outfitWin = (() => {
       <div class="ow-pal">${OUTFIT_PALETTE.map((c, i) => `<button data-w="col:${i}" class="${(cv || 0) === i ? 'on' : ''}${i ? '' : ' orig'}" style="background:${i ? paletteCss(i) : ''}" title="${i ? 'Colour ' + i : 'Own colours'}"></button>`).join('')}</div>
       <div class="ow-ctools"><label class="ow-wheel${typeof cv === 'string' ? ' on' : ''}" title="Pick any colour from the colour wheel"><input type="color" data-wheel="1" value="${hex}"> Any colour</label><button data-w="ccopy" title="Copy all of this outfit's colours">Copy colours</button><button data-w="cpaste"${W.colorClip ? '' : ' disabled'} title="Put the copied colours on this outfit">Paste</button><button data-w="creset" title="Back to the outfit's own colours">Reset</button></div>${W.tune ? `<div class="ow-tune"><i style="background:${W.tune.hex}"></i><div>◀ ▶ change the colour<br>▲ ▼ lighter or darker<br>${padKey('LB')} ${padKey('RB')} paler or stronger<br>${padKey('A')} Keep &nbsp; ${padKey('B')} Put back</div></div>` : ''}` : '';
     W.cpNow = cp;
-    const html =`<header><b>Outfit</b><button data-w="cancel" aria-label="Close">✕</button></header>
+    const html =`<header><b>Outfit</b><button data-w="ok" aria-label="Close (keeps your changes)">✕</button></header>
       <div class="ow-stage" title="Drag to turn"><canvas class="ow-pic"></canvas><button class="ow-turn l" data-w="turn:-1" aria-label="Turn left">⟲</button><button class="ow-turn r" data-w="turn:1" aria-label="Turn right">⟳</button></div>
       <div class="ow-pick"><button data-w="step:-1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Previous outfit">◀</button>
         <div class="nm">${escH(human ? 'Human' : e ? e.name : o ? o.name : k)}<small>${busy ? 'Putting it on…' : escH(o && !human ? o.cls : 'No class yet')}</small></div>
@@ -46659,7 +46870,7 @@ const outfitWin = (() => {
       ${ads.length && !W.page ? `<h5>Add-ons</h5>${ads.map((a) => a.locked ? `<div class="ow-add" style="cursor:default;opacity:.75;flex-wrap:wrap">🔒 Add-on ${a.addon}: ${escH(a.name)}<small>${escH(a.how)}</small></div>` : `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
       ${hat && !W.page ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
       ${W.page ? '' : colHtml}
-      <div class="ow-foot">${human ? '' : `<button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">${W.page ? 'Back' : 'Clothes &amp; skin'}</button>`}<button class="alt" data-w="cancel">Cancel</button><button class="ok" data-w="ok">Ok</button></div>${W.padOn ? `<div class="ow-keys"><span>${padKey('A')} Choose</span><span>${padKey('X')} Ok</span><span>${padKey('B')} ${W.page && !human ? 'Back' : 'Cancel'}</span>${L.length > 1 ? `<span>${padKey('LB')}${padKey('RB')} Outfit</span>` : ''}<span><span class="pad pad-stick">RS</span> Turn, scroll</span></div>` : ''}`;
+      <div class="ow-foot">${human ? '' : `<button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">${W.page ? 'Back' : 'Clothes &amp; skin'}</button>`}<button class="alt" data-w="cancel" title="Put back what you had when you opened the window">Undo changes</button><button class="ok" data-w="ok">Ok</button></div>${W.padOn ? `<div class="ow-keys"><span>${padKey('A')} Choose</span><span>${padKey('X')} Ok</span><span>${padKey('B')} ${W.page && !human ? 'Back' : 'Close'}</span>${L.length > 1 ? `<span>${padKey('LB')}${padKey('RB')} Outfit</span>` : ''}<span><span class="pad pad-stick">RS</span> Turn, scroll</span></div>` : ''}`;
     if (html === W.html) return;   // nothing changed: keep the buttons (and a drag) as they are
     W.html = html; el.innerHTML = html;
     el.querySelectorAll('[data-w]').forEach((b) => {
@@ -46741,7 +46952,7 @@ const outfitWin = (() => {
       if (p.accept || p.back) { if (p.back) setOutfitColor(T.part, T.was); W.tune = null; W.render(); padMark(true); }
       return;
     }
-    if (p.back) { if (W.page && state.outfit && state.outfit !== 'none') { W.setPage(''); padMark(true); } else W.cancel(); return; }
+    if (p.back) { if (W.page && state.outfit && state.outfit !== 'none') { W.setPage(''); padMark(true); } else W.show(false); return; }   // v0.7.267 (Freddy): backing out keeps what you changed
     if (p.ok) { W.show(false); return; }
     if (p.lb) W.step(-1); if (p.rb) W.step(1);
     const dir = dx + ',' + dy;
@@ -47076,6 +47287,16 @@ function heldBow(m, xb) {
   return hb;
 }
 /** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
+// v0.7.270 (Freddy, with a screenshot: "this shield is upside down"): the plain and the rare kite shields' models sit point-up in
+// the off-hand socket (their pictures are right). In the hand they're turned half round about their face, about their own middle.
+const SHIELD_FLIP = /^shield_(neutral|rare|legendary)$/;   // Freddy: the legendary one (demon shield) too
+function flipShield(m) {
+  const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const axis = s.x <= s.y && s.x <= s.z ? 'x' : s.y <= s.z ? 'y' : 'z';   // the thinnest way through it: its face
+  const turn = new THREE.Group(), out = new THREE.Group();
+  m.position.sub(c); turn.add(m); turn.position.copy(c); turn.rotation[axis] = Math.PI; out.add(turn);
+  return out;
+}
 function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
@@ -47104,7 +47325,7 @@ function dressGear(rig, g) {
   // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
-  else if (sh) rig.attach('off_hand', gearArt(sh, shieldArt(sh)) || GEAR.shield());
+  else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
   if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
 }
 // experience from the monster file; levels give attack-skill points
@@ -47208,8 +47429,8 @@ function updateLoot(dt) {
 // too steep or too slow, it splashes and sinks. On land it drops where it stops, to be picked up again. It can hit a creature.
 const STONE_G = 9.8, flyingStones = [];
 let chargeShot = null, nextShotPower = null, chargeEl = null;
-const CHARGE_T = { stone: 1.2, bow: 1.0 };
-function chargeable() { if (!inv.L.equip.weapon) return false; const k = fighter.weaponKind(); return k === 'stone' || k === 'bow'; }
+const CHARGE_T = { stone: 1.2, bow: 1.0, spear: 1.1 };
+function chargeable() { if (!inv.L.equip.weapon) return false; const k = fighter.weaponKind(); return k === 'stone' || k === 'bow' || (k === 'spear' && isThrowSpear(inv.equipped('weapon'))); }
 function chargePower() { return chargeShot ? Math.min(1, chargeShot.t / (CHARGE_T[chargeShot.kind] || 1)) : 0; }
 // v0.7.182: where the arrow leaves from: the bow's grip in your left fist (a crossbow: the front of it)
 function bowNock() {
@@ -47311,6 +47532,163 @@ function updateStones(dt) {
   }
 }
 
+// v0.7.269 (Freddy: "spears are supposed to be throwable distance weapons that you can pick back up. Their throwing should work
+// very similar to the rock skipping / throwing but the spear should fly more like a spear than a rock. You can throw the same
+// spear 3-10 times before it breaks, the higher your distance fighting the less likely it is to break the first 3-9 throws"):
+// a spear in hand: hold Attack to wind it back (the same power bar as stones), let go to throw it (a quick tap still thrusts
+// up close). It really flies, point first, nose dipping as it falls, and hits whatever it meets. It leaves your hand: the next
+// spear of the same kind in your backpack takes its place, and the thrown one sticks in the ground (lies by a creature it hit,
+// floats on deep water) for you to take again. Throws 1-2 never break it; each of throws 3-9 may (a 34% chance at distance
+// skill 10, down to 6% at 100); the 10th always does. Each spear remembers its throws (inv.L.spearWear: per kind, the throws of
+// each worn spear you carry; one lying on the ground keeps its own).
+const SPEAR = { minThrows: 3, maxThrows: 10, breakHi: 0.34, breakLo: 0.06, tap: 0.18, speed: [11, 25], range: 8, bury: 0.2 };
+const flyingSpears = [], spearTpl = new Map();
+const isThrowSpear = (it) => !!it && it.weaponType === 'distance' && /spear/.test(it.name);
+function spearBreakChance(sk) { return SPEAR.breakHi - (SPEAR.breakHi - SPEAR.breakLo) * Math.max(0, Math.min(1, (sk - 10) / 90)); }
+function spearWearPool(id) { const W = inv.L.spearWear || (inv.L.spearWear = {}); return W[id] || (W[id] = []); }
+function putSpearWear(id, n) { if (!(n > 0)) return; const p = spearWearPool(id); p.push(n); if (p.length > 40) p.shift(); inv.changed(); }
+function takeSpearWear(id) { const p = spearWearPool(id); return p.length ? p.shift() : 0; }
+// the spear's model, turned so its point is +Z and its middle at the origin (hand models lie any way); half = half its length
+function spearMesh(w) {
+  const name = weaponArt(w) || 'spear';
+  let T = spearTpl.get(name);
+  if (!T) {
+    const art = makeArt(name) || GEAR.spear(); if (!art) return null;
+    const inner = new THREE.Group(), outer = new THREE.Group(); inner.add(art); outer.add(inner);
+    const s = new THREE.Box3().setFromObject(art).getSize(new THREE.Vector3());
+    if (s.y >= s.x && s.y >= s.z) art.rotation.x = Math.PI / 2; else if (s.x >= s.z) art.rotation.y = -Math.PI / 2;
+    outer.updateMatrixWorld(true);
+    // the point is the wider end (the blade)
+    const b = new THREE.Box3().setFromObject(outer), len = Math.max(0.01, b.max.z - b.min.z), cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, v = new THREE.Vector3();
+    let lo = 0, hi = 0;
+    outer.traverse((m) => { if (!m.isMesh || !m.geometry.attributes.position) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const f = (v.z - b.min.z) / len, r = Math.hypot(v.x - cx, v.y - cy); if (f < 0.25) lo = Math.max(lo, r); else if (f > 0.75) hi = Math.max(hi, r); } });
+    if (lo > hi * 1.05) inner.rotation.y = Math.PI;
+    outer.updateMatrixWorld(true);
+    const b2 = new THREE.Box3().setFromObject(outer), c = b2.getCenter(new THREE.Vector3());
+    inner.position.sub(c);
+    outer.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    T = { obj: outer, half: len / 2 }; spearTpl.set(name, T);
+  }
+  const o = T.obj.clone(true); o.userData.half = T.half; return o;
+}
+function throwSpear(power, move) {
+  const w = inv.equipped('weapon'); if (!isThrowSpear(w)) return;
+  const sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level, fp = rig.mode === 'first';
+  const speed = SPEAR.speed[0] + (SPEAR.speed[1] - SPEAR.speed[0]) * power;
+  const from = handPos().add(new THREE.Vector3(0, 0.3, 0));   // from over the shoulder
+  const look = rig.forward(new THREE.Vector3());
+  const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), SPEAR.range + 6) : null;
+  const target = fp ? (tr && tr.creature) : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(SPEAR.range));
+  let v = null;
+  if (target && !fp) {
+    // third person: thrown at the creature, true if the hit roll says so, else wide
+    const dist = Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
+    const at = new THREE.Vector3(target.x, target.y + (target.hitH || 0.25), target.z);
+    if (Math.random() * 100 >= hitChance(sk, dist, 75)) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 0.6; at.x += Math.cos(a) * r; at.z += Math.sin(a) * r; }
+    v = ballisticVel(from, at, speed);
+  }
+  if (!v) {
+    // where you look (first person: the crosshair), a little above it, like the stones
+    const d = fp ? camera.getWorldDirection(new THREE.Vector3()) : look;
+    const yaw = Math.atan2(d.x, d.z), elev = Math.max(-0.5, Math.min(1.0, Math.asin(Math.max(-1, Math.min(1, d.y))) + (fp ? 0.05 : 0.14)));
+    v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(speed);
+  }
+  ctrl.facing = Math.atan2(v.x, v.z);
+  const k = 1 + 0.05 * inv.L.attackSkill;
+  const dmg = Math.max(1, Math.round(rollDamage(lvl, sk, (w.attack || 20) * SHOTS.throw.mul) * k * (0.55 + 0.45 * power) * (move && move.heavy && power >= 1 ? 1.15 : 1)));
+  // it leaves your hand; the next one of the same kind from the backpack takes its place
+  const wear = takeSpearWear(w.id) + 1;
+  const breaks = wear >= SPEAR.maxThrows || (wear >= SPEAR.minThrows && Math.random() < spearBreakChance(sk));
+  delete inv.L.equip.weapon;
+  const bi = inv.bagIndex(w.id); if (bi >= 0) inv.equipFromBag(bi);
+  inv.changed(); updateGear();
+  const mesh = spearMesh(w); if (mesh) { mesh.position.copy(from); scene.add(mesh); }
+  flyingSpears.push({ mesh, w, p: from.clone(), v, t: 0, wear, breaks, dmg, roll: Math.random() * 6.28 });
+  spearLast = { wear, breaks, dmg, speed: +speed.toFixed(1), aimed: !!(target && !fp) };
+  sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: 0.5 + 0.4 * power, rate: 0.8 });
+  rig.kick(0.08 + 0.06 * power);
+  if (!inv.L.equip.weapon && !inv.L.spearTold) { inv.L.spearTold = 1; inv.changed(); hud.toast('Walk to your spear and take it to throw it again.', 2.6); }
+}
+// the launch velocity (at that speed) that reaches the point, on the low arc; null if it's out of reach
+function ballisticVel(from, to, s) {
+  const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), dy = to.y - from.y, g = STONE_G;
+  if (d < 0.05) return null;
+  const disc = s ** 4 - g * (g * d * d + 2 * dy * s * s);
+  if (disc < 0) return null;
+  const th = Math.atan2(s * s - Math.sqrt(disc), g * d);
+  return new THREE.Vector3(dx / d * Math.cos(th) * s, Math.sin(th) * s, dz / d * Math.cos(th) * s);
+}
+let spearLast = null;
+const _sq = new THREE.Quaternion(), _sz = new THREE.Vector3(0, 0, 1), _sd = new THREE.Vector3();
+// where a spear ends up: an item to take again (stuck in the ground point first, or lying), or splinters if it broke
+function spearDown(S, x, y, z, how) {
+  scene.remove(S.mesh);
+  if (S.breaks) {
+    try { spellFx.burst(new THREE.Vector3(x, y + 0.1, z), 'physical', 10, 0.5); } catch (e) { /* no sparks */ }
+    sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.6);
+    hud.toast(`Your ${S.w.name} broke (after ${S.wear} throw${S.wear > 1 ? 's' : ''}).`, 1.8);
+    return;
+  }
+  let obj = null;
+  try { obj = carry.addItem(S.w.id, 1, x, z, { pickup: true, y }); } catch (e) { /* nowhere to put it */ }
+  if (!obj) return;
+  obj.wear = S.wear; carry.save();
+  const m = spearMesh(S.w); if (!m) return;
+  _sd.copy(S.v).normalize();
+  if (how === 'stick' && _sd.y < -0.2) {
+    // stuck in where it came down, at the angle it came in
+    while (obj.mesh.children.length) obj.mesh.remove(obj.mesh.children[0]);
+    obj.mesh.rotation.set(0, 0, 0);
+    m.quaternion.setFromUnitVectors(_sz, _sd); m.position.copy(_sd).multiplyScalar(-(m.userData.half - SPEAR.bury));
+    obj.mesh.add(m);
+  } else {
+    // lying flat (on the ground by a creature, skidded in flat, or floating)
+    while (obj.mesh.children.length) obj.mesh.remove(obj.mesh.children[0]);
+    obj.mesh.rotation.set(0, Math.atan2(S.v.x, S.v.z), 0); m.position.y = 0.03; obj.mesh.add(m);
+  }
+}
+function updateSpears(dt) {
+  for (let i = flyingSpears.length - 1; i >= 0; i--) {
+    const S = flyingSpears[i]; let done = false;
+    const sub = 4, h = dt / sub;
+    for (let k = 0; k < sub && !done; k++) {
+      S.v.y -= STONE_G * h; S.v.multiplyScalar(1 - 0.02 * h); S.p.addScaledVector(S.v, h); S.t += h;
+      const x = S.p.x, z = S.p.z, ground = world.terrainHeight(x, z), wl = world.waterAt ? world.waterAt(x, z, S.p.y) : undefined;
+      const wet = wl != null && Number.isFinite(ground) && ground < wl - 0.05;
+      // the point meets a creature
+      for (const c of creatures.list) {
+        if (c.dead || c.friend || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.12 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.5) continue;
+        const lost = damageCreature(c, S.dmg, { element: 'physical', blockArmor: true }, 0.6);
+        const up = inv.addSkillTry('distance', triesFor(lost > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2);
+        sfxAt('atk_strike', c.x, c.z, 0.7);
+        const a = Math.random() * 6.28, r = (c.radius || 0.4) + 0.2;
+        spearDown(S, c.x + Math.cos(a) * r, groundY(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r, c.y + 1), c.z + Math.sin(a) * r, 'lie');
+        done = true; break;
+      }
+      if (done) break;
+      if (wet && S.p.y <= wl) {
+        if (waterFx) { waterFx.splash(x, wl, z, 14, 0.7); waterFx.ring(x, wl, z, { r0: 0.1, r1: 1.2, life: 2, a: 0.55 }); }
+        sfxAt('stone_plunk', x, z, 0.7);
+        // shallow: stuck in the bottom; deep: a wooden spear floats
+        if (wl - ground < 0.7) spearDown(S, x, ground, z, 'stick'); else spearDown(S, x, wl - 0.03, z, 'lie');
+        done = true;
+      } else if (Number.isFinite(ground) && S.p.y <= ground && !wet) {
+        sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.45);
+        spearDown(S, x, ground, z, 'stick');
+        done = true;
+      } else if ((!Number.isFinite(ground) && S.t > 0.5) || S.t > 9) { scene.remove(S.mesh); done = true; }
+    }
+    if (S.mesh && !done) {
+      // point first along its path, with a little shiver from the throw
+      _sd.copy(S.v).normalize(); S.mesh.position.copy(S.p);
+      S.mesh.quaternion.setFromUnitVectors(_sz, _sd);
+      const wob = Math.sin(S.t * 34) * 0.05 * Math.exp(-S.t * 2.5);
+      S.mesh.rotateX(wob); S.mesh.rotateZ(S.roll + S.t * 1.5);
+    }
+    if (done) flyingSpears.splice(i, 1);
+  }
+}
+
 // Shots: the arm points (a move from app/data/attacks.js) and at the strike the
 // projectile flies. Bows / crossbows loose an arrow or bolt, wands and rods a bolt
 // of their element, a spear can be thrown. Heavy versions hit harder and knock back.
@@ -47330,6 +47708,7 @@ function fireShot(move) {
   const w = inv.equipped('weapon');
   if (!w) return;
   const power = nextShotPower == null ? 0.6 : nextShotPower; nextShotPower = null;   // v0.7.147: how far it was wound up / drawn
+  if (move.shot === 'throw' && !move.stone && isThrowSpear(w)) { throwSpear(power, move); return; }   // v0.7.269
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range));
@@ -47823,7 +48202,7 @@ function frameBody(now) {
     // v0.7.158 (owner's plan): hold RB = spells, hold LB = runes and items, hold the D-pad (or J) = callouts, Tab = all of them.
     // Taps: RB casts your spell, LB uses your rune, D-pad ▲ pings, ▶ ▼ ◀ say a favourite callout.
     const pad = input.device === 'gamepad', L = padLayout();
-    const src = pad ? (f.rbHeld ? 'rb' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');
+    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');
     if (src) {
       if (wheelHold === -2) { /* cancelled: wait until it's let go */ }
       else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; wheelDir = f.dpadHeld; }
@@ -47844,6 +48223,7 @@ function frameBody(now) {
       if (wheel.isOpen) closeWheel(true);
       else if (wheelSrc === 'rb') tapBumper('rb');   // v0.7.159: whatever RB holds
       else if (wheelSrc === 'lb') tapBumper('lb');
+      else if (wheelSrc === 'x') tapBumper('x');   // v0.7.269: whatever X holds (your heal unless you picked something)
       else if (wheelSrc === 'dpad') { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
       wheelHold = -1;
     }
@@ -47899,6 +48279,11 @@ function frameBody(now) {
         chargeShot.t += real; const pw = chargePower();
         chargeMeter(pw);
         if (pw >= 1) rig.kick(0.4 + Math.random() * 0.12);   // fully wound up: a little tremble (about 1 cm; a hard landing is 1.0)
+      } else if (chargeShot.kind === 'spear') {
+        // v0.7.269: a quick tap thrusts, a wind-up throws
+        const tap = chargeShot.t < SPEAR.tap; nextShotPower = chargePower(); chargeShot = null; chargeMeter(-1);
+        if (tap) attackPress('L');
+        else if (hero.loaded && !health.dead && !combat.cur && performance.now() / 1000 >= fighter.shotReady) combat.play(MOVES.spearThrow, 'H');
       } else { nextShotPower = chargePower(); chargeShot = null; chargeMeter(-1); attackPress('L'); }
     }
   } else if (carry.held || corpses.dragging) {
@@ -47938,7 +48323,11 @@ function frameBody(now) {
   M('updateLock'); updateLock(f, real);
   updateBlock(f);   // v0.7.177
   ctrl.perks = inv.perks;
-  ctrl.speedMul = (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
+  // v0.7.270 (Freddy: "in god mode if you tap sprint 2x it should run 2x faster"): double speed until you stop or tap twice again
+  if (state.god && f.sprintTap) { const t = performance.now() / 1000; if (t - lastSprintTap < 0.35) { godTurbo = !godTurbo; lastSprintTap = 0; hud.toast(godTurbo ? 'Double speed' : 'Normal speed', 0.9); } else lastSprintTap = t; }
+  if (godTurbo) { if (!state.god) godTurbo = false; else if (Math.hypot(f.moveX, f.moveY) < 0.1) { const t = performance.now() / 1000; if (!godStill) godStill = t; else if (t - godStill > 0.6) godTurbo = false; } else godStill = 0; }
+  if (godTurbo) f.sprint = true;
+  ctrl.speedMul = (godTurbo ? 2 : 1) * (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1);     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   M('rig.zoom'); rig.zoom(f.zoom);
@@ -48109,8 +48498,9 @@ function levStep(dt, jump) {
   if (L.t > 8) { endLevitate(); return; }
   L.px = P.x; L.py = P.y; L.pz = P.z;
 }
+var godTurbo = false, godStill = 0, lastSprintTap = 0;   // v0.7.270 (var: read by the frame loop above)
 function flyStep(wx, wz, f, dt) {
-  const fast = f.sprint || f.alwaysRun ? 2.2 : 1;
+  const fast = (f.sprint || f.alwaysRun ? 2.2 : 1) * (godTurbo ? 2 : 1);   // v0.7.270: double speed flies twice as fast too
   const speed = MOVE.runSpeed * 1.6 * fast;
   const mag = Math.min(1, Math.hypot(wx, wz));
   const tx = mag > 0.01 ? (wx / Math.hypot(wx, wz)) * speed * mag : 0, tz = mag > 0.01 ? (wz / Math.hypot(wx, wz)) * speed * mag : 0;
@@ -48249,6 +48639,7 @@ function renderFrame(dt) {
     if (!waterFx) waterFx = new WaterFx(scene);
     const wl = ctrl.waterHere();
     updateStones(dt);   // v0.7.146: thrown small stones (skipping on water)
+  updateSpears(dt);   // v0.7.269: thrown spears
     waterFx.update(dt, { pos: ctrl.pos, vel: ctrl.vel, facing: ctrl.facing, grounded: ctrl.grounded, water: wl, ground: ctrl.pos.y, hidden: !hud.started || areaKey === 'underwater' || health.dead });
   } catch (e) { if (!waterFx || !waterFx.warned) { console.warn('water fx', e); if (waterFx) waterFx.warned = true; } }
   M('sky.update'); sky.update(dt, settings.data, camera.position);
@@ -48305,7 +48696,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { get godTurbo() { return godTurbo; }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
@@ -48315,6 +48706,15 @@ else if (areaKey === 'island') prepareArea('island').then(() => { if (areaKey ==
 // ---------------------------------------------------------------- map import
 // A .cmworld from the map editor (Tibia map conversions) becomes a new area in the "Go to" list.
 let importCount = 0;
+async function fetchAreaFile(url) {   // v0.7.270
+  let err = null;
+  for (const u of [url + '.wasm', url]) {
+    try { const r = await fetch(u); if (!r.ok) { err = new Error(u + ': HTTP ' + r.status); continue; } const b = new Uint8Array(await r.arrayBuffer());
+      if (b[0] === 0x1f && b[1] === 0x8b) return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      return b.buffer; } catch (e) { err = e; }
+  }
+  throw err || new Error(url + ' not found');
+}
 async function importMapFile(file) {
   if (!file) return;
   hud.toast('Reading ' + file.name + '…', 3);

@@ -1,3 +1,13 @@
+## 2026-12-11 16:03 ET · Claude · Looting Legends v0.7.270: the new Mainland, throwable spears, realistic rocks and island trees
+
+- **Mainland:** the teleport list's Mainland is now the Tibia mainland (Thais, Carlin, Venore, Ab'Dendriel, Kazordoon, caves, the glowing cave). The old map is listed as Rookgaard (old mainland); the boat and the mainland characters still go there for now.
+- **Spears:** hold Attack to wind up and throw, a quick tap still thrusts. Spears fly point first, stick in the ground or float, and are picked up again; they break after 3 to 10 throws (less often with more distance skill).
+- **Controller:** X is a hotkey like LB and RB (hold to choose a spell or rune, tap to use it).
+- **World:** realistic rocks and cave-hole stones; the mainland's trees are the start island's trees (new great tree, mangrove, coconut palm, autumn tree).
+- **Smaller:** closing the outfit window keeps your changes; the light orb floats higher; developer item list shows inventory pictures; god mode double-tap sprint = double speed; kite shields held the right way up.
+- Tested headless. Not tested by hand or on a phone; other players don't see a flying spear yet.
+- Rollback revision: `01f2381`
+
 ## 2026-12-11 13:32 ET · Claude · Looting Legends v0.7.266: real houses on imported maps, doors, quick teleport
 
 - **Imported Tibia maps:** real houses instead of plain boxes, doorways you can walk through, unlocked doors that open, working stairs and ladders. The mainland players see is unchanged.
