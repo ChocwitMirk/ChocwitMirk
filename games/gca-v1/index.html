@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.79</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.80</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33500,7 +33500,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.79';   // v1.0.79: smoother, weightier plane flight (was 1.0.78: skateboard push, planted legs while punching)
+const VERSION = '1.0.80';   // v1.0.80: jet engine fire on the Dart (was 1.0.79: smoother, weightier plane flight)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -50742,9 +50742,19 @@ const gcaPlanes=(()=>{
     const fin=box(g,.1,1.8,1.8,r,0,2.6,-3.4);fin.rotation.x=-.35;
     const ex=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.6,14).rotateX(Math.PI/2),dark);ex.position.set(0,1.5,-4.2);g.add(ex);
     const glow=new THREE.Mesh(new THREE.CircleGeometry(.36,14),new THREE.MeshBasicMaterial({color:0xff922b,transparent:true,opacity:0}));glow.position.set(0,1.5,-4.52);glow.rotation.y=Math.PI;g.add(glow);
+    // v1.0.80 (owner: "the jet should have fire fx for the jet engine"): an exhaust flame, an orange outer plume round a hot
+    // white-blue core, glowing additively; it grows and flickers with the throttle and stretches out on boost
+    const fire=new THREE.Group();fire.position.set(0,1.5,-4.5);g.add(fire);
+    const fm=(c,o,add=true)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,depthWrite:false,side:THREE.DoubleSide});
+    const cone=(r,l,m)=>{const geo=new THREE.ConeGeometry(r,l,16,1,true);geo.translate(0,l/2,0);geo.rotateX(-Math.PI/2);const me=new THREE.Mesh(geo,m);fire.add(me);return me;};
+    const outer=cone(.42,2.6,fm(0xff5a14,.6,false)),mid=cone(.32,1.9,fm(0xffa03a,.7,false)),core=cone(.2,1.2,fm(0xfff0c0,.7));
+    [outer,mid,core].forEach((m,i)=>{m.renderOrder=3+i;m.frustumCulled=false;});
+    const shock=[];for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(.16,12),fm(0xfff3bf,.5));d.position.z=-.6-i*.55;d.rotation.y=Math.PI;fire.add(d);shock.push(d);}
+    const light=new THREE.PointLight(0xff8c3a,0,14,2);light.position.set(0,1.5,-5.4);g.add(light);
+    fire.visible=false;
     box(g,.08,.4,7,r,.6,1.4,0);box(g,.08,.4,7,r,-.6,1.4,0);
     for(const [x,z] of [[-1.3,-.6],[1.3,-.6],[0,3.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,12).rotateZ(Math.PI/2),dark);wh.position.set(x,.28,z);g.add(wh);box(g,.08,.9,.08,dark,x,.75,z);}
-    return {g,glow};}
+    return {g,glow,fire,flames:[outer,mid,core],shock,light};}
   // ---------- the runway ----------
   function runway(g){const Y=world.terrainHeight(RUNWAY.x,(RUNWAY.z0+RUNWAY.z1)/2),L=RUNWAY.z1-RUNWAY.z0;
     const cv=document.createElement('canvas');cv.width=64;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#343a40';c.fillRect(0,0,64,512);c.fillStyle='#f1f3f5';
@@ -50793,7 +50803,8 @@ const gcaPlanes=(()=>{
     p.thr=cl(p.thr+cl(thrIn,-1,1)*.8*dt,0,1);
     const sx=driven?cl(f.moveX||0,-1,1):0,sy=driven?cl(f.moveY||0,-1,1):0;
     const k=T.thrust/(T.vmax*T.vmax);
-    let a=p.thr*T.thrust*(f.carBoost||f.sprint?1.25:1)-k*p.speed*p.speed-9.8*Math.sin(p.ground?0:(p.gam??p.pitch))*((p.gam??0)>0?1.4:1);   // climbing costs speed, diving builds it
+    p.boost=!!(driven&&(f.carBoost||f.sprint)&&p.thr>.3);
+    let a=p.thr*T.thrust*(p.boost?1.25:1)-k*p.speed*p.speed-9.8*Math.sin(p.ground?0:(p.gam??p.pitch))*((p.gam??0)>0?1.4:1);   // climbing costs speed, diving builds it
     if(p.ground){a-=p.speed>.1?.4:0;if(thrIn<0&&p.speed>0)a-=9;}   // v1.0.79: firmer wheel brakes, the runway is short for the jet
     p.speed=Math.max(0,p.speed+a*dt);
     if(p.ground){
@@ -50848,6 +50859,17 @@ const gcaPlanes=(()=>{
     {const g=world.surfaceAt(p.x,p.z,p.y+2).h;if(Number.isFinite(g)&&g<p.y)p.y=g;}p.pitch=-.15;p.roll=.4;place(p);
     p.M.g.traverse(o=>{if(o.isMesh&&o.material&&!o.userData.burnt){o.userData.burnt=o.material;o.material=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:1});}});
     hud.toast('💥 '+why+'!',2);}
+  // v1.0.80: the jet's exhaust flame; length follows the throttle (smoothed), it flickers, and boost lights the afterburner
+  function jetFire(p,dt){
+    const F=p.M,on=p.flying&&p.wreckT<=0,tgt=on?(.18+p.thr*.82)*(p.boost?1.55:1):0;
+    p.fireK=(p.fireK||0)+(tgt-(p.fireK||0))*Math.min(1,dt*(tgt>(p.fireK||0)?6:3));const k=p.fireK;
+    F.fire.visible=k>.02;F.light.intensity=k*9*(1+.15*Math.random());if(!F.fire.visible)return;
+    const t=performance.now()/1000,fl=1+.12*Math.sin(t*41)+.08*Math.sin(t*67+1)+.06*(Math.random()-.5);
+    const [o,m,c]=F.flames;
+    o.scale.set(.75+k*.35,.75+k*.35,k*fl);m.scale.set(.8+k*.3,.8+k*.3,k*(fl*.95+.05));c.scale.set(.85+k*.2,.85+k*.2,Math.min(1.4,k*1.1)*fl);
+    o.material.opacity=Math.min(.85,.4+k*.3);m.material.opacity=Math.min(.9,.45+k*.3);c.material.opacity=.4+k*.3;
+    o.material.color.setHex(p.boost?0xff3d0a:0xff5a14);c.material.color.setHex(p.boost?0x9fd0ff:0xfff0c0);
+    F.shock.forEach((d,i)=>{d.visible=p.boost||p.thr>.75;d.position.z=-(.5+i*.6)*k;d.material.opacity=(.35-i*.08)*(.6+.4*Math.sin(t*30+i));});}
   function hudUpdate(p){
     if(!P.hud){const d=P.hud=document.createElement('div');d.id='gca-plane-hud';d.style.cssText='position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:6px 14px;border-radius:10px;background:rgba(10,14,20,.65);color:#e9ecef;font:600 14px system-ui,sans-serif;z-index:40;pointer-events:none;white-space:nowrap';document.body.appendChild(d);}
     const alt=Math.max(0,p.y-(world.waterLevel||0));P.hud.hidden=false;
@@ -50863,6 +50885,7 @@ const gcaPlanes=(()=>{
     for(const p of P.list){
       if(p.M.prop)p.M.prop.rotation.z+=(p.flying||p.thr>0?6+p.thr*50:0)*dt;
       if(p.M.glow)p.M.glow.material.opacity=p.flying?.25+p.thr*.6:0;
+      if(p.M.fire)jetFire(p,dt);
       if(p!==c&&!p.ground&&p.wreckT<=0){sim(p,{},Math.min(dt,.05),false);}   // left in the air: it glides down
       if(p===c)continue;
       if(p.wreckT>0){p.wreckT-=dt;if(p.wreckT<=0){if(Math.hypot(ctrl.pos.x-p.home.x,ctrl.pos.z-p.home.z)>60)park(p);else p.wreckT=5;}}
