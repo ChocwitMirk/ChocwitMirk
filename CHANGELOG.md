@@ -1,3 +1,12 @@
+## 2026-12-10 20:40 ET · Claude · Looting Legends v0.7.229: light orb, sneaking, new sounds, trousers fix
+
+- **Light spells:** a small glowing orb above your head shrinks as the light runs out. Practice Light reaches half as far.
+- **Sneaking:** crouched behind a creature you can get much closer before it notices you.
+- **Sounds:** looting gold (by amount), bank deposits, items from NPCs, finished quests, and creatures hitting you (a little different each time).
+- **Trousers:** the little dot on the front is gone.
+- Tested headless. Not tested: a real phone, real multiplayer, or how the sounds sound.
+- Rollback revision: `94e1422`
+
 ## GCA V1 v1.0.80: jet engine fire on the Dart
 
 - The Dart now has a flame coming out of its engine: an orange outer plume, a yellow middle and a hot white core, with an orange light it throws on the ground and on anything nearby.
