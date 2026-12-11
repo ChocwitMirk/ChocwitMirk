@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.263 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.264 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8021,6 +8021,306 @@ function underground(w, x, z, y) {
 return { get FLOOR_H() { return FLOOR_H; }, get addLevels() { return addLevels; }, get underground() { return underground; } };
 })();
 
+// ===== app/sim/tibia-map.js
+__M["app/sim/tibia-map.js"] = (() => {
+// v0.7.265: World Editor maps made from Tibia (the mainland), shown as the editor shows them: the editor's own houses,
+// roofs, trees and furniture (assets/map/tibia-map.js, the editor's Tibia layer), in 32 m squares. Near squares are drawn in
+// full, farther ones as plain shapes, the rest not at all. Plus what you bump into: walls, upper floors, stairs, ladders and doors.
+const CELL = 32, NEAR = 56, FAR = 230;
+let TibiaLayer = null, loading = null;
+
+/** The editor's Tibia layer, loaded the first time a Tibia map opens. */
+function loadTibiaLayer() {
+  if (TibiaLayer) return Promise.resolve(TibiaLayer);
+  if (!loading) loading = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'assets/map/tibia-map.js';
+    s.onload = () => { try {
+      const CM = __M["app/view/editor-objects.js"].editorLibrary();
+      TibiaLayer = window.__llTibiaLayer(CM, THREE); delete window.__llTibiaLayer; ok(TibiaLayer);
+    } catch (e) { loading = null; no(e); } };
+    s.onerror = () => { loading = null; no(new Error('the Tibia map models did not load')); };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const u16 = (s) => new Uint16Array(bytes(s).buffer);
+
+function addTibiaMap(w, M) {
+  const j = M.tibia, CM = __M["app/view/editor-objects.js"].editorLibrary();
+  const L = new TibiaLayer({ heightfield: { half: M.half, heightAt: (x, z) => w._hf(x, z) }, water: { level: M.water, enabled: true }, viewport: { scene: new THREE.Group(), camera: null } });
+  const e16 = () => new Uint16Array(0);
+  const d = L.data = { version: j.version, region: j.region, tileSize: j.tileSize, floorH: j.floorH, mode: j.mode, floor: j.floor,
+    options: { ...j.options, grass: false, detail: [], loose: false, view: 'surface' }, sid: u16(j.sid), tx: u16(j.tx), ty: u16(j.ty), z: bytes(j.z), elev: bytes(j.elev),
+    surfaceZ: new Int8Array(bytes(j.surfaceZ).buffer), slabSid: u16(j.slabSid), slabTx: u16(j.slabTx), slabTy: u16(j.slabTy), slabZ: bytes(j.slabZ),
+    trSid: j.trSid ? u16(j.trSid) : e16(), trTx: j.trTx ? u16(j.trTx) : e16(), trTy: j.trTy ? u16(j.trTy) : e16(), trZ: j.trZ ? bytes(j.trZ) : new Uint8Array(0), mapping: { ...j.mapping, 2101: 'skip' } };
+  const ts = d.tileSize, H = d.floorH, half = M.half, wx = (t) => -half + (t + 0.5) * ts;
+  const K = (x, y, z) => (z * 4096 + y) * 4096 + x;
+  const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
+  const T = { layer: L, doors: [], ways: [], steps: [], CM }; w.tibia = T;
+
+  // stairs, ladders, holes between the floors above ground
+  const slabs = new Set(); for (let i = 0; i < d.slabSid.length; i++) if (!/roof/i.test((L.item(d.slabSid[i]) || [])[8] || '')) slabs.add(K(d.slabTx[i], d.slabTy[i], d.slabZ[i]));
+  const near = (tx, ty, z) => { if (z === 7) return true; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (slabs.has(K(tx + a, ty + b, z))) return true; return false; };
+  const open = new Set(), tr = L.transitions().map((t) => ({ ...t, tx: t.from[0] - d.region.x0, ty: t.from[1] - d.region.y0, z: t.from[2] }));
+  const DIR = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
+  for (const t of tr) {
+    if (t.dir !== 'up' || t.z > 7 || t.z < 1) continue;
+    const f = DIR[t.facing], x = wx(t.tx), z = wx(t.ty), y = L.storeyY(t.z);
+    if (f && slabs.has(K(t.tx + f[0], t.ty + f[1], t.z - 1))) {
+      const r = w.addRamp({ x0: x - ts / 2, x1: x + ts / 2, z0: z - ts / 2, z1: z + ts / 2, base: y, rise: H, axis: f[0] ? 'x' : 'z', dir: f[0] || f[1], color: 'none', tag: 'stairs' });
+      r.slope = 0; r.stairs = true; open.add(K(t.tx, t.ty, t.z - 1)); T.steps.push({ x, y, z, f });
+    } else if (near(t.tx + (f ? f[0] : 0), t.ty + (f ? f[1] : 1), t.z - 1)) T.ways.push({ x, y, z, up: 1, to: y + H, tx: x + (f ? f[0] : 0) * ts, tz: z + (f ? f[1] : 1) * ts, what: t.type });
+  }
+  for (const t of tr) if (t.dir === 'down' && t.z < 7 && near(t.tx, t.ty, t.z + 1) && slabs.has(K(t.tx, t.ty, t.z)) && !open.has(K(t.tx, t.ty, t.z))) T.ways.push({ x: wx(t.tx), y: L.storeyY(t.z), z: wx(t.ty), up: 0, to: L.storeyY(t.z + 1), tx: wx(t.tx), tz: wx(t.ty), what: t.type });
+  { // the floor tile over a staircase is an opening
+    const keep = []; for (let i = 0; i < d.slabSid.length; i++) if (!open.has(K(d.slabTx[i], d.slabTy[i], d.slabZ[i]))) keep.push(i);
+    for (const k of ['slabSid', 'slabTx', 'slabTy', 'slabZ']) d[k] = d[k].constructor.from(keep, (i) => d[k][i]);
+  }
+  const runs = (map, fn) => { // Map key -> value (same value joins); fn(x0, x1, y, z, value)
+    const ks = [...map.keys()].sort((a, b) => a - b);
+    for (let i = 0; i < ks.length;) { let e = i; while (e + 1 < ks.length && ks[e + 1] === ks[e] + 1 && map.get(ks[e + 1]) === map.get(ks[i])) e++;
+      const k = ks[i], x = k % 4096, y = Math.floor(k / 4096) % 4096; fn(x, x + e - i, y, Math.floor(k / 16777216), map.get(k)); i = e + 1; }
+  };
+  const fl = new Map(); for (let i = 0; i < d.slabSid.length; i++) { const k = K(d.slabTx[i], d.slabTy[i], d.slabZ[i]); if (slabs.has(k) && d.slabZ[i] < 8) fl.set(k, 1); }
+  runs(fl, (a, b, y, z) => { const t = L.storeyY(z); add(wx(a) - ts / 2, t - 0.2, wx(y) - ts / 2, wx(b) + ts / 2, t, wx(y) + ts / 2, 'slab'); });
+
+  // walls, doors, rocks and the things that stand in the way
+  const arms = L._wallArms(), EW = new Map(), NS = new Map(), rock = new Map(), SK = (x, y, z) => K(y, x, z);
+  for (let i = 0; i < d.sid.length; i++) {
+    const sid = d.sid[i], z = d.z[i]; if (z > 7 || d.mapping[sid] === 'skip') continue;
+    const row = L.item(sid), kind = L.kindFor(sid), name = row ? row[8] || '' : '';
+    if (/^(border|skip|ground)\//.test(kind) || kind === 'wall/roof' || kind === 'loose/item') continue;
+    const tx = d.tx[i], ty = d.ty[i];
+    if (kind === 'nature/rockwall' || /^mountain$/i.test(name)) { if (d.surfaceZ[ty * d.region.w + tx] >= z) rock.set(K(tx, ty, z), 1); continue; }
+    const x = wx(tx), zz = wx(ty), y = L.worldY(i);
+    if (kind === 'wall/door' && !/^gate$/i.test(name)) {   // (Tibia's plain 'gate' is a fixed grating)
+      const m = arms.get(i) || 0, low = /fence/i.test(name), locked = sid === 1223 || sid === 1225;
+      const turned = (m & 3) !== 3 && ((m & 12) === 12 || (!(m & 3) && !!(m & 12)));
+      const o = { i, x, y, z: zz, turned, low, locked, gate: /gate/i.test(name), open: /open/i.test(name), a: 0, mat: (arms.mats && arms.mats.get(i)) || 'stone' };
+      const t = 0.1, hh = low ? 1 : 2.05;
+      o.box = turned ? add(x - t, y - 0.1, zz - ts / 2, x + t, y + hh, zz + ts / 2, 'door') : add(x - ts / 2, y - 0.1, zz - t, x + ts / 2, y + hh, zz + t, 'door');
+      o.y0 = o.box.min[1]; o.y1 = o.box.max[1];
+      T.doors.push(o); setDoor(o);
+      continue;
+    }
+    if (kind === 'wall/arch') continue;
+    if (/^wall\/(wall|door|window|hedge|fence)$/.test(kind)) {
+      const m = arms.get(i) || 0, v = kind === 'wall/fence' ? 'f' : 'w';
+      for (const [bit, map, a, b] of [[2, EW, tx * 2, ty], [1, EW, tx * 2 + 1, ty], [4, NS, ty * 2, tx], [8, NS, ty * 2 + 1, tx]]) if (m & bit) map.set(K(a, b, z), v);
+      if (!m) add(x - 0.2, y, zz - 0.2, x + 0.2, y + (v === 'f' ? 1 : H), zz + 0.2, 'wall');
+      continue;
+    }
+    if (!row || !(row[6] & 2) || kind === 'furniture/wall_deco' || kind === 'level/stairs' || /^nature\/(flowers|plant|lily|reeds|branch)/.test(kind)) continue;
+    if (kind === 'wall/pillar') add(x - 0.25, y, zz - 0.25, x + 0.25, y + H, zz + 0.25, 'post');
+    else if (/tree|pine|palm/.test(kind)) add(x - 0.28, y, zz - 0.28, x + 0.28, y + 4, zz + 0.28, 'timber');
+    else if (kind === 'nature/boulder') add(x - 0.45, y - 0.2, zz - 0.45, x + 0.45, y + 0.9, zz + 0.45, 'boulder');
+    else add(x - 0.4, y, zz - 0.4, x + 0.4, y + (kind === 'furniture/bed' ? 0.5 : kind === 'furniture/cabinet' ? 2 : 0.95), zz + 0.4, 'prop');
+  }
+  const gy = (x, z, fz) => (fz === 7 ? Math.max(-0.5, w._hf(x, z)) : L.storeyY(fz)), q = ts / 2;
+  runs(EW, (a, b, y, z, v) => { const x0 = -half + a * q, x1 = -half + (b + 1) * q, zz = wx(y), g = gy((x0 + x1) / 2, zz, z); add(x0, g - 0.3, zz - 0.12, x1, g + (v === 'f' ? 1 : H), zz + 0.12, v === 'f' ? 'rail' : 'wall'); });
+  runs(NS, (a, b, x, z, v) => { const z0 = -half + a * q, z1 = -half + (b + 1) * q, xx = wx(x), g = gy(xx, (z0 + z1) / 2, z); add(xx - 0.12, g - 0.3, z0, xx + 0.12, g + (v === 'f' ? 1 : H), z1, v === 'f' ? 'rail' : 'wall'); });
+  runs(rock, (a, b, y, z) => { const g = gy((wx(a) + wx(b)) / 2, wx(y), z); add(wx(a) - ts / 2, g - 0.5, wx(y) - ts / 2, wx(b) + ts / 2, g + H, wx(y) + ts / 2, 'mountain'); });
+  return T;
+}
+
+function setDoor(o) {   // an open door lets you through
+  o.box.min[1] = o.open ? -1000 : o.y0; o.box.max[1] = o.open ? -999 : o.y1;
+}
+/** The door you can reach, with the prompt for it. */
+function tibiaDoor(world, P, toast) {
+  const T = world.tibia; if (!T) return null;
+  let best = null, bd = 1.7;
+  for (const o of T.doors) { if (Math.abs(o.x - P.x) > 2 || Math.abs(P.y - o.y) > 1.2) continue; const e = Math.hypot(o.x - P.x, o.z - P.z); if (e < bd) { bd = e; best = o; } }
+  if (!best) return null;
+  const what = best.gate ? 'gate' : 'door';
+  return { door: true, label: (best.open ? 'Close the ' : 'Open the ') + what, run: () => {
+    if (best.locked) { toast('The ' + what + ' is locked.'); return; }
+    if (best.open && bd < 0.55) { toast('Step out of the doorway'); return; }
+    best.open = !best.open; setDoor(best); best.moving = true;
+  } };
+}
+/** A ladder, trapdoor or hole between the floors of a building. */
+function tibiaWay(world, P, go) {
+  const T = world.tibia; if (!T) return null;
+  let best = null, bd = 1.3;
+  for (const o of T.ways) { if (Math.abs(P.y - o.y) > 1) continue; const e = Math.hypot(o.x - P.x, o.z - P.z); if (e < bd) { bd = e; best = o; } }
+  if (!best) return null;
+  return { label: best.up ? (best.what === 'ladder' ? 'Climb up the ladder' : 'Go up') : (best.what === 'trapdoor' ? 'Climb down through the trapdoor' : 'Go down'), run: () => {
+    for (const r of [0, 1, 1.5, 2]) for (let k = 0; k < (r ? 8 : 1); k++) {
+      const x = best.tx + Math.sin(k * 0.785) * r, z = best.tz + Math.cos(k * 0.785) * r, h = world.surfaceAt(x, z, best.to + 0.7).h;
+      if (!(Math.abs(h - best.to) < 0.8)) continue;
+      let hit = false; for (const b of world.near(x, z)) if (x > b.min[0] - 0.28 && x < b.max[0] + 0.28 && z > b.min[2] - 0.28 && z < b.max[2] + 0.28 && b.min[1] < h + 1.6 && b.max[1] > h + 0.4) { hit = true; break; }
+      if (!hit) { go({ x, y: h + 0.05, z }); return; }
+    }
+    go(null);
+  } };
+}
+
+// ---------------------------------------------------------------- drawing
+/** A lighter copy of a model: its points snapped to a grid until it has few enough triangles. */
+function lighter(g, most) {
+  const I = g.index ? g.index.array : null, P = g.attributes.position, C = g.attributes.color, n = I ? I.length : P.count;
+  if (n / 3 <= most) return g;
+  g.computeBoundingBox(); const b = g.boundingBox, s = new THREE.Vector3(); b.getSize(s);
+  let best = null;
+  for (let cell = Math.max(s.x, s.y, s.z) / 60; ; cell *= 1.18) {
+    const at = new Map(), pos = [], col = [], cnt = [], ids = new Int32Array(P.count), tri = [];
+    for (let v = 0; v < P.count; v++) {
+      const x = P.getX(v), y = P.getY(v), z = P.getZ(v), k = Math.round((x - b.min.x) / cell) + ',' + Math.round((y - b.min.y) / cell) + ',' + Math.round((z - b.min.z) / cell) + (C ? ',' + Math.round(C.getX(v) * 4) + ',' + Math.round(C.getY(v) * 4) + ',' + Math.round(C.getZ(v) * 4) : '');
+      let q = at.get(k); if (q === undefined) { at.set(k, (q = cnt.length)); cnt.push(0); pos.push(0, 0, 0); col.push(0, 0, 0); }
+      ids[v] = q; cnt[q]++; pos[q * 3] += x; pos[q * 3 + 1] += y; pos[q * 3 + 2] += z; if (C) { col[q * 3] += C.getX(v); col[q * 3 + 1] += C.getY(v); col[q * 3 + 2] += C.getZ(v); }
+    }
+    const seen = new Set();
+    for (let q = 0; q < n; q += 3) { const a = ids[I ? I[q] : q], c = ids[I ? I[q + 1] : q + 1], d = ids[I ? I[q + 2] : q + 2]; if (a === c || c === d || a === d) continue; const k = [a, c, d].sort((x, y) => x - y).join(); if (seen.has(k)) continue; seen.add(k); tri.push(a, c, d); }
+    if (best && tri.length / 3 < most * 0.5) return best;
+    for (let q = 0; q < cnt.length; q++) for (let a = 0; a < 3; a++) { pos[q * 3 + a] /= cnt[q]; col[q * 3 + a] = C ? col[q * 3 + a] / cnt[q] : 1; }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); o.setIndex(tri);
+    if (tri.length / 3 <= most) return o;
+    best = o; if (cell > Math.max(s.x, s.y, s.z)) return o;
+  }
+}
+function drawTibiaMap(group, world) {
+  const light = new Map(), LIGHT = (g, kind) => { let o = light.get(g); if (!o) light.set(g, (o = lighter(g, /^wall\//.test(kind) ? 1e9 : /tree|palm/.test(kind) ? 1500 : /^nature\/(bush|boulder)/.test(kind) ? 300 : 420))); return o; };
+  const T = world.tibia, L = T.layer, CM = T.CM, d = L.data, half = world.rook.meta.half;
+  L._buildTransitions = () => {}; L._applyView = () => {};
+  const cells = new Map();
+  const cellAt = (x, z) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = cx * 1000 + cz; let c = cells.get(k); if (!c) cells.set(k, (c = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, inst: [], tris: [], far: [], own: [] })); return c; };
+  const doorSet = new Set(T.doors.filter((o) => !o.low).map((o) => o.i)), lowSet = new Set(T.doors.filter((o) => o.low).map((o) => o.i));
+  L._splitForDistance = () => {};
+  let mat, doorGeo;
+  try {
+    CM.Remaster.coarseWalls = true;   // plain boxes: the wall textures bring the stones and planks
+    L.rebuild();
+    mat = L._rmMat();
+    doorGeo = (m) => { const a = CM.Remaster.arrays(CM.Remaster.wallOf(101, m)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(a.col, 3)); if (a.tex) g.setAttribute('cmWall', new THREE.BufferAttribute(a.tex, 4)); g.setIndex(new THREE.BufferAttribute(a.idx, 1)); return g; };
+    const cache = {}; for (const o of T.doors) cache[o.mat] = cache[o.mat] || doorGeo(o.mat);
+    doorGeo = (m) => cache[m];
+  } finally { CM.Remaster.coarseWalls = false; // the rest of the game keeps its own colours
+    if (CM.Remaster.setTheme) CM.Remaster.setTheme('default');
+    if (CM.Theme) CM.Theme.apply('default', null);
+  }
+  const FARKIND = /^(wall\/(?!roof)|nature\/(tree|pine|palm|dead_tree|boulder|rockwall))/;
+  const M = new THREE.Matrix4(), B = new THREE.Matrix4(), col = new THREE.Color(), white = new THREE.Color(1, 1, 1), box = new THREE.Vector3(), ctr = new THREE.Vector3();
+  const mean = new Map(), meanOf = (g) => { let c = mean.get(g); if (!c) { c = new THREE.Color(0, 0, 0); const a = g.attributes.color; if (a) { const st = Math.max(1, Math.floor(a.count / 60)); let n = 0; for (let i = 0; i < a.count; i += st, n++) { c.r += a.getX(i); c.g += a.getY(i); c.b += a.getZ(i); } c.multiplyScalar(1 / n); } else c.copy(white); mean.set(g, c); } return c; };
+  for (const o of [...L.group.children]) {
+    L.group.remove(o);
+    if (o.isInstancedMesh) {
+      const g0 = o.geometry, kind0 = (o.userData.tibia && o.userData.tibia.kind) || '', m1 = Array.isArray(o.material) ? o.material[0] : o.material, g = !m1.map && !m1.transparent ? LIGHT(g0, kind0) : g0, m0 = Array.isArray(o.material) ? o.material[0] : o.material, plain = !m0.map && !m0.transparent, kind = (o.userData.tibia && o.userData.tibia.kind) || '', idx = o.userData.indices || [];
+      if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(box); g.boundingBox.getCenter(ctr);
+      const farOK = FARKIND.test(kind), by = new Map();
+      for (let k = 0; k < o.count; k++) {
+        if (doorSet.has(idx[k]) || lowSet.has(idx[k])) continue;
+        o.getMatrixAt(k, M);
+        const c = cellAt(M.elements[12], M.elements[14]);
+        if (o.instanceColor) o.getColorAt(k, col); else col.copy(white);
+        if (m0.color) col.multiply(m0.color);
+        if (plain) c.inst.push({ k: kind + (o.name || ''), g, m: M.clone(), c: col.getHex(THREE.LinearSRGBColorSpace) });
+        else { let l = by.get(c); if (!l) by.set(c, (l = [])); l.push(k); }
+        if (farOK && M.elements[5] * box.y > 0.8) { B.makeScale(box.x, box.y, box.z).setPosition(ctr).premultiply(M); const f = col.clone().multiply(meanOf(g)); c.far.push({ round: /^nature/.test(kind), m: B.clone(), c: f }); }
+      }
+      for (const [c, l] of by) { const n = new THREE.InstancedMesh(g, o.material, l.length); l.forEach((k, q) => { o.getMatrixAt(k, M); n.setMatrixAt(q, M); if (o.instanceColor) { o.getColorAt(k, col); n.setColorAt(q, col); } }); n.receiveShadow = true; n.visible = false; n.computeBoundingSphere(); c.own.push(n); group.add(n); }
+      o.dispose();
+    } else if (o.isMesh && o.geometry.index) { // roofs, rock and upper floors: one mesh for the whole map, cut into squares
+      const g = o.geometry, p = g.attributes.position.array, I = g.index.array, by = new Map();
+      for (let q = 0; q < I.length; q += 3) { const c = cellAt((p[I[q] * 3] + p[I[q + 1] * 3] + p[I[q + 2] * 3]) / 3, (p[I[q] * 3 + 2] + p[I[q + 1] * 3 + 2] + p[I[q + 2] * 3 + 2]) / 3); let l = by.get(c); if (!l) by.set(c, (l = [])); l.push(I[q], I[q + 1], I[q + 2]); }
+      for (const [c, l] of by) { const pos = new Float32Array(l.length * 3), cl = new Uint8Array(l.length * 3), A = g.attributes.color.array; for (let q = 0; q < l.length; q++) for (let a = 0; a < 3; a++) { pos[q * 3 + a] = p[l[q] * 3 + a]; cl[q * 3 + a] = Math.min(255, A[l[q] * 3 + a] * 255); } c.tris.push({ pos, cl }); }
+      g.dispose();
+    }
+  }
+  // door frames and staircases belong to their square
+  const UP = new THREE.Vector3(0, 1, 0), H = d.floorH, Q = new THREE.Quaternion(), S = new THREE.Vector3(), P3 = new THREE.Vector3();
+  for (const o of T.doors) {
+    if (o.low) continue;
+    Q.setFromAxisAngle(UP, o.turned ? Math.PI / 2 : 0); const R = new THREE.Matrix4().compose(P3.set(o.x, o.y, o.z), Q, S.set(1, H, 1)), g = LIGHT(doorGeo(o.mat), 'wall/'), c = cellAt(o.x, o.z);
+    for (const [x, y, sx, sy] of [[-0.45, 0, 0.1, 1], [0.45, 0, 0.1, 1], [0, 0.79, 0.8, 0.21]]) c.inst.push({ g, m: R.clone().multiply(new THREE.Matrix4().makeScale(sx, sy, 1).setPosition(x, y, 0)), c: 0xffffff });
+  }
+  const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  for (const s of T.steps) { const c = cellAt(s.x, s.z), n = 9; for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; c.inst.push({ g: unit, m: new THREE.Matrix4().makeScale(s.f[0] ? 1 / n : 0.94, H * (k + 1) / n, s.f[0] ? 0.94 : 1 / n).setPosition(s.x + s.f[0] * t, s.y, s.z + s.f[1] * t), c: k % 2 ? 0x4a3018 : 0x5a3a1e }); } }
+
+  // a square's real models, as one mesh
+  function nearMesh(c) {
+    let nv = 0, ni = 0;
+    for (const e of c.inst) { nv += e.g.attributes.position.count; ni += e.g.index ? e.g.index.count : e.g.attributes.position.count; }
+    for (const t of c.tris) { nv += t.pos.length / 3; ni += t.pos.length / 3; }
+    if (!nv) return null;
+    const pos = new Float32Array(nv * 3), cl = new Uint8Array(nv * 3), ix = new Uint32Array(ni), tw = new Float32Array(nv * 4); let v = 0, q = 0;
+    const wh = new THREE.Color();
+    for (const e of c.inst) {
+      const p = e.g.attributes.position, a = e.g.attributes.color, w = e.g.attributes.cmWall, m = e.m.elements, n = p.count; wh.setHex(e.c, THREE.LinearSRGBColorSpace);
+      for (let i = 0; i < n; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = (v + i) * 3;
+        pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+        { const u = (v + i) * 4; tw[u + 3] = 1; if (w) { tw[u] = w.getX(i); tw[u + 1] = w.getY(i); tw[u + 2] = w.getZ(i); tw[u + 3] = Math.min(1.1, (wh.r + wh.g + wh.b) / 3); } }
+        cl[o] = Math.min(255, (a ? a.getX(i) : 1) * wh.r * 255); cl[o + 1] = Math.min(255, (a ? a.getY(i) : 1) * wh.g * 255); cl[o + 2] = Math.min(255, (a ? a.getZ(i) : 1) * wh.b * 255);
+      }
+      if (e.g.index) { const I = e.g.index.array; for (let i = 0; i < I.length; i++) ix[q++] = I[i] + v; } else for (let i = 0; i < n; i++) ix[q++] = v + i;
+      v += n;
+    }
+    for (const t of c.tris) { const n = t.pos.length / 3; pos.set(t.pos, v * 3); cl.set(t.cl, v * 3); for (let i = 0; i < n; i++) ix[q++] = v + i; v += n; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3, true)); g.setAttribute('cmWall', new THREE.BufferAttribute(tw, 4)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const mesh = new THREE.Mesh(g, MAT); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'Tibia square'; g.computeBoundingSphere(); return mesh;
+  }
+  const MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
+  if (CM.WallTex && CM.WallTex.patchMaterial) CM.WallTex.patchMaterial(MAT, true);
+  const BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed().attributes.position.array, BALL = new THREE.IcosahedronGeometry(0.52, 1).attributes.position.array;
+  function farMesh(c) {
+    let n = 0; for (const e of c.far) n += (e.round ? BALL : BOX).length; for (const t of c.tris) n += t.pos.length;
+    if (!n) return null;
+    const pos = new Float32Array(n), cl = new Uint8Array(n); let o = 0;
+    for (const e of c.far) { const U = e.round ? BALL : BOX, m = e.m.elements; for (let i = 0; i < U.length; i += 3, o += 3) { const x = U[i], y = U[i + 1], z = U[i + 2]; pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14]; cl[o] = Math.min(255, e.c.r * 255); cl[o + 1] = Math.min(255, e.c.g * 255); cl[o + 2] = Math.min(255, e.c.b * 255); } }
+    for (const t of c.tris) { pos.set(t.pos, o); cl.set(t.cl, o); o += t.pos.length; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3, true));
+    const mesh = new THREE.Mesh(g, MAT); mesh.name = 'Tibia square far'; mesh.receiveShadow = true; g.computeBoundingSphere(); return mesh;
+  }
+  // doors: one mesh for all the leaves, hinged on the left
+  const leaf = (() => { const ps = [], cs = [], put = (g, hex) => { const n = g.index ? g.toNonIndexed() : g, a = n.attributes.position.array, c = new THREE.Color(hex); for (let i = 0; i < a.length; i += 3) { ps.push(a[i], a[i + 1], a[i + 2]); cs.push(c.r, c.g, c.b); } };
+    for (let k = 0; k < 5; k++) put(new THREE.BoxGeometry(0.155, 1, 0.06).translate(0.08 + k * 0.16, 0.5, 0), k % 2 ? 0x7a4a24 : 0x8a5a2e);
+    for (const y of [0.18, 0.8]) put(new THREE.BoxGeometry(0.78, 0.07, 0.085).translate(0.4, y, 0), 0x4a3020);
+    put(new THREE.SphereGeometry(0.035, 6, 5).translate(0.7, 0.47, 0.06), 0xc9a43a); put(new THREE.SphereGeometry(0.035, 6, 5).translate(0.7, 0.47, -0.06), 0xc9a43a);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); return g; })();
+  const leaves = new THREE.InstancedMesh(leaf, MAT, T.doors.length); leaves.frustumCulled = false; leaves.castShadow = leaves.receiveShadow = true; leaves.name = 'Tibia doors';
+  const place = (o, k) => { const turn = (o.turned ? Math.PI / 2 : 0), c = Math.cos(turn), s = Math.sin(turn); Q.setFromAxisAngle(UP, turn + o.a * 1.6); leaves.setMatrixAt(k, M.compose(P3.set(o.x - 0.4 * c, o.y, o.z + 0.4 * s), Q, S.set(1, o.low ? 0.9 : 0.79 * H, 1))); };
+  T.doors.forEach((o, k) => { o.a = o.open ? 1 : 0; place(o, k); leaves.setColorAt(k, col.set(o.gate ? 0x8a8a90 : o.locked ? 0xb08a78 : 0xffffff)); });
+  if (T.doors.length) group.add(leaves);
+
+  const list = [...cells.values()], eye = new THREE.Vector3(); let last = performance.now(), cut = false;
+  const free = (c, k) => { if (c[k]) { group.remove(c[k]); c[k].geometry.dispose(); c[k] = null; } };
+  T.update = (cam) => {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    T.doors.forEach((o, k) => { if (!o.moving) return; const to = o.open ? 1 : 0; o.a += Math.sign(to - o.a) * Math.min(Math.abs(to - o.a), dt * 4); if (o.a === to) o.moving = false; place(o, k); leaves.instanceMatrix.needsUpdate = true; });
+    cam.getWorldPosition(eye);
+    let best = null, bd = 1e9, nearLeft = 0;
+    for (const c of list) {
+      const e = Math.hypot(Math.max(0, Math.abs(c.x - eye.x) - CELL / 2), Math.max(0, Math.abs(c.z - eye.z) - CELL / 2));
+      const st = e < (c.st === 2 ? NEAR + 10 : NEAR) ? 2 : e < (c.st === 1 ? FAR + 20 : FAR) ? 1 : 0;
+      c.st = st;
+      const need = st === 2 ? !c.nearDone : st === 1 ? !c.farDone : false;
+      if (need) { if (st === 2) nearLeft++; if (e < bd) { bd = e; best = c; } }
+      if (c.near) c.near.visible = st === 2; if (c.farM) c.farM.visible = st === 1 || (st === 2 && !c.nearDone);
+      for (const n of c.own) n.visible = st === 2;
+      if (st === 0 && c.nearDone) { free(c, 'near'); c.nearDone = false; }
+      if (st === 0 && c.farDone && e > FAR + 60) { free(c, 'farM'); c.farDone = false; }
+    }
+    const t0 = performance.now();
+    if (best) do { // build the nearest missing square (more than one a frame while you're still arriving)
+      const c = best;
+      if (c.st === 2) { c.near = nearMesh(c); c.nearDone = true; if (c.near) group.add(c.near); if (c.farM) c.farM.visible = false; }
+      else { c.farM = farMesh(c); c.farDone = true; if (c.farM) group.add(c.farM); }
+      best = null; bd = 1e9; for (const x of list) { if (!(x.st === 2 ? !x.nearDone : x.st === 1 ? !x.farDone : false)) continue; const e = Math.hypot(x.x - eye.x, x.z - eye.z); if (e < bd) { bd = e; best = x; } }
+    } while (best && performance.now() - t0 < (cut ? 5 : 1500));
+    if (!best && !cut) cut = true;
+    void nearLeft;
+  };
+  T._cells = list;
+  T.stats = () => ({ cells: list.length, near: list.filter((c) => c.near).length, far: list.filter((c) => c.farM).length, doors: T.doors.length, ways: T.ways.length, steps: T.steps.length });
+  void half;
+}
+return { loadTibiaLayer, addTibiaMap, drawTibiaMap, tibiaDoor, tibiaWay };
+})();
+
+
 // ===== app/sim/rookgaard.js
 __M["app/sim/rookgaard.js"] = (() => {
 const { attachCaves } = __M["app/sim/caves.js"];
@@ -8112,6 +8412,7 @@ function buildRookgaard(data) {
   w.setTerrain({ heights, n: M.n, x0: -M.half, z0: -M.half, cs: M.cs, waterLevel: M.water, seaLimit: -1.6 });
   w.rook = data;
   if (M.caves) attachCaves(w,M.caves);
+  if (M.tibia) __M["app/sim/tibia-map.js"].addTibiaMap(w, M);   // v0.7.265: the mainland from Tibia
 
   // collision, all drawn separately (instanced) so the box list stays invisible
   const add = (x0, y0, z0, x1, y1, z1, tag) => w.addBox(x0, y0, z0, x1, y1, z1, { color: 'none', tag });
@@ -16187,7 +16488,20 @@ function buildRook(group, world) {
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
   land.userData.keep = true;   // stays drawn in caves (it is invisible from below)
   const first = group.children.length;
-  group.add(land);
+  if (world.tibia) { // v0.7.265: a kilometre of land: drawn in squares, only the ones in view
+    const CH = 64;
+    for (let a = 0; a < n - 1; a += CH) for (let b = 0; b < n - 1; b += CH) {
+      const q = []; let lo = 1e9, hi = -1e9;
+      for (let j = a; j < Math.min(n - 1, a + CH); j++) for (let i = b; i < Math.min(n - 1, b + CH); i++) { const v = j * n + i; q.push(v, v + n, v + 1, v + 1, v + n, v + n + 1); lo = Math.min(lo, pos[v * 3 + 1]); hi = Math.max(hi, pos[v * 3 + 1]); }
+      const cg = new THREE.BufferGeometry(); for (const k in g.attributes) cg.setAttribute(k, g.attributes[k]); cg.setIndex(q);
+      const x = t.x0 + (b + CH / 2) * t.cs, z = t.z0 + (a + CH / 2) * t.cs; cg.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, (lo + hi) / 2, z), CH * t.cs * 0.75 + (hi - lo));
+      const m = new THREE.Mesh(cg, land.material); m.receiveShadow = true; m.userData.keep = true; m.onBeforeRender = land.onBeforeRender; m.name = 'land'; group.add(m);
+    }
+    const speck = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    speck.frustumCulled = false; speck.name = 'tibia eye'; speck.userData.keep = true; speck.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera && !cam.userData.notEye) { speck.userData.cam = cam; } }; group.add(speck);
+    __M["app/sim/tibia-map.js"].drawTibiaMap(group, world);
+    world.tibia.frame = () => { if (speck.userData.cam) world.tibia.update(speck.userData.cam); };
+  } else group.add(land);
   if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(mesh); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   // v0.7.142: the sea (view/water.js): depth-coloured, see-through shallows, shore foam, moving ripples
@@ -24911,7 +25225,7 @@ vec4 cmWallNrm;
   }
   /** A wall box from x0..x1, y0..y1, painted on its faces. */
   function wallBox(M, mat, seed, x0, x1, y0, y1, t) {
-    const paint = wallPaint(mat, seed), w = x1 - x0, h = y1 - y0, [rx, ry] = WALL_RES[mat] || [16, 22];
+    const paint = wallPaint(mat, seed), w = x1 - x0, h = y1 - y0, [rx, ry] = R.coarseWalls ? [1, 1] : WALL_RES[mat] || [16, 22];
     // subdivided front/back so painted joints read
     const NX = Math.max(1, Math.round(w * rx)), NY = Math.max(1, Math.round(h * ry)), seg = { pos: [], idx: [] };
     for (const side of [-1, 1]) { const o = seg.pos.length / 3;
@@ -35676,7 +35990,8 @@ function convertCmworld(d, opts = {}) {
   }
   // ---- the Tibia map's items
   const t = d.tibia;
-  if (t && t.sid) {
+  if (t && t.sid && opts.tibiaLayer) out.tibia = t;   // v0.7.265: drawn by sim/tibia-map.js
+  else if (t && t.sid) {
     const TS = t.tileSize || 2, FH = t.floorH || 3.5;
     const cx = t.region ? t.region.w / 2 : 128, cy = t.region ? t.region.h / 2 : 128;
     const tileXZ = (tx, ty) => [(tx - cx) * TS + TS / 2, (ty - cy) * TS + TS / 2];
@@ -35881,8 +36196,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.263';
-const BUILD_DATE = '12/10/26';     // mm/dd/yy
+const VERSION = '0.7.266';
+const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -36087,6 +36402,12 @@ class Menu {
   toggle(id, label, get, set) {
     return { html: `<label class="row check" for="${id}"><span>${label}</span><input type="checkbox" id="${id}" ${get() ? 'checked' : ''}><i class="sw"></i></label>`,
       bind: () => { const el = this.d.getElementById(id); el.onchange = () => set(el.checked); } };
+  }
+  // v0.7.266: the dev menu's quick teleport. groups: [[heading, [[value, label], ...]], ...]
+  teleport(groups, go) {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return { html: `<label class="row" for="l-tp"><span>Teleport to</span><select id="l-tp"><option value="" selected>Choose a place…</option>${groups.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select></label>`,
+      bind: () => { const el = this.d.getElementById('l-tp'); el.onchange = () => { if (el.value) { const v = el.value; this.show(false); go(v); } }; } };
   }
   select(id, label, opts, get, set) {
     return { html: `<label class="row" for="${id}"><span>${label}</span><select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(get()) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`,
@@ -36641,6 +36962,7 @@ class Menu {
         this.button('cr-export', 'Download this area as .glb', () => this.ctx.onExportArea()),
       ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time.'));
       if (this.ctx.worldTools) parts.unshift(...this.ctx.worldTools().filter((G) => G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)));   // v0.7.222: at the top, easy to reach on a phone
+      if (this.ctx.places) parts.unshift(this.group('Quick teleport', [this.teleport(this.ctx.places(), (v) => this.ctx.onTeleport(v))], 'Pick a place and you are there. A map you import adds its own places.'));   // v0.7.266
     }
     const body = this.root.querySelector('#m-body');
     const scroll = body.scrollTop;
@@ -40160,6 +40482,7 @@ const { Footsteps } = __M["app/view/footsteps.js"];
 const { groundMixAt } = __M["app/view/ground-tex.js"];
 const { GEAR } = __M["app/view/rig.js"];
 const { loadRookgaard, buildRookgaard, rookSpawn, parseArea } = __M["app/sim/rookgaard.js"];
+const { tibiaDoor, tibiaWay } = __M["app/sim/tibia-map.js"];
 const { convertCmworld } = __M["app/sim/cmworld.js"];
 
 const { canUseClass } = __M["app/data/class-access.js"];
@@ -42485,6 +42808,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
   },
   get areas() { return Object.entries(AREAS).map(([k, a]) => [k, a.name]); },
   onImportMap: () => pickMapFile(),
+  places: () => placeGroups(), onTeleport: (v) => teleportTo(v),   // v0.7.266
   sky,
   // v0.7.39: the 750-clip animation library loads only when asked for (Animations tab), never during play
   loadAnimLibrary: () => {
@@ -42563,6 +42887,57 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
 });
 
 let areaLoading = false;
+// v0.7.266 (Freddy: "put in a quick teleport option in the dev menu to select between the different places in the game"):
+// { area: [[id, name, where]] }; where: null = the area's own spawn, or { x, z, y, cave } (cave: on that cave floor)
+let teleported = false;   // you came by teleport: the Voyage Supplies quest doesn't send you back
+const PLACES = {
+  island: [
+    ['start', 'Start island', null], ['oracle', 'The Oracle', { x: 32.5, z: -324.2, y: 10.7 }],
+    ['boat', 'Captain Seahorse\'s boat', () => captainSpot('island').arrive], ['hunt', 'Hunting Island dock', () => HUNT_ARRIVAL],
+    ['dive', 'By the dive spot', () => diveShore()],
+    ['c1', 'Cave under the start island', { x: 9.084, z: -320.195, y: -9.3, cave: true }], ['c1t', 'Start island cave entrance', { x: 12.1, z: -317.2 }],
+    ['c2', 'Hunting Island cave', { x: 102.626, z: 58.375, y: -12.1, cave: true }], ['c2t', 'Hunting Island cave entrance', { x: 105.6, z: 61.4 }],
+    ['c3', 'East cave', { x: 279.763, z: 49.268, y: -14.4, cave: true }], ['c3t', 'East cave entrance', { x: 282.8, z: 52.3 }],
+  ],
+  rookgaard: [
+    ['town', 'Town and temple', null], ['harbour', 'Harbour', { x: -118.5, z: 61.5 }], ['meadow', 'West meadow', { x: -128, z: -20 }],
+    ['wolf', 'Wolf woods', { x: -120, z: -160 }], ['nw', 'Northwest lot', { x: -52, z: -76 }], ['troll', 'Troll hills', { x: -48, z: -172 }],
+  ],
+};
+// the real Tibia mainland, when it has been imported (Map/Mainland_Buildings.cmworld)
+const TIBIA_PLACES = [['Thais', 32369, 32225], ['Carlin', 32360, 31790], ['Venore', 32957, 32076], ['Ab\'Dendriel', 32732, 31634], ['Kazordoon', 32649, 31925]]
+  .map(([n, x, y]) => ['t' + n[0], n, { x: x - 32651.5, z: y - 32011.5 }]);
+function diveShore() {   // dry, low ground nearest the dive buoys
+  for (let r = 0; r < 90; r += 2) for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, x = -88 + Math.sin(a) * r, z = 214 + Math.cos(a) * r, h = world.terrainHeight(x, z); if (h > 0.25 && h < 3) return { x, z, y: h }; }
+  return { x: -88, z: 196 };
+}
+function placesOf(key) {
+  if (PLACES[key]) return PLACES[key];
+  const out = [['start', key.startsWith('import') ? 'Where you start' : AREAS[key].name, null]];
+  if (key === areaKey && key.startsWith('import')) {
+    const tib = world.tibia && world.terrain && world.terrain.n === 1025;
+    if (tib) out.push(...TIBIA_PLACES);
+    caveWays.forEach((w, i) => { if (w.b) out.push(['w' + i, (tib && w.link === 'kaz1' ? 'Glowing cave under Kazordoon' : 'Cave ' + (i + 1)), { x: w.b.x, z: w.b.z, y: w.b.y, cave: true }]); out.push(['e' + i, 'Cave ' + (i + 1) + ' entrance', { x: w.a.x + 2, z: w.a.z + 2, y: w.a.y }]); });
+  }
+  return out;
+}
+function placeGroups() { return Object.keys(AREAS).map((k) => [AREAS[k].name, placesOf(k).map(([id, name]) => [k + '|' + id, name])]); }
+async function teleportTo(v) {
+  const [key, id] = String(v).split('|'), place = AREAS[key] && placesOf(key).find((p) => p[0] === id);
+  if (!place) return false;
+  if (health.dead || areaLoading || diving.trip || voyage) { hud.toast('You can\'t teleport right now.', 2); return false; }
+  if (key !== areaKey && !(await switchArea(key)) && areaKey !== key) return false;
+  if (AREAS[key].map && !AREAS[key].mapReady) await switchArea(key, null, true);
+  const at = (typeof place[2] === 'function' ? place[2]() : place[2]) || SPAWN;
+  let s = null;
+  if (at.cave) { const q = findStandSpot(world, at.x, at.z, { y: at.y + 0.3, area: key, keepY: true, inCave: true, allowRoof: true, maxR: 10 }); s = { x: q.x, y: q.y, z: q.z, facing: 0 }; }
+  else s = safeSpawn({ ...at, y: at.y ?? world.terrainHeight(at.x, at.z) });
+  teleported = true;
+  ctrl.reset({ x: s.x, y: s.y + 0.05, z: s.z }, s.facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0;
+  prev = ctrl.snapshot(); rig.yaw = s.facing; rig.pivotInit = false;
+  hud.toast(place[1], 1.8);
+  return true;
+}
 // an area that loads its map file (Rookgaard) does it once; the boat trip starts this while you're at sea
 const areaLoads = {};
 function prepareArea(key) {
@@ -45688,6 +46063,7 @@ function interaction() {
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
+  { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
@@ -47299,6 +47675,7 @@ let simTicks = 0, tickWindow = 0, ticksPerSec = 60, fps = 0, frameCount = 0, fps
 let lastInput = null;
 
 function frame(now) {
+  if (world && world.tibia && world.tibia.frame) world.tibia.frame();   // v0.7.265
   requestAnimationFrame(frame);
   M('frame start'); try { frameBody(now); } catch (e) {
     showCrash(e);
@@ -47782,7 +48159,7 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   M('zmatch.update'); zmatch.update(wdt);
   if (!health.dead) {
     updateZones(dt);
-    if (areaKey === 'island' && world.home && !voyageQuest.completed && !starterShore(ctrl.pos.z) && !state.god) {
+    if (areaKey === 'island' && world.home && !voyageQuest.completed && !starterShore(ctrl.pos.z) && !state.god && !teleported) {
       const home = safeSpawn(SPAWN);
       ctrl.reset(home, home.facing); prev = ctrl.snapshot();
       hud.toast('Captain Seahorse can take you across once you finish Voyage Supplies.', 3);
@@ -47928,7 +48305,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
@@ -47942,7 +48319,11 @@ async function importMapFile(file) {
   if (!file) return;
   hud.toast('Reading ' + file.name + '…', 3);
   try {
-    const data = /\.bin(\.wasm)?$/i.test(file.name) ? parseArea(await file.arrayBuffer()) : convertCmworld(JSON.parse(await file.text()), { hasAsset: hasEditorAsset });
+    const data = /\.bin(\.wasm)?$/i.test(file.name) ? parseArea(await file.arrayBuffer()) : await (async () => {
+      const map = JSON.parse(await file.text()), real = !!(map.tibia && map.tibia.sid && map.tibia.options && map.tibia.options.style === 'remastered');
+      if (real) await __M["app/sim/tibia-map.js"].loadTibiaLayer();
+      return convertCmworld(map, { hasAsset: hasEditorAsset, tibiaLayer: real });
+    })();
     if (!data.meta.name || /\.bin(\.wasm)?$/i.test(file.name) && data.meta.name === 'rookgaard') data.meta.name = file.name.replace(/\.(bin|wasm|cmworld|json)+$/i, '');
     const key = 'import' + (++importCount);
     AREAS[key] = { name: data.meta.name + ' (imported)', build: () => buildRookgaard(data), spawn: rookSpawn(data) };
