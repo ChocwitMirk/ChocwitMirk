@@ -1,3 +1,11 @@
+## 2026-12-10 22:19 ET · Claude · Looting Legends v0.7.234: outfit window on the controller, three colors per piece
+
+- **Outfit window:** works with the Xbox controller. Clothes and skin colors are only in this window now, not under the inventory.
+- **Outfit colors:** each piece has up to three colors to change, and a color changes all of its spots (the Knight kept some blue before).
+- **Backpack:** the small stone, wood, worm, buckets, feather and peas show a picture instead of an empty square on Windows 10.
+- Tested headless. Not tested: a real controller or phone.
+- Rollback revision: `149a8df`
+
 ## GCA V1 v1.0.81: a motorcycle and a dirt bike
 
 - New: a red motorcycle and an orange dirt bike, parked side by side on the pavement next to the safe house, nose to the street. Both are on the map (🏍).

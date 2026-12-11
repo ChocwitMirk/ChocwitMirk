@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.229 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.234 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -850,7 +850,7 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 
 /* v0.7.191 (owner: "the outfit menu to look similar to the tibia outfit menu where it shows a little preview of your character,
    the addons to the outfit etc"): the outfit window. The preview box is a see-through hole: the game draws your character into it. */
-#outfit-win { position: fixed; z-index: 32; top: 12px; right: 424px; width: 330px; max-height: calc(100vh - 24px); overflow-y: auto; padding: 14px 16px 16px;
+#outfit-win { position: fixed; z-index: 32; top: 12px; right: 424px; width: 330px; max-height: calc(100vh - 60px); overflow-y: auto; padding: 14px 16px 16px;
   background: var(--ll-stud), var(--ll-wood); border: 2px solid #110904; border-radius: 14px; box-shadow: var(--ll-frame-shadow); color: #f3e3c0; font-family: var(--ll-serif); }
 #outfit-win[hidden] { display: none; }
 #outfit-win header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -870,10 +870,12 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #outfit-win .ow-add { display: flex; align-items: center; gap: 8px; margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.22); border: 1px solid rgba(214,180,120,.3); cursor: pointer; font-size: 14px; }
 #outfit-win .ow-add input { width: 18px; height: 18px; accent-color: #f2b53a; }
 #outfit-win .ow-add small { margin-left: auto; color: #c9b48c; }
-#outfit-win .ow-cparts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-#outfit-win .ow-cparts button { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 2px; border-radius: 7px; border: 1.5px solid #23140a; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; font: 700 12px var(--ll-serif); cursor: pointer; }
-#outfit-win .ow-cparts button.on { background: var(--ll-gold-btn); color: #3a1d05; border-color: #6b3d12; }
-#outfit-win .ow-cparts i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,.55); }
+#outfit-win .ow-cparts, #outfit-win .ow-cslots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+#outfit-win .ow-cslots { grid-template-columns: repeat(3, 1fr); margin: 5px 0; }
+#outfit-win .ow-cparts button, #outfit-win .ow-cslots button { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 2px; border-radius: 7px; border: 1.5px solid #23140a; background: linear-gradient(180deg, #5d3e26, #3a2414); color: #f6e3bc; font: 700 12px var(--ll-serif); cursor: pointer; }
+#outfit-win .ow-cparts button.on, #outfit-win .ow-cslots button.on { background: var(--ll-gold-btn); color: #3a1d05; border-color: #6b3d12; }
+#outfit-win .ow-cslots i { border-radius: 50% !important; width: 13px !important; height: 13px !important; }
+#outfit-win .ow-cparts i, #outfit-win .ow-cslots i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,.55); }
 #outfit-win .ow-pal { display: grid; grid-template-columns: repeat(19, 1fr); gap: 2px; margin-top: 6px; }
 #outfit-win .ow-pal button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(0,0,0,.55); border-radius: 2px; cursor: pointer; }
 #outfit-win .ow-pal button.on { outline: 2px solid #ffe27a; outline-offset: 0; z-index: 1; }
@@ -885,6 +887,14 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #outfit-win .ow-ctools input { width: 20px; height: 20px; padding: 0; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
 #outfit-win .ow-ctools input::-webkit-color-swatch-wrapper { padding: 0; }
 #outfit-win .ow-ctools input::-webkit-color-swatch { border: 0; border-radius: 50%; }
+#outfit-win .wfocus { outline: 3px solid #fff6a0 !important; outline-offset: 2px; box-shadow: 0 0 14px #ffd84a !important; position: relative; z-index: 3; }
+#outfit-win.ow-gp { max-height: calc(100vh - 60px); scroll-padding: 236px 0 14px; }   /* you stay in view while the list scrolls */
+#outfit-win.ow-gp .ow-stage { height: 210px; position: sticky; top: -14px; z-index: 5; }
+#outfit-win .ow-pal .wfocus { outline-offset: 0; transform: scale(1.35); }
+#outfit-win .ow-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; color: #e9d7ae; }
+#outfit-win .ow-keys span { display: inline-flex; align-items: center; gap: 4px; }
+#outfit-win .ow-tune { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 8px; border: 2px solid #fff6a0; background: rgba(0,0,0,.35); font-size: 12.5px; line-height: 1.5; }
+#outfit-win .ow-tune > i { flex: none; width: 46px; height: 46px; border-radius: 8px; border: 2px solid #fff; }
 #outfit-win .ow-note { color: #d0bc97; font: italic 13px var(--ll-serif); margin: 6px 0; }
 #outfit-win .ow-foot { display: flex; gap: 8px; margin-top: 12px; }
 #outfit-win .ow-foot button { flex: 1; padding: 7px 8px; border-radius: 9px; font: 700 15px var(--ll-serif); cursor: pointer; }
@@ -943,20 +953,20 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #inv .slot-name {color:#c5bcae;font:500 10px system-ui}
 #inv .pd-stat {align-self:stretch;height:auto;gap:3px;color:#ffe3ad;font-size:15px}
 #inv .pd-stat small {color:#d0bc97}
-#inv .inv-outfit {margin:6px 0 10px;padding:8px;border:1px solid rgba(214,180,120,.35);border-radius:8px;background:rgba(0,0,0,.18)}
-#inv .inv-outfit .of-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
-#inv .inv-outfit small {color:#c9b48c}
-#inv .inv-outfit h5 {margin:10px 0 4px;color:#f0d79c;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-#inv .inv-outfit .swatches {display:flex;flex-wrap:wrap;gap:4px}
-#inv .inv-outfit .swatch {width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer}
-#inv .inv-outfit .swatch.on {border-color:#ffd56b;box-shadow:0 0 0 2px rgba(255,213,107,.4)}
-#inv .inv-outfit .swatch.pfocus, #inv .inv-outfit .btn.pfocus {outline:3px solid #ffd56b;outline-offset:1px}
-#inv .inv-outfit .btn {font:inherit;font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,180,120,.5);background:rgba(80,55,30,.6);color:#f3e6c8;cursor:pointer}
-#inv .inv-outfit .btn[disabled] {opacity:.5;cursor:default}
-#inv .inv-outfit .btn.on {border-color:#ffd56b;background:rgba(140,100,40,.75);box-shadow:inset 0 0 0 1px #ffd56b}
-#inv .inv-outfit .of-btns {display:flex;flex-wrap:wrap;gap:4px}
-#inv .inv-outfit .of-skin {margin:3px 0}
-#inv .inv-outfit .of-skinpal {margin-top:6px}
+:is(#inv, #outfit-win) .inv-outfit {margin:6px 0 10px;padding:8px;border:1px solid rgba(214,180,120,.35);border-radius:8px;background:rgba(0,0,0,.18)}
+:is(#inv, #outfit-win) .inv-outfit .of-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+:is(#inv, #outfit-win) .inv-outfit small {color:#c9b48c}
+:is(#inv, #outfit-win) .inv-outfit h5 {margin:10px 0 4px;color:#f0d79c;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+:is(#inv, #outfit-win) .inv-outfit .swatches {display:flex;flex-wrap:wrap;gap:4px}
+:is(#inv, #outfit-win) .inv-outfit .swatch {width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0;cursor:pointer}
+:is(#inv, #outfit-win) .inv-outfit .swatch.on {border-color:#ffd56b;box-shadow:0 0 0 2px rgba(255,213,107,.4)}
+:is(#inv, #outfit-win) .inv-outfit .swatch.pfocus, :is(#inv, #outfit-win) .inv-outfit .btn.pfocus {outline:3px solid #ffd56b;outline-offset:1px}
+:is(#inv, #outfit-win) .inv-outfit .btn {font:inherit;font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid rgba(214,180,120,.5);background:rgba(80,55,30,.6);color:#f3e6c8;cursor:pointer}
+:is(#inv, #outfit-win) .inv-outfit .btn[disabled] {opacity:.5;cursor:default}
+:is(#inv, #outfit-win) .inv-outfit .btn.on {border-color:#ffd56b;background:rgba(140,100,40,.75);box-shadow:inset 0 0 0 1px #ffd56b}
+:is(#inv, #outfit-win) .inv-outfit .of-btns {display:flex;flex-wrap:wrap;gap:4px}
+:is(#inv, #outfit-win) .inv-outfit .of-skin {margin:3px 0}
+:is(#inv, #outfit-win) .inv-outfit .of-skinpal {margin-top:6px}
 #inv .pd-stat.two {gap:0;font-size:12px;line-height:1.05;padding:1px 0;overflow:hidden}
 #inv .pd-stat.two small {font-size:8px;letter-spacing:.03em}
 #inv .pd-stat.two b+small {margin-top:2px}
@@ -16344,17 +16354,16 @@ const HATS = [{ id: 'pirate', name: 'Pirate hat', file: 'piratehat', tint: { hea
 // base below SHOE_Y). In each region only ONE colour family of the texture changes (TINTS: hue in degrees, band width, and the
 // least saturation that counts), e.g. the Knight's blue cloth, not its steel and gold; the pirate hat's feather, not the hat.
 // The choice keeps the texture's shading: the region's main colour becomes the chosen one, lighter and darker spots follow.
-const COLOR_PARTS = ['head', 'body', 'pants', 'shoes', 'cape'], SHOE_Y = 0.25;   // v0.7.217 (owner): 'cape' = the second add-on, a colour of its own
-const TINTS = {
-  knight: { head: [210, 26], body: [220, 28], pants: [220, 28], shoes: [22, 16] },
-  'knight:evil': { head: [345, 24], body: [350, 22], pants: [350, 22], shoes: [320, 20] },
-  paladin: { head: [120, 30], body: [120, 30], pants: [120, 30], shoes: [25, 30, 0.06] },
-  'paladin:evil': { head: [350, 22], body: [350, 22], pants: [350, 22], shoes: [0, 18] },
-  sorcerer: { head: [290, 26], body: [290, 26], pants: [290, 26], shoes: [10, 16] },
-  'sorcerer:evil': { head: [350, 22, 0.22, 0.26], body: [350, 22, 0.22, 0.26], pants: [350, 22], shoes: [320, 18] },
-  druid: { head: [15, 18], body: [20, 14], pants: [15, 14], shoes: [10, 14] },
-  'druid:evil': { head: [340, 20], body: [5, 16], cape: [5, 16, 0.22, 0.17], pants: [10, 14], shoes: [0, 14], soft: 1 },   // soft (v0.7.217): a noisy texture, so which spots change is worked out for patches of the model, not pixel by pixel (no speckles)
-};
+const COLOR_PARTS = ['head', 'body', 'pants', 'shoes', 'cape'];   // v0.7.217 (owner): 'cape' = the second add-on, a colour of its own
+// v0.7.233 (Freddy: "clean up the outfit colors, each piece should have up to 3 colors to select from"): the main colours of every
+// piece, measured from its texture. p: sample colours [hue x sat (cos), (sin), brightness x 0.9, which of the piece's colours 1-3 it
+// belongs to (0 = never changes)]; s: each colour's own [saturation, brightness, '#rrggbb']. A spot belongs to the nearest sample
+// (the Alt Druid's noisy texture: worked out for each point of the model, so it doesn't speckle).
+const FAMS = {"knight":{"head":{p:[[0.736,0.454,0.829,3],[0.768,0.358,0.44,3],[0.307,0.251,0.833,3],[-0.725,-0.598,0.556,1],[0.124,-0.039,0.233,2],[0.003,-0.047,0.091,2],[0.08,-0.009,0.486,2]],s:[[0.942,0.643,"#093fa4"],[0.098,0.275,"#463d42"],[0.861,0.929,"#ed8c1d"]]},"cape":{p:[[0.052,0.001,0.547,3],[0.057,-0.154,0.21,3],[-0.427,-0.618,0.214,1],[-0.629,-0.64,0.32,1],[-0.708,-0.606,0.528,1],[0.72,0.524,0.814,2],[0.786,0.358,0.47,2]],s:[[0.907,0.38,"#092061"],[0.924,0.792,"#ca6c0e"],[0.091,0.394,"#635859"]]},"body":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.853,0.318,"#0a1e51"],[0.771,0.667,"#aa7125"],[0.146,0.337,"#56474c"]]},"pants":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.917,0.431,"#09296e"],[0.841,0.757,"#c17f1a"],[0.163,0.353,"#594d52"]]},"shoes":{p:[[0.117,-0.016,0.45,1],[0.186,-0.071,0.223,1],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,3],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.181,0.267,"#44383e"],[0.629,0.816,"#d09147"],[0.805,0.49,"#7d4718"]]}},"knight:evil":{"head":{p:[[0.359,-0.252,0.124,2],[0.477,-0.268,0.133,2],[0.264,-0.131,0.281,2],[0.169,-0.066,0.556,2],[0.845,-0.145,0.321,1],[0.681,-0.083,0.527,1],[0.914,-0.047,0.622,1]],s:[[0.87,0.361,"#5c0c19"],[0.455,0.165,"#2a1621"]]},"cape":{p:[[0.956,-0.019,0.649,1],[0.807,-0.074,0.203,1],[0.924,-0.062,0.407,1],[0.078,-0.023,0.168,2],[0.448,0.009,0.118,2],[0.28,0.066,0.37,2],[0.176,0.063,0.685,2]],s:[[0.929,0.451,"#73080d"],[0.278,0.208,"#352e30"]]},"body":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.963,0.863,"#dc090a"],[0.433,0.153,"#271520"]]},"pants":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.937,0.522,"#85090c"],[0.5,0.129,"#210f18"]]},"shoes":{p:[[0.202,-0.131,0.252,1],[0.147,-0.119,0.079,1],[0.29,-0.219,0.128,1],[0.545,-0.221,0.167,1],[0.12,-0.067,0.493,1],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.371,0.149,"#261821"]]}},"paladin":{"head":{p:[[-0.3,0.392,0.27,1],[-0.317,0.398,0.228,1],[-0.306,0.396,0.172,1],[-0.107,0.351,0.25,1],[0.061,0.041,0.194,2],[0.116,0.193,0.233,2],[-0.063,-0.056,0.216,2]],s:[[0.5,0.298,"#264c2b"],[0.09,0.251,"#3b3c3e"]]},"cape":{p:[[0.087,0.349,0.242,1],[-0.104,0.434,0.255,1],[-0.301,0.393,0.27,1],[-0.073,-0.063,0.205,2],[0.026,0.043,0.215,2],[0.158,0.132,0.261,2],[0.387,0.188,0.34,3]],s:[[0.493,0.298,"#274c2b"],[0.104,0.239,"#393a38"],[0.46,0.392,"#644936"]]},"body":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,3],[0.208,0.107,0.309,2]],s:[[0.493,0.294,"#264b2a"],[0.1,0.251,"#3c3d3c"],[0.053,0.659,"#a0a4a8"]]},"pants":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,2],[0.208,0.107,0.309,2]],s:[[0.493,0.306,"#284e2c"],[0.333,0.086,"#15150b"]]},"shoes":{p:[[-0.027,-0.017,0.183,1],[-0.075,-0.067,0.201,1],[0.045,0.076,0.066,1],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,1],[0.208,0.107,0.309,1]],s:[[0.104,0.18,"#2a2b2e"]]}},"paladin:evil":{"head":{p:[[0.95,-0.022,0.658,1],[0.188,0.015,0.539,1],[0.892,-0.077,0.299,2],[0.059,0.002,0.052,2],[0.759,-0.051,0.136,2],[0.29,0.002,0.085,2],[0.509,0.003,0.119,2]],s:[[0.953,0.722,"#b8090c"],[0.724,0.114,"#1d0809"]]},"cape":{p:[[0.933,-0.153,0.617,1],[0.887,-0.17,0.317,1],[0.729,-0.151,0.191,1],[0.326,-0.137,0.167,2],[0.138,-0.069,0.085,2],[0.529,0.143,0.239,2],[0.285,0.02,0.487,2]],s:[[0.907,0.357,"#5b0918"],[0.417,0.165,"#2a191c"]]},"body":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.663,"#a90923"],[0.619,0.129,"#210a16"]]},"pants":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.647,"#a5091d"],[0.625,0.106,"#1b0a11"]]},"shoes":{p:[[0.325,0.01,0.204,1],[0.179,-0.061,0.082,1],[0.383,-0.154,0.098,1],[0.531,0.08,0.212,1],[0.197,0.014,0.396,1],[0.553,-0.319,0.121,1],[0.919,-0.136,0.563,1]],s:[[0.321,0.243,"#3e2928"]]}},"sorcerer":{"head":{p:[[0.758,0.552,0.865,2],[0.731,0.632,0.888,2],[0.681,0.255,0.552,2],[0.419,-0.818,0.342,1],[0.503,-0.693,0.259,1],[0.346,-0.801,0.249,1],[0.734,-0.281,0.294,1]],s:[[0.882,0.298,"#46094b"],[0.961,0.988,"#fca40a"]]},"cape":{p:[[0.744,0.24,0.65,2],[0.665,0.394,0.845,2],[0.398,-0.803,0.307,1],[0.523,-0.785,0.6,1],[0.65,-0.534,0.344,1],[0.42,-0.074,0.598,3],[0.671,-0.043,0.443,3]],s:[[0.901,0.325,"#4f0952"],[0.785,0.82,"#d1602d"],[0.612,0.592,"#973c40"]]},"body":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.885,0.271,"#3e0844"],[0.708,0.969,"#f78946"],[0.86,0.357,"#5b1914"]]},"pants":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.889,0.271,"#3f0844"],[0.722,0.961,"#f58441"],[0.829,0.388,"#631733"]]},"shoes":{p:[[0.864,0.278,0.347,1],[0.846,0.202,0.248,1],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,1],[0.702,-0.454,0.341,1],[0.659,0.274,0.836,1]],s:[[0.89,0.31,"#4f1b09"]]}},"sorcerer:evil":{"head":{p:[[0.159,-0.161,0.089,2],[0.072,-0.275,0.097,2],[0.029,-0.072,0.065,2],[0.105,-0.0,0.632,2],[0.129,-0.072,0.326,2],[0.96,-0.003,0.703,1],[0.856,-0.046,0.246,1]],s:[[0.961,0.78,"#c70909"],[0.417,0.078,"#130c13"]]},"cape":{p:[[0.937,-0.128,0.504,1],[0.913,-0.141,0.349,1],[0.951,-0.082,0.836,1],[0.656,-0.187,0.121,2],[0.069,-0.048,0.061,2],[0.219,-0.138,0.079,2],[0.688,0.218,0.271,2]],s:[[0.946,0.553,"#8d0819"],[0.696,0.11,"#1c080f"]]},"body":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,3],[0.578,0.271,0.564,3],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.95,0.69,"#b00920"],[0.65,0.106,"#1b0913"],[0.726,0.31,"#4f2715"]]},"pants":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.96,0.82,"#d1081d"],[0.69,0.118,"#1e0915"]]},"shoes":{p:[[0.468,-0.337,0.17,1],[0.693,-0.335,0.164,1],[0.244,-0.165,0.084,1],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.579,0.224,"#39182d"]]}},"druid":{"head":{p:[[0.844,0.207,0.236,1],[0.944,0.163,0.208,1],[0.855,0.319,0.491,1],[0.88,0.271,0.395,1],[0.452,0.173,0.815,2],[0.735,0.299,0.567,3],[0.654,0.276,0.677,3]],s:[[0.911,0.435,"#6f2608"],[0.489,0.922,"#eba277"],[0.769,0.678,"#ad5927"]]},"body":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.912,0.424,"#6c2b0a"],[0.426,0.957,"#f4b98c"],[0.875,0.275,"#461809"]]},"pants":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.905,0.494,"#7e390c"],[0.436,0.933,"#eeb386"],[0.847,0.212,"#361208"]]},"shoes":{p:[[0.791,0.14,0.181,1],[0.842,0.223,0.208,1],[0.376,0.179,0.871,1],[0.477,0.225,0.732,1],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.868,0.259,"#421708"]]}},"druid:evil":{"head":{p:[[0.287,-0.06,0.155,1],[0.375,-0.145,0.144,1],[0.385,-0.071,0.148,1],[0.387,0.177,0.647,3],[0.449,0.05,0.231,2],[0.538,0.116,0.297,2],[0.947,0.003,0.635,2]],s:[[0.381,0.165,"#2a1a1d"],[0.538,0.31,"#4f2b25"],[0.439,0.706,"#b48464"]]},"cape":{p:[[0.416,0.198,0.68,1],[0.319,-0.118,0.128,2],[0.206,-0.026,0.091,2],[0.798,-0.038,0.237,1],[0.893,-0.044,0.378,1],[0.599,0.114,0.218,1],[0.508,-0.021,0.134,1]],s:[[0.595,0.212,"#361414"],[0.385,0.133,"#221519"]]},"body":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.756,0.251,"#401710"],[0.764,0.463,"#762f1b"],[0.6,0.106,"#1b0a0b"]]},"pants":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.763,0.235,"#3c150e"],[0.814,0.431,"#6e2f14"],[0.667,0.106,"#1b0909"]]},"shoes":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,1],[0.758,0.238,0.396,1],[0.137,-0.004,0.067,1],[0.534,-0.015,0.135,1],[0.343,-0.024,0.09,1]],s:[[0.72,0.227,"#3a1410"]]}},"hat":{"head":{p:[[-0.001,-0.0,0.066,2],[-0.112,-0.102,0.088,2],[0.661,0.327,0.202,3],[0.296,0.235,0.808,3],[0.66,0.48,0.576,3],[0.619,0.488,0.828,3],[0.951,-0.016,0.779,1]],s:[[0.956,0.89,"#e30a0e"],[0.261,0.09,"#111317"],[0.793,0.902,"#e6a22e"]]}},"hat2":{"head":{p:[[-0.115,-0.691,0.706,1],[0.193,-0.14,0.148,3],[0.594,-0.402,0.798,2],[0.573,0.519,0.797,3],[0.573,0.519,0.772,3],[0.573,0.519,0.74,3],[0.573,0.519,0.703,3],[0.573,0.519,0.666,3],[0.573,0.52,0.607,3],[0.573,0.521,0.157,3]],s:[[0.7,0.784,"#6c3cc8"],[0.717,0.886,"#e2409c"],[0.238,0.165,"#2a2026"]]}},"hat:jesterhat":{"head":{p:[[-0.114,-0.691,0.706,1],[0.593,-0.402,0.797,2],[0.61,0.529,0.702,3],[0.196,-0.142,0.149,0]],s:[[0.7,0.784,"#6c3bc7"],[0.717,0.886,"#e1409c"],[0.808,0.78,"#c69326"]]}}};
+// where Body, Pants and Shoes meet on each base outfit, in metres up the standing model: [the belt's lower edge, the top of the boots]
+// (v0.7.233, Freddy: "not all the blue changes ... some of its left behind": the split followed the bones and cut through the cloth)
+const CUTS = {'knight': [0.6, 0.24], 'knight:evil': [0.625, 0.23], 'paladin': [0.585, 0.22], 'paladin:evil': [0.605, 0.2], 'sorcerer': [0.59, 0.22], 'sorcerer:evil': [0.625, 0.24], 'druid': [0.61, 0.27], 'druid:evil': [0.62, 0.2]};
+const cutRegion = (c, x, y, z) => (y > c[0] ? 1 : y > c[1] || (Math.abs(x) < 0.055 && Math.abs(z) > 0.13 && y > 0.1) ? 2 : 3);
 // the palette: 7 shades of 18 hues plus a grey column, like Tibia's 133 colours (index 0 = the outfit's own colours)
 const OUTFIT_PALETTE = (() => {
   const P = [null], rows = [[0.25, 1], [0.5, 1], [0.75, 1], [1, 1], [1, 0.72], [1, 0.48], [1, 0.28]], greys = [1, 0.82, 0.65, 0.5, 0.36, 0.22, 0.1];
@@ -16375,12 +16384,15 @@ const paletteCss = (i) => {
   const [h, s, v] = c, f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return `rgb(${Math.round(f(5) * 255)},${Math.round(f(3) * 255)},${Math.round(f(1) * 255)})`;
 };
-const TINT_VERT = 'attribute float llRegion;\nattribute float llSoft;\nvarying float vLLRegion;\nvarying float vLLSoft;\n';
-const TINT_FRAG = `uniform vec4 llSrcA[5];
-uniform vec4 llSrcB[5];
-uniform vec4 llDst[5];
+const TINT_VERT = 'attribute float llRegion;\nattribute vec4 llSoft;\nvarying float vLLRegion;\nvarying vec4 vLLSoft;\nvarying vec2 vLLRest;\n';
+const FAM_N = 7;
+const TINT_FRAG = `uniform vec4 llP[35];
+uniform vec4 llSrc[15];
+uniform vec4 llDst[15];
 varying float vLLRegion;
-varying float vLLSoft;
+varying vec4 vLLSoft;
+varying vec2 vLLRest;
+uniform vec3 llCut;
 vec3 llRgb2Hsv(vec3 c) { vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
   vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); float e = 1.0e-10;
   return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x); }
@@ -16389,16 +16401,35 @@ vec3 llHsv2Rgb(vec3 c) { vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3
 const TINT_CODE = `#include <map_fragment>
   {
     int llr = int(clamp(floor(vLLRegion + 0.5), 0.0, 4.0));
-    vec4 D = llDst[llr];
-    if (D.w > 0.5) {
-      vec4 A = llSrcA[llr]; vec4 B = llSrcB[llr];
-      vec3 c = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2));
-      vec3 hsv = llRgb2Hsv(c);
-      float dh = abs(fract(hsv.x - A.x + 0.5) - 0.5);
-      float m = (1.0 - smoothstep(A.y * 0.65, A.y, dh)) * smoothstep(A.z * 0.6, A.z, hsv.y) * smoothstep(0.02, 0.06, hsv.z) * (A.w > 0.0 ? smoothstep(A.w * 0.65, A.w, hsv.z) : 1.0);
-      if (vLLSoft > 0.5) { m = smoothstep(0.55, 0.7, vLLSoft - 1.0); hsv.y = mix(hsv.y, B.x, 0.8); }
-      vec3 n = llHsv2Rgb(vec3(D.x, clamp(hsv.y * D.y / max(B.x, 0.05), 0.0, 1.0), clamp(hsv.z * clamp(mix(1.0, D.z / max(B.y, 0.05), 0.85), 0.2, 2.6), 0.0, 1.0)));
-      diffuseColor.rgb = mix(diffuseColor.rgb, pow(n, vec3(2.2)), m);
+    if (llCut.z > 0.5) llr = vLLRest.y > llCut.x ? 1 : (vLLRest.y > llCut.y || (vLLRest.x < 0.055 && vLLRest.y > 0.1)) ? 2 : 3;
+    int llb = llr * 3;
+    if (llDst[llb].w + llDst[llb + 1].w + llDst[llb + 2].w > 0.5) {
+      vec3 hsv = llRgb2Hsv(pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)));
+      vec4 w = vec4(0.0);                       // how much this spot is none / colour 1 / 2 / 3
+      if (vLLSoft.x > -0.5) w = max(vLLSoft, vec4(0.0));
+      else {
+        float a = hsv.x * 6.2831853; vec3 f = vec3(vec2(cos(a), sin(a)) * hsv.y * smoothstep(0.04, 0.15, hsv.z), hsv.z * 0.9);
+        vec4 d = vec4(9.0);
+        for (int i = 0; i < 7; i++) {
+          vec4 P = llP[llr * 7 + i]; if (P.w < -0.5) break;
+          vec3 q = f - P.xyz; float e = dot(q, q); int s = int(P.w + 0.5);
+          if (s == 0) d.x = min(d.x, e); else if (s == 1) d.y = min(d.y, e); else if (s == 2) d.z = min(d.z, e); else d.w = min(d.w, e);
+        }
+        w = 1.0 / (d + 0.0004);
+      }
+      float top = max(max(w.x, w.y), max(w.z, w.w)); w = pow(w / max(top, 1.0e-5), vec4(6.0)); w /= dot(w, vec4(1.0));
+      vec3 outc = diffuseColor.rgb * w.x;
+      for (int k = 0; k < 3; k++) {
+        vec4 D = llDst[llb + k], B = llSrc[llb + k]; vec3 c = diffuseColor.rgb;
+        if (D.w > 0.5) {
+          float sr = mix(1.0, hsv.y / max(B.x, 0.05), smoothstep(0.2, 0.45, B.x));                         // a grey's own tint means nothing
+          float vr = pow(hsv.z / max(B.y, 0.04), mix(0.6, 1.0, smoothstep(0.12, 0.4, B.y)));               // near-black paint: softer steps once it's bright
+          float bright = B.y * clamp(mix(1.0, D.z / max(B.y, 0.04), 0.85), 0.1, 10.0);
+          c = pow(llHsv2Rgb(vec3(D.x, clamp(D.y * sr, 0.0, 1.0), clamp(bright * vr, 0.0, 1.0))), vec3(2.2));
+        }
+        outc += c * (k == 0 ? w.y : k == 1 ? w.z : w.w);
+      }
+      diffuseColor.rgb = outc;
     }
   }`;
 
@@ -16534,112 +16565,84 @@ class OutfitManager {
   /** v0.7.214: the colour choices of the look being worn: 'key' or 'key:style' -> { head, body, pants, shoes } palette indexes */
   colorKey(key) { const st = this.styleOf(key); return st ? key + ':' + st.id : key; }
   colorsOf(key) { const C = (this.colorState && this.colorState()) || {}; return C[this.colorKey(key)] || {}; }
-  /** the colour family each region changes on this piece: [hue deg, width deg, least saturation, least brightness] or null */
-  tintOf(key, part, region) {
-    if (part.hat) { const h = HATS.find((x) => x.file === part.hat); return (h && h.tint && h.tint[COLOR_PARTS[region]]) || null; }
-    const T = TINTS[this.colorKey(key)], cp = COLOR_PARTS[region]; return (T && (T[cp] || (cp === 'cape' && T.body))) || null;
+  /** v0.7.233: the up to 3 colours of a region of this piece (FAMS), or null */
+  famOf(key, part, region) {
+    const T = part.hat ? FAMS['hat:' + part.hat] : FAMS[this.colorKey(key)]; return (T && T[COLOR_PARTS[region]]) || null;
+  }
+  /** v0.7.233: for the Outfit window: the own colours of a part ('head' = the hat, if one is worn), '#rrggbb' each */
+  ownColors(key, part) {
+    const h = part === 'head' && this.hatOf(), T = h ? FAMS['hat:' + h.file] : FAMS[this.colorKey(key)];
+    return T && T[part] ? T[part].s.map((x) => x[2]) : ['#808080'];
   }
   /** per point: 0 head, 1 body, 2 pants, 3 shoes (worked out once per piece file) */
-  regions(part, data) {
+  regions(part, data, key) {
     const g = part.geometry;
     if (g.attributes.llRegion) return g.attributes.llRegion;
     const n = g.attributes.position.count, R = new Float32Array(n);
     if (part.hat || part.addon === 1) R.fill(0);
     else if (part.addon) R.fill(4);
     else {
-      const J = g.attributes.skinIndex, W = g.attributes.skinWeight, Y = g.attributes.position, names = data.joints || [];
-      for (let i = 0; i < n; i++) {
-        let best = 0, bw = -1;
-        for (let k = 0; k < 4; k++) { const w = W.getComponent(i, k); if (w > bw) { bw = w; best = J.getComponent(i, k); } }
-        const nm = names[best] || '';
-        R[i] = /foot|toe/.test(nm) ? 3 : /thigh|shin/.test(nm) ? (Y.getY(i) < SHOE_Y ? 3 : 2) : 1;
-      }
+      const c = CUTS[this.colorKey(key)] || [0.6, 0.23], Y = g.attributes.position;
+      for (let i = 0; i < n; i++) R[i] = cutRegion(c, Y.getX(i), Y.getY(i), Y.getZ(i));
     }
     g.setAttribute('llRegion', new THREE.BufferAttribute(R, 1));
     return g.attributes.llRegion;
   }
-  /** the texture's own look of each region's colour family (median saturation and brightness), measured once per piece */
-  tintStats(part, key, R) {
-    const mat = part.material, ck = this.colorKey(key) + '|' + (part.hat || part.piece);
-    const S = mat.userData.llTintStats || (mat.userData.llTintStats = {});
-    if (S[ck]) return S[ck];
-    const out = [[0.6, 0.6], [0.6, 0.6], [0.6, 0.6], [0.6, 0.6], [0.6, 0.6]], img = mat.map && mat.map.image;
-    try {
-      if (img) {
-        const w = Math.min(512, img.width), h = Math.min(512, img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h); const px = cx.getImageData(0, 0, w, h).data;
-        const UV = part.geometry.attributes.uv, flipY = mat.map.flipY;
-        for (let r = 0; r < 5; r++) {
-          const t = this.tintOf(key, part, r); if (!t) continue;
-          const hue = t[0] / 360, wid = t[1] / 360, minS = t[2] != null ? t[2] : 0.22, ss = [], vv = [];
-          for (let i = 0; i < UV.count; i += 3) {
-            if (Math.round(R.array[i]) !== r) continue;
-            let u = UV.getX(i) % 1, v = UV.getY(i) % 1; if (u < 0) u += 1; if (v < 0) v += 1; if (flipY) v = 1 - v;
-            const o = (Math.min(h - 1, Math.floor(v * h)) * w + Math.min(w - 1, Math.floor(u * w))) * 4, cr = px[o] / 255, cg = px[o + 1] / 255, cb = px[o + 2] / 255;
-            const mx = Math.max(cr, cg, cb), mn = Math.min(cr, cg, cb), d = mx - mn, s = mx ? d / mx : 0;
-            if (s < minS || mx < 0.06) continue;
-            let hh = d ? (mx === cr ? ((cg - cb) / d) % 6 : mx === cg ? (cb - cr) / d + 2 : (cr - cg) / d + 4) / 6 : 0; if (hh < 0) hh += 1;
-            if (Math.abs(((hh - hue + 1.5) % 1) - 0.5) > wid) continue;
-            ss.push(s); vv.push(mx);
-          }
-          if (ss.length > 8) { const med = (a) => a.sort((x, y) => x - y)[a.length >> 1]; out[r] = [med(ss), med(vv)]; }
-        }
-      }
-    } catch (e) { /* a texture we can't read keeps the defaults */ }
-    return (S[ck] = out);
-  }
-  /** v0.7.217 (owner: "there is some bleeding color"): for looks marked soft, how much each point's surroundings are in the colour
-   *  family (1..2; no attribute = 0 = decide pixel by pixel), so a dark fur keeps no stray specks and a coloured one no holes */
+  /** v0.7.217 / v0.7.233 (owner: "there is some bleeding color"): for a noisy texture, how much the surroundings of each point are
+   *  none / colour 1 / 2 / 3, so no stray specks (x = -1: decide pixel by pixel) */
   softMask(part, key, R) {
-    const T = TINTS[this.colorKey(key)], g = part.geometry; if (!T || !T.soft || part.hat) return null;
+    const g = part.geometry, n = g.attributes.position.count;
     if (g.attributes.llSoft) return g.attributes.llSoft;
-    const img = part.material.map && part.material.map.image; if (!img || !g.index) return null;
+    const plain = () => { g.setAttribute('llSoft', new THREE.BufferAttribute(new Float32Array(n * 4).fill(-1), 4)); return g.attributes.llSoft; };
+    const img = part.material.map && part.material.map.image;
+    if (this.colorKey(key) !== 'druid:evil' || part.hat || !img || !g.index) return plain();
     try {
       const w = Math.min(512, img.width), h = Math.min(512, img.height), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h); const px = cx.getImageData(0, 0, w, h).data;
-      const P = g.attributes.position, UV = g.attributes.uv, I = g.index, n = P.count, ids = new Map(), weld = new Int32Array(n), tints = [0, 1, 2, 3, 4].map((r) => this.tintOf(key, part, r));
+      const P = g.attributes.position, UV = g.attributes.uv, I = g.index, ids = new Map(), weld = new Int32Array(n), fams = [0, 1, 2, 3, 4].map((r) => this.famOf(key, part, r));
       for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); if (!ids.has(k)) ids.set(k, ids.size); weld[i] = ids.get(k); }
-      const N = ids.size, a = new Float32Array(N), c = new Float32Array(N), tri = [], nt = I.count / 3;
-      const hit = (u, v, t) => {
+      const N = ids.size, a = new Float32Array(N * 4), c = new Float32Array(N), tri = [], nt = I.count / 3;
+      const slot = (u, v, F) => {
+        if (!F) return 0;
         u = ((u % 1) + 1) % 1; v = ((v % 1) + 1) % 1; if (part.material.map.flipY) v = 1 - v;
         const o = (Math.min(h - 1, Math.floor(v * h)) * w + Math.min(w - 1, Math.floor(u * w))) * 4, r = px[o] / 255, gg = px[o + 1] / 255, b = px[o + 2] / 255, mx = Math.max(r, gg, b), d = mx - Math.min(r, gg, b), s = mx ? d / mx : 0;
-        if (!t || s < (t[2] != null ? t[2] : 0.22) || mx < (t[3] || 0.04) || !d) return 0;
-        const hh = (mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4) / 6;
-        return Math.abs(((hh - t[0] / 360 + 1.5) % 1) - 0.5) < t[1] / 360 ? 1 : 0;
+        const hh = !d ? 0 : (mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4) * Math.PI / 3, t = Math.min(1, Math.max(0, (mx - 0.04) / 0.11)), f = t * t * (3 - 2 * t) * s;
+        let best = 0, bd = 9; for (const q of F.p) { const e = (Math.cos(hh) * f - q[0]) ** 2 + (Math.sin(hh) * f - q[1]) ** 2 + (mx * 0.9 - q[2]) ** 2; if (e < bd) { bd = e; best = q[3]; } }
+        return best;
       };
       for (let f = 0; f < nt; f++) {
-        const A = I.getX(f * 3), B = I.getX(f * 3 + 1), C = I.getX(f * 3 + 2), t = tints[Math.round(R.array[A])]; let m = 0;
-        for (const [x, y, z] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) m += hit(UV.getX(A) * x + UV.getX(B) * y + UV.getX(C) * z, UV.getY(A) * x + UV.getY(B) * y + UV.getY(C) * z, t) / 4;
-        const q = [weld[A], weld[B], weld[C]]; tri.push(q); for (const j of q) { a[j] += m; c[j]++; }
+        const A = I.getX(f * 3), B = I.getX(f * 3 + 1), C = I.getX(f * 3 + 2), F = fams[Math.round(R.array[A])], q = [weld[A], weld[B], weld[C]]; tri.push(q);
+        for (const j of q) c[j]++;
+        for (const [x, y, z] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) { const s = slot(UV.getX(A) * x + UV.getX(B) * y + UV.getX(C) * z, UV.getY(A) * x + UV.getY(B) * y + UV.getY(C) * z, F); for (const j of q) a[j * 4 + s] += 0.25; }
       }
-      for (let j = 0; j < N; j++) a[j] /= Math.max(1, c[j]);
-      for (let it = 0; it < 4; it++) {
-        const b = new Float32Array(N); for (const q of tri) { const s = (a[q[0]] + a[q[1]] + a[q[2]]) / 3; for (const j of q) b[j] += s; }
-        for (let j = 0; j < N; j++) if (c[j]) a[j] = b[j] / c[j];
+      for (let j = 0; j < N * 4; j++) a[j] /= Math.max(1, c[j >> 2]);
+      for (let it = 0; it < 3; it++) {
+        const b = new Float32Array(N * 4); for (const q of tri) for (let s = 0; s < 4; s++) { const m = (a[q[0] * 4 + s] + a[q[1] * 4 + s] + a[q[2] * 4 + s]) / 3; for (const j of q) b[j * 4 + s] += m; }
+        for (let j = 0; j < N * 4; j++) if (c[j >> 2]) a[j] = b[j] / c[j >> 2];
       }
-      const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = 1 + Math.min(1, a[weld[i]]);
-      g.setAttribute('llSoft', new THREE.BufferAttribute(out, 1));
+      const out = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let s = 0; s < 4; s++) out[i * 4 + s] = a[weld[i] * 4 + s];
+      g.setAttribute('llSoft', new THREE.BufferAttribute(out, 4));
       return g.attributes.llSoft;
-    } catch (e) { return null; }
+    } catch (e) { return plain(); }
   }
   /** v0.7.214: give a worn piece its colour region and the recolour step in its shader, then the current choices */
   tint(sm, part, key, data) {
-    const R = this.regions(part, data);
+    const R = this.regions(part, data, key);
     if (!sm.geometry.attributes.llRegion) sm.geometry.setAttribute('llRegion', R);
     const mat = sm.material;
     if (!mat.userData.llTint) {
-      const u = mat.userData.llTint = { llSrcA: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) }, llSrcB: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0.6, 0.6, 0, 0)) }, llDst: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) } };
+      const u = mat.userData.llTint = { llCut: { value: new THREE.Vector3() }, llP: { value: Array.from({ length: 35 }, () => new THREE.Vector4(0, 0, 0, -1)) }, llSrc: { value: Array.from({ length: 15 }, () => new THREE.Vector4(0.6, 0.6, 0, 0)) }, llDst: { value: Array.from({ length: 15 }, () => new THREE.Vector4()) } };
       const prev = mat.onBeforeCompile;
       mat.onBeforeCompile = (sh, r) => {
         if (prev) prev(sh, r);
         Object.assign(sh.uniforms, u);
-        sh.vertexShader = TINT_VERT + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLLRegion = llRegion;\n\tvLLSoft = llSoft;');
+        sh.vertexShader = TINT_VERT + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLLRegion = llRegion;\n\tvLLSoft = llSoft;\n\tvLLRest = vec2(abs(position.x) + (abs(position.z) < 0.13 ? 1.0 : 0.0), position.y);');
         sh.fragmentShader = TINT_FRAG + sh.fragmentShader.replace('#include <map_fragment>', TINT_CODE);
       };
-      mat.customProgramCacheKey = () => 'll-app-cloth-tint';
+      mat.customProgramCacheKey = () => 'll-app-cloth-tint3';
       mat.needsUpdate = true;
     }
-    const soft = this.softMask(part, key, R); if (soft) sm.geometry.setAttribute('llSoft', soft);
+    const soft = this.softMask(part, key, R); sm.geometry.setAttribute('llSoft', soft);
     sm.userData.tintPart = part; sm.userData.tintKey = key;
     this.applyColors(sm);
   }
@@ -16647,12 +16650,16 @@ class OutfitManager {
   applyColors(sm) {
     const part = sm.userData.tintPart, key = sm.userData.tintKey, u = sm.material.userData.llTint;
     if (!part || !u) return;
-    const C = this.colorsOf(key), st = this.tintStats(part, key, part.geometry.attributes.llRegion);
+    const C = this.colorsOf(key), cut = !part.hat && !part.addon && CUTS[this.colorKey(key)];
+    if (cut) u.llCut.value.set(cut[0], cut[1], 1); else u.llCut.value.set(0, 0, 0);
     for (let r = 0; r < 5; r++) {
-      const t = this.tintOf(key, part, r), c = colorHsv(C[COLOR_PARTS[r]]);
-      u.llDst.value[r].set(c ? c[0] / 360 : 0, c ? c[1] : 0, c ? c[2] : 0, t && c ? 1 : 0);
-      u.llSrcA.value[r].set(t ? t[0] / 360 : 0, t ? t[1] / 360 : 0.05, t && t[2] != null ? t[2] : 0.22, t && t[3] || 0);   // w: the least brightness that changes (v0.7.217), so near-black cloth keeps no specks
-      u.llSrcB.value[r].set(st[r][0], st[r][1], 0, 0);
+      const F = this.famOf(key, part, r);
+      for (let i = 0; i < FAM_N; i++) { const q = F && F.p[i]; if (q) u.llP.value[r * FAM_N + i].set(...q); else u.llP.value[r * FAM_N + i].w = -1; }
+      for (let k = 0; k < 3; k++) {
+        const s = F && F.s[k], c = s && colorHsv(C[COLOR_PARTS[r] + (k ? k + 1 : '')]);
+        u.llDst.value[r * 3 + k].set(c ? c[0] / 360 : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0);
+        if (s) u.llSrc.value[r * 3 + k].set(s[0], s[1], 0, 0);
+      }
     }
   }
   /** v0.7.216: as many arrows in the quiver as you have in the backpack (arrowState() counts them); called whenever that may change */
@@ -21199,7 +21206,7 @@ function pose(key, obj) {
   else if (/^mush-/.test(key)) obj.rotation.set(0.45, -0.5, 0);   // v0.7.141: a mushroom from a little above
   else if (/^coin-/.test(key)) obj.rotation.set(0.72, -0.35, 0);   // v0.7.140: a coin pile seen from above at a slant, like Tibia's sprite
   else if (/^rune/.test(key)) obj.rotation.set(0.06, -0.22, 0.04);    // the carved face toward you, a touch of edge for depth
-  else if (/potion|ore|nugget|gem|bar|rope|worm/.test(key)) obj.rotation.set(0.35, -0.6, 0);
+  else if (/potion|ore|nugget|gem|bar|rope|worm|^plain-/.test(key)) obj.rotation.set(0.35, -0.6, 0);
   else if (/shield/.test(key)) obj.rotation.set(0.12, -0.4, 0);
   else if (/^helmet-of-the-deep/.test(key)) obj.rotation.set(0.14, -0.55, 0);   // v0.7.93: upright, faceplate turned toward you
   else if (/^soul-shard/.test(key)) obj.rotation.set(0.12, -0.5, 0.05);           // v0.7.104: the crystal stands upright
@@ -32235,6 +32242,7 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
 .inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
 .inv-party{margin:6px 0}.inv-party .party-list{list-style:none;margin:4px 0;padding:0 6px;color:#f3e3bd;font-size:13px}.inv-party .party-list li{padding:2px 0}.inv-party .party-list button{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #8a6a32;background:#3a2810;color:#ffe9b8;cursor:pointer}
+.ico-sm{transform:scale(.8)}
 .ico-small{font-size:.68em;display:inline-block;transform:translateY(8%)}
 .inv-ask button.pfocus,.inv-ask button:hover{background:#8a6a32;color:#fff}`;
   document.head.appendChild(st);
@@ -32529,7 +32537,7 @@ class InventoryUI {
     const frac = Math.max(0, Math.min(1, (L.exp - lo) / Math.max(1, hi - lo)));
     const leg = LEGENDS.find((l) => l.key === inv.current);
     // a picture of the model when one has been drawn, else the emoji; stacks show their count
-    const pic = (it, n = 1) => { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img" src="${u}" alt="">` : SMALL_ICON.has(it.id) ? `<span class="ico-small">${it.icon}</span>` : it.icon; };
+    const pic = (it, n = 1) => { const u = this.iconFor && this.iconFor(it, n); return u ? `<img class="ico-img${SMALL_ICON.has(it.id) ? ' ico-sm' : ''}" src="${u}" alt="">` : SMALL_ICON.has(it.id) ? `<span class="ico-small">${it.icon}</span>` : it.icon; };
     const icon = (id, n = 1) => { const it = itemById(id); return it ? `<span class="ico">${pic(it, n)}</span>${n > 1 ? `<i class="cnt">${n}</i>` : ''}` : ''; };
     const tip = (id) => { const it = itemById(id); return it ? esc(it.name + (describe(it) ? ' — ' + describe(it) : '')) : ''; };
     // v0.7.116 (owner: "the inventory of the equipment you're currently wearing needs cleaned up to look more similar to
@@ -32595,7 +32603,7 @@ class InventoryUI {
         <button class="inv-quest" data-a="quests"><span aria-hidden="true">✦</span> Quest Log <span aria-hidden="true">✦</span></button>
         ${legends && this.oracle ? '<p class="inv-hint">The Oracle: choose who you will be</p><div class="legends">' + legends + '</div>' : ''}
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
-        ${this.outfitOpen && this.outfitHtml ? `<div class="inv-outfit">${this.outfitHtml()}</div>` : ''}`}
+    `}
       </div>${this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.drawMaps();
@@ -35199,7 +35207,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.229';
+const VERSION = '0.7.234';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -41808,6 +41816,27 @@ invUI.onUse = (i, it) => useItem(i, it);
 const coinLib = () => { const cm = editorLibrary(); return cm && cm.coins; };
 const mushLib = () => { const cm = editorLibrary(); return cm && cm.tibiaMushrooms; };   // v0.7.141
 function coinModel(id, n) { const c = coinLib(); return c ? c.make(id, n) : null; }
+// v0.7.231 (Freddy: "small stone sprite in the backpack seems to be messed up and only showing a little square"): Windows 10 has no
+// drawing for the newer emoji (the stone, the log, the worm...) and shows an empty square. These get a picture of a little model.
+const PLAIN_PICS = (() => {
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
+  const add = (g, geo, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); g.add(m); return m; };
+  const build = (f) => () => { const g = new THREE.Group(); f(g); return g; };
+  const bucket = (inside) => build((g) => {
+    add(g, new THREE.CylinderGeometry(0.5, 0.38, 0.8, 24, 1, true), 0x9a6a3a).material.side = THREE.DoubleSide;
+    for (const y of [0.28, -0.24]) add(g, new THREE.TorusGeometry(y > 0 ? 0.485 : 0.425, 0.035, 8, 28), 0x6e7680, 0, y, 0).rotation.x = Math.PI / 2;
+    add(g, new THREE.CylinderGeometry(0.45, 0.45, 0.02, 24), inside, 0, 0.26, 0);
+    add(g, new THREE.TorusGeometry(0.48, 0.03, 8, 24, Math.PI), 0x6e7680, 0, 0.38, 0);
+  });
+  return {
+    [SMALL_STONE]: build((g) => { for (const [x, y, z, s] of [[-0.11, 0, 0, 3.4], [0.13, 0, 0.04, 2.8], [0.01, 0.01, 0.16, 2.2]]) { const p = smallStoneMesh(s); p.position.set(x, y, z); p.rotation.y = x * 9; g.add(p); } }),
+    5901: build((g) => { for (const [x, y] of [[-0.21, 0], [0.21, 0], [0, 0.36]]) { add(g, new THREE.CylinderGeometry(0.2, 0.2, 1.1, 14), 0x7a4f2a, x, y, 0).rotation.x = Math.PI / 2; for (const z of [-0.56, 0.56]) add(g, new THREE.CylinderGeometry(0.16, 0.16, 0.02, 14), 0xe0b878, x, y, z).rotation.x = Math.PI / 2; } }),
+    3976: build((g) => { const c = new THREE.CatmullRomCurve3([[-0.6, 0, 0], [-0.35, 0.18, 0], [-0.1, -0.05, 0], [0.2, -0.1, 0], [0.4, 0.16, 0], [0.6, 0.2, 0]].map((p) => new THREE.Vector3(...p))); add(g, new THREE.TubeGeometry(c, 40, 0.085, 10), 0xe08a8a); for (const [p, r] of [[c.getPoint(0), 0.085], [c.getPoint(1), 0.085]]) add(g, new THREE.SphereGeometry(r, 12, 8), 0xe08a8a, p.x, p.y, p.z); add(g, new THREE.TorusGeometry(0.085, 0.025, 8, 16), 0xc96f74, 0.22, -0.09, 0).rotation.y = Math.PI / 2; }),
+    2005: bucket(0x4aa3df), 40203: bucket(0xf6f3ea),
+    5890: build((g) => { const f = add(g, new THREE.SphereGeometry(0.5, 20, 12), 0xf4f0e6); f.scale.set(0.3, 1, 0.05); const q = add(g, new THREE.CylinderGeometry(0.015, 0.025, 1.3, 8), 0xc9b48c, 0, -0.15, 0.03); q.renderOrder = 1; g.rotation.z = -0.6; }),
+    12639: build((g) => { const p = add(g, new THREE.SphereGeometry(0.5, 24, 14), 0x4f9a3c); p.scale.set(1.3, 0.34, 0.2); for (let i = -2; i <= 2; i++) add(g, new THREE.SphereGeometry(0.13 - Math.abs(i) * 0.012, 16, 12), 0x8fd16a, i * 0.23, 0.02, 0.1); }),
+  };
+})();
 invUI.iconFor = (it, n = 1) => {
   if (isCoin(it.id)) { const c = coinLib(); return c ? modelIcon('coin-' + it.id + '-' + c.stage(n), () => coinModel(it.id, n)) : null; }
   { const ml = mushLib(); if (ml && ml.info[it.id]) return modelIcon('mush-' + it.id, () => ml.make(it.id)); }   // v0.7.141: Tibia's mushrooms
@@ -41820,7 +41849,7 @@ invUI.iconFor = (it, n = 1) => {
   // stone sprite (the old stone sprite) a little smaller"): the stone (90012) gets the rendered stone picture; the small stone shows
   // the stone emoji, drawn smaller (inventory-ui.js SMALL_ICON)
   if (it.id === 90012) return modelIcon('small-stone', () => smallStoneMesh(6));
-  if (it.id === SMALL_STONE) return null;
+  if (PLAIN_PICS[it.id]) return modelIcon('plain-' + it.id, PLAIN_PICS[it.id]);   // v0.7.231
   if (it.id === MIRN) return modelIcon('mirn-ring', () => { const g = makeMirnRing(THREE); g.rotation.x = 0.5; g.scale.setScalar(3); return g; });   // v0.7.152
   if (it.kind === 'shard') return shardGltf ? modelIcon(it.glow ? 'soul-shard-full' : 'soul-shard', () => shardFromGltf(shardGltf, !!it.glow)) : null;
   requestBundledItem(it.id);
@@ -44649,7 +44678,7 @@ function earnSkin(id) {
   if (!had && s) hud.toast(`New skin colours unlocked: ${s.name}. Pick them in your inventory › Outfit.`, 3.5);
 }
 menu.ctx.diag = () => diagLog;
-{ const ro = menu.refreshOutfits.bind(menu); menu.refreshOutfits = () => { ro(); if (invUI.open && invUI.outfitOpen) invUI.render(); }; }   // v0.7.191
+{ const ro = menu.refreshOutfits.bind(menu); menu.refreshOutfits = () => { ro(); }; }   // v0.7.191
 menu.ctx.clothes = {
   parts: CLOTH_PARTS, colors: CLOTH_COLORS,
   data: () => wardrobe(), fiber: () => fiberCount(), home: () => areaKey === 'island',
@@ -44713,9 +44742,10 @@ const outfitWin = (() => {
   el.addEventListener('mousedown', (e) => e.stopPropagation());
   document.body.appendChild(el);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60), BACK = new THREE.Color(0x1a0f08), prevClear = new THREE.Color(), prevVp = new THREE.Vector4();
-  const W = { el, open: false, turn: 0, saved: null, firstSaved: false, drag: null };
+  const W = { el, open: false, turn: 0, saved: null, firstSaved: false, drag: null, key: null, padOn: false, tune: null };
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // the outfits you can step through: your class's looks; with the developer window on, every class's
+  const padKey = (b) => `<span class="pad pad-${b.toLowerCase()}">${b}</span>`;
   W.list = () => {
     const out = [], keys = isDev() ? OUTFITS.filter((o) => o.pieces && allowedClass(o.key)).map((o) => o.key) : (state.outfit && state.outfit !== 'none' ? [state.outfit] : []);
     for (const key of keys) { const st = outfits.styles(key); for (const e of st.length ? st : [{ id: '', name: (OUTFITS.find((o) => o.key === key) || {}).name || key }]) out.push({ key, style: e.id, name: e.name }); }
@@ -44735,8 +44765,11 @@ const outfitWin = (() => {
     const H = [{ id: '' }, ...HATS], i = Math.max(0, H.findIndex((h) => h.id === ((outfits.hatOf() || { id: '' }).id)));
     setOutfitHat(H[(i + d + H.length) % H.length].id);
   };
+  // v0.7.232 (Freddy: "the outfit colors should only show up in the outfit menu now not on the right side inventory menu"): the
+  // sewn clothes, their colours and your skin colour are a page of this window (with no class outfit, they're the window)
+  W.setPage = (p) => { W.page = p; W.key = p ? null : 'clothes#1'; W.tune = null; W.render(); el.scrollTop = 0; };
   W.render = () => {
-    if (!W.open) return;
+    if (!W.open || W.skinDrag) return;
     const k = state.outfit, o = OUTFITS.find((x) => x.key === k), L = W.list(), busy = !!state.outfitLoading;
     const e = L[W.current()], human = !k || k === 'none';
     const ads = human ? [] : menu.ctx.outfitAddons(k), hat = !human && outfits.hasHatSlot(k) ? (outfits.hatOf() || { name: 'No hat' }).name : null;
@@ -44745,21 +44778,22 @@ const outfitWin = (() => {
     // piece, the cape and the outfit each have their own colour (plus pants and shoes): Tibia's grid, or any colour from the wheel
     const cols = !human && outfits.hasHatSlot(k) ? outfits.colorsOf(k) : null, hat1 = outfits.hatOf(), ad1 = ads.find((a) => a.addon === 1 && !a.locked), ad2 = ads.find((a) => a.addon === 2 && !a.locked);
     const cparts = [...(hat1 || ad1 ? [['head', hat1 ? 'Hat' : 'Head', hat1 ? hat1.name : ad1.name]] : []), ...(ad2 ? [['cape', 'Cape', ad2.name]] : []), ['body', 'Body', 'The outfit itself'], ['pants', 'Pants', 'Trousers and the lower part'], ['shoes', 'Shoes', 'Boots']];
-    const cp = cparts.some(([p]) => p === W.cpart) ? W.cpart : cparts[0][0], cv = cols && cols[cp], hex = typeof cv === 'string' ? cv : cv ? '#' + (paletteCss(cv).match(/\d+/g) || [255, 255, 255]).map((x) => (+x).toString(16).padStart(2, '0')).join('') : '#ffffff';
-    const colHtml = cols ? `<h5>Colours</h5><div class="ow-cparts" style="grid-template-columns:repeat(${cparts.length}, 1fr)">${cparts.map(([p, nm, tip]) => `<button data-w="cpart:${p}" class="${p === cp ? 'on' : ''}" title="${escH(tip)}"><i style="background:${cols[p] ? paletteCss(cols[p]) : 'transparent'}"></i>${nm}</button>`).join('')}</div>
+    const cpt = cparts.some(([p]) => p === W.cpart) ? W.cpart : cparts[0][0], own = cols ? outfits.ownColors(k, cpt) : [], cn = Math.min(W.cslot || 1, own.length), cp = cpt + (cn > 1 ? cn : ''), cv = cols && cols[cp], hex = typeof cv === 'string' ? cv : cv ? '#' + (paletteCss(cv).match(/\d+/g) || [255, 255, 255]).map((x) => (+x).toString(16).padStart(2, '0')).join('') : (own[cn - 1] || '#ffffff');
+    const colHtml = cols ? `<h5>Colours</h5><div class="ow-cparts" style="grid-template-columns:repeat(${cparts.length}, 1fr)">${cparts.map(([p, nm, tip]) => `<button data-w="cpart:${p}" class="${p === cpt ? 'on' : ''}" title="${escH(tip)}"><i style="background:${cols[p] ? paletteCss(cols[p]) : outfits.ownColors(k, p)[0]}"></i>${nm}</button>`).join('')}</div>
+      <div class="ow-cslots">${own.map((c, i) => { const v = cols[cpt + (i ? i + 1 : '')]; return `<button data-w="cslot:${i + 1}" class="${i + 1 === cn ? 'on' : ''}" title="${v ? 'Changed' : 'Own colour'}"><i style="background:${v ? paletteCss(v) : c}"></i>Color ${i + 1}</button>`; }).join('')}</div>
       <div class="ow-pal">${OUTFIT_PALETTE.map((c, i) => `<button data-w="col:${i}" class="${(cv || 0) === i ? 'on' : ''}${i ? '' : ' orig'}" style="background:${i ? paletteCss(i) : ''}" title="${i ? 'Colour ' + i : 'Own colours'}"></button>`).join('')}</div>
-      <div class="ow-ctools"><label class="ow-wheel${typeof cv === 'string' ? ' on' : ''}" title="Pick any colour from the colour wheel"><input type="color" data-wheel="1" value="${hex}"> Any colour</label><button data-w="ccopy" title="Copy all of this outfit's colours">Copy colours</button><button data-w="cpaste"${W.colorClip ? '' : ' disabled'} title="Put the copied colours on this outfit">Paste</button><button data-w="creset" title="Back to the outfit's own colours">Reset</button></div>` : '';
+      <div class="ow-ctools"><label class="ow-wheel${typeof cv === 'string' ? ' on' : ''}" title="Pick any colour from the colour wheel"><input type="color" data-wheel="1" value="${hex}"> Any colour</label><button data-w="ccopy" title="Copy all of this outfit's colours">Copy colours</button><button data-w="cpaste"${W.colorClip ? '' : ' disabled'} title="Put the copied colours on this outfit">Paste</button><button data-w="creset" title="Back to the outfit's own colours">Reset</button></div>${W.tune ? `<div class="ow-tune"><i style="background:${W.tune.hex}"></i><div>◀ ▶ change the colour<br>▲ ▼ lighter or darker<br>${padKey('LB')} ${padKey('RB')} paler or stronger<br>${padKey('A')} Keep &nbsp; ${padKey('B')} Put back</div></div>` : ''}` : '';
     W.cpNow = cp;
     const html =`<header><b>Outfit</b><button data-w="cancel" aria-label="Close">✕</button></header>
       <div class="ow-stage" title="Drag to turn"><canvas class="ow-pic"></canvas><button class="ow-turn l" data-w="turn:-1" aria-label="Turn left">⟲</button><button class="ow-turn r" data-w="turn:1" aria-label="Turn right">⟳</button></div>
       <div class="ow-pick"><button data-w="step:-1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Previous outfit">◀</button>
         <div class="nm">${escH(human ? 'Human' : e ? e.name : o ? o.name : k)}<small>${busy ? 'Putting it on…' : escH(o && !human ? o.cls : 'No class yet')}</small></div>
         <button data-w="step:1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Next outfit">▶</button></div>
-      ${human ? `<p class="ow-note">${classOpen() ? 'Ask the Oracle on your Home Island about classes to get your first class outfit.' : 'At level 8, the Oracle on your Home Island gives you your first class outfit.'}</p>` : ''}
-      ${ads.length ? `<h5>Add-ons</h5>${ads.map((a) => a.locked ? `<div class="ow-add" style="cursor:default;opacity:.75;flex-wrap:wrap">🔒 Add-on ${a.addon}: ${escH(a.name)}<small>${escH(a.how)}</small></div>` : `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
-      ${hat ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
-      ${colHtml}
-      <div class="ow-foot"><button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">Clothes &amp; skin</button><button class="alt" data-w="cancel">Cancel</button><button class="ok" data-w="ok">Ok</button></div>`;
+      ${human || W.page ? `<div class="inv-outfit">${invUI.outfitHtml().replace(/data-a="of:/g, 'data-w="of:').replace(/class="inv-hint"/g, 'class="ow-note"')}</div>` : ''}
+      ${ads.length && !W.page ? `<h5>Add-ons</h5>${ads.map((a) => a.locked ? `<div class="ow-add" style="cursor:default;opacity:.75;flex-wrap:wrap">🔒 Add-on ${a.addon}: ${escH(a.name)}<small>${escH(a.how)}</small></div>` : `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
+      ${hat && !W.page ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
+      ${W.page ? '' : colHtml}
+      <div class="ow-foot">${human ? '' : `<button class="alt" data-w="clothes" title="Sewn clothes, their colours and your skin colour">${W.page ? 'Back' : 'Clothes &amp; skin'}</button>`}<button class="alt" data-w="cancel">Cancel</button><button class="ok" data-w="ok">Ok</button></div>${W.padOn ? `<div class="ow-keys"><span>${padKey('A')} Choose</span><span>${padKey('X')} Ok</span><span>${padKey('B')} ${W.page && !human ? 'Back' : 'Cancel'}</span>${L.length > 1 ? `<span>${padKey('LB')}${padKey('RB')} Outfit</span>` : ''}<span><span class="pad pad-stick">RS</span> Turn, scroll</span></div>` : ''}`;
     if (html === W.html) return;   // nothing changed: keep the buttons (and a drag) as they are
     W.html = html; el.innerHTML = html;
     el.querySelectorAll('[data-w]').forEach((b) => {
@@ -44769,30 +44803,100 @@ const outfitWin = (() => {
         else if (w === 'step') W.step(+v);
         else if (w === 'addon') W.addon(v);
         else if (w === 'hat') W.hat(+v);
-        else if (w === 'cpart') { W.cpart = v; W.render(); }
+        else if (w === 'cpart') { W.cpart = v; W.cslot = 1; W.render(); }
+        else if (w === 'cslot') { W.cslot = +v; W.render(); }
         else if (w === 'col') { setOutfitColor(W.cpNow || 'head', +v); W.render(); }
         else if (w === 'ccopy') { W.colorClip = JSON.stringify(outfits.colorsOf(state.outfit)); W.render(); }
         else if (w === 'cpaste') { if (W.colorClip) { setOutfitColor('all', JSON.parse(W.colorClip)); W.render(); } }
         else if (w === 'creset') { setOutfitColor('reset'); W.render(); }
         else if (w === 'ok') W.show(false);
         else if (w === 'cancel') W.cancel();
-        else if (w === 'clothes') { W.show(false); invUI.outfitOpen = true; invUI.render(); invUI.el.querySelector('.inv-outfit')?.scrollIntoView({ block: 'nearest' }); }
+        else if (w === 'clothes') { W.setPage(W.page ? '' : 'clothes'); }
+        else if (w === 'of') { const m = invUI.onOutfit(b.dataset.w.slice(3)); if (m) hud.toast(m, 2); W.render(); }
       };
       if (b.tagName === 'INPUT') b.onchange = go; else b.onclick = go;
     });
     const wheel = el.querySelector('[data-wheel]');      // v0.7.217: live while you drag on the wheel; the window itself is redrawn when you let go
     if (wheel) { const part = W.cpNow; wheel.oninput = () => setOutfitColor(part, wheel.value); wheel.onchange = () => { setOutfitColor(part, wheel.value); W.render(); }; }
+    const ob = el.querySelector('.inv-outfit');
+    if (ob) { invUI.outfitBind(ob); ob.querySelector('.of-skinpal').addEventListener('pointerdown', () => { W.skinDrag = true; addEventListener('pointerup', () => { W.skinDrag = false; W.render(); }, { once: true }); addEventListener('pointercancel', () => { W.skinDrag = false; }, { once: true }); }); }
     const stage = el.querySelector('.ow-stage');
     stage.onpointerdown = (ev) => { if (ev.target.tagName === 'BUTTON') return; W.drag = ev.clientX; try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ } };
     stage.onpointermove = (ev) => { if (W.drag == null) return; W.turn -= (ev.clientX - W.drag) * 0.012; W.drag = ev.clientX; };
     stage.onpointerup = stage.onpointercancel = () => { W.drag = null; };
   };
+  // v0.7.230 (Freddy: "outfit menu needs to be navigatable with xbox controller"): the D-pad or left stick moves a highlight over
+  // everything in the window (hold to keep going), A picks, X = Ok, B = Cancel, LB / RB step through the outfits, the right stick
+  // turns you round and scrolls. "Any colour" has its own sliders for the controller: the computer's colour wheel needs a mouse.
+  const padEls = () => { const n = {}; return [...el.querySelectorAll('[data-w]:not(.ow-turn), .ow-wheel')].map((b) => { const w = b.dataset.w || 'wheel', k = w + '#' + (n[w] = (n[w] || 0) + 1); return { k, b, box: b.tagName === 'INPUT' ? b.closest('label') : b, off: !!b.disabled }; }); };
+  const padCur = (E) => E.find((e) => e.k === W.key) || E.find((e) => e.k === 'step:1#1' && !e.off) || E.find((e) => /^of:/.test(e.k) && !e.off) || E.find((e) => e.k === 'clothes#1') || E[0];
+  const padMark = (move) => {
+    const c = padCur(padEls()); if (!c) return;
+    W.key = c.k;
+    if (!c.box.classList.contains('wfocus')) { el.querySelectorAll('.wfocus').forEach((x) => x.classList.remove('wfocus')); c.box.classList.add('wfocus'); }
+    if (move) c.box.scrollIntoView({ block: 'nearest' });
+  };
+  const padMove = (dx, dy) => {
+    const E = padEls(), c = padCur(E); if (!c) return;
+    const r = c.box.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    let best = null, bs = 1e9;
+    for (const e of E) {
+      if (e === c || e.off) continue;
+      const q = e.box.getBoundingClientRect(), x = (q.left + q.right) / 2 - cx, y = (q.top + q.bottom) / 2 - cy;
+      const side = Math.max(0, q.left - r.right, r.left - q.right), tall = Math.max(0, q.top - r.bottom, r.top - q.bottom);   // the gaps between the two
+      let score;
+      if (dx) { if (x * dx < 2 || tall > 0) continue; score = Math.abs(x) + Math.abs(y) * 2; }               // sideways stays in the row
+      else { if (y * dy < 2 || (tall <= 0 && side > 0)) continue; score = Math.max(0, tall) * 4 + side * 2 + Math.abs(x) * 0.5; }
+      if (score < bs) { bs = score; best = e; }
+    }
+    if (best) { W.key = best.k; padMark(true); if (/^(step|cancel#1)/.test(best.k)) el.scrollTop = 0; if (/^(ok|clothes|cancel#2)/.test(best.k)) el.scrollTop = 1e6; }
+  };
+  const padTune = () => {
+    const part = W.cpNow, was = (outfits.colorsOf(state.outfit) || {})[part], css = typeof was === 'string' ? was : was ? paletteCss(was) : el.querySelector('[data-wheel]')?.value || '#b03a3a';
+    const h = new THREE.Color(css).getHSL({}, THREE.SRGBColorSpace);
+    W.tune = { part, was: was || 0, h: h.h, s: h.s, l: h.l, t: 0, hex: '#' + new THREE.Color(css).getHexString(), dirty: !was };
+    W.render(); el.querySelector('.ow-tune')?.scrollIntoView({ block: 'nearest' });
+  };
+  W.pad = (p) => {
+    if (!W.open) return;
+    const rs = p.rstick || [0, 0];
+    W.turn += rs[0] * p.dt * 3;
+    if (Math.abs(rs[1]) > 0.3 && Math.abs(rs[1]) > Math.abs(rs[0])) el.scrollTop -= rs[1] * p.dt * 800;
+    const dx = p.held.has('RIGHT') ? 1 : p.held.has('LEFT') ? -1 : Math.abs(p.stick[0]) > 0.55 && Math.abs(p.stick[0]) >= Math.abs(p.stick[1]) ? Math.sign(p.stick[0]) : 0;
+    const dy = p.held.has('DOWN') ? 1 : p.held.has('UP') ? -1 : Math.abs(p.stick[1]) > 0.55 && Math.abs(p.stick[1]) > Math.abs(p.stick[0]) ? -Math.sign(p.stick[1]) : 0;
+    const T = W.tune;
+    if (T) {
+      const sat = (p.held.has('RB') ? 1 : 0) - (p.held.has('LB') ? 1 : 0);
+      if (dx) { T.h = (T.h + dx * p.dt * 0.3 + 1) % 1; if (T.s < 0.15) T.s = 0.7; T.l = Math.max(0.15, Math.min(0.85, T.l)); }
+      T.s = Math.max(0, Math.min(1, T.s + sat * p.dt * 0.7)); T.l = Math.max(0.03, Math.min(0.97, T.l - dy * p.dt * 0.5));
+      if (dx || dy || sat) { T.hex = '#' + new THREE.Color().setHSL(T.h, T.s, T.l, THREE.SRGBColorSpace).getHexString(); T.dirty = true; const i = el.querySelector('.ow-tune > i'); if (i) i.style.background = T.hex; }
+      T.t -= p.dt;
+      if (T.dirty && (T.t <= 0 || p.accept)) { T.t = 0.08; T.dirty = false; setOutfitColor(T.part, T.hex); }
+      if (p.accept || p.back) { if (p.back) setOutfitColor(T.part, T.was); W.tune = null; W.render(); padMark(true); }
+      return;
+    }
+    if (p.back) { if (W.page && state.outfit && state.outfit !== 'none') { W.setPage(''); padMark(true); } else W.cancel(); return; }
+    if (p.ok) { W.show(false); return; }
+    if (p.lb) W.step(-1); if (p.rb) W.step(1);
+    const dir = dx + ',' + dy;
+    if (!dx && !dy) W.rep = null;
+    else if (!W.rep || W.rep.dir !== dir) { W.rep = { dir, t: 0.35 }; padMove(dx, dy); }
+    else if ((W.rep.t -= p.dt) <= 0) { W.rep.t = 0.08; padMove(dx, dy); }
+    if (p.accept) {
+      const c = padCur(padEls());
+      if (c && c.k === 'wheel#1') padTune();
+      else if (c && !c.off) c.b.click();
+    }
+    if (W.open) padMark(false);
+  };
   // what you had when it opened: Cancel puts it back
-  const snapshot = () => ({ outfit: state.outfit, styles: JSON.stringify(settings.data.outfitStyles || {}), addons: JSON.stringify(settings.data.addons || {}), hat: settings.data.outfitHat || '', colors: JSON.stringify(settings.data.outfitColors || {}) });
+  const snapshot = () => ({ outfit: state.outfit, styles: JSON.stringify(settings.data.outfitStyles || {}), addons: JSON.stringify(settings.data.addons || {}), hat: settings.data.outfitHat || '', colors: JSON.stringify(settings.data.outfitColors || {}), cloth: JSON.stringify([wardrobe().colors, wardrobe().wear]), look: JSON.stringify(settings.data.look || null) });
   W.cancel = () => {
     const S = W.saved; W.show(false);
     if (!S) return;
     const now = snapshot();
+    if (now.cloth !== S.cloth) { const [c, w] = JSON.parse(S.cloth); wardrobe().colors = c; if (w === undefined || w === null) delete wardrobe().wear; else wardrobe().wear = w; settings.save(); refreshClothes(); }   // v0.7.232
+    if (now.look !== S.look) setLook(JSON.parse(S.look) || { ...APPEARANCE_DEFAULTS });
     if (now.colors !== S.colors) { settings.data.outfitColors = JSON.parse(S.colors); settings.save(); outfits.recolor(); }   // v0.7.214
     if (now.styles === S.styles && now.addons === S.addons && now.hat === S.hat && now.outfit === S.outfit) return;
     settings.data.outfitStyles = JSON.parse(S.styles); settings.data.addons = JSON.parse(S.addons);
@@ -44805,7 +44909,7 @@ const outfitWin = (() => {
     if (on === W.open) { if (on) W.render(); return; }
     W.open = on; el.hidden = !on;
     if (on) {
-      W.saved = snapshot(); W.turn = 0;
+      W.saved = snapshot(); W.turn = 0; W.key = null; W.tune = null; W.rep = null; W.page = ''; W.skinDrag = false; W.padOn = input.device === 'gamepad'; el.classList.toggle('ow-gp', W.padOn);
       W.firstSaved = rig.mode === 'first'; if (W.firstSaved) rig.toggle();   // the picture needs your head showing
       W.render();
     } else {
@@ -44817,6 +44921,7 @@ const outfitWin = (() => {
   // after the frame: draw you into the see-through box (scissored, with its own camera in front of you)
   W.draw = () => {
     if (!W.open || !hero.model) return;
+    if (W.padOn !== (input.device === 'gamepad')) { W.padOn = !W.padOn; el.classList.toggle('ow-gp', W.padOn); W.tune = null; W.html = ''; W.render(); }   // v0.7.230: the controller's hints come and go with it
     const box = el.querySelector('.ow-stage'); if (!box) return;
     const r = box.getBoundingClientRect(), c = renderer.domElement.getBoundingClientRect();
     const x = Math.max(0, r.left - c.left + 2), w = Math.min(c.width - x, r.width - 4), h = r.height - 4, y = c.height - (r.bottom - c.top) + 2;
@@ -45763,6 +45868,15 @@ function frameBody(now) {
     else npcs.pad({ left: l, right: r, accept: !!e.jump, back: !!e.dodge || t || iv });
     acc = 0; renderFrame(dt); return;
   }
+  // v0.7.230: the outfit window with a controller
+  if (outfitWin.open && input.device === 'gamepad') {
+    const e = (b) => input.takeUiEdge('pad:' + b), view = input.takeUiEdge('inventory');
+    const P = { accept: e('A'), back: e('B'), ok: e('X'), lb: e('LB'), rb: e('RB'), held: f.padDown, stick: input.frameStick(), rstick: f.rstick, dt: real };
+    input.takeEdges(); invUI.padMode = true;
+    M('outfitWin.pad'); outfitWin.pad(P);
+    if (view) toggleInventory(false);
+    acc = 0; renderFrame(dt); return;
+  }
   // inventory with a controller: D-pad moves, A wears, X safe pocket, B / View closes
   if (invUI.open && input.device === 'gamepad') {
     const P = { up: input.takeUiEdge('padUp'), down: input.takeUiEdge('padDown'), left: input.takeUiEdge('padLeft'), right: input.takeUiEdge('padRight'), alt: input.takeUiEdge('padX'), drop:input.takeUiEdge('padY'), close: input.takeUiEdge('inventory') };
@@ -46224,7 +46338,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
