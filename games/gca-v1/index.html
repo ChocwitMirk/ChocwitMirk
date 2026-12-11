@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.82</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.83</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1269,6 +1269,21 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 const __M = {};
+// v1.0.83 (owner: "the game is running pretty slow and keeps freezing for a bit randomly"): every point and spot light that joins a
+// scene is listed here. Each frame hands the ones that matter to a fixed set of light slots (gcaLights, by the frame loop), so the
+// number of lights the renderer sees never changes. A change in that number rebuilt the shader of everything on screen: the freeze
+// when the Dart's jet flame lit, the headlights came on, a street lamp woke up or a campfire came into view.
+const gcaLightList = new Set();
+{ const add0 = THREE.Object3D.prototype.add;
+  THREE.Object3D.prototype.add = function (...objs) { for (const o of objs) if (o && (o.isPointLight || o.isSpotLight) && !o.userData.gcaSlot) gcaLightList.add(o); return add0.apply(this, objs); }; }
+// v1.0.83: three draws a see-through, two-sided material twice (back faces, then front faces) and marks it changed both times, so
+// its shader is looked up again on every draw of every frame (the street-lamp glows, light cones, jet flames, shadows under cars).
+// For glows that add light or don't write depth the order makes no visible difference, so they're drawn in one go.
+{ const mb0 = THREE.Material.prototype.onBeforeRender;
+  THREE.Material.prototype.onBeforeRender = function (...a) {
+    if (this.transparent && this.side === THREE.DoubleSide && !this.forceSinglePass && (this.blending === THREE.AdditiveBlending || this.depthWrite === false)) this.forceSinglePass = true;
+    return mb0.apply(this, a);
+  }; }
 
 // ===== app/sim/shovel.js
 __M["app/sim/shovel.js"] = (() => {
@@ -5851,7 +5866,8 @@ class Clothes {
   apply(worn, visible = true, ownBody = visible) {
     const body = this.bodyMesh();
     if (!body) return;
-    if (!body.userData.fullIndex && body.geometry.index) body.userData.fullIndex = body.geometry.index.clone();
+    // v1.0.83: hidden from JSON, so a copy of the model (each pedestrian and cop) no longer turns it into 3 MB of text
+    if (!body.userData.fullIndex && body.geometry.index) Object.defineProperty(body.userData, 'fullIndex', { value: body.geometry.index.clone(), writable: true, configurable: true, enumerable: false });
     if (body !== this.body) { this.clear(); this.geo = {}; this.keeps = {}; this.bodyKey = ''; this.body = body; }
     for (const part of [...Object.keys(CLOTH_PARTS), ...Object.keys(EXTRA_PARTS)]) {
       const c = worn && worn[part], spec = c && typeof c === 'object' ? c : { color: c };
@@ -11482,6 +11498,34 @@ function addMapScenery(group, world, M) {
   const SC = { floorWood: 0xa8763e, floorStone: 0x9a968e, carpet: 0xa83a3a, roof: 0x8a5040, roofWood: 0x7a4a2a, marquee: 0xd84a3a };
   instanced(group, new THREE.BoxGeometry(2.04, 0.18, 2.04).translate(0, -0.09, 0), white, M.slabs, (s, o) => { o.position.set(s[0], s[2] + 0.02, s[1]); return SC[s[3]] ?? 0xa8763e; });
 }
+// v1.0.83: the island's ground is one grid of 1153 x 1153 points (2.6 million triangles). As one mesh it was drawn whole every
+// frame, even the parts behind you or far past the fog, and every ray cast at the map (camera, buildings, shots) tested all of it.
+// It is now drawn as 64 x 64 cell tiles cut from the same grid (same points, normals, colours and ground textures, so no seams):
+// only the tiles in view (and short of the fog) are drawn. The full mesh is kept off screen for the footstep sounds.
+function terrainChunks(land, n, C = 64) {
+  const G = new THREE.Group(); G.name = 'terrain'; G.userData.keep = true; G.userData.land = land;
+  const src = land.geometry, names = Object.keys(src.attributes);
+  for (let j0 = 0; j0 < n - 1; j0 += C) for (let i0 = 0; i0 < n - 1; i0 += C) {
+    const i1 = Math.min(n - 1, i0 + C), j1 = Math.min(n - 1, j0 + C), w = i1 - i0 + 1, h = j1 - j0 + 1;
+    const g = new THREE.BufferGeometry();
+    for (const k of names) {
+      const a = src.attributes[k], sz = a.itemSize, out = new a.array.constructor(w * h * sz);
+      for (let j = 0; j < h; j++) out.set(a.array.subarray(((j0 + j) * n + i0) * sz, ((j0 + j) * n + i0 + w) * sz), j * w * sz);
+      g.setAttribute(k, new THREE.BufferAttribute(out, sz, a.normalized));
+    }
+    const idx = new (w * h > 65535 ? Uint32Array : Uint16Array)((w - 1) * (h - 1) * 6);
+    for (let j = 0, q = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = j * w + i, b = a + 1, c2 = a + w, d = c2 + 1;
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
+    }
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, land.material); m.receiveShadow = true; m.name = 'terrain tile'; m.matrixAutoUpdate = false;
+    G.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m);
+  }
+  src.deleteAttribute('normal');   // the footstep sounds only read positions and colours
+  return G;
+}
 function buildRook(group, world) {
   const R = world.rook, n = R.meta.n, t = world.terrain;
   let M = R.meta;
@@ -11506,7 +11550,7 @@ function buildRook(group, world) {
   realisticGround(land, { water: M.water, holes: caveHoleMask(world.caves) || holeMask(world.levels) });   // the World Editor's realistic grass, dirt, sand and stone; openings over stairs down
   land.userData.keep = true;   // stays drawn in caves (it is invisible from below)
   const first = group.children.length;
-  group.add(land);
+  group.add(terrainChunks(land, n));   // v1.0.83: drawn as tiles, see terrainChunks
   if (world.caves) { const mesh = buildCaveMesh(world.caves); if (mesh) { mesh.userData.keep = true; group.add(mesh); } }
   if (world.caves) { const cw = buildCaveWater(world.caves); if (cw) group.add(cw); }   // v0.7.125: the map's cave water
   // v1.0.22: the sea from Looting Legends v0.7.142-v0.7.161 (view/water.js): depth-coloured, see-through shallows, shore foam,
@@ -11653,7 +11697,7 @@ class OutfitManager {
     this.pending = key;
     const body = this.bodyMesh();
     if (!body) return this.current;
-    if (!body.userData.fullIndex) body.userData.fullIndex = body.geometry.index.clone();
+    if (!body.userData.fullIndex) Object.defineProperty(body.userData, 'fullIndex', { value: body.geometry.index.clone(), writable: true, configurable: true, enumerable: false });   // v1.0.83: hidden from JSON
 
     let data = null;
     if (key !== 'none') {
@@ -16417,7 +16461,9 @@ class Creatures {
     const R = this.renderer;
     if (R && typeof R.compileAsync === 'function' && this.camera && r.model) {
       r.compiling = true; r.root.visible = false;
-      R.compileAsync(r.root, this.camera, this.scene).catch(() => {}).then(() => { r.compiling = false; });
+      // v1.0.83: prepared with the same lights the frame uses (the light slots), or it was prepared for the wrong lights and built again
+      const LG = globalThis.gcaLightsHook; if (LG) LG.begin(this.scene, this.camera);
+      try { R.compileAsync(r.root, this.camera, this.scene).catch(() => {}).then(() => { r.compiling = false; }); } finally { if (LG) LG.end(); }
     }
     this.scene.add(r.root);
     this.list.push(r);
@@ -29080,6 +29126,7 @@ function template(info, part) {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 function objectMatrix(o) { _p.fromArray(o.position); _e.set(o.rotation[0] || 0, o.rotation[1] || 0, o.rotation[2] || 0); _q.setFromEuler(_e); _s.fromArray(o.scale); return new THREE.Matrix4().compose(_p, _q, _s); }
 
+const SOLO_MATS = new WeakMap();   // v1.0.83: see the heavy pieces below
 /** Draw meta.libraryObjects of the current area (async: packs load in the background). Resolves to { drawn, missing }. */
 async function attachLibraryObjects(world, group) {
   const map = world && (world.rook || world.home), M = map && map.meta;
@@ -29153,6 +29200,20 @@ async function attachLibraryObjects(world, group) {
         for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
       } else {
         for (const p of parts) {
+          // v1.0.83: a heavy piece (thousands of triangles: the big city buildings) gets a mesh per placement, so the ones behind you,
+          // past the fog or outside the sun's shadow area are skipped. As one instanced mesh, every copy on the map was drawn (and
+          // drawn again for shadows) as soon as any one of them was in view. Light pieces placed many times stay instanced.
+          const tris = (p.geo.index ? p.geo.index.count : p.geo.attributes.position.count) / 3;
+          if (tris >= 3000 && !/tree|palm|pine|fir|birch|willow|oak|beech|jungle|conifer|cactus|canopy|trunk/i.test(id)) {
+            // their own copy of the material: one material drawn both instanced and not makes three re-check its shader on every draw
+            const one = (mt) => { if (!mt) return mt; let c = SOLO_MATS.get(mt); if (!c) { c = mt.clone(); SOLO_MATS.set(mt, c); } return c; };
+            const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat);
+            for (let i = 0; i < os.length; i++) {
+              const m = new THREE.Mesh(p.geo, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(mats[i], p.rel);
+              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m);
+            }
+            continue;
+          }
           const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
           for (let i = 0; i < os.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel));
           im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
@@ -33514,7 +33575,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.82';   // v1.0.82: wheelies, sharper dirt bike, faster sprint (was 1.0.81: a motorcycle and a dirt bike)
+const VERSION = '1.0.83';   // v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers (was 1.0.82: wheelies, sharper dirt bike, faster sprint)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34545,7 +34606,7 @@ const KEY = 'll-automap-v1:';
 const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 // run-length packing so a mostly black map stays small in storage
-function pack(u8) { const out = []; for (let i = 0; i < u8.length;) { const v = u8[i]; let r = 1; while (i + r < u8.length && u8[i + r] === v && r < 255) r++; out.push(r, v); i += r; } return Uint8Array.from(out); }
+function pack(u8) { const out = new Uint8Array(u8.length * 2 + 2); let o = 0; for (let i = 0; i < u8.length;) { const v = u8[i]; let r = 1; while (i + r < u8.length && u8[i + r] === v && r < 255) r++; out[o++] = r; out[o++] = v; i += r; } return out.slice(0, o); }   // v1.0.83: no array of numbers
 function unpack(p, len) { const u = new Uint8Array(len); let o = 0; for (let i = 0; i + 1 < p.length && o < len; i += 2) { u.fill(p[i + 1], o, Math.min(len, o + p[i])); o += p[i]; } return u; }
 
 class Automap {
@@ -34558,7 +34619,10 @@ class Automap {
     const A = this.cur; if (!A || !A.map) return;
     // things added since (houses, landmarks, the caves, what you build): paint the map again, keeping what you've seen
     const nb = (world.boxes || []).length, now = Date.now();
-    if ((nb !== A.nBoxes || !!world.caves !== !!A.map.cave) && now - A.builtAt > 3000) this._repaint(A, extra);
+    // v1.0.83: painting the whole map again takes 0.1-0.3 s. When only buildings were added (the town's places appear one by one
+    // as you go) it now waits until the map is next looked at, instead of freezing the game every few seconds while you play.
+    if (!!world.caves !== !!A.map.cave && now - A.builtAt > 3000) this._repaint(A, extra);
+    else if (nb !== A.nBoxes) { A.stale = true; A.extra = extra || A.extra; }
     const C = world.caves;
     const inCave = !!(C && C.under && C.under(pos.x, pos.y + 0.6, pos.z));
     A.inCave = inCave; A.pos = { x: pos.x, z: pos.z, y: pos.y };
@@ -34635,6 +34699,7 @@ class Automap {
 
   // an offscreen picture of the level, black where you haven't been; kept up to date square by square
   _image(level) {
+    if (this.cur && this.cur.stale) { this.cur.stale = false; this._repaint(this.cur, this.cur.extra); }   // v1.0.83
     const A = this.cur, cave = level === 'cave', M = cave ? A.map.cave : A.map, L = cave ? A.cave : A.surf;
     const w = cave ? M.w : M.n, h = cave ? M.h : M.n, step = cave ? 1 : M.cs;
     let I = cave ? A.caveImg : A.img;
@@ -42730,7 +42795,101 @@ let stepOffset = 0;
 let simTicks = 0, tickWindow = 0, ticksPerSec = 60, fps = 0, frameCount = 0, fpsWindow = 0;
 let lastInput = null;
 
-let lightSweepT = 0; const sweptLights = [];   // v1.0.54: see the end of frameBody
+// v1.0.83: the light slots. The renderer always sees the same lights: the sun, the sky light, LIGHT_SLOTS point lights and one spot
+// light. Each frame the game's own point lights (street lamps, the jet flame, campfires, the gun flash, blasts, the bowling alley...)
+// lend their place, colour and strength to the slots, the ones that count most for what you see first; the spot slot takes the
+// headlights. The game's lights themselves are hidden only while the frame is drawn, so every switch the game keeps still works.
+const LIGHT_SLOTS = 6;
+const gcaLights = (() => {
+  const pts = [], spot = new THREE.SpotLight(0xffffff, 0, 10, .5, .5, 1.4), aim = new THREE.Object3D();
+  spot.userData.gcaSlot = true; spot.target = aim; spot.name = 'gca light slot';
+  for (let i = 0; i < LIGHT_SLOTS; i++) { const L = new THREE.PointLight(0xffffff, 0, 1, 2); L.userData.gcaSlot = true; L.name = 'gca light slot'; pts.push(L); }
+  const off = [], cand = [], v = new THREE.Vector3(), cam = new THREE.Vector3();
+  let sweepAt = 0;
+  function begin(scene, camera) {
+    for (const L of pts) if (L.parent !== scene) scene.add(L);
+    if (spot.parent !== scene) scene.add(spot, aim);
+    // now and then look through the whole scene too, for a light that got there some other way
+    const now = performance.now(); if (now > sweepAt) { sweepAt = now + 2000; scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && !o.userData.gcaSlot) gcaLightList.add(o); }); }
+    camera.getWorldPosition(cam);
+    off.length = 0; cand.length = 0; let best = null, bestS = 0;
+    for (const L of gcaLightList) {
+      if (!L.parent) { gcaLightList.delete(L); continue; }
+      if (!L.visible) continue;
+      let lit = true, q = L.parent; while (q && q !== scene) { if (!q.visible) lit = false; q = q.parent; }
+      if (q !== scene) continue;                       // in another scene (the icon and preview renders) or taken out
+      L.visible = false; off.push(L);
+      if (!lit || !(L.intensity > .01)) continue;
+      L.updateWorldMatrix(true, false); v.setFromMatrixPosition(L.matrixWorld);
+      const range = L.distance > 0 ? L.distance : 40, d = v.distanceTo(cam);
+      if (d > range + 90) continue;
+      const score = L.intensity * range / (d + range * .5);
+      if (L.isSpotLight) { if (score > bestS) { bestS = score; best = L; } continue; }
+      cand.push({ L, score, x: v.x, y: v.y, z: v.z });
+    }
+    cand.sort((a, b) => b.score - a.score);
+    for (let i = 0; i < pts.length; i++) {
+      const S = pts[i], c = cand[i];
+      if (!c) { S.intensity = 0; continue; }
+      S.position.set(c.x, c.y, c.z); S.color.copy(c.L.color); S.intensity = c.L.intensity; S.distance = c.L.distance; S.decay = c.L.decay;
+    }
+    if (best) {
+      spot.position.setFromMatrixPosition(best.matrixWorld); best.target.updateWorldMatrix(true, false); aim.position.setFromMatrixPosition(best.target.matrixWorld);
+      spot.color.copy(best.color); spot.intensity = best.intensity; spot.distance = best.distance; spot.decay = best.decay; spot.angle = best.angle; spot.penumbra = best.penumbra;
+    } else spot.intensity = 0;
+  }
+  function end() { for (const L of off) L.visible = true; off.length = 0; }
+  return { begin, end, slots: pts, spot };
+})();
+globalThis.gcaLightsHook = gcaLights;
+// v1.0.83: the ground tiles and the big buildings (terrainChunks, attachLibraryObjects) are listed in globalThis.gcaFarList. Past the
+// fog they can't be seen (it ends at 210 m by day, about 95 m at night, and the camera draws out to 400 m), so they are skipped.
+// Only those: the sky, the moon and the sun sit further out and stay.
+const gcaFarCull = (() => {
+  const list = globalThis.gcaFarList || (globalThis.gcaFarList = new Set()), info = new WeakMap(), cam = new THREE.Vector3(), c = new THREE.Vector3();
+  let tidyAt = 0;
+  function frame(scene, camera) {
+    const fog = scene.fog && scene.fog.isFog ? scene.fog.far : Infinity, lim = fog * 1.06 + 4;
+    camera.getWorldPosition(cam);
+    const now = performance.now(), tidy = now > tidyAt; if (tidy) tidyAt = now + 15000;
+    for (const o of list) {
+      let I = info.get(o);
+      if (tidy) { let q = o; while (q.parent) q = q.parent; if (q === scene) { if (I) I.seen = true; } else if (I && I.seen) { list.delete(o); continue; } }   // a map that was left
+      if (!I) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.updateWorldMatrix(true, false); c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); I = { x: c.x, y: c.y, z: c.z, r: g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() }; info.set(o, I); }
+      const dx = I.x - cam.x, dy = I.y - cam.y, dz = I.z - cam.z;
+      o.visible = !(lim < Infinity) || Math.sqrt(dx * dx + dy * dy + dz * dz) - I.r < lim;
+    }
+  }
+  return { frame, list };
+})();
+// v1.0.83: the town's materials get their shaders built a few seconds into play (and twice more as the map's buildings finish
+// loading), with the light slots in place, instead of each one the first time it comes into view: a stall then, mid-run or mid-drive.
+// Where the browser can build shaders in the background (most desktop GPUs) this costs nothing on screen.
+const gcaWarm = (() => {
+  let n = 0, at = 0;
+  return (scene, camera) => {
+    if (n >= 3 || !hud.started || typeof renderer.compile !== 'function') return;
+    const now = performance.now(); if (!at) { at = now + 3000; return; } if (now < at) return;
+    n++; at = now + 12000;
+    gcaLights.begin(scene, camera);
+    // compile() starts the builds and returns; the driver finishes them while the game runs (three's compileAsync is not used: in
+    // three 0.160 it fails when a pedestrian's material is thrown away while it waits)
+    try { renderer.compile(scene, camera); } catch (e) { console.warn('GCA shader warm-up', e); } finally { gcaLights.end(); }
+  };
+})();
+// v1.0.83: a model copied many times (pedestrians, cops) carried about 1 MB of text in its body's userData (the outfit maps,
+// llVertMap / llTriParent), and three copies userData through JSON on every copy: a hitch at each spawn. They move to the shared
+// geometry's userData, which copies don't duplicate and which the outfit code reads too (refined()).
+// The body and clothes get their bounds here too, measured once and made twice as big (room for any pose), and are skipped when
+// they're off screen. Each body and clothing piece was drawn every frame even behind you (about 120,000 triangles a person:
+// a cop 95 m behind you cost as much as one in front), and three would have measured a skinned body by moving every point
+// through the skeleton on the frame it first appeared. Copies take these bounds.
+function gcaSlimForCopies(root) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => { if (!o.isMesh || !o.geometry) return; const u = o.userData;
+    if (o.isSkinnedMesh) { try { o.skeleton.update(); o.computeBoundingSphere(); o.boundingSphere.radius *= 2; if (o.boundingSphere.radius > .1 && Number.isFinite(o.boundingSphere.center.x)) o.frustumCulled = true; else o.boundingSphere = null; } catch (_) { o.boundingSphere = null; } }
+    for (const k of Object.keys(u)) { const v = u[k]; if (typeof v === 'string' && v.length > 4096) { o.geometry.userData[k] = v; delete u[k]; } } });
+}
 function frame(now) {
   requestAnimationFrame(frame);
   M('frame start'); try { frameBody(now); ddJelly(now); } catch (e) {
@@ -43221,7 +43380,7 @@ const cityPedestrians = (() => {
       delete body.userData.fullIndex;
       const wardrobe=new Clothes({model:m});
       wardrobe.apply({shirt:'#ffffff',pants:'#ffffff',shoes:'#ffffff'},true,true);
-      m.updateMatrixWorld(true);
+      m.updateMatrixWorld(true);gcaSlimForCopies(m);   // v1.0.83
       const bounds=new THREE.Box3().setFromObject(m,true);
       const height=bounds.max.y-bounds.min.y;
       if(!Number.isFinite(height)||height<.2)throw new Error('Invalid pedestrian bounds');
@@ -43360,7 +43519,7 @@ const cityPedestrians = (() => {
     person.headBone=model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('spine.005'))||model.getObjectByName('spine.005');
     moodOf(person);   // v1.0.32
     let gang=null;try{gang=window.gcaGangs?gcaGangs.dress(person,model,template.height):null;}catch(e){console.warn('GCA gangs (dress):',e);}   // v1.0.63
-    if(!gang&&Math.random()<.11&&dogs.filter(D=>!D.stray&&!D.gone).length<2)walkDog(person).catch(e=>console.warn('GCA dog:',e));
+    if(!gang&&Math.random()<.05&&dogs.filter(D=>!D.stray&&!D.gone).length<1)walkDog(person).catch(e=>console.warn('GCA dog:',e));   // v1.0.83 (owner: "less people walking their dogs"): 1 in 20 (was 1 in 9), one at a time (was two)
     if(!gang)try{window.gcaMinds&&gcaMinds.assign(person);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
     people.unshift(person);return person;
   }
@@ -44762,15 +44921,26 @@ const gcaBucks=(()=>{
   // the building's walls: rays from 25 m out toward the middle, at chest height, in 16 directions; the first thing they hit
   // (buildings are merged library meshes, not collision boxes, so this is measured once you're within 45 m and it has loaded)
   const rc=new THREE.Raycaster();
+  // v1.0.83: the 16 rays are cast 4 a frame (all 16 at once froze the game for up to a quarter of a second near a shop or bank;
+  // before the ground was cut into tiles, 8 seconds), and the result is remembered in this browser, so each place is measured once.
+  const BOX_KEY='gca-place-boxes-v1';let savedBoxes=null;
+  const boxes=()=>{if(!savedBoxes){try{savedBoxes=JSON.parse(localStorage.getItem(BOX_KEY)||'{}')||{};}catch(_){savedBoxes={};}}return savedBoxes;};
   function measure(pl){
-    pl.tries=(pl.tries||0)+1;const pts=[];
-    for(let i=0;i<16;i++){const a=i/16*TAU,o=new THREE.Vector3(pl.x+Math.sin(a)*25,pl.y+1.4,pl.z+Math.cos(a)*25),d=new THREE.Vector3(-Math.sin(a),0,-Math.cos(a));
+    if(!pl.pts){pl.tries=(pl.tries||0)+1;pl.pts=[];pl.ri=0;}
+    const pts=pl.pts;
+    for(let n=0;n<4&&pl.ri<16;n++,pl.ri++){const i=pl.ri,a=i/16*TAU,o=new THREE.Vector3(pl.x+Math.sin(a)*25,pl.y+1.4,pl.z+Math.cos(a)*25),d=new THREE.Vector3(-Math.sin(a),0,-Math.cos(a));
       rc.set(o,d);rc.far=25;const h=rc.intersectObject(areaGroup,true).find(q=>q.object.visible&&q.object.isMesh&&!q.object.isSkinnedMesh&&q.distance>2);if(h&&Math.hypot(h.point.x-pl.x,h.point.z-pl.z)<22)pts.push(h.point);}
+    if(pl.ri<16)return;
+    pl.pts=null;
     if(pts.length<8)return;
     pl.box={min:[Math.min(...pts.map(q=>q.x)),0,Math.min(...pts.map(q=>q.z))],max:[Math.max(...pts.map(q=>q.x)),0,Math.max(...pts.map(q=>q.z))]};
+    try{boxes()[pl.id]=pl.box;localStorage.setItem(BOX_KEY,JSON.stringify(savedBoxes));}catch(_){}
   }
   function placeAt(x,z,y){if(placesFor!==world)findPlaces();let best=null,bd=5.5;
-    for(const pl of places){if(Math.abs(y-pl.y)>4)continue;if(!pl.box&&(pl.tries||0)<6&&Math.hypot(x-pl.x,z-pl.z)<45&&(!pl.nextTry||performance.now()>pl.nextTry)){pl.nextTry=performance.now()+2000;measure(pl);}
+    for(const pl of places){if(Math.abs(y-pl.y)>4)continue;
+      if(!pl.box&&!pl.pts&&boxes()[pl.id])pl.box=boxes()[pl.id];
+      if(!pl.box&&pl.pts&&Math.hypot(x-pl.x,z-pl.z)<45)measure(pl);   // carry on with the next 4 rays
+      else if(!pl.box&&(pl.tries||0)<6&&Math.hypot(x-pl.x,z-pl.z)<45&&(!pl.nextTry||performance.now()>pl.nextTry)){pl.nextTry=performance.now()+2000;measure(pl);}
       const d=distTo(pl,x,z);if(d<bd){bd=d;best=pl;}}return best;}
   const clock=()=>performance.now()/1000;
   function interaction(){
@@ -45011,7 +45181,7 @@ const gcaPolice=(()=>{
       const wear=dd?{'dd-long':COP_LOOK.shirt,'dd-pants':COP_LOOK.pants,'dd-shoes':COP_LOOK.shoes}:{shirt:COP_LOOK.shirt,pants:COP_LOOK.pants,shoes:COP_LOOK.shoes};
       if(dd&&parts['dd-vest'])wear['dd-vest']=COP_LOOK.vest;
       new Clothes({model:m}).apply(wear,true,true);
-      m.updateMatrixWorld(true);
+      m.updateMatrixWorld(true);gcaSlimForCopies(m);   // v1.0.83
       const bounds=new THREE.Box3().setFromObject(m,true),height=bounds.max.y-bounds.min.y;
       if(!Number.isFinite(height)||height<.2)throw new Error('Invalid cop bounds');
       copTpl={model:m,clips:t.clips,height,dd};log('cop template ready (DD pieces: '+dd+')');
@@ -46745,13 +46915,13 @@ window.gcaHomes=gcaHomes;
 const gcaReplay=(()=>{
   const SEG=20000;let segs=[],rec=null,stream=null,on=null,ui=null,open=false,clips=[],failed=false;
   const supported=()=>!!(window.MediaRecorder&&canvas&&canvas.captureStream);
-  const mime=()=>['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(_){return false;}})||'';
+  const mime=()=>['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'].find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(_){return false;}})||'';
   const enabled=()=>{if(on===null)on=settings.data.gcaReplay??!TOUCH;return on;};
   function startSeg(){
     if(failed||!supported()||!enabled()||open)return;
     try{
       if(!stream)stream=canvas.captureStream(30);
-      const chunks=[],r=new MediaRecorder(stream,{mimeType:mime()||undefined,videoBitsPerSecond:4e6}),seg={chunks,t0:performance.now(),blob:null,r};
+      const chunks=[],r=new MediaRecorder(stream,{mimeType:mime()||undefined,videoBitsPerSecond:2.5e6}),seg={chunks,t0:performance.now(),blob:null,r};
       r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
       r.onstop=()=>{seg.blob=new Blob(chunks,{type:r.mimeType||'video/webm'});seg.t1=performance.now();};
       r.start(1000);rec=seg;segs.push(seg);while(segs.length>3)segs.shift();
@@ -51600,7 +51770,7 @@ const gcaGangs=(()=>{
   function dress(p,model,height){
     const t=turfAt(p.x,p.z);if(!t)return null;
     const near=cityPedestrians.people.filter(q=>q.gang&&!q.dead&&Math.hypot(q.x-p.x,q.z-p.z)<60).length;
-    if(near>=6||Math.random()>.55)return null;
+    if(near>=3||Math.random()>.3)return null;   // v1.0.83 (owner: "there needs to be less gang members"): at most 3 near by (was 6), 3 in 10 on their turf (was 11 in 20)
     // now and then a rival crew wanders over the line
     let g=t;if(Math.random()<.18){const o=makeTurfs().filter(q=>q!==t);g=pick(o)||t;}
     model.traverse(o=>{if(!o.isMesh||!o.userData.clothes)return;for(const m of [].concat(o.material)){if(!m.color)continue;
@@ -52585,11 +52755,13 @@ function renderFrame(dt) {
     if (dockShift) camera.setViewOffset(w, h, dockShift, 0, w, h); else camera.clearViewOffset();
     lastDockShift = dockShift;
   }
-  // v1.0.54: a light at zero still costs every pixel on screen, so the street lamps, headlights and cave lights go dark (hidden) by day.
-  // The blast lights, the gun flash and the bowling lights keep their own switch, so a shot or a blast never changes the light count.
-  lightSweepT -= dt; if (lightSweepT <= 0) { lightSweepT = 2; sweptLights.length = 0; scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && !o.userData.keep && o.name !== 'gca blast light') sweptLights.push(o); }); }
-  for (const L of sweptLights) L.visible = L.intensity > .01;
-  M('drawing the frame'); renderer.render(scene, camera);
+  // v1.0.83: the game's lights go through the light slots (gcaLights above) instead of being switched on and off (v1.0.54), so the
+  // number of lights never changes and nothing on screen has to be rebuilt mid-game. The ground tiles and big buildings past the
+  // fog are skipped (gcaFarCull).
+  try { gcaWarm(scene, camera); } catch (_) { /* the frame still draws */ }
+  gcaLights.begin(scene, camera);
+  try { gcaFarCull.frame(scene, camera); } catch (e) { console.warn('GCA far cull', e); }
+  M('drawing the frame'); try { renderer.render(scene, camera); } finally { gcaLights.end(); }
 }
 
 // Speed lane: times a run between the 0 m and 40 m lines.
