@@ -36371,7 +36371,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.270';
+const VERSION = '0.7.271';
 const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -43836,6 +43836,7 @@ invUI.iconFor = (it, n = 1) => {
   // the stone emoji, drawn smaller (inventory-ui.js SMALL_ICON)
   if (it.id === 90012) return modelIcon('small-stone', () => smallStoneMesh(6));
   if (PLAIN_PICS[it.id]) return modelIcon('plain-' + it.id, PLAIN_PICS[it.id]);   // v0.7.231
+  if (it.id === DEMON_SHIELD) return modelIcon('demon-shield', () => demonShieldModel());   // v0.7.271
   if (it.id === MIRN) return modelIcon('mirn-ring', () => { const g = makeMirnRing(THREE); g.rotation.x = 0.5; g.scale.setScalar(3); return g; });   // v0.7.152
   if (it.kind === 'shard') return shardGltf ? modelIcon(it.glow ? 'soul-shard-full' : 'soul-shard', () => shardFromGltf(shardGltf, !!it.glow)) : null;
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
@@ -47287,6 +47288,109 @@ function heldBow(m, xb) {
   return hb;
 }
 /** weapon, shield / light and pack on a character's sockets (yours, or another player's: g = { w, s, p, net } item ids) */
+
+// v0.7.271 (Freddy: the red dragon model is the dragon shield's; "the demon shield looks like this", with Tibia's picture: a red
+// egg-shaped shield that is one screaming demon face, yellow eyes, a gaping mouth full of fangs). Made by code: the domed oval
+// with a painted face (shading, brow, cracks, cheek folds), a rim, glowing eyes, a sunken mouth and two rows of teeth.
+// Built face +Z, top +Y (as the pictures want); in the hand it is turned to the off-hand socket's way (top -Y, face +Z).
+const DEMON_SHIELD = 2520;
+let demonTex = null;
+// v0.7.271b (Freddy: "make the demon face more creepy and evil looking"): veined, blotched skin, deep sockets under a hard V brow,
+// snarl folds, slit nostrils, slanted narrow eyes with a red-hot glow, a throat that glows inside, long uneven fangs with big canines.
+function demonShieldTexture() {
+  if (demonTex) return demonTex;
+  const W = 256, H = 384, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  let gr = g.createRadialGradient(W * 0.45, H * 0.3, 10, W / 2, H / 2, H * 0.62);
+  gr.addColorStop(0, '#e2321f'); gr.addColorStop(0.5, '#a8120c'); gr.addColorStop(1, '#3a0303');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '40,0,0' : '255,80,50'},${0.04 + rnd() * 0.06})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, 4 + rnd() * 18, 0, 6.283); g.fill(); }
+  const stroke = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * W, y * H) : g.moveTo(x * W, y * H)); g.stroke(); };
+  // veins wandering down from the crown
+  for (let v = 0; v < 14; v++) { let x = 0.15 + rnd() * 0.7, y = rnd() * 0.12; const pts = [[x, y]]; for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 0.08; y += 0.03 + rnd() * 0.03; pts.push([x, y]); } stroke(pts, 1.2 + rnd() * 1.5, 'rgba(45,0,0,.55)'); }
+  // cracked crown
+  stroke([[0.42, 0.0], [0.46, 0.07], [0.41, 0.12], [0.45, 0.17]], 3.5, '#2a0202'); stroke([[0.6, 0.01], [0.55, 0.09], [0.61, 0.15]], 3.5, '#2a0202'); stroke([[0.46, 0.07], [0.55, 0.09]], 2.5, '#2a0202');
+  for (const s of [-1, 1]) {
+    const X = (f) => 0.5 + s * f;
+    // the sunken sockets: dark pits that pull down toward the nose
+    gr = g.createRadialGradient(W * X(0.19), H * 0.31, 2, W * X(0.19), H * 0.31, W * 0.2);
+    gr.addColorStop(0, 'rgba(10,0,0,.95)'); gr.addColorStop(0.6, 'rgba(40,0,0,.6)'); gr.addColorStop(1, 'rgba(40,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(W * X(0.19), H * 0.31, W * 0.2, H * 0.075, s * 0.35, 0, 6.283); g.fill();
+    // the brow: one hard V scowl, lit on top
+    stroke([[X(0.03), 0.31], [X(0.17), 0.24], [X(0.4), 0.2]], 10, 'rgba(30,0,0,.85)');
+    stroke([[X(0.04), 0.295], [X(0.17), 0.225], [X(0.39), 0.185]], 3.5, 'rgba(255,120,90,.5)');
+    // frown lines over the nose
+    stroke([[X(0.03), 0.28], [X(0.06), 0.18], [X(0.05), 0.1]], 2.5, 'rgba(30,0,0,.7)');
+    // snarl folds from the nose round the mouth, and the cheek hollows
+    stroke([[X(0.08), 0.4], [X(0.2), 0.45], [X(0.33), 0.58], [X(0.33), 0.75], [X(0.22), 0.92]], 6, 'rgba(25,0,0,.8)');
+    stroke([[X(0.1), 0.385], [X(0.21), 0.43], [X(0.35), 0.56]], 2.5, 'rgba(255,110,80,.4)');
+    stroke([[X(0.38), 0.35], [X(0.4), 0.55], [X(0.38), 0.8]], 8, 'rgba(25,0,0,.55)');
+    stroke([[X(0.16), 0.36], [X(0.26), 0.37], [X(0.34), 0.34]], 2, 'rgba(30,0,0,.6)');   // bags under the eyes
+    // slit nostrils
+    g.fillStyle = '#0a0000'; g.beginPath(); g.ellipse(W * X(0.045), H * 0.405, W * 0.018, H * 0.008, s * 0.6, 0, 6.283); g.fill();
+  }
+  stroke([[0.5, 0.3], [0.5, 0.38]], 4, 'rgba(25,0,0,.6)');
+  // the mouth: black, with a red-hot throat
+  gr = g.createRadialGradient(W / 2, H * 0.64, 4, W / 2, H * 0.62, W * 0.34); gr.addColorStop(0, '#b01806'); gr.addColorStop(0.25, '#4a0400'); gr.addColorStop(0.6, '#140000'); gr.addColorStop(1, '#000');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(W / 2, H * 0.62, W * 0.31, H * 0.18, 0, 0, 6.283); g.fill();
+  g.strokeStyle = 'rgba(15,0,0,.95)'; g.lineWidth = 7; g.stroke();
+  demonTex = new THREE.CanvasTexture(cv); demonTex.colorSpace = THREE.SRGBColorSpace;
+  return demonTex;
+}
+function demonShieldModel() {
+  const g = new THREE.Group(), RX = 0.19, RY = 0.3, RZ = 0.07;
+  const geo = new THREE.SphereGeometry(1, 48, 32), P = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), wx = RX * (1 + 0.06 * -y);
+    P.setXYZ(i, x * wx, y * RY, z > 0 ? z * RZ : z * RZ * 0.35);
+    uv.setXY(i, 0.5 + x * 0.5, 0.5 + y * 0.5);
+  }
+  geo.computeVertexNormals();
+  g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: demonShieldTexture(), roughness: 0.5, metalness: 0.1 })));
+  const skin = new THREE.MeshStandardMaterial({ color: 0x9a120c, roughness: 0.5, metalness: 0.1 });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 10, 64), new THREE.MeshStandardMaterial({ color: 0x5a0806, roughness: 0.45, metalness: 0.3 }));
+  rim.scale.set(RX * 1.01, RY * 1.01, 1); g.add(rim);
+  const eyeY = RY * 0.38;
+  for (const s of [-1, 1]) {
+    // a raised brow ridge that slants down to the nose, so the eyes sit in shadow
+    const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.07, 4, 10), skin);
+    br.rotation.z = Math.PI / 2 + s * 0.42;   // inner end low: an angry V (Freddy) br.position.set(s * 0.042, eyeY + 0.028, RZ * 0.86); br.scale.z = 0.7; g.add(br);
+    // narrow slanted eyes: a hot yellow slit with a red rim of glow
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshStandardMaterial({ color: 0xff3a10, emissive: 0xff2000, emissiveIntensity: 0.8, roughness: 0.4 }));
+    glow.scale.set(0.034, 0.011, 0.008); glow.position.set(s * 0.04, eyeY, RZ * 0.8); glow.rotation.z = s * 0.38; g.add(glow);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshStandardMaterial({ color: 0xfff27a, emissive: 0xffd820, emissiveIntensity: 1.4, roughness: 0.2 }));
+    e.scale.set(0.026, 0.0065, 0.009); e.position.set(s * 0.04, eyeY, RZ * 0.83); e.rotation.z = s * 0.38; g.add(e);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    pu.scale.set(0.0025, 0.006, 0.004); pu.position.set(s * 0.036, eyeY - s * 0.0015, RZ * 0.9); g.add(pu);
+  }
+  // the mouth, sunk in, and two rows of long, uneven, yellowed fangs with big canines
+  const mouthY = -RY * 0.24, mw = RX * 0.62, mh = RY * 0.36;
+  const tooth = new THREE.MeshStandardMaterial({ color: 0xe0d6bc, roughness: 0.4, metalness: 0.05 });
+  let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const row = (top) => {
+    const n = top ? 8 : 9;
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.5) / n, a = Math.PI * (0.1 + 0.8 * f), x = Math.cos(a) * mw * 0.93;
+      const canine = top ? (i === 1 || i === n - 2) : (i === 1 || i === n - 2);
+      const len = canine ? 0.1 : (0.04 + 0.035 * Math.sin(f * Math.PI)) * (0.7 + rnd() * 0.5);
+      const y = mouthY + (top ? 1 : -1) * Math.sin(a) * mh * 0.85;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(canine ? 0.02 : 0.013 + 0.005 * rnd(), len, 7), tooth);
+      c.position.set(x, y - (top ? 1 : -1) * len / 2, RZ * 0.72);
+      c.rotation.z = (top ? Math.PI : 0) + (top ? -1 : 1) * Math.cos(a) * 0.4 + (rnd() - 0.5) * 0.25;
+      c.rotation.x = (top ? 1 : -1) * 0.25;
+      g.add(c);
+    }
+  };
+  row(true); row(false);
+  // a red glow deep in the throat
+  const throat = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0x901000, emissiveIntensity: 0.35 }));
+  throat.scale.set(0.035, 0.03, 0.004); throat.position.set(0, mouthY - 0.01, RZ * 0.6); g.add(throat);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return g;
+}
+// in the off hand: the socket's way round (its top is -Y while the arm hangs, its face +Z)
+function heldDemonShield() { const o = new THREE.Group(), m = demonShieldModel(); m.rotation.z = Math.PI; o.add(m); return o; }
 // v0.7.270 (Freddy, with a screenshot: "this shield is upside down"): the plain and the rare kite shields' models sit point-up in
 // the off-hand socket (their pictures are right). In the hand they're turned half round about their face, about their own middle.
 const SHIELD_FLIP = /^shield_(neutral|rare|legendary)$/;   // Freddy: the legendary one (demon shield) too
@@ -47325,6 +47429,7 @@ function dressGear(rig, g) {
   // v0.7.132: torches, lamps and candles are 3D in the hand, burning when lit
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
+  else if (sh && sh.id === DEMON_SHIELD) rig.attach('off_hand', heldDemonShield());   // v0.7.271
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
   if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
 }
