@@ -1,3 +1,13 @@
+## GCA V1 v1.0.81: a motorcycle and a dirt bike
+
+- New: a red motorcycle and an orange dirt bike, parked side by side on the pavement next to the safe house, nose to the street. Both are on the map (🏍).
+- Walk up and press E to ride. They use the same controls as the cars (gas, brake, steer, drift, boost, radio, gauges, fuel and damage), with "Get off the bike" to step off.
+- You can see yourself on them: you sit on the seat with your knees bent and your hands on the bars, and the bike leans into turns. The wheels turn as you ride, and a parked bike leans on its kickstand.
+- The motorcycle is quick off the line and nimble on the road. The dirt bike is slower on top but keeps its grip on grass, sand and dirt where a car would slide.
+- Bikes are lighter than cars: less health and they catch fire sooner. A wrecked or lost bike is back at its spot a little later, once you're away from it.
+
+Rollback revision: `d75affe`
+
 ## 2026-12-10 20:40 ET · Claude · Looting Legends v0.7.229: light orb, sneaking, new sounds, trousers fix
 
 - **Light spells:** a small glowing orb above your head shrinks as the light runs out. Practice Light reaches half as far.
