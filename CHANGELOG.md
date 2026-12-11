@@ -1,3 +1,11 @@
+## 2026-12-11 00:42 ET · Claude · Looting Legends v0.7.247: levitate, new meat and ham, fishing rod in the hand slot
+
+- **Levitate spell:** every class, level 12, 50 mana. Up or down one floor at a ledge, a short hover anywhere else.
+- **Meat and ham:** new models that stack into piles.
+- **Fishing rod:** goes in your hand slot when you use it or drag it there.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `a380d3c`
+
 ## 2026-12-10 23:53 ET · Claude · Looting Legends v0.7.242: chameleon rune, PvP paralyze, half-price building
 
 - **Chameleon rune:** copies dropped and backpack items, small map things and dead bodies; other players see it; hidden eyes; hitbox unchanged. Costs 2,100 gold, or druids make one for 600 mana.
