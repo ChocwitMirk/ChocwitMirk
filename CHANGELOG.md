@@ -1,3 +1,11 @@
+## 2026-12-11 05:53 ET · Claude · Looting Legends v0.7.263: new hairstyles, beards and hats
+
+- **Hair:** 15 new hairstyles, a moustache and the Stonebeard, plus crown and feather hats, in any hair colour.
+- **Body:** rounder booty in clothes.
+- **Caves:** glowing mushrooms, moss and plants made in the map editor light up caves in the game.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `a46da10`
+
 ## 2026-12-11 03:44 ET · Claude · Looting Legends v0.7.258: new backpacks and backpack items, early heals, chickens, Esc
 
 - **Backpacks:** all 30 match the pack worn on your back. The special ones follow their Tibia sprites: moving eyes on the demon, minotaur and dragon, springy ladybug antennae, a glowing expedition lantern, and a real camo texture.
