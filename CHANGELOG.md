@@ -1,3 +1,11 @@
+## 2026-12-11 13:32 ET · Claude · Looting Legends v0.7.266: real houses on imported maps, doors, quick teleport
+
+- **Imported Tibia maps:** real houses instead of plain boxes, doorways you can walk through, unlocked doors that open, working stairs and ladders. The mainland players see is unchanged.
+- **Developer window:** a Quick teleport list at the top of Lab tools.
+- **Hair:** three hairstyle fixes.
+- Tested headless. Not tested: by hand, a phone, two real players; open doors aren't shared between players.
+- Rollback revision: `8203d30`
+
 ## 2026-12-11 05:53 ET · Claude · Looting Legends v0.7.263: new hairstyles, beards and hats
 
 - **Hair:** 15 new hairstyles, a moustache and the Stonebeard, plus crown and feather hats, in any hair colour.
