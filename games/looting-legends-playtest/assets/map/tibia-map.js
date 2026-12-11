@@ -1,4 +1,4 @@
-/* The World Editor's Tibia layer (editor v0.71.0) and its item table, for maps made from Tibia. Loaded by sim/tibia-map.js. */
+/* The World Editor's Tibia layer (editor v0.72.0) and its item table, for maps made from Tibia. Loaded by sim/tibia-map.js. */
 window.__llTibiaLayer = function (CM, THREE) {
   const window = { CM, document: globalThis.document };
 /* src/world/tibia-layer.js */
@@ -127,6 +127,16 @@ window.__llTibiaLayer = function (CM, THREE) {
     if (!R) return null;
     const seed = 101 + v * 7919;
     const rm = (geo) => ({ geo, color: 'rm' });
+    // v0.72.0: island trees (the lighter build, two variants) and weathered stones, smooth-shaded with their own material
+    if (model && /^tt\d/.test(model[0])) { const id = +model[0].slice(2), tv = v % 2; return [{ geo: rmGeo('tt' + id + '_' + tv, () => CM.Biomes.tibiaTreeArrays(id, tv, true)), color: 'tt', u: model[1] }]; }
+    if (model && /^ts/.test(model[0])) {
+      const k = 'ts' + model[0].slice(2) + v;
+      if (!RM[k]) {
+        const pile = model[0] === 'tsp', s = 0.36 + (v % 2) * 0.06, g = CM.style.rockGeo('tibiaStone' + k, 80 + v * 7 + (pile ? 3 : 0), pile ? [s * 1.25, s * 0.55, s * 1.1] : [s * 1.15, s * 0.95, s], 2, 0.28, 0xa49d91, { moss: model[0] === 'tsm' }).clone();
+        g.computeBoundingBox(); const bb = g.boundingBox, h = bb.max.y - bb.min.y || 1; g.scale(1 / h, 1 / h, 1 / h); g.computeBoundingSphere(); RM[k] = g;
+      }
+      return [{ geo: RM[k], color: 'tt', u: model[1] * 2 * (model[0] === 'tsp' ? 0.45 : 0.8) }];
+    }
     if (model) {
       const [id, u] = model;
       const one = /^(table|counter|chair|bench|bed|wardrobe|barrel|chest|crate|sign|blackboard|torch|streetLamp|brazier|stairs|ladder|statue|well|altar|oven|anvil|softBlock|cot|strawMat|pulley|coffin|skull)$/.test(id);
@@ -735,6 +745,7 @@ window.__llTibiaLayer = function (CM, THREE) {
       const out = new Map(), seen = new Set();
       for (const sid of d.sid) {
         if (seen.has(sid)) continue; seen.add(sid);
+        if (CM.Biomes && CM.Biomes.treeLook && CM.Biomes.treeLook(sid) && /^nature\/(tree|pine|palm|dead_tree)$/.test(this.kindFor(sid))) continue;   // v0.72.0: drawn as an island tree
         const sa = shared && SH.modelAsset(sid);
         if (sa && CM.assets.has(sa)) { out.set(sid, { ids: [sa], size: { native: true } }); continue; }
         const prop = o.style === 'remastered' && CM.tibiaPropModels?.[sid];
@@ -792,6 +803,11 @@ window.__llTibiaLayer = function (CM, THREE) {
       const m = this.mats.get('rm'), flat = ll || CM.style.flat;
       if (m && m.flatShading !== flat) { m.flatShading = flat; m.roughness = ll ? 0.9 : 0.82; m.needsUpdate = true; }
       if (m && CM.WallTex && CM.WallTex.setEnabled) CM.WallTex.setEnabled(m, !ll);
+    }
+    /** v0.72.0: island trees and weathered stones: baked colours, smooth shading, leaves seen from both sides. */
+    _ttMat() {
+      if (!this.mats.has('tt')) { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); m.name = 'CM_Tibia_Trees'; this.mats.set('tt', m); }
+      return this.mats.get('tt');
     }
     _rmMat() {
       if (!this.mats.has('rm')) {
@@ -1015,6 +1031,7 @@ window.__llTibiaLayer = function (CM, THREE) {
         if (!map && kind === 'wall/roof' && (!opt.roofs || pitched)) continue;
         if (!map && kind === 'loose/item' && !opt.loose) continue;
         if (merged && merged.skip.has(i) && !map) continue;
+        if (!map && remastered && CM.Biomes && CM.Biomes.CANOPY && CM.Biomes.CANOPY.has(sid)) continue;   // v0.72.0: the great tree's trunk model has these leaves
         if (mountainSet && mountainSet.has(i)) continue;
         if (!this.showsFloor(d.z[i])) continue;
         const flags = kind.startsWith('wall/') ? (row ? (row[6] & ~12) : 0) | wallOrient(row) : row ? row[6] : 0;
@@ -1034,6 +1051,9 @@ window.__llTibiaLayer = function (CM, THREE) {
           v = Math.floor(U.hash2(d.tx[i] * 3 + 1, d.ty[i] * 5 + 2, 13) * RV) % RV;
           wood = kind.startsWith('wall/') && !!row && WOOD_RE.test(row[8]);
           model = rmModel(kind, row ? row[8] : '', row ? row[1] : 0, row);
+          const look = /^nature\/(tree|pine|palm|dead_tree)$/.test(kind) && CM.Biomes && CM.Biomes.treeLook ? CM.Biomes.treeLook(sid) : null;
+          if (look) model = ['tt' + look, 2];   // v0.72.0: the Looting Legends island's tree for this id (metres, at 1 m squares)
+          else if (kind === 'nature/boulder' && CM.style.rockGeo && row && /^(stone|stones|mossy stone|stone pile|rock|jagged stones)$/i.test(row[8] || '')) model = ['ts' + (/mossy/i.test(row[8]) ? 'm' : /pile|stones/i.test(row[8]) ? 'p' : ''), 1];   // v0.72.0: a weathered stone
           key += '|' + v + (wood ? 'w' : '') + (model ? '|' + model[0] + model[1] : '');
         }
         const arm = !asset && arms.has(i) ? arms.get(i) : null;
@@ -1056,11 +1076,11 @@ window.__llTibiaLayer = function (CM, THREE) {
         } else if (gr.arm !== null && gr.arm !== undefined) parts = wallArmParts(remastered, gr.kind, gr.arm, gr.v, gr.wood, gr.wmat, gr.feat);
         else parts = (remastered && remasterParts(gr.kind, gr.flags, gr.v, gr.wood, gr.model)) || standIn(gr.kind, gr.flags);
         for (const part of parts) {
-          const material = part.material || (part.color === 'rm' || part.color === 'rmItem' ? this._rmMat() : this._mat(part.color === 'item' ? 'item' : part.color, part.color === 'item'));
+          const material = part.material || (part.color === 'tt' ? this._ttMat() : part.color === 'rm' || part.color === 'rmItem' ? this._rmMat() : this._mat(part.color === 'item' ? 'item' : part.color, part.color === 'item'));
           const im = new THREE.InstancedMesh(part.geo, material, gr.list.length);
           im.name = 'Tibia_' + (gr.asset || gr.kind).replace(/[^\w]+/g, '_');
           im.castShadow = true; im.receiveShadow = true;
-          im.userData.tibia = { kind: gr.kind, asset: gr.asset, rm: part.color === 'rm' || part.color === 'rmItem' ? gr.v : null };
+          im.userData.tibia = { kind: gr.kind, asset: gr.asset, rm: part.color === 'rm' || part.color === 'rmItem' || part.color === 'tt' ? gr.v : null };
           im.userData.indices = gr.list;
           if (gr.fit && part.local) im.userData.partLocal = part.local;
           im.raycast = () => {}; // not picked by normal hover/placement raycasts (thousands of instances)
@@ -1117,6 +1137,8 @@ window.__llTibiaLayer = function (CM, THREE) {
             if (part.color === 'rmItem') {
               col.setHex(row ? row[1] : 0x888888); const l = Math.max(col.r, col.g, col.b) || 1; col.multiplyScalar(Math.min(1.6, 0.55 / l + 0.6));
               im.setColorAt(k, col);
+            } else if (part.color === 'tt') {
+              col.setRGB(1, 1, 1).multiplyScalar(0.9 + U.hash2(d.tx[i], d.ty[i], 991) * 0.2); im.setColorAt(k, col);
             } else if (part.color === 'rm') {
               const hv = U.hash2(d.tx[i], d.ty[i], 991);
               if (gr.kind.startsWith('wall/') && row) { col.setHex(row[1]); const l = (col.r + col.g + col.b) / 3 || 1; col.setRGB(0.75 + 0.25 * col.r / l, 0.75 + 0.25 * col.g / l, 0.75 + 0.25 * col.b / l); }
