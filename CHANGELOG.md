@@ -1,3 +1,13 @@
+## GCA V1 v1.0.79: smoother, weightier plane flight
+
+- The stick now sets how fast the nose and wings move, and those rates build up and settle smoothly. A keyboard tap nudges the plane instead of snapping it, and the controls bite harder the faster you fly.
+- The plane now flies along its flight path, which follows the nose with a short lag. Pulling up first raises the nose, then the plane starts to climb. The Dart (the jet) mushes a little more than the Skylark. Climbing still costs speed and diving builds it.
+- Turns are banked turns. Full bank turns about twice as fast as before, and pulling back while banked tightens the turn instead of only lifting the nose. Let go of the stick and the wings roll level and the nose settles into level flight.
+- Stalls are clearer and easier to recover from. Below stall speed the nose drops and the plane falls away into a dive that brings the speed back, instead of hanging slowly in the air.
+- Landings are a little more forgiving: a bit more slack on sink rate and bank at touchdown, and firmer wheel brakes so the Dart can stop on the runway.
+
+Rollback revision: `c23c140`
+
 ## 2026-12-10 19:41 ET · Claude · Looting Legends v0.7.222: reset buttons in the dev menu
 
 - **Dev menu:** "Reset level and all skills" for the character you're playing, and "Reset every character too". Press twice to confirm. Items, gold, quests and add-ons stay.
