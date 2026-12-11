@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.234 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.242 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1277,7 +1277,7 @@ const RUNES = [
   // a missile that leaves its target burning: 10 damage every 2 s until the total is spent (PROVISIONAL total)
   { id: 'soulfire', name: 'Soulfire', item: 2308, kind: 'missile', element: 'fire', maglv: 7, charges: 3, burn: true, formula: (lv, ml) => [0, 0], burnTotal: (lv, ml) => Math.round((lv + ml * 3) * 0.6 + 30) },
   // control and utility
-  { id: 'paralyze', name: 'Paralyze', item: 2278, kind: 'paralyze', maglv: 18, charges: 1, duration: 10, slow: 0.25 },
+  { id: 'paralyze', name: 'Paralyze', item: 2278, kind: 'paralyze', maglv: 18, charges: 1, duration: 10, slow: 0.25, pvpSecs: 20, pvpSpeed: 0.1 },   // v0.7.240: on players, the server's numbers (20 s, 90% slower)
   { id: 'convince', name: 'Convince Creature', item: 2290, kind: 'convince', maglv: 5, charges: 1 },
   { id: 'animatedead', name: 'Animate Dead', item: 2316, kind: 'animate', maglv: 4, charges: 1 },
   { id: 'destroyfield', name: 'Destroy Field', item: 2261, kind: 'destroyfield', maglv: 3, charges: 3 },
@@ -1318,7 +1318,7 @@ const RUNE_REF = {
   firefield: {"tile": "Red_04", "spellid": 25, "lvl": 15, "script": "data/spells/scripts/attack/fire field.lua", "xmlName": "Fire Field"},
   ih: {"tile": "Gold_02", "spellid": 4, "lvl": 15, "script": "data/spells/scripts/healing/intense healing rune.lua", "xmlName": "Intense Healing Rune", "shop": {"price": 95, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
   uh: {"tile": "Gold_06", "spellid": 5, "lvl": 24, "script": "data/spells/scripts/healing/ultimate healing rune.lua", "xmlName": "Ultimate Healing Rune", "shop": {"price": 175, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 27, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 210, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 27, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 2100, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
   energyfield: {"tile": "Cyan_06", "spellid": 27, "lvl": 18, "script": "data/spells/scripts/attack/energy field.lua", "xmlName": "Energy Field"},
   energywall: {"tile": "Cyan_07", "spellid": 33, "lvl": 41, "script": "data/spells/scripts/attack/energy wall.lua", "xmlName": "Energy Wall"},
   poisonfield: {"tile": "Green_06", "spellid": 26, "lvl": 14, "script": "data/spells/scripts/attack/poison field.lua", "xmlName": "Poison Field"},
@@ -8776,7 +8776,7 @@ class Sfx {
   // v0.7.228 (Freddy): a creature hits you. One clip, but never the same twice running: each hit gets its own pitch (well away from
   // the last one's), brightness, loudness and weight; hard hits (power 0..1) are deeper and louder, with a low thump under them.
   // pan: which side it comes from; soft: mostly blocked.
-  playHurt(power = 0.3, pan = 0, soft = false) {
+  playHurt(power = 0.3, pan = 0, soft = false, small = false) {
     const b = this.buf.creature_hit, C = this.ctx;
     if (!C || this.volume <= 0 || !b) return;
     const now = C.currentTime;
@@ -8785,17 +8785,20 @@ class Sfx {
     let r;
     do r = 0.8 + Math.random() * 0.42; while (Math.abs(r - (this.hurtRate || 0)) < 0.09);
     this.hurtRate = r;
-    const p = Math.max(0, Math.min(1, power)), rate = r * (1.04 - 0.16 * p), vol = (0.5 + 0.22 * p) * (0.85 + Math.random() * 0.25) * (soft ? 0.5 : 1);
+    const p = Math.max(0, Math.min(1, power)), rate = r * (1.04 - 0.16 * p), vol = (0.5 + 0.22 * p) * (0.85 + Math.random() * 0.25) * (soft ? 0.5 : 1) * (small ? 0.16 : 1);
+    // small (v0.7.236, Freddy: "the hits from the rats should only be the second part of the block noise and ... very quiet"): the
+    // clip is two knocks, at 0.12 and 0.205 seconds; a rat's bite is only the second one
+    const from = small ? 0.203 : 0.115;   // the clip starts with an eighth of a second of silence
     const hit = (rt, v, cut, at) => {
       const src = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain();
-      src.buffer = b; src.playbackRate.value = rt; f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = v;
+      src.buffer = b; src.playbackRate.value = rt; f.type = 'lowpass'; f.frequency.value = cut; if (small) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + 0.003); } else g.gain.value = v;
       src.connect(f); f.connect(g);
       let node = g;
       if (C.createStereoPanner) { const s = C.createStereoPanner(); s.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(s); node = s; }
-      node.connect(this.master); src.start(at, 0.115);   // the clip starts with an eighth of a second of silence
+      node.connect(this.master); src.start(at, from);
     };
     hit(rate, vol, 2600 + Math.random() * 9000, now);
-    if (p > 0.45 || Math.random() < 0.3) hit(rate * 0.62, vol * (0.35 + 0.3 * p), 900, now + 0.008 + Math.random() * 0.014);
+    if (!small && (p > 0.45 || Math.random() < 0.3)) hit(rate * 0.62, vol * (0.35 + 0.3 * p), 900, now + 0.008 + Math.random() * 0.014);
   }
   playHealing(tier) {
     const profile = HEALING_AUDIO[tier];
@@ -10768,7 +10771,7 @@ class CharacterView {
     const r = this.rollW * rest, afterRoll = rest - r;
     const a = this.air * afterRoll, ground = afterRoll - a;
     const l = clamp(landW, 0, 1) * ground, loco = ground - l;
-    // low health: the stumbling walk takes over moving, and partly takes over standing
+    // stunned (v0.7.239; it was low health): the stumbling walk takes over moving, and partly takes over standing
     const hg = this.actions.hurt ? clamp(s.lowHp || 0, 0, 1) : 0;
     this.hurtW = ease(this.hurtW, hg, 3, dt);
     const hw = this.hurtW, mv = wW + wR + wS;
@@ -12949,7 +12952,7 @@ const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js
 const ROOM_PREFIX = 'looting-legends-test-';
 const STATE_HZ = 15, CREATURE_HZ = 10;
 const INTERP_DELAY = 0.1;                 // remote players are drawn this many seconds behind (smooth)
-const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'pkill', 'pxp']);
+const SOCIAL = new Set(['party', 'ping', 'emote', 'phit', 'ppara', 'pkill', 'pxp']);
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function loadPeerJs() {
@@ -13190,9 +13193,14 @@ class Net {
         try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); }
         break;
       }
-      case 'phit': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
+      case 'phit': case 'ppara': case 'pkill': case 'pxp': try { this.ctx.onSocial && this.ctx.onSocial(m); } catch (e) { console.warn('net social', e); } break;
       case 'pack': if (this.isHost) this._relay(from, m); try { this.ctx.onPack && this.ctx.onPack(m); } catch (e) { console.warn('net pack', e); } break;   // v0.7.156
       // v0.7.179: a player blocked a blow: sparks off their shield or blade, for everyone in that area
+      case 'dis': {   // v0.7.241: a player's chameleon disguise
+        if (this.isHost) { m.id = from; this._relay(from, m); }
+        const rp = this.remotes.get(m.id); if (rp && this.ctx.onDisguise) { try { this.ctx.onDisguise(rp, m.d, +m.l || 0); } catch (e) { console.warn('net disguise', e); } }
+        break;
+      }
       case 'blk': {
         if (this.isHost) { m.id = from; this._relay(from, m); }
         const rp = this.remotes.get(m.id);
@@ -13304,6 +13312,7 @@ class Net {
       if (rp.bubble && now > rp.bubbleUntil) { rp.view.root.remove(rp.bubble); rp.bubble = null; }
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
       // v0.7.179: their guard (older games send no [14]: never raised)
+      if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now);   // v0.7.241
       if (!rp.guard) rp.guard = new Guard(v);
       try { rp.guard.update(dt, rp.dead ? '' : st[14] === 1 ? 'shield' : st[14] === 2 ? 'weapon' : ''); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net guard', e); } }
     }
@@ -16359,7 +16368,7 @@ const COLOR_PARTS = ['head', 'body', 'pants', 'shoes', 'cape'];   // v0.7.217 (o
 // piece, measured from its texture. p: sample colours [hue x sat (cos), (sin), brightness x 0.9, which of the piece's colours 1-3 it
 // belongs to (0 = never changes)]; s: each colour's own [saturation, brightness, '#rrggbb']. A spot belongs to the nearest sample
 // (the Alt Druid's noisy texture: worked out for each point of the model, so it doesn't speckle).
-const FAMS = {"knight":{"head":{p:[[0.736,0.454,0.829,3],[0.768,0.358,0.44,3],[0.307,0.251,0.833,3],[-0.725,-0.598,0.556,1],[0.124,-0.039,0.233,2],[0.003,-0.047,0.091,2],[0.08,-0.009,0.486,2]],s:[[0.942,0.643,"#093fa4"],[0.098,0.275,"#463d42"],[0.861,0.929,"#ed8c1d"]]},"cape":{p:[[0.052,0.001,0.547,3],[0.057,-0.154,0.21,3],[-0.427,-0.618,0.214,1],[-0.629,-0.64,0.32,1],[-0.708,-0.606,0.528,1],[0.72,0.524,0.814,2],[0.786,0.358,0.47,2]],s:[[0.907,0.38,"#092061"],[0.924,0.792,"#ca6c0e"],[0.091,0.394,"#635859"]]},"body":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.853,0.318,"#0a1e51"],[0.771,0.667,"#aa7125"],[0.146,0.337,"#56474c"]]},"pants":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.917,0.431,"#09296e"],[0.841,0.757,"#c17f1a"],[0.163,0.353,"#594d52"]]},"shoes":{p:[[0.117,-0.016,0.45,1],[0.186,-0.071,0.223,1],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,3],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.181,0.267,"#44383e"],[0.629,0.816,"#d09147"],[0.805,0.49,"#7d4718"]]}},"knight:evil":{"head":{p:[[0.359,-0.252,0.124,2],[0.477,-0.268,0.133,2],[0.264,-0.131,0.281,2],[0.169,-0.066,0.556,2],[0.845,-0.145,0.321,1],[0.681,-0.083,0.527,1],[0.914,-0.047,0.622,1]],s:[[0.87,0.361,"#5c0c19"],[0.455,0.165,"#2a1621"]]},"cape":{p:[[0.956,-0.019,0.649,1],[0.807,-0.074,0.203,1],[0.924,-0.062,0.407,1],[0.078,-0.023,0.168,2],[0.448,0.009,0.118,2],[0.28,0.066,0.37,2],[0.176,0.063,0.685,2]],s:[[0.929,0.451,"#73080d"],[0.278,0.208,"#352e30"]]},"body":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.963,0.863,"#dc090a"],[0.433,0.153,"#271520"]]},"pants":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.937,0.522,"#85090c"],[0.5,0.129,"#210f18"]]},"shoes":{p:[[0.202,-0.131,0.252,1],[0.147,-0.119,0.079,1],[0.29,-0.219,0.128,1],[0.545,-0.221,0.167,1],[0.12,-0.067,0.493,1],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.371,0.149,"#261821"]]}},"paladin":{"head":{p:[[-0.3,0.392,0.27,1],[-0.317,0.398,0.228,1],[-0.306,0.396,0.172,1],[-0.107,0.351,0.25,1],[0.061,0.041,0.194,2],[0.116,0.193,0.233,2],[-0.063,-0.056,0.216,2]],s:[[0.5,0.298,"#264c2b"],[0.09,0.251,"#3b3c3e"]]},"cape":{p:[[0.087,0.349,0.242,1],[-0.104,0.434,0.255,1],[-0.301,0.393,0.27,1],[-0.073,-0.063,0.205,2],[0.026,0.043,0.215,2],[0.158,0.132,0.261,2],[0.387,0.188,0.34,3]],s:[[0.493,0.298,"#274c2b"],[0.104,0.239,"#393a38"],[0.46,0.392,"#644936"]]},"body":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,3],[0.208,0.107,0.309,2]],s:[[0.493,0.294,"#264b2a"],[0.1,0.251,"#3c3d3c"],[0.053,0.659,"#a0a4a8"]]},"pants":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,2],[0.208,0.107,0.309,2]],s:[[0.493,0.306,"#284e2c"],[0.333,0.086,"#15150b"]]},"shoes":{p:[[-0.027,-0.017,0.183,1],[-0.075,-0.067,0.201,1],[0.045,0.076,0.066,1],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,1],[0.208,0.107,0.309,1]],s:[[0.104,0.18,"#2a2b2e"]]}},"paladin:evil":{"head":{p:[[0.95,-0.022,0.658,1],[0.188,0.015,0.539,1],[0.892,-0.077,0.299,2],[0.059,0.002,0.052,2],[0.759,-0.051,0.136,2],[0.29,0.002,0.085,2],[0.509,0.003,0.119,2]],s:[[0.953,0.722,"#b8090c"],[0.724,0.114,"#1d0809"]]},"cape":{p:[[0.933,-0.153,0.617,1],[0.887,-0.17,0.317,1],[0.729,-0.151,0.191,1],[0.326,-0.137,0.167,2],[0.138,-0.069,0.085,2],[0.529,0.143,0.239,2],[0.285,0.02,0.487,2]],s:[[0.907,0.357,"#5b0918"],[0.417,0.165,"#2a191c"]]},"body":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.663,"#a90923"],[0.619,0.129,"#210a16"]]},"pants":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.647,"#a5091d"],[0.625,0.106,"#1b0a11"]]},"shoes":{p:[[0.325,0.01,0.204,1],[0.179,-0.061,0.082,1],[0.383,-0.154,0.098,1],[0.531,0.08,0.212,1],[0.197,0.014,0.396,1],[0.553,-0.319,0.121,1],[0.919,-0.136,0.563,1]],s:[[0.321,0.243,"#3e2928"]]}},"sorcerer":{"head":{p:[[0.758,0.552,0.865,2],[0.731,0.632,0.888,2],[0.681,0.255,0.552,2],[0.419,-0.818,0.342,1],[0.503,-0.693,0.259,1],[0.346,-0.801,0.249,1],[0.734,-0.281,0.294,1]],s:[[0.882,0.298,"#46094b"],[0.961,0.988,"#fca40a"]]},"cape":{p:[[0.744,0.24,0.65,2],[0.665,0.394,0.845,2],[0.398,-0.803,0.307,1],[0.523,-0.785,0.6,1],[0.65,-0.534,0.344,1],[0.42,-0.074,0.598,3],[0.671,-0.043,0.443,3]],s:[[0.901,0.325,"#4f0952"],[0.785,0.82,"#d1602d"],[0.612,0.592,"#973c40"]]},"body":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.885,0.271,"#3e0844"],[0.708,0.969,"#f78946"],[0.86,0.357,"#5b1914"]]},"pants":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.889,0.271,"#3f0844"],[0.722,0.961,"#f58441"],[0.829,0.388,"#631733"]]},"shoes":{p:[[0.864,0.278,0.347,1],[0.846,0.202,0.248,1],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,1],[0.702,-0.454,0.341,1],[0.659,0.274,0.836,1]],s:[[0.89,0.31,"#4f1b09"]]}},"sorcerer:evil":{"head":{p:[[0.159,-0.161,0.089,2],[0.072,-0.275,0.097,2],[0.029,-0.072,0.065,2],[0.105,-0.0,0.632,2],[0.129,-0.072,0.326,2],[0.96,-0.003,0.703,1],[0.856,-0.046,0.246,1]],s:[[0.961,0.78,"#c70909"],[0.417,0.078,"#130c13"]]},"cape":{p:[[0.937,-0.128,0.504,1],[0.913,-0.141,0.349,1],[0.951,-0.082,0.836,1],[0.656,-0.187,0.121,2],[0.069,-0.048,0.061,2],[0.219,-0.138,0.079,2],[0.688,0.218,0.271,2]],s:[[0.946,0.553,"#8d0819"],[0.696,0.11,"#1c080f"]]},"body":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,3],[0.578,0.271,0.564,3],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.95,0.69,"#b00920"],[0.65,0.106,"#1b0913"],[0.726,0.31,"#4f2715"]]},"pants":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.96,0.82,"#d1081d"],[0.69,0.118,"#1e0915"]]},"shoes":{p:[[0.468,-0.337,0.17,1],[0.693,-0.335,0.164,1],[0.244,-0.165,0.084,1],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.579,0.224,"#39182d"]]}},"druid":{"head":{p:[[0.844,0.207,0.236,1],[0.944,0.163,0.208,1],[0.855,0.319,0.491,1],[0.88,0.271,0.395,1],[0.452,0.173,0.815,2],[0.735,0.299,0.567,3],[0.654,0.276,0.677,3]],s:[[0.911,0.435,"#6f2608"],[0.489,0.922,"#eba277"],[0.769,0.678,"#ad5927"]]},"body":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.912,0.424,"#6c2b0a"],[0.426,0.957,"#f4b98c"],[0.875,0.275,"#461809"]]},"pants":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.905,0.494,"#7e390c"],[0.436,0.933,"#eeb386"],[0.847,0.212,"#361208"]]},"shoes":{p:[[0.791,0.14,0.181,1],[0.842,0.223,0.208,1],[0.376,0.179,0.871,1],[0.477,0.225,0.732,1],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.868,0.259,"#421708"]]}},"druid:evil":{"head":{p:[[0.287,-0.06,0.155,1],[0.375,-0.145,0.144,1],[0.385,-0.071,0.148,1],[0.387,0.177,0.647,3],[0.449,0.05,0.231,2],[0.538,0.116,0.297,2],[0.947,0.003,0.635,2]],s:[[0.381,0.165,"#2a1a1d"],[0.538,0.31,"#4f2b25"],[0.439,0.706,"#b48464"]]},"cape":{p:[[0.416,0.198,0.68,1],[0.319,-0.118,0.128,2],[0.206,-0.026,0.091,2],[0.798,-0.038,0.237,1],[0.893,-0.044,0.378,1],[0.599,0.114,0.218,1],[0.508,-0.021,0.134,1]],s:[[0.595,0.212,"#361414"],[0.385,0.133,"#221519"]]},"body":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.756,0.251,"#401710"],[0.764,0.463,"#762f1b"],[0.6,0.106,"#1b0a0b"]]},"pants":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.763,0.235,"#3c150e"],[0.814,0.431,"#6e2f14"],[0.667,0.106,"#1b0909"]]},"shoes":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,1],[0.758,0.238,0.396,1],[0.137,-0.004,0.067,1],[0.534,-0.015,0.135,1],[0.343,-0.024,0.09,1]],s:[[0.72,0.227,"#3a1410"]]}},"hat":{"head":{p:[[-0.001,-0.0,0.066,2],[-0.112,-0.102,0.088,2],[0.661,0.327,0.202,3],[0.296,0.235,0.808,3],[0.66,0.48,0.576,3],[0.619,0.488,0.828,3],[0.951,-0.016,0.779,1]],s:[[0.956,0.89,"#e30a0e"],[0.261,0.09,"#111317"],[0.793,0.902,"#e6a22e"]]}},"hat2":{"head":{p:[[-0.115,-0.691,0.706,1],[0.193,-0.14,0.148,3],[0.594,-0.402,0.798,2],[0.573,0.519,0.797,3],[0.573,0.519,0.772,3],[0.573,0.519,0.74,3],[0.573,0.519,0.703,3],[0.573,0.519,0.666,3],[0.573,0.52,0.607,3],[0.573,0.521,0.157,3]],s:[[0.7,0.784,"#6c3cc8"],[0.717,0.886,"#e2409c"],[0.238,0.165,"#2a2026"]]}},"hat:jesterhat":{"head":{p:[[-0.114,-0.691,0.706,1],[0.593,-0.402,0.797,2],[0.61,0.529,0.702,3],[0.196,-0.142,0.149,0]],s:[[0.7,0.784,"#6c3bc7"],[0.717,0.886,"#e1409c"],[0.808,0.78,"#c69326"]]}}};
+const FAMS = {"knight":{"head":{p:[[0.736,0.454,0.829,3],[0.768,0.358,0.44,3],[0.307,0.251,0.833,3],[-0.725,-0.598,0.556,1],[0.124,-0.039,0.233,2],[0.003,-0.047,0.091,2],[0.08,-0.009,0.486,2]],s:[[0.942,0.643,"#093fa4"],[0.098,0.275,"#463d42"],[0.861,0.929,"#ed8c1d"]]},"cape":{p:[[0.052,0.001,0.547,3],[0.057,-0.154,0.21,3],[-0.427,-0.618,0.214,1],[-0.629,-0.64,0.32,1],[-0.708,-0.606,0.528,1],[0.72,0.524,0.814,2],[0.786,0.358,0.47,2]],s:[[0.907,0.38,"#092061"],[0.924,0.792,"#ca6c0e"],[0.091,0.394,"#635859"]]},"body":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.853,0.318,"#0a1e51"],[0.771,0.667,"#aa7125"],[0.146,0.337,"#56474c"]]},"pants":{p:[[0.117,-0.016,0.45,3],[0.186,-0.071,0.223,3],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,2],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.917,0.431,"#09296e"],[0.841,0.757,"#c17f1a"],[0.163,0.353,"#594d52"]]},"shoes":{p:[[0.117,-0.016,0.45,1],[0.186,-0.071,0.223,1],[-0.393,-0.618,0.187,1],[-0.681,-0.602,0.386,1],[0.719,0.336,0.408,3],[0.375,0.206,0.664,2],[0.68,0.493,0.796,2]],s:[[0.181,0.267,"#44383e"],[0.629,0.816,"#d09147"],[0.805,0.49,"#7d4718"]]}},"knight:evil":{"head":{p:[[0.359,-0.252,0.124,2],[0.477,-0.268,0.133,2],[0.264,-0.131,0.281,2],[0.169,-0.066,0.556,2],[0.845,-0.145,0.321,1],[0.681,-0.083,0.527,1],[0.914,-0.047,0.622,1]],s:[[0.87,0.361,"#5c0c19"],[0.455,0.165,"#2a1621"]]},"cape":{p:[[0.956,-0.019,0.649,1],[0.807,-0.074,0.203,1],[0.924,-0.062,0.407,1],[0.078,-0.023,0.168,2],[0.448,0.009,0.118,2],[0.28,0.066,0.37,2],[0.176,0.063,0.685,2]],s:[[0.929,0.451,"#73080d"],[0.278,0.208,"#352e30"]]},"body":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.963,0.863,"#dc090a"],[0.433,0.153,"#271520"]]},"pants":{p:[[0.202,-0.131,0.252,2],[0.147,-0.119,0.079,2],[0.29,-0.219,0.128,2],[0.545,-0.221,0.167,2],[0.12,-0.067,0.493,2],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.937,0.522,"#85090c"],[0.5,0.129,"#210f18"]]},"shoes":{p:[[0.202,-0.131,0.252,1],[0.147,-0.119,0.079,1],[0.29,-0.219,0.128,1],[0.545,-0.221,0.167,1],[0.12,-0.067,0.493,1],[0.952,-0.012,0.621,1],[0.894,-0.05,0.363,1]],s:[[0.371,0.149,"#261821"]]}},"paladin":{"head":{p:[[-0.3,0.392,0.27,1],[-0.317,0.398,0.228,1],[-0.306,0.396,0.172,1],[-0.107,0.351,0.25,1],[0.061,0.041,0.194,2],[0.116,0.193,0.233,2],[-0.063,-0.056,0.216,2]],s:[[0.5,0.298,"#264c2b"],[0.09,0.251,"#3b3c3e"]]},"cape":{p:[[0.087,0.349,0.242,1],[-0.104,0.434,0.255,1],[-0.301,0.393,0.27,1],[-0.073,-0.063,0.205,2],[0.026,0.043,0.215,2],[0.158,0.132,0.261,2],[0.387,0.188,0.34,3]],s:[[0.493,0.298,"#274c2b"],[0.104,0.239,"#393a38"],[0.46,0.392,"#644936"]]},"body":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,3],[0.208,0.107,0.309,2]],s:[[0.493,0.294,"#264b2a"],[0.1,0.251,"#3c3d3c"],[0.053,0.659,"#a0a4a8"]]},"pants":{p:[[-0.027,-0.017,0.183,2],[-0.075,-0.067,0.201,2],[0.045,0.076,0.066,2],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,2],[0.208,0.107,0.309,2]],s:[[0.493,0.306,"#284e2c"],[0.333,0.086,"#15150b"]]},"shoes":{p:[[-0.027,-0.017,0.183,1],[-0.075,-0.067,0.201,1],[0.045,0.076,0.066,1],[-0.086,0.39,0.229,1],[-0.298,0.394,0.271,1],[-0.029,-0.016,0.578,1],[0.208,0.107,0.309,1]],s:[[0.104,0.18,"#2a2b2e"]]}},"paladin:evil":{"head":{p:[[0.95,-0.022,0.658,1],[0.188,0.015,0.539,1],[0.892,-0.077,0.299,2],[0.059,0.002,0.052,2],[0.759,-0.051,0.136,2],[0.29,0.002,0.085,2],[0.509,0.003,0.119,2]],s:[[0.953,0.722,"#b8090c"],[0.724,0.114,"#1d0809"]]},"cape":{p:[[0.933,-0.153,0.617,1],[0.887,-0.17,0.317,1],[0.729,-0.151,0.191,1],[0.326,-0.137,0.167,2],[0.138,-0.069,0.085,2],[0.529,0.143,0.239,2],[0.285,0.02,0.487,2]],s:[[0.907,0.357,"#5b0918"],[0.417,0.165,"#2a191c"]]},"body":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.663,"#a90923"],[0.619,0.129,"#210a16"]]},"pants":{p:[[0.325,0.01,0.204,2],[0.179,-0.061,0.082,2],[0.383,-0.154,0.098,2],[0.531,0.08,0.212,2],[0.197,0.014,0.396,2],[0.553,-0.319,0.121,2],[0.919,-0.136,0.563,1]],s:[[0.944,0.647,"#a5091d"],[0.625,0.106,"#1b0a11"]]},"shoes":{p:[[0.325,0.01,0.204,1],[0.179,-0.061,0.082,1],[0.383,-0.154,0.098,1],[0.531,0.08,0.212,1],[0.197,0.014,0.396,1],[0.553,-0.319,0.121,1],[0.919,-0.136,0.563,1]],s:[[0.321,0.243,"#3e2928"]]}},"sorcerer":{"head":{p:[[0.758,0.552,0.865,2],[0.731,0.632,0.888,2],[0.681,0.255,0.552,2],[0.419,-0.818,0.342,1],[0.503,-0.693,0.259,1],[0.346,-0.801,0.249,1],[0.734,-0.281,0.294,1]],s:[[0.882,0.298,"#46094b"],[0.961,0.988,"#fca40a"]]},"cape":{p:[[0.744,0.24,0.65,2],[0.665,0.394,0.845,2],[0.398,-0.803,0.307,1],[0.523,-0.785,0.6,1],[0.65,-0.534,0.344,1],[0.42,-0.074,0.598,3],[0.671,-0.043,0.443,3]],s:[[0.901,0.325,"#4f0952"],[0.785,0.82,"#d1602d"],[0.612,0.592,"#973c40"]]},"body":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.885,0.271,"#3e0844"],[0.708,0.969,"#f78946"],[0.86,0.357,"#5b1914"]]},"pants":{p:[[0.864,0.278,0.347,3],[0.846,0.202,0.248,3],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,3],[0.702,-0.454,0.341,3],[0.659,0.274,0.836,2]],s:[[0.889,0.271,"#3f0844"],[0.722,0.961,"#f58441"],[0.829,0.388,"#631733"]]},"shoes":{p:[[0.864,0.278,0.347,1],[0.846,0.202,0.248,1],[0.313,-0.777,0.197,1],[0.412,-0.803,0.303,1],[0.618,-0.082,0.444,1],[0.702,-0.454,0.341,1],[0.659,0.274,0.836,1]],s:[[0.89,0.31,"#4f1b09"]]}},"sorcerer:evil":{"head":{p:[[0.159,-0.161,0.089,2],[0.072,-0.275,0.097,2],[0.029,-0.072,0.065,2],[0.105,-0.0,0.632,2],[0.129,-0.072,0.326,2],[0.96,-0.003,0.703,1],[0.856,-0.046,0.246,1]],s:[[0.961,0.78,"#c70909"],[0.417,0.078,"#130c13"]]},"cape":{p:[[0.937,-0.128,0.504,1],[0.913,-0.141,0.349,1],[0.951,-0.082,0.836,1],[0.656,-0.187,0.121,2],[0.069,-0.048,0.061,2],[0.219,-0.138,0.079,2],[0.688,0.218,0.271,2]],s:[[0.946,0.553,"#8d0819"],[0.696,0.11,"#1c080f"]]},"body":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,3],[0.578,0.271,0.564,3],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.95,0.69,"#b00920"],[0.65,0.106,"#1b0913"],[0.726,0.31,"#4f2715"]]},"pants":{p:[[0.468,-0.337,0.17,2],[0.693,-0.335,0.164,2],[0.244,-0.165,0.084,2],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.96,0.82,"#d1081d"],[0.69,0.118,"#1e0915"]]},"shoes":{p:[[0.468,-0.337,0.17,1],[0.693,-0.335,0.164,1],[0.244,-0.165,0.084,1],[0.693,0.224,0.262,1],[0.578,0.271,0.564,1],[0.951,-0.114,0.755,1],[0.912,-0.16,0.405,1]],s:[[0.579,0.224,"#39182d"]]}},"druid":{"head":{p:[[0.881,0.274,0.406,1],[0.867,0.238,0.282,1],[0.852,0.321,0.514,1],[0.83,0.184,0.204,1],[0.43,0.202,0.835,2],[0.549,0.23,0.693,2],[0.508,-0.039,0.79,2]],s:[[0.913,0.431,"#6e2608"],[0.494,0.91,"#e89e75"],[0.787,0.651,"#a65423"]]},"body":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.912,0.424,"#6c2b0a"],[0.426,0.957,"#f4b98c"],[0.875,0.275,"#461809"]]},"pants":{p:[[0.791,0.14,0.181,3],[0.842,0.223,0.208,3],[0.376,0.179,0.871,2],[0.477,0.225,0.732,2],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.905,0.494,"#7e390c"],[0.436,0.933,"#eeb386"],[0.847,0.212,"#361208"]]},"shoes":{p:[[0.791,0.14,0.181,1],[0.842,0.223,0.208,1],[0.376,0.179,0.871,1],[0.477,0.225,0.732,1],[0.512,0.735,0.391,1],[0.793,0.348,0.486,1],[0.858,0.309,0.379,1]],s:[[0.868,0.259,"#421708"]]}},"druid:evil":{"head":{p:[[0.287,-0.06,0.155,1],[0.375,-0.145,0.144,1],[0.385,-0.071,0.148,1],[0.387,0.177,0.647,3],[0.449,0.05,0.231,2],[0.538,0.116,0.297,2],[0.947,0.003,0.635,2]],s:[[0.381,0.165,"#2a1a1d"],[0.538,0.31,"#4f2b25"],[0.439,0.706,"#b48464"]]},"cape":{p:[[0.416,0.198,0.68,1],[0.319,-0.118,0.128,2],[0.206,-0.026,0.091,2],[0.798,-0.038,0.237,1],[0.893,-0.044,0.378,1],[0.599,0.114,0.218,1],[0.508,-0.021,0.134,1]],s:[[0.595,0.212,"#361414"],[0.385,0.133,"#221519"]]},"body":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.756,0.251,"#401710"],[0.764,0.463,"#762f1b"],[0.6,0.106,"#1b0a0b"]]},"pants":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,2],[0.758,0.238,0.396,2],[0.137,-0.004,0.067,3],[0.534,-0.015,0.135,3],[0.343,-0.024,0.09,3]],s:[[0.763,0.235,"#3c150e"],[0.814,0.431,"#6e2f14"],[0.667,0.106,"#1b0909"]]},"shoes":{p:[[0.715,0.066,0.194,1],[0.786,0.162,0.25,1],[0.884,-0.037,0.547,1],[0.758,0.238,0.396,1],[0.137,-0.004,0.067,1],[0.534,-0.015,0.135,1],[0.343,-0.024,0.09,1]],s:[[0.72,0.227,"#3a1410"]]}},"hat":{"head":{p:[[-0.001,-0.0,0.066,2],[-0.112,-0.102,0.088,2],[0.661,0.327,0.202,3],[0.296,0.235,0.808,3],[0.66,0.48,0.576,3],[0.619,0.488,0.828,3],[0.951,-0.016,0.779,1]],s:[[0.956,0.89,"#e30a0e"],[0.261,0.09,"#111317"],[0.793,0.902,"#e6a22e"]]}},"hat2":{"head":{p:[[-0.115,-0.691,0.706,1],[0.193,-0.14,0.148,3],[0.594,-0.402,0.798,2],[0.573,0.519,0.797,3],[0.573,0.519,0.772,3],[0.573,0.519,0.74,3],[0.573,0.519,0.703,3],[0.573,0.519,0.666,3],[0.573,0.52,0.607,3],[0.573,0.521,0.157,3]],s:[[0.7,0.784,"#6c3cc8"],[0.717,0.886,"#e2409c"],[0.238,0.165,"#2a2026"]]}},"hat:jesterhat":{"head":{p:[[-0.114,-0.691,0.706,1],[0.593,-0.402,0.797,2],[0.61,0.529,0.702,3],[0.196,-0.142,0.149,0]],s:[[0.7,0.784,"#6c3bc7"],[0.717,0.886,"#e1409c"],[0.808,0.78,"#c69326"]]}}};
 // where Body, Pants and Shoes meet on each base outfit, in metres up the standing model: [the belt's lower edge, the top of the boots]
 // (v0.7.233, Freddy: "not all the blue changes ... some of its left behind": the split followed the bones and cut through the cloth)
 const CUTS = {'knight': [0.6, 0.24], 'knight:evil': [0.625, 0.23], 'paladin': [0.585, 0.22], 'paladin:evil': [0.605, 0.2], 'sorcerer': [0.59, 0.22], 'sorcerer:evil': [0.625, 0.24], 'druid': [0.61, 0.27], 'druid:evil': [0.62, 0.2]};
@@ -16567,6 +16576,7 @@ class OutfitManager {
   colorsOf(key) { const C = (this.colorState && this.colorState()) || {}; return C[this.colorKey(key)] || {}; }
   /** v0.7.233: the up to 3 colours of a region of this piece (FAMS), or null */
   famOf(key, part, region) {
+    if (region > 0 && !part.hat && part.addon === 1) return this.colorKey(key) === 'druid' ? { p: [[0, 0, 0.5, 3]], s: FAMS.druid.head.s } : null;   // v0.7.235: the deer hood's antlers are Color 3
     const T = part.hat ? FAMS['hat:' + part.hat] : FAMS[this.colorKey(key)]; return (T && T[COLOR_PARTS[region]]) || null;
   }
   /** v0.7.233: for the Outfit window: the own colours of a part ('head' = the hat, if one is worn), '#rrggbb' each */
@@ -16579,7 +16589,12 @@ class OutfitManager {
     const g = part.geometry;
     if (g.attributes.llRegion) return g.attributes.llRegion;
     const n = g.attributes.position.count, R = new Float32Array(n);
-    if (part.hat || part.addon === 1) R.fill(0);
+    if (part.hat || part.addon === 1) {
+      R.fill(0);
+      if (!part.hat && this.colorKey(key) === 'druid') {   // v0.7.235 (Freddy: "these little dots on the back of the druid hood need cleaned up"): the antlers, not every tan speck, are Color 3
+        const Y = g.attributes.position; for (let i = 0; i < n; i++) { const x = Math.abs(Y.getX(i)), y = Y.getY(i), z = Y.getZ(i), q = 0.75 * x + 0.66 * y; if (((y > 1.845 || (y > 1.79 && x > 0.36 && x < 0.47 && z > -0.1)) && q > 1.44) || (Math.hypot(z - 0.02, y - 1.83) < 0.108 && x < 0.39 && q > 1.422)) R[i] = 4; }
+      }
+    }
     else if (part.addon) R.fill(4);
     else {
       const c = CUTS[this.colorKey(key)] || [0.6, 0.23], Y = g.attributes.position;
@@ -16656,7 +16671,7 @@ class OutfitManager {
       const F = this.famOf(key, part, r);
       for (let i = 0; i < FAM_N; i++) { const q = F && F.p[i]; if (q) u.llP.value[r * FAM_N + i].set(...q); else u.llP.value[r * FAM_N + i].w = -1; }
       for (let k = 0; k < 3; k++) {
-        const s = F && F.s[k], c = s && colorHsv(C[COLOR_PARTS[r] + (k ? k + 1 : '')]);
+        const s = F && F.s[k], c = s && colorHsv(C[(part.hat || part.addon === 1 ? 'head' : COLOR_PARTS[r]) + (k ? k + 1 : '')]);
         u.llDst.value[r * 3 + k].set(c ? c[0] / 360 : 0, c ? c[1] : 0, c ? c[2] : 0, c ? 1 : 0);
         if (s) u.llSrc.value[r * 3 + k].set(s[0], s[1], 0, 0);
       }
@@ -18324,6 +18339,100 @@ function bodyFall(r,dt) {
   r.body.rotation.set(forward/mag*spin.angle,0,-lateral/mag*spin.angle);
   r.body.position.y = r.radius*(sideways && !r.type.size?.w ? QUAD_LIFT : 0.65)*Math.sin(spin.angle);
 }
+// v0.7.237 (Freddy: "snakes should turn into a flopping noodle when they die like ragdoll for snakes, they should never die sideways"):
+// a dead snake is a rope. NOODLE_MID: the middle of its body in the model, head to tail (x, z). The rope falls, thrashes a few
+// times and goes limp on the ground, belly down; the model's points follow it.
+const NOODLE_MID = [[0.03, 0.95], [0.04, 0.83], [0.083, 0.7], [0.217, 0.655], [0.335, 0.62], [0.365, 0.54], [0.3, 0.427], [0.133, 0.367], [-0.033, 0.4], [-0.183, 0.422], [-0.3, 0.36], [-0.34, 0.243], [-0.267, 0.083], [-0.1, 0.007], [0.083, -0.077], [0.173, -0.233], [0.117, -0.35], [0.04, -0.5], [0.033, -0.633], [0.093, -0.75], [0.2, -0.827], [0.3, -0.94]];
+const NOODLE_N = 20, NOODLE_SECS = 3.6;
+function noodleStart(r) {
+  let mesh = null; r.body.traverse((o) => { if (!mesh && o.isMesh && o.material && [].concat(o.material)[0].userData.cu) mesh = o; });
+  if (!mesh) return (r.noodle = { done: true });
+  mesh.updateWorldMatrix(true, false);
+  const V = THREE.Vector3, curve = new THREE.CatmullRomCurve3(NOODLE_MID.map(([x, z]) => new V(x, 0, z)), false, 'centripetal');
+  const rest = curve.getSpacedPoints(NOODLE_N - 1), tan = (P, i, o) => o.subVectors(P[Math.min(NOODLE_N - 1, i + 1)], P[Math.max(0, i - 1)]).normalize();
+  const src = mesh.geometry, geo = src.clone(), A = src.attributes.position, B = src.attributes.normal, n = A.count;
+  const seg = new Uint8Array(n), off = new Float32Array(n * 7), T = rest.map((_, i) => tan(rest, i, new V())), p = new V(), q = new V(), a = new V(), side = new V(), up = new V(0, 1, 0);
+  for (let k = 0; k < n; k++) {
+    p.fromBufferAttribute(A, k);
+    let best = 1e9, bi = 0, bf = 0;
+    for (let i = 0; i < NOODLE_N - 1; i++) {
+      const x0 = rest[i].x, z0 = rest[i].z, dx = rest[i + 1].x - x0, dz = rest[i + 1].z - z0, raw = ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz);
+      const f = Math.max(0, Math.min(1, raw)), d = (x0 + dx * f - p.x) ** 2 + (z0 + dz * f - p.z) ** 2;
+      if (d < best) { best = d; bi = i; bf = f; }
+    }
+    a.copy(T[bi]).lerp(T[bi + 1], bf).normalize(); side.crossVectors(up, a).normalize();
+    q.copy(rest[bi]).lerp(rest[bi + 1], bf).sub(p).negate();
+    seg[k] = bi; off.set([bf, q.dot(side), q.y, q.dot(a), B.getX(k) * side.x + B.getZ(k) * side.z, B.getY(k), B.getX(k) * a.x + B.getZ(k) * a.z], k * 7);
+  }
+  mesh.geometry = geo; mesh.frustumCulled = false;
+  const pos = rest.map((v) => v.clone().applyMatrix4(mesh.matrixWorld)), R = r.rag || {}, ph = Math.random() * 6, L = pos[0].distanceTo(pos[NOODLE_N - 1]) || 1;
+  const sx = (pos[0].z - pos[NOODLE_N - 1].z) / L, sz = -(pos[0].x - pos[NOODLE_N - 1].x) / L;      // across the body
+  const vel = pos.map((_, i) => { const w = Math.sin(i * 0.55 + ph); return new V((R.vx || 0) * (0.8 + Math.random() * 0.4) + sx * w * 1.3, (R.vy || 0.6) * (0.7 + Math.random() * 0.6) + 0.5, (R.vz || 0) * (0.8 + Math.random() * 0.4) + sz * w * 1.3); });
+  let len = 0; for (let i = 1; i < NOODLE_N; i++) len += pos[i].distanceTo(pos[i - 1]);
+  r.noodle = { mesh, geo, seg, off, pos, vel, len: len / (NOODLE_N - 1), scale: mesh.getWorldScale(new V()).x, t: 0, acc: 0, kick: 0, ph, floor: pos.map((v) => v.y - 0.05) };
+}
+function noodleStep(r, dt, ground) {
+  if (!r.noodle) noodleStart(r);
+  const D = r.noodle; if (D.done) return;
+  D.t += dt; D.acc += Math.min(dt, 0.07);
+  const P = D.pos, U = D.vel, N = NOODLE_N, REST = 0.052, H = 1 / 90, d = new THREE.Vector3();
+  P.forEach((v, i) => {            // the ground under each part; a wall or a big step pushes it back
+    const g = ground(v.x, v.z, v.y + 0.5);
+    if (g != null && g - v.y < 0.4) D.floor[i] = g; else if (g != null) { U[i].x *= -0.3; U[i].z *= -0.3; v.x = P[Math.max(0, i - 1)].x; v.z = P[Math.max(0, i - 1)].z; }
+  });
+  // the flops: a few whips through the body, weaker each time
+  const KICKS = [0.28, 0.55, 0.85, 1.15, 1.5, 1.9];
+  while (D.kick < KICKS.length && D.t > KICKS[D.kick]) {
+    const k = 1 - D.kick / KICKS.length, c = D.kick % 2 ? Math.random() * 5 : N - 1 - Math.random() * 5, c2 = 5 + Math.random() * (N - 10), a = Math.random() * 6.28;
+    for (let i = 0; i < N; i++) {
+      const e = Math.exp(-((i - c) ** 2) / 14), m = Math.exp(-((i - c2) ** 2) / 8);
+      U[i].y += k * (2.9 * e + 1.9 * m); U[i].x += k * Math.cos(a) * 2.4 * (e - m); U[i].z += k * Math.sin(a) * 2.4 * (e - m);
+    }
+    D.kick++;
+  }
+  const push = (i, j, want, stiff) => {
+    d.subVectors(P[j], P[i]); const l = d.length() || 1e-5; d.multiplyScalar((l - want) / l * 0.5 * stiff);
+    P[i].add(d); P[j].sub(d);
+  };
+  while (D.acc >= H) {
+    D.acc -= H;
+    const old = P.map((v) => v.clone());
+    for (let i = 0; i < N; i++) { U[i].y -= 9.8 * H; P[i].addScaledVector(U[i], H); }
+    for (let it = 0; it < 6; it++) {
+      for (let i = 0; i < N - 1; i++) push(i, i + 1, D.len, 1);
+      for (let i = 0; i < N - 2; i++) if (P[i].distanceTo(P[i + 2]) < D.len * 1.7) push(i, i + 2, D.len * 1.7, 0.5);    // it bends, it doesn't fold
+      for (let i = 0; i < N; i++) for (let j = i + 4; j < N; j++) if (P[i].distanceTo(P[j]) < 0.1) push(i, j, 0.1, 0.5);
+      for (let i = 0; i < N; i++) if (P[i].y < D.floor[i] + REST * D.scale / 0.68) P[i].y = D.floor[i] + REST * D.scale / 0.68;
+    }
+    for (let i = 0; i < N; i++) {
+      U[i].subVectors(P[i], old[i]).divideScalar(H).clampLength(0, 5).multiplyScalar(0.996);
+      if (P[i].y < D.floor[i] + 0.06) { U[i].x *= 0.93; U[i].z *= 0.93; if (U[i].y > 0) U[i].y *= 0.9; }
+    }
+    if (D.t > NOODLE_SECS - 1) for (const u of U) { u.x *= 0.9; u.z *= 0.9; }
+  }
+  // the body's place (loot, the marker over it) is the middle of the rope
+  const mid = P[N >> 1]; r.x = mid.x; r.z = mid.z; r.y = D.floor[N >> 1];
+  r.root.position.set(r.x, r.y, r.z);
+  const M = D.mesh; M.updateWorldMatrix(true, false);
+  const inv = new THREE.Matrix4().copy(M.matrixWorld).invert(), T = [], S = [], W = [], live = Math.max(0, 1 - D.t / (NOODLE_SECS - 1.2));
+  for (let i = 0; i < N; i++) {
+    const t = new THREE.Vector3().subVectors(P[Math.min(N - 1, i + 1)], P[Math.max(0, i - 1)]).normalize(), s = new THREE.Vector3(t.z, 0, -t.x);
+    if (s.lengthSq() < 0.02 && i) s.copy(S[i - 1]); s.normalize();
+    s.applyAxisAngle(t, Math.sin(D.t * 9 + i * 0.5 + D.ph) * 0.5 * live);          // it wriggles about its length while it flops
+    T.push(t); S.push(s); W.push(new THREE.Vector3().crossVectors(t, s).normalize());
+  }
+  const A = D.geo.attributes.position, B = D.geo.attributes.normal, c = new THREE.Vector3(), a = new THREE.Vector3(), s = new THREE.Vector3(), w = new THREE.Vector3(), o = D.off, k = D.scale;
+  for (let v = 0; v < D.seg.length; v++) {
+    const i = D.seg[v], j = v * 7, f = o[j];
+    c.copy(P[i]).lerp(P[i + 1], f); a.copy(T[i]).lerp(T[i + 1], f); s.copy(S[i]).lerp(S[i + 1], f); w.copy(W[i]).lerp(W[i + 1], f);
+    c.addScaledVector(s, o[j + 1] * k).addScaledVector(w, o[j + 2] * k).addScaledVector(a, o[j + 3] * k).applyMatrix4(inv);
+    A.setXYZ(v, c.x, c.y, c.z);
+    c.set(0, 0, 0).addScaledVector(s, o[j + 4]).addScaledVector(w, o[j + 5]).addScaledVector(a, o[j + 6]).transformDirection(inv);
+    B.setXYZ(v, c.x, c.y, c.z);
+  }
+  A.needsUpdate = B.needsUpdate = true;
+  if (D.t >= NOODLE_SECS) { D.done = true; D.geo.computeBoundingSphere(); M.frustumCulled = true; }
+}
 const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|horse|cat|lion|tiger|panther|badger|hyena|rat|chicken|elephant|rotworm|crocodile|lizard/i;
 const QUAD_LIFT = 0.45;   // on its side the body sits lower than an upright creature tipped over
 
@@ -18503,6 +18612,27 @@ class Creatures {
     return r;
   }
 
+  // v0.7.241: a dead creature's look, as plain data another player's game can draw too (chameleon rune)
+  bodyData(r) {
+    const R = (v) => Math.round(v * 1000) / 1000, flat = !!r.type.slither || !!r.type.burrow, q = [];
+    if (r.model) r.body.traverse((o) => { if (o.isBone) q.push(R(o.quaternion.x), R(o.quaternion.y), R(o.quaternion.z), R(o.quaternion.w)); });
+    return { k: 'c', kind: r.kind, r: flat ? [0, 0, 0] : [R(r.body.rotation.x), R(r.body.rotation.y), R(r.body.rotation.z)], y: flat ? 0 : R(r.body.position.y), q };
+  }
+  async bodyLook(d) {
+    const T = CREATURE_TYPES[d.kind]; if (!T) return null;
+    let m;
+    if (T.proc) { m = T.proc === 'rat' ? makeRat() : makeChicken(); if (T.scale) m.root.scale.setScalar(T.scale); }
+    else {
+      m = await makeModelCreature(d.kind);
+      for (const mat of m.mats) { const u = patchCreatureMat(mat, T.hue || 0, T.face || null, T); if (u.uSlA) u.uSlA.value = 0; if (u.uWLive) u.uWLive.value = 0; }
+      const q = d.q || []; let i = 0;
+      m.body.traverse((o) => { if (o.isBone && i + 3 < q.length) { o.quaternion.set(+q[i], +q[i + 1], +q[i + 2], +q[i + 3]).normalize(); i += 4; } });
+    }
+    const n = (v) => (Number.isFinite(+v) ? +v : 0), rr = d.r || [];
+    m.body.rotation.set(n(rr[0]), n(rr[1]), n(rr[2])); m.body.position.y = Math.max(-1, Math.min(2, n(d.y)));
+    return m.root;
+  }
+
   spawnRat(x, z, facing = 0) { return this.spawn('Rat', x, z, facing); }
 
   // spawns any creature from CREATURE_TYPES; models load the first time (returns a promise)
@@ -18645,6 +18775,7 @@ class Creatures {
   // take a living creature away quietly (a map spawn far from the player, main.js)
   despawn(r) { const i = this.list.indexOf(r); if (i >= 0) { this.list.splice(i, 1); this._remove(r); } }
   _remove(r) {
+    if (r.noodle && r.noodle.geo) r.noodle.geo.dispose();   // v0.7.237: a dead snake's own copy of the model
     this.scene.remove(r.root);
     if (r.model) { r.mixer.stopAllAction(); r.root.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => m.dispose()); }); }
     else r.mat?.dispose();
@@ -19110,7 +19241,7 @@ class Creatures {
     if (r.air) { const keepRot = r.body.rotation.z; this._air(r, dt); r.body.rotation.z = keepRot; }
     if (r.model) {
       r.mixer.update(dt);
-      if (r.procDie) bodyFall(r,dt);
+      if (r.procDie && !r.type.slither) bodyFall(r,dt);
       if (r.type.slither) for (const un of r.uniforms) if (un.uSlA) un.uSlA.value *= Math.exp(-2.5 * dt);   // v0.7.135: a dead snake goes still
       if (r.type.worm) for (const un of r.uniforms) if (un.uWLive) un.uWLive.value *= Math.exp(-2 * dt);       // v0.7.139: a dead rotworm goes limp
       if (r.type.burrow) {   // v0.7.139: it doesn't topple, it slumps back down its hole
@@ -19146,7 +19277,8 @@ class Creatures {
       }
     }
     if (r.say) { r.root.remove(r.say.sprite); r.say = null; }
-    if (!r.air) this._settleBody(r, dt);
+    if (r.type.slither) { r.air = null; noodleStep(r, dt, (x, z, y) => this.ground(x, z, y)); }   // v0.7.237
+    else if (!r.air) this._settleBody(r, dt);
     if (r.deadT > T_POOF) {
       if (!r.poofed) { r.poofed = true; this.poof(r.x, r.y + 0.1, r.z, Math.max(1, (r.height || 0.3) * (r.radius || 0.2) * 3)); }
       const f = Math.max(0, 1 - (r.deadT - T_POOF) / 0.25);
@@ -19803,7 +19935,7 @@ class Hud {
       this.rnGem.style.background = icon ? `center / 150% no-repeat url(${icon})` : c;
       this.rnGem.classList.toggle('stone', !!icon);
       this.rnName.textContent = r.name;
-      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'disguise 60 s', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank' }[r.kind];
+      const kindTxt = { missile: r.burn ? 'burns' : 'missile', area: 'blast', field: 'magic field', heal: 'healing', chameleon: 'copies what you face', wall: 'solid wall ' + r.duration + ' s', paralyze: 'slows a creature', convince: 'tames a creature', animate: 'raises a skeleton', destroyfield: 'clears fields', destroywall: 'breaks walls', disintegrate: 'clears corpses', cure: 'cures poison', blank: 'blank' }[r.kind];
       this.rnInfo.textContent = `${kindTxt} · lvl ${r.lvl || 0} · magic ${r.maglv} · ×${st.charges} · ${st.sel + 1}/${list.length}`;
       this.rnEl.classList.toggle('locked', kit.magic < r.maglv || kit.level < (r.lvl || 0));
       this.rnKeys.textContent = keys;
@@ -20094,8 +20226,9 @@ const SPELLS = {
   },
   // v0.7.25 (owner): no practice attack spell. Before level 8 you have Practice Healing and Practice Light,
   // a light around you for the night and the caves (the server's Light, utevo lux: level 8, 20 mana, 6 min).
+  // v0.7.238 (Freddy: "all classes should still have practice healing and practice light spells"): anyone = every class too
   practiseLight: {
-    name: 'Practice Light', words: 'utevo dis lux', group: 'support', lvl: 1, mana: 5, cooldown: 2,
+    anyone: true, name: 'Practice Light', words: 'utevo dis lux', group: 'support', lvl: 1, mana: 5, cooldown: 2,
     sound: 'holy_light',       // v0.7.41 (owner's holy spell clip; v0.7.40 had no sound)
     buff: { kind: 'light', duration: 180, radius: 6 },   // v0.7.223 (Freddy): reaches half as far (was 12)
   },
@@ -20111,8 +20244,13 @@ const SPELLS = {
     name: 'Beacon of the Fallen', words: 'utevo mort lux', group: 'support', lvl: 8, mana: 30, cooldown: 10, utility: 'beacon', anyone: true,
     sound: 'holy_light',
   },
+  // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
+  makeChameleon: {
+    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 27, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
+    sound: 'utility',
+  },
   practiseHealing: {
-    healingSound: 'practice',
+    healingSound: 'practice', anyone: true,
     name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
     formula: () => [4, 7],
   },
@@ -20157,7 +20295,7 @@ function spellBlock(id, kit, st) {
   if (!sp) return 'Unknown spell';
   const vocation=kit.vocation ?? Object.keys(CLASS_KIT).find(k=>CLASS_KIT[k].cls===kit.cls);
   const base=CLASS_KIT[vocation];
-  if (!base || !(id===base.attack || id===base.heal || sp.anyone || (vocation!=='none' && CLASS_WHEEL[vocation]?.includes(id)))) return 'Needs another vocation';
+  if (!base || !(id===base.attack || id===base.heal || sp.anyone || (sp.vocs && sp.vocs.includes(vocation)) || (vocation!=='none' && CLASS_WHEEL[vocation]?.includes(id)))) return 'Needs another vocation';
   if (kit.level < sp.lvl) return 'Needs level ' + sp.lvl;
   if (sp.needWeapon && !st.hasWeapon && !kit.fists) return 'Needs a melee weapon';
   if (st.now < (st.cd[id] || 0)) return 'Cooling down';
@@ -33367,7 +33505,9 @@ const MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012 };
 const MAT_NAME = { wood: 'Wood', thatch: 'Thatch', fiber: 'Fiber', stone: 'Stone' };
 const TIERS = ['thatch', 'wood', 'stone'];
 const TIER_NAME = { thatch: 'Thatch', wood: 'Wood', stone: 'Stone' };
-const C = (a, b, c) => ({ thatch: a, wood: b, stone: c });
+// v0.7.237 (Freddy: "building should cost half the current building materials"): half of what's listed below, rounded up
+const half = (m) => Object.fromEntries(Object.entries(m).map(([k, n]) => [k, Math.ceil(n / 2)]));
+const C = (a, b, c) => ({ thatch: half(a), wood: half(b), stone: half(c) });
 // costs follow ARK's recipes (thatch / wooden / stone)
 const PIECES = [
   { k: 'foundation', name: 'Foundation', cost: C({ wood: 6, thatch: 4, fiber: 3 }, { wood: 80, thatch: 20, fiber: 15 }, { stone: 80, wood: 20, thatch: 15 }) },
@@ -35207,7 +35347,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.234';
+const VERSION = '0.7.242';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -35764,7 +35904,7 @@ class Menu {
         this.button('hp-big', 'Big hit (25 HP)', () => this.ctx.onHurt(25)),
         this.button('hp-huge', 'Huge hit (60 HP)', () => this.ctx.onHurt(60)),
         this.button('hp-heal', 'Heal to full', () => { this.ctx.onHeal(); this.render(); }),
-      ], `HP: ${h.hp} / ${h.max}. Keyboard: <kbd>H</kbd> small hit, <kbd>J</kbd> big hit, <kbd>K</kbd> heal. Below 10% he stumbles and wobbles.`));
+      ], `HP: ${h.hp} / ${h.max}. Keyboard: <kbd>H</kbd> small hit, <kbd>J</kbd> big hit, <kbd>K</kbd> heal. `));
     }
     if (this.tab === 'lab') {
       const clipNames = hero.clips ? Object.keys(hero.clips) : [];
@@ -39575,6 +39715,7 @@ let net = null;   // v0.7.131: test multiplayer (net/p2p.js, set up further down
 
 // ---------- blood-drop health: every hit point is one drop of blood
 const HP_MAX = 100;
+const isDazed = () => !health.dead && performance.now() / 1000 < (health.dazedUntil || 0);   // v0.7.239
 const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1e9 };
 const blood = new Blood(scene);
 blood.world = world;
@@ -40205,8 +40346,10 @@ function castSpell(slot) {
 
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
   if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
+  if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
+    cureParalyze();
     const p = chestPos(0);
     if (sp.regen) {
       magic.regen = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount };
@@ -40456,7 +40599,7 @@ function groundY(x, z, hint = ctrl.pos.y + 2) {
   return h === -Infinity ? ctrl.pos.y : h;
 }
 // march along a ray: the first creature or the ground it meets
-function traceRay(o, d, max) {
+function traceRay(o, d, max, players = false) {
   const p = new THREE.Vector3();
   for (let t = 0.3; t < max; t += 0.15) {
     p.copy(o).addScaledVector(d, t);
@@ -40465,6 +40608,7 @@ function traceRay(o, d, max) {
       const hd = Math.hypot(p.x - c.x, p.z - c.z);
       if (hd < (c.radius || 0.2) + 0.12 && p.y > c.y - 0.1 && p.y < c.y + (c.height || 0.3) + 0.1) return { creature: c, point: p.clone() };
     }
+    if (players) for (const c of netFoes()) if (Math.hypot(p.x - c.x, p.z - c.z) < c.radius + 0.12 && p.y > c.y - 0.1 && p.y < c.y + c.height + 0.1) return { creature: c, point: p.clone() };   // v0.7.240
     const g = groundY(p.x, p.z, p.y);
     if (p.y <= g) return { creature: null, point: new THREE.Vector3(p.x, g, p.z) };
   }
@@ -40513,9 +40657,10 @@ function disguiseAt(o, d, max) {
   }
   return null;
 }
-function endDisguise() {
+function endDisguise(quiet) {
   if (!runes.disguise) return;
-  hero.root.remove(runes.disguise); runes.disguise = null;
+  hero.root.remove(runes.disguise); runes.disguise = null; runes.disguiseD = null;
+  if (!quiet) tellDisguise();
   hero.body.visible = true;
   spellFx.burst(chestPos(0.5), 'holy', 14, 0.6);
 }
@@ -40540,19 +40685,225 @@ function endStealth(quiet) {
   stealthMats.clear();
   if (!quiet) hud.toast('You are visible again.', 1.4);
 }
-function startDisguise(obj, secs) {
-  endDisguise();
-  const copy = obj.clone(true);
-  copy.position.set(0, 0, 0);
-  copy.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(copy);
-  copy.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-  const wrap = new THREE.Group(); wrap.add(copy);
+// v0.7.241 (Freddy: "the chameleon rune should work on dropable items, items in your backpack and some small map assets like the
+// blueberry bush or even a dead creatures body"). What you turn into is a small record (d) that buildLook() draws, here and
+// in the other players' games: { k: 'i' item | 'p' carried thing | 'b' berry bush | 'r' rock | 'a' World Editor asset |
+// 'm' a thing standing on this map, found by its place | 'c' a dead creature }.
+const COPY_MAX = 2.6;                       // metres: bigger map assets aren't "small" (the trees tagged 'disguise' still work)
+const smallBox = (o) => { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()); return s.y > 0.02 && Math.max(s.x, s.y, s.z) <= COPY_MAX ? { r: Math.max(s.x, s.z) / 2, h: s.y } : null; };
+let copyMap = null;                         // the map's own small things, worked out once per area
+function mapCopyables() {
+  if (copyMap && copyMap.group === areaGroup) return copyMap.list;
+  const list = [], lib = editorLibrary(), M = (world.rook || world.home || {}).meta || {}, sizes = new Map(), plants = new Set((world.gatherables || []).map((g) => g.id));
+  for (const o of M.editorObjects || []) {
+    if (!lib || plants.has(o.assetId)) continue;
+    if (!sizes.has(o.assetId)) { let b = null; try { const tpl = lib.assets.template(o.assetId); b = tpl ? smallBox(tpl) : null; } catch (_) { /* no model */ } sizes.set(o.assetId, b); }
+    const b = sizes.get(o.assetId), sc = o.scale || [1, 1, 1], s = Math.max(Math.abs(sc[0]), Math.abs(sc[1]), Math.abs(sc[2])); if (!b || Math.max(b.r * 2, b.h) * s > COPY_MAX) continue;
+    const def = lib.assets.get(o.assetId);
+    list.push({ name: String((def && (def.name || def.label)) || o.assetId.split('.').pop().replace(/_/g, ' ')).replace(/\s*\(.*\)/, '').toLowerCase(), x: o.position[0], y: o.position[1], z: o.position[2], r: b.r * s, h: b.h * s, d: { k: 'a', id: o.assetId, s: +s.toFixed(2) } });
+  }
+  for (const o of areaGroup.children) if (o.userData.tibiaServerId && o.children.length) {
+    const b = smallBox(o); if (!b || (world.berryBushes || []).some((bb) => bb.mesh.parent === o)) continue;
+    const it = itemById(o.userData.tibiaServerId);
+    list.push({ name: it ? it.name : /^Item #/.test(o.name) ? 'thing' : o.name.toLowerCase(), x: o.position.x, y: o.position.y, z: o.position.z, r: b.r, h: b.h, d: { k: 'm', x: o.position.x, z: o.position.z } });
+  }
+  // the mainland's scenery: one instanced mesh per model
+  const m4 = new THREE.Matrix4(), bx = new THREE.Box3(), sz = new THREE.Vector3(), ce = new THREE.Vector3();
+  for (const im of areaGroup.children) {
+    const nm = im.isInstancedMesh && /^Tibia_(?:nature|furniture|prop)_(.+)$/.exec(im.name || ''); if (!nm) continue;
+    im.geometry.computeBoundingBox();
+    const name = { block: 'block', deco: 'decoration', wall_deco: 'decoration', light: 'lamp', seat: 'chair' }[nm[1]] || nm[1].replace(/_/g, ' ');
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m4); bx.copy(im.geometry.boundingBox).applyMatrix4(m4); bx.getSize(sz); if (Math.max(sz.x, sz.y, sz.z) > COPY_MAX || sz.y < 0.02) continue;
+      bx.getCenter(ce);
+      list.push({ name, x: ce.x, y: bx.min.y, z: ce.z, r: Math.max(sz.x, sz.z) / 2, h: sz.y, im, i, d: { k: 'm', x: +ce.x.toFixed(2), z: +ce.z.toFixed(2) } });
+    }
+  }
+  copyMap = { group: areaGroup, list };
+  return list;
+}
+function copyables() {
+  const out = [], P = ctrl.pos, near = (o) => Math.abs(o.x - P.x) < 16 && Math.abs(o.z - P.z) < 16;
+  for (const o of carry.objs) if (o !== carry.held && !o.gone && !o.animal && !o.egg && near(o)) out.push({ name: o.kind === 'item' ? itemById(o.item).name : o.name.toLowerCase(), x: o.x, y: o.y, z: o.z, r: 0.3, h: 0.3, best: 1, d: o.kind === 'item' ? { k: 'i', id: o.item, n: o.n || 1 } : { k: 'p', kind: o.kind } });
+  for (const c of creatures.list) if (c.dead && (c.deadT > 1.2 || c.persistent) && !c.poofed && !c.poly && c.root.visible && near(c)) out.push({ name: 'dead ' + c.def.name.toLowerCase(), x: c.x, y: c.y, z: c.z, r: Math.max(0.3, c.radius || 0.3), h: 0.5, best: 1, get d() { return creatures.bodyData(c); } });
+  for (const n of build.nodes || []) if (n.mesh && near(n) && (n.kind === 'berry' || n.kind === 'rock')) out.push({ name: n.kind === 'rock' ? 'rock' : 'blueberry bush', x: n.x, y: n.y, z: n.z, r: n.r, h: 0.9, d: n.kind === 'rock' ? { k: 'r' } : { k: 'b', p: n.id === 2786 ? 1 : 0 } });
+  for (const g of world.gatherables || []) if (!g.back && near(g)) out.push({ name: g.name, x: g.x, y: g.y, z: g.z, r: 0.25, h: 0.4, d: { k: 'm', x: +g.x.toFixed(2), z: +g.z.toFixed(2) } });
+  for (const o of mapCopyables()) if (near(o)) out.push(o);
+  return out;
+}
+// what you're facing (or, in first person, looking at): things you could pick up and bodies come before plants; then a tree
+function copyTarget(o, dir, fp) {
+  let best = null, bs = 1e9;
+  for (const c of copyables()) {
+    let s;
+    if (fp) {
+      const x = c.x - o.x, y = c.y + c.h / 2 - o.y, z = c.z - o.z, along = x * dir.x + y * dir.y + z * dir.z; if (along < 0.2 || along > 9) continue;
+      const off = Math.hypot(x - dir.x * along, y - dir.y * along, z - dir.z * along) - Math.max(0.3, Math.min(0.8, c.r)); if (off > 0.1) continue;
+      s = off * 3 + along * 0.2;
+    } else {
+      const x = c.x - ctrl.pos.x, z = c.z - ctrl.pos.z, far = Math.hypot(x, z), gap = far - c.r; if (gap > 2 || Math.abs(c.y - ctrl.pos.y) > 1.6) continue;
+      let a = Math.atan2(x, z) - ctrl.facing; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (a > 0.75 && far > 0.5) continue;
+      s = Math.max(0, gap) + (far > 0.5 ? a : 0);
+    }
+    s -= c.best ? 0.8 : 0;
+    if (s < bs) { bs = s; best = c; }
+  }
+  if (best) return { name: best.name, d: best.d, at: new THREE.Vector3(best.x, best.y + 0.2, best.z) };
+  const obj = disguiseAt(o, dir, fp ? 14 : 6); if (!obj) return null;
+  const at = obj.getWorldPosition(new THREE.Vector3());
+  return { name: obj.userData.disguise.toLowerCase(), d: { k: 'm', x: +at.x.toFixed(2), z: +at.z.toFixed(2) }, at };
+}
+// draw what a record says; null if this game can't (yet)
+async function buildLook(d) {
+  if (!d || typeof d !== 'object') return null;
+  if (d.k === 'i') {
+    const it = itemById(+d.id); if (!it) return null;
+    const n = Math.max(1, Math.min(9999, Math.round(+d.n || 1)));
+    for (let k = 0; k < 6; k++) {          // the item's model may still be loading
+      const m = itemModel(it, n);
+      if (m) { const g = new THREE.Group(); if (!m.userData.flat) { m.rotation.x = Math.PI / 2; m.position.y = 0.05; } g.add(m); return g; }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    return PROPS.sack.make();               // the same sack it's drawn as on the ground
+  }
+  if (d.k === 'p') return Object.prototype.hasOwnProperty.call(PROPS, d.kind) ? PROPS[d.kind].make() : null;
+  if (d.k === 'b' || d.k === 'r') { const V = __M["app/view/resource-props.js"]; let s = 4711; const rnd = () => ((s = s * 16807 % 2147483647) / 2147483647); return d.k === 'r' ? V.makeGatheringRock(rnd) : V.makeBerryBush(rnd, !!d.p); }
+  if (d.k === 'a') {
+    const lib = editorLibrary(), m = lib && lib.assets.get(d.id) ? lib.assets.instantiate(d.id) : null; if (!m) return null;
+    m.traverse((o) => { if (o.isLight) o.visible = false; }); m.position.set(0, 0, 0); m.scale.multiplyScalar(Math.max(0.1, Math.min(4, +d.s || 1)));
+    const g = new THREE.Group(); g.add(m); return g;
+  }
+  if (d.k === 'c') return creatures.bodyLook(d);
+  if (d.k === 'm') {
+    const x = +d.x, z = +d.z, hit = (px, pz) => Math.hypot(px - x, pz - z) < 0.3;
+    const g = (world.gatherables || []).find((p) => hit(p.x, p.z));
+    if (g) { const out = new THREE.Group(); g.ims.forEach((im, k) => { if (!g.mats[k].elements[0] && !g.mats[k].elements[2]) return; const m = new THREE.Mesh(im.geometry, im.material); m.applyMatrix4(g.mats[k]); out.add(m); }); return out; }
+    const e = mapCopyables().find((p) => p.im && Math.hypot(p.x - x, p.z - z) < 0.02);
+    if (e) {
+      const m = new THREE.Mesh(e.im.geometry, e.im.material), q = new THREE.Matrix4(); e.im.getMatrixAt(e.i, q); m.applyMatrix4(q);
+      if (e.im.instanceColor) { const col = new THREE.Color(); e.im.getColorAt(e.i, col); m.material = e.im.material.clone(); m.material.color.multiply(col); }
+      const out = new THREE.Group(); out.add(m); return out;
+    }
+    let found = null; const v = new THREE.Vector3();
+    areaGroup.traverse((o) => { if (!found && (o.userData.disguise || o.userData.tibiaServerId) && o.children.length + (o.isMesh ? 1 : 0) && hit((v.setFromMatrixPosition(o.matrixWorld)).x, v.z)) found = o; });
+    return found ? found.clone(true) : null;
+  }
+  return null;
+}
+function wrapLook(o, d) {
+  const wrap = new THREE.Group(); wrap.name = 'disguise'; wrap.add(o);
+  if (d.k !== 'c' && d.k !== 'i') {   // an item lies exactly as a dropped one does
+    o.position.set(0, 0, 0); o.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(o);
+    o.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+  }
+  o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+  try { addDisguiseEyes(wrap, +d.e || 1); } catch (e) { console.warn('disguise eyes', e); }
+  return wrap;
+}
+// v0.7.242 (Freddy: "the object always has little eyes like the players default face. have the eyes somewhere random so you cant
+// really see them"): two black ovals on its side. Where is worked out from a number in the disguise's record, so every player
+// sees them in the same place. wrap must not be in the scene yet.
+function addDisguiseEyes(wrap, seed) {
+  let s = (Math.abs(Math.round(seed)) % 2147483646) + 1; const rnd = () => ((s = s * 16807 % 2147483647) / 2147483647);
+  rnd(); rnd();
+  wrap.updateMatrixWorld(true);
+  const targets = [], v = new THREE.Vector3(), box = new THREE.Box3();
+  wrap.traverse((m) => {
+    if (!m.isMesh || !m.geometry.attributes.position) return;
+    if (!m.isSkinnedMesh) { targets.push(m); box.expandByObject(m); return; }
+    // a body: where its skin is right now
+    m.skeleton.update();
+    const n = m.geometry.attributes.position.count, P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; box.expandByPoint(v); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (m.geometry.index) g.setIndex(m.geometry.index);
+    targets.push(new THREE.Mesh(g, new THREE.MeshBasicMaterial()));
+  });
+  if (!targets.length || box.isEmpty()) return;
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), big = Math.max(size.x, size.y, size.z);
+  const h = Math.max(0.012, Math.min(0.05, big * 0.06)), w = h * 0.45, sep = w * 3.2;      // the default face's shape
+  const ray = new THREE.Raycaster(), dir = new THREE.Vector3(), side = new THREE.Vector3(), N = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const nor = (hit) => hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  let spot = null, next = null;
+  for (let k = 0; k < 60 && !spot; k++) {
+    const a = rnd() * Math.PI * 2, y = Math.max(0.005, box.min.y) + Math.max(0, box.max.y - Math.max(0, box.min.y)) * (0.1 + 0.68 * rnd()), j = (rnd() - 0.5) * 0.6;
+    dir.set(-Math.sin(a), 0, -Math.cos(a)); side.set(dir.z, 0, -dir.x);
+    const mid = new THREE.Vector3(c.x, y, c.z).addScaledVector(side, j * Math.min(size.x, size.z)).addScaledVector(dir, -big * 2);
+    const at = (q) => { ray.set(mid.clone().addScaledVector(side, q), dir); return ray.intersectObjects(targets, false)[0]; };
+    const A = at(-sep / 2), B = at(sep / 2); if (!A && !B) continue;
+    const one = A || B; if (!next) next = { p: one.point.clone(), n: dir.clone().negate() };
+    if (!A || !B || Math.abs(A.distance - B.distance) > sep * 0.8) continue;
+    N.copy(nor(A)).add(nor(B)); if (N.lengthSq() < 0.01) continue; N.normalize();
+    if (N.dot(dir) > -0.35 || N.y > 0.8 || N.y < -0.35 || A.object !== B.object) continue;
+    spot = { p: A.point.clone().add(B.point).multiplyScalar(0.5), n: N.clone(), pts: [A.point.clone(), B.point.clone()] };
+  }
+  spot = spot || next; if (!spot) return;
+  const g = new THREE.Group(); g.name = 'disguise-eyes';
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(spot.n, new THREE.Vector3(), up));
+  const geo = new THREE.SphereGeometry(0.5, 14, 10), mat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.6 });
+  [-1, 1].forEach((q, i) => {
+    const e = new THREE.Mesh(geo, mat); e.scale.set(w, h, w * 0.35);
+    e.position.copy(spot.pts ? spot.pts[i] : spot.p.clone().addScaledVector(side.set(spot.n.z, 0, -spot.n.x).normalize(), q * sep / 2));
+    e.quaternion.copy(g.quaternion); e.frustumCulled = false; wrap.add(e); e.name = 'disguise-eye';
+  });
+}
+function castChameleon(rune, T, fp) {
+  // nothing in front of you: pick something in your backpack instead
+  if (!T) { pickChameleonItem(rune); return; }
+  runes.cdS = performance.now() / 1000 + 2;
+  const d = { ...T.d, e: 1 + Math.floor(Math.random() * 1e6) }, secs = rune.duration;
+  buildLook(d).catch((e) => { console.warn('chameleon', e); return null; }).then((o) => {
+    if (health.dead || !runeCharges(rune)) return;
+    if (!o) { hud.toast("You can't copy that.", 1.4); return; }
+    spendRune(rune);
+    if (fp && T.at) throwStone(rune, T.at, 'holy', () => { sfx.play('utility'); startDisguise(o, d, T.name, secs); }, 20);
+    else { runeFlash(rune); sfx.play('utility'); startDisguise(o, d, T.name, secs); }
+  });
+}
+function pickChameleonItem(rune) {
+  if (!invUI.open) toggleInventory(true);
+  hud.toast('Pick something in your backpack to look like. (To copy a thing, a plant or a body, face it and use the rune.)', 3.2);
+  invUI.pickTitle = ['Chameleon: pick an item', 'Look like it'];
+  invUI.pickHook = (i) => {
+    const id = inv.L.bag[i], it = itemById(id); if (!it) return null;
+    invUI.pickHook = invUI.pickTitle = null; toggleInventory(false);
+    castChameleon(rune, { name: it.name, d: { k: 'i', id, n: it.stack ? inv.count(id) : 1 } }, false);
+    return null;
+  };
+}
+function startDisguise(o, d, name, secs) {
+  if (health.dead) return;
+  endDisguise(true);
+  const wrap = wrapLook(o, d);
   hero.root.add(wrap);
   hero.body.visible = false;
-  runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = obj.userData.disguise;
+  runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = name; runes.disguiseD = d; runes.disguiseTell = 4;
   spellFx.burst(chestPos(0.5), 'holy', 22, 0.8);
-  hud.toast('You look like a ' + obj.userData.disguise + ' (' + secs + ' s)', 2);
+  hud.toast('You look like a ' + name + ' (' + secs + ' s)', 2);
+  tellDisguise();
+}
+// the other players' games draw it too; told again every few seconds, for anyone who joins
+function tellDisguise() { if (net && net.on) net._broadcast({ t: 'dis', id: net.myId, d: runes.disguise ? runes.disguiseD : null, l: Math.ceil(runes.disguiseLeft) }); }
+function clearRemoteDisguise(rp) { if (rp.disObj) { rp.view.root.remove(rp.disObj); rp.disObj = null; } rp.view.body.visible = true; if (rp.tag) rp.tag.visible = true; }
+function remoteDisguise(rp, d, left) {
+  const key = d ? JSON.stringify(d) : '', until = performance.now() / 1000 + Math.max(0, Math.min(120, left));
+  if (key.length > 12000) return;
+  rp.disUntil = until;
+  if (rp.disKey === key && (rp.disObj || rp.disBusy || !key)) return;
+  rp.disKey = key;
+  if (!d) { clearRemoteDisguise(rp); return; }
+  rp.disBusy = true;
+  buildLook(d).catch(() => null).then((o) => {
+    if (rp.disKey !== key) return;
+    rp.disBusy = false;
+    clearRemoteDisguise(rp);
+    const wrap = o ? wrapLook(o, d) : wrapLook(PROPS.sack.make(), { k: 'p' });      // can't draw it here: a sack, never the player
+    rp.view.root.add(wrap); rp.disObj = wrap; tickDisguise(rp, performance.now() / 1000);
+  });
+}
+function tickDisguise(rp, now) {
+  if (now > rp.disUntil || rp.dead) { rp.disKey = ''; clearRemoteDisguise(rp); return; }
+  rp.view.body.visible = false; if (rp.tag) rp.tag.visible = false; if (rp.spk) rp.spk.visible = false;       // no name floating over it either
 }
 // the rune stone in your hand for a moment as you use it: a glint, then it goes off or flies
 function runeFlash(rune) {
@@ -40586,29 +40937,14 @@ function useRune() {
   if (fp) {
     const o = camera.getWorldPosition(new THREE.Vector3()), d = camera.getWorldDirection(new THREE.Vector3());
     yaw = Math.atan2(d.x, d.z);
-    if (rune.kind === 'chameleon') {
-      const obj = disguiseAt(o, d, 14);
-      if (!obj) { hud.toast('Aim at something to copy: a tree, crate, pillar or the dummy', 2); return; }
-      spendRune(rune); runes[cdKey] = now + 2;
-      throwStone(rune, obj.getWorldPosition(new THREE.Vector3()).setY(handPos().y), 'holy', () => { sfx.play('utility'); startDisguise(obj, rune.duration); }, 20);
-      return;
-    }
-    const tr = traceRay(o, d, RUNE_RANGE + 3);
+    if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(o, d, true), true); return; }
+    const tr = traceRay(o, d, RUNE_RANGE + 3, rune.kind === 'missile' || rune.kind === 'paralyze');   // v0.7.240: players too, in first person
     creature = tr.creature; point = tr.point;
   } else {
-    if (rune.kind === 'chameleon') {
-      const o = chestPos(0.9), d = new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize();
-      const obj = disguiseAt(o, d, 6);
-      if (!obj) { hud.toast('Face something to copy (tree, crate, pillar, dummy) — or aim in first person', 2.2); return; }
-      spendRune(rune); runes[cdKey] = now + 2;
-      runeFlash(rune);
-      sfx.play('utility');
-      startDisguise(obj, rune.duration);
-      return;
-    }
+    if (rune.kind === 'chameleon') { castChameleon(rune, copyTarget(chestPos(0.9), new THREE.Vector3(Math.sin(ctrl.facing), -0.12, Math.cos(ctrl.facing)).normalize(), false), false); return; }
     if (rune.kind !== 'heal' && rune.kind !== 'cure') {
       creature = rune.kind === 'animate' ? null : spellTarget(RUNE_RANGE);
-      if (rune.kind === 'convince' && creature && !creature.def.flags.convinceable) creature = convinceTarget() || creature;
+      if (rune.kind === 'convince' && creature && !(creature.def.flags && creature.def.flags.convinceable)) creature = convinceTarget() || creature;
       if (creature) { point = new THREE.Vector3(creature.x, creature.y, creature.z); yaw = Math.atan2(creature.x - ctrl.pos.x, creature.z - ctrl.pos.z); ctrl.facing = yaw; }
       else {
         // walls and fields land a few steps ahead; the cleaning runes look for what they clean
@@ -40631,6 +40967,7 @@ function useRune() {
     runeFlash(rune);
     sfx.play(rune.kind === 'cure' ? 'utility' : 'heal');
     if (rune.kind === 'cure') { curePoison(true); return; }
+    if (!creature) cureParalyze();
     const n = rollRune(rune, kit);
     if (creature) spellFx.missile(from, new THREE.Vector3(creature.x, creature.y + (creature.hitH || 0.2), creature.z), 'ice', () => healCreature(creature, n), 20);
     else { spellFx.heal(chestPos(0)); healPlayer(n); }
@@ -40653,6 +40990,10 @@ function useRune() {
   if (rune.kind === 'paralyze' || rune.kind === 'convince') {
     if (!creature) { hud.toast('Aim at a creature.', 1.1); return; }
     if (creature.friend) { hud.toast('That one is already on your side.', 1.2); return; }
+    if (creature.netPlayer) {
+      if (rune.kind === 'convince') { hud.toast("You can't convince a player.", 1.4); return; }
+      if (!canHitPlayer(creature, true)) return;      // protected: the rune isn't spent
+    }
     if (rune.kind === 'convince') {
       const cost = CONVINCE_MANA[creature.kind] || 0;
       if (!creature.def.flags.convinceable || !cost) { hud.toast(`You can't convince a ${creature.def.name.toLowerCase()}.`, 1.6); return; }
@@ -40666,7 +41007,8 @@ function useRune() {
     const c = creature;
     spellFx.missile(from, new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), rune.kind === 'convince' ? 'holy' : 'earth', () => {
       if (c.dead) return;
-      if (rune.kind === 'paralyze') {
+      if (c.netPlayer) paralyzeNetPlayer(c);
+      else if (rune.kind === 'paralyze') {
         creatures.slow(c, rune.slow, rune.duration);
         spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.3, z: c.z }, 'paralysed', '#d8f05a', { h: 0.16 });
       } else {
@@ -40886,6 +41228,20 @@ function poisonPlayer(total) {
   poison.left = Math.max(poison.left, total); poison.t = Math.min(poison.t || 2, 2);
   if (!was) hud.toast('You are poisoned.', 1.4);
 }
+// v0.7.240 (Freddy: the Paralyze rune is "supposed to work on other players for pvp as well"): the server's script: 20 s at a tenth
+// of your speed; any healing spell or healing rune cures it. While it lasts you stumble: no running, jumping or rolling.
+function paralyzeMe(name) {
+  const R = RUNES.find((r) => r.id === 'paralyze'), until = performance.now() / 1000 + R.pvpSecs;
+  magic.buffs.paralyze = { until, dur: R.pvpSecs, mul: R.pvpSpeed * MOVE.runSpeed / MOVE.walkSpeed, name: '\u26a0 Paralyzed' };
+  health.dazedUntil = Math.max(health.dazedUntil || 0, until);
+  spellFx.heal(chestPos(0), { color: 0xd02a3a });
+  hud.toast(`${name} paralyzed you! A healing spell or rune cures it.`, 2.6);
+}
+function cureParalyze(quiet) {
+  if (!magic.buffs.paralyze) return;
+  const on = buff('paralyze'); delete magic.buffs.paralyze; health.dazedUntil = 0;
+  if (on && !quiet) hud.toast('You are no longer paralyzed.', 1.2);
+}
 function curePoison(loud) {
   if (poison.left > 0) { poison.left = 0; delete magic.buffs.poison; spellFx.heal(chestPos(0), { color: 0x9fe83a }); hud.toast('You feel better.', 1.2); }
   else if (loud) hud.toast('You are not poisoned.', 1.1);
@@ -40942,6 +41298,17 @@ function useItem(i, it) {
     // Fullness drives the periodic health tick.
     spellFx.text(chestPos(2.15), 'Munch.', '#ffb43a', { life: 1, rise: 0.2, h: 0.17 });
     return null;
+  }
+  // v0.7.241: the chameleon rune from the backpack: pick what to look like
+  if (it.kind === 'rune') {
+    const rn = RUNES.find((r) => r.item === it.id);
+    if (rn && rn.kind === 'chameleon') {
+      const kit = syncKit();
+      if (kit.level < (rn.lvl || 0)) return `${rn.name} needs level ${rn.lvl} (yours: ${kit.level})`;
+      if (kit.magic < rn.maglv) return `${rn.name} needs magic level ${rn.maglv} (yours: ${kit.magic})`;
+      if (now < runes.cdS) return 'You are exhausted.';
+      pickChameleonItem(rn); return null;
+    }
   }
   if (it.kind === 'tool') {
     if (now < toolReady) return null;
@@ -41087,7 +41454,7 @@ function updateRunes(dt) {
   updatePoison(dt);
   updateCreaturePoison(dt);   // v0.7.180: venom arrows
   if (runes.stealthLeft > 0) { runes.stealthLeft -= dt; if (runes.stealthLeft <= 0 || health.dead) endStealth(); }
-  if (runes.disguise) { runes.disguiseLeft -= dt; if (runes.disguiseLeft <= 0 || health.dead) endDisguise(); }
+  if (runes.disguise) { runes.disguiseLeft -= dt; if ((runes.disguiseTell -= dt) <= 0) { runes.disguiseTell = 4; tellDisguise(); } if (runes.disguiseLeft <= 0 || health.dead) endDisguise(); }
   playerFieldCd -= dt;
   for (const f of runeFx.fields) {
     for (const c of creatures.list) {
@@ -41246,7 +41613,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (opts.by && !opts.by.netPlayer) {
     const dx = (opts.by.x ?? ctrl.pos.x) - ctrl.pos.x, dz = (opts.by.z ?? ctrl.pos.z) - ctrl.pos.z, d = Math.hypot(dx, dz);
     const cr = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    sfx.playHurt(amount / Math.max(20, health.max * 0.25), d > 0.2 ? (dx * cr.x + dz * cr.z) / d * 0.5 : 0, !!opts.noShield);
+    sfx.playHurt(amount / Math.max(20, health.max * 0.25), d > 0.2 ? (dx * cr.x + dz * cr.z) / d * 0.5 : 0, !!opts.noShield, /\brat$/i.test(opts.by.kind || ''));
   }
   // magic shield: mana takes the hit first
   if (buff('manaShield') && magic.mana > 0) {
@@ -41273,7 +41640,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
   const now = performance.now() / 1000;
   if (health.hp <= 0) {
     // a hit you can't take
-    health.dead = true;
+    health.dead = true; cureParalyze(true); health.dazedUntil = 0;
     hero.playPreview('Dead', false, true, true);
     health.stunUntil = now + 1e9;
     clearTimeout(deathTimer);
@@ -41282,6 +41649,7 @@ function hurt(amount, fromAngle = null, opts = {}) {
     // only special moves (a minotaur's kick...) stagger you; if you're already weak they knock you down
     if (health.hp / health.max < 0.3) { hero.playPreview('Shot_and_Blown_Back', false, false, true); health.stunUntil = now + 1.6; }
     else { hero.playPreview('Mummy_Stagger', false, false, true); health.stunUntil = now + 0.6; }
+    health.dazedUntil = Math.max(health.dazedUntil || 0, health.stunUntil + 1.2);   // v0.7.239: unsteady on your feet for a moment after a stun
   }
 }
 function healFull() {
@@ -41496,7 +41864,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
     labels: DIR_LABEL,
     options: () => [['', '— empty —'],
-      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'beacon'])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
+      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
       ...RUNES.map((r) => ['rune:' + r.id, r.name + ' (rune)']),
       ...GOODS.filter((g) => g.kind !== 'material').map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')'])],
     set: (i, v) => setHotkey(i, v),
@@ -43270,7 +43638,7 @@ function pingAim() {
   }
   for (const ob of carry.objs) if (ob.kind === 'item' && !ob.gone) take(rayHit(ob.x, ob.y + 0.2, ob.z, 0.6), { x: ob.x, y: ob.y + 0.3, z: ob.z, kind: 'loot', label: ob.inside ? 'Backpack' : cap1(itemById(ob.item) ? itemById(ob.item).name : 'Loot') });
   if (phx.chest && phx.chest.visible) take(rayHit(phx.chest.position.x, phx.chest.position.y + 0.4, phx.chest.position.z, 1.0, 400), { x: phx.chest.position.x, y: phx.chest.position.y + 0.6, z: phx.chest.position.z, kind: 'loot', label: 'Chest' });
-  for (const p of netFoes()) take(rayHit(p.x, p.y + 1, p.z, 0.7), { x: p.x, y: p.y + 1.9, z: p.z, kind: 'player', label: p.name });
+  for (const p of netFoes().filter((q) => !(net.remotes.get(q.netPlayer) || {}).disObj)) take(rayHit(p.x, p.y + 1, p.z, 0.7), { x: p.x, y: p.y + 1.9, z: p.z, kind: 'player', label: p.name });
   if (best) return best;
   // the ground (or a wall) under the crosshair
   for (let t = 1; t < 160; t += 0.5) {
@@ -43362,22 +43730,33 @@ function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
   blood.spray({ x: p.x, y: p.y + 1, z: p.z }, dmg, power, Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z));
   spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, String(dmg), '#ff6060', { h: 0.2 });
+  markPvpHit(p);
+  return dmg;
+}
+// v0.7.240: the Paralyze rune on another player: their own game slows them down
+function paralyzeNetPlayer(p) {
+  if (!canHitPlayer(p, true)) return;
+  net.sendTo(p.netPlayer, { t: 'ppara', x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName() });
+  spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, 'paralysed', '#d8f05a', { h: 0.16 });
+  markPvpHit(p);
+}
+function markPvpHit(p) {
   if (!inParty(p.netPlayer)) {
     const kind = pvp.onHit('me', 'net:' + p.netPlayer, { attacker: 'You', victim: p.name });
     if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a town.', 4); }
   }
-  return dmg;
 }
 // what other players send us: their hits, their kills of us, shared exp, pings and callouts
 function onSocial(m) {
   const from = m.from;
-  if (m.t === 'phit') {
+  if (m.t === 'phit' || m.t === 'ppara') {
     if (health.dead) return;
     const party = inParty(from);
     if (party && !net.party.friendlyFire(net.myId, from)) return;
     if (party ? inSafeZone(areaKey, ctrl.pos.x, ctrl.pos.z) : pvpLocked(false, { x: +m.x || ctrl.pos.x, z: +m.z || ctrl.pos.z })) return;   // you're protected here
     if (!party) pvp.onHit('net:' + from, 'me', { attacker: m.name, victim: 'You' });
     const ang = Math.atan2(ctrl.pos.x - (+m.x || ctrl.pos.x), ctrl.pos.z - (+m.z || ctrl.pos.z));
+    if (m.t === 'ppara') { paralyzeMe(String(m.name || 'A player').slice(0, 24)); return; }
     hurt(+m.dmg || 1, ang, { by: { netPlayer: from, name: String(m.name || 'A player').slice(0, 24) }, special: !!m.special, blockable: (m.element || 'physical') === 'physical' });
   } else if (m.t === 'pkill') {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
@@ -43463,7 +43842,9 @@ function tapBumper(b) {
 function wheelSpellIds() {
   const k = classKey(), kit = syncKit();
   const ids = k === 'none' ? ['practiseLight', 'practiseHealing'] : [...new Set([...(CLASS_WHEEL[k] || []), kit.attack, kit.heal])];
+  if (k !== 'none') ids.push('practiseHealing', 'practiseLight');   // v0.7.238: every class keeps them
   ids.push('beacon');
+  for (const id in SPELLS) if (SPELLS[id].vocs && SPELLS[id].vocs.includes(k)) ids.push(id);   // v0.7.241: runes your class can make
   return ids.filter((id) => SPELLS[id]);
 }
 function spellEntry(id) {
@@ -44510,6 +44891,7 @@ function takeWorldItem(o) {
 function openGrindPicker() {
   toggleInventory(true);
   hud.toast('Pick something from your backpack to feed into the grinder.', 2.5);
+  invUI.pickTitle = null;
   invUI.pickHook = (i) => {
     const id = inv.L.bag[i], it = itemById(id); if (!it) return null;
     const n = it.stack ? inv.count(id) : 1;
@@ -44528,7 +44910,7 @@ function openGrindPicker() {
 function hintContext(act) {
   if (menu.open) return null;
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
-  if (invUI.open) return { title: invUI.pickHook ? 'Grinder: pick an item' : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? 'Feed it to the grinder' : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
+  if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', 'Material'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
   if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], ['wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
   if (carry.held) return { title: 'Carrying ' + carry.held.name, rows: [['talk', act ? act.label : 'Put down'], ['throwIt', 'Throw'], ['move', 'Move'], ['look', 'Look'], ['jump', 'Jump'], ['sprint', 'Run'], ['menu', 'Menu']] };
@@ -44980,6 +45362,7 @@ net = new Net({
   dressGear: (rig, g) => dressGear(rig, g),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   blockFx: (view, kind, toward, parry) => blockSparks(toward, parry, view.rig, kind, view.root.position),   // v0.7.179
+  onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now) => tickDisguise(rp, now),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
   toast: (m, t) => hud.toast(m, t),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
@@ -45063,7 +45446,7 @@ attachWorldSystems(areaKey);
 
 function toggleInventory(on = !invUI.open) {
   invUI.padMode = input.device === 'gamepad';
-  if (!on) {invUI.pickHook=null;oracleChoosing=false;invUI.oracle=false; if (outfitWin.open) outfitWin.show(false);}
+  if (!on) {invUI.pickHook=null;invUI.pickTitle=null;oracleChoosing=false;invUI.oracle=false; if (outfitWin.open) outfitWin.show(false);}
   invUI.show(on);
   if (on && !TOUCH && document.pointerLockElement) document.exitPointerLock();
   else if (!on && !TOUCH && hud.started && !menu.open) input.requestLock();
@@ -46060,7 +46443,7 @@ function frameBody(now) {
   M('updateLock'); updateLock(f, real);
   updateBlock(f);   // v0.7.177
   ctrl.perks = inv.perks;
-  ctrl.speedMul = (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
+  ctrl.speedMul = (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1);     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   M('rig.zoom'); rig.zoom(f.zoom);
@@ -46093,7 +46476,10 @@ function frameBody(now) {
   // walk by default; run only while sprint is pressed (or 'always run' is toggled on)
   const lowHp = !health.dead && health.hp / health.max < 0.1;
   document.body.classList.toggle('critical-health',lowHp);
-  const gait = lowHp ? 'walk' : f.sprint || f.alwaysRun ? 'run' : 'walk';
+  // v0.7.239 (Freddy: "when close to dying you shouldnt stumble around like you do, that should only happen if youve been stunned
+  // or paralyzed"): the stumbling walk, and no running, jumping or rolling, is for dazedUntil (a stunning blow), not for low health
+  const dazed = isDazed();
+  const gait = dazed ? 'walk' : f.sprint || f.alwaysRun ? 'run' : 'walk';
   const stunned = performance.now() / 1000 < health.stunUntil;
 
   acc += dt;
@@ -46104,7 +46490,7 @@ function frameBody(now) {
     // v0.7.151 (owner): B in the air while still rising does a front flip; B standing still crouches into sneaking (B again, jump
     // or sprint stands back up); B while moving still rolls (and ends sneaking)
     let bUsed = false;
-    if (e.dodge && !stunned && !lowHp && !state.flying) {
+    if (e.dodge && !stunned && !dazed && !state.flying) {
       if (!ctrl.grounded && ctrl.vel.y > 0.2 && !flip.on) { flip.on = true; flip.t = 0; flip.dur = Math.max(0.38, Math.min(0.62, ctrl.vel.y / 12)); bUsed = true; }
       else if (ctrl.grounded && Math.hypot(wx, wz) < 0.2 && !ctrl.dodge && !combat.cur) { sneak.on = !sneak.on; bUsed = true; if (!seenTip('sneak')) hud.toast(sneak.on ? 'Sneaking: creatures notice you much later, and from behind you can get right up to them. B again, jump or sprint to stand up.' : 'You stand up.', 2.6); }
       else if (sneak.on) sneak.on = false;
@@ -46125,7 +46511,7 @@ function frameBody(now) {
     }
     ctrl.step({
       moveX: stunned ? 0 : wx * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on || drawingBow ? 'walk' : gait, strafe, aimFacing: aimBusy ? combatYaw : rig.yaw,
-      jumpPressed: !stunned && !lowHp && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !lowHp && !!e.dodge && !bUsed,
+      jumpPressed: !stunned && !dazed && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !dazed && !!e.dodge && !bUsed,
     }, SIM_DT);
     // dodging cancels the wind-up or the recovery of a blow (never the strike itself)
     if (e.dodge && combat.cur && (combat.progress < 0 || combat.progress > 1)) combat.cancel();
@@ -46243,7 +46629,7 @@ function renderFrame(dt) {
     sneak: sneak.on, flip: flip.on ? Math.min(1, flip.t / flip.dur) : 0,   // v0.7.151
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
-    lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
+    lowHp: isDazed() ? 1 : 0,   // v0.7.239: the stumbling
     block: blockState.on ? (blockState.kind === 'weapon' ? 2 : 1) : 0,   // v0.7.179: other players see the guard
   });
   M('combat.update'); combat.update(dt);
@@ -46338,7 +46724,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');

@@ -1,3 +1,12 @@
+## 2026-12-10 23:53 ET · Claude · Looting Legends v0.7.242: chameleon rune, PvP paralyze, half-price building
+
+- **Chameleon rune:** copies dropped and backpack items, small map things and dead bodies; other players see it; hidden eyes; hitbox unchanged. Costs 2,100 gold, or druids make one for 600 mana.
+- **Paralyze rune:** works on other players.
+- **Building:** costs half the materials.
+- **Other:** snakes die as floppy noodles, quieter rat hits, every class keeps the practice spells, no stumbling near death, no dots on the Druid hood.
+- Tested headless. Not tested: two real players, a controller or phone.
+- Rollback revision: `d6ab620`
+
 ## 2026-12-10 22:19 ET · Claude · Looting Legends v0.7.234: outfit window on the controller, three colors per piece
 
 - **Outfit window:** works with the Xbox controller. Clothes and skin colors are only in this window now, not under the inventory.
