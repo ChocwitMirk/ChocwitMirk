@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.81</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.82</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1876,7 +1876,7 @@ const MOVE = {
   // Ground speeds
   walkSpeed: 1.75,
   runSpeed: 4.6,
-  sprintSpeed: 7.0,
+  sprintSpeed: 11.0,   // GCA v1.0.82 (owner: "sprint should be much faster"): was 7
   backpedalScale: 0.72,   // moving away from where you aim (first person / aiming)
 
   // How fast velocity reaches the target. Higher = snappier.
@@ -28606,8 +28606,8 @@ const roadTune={
   sport:{power:1.22,brakes:1.10,turn:1.03,grip:1.13,top:1.13},
   utility:{power:.82,brakes:.90,turn:.83,grip:.93,top:.86},
   bus:{power:.60,brakes:.76,turn:.64,grip:.86,top:.68},
-  moto:{power:1.3,brakes:1.12,turn:1.22,grip:1.06,top:1.05},   // v1.0.81: the motorcycle
-  dirt:{power:1.12,brakes:1,turn:1.3,grip:1,top:.84}           // v1.0.81: the dirt bike (keeps its grip off the road)
+  moto:{power:1.3,brakes:1.12,turn:1.6,grip:1.18,top:1.05,fall:14},   // v1.0.81: the motorcycle (v1.0.82: turns tighter)
+  dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
 class Vehicles {
   /** ctx: { world, hero, ctrl, rig, hud } */
@@ -28739,6 +28739,13 @@ class Vehicles {
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
     const heavy=fam==='bus'?3.2:fam==='utility'?1.45:1;
+    // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
+    // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
+    // point with a little wobble. Let go and the front drops back down. The steering goes light while the front wheel is up.
+    if(c.moto){const stick=f.carGas!=null&&f.moveY!=null&&f.carGas!==f.moveY?clamp(-(f.moveY||0),0,1):0,wIn=Math.max(f.descendHeld?1:0,stick);
+      const sp0=Math.hypot(c.vx,c.vz),ok=!c.air&&sp0>2.5&&(c.speed||0)>0;c.whT=(c.whT||0)+dt;
+      const tgt=ok&&wIn>.25?(c.motoKind==='dirt'?.7:.58)*Math.min(1,wIn*1.2)*(gas>.1?1:.55)+.045*Math.sin(c.whT*3.1)+.025*Math.sin(c.whT*7.3):0;
+      const rate=tgt>(c.wh||0)?2.2+3*Math.max(0,gas):(ok&&wIn>.25?3:5.5);c.wh=Math.max(0,(c.wh||0)+(tgt-(c.wh||0))*(1-Math.exp(-rate*dt)));if(c.wh<.004)c.wh=0;}
     const L=Math.max(2.2,(c.len||4.4)*.6),a=L*.48,b=L*.52,hcg=fam==='bus'?1.1:fam==='utility'?.7:fam==='sport'?.38:.5,m=1300*heavy,I=m*a*b*1.15,G=9.8;
     let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
@@ -28775,7 +28782,7 @@ class Vehicles {
       // rear drive eats into the rear tyres' side grip (power oversteer), most on sports cars
       const FxR=Fx>0?Fx*(fam==='sport'?.95:.7):Fx*.4,FxF=Fx-FxR;
       const capR=Math.sqrt(Math.max(.05,(muR*Nr)**2-FxR*FxR*(drifting?(fam==='sport'?.75:.45):(fam==='sport'?.35:.15)))),capF=Math.sqrt(Math.max(.05,(muF*Nf)**2-FxF*FxF*.6));
-      const dmax=.62/(1+Math.max(0,Math.abs(u))/10.5)*tune.turn,us=Math.abs(u);
+      const dmax=.62/(1+Math.max(0,Math.abs(u))/(tune.fall||10.5))*tune.turn*(1-.75*clamp((c.wh||0)/.5,0,1)),us=Math.abs(u);   // v1.0.82: bikes keep more lock at speed; a wheelie has the front off the ground
       // counter-steer help: while the tail is out, the front wheels lean toward the slide (less when you steer into it on purpose)
       const beta=us>2?Math.atan2(v,us):0,assist=clamp(Math.sign(beta)*Math.max(0,Math.abs(beta)-.12)*.75,-.35,.35)*(us>6?1:0)*(1-.5*Math.abs(c.steerNow));   // v1.0.70: only in a real slide
       const delta=(-c.steerNow*dmax+assist*Math.sign(u||1))*(c.air?.0:1);
@@ -28809,6 +28816,11 @@ class Vehicles {
       // hands off the stick after a slide: the nose swings back in line with where the car is going instead of spinning on
       else if(!drifting&&!c.air&&us>5&&Math.abs(c.steerNow)<.5&&Math.abs(beta)>.1&&Math.sign(r)===-Math.sign(beta))r-=r*Math.min(1,(Math.abs(beta)-.1)*10*h+3*h);
       v+=(k*dv+(1-k)*(-v*10))*h;
+      // v1.0.82: bikes don't steer like a four-wheeler with sliding tyres. They lean and carve: the turn rate goes straight to
+      // what the stick asks for, up to what the tyres can hold (the dirt bike holds the most), and they barely slide sideways
+      if(c.moto&&!c.air&&us>.8){const dirtB=fam==='dirt',latMax=(dirtB?1.9:1.35)*G*c.muK,
+        rT=-c.steerNow*Math.min(dirtB?2.3:1.7,latMax/Math.max(us,2))*Math.sign(u||1)*(1-.75*clamp((c.wh||0)/.5,0,1));
+        r+=(rT-r)*Math.min(1,(dirtB?9:7)*h);v*=1-Math.min(1,12*h);}
       // drive and drag along the car
       const roll=TUNE.roll*(onRoad?1:2.6)*Math.sign(u),drag=TUNE.drag*u*Math.abs(u);
       const push=latched&&gas>0?Math.min(.4,Math.abs(Math.sin(beta))*1.1)*G*gas*(u<top*.6?1:.3):0;   // the throttle keeps a drift's speed up instead of scrubbing it all off
@@ -33502,7 +33514,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.81';   // v1.0.81: a motorcycle and a dirt bike (was 1.0.80: jet engine fire on the Dart)
+const VERSION = '1.0.82';   // v1.0.82: wheelies, sharper dirt bike, faster sprint (was 1.0.81: a motorcycle and a dirt bike)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -33537,7 +33549,7 @@ const TUNE_KEY = 'll-rebuild-tuning-v1';
 const TUNING = [
   ['walkSpeed', 'Walk speed', 0.8, 3, 0.05, 'm/s'],
   ['runSpeed', 'Run speed', 2.5, 7, 0.05, 'm/s'],
-  ['sprintSpeed', 'Sprint speed', 4, 10, 0.1, 'm/s'],
+  ['sprintSpeed', 'Sprint speed', 4, 16, 0.1, 'm/s'],
   ['groundAccel', 'Acceleration', 8, 80, 1, 'm/s²'],
   ['groundDecel', 'Braking', 8, 90, 1, 'm/s²'],
   ['turnSharpness', 'Turn sharpness', 4, 30, 0.5, ''],
@@ -33583,6 +33595,7 @@ class Menu {
     this.selectedSocket = 'main_hand';
     this.padPrev = [];
     try { Object.assign(MOVE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (_) {}
+    try { if (!localStorage.getItem('gca-sprint-1082')) { localStorage.setItem('gca-sprint-1082', '1'); if (MOVE.sprintSpeed <= 7.05) { MOVE.sprintSpeed = 11; this.saveTuning && this.saveTuning(); } } } catch (_) {}   // v1.0.82: a sprint saved at the old 7 m/s moves up to the new default
     // GCA V1 1.0.24: a saved tuning that still has the old hill defaults gets the new, easier ones
     { const OLD = { stepHeight: 0.42, airStepHeight: 0.14, groundSnap: 0.38, maxSlopeDeg: 33, slideAccel: 14 }, NEW = { stepHeight: 0.52, airStepHeight: 0.2, groundSnap: 0.5, maxSlopeDeg: 52, slideAccel: 9 };
       for (const k in OLD) if (MOVE[k] === OLD[k]) MOVE[k] = NEW[k]; }
@@ -50990,7 +51003,14 @@ const gcaMoto=(()=>{
       for(const w of P.wheels)w.rotation.x+=v/P.R*dt;
       // lean into the turn (the bike tips toward the inside), stand on the kickstand when nobody rides it
       const rid=vehicles.driving===c,tgt=rid?cl(-Math.atan((c.yawRate||0)*v/9.8)*1.1,-.62,.62):(Math.abs(v)<.5?P.kick:0);
-      c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;}
+      c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;
+      // v1.0.82: a wheelie pitches the bike up about the back tyre's contact patch (the rider goes with it)
+      const w=c.wh||0,zr=P.wheels[1].position.z;P.L.rotation.x=-w;P.L.position.set(0,-zr*Math.sin(w),zr*(1-Math.cos(w)));
+      if(w>.3){e.whTime=(e.whTime||0)+dt;e.whPeak=Math.max(e.whPeak||0,w);}
+      else if(w<.06&&e.whPeak>.3){   // the front comes down: a thump, and a long wheelie pays a little
+        if(rid){try{rig.kick&&rig.kick(.25);}catch(_){}const t=e.whTime||0;
+          if(t>=1.5){const cash=Math.min(25,Math.floor(t*2));try{inv.addGold(cash);spellFx.text({x:c.x,y:c.y+2.4,z:c.z},'Wheelie '+t.toFixed(1)+'s! +$'+cash,'#ffe066',{h:.22,life:1.4});}catch(_){}}}
+        e.whPeak=0;e.whTime=0;}}
   }
   // ---------- the rider: after hero.update, sit them on the seat ----------
   const _v=new THREE.Vector3(),_q=new THREE.Quaternion(),_wp=new THREE.Vector3();

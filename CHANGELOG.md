@@ -1,3 +1,12 @@
+## GCA V1 v1.0.82: wheelies, a sharper dirt bike, a faster sprint
+
+- Wheelies: on the motorcycle or the dirt bike, pull the left stick back (or hold C on the keyboard) while rolling and the front wheel comes up. More throttle lifts it faster, and it settles at a balance point with a little wobble. Let go and the front drops back down with a thump. The steering goes light while the front is up. Hold one for 1.5 seconds or more and it pays a few bucks.
+- The dirt bike turns much tighter: about 2 to 3 times tighter than before (an 8 m circle at 40 km/h, was 15 m), and it barely slides. Bikes now carve: the stick sets the turn rate directly, up to what the tyres can hold. The motorcycle turns tighter too, but less than the dirt bike.
+- On foot, sprinting is much faster: 11 m/s, up from 7. The legs cycle faster to match. If you had saved the old sprint value in the tuning menu, it moves up to the new one once. The tuning slider now goes up to 16.
+- Cars are unchanged. I measured their handling (0 to 100 km/h, braking, grip, steering response, slides) and none of it looked broken. Tell me what feels off and I'll work on that.
+
+Rollback revision: `c579d95`
+
 ## 2026-12-11 02:00 ET · Claude · Looting Legends v0.7.250: You died screen, health by level, Alt Knight skulls
 
 - **You died:** your character falls down and the screen fades to black over 15 seconds before you respawn.
