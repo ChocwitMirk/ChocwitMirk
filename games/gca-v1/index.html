@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.80</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.81</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28605,7 +28605,9 @@ const roadTune={
   sedan:{power:1,brakes:1,turn:1,grip:1,top:1},
   sport:{power:1.22,brakes:1.10,turn:1.03,grip:1.13,top:1.13},
   utility:{power:.82,brakes:.90,turn:.83,grip:.93,top:.86},
-  bus:{power:.60,brakes:.76,turn:.64,grip:.86,top:.68}
+  bus:{power:.60,brakes:.76,turn:.64,grip:.86,top:.68},
+  moto:{power:1.3,brakes:1.12,turn:1.22,grip:1.06,top:1.05},   // v1.0.81: the motorcycle
+  dirt:{power:1.12,brakes:1,turn:1.3,grip:1,top:.84}           // v1.0.81: the dirt bike (keeps its grip off the road)
 };
 class Vehicles {
   /** ctx: { world, hero, ctrl, rig, hud } */
@@ -28644,7 +28646,7 @@ class Vehicles {
   }
   /** for main.js interaction(): what the Interact button does now */
   interaction(P) {
-    if (this.driving) return { label: Math.abs(this.driving.speed)>7?'Jump out of the car':'Get out of the car', run: () => this.exit() };
+    if (this.driving) { const bk=!!this.driving.moto; return { label: Math.abs(this.driving.speed)>7?(bk?'Jump off the bike':'Jump out of the car'):(bk?'Get off the bike':'Get out of the car'), run: () => this.exit() }; }   // v1.0.81: bikes
     const c = this.nearest(P);
     if(this.takeover)return {label:'Taking the wheel…',run:()=>{}};
     return c ? { label: (c.ambient?'Take the ':'Drive the ') + (c.name && !/^car$/i.test(c.name) ? c.name.toLowerCase().replace(/\s*\(start\)/, '') : 'car'), run: () => this.enter(c) } : null;
@@ -28741,7 +28743,7 @@ class Vehicles {
     let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
-    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
+    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
     const mu=(1.16*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
     const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?5.5:11;
@@ -33500,7 +33502,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.80';   // v1.0.80: jet engine fire on the Dart (was 1.0.79: smoother, weightier plane flight)
+const VERSION = '1.0.81';   // v1.0.81: a motorcycle and a dirt bike (was 1.0.80: jet engine fire on the Dart)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43725,7 +43727,7 @@ const cityPedestrians = (() => {
   }
   // v1.0.21 (owner): at (near) top speed a hit can burst someone into a cartoony mess: about 25% at top speed, never below 80% of it.
   // Chunky red low-poly bits (and a couple in their shirt colour) fly with the car, bounce and settle; a big splat on the road.
-  const CAR_TOP={compact:.9,sedan:1,sport:1.13,utility:.86,bus:.68};
+  const CAR_TOP={compact:.9,sedan:1,sport:1.13,utility:.86,bus:.68,moto:1.05,dirt:.84};
   function topSpeed(c){let T=null;try{T=__M["app/game/vehicles.js"].TUNE;}catch(_){}return ((T&&T.maxSpeed)||48)*(CAR_TOP[c.family]||1);}
   const gore=[];let goreGeo=null;
   const GORE_RED=[0xc8141c,0x9a0d13,0xe2323a,0x7a0a0f];
@@ -50896,6 +50898,129 @@ const gcaPlanes=(()=>{
     spots(){return P.list.map(p=>({n:p.T.name,x:p.home.x,z:p.home.z}));}};
 })();
 window.gcaPlanes=gcaPlanes;
+// ===================== v1.0.81: a motorcycle and a dirt bike =====================
+// (owner: "can you make sure the motorcycle and the dirtbike are in there?"): neither was in the game, so here they are, built
+// from simple shapes like the planes. Both are ordinary vehicles (walk up, E to ride, the same controls as a car, fuel and damage
+// from gcaCars by name: 'bike' / 'dirtbike'), parked side by side near the safe house. They lean into turns, the wheels turn, and
+// you sit on them: the rider stays visible, knees bent, hands on the bars. The motorcycle is quick and nimble on the road; the dirt
+// bike is slower on top but keeps its grip on grass, sand and dirt. A wrecked or lost one is back at its spot a little later.
+const gcaMoto=(()=>{
+  const B={list:[],spot:null,built:false,tries:0,hipH:null,guard:new Map()};
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.2},o||{}));
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function wheel(R,tube,knobby,dark,chrome){const w=new THREE.Group();
+    const t=new THREE.Mesh(new THREE.TorusGeometry(R-tube*.6,tube,8,knobby?14:22),dark);t.rotation.y=Math.PI/2;t.castShadow=true;w.add(t);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(R*.34,R*.34,.14,12).rotateZ(Math.PI/2),chrome);w.add(hub);
+    const disc=new THREE.Mesh(new THREE.CylinderGeometry(R*.55,R*.55,.03,16).rotateZ(Math.PI/2),M(0x8d939a,{metalness:.7,roughness:.3}));disc.position.x=.08;w.add(disc);
+    for(let k=0;k<(knobby?10:5);k++){const s=new THREE.Mesh(new THREE.BoxGeometry(.02,R*1.5,.025),chrome);s.rotation.x=k/(knobby?10:5)*Math.PI;w.add(s);}
+    return w;}
+  // nose toward +z, wheels on y 0; the lean group pivots on the contact line
+  function motoMesh(){
+    const g=new THREE.Group(),L=new THREE.Group();g.add(L);
+    const paint=M(0xc92a2a,{roughness:.3,metalness:.45}),dark=M(0x1a1b1e,{roughness:.85}),chrome=M(0xdee2e6,{metalness:.85,roughness:.2}),grey=M(0x495057,{metalness:.5,roughness:.45});
+    const bx=(w,h,d,m,x,y,z,rx=0)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.rotation.x=rx;me.castShadow=true;L.add(me);return me;};
+    const R=.34,wf=wheel(R,.1,false,dark,chrome),wr=wheel(R,.12,false,dark,chrome);wf.position.set(0,R,.8);wr.position.set(0,R,-.74);L.add(wf,wr);
+    const tank=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),paint);tank.scale.set(.85,.62,1.35);tank.position.set(0,.96,.22);tank.castShadow=true;L.add(tank);
+    bx(.32,.12,.7,dark,0,.9,-.3);bx(.28,.1,.32,paint,0,.92,-.72,-.25);              // seat and tail
+    bx(.36,.34,.5,grey,0,.56,.02);bx(.26,.2,.3,chrome,0,.44,.24);                  // engine, crankcase
+    bx(.3,.08,.9,grey,0,.62,-.3,.18);                                               // swingarm-ish frame rail
+    for(const s of [-1,1]){const f=bx(.05,.78,.05,chrome,s*.1,.72,.64,-.35);}        // forks
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.74,8).rotateZ(Math.PI/2),chrome);bar.position.set(0,1.1,.5);L.add(bar);
+    for(const s of [-1,1])bx(.1,.06,.06,dark,s*.36,1.1,.5);                         // grips
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),M(0xfff3bf,{emissive:0xfff3bf,emissiveIntensity:.8}));lamp.position.set(0,.98,.72);L.add(lamp);
+    bx(.36,.04,.28,paint,0,.74,.86,.5);bx(.3,.05,.3,paint,0,.68,-.86,-.6);         // fenders
+    bx(.12,.06,.04,M(0xd92b2b,{emissive:0x7a0000}),0,.86,-.96);                     // tail light
+    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.9,10).rotateX(Math.PI/2),chrome);ex.position.set(.2,.38,-.45);ex.rotation.x=Math.PI/2+.12;L.add(ex);
+    return {g,L,wheels:[wf,wr],R,seat:new THREE.Vector3(0,.95,-.28),bars:new THREE.Vector3(0,1.1,.5),kick:.12};}
+  function dirtMesh(){
+    const g=new THREE.Group(),L=new THREE.Group();g.add(L);
+    const paint=M(0xf76707,{roughness:.4,metalness:.15}),white=M(0xf1f3f5,{roughness:.5}),dark=M(0x141517,{roughness:.95}),chrome=M(0xced4da,{metalness:.8,roughness:.25}),grey=M(0x5c636a,{metalness:.4,roughness:.5});
+    const bx=(w,h,d,m,x,y,z,rx=0)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.rotation.x=rx;me.castShadow=true;L.add(me);return me;};
+    const R=.37,wf=wheel(R,.09,true,dark,chrome),wr=wheel(R,.11,true,dark,chrome);wf.position.set(0,R,.84);wr.position.set(0,R,-.7);L.add(wf,wr);
+    bx(.3,.22,.5,paint,0,1.0,.22,-.1);                                              // tank / shrouds
+    for(const s of [-1,1])bx(.04,.3,.42,paint,s*.17,.94,.3,-.2);
+    bx(.24,.1,.9,dark,0,1.04,-.25,.06);bx(.26,.16,.44,white,0,1.02,-.66,-.18);       // long thin seat, side panels / tail
+    bx(.3,.3,.38,grey,0,.6,0);bx(.08,.46,.08,grey,0,.82,-.12,.3);                  // engine, frame
+    bx(.22,.07,.86,grey,0,.56,-.36,.22);                                            // swingarm
+    for(const s of [-1,1])bx(.05,.95,.05,chrome,s*.1,.78,.7,-.38);                   // long-travel forks
+    bx(.32,.04,.42,paint,0,1.0,.88,.15);bx(.26,.04,.46,paint,0,.9,-.9,-.5);          // high fenders
+    bx(.3,.24,.04,white,0,1.02,.62,-.35);                                            // number plate
+    const bar=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.86,8).rotateZ(Math.PI/2),chrome);bar.position.set(0,1.22,.54);L.add(bar);
+    for(const s of [-1,1])bx(.1,.06,.06,dark,s*.42,1.22,.54);
+    const ex=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.8,10),chrome);ex.position.set(.17,.86,-.5);ex.rotation.x=Math.PI/2-.5;L.add(ex);
+    return {g,L,wheels:[wf,wr],R,seat:new THREE.Vector3(0,1.08,-.26),bars:new THREE.Vector3(0,1.22,.54),kick:.14};}
+  const KINDS={moto:{name:'Motorcycle',family:'moto',carId:'gca-motorcycle',len:2.2,wid:.85,mk:motoMesh},
+               dirt:{name:'Dirt bike',family:'dirt',carId:'gca-dirtbike',len:2.2,wid:.85,mk:dirtMesh}};
+  // a parking spot near the safe house: on the pavement with the road just ahead, nose toward the street
+  function findSpot(){
+    const m=(world.rook||world.home)&&(world.rook||world.home).meta,lib=(m&&m.libraryObjects)||[];
+    const sh=lib.find(o=>o.name==='Safe House'&&o.position);const cx=sh?sh.position[0]:ctrl.pos.x,cz=sh?sh.position[2]:ctrl.pos.z;
+    const road=(x,z)=>{try{return !!cityTraffic.roadAt(x,z);}catch(_){return false;}};
+    const solid=(x,z,y)=>world.near(x,z).some(b=>x>b.min[0]-.6&&x<b.max[0]+.6&&z>b.min[2]-.6&&z<b.max[2]+.6&&b.max[1]>y+.3&&b.min[1]<y+2);
+    for(let r=4;r<60;r+=1.5)for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(road(x,z))continue;
+      const s=world.surfaceAt(x,z,(sh?sh.position[1]:ctrl.pos.y)+3);if(!Number.isFinite(s.h))continue;
+      for(let q=0;q<8;q++){const b=q/8*Math.PI*2,dx=Math.sin(b),dz=Math.cos(b);
+        if(!road(x+dx*3,z+dz*3)||road(x-dx*1.5,z-dz*1.5))continue;
+        const sx=-dz*1.4,sz=dx*1.4;   // two bikes side by side along the kerb
+        if(road(x+sx,z+sz)||road(x-sx,z-sz)||solid(x+sx,z+sz,s.h)||solid(x-sx,z-sz,s.h)||solid(x,z,s.h))continue;
+        return {x,z,y:s.h,yaw:b,side:[sx,sz]};}}
+    return null;}
+  function spawn(k,i){
+    const K=KINDS[k],P=K.mk(),sp=B.spot,o=i?1:-1,x=sp.x+sp.side[0]*o*.5,z=sp.z+sp.side[1]*o*.5,y=world.surfaceAt(x,z,sp.y+2).h;
+    areaGroup.add(P.g);
+    const c=vehicles.add({obj:P.g,x,y:Number.isFinite(y)?y:sp.y,z,yaw:sp.yaw,name:K.name,family:K.family,len:K.len,wid:K.wid,axisYaw:0,carId:K.carId,ambient:false,traffic:false,noTraffic:true,path:null});
+    c.moto=P;c.motoKind=k;c._hgt=1.2;c.lean=0;vehicles._place(c);
+    try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
+    return {k,c,home:{x,z},gone:0};}
+  function build(){
+    if(B.tries++>8){B.built=true;return;}
+    B.spot=B.spot||findSpot();if(!B.spot)return;
+    B.list=[spawn('moto',0),spawn('dirt',1)];B.built=true;}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined')return;
+    if(!B.built){try{build();}catch(e){console.warn('GCA moto build:',e);B.built=true;}return;}
+    for(const e of B.list){const c=e.c,P=c.moto;
+      const lost=!vehicles.list.includes(c)||c.wrecked;
+      if(lost){e.gone+=dt;const far=Math.hypot(ctrl.pos.x-e.home.x,ctrl.pos.z-e.home.z)>40;
+        if(e.gone>45&&far&&vehicles.driving!==c){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}
+          const n=spawn(e.k,B.list.indexOf(e));Object.assign(e,n);}continue;}
+      e.gone=0;
+      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),v=(c.vx||0)*fx+(c.vz||0)*fz;
+      for(const w of P.wheels)w.rotation.x+=v/P.R*dt;
+      // lean into the turn (the bike tips toward the inside), stand on the kickstand when nobody rides it
+      const rid=vehicles.driving===c,tgt=rid?cl(-Math.atan((c.yawRate||0)*v/9.8)*1.1,-.62,.62):(Math.abs(v)<.5?P.kick:0);
+      c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;}
+  }
+  // ---------- the rider: after hero.update, sit them on the seat ----------
+  const _v=new THREE.Vector3(),_q=new THREE.Quaternion(),_wp=new THREE.Vector3();
+  let bonesFor=null,BN={};
+  function bones(){const m=hero.model;if(!m)return null;if(bonesFor!==m){BN={};m.traverse(o=>{if(o.isBone)BN[o.name]=o;});bonesFor=m;B.guard.clear();B.hipH=null;}return BN;}
+  function riding(){const c=vehicles.driving;return c&&c.moto?c:null;}
+  function pose(dt){
+    const c=riding();if(!c||!hero.root||!hero.loaded)return;
+    const N=bones();if(!N)return;
+    if(B.hipH==null){const h=N.thighL||N['thigh.L']||N.spine;if(h){hero.root.updateMatrixWorld(true);h.getWorldPosition(_wp);B.hipH=Math.max(.3,_wp.y-hero.root.position.y);}else B.hipH=.6;}
+    const P=c.moto;hero.root.visible=true;
+    const list=['thighL','thighR','shinL','shinR','upper_armL','upper_armR','forearmL','forearmR','spine001','spine'].map(n=>N[n]).filter(Boolean);
+    for(const b of list){const g=B.guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of list){let g=B.guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};B.guard.set(b,g);}g.b.copy(b.quaternion);}
+    const dirt=c.motoKind==='dirt';
+    const rot=(n,x,z=0)=>{const b=N[n];if(b){b.rotateX(x);if(z)b.rotateZ(z);}};
+    rot('thighL',1.45,-.12);rot('thighR',1.45,.12);rot('shinL',dirt?-1.75:-1.55);rot('shinR',dirt?-1.75:-1.55);
+    rot('spine001',dirt?.32:.22);
+    rot('upper_armL',1.0,.22);rot('upper_armR',1.0,-.22);rot('forearmL',.3);rot('forearmR',.3);
+    for(const b of list){const g=B.guard.get(b);if(g)g.w.copy(b.quaternion);}
+    // sit on the seat, follow the lean and heading
+    P.L.updateMatrixWorld(true);_v.copy(P.seat);P.L.localToWorld(_v);P.L.getWorldQuaternion(_q);
+    hero.root.quaternion.copy(_q);
+    const up=new THREE.Vector3(0,1,0).applyQuaternion(_q);
+    hero.root.position.copy(_v).addScaledVector(up,-B.hipH+.06);
+  }
+  function places(){return B.list.map(e=>({n:KINDS[e.k].name,x:e.c.x,z:e.c.z}));}
+  return {tick,pose,places,B,KINDS,get riding(){return !!riding();}};
+})();
+window.gcaMoto=gcaMoto;
 
 // ===================== v1.0.66: swimming =====================
 // (owner: "swimming in water need to be a thing"): deep water isn't a wall any more. Walk, fall or bail into water deeper than
@@ -51098,7 +51223,8 @@ const gcaMap=(()=>{
     const out=[],add=p=>{if(p)out.push(p);},q=f=>{try{return f();}catch(_){return null;}};
     const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
     const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
-    for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));   // v1.0.72
+    for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
+    for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));   // v1.0.81   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
@@ -52324,16 +52450,18 @@ function renderFrame(dt) {
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
   const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking;   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
-  const speed = chatting || skating ? 0 : ctrl.horizSpeed;
+  const motoRide = !!(window.gcaMoto && gcaMoto.riding);   // v1.0.81: sitting on a motorcycle: no walk cycle
+  const speed = chatting || skating || motoRide ? 0 : ctrl.horizSpeed;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
-    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating ? 0 : ctrl.vel.x, vz: chatting || skating ? 0 : ctrl.vel.z, vy: chatting || skating ? 0 : ctrl.vel.y,
+    x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || skating, airTime: state.flying || skating ? 0 : ctrl.airTime, strafe: strafe && !skating,
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
   });
-  try { gcaSkate.pose(dt); } catch (e) { console.warn('GCA skate pose:', e); }   // v1.0.78: planted legs while punching, the push kick
+  try { gcaSkate.pose(dt); } catch (e) { console.warn('GCA skate pose:', e); }
+  try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
@@ -52376,6 +52504,7 @@ function renderFrame(dt) {
   try{gcaMinds.tick(dt);}catch(e){console.warn('GCA minds:',e);}   // v1.0.69
   try{gcaChopper.tick(dt);}catch(e){console.warn('GCA helicopter:',e);}   // v1.0.71
   try{gcaPlanes.tick(dt);}catch(e){console.warn('GCA planes:',e);}   // v1.0.72
+  try{gcaMoto.tick(dt);}catch(e){console.warn('GCA moto:',e);}   // v1.0.81
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
