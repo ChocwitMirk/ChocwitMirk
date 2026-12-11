@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.222 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.229 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6072,9 +6072,10 @@ class BankTalk {
     set({ kind: 'change', from, to, nTo, nFrom, confirm: true }, YES_NO);
     return `So you would like me to change ${fmt(nFrom)} of your ${COIN_NAME[from]} coins into ${fmt(nTo)} ${COIN_NAME[to]} coin${nTo > 1 ? 's' : ''}?`;
   }
+  deposited(n) { if (this.onDeposit) this.onDeposit(n); return ''; }   // v0.7.225: the sound of it
   doIt(a) {
     const inv = this.inv;
-    if (a.kind === 'deposit') return inv.deposit(a.n) ? `Alright, we have added the amount of ${fmt(a.n)} gold to your balance. You can withdraw your money anytime you want to. Your account balance is ${fmt(inv.bank)} gold.` : 'You do not have enough gold.';
+    if (a.kind === 'deposit') return inv.deposit(a.n) ? this.deposited(a.n) + `Alright, we have added the amount of ${fmt(a.n)} gold to your balance. You can withdraw your money anytime you want to. Your account balance is ${fmt(inv.bank)} gold.` : 'You do not have enough gold.';
     if (a.kind === 'withdraw') {
       if (inv.bank < a.n) return 'There is not enough gold on your account.';
       if (!inv.withdraw(a.n)) return 'Whoah, hold on, you have no room in your backpack to carry all those coins. Make some room and come back.';
@@ -8718,7 +8719,12 @@ const NAMES = ['atk_big1', 'atk_big2', 'atk_wave', 'atk_missile', 'atk_strike', 
   // v0.7.101: fishing (the owner's clips): the rod's whoosh on the cast, and the reel (a loop) while you reel a fish in
   'rod_whoosh', 'fishing_reel',
   // v0.7.101: magic level going up (the owner's tommasomotteran stinger)
-  'magic_up'];
+  'magic_up',
+  // v0.7.225 (Freddy's clips): gold you loot (one clip cut by amount, see playCoins), gold put in the bank, an item from an NPC
+  // or a quest chest, and a quest finished
+  'coins_1a', 'coins_1b', 'coins_2', 'coins_3', 'coins_4', 'coins_5', 'coins_6', 'bank_deposit', 'item_received', 'quest_complete',
+  // v0.7.228 (Freddy's clip): a creature's blow landing on you (see playHurt)
+  'creature_hit'];
 
 class Sfx {
   constructor() {
@@ -8741,7 +8747,7 @@ class Sfx {
   load() {
     if (this.loading) return this.loading;
     this.loading = Promise.all(NAMES.map(async (n) => {
-      for (const u of [`assets/sfx/${n}.mp3.wasm`, `assets/sfx/${n}.mp3`]) {
+      for (const u of /^coins_/.test(n) ? [`assets/sfx/${n}.wav`] : [`assets/sfx/${n}.mp3.wasm`, `assets/sfx/${n}.mp3`]) {
         try {
           const r = await fetch(u); if (!r.ok) continue;
           this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer());
@@ -8750,6 +8756,36 @@ class Sfx {
       }
     }));
     return this.loading;
+  }
+  // v0.7.225 (Freddy): the gold you pick up: one coin clinks, a few jingle, a lot pours
+  playCoins(gold) {
+    if (!(gold > 0)) return;
+    const n = gold === 1 ? (Math.random() < 0.5 ? '1a' : '1b') : gold < 10 ? '2' : gold < 30 ? '3' : gold < 60 ? '4' : gold < 150 ? '5' : '6';
+    this.play('coins_' + n, { vol: 0.6 });
+  }
+  // v0.7.228 (Freddy): a creature hits you. One clip, but never the same twice running: each hit gets its own pitch (well away from
+  // the last one's), brightness, loudness and weight; hard hits (power 0..1) are deeper and louder, with a low thump under them.
+  // pan: which side it comes from; soft: mostly blocked.
+  playHurt(power = 0.3, pan = 0, soft = false) {
+    const b = this.buf.creature_hit, C = this.ctx;
+    if (!C || this.volume <= 0 || !b) return;
+    const now = C.currentTime;
+    if (this.last.creature_hit && now - this.last.creature_hit < 0.07) return;
+    this.last.creature_hit = now;
+    let r;
+    do r = 0.8 + Math.random() * 0.42; while (Math.abs(r - (this.hurtRate || 0)) < 0.09);
+    this.hurtRate = r;
+    const p = Math.max(0, Math.min(1, power)), rate = r * (1.04 - 0.16 * p), vol = (0.5 + 0.22 * p) * (0.85 + Math.random() * 0.25) * (soft ? 0.5 : 1);
+    const hit = (rt, v, cut, at) => {
+      const src = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain();
+      src.buffer = b; src.playbackRate.value = rt; f.type = 'lowpass'; f.frequency.value = cut; g.gain.value = v;
+      src.connect(f); f.connect(g);
+      let node = g;
+      if (C.createStereoPanner) { const s = C.createStereoPanner(); s.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(s); node = s; }
+      node.connect(this.master); src.start(at, 0.115);   // the clip starts with an eighth of a second of silence
+    };
+    hit(rate, vol, 2600 + Math.random() * 9000, now);
+    if (p > 0.45 || Math.random() < 0.3) hit(rate * 0.62, vol * (0.35 + 0.3 * p), 900, now + 0.008 + Math.random() * 0.014);
   }
   playHealing(tier) {
     const profile = HEALING_AUDIO[tier];
@@ -8790,7 +8826,7 @@ class Sfx {
       }
       src.start(start);
       src.stop(start + duration);
-    } else src.start(start);
+    } else src.start(start, opts.from || 0);   // v0.7.225: from: skip the silence a clip starts with
   }
   // ---- NPC voice lines (assets/voice/<key>.mp3): loaded the first time they're needed, one at a time per speaker
   setVoiceVolume(v) { this.voiceVolume = v; if (this.voiceBus) this.voiceBus.gain.value = v; }
@@ -11092,6 +11128,26 @@ function bodyTris(body, parts) {
   return keep;
 }
 
+/** v0.7.227 (Freddy: "this little dot on the crotch area of the model needs fixed"): the leaf left a tiny knot of 16 triangles floating in
+ *  front of the trousers. Takes out (in place) every bit of cloth that isn't joined to the main piece and is under 1% of it. */
+function dropLooseBits(pts, tris) {
+  const ids = new Map(), up = [], V = tris.map((i) => {
+    const p = pts[i].p, k = `${Math.round(p[0] * 20000)},${Math.round(p[1] * 20000)},${Math.round(p[2] * 20000)}`;
+    let q = ids.get(k); if (q === undefined) { ids.set(k, (q = up.length)); up.push(q); }
+    return q;
+  });
+  const root = (a) => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  for (let t = 0; t < V.length; t += 3) { up[root(V[t])] = root(V[t + 1]); up[root(V[t + 1])] = root(V[t + 2]); }
+  const n = new Map();
+  for (let t = 0; t < V.length; t += 3) { const r = root(V[t]); n.set(r, (n.get(r) || 0) + 1); }
+  let o = 0;
+  for (let t = 0; t < V.length; t += 3) {
+    if (n.get(root(V[t])) * 300 < tris.length) continue;
+    for (let k = 0; k < 3; k++) tris[o++] = tris[t + k];
+  }
+  tris.length = o;
+}
+
 /** cut one piece of clothing out of the body mesh. Returns a geometry in the body's bind space, or null. */
 function cutPiece(body, part, fullIndex) {
   const g = body.geometry, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight;
@@ -11147,6 +11203,7 @@ function cutPiece(body, part, fullIndex) {
       return pts.length - 1;
     });
     for (let t = 0; t < C.T.length; t++) tris.push(at[C.T[t]]);
+    dropLooseBits(pts, tris);
   }
   // v0.7.89: soften the cloth's skinning (each point's bone weights averaged with its neighbours' a few times), so
   // the shoulders and armpits fold smoothly when the arms move instead of creasing into spikes like the skin does
@@ -13192,7 +13249,7 @@ class Net {
     for (const rp of this.remotes.values()) {
       const last = rp.buf[rp.buf.length - 1];
       if (!last || rp.area !== area) continue;
-      out.push({ id: rp.id, x: last.s[0], y: last.s[1], z: last.s[2], alive: !rp.dead });
+      out.push({ id: rp.id, x: last.s[0], y: last.s[1], z: last.s[2], alive: !rp.dead, sneak: !!last.s[16] });
     }
     return out;
   }
@@ -13207,7 +13264,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0] });   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0] });   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -13335,7 +13392,7 @@ class Net {
         onSpellHit: (r, a, dmg, el) => this._to(o.remote, { t: 'hurt', nid: r.nid, dmg, spell: a && a.name, el }) };
       T.set(p.id, o);
     }
-    o.x = p.x; o.y = p.y; o.z = p.z; o.alive = p.alive;
+    o.x = p.x; o.y = p.y; o.z = p.z; o.alive = p.alive; o.sneak = !!p.sneak;
     return o;
   }
   _sendCreatures() {
@@ -17907,6 +17964,17 @@ const MAX_CREATURES = 40;
 const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 const TILE = 1.0;            // one Tibia square ~ one metre here
 const SIGHT = 8 * TILE;      // how far a hostile creature notices you
+// v0.7.224 (Freddy: "if youre crouched down and behind a creature you should be able to get a lot closer to them ... similar to
+// skyrims sneaking"): crouched, creatures notice you at under half the distance from the front, and only right up against them
+// from behind (measured from the edge of the body).
+const SNEAK_FRONT = SIGHT * 0.45, SNEAK_BEHIND = 0.5, ALERT_SECS = 5;
+function noticeRange(r, player) {
+  if (!player || !player.sneak) return SIGHT;
+  const dx = player.x - r.x, dz = player.z - r.z, d = Math.hypot(dx, dz) || 1;
+  const front = (Math.sin(r.yaw) * dx + Math.cos(r.yaw) * dz) / d;      // 1: you are straight ahead of it, -1: straight behind
+  const u = Math.max(0, Math.min(1, (front + 0.5) / 0.7));              // the back third or so counts as behind
+  return SNEAK_BEHIND + (SNEAK_FRONT - SNEAK_BEHIND) * u * u * (3 - 2 * u);
+}
 const LEASH = 13 * TILE;     // past this it gives up the chase
 const ROAM = 28 * TILE;      // and never follows you this far from where it spawned
 
@@ -19092,6 +19160,11 @@ class Creatures {
     const pdC = player ? Math.hypot(player.x - r.x, player.z - r.z) : 1e9;
     const pd = pdC - r.radius;                                  // distance from its body edge
     const fleeing = F.runonhealth && r.hp <= F.runonhealth;
+    // v0.7.224: animals that run from you are sneaked up on too; once one has seen you, or been hit, it stays alert a while
+    const notice = noticeRange(r, player);
+    if (fleeing && player && (pd < notice || r.aggro || r.hp < r.hpSeen || (r.alertUntil > this.clock && pd < SIGHT))) r.alertUntil = this.clock + ALERT_SECS;
+    r.hpSeen = r.hp;
+    const scared = fleeing && !!player && pd < SIGHT && r.alertUntil > this.clock;
     // notice you inside SIGHT; once hunting, keep at it until you're LEASH away or it has strayed ROAM from its spawn
     const strayed = Math.hypot(r.x - r.origin.x, r.z - r.origin.z) > ROAM;
     // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
@@ -19099,14 +19172,14 @@ class Creatures {
     const apart = !!(C && player && player.y != null && Math.abs(player.y - r.y) > 3 && C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z));
     r.calmT = Math.max(0, (r.calmT || 0) - dt);
     // provoked: peaceful folk (stand-in players, farm animals' defenders) fight back once you hit them
-    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < SIGHT * (player.sneak ? 0.45 : 1) || (r.aggro && pd < LEASH && !strayed) || !!player.always);
+    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < notice || (r.aggro && pd < LEASH && !strayed) || !!player.always);
     if (!hunting && r.aggro) {
       // lost you: wander back toward its spawn and stay calm for a moment
       r.aggro = false; r.calmT = 4;
       r.home = { x: r.origin.x, z: r.origin.z };
       r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
     }
-    if (hunting && pd < SIGHT * (player && player.sneak ? 0.45 : 1)) r.aggro = true;   // v0.7.151: sneaking, they notice you at under half the distance
+    if (hunting && pd < notice) r.aggro = true;
     const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
     r.want = 0; let faceOnly = false;
     // a swing that is under way lands part-way through
@@ -19117,7 +19190,7 @@ class Creatures {
         if (player && player.alive && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
       }
     }
-    if (fleeing && player && pd < SIGHT) {
+    if (scared) {
       const a0 = Math.atan2(r.x - player.x, r.z - player.z); let fx = Math.sin(a0), fz = Math.cos(a0);
       const sh = this._shore(r); if (sh) { fx += sh.x * (0.8 + sh.near * 1.6); fz += sh.z * (0.8 + sh.near * 1.6); }   // v0.7.135: runs inland, not into the sea
       const a = Math.atan2(fx, fz);
@@ -19206,9 +19279,9 @@ class Creatures {
       r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
     }
     // v0.7.135: at the water's edge (not hunting you) with a goal on the wet side: turn away and trot inland
-    if (!hunting && !(fleeing && pd < SIGHT) && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z) && this._wet(r.goal.x, r.goal.z)) {
+    if (!hunting && !scared && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z) && this._wet(r.goal.x, r.goal.z)) {
       const g = this._dryGoal(r); if (g) { r.goal = g; r.detour = null; }   // v0.7.194: a goal in the water while standing in it: dry land instead
-    } else if (!hunting && !(fleeing && pd < SIGHT) && r.goal && !r.friend) {
+    } else if (!hunting && !scared && r.goal && !r.friend) {
       const sh = this._shore(r);
       if (sh && sh.near > 0.35 && !r.goal.ok && ((r.goal.x - r.x) * sh.x + (r.goal.z - r.z) * sh.z) < 0.2) {
         const g = this._inland(r, sh, 3 + Math.random() * 2.5);
@@ -19219,7 +19292,7 @@ class Creatures {
     // v0.7.116: a way round (_unstick) overrides the goal for a moment
     if (r.detour) {
       if (this.clock > r.detour.until || Math.hypot(r.detour.x - r.x, r.detour.z - r.z) < 0.3) r.detour = null;
-      else if (!(fleeing && pd < SIGHT)) r.goal = { x: r.detour.x, z: r.detour.z };
+      else if (!scared) r.goal = { x: r.detour.x, z: r.detour.z };
     }
     if (r.goal) {
       const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
@@ -20017,7 +20090,7 @@ const SPELLS = {
   practiseLight: {
     name: 'Practice Light', words: 'utevo dis lux', group: 'support', lvl: 1, mana: 5, cooldown: 2,
     sound: 'holy_light',       // v0.7.41 (owner's holy spell clip; v0.7.40 had no sound)
-    buff: { kind: 'light', duration: 180, radius: 12 },
+    buff: { kind: 'light', duration: 180, radius: 6 },   // v0.7.223 (Freddy): reaches half as far (was 12)
   },
   // v0.7.114 (owner): Tibia's Magic Rope (spells.xml: exani tera, level 9, 20 mana, every vocation). Not on the wheel: at a
   // rope spot the interact button offers it when you have no rope (main.js caveWayContext). anyone: Humans may cast it too.
@@ -32896,6 +32969,7 @@ class Npcs {
       if (given) { this.npcSay(n, k.already); return; }
       for (const [id, c] of k.gift) if (!inv.give(id, c)) { inv.data.chest.push(id); if (c > 1) { const cs = inv.data.chestStack || (inv.data.chestStack = {}); cs[id] = (cs[id] || 0) + c; } inv.changed(); }   // v0.7.116: a full pack sends it to the chest
       try { localStorage.setItem('ll-' + k.flag, '1'); } catch (_) { /* storage off */ }
+      if (this.onGift) this.onGift();
       this.npcSay(n, k.text);
     } else if (k.action === 'bless') {
       const R = n.def.blessReplies, inv = this.inv;
@@ -35125,7 +35199,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.222';
+const VERSION = '0.7.229';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -40188,7 +40262,7 @@ function castSpell(slot) {
 // support spells: haste, magic shield, protector (durations from spells.xml / the TFS scripts)
 function applyBuff(sp) {
   const b = sp.buff, now = performance.now() / 1000;
-  magic.buffs[b.kind] = { until: now + b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
+  magic.buffs[b.kind] = { until: now + b.duration, dur: b.duration, mul: b.mul || 1, name: sp.name, radius: b.radius };
   spellFx.heal(chestPos(0), { color: b.kind === 'speed' ? 0xfff2a0 : b.kind === 'manaShield' ? 0x6a8cff : b.kind === 'light' ? 0xfff0b0 : 0xd8d0c0 });
   hud.toast(sp.name + ' for ' + b.duration + ' s', 1.4);
 }
@@ -40964,7 +41038,7 @@ function useTool(it) {
     swingTool(it);
     runeFx.puff(a.x,floor.h+0.1,a.z,[0xe2cb8c,0xc8b070,0xa08a50],0,0.5,0.7);
     const got = sandFind(Math.random());
-    if (got === 'gold') { inv.addGold(1); hud.toast('You find a gold coin!',1.5); }
+    if (got === 'gold') { inv.addGold(1); sfx.playCoins(1); hud.toast('You find a gold coin!',1.5); }
     else if (got) giveFind(got === 'bone' ? 2230 : 3976,1);
     else hud.toast('You sift through the sand and find nothing.',0.9);
     return null;
@@ -41160,6 +41234,12 @@ function hurt(amount, fromAngle = null, opts = {}) {
       opts = { ...opts, special: false, noShield: true };   // a blocked blow never staggers you, and the passive shield soak isn't counted twice
     }
   }
+  // v0.7.228 (Freddy): you hear a creature's blow land, so it's obvious you're being attacked
+  if (opts.by && !opts.by.netPlayer) {
+    const dx = (opts.by.x ?? ctrl.pos.x) - ctrl.pos.x, dz = (opts.by.z ?? ctrl.pos.z) - ctrl.pos.z, d = Math.hypot(dx, dz);
+    const cr = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    sfx.playHurt(amount / Math.max(20, health.max * 0.25), d > 0.2 ? (dx * cr.x + dz * cr.z) / d * 0.5 : 0, !!opts.noShield);
+  }
   // magic shield: mana takes the hit first
   if (buff('manaShield') && magic.mana > 0) {
     const soak = Math.min(Math.floor(magic.mana), amount);
@@ -41279,6 +41359,7 @@ function addonTalk(step) {
     b.done.push(on.tag); b.on = ''; b.n = 0;
     const A = settings.data.addons; if (A && A[key]) delete A[key][on.id];   // earned: it goes on, even if it was switched off before
     settings.save(); inv.changed(); rewearOutfit();
+    questSound();
     hud.toast(`Add-on earned: ${p.name} (${p.look})`, 4);
     const more = H.some((h) => !b.done.includes(h.tag));
     return { text: `Well hunted. You have earned a new add-on for the ${p.look}: ${p.name}. Wear it from your Outfit window.${more ? ' Ask me again when you want the next one.' : ' You have earned them all.'}` };
@@ -41872,12 +41953,18 @@ const kitno = new KillingInTheNameOf();
 npcs.kitno = kitno;
 npcs.onReward = (r) => {
   if (r.gold) inv.addGold(r.gold);
+  questSound();
   hud.toast(`Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 quest point`, 2.6);
   inv.addExp(r.exp || 0);
   setTimeout(() => levelNotices(), 400);
 };
 npcs.itemOk = (id) => !!itemById(id);
 npcs.bank = new BankTalk(inv);   // v0.7.140: the bankers (game/bank.js)
+npcs.bank.onDeposit = () => sfx.play('bank_deposit', { vol: 0.7, exact: true, from: 0.2 });
+// v0.7.225 (Freddy): "when you get an item from an npc (like a quest item, like the first backpack you get from captain seahorse)"
+const itemSound = () => sfx.play('item_received', { vol: 0.6, exact: true });
+const questSound = () => sfx.play('quest_complete', { vol: 0.8, exact: true });
+npcs.onGift = itemSound;
 // v0.7.140: coins that don't fit in the backpack (change, rewards) go to the chest
 inv.onOverflow = (v) => hud.toast(`Your backpack is full: ${v.toLocaleString()} gold in coins went to your chest.`, 3);
 npcs.talkKey = () => (input.device === 'gamepad' ? (padLayout().talk || 'A') : keyName((settings.data.bindings.talk || ['KeyE'])[0]));
@@ -41974,7 +42061,7 @@ npcs.info = (npc, k) => {
   if (!r) return null;
   if (r.give) {
     if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so I put it in your chest.'; }
-    spellFx.text(chestPos(2.1), '+1 ' + itemById(r.give).name, '#ffe27a', { h: 0.18 });
+    itemSound(); spellFx.text(chestPos(2.1), '+1 ' + itemById(r.give).name, '#ffe27a', { h: 0.18 });
   }
   inv.changed();
   return r;
@@ -42011,7 +42098,7 @@ const BAG_ID = 1987;
 const seahorseBag = () => {
   const L = inv.L;
   if (L.seahorseBag) return '';
-  L.seahorseBag = true;
+  L.seahorseBag = true; itemSound();
   let where;
   if (!L.equip.pack) { L.equip.pack = BAG_ID; where = 'I’ve put it on your back'; }
   else if (inv.give(BAG_ID, 1)) where = 'It’s in your backpack';
@@ -42092,7 +42179,7 @@ function updateVoyage() {
           else { bag.bag.splice(inv.bagIndex(MEAT), 1); delete bag.stack[MEAT]; }
           voyageQuest.completed = true;
           inv.changed();
-          hud.toast('Voyage Supplies complete. You earned 1 quest point.', 4);
+          questSound(); hud.toast('Voyage Supplies complete. You earned 1 quest point.', 4);
         }
         ctrl.reset(s, s.facing); prev = ctrl.snapshot(); rig.yaw = s.facing; rig.pivotInit = false;
         return true;
@@ -42746,7 +42833,7 @@ function toolTalk(k) {
   const t = k.topic || '', L = inv.L;
   // v0.7.136: NoxiousOT's Magical Enchantment at Cipfried: orbs for gold, 100 magical dust for an orb
   if (t === 'dust-x') return { text: `I swap ${FT.DUST_PER_ORB} magical dust for an Orb of Enchantment. You have ${bagCount(FT.DUST)}. Swap?`, ask: true };
-  if (t === 'dust-x-yes') { if (bagCount(FT.DUST) < FT.DUST_PER_ORB) return { text: `You need ${FT.DUST_PER_ORB} magical dust, and you have ${bagCount(FT.DUST)}.` }; takeN(FT.DUST, FT.DUST_PER_ORB); giveOrChest(FT.ORB, 1); return { text: 'The dust glows and gathers into an Orb of Enchantment.' }; }
+  if (t === 'dust-x-yes') { if (bagCount(FT.DUST) < FT.DUST_PER_ORB) return { text: `You need ${FT.DUST_PER_ORB} magical dust, and you have ${bagCount(FT.DUST)}.` }; takeN(FT.DUST, FT.DUST_PER_ORB); giveOrChest(FT.ORB, 1); itemSound(); return { text: 'The dust glows and gathers into an Orb of Enchantment.' }; }
   if (!/^tool-(up|bless|salvage)/.test(t)) return null;
   const bless = t.startsWith('tool-bless'), salvage = t.startsWith('tool-salvage'), [head, kind] = t.split(':'), yes = head.endsWith('-yes');
   // v0.7.137 (owner: "Enchanting items can only happen once getting to the mainland area")
@@ -42807,7 +42894,7 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   if (npc.name !== 'Professor Nullius') return info1(npc, k);
   const step = { mirn: 'ask', 'mirn-yes': 'accept', 'mirn-recharge': 'recharge', 'mirn-recharge-yes': 'recharge-yes' }[k.topic];
   const r = step ? mirnTalk(inv.L, step, mirnCtx) : null; if (!r) return null;
-  if (r.give) { if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; } spellFx.text(chestPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
+  if (r.give) { if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest.'; } itemSound(); spellFx.text(chestPos(2.1), '+1 MIRN ring', '#ffe27a', { h: 0.18 }); }
   inv.changed(); return r;
 }; }
 // v0.7.191 (owner: "All the npcs should have talk menus like captain seahorses menu"): the Oracle talks in the talk panel.
@@ -43267,7 +43354,7 @@ function onSocial(m) {
     if (inParty(from)) { hud.toast(`You killed ${m.name}, your party member (friendly fire).`, 2.5); return; }
     const res = pvp.onKill('me', 'net:' + from, { killer: playerName(), victim: m.name });
     if (res.unjust) hud.toast(`You murdered ${m.name}. Your eyes burn RED: you are WANTED.`, 4);
-    else if (res.bounty) { inv.addGold(res.bounty); hud.toast(`${m.name} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); }
+    else if (res.bounty) { inv.addGold(res.bounty); sfx.playCoins(res.bounty); hud.toast(`${m.name} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); }
     else hud.toast(`${m.name} is dead (justified: they attacked you first).`, 2.5);
   } else if (m.t === 'pxp') {
     const n = Math.max(0, Math.round(+m.amount || 0)); if (!n || !inParty(from)) return;
@@ -43599,7 +43686,7 @@ creatures.onDeath = (r, opts) => {
     rollLoot(r);
     corpses.adopt(r, { victimId: r.advId, victim: r.advName, killerId: 'me', killer: playerName() });
     if (res.unjust) hud.toast(`You murdered ${r.advName}. Your eyes burn RED: you are WANTED with a bounty of ${pvp.recs.get('me').bounty} gold. If you die now you lose everything you carry.`, 5);
-    else if (res.bounty) { inv.addGold(res.bounty); hud.toast(`${r.advName} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); spellFx.text(chestPos(2), '+' + res.bounty + ' bounty', '#ffd34a', { h: 0.26, life: 2.2 }); }
+    else if (res.bounty) { inv.addGold(res.bounty); sfx.playCoins(res.bounty); hud.toast(`${r.advName} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); spellFx.text(chestPos(2), '+' + res.bounty + ' bounty', '#ffd34a', { h: 0.26, life: 2.2 }); }
     else hud.toast(`${r.advName} is dead (justified: they attacked you first).`, 2.5);
   }
 };
@@ -44042,7 +44129,7 @@ function openQuestChest(c) {
     inv.L.caveSupplies = true; inv.changed();
     spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
     spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+ rope, torch', ['#ffffff', '#ffd27a'], { h: 0.2, life: 1.6, rise: 0.5 });
-    sfx.play('skill_up', { vol: 0.7, exact: true });
+    itemSound();
     hud.toast(`You found ${got.join(' and ')}! The rope pulls you up onto ledges; the torch lights the dark.`, 3.4);
     return;
   }
@@ -44051,7 +44138,7 @@ function openQuestChest(c) {
     if (!inv.give(r.give, 1)) { inv.data.chest.push(r.give); r.text += ' Your backpack is full, so it went to your chest at home.'; }
     spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0x6ad8ff });
     spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+1 soul shard', ['#ffffff', '#7ad8ff'], { h: 0.2, life: 1.6, rise: 0.5 });
-    sfx.play('skill_up', { vol: 0.7, exact: true });
+    itemSound();
     inv.changed();
   }
   hud.toast(r.text, 3);
@@ -44287,9 +44374,43 @@ function updateMagicLight(dt) {
   magicLightK += (want - magicLightK) * Math.min(1, dt * 3);
   // Keep the light in the scene's light count so casting does not rebuild map shaders.
   magicLight.intensity = magicLightK > 0.01 ? magicLightK * 40 : 0;
-  magicLight.distance = (b && b.radius) || 12;
+  if (b && b.radius) magicLight.distance = b.radius;
   magicLight.position.set(ctrl.pos.x, ctrl.pos.y + 2.4, ctrl.pos.z);
+  updateLightOrbs(dt);
 }
+// v0.7.223 (Freddy): "magic light spells should show a small glowing orb above their head that gets smaller depending the
+// amount of light time you have left". Any spell with a light buff; other players' orbs too. Not real lights (no PointLight).
+function lightLeft() { const b = buff('light'); return b && !health.dead ? Math.max(0, Math.min(1, (b.until - performance.now() / 1000) / (b.dur || 180))) : 0; }
+function makeLightOrb() {
+  const g = new THREE.Group(); g.name = 'light-orb';
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfffbe6, toneMapped: false }));
+  const halo = glowSprite(0xffdf8a, 0.62); halo.material.opacity = 0.85;
+  g.add(core, halo); g.visible = false; g.userData.k = 0;
+  return g;
+}
+const lightOrb = makeLightOrb(); scene.add(lightOrb);
+let orbT = 0;
+function showLightOrb(g, left, base, up, dt) {
+  // eased, so it swells when cast and slips away at the end; in between its size is the time left
+  g.userData.k += ((left > 0 ? 0.25 + 0.75 * left : 0) - g.userData.k) * Math.min(1, dt * 5);
+  const k = g.userData.k;
+  g.visible = k > 0.02 && !!base && base.visible !== false;
+  if (!g.visible) return;
+  g.position.set(base.position.x, base.position.y + up + Math.sin(orbT * 2) * 0.03, base.position.z);
+  g.scale.setScalar(k * (1 + Math.sin(orbT * 5) * 0.03));
+}
+function updateLightOrbs(dt) {
+  orbT += dt;
+  showLightOrb(lightOrb, lightLeft(), hero.root, 2.2 * (look.values.height || 1), dt);
+  for (const rp of net.remotes.values()) {
+    const last = rp.buf[rp.buf.length - 1], left = (last && !rp.dead && +last.s[15]) || 0;   // older games send no [15]
+    if (!rp.lightOrb) { if (!(left > 0)) continue; rp.lightOrb = makeLightOrb(); scene.add(rp.lightOrb); }
+    showLightOrb(rp.lightOrb, Math.min(1, left), rp.view.root, 2.05 * ((rp.info && rp.info.look && rp.info.look.height) || 1) + 0.45, dt);
+    if (!otherOrbs.has(rp)) otherOrbs.set(rp, rp.lightOrb);
+  }
+  for (const [rp, g] of otherOrbs) if (![...net.remotes.values()].includes(rp)) { scene.remove(g); g.traverse((o) => { if (o.material) o.material.dispose(); if (o.isMesh) o.geometry.dispose(); }); otherOrbs.delete(rp); }   // they left
+}
+const otherOrbs = new Map();
 // v0.7.29: footsteps. What's underfoot -> a mix of surfaces (view/footsteps.js blends them).
 const WOOD_TAGS = { dock: 1, boat: 1, build: 1, landing: 1, crate: 1, prop: 1, post: 1 };
 const STONE_TAGS = { slab: 1, stairs: 1, ledge: 1, rock: 1, pillar: 1, wall: 1, bumps: 1 };
@@ -44353,7 +44474,7 @@ function dayPhaseNotices() {
 let newGameAsk = 0;
 function confirmNewGame() { if (performance.now() - newGameAsk < 4000) return true; newGameAsk = performance.now(); hud.toast('Press "Start a new game" again to delete the save.', 3); return false; }
 function takeWorldItem(o) {
-  if (inv.give(o.item, o.n || 1)) { carry.remove(o); hud.toast('You take ' + o.name + '.', 1.2); }
+  if (inv.give(o.item, o.n || 1)) { if (isCoin(o.item)) sfx.playCoins((o.n || 1) * COIN_VALUE[o.item]); carry.remove(o); hud.toast('You take ' + o.name + '.', 1.2); }
   else if (carry.canLift(o)) { carry.pick(o); hud.toast('Your backpack is full: you carry it instead.', 1.6); }
   else hud.toast('Your backpack is full.', 1.4);
 }
@@ -44729,6 +44850,7 @@ net = new Net({
   look: () => ({ ...(settings.data.look || APPEARANCE_DEFAULTS) }),
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
+  lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
   myPos: () => ctrl.pos,
@@ -45064,7 +45186,7 @@ function lootAll() {
     c.loot = left;
     spellFx.burst(new THREE.Vector3(c.x, c.y + 0.2, c.z), 'holy', 8, 0.4);
   }
-  if (gold) { const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
+  if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => { const nm = itemById(id).name; return n > 1 ? n + ' ' + nm : (/^[aeiou]/.test(nm) ? 'an ' : 'a ') + nm; });
   hud.toast(names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? 'Your backpack is full.' : 'Nothing worth taking.', 2.4);
   return true;
@@ -45870,7 +45992,7 @@ function frameBody(now) {
     let bUsed = false;
     if (e.dodge && !stunned && !lowHp && !state.flying) {
       if (!ctrl.grounded && ctrl.vel.y > 0.2 && !flip.on) { flip.on = true; flip.t = 0; flip.dur = Math.max(0.38, Math.min(0.62, ctrl.vel.y / 12)); bUsed = true; }
-      else if (ctrl.grounded && Math.hypot(wx, wz) < 0.2 && !ctrl.dodge && !combat.cur) { sneak.on = !sneak.on; bUsed = true; if (!seenTip('sneak')) hud.toast(sneak.on ? 'Sneaking: creatures notice you at under half the distance. B again, jump or sprint to stand up.' : 'You stand up.', 2.6); }
+      else if (ctrl.grounded && Math.hypot(wx, wz) < 0.2 && !ctrl.dodge && !combat.cur) { sneak.on = !sneak.on; bUsed = true; if (!seenTip('sneak')) hud.toast(sneak.on ? 'Sneaking: creatures notice you much later, and from behind you can get right up to them. B again, jump or sprint to stand up.' : 'You stand up.', 2.6); }
       else if (sneak.on) sneak.on = false;
     }
     if (sneak.on && (e.jump || f.sprint)) sneak.on = false;
@@ -46102,7 +46224,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { net, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
