@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.247 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.250 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5384,6 +5384,13 @@ function maxManaFor(key, level) {
   if (!key || key === 'none') return 30 + 5 * Math.max(1, level);
   return 70 + Math.max(0, level - CLASS_START_LEVEL) * voc(key).manaGain;
 }
+// v0.7.249 (Freddy: "hp and mana points are supposed to go up with every level you get"): maximum health. Everyone has 100 at
+// level 1 and +5 a level up to 8 (135); after that each class gains its own amount, as in Tibia
+const HP_GAIN = { knight: 15, paladin: 10, monk: 10 };   // mages and the human: 5
+function maxHpFor(key, level) {
+  const lv = Math.max(1, level), base = 95 + 5 * Math.min(lv, CLASS_START_LEVEL);
+  return base + Math.max(0, lv - CLASS_START_LEVEL) * (HP_GAIN[key] || 5);
+}
 const manaForMagicLevel = (key, ml) => Math.round(1600 * Math.pow(voc(key).magic, ml));
 const triesForSkill = (key, skill, lv) => Math.round(SKILL_BASE[skill] * Math.pow(skill === 'fishing' ? 1.1 : voc(key).skills[skill] || 2, lv - 10));
 // the skill a class's spells and blows lean on (spell formulas use kit.skill)
@@ -5394,7 +5401,7 @@ function mainSkill(key, skills) {
   return 10;
 }
 
-return { get CLASS_START_LEVEL() { return CLASS_START_LEVEL; }, get SKILLS() { return SKILLS; }, get SKILL_NAME() { return SKILL_NAME; }, get SKILL_BASE() { return SKILL_BASE; }, get VOCATIONS() { return VOCATIONS; }, get voc() { return voc; }, get maxManaFor() { return maxManaFor; }, get manaForMagicLevel() { return manaForMagicLevel; }, get triesForSkill() { return triesForSkill; }, get mainSkill() { return mainSkill; } };
+return { get CLASS_START_LEVEL() { return CLASS_START_LEVEL; }, get SKILLS() { return SKILLS; }, get SKILL_NAME() { return SKILL_NAME; }, get SKILL_BASE() { return SKILL_BASE; }, get VOCATIONS() { return VOCATIONS; }, get voc() { return voc; }, get maxManaFor() { return maxManaFor; }, get maxHpFor() { return maxHpFor; }, get manaForMagicLevel() { return manaForMagicLevel; }, get triesForSkill() { return triesForSkill; }, get mainSkill() { return mainSkill; } };
 })();
 
 // ===== app/data/wands.js
@@ -10611,6 +10618,7 @@ class CharacterView {
   // blend in/out. Used for the fist combo, which takes the strike out of "from guard" boxing clips.
   playPreview(name, loop = false, hold = false, quiet = false, opts = null) {
     if (!this.loaded || !this.clips[name]) return;
+    if (this.isDead && this.isDead() && name !== 'Dead' && name !== 'Arise') return;   // v0.7.248: a queued swing used to stand the body back up
     if (this.fadeAct) { this.fadeAct.a.stop(); this.fadeAct = null; }
     // a strike chained onto another fades the old one out instead of snapping (v0.7.40)
     if (this.previewAction && opts && this.preview && this.preview.w > 0.05) this.fadeAct = { a: this.previewAction, w: this.preview.w };
@@ -10629,7 +10637,7 @@ class CharacterView {
     this.previewAction = a;
     this.preview = { t: 0, dur, name, w: 0, loop, hold, stopping: false, quiet, fade: opts && opts.fade || 10, tail: opts ? Math.min(0.2, dur * 0.3) : 0.2 };   // quiet: gameplay moves, no preview bar
   }
-  stopPreview() { if (this.preview) this.preview.stopping = true; }
+  stopPreview() { if (this.preview && !(this.isDead && this.isDead())) this.preview.stopping = true; }
 
   // s: interpolated controller state for this frame
   update(dt, s) {
@@ -35357,7 +35365,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.247';
+const VERSION = '0.7.250';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -39620,7 +39628,7 @@ const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
 const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
-const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, mainSkill } = __M["app/data/vocations.js"];
+const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
 const { InventoryUI } = __M["app/ui/inventory-ui.js"];
@@ -39733,7 +39741,7 @@ const springs = new Springs();
 let net = null;   // v0.7.131: test multiplayer (net/p2p.js, set up further down)
 
 // ---------- blood-drop health: every hit point is one drop of blood
-const HP_MAX = 100;
+const HP_MAX = maxHpFor('none', 1);
 const isDazed = () => !health.dead && performance.now() / 1000 < (health.dazedUntil || 0);   // v0.7.239
 const health = { max: HP_MAX, hp: HP_MAX, dead: false, stunUntil: 0, lastHit: -1e9 };
 const blood = new Blood(scene);
@@ -41599,6 +41607,29 @@ async function spawnCreatures(type, n = 1) {
   await Promise.all(jobs);
 }
 let deathTimer = null;
+hero.isDead = () => health.dead;
+// v0.7.248 (Freddy: "I want the screen to say "You died" and slowy fade to black over 15 seconds after you die"): black comes up
+// over DEATH_SECS with the words on top, then you get up and it clears
+const DEATH_SECS = 15;
+const deathScreen = (() => {
+  let el = null;
+  return (on) => {
+    if (!el && on) {
+      const st = document.createElement('style');
+      st.textContent = `#you-died{position:fixed;inset:0;z-index:18;pointer-events:none;background:#000;opacity:0;visibility:hidden}
+#you-died-text{position:fixed;inset:0;z-index:19;pointer-events:none;display:flex;align-items:flex-start;padding-top:20vh;justify-content:center;font:700 clamp(44px,9vw,120px)/1 Georgia,'Times New Roman',serif;letter-spacing:.06em;color:#b3161a;text-shadow:0 0 24px rgba(0,0,0,.85),0 3px 8px #000;opacity:0;transform:scale(.94);transition:opacity 1.2s ease,transform 1.2s ease}
+#you-died-text.on{opacity:1;transform:none;transition:opacity 2.5s ease-out .4s,transform ${DEATH_SECS}s ease-out}`;
+      document.head.appendChild(st);
+      el = document.createElement('div'); el.id = 'you-died';
+      el.txt = document.createElement('div'); el.txt.id = 'you-died-text'; el.txt.textContent = 'You died'; el.txt.setAttribute('role', 'status');
+      document.body.append(el, el.txt);
+    }
+    if (!el) return;
+    if (on) { el.style.transition = 'none'; el.style.opacity = 0; el.style.visibility = 'visible'; void el.offsetWidth; el.style.transition = `opacity ${DEATH_SECS}s linear`; el.style.opacity = 1; }
+    else { el.style.transition = 'opacity 1.6s ease, visibility 0s 1.6s'; el.style.opacity = 0; el.style.visibility = 'hidden'; }
+    el.txt.classList.toggle('on', !!on);
+  };
+})();
 function hurt(amount, fromAngle = null, opts = {}) {
   if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
   // v0.7.134 (owner: "If you get attacked anytime in build mode you automatically go out of build mode")
@@ -41672,7 +41703,9 @@ function hurt(amount, fromAngle = null, opts = {}) {
   if (health.hp <= 0) {
     // a hit you can't take
     health.dead = true; cureParalyze(true); health.dazedUntil = 0;
-    hero.playPreview('Dead', false, true, true);
+    combat.cancel();   // v0.7.248: the swing in progress, and any queued after it, stop here
+    hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 });
+    updateGear();
     health.stunUntil = now + 1e9;
     clearTimeout(deathTimer);
     onPlayerDeath(opts.by || null);
@@ -41687,6 +41720,7 @@ function healFull() {
   magic.mana = magic.max; magic.regen = null;
   clearTimeout(deathTimer);
   if (health.dead) hero.playPreview('Arise', false, false, true);
+  deathScreen(false);
   health.hp = health.max; health.dead = false;
 }
 window.addEventListener('keydown', (e) => {
@@ -42131,7 +42165,8 @@ inv.onLevelUp = (level, previous) => {
   if (sfx.buf.level_up) sfx.play('level_up', { vol: milestone ? 0.85 : 0.7, exact: true }); else sfx.synth('levelUp', { vol: 0.29, milestone });
   spellFx.celebrateLevel(chestPos(1.25), milestone);
   spellFx.text(chestPos(2.1), 'LEVEL ' + level + '!', '#ffe27a', { life: 2.2, rise: 0.5, h: 0.32 });
-  hud.toast('You advanced to level ' + level + '. Press K to spend your skill point.', 3);
+  const up = { hp: maxHpFor(inv.current, level) - maxHpFor(inv.current, previous), mp: maxManaFor(classKey(), level) - maxManaFor(classKey(), previous) };
+  hud.toast(`You advanced to level ${level}: +${up.hp} health, +${up.mp} mana. Press K to spend your skill point.`, 3);
   if (level >= SPELLS.beacon.lvl && previous < SPELLS.beacon.lvl) setTimeout(() => giveBeaconHotkey(true), 3200);   // v0.7.156
 };
 // v0.7.156: at level 8 the Beacon of the Fallen goes on an empty hotkey (once per class), so it's on the wheel without a trip to the menu
@@ -42196,7 +42231,10 @@ const automapExtra = (w) => (w && w.home ? { colors: w.home.colors, detail: w.ho
 addEventListener('pagehide', () => automap.save());
 document.addEventListener('visibilitychange', () => { if (document.hidden) automap.save(); });
 function syncQuestPerks() {
-  health.max = HP_MAX + (inv.perks.hp || 0);
+  // v0.7.249: health goes with the class you're playing and its level; changing class keeps the same share of it
+  const was = health.max, swap = health.cls !== undefined && health.cls !== inv.current;
+  health.max = maxHpFor(inv.current, inv.level) + (inv.perks.hp || 0); health.cls = inv.current;
+  if (swap && !health.dead) health.hp = Math.max(1, Math.round(health.hp / was * health.max));
   health.hp = Math.min(health.hp, health.max);
 }
 inv.onChange = ((orig) => () => {
@@ -44111,7 +44149,11 @@ function attachWorldSystems(key) {
   try { crops.attach(world, areaGroup, key); } catch (e) { console.warn('crops', e); }
   build.trees = trees;
   try { trees.attach(world, areaGroup, key, build.nodes); } catch (e) { console.warn('trees', e); }
-  corpses.world = world; corpses.attach(key, world).catch((e) => console.warn('corpses', e));
+  corpses.world = world; corpses.attach(key, world).then(() => {
+    // v0.7.248: the game was closed while you lay dead: your body, with what you dropped
+    const d = inv.L && inv.L.bodyDue;
+    if (d && d.area === key && !health.dead) { delete inv.L.bodyDue; inv.save(); return makePlayerCorpse(d.x, d.y, d.z, d.facing, d.killer, d.lost); }
+  }).catch((e) => console.warn('corpses', e));
   carry.attach(world, areaGroup, key);
   const home = key === RAID_CONFIG.home;
   // The Home Island starts bare: nature, the dock and boat, and a campfire. No grinder (unlocked much later),
@@ -44233,20 +44275,27 @@ function onPlayerDeath(by) {
     lines.push(`Lost ${pen.exp} experience${bless ? ` (your ${bless} blessing${bless > 1 ? 's' : ''} softened it and ${bless > 1 ? 'are' : 'is'} now used up)` : ''}.`);
     lines.push(lost.length ? `${pen.all ? 'WANTED: you dropped EVERYTHING' : 'Dropped'}: ${lost.length} item${lost.length > 1 ? 's' : ''}. They're in your body: get back to it within ${Math.round(CORPSE_CONFIG.decayMs / 60e3)} minutes, before it rots away (anyone can loot it).` : 'You kept your belongings.');
   }
-  hud.toast(lines.join(' '), 6);
+  hud.toast(lines.join(' '), 8);
+  deathScreen(true);
+  // closing the game while the screen fades must not lose what you dropped: attachWorldSystems makes the body next time
+  inv.L.bodyDue = { area: areaKey, x, y, z, facing, killer, lost }; inv.save();
+  const due = inv.L;
   deathTimer = setTimeout(async () => {
     // your body stays where you fell, with what you dropped in it; you get up somewhere safe
+    delete due.bodyDue;
     await makePlayerCorpse(x, y, z, facing, killer, lost).catch((e) => console.warn('corpse', e));
+    inv.save();
     const at = SPAWN;
     const S = safeSpawn(wanted ? (outsideZone(world, areaKey, at.x, at.z) || at) : at);
     ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
     getUp();
-  }, 3200);
+  }, DEATH_SECS * 1000);
 }
 function getUp() {
   hero.playPreview('Arise', false, false, true);
   health.hp = health.max; health.dead = false;
   health.stunUntil = performance.now() / 1000 + 2.2;
+  deathScreen(false); updateGear();
 }
 const aName = (n) => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
 const CORPSE_TYPE = { knight: 'Adventurer Knight', paladin: 'Adventurer Paladin', sorcerer: 'Adventurer Sorcerer', druid: 'Adventurer Druid', monk: 'Adventurer Monk', necromancer: 'Necromancer' };
@@ -45557,6 +45606,7 @@ function setOutfit(key, quiet) {
     inv.setLegend(k); inv.migrateGold();
     refreshPets();   // v0.7.104: each character has its own pets
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
+    if (fresh && !health.dead) { health.hp = health.max; syncKit(); magic.mana = magic.max; }   // v0.7.249: a new class starts full
     if (!quiet && k !== 'none') {
       const L = inv.L;
       setTimeout(() => hud.toast(fresh ? `A new ${state.outfitName}: level ${CLASS_START_LEVEL}, magic level 0, all skills 10.` : `${state.outfitName}: level ${inv.level}, magic level ${L.mlvl || 0}.`, 2.4), 1700);
@@ -45617,7 +45667,7 @@ function setLoadout(i) {
 // v0.7.247: the rod is out while it's in your hand slot (and no net or farm tool is out, and you aren't under the sea)
 function syncRod() {
   try {
-    const w = inv.equipped('weapon'), rod = w && w.use === 'fish' && !(catchNet && catchNet.out) && !(heldTool && heldTool.it) && areaKey !== 'underwater' ? w : null;
+    const w = inv.equipped('weapon'), rod = w && w.use === 'fish' && !(catchNet && catchNet.out) && !(heldTool && heldTool.it) && areaKey !== 'underwater' && !health.dead ? w : null;
     if (!rod) { if (fishing.mode) fishing.putAway(); } else if (!fishing.mode || fishing.rodDef !== rod.rod) fishing.toggle(rod.rod, rod.name);
   } catch (e) { /* still starting up */ }
 }
