@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.242 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.247 — 12/10/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5528,7 +5528,7 @@ const CATALOG = ITEMS.map(([id, name, slotType, weaponType, attack, defense, arm
 const GOOD_ICON = { potion: '🧪', tool: '🛠️', material: '💎' };
 for (const g of GOODS) {
   const it = { ...g, slotType: '', weaponType: '', attack: 0, defense: 0, armor: 0, extradef: 0, range: 0, cap: 0, element: '' };
-  it.slot = null; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';
+  it.slot = g.use === 'fish' ? 'weapon' : null; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; it.stack = g.kind !== 'tool';   // v0.7.247: a fishing rod goes in your hand slot
   BY_ID.set(it.id, it); CATALOG.push(it);
 }
 const itemById = (id) => BY_ID.get(id);
@@ -5552,7 +5552,7 @@ function applyItemDb(db) {
     Object.assign(it, BLANK);
     for (const k of DB_FIELDS) if (g[k] !== undefined) it[k] = g[k]; else if (!(k in BLANK)) delete it[k];
     it.name = e.name;
-    if (g.kind) { it.slot = null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
+    if (g.kind) { it.slot = it.use === 'fish' ? 'weapon' : null; it.art = e.model || undefined; it.stack = g.stack ?? g.kind !== 'tool'; it.icon = g.icon || GOOD_ICON[g.kind] || '📦'; }
     else { it.model = e.model || null; it.slot = slotOf(it); it.icon = g.icon || iconOf(it); it.stack = !!g.stack; }
     if (it.weaponType === 'wand') wandInfo(it);   // v0.7.183: level, classes, element, damage and mana from app/data/wands.js
     n++;
@@ -19024,6 +19024,8 @@ class Creatures {
     this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
   }
 
+  // v0.7.243: you hover (Levitate) higher than it can bite
+  _under(r, p) { return !!(p && p.hover && p.y - r.y > (r.height || 0.3) + 0.35); }
   update(dt, player) {
     if (!(dt > 0)) return;
     this.clock += dt;
@@ -19326,7 +19328,7 @@ class Creatures {
       r.pending.t -= dt;
       if (r.pending.t <= 0) {
         const p = r.pending; r.pending = null;
-        if (player && player.alive && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
+        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
       }
     }
     if (scared) {
@@ -19351,7 +19353,7 @@ class Creatures {
       // melee: one swing per attack interval while next to you
       r.atkT -= dt;
       const m = def.attacks.find((x) => x.name === 'melee');
-      if (m && pd <= reach + 0.15 && r.atkT <= 0) {
+      if (m && pd <= reach + 0.15 && r.atkT <= 0 && !this._under(r, player)) {
         r.atkT = m.interval / 1000;
         r.bite = 1;
         const dmg = meleeDamage(m);
@@ -19371,6 +19373,7 @@ class Creatures {
           if (Math.random() * 100 >= a.chance) continue;
           const range = (a.range || 1) + 0.5;
           if (pd > range) continue;
+          if ((a.range || 1) <= 1 && this._under(r, player)) continue;
           if (a.min == null && a.max == null) continue;           // fields and such: not in yet
           const dmg = rollRange(a.min || 0, a.max || 0);
           r.mouthOpen = 0.6;
@@ -20245,6 +20248,12 @@ const SPELLS = {
     sound: 'holy_light',
   },
   // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
+  // v0.7.243 (Freddy): the server's exani hur (level 12, 50 mana). A one-floor ledge in front: up or down it. Anywhere else: a
+  // hover in place for a few seconds, out of reach of small creatures.
+  levitate: {
+    name: 'Levitate', words: 'exani hur', group: 'support', lvl: 12, mana: 50, cooldown: 2, utility: 'levitate',
+    vocs: ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'], sound: 'holy_light',
+  },
   makeChameleon: {
     name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 27, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
@@ -21343,6 +21352,7 @@ function pose(key, obj) {
   else if (key === 'loot_token') obj.rotation.set(0.28, -0.4, 0);   // v0.7.141: the token's face toward you (it was edge-on)
   else if (/^mush-/.test(key)) obj.rotation.set(0.45, -0.5, 0);   // v0.7.141: a mushroom from a little above
   else if (/^coin-/.test(key)) obj.rotation.set(0.72, -0.35, 0);   // v0.7.140: a coin pile seen from above at a slant, like Tibia's sprite
+  else if (/^pile-\d+-[1-9]/.test(key)) obj.rotation.set(0.36, /^pile-2666/.test(key) ? -1.5 : -0.75, 0);   // v0.7.246: a pile of food stands upright in its picture
   else if (/^rune/.test(key)) obj.rotation.set(0.06, -0.22, 0.04);    // the carved face toward you, a touch of edge for depth
   else if (/potion|ore|nugget|gem|bar|rope|worm|^plain-/.test(key)) obj.rotation.set(0.35, -0.6, 0);
   else if (/shield/.test(key)) obj.rotation.set(0.12, -0.4, 0);
@@ -30830,7 +30840,7 @@ class Fishing {
     u.el.hidden = !this.mode;
     if (!this.mode) return;
     const s = this.state, a = this.attackName;
-    const txt = s === 'ready' ? `Hold ${a} to cast · use the rod again to put it away`
+    const txt = s === 'ready' ? `Hold ${a} to cast · click the rod in your hand slot to put it away`
       : s === 'charge' ? 'Let go to cast' : s === 'wait' ? `Waiting for a bite… (${a}: reel in)`
       : s === 'bite' ? `Press ${a}!` : s === 'reel' ? `Hold ${a} to raise the green bar. Keep the fish inside it.` : '';
     if (u.hint.textContent !== txt) u.hint.textContent = txt;
@@ -31097,7 +31107,7 @@ class Fishing {
   }
 }
 
-return { get FISH_KINDS() { return FISH_KINDS; }, get Fishing() { return Fishing; } };
+return { get FISH_KINDS() { return FISH_KINDS; }, get Fishing() { return Fishing; }, get makeRod() { return makeRod; } };
 })();
 
 // ===== app/view/springs.js
@@ -35347,7 +35357,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.242';
+const VERSION = '0.7.247';
 const BUILD_DATE = '12/10/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -37819,6 +37829,15 @@ class Carry {
     if (o.inside && o.inside.length) { obj.inside = o.inside; obj.until = o.until; obj.by = o.by; obj.name = it.name + ' (full)'; }
     return this.add(obj, o.save !== false);
   }
+  // v0.7.244: draw a dropped item again (its pile grew, or its model has only just loaded)
+  reshape(o) {
+    const it = o.kind === 'item' && itemById(o.item); let m = it && this.artFor(it, o.n); if (!m || o.gone) return;
+    const g = new THREE.Group(); if (!m.userData.flat) { m.rotation.x = Math.PI / 2; m.position.y = 0.05; } g.add(m);
+    g.traverse((q) => { if (q.isMesh) q.castShadow = true; });
+    g.position.copy(o.mesh.position); g.quaternion.copy(o.mesh.quaternion); g.visible = o.mesh.visible;
+    if (o.mesh.parent) { o.mesh.parent.add(g); o.mesh.parent.remove(o.mesh); }
+    o.mesh = g;
+  }
   add(obj, save = true) {
     obj.mesh.position.set(obj.x, obj.y, obj.z); obj.mesh.rotation.y = obj.a || 0;
     (this.group || this.scene).add(obj.mesh);
@@ -39589,7 +39608,7 @@ const { makeBlueberryCluster } = __M["app/view/resource-props.js"];
 const { attachMapItems } = __M["app/view/map-items.js"];
 const { attachEditorObjects, hasEditorAsset } = __M["app/view/editor-objects.js"];
 const { attachLibraryObjects } = __M["app/view/library-objects.js"];
-const { Fishing } = __M["app/view/fishing.js"];
+const { Fishing, makeRod } = __M["app/view/fishing.js"];
 const { Springs } = __M["app/view/springs.js"];
 const { scatterStones, scatterSmallStones, smallStoneMesh, SMALL_STONE } = __M["app/view/pebbles.js"];
 const { glowSprite, flicker, makeBeam, makePhoenix } = __M["app/view/loot-fx.js"];   // v0.7.156
@@ -39725,6 +39744,7 @@ creatures.world = world;
 creatures.playerRunSpeed = MOVE.runSpeed;
 // A rat's bite: the server rolls 0 for a miss, so only real damage hurts.
 creatures.onBite = (r, dmg, special) => {
+  if (lev && r && creatures._under(r, { hover: true, y: ctrl.pos.y })) return;   // v0.7.243: hovering out of reach (also when another player's game runs the creature)
   // v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
   if (r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
   // your armour and shield soak melee, by the same rules the creatures use
@@ -39830,7 +39850,7 @@ let combatYaw = 0, combatTarget = null, wasBusy = false;
 // the class's basic attacks: light / heavy presses → moves from app/data/attacks.js
 const fighter = new CombatController(combat, {
   cls: () => (state.outfit && CLASS_KIT[state.outfit] ? state.outfit : 'none'),
-  weapon: () => inv.equipped('weapon'),
+  weapon: () => { const w = inv.equipped('weapon'); return w && w.use === 'fish' ? null : w; },   // v0.7.247: a fishing rod isn't a weapon
   now: () => performance.now() / 1000,
   toast: (m, t) => hud.toast(m, t),
 });
@@ -40330,6 +40350,8 @@ function castSpell(slot) {
   if (sp.utility === 'rope' && !ropeSpot) { hud.toast('Sorry, not possible. Stand on a rope spot, under a hole in the roof.', 1.8); return; }
   // v0.7.156: the Beacon needs a body of yours on this map (no mana spent otherwise)
   if (sp.utility === 'beacon') { const g = myNewestGrave(); if (!g || g.area !== areaKey) { hud.toast(!g ? 'You have no body lying anywhere.' : 'Your body lies on another map. Cast it there.', 2); return; } }
+  // v0.7.243: Levitate from firm ground
+  if (sp.utility === 'levitate' && (lev || !ctrl.grounded || ctrl.sliding || state.flying || corpses.dragging)) { hud.toast(lev ? 'You are already levitating.' : 'Sorry, not possible. Stand on firm ground.', 1.6); return; }
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -40346,6 +40368,7 @@ function castSpell(slot) {
 
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
   if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
+  if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
@@ -40459,7 +40482,7 @@ function equipHotkey(i) {
     // potions and tools are used straight away, like Oblivion's hotkeyed potions
     const id = +h.id, it = itemById(id), bi = inv.bagIndex(id);
     if (!it) return;
-    if (bi < 0) { hud.toast(`No ${it.name} in your backpack.`, 1.3); return; }
+    if (bi < 0 && !(it.use === 'fish' && inv.L.equip.weapon === id)) { hud.toast(`No ${it.name} in your backpack.`, 1.3); return; }
     const msg = useItem(bi, it);
     if (msg) hud.toast(msg, 1.6);
   } else if (h.k === 'rune') {
@@ -40490,7 +40513,7 @@ function wheelEntries() {
     }
     if (h.k === 'item') {
       const it = itemById(+h.id); if (!it) return null;
-      const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
+      const n = inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0;
       const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick' })[it.use];
       return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: it.art ? artIcon(it.art, { tint: it.tint }) : null,
         cost: it.stack ? '×' + n : n ? 'in pack' : 'none', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
@@ -41364,12 +41387,20 @@ function useTool(it) {
     // v0.7.72 (owner): Stardew-style fishing. Using the rod takes it out (or puts it away); the Attack button then
     // winds up and casts, hooks the bite and plays the reeling game (view/fishing.js).
     const R = it.rod || {}, skill = (inv.L.skills && inv.L.skills.fishing) || 10;
-    if (R.skill && skill < R.skill && !(fishing.mode && fishing.rodDef === R)) return `You need fishing skill ${R.skill} to use the ${it.name} (yours is ${skill}).`;
-    if (!fishing.mode && areaKey === 'underwater') return 'You can\'t fish under the sea.';   // v0.7.129
-    if (!fishing.mode && world.isUnder && world.isUnder(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) return 'There is no open water to fish in down here.';   // v0.7.125
+    if (R.skill && skill < R.skill && inv.L.equip.weapon !== it.id) return `You need fishing skill ${R.skill} to use the ${it.name} (yours is ${skill}).`;
+    if (areaKey === 'underwater' && inv.L.equip.weapon !== it.id) return 'You can\'t fish under the sea.';   // v0.7.129
+    if (inv.L.equip.weapon !== it.id && world.isUnder && world.isUnder(ctrl.pos.x, ctrl.pos.z, ctrl.pos.y + 0.5)) return 'There is no open water to fish in down here.';   // v0.7.125
     if (catchNet.out) putNetAway();
     if (heldTool.it) putToolAway();   // v0.7.141
-    const msg = fishing.toggle(R, it.name);
+    // v0.7.247 (Freddy: "when you equip the fishing pole it needs to go into your hand slot"): the rod is worn in the weapon
+    // slot (syncRod takes it out and puts it away); using the one in your hand swaps back to the weapon it replaced
+    const worn = inv.equipped('weapon');
+    if (worn && worn.id === it.id) {
+      const back = inv.L.rodSwap ? inv.bagIndex(inv.L.rodSwap) : -1;
+      return (back >= 0 ? inv.equipFromBag(back) : inv.unequip('weapon')) || `You put the ${it.name} away.`;
+    }
+    if (worn && worn.use !== 'fish') inv.L.rodSwap = worn.id; else if (!worn) delete inv.L.rodSwap;
+    const msg = inv.equipFromBag(inv.bagIndex(it.id));
     if (!msg) hud.toast(`${it.name[0].toUpperCase() + it.name.slice(1)} out. Hold ${attackKeyName()} to cast, let go to throw.`, 2.2);
     return msg;
   }
@@ -42133,7 +42164,7 @@ const invUI = new InventoryUI(inv, {
     if(!Number.isFinite(y)||Math.abs(P.y-y)>1.2||carry._blocked(x,z,y))return 'Make room in front of you to drop this item.';
     const n=inv.slotCount(index);   // v0.7.140: a coin slot drops its own stack
     const pile=it.stack && !isCoin(id) && carry.objs.find(o=>o!==carry.held && o.item===id && Math.hypot(o.x-x,o.y-y,o.z-z)<0.6);
-    if(pile){pile.n+=n;pile.weight=Math.max(.2,(it.weight||1)*pile.n/35);pile.name=pile.n+' x '+it.name;carry.save();}
+    if(pile){pile.n+=n;pile.weight=Math.max(.2,(it.weight||1)*pile.n/35);pile.name=pile.n+' x '+it.name;carry.reshape(pile);carry.save();}
     else {
       // v0.7.124: items stay on the ground until the area holds DROP_CAP of them; then the oldest loose item crumbles away
       // (Tibia-style decay), so dropping always works and the area never fills with more than DROP_CAP meshes
@@ -42205,7 +42236,38 @@ const PLAIN_PICS = (() => {
     12639: build((g) => { const p = add(g, new THREE.SphereGeometry(0.5, 24, 14), 0x4f9a3c); p.scale.set(1.3, 0.34, 0.2); for (let i = -2; i <= 2; i++) add(g, new THREE.SphereGeometry(0.13 - Math.abs(i) * 0.012, 16, 12), 0x8fd16a, i * 0.23, 0.02, 0.1); }),
   };
 })();
+// v0.7.244 (Freddy: "this should be the asset for "meat" and it should stack up into little piles"): drumsticks [x, y, z, turn,
+// lean] (metres; a leg is 0.26 long, 0.1 high): 1, 2, 3, 4, then 5-9, 10-24, 25 and more
+const MEAT_PILES = (() => {   // v0.7.246 (Freddy: "a little more neat"): stacked like logs, every bone pointing the same way
+  const G = 0.118, H = 0.1, T = 0.3;
+  const stack = (...rows) => rows.flatMap((n, lv) => Array.from({ length: n }, (_, i) => { const u = (i - (n - 1) / 2) * G; return [Math.sin(T) * u, lv * H, Math.cos(T) * u, T]; }));
+  return [stack(1), stack(2), stack(2, 1), stack(3, 1), stack(3, 2), stack(4, 3, 2), stack(5, 4, 3, 2)];
+})();
+const meatStage = (n) => (n < 5 ? Math.max(0, (n | 0) - 1) : n < 10 ? 4 : n < 25 ? 5 : 6);
+// v0.7.245: ham is a block 0.2 x 0.115 x 0.167: laid side by side and stacked like bricks, none quite straight
+const HAM_PILES = (() => {
+  const W = 0.215, D = 0.18, H = 0.112, tw = (i) => [0.12, -0.16, 0.07, -0.05, 0.19, -0.11, 0.15][i % 7];
+  const grid = (nx, nz, lv, k = 0) => Array.from({ length: nx * nz }, (_, i) => [((i % nx) - (nx - 1) / 2) * W, lv * H, (Math.floor(i / nx) - (nz - 1) / 2) * D, tw(i + lv * 3 + k)]);
+  const top = (lv, x = 0, z = 0, a = 0.6) => [[x, lv * H, z, a]];
+  return [
+    top(0, 0, 0, 0.25),
+    grid(2, 1, 0),
+    [...grid(2, 1, 0), ...top(1, 0, 0, 0.35)],
+    [[-0.11, 0, 0.09, 0.12], [0.11, 0, 0.09, -0.14], [0, 0, -0.1, 0.06], ...top(1, 0, 0.02, 0.5)],
+    [...grid(2, 2, 0), ...top(1)],
+    [...grid(2, 3, 0), ...grid(1, 2, 1, 1), ...top(2, 0.01, 0.01, 0.8)],
+    [...grid(3, 3, 0), ...grid(2, 2, 1, 2), ...top(2, 0, 0, 0.5)],
+  ];
+})();
+const PILES = { 2666: MEAT_PILES, 2671: HAM_PILES };
+function meatModel(id, n) {
+  if (!pileRoots[id]) return null;
+  const g = new THREE.Group(); g.name = id === 2671 ? 'ham' : 'meat'; g.userData.flat = true;
+  for (const [x, y, z, turn] of PILES[id][meatStage(n)]) { const leg = pileRoots[id].clone(true); leg.position.set(x, y, z); leg.rotation.y = turn; leg.traverse((m) => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); g.add(leg); }
+  return g;
+}
 invUI.iconFor = (it, n = 1) => {
+  if (pileRoots[it.id]) return modelIcon('pile-' + it.id + '-' + meatStage(n), () => meatModel(it.id, n));   // v0.7.244
   if (isCoin(it.id)) { const c = coinLib(); return c ? modelIcon('coin-' + it.id + '-' + c.stage(n), () => coinModel(it.id, n)) : null; }
   { const ml = mushLib(); if (ml && ml.info[it.id]) return modelIcon('mush-' + it.id, () => ml.make(it.id)); }   // v0.7.141: Tibia's mushrooms
   // v0.7.93 (owner: "the small item sprite does not look like the helmet"): a picture of the helmet's own model
@@ -42608,6 +42670,7 @@ const adventurers = new Adventurers({ creatures, pvp, toast: (m) => hud.toast(m,
 adventurers.protectedPlayer = () => pvpLocked();
 const corpses = new Corpses({ creatures, world, scene, camera, toast: (m) => hud.toast(m, 2) });
 function itemModel(it, n = 1) {
+  if (pileRoots[it.id]) return meatModel(it.id, n);   // v0.7.244
   if (isCoin(it.id)) return coinModel(it.id, n);   // v0.7.140
   { const ml = mushLib(); if (ml && ml.info[it.id]) { const g = ml.make(it.id); if (g) { g.userData.flat = true; g.scale.setScalar(1.4); } return g; } }   // v0.7.141
   if (it.id === SMALL_STONE) return smallStoneMesh(2.5);   // v0.7.145
@@ -42839,11 +42902,17 @@ fishing.onResult = (id, info = {}) => {
 //    use an empty one to put the nearest creature following you into it.
 // (var: updateGear can run before this line during start-up)
 var catchNet = { out: false, model: null, swing: null, side: 1, holdT: 0, told: new Set() };   // eslint-disable-line no-var
+var pileRoots = {};   // eslint-disable-line no-var
 var shardGltf = null;   // eslint-disable-line no-var
 // v0.7.139: the owner's Loot Token coin (gold face, silver rim)
 fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('loot_token', buf)).then(() => { if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('[loot token] model not loaded:', e.message));
+// v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
+// v0.7.245: and his marbled meat cube for ham (2671)
+for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) fetch('assets/items/' + file + '.glb').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
+  .catch((e) => console.warn(file + ' model', e));
 fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
   .catch((e) => console.warn('soul shard model', e));
@@ -43863,7 +43932,7 @@ function runeEntry(r) {
     cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
 }
 function itemEntry(it) {
-  const n = inv.bagIndex(it.id) >= 0 ? (it.stack ? inv.count(it.id) : 1) : 0;
+  const n = inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0;
   const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool';
   return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: it.art ? artIcon(it.art, { tint: it.tint }) : null, cost: it.stack ? '×' + n : '', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
 }
@@ -44038,7 +44107,7 @@ trees.onThud = (n) => { if (Math.hypot(n.x - ctrl.pos.x, n.z - ctrl.pos.z) < 40)
 function attachWorldSystems(key) {
   attachMapSpawns();
   try { diving.attach(world, areaGroup, key); } catch (e) { console.warn('diving', e); }
-  fishing.attach(world, areaGroup);
+  fishing.attach(world, areaGroup); syncRod();
   try { crops.attach(world, areaGroup, key); } catch (e) { console.warn('crops', e); }
   build.trees = trees;
   try { trees.attach(world, areaGroup, key, build.nodes); } catch (e) { console.warn('trees', e); }
@@ -44715,6 +44784,7 @@ const FIRE_NAME = /torch|lamp|candle|lantern|\bfire|flam|burn|blaz|lava|magma|in
 // held things only (weapons, shields, lights): magma / firewalker armour is fine to wear
 function isFireItem(it) { return !!it && (!it.slot || it.slot === 'weapon' || it.slot === 'shield' || it.slot === 'ammo') && (/fire/i.test(it.element || '') || LIT_LIGHTS[it.id] !== undefined || UNLIT[it.id] !== undefined || FIRE_NAME.test(it.name || '')); }
 inv.canEquip = (it) => {
+  if (it.rod && it.rod.skill && ((inv.L.skills && inv.L.skills.fishing) || 10) < it.rod.skill) return `You need fishing skill ${it.rod.skill} to use the ${it.name}.`;   // v0.7.247
   if (areaKey !== 'underwater') return null;
   if (isFireItem(it)) return `The ${it.name} won't work under the sea.`;
   if (it.use === 'fish' || /fishing (rod|pole)/i.test(it.name || '')) return 'You can\'t fish under the sea.';
@@ -44727,6 +44797,7 @@ function underwaterGear() {
   const E = inv.L.equip, out = [];
   for (const slot of Object.keys(E)) {
     const it = itemById(E[slot]);
+    if (slot === 'weapon' && it && it.use === 'fish') { if (!inv.unequip(slot)) out.push('Your rod is in your backpack'); continue; }   // v0.7.247
     if (!isFireItem(it) || slot === 'safe') continue;
     if (UNLIT[it.id]) { E[slot] = UNLIT[it.id]; out.push(`Your ${it.name.replace(/^lit /, '')} went out`); }
     const now = itemById(E[slot]);
@@ -45543,7 +45614,15 @@ function setLoadout(i) {
   updateGear();
 }
 // what you wear shows on the body: weapon in hand, shield, backpack on the back
+// v0.7.247: the rod is out while it's in your hand slot (and no net or farm tool is out, and you aren't under the sea)
+function syncRod() {
+  try {
+    const w = inv.equipped('weapon'), rod = w && w.use === 'fish' && !(catchNet && catchNet.out) && !(heldTool && heldTool.it) && areaKey !== 'underwater' ? w : null;
+    if (!rod) { if (fishing.mode) fishing.putAway(); } else if (!fishing.mode || fishing.rodDef !== rod.rod) fishing.toggle(rod.rod, rod.name);
+  } catch (e) { /* still starting up */ }
+}
 function updateGear() {
+  syncRod();
   if (!hero.rig) return;
   dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack, net: !!(catchNet && catchNet.out), tool: heldTool.it ? heldTool.it.id : null });
   try { headGear.set(wearingDivingHelmet()); } catch (e) { console.warn('helmet', e); }
@@ -45588,6 +45667,7 @@ function dressGear(rig, g) {
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
   else if (g.tool && itemById(g.tool)) { const m = makeArt(itemById(g.tool).art); if (m) rig.attach('main_hand', m); }   // v0.7.141: a held hoe or axe
+  else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
   else if (w) {
     const t = w.weaponType;
     const el = weaponElement(w);
@@ -46509,6 +46589,14 @@ function frameBody(now) {
       if (steps > 8) { acc = 0; break; }
       continue;
     }
+    if (lev) {   // v0.7.243: Levitate
+      if (strafe) ctrl.facing = aimBusy ? combatYaw : rig.yaw;
+      else if (lev.kind === 'hover' && !stunned && Math.hypot(wx, wz) > 0.05) ctrl.facing += wrapAngle(Math.atan2(wx, wz) - ctrl.facing) * (1 - Math.exp(-10 * SIM_DT));
+      levStep(SIM_DT, !!e.jump && !stunned);
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     ctrl.step({
       moveX: stunned ? 0 : wx * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), moveZ: stunned ? 0 : wz * (drawingBow ? 0.5 : combat.busy ? 0.75 : 1) * (sneak.on ? SNEAK_SPEED : 1), analog: f.analog, gait: sneak.on || drawingBow ? 'walk' : gait, strafe, aimFacing: aimBusy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !dazed && !!e.jump, jumpHeld: !stunned && f.jumpHeld, dodgePressed: !stunned && !dazed && !!e.dodge && !bUsed,
@@ -46528,6 +46616,84 @@ let worldSlowNow = 1;
 // flying: free movement in the air, up with jump, down with the walk key (pad: B);
 // walls don't stop you, the ground does, and touching down while descending lands you
 let lastJumpTap = 0;
+// ---- v0.7.243: Levitate. lev: { kind: 'up' | 'down' | 'hover', ... } while you're being lifted
+const LEV = { floor: 3.9, low: 1.3, hover: 1.15, secs: 4, rest: 8 };     // a floor is 3.5 m; lower ones you can jump
+const NO_LEDGE = new Set(['build', 'wall', 'trunk', 'npc', 'prop', 'machine', 'pillar', 'boatRail', 'boat', 'landmark', 'berry', 'ceiling', 'editor', 'bush', 'stairs']);
+// is there room for your body with your feet at (x, y, z)?
+function levRoom(x, y, z, terrain = true) {
+  const r = MOVE.radius * 0.9, top = y + MOVE.height;
+  for (const b of world.near(x, z)) {
+    if (b.max[1] <= y + 0.06 || b.min[1] >= top - 0.02) continue;
+    const dx = x - Math.max(b.min[0], Math.min(x, b.max[0])), dz = z - Math.max(b.min[2], Math.min(z, b.max[2]));
+    if (dx * dx + dz * dz < r * r) return false;
+  }
+  if (terrain && world.terrain && world.terrainHeight(x, z) > y + 0.12) return false;
+  const C = world.caves;
+  if (C && C.inBox(x, z)) for (const h of [0.35, 1, MOVE.height]) if (C.solid(x, y + h, z)) return false;
+  return true;
+}
+// the one-floor ledge you're facing: { kind, x, y, z }, or null
+function findLedge() {
+  const P = ctrl.pos, fx = Math.sin(ctrl.facing), fz = Math.cos(ctrl.facing), land = !ctrl.below(), max = MOVE.maxSlopeDeg * Math.PI / 180;
+  const top = (d, y) => world.surfaceAt(P.x + fx * d, P.z + fz * d, y);
+  const spot = (d, rise) => {          // can you stand there? (not a wall top, a tree, a building someone made, deep water)
+    const s = top(d, P.y + (rise ? LEV.floor : 0.3)); if (!(s.h > -Infinity)) return null;
+    const dy = rise ? s.h - P.y : P.y - s.h; if (dy < LEV.low || dy > LEV.floor) return null;
+    if (s.slope > max || (s.src && (NO_LEDGE.has(s.src.tag) || /^(wall|rail)_/.test(s.src.tag || '')))) return null;
+    const x = P.x + fx * d, z = P.z + fz * d;
+    if (world.isDeepWater(x, z) || !levRoom(x, s.h + 0.05, z, land)) return null;
+    return { x, y: s.h, z };
+  };
+  for (const rise of [true, false]) {
+    for (let d = 0.5; d <= 2.4; d += 0.1) {
+      const a = spot(d, rise), b = a && spot(d + 0.5, rise); if (!b || Math.abs(a.y - b.y) > 0.6) continue;
+      const to = spot(d + 0.25, rise); if (!to) continue;
+      const hi = rise ? Math.max(a.y, to.y) + 0.15 : P.y + 0.1; let clear = true;
+      if (rise) for (let y = P.y + 0.1; y < hi && clear; y += 0.25) clear = levRoom(P.x, y, P.z, land);
+      for (let k = 0; k <= d + 0.25 && clear; k += 0.1) clear = levRoom(P.x + fx * k, hi, P.z + fz * k, land);
+      if (!rise) for (let y = to.y + 0.1; y < hi && clear; y += 0.25) clear = levRoom(to.x, y, to.z, land);
+      if (clear) return { kind: rise ? 'up' : 'down', x: to.x, y: to.y, z: to.z, hi };
+    }
+  }
+  return null;
+}
+let lev = null;
+function startLevitate() {
+  const L = findLedge(), P = ctrl.pos;
+  if (L) lev = { ...L, t: 0, stage: 0 };
+  else {
+    let h = 0; while (h < LEV.hover && levRoom(P.x, P.y + h + 0.1, P.z, !ctrl.below())) h += 0.1;    // a low roof: only as high as fits
+    lev = { kind: 'hover', y0: P.y, up: Math.min(h, LEV.hover), t: 0 };
+    magic.cd.levitate = performance.now() / 1000 + LEV.secs + LEV.rest;
+    hud.toast('You hover for ' + LEV.secs + ' s. Jump to come down early.', 1.6);
+  }
+  lev.px = P.x; lev.py = P.y; lev.pz = P.z;
+  ctrl.dodge = null; ctrl.sliding = false; sneak.on = false;
+}
+function endLevitate() { lev = null; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.apexY = ctrl.pos.y; ctrl.jumping = false; ctrl.grounded = false; ctrl.sinceGrounded = 999; }
+function levStep(dt, jump) {
+  const P = ctrl.pos, L = lev;
+  // moved by something else (a teleport, a new area), or dead: it's over
+  if (health.dead || Math.hypot(P.x - L.px, P.y - L.py, P.z - L.pz) > 1.2) { lev = null; return; }
+  L.t += dt; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = false; ctrl.airTime = 0; ctrl.sinceGrounded = 999;
+  const to = (cur, want, sp) => cur + Math.max(-sp * dt, Math.min(sp * dt, want - cur));
+  if (L.kind === 'hover') {
+    const e = Math.min(1, L.t / 0.6), want = L.y0 + L.up * e * e * (3 - 2 * e) + (L.t > 0.6 ? Math.sin((L.t - 0.6) * 3) * 0.05 : 0);
+    P.y = want;
+    if (L.t >= LEV.secs || (jump && L.t > 0.3)) { endLevitate(); return; }
+  } else if (L.stage === 0) {                                  // up to the height to cross at
+    P.y = to(P.y, L.hi, 3.2); if (Math.abs(P.y - L.hi) < 0.01) L.stage = 1;
+  } else if (L.stage === 1) {                                  // over the edge
+    const d = Math.hypot(L.x - P.x, L.z - P.z), s = Math.min(d, 2.6 * dt);
+    if (d > 1e-3) { P.x += (L.x - P.x) / d * s; P.z += (L.z - P.z) / d * s; }
+    if (d - s < 0.01) L.stage = 2;
+  } else {                                                     // gently down
+    P.y = to(P.y, L.y, 3.2);
+    if (P.y - L.y < 0.02) { endLevitate(); ctrl.grounded = true; ctrl.sinceGrounded = 0; return; }
+  }
+  if (L.t > 8) { endLevitate(); return; }
+  L.px = P.x; L.py = P.y; L.pz = P.z;
+}
 function flyStep(wx, wz, f, dt) {
   const fast = f.sprint || f.alwaysRun ? 2.2 : 1;
   const speed = MOVE.runSpeed * 1.6 * fast;
@@ -46625,7 +46791,7 @@ function renderFrame(dt) {
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
-    grounded: ctrl.grounded || state.flying, airTime: state.flying ? 0 : ctrl.airTime, strafe,
+    grounded: ctrl.grounded || state.flying || !!lev, airTime: state.flying || lev ? 0 : ctrl.airTime, strafe,
     sneak: sneak.on, flip: flip.on ? Math.min(1, flip.t / flip.dur) : 0,   // v0.7.151
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
@@ -46673,7 +46839,7 @@ function renderFrame(dt) {
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) net.update(dt);
-  M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0), sneak: sneak.on });
+  M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0), sneak: sneak.on, hover: !!lev });
   // v0.7.108: uncover the map round you; the inventory's map follows you while it is open
   if (hud.started) {
     M('automap'); try { automap.track(areaKey, world, ctrl.pos, automapExtra(world)); } catch (e) { console.warn('map', e); }
@@ -46724,7 +46890,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
