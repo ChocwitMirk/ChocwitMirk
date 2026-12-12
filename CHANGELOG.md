@@ -1,3 +1,10 @@
+## 2026-12-12 14:05 ET · Claude · Looting Legends v0.7.291: the Home Island hill is too steep to walk up, hair in the outfit window
+
+- The little mountain on the Home Island is too steep to walk up again. Over a cave the hillside was counted as flat ground, so you could walk straight up it. Now it has its real slope, and the climbing limit is 50 degrees, just under the hill's. Players reach the Oracle on top by building slopes or stairways in building mode (L). Built stairs and roofs still climb as before.
+- The outfit window has a Hair section under the outfit name: arrows for the hairstyle and the beard, and a row of hair colours. Undo changes puts the old hair back. A helmet, hood or hat still covers the hair.
+- Tested headless: 48 test climbs from every side stop about 5 m below the top; a built staircase is climbed to its top; hairstyle and colour change on the character. Not tested by hand.
+- Rollback revision: `f36ace9`
+
 ## 2026-12-12 13:49 ET · Claude · Looting Legends v0.7.290: new axe chop, class and level on the HUD, 15-minute nights
 
 - The one-handed axe's overhead swing (the bent-over hammer swing) is replaced by a planted forward-and-down chop from L's animations. The other axe swings are unchanged. The farm axe chops trees with the same new swing.

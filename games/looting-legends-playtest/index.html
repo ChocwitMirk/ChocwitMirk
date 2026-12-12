@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.290 — 12/12/2026</title>
+<title>Looting Legends Movement Lab — v0.7.291 — 12/12/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -888,6 +888,10 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #outfit-win .ow-cparts button.on, #outfit-win .ow-cslots button.on { background: var(--ll-gold-btn); color: #3a1d05; border-color: #6b3d12; }
 #outfit-win .ow-cslots i { border-radius: 50% !important; width: 13px !important; height: 13px !important; }
 #outfit-win .ow-cparts i, #outfit-win .ow-cslots i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(255,255,255,.55); }
+#outfit-win .ow-hpal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin-top: 6px; }   /* v0.7.291: hair colours */
+#outfit-win .ow-hpal button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(0,0,0,.55); border-radius: 4px; cursor: pointer; }
+#outfit-win .ow-hpal button.on { outline: 2px solid #ffe27a; outline-offset: 0; }
+#outfit-win .ow-hpal .wfocus { transform: scale(1.2); }
 #outfit-win .ow-pal { display: grid; grid-template-columns: repeat(19, 1fr); gap: 2px; margin-top: 6px; }
 #outfit-win .ow-pal button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(0,0,0,.55); border-radius: 2px; cursor: pointer; }
 #outfit-win .ow-pal button.on { outline: 2px solid #ffe27a; outline-offset: 0; z-index: 1; }
@@ -7224,7 +7228,7 @@ const MOVE = {
   stepHeight: 0.42,       // tallest step walked up without jumping
   airStepHeight: 0.14,    // small ledge assist while airborne
   groundSnap: 0.38,       // stays glued to stairs/slopes going down
-  maxSlopeDeg: 33,        // steeper ground makes you slide back: hills and mountains are walls, Tibia style
+  maxSlopeDeg: 50,        // steeper ground makes you slide back. v0.7.291 (L): just under what the Home Island's hill takes (about 55); was 33 (Fred's v0.7.226 numbers)
   slideAccel: 14,
 
   // Landing
@@ -7872,7 +7876,17 @@ class World {
     // v0.7.106: cave floors (and the ground round a cave mouth), from the cave volume
     if (this.caves) {
       const h = this.caves.floorBelow(x, z, maxY);
-      if (h !== null && h <= maxY && h > best) { best = h; slope = 0; src = CAVE; }
+      if (h !== null && h <= maxY && h > best) {
+        best = h; slope = 0; src = CAVE;
+        // v0.7.291 (L: "I can just walk up the side of the little mountain on the home island all the way to the top. That little
+        // mountain should be just a tiny bit too steep to walk up"; Fred's v0.7.226 fix, held then): over a cave's box the open
+        // hillside came from the cave volume too, and it called all of it flat, so you could walk straight up any cliff there.
+        // Out in the open (not inside the dug-out cave) it is as steep as the land.
+        if (this.terrain && this.terrain.heights) {
+          const th = this.terrainHeight(x, z), ts = this._tSlope;
+          if (Math.abs(th - h) < 1.2 && ts > 0.05 && this.caves.carve(x, h + 1, z) >= 0) { slope = ts; src = { kind: 'terrain', down: this._tDown }; }
+        }
+      }
     }
     return { h: best, slope, src };
   }
@@ -37628,7 +37642,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.290';
+const VERSION = '0.7.291';
 const BUILD_DATE = '12/12/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -37698,7 +37712,7 @@ class Menu {
     this.typed = '';
     this.selectedSocket = 'main_hand';
     this.padPrev = [];
-    try { Object.assign(MOVE, JSON.parse(localStorage.getItem(TUNE_KEY) || '{}')); } catch (_) {}
+    try { const saved = JSON.parse(localStorage.getItem(TUNE_KEY) || '{}'); if (saved && saved.maxSlopeDeg === 33) delete saved.maxSlopeDeg; Object.assign(MOVE, saved); } catch (_) {}   // v0.7.291: the old default 33 doesn't stick
     this.build();
     this.root.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !ctx.input.rebinding) { e.preventDefault(); e.stopPropagation(); this.show(false); } });
     doc.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !this.open && !ctx.input.locked && ctx.state && this.d.getElementById('intro').hidden) this.show(true); });
@@ -48254,6 +48268,19 @@ const outfitWin = (() => {
   };
   // v0.7.232 (Freddy: "the outfit colors should only show up in the outfit menu now not on the right side inventory menu"): the
   // sewn clothes, their colours and your skin colour are a page of this window (with no class outfit, they're the window)
+  // v0.7.291 (L: "we also need a place to change the characters hair style/color in the outfit menu"): hairstyle, beard and hair
+  // colour, all of them (they were only in the developer window's Lab tab, "Hair (testing)")
+  const hairNow = () => settings.data.hair || { style: null, color: HAIR_COLORS[1] };
+  const setHairW = (o) => { settings.data.hair = { ...(settings.data.hair || { color: HAIR_COLORS[1] }), ...o }; settings.save(); refreshHair(); };
+  const HAIR_LIST = [{ id: null, name: 'Bald' }, ...HAIR_STYLES], BEARD_LIST = [{ id: null, name: 'No beard' }, ...BEARD_STYLES];
+  const pickIn = (L, id) => Math.max(0, L.findIndex((h) => (h.id || null) === (id || null)));
+  W.hairStep = (which, d) => { const L = which === 'beard' ? BEARD_LIST : HAIR_LIST, H = hairNow(), i = pickIn(L, H[which === 'beard' ? 'beard' : 'style']); setHairW({ [which === 'beard' ? 'beard' : 'style']: L[(i + d + L.length) % L.length].id }); W.render(); };
+  const hairHtml = () => {
+    const H = hairNow(), hs = HAIR_LIST[pickIn(HAIR_LIST, H.style)], bs = BEARD_LIST[pickIn(BEARD_LIST, H.beard)];
+    return `<h5>Hair</h5><div class="ow-pick"><button data-w="hair:-1" aria-label="Previous hairstyle">◀</button><div class="nm">${escH(hs.name)}<small>hairstyle · a helmet, hood or hat covers it</small></div><button data-w="hair:1" aria-label="Next hairstyle">▶</button></div>
+      <div class="ow-pick"><button data-w="beard:-1" aria-label="Previous beard">◀</button><div class="nm">${escH(bs.name)}<small>beard</small></div><button data-w="beard:1" aria-label="Next beard">▶</button></div>
+      <div class="ow-hpal">${HAIR_COLORS.map((c, i) => `<button data-w="hcol:${i}" class="${(H.color || HAIR_COLORS[1]) === c ? 'on' : ''}" style="background:${c}" title="Hair colour"></button>`).join('')}</div>`;
+  };
   W.setPage = (p) => { W.page = p; W.key = p ? null : 'clothes#1'; W.tune = null; W.render(); el.scrollTop = 0; };
   W.render = () => {
     if (!W.open || W.skinDrag) return;
@@ -48276,6 +48303,7 @@ const outfitWin = (() => {
       <div class="ow-pick"><button data-w="step:-1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Previous outfit">◀</button>
         <div class="nm">${escH(human ? 'Human' : e ? e.name : o ? o.name : k)}<small>${busy ? 'Putting it on…' : escH(o && !human ? o.cls : 'No class yet')}</small></div>
         <button data-w="step:1"${L.length < 2 || busy ? ' disabled' : ''} aria-label="Next outfit">▶</button></div>
+      ${W.page ? '' : hairHtml()}
       ${human || W.page ? `<div class="inv-outfit">${invUI.outfitHtml().replace(/data-a="of:/g, 'data-w="of:').replace(/class="inv-hint"/g, 'class="ow-note"')}</div>` : ''}
       ${ads.length && !W.page ? `<h5>Add-ons</h5>${ads.map((a) => a.locked ? `<div class="ow-add" style="cursor:default;opacity:.75;flex-wrap:wrap">🔒 Add-on ${a.addon}: ${escH(a.name)}<small>${escH(a.how)}</small></div>` : `<label class="ow-add"><input type="checkbox" data-w="addon:${a.id}"${a.on ? ' checked' : ''}${busy ? ' disabled' : ''}> Add-on ${a.addon}: ${escH(a.name)}</label>`).join('')}` : ''}
       ${hat && !W.page ? `<h5>Hat</h5><div class="ow-pick"><button data-w="hat:-1"${busy ? ' disabled' : ''} aria-label="Previous hat">◀</button><div class="nm">${escH(hat)}<small>worn in place of the head add-on</small></div><button data-w="hat:1"${busy ? ' disabled' : ''} aria-label="Next hat">▶</button></div>` : ''}
@@ -48290,6 +48318,8 @@ const outfitWin = (() => {
         else if (w === 'step') W.step(+v);
         else if (w === 'addon') W.addon(v);
         else if (w === 'hat') W.hat(+v);
+        else if (w === 'hair' || w === 'beard') W.hairStep(w, +v);   // v0.7.291
+        else if (w === 'hcol') { setHairW({ color: HAIR_COLORS[+v] }); W.render(); }
         else if (w === 'cpart') { W.cpart = v; W.cslot = 1; W.render(); }
         else if (w === 'cslot') { W.cslot = +v; W.render(); }
         else if (w === 'col') { setOutfitColor(W.cpNow || 'head', +v); W.render(); }
@@ -48377,13 +48407,14 @@ const outfitWin = (() => {
     if (W.open) padMark(false);
   };
   // what you had when it opened: Cancel puts it back
-  const snapshot = () => ({ outfit: state.outfit, styles: JSON.stringify(settings.data.outfitStyles || {}), addons: JSON.stringify(settings.data.addons || {}), hat: settings.data.outfitHat || '', colors: JSON.stringify(settings.data.outfitColors || {}), cloth: JSON.stringify([wardrobe().colors, wardrobe().wear]), look: JSON.stringify(settings.data.look || null) });
+  const snapshot = () => ({ outfit: state.outfit, styles: JSON.stringify(settings.data.outfitStyles || {}), addons: JSON.stringify(settings.data.addons || {}), hat: settings.data.outfitHat || '', colors: JSON.stringify(settings.data.outfitColors || {}), cloth: JSON.stringify([wardrobe().colors, wardrobe().wear]), look: JSON.stringify(settings.data.look || null), hair: JSON.stringify(settings.data.hair || null) });
   W.cancel = () => {
     const S = W.saved; W.show(false);
     if (!S) return;
     const now = snapshot();
     if (now.cloth !== S.cloth) { const [c, w] = JSON.parse(S.cloth); wardrobe().colors = c; if (w === undefined || w === null) delete wardrobe().wear; else wardrobe().wear = w; settings.save(); refreshClothes(); }   // v0.7.232
     if (now.look !== S.look) setLook(JSON.parse(S.look) || { ...APPEARANCE_DEFAULTS });
+    if (now.hair !== S.hair) { const h = JSON.parse(S.hair); if (h) settings.data.hair = h; else delete settings.data.hair; settings.save(); refreshHair(); }   // v0.7.291
     if (now.colors !== S.colors) { settings.data.outfitColors = JSON.parse(S.colors); settings.save(); outfits.recolor(); }   // v0.7.214
     if (now.styles === S.styles && now.addons === S.addons && now.hat === S.hat && now.outfit === S.outfit) return;
     settings.data.outfitStyles = JSON.parse(S.styles); settings.data.addons = JSON.parse(S.addons);
