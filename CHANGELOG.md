@@ -1,3 +1,12 @@
+## GCA V1 v1.0.84: cops come in farther away and less often, nights last about 5 minutes
+
+- Easier to get away from the cops: new cops on foot now show up 55 to 80 m away (was 28 to 46 m), past the 34 m a cop can see you, so a fresh cop no longer spots you the moment they arrive and restarts your escape. They come about every 8 to 13 s (was every 2.5 to 4.5 s), and twice as slowly again while no cop can see you. Police cars come in 85 to 120 m away (was 55 to 85 m) every 10 to 16 s (was 4 to 7 s). Soldiers at 6 stars and patrols with no stars come in farther away and less often too. How many cops can chase you at once is unchanged.
+- Shorter nights: it is dark for about 5 real minutes (was about 37). Night is 3 minutes and dusk and dawn are 5 minutes each (were 30, 15 and 15). Daytime is still 2 hours. Your clock picks up at a different time of day the first time you load this version.
+- Built on v1.0.83 (the framerate fixes).
+- Tested headless: the game loads with no errors and cops are placed correctly at the new distances. The software renderer was too slow to play a real chase, so the chase itself and a full night are not tested by hand or on a phone.
+
+Rollback revision: `1f1d03d` (v1.0.83)
+
 ## GCA V1 v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers
 
 - Smoother: the game draws about a quarter as much each frame. The island's ground (2.6 million triangles) was drawn whole every frame; it is now cut into tiles and only the ones in view are drawn. Big city buildings, the ground and people are skipped when they are behind you or past the fog, and buildings past the sun's shadow area no longer draw shadows.

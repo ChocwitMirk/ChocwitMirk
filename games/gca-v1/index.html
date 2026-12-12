@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.83</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.84</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32934,11 +32934,14 @@ const { clock } = __M["app/game/clock.js"];
 // the sky's colour keys below: day 8:30–16:00, dusk 16:00–20:24, night 20:24–4:30, dawn 4:30–8:30.
 const DAY_PARTS = [
   { name: 'day', secs: 7200, from: 8.5, to: 16 },
-  { name: 'dusk', secs: 900, from: 16, to: 20.4 },
-  { name: 'night', secs: 1800, from: 20.4, to: 28.5 },
-  { name: 'dawn', secs: 900, from: 28.5, to: 32.5 },
+  { name: 'dusk', secs: 300, from: 16, to: 20.4 },
+  { name: 'night', secs: 180, from: 20.4, to: 28.5 },
+  { name: 'dawn', secs: 300, from: 28.5, to: 32.5 },
 ];
-const DAY_SECS = DAY_PARTS.reduce((n, p) => n + p.secs, 0);   // 10800 s = 3 h
+// v1.0.84 (owner: "Nighttime needs to last only like 5 minutes"): it is dark for about 5 real minutes (was about 37):
+// 3 minutes of night, and dusk and dawn are 5 minutes each (was 15), of which the dark ends (19:18-20:24 and 4:30-5:24)
+// take about 1 minute each. Daytime is still 2 hours.
+const DAY_SECS = DAY_PARTS.reduce((n, p) => n + p.secs, 0);   // 7980 s = 2 h 13 min
 // seconds into the day -> { hour (0-24), phase }
 function dayHour(t) {
   t = ((t % DAY_SECS) + DAY_SECS) % DAY_SECS;
@@ -33575,7 +33578,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.83';   // v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers (was 1.0.82: wheelies, sharper dirt bike, faster sprint)
+const VERSION = '1.0.84';   // v1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -34177,18 +34180,18 @@ class Menu {
     if (this.tab === 'lab' && this.ctx.sky) {
       const sky = this.ctx.sky;
       parts.unshift(this.group('Day & night', [
-        this.toggle('l-dc', 'Game day (3 h: day 2 h, dusk 15 min, night 30 min, dawn 15 min)', () => S.dayCycle !== false, (v) => { S.dayCycle = v; save(); }),
+        this.toggle('l-dc', 'Game day (day 2 h, dusk 5 min, night 3 min, dawn 5 min)', () => S.dayCycle !== false, (v) => { S.dayCycle = v; save(); }),
         this.toggle('l-rain', 'Rain sound (no rain weather yet: layers the rain loop on top)', () => !!S.rain, (v) => { S.rain = v; save(); }),
         this.slider('l-hr', 'Time of day', 0, 24, 0.25, () => Math.round((S.hour ?? 12) * 4) / 4, (v) => {
           S.hour = v; sky.hour = v;
-          if (S.dayCycle !== false && this.ctx.daySeconds && this.ctx.playClock) S.dayOffset = this.ctx.daySeconds(v) - (this.ctx.playClock() % 10800);   // the game day carries on from here
+          if (S.dayCycle !== false && this.ctx.daySeconds && this.ctx.playClock && this.ctx.daySecs) S.dayOffset = this.ctx.daySeconds(v) - (this.ctx.playClock() % this.ctx.daySecs);   // the game day carries on from here
           save();
         }, ' h'),
         // v0.7.26: one click to each part of the day (owner: an option to change the time of day for testing)
         { html: `<div class="tod"><p class="note">Now: ${String(Math.floor((sky.hour ?? 12))).padStart(2, '0')}:${String(Math.floor(((sky.hour ?? 12) % 1) * 60)).padStart(2, '0')}${sky.phase ? ' · ' + sky.phase + (sky.phaseLeft ? ' (' + Math.ceil(sky.phaseLeft / 60) + ' min left)' : '') : ''}</p><div class="row">${[['dawn', 'Dawn', 5.5], ['morning', 'Morning', 9], ['noon', 'Noon', 12], ['dusk', 'Dusk', 18], ['night', 'Night', 22], ['midnight', 'Midnight', 0]].map(([k, l, h]) => `<button class="btn" data-tod="${h}" id="tod-${k}">${l}</button>`).join(' ')}</div></div>`,
           bind: () => { this.d.querySelectorAll('[data-tod]').forEach((b) => { b.onclick = () => {
             const v = +b.dataset.tod; S.hour = v; sky.hour = v;
-            if (S.dayCycle !== false && this.ctx.daySeconds && this.ctx.playClock) S.dayOffset = this.ctx.daySeconds(v) - (this.ctx.playClock() % 10800);
+            if (S.dayCycle !== false && this.ctx.daySeconds && this.ctx.playClock && this.ctx.daySecs) S.dayOffset = this.ctx.daySeconds(v) - (this.ctx.playClock() % this.ctx.daySecs);
             save(); this.render();
           }; }); } },
         this.toggle('l-dn', 'Fast test cycle (when the game day is off)', () => S.dayNight, (v) => { S.dayNight = v; if (v) sky.hour = S.hour; save(); }),
@@ -37239,7 +37242,7 @@ const { setPuppetSource, loadPuppet } = __M["app/view/puppet.js"];
 const { Npcs } = __M["app/game/npc.js"];
 const { KillingInTheNameOf } = __M["app/game/kitno.js"];
 const { Build } = __M["app/game/build.js"];
-const { Sky, daySeconds } = __M["app/view/sky.js"];
+const { Sky, daySeconds, DAY_SECS } = __M["app/view/sky.js"];
 const { Footsteps } = __M["app/view/footsteps.js"];
 const { groundMixAt } = __M["app/view/ground-tex.js"];
 const { GEAR } = __M["app/view/rig.js"];
@@ -40493,7 +40496,7 @@ build.ready = () => hud.started && !menu.open && !invUI.open && !npcs.talking &&
 build.attach(world, areaGroup, areaKey);
 menu.ctx.build = build;
 menu.ctx.sky = sky;   // v0.7.26: the Lab tab's Day & night section only shows with the sky (it was never passed in)
-menu.ctx.daySeconds = daySeconds; menu.ctx.playClock = () => clock.now();   // v0.7.25: the developer window's time-of-day slider
+menu.ctx.daySeconds = daySeconds; menu.ctx.daySecs = DAY_SECS; menu.ctx.playClock = () => clock.now();   // v0.7.25: the developer window's time-of-day slider
 spawnAreaNpcs(areaKey);
 // v0.7.94 (owner: "underwater levels need to feel like underwater physics so almost like low gravity"): gravity
 // at a quarter, so a jump floats up about 2.5 m and drifts down; you sink no faster than 3 m/s; you get going and
@@ -45021,7 +45024,7 @@ const gcaPolice=(()=>{
     copRun:4.25, copWalk:1.15, copHp:140, bustRange:1.55, bustSlow:1.3, bustTime:1.0, carBustRange:2.9, carBustTime:1.4,
     shootRange:32, shootCd:[1.75,1.5,1.3,1.0,0.8,0.65], copDmg:[5,9], carDmgMul:.55,
     foot:[0,2,3,4,6,7,8], cars:[0,1,2,2,3,4,4], footCap:6, footCapLv:[2,2,3,4,7,8,9], carCap:4, carCapLv:[4,4,4,4,5,5,6], patrolFoot:2, patrolCarChance:.14,
-    cruiserTop:[0,1,1,1.08,1.18,1.25,1.3], despawnFar:130, patrolFar:70,
+    cruiserTop:[0,1,1,1.08,1.18,1.25,1.3], despawnFar:130, patrolFar:70, patrolKeep:90,   // v1.0.84: patrolKeep: a patrol cop on foot is removed past this (was patrolFar), as patrols now come in at 50-68 m
     // v1.0.24
     ticketRange:2.3, ticketLeave:7, ticketTime:18, fineCap:250,
     beatDmg:[6,10], beatCd:[1.0,1.5], beatFloor:.15, limpAt:.35, limpMul:.58, batonDmg:[9,14], batonFloor:.12,
@@ -45029,6 +45032,10 @@ const gcaPolice=(()=>{
     runMul:[1,1,1,1,1.12,1.18,1.22], lethalDmg:4, soldierDmg:[10,16], soldierHp:220, soldierCd:.55,
     heli:{alt:22,radius:16,speed:24,fireCd:[1.3,1.0],dmg:[6,11],far:160,spawnR:90}, heliCount:[0,0,0,0,0,1,2],
     armyFoot:4, armyCars:2,
+    // v1.0.84: where and how often new police come in (was: on foot 28-46 m every 2.5-4.5 s, patrols 22-40 m every 14-22 s,
+    // soldiers 26-44 m every 1.8-3 s, cruisers 55-85 m every 4-7 s)
+    spawnChaseR:[55,80], spawnChaseEvery:[8,13], spawnPatrolR:[50,68], spawnPatrolEvery:[30,45], spawnArmyEvery:[5,8],
+    spawnCarR:[85,120], spawnCarEvery:[10,16],
   };
   // crime: min = at least this many stars, heat = adds to the running total (stars: heat 0.5 / 4 / 10 / 20 / 34)
   // v1.0.24: fine = the 1-star ticket, in bucks (owner: scales with the crime)
@@ -45805,7 +45812,7 @@ const gcaPolice=(()=>{
     c.obj.removeFromParent();const j=vehicles.list.indexOf(c);if(j>=0)vehicles.list.splice(j,1);
     if(c.policeDeco)for(const m of c.policeDeco.mats)m.dispose();
   }
-  function spawnCruiserNear(minR=55,maxR=85,army){
+  function spawnCruiserNear(minR=T.spawnCarR[0],maxR=T.spawnCarR[1],army){
     const px=ctrl.pos.x,pz=ctrl.pos.z;
     const roads=(world.gcaRoads||[]).filter(r=>{const d=Math.hypot((r.x0+r.x1)/2-px,(r.z0+r.z1)/2-pz);return d>minR&&d<maxR;});
     for(let i=0;i<20&&roads.length;i++){
@@ -46205,18 +46212,22 @@ const gcaPolice=(()=>{
       }
       // spawning: patrols at 0 stars, more cops and cruisers the more stars you have
       const liveCops=cops.filter(p=>!p.dead);
-      for(const p of [...cops]){const d=Math.hypot(p.x-px,p.z-pz);if((p.dead&&p.downFor>14)||d>(S.level>0?T.despawnFar:T.patrolFar)&&!inView(p.x,p.y,p.z))removeCop(p);}
+      for(const p of [...cops]){const d=Math.hypot(p.x-px,p.z-pz);if((p.dead&&p.downFor>14)||d>(S.level>0?T.despawnFar:T.patrolKeep)&&!inView(p.x,p.y,p.z))removeCop(p);}
       const footWant=S.level>0?(vehicles.driving?Math.min(2,T.foot[S.level]):T.foot[S.level]):T.patrolFoot;
       spawnClock-=dt;
       // v1.0.24: more cops from 4 stars (backup), soldiers at 6
-      const soldiers=liveCops.filter(p=>p.soldier).length;
-      if(spawnClock<=0&&copTpl&&S.level>=6&&soldiers<T.armyFoot&&liveCops.length<footCap()+T.armyFoot){spawnClock=rnd(1.8,3);const p=spawnCopNear(26,44,'chase',true);if(p)say(p,'Target sighted!','#c8e08a');}
-      else if(spawnClock<=0&&copTpl&&liveCops.length-soldiers<Math.min(footCap(),footWant)){spawnClock=S.level>0?rnd(2.5,4.5)/(S.level>=4?1.6:1):rnd(14,22);const p=spawnCopNear(S.level>0?28:22,S.level>0?46:40,S.level>0?'chase':'patrol');
+      // v1.0.84 (owner: "The cops are almost impossible to get away from as well because how close and how often they spawn to
+      // you"): new cops and soldiers come in past the distance a cop can see you (T.seeRange, 34 m), so one that walks in no
+      // longer spots you on the spot and resets your escape. They come about a third as often, and half as often again while
+      // no cop can see you (you are getting away).
+      const soldiers=liveCops.filter(p=>p.soldier).length,hidden=S.level>0&&S.seenT<t-1?2:1;
+      if(spawnClock<=0&&copTpl&&S.level>=6&&soldiers<T.armyFoot&&liveCops.length<footCap()+T.armyFoot){spawnClock=rnd(T.spawnArmyEvery[0],T.spawnArmyEvery[1])*hidden;const p=spawnCopNear(T.spawnChaseR[0],T.spawnChaseR[1],'chase',true);if(p)say(p,'Target sighted!','#c8e08a');}
+      else if(spawnClock<=0&&copTpl&&liveCops.length-soldiers<Math.min(footCap(),footWant)){spawnClock=S.level>0?rnd(T.spawnChaseEvery[0],T.spawnChaseEvery[1])/(S.level>=4?1.3:1)*hidden:rnd(T.spawnPatrolEvery[0],T.spawnPatrolEvery[1]);const p=S.level>0?spawnCopNear(T.spawnChaseR[0],T.spawnChaseR[1],'chase'):spawnCopNear(T.spawnPatrolR[0],T.spawnPatrolR[1],'patrol');
         if(p&&S.level>=4&&Math.random()<.35)try{hud.toast(pick(['Police radio: requesting backup!','Police radio: all units, suspect is armed!','Police radio: shots fired, send everyone!']),1.6);}catch(_){}}
       const chasing=cruisers.filter(k=>k.mode!=='patrol'&&k.mode!=='leave'&&!k.empty&&!k.army).length,armyCars=cruisers.filter(k=>k.army&&k.mode!=='leave').length;
       carClock-=dt;
-      if(S.level>0&&carClock<=0&&chasing<T.cars[S.level]&&cruisers.length<(T.carCapLv[S.level]||T.carCap)+1){carClock=rnd(4,7)/(S.level>=4?1.4:1);spawnCruiserNear();}
-      else if(S.level>=6&&carClock<=0&&armyCars<T.armyCars){carClock=rnd(4,6);spawnCruiserNear(55,85,true);}
+      if(S.level>0&&carClock<=0&&chasing<T.cars[S.level]&&cruisers.length<(T.carCapLv[S.level]||T.carCap)+1){carClock=rnd(T.spawnCarEvery[0],T.spawnCarEvery[1])/(S.level>=4?1.3:1)*hidden;spawnCruiserNear();}
+      else if(S.level>=6&&carClock<=0&&armyCars<T.armyCars){carClock=rnd(T.spawnCarEvery[0],T.spawnCarEvery[1])*hidden;spawnCruiserNear(undefined,undefined,true);}
       // helicopters: 5 stars a police one, 6 an army one too
       {const want=T.heliCount[S.level]||0,live=helis.filter(h=>!h.leave);
         for(const h of live)if(helis.indexOf(h)>=0&&(live.indexOf(h)>=want||S.level===0||(h.army&&S.level<6)))h.leave=true;
@@ -46863,7 +46874,7 @@ const gcaHomes=(()=>{
   }
   function nearSign(r){let best=null,bd=r;for(const g of signs){if(!g.visible||!g.userData.house)continue;const d=Math.hypot(g.position.x-ctrl.pos.x,g.position.z-ctrl.pos.z);if(d<bd&&Math.abs(g.position.y-ctrl.pos.y)<2.5){bd=d;best=g;}}return best;}
   function sleep(){
-    const D=S();D.hour=7;try{sky.hour=7;if(D.dayCycle!==false)D.dayOffset=daySeconds(7)-(clock_now()%10800);}catch(_){}
+    const D=S();D.hour=7;try{sky.hour=7;if(D.dayCycle!==false)D.dayOffset=daySeconds(7)-(clock_now()%DAY_SECS);}catch(_){}
     try{health.hp=health.max;}catch(_){}settings.save();hud.toast('You sleep in your own bed. Good morning! (Full health.)',3);
   }
   const clock_now=()=>{try{return gcaPlayClock();}catch(_){return 0;}};
