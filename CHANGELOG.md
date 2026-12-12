@@ -8,6 +8,37 @@
 - Tested headless in a software-rendered browser: about 4 times the framerate of v1.0.81 on the same walk, and the longest stall went from 8.5 s to 0.12 s. Not tested on a real graphics card, a phone or while flying.
 
 Rollback revision: `a46da10`
+## 2026-12-11 16:32 ET · Claude · Looting Legends v0.7.271: a new demon shield
+
+- The demon shield is now a red egg-shaped shield that is one screaming, scowling demon face (glowing slit eyes, fangs), in your hand and in your bag. The dragon shield keeps the red dragon.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `b86db3f`
+
+## 2026-12-11 16:03 ET · Claude · Looting Legends v0.7.270: the new Mainland, throwable spears, realistic rocks and island trees
+
+- **Mainland:** the teleport list's Mainland is now the Tibia mainland (Thais, Carlin, Venore, Ab'Dendriel, Kazordoon, caves, the glowing cave). The old map is listed as Rookgaard (old mainland); the boat and the mainland characters still go there for now.
+- **Spears:** hold Attack to wind up and throw, a quick tap still thrusts. Spears fly point first, stick in the ground or float, and are picked up again; they break after 3 to 10 throws (less often with more distance skill).
+- **Controller:** X is a hotkey like LB and RB (hold to choose a spell or rune, tap to use it).
+- **World:** realistic rocks and cave-hole stones; the mainland's trees are the start island's trees (new great tree, mangrove, coconut palm, autumn tree).
+- **Smaller:** closing the outfit window keeps your changes; the light orb floats higher; developer item list shows inventory pictures; god mode double-tap sprint = double speed; kite shields held the right way up.
+- Tested headless. Not tested by hand or on a phone; other players don't see a flying spear yet.
+- Rollback revision: `01f2381`
+
+## 2026-12-11 13:32 ET · Claude · Looting Legends v0.7.266: real houses on imported maps, doors, quick teleport
+
+- **Imported Tibia maps:** real houses instead of plain boxes, doorways you can walk through, unlocked doors that open, working stairs and ladders. The mainland players see is unchanged.
+- **Developer window:** a Quick teleport list at the top of Lab tools.
+- **Hair:** three hairstyle fixes.
+- Tested headless. Not tested: by hand, a phone, two real players; open doors aren't shared between players.
+- Rollback revision: `8203d30`
+
+## 2026-12-11 05:53 ET · Claude · Looting Legends v0.7.263: new hairstyles, beards and hats
+
+- **Hair:** 15 new hairstyles, a moustache and the Stonebeard, plus crown and feather hats, in any hair colour.
+- **Body:** rounder booty in clothes.
+- **Caves:** glowing mushrooms, moss and plants made in the map editor light up caves in the game.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `101b37e`
 
 ## 2026-12-11 03:44 ET · Claude · Looting Legends v0.7.258: new backpacks and backpack items, early heals, chickens, Esc
 
