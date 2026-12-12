@@ -431,6 +431,9 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 .modal .cs-bonemap tr.dim td { opacity: .55; }
 .modal .cs-bonemap td { padding: 2px 8px; font-size: 12px; }
 #cs .cs-left { position: relative; }
+/* v0.73.2 (Freddy's mock-up): the motion search sits under the tabs and buttons, right above the motions, and no longer takes half the panel */
+#cs .cs-left .cs-seg { margin-top: 10px; }
+#cs .cs-left .cs-search { flex: none; padding: 0 10px 8px; }
 #cs .cs-catbtn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #cs .cs-catbtn.on { border-color: var(--accent); color: var(--accent); }
 #cs .cs-tile .newb { position: absolute; right: 6px; bottom: 36px; font-size: 9.5px; font-weight: 700; color: #1a1406; background: var(--accent); border-radius: 4px; padding: 0 4px; }
@@ -625,7 +628,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.73.1';
+  CM.VERSION = '0.73.2';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -19814,13 +19817,13 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         </header>
         <div class="cs-main">
           <aside class="cs-panel cs-left">
-            <div class="cs-search"><input type="search" id="cs-asearch" placeholder="Search motion"></div>
             <div class="cs-seg" id="cs-tabs">
               <button data-tab="library">Library <span class="cnt" id="cs-n-lib"></span></button>
               <button data-tab="added">Added <span class="cnt" id="cs-n-add"></span></button>
               <button data-tab="sets">Sets <span class="cnt" id="cs-n-set"></span></button>
             </div>
             <div class="cs-tools" id="cs-ltools"></div>
+            <div class="cs-search"><input type="search" id="cs-asearch" placeholder="Search motion"></div>
             <div class="cs-scroll" id="cs-lbody"></div>
             <div class="cs-selbar" id="cs-selbar"></div>
           </aside>

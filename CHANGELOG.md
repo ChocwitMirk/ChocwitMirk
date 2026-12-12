@@ -1,4 +1,4 @@
-## 2026-12-11 22:55 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
+## 2026-12-11 23:35 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
 
 - Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
 - Settings has volume for effects and wind; M mutes.
@@ -6,7 +6,13 @@
 - A bug in one frame no longer stops the game; the error shows in the Field Report instead.
 - The game keeps full speed on slower phones and computers, and an online player who falls behind catches up instead of slowing everyone down.
 - Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
-- Tested headless on desktop and phone sizes. Not tested by hand.
+- Tested headless on desktop and phone sizes, including 2 to 4 player online games over a test connection. Not tested by hand.
+- Rollback revision: `31ec2a1`
+
+## 2026-12-11 22:53 ET · Claude · World Editor v0.73.2: motion search above the motions
+
+- Character Studio: the Search motion box now sits under the tabs and buttons, right above the motion tiles, and the empty gap above the tabs is gone.
+- Tested headless. Not tested by hand.
 - Rollback revision: `22218cf`
 
 ## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
