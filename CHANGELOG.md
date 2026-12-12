@@ -1,3 +1,11 @@
+## 2026-12-11 22:55 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
+
+- Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
+- Settings has volume for effects and wind; M mutes.
+- Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
+- Tested headless on desktop and phone sizes. Not tested by hand.
+- Rollback revision: `22218cf`
+
 ## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
 
 - Character Studio's motion list has a Select all button: it ticks every motion shown, ready for Add to model, Add to models, Save as set, Category or Delete.
