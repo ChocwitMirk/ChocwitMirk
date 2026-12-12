@@ -1,3 +1,11 @@
+## 2026-12-11 20:08 ET · Claude · World Editor v0.72.1 (v0.69.23 before)
+
+- Big Tibia maps (like the mainland) stay fast: far parts are drawn as simple shapes (v0.71.0).
+- Glowing cave plants and the cave Dress brush (v0.70.0); realistic rocks and island-style Tibia trees (v0.72.0).
+- The new Looting Legends creatures (Dragon, Dragon Lord, Spider, Swamp Troll, Frost Troll) are in the creature list (v0.72.1).
+- Tested headless. Not tested by hand.
+- Rollback revision: `490685e`
+
 ## 2026-12-11 20:07 ET · Claude · Looting Legends v0.7.273: Cyclops and Dragon models, Dragon Lord, Spider, Swamp Troll, Frost Troll (with v0.7.272)
 
 - New creatures: Freddy's Cyclops and Dragon (both twice the player's height), the Dragon Lord (the dragon in red and gold), the Spider (a giant spider at rat size), the Swamp Troll (swamp green) and the Frost Troll (icy blue), with their Tibia stats and loot. The dragon's animations are made in code.
