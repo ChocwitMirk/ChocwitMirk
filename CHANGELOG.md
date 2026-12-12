@@ -1,3 +1,11 @@
+## 2026-12-11 20:07 ET · Claude · Looting Legends v0.7.273: Cyclops and Dragon models, Dragon Lord, Spider, Swamp Troll, Frost Troll (with v0.7.272)
+
+- New creatures: Freddy's Cyclops and Dragon (both twice the player's height), the Dragon Lord (the dragon in red and gold), the Spider (a giant spider at rat size), the Swamp Troll (swamp green) and the Frost Troll (icy blue), with their Tibia stats and loot. The dragon's animations are made in code.
+- v0.7.272: looking down in first person shows your body cleanly (no see-through collar, no sideways body).
+- New files: assets/creatures/cyclops.glb and dragon.glb.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `bdc5e5e`
+
 ## GCA V1 v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers
 
 - Smoother: the game draws about a quarter as much each frame. The island's ground (2.6 million triangles) was drawn whole every frame; it is now cut into tiles and only the ones in view are drawn. Big city buildings, the ground and people are skipped when they are behind you or past the fog, and buildings past the sun's shadow area no longer draw shadows.
