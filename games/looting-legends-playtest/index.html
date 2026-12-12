@@ -36766,8 +36766,8 @@ function convertCmworld(d, opts = {}) {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const cnt = {}; let best = 0, bn = 0;
       for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= cells || b >= cells) continue; const id = GR[b * cells + a]; if (!tc[id]) continue; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > bn) { bn = cnt[id]; best = id; } }
-      if (bn < 2) continue;
-      const [c1, c2] = tc[best], s = 0.3 + 0.35 * hash2(i, j), k = (j * N + i) * 3, own = bn / 4;
+      if (bn < 1) continue;   // v0.7.277: one point further, under the walls
+      const [c1, c2] = tc[best], s = 0.3 + 0.35 * hash2(i, j), k = (j * N + i) * 3, own = 1;   // v0.7.277: edge points too, no grass along the walls
       for (let e = 0; e < 3; e++) { const v = Math.round(colors[k + e] * (1 - own) + (c1[e] * (1 - s) + c2[e] * s) * own); colors[k + e] = own >= 0.5 ? (Math.min(248, v) & ~7) | 3 : v; }
     }
   }
@@ -36999,7 +36999,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.276';
+const VERSION = '0.7.277';
 const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

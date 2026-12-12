@@ -1,3 +1,9 @@
+## 2026-12-11 21:11 ET · Claude · Looting Legends v0.7.277: no grass along the walls inside mainland buildings
+
+- Floors inside buildings now reach under the walls, so no strip of grass shows along them (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `716a504`
+
 ## 2026-12-11 21:00 ET · Claude · Looting Legends v0.7.276: floors inside mainland buildings
 
 - Floors in houses, depots and temples were drawn as outdoor grass, dirt and rock. The map's painted floor tiles (planks, stone, marble, carpet) now colour the ground and keep their own colour (`assets/areas/mainland.bin` repacked).
