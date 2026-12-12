@@ -1,3 +1,11 @@
+## 2026-12-12 13:49 ET · Claude · Looting Legends v0.7.290: new axe chop, class and level on the HUD, 15-minute nights
+
+- The one-handed axe's overhead swing (the bent-over hammer swing) is replaced by a planted forward-and-down chop from L's animations. The other axe swings are unchanged. The farm axe chops trees with the same new swing.
+- The top-left spell square now shows your class (Knight, Ranger, Sorcerer, Druid, or Human before a class) and your level as a header. Magic level stays on the small line under the spells.
+- Night lasts 15 minutes instead of 30. Daytime is still 2 hours, with 15 minutes each of dusk and dawn, so a whole game day is now 2 hours 45 minutes.
+- Tested headless. Not tested by hand.
+- Rollback revision: `7c73ca9`
+
 ## 2026-12-12 12:55 ET · Claude · Looting Legends v0.7.289: every class swings melee weapons, the Oracle says Ranger
 
 - Every class now swings a sword, axe or club it holds. Sorcerers and Druids used to punch and kick instead. Sorcerers, Druids and Necromancers hit for half damage with them.
