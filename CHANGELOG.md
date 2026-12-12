@@ -1,3 +1,17 @@
+## 2026-12-12 11:50 ET · Claude · Looting Legends v0.7.287: melee swings, shields, swimming, mainland houses
+
+Everything built on the G: drive since v0.7.279, published at L's request:
+- **v0.7.287:** the meat shield is the ham model made bigger and flatter.
+- **v0.7.286:** every shield has its own model that looks like its namesake (dwarven, dragon, studded, mastermind, steel, ornamented and the rest, 60 in all). The demon shield and spellbooks are unchanged.
+- **v0.7.285:** about 100 sealed houses on the mainland get a door, so every house can be entered; no more rows of dirt clods across the fields.
+- **v0.7.284:** Ability Tree: 3 ranks per star, new Gathering stars and the Hunter's Eye spell.
+- **v0.7.283:** sword, axe and club swings from L's 690-animation model, with separate one-handed and two-handed sets (`leafling_weapons.glb`). Holding LT or right mouse with a shield puts you in the shield guard with the same aim, and holding Block as well blocks 20% more. Paladin now shows as Ranger in all menus.
+- **v0.7.282:** mainland cleanup: things floating with nothing under them are dropped to the floor below, and walls on slopes reach the ground.
+- **v0.7.281:** a Skill Tree point every 10th level of your level, magic level or any skill. Fist fighting 20+ can stun small creatures (they get stars over their heads).
+- **v0.7.280:** swimming inside the buoy ropes (Rookgaard's beach cove), with no PvP inside swim zones (`leafling_swim.glb`). The World Editor's "swim area" zone (v0.74.0) is not published yet.
+- Tested headless. Not tested by hand.
+- Rollback revision: `bbf09c8`
+
 ## 2026-12-12 00:25 ET · Claude · TrashCraft: fix the glitch when a dumpster runs dry
 
 - When a scraps dumpster ran out, the game tried to draw it as a dead critter, which broke the screen for every player (stretched map, critters vanishing, sometimes the page closing). An empty dumpster now just puffs away and frees its spot.

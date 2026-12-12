@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.264 — 12/10/2026</title>
+<title>Looting Legends Movement Lab — v0.7.287 — 12/12/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -662,8 +662,14 @@ body.touch .qc-row button { font-size: 14px; padding: 8px 12px; min-height: 38px
 #inv .star-tip em { display:block; margin-top:5px; font-style:normal; font-size:11.5px; color:#f6d39d; }
 #inv .star-tip em.ok { color:#a6eea0; }
 #inv .star-tip em.go { color:#ffda95; }
-#inv .tree-star:hover .star-tip, #inv .tree-star:focus-visible .star-tip, #inv .tree-star[aria-pressed="true"] .star-tip { display:block; }
-#inv .tree-sky:has(.tree-star:hover) .tree-star[aria-pressed="true"]:not(:hover) .star-tip { display:none; }
+#inv .tree-star:hover .star-tip, #inv .tree-star:focus-visible .star-tip { display:block; }
+/* v0.7.284: ranks */
+#inv .tree-star .pips { position:absolute; left:50%; top:calc(100% + 1px); transform:translateX(-50%); font-style:normal; font-size:7px; letter-spacing:1px; color:var(--star); white-space:nowrap; pointer-events:none; text-shadow:0 0 3px #000; }
+#inv .star-tip .rk, #inv .tree-detail .rk { display:block; opacity:.55; }
+#inv .star-tip .rk.have, #inv .tree-detail .rk.have { opacity:1; color:#a6eea0; }
+#inv .star-tip .rk.next, #inv .tree-detail .rk.next { opacity:1; }
+#inv .constellation:not(:hover):not(:focus-within) .tree-detail { visibility:hidden; }
+#inv .tree-how { display:block; opacity:.7; font-size:11px; margin-top:4px; }
 #inv .tree-detail { padding:10px; min-height:95px; margin:5px 0 8px; background:#1d2844; border:1px solid #526489; border-radius:8px; }
 #inv .tree-detail p { margin:5px 0; font-size:.86rem; }
 #inv .tree-detail [role="status"] { font-size:.8rem; color:#f6d39d; }
@@ -5859,30 +5865,42 @@ return { get GOODS() { return GOODS; }, get weaponArt() { return weaponArt; }, g
 __M["app/data/constellation.js"] = (() => {
 const CONSTELLATION_ORIGIN = { x: 50, y: 82 };
 
+// v0.7.284 (L): "each skill in skill tree needs to be able to take up to 3x skill points". Each star has 3 ranks:
+// texts[r-1] says what rank r gives in all, effects(r) is its total bonus. data.constellation lists a star once per rank.
+const MAX_RANK = 3;
+// a star whose bonus just grows with its rank: the numbers in {} are rank 1's, multiplied by the rank
+const lin = (text, fx) => ({ texts: [1, 2, 3].map((r) => text.replace(/\{([\d.]+)\}/g, (_, v) => String(Math.round(+v * r * 100) / 100))),
+  effects: (r) => Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, Math.round(v * r * 1000) / 1000])) });
+const ranked = (texts, effects) => ({ texts, effects });
 const branches = [
   { name: 'Movement', color: '#9de7ff', direction: 'left', stars: [
-    ['stride', 'Trail Stride', '+4% ground movement speed.', { stride: 0.04 }],
-    ['sprint', 'Windrunner', '+7% sprint speed.', { sprint: 0.07 }],
-    ['dodge', 'Quick Recovery', 'Dodge cooldown is 15% shorter.', { dodgeCooldown: 0.15 }],
-    ['jump', 'High Step', '+7% jump takeoff speed.', { jump: 0.07 }],
-    ['roll', 'Long Roll', '+12% dodge distance.', { dodgeDistance: 0.12 }],
-    ['wind', 'Open Sky', 'Adds another 6 percentage points to the sprint bonus.', { sprint: 0.06 }],
+    ['stride', 'Trail Stride', lin('+{4}% ground movement speed.', { stride: 0.04 })],
+    ['sprint', 'Windrunner', lin('+{7}% sprint speed.', { sprint: 0.07 })],
+    ['dodge', 'Quick Recovery', lin('Dodge cooldown is {10}% shorter.', { dodgeCooldown: 0.10 })],
+    ['jump', 'High Step', lin('+{5}% jump takeoff speed.', { jump: 0.05 })],
+    ['roll', 'Long Roll', lin('+{10}% dodge distance.', { dodgeDistance: 0.10 })],
+    ['wind', 'Open Sky', lin('Adds another {5} percentage points to the sprint bonus.', { sprint: 0.05 })],
   ] },
   { name: 'Survival', color: '#ffcf9a', direction: 'up', stars: [
-    ['heart', 'Stout Heart', '+8 maximum health.', { hp: 8 }],
-    ['mend', 'Steady Hands', '+8% healing received, including food, potions, and spells.', { healing: 0.08 }],
-    ['mana', 'Deep Breath', '+12% passive mana regeneration.', { regen: 0.12 }],
-    ['ward', 'Wild Guard', 'Take 8% less damage from creatures. PvP damage is unaffected.', { creatureGuard: 0.08 }],
-    ['draught', 'Thrifty Draught', '+15% mana restored by mana potions.', { manaPotion: 0.15 }],
-    ['resolve', 'Lasting Resolve', '+12 additional maximum health.', { hp: 12 }],
+    ['heart', 'Stout Heart', lin('+{8} maximum health.', { hp: 8 })],
+    ['mend', 'Steady Hands', lin('+{8}% healing received, including food, potions, and spells.', { healing: 0.08 })],
+    ['mana', 'Deep Breath', lin('+{12}% passive mana regeneration.', { regen: 0.12 })],
+    ['ward', 'Wild Guard', lin('Take {6}% less damage from creatures. PvP damage is unaffected.', { creatureGuard: 0.06 })],
+    ['draught', 'Thrifty Draught', lin('+{15}% mana restored by mana potions.', { manaPotion: 0.15 })],
+    ['resolve', 'Lasting Resolve', lin('+{12} additional maximum health.', { hp: 12 })],
   ] },
+  // v0.7.284 (L): Woodwise, Fieldcraft, Pack Lashing, Hunter's Eye and Full Haul as L set them; Hunter's Eye swaps places with
+  // Stonecutting and is the branch's last star (Fieldcraft > Pack Lashing > Hunter's Eye; Fieldcraft > Stonecutting)
   { name: 'Gathering', color: '#bdeba4', direction: 'right', stars: [
-    ['wood', 'Woodwise', '+1 wood and +1 thatch per successful harvest from a tree.', { wood: 1, thatch: 1 }],
-    ['fiber', 'Fieldcraft', '+1 fiber per bush and +1 stone per successful rock harvest.', { fiber: 1, stone: 1 }],
-    ['pack', 'Pack Lashing', '+2 backpack slots, up to the existing 24-slot limit.', { bag: 2 }],
-    ['lore', 'Hunter’s Eye', '+6% creature XP, rounded to the nearest whole XP.', { huntXp: 0.06 }],
-    ['stone', 'Stonecutting', '+1 additional stone per successful rock harvest.', { stone: 1 }],
-    ['bounty', 'Full Haul', '+1 more of each material already obtained by a successful harvest.', { wood: 1, thatch: 1, fiber: 1, stone: 1 }],
+    ['wood', 'Woodwise', ranked([2, 3, 4].map((n) => `${n}x wood and ${n}x thatch per successful harvest from a tree.`), (r) => ({ woodMul: r + 1, thatchMul: r + 1 }))],
+    ['fiber', 'Fieldcraft', ranked([2, 3, 4].map((n) => `${n}x fiber per bush and ${n}x stone per successful rock harvest.`), (r) => ({ fiberMul: r + 1, stoneMul: r + 1 }))],
+    ['pack', 'Pack Lashing', ranked(['+2 backpack slots (the backpack holds 20 at most).', '+4 backpack slots (the backpack holds 20 at most).', '+4 backpack slots and a second safe pocket: one more item you keep when you die.'],
+      (r) => (r >= 3 ? { bag: 4, safe2: 1 } : { bag: 2 * r }))],
+    ['stone', 'Stonecutting', lin('+{1} additional stone per successful rock harvest.', { stone: 1 })],
+    ['lore', 'Hunter’s Eye', ranked(['Lock on to a creature (hold the left trigger or right mouse) to see its exact health over its head.',
+      'Locked on, you also see how much experience the creature gives.',
+      'Learn the Hunter’s Eye spell: for 15 s every creature within 40 m is marked through walls and you move 15% faster.'], (r) => ({ huntEye: r }))],
+    ['bounty', 'Full Haul', lin('Rare loot (items a creature drops less than 1 time in 10) drops {5}% more often.', { lootLuck: 0.05 })],
   ] },
 ];
 
@@ -5894,38 +5912,40 @@ const layout = {
 };
 const paths = [[], [0], [1], [1], [2], [3, 4]];
 const CONSTELLATION = branches.flatMap(({ name: branch, color, direction, stars }) =>
-  stars.map(([id, name, text, effects], i) => ({
-    id, name, text, effects, branch, color, x: layout[direction][i][0], y: layout[direction][i][1],
+  stars.map(([id, name, { texts, effects }], i) => ({
+    id, name, texts, text: texts[0], effects, branch, color, x: layout[direction][i][0], y: layout[direction][i][1],
     needs: paths[i].map((j) => stars[j][0]),
   })));
 const STAR_BY_ID = Object.assign(Object.create(null), Object.fromEntries(CONSTELLATION.map((node) => [node.id, node])));
 
+function starRank(stars, id) { let n = 0; for (const s of stars || []) if (s === id) n++; return Math.min(MAX_RANK, n); }
 function constellationBonuses(stars) {
   const totals = {};
   for (const id of new Set(stars || [])) {
     if (!STAR_BY_ID[id]) continue;
-    for (const [key, value] of Object.entries(STAR_BY_ID[id].effects)) totals[key] = (totals[key] || 0) + value;
+    for (const [key, value] of Object.entries(STAR_BY_ID[id].effects(starRank(stars, id)))) totals[key] = (totals[key] || 0) + value;
   }
   return totals;
 }
 
 function questPointBalance(data, completedMissions) {
-  const earned = (data.voyageQuest?.completed ? 1 : 0) + Math.max(0, Math.floor(completedMissions || 0));
-  const spent = new Set((data.constellation || []).filter((id) => STAR_BY_ID[id])).size;
+  // v0.7.281 (L): plus a point for every 10th level of any character's level, magic level or skill (data.treePoints)
+  const earned = (data.voyageQuest?.completed ? 1 : 0) + Math.max(0, Math.floor(completedMissions || 0)) + Math.max(0, Math.floor(data.treePoints || 0));
+  const spent = (data.constellation || []).filter((id) => STAR_BY_ID[id]).length;   // v0.7.284: one point per rank
   return Math.max(0, earned - spent);
 }
 
 function starBlock(data, id, completedMissions) {
   const node = STAR_BY_ID[id], stars = data.constellation || [];
   if (!node) return 'Unknown star.';
-  if (stars.includes(id)) return 'Already unlocked.';
+  if (starRank(stars, id) >= MAX_RANK) return 'Fully learned (3 of 3).';
   const missing = node.needs.filter((key) => !stars.includes(key));
   if (missing.length) return 'Requires ' + missing.map((key) => STAR_BY_ID[key].name).join(' and ') + '.';
-  if (!questPointBalance(data, completedMissions)) return 'Requires 1 quest point.';
+  if (!questPointBalance(data, completedMissions)) return 'Requires 1 ability point.';
   return '';
 }
 
-return { get CONSTELLATION_ORIGIN() { return CONSTELLATION_ORIGIN; }, get CONSTELLATION() { return CONSTELLATION; }, get STAR_BY_ID() { return STAR_BY_ID; }, get constellationBonuses() { return constellationBonuses; }, get questPointBalance() { return questPointBalance; }, get starBlock() { return starBlock; } };
+return { get CONSTELLATION_ORIGIN() { return CONSTELLATION_ORIGIN; }, get CONSTELLATION() { return CONSTELLATION; }, get STAR_BY_ID() { return STAR_BY_ID; }, get constellationBonuses() { return constellationBonuses; }, get questPointBalance() { return questPointBalance; }, get starBlock() { return starBlock; }, get starRank() { return starRank; }, get MAX_RANK() { return MAX_RANK; } };
 })();
 
 // ===== app/data/itemdb.js
@@ -6088,7 +6108,7 @@ const { GOODS } = __M["app/data/goods.js"];
 const { constellationBonuses, starBlock } = __M["app/data/constellation.js"];
 const { ITEM_DB } = __M["app/data/itemdb.js"];
 const { ID_REMAP } = __M["app/data/id-remap.js"];
-const { SKILLS, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
+const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID } = __M["app/data/ammo.js"];
 const { wandInfo } = __M["app/data/wands.js"];   // v0.7.183
 
@@ -6100,6 +6120,7 @@ const SLOTS = [
   { key: 'ring', label: 'Ring', icon: '💍' },
   { key: 'legs', label: 'Pants', icon: '👖' },
   { key: 'safe', label: 'Safe', icon: '💼' },
+  { key: 'safe2', label: 'Safe 2', icon: '💼' },   // v0.7.284: Pack Lashing rank 3
   { key: 'feet', label: 'Shoes', icon: '👢' },
   { key: 'neck', label: 'Amulet', icon: '📿' },
   { key: 'body', label: 'Armor', icon: '🥋' },
@@ -6107,7 +6128,7 @@ const SLOTS = [
 
 const LEGENDS = [
   { key: 'knight', name: 'Knight', icon: '⚔️', color: 'blue', weapon: 'Sword' },
-  { key: 'paladin', name: 'Paladin', icon: '🛡️', color: 'gold', weapon: 'Bow' },
+  { key: 'paladin', name: 'Ranger', icon: '🛡️', color: 'gold', weapon: 'Bow' },
   { key: 'sorcerer', name: 'Sorcerer', icon: '🔮', color: 'purple', weapon: 'Wand' },
   { key: 'druid', name: 'Druid', icon: '🍃', color: 'green', weapon: 'Rod' },
   { key: 'monk', name: 'Monk', icon: '🪷', color: 'teal', weapon: 'Fists' },
@@ -6371,6 +6392,7 @@ class Inventory {
     const it = itemById(this.L.bag[i]);
     if (!it) return null;
     if (slot === 'safe') { this.toSafe(i); return null; }
+    if (slot === 'safe2') { if (!this.perks.safe2) return 'Pack Lashing rank 3 opens the second safe pocket.'; this.toSafe(i, 'safe2'); return null; }
     if (!it.slot) return `The ${it.name} can't be worn.`;
     if (it.slot !== slot) return `The ${it.name} goes in the ${this.slotName(it.slot)} slot, not the ${this.slotName(slot)} slot.`;
     return this.equipFromBag(i);
@@ -6395,13 +6417,15 @@ class Inventory {
     this.changed(); return null;
   }
   // right-click: the safe pocket keeps one item through death
-  toSafe(i) {
+  toSafe(i, key) {
     const L = this.L, id = L.bag[i];
     if (id == null) return;
     if (isHundreds(id)) return;   // v0.7.140: coins don't go in the safe pocket (v0.7.145: nor small stones)
+    // v0.7.284: with the second pocket (Pack Lashing rank 3) a right-click fills the empty one first
+    const k = key || (L.equip.safe && this.perks.safe2 && !L.equip.safe2 ? 'safe2' : 'safe');
     L.bag.splice(i, 1);
-    if (L.equip.safe) L.bag.splice(i, 0, L.equip.safe);
-    L.equip.safe = id;
+    if (L.equip[k]) L.bag.splice(i, 0, L.equip[k]);
+    L.equip[k] = id;
     this.changed();
   }
   dropFromBag(i) {
@@ -6524,22 +6548,39 @@ class Inventory {
     this.L.exp += n;
     const after = this.level;
     if (after > before) this.L.points += after - before;
+    const pts = this.tenPoints(before, after);   // v0.7.281 (L): a skill tree point for every 10th level (9 -> 10, 19 -> 20 ...)
     this.changed();
     if (after > before) this.onLevelUp?.(after, before);
+    if (pts) this.onSkillPoint?.(pts, 'level ' + Math.floor(after / 10) * 10);
     return after > before ? after : 0;
   }
   // v0.7.49: mana spent on spells trains the magic level; hits train the skill used. Returns the new level when it rises.
   addManaSpent(n) {
     const L = this.L; if (!(n > 0)) return 0;
-    L.manaSpent += n; let up = 0;
+    L.manaSpent += n; let up = 0; const was = L.mlvl;
     while (L.manaSpent >= manaForMagicLevel(this.current, L.mlvl)) { L.manaSpent -= manaForMagicLevel(this.current, L.mlvl); L.mlvl++; up = L.mlvl; }
-    this.changed(); return up;
+    const pts = this.tenPoints(was, L.mlvl);
+    this.changed(); if (pts) this.onSkillPoint?.(pts, 'magic level ' + Math.floor(L.mlvl / 10) * 10); return up;
   }
   addSkillTry(skill, n = 1) {
     const L = this.L; if (!L.skills || L.skills[skill] == null) return 0;
-    L.tries[skill] = (L.tries[skill] || 0) + n; let up = 0;
+    L.tries[skill] = (L.tries[skill] || 0) + n; let up = 0; const was = L.skills[skill];
     while (L.tries[skill] >= triesForSkill(this.current, skill, L.skills[skill])) { L.tries[skill] -= triesForSkill(this.current, skill, L.skills[skill]); L.skills[skill]++; up = L.skills[skill]; }
-    this.changed(); return up;
+    const pts = this.tenPoints(was, L.skills[skill]);
+    this.changed(); if (pts) this.onSkillPoint?.(pts, (SKILL_NAME[skill] || skill) + ' ' + Math.floor(L.skills[skill] / 10) * 10); return up;
+  }
+  // v0.7.281 (L): "1 skill point for every 10 level ups in any skill or level": a Skill Tree point (the constellation's, shared
+  // by every character in the save) each time a character's level, magic level or any skill reaches a multiple of 10.
+  // Not the Skills tab's level points (Attack skill). Returns how many points that was (they're added here).
+  tenPoints(from, to) {
+    const n = Math.max(0, Math.floor(to / 10) - Math.floor(from / 10));
+    if (n) this.data.treePoints = (this.data.treePoints || 0) + n;
+    return n;
+  }
+  // v0.7.281 (L): fist fighting 20+ can stun a creature worth 100 exp or less: 5% at 20, rising evenly to 15% at 50 (and no more)
+  fistStunChance() {
+    const lv = (this.L.skills && this.L.skills.fist) || 10;
+    return lv < 20 ? 0 : 0.05 + 0.10 * (Math.min(lv, 50) - 20) / 30;
   }
   // v0.7.222 (Freddy): the dev menu's reset. Level, magic level, every skill, attack skill and level points go back to the start
   // (a class starts at level 8, the human at 1); items, gold, quests and add-ons stay. 'all' also clears the skill constellation.
@@ -6548,7 +6589,7 @@ class Inventory {
       const L = this.data.legends[key]; if (!L) continue;
       Object.assign(L, blankSkills(), { exp: key === 'none' ? 0 : startExp, points: 0, attackSkill: 0 });
     }
-    if (all) { this.data.constellation = []; this.perks = constellationBonuses([]); }
+    if (all) { this.data.constellation = []; this.data.treePoints = 0; this.perks = constellationBonuses([]); }
     this.trimBag(); this.changed();
   }
   spendPoint() {
@@ -7222,6 +7263,10 @@ const { MOVE } = __M["app/sim/config.js"];
 const TAU = Math.PI * 2;
 const wrapAngle = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 
+// v0.7.280 swimming: you float with your feet this far under the water (the head and shoulders stay out),
+// at these speeds (m/s); no jumping or rolling while you swim
+const SWIM = { float: 0.95, speed: 1.7, sprint: 2.6 };
+
 class Controller {
   constructor(world, tuning = MOVE) {
     this.world = world;
@@ -7250,6 +7295,7 @@ class Controller {
     this.lastStepDy = 0;
     this.apexY = 0;
     this.wadeDepth = 0;
+    this.swimming = false;
   }
 
   snapshot() {
@@ -7288,7 +7334,7 @@ class Controller {
     if (!input.jumpHeld) this.jumpReleased = true;
 
     // ---- dodge roll start
-    if (input.dodgePressed && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding) {
+    if (input.dodgePressed && !this.dodge && this.dodgeCd <= 0 && this.grounded && !this.sliding && !this.swimming) {
       let dx = mx, dz = mz;
       if (mag < 0.2) { dx = Math.sin(this.facing); dz = Math.cos(this.facing); }
       const l = Math.hypot(dx, dz) || 1;
@@ -7322,6 +7368,8 @@ class Controller {
       const wl = this.waterHere();
       this.wadeDepth = wl !== undefined && this.grounded ? Math.max(0, wl - this.pos.y) : 0;
       if (this.wadeDepth > 0.08) target = Math.min(target, this.t.runSpeed * (this.speedMul || 1)) * (1 - Math.min(0.55, this.wadeDepth * 0.7));
+      // v0.7.280: swimming has its own pace (sprint swims faster)
+      if (this.swimming) target = (input.gait === 'sprint' ? SWIM.sprint : input.gait === 'walk' ? SWIM.speed * 0.6 : SWIM.speed) * (this.speedMul || 1) * (input.analog ? Math.min(1, mag / 0.85) : Math.min(1, mag));
       let tx = 0, tz = 0;
       if (mag > 1e-4) {
         tx = (mx / mag) * target;
@@ -7369,7 +7417,7 @@ class Controller {
     }
 
     // ---- jump
-    const canJump = !this.dodge && !this.sliding && (this.grounded || this.sinceGrounded < t.coyoteTime) && !this.jumping;
+    const canJump = !this.dodge && !this.sliding && !this.swimming && (this.grounded || this.sinceGrounded < t.coyoteTime) && !this.jumping;
     if (this.jumpBufferT < t.jumpBuffer && canJump) {
       this.vel.y = t.jumpSpeed * (1 + (this.perks?.jump || 0)) * (this.medium ? this.medium.jump : 1);
       this.grounded = false;
@@ -7409,6 +7457,7 @@ class Controller {
       this.pos.z += dz / n;
       this.resolveWalls();
       this.blockTerrain(px, pz);
+      if (this.swimming) this.keepInSwimZone(px, pz);
     }
 
     // ---- vertical move + ceiling
@@ -7435,7 +7484,15 @@ class Controller {
     // ---- ground
     const wasGrounded = this.grounded;
     const stepAllow = wasGrounded ? t.stepHeight : t.airStepHeight;
-    const g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
+    let g = w.groundUnder(this.pos.x, this.pos.z, t.radius, Math.max(prevY, this.pos.y) + stepAllow);
+    // v0.7.280: in a swim zone, deep water holds you up: the surface you stand on is the water, SWIM.float under its top
+    let swimNow = false;
+    if (w.inSwimZone && !this.below() && w.inSwimZone(this.pos.x, this.pos.z)) {
+      const wl0 = this.waterHere();
+      // (the tops of the levels under the ground, cave walls and floors, can reach up into the sea: they don't count)
+      const cave = g.src && /^cave/.test(g.src.tag || '') && w.terrain && wl0 - SWIM.float > w.terrainHeight(this.pos.x, this.pos.z) + 0.02;
+      if (wl0 !== undefined && (wl0 - SWIM.float > g.h + 0.02 || cave)) { g = { h: wl0 - SWIM.float, slope: 0, src: { kind: 'water' } }; swimNow = true; }
+    }
     const snap = wasGrounded && !this.jumping ? t.groundSnap : 0;
     // in the water or on its bank you don't slide back: you can always wade back out up a steep shore (v0.7.14)
     const wl = this.waterHere();
@@ -7461,7 +7518,9 @@ class Controller {
       this.slideDown = steep ? g.src.down : null;
       this.sinceGrounded = 0;
       this.airTime = 0;
+      this.swimming = swimNow;
     } else {
+      this.swimming = false;
       this.grounded = false;
       this.sliding = false;
       this.sinceGrounded += dt;
@@ -7510,6 +7569,21 @@ class Controller {
     this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
   }
 
+  // v0.7.280: the buoy ropes are the edge of a swim zone: swimming, you can't cross them into deep water
+  // (you slide along them; out of the zone onto land or into the shallows is fine)
+  keepInSwimZone(px, pz) {
+    const w = this.world;
+    const out = (x, z) => {
+      if (w.inSwimZone(x, z)) return false;
+      const wl = w.waterAt(x, z);
+      return wl !== undefined && wl - w.terrainHeight(x, z) > SWIM.float - 0.05;
+    };
+    if (!out(this.pos.x, this.pos.z)) return;
+    if (!out(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
+    if (!out(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
+    this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
+  }
+
   // in a cave or cellar under the ground: the terrain and the sea above don't apply (sim/levels.js)
   // v0.7.125: the water where you stand: in a World Editor cave only its cave water, under other ground (cellars) none
   waterHere() {
@@ -7555,8 +7629,8 @@ class Controller {
           if (into < 0) { this.vel.x -= into * nx; this.vel.z -= into * nz; }
         }
       }
-      // deep water: push back toward the shore (no swimming yet)
-      if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z)) {
+      // deep water: push back toward the shore (v0.7.280: except in a swim zone, where you swim)
+      if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z) && !(w.inSwimZone && w.inSwimZone(this.pos.x, this.pos.z))) {
         const e = 0.25, x = this.pos.x, z = this.pos.z;
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
@@ -7586,7 +7660,7 @@ class Controller {
   }
 }
 
-return { get wrapAngle() { return wrapAngle; }, get Controller() { return Controller; } };
+return { get wrapAngle() { return wrapAngle; }, get Controller() { return Controller; }, get SWIM() { return SWIM; } };
 })();
 
 // ===== app/sim/world.js
@@ -7742,6 +7816,23 @@ class World {
       if (x >= b.min[0] - 0.05 && x <= b.max[0] + 0.05 && z >= b.min[2] - 0.05 && z <= b.max[2] + 0.05 && b.max[1] > t.waterLevel) return false;
     }
     return true;
+  }
+
+  // v0.7.280 (L: "the areas you can swim are within the bouy ropes"): the swim zone you're in, or null.
+  // Zones are { pts: [[x, z], ...], min, max } (a loop) or { x, z, r } (a circle); set per area by attachSwimZones (main.js).
+  inSwimZone(x, z) {
+    for (const s of this.swimZones || []) {
+      if (s.pts) {
+        if (x < s.min[0] || x > s.max[0] || z < s.min[1] || z > s.max[1]) continue;
+        let inside = false;
+        for (let i = 0, j = s.pts.length - 1; i < s.pts.length; j = i++) {
+          const [xi, zi] = s.pts[i], [xj, zj] = s.pts[j];
+          if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+        }
+        if (inside) return s;
+      } else if (Math.hypot(x - s.x, z - s.z) < s.r) return s;
+    }
+    return null;
   }
 
   rampHeight(r, x, z) {
@@ -8374,7 +8465,13 @@ function homeFromCmworld(map, convert) {
   // v0.7.125: Zone markers set to "dive area" (editor v0.69.8) are where you can dive (game/diving.js)
   M.diveAreas = objs.filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /dive/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(6, +o.metadata.gm.radius || 20) }));
+  // v0.7.280: Zone markers set to "swim area" (editor v0.74.0): swimming inside their buoy ropes, no PvP
+  M.swimAreas = swimAreasOf(objs);
   return { meta: M, heights: data.heights, colors: data.colors, sandAt: data.sandAt, detail: null };
+}
+function swimAreasOf(objs) {
+  return (objs || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /swim/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
+    .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 10), name: String(o.metadata.gm.tag || '') }));
 }
 function loadHomeIsland(parseDetail, convert) {
   if (!homeCache && convert) {
@@ -8639,6 +8736,7 @@ function loadTibiaLayer() {
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const u16 = (s) => new Uint16Array(bytes(s).buffer);
 
+const MAINLAND_DOORS = '32354,31641;32677,31695;32696,31715;32962,31726;32797,31731;32329,31746;32303,31765;32771,31778;32304,31780;32584,31786;32347,31792;32347,31803;32335,31805;32301,31812;32795,31812;32853,31816;32581,31907;32587,31907;32851,31911;32859,31917;32832,31918;32814,31923;32855,31929;32831,31935;32872,32025;32884,32025;33001,32031;32876,32034;32883,32034;33014,32045;32900,32062;33010,32070;32954,32071;32906,32073;32955,32086;33000,32094;32997,32107;32561,32114;32968,32117;32868,32119;32888,32119;32871,32129;32887,32128;32932,32137;32919,32139;32930,32150;32939,32150;32431,32177;32385,32194;32407,32217;32428,32227;32340,32235;32377,32235;32294,32264;32814,32343;32792,31571;32475,31606;32308,31779;32377,31804;32383,31801;32974,32032;32951,32034;32914,32035;32898,32038;32925,32044;32961,32044;32990,32044;32947,32045;32912,32047;33002,32047;32895,32049;32900,32049;32975,32051;32943,32052;32891,32060;32995,32059;32974,32064;32978,32064;32892,32066;32902,32071;32991,32072;32885,32074;32969,32078;33001,32082;32936,32084;32996,32087;32902,32090;32984,32093;32929,32094;32966,32094;32972,32094;32949,32101;32895,32102;32990,32108;32909,32109;32923,32116;32954,32117;32944,32124;32926,32130;32404,32171;32403,32193;32329,32220;32375,32226;32377,32229';   // v0.7.285: doors added to sealed mainland houses (Tibia x,y on the ground floor)
 function addTibiaMap(w, M) {
   const j = M.tibia, CM = __M["app/view/editor-objects.js"].editorLibrary();
   const L = new TibiaLayer({ heightfield: { half: M.half, heightAt: (x, z) => w._hf(x, z) }, water: { level: M.water, enabled: true }, viewport: { scene: new THREE.Group(), camera: null } });
@@ -8679,6 +8777,30 @@ function addTibiaMap(w, M) {
   runs(fl, (a, b, y, z) => { const t = L.storeyY(z); add(wx(a) - ts / 2, t - 0.2, wx(y) - ts / 2, wx(b) + ts / 2, t, wx(y) + ts / 2, 'slab'); });
 
   // walls, doors, rocks and the things that stand in the way
+  // v0.7.282 (L: "random items suspended in the air"): a thing on an upper floor with no floor under it (a vine, post,
+  // bush or tent fur that Tibia draws one storey up) goes down to the first floor below it; a copy of the same thing
+  // already standing lower on that spot is enough, so the upper one isn't drawn.
+  const drop = T.drop = new Map();
+  { const any = new Set(), same = new Set(), RW = d.region.w;
+    for (let i = 0; i < d.slabSid.length; i++) any.add(K(d.slabTx[i], d.slabTy[i], d.slabZ[i]));
+    for (let i = 0; i < d.sid.length; i++) if (d.z[i] <= 7) same.add(K(d.tx[i], d.ty[i], d.z[i]) * 65536 + d.sid[i]);
+    // v0.7.285: Tibia's "earth" pieces edge a hill that the 3D ground doesn't have, so on flat grass they were rows of dirt
+    // clods you couldn't walk through; they aren't drawn or bumped into any more
+    for (let i = 0; i < d.sid.length; i++) if (/^earth$/i.test((L.item(d.sid[i]) || [])[8] || '')) drop.set(i, null);
+    for (let i = 0; i < d.sid.length; i++) {
+      const z = d.z[i], tx = d.tx[i], ty = d.ty[i], sZ = d.surfaceZ[ty * RW + tx];
+      if (z >= 7 || z >= sZ || any.has(K(tx, ty, z)) || drop.has(i)) continue;
+      const kind = L.kindFor(d.sid[i]);
+      if (/^(wall|level|border|skip|ground)\//.test(kind) || /mast|hawser|sail|flag|cleat|rigging/i.test((L.item(d.sid[i]) || [])[8] || '')) continue;   // a ship's masts and rigging stand tall on purpose
+      let z2 = z + 1; while (z2 < 7 && z2 !== sZ && !any.has(K(tx, ty, z2))) z2++;
+      let dup = false; for (let q = z + 1; q <= z2; q++) if (same.has(K(tx, ty, q) * 65536 + d.sid[i])) { dup = true; break; }
+      drop.set(i, dup ? null : (z2 === sZ ? w._hf(wx(tx), wx(ty)) : L.storeyY(z2)) - L.storeyY(z));
+    }
+  }
+  // v0.7.285 (L: "make this map playable and easy to navigate"): some ground-floor houses and rooms of the Tibia map have walls
+  // all round and no door (it isn't in the map data). Each gets a door in a plain wall facing the street, found by walking
+  // the whole mainland from the Thais temple (tools/tibia_mainland/cleanup/newdoors.js). Tibia squares, ground floor.
+  const XD = new Set(); for (const p of MAINLAND_DOORS.split(';')) { const [a, b] = p.split(',').map(Number); XD.add(K(a - d.region.x0, b - d.region.y0, 7)); }
   const arms = L._wallArms(), EW = new Map(), NS = new Map(), rock = new Map(), SK = (x, y, z) => K(y, x, z);
   for (let i = 0; i < d.sid.length; i++) {
     const sid = d.sid[i], z = d.z[i]; if (z > 7 || d.mapping[sid] === 'skip') continue;
@@ -8686,8 +8808,9 @@ function addTibiaMap(w, M) {
     if (/^(border|skip|ground)\//.test(kind) || kind === 'wall/roof' || kind === 'loose/item') continue;
     const tx = d.tx[i], ty = d.ty[i];
     if (kind === 'nature/rockwall' || /^mountain$/i.test(name)) { if (d.surfaceZ[ty * d.region.w + tx] >= z) rock.set(K(tx, ty, z), 1); continue; }
-    const x = wx(tx), zz = wx(ty), y = L.worldY(i);
-    if (kind === 'wall/door' && !/^gate$/i.test(name)) {   // (Tibia's plain 'gate' is a fixed grating)
+    const dr = drop.get(i); if (dr === null) continue;
+    const x = wx(tx), zz = wx(ty), y = L.worldY(i) + (dr || 0);
+    if ((kind === 'wall/door' && !/^gate$/i.test(name)) || (kind === 'wall/wall' && XD.has(K(tx, ty, z)))) {   // (Tibia's plain 'gate' is a fixed grating)
       const m = arms.get(i) || 0, low = /fence/i.test(name), locked = sid === 1223 || sid === 1225;
       const turned = (m & 3) !== 3 && ((m & 12) === 12 || (!(m & 3) && !!(m & 12)));
       const o = { i, x, y, z: zz, turned, low, locked, gate: /gate/i.test(name), open: /open/i.test(name), a: 0, mat: (arms.mats && arms.mats.get(i)) || 'stone' };
@@ -8786,6 +8909,21 @@ function drawTibiaMap(group, world) {
   const RM = world.rook.meta, RC = world.rook.colors, RN = RM.n, RS = RM.cs || 1;
   const floorAt = (x, z) => { if (!RC) return false; const i = Math.round((x + RM.half) / RS), j = Math.round((z + RM.half) / RS); if (i < 0 || j < 0 || i >= RN || j >= RN) return false; const k = (j * RN + i) * 3; return (RC[k] & 7) === 3 && (RC[k + 1] & 7) === 3 && (RC[k + 2] & 7) === 3; };
   const PLANT = /^nature\/(flowers|plant|grass|reeds|mushroom)/;
+  // v0.7.282 (L: "gaps in different buildings"): a wall on sloping ground reaches down to the lowest ground under it,
+  // and up to the floor above it, so no daylight shows under a wall or between a wall and the storey over it
+  const WALLK = /^wall\/(wall|window|door|hedge|arch|pillar)$/, fits = new Map(), RWd = d.region.w, tsd = d.tileSize;
+  const slabK = new Set(); for (let i = 0; i < d.slabSid.length; i++) slabK.add((d.slabZ[i] * 4096 + d.slabTy[i]) * 4096 + d.slabTx[i]);
+  const wallFit = (i) => {
+    if (fits.has(i)) return fits.get(i);
+    let r = null; const z = d.z[i], tx = d.tx[i], ty = d.ty[i];
+    if (z <= 7 && z === d.surfaceZ[ty * RWd + tx]) {
+      const x = -half + (tx + 0.5) * tsd, zz = -half + (ty + 0.5) * tsd, y0 = L.worldY(i), e = tsd * 0.49; let mn = y0;
+      for (const [a, b] of [[-e, -e], [e, -e], [-e, e], [e, e], [0, -e], [0, e], [-e, 0], [e, 0]]) mn = Math.min(mn, world._hf(x + a, zz + b));
+      const lo = Math.min(y0, mn - 0.05), up = z > 0 && slabK.has(((z - 1) * 4096 + ty) * 4096 + tx), hi = up ? L.storeyY(z - 1) : y0 + d.floorH;
+      if (y0 - lo > 0.04 || Math.abs(hi - y0 - d.floorH) > 0.04) r = new THREE.Matrix4().makeTranslation(0, lo, 0).multiply(new THREE.Matrix4().makeScale(1, Math.max(0.2, (hi - lo) / d.floorH), 1)).multiply(new THREE.Matrix4().makeTranslation(0, -y0, 0));
+    }
+    fits.set(i, r); if (r) T.wallsFitted = (T.wallsFitted || 0) + 1; return r;
+  };
   L._splitForDistance = () => {};
   let mat, doorGeo;
   try {
@@ -8807,10 +8945,12 @@ function drawTibiaMap(group, world) {
     if (o.isInstancedMesh) {
       const g0 = o.geometry, kind0 = (o.userData.tibia && o.userData.tibia.kind) || '', m1 = Array.isArray(o.material) ? o.material[0] : o.material, sm = m1.name === 'CM_Tibia_Trees', g = !m1.map && !m1.transparent && !sm ? LIGHT(g0, kind0) : g0, m0 = Array.isArray(o.material) ? o.material[0] : o.material, plain = !m0.map && !m0.transparent, kind = (o.userData.tibia && o.userData.tibia.kind) || '', idx = o.userData.indices || [];
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(box); g.boundingBox.getCenter(ctr);
-      const farOK = FARKIND.test(kind), by = new Map(), isStair = kind === 'level/stairs', isPlant = PLANT.test(kind) || /^Tibia_Grass_/.test(o.name || '');
+      const farOK = FARKIND.test(kind), isWall = WALLK.test(kind), by = new Map(), isStair = kind === 'level/stairs', isPlant = PLANT.test(kind) || /^Tibia_Grass_/.test(o.name || '');
       for (let k = 0; k < o.count; k++) {
         if (doorSet.has(idx[k]) || lowSet.has(idx[k])) continue;
         o.getMatrixAt(k, M);
+        { const dr = T.drop && T.drop.get(idx[k]); if (dr === null) { T.dropHidden = (T.dropHidden || 0) + 1; continue; } if (dr) { M.elements[13] += dr; T.dropMoved = (T.dropMoved || 0) + 1; } }   // v0.7.282
+        if (isWall) { const f = wallFit(idx[k]); if (f) M.premultiply(f); }
         // v0.7.275 (Freddy: "two sets of stairs on top of each other"): a staircase the game builds steps for isn't drawn twice
         if (isStair && stepAt(M.elements[12], M.elements[13], M.elements[14])) { T.stairsHidden = (T.stairsHidden || 0) + 1; continue; }
         if (isPlant && M.elements[13] < 1.5 && floorAt(M.elements[12], M.elements[14])) { T.plantsHidden = (T.plantsHidden || 0) + 1; continue; }
@@ -8821,7 +8961,7 @@ function drawTibiaMap(group, world) {
         else { let l = by.get(c); if (!l) by.set(c, (l = [])); l.push(k); }
         if (farOK && M.elements[5] * box.y > 0.8) { B.makeScale(box.x, box.y, box.z).setPosition(ctr).premultiply(M); const f = col.clone().multiply(meanOf(g)); c.far.push({ round: /^nature/.test(kind), m: B.clone(), c: f }); }
       }
-      for (const [c, l] of by) { const n = new THREE.InstancedMesh(g, o.material, l.length); l.forEach((k, q) => { o.getMatrixAt(k, M); n.setMatrixAt(q, M); if (o.instanceColor) { o.getColorAt(k, col); n.setColorAt(q, col); } }); n.receiveShadow = true; n.visible = false; n.computeBoundingSphere(); c.own.push(n); group.add(n); }
+      for (const [c, l] of by) { const n = new THREE.InstancedMesh(g, o.material, l.length); l.forEach((k, q) => { o.getMatrixAt(k, M); M.elements[13] += (T.drop && T.drop.get(idx[k])) || 0; if (isWall) { const f = wallFit(idx[k]); if (f) M.premultiply(f); } n.setMatrixAt(q, M); if (o.instanceColor) { o.getColorAt(k, col); n.setColorAt(q, col); } }); n.receiveShadow = true; n.visible = false; n.computeBoundingSphere(); c.own.push(n); group.add(n); }
       o.dispose();
     } else if (o.isMesh && o.geometry.index) { // roofs, rock and upper floors: one mesh for the whole map, cut into squares
       const g = o.geometry, p = g.attributes.position.array, I = g.index.array, by = new Map();
@@ -8834,7 +8974,7 @@ function drawTibiaMap(group, world) {
   const UP = new THREE.Vector3(0, 1, 0), H = d.floorH, Q = new THREE.Quaternion(), S = new THREE.Vector3(), P3 = new THREE.Vector3();
   for (const o of T.doors) {
     if (o.low) continue;
-    Q.setFromAxisAngle(UP, o.turned ? Math.PI / 2 : 0); const R = new THREE.Matrix4().compose(P3.set(o.x, o.y, o.z), Q, S.set(1, H, 1)), g = LIGHT(doorGeo(o.mat), 'wall/'), c = cellAt(o.x, o.z);
+    Q.setFromAxisAngle(UP, o.turned ? Math.PI / 2 : 0); const R = new THREE.Matrix4().compose(P3.set(o.x, o.y, o.z), Q, S.set(1, H, 1)), fd = wallFit(o.i), g = LIGHT(doorGeo(o.mat), 'wall/'), c = cellAt(o.x, o.z); if (fd) R.premultiply(fd);
     for (const [x, y, sx, sy] of [[-0.45, 0, 0.1, 1], [0.45, 0, 0.1, 1], [0, 0.79, 0.8, 0.21]]) c.inst.push({ g, m: R.clone().multiply(new THREE.Matrix4().makeScale(sx, sy, 1).setPosition(x, y, 0)), c: 0xffffff });
   }
   const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -11060,6 +11200,7 @@ const CLIPS = {
 // Standing idles available on the Default Character rig (default first).
 const IDLE_CLIPS = ['Calm_Idle', 'Combat_Stance', 'Idle_02'];
 const STRAIGHTEN_CLIPS = ['Regular_Jump', 'Fall2', 'Idle_02'];
+const SWIM_LIFT = 0.55;   // v0.7.280: how far the flat swim stroke is raised (m), so the back is at the surface
 const JUMP = { takeoff: 0.47, apex: 0.8, preLand: 1.1, landStart: 1.12, landEnd: 1.6 };
 const ROLL = { start: 0.42, end: 1.8 };
 const DEG = Math.PI / 180;
@@ -11641,7 +11782,7 @@ class CharacterView {
   update(dt, s) {
     const T = MOVE;
     // ---- root transform
-    this.root.position.set(s.x, s.y, s.z);
+    this.root.position.set(s.x, s.y + (this.swimLift || 0), s.z);
 
     // legs point where you travel while the chest keeps facing your aim (strafe)
     const sp = s.speed;
@@ -11756,6 +11897,19 @@ class CharacterView {
     }
     if (this.actions.sneak) this.actions.sneak.timeScale = clamp(sp / 0.95, 0.45, 1.8);
 
+    // ---- v0.7.280 swimming (L: "add the swimming animations for when youre in the swiming areas"): Swim Idle (treading
+    // water) standing still and Swim Forward moving, from L's 690-animation model (leafling_swim.glb, loaded at the start)
+    this.swimW = ease(this.swimW || 0, s.swim ? 1 : 0, 10, dt);
+    if (this.swimW > 0.001 && !this.actions.swim && this.clips['Swim Forward'] && this.clips['Swim Idle']) {
+      this.actions.swim = this.mixer.clipAction(this.clips['Swim Forward']); this.actions.swim.play(); this.actions.swim.setEffectiveWeight(0);
+      this.actions.swimIdle = this.mixer.clipAction(this.clips['Swim Idle']); this.actions.swimIdle.play(); this.actions.swimIdle.setEffectiveWeight(0);
+    }
+    const swW = this.actions.swim ? this.swimW : 0, swMv = clamp((sp - 0.15) / 0.6, 0, 1);
+    this.swimMv = ease(this.swimMv || 0, swMv, 8, dt);
+    if (this.actions.swim) this.actions.swim.timeScale = clamp(sp / 1.7, 0.6, 1.5);
+    // the swim stroke lies flat: lift the body so the back is at the water's surface (treading water stays upright)
+    this.swimLift = swW * this.swimMv * SWIM_LIFT;
+
     // ---- preview clip (debug panel)
     let pW = 0;
     if (this.preview) {
@@ -11791,6 +11945,10 @@ class CharacterView {
       sneak: sk * loco * mvS, sneakIdle: sk * loco * (1 - mvS),
       jump: a * (1 - this.fallMix), fall: a * this.fallMix, land: l, roll: r,
     };
+    if (swW > 0) {   // v0.7.280: swimming takes over the whole body
+      for (const k of ['idle', 'walk', 'run', 'sprint', 'hurt', 'hurtIdle', 'sneak', 'sneakIdle']) W[k] *= 1 - swW;
+      W.swim = swW * loco * this.swimMv; W.swimIdle = swW * loco * (1 - this.swimMv);
+    }
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
     if (this.previewAction) this.previewAction.setEffectiveWeight(pW);
     this.weights = W;
@@ -13191,9 +13349,70 @@ function twoHanded(T) {
   return out;
 }
 const SWORD2 = twoHanded(SWORD), AXE2 = twoHanded(AXE), CLUB2 = twoHanded(CLUB);
+// v0.7.283 (L: "find the best animation for each one (swinging axe, swinging sword etc) ... take into account 2 handed weapons
+// and 1 handed weapons"): the weapon moves now play real swings cut out of L's 690-animation model (leafling_weapons.glb),
+// like the fist combo does. Each clip move keeps the numbers (damage, reach, arc, knock, stun) of the hand-posed move it
+// replaces (base); if the clips haven't loaded, the hand-posed move is used (FALLBACK). Two-handed moves use clips where both
+// hands are on the handle, or bring the left hand onto the handle (grip, view/combat.js). Picked by rendering ~55 clips and
+// measuring the hand speed; the times (from/to/hit, the clip's own seconds) are the strike cut out of each clip, and speed
+// plays it faster (one-handed blows quicker than two-handed ones).
+const CLIP_MOVES = {
+  // ---- one-handed sword
+  swordCut:    ['cutR',      'Right Hand Sword Slash', 0.15, 1.05, 0.53, 1.56,  'slash'],
+  swordBack:   ['rising',    'Left Slash',             0.45, 1.05, 0.75, 1.49, 'backhand slash'],
+  swordChop:   ['chop',      'Double Combo Attack',    0.35, 0.95, 0.67, 1.43,  'overhead chop'],
+  swordThrust: ['finisher',  'Thrust Slash',           0.45, 1.15, 0.73, 1.3,  'lunging thrust'],
+  swordHeavy:  ['heavy',     'Charged Slash',          0.0,  1.6,  1.17, 1.56,  'charged slash'],
+  swordLaunch: ['launcher',  'Charged Upward Slash',   0.55, 1.6,  1.05, 1.43,  'rising slash'],
+  // ---- two-handed sword (Attack, Skill 02 and golf drive hold the handle with both hands)
+  sword2Chop:  ['cutR2',     'Attack',                 0.75, 1.5,  1.08, 1.0,  'two-handed overhead chop'],
+  sword2Sweep: ['rising2',   'Skill 02',               0.0,  0.55, 0.2,  0.9,  'two-handed sweep'],
+  sword2Back:  ['chop2',     'Skill 02',               0.75, 1.27, 1.07, 0.9,  'two-handed backswing'],
+  sword2Thrust:['finisher2', 'Thrust Slash',           0.45, 1.15, 0.73, 0.85, 'two-handed thrust', true],
+  sword2Heavy: ['heavy2',    'Charged Slash',          0.0,  1.6,  1.17, 1.0,  'two-handed charged slash', true],
+  sword2Launch:['launcher2', 'golf drive',             0.95, 1.6,  1.23, 1.0,  'two-handed rising cut'],
+  // ---- one-handed axe: low sweeps, a hammering chop and the spin
+  axeSweep:    ['axeCut',    'Charged Slash',          0.9,  1.6,  1.17, 1.21, 'sweeping cut'],
+  axeBackC:    ['axeBack',   'Left Slash',             0.45, 1.05, 0.75, 1.15,  'backhand sweep'],
+  axeChopC:    ['axeChop',   'Heavy Hammer Swing',     0.55, 1.8,  1.5,  1.32, 'axe chop'],
+  axeSpin:     ['axeCleave', 'Axe Spin Attack',        0.4,  1.6,  0.95, 1.15,  'whirling cleave'],
+  // ---- two-handed axe
+  axe2Sweep:   ['axeCut2',   'golf drive',             0.95, 1.6,  1.23, 0.95, 'two-handed sweep'],
+  axe2Back:    ['axeBack2',  'Skill 02',               0.75, 1.27, 1.07, 0.85, 'two-handed backswing'],
+  axe2Chop:    ['axeChop2',  'Attack',                 0.75, 1.5,  1.08, 0.9,  'two-handed axe chop'],
+  axe2Spin:    ['axeCleave2','Axe Spin Attack',        0.4,  1.6,  0.95, 0.85, 'two-handed whirling cleave', true],
+  // ---- one-handed club: the slowest, heavy smashes
+  clubSwingC:  ['clubSwing', 'Right Hand Sword Slash', 0.15, 1.05, 0.53, 1.09, 'club swing'],
+  clubBackC:   ['clubBack',  'Left Slash',             0.45, 1.05, 0.75, 1.09, 'backhand bash'],
+  clubSmashC:  ['clubSmash', 'Heavy Hammer Swing',     0.55, 1.8,  1.5,  1.21, 'overhead smash'],
+  clubSlam:    ['clubCrush', 'Charged Ground Slam',    1.2,  2.2,  1.67, 1.15,  'ground slam'],
+  // ---- two-handed club / hammer
+  club2Swing:  ['clubSwing2','golf drive',             0.95, 1.6,  1.23, 0.9,  'two-handed swing'],
+  club2Back:   ['clubBack2', 'Skill 02',               0.0,  0.55, 0.2,  0.8,  'two-handed backhand'],
+  club2Smash:  ['clubSmash2','Attack',                 0.75, 1.5,  1.08, 0.85, 'two-handed smash'],
+  club2Slam:   ['clubCrush2','Charged Ground Slam',    1.2,  2.2,  1.67, 0.9,  'two-handed ground slam', true],
+};
+const CLIP_FALLBACK = {};
+// how the weapon sits in the fist during a clip swing (the main-hand socket's +Z turned toward this, in the hand's own space):
+// the clips were made with an empty hand, so the blade is tipped halfway along the fingers to follow the cut; the backhand
+// clip already turns the wrist, so there the blade stays straight out of the fist (+Z) as in the hand-posed moves
+const CLIP_HOLD = { 'Left Slash': [0, 0, 1] }, HOLD_DEFAULT = [0, 0.7071, 0.7071];
+for (const [id, [base, clip, from, to, hit, speed, name, grip]] of Object.entries(CLIP_MOVES)) {
+  const b = MOVES[base];
+  if (!b) continue;
+  const m = { ...b, name, clip: { name: clip, from, to, hit, speed }, limb: 'hand.R', trail: 'blade', blade: true, grip: !!(grip || b.twoHand), hold: CLIP_HOLD[clip] || HOLD_DEFAULT };
+  delete m.t; delete m.from; delete m.to; delete m.over;
+  MOVES[id] = m; CLIP_FALLBACK[id] = base;
+}
+const SWORD_C = { L: 'swordCut', LL: 'swordBack', LLL: 'swordChop', LLH: 'swordThrust', H: 'swordHeavy', LH: 'swordLaunch', LHH: 'airSlam' };
+const SWORD2_C = { L: 'sword2Chop', LL: 'sword2Sweep', LLL: 'sword2Back', LLH: 'sword2Thrust', H: 'sword2Heavy', LH: 'sword2Launch', LHH: 'airSlam2' };
+const AXE_C = { L: 'axeSweep', LL: 'axeBackC', LLL: 'axeChopC', LLH: 'axeSpin', H: 'axeSpin', LH: 'axeChopC', LHH: 'axeSpin' };
+const AXE2_C = { L: 'axe2Sweep', LL: 'axe2Back', LLL: 'axe2Chop', LLH: 'axe2Spin', H: 'axe2Spin', LH: 'axe2Chop', LHH: 'axe2Spin' };
+const CLUB_C = { L: 'clubSwingC', LL: 'clubBackC', LLL: 'clubSmashC', LLH: 'clubSlam', H: 'clubSlam', LH: 'clubSmashC', LHH: 'clubSlam' };
+const CLUB2_C = { L: 'club2Swing', LL: 'club2Back', LLL: 'club2Smash', LLH: 'club2Slam', H: 'club2Slam', LH: 'club2Smash', LHH: 'club2Slam' };
 // the Paladin up close: one cut or a heavy, no long chains (and no two-handers)
-const SHORT_SWORD = { L: 'cutR', H: 'heavy' }, SHORT_AXE = { L: 'axeCut', H: 'axeChop' }, SHORT_CLUB = { L: 'clubSwing', H: 'clubSmash' };
-const MELEE = { sword: SWORD, axe: AXE, club: CLUB, sword2: SWORD2, axe2: AXE2, club2: CLUB2 };
+const SHORT_SWORD = { L: 'swordCut', H: 'swordHeavy' }, SHORT_AXE = { L: 'axeSweep', H: 'axeChopC' }, SHORT_CLUB = { L: 'clubSwingC', H: 'clubSmashC' };   // v0.7.283: the clip swings
+const MELEE = { sword: SWORD_C, axe: AXE_C, club: CLUB_C, sword2: SWORD2_C, axe2: AXE2_C, club2: CLUB2_C };   // v0.7.283: the clip swings (the hand-posed tables are kept for the fallback)
 
 const COMBO_GAP = 0.4;        // seconds after a move ends that the next press still continues the chain
 const HEAVY_TAP = 0.22;       // classic layout: hold the attack button this long for a heavy
@@ -13201,8 +13420,8 @@ const HEAVY_TAP = 0.22;       // classic layout: hold the attack button this lon
 // weapon kind → combo table, per class. Missing weapon kinds fall back to 'fist'.
 const ATTACK_PROFILES = {
   // v0.7.177 (melee): sword / axe / club each have their own table; '2' = the two-handed version. 'blade' is kept for old callers.
-  none:        { ...MELEE, blade: BLADE, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
-  knight:      { ...MELEE, blade: BLADE, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
+  none:        { ...MELEE, blade: SWORD_C, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
+  knight:      { ...MELEE, blade: SWORD_C, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
   paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
   sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
   druid:       { wand: { L: 'rodBolt', H: 'rodPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
@@ -13231,6 +13450,7 @@ for (const [id, m] of Object.entries(MOVES)) {
 }
 // arm-only stand-ins for the clip moves, if the clip isn't on the character
 const FALLBACK = { jab1: 'jab', cross1: 'cross', hook1: 'hook', kick1: 'palm', pushKick: 'palm', jab2: 'jab', lhook: 'hook', lupper: 'hook', rupper: 'cross', rhook: 'cross', knee: 'palm' };
+Object.assign(FALLBACK, CLIP_FALLBACK);   // v0.7.283: a weapon clip that isn't loaded falls back to the hand-posed swing
 
 return { get MOVES() { return MOVES; }, get TWO_HAND() { return TWO_HAND; }, get COMBO_GAP() { return COMBO_GAP; }, get HEAVY_TAP() { return HEAVY_TAP; }, get ATTACK_PROFILES() { return ATTACK_PROFILES; }, get SHOTS() { return SHOTS; }, get FALLBACK() { return FALLBACK; } };
 })();
@@ -13357,6 +13577,7 @@ class Combat {
     if (!(dt > 0)) return;            // paused: the pose is held as it was
     this.clock += dt;
     const hero = this.hero;
+    if (this._held && !(this.cur && this.cur.move.clip && this.cur.move.hold)) this._unholdWeapon();   // v0.7.283
     this.fadeTrail(dt);
     // v0.7.177: raising and lowering the shield (or a two-hander held across) eases in and out
     const bt = this.block && !this.cur ? 1 : 0;
@@ -13395,7 +13616,7 @@ class Combat {
     // chain into the queued move as soon as this swing is through
     if (this.queued && c.t >= T_WIND + T_SWING * 0.85) { const q = this.queued; this.start(q.move, q.seq); return this.update(0.0001); }
     if (c.t >= total) { this.lastSeq = c.seq; this.lastEnd = this.clock; this.cur = null; this.busy = false; this._restore(); return; }
-    if (s.clip) this.swipe(s, c);      // the clip moves the whole body; we only draw the swipe
+    if (s.clip) { if (s.hold) this._holdWeapon(s.hold); if (s.grip) this._clipGrip(); this.swipe(s, c); }      // the clip moves the whole body; we only draw the swipe (v0.7.283: and put the left hand on a two-hander's handle)
     else if (s.shot === 'bow' && this.bowObj) this.bowShotPose(s, c, w);
     else if (s.shot === 'wand' && this.castObj) this.castPose(s, c, w);   // Fred's Claude (M121): wands and rods cast their own way
     else this.pose(s, u, w, c, wind);
@@ -13567,12 +13788,52 @@ class Combat {
   }
 
   // v0.7.40 (owner: "little swipes, not circles"): a thin streak that follows the fist or foot through the strike
+  // v0.7.283: the direction the held weapon points (the main-hand socket's +Z, the length of every weapon model)
+  _weaponDir(out) {
+    const s = this.hero.rig && this.hero.rig.sockets.main_hand;
+    if (!s) return null;
+    s.obj.updateWorldMatrix(true, false);
+    return out.set(0, 0, 1).applyQuaternion(s.obj.getWorldQuaternion(_q3)).normalize();
+  }
+  // v0.7.283: during a clip swing the weapon is turned in the fist (see attacks.js CLIP_HOLD), eased in and out with the clip
+  _holdWeapon(hold) {
+    const s = this.hero.rig && this.hero.rig.sockets.main_hand;
+    if (!s) return;
+    const w = this.hero.preview ? clamp(this.hero.preview.w, 0, 1) : 1;
+    _q4.setFromUnitVectors(_v2.set(0, 0, 1), _v3.set(hold[0], hold[1], hold[2]).normalize());
+    if (!this._held) { this._held = s.obj; this._holdBase = s.obj.quaternion.clone(); }   // the socket's own turn (Dev window nudges)
+    s.obj.quaternion.copy(this._holdBase).multiply(_q1.slerpQuaternions(_qi, _q4, w));
+  }
+  _unholdWeapon() { if (this._held) { this._held.quaternion.copy(this._holdBase); this._held = null; } }
+  // v0.7.283: a two-handed clip swing: the left hand takes the handle just below the right, however the clip moves the arms
+  _clipGrip() {
+    const hero = this.hero, rig = hero.rig, hd = rig && rig.bone('hand.R');
+    if (!hd) return;
+    const w = hero.preview ? clamp(hero.preview.w, 0, 1) : 1;
+    if (w <= 0.01) return;
+    hero.model.updateMatrixWorld(true);
+    const mq = hero.model.getWorldQuaternion(new THREE.Quaternion()), dir = this._weaponDir(new THREE.Vector3());
+    if (!dir) return;
+    this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, -0.11), mq, w);
+  }
   swipe(s, c) {
     const [TW, TS] = s.t;
     const rig = this.hero.rig, bn = rig && rig.bone(s.limb || 'hand.R');
     if (!bn) return;
     if (c.t < TW - 0.06 || c.t > TW + TS + 0.04) { this._last = null; return; }
     const p = bn.getWorldPosition(new THREE.Vector3());
+    // v0.7.283: a weapon swing leaves its ribbon along the blade (from a little past the fist to the tip), not at the knuckles
+    if (s.blade) {
+      const d = this._weaponDir(new THREE.Vector3());
+      if (d) {
+        const len = s.twoHand ? 1.05 : 0.85, pt = { a: p.clone().addScaledVector(d, 0.25), b: p.clone().addScaledVector(d, len), age: 0 };
+        const lp = this.pts[this.pts.length - 1];
+        if (lp && lp.age < 0.05) for (const f of [0.33, 0.66]) this.pts.push({ a: lp.a.clone().lerp(pt.a, f), b: lp.b.clone().lerp(pt.b, f), age: 0 });
+        this.pts.push(pt);
+        while (this.pts.length > this.N) this.pts.shift();
+        return;
+      }
+    }
     const last = this._last; this._last = p.clone();
     if (!last) return;
     const v = p.clone().sub(last);
@@ -14299,7 +14560,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0] });   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0] });   // v0.7.280: [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -14327,7 +14588,7 @@ class Net {
       if (!rp.spk) { rp.spk = nameTag('🔊'); rp.spk.scale.set(0.9, 0.225, 1); rp.view.root.add(rp.spk); }
       rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id) && !rp.bubble;
       if (rp.bubble && now > rp.bubbleUntil) { rp.view.root.remove(rp.bubble); rp.bubble = null; }
-      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13] });
+      v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], swim: !!st[17] });
       // v0.7.179: their guard (older games send no [14]: never raised)
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now);   // v0.7.241
       if (!rp.guard) rp.guard = new Guard(v);
@@ -17404,7 +17665,7 @@ const OUTFITS = [
       { id: 'cape', file: 'evilknight_cape', addon: 2, name: 'Skull plates and red cape' }] }] },
   // v0.7.168 (owner): the bow class wears Levi's Ranger pieces ("Ranger: scout of the wild" on the sheet): green tunic and
   // boots (base), the hood (add-on 1), the leaf cloak with the quiver, belt and pouch over the tunic (add-on 2).
-  { key: 'paladin', name: 'Paladin', cls: 'Bow and holy light', color: '#f2ecd8',
+  { key: 'paladin', name: 'Ranger', cls: 'Bow and holy light', color: '#f2ecd8',
     pieces: [{ id: 'base', file: 'ranger_base' }, { id: 'hood', file: 'ranger_hood', addon: 1, name: 'Ranger hood' },
       { id: 'cloak', file: 'ranger_cloak', addon: 2, name: 'Leaf cloak and quiver' }],
     // v0.7.172 (owner's evil set): the Evil Ranger ("dark ranger" sheet): dark tunic and boots (base), the dark hood (add-on 1),
@@ -20096,6 +20357,41 @@ class Creatures {
   slowOf(r) { return r.slowUntil > this.clock ? r.slowMul : 1; }
   // soulfire: burns for `total` damage, 10 every 2 s
   burn(r, total) { r.burn = { left: total, t: 2 }; }
+  // v0.7.281 (L): a stunning punch: it staggers on the spot with stars circling its head and can't move or bite for `secs`
+  stun(r, secs = 2) {
+    if (r.dead || r.mirror) return;
+    r.stunUntil = Math.max(r.stunUntil || 0, this.clock + secs);
+    r.atkT = Math.max(r.atkT || 0, secs);
+    if (!r.stunStars) {
+      if (!Creatures._starTex) {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const g = c.getContext('2d'); g.translate(32, 32); g.beginPath();
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 12 : 28; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+        g.closePath(); g.fillStyle = '#ffe14a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#a8650a'; g.stroke();
+        Creatures._starTex = new THREE.CanvasTexture(c);
+      }
+      const s = r.root.scale.x || 1, grp = new THREE.Group(), rad = Math.max(0.16, Math.min(0.45, (r.radius || 0.3) * 0.75)) / s;
+      for (let i = 0; i < 4; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: Creatures._starTex, transparent: true, depthWrite: false }));
+        sp.scale.setScalar(0.13 / s); sp.position.set(Math.cos(i * Math.PI / 2) * rad, 0, Math.sin(i * Math.PI / 2) * rad); sp.renderOrder = 14;
+        grp.add(sp);
+      }
+      grp.position.y = (r.height || 0.3) + 0.12 / s;
+      r.root.add(grp); r.stunStars = grp;
+    }
+  }
+  _stunFx(r) {
+    const on = r.stunUntil > this.clock && !r.dead, G = r.stunStars;
+    if (!on) {
+      if (G) { r.root.remove(G); for (const sp of G.children) sp.material.dispose(); r.stunStars = null; }
+      if (!r.dead && !r.down && !r.fall && r.body) { r.body.rotation.x = 0; r.body.rotation.z = 0; }
+      return;
+    }
+    G.rotation.y = r.t * 4.5;
+    for (let i = 0; i < G.children.length; i++) G.children[i].position.y = Math.sin(r.t * 9 + i * 1.6) * 0.03;
+    const left = r.stunUntil - this.clock, ease = Math.min(1, left / 0.35);   // straightens up as it comes round
+    if (r.body && !r.down && !r.fall) { r.body.rotation.z = Math.sin(r.t * 5.5) * 0.16 * ease; r.body.rotation.x = Math.sin(r.t * 3.7) * 0.08 * ease; }
+  }
   // drunk (Drunkness rune): staggers about at random and forgets to fight for a while
   drunk(r, secs) { r.drunkUntil = this.clock + secs; r.aggro = false; }
   // polymorph (Polymorph rune): looks like a chicken for a while and can't fight
@@ -20149,7 +20445,7 @@ class Creatures {
       }
       if (r.fall && !r.dead) this._fall(r, dt);
       r.flinch = Math.max(0, r.flinch - dt * 5);
-      if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
+      if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (r.stunStars) this._stunFx(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
       // v0.7.131 (multiplayer test): a creature the host runs, shown here: it moves where the host says
       const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
       if (r.mirror && this.net) {
@@ -20205,7 +20501,12 @@ class Creatures {
       }
       if (r.poly && (this.clock > r.polyUntil || r.dead)) this._unpoly(r);
       const dazed = !r.friend && (r.drunkUntil > this.clock || r.polyUntil > this.clock);
-      if (dazed) {
+      if (r.stunUntil > this.clock && !r.friend) {
+        // v0.7.281: stunned by a punch: stands swaying on the spot, no walking and no biting
+        r.goal = r.pending = null; r.want = 0; r.speed = 0; r.aggro = true;
+        r.atkT = Math.max(r.atkT || 0, r.stunUntil - this.clock);
+        r.yaw += Math.sin(r.t * 6) * dt * 1.3;
+      } else if (dazed) {
         // drunk or polymorphed: staggers to random spots nearby, never attacks
         if (!r.goal || Math.random() < dt * 0.9) { r.goal = { x: r.x + (Math.random() - 0.5) * 4, z: r.z + (Math.random() - 0.5) * 4 }; r.run = Math.random() < 0.4; }
         r.pending = null; r.aggro = false;
@@ -20220,6 +20521,7 @@ class Creatures {
       }
       if (r.down || r.fall) { r.goal = null; r.pending = null; r.want = 0; r.speed = 0; }
       if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+      if (r.stunStars || r.stunUntil) { this._stunFx(r); if (!r.stunStars) r.stunUntil = 0; }
       this._air(r, dt);
       this._knockedDown(r, dt);
       r.root.position.set(r.x, r.y, r.z);
@@ -21348,6 +21650,11 @@ const SPELLS = {
     name: 'Beacon of the Fallen', words: 'utevo mort lux', group: 'support', lvl: 8, mana: 30, cooldown: 10, utility: 'beacon', anyone: true,
     sound: 'holy_light',
   },
+  // v0.7.284 (L): Hunter's Eye, from the Skill Tree's Hunter's Eye star at rank 3 (any class, Humans too). Not a Tibia spell.
+  huntersEye: {
+    name: 'Hunter’s Eye', words: 'hunter’s eye', group: 'support', lvl: 1, mana: 40, cooldown: 60, utility: 'huntEye', anyone: true,
+    sound: 'holy_light',
+  },
   // v0.7.241 (Freddy: chameleon runes "should just take a lot of mana to make"): the server's adevo ina
   // v0.7.243 (Freddy): the server's exani hur (level 12, 50 mana). A one-floor ledge in front: up or down it. Anywhere else: a
   // hover in place for a few seconds, out of reach of small creatures.
@@ -21379,7 +21686,7 @@ const CLASS_KIT = {
   //   Necromancer (not in the owner's list) is treated as a mage.
   none:        { cls: 'Human',       attack: 'practiseLight',    heal: 'practiseHealing', level: 8,  magic: 0,  skill: 10, weaponAttack: 0,  mana: 35,   regen: 20 / 60 },
   knight:      { cls: 'Knight',      attack: 'brutalStrike',     heal: 'woundCleansing',  level: 60, magic: 6,  skill: 70, weaponAttack: 14, mana: 295,  regen: 20 / 60, regenPromoted: 20 / 60 },
-  paladin:     { cls: 'Paladin',     attack: 'etherealSpear',    heal: 'divineHealing',   level: 60, magic: 15, skill: 70, weaponAttack: 0,  mana: 815,  regen: 30 / 60, regenPromoted: 40 / 60 },
+  paladin:     { cls: 'Ranger',      attack: 'etherealSpear',    heal: 'divineHealing',   level: 60, magic: 15, skill: 70, weaponAttack: 0,  mana: 815,  regen: 30 / 60, regenPromoted: 40 / 60 },
   sorcerer:    { cls: 'Sorcerer',    attack: 'flameStrike',      heal: 'lightHealing',    level: 60, magic: 25, skill: 10, weaponAttack: 0,  mana: 1595, regen: 40 / 60, regenPromoted: 60 / 60 },
   druid:       { cls: 'Druid',       attack: 'iceStrike',        heal: 'massHealing',     level: 58, magic: 25, skill: 10, weaponAttack: 0,  mana: 1535, regen: 40 / 60, regenPromoted: 60 / 60 },
   monk:        { cls: 'Monk',        attack: 'physicalStrike',   heal: 'recovery',        level: 50, magic: 12, skill: 60, weaponAttack: 10, mana: 665,  regen: 30 / 60, regenPromoted: 40 / 60, fists: true },
@@ -21501,7 +21808,8 @@ class CombatController {
       if (w && !quiet && this._warned !== why) {
         this._warned = why;
         const two = /2$/.test(k) && P[k.slice(0, -1)];
-        this.h.toast && this.h.toast(two ? `${cap(this.h.cls())}s can't fight with two-handed weapons. Using fists.` : `${cap(this.h.cls())}s can't fight with a ${w.name}. Using fists.`, 2.2);
+        const cn = this.h.cls() === 'paladin' ? 'Ranger' : cap(this.h.cls());   // v0.7.283: the Paladin is called the Ranger everywhere you can read it
+        this.h.toast && this.h.toast(two ? `${cn}s can't fight with two-handed weapons. Using fists.` : `${cn}s can't fight with a ${w.name}. Using fists.`, 2.2);
       }
       k = 'fist';
     }
@@ -34287,7 +34595,7 @@ __M["app/ui/inventory-ui.js"] = (() => {
 // backpack with a safe pocket, the shared chest and the legend switcher.
 const { LOOT_TOKEN } = __M["app/data/tokens.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
-const { CONSTELLATION, CONSTELLATION_ORIGIN, STAR_BY_ID, questPointBalance, starBlock } = __M["app/data/constellation.js"];
+const { CONSTELLATION, CONSTELLATION_ORIGIN, STAR_BY_ID, questPointBalance, starBlock, starRank, MAX_RANK } = __M["app/data/constellation.js"];
 const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX } = __M["app/game/inventory.js"];
 const { constellationTree, TREE_VIEWBOX } = __M["app/ui/constellation-tree.js"];
 
@@ -34312,7 +34620,7 @@ class InventoryUI {
   constructor(inv, { onDrop, onDropPack, onLegend, toast, areaName, legendName, onClose, canUseClass, completedMissions, chestAccess }) {
     this.canUseClass = canUseClass; this.completedMissions = completedMissions;
     this.chestAccess = chestAccess || (() => '');   // '' when the chest can be opened here, else why not
-    this.tab = 'equipment'; this.star = 'stride';
+    this.tab = 'equipment'; this.star = null;   // v0.7.284: no star picked until you click one
     this.onClose = onClose;
     this.onDrop=onDrop;this.onDropPack=onDropPack;this.inv = inv; this.onLegend = onLegend; this.toast = toast; this.areaName = areaName; this.legendName = legendName;
     this.open = false; this.chestOpen = false; this.charactersOpen = false;
@@ -34450,7 +34758,7 @@ class InventoryUI {
 
   _click(e, right) {
     const b = e.target.closest('[data-a]');
-    if (!b) return;
+    if (!b) { if (this.star && e.target.closest && e.target.closest('.tree-sky')) { this.star = null; this.render(); } return; }   // v0.7.284
     e.preventDefault();
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
@@ -34463,15 +34771,15 @@ class InventoryUI {
       this.automap.zoom = Z[Math.max(0, Math.min(Z.length - 1, (k < 0 ? 1 : k) + (v === 'in' ? 1 : -1)))];
       this.drawMaps();
     } else if (a === 'mapcenter') { this.mapPan = null; this.drawMaps(); }
-    else if (a === 'star') { this.star = v; this.render(); }
+    else if (a === 'star') { this.star = v && v !== this.star ? v : null; this.render(); }   // v0.7.284: click it again (or the sky) to close
     // v0.7.141 (owner: "outfit needs to be in inventory beneath evertything else, skin needs to be on the outfit page"): the outfit
     // section at the bottom (clothes, colours, skin); main.js draws it (outfitHtml) and handles its buttons (onOutfit)
     else if (a === 'outfit' && this.onOutfitWindow) this.onOutfitWindow();   // v0.7.191: the Tibia-style outfit window
     else if (a === 'outfit') { this.outfitOpen = !this.outfitOpen; this.render(); if (this.outfitOpen) this.el.querySelector('.inv-outfit')?.scrollIntoView({ block: 'nearest' }); }
     else if (a === 'of' && this.onOutfit) { const t = this.onOutfit(b.dataset.a.slice(3)); if (t) this.toast(t); this.render(); }
     else if (a === 'unlock' && !right) {
-      msg = inv.unlockStar(this.star, this.completedMissions());
-      if (!msg) this.toast(STAR_BY_ID[this.star].name + ' unlocked.');
+      msg = this.star ? inv.unlockStar(this.star, this.completedMissions()) : '';
+      if (this.star && !msg) this.toast(`${STAR_BY_ID[this.star].name}: rank ${starRank(inv.data.constellation, this.star)} of ${MAX_RANK}.`);
     } else if (a === 'bag' && this.pickHook) msg = this.pickHook(i);      // e.g. choosing what to feed the grinder
     else if (a === 'bag') {
       if (right) inv.toSafe(i);
@@ -34517,37 +34825,45 @@ class InventoryUI {
         return progress(SKILL_NAME[key], level, L.tries?.[key] || 0, triesForSkill(inv.current, key, level), 'training attempts');
       }).join('')}
       <div class="inv-skill"><span class="bar">Attack skill ${L.attackSkill}</span><button class="spend" data-a="spend">Spend a level point (${L.points})</button></div>
+      <small class="skill-note">${(() => { const c = inv.fistStunChance(); return c ? `Fist stun chance ${Math.round(c * 1000) / 10}% (creatures worth 100 exp or less).` : 'Fist fighting 20 gives your punches a chance to stun small creatures.'; })()}</small>
     </section>`;
   }
 
   constellationHtml() {
+    // v0.7.284 (L): 3 ranks per star; "when looking at the skill tree the dialog for the different points needs to go away until you
+    // hover over that section": a star's description shows only while you point at it (or it has the controller focus), and the
+    // box under the tree only after you click a star, while the pointer is over the tree.
     const data = this.inv.data, missions = this.completedMissions(), points = questPointBalance(data, missions);
-    const selected = STAR_BY_ID[this.star], earned = data.constellation.includes(selected.id);
-    const why = starBlock(data, selected.id, missions);
+    const stars_ = data.constellation, rankOf = (id) => starRank(stars_, id);
+    const selected = this.star ? STAR_BY_ID[this.star] : null;
     const labels = ['Movement', 'Survival', 'Gathering'];
     const roots = CONSTELLATION.filter((node) => !node.needs.length).map((node) =>
       `<line x1="${CONSTELLATION_ORIGIN.x}" y1="${CONSTELLATION_ORIGIN.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" opacity=".65"/>`).join('');
     const edges = CONSTELLATION.flatMap((node) => node.needs.map((id) => {
       const parent = STAR_BY_ID[id];
-      return `<line x1="${parent.x}" y1="${parent.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" opacity="${data.constellation.includes(node.id) ? 0.85 : 0.27}"/>`;
+      return `<line x1="${parent.x}" y1="${parent.y}" x2="${node.x}" y2="${node.y}" stroke="${node.color}" opacity="${rankOf(node.id) ? 0.85 : 0.27}"/>`;
     })).join('');
+    const rankLines = (node, r) => node.texts.map((t, k) => `<span class="rk${k < r ? ' have' : k === r ? ' next' : ''}">${k + 1}. ${esc(t)}</span>`).join('');
+    const pips = (r) => `<i class="pips">${'●'.repeat(r)}${'○'.repeat(MAX_RANK - r)}</i>`;
     const stars = CONSTELLATION.map((node) => {
-      const unlocked = data.constellation.includes(node.id);
-      const ready = !starBlock(data, node.id, missions);
-      // v0.7.90 (owner): hovering or selecting a star pops up what it does
-      const block = starBlock(data, node.id, missions);
-      const state = unlocked ? '<em class="ok">Unlocked</em>' : ready ? '<em class="go">Ready · 1 quest point</em>' : `<em>${esc(block)}</em>`;
+      const r = rankOf(node.id), block = starBlock(data, node.id, missions), ready = !block;
+      const state = r >= MAX_RANK ? '<em class="ok">Fully learned</em>' : ready ? `<em class="go">Ready · rank ${r + 1} for 1 ability point</em>` : `<em>${esc(block)}</em>`;
       const place = (node.y < 30 ? ' below' : '') + (node.x < 22 ? ' from-left' : node.x > 78 ? ' from-right' : '');
-      return `<button class="tree-star${unlocked ? ' lit' : ready ? ' ready' : ''}" data-a="star:${node.id}" aria-label="${esc(node.name)}: ${esc(node.text)}${unlocked ? ' Unlocked.' : ''}" aria-pressed="${node.id === selected.id}" style="--x:${node.x}%;--y:${node.y}%;--star:${node.color}">✦<span class="star-tip${place}" aria-hidden="true"><b>${esc(node.name)}</b><small>${esc(node.branch)}</small><span>${esc(node.text)}</span>${state}</span></button>`;
+      return `<button class="tree-star${r ? ' lit' : ready ? ' ready' : ''}" data-a="star:${node.id}" aria-label="${esc(node.name)}, rank ${r} of ${MAX_RANK}: ${esc(node.texts[Math.max(0, r - 1)])}" aria-pressed="${!!selected && node.id === selected.id}" style="--x:${node.x}%;--y:${node.y}%;--star:${node.color}">✦${pips(r)}<span class="star-tip${place}" aria-hidden="true"><b>${esc(node.name)} · ${r}/${MAX_RANK}</b><small>${esc(node.branch)}</small>${rankLines(node, r)}${state}</span></button>`;
     }).join('');
-    return `<section class="constellation" aria-label="Skill constellation">
-      <div class="tree-heading"><strong>Skill Constellation</strong><span>${points} quest point${points === 1 ? '' : 's'}</span></div>
+    let detail = '';
+    if (selected) {
+      const r = rankOf(selected.id), why = starBlock(data, selected.id, missions);
+      detail = `<div class="tree-detail"><strong>${esc(selected.name)} · rank ${r} of ${MAX_RANK}</strong><p>${rankLines(selected, r)}</p>
+        ${why ? `<span role="status">${esc(why)}</span>` : `<button class="spend" data-a="unlock">${r ? 'Rank ' + (r + 1) : 'Unlock'} · 1 ability point</button>`}
+      </div>`;
+    }
+    return `<section class="constellation" aria-label="Ability Tree">
+      <div class="tree-heading"><strong>Ability Tree</strong><span>${points} ability point${points === 1 ? '' : 's'}</span></div>
       <div class="tree-branches">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
       <div class="tree-sky"><svg class="tree-art" viewBox="${TREE_VIEWBOX}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${constellationTree()}</svg><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${roots}${edges}<circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="3" fill="#c5d8ff" opacity=".3"/><circle cx="${CONSTELLATION_ORIGIN.x}" cy="${CONSTELLATION_ORIGIN.y}" r="1.6" fill="#edf5ff"/></svg>${stars}</div>
-      <div class="tree-detail"><strong>${selected.name}</strong><p>${selected.text}</p>
-        ${why ? `<span role="status">${why}</span>` : '<button class="spend" data-a="unlock">Unlock · 1 quest point</button>'}
-      </div>
-      ${!data.voyageQuest?.completed ? '<small>Earn your first point from Captain Seahorse’s Voyage Supplies quest.</small>' : ''}
+      ${detail}
+      <small class="tree-how">Point at a star to see what it does; click it to spend points. Every star takes up to ${MAX_RANK} points. You earn a point every 10th level of your level, magic level or any skill, and from quests.</small>
     </section>`;
   }
 
@@ -34613,7 +34929,7 @@ class InventoryUI {
     const size = inv.bagSize();
     const stat = (label, value, title) => `<div class="pd-stat" title="${title}"><small>${label}</small><b>${value}</b></div>`;
     const slots = `<div class="paperdoll">${slot('neck')}${slot('head')}${slot('pack')}${slot('weapon')}${slot('body')}${slot('shield')}${slot('ring')}${slot('legs')}${slot('safe')}
-      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold. Loot Tokens are a separate currency."><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b><small>Tokens</small><b>${inv.tokens(LOOT_TOKEN)}</b></div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}</div>`;
+      <div class="pd-stat two" title="Gold: what the coins in your backpack are worth (gold, platinum, crystal). Bank account: ${inv.bank.toLocaleString()} gold. Loot Tokens are a separate currency."><small>Gold</small><b>${inv.gold >= 100000 ? Math.floor(inv.gold / 1000) + 'k' : inv.gold}</b><small>Tokens</small><b>${inv.tokens(LOOT_TOKEN)}</b></div>${slot('feet')}${stat('Pack', L.bag.length + '/' + size, 'Backpack slots used / slots you have')}${inv.perks.safe2 || L.equip.safe2 ? '<span></span><span></span>' + slot('safe2') : ''}</div>`;
     let bag = '';
     for (let i = 0; i < size; i++) {
       const id = L.bag[i];
@@ -34636,7 +34952,7 @@ class InventoryUI {
     const allies = this.allies();
     const focus = this.el.contains(document.activeElement) ? document.activeElement.dataset.a : null;
     this.el.classList.toggle('tree-open', this.tab === 'constellation');
-    const tabs = [['equipment', 'Inventory'], ['map', 'Map'], ['skills', 'Skills'], ['constellation', 'Skill Tree']].map(([id, label]) =>
+    const tabs = [['equipment', 'Inventory'], ['map', 'Map'], ['skills', 'Skills'], ['constellation', 'Ability Tree']].map(([id, label]) =>
       `<button data-a="tab:${id}" aria-pressed="${id === this.tab}">${label}</button>`).join('');
     const extra = this.tab === 'skills' ? this.skillsHtml(lo, hi) : this.tab === 'constellation' ? this.constellationHtml() : this.tab === 'map' ? this.mapHtml(true) : '';
     this.el.innerHTML = `
@@ -35318,7 +35634,12 @@ const NO_PVP_ZONES = {
   rookgaard: [{ x: -118.5, z: 61.5, r: 16, name: 'Mainland harbour' }],
 };
 
+// v0.7.280 (L: the swimming areas inside the buoy ropes are "also a no pvp zone"): set per area by attachSwimZones (main.js)
+const SWIM_ZONES = {};
+let swimTest = null;
+function setSwimZones(area, list, test) { SWIM_ZONES[area] = list || []; swimTest = test || null; }
 function inNoPvpZone(area, x, z) {
+  if (swimTest && (SWIM_ZONES[area] || []).length && swimTest(area, x, z)) return true;
   return (NO_PVP_ZONES[area] || []).some((zone) => Math.hypot(x - zone.x, z - zone.z) < zone.r);
 }
 
@@ -35397,7 +35718,7 @@ function outsideZone(world, area, x, z, opts = {}) {
   return findStandSpot(world, s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, { ...opts, area, notSafe: true, maxR: 40 });
 }
 
-return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
+return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get setSwimZones() { return setSwimZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
 // ===== app/game/build.js
@@ -35776,7 +36097,7 @@ class Build {
       if (bagPick || wt === 'club') got.stone = R(6, 10) + (bagPick && this.pickBonus ? this.pickBonus() : 0); else got.stone = R(1, 3);
     } else { got.fiber = R(4, 7); }
     const parts_ = [];
-    for (const [m, base] of Object.entries(got)) { if (!base) continue; const n = base + (this.inv.perks[m] || 0); if (!this.inv.give(MAT[m], n)) { this.toast('Your bag is full'); return true; } parts_.push('+' + n + ' ' + MAT_NAME[m]); }
+    for (const [m, base] of Object.entries(got)) { if (!base) continue; const n = Math.round(base * (this.inv.perks[m + 'Mul'] || 1)) + (this.inv.perks[m] || 0); /* v0.7.284: Woodwise / Fieldcraft multiply */ if (!this.inv.give(MAT[m], n)) { this.toast('Your bag is full'); return true; } parts_.push('+' + n + ' ' + MAT_NAME[m]); }
     best.hits++;
     if (best.kind === 'tree') {
       const max = wt === 'axe' ? (weapon.axeHits || 8) : 25;
@@ -37258,6 +37579,9 @@ function convertCmworld(d, opts = {}) {
   // v0.7.262: the people placed on the map (the Home Island's own reader does the same)
   out.npcSpawns = (d.objects || []).filter((o) => o.assetId === 'gameplay.npc' && o.visible !== false && o.metadata?.gm?.npc)
     .map((o) => ({ npc: o.metadata.gm.npc, x: o.position[0], z: o.position[2], yaw: (o.rotation && o.rotation[1]) || 0 }));
+  // v0.7.280: Zone markers set to "swim area" (editor v0.74.0)
+  out.swimAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /swim/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
+    .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 10), name: String(o.metadata.gm.tag || '') }));
   const meta = { name: (d.meta && d.meta.name) || 'Imported map', n: N, half, cs, water, spawn: { x: spx, z: spz, y: r2(height(spx, spz)) }, ...out };
   const sandLayer = T.materials?.indexOf('sand') ?? 3;
   const ground = T.ground?.data ? b64bytes(T.ground.data) : null;
@@ -37288,8 +37612,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.279';
-const BUILD_DATE = '12/11/26';     // mm/dd/yy
+const VERSION = '0.7.287';
+const BUILD_DATE = '12/12/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -37713,7 +38037,7 @@ class Menu {
           <p class="note">Your basic human outfit. Sew each piece from fiber (pull it from bushes) on your <b>Home Island</b>, then pick its colour. You have <b>${fiber}</b> fiber${home ? '' : ' — go home to sew'}. A class outfit is worn instead of these.</p>
           ${rows}
           ${any ? `<label class="row"><span>Wear my clothes</span><input type="checkbox" id="cl-wear" ${W.wear !== false ? 'checked' : ''}></label>` : ''}
-          <p class="note">Coming later, as in Tibia: more outfits for each class (Knight, Paladin, Sorcerer, Druid…) and their add-ons, earned through quests.</p></div>`,
+          <p class="note">Coming later, as in Tibia: more outfits for each class (Knight, Ranger, Sorcerer, Druid…) and their add-ons, earned through quests.</p></div>`,
         bind: () => {
           this.root.querySelectorAll('[data-sew]').forEach((b) => { b.onclick = () => { C.sew(b.dataset.sew); this.render(); }; });
           this.root.querySelectorAll('[data-cl]').forEach((b) => { b.onclick = () => { C.color(b.dataset.cl, b.dataset.c); this.render(); }; });
@@ -39319,7 +39643,7 @@ const CLIPS = {
 };
 const VOCATIONS = {
   knight: { name: 'Knight', clips: 'melee', hp: 260, melee: { skill: 45, attack: 35 }, spell: null },
-  paladin: { name: 'Paladin', clips: 'melee', hp: 200, melee: { skill: 30, attack: 25 }, spell: { name: 'physical', interval: 2000, chance: 30, range: 6, min: -15, max: -45, shootEffect: 'arrow' } },
+  paladin: { name: 'Ranger', clips: 'melee', hp: 200, melee: { skill: 30, attack: 25 }, spell: { name: 'physical', interval: 2000, chance: 30, range: 6, min: -15, max: -45, shootEffect: 'arrow' } },
   sorcerer: { name: 'Sorcerer', clips: 'mage', hp: 160, melee: { skill: 15, attack: 10 }, spell: { name: 'energy', interval: 2000, chance: 35, range: 6, min: -20, max: -55 } },
   druid: { name: 'Druid', clips: 'mage', hp: 170, melee: { skill: 15, attack: 10 }, spell: { name: 'earth', interval: 2000, chance: 35, range: 6, min: -18, max: -50 } },
   monk: { name: 'Monk', clips: 'melee', hp: 220, melee: { skill: 40, attack: 32 }, spell: null },
@@ -41590,7 +41914,7 @@ const { convertCmworld } = __M["app/sim/cmworld.js"];
 const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
-const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt } = __M["app/game/zones.js"];
+const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones } = __M["app/game/zones.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -41832,7 +42156,7 @@ function blockSparks(toward, parry, rg = hero.rig, kind = blockState.kind, at = 
       vel: [Math.sin(a) * sp, 0.6 + Math.random() * 1.6, Math.cos(a) * sp], gravity: 6, life: 0.25 + Math.random() * 0.25, stretch: 2.5 });
   }
 }
-const blockState = { on: false, kind: '', since: 0 };
+const blockState = { on: false, kind: '', since: 0, held: false };
 // what you can block with right now: 'shield', 'weapon' (a two-hander) or ''
 function blockKind() {
   const sh = inv.equipped('shield');
@@ -41844,9 +42168,14 @@ function updateBlock(f) {
   const kind = hero.loaded && !health.dead && !busyHands ? blockKind() : '';
   input.dodgeOnRelease = !!kind && input.device === 'gamepad';      // controller: tap B dodges, hold B blocks
   const now = performance.now() / 1000;
-  const on = !!kind && !!f.blockHeld && !combat.cur && now >= health.stunUntil && !wheel.isOpen && !ctrl.dodge && !build.active;
+  // v0.7.283 (L: "holding the left trigger while having a shield equipped should put you in a 'blocking' stance while still having
+  // the same aim controls"): aiming (LT, or the right mouse button) with a shield up raises it too; the lock-on and the
+  // over-the-shoulder camera work as before. Spellbooks don't count (mages aim their spells with LT).
+  const sh = inv.equipped('shield'), stance = kind === 'shield' && !!f.aim && !(sh && /book/.test(sh.name));
+  const on = !!kind && (!!f.blockHeld || stance) && !combat.cur && now >= health.stunUntil && !wheel.isOpen && !ctrl.dodge && !build.active;
   if (on && !blockState.on) blockState.since = now;
   blockState.on = on; blockState.kind = kind;
+  blockState.held = on && !!f.blockHeld;   // v0.7.283: Block itself held too: the shield stops 20% more (hurt)
   combat.block = on; combat.blockKind = kind;
 }
 // an attack button press: 'L' light or 'H' heavy
@@ -41912,6 +42241,11 @@ combat.onHit = (move) => {
     if (lost > 0 && !c.dead) {
       if (move.knock) { c.kx *= move.knock; c.kz *= move.knock; }
       if (move.stun) { c.atkT = Math.max(c.atkT || 0, move.stun); c.flinch = 1; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'stunned', '#f2e18a', { h: 0.14 }); }
+      // v0.7.281 (L): fist fighting 20+ can stun a creature worth 100 exp or less (5% at 20 up to 15% at 50) for about 2 s
+      if (fist && !c.adventurer && !c.mirror && (c.def?.experience || 0) <= 100 && !(c.stunUntil > creatures.clock) && Math.random() < (window.__fistStunForce ?? inv.fistStunChance())) {
+        creatures.stun(c, 2); c.flinch = 1;
+        spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.45, z: c.z }, 'stunned!', '#ffe14a', { h: 0.16 });
+      }
     }
     if (lost > 0) {
       blood.spray({ x: c.x, y: c.y + (c.hitH || 0.14), z: c.z }, lost, move.power, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), c.def.race);
@@ -41970,6 +42304,74 @@ function updateLock(f, real) {
   lockRing.visible = true;
   lockRing.position.set(lock.x, lock.y + 0.04, lock.z);
   const r = (lock.radius || 0.3) + 0.25; lockRing.scale.setScalar(r / 0.5);
+}
+
+// v0.7.284 (L): Hunter's Eye (Skill Tree). Rank 1: the creature you lock on to shows its exact health over its head;
+// rank 2: and the experience it gives. A sprite that follows the locked creature, redrawn when the numbers change.
+const lockInfo = (() => {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const tex = new THREE.CanvasTexture(cv);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 16; sp.visible = false; scene.add(sp);
+  return { cv, tex, sp, key: '' };
+})();
+function updateLockInfo() {
+  const rank = inv.perks.huntEye || 0, c = lockRing.visible ? lock : null;
+  if (!rank || !c || c.dead) { lockInfo.sp.visible = false; return; }
+  const max = c.maxHp || (c.def && c.def.health) || 0, hp = Math.max(0, Math.round(c.hp || 0));
+  const line1 = `${hp} / ${max} HP`, line2 = rank >= 2 ? `${c.def?.experience || 0} exp` : '';
+  const key = line1 + '|' + line2;
+  if (key !== lockInfo.key) {
+    lockInfo.key = key;
+    const g = lockInfo.cv.getContext('2d'); g.clearRect(0, 0, 256, 64);
+    g.font = '800 26px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.strokeStyle = 'rgba(10,6,0,.9)';
+    const y1 = line2 ? 18 : 32;
+    g.strokeText(line1, 128, y1); g.fillStyle = '#7dff7a'; g.fillText(line1, 128, y1);
+    if (line2) { g.strokeText(line2, 128, 47); g.fillStyle = '#9fd0ff'; g.fillText(line2, 128, 47); }
+    lockInfo.tex.needsUpdate = true;
+  }
+  lockInfo.sp.visible = true;
+  lockInfo.sp.scale.set(1.1, 0.275, 1);
+  lockInfo.sp.position.set(c.x, c.y + (c.height || 0.4) + (c.type && c.type.float ? c.type.float : 0) + 0.62, c.z);
+}
+// rank 3: the Hunter's Eye spell. For 15 s every creature within 40 m wears a red mark you see through walls, and you move 15%
+// faster (magic.buffs.huntEye; ctrl.speedMul). An original take on a hunter's "mark the prey" ability.
+const HUNT_EYE = { secs: 15, range: 40, speed: 1.15 };
+const huntMarks = new Map();
+let huntMarkTex = null;
+function huntMarkSprite() {
+  if (!huntMarkTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.strokeStyle = '#ff3b2f'; g.lineWidth = 6; g.shadowColor = '#ff2010'; g.shadowBlur = 8;
+    g.beginPath(); g.moveTo(32, 6); g.lineTo(58, 32); g.lineTo(32, 58); g.lineTo(6, 32); g.closePath(); g.stroke();
+    g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(32, 32, 7, 0, Math.PI * 2); g.fill();
+    huntMarkTex = new THREE.CanvasTexture(c);
+  }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: huntMarkTex, transparent: true, depthTest: false, depthWrite: false, opacity: 0.9 }));
+  sp.renderOrder = 17; sp.scale.set(0.42, 0.42, 1); scene.add(sp); return sp;
+}
+function updateHuntMarks() {
+  const on = buff('huntEye');
+  const keep = new Set();
+  if (on) {
+    for (const c of creatures.list) {
+      if (c.dead || c.friend || c.carried) continue;
+      if (Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) > HUNT_EYE.range) continue;
+      keep.add(c);
+      let sp = huntMarks.get(c); if (!sp) { sp = huntMarkSprite(); huntMarks.set(c, sp); }
+      const t = performance.now() / 1000;
+      sp.position.set(c.x, c.y + (c.height || 0.4) + 0.35 + Math.sin(t * 3 + c.x) * 0.04, c.z);
+      sp.material.opacity = 0.65 + 0.3 * Math.sin(t * 5);
+    }
+  }
+  for (const [c, sp] of huntMarks) if (!keep.has(c)) { scene.remove(sp); sp.material.dispose(); huntMarks.delete(c); }
+}
+function castHuntersEye() {
+  const now = performance.now() / 1000;
+  magic.buffs.huntEye = { until: now + HUNT_EYE.secs, dur: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: 'Hunter’s Eye' };
+  spellFx.heal(chestPos(0), { color: 0xff6a4a });
+  let n = 0; for (const c of creatures.list) if (!c.dead && !c.friend && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) <= HUNT_EYE.range) n++;
+  hud.toast(`Hunter’s Eye: ${n} creature${n === 1 ? '' : 's'} marked for ${HUNT_EYE.secs} s.`, 2);
 }
 
 // ---------------------------------------------------------------- spells
@@ -42316,6 +42718,7 @@ function castSpell(slot) {
   // v0.7.156: the Beacon needs a body of yours on this map (no mana spent otherwise)
   if (sp.utility === 'beacon') { const g = myNewestGrave(); if (!g || g.area !== areaKey) { hud.toast(!g ? 'You have no body lying anywhere.' : 'Your body lies on another map. Cast it there.', 2); return; } }
   // v0.7.243: Levitate from firm ground
+  if (sp.utility === 'huntEye' && (inv.perks.huntEye || 0) < 3) { hud.toast('Learn Hunter’s Eye rank 3 in the Ability Tree first.', 1.8); return; }   // v0.7.284
   if (sp.utility === 'levitate' && (lev || !ctrl.grounded || ctrl.sliding || state.flying || corpses.dragging)) { hud.toast(lev ? 'You are already levitating.' : 'Sorry, not possible. Stand on firm ground.', 1.6); return; }
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
@@ -42334,6 +42737,7 @@ function castSpell(slot) {
   if (sp.utility === 'beacon') { const why = castBeacon(); spellFx.heal(chestPos(0), { color: 0xfff0b0 }); if (why) hud.toast(why, 2); else hud.toast('A beam of light falls from the sky over your body.', 2.2); return; }
   if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
+  if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
@@ -43623,7 +44027,10 @@ function hurt(amount, fromAngle = null, opts = {}) {
         return;
       }
       const it = shield ? inv.equipped('shield') : inv.equipped('weapon'), def = (it && it.defense) || 0;
-      const cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sh - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+      let cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sh - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+      // v0.7.283 (L: "when holding block with the shield it gives 20% more blocking if youre holding 'block' while being hit"):
+      // the raised shield (LT stance or Block) stops `cut` of the blow; with Block held as well it stops 20% more (at most 95%)
+      if (shield && blockState.held) cut = Math.min(0.95, cut * 1.2);
       amount = Math.round(amount * (1 - cut));
       spellFx.text(chestPos(1.8), 'blocked', '#cfd6e6', { h: 0.16 });
       sfx.play('punch_h0' + (1 + Math.floor(Math.random() * 3)), { vol: 0.6, rate: 0.75 });
@@ -43901,7 +44308,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, class
     slots: () => hotkeys().map((h) => (h ? h.k + ':' + h.id : '')),
     labels: DIR_LABEL,
     options: () => [['', '— empty —'],
-      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
+      ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...((inv.perks.huntEye || 0) >= 3 ? ['huntersEye'] : []), ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
       ...RUNES.map((r) => ['rune:' + r.id, r.name + ' (rune)']),
       ...GOODS.filter((g) => g.kind !== 'material').map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')'])],
     set: (i, v) => setHotkey(i, v),
@@ -44194,6 +44601,8 @@ function skillAdvanced(msg, secs = 2, sound = 'skill_up') {
   if (sfx.buf[sound]) sfx.play(sound, { vol: 0.6, exact: true }); else if (sfx.buf.skill_up) sfx.play('skill_up', { vol: 0.6, exact: true });
   hud.toast(msg, secs);
 }
+// v0.7.281 (L): a skill point for every 10th level of the character, magic level or any skill
+inv.onSkillPoint = (n, what) => setTimeout(() => skillAdvanced(`You reached ${what} and earned ${n > 1 ? n + ' ability points' : 'an ability point'}! Open the Ability Tree to spend it.`, 3.4), 2200);
 inv.onLevelUp = (level, previous) => {
   syncKit(); magic.mana = magic.max; health.hp = health.max;
   const milestone = Math.floor(level / 10) > Math.floor(previous / 10);
@@ -44277,8 +44686,8 @@ inv.onChange = ((orig) => () => {
   syncQuestPerks(); orig && orig();
   // v0.7.141 (owner: "when i took it out of inveory it still shows my character holding it and i cant attack anything"): the net
   // goes away the moment it isn't in your backpack or safe pocket any more
-  if (typeof catchNet !== 'undefined' && catchNet.out && !inv.L.bag.includes(catchNet.item) && inv.L.equip.safe !== catchNet.item) { catchNet.out = false; catchNet.swing = null; catchNet.queued = null; }
-  if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
+  if (typeof catchNet !== 'undefined' && catchNet.out && !inv.L.bag.includes(catchNet.item) && inv.L.equip.safe !== catchNet.item && inv.L.equip.safe2 !== catchNet.item) { catchNet.out = false; catchNet.swing = null; catchNet.queued = null; }
+  if (typeof heldTool !== 'undefined' && heldTool.it && !inv.L.bag.includes(heldTool.it.id) && inv.L.equip.safe !== heldTool.it.id && inv.L.equip.safe2 !== heldTool.it.id) { heldTool.it = null; heldTool.kind = null; }
   updateGear();
   try { outfits.refreshArrows(); } catch (e) { console.warn('quiver', e); }   // v0.7.216
 })(inv.onChange);
@@ -44754,6 +45163,7 @@ invUI.iconFor = (it, n = 1) => {
   if (it.id === 90012) return modelIcon('small-stone', () => smallStoneMesh(6));
   if (PLAIN_PICS[it.id]) return modelIcon('plain-' + it.id, PLAIN_PICS[it.id]);   // v0.7.231
   if (it.id === DEMON_SHIELD) return modelIcon('demon-shield', () => demonShieldModel());   // v0.7.271
+  if (it.slot === 'shield' && it.weaponType === 'shield' && cleanShieldShape(it)) return modelIcon('shield-v287-' + it.id + (pileRoots[2671] ? 'h' : ''), () => cleanShieldModel(it));   // v0.7.283
   if (it.id === MIRN) return modelIcon('mirn-ring', () => { const g = makeMirnRing(THREE); g.rotation.x = 0.5; g.scale.setScalar(3); return g; });   // v0.7.152
   if (it.kind === 'shard') return shardGltf ? modelIcon(it.glow ? 'soul-shard-full' : 'soul-shard', () => shardFromGltf(shardGltf, !!it.glow)) : null;
   if (PACK_TONES[it.id] || BAG_TONES[it.id]) return modelIcon('satchel-' + it.id, () => packModel(it));   // v0.7.252
@@ -44890,7 +45300,7 @@ npcs.kitno = kitno;
 npcs.onReward = (r) => {
   if (r.gold) inv.addGold(r.gold);
   questSound();
-  hud.toast(`Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 quest point`, 2.6);
+  hud.toast(`Mission reward: ${r.exp} exp, ${r.gold} gold, and 1 ability point`, 2.6);
   inv.addExp(r.exp || 0);
   setTimeout(() => levelNotices(), 400);
 };
@@ -45115,7 +45525,7 @@ function updateVoyage() {
           else { bag.bag.splice(inv.bagIndex(MEAT), 1); delete bag.stack[MEAT]; }
           voyageQuest.completed = true;
           inv.changed();
-          questSound(); hud.toast('Voyage Supplies complete. You earned 1 quest point.', 4);
+          questSound(); hud.toast('Voyage Supplies complete. You earned 1 ability point.', 4);
         }
         ctrl.reset(s, s.facing); prev = ctrl.snapshot(); rig.yaw = s.facing; rig.pivotInit = false;
         return true;
@@ -45216,7 +45626,7 @@ function levelNotices() {
   if (lv >= CLASS_LEVEL && !seen('classes' + CLASS_LEVEL)) {
     mark('classes' + CLASS_LEVEL);
     showReport(`LEVEL ${CLASS_LEVEL}: CLASSES UNLOCKED`, [
-      ['Your class', 'Knight, Paladin, Sorcerer and Druid are open now. Climb to the Oracle on top of your Home Island and speak to her to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
+      ['Your class', 'Knight, Ranger, Sorcerer and Druid are open now. Climb to the Oracle on top of your Home Island and speak to her to choose one; its spells are then yours (the spell wheel shows them). You can also stay a Basic Human, or come back to her later to change.'],   // v0.7.124: the class is chosen at the Oracle
       ['Hunting Island', 'Keep hunting here to get used to your new class.'],
     ], 'Until now only the practice spells worked.');
   }
@@ -45401,7 +45811,8 @@ fetch(LOOT_TOKEN_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.stat
 // v0.7.244: Freddy's drumstick for meat. Meat already lying around gets it once it's loaded.
 // v0.7.245: and his marbled meat cube for ham (2671)
 for (const [id, file] of [[2666, 'meat'], [2671, 'ham']]) fetch('assets/items/' + file + '.glb').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
+  .then((buf) => setFileModel('pile_' + file, buf)).then((root) => { pileRoots[id] = root; if (id === 2671 && /meat shield/.test((itemById(inv.L.equip.shield) || {}).name || '')) updateGear();   // v0.7.287
+    for (const o of carry.objs) if (o.item === id) carry.reshape(o); if (invUI.open) invUI.render(); })
   .catch((e) => console.warn(file + ' model', e));
 fetch(SOUL_SHARD_FILE).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
   .then((buf) => setFileModel('soul_shard', buf)).then((root) => { shardGltf = root; if (invUI.open) invUI.render(); })
@@ -45845,7 +46256,7 @@ function toolTalk(k) {
 // v0.7.152: Professor Nullius and the MIRN ring (game/mirn.js)
 function countOf(id) { const it = itemById(id); if (!it) return 0; if (it.stack || isCoin(id) || id === SMALL_STONE) return inv.bagIndex(id) < 0 ? 0 : (id === SMALL_STONE ? inv.coins(id) : inv.count(id)); return inv.L.bag.filter((x) => x === id).length; }
 function takeItems(id, n) { for (let k = 0; k < n; k++) { const i = inv.bagIndex(id); if (i < 0) break; inv.takeOne(i); } }
-const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: () => inv.L.bag.includes(MIRN) || inv.L.equip.ring === MIRN || inv.L.equip.safe === MIRN || (inv.data.chest || []).includes(MIRN) };
+const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: () => inv.L.bag.includes(MIRN) || inv.L.equip.ring === MIRN || inv.L.equip.safe === MIRN || inv.L.equip.safe2 === MIRN || (inv.data.chest || []).includes(MIRN) };
 { const info1 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'Professor Nullius') return info1(npc, k);
   const step = { mirn: 'ask', 'mirn-yes': 'accept', 'mirn-recharge': 'recharge', 'mirn-recharge-yes': 'recharge-yes' }[k.topic];
@@ -46404,6 +46815,7 @@ function wheelSpellIds() {
   const ids = k === 'none' ? ['practiseLight', 'practiseHealing'] : [...new Set([...(CLASS_WHEEL[k] || []), kit.attack, kit.heal])];
   if (k !== 'none') ids.push('practiseHealing', 'practiseLight');   // v0.7.238: every class keeps them
   ids.push('beacon');
+  if ((inv.perks.huntEye || 0) >= 3) ids.push('huntersEye');   // v0.7.284
   for (const id in SPELLS) if (SPELLS[id].vocs && SPELLS[id].vocs.includes(k)) ids.push(id);   // v0.7.241: runes your class can make
   return ids.filter((id) => SPELLS[id]);
 }
@@ -46596,8 +47008,47 @@ function seenTip(k) { if (tipsSeen[k]) return true; tipsSeen[k] = 1; try { local
 // v0.7.70: trees shake when hit, fall when chopped, and regrow from the stump (view/trees.js)
 const trees = new Trees();
 trees.onThud = (n) => { if (Math.hypot(n.x - ctrl.pos.x, n.z - ctrl.pos.z) < 40) rig.kick && rig.kick(0.15); };
+// v0.7.280 (L, with a picture of the Rookgaard beach cove: "add the swimming animations for when youre in the swiming areas ...
+// the areas you can swim are within the bouy ropes (this should also be a no pvp zone and should be something you can place
+// in the world editor)"). Rookgaard's cove already has the map's own buoy ropes (Tibia items "buoy" / "buoy line", x 45..65,
+// z 19..49): the zone below follows them out to the shore. Zone markers set to "swim area" in the World Editor add more
+// (circles), and the game floats a ring of buoy ropes round those.
+const SWIM_DEFAULTS = {
+  rookgaard: [{ name: 'the beach swimming area', pts: [[34, 20], [50, 20], [57, 18], [63, 18], [66.2, 20.5], [66.2, 48], [58, 50.2], [44, 49], [34, 49]] }],
+};
+let swimRopes = null;
+function attachSwimZones(key) {
+  const meta = (world.home || world.rook)?.meta;
+  const list = [...(SWIM_DEFAULTS[key] || []).map((z) => ({ ...z })), ...((meta && meta.swimAreas) || []).map((m) => ({ name: m.name || 'a swimming area', x: m.x, z: m.z, r: m.r, ropes: true }))];
+  for (const z of list) if (z.pts) { const xs = z.pts.map((p) => p[0]), zs = z.pts.map((p) => p[1]); z.min = [Math.min(...xs), Math.min(...zs)]; z.max = [Math.max(...xs), Math.max(...zs)]; }
+  world.swimZones = list;
+  setSwimZones(key, list, (a, x, z) => a === areaKey && !!world.inSwimZone(x, z));
+  if (swimRopes) { swimRopes.removeFromParent(); swimRopes.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); swimRopes = null; }
+  const rings = list.filter((z) => z.ropes && z.r);
+  if (!rings.length) return;
+  swimRopes = new THREE.Group(); swimRopes.name = 'swim-ropes';
+  const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.5 });
+  const rope = new THREE.MeshStandardMaterial({ color: 0xe9dcb4, roughness: 0.9 }), yellow = new THREE.MeshStandardMaterial({ color: 0xe8b230, roughness: 0.6 });
+  const buoyG = new THREE.SphereGeometry(0.28, 14, 10), floatG = new THREE.SphereGeometry(0.09, 8, 6), ropeG = new THREE.CylinderGeometry(0.018, 0.018, 1, 5); ropeG.rotateX(Math.PI / 2);
+  const wet = (x, z) => { const wl = world.waterAt(x, z); return wl !== undefined && world.terrainHeight(x, z) < wl - 0.1 ? wl : null; };
+  for (const z of rings) {
+    const n = Math.max(8, Math.round((Math.PI * 2 * z.r) / 3));
+    const P = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, x = z.x + Math.sin(a) * z.r, zz = z.z + Math.cos(a) * z.r; P.push([x, zz, wet(x, zz)]); }
+    for (let i = 0; i < n; i++) {
+      const [x, zz, wl] = P[i], [x2, z2, wl2] = P[(i + 1) % n];
+      if (wl == null) continue;            // the ropes only run over water
+      const b = new THREE.Mesh(buoyG, i % 2 ? white : red); b.scale.y = 0.85; b.position.set(x, wl + 0.08, zz); b.castShadow = true; swimRopes.add(b);
+      if (wl2 == null) continue;
+      const L = Math.hypot(x2 - x, z2 - zz), r = new THREE.Mesh(ropeG, rope); r.scale.z = L; r.position.set((x + x2) / 2, (wl + wl2) / 2 + 0.06, (zz + z2) / 2); r.lookAt(x2, (wl + wl2) / 2 + 0.06, z2); swimRopes.add(r);
+      for (let k = 1; k < Math.max(2, Math.round(L / 0.7)); k++) { const u = k / Math.max(2, Math.round(L / 0.7)), f = new THREE.Mesh(floatG, k % 2 ? yellow : red); f.position.set(x + (x2 - x) * u, (wl + wl2) / 2 + 0.06, zz + (z2 - zz) * u); swimRopes.add(f); }
+    }
+  }
+  areaGroup.add(swimRopes);
+}
 function attachWorldSystems(key) {
   attachMapSpawns();
+  try { attachSwimZones(key); } catch (e) { console.warn('swim zones', e); }
   try { diving.attach(world, areaGroup, key); } catch (e) { console.warn('diving', e); }
   fishing.attach(world, areaGroup); syncRod();
   try { crops.attach(world, areaGroup, key); } catch (e) { console.warn('crops', e); }
@@ -46715,7 +47166,7 @@ function onPlayerDeath(by) {
     }
     for (const slot of Object.keys(L.equip)) {
       if (slot === 'pack') continue;
-      if (slot === 'safe' && !pen.all) continue;                // the safe pocket keeps one item, unless you're wanted
+      if ((slot === 'safe' || slot === 'safe2') && !pen.all) continue;   // the safe pockets keep their items, unless you're wanted
       if (pen.all || Math.random() * 100 < pen.equipPct) { lost.push({ id: L.equip[slot], n: 1 }); delete L.equip[slot]; }
     }
     // blessings are used up by a death (as in Tibia)
@@ -46752,7 +47203,7 @@ function getUp() {
   deathScreen(false); updateGear();
 }
 const aName = (n) => (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n.toLowerCase();
-const CORPSE_TYPE = { knight: 'Adventurer Knight', paladin: 'Adventurer Paladin', sorcerer: 'Adventurer Sorcerer', druid: 'Adventurer Druid', monk: 'Adventurer Monk', necromancer: 'Necromancer' };
+const CORPSE_TYPE = { knight: 'Adventurer Knight', paladin: 'Adventurer Ranger', sorcerer: 'Adventurer Sorcerer', druid: 'Adventurer Druid', monk: 'Adventurer Monk', necromancer: 'Necromancer' };
 async function makePlayerCorpse(x, y, z, facing, killer, loot) {
   const type = CORPSE_TYPE[state.outfit] || 'Adventurer Knight';
   const r = await corpses.spawnBody(type, x, y, z, facing);
@@ -48141,8 +48592,8 @@ const STARTER = {
 function setLoadout(i) {
   if (i === 0) { updateGear(); return; }
   const L = inv.L;
-  if (Object.keys(L.equip).some((k) => k !== 'safe')) {
-    for (const k of Object.keys(L.equip)) if (k !== 'safe') { inv.data.chest.push(L.equip[k]); delete L.equip[k]; }
+  if (Object.keys(L.equip).some((k) => k !== 'safe' && k !== 'safe2')) {
+    for (const k of Object.keys(L.equip)) if (k !== 'safe' && k !== 'safe2') { inv.data.chest.push(L.equip[k]); delete L.equip[k]; }
     inv.trimBag(); inv.changed(); hud.toast('Gear put away in the chest');
   } else {
     for (const n of STARTER[inv.current] || STARTER.none) {
@@ -48313,6 +48764,499 @@ function demonShieldModel() {
 }
 // in the off hand: the socket's way round (its top is -Y while the arm hangs, its face +Z)
 function heldDemonShield() { const o = new THREE.Group(), m = demonShieldModel(); m.rotation.z = Math.PI; o.add(m); return o; }
+// v0.7.283 (L: "clean up the shield models a bit so they match the rest of everything"): the shared scanned shield models
+// (shield_neutral / _rare / _legendary, recoloured per shield) were grainy and noisy next to the smooth, rounded characters.
+// Every shield except the demon shield (its own model) and the spellbooks is now built here, smooth and rounded like the rest
+// of the art, in one of three shapes (round, heater or tower), coloured from the shield's name (toneFor), with a metal rim
+// (gold on the best ones) and a boss or an emblem. Built upright, the face toward +Z, like demonShieldModel.
+// v0.7.286 (L, with pictures of the dwarven, dragon, studded, mastermind and steel shields: "the shield you made looks more like
+// the ornamental shield"): every shield gets its own model built to look like its namesake (shape, colours and emblem), still
+// smooth and rounded like the rest of the art. Built upright, the face toward +Z, about 0.34 m wide and 0.46 m tall.
+function makeShieldLib(THREE) {
+  const MATS = new Map();
+  const M = (hex, metal = 0.2, rough = 0.5, emis = 0) => {
+    const k = hex + ':' + metal + ':' + rough + ':' + emis;
+    if (!MATS.has(k)) MATS.set(k, new THREE.MeshStandardMaterial({ color: hex, metalness: metal, roughness: rough, emissive: emis ? hex : 0, emissiveIntensity: emis }));
+    return MATS.get(k);
+  };
+  // a small palette
+  const P = {
+    iron: () => M(0x9aa3ad, 0.6, 0.35), darkIron: () => M(0x4d535c, 0.55, 0.4), steel: () => M(0xc9d0d8, 0.65, 0.3),
+    gold: () => M(0xe0ac3c, 0.7, 0.3), paleGold: () => M(0xf0d27a, 0.6, 0.3), bronze: () => M(0xa8703a, 0.6, 0.38),
+    copper: () => M(0xc07a48, 0.55, 0.38), brass: () => M(0xd6b25a, 0.6, 0.32),
+    wood: () => M(0xa5622c, 0.02, 0.75), wood2: () => M(0x8c4f22, 0.02, 0.78), darkWood: () => M(0x5a3518, 0.02, 0.8),
+    leather: () => M(0x6b3a20, 0.02, 0.8), bone: () => M(0xe6dcc0, 0.05, 0.55), white: () => M(0xeeeeea, 0.1, 0.45),
+    black: () => M(0x24262b, 0.3, 0.5), red: () => M(0xc0261c, 0.1, 0.45), darkRed: () => M(0x6e1410, 0.15, 0.5),
+    blue: () => M(0x2a4fb4, 0.15, 0.45), navy: () => M(0x1c2a66, 0.2, 0.45), green: () => M(0x2f8a3a, 0.1, 0.5),
+    darkGreen: () => M(0x1f5a28, 0.1, 0.55), purple: () => M(0x6a2a9a, 0.15, 0.45), cream: () => M(0xeee3c4, 0.05, 0.55),
+    ruby: () => M(0xe0201a, 0.2, 0.2, 0.25), emerald: () => M(0x22c24a, 0.2, 0.2, 0.2), sapphire: () => M(0x3a6cff, 0.2, 0.2, 0.25),
+    topaz: () => M(0xffc22a, 0.2, 0.2, 0.25), pearl: () => M(0xf4efe4, 0.2, 0.3),
+  };
+  const V2 = (p) => new THREE.Vector2(p[0], p[1]);
+  const shapeOf = (pts) => new THREE.Shape(pts.map(V2));
+  // a closed smooth curve through the points
+  const smooth = (pts, n = 64) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], 0)), true, 'centripetal').getSpacedPoints(n).slice(0, -1).map((v) => [v.x, v.y]);
+  const mirror = (half) => { const r = half.slice(); for (let i = half.length - 1; i >= 0; i--) if (Math.abs(half[i][0]) > 1e-6) r.push([-half[i][0], half[i][1]]); return r; };
+  // a flat outline pushed out to a slab with rounded edges; its back at z
+  function ext(g, pts, depth, bevel, mat, z = 0, holes) {
+    const sh = shapeOf(pts); if (holes) for (const h of holes) sh.holes.push(new THREE.Path(h.map(V2)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: 3, curveSegments: 24 });
+    const m = new THREE.Mesh(geo, mat); m.position.z = z + bevel; g.add(m); return m;
+  }
+  const bbox = (pts) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return { x0: a, x1: b, y0: c, y1: d, cx: (a + b) / 2, cy: (c + d) / 2, w: b - a, h: d - c }; };
+  // pulled in by about d all round (scaled about the middle; fine for the rounded shield outlines)
+  const inset = (pts, d) => { const b = bbox(pts), sx = (b.w - 2 * d) / b.w, sy = (b.h - 2 * d) / b.h; return pts.map(([x, y]) => [b.cx + (x - b.cx) * sx, b.cy + (y - b.cy) * sy]); };
+  // keep the part of a polygon where nx*x + ny*y >= c
+  function clip(pts, nx, ny, c) {
+    const out = [], f = (p) => nx * p[0] + ny * p[1] - c;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], fa = f(a), fb = f(b);
+      if (fa >= 0) out.push(a);
+      if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return out;
+  }
+  const clipAll = (pts, planes) => planes.reduce((p, [nx, ny, c]) => (p.length > 2 ? clip(p, nx, ny, c) : p), pts);
+
+  // ---- outlines ----
+  const O = {
+    heater(w = 0.34, h = 0.46, notch = 0) {
+      const W = w / 2, top = h * 0.42, bot = -h * 0.58, half = [];
+      half.push([0, top - notch]);
+      if (notch) { half.push([W * 0.3, top - notch * 0.2]); half.push([W * 0.62, top]); }
+      half.push([W * 0.92, top]); half.push([W, top - 0.03]);
+      half.push([W, top - h * 0.28]);
+      for (let i = 1; i <= 10; i++) { const t = i / 10; half.push([W * Math.cos(t * Math.PI / 2) ** 0.85, top - h * 0.28 + (bot - top + h * 0.28) * Math.sin(t * Math.PI / 2) ** 1.4]); }
+      return mirror(half.reverse()).reverse();
+    },
+    round(r = 0.2, n = 64) { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return p; },
+    oval(rx = 0.16, ry = 0.26, n = 64) { const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p.push([Math.cos(a) * rx, Math.sin(a) * ry]); } return p; },
+    almond(rx = 0.15, ry = 0.25) { const p = []; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, s = Math.sin(a); p.push([Math.cos(a) * rx * (1 - 0.25 * Math.max(0, -s)) , s * ry * (s < 0 ? 1.12 : 1)]); } return p; },
+    rrect(w, h, r) { const p = [], W = w / 2 - r, H = h / 2 - r; for (const [cx, cy, a0] of [[W, H, 0], [-W, H, 1], [-W, -H, 2], [W, -H, 3]]) for (let i = 0; i <= 6; i++) { const a = (a0 + i / 6) * Math.PI / 2; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; },
+    // flat top with two corner spikes, straight sides, a point at the bottom (the studded shield)
+    pentagon(w = 0.32, h = 0.46) { const W = w / 2; return mirror([[0, h * 0.4], [W * 0.8, h * 0.4], [W, h * 0.47], [W * 0.98, h * 0.36], [W, -h * 0.2], [0, -h * 0.53]].reverse()).reverse(); },
+    // wide at the top with points, narrowing to a point (rainbow and vampire shields)
+    wing(w = 0.42, h = 0.42) { const W = w / 2; return smooth(mirror([[0, h * 0.3], [W * 0.45, h * 0.42], [W, h * 0.5], [W * 0.82, h * 0.15], [W * 0.55, -h * 0.15], [W * 0.18, -h * 0.4], [0, -h * 0.5]].reverse()).reverse(), 80); },
+    heart() { return smooth([[0, 0.1], [0.07, 0.19], [0.17, 0.16], [0.2, 0.05], [0.13, -0.1], [0, -0.24], [-0.13, -0.1], [-0.2, 0.05], [-0.17, 0.16], [-0.07, 0.19]], 80); },
+    star(n, r0, r1, rot = Math.PI / 2) { const p = []; for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? r1 : r0; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return p; },
+  };
+
+  // ---- building blocks ----
+  const FZ = 0.036;   // the front of the field: emblems sit on it
+  // the body: a rim slab and the field slab in front of it, inset
+  function body(g, pts, rim, field, opt = {}) {
+    ext(g, pts, 0.022, 0.012, rim, -0.012);
+    const f = inset(pts, opt.inset ?? 0.022);
+    if (field) ext(g, f, 0.012, 0.006, field, 0.012);
+    return f;
+  }
+  // field cut into parts: list of [planes, mat]
+  function parts(g, f, list, z = 0.012) { for (const [planes, mat] of list) { const p = clipAll(f, planes); if (p.length > 2) ext(g, inset(p, 0.002), 0.012, 0.006, mat, z); } }
+  function flat(g, pts, mat, z = FZ, depth = 0.006, bevel = 0.004, holes) { return ext(g, pts, depth, bevel, mat, z - 0.002, holes); }
+  function bar(g, x1, y1, x2, y2, w, mat, z = FZ, flatten = 0.6) {
+    const L = Math.hypot(x2 - x1, y2 - y1), m = new THREE.Mesh(new THREE.CapsuleGeometry(w / 2, Math.max(0.001, L), 4, 10), mat);
+    m.position.set((x1 + x2) / 2, (y1 + y2) / 2, z); m.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2; m.scale.z = flatten; g.add(m); return m;
+  }
+  function stud(g, x, y, r, mat, z = FZ, sz = 0.7) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat); m.position.set(x, y, z); m.scale.z = sz; g.add(m); return m; }
+  function gem(g, x, y, r, mat, set = P.gold(), z = FZ) { stud(g, x, y, r, mat, z + r * 0.25, 0.75); ring(g, x, y, r * 1.05, r * 0.28, set, z + r * 0.15); }
+  function ring(g, x, y, R, t, mat, z = FZ, sz = 0.8) { const m = new THREE.Mesh(new THREE.TorusGeometry(R, t, 10, 48), mat); m.position.set(x, y, z); m.scale.z = sz; g.add(m); return m; }
+  // a tube along a smooth path (2D points), radius by t (0..1), squashed toward the face
+  function tube(g, pts, rad, mat, z = FZ, flatten = 0.65, closed = false) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2] || 0)), closed, 'centripetal');
+    const N = Math.max(24, pts.length * 12), R = 10, pos = [], idx = [];
+    const fr = curve.computeFrenetFrames(N, closed), up = new THREE.Vector3(0, 0, 1);
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, c = curve.getPointAt(t), T = curve.getTangentAt(t), n1 = new THREE.Vector3().crossVectors(up, T).normalize(), n2 = up.clone();
+      if (n1.lengthSq() < 0.5) n1.copy(fr.normals[i]);
+      const r = typeof rad === 'function' ? rad(t) : rad;
+      for (let j = 0; j <= R; j++) { const a = j / R * Math.PI * 2; pos.push(c.x + n1.x * Math.cos(a) * r, c.y + n1.y * Math.cos(a) * r, (c.z + Math.sin(a) * r) * flatten); }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.position.z = z; g.add(m); return m;
+  }
+  const spiralPts = (cx, cy, r0, r1, turns, a0 = 0, n = 40) => { const p = []; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + t * turns * Math.PI * 2, r = r0 + (r1 - r0) * t; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; };
+  function cone(g, x, y, ang, len, r, mat, z = FZ, tilt = 0) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, len, 10), mat); m.position.set(x + Math.cos(ang) * len / 2, y + Math.sin(ang) * len / 2, z); m.rotation.z = ang - Math.PI / 2; m.rotation.x = tilt; g.add(m); return m; }
+  function blob(g, x, y, rx, ry, rz, mat, z = FZ, rot = 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat); m.scale.set(rx, ry, rz); m.position.set(x, y, z); m.rotation.z = rot; g.add(m); return m; }
+  const rivets = (g, pts, n, r, mat, z = 0.033) => { const L = pts.length; for (let i = 0; i < n; i++) { const p = pts[Math.floor(i / n * L)]; stud(g, p[0], p[1], r, mat, z); } };
+  // emblems
+  function cross(g, x, y, s, mat, z = FZ, pattee = false) {
+    if (!pattee) { bar(g, x, y - s, x, y + s, s * 0.34, mat, z); bar(g, x - s * 0.7, y + s * 0.2, x + s * 0.7, y + s * 0.2, s * 0.34, mat, z); return; }
+    const a = s * 0.16, b = s * 0.5, pts = [];   // a cross pattée (arms widening out)
+    for (let k = 0; k < 4; k++) { const r = k * Math.PI / 2, R = (px, py) => [x + px * Math.cos(r) - py * Math.sin(r), y + px * Math.sin(r) + py * Math.cos(r)]; pts.push(R(a, a), R(s, b), R(s, -b)); }
+    const ordered = []; for (let k = 0; k < 4; k++) ordered.push(pts[k * 3 + 1 + 0], pts[k * 3 + 1 + 1]);
+    // build as four wedges for a clean outline
+    for (let k = 0; k < 4; k++) { const r = k * Math.PI / 2, R = (px, py) => [x + px * Math.cos(r) - py * Math.sin(r), y + px * Math.sin(r) + py * Math.cos(r)]; flat(g, [R(0, a * 0.9), R(0, -a * 0.9), R(s, -b), R(s, b)], mat, z, 0.004, 0.003); }
+  }
+  function hammer(g, x, y, s) {
+    bar(g, x, y - s * 0.95, x, y + s * 0.5, s * 0.16, P.paleGold(), FZ + 0.004);
+    stud(g, x, y - s * 1.0, s * 0.12, P.paleGold(), FZ + 0.004);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(s * 0.95, s * 0.36, s * 0.22), P.darkIron()); hd.position.set(x + s * 0.12, y + s * 0.62, FZ + 0.012); g.add(hd);
+    const fc = new THREE.Mesh(new THREE.BoxGeometry(s * 0.12, s * 0.46, s * 0.24), P.darkIron()); fc.position.set(x + s * 0.6, y + s * 0.62, FZ + 0.012); g.add(fc);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(s * 0.2, s * 0.42, s * 0.25), P.paleGold()); cap.position.set(x, y + s * 0.62, FZ + 0.013); g.add(cap);
+  }
+  function skull(g, x, y, s, mat, horns, hornMat) {
+    blob(g, x, y + s * 0.15, s * 0.62, s * 0.6, s * 0.3, mat);
+    blob(g, x, y - s * 0.35, s * 0.4, s * 0.3, s * 0.22, mat);
+    for (const k of [-1, 1]) { blob(g, x + k * s * 0.24, y + s * 0.02, s * 0.16, s * 0.13, s * 0.1, P.black(), FZ + s * 0.22); }
+    blob(g, x, y - s * 0.17, s * 0.07, s * 0.1, s * 0.08, P.black(), FZ + s * 0.2);
+    for (let i = -2; i <= 2; i++) bar(g, x + i * s * 0.11, y - s * 0.48, x + i * s * 0.11, y - s * 0.38, s * 0.07, P.black(), FZ + s * 0.17);
+    if (horns) for (const k of [-1, 1]) tube(g, [[x + k * s * 0.45, y + s * 0.45], [x + k * s * 0.85, y + s * 0.75], [x + k * s * 0.8, y + s * 1.15]], (t) => s * 0.13 * (1 - t * 0.9), hornMat || P.bone(), FZ + 0.006);
+  }
+  // a rearing beast (lion / griffin) from a hand-drawn outline, width s
+  function beast(g, x, y, s, mat, wings) {
+    const T = (pts) => pts.map(([a, b]) => [x + a * s, y + b * s]);
+    const p = [[-0.4, 0.3], [-0.33, 0.41], [-0.16, 0.5], [0.0, 0.43], [0.07, 0.27], [0.17, 0.08], [0.27, -0.13], [0.25, -0.32], [0.2, -0.47], [0.05, -0.49], [0.09, -0.39], [0.05, -0.25], [-0.06, -0.12], [-0.22, -0.02], [-0.37, 0.02], [-0.35, 0.09], [-0.2, 0.08], [-0.12, 0.15], [-0.3, 0.17], [-0.43, 0.19], [-0.41, 0.25], [-0.3, 0.24]];
+    flat(g, smooth(T(p), 140), mat, FZ, 0.007, 0.004);
+    tube(g, T([[0.25, -0.15], [0.38, -0.08], [0.41, 0.1], [0.46, 0.22]]), s * 0.025, mat, FZ + 0.002);
+    blob(g, x + 0.47 * s, y + 0.25 * s, s * 0.05, s * 0.07, s * 0.025, mat, FZ + 0.004);
+    stud(g, x - 0.27 * s, y + 0.36 * s, s * 0.025, P.black(), FZ + 0.012);
+    if (wings) flat(g, smooth(T([[0.0, 0.3], [0.12, 0.52], [0.32, 0.62], [0.3, 0.5], [0.42, 0.5], [0.34, 0.38], [0.44, 0.34], [0.2, 0.18]]), 80), mat, FZ + 0.004, 0.006, 0.004);
+  }
+  function grip(g) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.08, 4, 8), P.darkWood()); m.position.z = -0.03; g.add(m); }
+
+  // ---- the shields ----
+  const S = {};
+  S['steel shield'] = (g) => {
+    const pts = O.heater(0.34, 0.46, 0.012), f = body(g, pts, P.darkIron(), null);
+    const L = M(0xeef1f4, 0.45, 0.3), D = M(0x464c55, 0.6, 0.38), cy = 0.02;
+    parts(g, f, [[[[-1, 0, 0], [0, 1, cy]], L], [[[1, 0, 0], [0, 1, cy]], D], [[[-1, 0, 0], [0, -1, -cy]], D], [[[1, 0, 0], [0, -1, -cy]], L]]);
+    bar(g, 0, -0.24, 0, 0.18, 0.016, P.darkIron(), FZ); bar(g, -0.15, cy, 0.15, cy, 0.016, P.darkIron(), FZ);
+    cross(g, -0.075, 0.1, 0.05, D, FZ, true); cross(g, 0.075, 0.1, 0.05, L, FZ, true);
+    cross(g, -0.06, -0.08, 0.04, L, FZ, true); cross(g, 0.06, -0.08, 0.04, D, FZ, true);
+    rivets(g, inset(pts, 0.011), 16, 0.007, P.steel());
+    for (const x of [-0.165, 0, 0.165]) stud(g, x, 0.19, 0.012, P.darkIron(), 0.01);
+  };
+  S['plate shield'] = (g) => {
+    const pts = O.rrect(0.28, 0.46, 0.08), f = body(g, pts, M(0xb8862e, 0.6, 0.35), M(0xe0a640, 0.55, 0.35));
+    for (const y of [-0.12, 0, 0.12]) bar(g, -0.12, y, 0.12, y, 0.012, M(0x9a6a20, 0.6, 0.35));
+    bar(g, 0, -0.2, 0, 0.2, 0.012, M(0x9a6a20, 0.6, 0.35));
+    for (const x of [-0.07, 0.07]) for (const y of [-0.17, -0.06, 0.06, 0.17]) stud(g, x, y, 0.011, M(0xfff0b0, 0.5, 0.3));
+  };
+  S['brass shield'] = (g) => { const pts = O.heater(); body(g, pts, P.gold(), P.cream()); beast(g, 0, 0.0, 0.26, P.red()); };
+  S['wooden shield'] = (g) => {
+    const pts = O.round(0.2), f = body(g, pts, P.darkIron(), null, { inset: 0.02 });
+    const xs = [-0.18, -0.105, -0.035, 0.035, 0.105, 0.18], cols = [P.wood(), P.wood2(), P.wood(), P.wood2(), P.wood()];
+    parts(g, f, cols.map((m, i) => [[[1, 0, xs[i]], [-1, 0, -xs[i + 1]]], m]));
+    ring(g, 0, 0, 0.182, 0.01, P.darkIron(), 0.03);
+    stud(g, 0, 0, 0.05, P.darkIron(), FZ, 0.8); ring(g, 0, 0, 0.055, 0.008, P.iron());
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; stud(g, Math.cos(a) * 0.168, Math.sin(a) * 0.168, 0.007, P.iron(), 0.032); }
+  };
+  S['battle shield'] = (g) => {
+    const pts = O.almond(0.14, 0.24); body(g, pts, P.iron(), M(0xb5c0cc, 0.6, 0.3));
+    bar(g, 0, -0.24, 0, 0.21, 0.02, P.steel());
+    for (const k of [-1, 1]) for (let i = 0; i < 5; i++) stud(g, k * 0.06, 0.14 - i * 0.07, 0.012, P.steel());
+  };
+  S['mastermind shield'] = (g) => {
+    // an ornate, layered steel heater with side lugs, a pentagram in a sunken middle and chevron plates below
+    const W = 0.2, half = [[0, 0.22], [0.05, 0.25], [0.12, 0.22], [0.15, 0.24], [0.2, 0.2], [0.17, 0.12], [0.23, 0.06], [0.19, 0.0], [0.2, -0.06], [0.14, -0.1], [0.1, -0.2], [0.0, -0.3]];
+    const pts = mirror(half.reverse()).reverse(), mt = M(0x8f8a7c, 0.65, 0.38), mt2 = M(0x6f6a60, 0.6, 0.42), dark = M(0x343a32, 0.5, 0.5);
+    ext(g, pts, 0.022, 0.012, mt, -0.012);
+    const mid = mirror([[0, 0.17], [0.12, 0.15], [0.12, -0.02], [0.07, -0.08], [0, -0.1]].reverse()).reverse();
+    ext(g, inset(mid, -0.012), 0.006, 0.004, mt2, 0.012);
+    ext(g, mid, 0.004, 0.003, dark, 0.028);
+    // the pentagram: five bars between the star points, and a ring
+    const c = [0, 0.04], R = 0.11, sp = []; for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + i * 2 * Math.PI / 5; sp.push([c[0] + Math.cos(a) * R, c[1] + Math.sin(a) * R]); }
+    for (let i = 0; i < 5; i++) { const a = sp[i], b = sp[(i + 2) % 5]; bar(g, a[0], a[1], b[0], b[1], 0.011, M(0xb8b2a2, 0.7, 0.3), 0.04); }
+    // chevrons below
+    for (const [y, w] of [[-0.13, 0.14], [-0.18, 0.11]]) { bar(g, -w, y + 0.05, 0, y - 0.04, 0.02, mt, 0.038); bar(g, w, y + 0.05, 0, y - 0.04, 0.02, mt, 0.038); }
+    // the top band with a little star, and rivets on the lugs
+    bar(g, -0.13, 0.2, 0.13, 0.2, 0.018, mt, 0.03);
+    flat(g, O.star(4, 0.02, 0.007).map(([x, y]) => [x, y + 0.2]), M(0xd8d2c0, 0.7, 0.3), 0.04, 0.003, 0.002);
+    for (const k of [-1, 1]) { stud(g, k * 0.19, 0.06, 0.01, M(0xd8d2c0, 0.7, 0.3), 0.03); stud(g, k * 0.17, 0.19, 0.01, M(0xd8d2c0, 0.7, 0.3), 0.03); stud(g, k * 0.15, -0.07, 0.01, M(0xd8d2c0, 0.7, 0.3), 0.03); }
+  };
+  S['guardian shield'] = (g) => {
+    const pts = O.heater(), f = body(g, pts, P.gold(), null);
+    parts(g, f, [[[[-1, 0, 0]], P.blue()], [[[1, 0, 0]], M(0xe9e2b0, 0.2, 0.45)]]);
+    tube(g, spiralPts(0.005, 0.03, 0.01, 0.08, 1.2, Math.PI), (t) => 0.012 + 0.006 * t, P.gold());
+    bar(g, 0.06, -0.02, 0.06, -0.14, 0.022, P.gold());
+  };
+  S['dragon shield'] = (g) => {
+    // a tall oval: wooden rim, dark field, a red dragon in an S curve (head top left, tail curling bottom right)
+    const pts = O.oval(0.16, 0.26); body(g, pts, M(0xa85a24, 0.1, 0.55), M(0x3d2c22, 0.15, 0.85), { inset: 0.018 });
+    ring(g, 0, 0, 1, 0.006, M(0xc77a34, 0.15, 0.5), 0.032).scale.set(0.142, 0.242, 0.8);
+    const red = M(0xd8341e, 0.1, 0.45), path = [[0.0, 0.13], [0.06, 0.1], [0.065, 0.03], [0.0, -0.03], [-0.06, -0.08], [-0.05, -0.15], [0.01, -0.19], [0.07, -0.17], [0.095, -0.115]];
+    tube(g, path, (t) => 0.026 + 0.024 * Math.sin(Math.min(1, t * 1.6) * Math.PI) * (t < 0.6 ? 1 : 0) - (t > 0.55 ? (t - 0.55) * 0.045 : 0), red, FZ + 0.004, 0.55);
+    blob(g, -0.025, 0.14, 0.052, 0.036, 0.024, red, FZ + 0.008, 0.2);       // head
+    blob(g, -0.085, 0.118, 0.042, 0.02, 0.018, red, FZ + 0.007, 0.32);     // snout
+    blob(g, -0.075, 0.1, 0.03, 0.01, 0.012, M(0xa8200f, 0.1, 0.5), FZ + 0.006, 0.4);   // jaw
+    stud(g, -0.04, 0.152, 0.009, M(0xffc030, 0.2, 0.3, 0.5), FZ + 0.028);   // eye
+    for (const [x, y, a, l] of [[0.0, 0.165, 1.0, 0.09], [0.015, 0.158, 0.6, 0.075], [0.03, 0.14, 0.2, 0.06]]) cone(g, x, y, a, l, 0.012, red, FZ + 0.012);   // horns and frills
+    for (let i = 0; i < 5; i++) { const t = 0.12 + i * 0.07, a = [0.06 + i * 0.006, 0.1 - i * 0.03]; cone(g, a[0] + 0.012, a[1], -0.2 - i * 0.25, 0.03, 0.007, red, FZ + 0.006); }
+  };
+  S['shield of honour'] = (g) => {
+    const pts = O.heater(); body(g, pts, P.red(), P.cream(), { inset: 0.016 });
+    ring(g, 0, 0.11, 0.035, 0.01, P.red()); bar(g, 0, 0.075, 0, -0.17, 0.02, P.red()); bar(g, -0.05, 0.03, 0.05, 0.03, 0.018, P.red());
+    for (const k of [-1, 1]) bar(g, 0, -0.17, k * 0.035, -0.2, 0.014, P.red());
+  };
+  S['bonelord shield'] = (g) => {
+    const pts = O.round(0.2); body(g, pts, P.gold(), M(0x3f8a2e, 0.1, 0.55));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 12 + r * 4; i++) { const a = (i + r * 0.5) / (12 + r * 4) * Math.PI * 2, R = 0.1 + r * 0.028; stud(g, Math.cos(a) * R, Math.sin(a) * R, 0.012, M(0x2a6a20, 0.1, 0.55), FZ - 0.002); }
+    blob(g, 0, 0, 0.09, 0.06, 0.03, P.white(), FZ + 0.004);
+    blob(g, 0, 0, 0.04, 0.04, 0.02, M(0x3fbf3a, 0.2, 0.3), FZ + 0.02); blob(g, 0, 0, 0.017, 0.022, 0.01, P.black(), FZ + 0.034);
+    for (const k of [-1, 1]) tube(g, [[-0.1, 0], [0, k * 0.075], [0.1, 0]], 0.009, M(0x2a6a20, 0.1, 0.5), FZ + 0.012);
+  };
+  S['crown shield'] = (g) => {
+    const pts = O.heater(); body(g, pts, P.gold(), P.red());
+    flat(g, [[-0.09, -0.02], [-0.1, 0.1], [-0.05, 0.04], [0, 0.13], [0.05, 0.04], [0.1, 0.1], [0.09, -0.02]], P.gold(), FZ, 0.008, 0.004);
+    for (const x of [-0.1, 0, 0.1]) stud(g, x, x ? 0.105 : 0.135, 0.012, P.ruby());
+    bar(g, 0, -0.05, 0, -0.18, 0.02, P.gold()); bar(g, -0.06, -0.09, 0.06, -0.09, 0.018, P.gold());
+  };
+  S['dark shield'] = (g) => { const pts = O.heater(0.34, 0.46, 0.015); body(g, pts, M(0x8a8f96, 0.6, 0.35), M(0x33363c, 0.4, 0.5)); skull(g, 0, 0.0, 0.12, M(0xc8ccd2, 0.5, 0.35), true, M(0xc8ccd2, 0.5, 0.35)); };
+  S['great shield'] = (g) => {
+    const pts = smooth(mirror([[0, 0.24], [0.06, 0.2], [0.11, 0.26], [0.14, 0.17], [0.21, 0.2], [0.17, 0.08], [0.22, 0.02], [0.15, -0.06], [0.18, -0.14], [0.08, -0.16], [0.05, -0.27], [0, -0.22]].reverse()).reverse(), 120);
+    body(g, pts, M(0x1e6a26, 0.2, 0.45), M(0x34a03c, 0.15, 0.45), { inset: 0.02 });
+    const gems = [[0, 0.1], [-0.08, 0.05], [0.08, 0.05], [0, -0.02], [-0.06, -0.09], [0.06, -0.09], [0, -0.16], [-0.12, 0.14], [0.12, 0.14]];
+    gems.forEach(([x, y], i) => gem(g, x, y, i === 3 ? 0.022 : 0.014, i % 2 ? P.ruby() : P.topaz(), P.gold()));
+  };
+  S['blessed shield'] = (g) => {
+    const pts = mirror([[0, 0.23], [0.06, 0.25], [0.15, 0.22], [0.15, -0.18], [0.0, -0.25]].reverse()).reverse();
+    const f = body(g, pts, M(0x2440a8, 0.3, 0.4), P.gold());
+    for (let i = 0; i < 5; i++) { const y = 0.16 - i * 0.085; bar(g, -0.12, y, 0, y - 0.05, 0.02, M(0xb0b6bf, 0.6, 0.3)); bar(g, 0.12, y, 0, y - 0.05, 0.02, M(0xb0b6bf, 0.6, 0.3)); }
+  };
+  S['ornamented shield'] = (g) => {
+    const pts = O.round(0.2, 16).map(([x, y]) => [x * 1.0, y * 1.0]), sm = smooth(pts, 96);
+    body(g, sm, P.bronze(), M(0xcaa02c, 0.65, 0.32));
+    bar(g, 0, -0.14, 0, 0.14, 0.05, M(0x8e6a1c, 0.6, 0.4), FZ - 0.004); bar(g, -0.14, 0, 0.14, 0, 0.05, M(0x8e6a1c, 0.6, 0.4), FZ - 0.004);
+    gem(g, 0, 0, 0.026, P.ruby());
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; gem(g, Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.017, P.ruby()); }
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; gem(g, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.013, P.pearl(), P.bronze()); }
+  };
+  S['dwarven shield'] = (g) => {
+    // a steel-rimmed heater of slanted wooden planks with a golden smith's hammer on it
+    const pts = O.heater(0.34, 0.46), f = body(g, pts, P.iron(), null, { inset: 0.024 });
+    const list = [], d = 0.055;
+    for (let i = -6; i <= 6; i++) list.push([[[0.42, 0.9, i * d * 0.99], [-0.42, -0.9, -(i + 1) * d * 0.99]], i % 2 ? P.wood() : P.wood2()]);
+    parts(g, f, list);
+    rivets(g, inset(pts, 0.012), 14, 0.008, P.steel());
+    hammer(g, -0.015, -0.02, 0.165);
+  };
+  S['studded shield'] = (g) => {
+    // a pentagon of wood with an iron frame: centre bar, three cross bands, rivets at every joint and a ring at the top
+    const pts = O.pentagon(0.32, 0.46), f = body(g, pts, P.darkIron(), null, { inset: 0.02 });
+    parts(g, f, [-0.2, -0.07, 0, 0.07, 0.2].slice(0, 4).map((x, i, a) => [[[1, 0, x], [-1, 0, -[-0.07, 0, 0.07, 0.2][i]]], i % 2 ? P.wood() : M(0xb86e32, 0.02, 0.75)]));
+    const ir = M(0x7a8088, 0.6, 0.35), rv = M(0xe8ecf0, 0.5, 0.3);
+    bar(g, 0, -0.22, 0, 0.17, 0.02, ir);
+    for (const y of [0.1, 0.0, -0.1]) { bar(g, -0.135, y, 0.135, y, 0.016, ir); for (const x of [-0.135, 0, 0.135]) stud(g, x, y, 0.011, rv, FZ + 0.004); }
+    stud(g, 0, -0.2, 0.011, rv, FZ + 0.004); ring(g, 0, 0.165, 0.016, 0.005, rv, FZ + 0.004);
+    for (const k of [-1, 1]) cone(g, k * 0.155, 0.19, Math.PI / 2 + k * -0.3, 0.035, 0.012, ir, 0.0);
+  };
+  S['rose shield'] = (g) => {
+    const pts = smooth(mirror([[0, 0.2], [0.17, 0.2], [0.17, -0.05], [0.1, -0.2], [0, -0.24]].reverse()).reverse(), 80);
+    body(g, pts, P.iron(), M(0xb02028, 0.1, 0.45));
+    tube(g, [[-0.02, -0.17], [0.0, -0.06], [0.02, 0.04]], 0.008, P.green());
+    for (const [x, y, a] of [[-0.04, -0.09, 0.6], [0.035, -0.04, -0.5]]) blob(g, x, y, 0.035, 0.014, 0.008, P.green(), FZ + 0.004, a);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; blob(g, 0.03 + Math.cos(a) * 0.025, 0.08 + Math.sin(a) * 0.025, 0.028, 0.02, 0.012, M(0xff4a4a, 0.1, 0.4), FZ + 0.006, a); }
+    blob(g, 0.03, 0.08, 0.022, 0.022, 0.016, M(0xd8202a, 0.1, 0.4), FZ + 0.016);
+  };
+  S['tower shield'] = (g) => {
+    const pts = O.rrect(0.34, 0.6, 0.04); body(g, pts, M(0xc0782e, 0.55, 0.35), M(0x4a4f58, 0.5, 0.45));
+    bar(g, 0, -0.26, 0, 0.26, 0.02, M(0xc0782e, 0.55, 0.35));
+    for (const x of [-0.09, 0.09]) for (let i = 0; i < 6; i++) stud(g, x, 0.22 - i * 0.088, 0.011, M(0xe0a050, 0.55, 0.35));
+    bar(g, -0.14, 0.1, 0.14, 0.1, 0.014, M(0xc0782e, 0.55, 0.35)); bar(g, -0.14, -0.1, 0.14, -0.1, 0.014, M(0xc0782e, 0.55, 0.35));
+  };
+  S['black shield'] = (g) => {
+    const pts = O.heater(0.32, 0.46, 0.01); body(g, pts, M(0x777d86, 0.6, 0.35), M(0x26282d, 0.3, 0.5));
+    const r = P.red(); bar(g, 0, -0.18, 0, 0.12, 0.016, r);
+    for (const k of [-1, 1]) { tube(g, [[0, 0.0], [k * 0.05, 0.03], [k * 0.06, 0.13]], 0.008, r); cone(g, k * 0.06, 0.13, Math.PI / 2, 0.03, 0.01, r); }
+    cone(g, 0, 0.12, Math.PI / 2, 0.035, 0.012, r);
+  };
+  const domed = (g, R, rimMat, faceMat, rings = []) => {
+    ext(g, O.round(R), 0.02, 0.01, rimMat, -0.012);
+    const geo = new THREE.SphereGeometry(R * 0.93, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2); geo.rotateX(Math.PI / 2); geo.scale(1, 1, 0.045 / (R * 0.93));
+    const d = new THREE.Mesh(geo, faceMat); d.position.z = 0.012; g.add(d);
+    ring(g, 0, 0, R * 0.95, 0.014, rimMat, 0.014, 1.3);
+    for (const r of rings) ring(g, 0, 0, r, 0.008, rimMat, 0.012 + 0.045 * Math.sqrt(Math.max(0, 1 - (r / (R * 0.93)) ** 2)));
+    return (x, y) => 0.012 + 0.045 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / (R * 0.93) ** 2));
+  };
+  S['copper shield'] = (g) => { const z = domed(g, 0.2, P.copper(), M(0xd8b088, 0.4, 0.4), [0.13, 0.08]); stud(g, 0, 0, 0.035, P.copper(), z(0, 0) - 0.006); };
+  S['viking shield'] = (g) => {
+    const face = M(0xd6c4a2, 0.3, 0.45), z = domed(g, 0.2, M(0x9a8a70, 0.5, 0.4), face, [0.06]);
+    for (const [a, b] of [[0, 1], [1, 0]]) bar(g, -0.15 * a, -0.15 * b, 0.15 * a, 0.15 * b, 0.022, M(0x9a8a70, 0.5, 0.4), z(0, 0) - 0.006);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; stud(g, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.014, M(0x9a8a70, 0.5, 0.4), z(Math.cos(a) * 0.12, 0)); }
+    stud(g, 0, 0, 0.03, M(0x9a8a70, 0.5, 0.4), z(0, 0));
+  };
+  S['ancient shield'] = (g) => {
+    const z = domed(g, 0.2, M(0x9a8f80, 0.5, 0.4), M(0xcfc6b6, 0.3, 0.45));
+    for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 + Math.PI / 2, cx = Math.cos(a) * 0.065, cy = Math.sin(a) * 0.065; tube(g, spiralPts(cx, cy, 0.005, 0.06, 1.5, a + Math.PI), 0.011, M(0x6f6558, 0.5, 0.45), z(cx, cy) - 0.003, 0.7); }
+  };
+  S['griffin shield'] = (g) => { const pts = O.heater(); body(g, pts, P.iron(), M(0xb0262e, 0.1, 0.45)); beast(g, 0.01, 0.0, 0.26, M(0xd6dbe2, 0.5, 0.35), true); };
+  S['vampire shield'] = (g) => {
+    const pts = O.wing(0.42, 0.42); body(g, pts, P.navy(), P.blue());
+    flat(g, smooth([[0, 0.05], [0.04, 0.03], [0.12, 0.06], [0.09, -0.01], [0.04, -0.02], [0, -0.06], [-0.04, -0.02], [-0.09, -0.01], [-0.12, 0.06], [-0.04, 0.03]], 60), P.red(), FZ);
+  };
+  S['castle shield'] = (g) => {
+    const pts = O.heater(), f = body(g, pts, P.iron(), null);
+    parts(g, f, [[[[-1, 0, 0]], P.red()], [[[1, 0, 0]], M(0x7cc838, 0.1, 0.5)]]);
+    const y = M(0xf0d030, 0.3, 0.4); flat(g, [[0.02, 0.02], [0.12, 0.02], [0.12, 0.14], [0.1, 0.14], [0.1, 0.12], [0.08, 0.12], [0.08, 0.14], [0.06, 0.14], [0.06, 0.12], [0.04, 0.12], [0.04, 0.14], [0.02, 0.14]], y, FZ, 0.006, 0.003);
+  };
+  S['medusa shield'] = (g) => {
+    const z = domed(g, 0.2, M(0x8a8a86, 0.5, 0.4), M(0xa8a8a0, 0.3, 0.5)), st = M(0x6e6e66, 0.4, 0.45);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; tube(g, [[Math.cos(a) * 0.06, Math.sin(a) * 0.06], [Math.cos(a + 0.25) * 0.11, Math.sin(a + 0.25) * 0.11], [Math.cos(a - 0.1) * 0.16, Math.sin(a - 0.1) * 0.16]], (t) => 0.012 * (1 - 0.6 * t), st, z(0.1, 0) - 0.006); }
+    blob(g, 0, 0, 0.06, 0.07, 0.035, M(0xd0d0c6, 0.3, 0.45), z(0, 0) - 0.01); for (const k of [-1, 1]) stud(g, k * 0.02, 0.012, 0.008, P.black(), z(0, 0) + 0.012);
+  };
+  S['amazon shield'] = (g) => {
+    const pts = smooth(O.star(4, 0.2, 0.09, Math.PI / 2), 64); body(g, pts, P.gold(), P.purple(), { inset: 0.018 });
+    gem(g, 0, 0, 0.03, P.ruby()); for (let i = 0; i < 4; i++) { const a = Math.PI / 2 + i * Math.PI / 2; gem(g, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.014, P.topaz()); }
+  };
+  S['eagle shield'] = (g) => {
+    const pts = O.heater(), f = body(g, pts, P.gold(), null);
+    parts(g, f, [[[[1, -1, 0]], P.navy()], [[[-1, 1, 0]], M(0xe8c040, 0.4, 0.4)]]);
+    flat(g, smooth([[-0.1, -0.12], [-0.04, 0.0], [-0.02, 0.1], [0.04, 0.13], [0.09, 0.1], [0.06, 0.07], [0.04, 0.02], [0.06, -0.05], [0.0, -0.14]], 60), P.white(), FZ);
+    cone(g, 0.09, 0.11, -0.4, 0.05, 0.016, M(0xf0b020, 0.3, 0.4), FZ + 0.006); stud(g, 0.035, 0.105, 0.007, P.black(), FZ + 0.008);
+  };
+  S['phoenix shield'] = (g) => {
+    const z = domed(g, 0.2, P.gold(), M(0xf08a20, 0.2, 0.45));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; cone(g, Math.cos(a) * 0.04, Math.sin(a) * 0.04, a, 0.07, 0.022, i % 2 ? P.ruby() : M(0xffd040, 0.2, 0.3, 0.3), z(0.06, 0) - 0.004); }
+    stud(g, 0, 0, 0.045, M(0xff6020, 0.2, 0.3, 0.4), z(0, 0) - 0.006);
+  };
+  S['scarab shield'] = (g) => {
+    const pts = O.rrect(0.26, 0.36, 0.06); body(g, pts, M(0x8a8f96, 0.6, 0.35), M(0x5a5e66, 0.5, 0.4));
+    const gd = P.gold(); blob(g, 0, -0.02, 0.06, 0.08, 0.03, gd); blob(g, 0, 0.08, 0.035, 0.03, 0.022, gd); bar(g, 0, -0.1, 0, 0.06, 0.006, M(0x9a6a10, 0.6, 0.4), FZ + 0.03);
+    for (const k of [-1, 1]) for (const y of [0.03, -0.02, -0.07]) bar(g, k * 0.05, y, k * 0.1, y - 0.03, 0.01, gd);
+  };
+  const boneM = () => P.bone();
+  const boneBar = (g, x1, y1, x2, y2, r, z = FZ) => { bar(g, x1, y1, x2, y2, r, boneM(), z, 0.8); for (const [x, y] of [[x1, y1], [x2, y2]]) { const d = [x2 - x1, y2 - y1], L = Math.hypot(...d), n = [-d[1] / L, d[0] / L]; for (const k of [-1, 1]) stud(g, x + n[0] * r * 0.55 * k, y + n[1] * r * 0.55 * k, r * 0.62, boneM(), z, 0.8); } };
+  S['bone shield'] = (g) => {
+    ext(g, O.rrect(0.24, 0.36, 0.06), 0.01, 0.005, P.leather(), -0.01);
+    for (const x of [-0.08, 0, 0.08]) boneBar(g, x, -0.17, x, 0.17, 0.03, 0.01);
+    for (const y of [0.1, -0.1]) boneBar(g, -0.15, y, 0.15, y, 0.026, 0.03);
+  };
+  S['tempest shield'] = (g) => {
+    const z = domed(g, 0.2, M(0xb8c0c8, 0.65, 0.3), M(0x2a3aa0, 0.3, 0.4));
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = i * 0.036 + (j % 2) * 0.018, y = j * 0.032; if (x * x + y * y < 0.15 ** 2) stud(g, x, y, 0.013, M(0x5a7ae0, 0.35, 0.35), z(x, y) - 0.004); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; gem(g, Math.cos(a) * 0.175, Math.sin(a) * 0.175, 0.012, P.ruby(), M(0xb8c0c8, 0.65, 0.3), 0.022); }
+  };
+  S['tusk shield'] = (g) => {
+    ext(g, O.round(0.15), 0.01, 0.005, P.leather(), -0.01);
+    boneBar(g, -0.16, 0.16, 0.16, -0.16, 0.028, 0.0); boneBar(g, 0.16, 0.16, -0.16, -0.16, 0.028, 0.0);
+    for (const k of [-1, 1]) tube(g, [[k * 0.04, -0.06], [k * 0.12, -0.12], [k * 0.2, -0.02]], (t) => 0.022 * (1 - 0.85 * t), P.bone(), 0.03);
+    blob(g, 0, 0.0, 0.07, 0.08, 0.03, M(0x7a4a2a, 0.1, 0.6), 0.03); for (const k of [-1, 1]) stud(g, k * 0.028, 0.02, 0.012, P.ruby(), 0.05);
+  };
+  S['sentinel shield'] = (g) => {
+    const pts = O.rrect(0.28, 0.46, 0.05).map(([x, y]) => [x * (1 - 0.08 * (y < 0 ? -y / 0.23 : 0)), y]); body(g, pts, M(0x4a2c16, 0.05, 0.7), M(0x7a4a26, 0.02, 0.75));
+    tube(g, [[-0.03, 0.12], [0.03, 0.04], [0.02, -0.05], [-0.04, -0.12]], (t) => 0.02 * (1 - 0.8 * t), P.bone());
+  };
+  S['salamander shield'] = (g) => {
+    const z = domed(g, 0.18, M(0x6a3a1a, 0.1, 0.6), M(0x8a4e22, 0.1, 0.6)), o = M(0xf07a20, 0.2, 0.4);
+    tube(g, [[0.0, 0.12], [0.02, 0.05], [-0.02, -0.02], [0.02, -0.08], [0.06, -0.06]], (t) => 0.018 * (1 - 0.8 * t), o, z(0, 0) - 0.006);
+    blob(g, 0.0, 0.12, 0.024, 0.02, 0.012, o, z(0, 0.1));
+    for (const [x, y, a] of [[0.02, 0.06, 0.3], [0.02, 0.06, 2.8], [0.0, -0.03, -0.3], [0.0, -0.03, 3.4]]) bar(g, x, y, x + Math.cos(a) * 0.04, y + Math.sin(a) * 0.04, 0.009, o, z(0, 0) - 0.004);
+  };
+  S['tortoise shield'] = (g) => {
+    const pts = O.oval(0.19, 0.22); ext(g, pts, 0.02, 0.01, M(0xc8b48a, 0.1, 0.6), -0.012);
+    const geo = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2); geo.rotateX(Math.PI / 2); geo.scale(0.175, 0.205, 0.07);
+    const d = new THREE.Mesh(geo, M(0x2f6a2a, 0.1, 0.5)); d.position.z = 0.012; g.add(d);
+    const sc = M(0x3f8a36, 0.1, 0.45), zz = (x, y) => 0.012 + 0.07 * Math.sqrt(Math.max(0, 1 - (x / 0.175) ** 2 - (y / 0.205) ** 2));
+    for (const [x, y, r] of [[0, 0, 0.045], [0, 0.11, 0.035], [0, -0.11, 0.035], [-0.09, 0.055, 0.035], [0.09, 0.055, 0.035], [-0.09, -0.055, 0.035], [0.09, -0.055, 0.035]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.01, 6), sc); h.rotation.x = Math.PI / 2; h.position.set(x, y, zz(x, y) - 0.002); g.add(h); }
+  };
+  S['nightmare shield'] = (g) => {
+    const pts = O.heater(0.36, 0.46, 0.02); body(g, pts, M(0x8a1a14, 0.3, 0.45), M(0x1e1a1c, 0.3, 0.5));
+    blob(g, 0, 0.0, 0.1, 0.05, 0.02, M(0xd02018, 0.2, 0.35, 0.3)); blob(g, 0, 0, 0.022, 0.04, 0.012, P.black(), FZ + 0.014);
+    for (const [x, y] of [[0.1, 0.13], [-0.1, 0.13], [0.0, -0.14]]) flat(g, O.star(3, 0.025, 0.008).map(([a, b]) => [a + x, b + y]), M(0xd02018, 0.2, 0.35, 0.3), FZ, 0.003, 0.002);
+  };
+  S['necromancer shield'] = (g) => {
+    const pts = smooth(mirror([[0, 0.2], [0.16, 0.18], [0.2, 0.06], [0.14, -0.1], [0, -0.2]].reverse()).reverse(), 64);
+    body(g, pts, M(0x9aa0a8, 0.6, 0.35), M(0x2a2c30, 0.3, 0.5)); skull(g, 0, 0.0, 0.12, P.bone(), true, M(0x9aa0a8, 0.6, 0.35));
+  };
+  S['norse shield'] = (g) => {
+    const pts = smooth(mirror([[0, 0.2], [0.2, 0.22], [0.16, 0.1], [0.14, -0.08], [0.06, -0.2], [0, -0.23]].reverse()).reverse(), 80);
+    body(g, pts, M(0x5a2e18, 0.05, 0.7), M(0x7a3c1e, 0.05, 0.7));
+    tube(g, [[0.04, 0.13], [-0.03, 0.08], [0.0, 0.0], [0.04, -0.06], [-0.02, -0.14]], (t) => 0.014 * (1 - 0.6 * t), M(0xd8742a, 0.2, 0.45));
+  };
+  const rainbow = (cols, emb) => (g) => {
+    const pts = O.wing(0.42, 0.44); ext(g, pts, 0.022, 0.012, M(0x30343a, 0.5, 0.4), -0.012);
+    const f = inset(pts, 0.018), n = cols.length;
+    const ca = Math.cos(0.5), sa = Math.sin(0.5), pr = f.map(([x, y]) => ca * x + sa * y), lo = Math.min(...pr), w = (Math.max(...pr) - lo) / n; for (let i = 0; i < n; i++) { const a = lo + i * w, b = a + w; parts(g, f, [[[[ca, sa, i ? a : -9], [-ca, -sa, -(i < n - 1 ? b : 9)]], M(cols[i], 0.3, 0.35, 0.08)]]); }
+    if (emb) emb(g);
+  };
+  S['rainbow shield'] = rainbow([0x3a6cff, 0x2fbf4a, 0xf0e040, 0xf08a20, 0xe02a2a]);
+  S['fiery rainbow shield'] = rainbow([0xff5a10, 0xffa020, 0xff7018, 0xe03010], (g) => cone(g, 0, -0.12, Math.PI / 2, 0.14, 0.04, M(0xffd040, 0.2, 0.3, 0.5), FZ + 0.006));
+  S['icy rainbow shield'] = rainbow([0xbfe8ff, 0x7cc8f0, 0xe8f8ff, 0x5aa8e0], (g) => { for (const x of [-0.05, 0, 0.05]) cone(g, x, 0.05, -Math.PI / 2, 0.12, 0.016, M(0xffffff, 0.3, 0.2, 0.2), FZ + 0.006); });
+  S['sparking rainbow shield'] = rainbow([0xf0a0d0, 0xe070b0, 0xf8d0e8, 0xd060a0], (g) => flat(g, [[-0.02, 0.1], [0.04, 0.02], [0.0, 0.02], [0.03, -0.1], [-0.04, -0.0], [0.0, 0.0]], M(0xffffff, 0.3, 0.2, 0.5), FZ, 0.005, 0.003));
+  S['terran rainbow shield'] = rainbow([0x2a9a8a, 0x3fb05a, 0x7a5a2a, 0x2f8a3a], (g) => { for (const x of [-0.06, 0, 0.06]) blob(g, x, -0.05, 0.03, 0.05, 0.015, M(0x5a3a1a, 0.05, 0.8), FZ + 0.004); });
+  S['rusty shield'] = (g) => {
+    const pts = O.rrect(0.26, 0.44, 0.03), f = body(g, pts, M(0x6a3a22, 0.5, 0.6), null);
+    parts(g, f, [-0.13, -0.045, 0.045, 0.13].slice(0, 3).map((x, i, a) => [[[1, 0, x], [-1, 0, -(i < 2 ? a[i + 1] : 0.13)]], i % 2 ? M(0x7a4026, 0.3, 0.7) : M(0x8a4a2a, 0.3, 0.7)]));
+  };
+  S['meat shield'] = (g) => {
+    blob(g, 0, 0, 0.16, 0.13, 0.05, M(0xc0504a, 0.05, 0.6), 0.0); blob(g, 0.02, 0.01, 0.11, 0.08, 0.04, M(0xe08a80, 0.05, 0.55), 0.016);
+    for (let i = 0; i < 5; i++) tube(g, [[-0.1 + i * 0.05, -0.08], [-0.08 + i * 0.05, 0.0], [-0.1 + i * 0.05, 0.08]], 0.006, M(0xf6e0d0, 0.05, 0.5), 0.045, 0.5);
+  };
+  S['shield of the white knight'] = (g) => {
+    const z = domed(g, 0.2, M(0xd8dce2, 0.5, 0.35), M(0xf2f2ee, 0.2, 0.4));
+    flat(g, smooth([[-0.11, -0.14], [0.11, -0.14], [0.1, -0.1], [0.06, -0.08], [0.08, 0.02], [0.09, 0.1], [0.05, 0.14], [0.01, 0.15], [-0.01, 0.19], [-0.03, 0.14], [-0.08, 0.1], [-0.12, 0.04], [-0.12, -0.0], [-0.08, -0.01], [-0.04, 0.02], [-0.06, -0.08], [-0.1, -0.1]], 140), P.black(), z(0, 0) - 0.004, 0.006, 0.004);
+  };
+  S['shield of care'] = (g) => { body(g, O.heart(), M(0x9a1818, 0.2, 0.45), M(0xe02a30, 0.15, 0.35)); };
+  S['the shield nevermourn'] = S['dark shield'];
+  S['shield of corruption'] = (g) => {
+    const pts = O.heater(0.34, 0.46, 0.02); body(g, pts, P.gold(), M(0x2a2034, 0.3, 0.5));
+    tube(g, [[0.0, 0.14], [0.07, 0.06], [-0.05, -0.02], [0.05, -0.1], [0.0, -0.18]], (t) => 0.012 * (1 - 0.6 * t), M(0xa060d0, 0.2, 0.4, 0.15));
+    for (const k of [-1, 0, 1]) cone(g, k * 0.1, 0.19, Math.PI / 2, 0.05, 0.014, P.gold(), 0.0);
+  };
+  S["snake god's wristguard"] = (g) => {
+    tube(g, spiralPts(0, 0, 0.16, 0.05, 1.6, 0, 60), (t) => 0.035 - 0.01 * t, P.gold(), 0.0, 0.8);
+    blob(g, 0.03, 0.04, 0.05, 0.035, 0.03, P.gold(), 0.02); for (const k of [-1, 1]) stud(g, 0.04 + k * 0.02, 0.055, 0.008, P.emerald(), 0.045);
+  };
+  S['depth scutum'] = (g) => { const pts = O.rrect(0.36, 0.38, 0.09); body(g, pts, M(0xb08020, 0.65, 0.35), M(0xd8aa3a, 0.65, 0.32)); tube(g, spiralPts(0, 0, 0.012, 0.13, 2.4, 0, 60), 0.011, M(0xf0cc60, 0.7, 0.3)); };
+  S['ornate shield'] = (g) => {
+    const pts = O.heater(0.36, 0.48, 0.03); body(g, pts, P.gold(), M(0x2a7a8a, 0.45, 0.35));
+    for (const k of [-1, 1]) { tube(g, [[0, -0.18], [k * 0.08, -0.05], [k * 0.05, 0.08], [k * 0.12, 0.15]], 0.01, P.gold()); cone(g, k * 0.17, 0.17, Math.PI / 2 + k * -0.5, 0.06, 0.015, P.gold(), 0.0); }
+    gem(g, 0, 0.04, 0.022, M(0x40d0e0, 0.3, 0.2, 0.25));
+  };
+  S["warrior's shield"] = (g) => { const z = domed(g, 0.2, M(0xb08020, 0.65, 0.35), M(0xd8aa3a, 0.65, 0.32)); tube(g, spiralPts(0, 0, 0.012, 0.15, 2.6, 0, 70), 0.012, M(0xf0cc60, 0.7, 0.3), z(0.08, 0) - 0.004); };
+  S['carapace shield'] = (g) => {
+    const pts = O.oval(0.15, 0.22); body(g, pts, M(0x5a5a58, 0.3, 0.5), M(0x8a8a84, 0.3, 0.45));
+    for (let i = 0; i < 6; i++) { const y = 0.17 - i * 0.065, w = 0.14 * Math.sqrt(Math.max(0.05, 1 - (y / 0.22) ** 2)); bar(g, -w, y, w, y, 0.016, M(0x6a6a64, 0.3, 0.45)); }
+    for (const k of [-1, 1]) for (const y of [0.1, 0, -0.1]) cone(g, k * 0.14, y, k < 0 ? Math.PI : 0, 0.07, 0.012, M(0xdedad0, 0.2, 0.5), 0.005);
+  };
+  S['mathmaster shield'] = (g) => {
+    const pts = O.heater(); body(g, pts, P.gold(), P.blue()); const gd = P.gold();
+    bar(g, -0.08, 0.08, 0.08, 0.08, 0.024, gd); bar(g, -0.04, 0.08, -0.045, -0.1, 0.022, gd);
+    tube(g, [[0.04, 0.08], [0.04, -0.06], [0.07, -0.1]], 0.011, gd);
+  };
+  S['prismatic shield'] = (g) => {
+    const pts = smooth(mirror([[0, 0.25], [0.08, 0.22], [0.17, 0.12], [0.12, 0.0], [0.15, -0.12], [0.06, -0.2], [0, -0.27]].reverse()).reverse(), 80);
+    body(g, pts, P.gold(), M(0x2a4ab8, 0.35, 0.35));
+    gem(g, 0, 0.02, 0.04, P.ruby()); for (const k of [-1, 1]) gem(g, k * 0.1, 0.1, 0.022, P.sapphire()); gem(g, 0, -0.14, 0.02, P.sapphire());
+  };
+  S['spike shield'] = (g) => {
+    const pts = O.round(0.17); body(g, pts, M(0x3a2a20, 0.2, 0.6), M(0x5a3a26, 0.1, 0.7));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; cone(g, Math.cos(a) * 0.12, Math.sin(a) * 0.12, a, 0.1, 0.022, P.iron(), FZ - 0.004); stud(g, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.022, P.darkIron(), FZ - 0.004); } const c = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 14), P.iron()); c.rotation.x = Math.PI / 2; c.position.z = FZ + 0.03; g.add(c);
+  };
+
+  // anything else falls back to a plain heater in the item's colour
+  function generic(g, hex) { const pts = O.heater(); body(g, pts, P.iron(), M(hex, 0.3, 0.45)); cross(g, 0, 0.0, 0.08, P.steel()); }
+
+  function model(name, hex = 0x8a929c) {
+    const g = new THREE.Group(), f = S[String(name).toLowerCase()];
+    if (f) f(g); else generic(g, hex);
+    grip(g);
+    g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    return g;
+  }
+  return { model, has: (name) => !!S[String(name).toLowerCase()], names: Object.keys(S) };
+}
+let SHIELD_LIB = null;
+const shieldLib = () => SHIELD_LIB || (SHIELD_LIB = makeShieldLib(THREE));
+function cleanShieldShape(it) {
+  const n = it.name.toLowerCase();
+  if (/spellbook|book|scroll|demon shield/.test(n) || it.id === DEMON_SHIELD) return null;
+  return shieldLib().has(n) ? 'own' : 'plain';
+}
+function cleanShieldModel(it) { return /^meat shield$/i.test(it.name) && pileRoots[2671] ? meatShieldModel() : shieldLib().model(it.name, toneFor(it)); }
+// v0.7.287 (L: "the meat shield just needs to look like a larger flatter version of the ham model we already have"): Freddy's
+// ham block (0.2 x 0.115 x 0.167 m, assets/items/ham.glb) made bigger and flatter, its top turned to face out (+Z) like a shield face
+function meatShieldModel() {
+  const g = new THREE.Group(), m = pileRoots[2671].clone(true);
+  m.scale.set(1.65, 0.55, 1.8); m.rotation.x = Math.PI / 2; m.position.z = -0.014;
+  m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.add(m);
+  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.08, 4, 8), new THREE.MeshStandardMaterial({ color: 0x5a3518, roughness: 0.8 })); grip.position.z = -0.03; g.add(grip);
+  return g;
+}
+// in the off hand: the socket's way round, like the demon shield (its top is -Y while the arm hangs, its face +Z)
+function heldCleanShield(it) { const o = new THREE.Group(), m = cleanShieldModel(it); m.rotation.z = Math.PI; o.add(m); return o; }
 // v0.7.270 (Freddy, with a screenshot: "this shield is upside down"): the plain and the rare kite shields' models sit point-up in
 // the off-hand socket (their pictures are right). In the hand they're turned half round about their face, about their own middle.
 const SHIELD_FLIP = /^shield_(neutral|rare|legendary)$/;   // Freddy: the legendary one (demon shield) too
@@ -48352,6 +49296,7 @@ function dressGear(rig, g) {
   const lightKind = sh && (/torch/.test(sh.name) ? 'torch' : /lamp|lantern/.test(sh.name) ? 'lamp' : /candle/.test(sh.name) ? 'candle' : null);
   if (sh && lightKind) rig.attach('off_hand', GEAR.heldLight(lightKind, !!LIT_LIGHTS[sh.id]));
   else if (sh && sh.id === DEMON_SHIELD) rig.attach('off_hand', heldDemonShield());   // v0.7.271
+  else if (sh && cleanShieldShape(sh)) rig.attach('off_hand', heldCleanShield(sh));   // v0.7.283: the clean, rounded shields
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
   if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
 }
@@ -48362,7 +49307,7 @@ function gainExp(c) {
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
   if (c.def && !c.friend) { const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400); }   // v0.7.220: the Oracle's outfit hunts
   setTimeout(() => levelNotices(), 400);
-  let xp = Math.round((c.def?.experience || 0) * (1 + (inv.perks.huntXp || 0)));
+  let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
   if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
@@ -48385,8 +49330,10 @@ const LOOT_RANGE = 2.2;
 function rollLoot(c) {
   if (c.loot) return;
   const out = [];
+  const luck = c.adventurer ? 0 : inv.perks.lootLuck || 0;   // v0.7.284 (L): Full Haul, 5/10/15% more rare loot
   for (const l of (c.def && c.def.loot) || []) {
-    if (Math.random() * 100000 >= (l.chance || 0)) continue;
+    const ch = (l.chance || 0) < 10000 && l.id !== 2148 ? (l.chance || 0) * (1 + luck) : (l.chance || 0);
+    if (Math.random() * 100000 >= ch) continue;
     const it = itemById(l.id), rn = it && it.kind === 'rune' ? RUNES.find((r) => r.item === l.id) : null;
     const n = rn ? Math.max(1, rn.charges) : 1 + Math.floor(Math.random() * (l.countmax || 1));   // a looted rune comes with its charges
     if (l.id === 2148 || it) out.push({ id: l.id, n });
@@ -49027,6 +49974,8 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
   hero.loadLibrary('assets/characters/leafling/leafling_combat.glb').catch((e) => console.warn('combat clips not loaded', e));
   hero.loadLibrary('assets/characters/leafling/leafling_moves.glb').catch((e) => console.warn('sneak clips not loaded', e));   // v0.7.151: 81 KB, the sneak walks
+  hero.loadLibrary('assets/characters/leafling/leafling_swim.glb').catch((e) => console.warn('swim clips not loaded', e));
+  hero.loadLibrary('assets/characters/leafling/leafling_weapons.glb').catch((e) => console.warn('weapon clips not loaded', e));   // v0.7.283: sword, axe and club swings (1H and 2H) and bow clips from L's 690-animation model   // v0.7.280: 250 KB, Swim Idle / Swim Forward from L's 690-animation model
 }).catch((err) => {
   console.error(err);
   hero.error = String(err && err.message || err);
@@ -49347,14 +50296,14 @@ function frameBody(now) {
   { const z = document.getElementById('t-zoom-lbl'); const n = rig.presetName(); if (z && z.textContent !== n) z.textContent = n; }
 
   M('rig.addLook'); rig.addLook(f.lookX, f.lookY);
-  M('updateLock'); updateLock(f, real);
+  M('updateLock'); updateLock(f, real); updateLockInfo(); updateHuntMarks();
   updateBlock(f);   // v0.7.177
   ctrl.perks = inv.perks;
   // v0.7.270 (Freddy: "in god mode if you tap sprint 2x it should run 2x faster"): double speed until you stop or tap twice again
   if (state.god && f.sprintTap) { const t = performance.now() / 1000; if (t - lastSprintTap < 0.35) { godTurbo = !godTurbo; lastSprintTap = 0; hud.toast(godTurbo ? 'Double speed' : 'Normal speed', 0.9); } else lastSprintTap = t; }
   if (godTurbo) { if (!state.god) godTurbo = false; else if (Math.hypot(f.moveX, f.moveY) < 0.1) { const t = performance.now() / 1000; if (!godStill) godStill = t; else if (t - godStill > 0.6) godTurbo = false; } else godStill = 0; }
   if (godTurbo) f.sprint = true;
-  ctrl.speedMul = (godTurbo ? 2 : 1) * (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
+  ctrl.speedMul = (godTurbo ? 2 : 1) * (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (buff('huntEye') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
     * (wearingDivingHelmet() ? 0.5 : 1);     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
   M('rig.zoom'); rig.zoom(f.zoom);
@@ -49625,6 +50574,7 @@ function renderFrame(dt) {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
     grounded: ctrl.grounded || state.flying || !!lev, airTime: state.flying || lev ? 0 : ctrl.airTime, strafe,
     sneak: sneak.on, flip: flip.on ? Math.min(1, flip.t / flip.dur) : 0,   // v0.7.151
+    swim: !!ctrl.swimming && !state.flying && !lev,   // v0.7.280
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     legTurn: rig.blend > 0.55 ? 1 - Math.min(1, Math.max(0, (-rig.pitch - 0.35) / 0.6)) : 1,   // v0.7.272 (Freddy: "sometimes your body will be turned sideways when looking straight down")
@@ -49724,7 +50674,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { get godTurbo() { return godTurbo; }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { get godTurbo() { return godTurbo; }, huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
 if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
