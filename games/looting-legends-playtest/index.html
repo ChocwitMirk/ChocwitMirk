@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.287 — 12/12/2026</title>
+<title>Looting Legends Movement Lab — v0.7.288 — 12/12/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37612,7 +37612,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.287';
+const VERSION = '0.7.288';
 const BUILD_DATE = '12/12/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -45868,7 +45868,13 @@ function heldToolAttack() {
   heldTool.busyT = now + 0.55;
   if (heldTool.kind === 'hoe') { const msg = useHoe(it, true); if (msg) hud.toast(msg, 1.4); return; }
   // the axe: a tree in front is chopped; anything else in front takes a weak blow (2 to 6)
-  combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] });
+  // v0.7.288 (L: "im holding the axe and it doesnt seem to be using any different animtions for chopping or swining it, its
+  // still doing the punch animations"): the axe chops with the axe swing from L's animations (Heavy Hammer Swing, the same as
+  // the axe weapon's heavy chop), and the chop lands when that swing hits; the old arm-only chop is only the fallback
+  const mv = MOVES.axeChopC && hero.clips && hero.clips[MOVES.axeChopC.clip.name] ? MOVES.axeChopC : MOVES.chop;
+  const tt = mv.t || [0.1, 0.12, 0.3], hitMs = mv.clip ? (tt[0] + tt[1] * 0.45) * 1000 : 180;
+  heldTool.busyT = now + Math.max(0.55, tt[0] + tt[1] + tt[2] * 0.6);
+  combat.play({ ...mv, name: it.name, tool: true, trail: mv.clip ? mv.trail : false, dmg: [0, 0] });
   const L = inv.L;
   setTimeout(() => {
     const ok = build.gather(ctrl.pos.x, ctrl.pos.z, ctrl.facing, { weaponType: 'axe', name: FT.toolName(L, 'axe'), axeHits: FT.axeHits(L), axeWood: FT.axeWood(L), plenty: FT.bonus(L, 'axe', 'plenty'), quiet: true });
@@ -45884,7 +45890,7 @@ function heldToolAttack() {
       damageCreature(c, 2 + Math.floor(Math.random() * 5), { melee: true }, 0.35); hit = true; break;
     }
     if (!hit) sfx.play('rod_whoosh', { vol: 0.4, rate: 0.8 });
-  }, 180);
+  }, hitMs);
 }
 const NET_SWINGS = {
   // yaw from / to in degrees (+ = to your right), wind-up and sweep seconds, reach (metres from you), the arm move
@@ -49271,7 +49277,7 @@ function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
   if (g.net) rig.attach('main_hand', rig === hero.rig ? (catchNet.model || (catchNet.model = makeCatchNet())) : makeCatchNet());   // v0.7.104: the net is in your hand
-  else if (g.tool && itemById(g.tool)) { const m = makeArt(itemById(g.tool).art); if (m) rig.attach('main_hand', m); }   // v0.7.141: a held hoe or axe
+  else if (g.tool && itemById(g.tool)) { const ti = itemById(g.tool), m = (ti.art && makeArt(ti.art)) || madeModel(ti); if (m) rig.attach('main_hand', m); }   // v0.7.288: the farm axe has no art of its own: its picture's model (the iron axe)   // v0.7.141: a held hoe or axe
   else if (w && w.use === 'fish') { if (rig !== hero.rig) { const r = makeRod(); r.rotation.x = Math.PI / 2; const h = new THREE.Group(); h.add(r); rig.attach('main_hand', h); } }   // v0.7.247: another player's rod (yours is drawn by view/fishing.js)
   else if (w) {
     const t = w.weaponType;
