@@ -1,3 +1,10 @@
+## 2026-12-12 00:25 ET · Claude · TrashCraft: fix the glitch when a dumpster runs dry
+
+- When a scraps dumpster ran out, the game tried to draw it as a dead critter, which broke the screen for every player (stretched map, critters vanishing, sometimes the page closing). An empty dumpster now just puffs away and frees its spot.
+- If drawing ever fails again, the screen resets itself instead of staying stretched.
+- Tested headless with a 2 player online game. Not tested by hand.
+- Rollback revision: `a0bd294`
+
 ## 2026-12-11 23:35 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
 
 - Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
