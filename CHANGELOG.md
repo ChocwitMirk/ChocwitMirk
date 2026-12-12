@@ -1,3 +1,9 @@
+## 2026-12-11 20:26 ET · Claude · Looting Legends v0.7.275: one staircase per stairway on the mainland
+
+- The mainland drew two staircases in each stairway (the game's wooden steps and the map's stairs item). The stairs item is now skipped where the game builds steps; 200 doubles removed.
+- Tested headless. Not tested by hand.
+- Rollback revision: `e43d20f`
+
 ## 2026-12-11 20:19 ET · Claude · Looting Legends v0.7.274: mainland ships without bushes
 
 - The Tibia map builds ship hulls from "flowery wall" and "thorn bush" items, so the mainland's ships were covered in hedges and bushes. Those 60 pieces are now ship railing (`assets/areas/mainland.bin` repacked).
