@@ -975,6 +975,9 @@ function kill(e) {
     if (e.team === ME) msg('We lost a ' + BT[e.type].name + '.', 1);
     else msg(BT[e.type].name + ' destroyed!');
     if (e.builder) { const b = byId(e.builder); if (b) { b.hidden = 0; } }
+  } else if (e.kind === 'mine') {
+    setOcc(e, 0); // an empty dumpster frees its tiles and leaves no body behind
+    for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: e.x + (rnd() - .5) * e.w * T, y: e.y + (rnd() - .5) * e.h * T, vx: (rnd() - .5) * 20, vy: -20 - rnd() * 30, life: 1 + rnd(), max: 2 });
   } else {
     S.fx.push({ t: 'corpse', x: e.x, y: e.y, e, life: 2.5, max: 2.5 });
     if (e.hiddenIn) e.hidden = 0;
@@ -1320,7 +1323,7 @@ function render() {
   // effects under (corpses, rubble, click marks, selection rings)
   for (const f of S.fx) {
     if (f.t === 'rubble') { const st = BT[f.e.type]; const im = ART[st.art]; ctx.save(); ctx.filter = 'brightness(.35) sepia(.6)'; drawSprite(im, f.x, (f.e.ty + f.e.h) * T + 6, st.dw, false, Math.min(1, f.life / f.max * 1.5)); ctx.restore(); }
-    if (f.t === 'corpse') { const st = UT[f.e.type], sc = st.rig ? st.w / 44 : 1; ctx.save(); ctx.globalAlpha = Math.min(1, f.life / f.max * 1.6) * .85; ctx.translate(f.x, f.y - 14); ctx.scale(sc * f.e.face, -sc); drawRig(ctx, f.e.type, { kind: st.kind, w: st.w, walk: 0, moving: false, rear: 0, strike: -1, t: 0 }); ctx.restore(); }
+    if (f.t === 'corpse' && UT[f.e.type]) { const st = UT[f.e.type], sc = st.rig ? st.w / 44 : 1; ctx.save(); ctx.globalAlpha = Math.min(1, f.life / f.max * 1.6) * .85; ctx.translate(f.x, f.y - 14); ctx.scale(sc * f.e.face, -sc); drawRig(ctx, f.e.type, { kind: st.kind, w: st.w, walk: 0, moving: false, rear: 0, strike: -1, t: 0 }); ctx.restore(); }
     if (f.t === 'click') { const k = f.life / f.max; ctx.strokeStyle = f.c; ctx.lineWidth = 2; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(f.x, f.y, 14 * (1.4 - k), 7 * (1.4 - k), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
   for (const e of S.sel) {
@@ -1926,7 +1929,7 @@ addEventListener('error', ev => noteErr('page', ev.error || ev.message));
 addEventListener('unhandledrejection', ev => noteErr('async', ev.reason));
 function loop(now) {
   requestAnimationFrame(loop); // schedule first: one bad frame must never stop the game
-  try { frame(now); } catch (e) { noteErr('draw', e); if (window.__tcErrs.length < 5) console.error('TrashCraft frame:', e); }
+  try { frame(now); } catch (e) { for (let i = 0; i < 64; i++) ctx.restore(); noteErr('draw', e); if (window.__tcErrs.length < 5) console.error('TrashCraft frame:', e); }
 }
 function frame(now) {
   const raw = Math.min(.25, Math.max(0, (now - lastT) / 1000)), dt = Math.min(.05, raw); lastT = now; // slow devices still play at full speed
