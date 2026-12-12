@@ -1,3 +1,11 @@
+## 2026-12-12 12:55 ET · Claude · Looting Legends v0.7.289: every class swings melee weapons, the Oracle says Ranger
+
+- Every class now swings a sword, axe or club it holds. Sorcerers and Druids used to punch and kick instead. Sorcerers, Druids and Necromancers hit for half damage with them.
+- Sorcerers, Druids and Necromancers can only equip the basic sword, the basic axe and the wooden shield (and their spellbooks). Every other sword, axe, club and shield is for Knights and Rangers.
+- The Oracle calls the Ranger a Ranger ("ranger" is the topic to ask about it; "paladin" still works).
+- Tested headless. Not tested by hand.
+- Rollback revision: `51a8bd7`
+
 ## 2026-12-12 12:35 ET · Claude · Looting Legends v0.7.288: the farm axe chops with the axe swing
 
 - Holding the farm axe (the tree-chopping tool) used an arm-only chop that looked like a punch, and the axe wasn't drawn in your hand. Now it chops with the axe swing from L's animations, the axe shows in your hand, and the tree is hit when the swing lands.

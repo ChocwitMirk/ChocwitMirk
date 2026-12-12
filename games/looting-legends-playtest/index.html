@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.288 — 12/12/2026</title>
+<title>Looting Legends Movement Lab — v0.7.289 — 12/12/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7093,7 +7093,8 @@ NPCS['The Oracle'] = {
       { keywords: ['yes'], action: 'info', topic: 'oracle-addons-yes', text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then come back when you are ready to hunt.', children: [] },
     ] },
-    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((c) => ({ keywords: [c], action: 'info', topic: 'oracle-class', cls: c, text: '', children: [
+    ...['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((c) => ({ keywords: c === 'paladin' ? ['ranger', 'paladin'] : [c],   // v0.7.289: the Paladin is the Ranger
+    action: 'info', topic: 'oracle-class', cls: c, text: '', children: [
       { keywords: ['yes'], action: 'info', topic: 'oracle-class-yes', cls: c, text: '', children: [] },
       { keywords: ['no'], action: 'say', reset: true, text: 'Then think it over. I will be here.', children: [] },
     ] })),
@@ -13423,10 +13424,12 @@ const ATTACK_PROFILES = {
   none:        { ...MELEE, blade: SWORD_C, spear: { L: 'thrust', H: 'spearThrow' }, bow: { L: 'bowShot', H: 'powerShot' }, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: FISTS },
   knight:      { ...MELEE, blade: SWORD_C, spear: { L: 'thrust', LL: 'thrust', H: 'heavy' }, fist: FISTS, note: 'Sword, axe and club combos, one- or two-handed, with a shield to block.' },
   paladin:     { bow: { L: 'bowShot', H: 'powerShot' }, spear: { L: 'thrust', H: 'spearThrow' }, sword: SHORT_SWORD, axe: SHORT_AXE, club: SHORT_CLUB, blade: SHORT_SWORD, fist: MAGE_FISTS, note: 'Ranged first; up close a single cut or a heavy with a one-handed weapon, no long combos and no two-handers.' },
-  sorcerer:    { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
-  druid:       { wand: { L: 'rodBolt', H: 'rodPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod or fists only.' },
-  necromancer: { wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand or fists only.' },
-  monk:        { fist: FISTS, note: 'Fist combos.' },
+  // v0.7.289 (L, on a controller: "when i equip the axe its still just fighting swinging punches / kicks and not swinging the axe"):
+  // every class swings a sword, axe or club it holds (mages used to fall back to fists)
+  sorcerer:    { ...MELEE, blade: SWORD_C, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand first; any sword, axe or club also swings.' },
+  druid:       { ...MELEE, blade: SWORD_C, wand: { L: 'rodBolt', H: 'rodPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Rod first; any sword, axe or club also swings.' },
+  necromancer: { ...MELEE, blade: SWORD_C, wand: { L: 'wandBolt', H: 'wandPulse' }, fist: MAGE_FISTS, onlyWand: true, note: 'Wand first; any sword, axe or club also swings.' },
+  monk:        { ...MELEE, blade: SWORD_C, fist: FISTS, note: 'Fist combos; any sword, axe or club also swings.' },
 };
 
 // the projectile side of shots (provisional)
@@ -21802,6 +21805,9 @@ class CombatController {
       // v0.7.177 (melee): sword, axe or club, and '2' for a two-handed one (each has its own moves in attacks.js)
       else if (['sword', 'axe', 'club'].includes(w.weaponType)) k = w.weaponType + (w.slotType === 'two-handed' ? '2' : '');
     }
+    // v0.7.289: a Sorcerer or Druid holding a weapon only Knights and Rangers can use (put on before): fists, and say why once
+    const no = w && this.h.mageOnly ? this.h.mageOnly(w) : null;
+    if (no) { if (!quiet && this._warned !== 'm' + w.id) { this._warned = 'm' + w.id; this.h.toast && this.h.toast(no + ' Using fists.', 2.2); } return 'fist'; }
     if (!P[k]) {
       // e.g. a sorcerer holding a sword, or a paladin holding a two-hander: fists, and say why once per weapon
       const why = this.h.cls() + ':' + (w && w.name);
@@ -37612,7 +37618,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.288';
+const VERSION = '0.7.289';
 const BUILD_DATE = '12/12/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -42133,6 +42139,7 @@ const fighter = new CombatController(combat, {
   weapon: () => { const w = inv.equipped('weapon'); return w && w.use === 'fish' ? null : w; },   // v0.7.247: a fishing rod isn't a weapon
   now: () => performance.now() / 1000,
   toast: (m, t) => hud.toast(m, t),
+  mageOnly: (w) => mageOnlyGear(w),   // v0.7.289
 });
 // v0.7.177 (melee): blocking. Hold Block (keyboard C, controller hold B) with a shield in the off hand, or a two-handed
 // sword / axe / club your class can swing. Every number here is PROVISIONAL, for balancing.
@@ -42231,7 +42238,8 @@ combat.onHit = (move) => {
   // v0.7.49: the class's own skill for this weapon (10 = untrained) adds to the blow, and landing it trains the skill
   const skillKey = fist ? 'fist' : (w && ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType : 'fist');
   const skillLv = (inv.L.skills && inv.L.skills[skillKey]) || 10;
-  const k = atk / 14 * (1 + 0.05 * inv.L.attackSkill) * (1 + 0.03 * (skillLv - 10)) * (zmatch.on ? zmatch.m.dmgMul : 1);
+  const k = atk / 14 * (1 + 0.05 * inv.L.attackSkill) * (1 + 0.03 * (skillLv - 10)) * (zmatch.on ? zmatch.m.dmgMul : 1)
+    * (!fist && MAGE_CLASSES.includes(state.outfit) ? 0.5 : 1);   // v0.7.289 (L): Sorcerers and Druids are very weak with blades and clubs
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
   for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
@@ -46277,7 +46285,7 @@ const ORACLE_ROLE = { knight: 'fights up close with sword, axe or club, and a sh
   necromancer: 'commands death with wands' };
 { const info2 = npcs.info; npcs.info = (npc, k) => {
   if (npc.name !== 'The Oracle') return info2(npc, k);
-  const CL = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key[0].toUpperCase() + key.slice(1) }));
+  const CL = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'].map((key) => ({ key, name: key === 'paladin' ? 'Ranger' : key[0].toUpperCase() + key.slice(1) }));   // v0.7.289 (L): "the oracle is calling a ranger a paladin"
   const L = CL.find((l) => l.key === k.cls), open = CL.filter((l) => allowedClass(l.key));
   if (k.topic === 'oracle-help') return 'Every vocation is a road: ' + open.map((l) => `the ${l.name} ${ORACLE_ROLE[l.key] || 'walks its own road'}`).join('; ') + '. Name one, and I will make it yours. You may come back and change whenever you like.';
   if (!L) return null;
@@ -47744,7 +47752,19 @@ const UNLIT = { 2051: 2050, 2045: 2044, 2042: 2041, 2048: 2047, 18389: 18388 };
 const FIRE_NAME = /torch|lamp|candle|lantern|\bfire|flam|burn|blaz|lava|magma|infern|ember|pyro|scorch/i;
 // held things only (weapons, shields, lights): magma / firewalker armour is fine to wear
 function isFireItem(it) { return !!it && (!it.slot || it.slot === 'weapon' || it.slot === 'shield' || it.slot === 'ammo') && (/fire/i.test(it.element || '') || LIT_LIGHTS[it.id] !== undefined || UNLIT[it.id] !== undefined || FIRE_NAME.test(it.name || '')); }
+// v0.7.289 (L: "all characters should be able to swing an axe sword or club it just sorcerers and druids are very weak with them and
+// most axe/swords/sheilds require you to be a ranger (paladin) or a knight to equip them. The basic axe and sword can be equipped by
+// anyone"): Sorcerers, Druids and Necromancers can only take the basic sword, axe and wooden shield (and their spellbooks); every
+// other sword, axe, club and shield is for Knights and Rangers (and the classless human, Monk)
+const MAGE_BASIC = new Set([2376, 2386, 2512]);   // sword, axe, wooden shield
+const MAGE_CLASSES = ['sorcerer', 'druid', 'necromancer'];
+function mageOnlyGear(it) {
+  if (!it || !MAGE_CLASSES.includes(state.outfit) || MAGE_BASIC.has(it.id)) return null;
+  const melee = it.slot === 'weapon' && ['sword', 'axe', 'club'].includes(it.weaponType), shield = it.slot === 'shield' && it.weaponType === 'shield' && !/book|scroll/.test(it.name);
+  return melee || shield ? `Only Knights and Rangers can use the ${it.name}.` : null;
+}
 inv.canEquip = (it) => {
+  { const no = mageOnlyGear(it); if (no) return no; }
   if (it.rod && it.rod.skill && ((inv.L.skills && inv.L.skills.fishing) || 10) < it.rod.skill) return `You need fishing skill ${it.rod.skill} to use the ${it.name}.`;   // v0.7.247
   if (areaKey !== 'underwater') return null;
   if (isFireItem(it)) return `The ${it.name} won't work under the sea.`;
