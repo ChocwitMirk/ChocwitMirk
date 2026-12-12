@@ -16469,21 +16469,24 @@ function groundMixAt(x, z) {
 // Give a terrain mesh (vertex colours 0..1 in its colour attribute) the realistic textures.
 function realisticGround(mesh, { water = -1000, holes = null } = {}) {
   const g = mesh.geometry, col = g.attributes.color, pos = g.attributes.position, n = pos.count;
-  const wt = new Float32Array(n * 4);
+  const wt = new Float32Array(n * 4), ws = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
-    const w = weights(col.getX(i) * 255, col.getY(i) * 255, col.getZ(i) * 255, pos.getY(i), water);
-    wt.set(w, i * 4);
+    const R = Math.round(col.getX(i) * 255), G = Math.round(col.getY(i) * 255), B = Math.round(col.getZ(i) * 255);
+    // v0.7.276: a painted floor (planks, flagstone, marble, carpet... marked by convertCmworld) keeps its own colour
+    const floor = (R & 7) === 3 && (G & 7) === 3 && (B & 7) === 3;
+    const w = floor ? [0, 0, 0, 0] : weights(R, G, B, pos.getY(i), water);
+    wt.set(w, i * 4); ws.set(floor ? [0, 0, 0, 1] : w, i * 4);
   }
-  g.setAttribute('gwt', new THREE.BufferAttribute(wt, 4));
-  soundGround = { mesh, wt, grid: null };   // v0.7.29: footstep sounds ask what ground is where
+  g.setAttribute('gwt', new THREE.BufferAttribute(wt, 4)); g.setAttribute('gfc', col);
+  soundGround = { mesh, wt: ws, grid: null };   // v0.7.29: footstep sounds ask what ground is where
   const mat = mesh.material;
   const U = { uReady: { value: 0 }, uTile: { value: 1 / TILE }, uHole: { value: holes ? holes.tex : null }, uHoleO: { value: holes ? new THREE.Vector2(holes.ox ?? holes.o, holes.oz ?? holes.o) : new THREE.Vector2() }, uHoleS: { value: holes ? holes.s : 1 } };
   TEX.forEach((t, i) => { U['uT' + i] = { value: null }; });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 gwt;\nvarying vec4 vGwt;\nvarying vec2 vGxz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGwt = gwt;\nvGxz = (modelMatrix * vec4(position, 1.0)).xz;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 gwt;\nattribute vec3 gfc;\nvarying vec4 vGwt;\nvarying vec3 vGfc;\nvarying vec2 vGxz;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGwt = gwt;\nvGfc = gfc;\nvGxz = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uReady, uTile, uHoleS;
@@ -16491,6 +16494,7 @@ uniform vec2 uHoleO;   // v0.7.106: x and z apart (cave mouths)
 uniform sampler2D uHole;
 uniform sampler2D uT0, uT1, uT2, uT3;
 varying vec4 vGwt;
+varying vec3 vGfc;
 varying vec2 vGxz;
 vec3 gSample(sampler2D t, vec2 a, vec2 b, float m) { return mix(texture2D(t, a).rgb, texture2D(t, b).rgb, m); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -16499,9 +16503,11 @@ if (uReady > 0.5) {
   vec2 a = vGxz * uTile;
   vec2 b = mat2(0.8, -0.6, 0.6, 0.8) * vGxz * (uTile * 0.41) + 0.37;   // larger, turned copy hides the tiling
   float m = 0.3 + 0.25 * sin(vGxz.x * 0.043 + sin(vGxz.y * 0.031) * 2.0);
-  vec4 w = vGwt / max(1e-3, vGwt.x + vGwt.y + vGwt.z + vGwt.w);
+  float wsum = vGwt.x + vGwt.y + vGwt.z + vGwt.w;
+  vec4 w = vGwt / max(1e-3, wsum);
   vec3 c = gSample(uT0, a, b, m) * w.x + gSample(uT1, a, b, m) * w.y + gSample(uT2, a, b, m) * w.z + gSample(uT3, a, b, m) * w.w;
-  diffuseColor.rgb = c;
+  vec3 st = gSample(uT3, a, b, m);
+  diffuseColor.rgb = mix(pow(vGfc, vec3(2.2)) * (0.7 + 0.6 * dot(st, vec3(0.333))), c, clamp(wsum, 0.0, 1.0));   // v0.7.276: floors keep their colour
 }`);
   };
   mat.customProgramCacheKey = () => 'll-realistic-ground' + (holes ? '-holes' : '');
@@ -36750,6 +36756,21 @@ function convertCmworld(d, opts = {}) {
     r = r * (1 - un) + (0x5f * 0.85 + r * 0.15) * un; g = g * (1 - un) + (0x9e * 0.85 + g * 0.15) * un; b = b * (1 - un) + (0x9a * 0.85 + b * 0.15) * un;
     colors[k * 3] = Math.min(255, r); colors[k * 3 + 1] = Math.min(255, g); colors[k * 3 + 2] = Math.min(255, b);
   }
+  // v0.7.276 (Freddy: the mainland's floors inside buildings looked like grass and rock): painted floor tiles
+  // (planks, flagstone, marble, carpet, cobblestone...) colour the ground too, so house and depot floors look like floors
+  // (the editor's CM.groundTypes colours, id: [c1, c2])
+  const GT = { 1: [0xb98652, 0x8a5d33], 2: [0xf0d48a, 0xd8b56a], 3: [0xa39a8c, 0x6f675c], 4: [0xa7a9ae, 0x5c5f66], 5: [0x4a4d57, 0x34363e], 6: [0xc9c6bd, 0x8f8b80], 7: [0xc68642, 0x7d4f22], 8: [0x9aa3ad, 0x5d6673], 9: [0xc0573e, 0x7a3022], 10: [0x7a5232, 0x5a3a20], 11: [0x6e4b2e, 0x4a311c], 12: [0xff6a1a, 0xb2300a], 13: [0xa8303a, 0x6e1c24], 14: [0xe6e0d2, 0xb8b0a0] };
+  const GR = T.ground && T.ground.data ? b64bytes(T.ground.data) : null;
+  if (GR && GR.length >= cells * cells) {
+    const tc = {}; for (const id in GT) { const q = { c1: GT[id][0], c2: GT[id][1] }; tc[id] = [[(q.c1 >> 16) & 255, (q.c1 >> 8) & 255, q.c1 & 255], [(q.c2 >> 16) & 255, (q.c2 >> 8) & 255, q.c2 & 255]]; }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const cnt = {}; let best = 0, bn = 0;
+      for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) { if (a < 0 || b < 0 || a >= cells || b >= cells) continue; const id = GR[b * cells + a]; if (!tc[id]) continue; cnt[id] = (cnt[id] || 0) + 1; if (cnt[id] > bn) { bn = cnt[id]; best = id; } }
+      if (bn < 2) continue;
+      const [c1, c2] = tc[best], s = 0.3 + 0.35 * hash2(i, j), k = (j * N + i) * 3, own = bn / 4;
+      for (let e = 0; e < 3; e++) { const v = Math.round(colors[k + e] * (1 - own) + (c1[e] * (1 - s) + c2[e] * s) * own); colors[k + e] = own >= 0.5 ? (Math.min(248, v) & ~7) | 3 : v; }
+    }
+  }
   const height = (x, z) => {
     const fx = (x + half) / cs, fz = (z + half) / cs;
     const i = Math.max(0, Math.min(N - 2, Math.floor(fx))), j = Math.max(0, Math.min(N - 2, Math.floor(fz)));
@@ -36978,7 +36999,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.275';
+const VERSION = '0.7.276';
 const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };

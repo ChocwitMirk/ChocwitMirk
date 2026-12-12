@@ -1,3 +1,9 @@
+## 2026-12-11 21:00 ET · Claude · Looting Legends v0.7.276: floors inside mainland buildings
+
+- Floors in houses, depots and temples were drawn as outdoor grass, dirt and rock. The map's painted floor tiles (planks, stone, marble, carpet) now colour the ground and keep their own colour (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `d52f2e9`
+
 ## 2026-12-11 20:26 ET · Claude · Looting Legends v0.7.275: one staircase per stairway on the mainland
 
 - The mainland drew two staircases in each stairway (the game's wooden steps and the map's stairs item). The stairs item is now skipped where the game builds steps; 200 doubles removed.
