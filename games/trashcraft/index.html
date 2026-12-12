@@ -1909,7 +1909,7 @@ let acc = 0, waitT = 0;
 const STEP = .05;
 // a bug in one unit's logic should never freeze the whole game
 let lastErr = 0;
-function safeUpdate(dt) { try { update(dt); } catch (e) { if (S.t - lastErr > 5) { lastErr = S.t; console.error('TrashCraft:', e); } } }
+function safeUpdate(dt) { try { update(dt); } catch (e) { if (S.t - lastErr > 5) { lastErr = S.t; noteErr('game', e); console.error('TrashCraft:', e); } } }
 function simAdvance(dt) {
   const spd = MP ? 1 : (devOn('speed') || 1);
   acc = Math.min(acc + dt * spd, .25 * spd);
@@ -1920,7 +1920,15 @@ function simAdvance(dt) {
     MP.beforeStep(); safeUpdate(STEP); MP.afterStep(); acc -= STEP; waitT = 0;
   }
 }
+// any error gets one line in the Field Report so a screenshot shows what broke
+function noteErr(where, e) { const t = String(e && e.message || e).slice(0, 120); (window.__tcErrs = window.__tcErrs || []).push(where + ': ' + String(e && e.stack || e).slice(0, 300)); if (window.__tcErrs.length <= 3) try { msg('Bug (' + where + '): ' + t, 1); } catch (x) { } }
+addEventListener('error', ev => noteErr('page', ev.error || ev.message));
+addEventListener('unhandledrejection', ev => noteErr('async', ev.reason));
 function loop(now) {
+  requestAnimationFrame(loop); // schedule first: one bad frame must never stop the game
+  try { frame(now); } catch (e) { noteErr('draw', e); if (window.__tcErrs.length < 5) console.error('TrashCraft frame:', e); }
+}
+function frame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
   if (started && !S.over) {
     const sp = 700 * SET.scroll * dt / cam.z; mouse.edge = SET.edge && mouse.in;
@@ -1933,7 +1941,6 @@ function loop(now) {
   }
   render(); drawMinimap();
   hudTimer -= dt; if (hudTimer <= 0) { hudTimer = .2; updateHud(); }
-  requestAnimationFrame(loop);
 }
 window.__TC = { get S() { return S; }, get MP() { return MP; }, canPlace, update, cam, UT, BT, addUnit, addBld, order, issue, exec, start };
 
