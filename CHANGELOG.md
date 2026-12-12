@@ -1,3 +1,9 @@
+## 2026-12-11 21:16 ET · Claude · Looting Legends v0.7.278: no plants on mainland building floors
+
+- Flowers, plants and grass tufts standing on a building's floor are no longer drawn (688 on the mainland).
+- Tested headless. Not tested by hand.
+- Rollback revision: `c6d29cc`
+
 ## 2026-12-11 21:11 ET · Claude · Looting Legends v0.7.277: no grass along the walls inside mainland buildings
 
 - Floors inside buildings now reach under the walls, so no strip of grass shows along them (`assets/areas/mainland.bin` repacked).
