@@ -1,3 +1,9 @@
+## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
+
+- Character Studio's motion list has a Select all button: it ticks every motion shown, ready for Add to model, Add to models, Save as set, Category or Delete.
+- Tested headless. Not tested by hand.
+- Rollback revision: `2925edf`
+
 ## 2026-12-11 22:20 ET · Claude · TrashCraft added behind the orange book
 
 - New hidden game: type `trash` in the orange book to open TrashCraft (`games/trashcraft/`), a raccoons-vs-opossums RTS for PC and phones with solo play and online games for up to 4 players by join code.

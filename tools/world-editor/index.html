@@ -625,7 +625,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.73.0';
+  CM.VERSION = '0.73.1';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -20304,10 +20304,13 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       this.renderLeft();
     }
     _renderSelbar() {
-      const bar = this.$('#cs-selbar'), n = this.checked.size;
-      bar.classList.toggle('show', n > 0);
-      if (!n) { bar.innerHTML = ''; return; }
+      // v0.73.1 (Freddy: "there needs to be a select all button on this animation window"): Select all ticks every motion in
+      // the list as it's shown now (the open tab, search and category), and the bar shows it even when nothing is ticked
+      const bar = this.$('#cs-selbar'), n = this.checked.size, shown = this.el.querySelectorAll('#cs-lbody input[data-check]').length;
+      bar.classList.toggle('show', n > 0 || shown > 0);
+      if (!n) { bar.innerHTML = shown ? `<button class="btn small" data-a="sel-all" title="Tick every motion in this list">☑ Select all (${shown})</button>` : ''; return; }
       bar.innerHTML = `<span><b>${n}</b> selected</span>
+        <button class="btn small" data-a="sel-all" title="Tick every motion in this list">☑ Select all</button>
         <button class="btn small primary" data-a="sel-add" ${this.cur && this.cur.skel ? '' : 'disabled'}>Add to model</button>
         <button class="btn small" data-a="sel-many">Add to models…</button>
         <button class="btn small" data-a="sel-set">★ Save as set</button>
@@ -20416,6 +20419,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           break;
         }
         case 'sel-none': this.checked.clear(); this.renderLeft(); break;
+        case 'sel-all': this.el.querySelectorAll('#cs-lbody input[data-check]').forEach((c) => this.checked.add(c.dataset.check)); this.renderLeft(); break;
         case 'sel-cat': this.editAnimsDialog([...this.checked]); break;
         case 'cat-open': this.catOpen = !this.catOpen; this._renderCatPop(); break;
         case 'cat-close': this.catOpen = false; this._renderCatPop(); break;
