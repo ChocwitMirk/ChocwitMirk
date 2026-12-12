@@ -7,7 +7,8 @@
 - Fewer gang members: at most 3 near you (was 6), and fewer people on a gang's turf join one. Fewer dog walkers: 1 in 20 people (was 1 in 9), one at a time.
 - Tested headless in a software-rendered browser: about 4 times the framerate of v1.0.81 on the same walk, and the longest stall went from 8.5 s to 0.12 s. Not tested on a real graphics card, a phone or while flying.
 
-Rollback revision: `a46da10`
+Rollback revision: `101b37e`
+
 ## 2026-12-11 16:32 ET · Claude · Looting Legends v0.7.271: a new demon shield
 
 - The demon shield is now a red egg-shaped shield that is one screaming, scowling demon face (glowing slit eyes, fangs), in your hand and in your bag. The dragon shield keeps the red dragon.
