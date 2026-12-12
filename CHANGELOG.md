@@ -1,3 +1,14 @@
+## GCA V1 v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers
+
+- Smoother: the game draws about a quarter as much each frame. The island's ground (2.6 million triangles) was drawn whole every frame; it is now cut into tiles and only the ones in view are drawn. Big city buildings, the ground and people are skipped when they are behind you or past the fog, and buildings past the sun's shadow area no longer draw shadows.
+- No more freezes when lights change: the street lamps waking up at night, headlights, the Dart's jet flame, campfires and gunfire all use a fixed set of light slots now, so the game never rebuilds every shader on screen mid-game. Shaders are also built a few seconds into play instead of the first time each thing comes into view.
+- Fewer stalls: new pedestrians and cops no longer copy a big chunk of data each time one walks in (a 0.1 to 0.5 s hitch each). The map no longer repaints itself while you play (it waits until you open it), and it saves faster. The check for a shop's or bank's walls ran all at once and could freeze the game for several seconds near one; it is now spread over a few frames and remembered.
+- Replay recording uses a lighter video format (VP8 instead of VP9) at a lower bit rate, so it takes less of your computer while you play.
+- Fewer gang members: at most 3 near you (was 6), and fewer people on a gang's turf join one. Fewer dog walkers: 1 in 20 people (was 1 in 9), one at a time.
+- Tested headless in a software-rendered browser: about 4 times the framerate of v1.0.81 on the same walk, and the longest stall went from 8.5 s to 0.12 s. Not tested on a real graphics card, a phone or while flying.
+
+Rollback revision: `101b37e`
+
 ## 2026-12-11 16:32 ET · Claude · Looting Legends v0.7.271: a new demon shield
 
 - The demon shield is now a red egg-shaped shield that is one screaming, scowling demon face (glowing slit eyes, fangs), in your hand and in your bag. The dragon shield keeps the red dragon.
@@ -28,7 +39,7 @@
 - **Body:** rounder booty in clothes.
 - **Caves:** glowing mushrooms, moss and plants made in the map editor light up caves in the game.
 - Tested headless. Not tested: a phone, a controller or two real players.
-- Rollback revision: `a46da10`
+- Rollback revision: `101b37e`
 
 ## 2026-12-11 03:44 ET · Claude · Looting Legends v0.7.258: new backpacks and backpack items, early heals, chickens, Esc
 
