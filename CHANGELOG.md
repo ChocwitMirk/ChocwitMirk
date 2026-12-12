@@ -1,3 +1,9 @@
+## 2026-12-11 22:53 ET · Claude · World Editor v0.73.2: motion search above the motions
+
+- Character Studio: the Search motion box now sits under the tabs and buttons, right above the motion tiles, and the empty gap above the tabs is gone.
+- Tested headless. Not tested by hand.
+- Rollback revision: `22218cf`
+
 ## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
 
 - Character Studio's motion list has a Select all button: it ticks every motion shown, ready for Add to model, Add to models, Save as set, Category or Delete.
