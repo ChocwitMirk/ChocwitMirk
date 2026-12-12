@@ -1,3 +1,10 @@
+## 2026-12-11 22:20 ET · Claude · TrashCraft added behind the orange book
+
+- New hidden game: type `trash` in the orange book to open TrashCraft (`games/trashcraft/`), a raccoons-vs-opossums RTS for PC and phones with solo play and online games for up to 4 players by join code.
+- The game is one self-contained file. Online play connects players through the free PeerJS service (0.peerjs.com), so no server is needed.
+- Tested headless on desktop and phone sizes: the code opens the game and a solo game starts with no errors. Online play over the real internet not tested yet.
+- Rollback revision: `2925edf`
+
 ## 2026-12-11 21:51 ET · Claude · World Editor v0.73.0 (River brush) + Looting Legends v0.7.279
 
 - World Editor: Terrain → Water → River brush. Drag a line from a mountain top down; the river digs its bed, makes terraces with waterfalls on steep ground, and opens ponds in dips, under waterfalls and where it ends.
