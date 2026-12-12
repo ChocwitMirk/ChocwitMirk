@@ -1,3 +1,10 @@
+## 2026-12-12 12:35 ET · Claude · Looting Legends v0.7.288: the farm axe chops with the axe swing
+
+- Holding the farm axe (the tree-chopping tool) used an arm-only chop that looked like a punch, and the axe wasn't drawn in your hand. Now it chops with the axe swing from L's animations, the axe shows in your hand, and the tree is hit when the swing lands.
+- Axe weapons already use the new swings for Knights, Rangers and the human. Sorcerers and Druids still fight with fists.
+- Tested headless. Not tested by hand.
+- Rollback revision: `f8ed064`
+
 ## 2026-12-12 11:50 ET · Claude · Looting Legends v0.7.287: melee swings, shields, swimming, mainland houses
 
 Everything built on the G: drive since v0.7.279, published at L's request:
