@@ -108,6 +108,10 @@
       window.location.assign('games/gca-v1/');
       return;
     }
+    if (enteredCode === 'trash') {
+      window.location.assign('games/trashcraft/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');
