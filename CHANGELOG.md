@@ -1,3 +1,9 @@
+## 2026-12-11 20:19 ET · Claude · Looting Legends v0.7.274: mainland ships without bushes
+
+- The Tibia map builds ship hulls from "flowery wall" and "thorn bush" items, so the mainland's ships were covered in hedges and bushes. Those 60 pieces are now ship railing (`assets/areas/mainland.bin` repacked).
+- Tested headless (editor and game). Not tested by hand.
+- Rollback revision: `66bddb5`
+
 ## 2026-12-11 20:08 ET · Claude · World Editor v0.72.1 (v0.69.23 before)
 
 - Big Tibia maps (like the mainland) stay fast: far parts are drawn as simple shapes (v0.71.0).
