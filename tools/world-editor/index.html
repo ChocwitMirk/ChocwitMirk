@@ -348,6 +348,10 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
 #cs .cs-rig .ar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 #cs .cs-rig .ar-hover { margin-top: 6px; min-height: 16px; }
 #cs .cs-rig .ar-foot { display: flex; justify-content: space-between; gap: 6px; margin-top: 12px; }
+/* v0.72.0 (Freddy): realistic weathered rocks (Rocks & Mountains, Boulder, the Tibia stones), and Tibia map trees drawn as the
+ * Looting Legends island's trees, with new tree models for the great tree, mangrove, coconut palm and autumn tree */
+/* v0.71.0: very big Tibia maps (the whole mainland) are drawn in squares round the camera, so they can be edited */
+/* v0.70.0: glowing cave plants (Blackreach style); click-to-place inside caves; Caves and Glowing Plants categories; more NPC spots */
 /* v0.69.23: smooth, rounder mushrooms (the toadstool and Tibia's mushrooms 2787-2796) */
 /* v0.69.22: the toadstool (nature.mushroom) is no longer see-through: its materials draw both sides */
 /* v0.69.21: layered waterfalls (a sheet behind, a white veil in front, flying drops, spray and a foam trail; new Inspector sliders) */
@@ -621,7 +625,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.69.23';
+  CM.VERSION = '0.72.1';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -762,7 +766,7 @@ return {holeScore,alignHole,sandFind};})();
     looting_legends: {
       id: 'looting_legends',
       name: 'Looting Legends',
-      categories: ['Terrain', 'Nature', 'Rocks & Mountains', 'Structures', 'Props', 'Creatures', 'Items', 'Gameplay', 'Road & City', 'Skate & Extreme', 'Imported Maps', 'Imported'],
+      categories: ['Terrain', 'Nature', 'Rocks & Mountains', 'Caves', 'Glowing Plants', 'Structures', 'Props', 'Creatures', 'Items', 'Gameplay', 'Road & City', 'Skate & Extreme', 'Imported Maps', 'Imported'],
       defaultTerrain: 'island',
       sky: 0x8fd3ff,
       skybox: { type: 'preset', id: 'anime_sky' },
@@ -788,11 +792,11 @@ return {holeScore,alignHole,sandFind};})();
       skybox: { type: 'preset', id: 'anime_sky' },
       water: { enabled: true, level: 0 },
       assetGame: 'cities',
-      playtest: { name: 'GCA V1', url: '../../games/gca-v1/index.html' },
+      playtest: { name: 'GCA V1', url: '../GCA V1/GCA_V1.html' },
       starterMap: { label: 'GCA V1 template: Glitch City', urls: ['../../games/gca-v1/assets/areas/tutorial_home_island.cmworld', '../GCA V1/assets/areas/tutorial_home_island.cmworld'] },
     },
   };
-  CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: '../../games/looting-legends-playtest/index.html' }; // v0.69.16: the newest game, kept under this name next to every release
+  CM.profiles.looting_legends.playtest = { name: 'Looting Legends', url: 'LootingLegends.html' }; // v0.69.16: the newest game, kept under this name next to every release
   CM.defaultProfile = 'looting_legends';
   /** v0.69.14: map file → text; game copies of maps are gzipped (they start 1f 8b). */
   CM.readMapFile = async function (f) {
@@ -1862,7 +1866,7 @@ return {holeScore,alignHole,sandFind};})();
   const templates = new Map();
   const thumbs = new Map();
 
-  const CATEGORIES = ['Terrain', 'Nature', 'Rocks & Mountains', 'Caves', 'Structures', 'Props', 'Road & City', 'Skate & Extreme', 'Creatures', 'Items', 'Gameplay', 'Imported Maps', 'Imported'];
+  const CATEGORIES = ['Terrain', 'Nature', 'Rocks & Mountains', 'Caves', 'Glowing Plants', 'Structures', 'Props', 'Road & City', 'Skate & Extreme', 'Creatures', 'Items', 'Gameplay', 'Imported Maps', 'Imported'];
 
   const A = (CM.assets = { CATEGORIES });
 
@@ -1897,7 +1901,7 @@ return {holeScore,alignHole,sandFind};})();
     if (!def || (def.lazy && !def.loaded)) return null;
     const obj = def.build();
     obj.name = def.name;
-    obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    obj.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = !(o.material && o.material.userData && o.material.userData.noShadow); } });   // v0.70.0: not the halos of glowing plants
     templates.set(id, obj);
     return obj;
   };
@@ -2126,7 +2130,7 @@ return {holeScore,alignHole,sandFind};})();
   });
   A.define({
     id: 'nature.boulder', name: 'Boulder', category: 'Nature', tags: ['rock', 'stone'], profiles: BOTH, randomize: { rot: true, scale: [0.7, 1.4] }, groundOffset: -0.2,
-    build: () => { const b = S.dodeca(0.9, C.rock, [0, 0.65, 0]); b.scale.set(1.2, 0.8, 1); return S.group('Boulder', [b]); },
+    build: () => S.group('Boulder', [CM.style.rockMesh ? CM.style.rockMesh('boulder', 71, [1.08, 0.95, 0.9], 0xa49d91, [0, -0.1, 0]) : S.dodeca(0.9, C.rock, [0, 0.65, 0])]),   // v0.72.0: a real-looking boulder
   });
   A.define({
     id: 'nature.rocks', name: 'Rock Cluster', category: 'Nature', tags: ['rock', 'stone', 'pebbles'], profiles: BOTH, randomize: { rot: true, scale: [0.8, 1.3] }, groundOffset: -0.1,
@@ -3626,62 +3630,96 @@ vec4 cmWallNrm;
   // the games artstyle and aesthetic"): lighter, warmer greys, like the game's beach boulders
   C.rockLight = 0xbdb6a9; C.rockMid = 0xa49d91; C.rockDark = 0x8c867b; C.moss = 0x6aa843; C.snowCap = 0xf4f8ff;
 
-  /** Chiselled stylised rock: a rounded lump with a few broad flat cuts (big clean facets instead of spikes), a flat
-   *  underside, and faces shaded in the geometry itself: tops a touch lighter, undersides darker, a little variation
-   *  per facet. Every step is a function of the corner's position, so the shape stays watertight.
-   *  (key, seed, size [x, y, z], detail, sharp: as before; sharp now sets how lumpy it is, 0.18..0.3) */
-  function rockGeo(key, seed, size, detail = 1, sharp = 0.28) {
-    return S.geo('rock2' + key, () => {
-      const g = new THREE.IcosahedronGeometry(1, Math.min(2, detail + 1));
-      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0);
+  // v0.72.0 / game v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic like the trees on the starting small
+  // island"): rounded, weathered stones in the style of the Tibia trees. Smooth shading, a lumpy noise shape with a few softened
+  // broad faces, a flat underside, and colour baked into the points: patches of lighter and darker stone, faint bands, dark
+  // cracks and hollows, pale lichen spots, and (opts.moss / opts.snow) moss or snow lying on the upward faces.
+  const RN = (() => {
+    const h = (x, y, z, s) => { let n = (x * 374761393 + y * 668265263 + z * 1274126177 + s * 144665) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    const sm = (t) => t * t * (3 - 2 * t), L = (a, b, t) => a + (b - a) * t;
+    const v3 = (x, y, z, s) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = sm(x - ix), fy = sm(y - iy), fz = sm(z - iz);
+      return L(L(L(h(ix, iy, iz, s), h(ix + 1, iy, iz, s), fx), L(h(ix, iy + 1, iz, s), h(ix + 1, iy + 1, iz, s), fx), fy),
+        L(L(h(ix, iy, iz + 1, s), h(ix + 1, iy, iz + 1, s), fx), L(h(ix, iy + 1, iz + 1, s), h(ix + 1, iy + 1, iz + 1, s), fx), fy), fz) * 2 - 1;
+    };
+    const fbm = (x, y, z, s, o = 4) => { let a = 0, f = 1, w = 0.5; for (let i = 0; i < o; i++) { a += v3(x * f, y * f, z * f, s + i * 17) * w; f *= 2.03; w *= 0.5; } return a; };
+    return { h, fbm };
+  })();
+  function rockGeo(key, seed, size, detail = 1, sharp = 0.28, color = C.rockMid, opts = {}) {
+    return S.geo('rock3' + key + ':' + color + ':' + (opts.moss ? 'm' : '') + (opts.snow ? 's' : ''), () => {
+      const big = Math.max(size[0], size[1], size[2]);
+      const sub = big < 0.4 ? 1 : big < 1.1 ? 3 : 4;
+      const src = new THREE.IcosahedronGeometry(1, Math.max(sub, Math.min(4, detail + 1)));
+      // weld the corners (the icosahedron comes as loose triangles) so the shading is smooth
+      const sp = src.attributes.position, at = new Map(), dirs = [], idx = [];
+      for (let i = 0; i < sp.count; i++) {
+        const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), k = Math.round(x * 1e4) + ',' + Math.round(y * 1e4) + ',' + Math.round(z * 1e4);
+        let j = at.get(k); if (j === undefined) { j = dirs.length / 3; at.set(k, j); dirs.push(x, y, z); }
+        idx.push(j);
+      }
+      src.dispose();
+      const R = CM.util.mulberry32((seed * 9973 + 17) >>> 0), sd = seed * 7 + 3;
       const dir = () => { const u = R() * 2 - 1, a = R() * Math.PI * 2, s = Math.sqrt(1 - u * u); return new THREE.Vector3(Math.cos(a) * s, u, Math.sin(a) * s); };
       const lump = sharp / 0.28;
-      const lumps = [0, 1].map(() => ({ d: dir(), a: (0.05 + R() * 0.08) * lump }));
-      // broad cuts: one across the top (a flat-ish crown), the rest round the sides
-      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.6, 1, (R() - 0.5) * 0.6).normalize(), o: 0.58 + R() * 0.14 }];
-      const nc = 7 + Math.floor(R() * 3);
-      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.6; d.normalize(); cuts.push({ n: d, o: 0.62 + R() * 0.14 }); }
-      const p = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i).normalize();
-        let r = 0.96;
-        for (const L of lumps) { const k = Math.max(0, v.dot(L.d)); r += L.a * k * k; }
+      // a few broad faces, worn soft at the edges (weathered rock, not a cut gem)
+      const cuts = [{ n: new THREE.Vector3((R() - 0.5) * 0.7, 1, (R() - 0.5) * 0.7).normalize(), o: 0.62 + R() * 0.14 }];
+      const nc = 6 + Math.floor(R() * 3);
+      for (let i = 0; i < nc; i++) { const d = dir(); d.y *= 0.5; d.normalize(); cuts.push({ n: d, o: 0.64 + R() * 0.14 }); }
+      const n = dirs.length / 3, pos = new Float32Array(n * 3), depth = new Float32Array(n), v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        v.set(dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]).normalize();
+        const big1 = RN.fbm(v.x * 1.3, v.y * 1.3, v.z * 1.3, sd, 2), fine = RN.fbm(v.x * 3.6, v.y * 3.6, v.z * 3.6, sd + 5, 4);
+        const crack = Math.max(0, 0.16 - Math.abs(RN.fbm(v.x * 2.6, v.y * 2.6, v.z * 2.6, sd + 9, 2))) * 0.5;   // thin grooves
+        const ridge = 1 - Math.abs(RN.fbm(v.x * 2.2, v.y * 3.4, v.z * 2.2, sd + 13, 3));   // sharp crests between worn faces
+        let r = 0.92 + big1 * 0.16 * lump + fine * 0.09 + ridge * ridge * 0.07 - crack;
+        depth[i] = fine * 0.5 + big1 * 0.3 - crack * 6;   // low = a hollow or a crack: darker
         v.multiplyScalar(r);
-        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) v.addScaledVector(c.n, -(s - c.o)); }
-        if (v.y < -0.42) v.y = -0.42 - (v.y + 0.42) * 0.12;          // sits flat on the ground
-        p.setXYZ(i, v.x * size[0], v.y * size[1], v.z * size[2]);
+        for (const c of cuts) { const s = v.dot(c.n); if (s > c.o) { const e = s - c.o; v.addScaledVector(c.n, -e * 0.93); } }
+        if (v.y < -0.4) v.y = -0.4 - (v.y + 0.4) * 0.1;          // sits flat on the ground
+        pos[i * 3] = v.x * size[0]; pos[i * 3 + 1] = v.y * size[1]; pos[i * 3 + 2] = v.z * size[2];
       }
-      g.computeBoundingBox();
-      g.translate(0, -g.boundingBox.min.y, 0);
-      g.computeVertexNormals();
-      // shading per facet (the geometry is one triangle per three corners)
-      const nrm = g.attributes.normal, col = new Float32Array(p.count * 3);
-      for (let f = 0; f < p.count; f += 3) {
-        let ny = 0; for (let k = 0; k < 3; k++) ny += nrm.getY(f + k); ny /= 3;
-        const jit = (CM.util.hash2(f, seed * 31, seed) - 0.5) * 0.09;
-        const s = (ny > 0.55 ? 1.07 : ny < -0.2 ? 0.74 : 0.88 + ny * 0.25) + jit;
-        for (let k = 0; k < 3; k++) { col[(f + k) * 3] = s; col[(f + k) * 3 + 1] = s; col[(f + k) * 3 + 2] = s * 0.98; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+      g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); g.computeVertexNormals();
+      // colour, in linear space: the stone's own colour with patches, bands, hollows, lichen, then moss or snow on top
+      const lin = (hx) => new THREE.Color(hx).toArray().map((c) => c);   // THREE.Color(hex) is already linear in this setup
+      const base = new THREE.Color(color), warm = base.clone().lerp(new THREE.Color(0xb59a78), 0.35), cool = base.clone().lerp(new THREE.Color(0x7d8590), 0.35);
+      const dark = base.clone().multiplyScalar(0.42), lichen = new THREE.Color(0xc9c79a), lichen2 = new THREE.Color(0xe8e4d8);
+      const moss = new THREE.Color(0x4f7d2c), moss2 = new THREE.Color(0x6f9a38), snow = new THREE.Color(0xf2f6fb);
+      const P = g.attributes.position, N = g.attributes.normal, col = new Float32Array(n * 3), c = new THREE.Color();
+      const H = g.boundingBox.max.y - g.boundingBox.min.y || 1;
+      for (let i = 0; i < n; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), ny = N.getY(i), q = 1 / Math.max(0.3, big);
+        const patch = RN.fbm(x * 0.9 * q, y * 0.9 * q, z * 0.9 * q, sd + 21, 3);
+        c.copy(patch > 0 ? warm : cool).lerp(base, 1 - Math.min(1, Math.abs(patch) * 2.2));
+        c.multiplyScalar(0.93 + Math.sin(y / H * 9 + patch * 3) * 0.04);                         // faint bands
+        c.lerp(dark, Math.min(0.75, Math.max(0, -depth[i] * 0.9)));                               // hollows and cracks
+        c.multiplyScalar(0.86 + Math.max(0, ny) * 0.16 - Math.max(0, -ny) * 0.18);                // light from the sky
+        if (y < H * 0.08) c.multiplyScalar(0.8);                                                  // damp, dark foot
+        const sp1 = RN.h(Math.floor(x * 16 * q + 99), Math.floor(y * 16 * q + 99), Math.floor(z * 16 * q + 99), sd);
+        if (ny > -0.2 && sp1 > 0.95 && !opts.snow) c.lerp(sp1 > 0.985 ? lichen2 : lichen, 0.4);  // lichen spots
+        if (opts.moss) { const m = Math.max(0, Math.min(1, (ny - 0.32) * 2.4 + RN.fbm(x * 1.6 * q, y * 1.6 * q, z * 1.6 * q, sd + 33, 3) * 1.4)); if (m > 0) c.lerp(RN.fbm(x * 3 * q, 0, z * 3 * q, sd, 2) > 0 ? moss2 : moss, m * 0.92); }
+        if (opts.snow) { const s = Math.max(0, Math.min(1, (ny - 0.5) * 3.5 + (y / H - 0.62) * 3 + RN.fbm(x * 1.5 * q, y * 1.5 * q, z * 1.5 * q, sd + 44, 2) * 0.8)); if (s > 0) c.lerp(snow, s); }
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
+      void lin;
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       return g;
     });
   }
-  const rockMats = new Map();
-  function rockMat(color) {
-    if (!rockMats.has(color)) {
-      const m = new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true });
-      m.name = 'CM_rock_' + color.toString(16);
-      rockMats.set(color, m);
-    }
-    return rockMats.get(color);
+  let rockMatOne = null;
+  function rockMat() {
+    if (!rockMatOne) { rockMatOne = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.94, metalness: 0 }); rockMatOne.name = 'CM_rock_real'; }
+    return rockMatOne;
   }
-  function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp) {
-    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp), rockMat(color));
+  function rock(key, seed, size, color, pos = [0, 0, 0], rot = [0, 0, 0], detail = 1, sharp, opts) {
+    const m = new THREE.Mesh(rockGeo(key, seed, size, detail, sharp, color, opts), rockMat(color));
     m.position.set(...pos); m.rotation.set(...rot);
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
   CM.style.rockGeo = rockGeo;
+  CM.style.rockMesh = rock;   // v0.72.0
 
   const def = (id, name, tags, build, extra = {}) => A.define(Object.assign({
     id, name, category: 'Rocks & Mountains', tags: ['rock', 'stone', 'mountain', ...tags], profiles: BOTH,
@@ -3714,12 +3752,10 @@ vec4 cmWallNrm;
     rock('out_d', 34, [0.45, 0.4, 0.45], C.rockMid, [0.3, 0, -1.0]),
   ]));
   def('rock.mossy', 'Mossy Boulder', ['moss', 'boulder', 'forest'], () => {
-    const cap = rock('moss_cap', 41, [1.3, 0.42, 1.1], C.moss, [0, 0.82, 0], [0, 0.3, 0], 1, 0.2);
-    return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid), cap]);
+    return S.group('Mossy Boulder', [rock('moss_a', 41, [1.3, 1.1, 1.1], C.rockMid, [0, 0, 0], [0, 0, 0], 1, undefined, { moss: true })]);   // moss grows on it now (no separate cap)
   });
   def('rock.snowy', 'Snowy Peak Rock', ['snow', 'peak', 'winter'], () => S.group('Snowy Peak Rock', [
-    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid),
-    rock('snow_cap', 52, [1.0, 0.7, 0.9], C.snowCap, [0, 1.75, 0], [0, 0.4, 0], 1, 0.2),
+    rock('snow_a', 51, [1.45, 1.9, 1.25], C.rockMid, [0, 0, 0], [0, 0, 0], 1, undefined, { snow: true }),   // snow lies on it now
   ]), { groundOffset: -0.4 });
   def('rock.pebbles', 'Pebbles', ['pebble', 'small', 'scatter'], () => S.group('Pebbles', [
     rock('peb_a', 61, [0.25, 0.18, 0.22], C.rockMid, [0, 0, 0]),
@@ -8894,6 +8930,16 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
     if (!R) return null;
     const seed = 101 + v * 7919;
     const rm = (geo) => ({ geo, color: 'rm' });
+    // v0.72.0: island trees (the lighter build, two variants) and weathered stones, smooth-shaded with their own material
+    if (model && /^tt\d/.test(model[0])) { const id = +model[0].slice(2), tv = v % 2; return [{ geo: rmGeo('tt' + id + '_' + tv, () => CM.Biomes.tibiaTreeArrays(id, tv, true)), color: 'tt', u: model[1] }]; }
+    if (model && /^ts/.test(model[0])) {
+      const k = 'ts' + model[0].slice(2) + v;
+      if (!RM[k]) {
+        const pile = model[0] === 'tsp', s = 0.36 + (v % 2) * 0.06, g = CM.style.rockGeo('tibiaStone' + k, 80 + v * 7 + (pile ? 3 : 0), pile ? [s * 1.25, s * 0.55, s * 1.1] : [s * 1.15, s * 0.95, s], 2, 0.28, 0xa49d91, { moss: model[0] === 'tsm' }).clone();
+        g.computeBoundingBox(); const bb = g.boundingBox, h = bb.max.y - bb.min.y || 1; g.scale(1 / h, 1 / h, 1 / h); g.computeBoundingSphere(); RM[k] = g;
+      }
+      return [{ geo: RM[k], color: 'tt', u: model[1] * 2 * (model[0] === 'tsp' ? 0.45 : 0.8) }];
+    }
     if (model) {
       const [id, u] = model;
       const one = /^(table|counter|chair|bench|bed|wardrobe|barrel|chest|crate|sign|blackboard|torch|streetLamp|brazier|stairs|ladder|statue|well|altar|oven|anvil|softBlock|cot|strawMat|pulley|coffin|skull)$/.test(id);
@@ -9502,6 +9548,7 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
       const out = new Map(), seen = new Set();
       for (const sid of d.sid) {
         if (seen.has(sid)) continue; seen.add(sid);
+        if (CM.Biomes && CM.Biomes.treeLook && CM.Biomes.treeLook(sid) && /^nature\/(tree|pine|palm|dead_tree)$/.test(this.kindFor(sid))) continue;   // v0.72.0: drawn as an island tree
         const sa = shared && SH.modelAsset(sid);
         if (sa && CM.assets.has(sa)) { out.set(sid, { ids: [sa], size: { native: true } }); continue; }
         const prop = o.style === 'remastered' && CM.tibiaPropModels?.[sid];
@@ -9559,6 +9606,11 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
       const m = this.mats.get('rm'), flat = ll || CM.style.flat;
       if (m && m.flatShading !== flat) { m.flatShading = flat; m.roughness = ll ? 0.9 : 0.82; m.needsUpdate = true; }
       if (m && CM.WallTex && CM.WallTex.setEnabled) CM.WallTex.setEnabled(m, !ll);
+    }
+    /** v0.72.0: island trees and weathered stones: baked colours, smooth shading, leaves seen from both sides. */
+    _ttMat() {
+      if (!this.mats.has('tt')) { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); m.name = 'CM_Tibia_Trees'; this.mats.set('tt', m); }
+      return this.mats.get('tt');
     }
     _rmMat() {
       if (!this.mats.has('rm')) {
@@ -9782,6 +9834,7 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
         if (!map && kind === 'wall/roof' && (!opt.roofs || pitched)) continue;
         if (!map && kind === 'loose/item' && !opt.loose) continue;
         if (merged && merged.skip.has(i) && !map) continue;
+        if (!map && remastered && CM.Biomes && CM.Biomes.CANOPY && CM.Biomes.CANOPY.has(sid)) continue;   // v0.72.0: the great tree's trunk model has these leaves
         if (mountainSet && mountainSet.has(i)) continue;
         if (!this.showsFloor(d.z[i])) continue;
         const flags = kind.startsWith('wall/') ? (row ? (row[6] & ~12) : 0) | wallOrient(row) : row ? row[6] : 0;
@@ -9801,6 +9854,9 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
           v = Math.floor(U.hash2(d.tx[i] * 3 + 1, d.ty[i] * 5 + 2, 13) * RV) % RV;
           wood = kind.startsWith('wall/') && !!row && WOOD_RE.test(row[8]);
           model = rmModel(kind, row ? row[8] : '', row ? row[1] : 0, row);
+          const look = /^nature\/(tree|pine|palm|dead_tree)$/.test(kind) && CM.Biomes && CM.Biomes.treeLook ? CM.Biomes.treeLook(sid) : null;
+          if (look) model = ['tt' + look, 2];   // v0.72.0: the Looting Legends island's tree for this id (metres, at 1 m squares)
+          else if (kind === 'nature/boulder' && CM.style.rockGeo && row && /^(stone|stones|mossy stone|stone pile|rock|jagged stones)$/i.test(row[8] || '')) model = ['ts' + (/mossy/i.test(row[8]) ? 'm' : /pile|stones/i.test(row[8]) ? 'p' : ''), 1];   // v0.72.0: a weathered stone
           key += '|' + v + (wood ? 'w' : '') + (model ? '|' + model[0] + model[1] : '');
         }
         const arm = !asset && arms.has(i) ? arms.get(i) : null;
@@ -9823,11 +9879,11 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
         } else if (gr.arm !== null && gr.arm !== undefined) parts = wallArmParts(remastered, gr.kind, gr.arm, gr.v, gr.wood, gr.wmat, gr.feat);
         else parts = (remastered && remasterParts(gr.kind, gr.flags, gr.v, gr.wood, gr.model)) || standIn(gr.kind, gr.flags);
         for (const part of parts) {
-          const material = part.material || (part.color === 'rm' || part.color === 'rmItem' ? this._rmMat() : this._mat(part.color === 'item' ? 'item' : part.color, part.color === 'item'));
+          const material = part.material || (part.color === 'tt' ? this._ttMat() : part.color === 'rm' || part.color === 'rmItem' ? this._rmMat() : this._mat(part.color === 'item' ? 'item' : part.color, part.color === 'item'));
           const im = new THREE.InstancedMesh(part.geo, material, gr.list.length);
           im.name = 'Tibia_' + (gr.asset || gr.kind).replace(/[^\w]+/g, '_');
           im.castShadow = true; im.receiveShadow = true;
-          im.userData.tibia = { kind: gr.kind, asset: gr.asset, rm: part.color === 'rm' || part.color === 'rmItem' ? gr.v : null };
+          im.userData.tibia = { kind: gr.kind, asset: gr.asset, rm: part.color === 'rm' || part.color === 'rmItem' || part.color === 'tt' ? gr.v : null };
           im.userData.indices = gr.list;
           if (gr.fit && part.local) im.userData.partLocal = part.local;
           im.raycast = () => {}; // not picked by normal hover/placement raycasts (thousands of instances)
@@ -9884,6 +9940,8 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
             if (part.color === 'rmItem') {
               col.setHex(row ? row[1] : 0x888888); const l = Math.max(col.r, col.g, col.b) || 1; col.multiplyScalar(Math.min(1.6, 0.55 / l + 0.6));
               im.setColorAt(k, col);
+            } else if (part.color === 'tt') {
+              col.setRGB(1, 1, 1).multiplyScalar(0.9 + U.hash2(d.tx[i], d.ty[i], 991) * 0.2); im.setColorAt(k, col);
             } else if (part.color === 'rm') {
               const hv = U.hash2(d.tx[i], d.ty[i], 991);
               if (gr.kind.startsWith('wall/') && row) { col.setHex(row[1]); const l = (col.r + col.g + col.b) / 3 || 1; col.setRGB(0.75 + 0.25 * col.r / l, 0.75 + 0.25 * col.g / l, 0.75 + 0.25 * col.b / l); }
@@ -9914,8 +9972,69 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
       if (remastered && opt.grass !== false && (opt.view || 'all') !== 'underground') this._buildGrass((opt.grassDensity || 1) * detailGrass(opt.detail) * (ll ? 0.45 : 1));
       if (remastered && (opt.view || 'all') !== 'underground') this._buildDetail();
       if (remastered && (opt.view || 'all') !== 'surface' && this.detailPasses().includes('caves')) this._buildCaveDetail();
+      if (inst > 60000) this._splitForDistance();
       this.stats = { groups: groups.size, meshes, instances: inst, ms: Math.round(performance.now() - t0) };
       CM.emit('tibia:changed', this.stats);
+    }
+    /**
+     * v0.71.0 (the whole Tibia mainland, 200,000 things): a big map is drawn in 32 m squares. The squares round the camera show
+     * the real models; farther ones show plain boxes and blobs in the same colors and sizes, and no pebbles or grass.
+     */
+    _splitForDistance() {
+      const CELL = 32, M = new THREE.Matrix4(), B = new THREE.Matrix4(), box = new THREE.Box3(), ctr = new THREE.Vector3(), size = new THREE.Vector3(), col = new THREE.Color(), tint = new THREE.Color(), white = new THREE.Color(1, 1, 1);
+      const cells = new Map(), avg = new Map(), far = new Map();
+      const cellOf = (x, z) => { const key = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = cells.get(key); if (!c) { c = { x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL, near: [], far: [] }; cells.set(key, c); } c.key = key; return c; };
+      const meanColor = (g, mat) => {          // the model's average color
+        if (!avg.has(g)) { const a = g.attributes.color, o = new THREE.Color(0, 0, 0); if (a) { const st = Math.max(1, Math.floor(a.count / 60)); let n = 0; for (let i = 0; i < a.count; i += st, n++) { o.r += a.getX(i); o.g += a.getY(i); o.b += a.getZ(i); } o.multiplyScalar(1 / n); } else o.copy(white); avg.set(g, o); }
+        const m = Array.isArray(mat) ? mat[0] : mat; return col.copy(avg.get(g)).multiply(m && m.color ? m.color : white);
+      };
+      const SHOWN = /^(wall\/(?!roof)|nature\/(tree|pine|palm|dead_tree|boulder|bush|rockwall)|prop\/block|level\/stairs)/;
+      for (const im of this.group.children.filter((o) => o.isInstancedMesh)) {
+        const by = new Map(), idx = im.userData.indices || [], kind = (im.userData.tibia && im.userData.tibia.kind) || '', g = im.geometry;
+        for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, M); const c = cellOf(M.elements[12], M.elements[14]); let L = by.get(c); if (!L) by.set(c, (L = [])); L.push(k); }
+        if (!g.boundingBox) g.computeBoundingBox();
+        g.boundingBox.getCenter(ctr); g.boundingBox.getSize(size);
+        const base = SHOWN.test(kind) ? meanColor(g, im.material).clone() : null, round = /^nature/.test(kind);
+        for (const [c, L] of by) {
+          const n = new THREE.InstancedMesh(g, im.material, L.length);
+          n.name = im.name; n.castShadow = im.castShadow; n.receiveShadow = im.receiveShadow; n.raycast = () => {};
+          n.userData = { ...im.userData, indices: idx.length ? L.map((k) => idx[k]) : [] };
+          L.forEach((k, j) => {
+            im.getMatrixAt(k, M); n.setMatrixAt(j, M);
+            if (im.instanceColor) { im.getColorAt(k, tint); n.setColorAt(j, tint); }
+            if (base) {
+              B.makeScale(Math.max(size.x, 0.05), Math.max(size.y, 0.05), Math.max(size.z, 0.05)).setPosition(ctr).premultiply(M);
+              const sy = Math.hypot(B.elements[4], B.elements[5], B.elements[6]);
+              if (sy > 0.7) { const fk = c.key + (round ? 'r' : 'b'); let f = far.get(fk); if (!f) far.set(fk, (f = { c, round, m: [], col: [] })); f.m.push(B.clone()); f.col.push(base.clone().multiply(im.instanceColor ? tint : white)); }
+            }
+          });
+          n.matrixAutoUpdate = n.matrixWorldAutoUpdate = false; n.computeBoundingSphere(); n.visible = false;
+          c.near.push(n); this.group.add(n);
+        }
+        this.group.remove(im); im.dispose();
+      }
+      if (!this._farMat) { this._farMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); this._farGeo = [new THREE.BoxGeometry(1, 1, 1), new THREE.IcosahedronGeometry(0.52, 1)]; }
+      for (const f of far.values()) {
+        const n = new THREE.InstancedMesh(this._farGeo[f.round ? 1 : 0], this._farMat, f.m.length);
+        f.m.forEach((m, i) => { n.setMatrixAt(i, m); n.setColorAt(i, f.col[i]); });
+        n.name = 'Tibia_Detail_far'; n.raycast = () => {}; n.userData = { tibia: { kind: 'far', asset: null }, indices: [] };
+        n.matrixAutoUpdate = n.matrixWorldAutoUpdate = false; n.computeBoundingSphere(); f.c.far.push(n); this.group.add(n);
+      }
+      this._cells = [...cells.values()];
+      const eye = new THREE.Vector3(), look = (cam) => {
+        cam.getWorldPosition(eye);
+        for (const c of this._cells) {
+          const d = Math.hypot(Math.max(0, Math.abs(c.x - eye.x) - CELL / 2), Math.max(0, Math.abs(c.z - eye.z) - CELL / 2), Math.max(0, eye.y - 12)), on = c.on ? d < 60 : d < 48;
+          if (on === c.on) continue;
+          c.on = on; for (const n of c.near) n.visible = on; for (const n of c.far) n.visible = !on;
+        }
+      };
+      // a speck that is never seen: it is drawn every frame, which tells us where the camera is
+      const eyeMesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+      eyeMesh.name = 'Tibia_Detail_eye'; eyeMesh.frustumCulled = false; eyeMesh.raycast = () => {}; eyeMesh.userData = { ownGeo: true, tibiaRole: 'eye' };
+      eyeMesh.onBeforeRender = (r, sc, cam) => { if (cam === this.editor.viewport.camera) look(cam); };
+      this.group.add(eyeMesh);
+      look(this.editor.viewport.camera);
     }
 
     /** Built floors above the terrain (upper storeys, docks) as one merged mesh of plates. */
@@ -9974,7 +10093,7 @@ void main(){ vA = step(seed.z, uAmount); vec3 p = place(1.4 + seed.x * 0.8); p.x
     /** Click-pick: nearest Tibia item under the ray → placement index. */
     pick(raycaster) {
       const hits = [];
-      for (const im of this.group.children) if (im.isInstancedMesh && im.userData.indices && im.userData.indices.length) THREE.InstancedMesh.prototype.raycast.call(im, raycaster, hits);
+      for (const im of this.group.children) if (im.visible && im.isInstancedMesh && im.userData.indices && im.userData.indices.length) THREE.InstancedMesh.prototype.raycast.call(im, raycaster, hits);
       if (!hits.length) return null;
       hits.sort((a, b) => a.distance - b.distance);
       const h0 = hits[0];
@@ -11219,6 +11338,13 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     _surfaceHit(e, includeObjects) {
       const ed = this.editor, vp = ed.viewport;
       vp.setPointer(e);
+      // v0.70.0 (Freddy's cave): with Tunnel View on, things are placed on the cave's floor, walls or roof, not on the ground above it
+      const cv = ed.caves;
+      if (includeObjects === true && cv && cv.cutaway && cv.vol && this.mode !== 'building') {
+        const c = vp.raycast(cv.burrowGroup.children, false)[0], o = vp.raycast(ed.objects.pickables())[0];
+        if (o && (!c || o.distance < c.distance)) return { point: o.point.clone(), object: ed.objects.ownerOf(o.object), face: o.face, mesh: o.object };
+        if (c) return { point: c.point.clone(), object: null, face: c.face, mesh: c.object, cave: true, normal: c.face ? c.face.normal.clone() : new THREE.Vector3(0, 1, 0) };
+      }
       const targets = ed.terrainView.meshes();
       const objs = includeObjects === 'inspect' ? ed.objects.all().filter((o) => o.visible) : includeObjects ? ed.objects.pickables() : [];
       const hits = vp.raycast(targets.concat(objs));
@@ -11271,12 +11397,12 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
     placementTransform(hit) {
       const ed = this.editor, g = ed.world.settings.grid;
       const p = hit.point.clone();
-      if (g.snap && !hit.object) { p.x = U.snap(p.x, g.size); p.z = U.snap(p.z, g.size); }
+      if (g.snap && !hit.object && !hit.cave) { p.x = U.snap(p.x, g.size); p.z = U.snap(p.z, g.size); }
       const hf = ed.heightfield;
       p.x = U.clamp(p.x, -hf.half, hf.half); p.z = U.clamp(p.z, -hf.half, hf.half);
       const def = CM.assets.get(this.placeAsset);
       const floating = !hit.object && def?.floatOnWater && ed.water?.enabled && hf.heightAt(p.x, p.z) < ed.water.level;
-      const onObject = !!hit.object || !!floating;
+      const onObject = !!hit.object || !!hit.cave || !!floating;
       if (floating) p.y = ed.water.level;
       else if (!onObject) p.y = hf.heightAt(p.x, p.z) + (def ? def.groundOffset || 0 : 0);
       return { position: p, onObject };
@@ -11511,11 +11637,13 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
         if (def.randomize.rot) rotY = Math.random() * Math.PI * 2;
         if (def.randomize.scale) scale *= U.lerp(def.randomize.scale[0], def.randomize.scale[1], Math.random());
       }
+      // v0.70.0: wall plants (shelf mushrooms, wall moss) turn their back to the cave wall you click
+      if (hit.cave && hit.normal && Math.abs(hit.normal.y) < 0.75 && (def.tags || []).includes('wall')) rotY = Math.atan2(hit.normal.x, hit.normal.z);
       const layer = this._defaultLayerFor(def);
       const obj = ed.objects.create({
         assetId: def.id, name: def.name, layer,
         position: t.position.toArray(), rotation: [0, rotY, 0], scale: [scale, scale, scale],
-        snapToGround: !t.onObject, collision: def.collision, metadata: def.metadata,
+        snapToGround: !t.onObject, collision: def.collision, metadata: hit.cave ? { ...(def.metadata || {}), cave: true } : def.metadata,
       });
       if (!t.onObject) ed.objects.ground(obj);
       if (mg) this.placeRotation = rotY; // keep building in the same direction
@@ -13098,6 +13226,56 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
  ]
 },
 {
+ "key": "city-cartoon-town-buildings",
+ "name": "Cartoon Town: Buildings",
+ "category": "City Buildings",
+ "desc": "PublicBuilding, PublicBuilding 2, PublicBuilding 3, PublicBuilding 4, PublicBuilding 5, BurgerBurger, PizzaTables, Cinema, CityHall, GasStation, ShopBuilding, H",
+ "models": 31,
+ "mb": 19.9,
+ "on": false,
+ "ll": false,
+ "game": "cities",
+ "credits": [
+  "Low poly house 1 by assetfactory (SKETCHFAB Standard)",
+  "Low poly house 2 by assetfactory (SKETCHFAB Standard)",
+  "Low poly house 3 by assetfactory (SKETCHFAB Standard)",
+  "Low poly house 5 by assetfactory (SKETCHFAB Standard)",
+  "Low poly apartment building 3 by assetfactory (SKETCHFAB Standard)",
+  "Low poly burger restaurant by assetfactory (SKETCHFAB Standard)",
+  "Low poly pizza restaurant by assetfactory (SKETCHFAB Standard)",
+  "Low poly cinema by assetfactory (SKETCHFAB Standard)",
+  "Low poly city hall by assetfactory (SKETCHFAB Standard)",
+  "Low poly gas station by assetfactory (SKETCHFAB Standard)",
+  "Low poly generic shop by assetfactory (SKETCHFAB Standard)",
+  "Low poly hospital by assetfactory (SKETCHFAB Standard)",
+  "Low poly Hotel 2 by assetfactory (SKETCHFAB Standard)",
+  "Low poly pharmacy by assetfactory (SKETCHFAB Standard)",
+  "Low poly police station by assetfactory (SKETCHFAB Standard)",
+  "Low poly school by assetfactory (SKETCHFAB Standard)",
+  "Low poly accommodations buildings by assetfactory (SKETCHFAB Standard)",
+  "Low poly business buildings pack by assetfactory (SKETCHFAB Standard)",
+  "Low Poly Building by Ahmed Galeb (CC-BY-4.0)"
+ ]
+},
+{
+ "key": "city-cartoon-town-vehicles",
+ "name": "Cartoon Town: Vehicles",
+ "category": "City Vehicles",
+ "desc": "Ambulance, Car 4, Car 5, Car 6, Car 7",
+ "models": 5,
+ "mb": 1.6,
+ "on": false,
+ "ll": false,
+ "game": "cities",
+ "credits": [
+  "Low poly car 3 by assetfactory (SKETCHFAB Standard)",
+  "Low poly car 4 by assetfactory (SKETCHFAB Standard)",
+  "Low poly car 5 by assetfactory (SKETCHFAB Standard)",
+  "Low poly car 6 by assetfactory (SKETCHFAB Standard)",
+  "Low poly car 7 by assetfactory (SKETCHFAB Standard)"
+ ]
+},
+{
  "key": "city-more-vehicles-vehicles",
  "name": "More Vehicles: Vehicles",
  "category": "City Vehicles",
@@ -13195,6 +13373,20 @@ window.CM.tibiaItems["9.86"] = {"otb":"3.49","kinds":["ground/void","ground/soli
  "game": "cities",
  "credits": [
   "New York Cartoon City Kitbash Kit promo by Jungle Jim (CC-BY-4.0)"
+ ]
+},
+{
+ "key": "city-amusement-props",
+ "name": "Amusement Park: Props",
+ "category": "City Props",
+ "desc": "Ferris wheel armature, Panel, Flying swings, Skydrop armature",
+ "models": 4,
+ "mb": 10.0,
+ "on": false,
+ "ll": false,
+ "game": "cities",
+ "credits": [
+  "Amusement park game attractions pack by assetfactory (SKETCHFAB Standard)"
  ]
 },
 {
@@ -17838,7 +18030,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
   }
 
   CM.CreaturePanel = CreaturePanel;
-  CM.lootingLegendsCreatureNames = ["Bear","Beholder","Bonelord","Bug","Cave Rat","Chicken","Cow","Crash Test Dummy","Cyclops","Deer","Demon","Dog","Emberfang","Emerald Hornwing","Fawn","Frost Giant","Ghoul","Giant Spider","Goblin","Horse","Hyaena","Minotaur","Monk","Necromancer","Orc","Pig","Poison Spider","Rabbit","Rat","Rotworm","Skeleton","Snake","Stalker","Troll","Wasp","Wolf","Zombie"];
+  CM.lootingLegendsCreatureNames = ["Bear","Beholder","Bonelord","Bug","Cave Rat","Chicken","Cow","Crash Test Dummy","Cyclops","Deer","Demon","Dog","Dragon","Dragon Lord","Emberfang","Emerald Hornwing","Fawn","Frost Giant","Frost Troll","Ghoul","Giant Spider","Goblin","Horse","Hyaena","Minotaur","Monk","Necromancer","Orc","Pig","Poison Spider","Rabbit","Rat","Rotworm","Skeleton","Snake","Spider","Stalker","Swamp Troll","Troll","Wasp","Wolf","Zombie"];   // v0.72.1 (game v0.7.273): Dragon, Dragon Lord, Spider, Swamp Troll, Frost Troll
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -24100,12 +24292,22 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       8313: { name: 'birch', crown: 'round', h: 6.0, r: 1.9, trunkR: 0.17, tall: 1.25, birch: true, leaf: [0x1f4a10, 0x2f7a20, 0x66b040], bark: [0xd8d4ca, 0xf4f2ec] },
       2709: { name: 'dead tree', crown: 'bare', h: 4.6, r: 1.9, trunkR: 0.22, leaf: null, bark: [0x544527, 0x836d3f] },
       2710: { name: 'dead tree', crown: 'bare', h: 4.2, r: 1.8, trunkR: 0.24, twist: true, leaf: null, bark: [0x5d4228, 0x866646] },
+      // game v0.7.268 / editor v0.72.0 (Freddy: the mainland's trees with no model of their own get one, in the same style):
+      // the great two-storey trees (8797-8799, their leaves on the floor above are 8800-8818), the mangrove, the brown
+      // autumn tree (6180/6181) and the coconut palm (2726, 5096) with its nuts
+      8797: { name: 'great tree', crown: 'round', h: 8.4, r: 3.4, trunkR: 0.46, tall: 1.15, low: true, leaf: [0x183f0c, 0x2f6a18, 0x5c9a2e], bark: [0x3e2c1c, 0x6a4c30] },
+      5397: { name: 'mangrove', crown: 'clumps', h: 4.0, r: 2.3, trunkR: 0.2, lean: 0.15, twist: true, leaf: [0x1c3e14, 0x2e6224, 0x5a9040], bark: [0x5a5040, 0x8a7c66], blobs: 6, blobR: 0.7 },
+      6180: { name: 'autumn tree', crown: 'round', h: 5.6, r: 2.4, trunkR: 0.28, leaf: [0x5a2a08, 0x9a5414, 0xd89a38], bark: [0x4e3420, 0x7c5636] },
+      2726: { name: 'coconut palm', crown: 'palm', h: 6.6, r: 3.1, trunkR: 0.21, lean: 0.65, leaf: [0x24540c, 0x46901a, 0x80c838], bark: [0x7e5028, 0x9e6a3c], nuts: true },
     };
     /** Trees with no id of their own (older maps, the Home Island) get one of these, picked by where they stand. */
     const TREE_MIX = { tree: [2701, 2707, 2703, 8313, 2705, 2707, 2701, 2702], fir: [2700, 2700, 2712, 2768], dead: [2709, 2710] };
     /** Other Tibia tree ids drawn like one of the above. */
     const ALIAS = { 2697: 2709, 7020: 2709, 7021: 2710, 7022: 2709, 7023: 2698, 7024: 2712, 2105: 2700, 8139: 8313, 2699: 2703, 4006: 2703, 10143: 2703, 5092: 2725, 5093: 2725, 5094: 2725, 5095: 2725, 5156: 2725, 5157: 2725, 5390: 2725, 5391: 2725 };
     for (let id = 2713; id <= 2721; id++) ALIAS[id] = id % 2 ? 2709 : 2710;
+    Object.assign(ALIAS, { 8798: 8797, 8799: 8797, 6181: 6180, 5096: 2726 });   // v0.7.268
+    /** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
+    const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
     const TREE_VARIANTS = 2;
 
     /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
@@ -24117,7 +24319,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
     }
 
     /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
-    function treeArrays(id, variant) {
+    function treeArrays(id, variant, lite) {
       const S = TREE_SPECIES[treeLook(id) || 2701];
       let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
       const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
@@ -24166,7 +24368,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           const t = i / n, sag = Math.sin(t * Math.PI) * bend;
           pts.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + sag, p[2] + (q[2] - p[2]) * t, r0 + (r1 - r0) * t]);
         }
-        tube(pts, 5);
+        tube(pts, lite ? 3 : 5);
       };
 
       // the trunk: tapering, leaning a little, bent (twisted ones more)
@@ -24178,10 +24380,10 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const off = lean * H * bendT * 0.5 + Math.sin(t * 5 + la) * twist * t;
         trunk.push([Math.cos(la) * off, t * trunkTop, Math.sin(la) * off, S.trunkR * (1 - t * (S.crown === 'palm' ? 0.35 : 0.62)) * (i === 0 ? 1.25 : 1)]);
       }
-      tube(trunk, S.trunkR > 0.25 ? 10 : 8);
+      tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
       const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
       // root flares
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < (lite ? 3 : 5); i++) {
         const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
         branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
       }
@@ -24202,6 +24404,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       };
       // cover a clump (ellipsoid at c, radii rx/ry) with cards; normals lean out from the crown centre cc
       const clump = (c, rx, ry, count, len, cc, shape = LEAF) => {
+        if (lite) { count = Math.max(5, Math.round(count * 0.38)); len *= 1.55; }
         for (let i = 0; i < count; i++) {
           const u = (i + 0.5) / count, el = Math.asin(Math.min(1, -0.55 + u * 1.55)), az = i * 2.39996 + r() * 0.5;
           const d = [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
@@ -24244,11 +24447,11 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         }
         if (S.crown === 'droop') {
           // willow: long hanging strands round the dome
-          for (let i = 0; i < 70; i++) {
+          for (let i = 0; i < (lite ? 28 : 70); i++) {
             const a = i * 2.39996 + r() * 0.3, d = R * (0.75 + r() * 0.3), y0 = yc + R * 0.1 * r();
             const p = [crownC[0] + Math.cos(a) * d, y0, crownC[2] + Math.sin(a) * d], len = 1.4 + r() * 1.2;
             const n = norm([Math.cos(a), 0.1, Math.sin(a)]);
-            card(p, n, [0, -1, 0], len, 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
+            card(p, n, [0, -1, 0], len, lite ? 0.45 : 0.22, NEEDLE, norm([Math.cos(a), -0.3, Math.sin(a)]), 0.9 + r() * 0.2, false);
           }
         }
       } else if (S.crown === 'column') {
@@ -24264,14 +24467,14 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const tiers = S.h > 4 ? 8 : 5, y0 = H * 0.14;
         crownC = [top[0], H * 0.5, top[2]];
         for (let t = 0; t < tiers; t++) {
-          const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round(16 + 52 * (1 - f));
+          const f = t / (tiers - 1), y = y0 + (H * 0.95 - y0) * f, R = S.r * (1 - f * 0.86), cnt = Math.round((16 + 52 * (1 - f)) * (lite ? 0.4 : 1));
           const c = [top[0] * f, y, top[2] * f];
           for (let i = 0; i < cnt; i++) {
             const a = i * 2.39996 + r() * 0.4, d = R * (0.35 + r() * 0.65);
             const p = [c[0] + Math.cos(a) * d * 0.55, y + (r() - 0.5) * 0.25, c[2] + Math.sin(a) * d * 0.55];
             const outv = norm([Math.cos(a), -0.45 - r() * 0.2, Math.sin(a)]);
             const n = norm([Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5]);
-            const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f));
+            const len = (0.55 + r() * 0.35) * (S.h > 4 ? 1 : 0.55) * (0.6 + 0.4 * (1 - f)) * (lite ? 1.5 : 1);
             card(p, n, outv, len * (R / S.r * 0.6 + 0.6), len * 0.55, NEEDLE, norm([Math.cos(a), 0.3, Math.sin(a)]), 0.85 + r() * 0.25, false);
           }
           core(c, R * 0.55, (H * 0.95 - y0) / tiers * 0.8);
@@ -24296,7 +24499,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         crownC = top.slice(0, 3);
         for (let f = 0; f < 11; f++) {
           const a = f * 2.39996 + r() * 0.3, len = S.r * (0.8 + r() * 0.3), up = 0.75 - r() * 0.55;
-          const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = 10, base = leaf.pos.length / 3;
+          const dir = norm([Math.cos(a), 0, Math.sin(a)]), side = [-dir[2], 0, dir[0]], segs = lite ? 6 : 10, base = leaf.pos.length / 3;
           for (let k = 0; k <= segs; k++) {
             const t = k / segs, along = len * t, y = top[1] + up * along - along * along / len * 1.1;
             const c = [top[0] + dir[0] * along, y, top[2] + dir[2] * along];
@@ -24311,6 +24514,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           }
         }
         core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
+        if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
       } else if (S.crown === 'bare') {
         // dead tree: forked bare branches, two levels
         for (let i = 0; i < 7; i++) {
@@ -24353,21 +24557,31 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const IV = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(norm);
         const IF = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
         const dark = mix(LD, LM, 0.3);
-        for (const [c, rx, ry] of cores) {
+        for (const [c, rx, ry, kc] of cores) {
           const base = leaf.pos.length / 3;
           for (const v of IV) {
             leaf.pos.push(c[0] + v[0] * rx, c[1] + v[1] * ry, c[2] + v[2] * rx);
             leaf.nrm.push(...norm([c[0] + v[0] * rx - crownC[0], (c[1] + v[1] * ry - crownC[1]) * 1.2, c[2] + v[2] * rx - crownC[2]]));
-            leaf.col.push(...dark);
+            leaf.col.push(...(kc || dark));
           }
           for (const i of IF) leaf.idx.push(base + i);
         }
       }
       return { bark, leaf, height: H };
     }
-    return { TREE_SPECIES, treeArrays, treeLook };
+    return { TREE_SPECIES, treeArrays, treeLook, CANOPY };
   })();
   const treeMeshCache = new Map();
+  // v0.72.0 (game v0.7.268): the Tibia map layer draws every tree with a Tibia look as these (the lighter build), like the
+  // Looting Legends island; the great trees' leaves on the floor above (CANOPY) are left out, their trunk carries them
+  B.treeLook = (id) => TibiaTrees.treeLook(id);
+  B.CANOPY = TibiaTrees.CANOPY;
+  /** One tree as a single mesh in CM.Remaster's form { pos, nor, col, idx } (metres), lite: the lighter build. */
+  B.tibiaTreeArrays = function (id, variant, lite) {
+    const A = TibiaTrees.treeArrays(id, variant, lite), M = { pos: [], nor: [], col: [], idx: [] };
+    for (const P of [A.bark, A.leaf]) { const b = M.pos.length / 3; M.pos.push(...P.pos); M.nor.push(...P.nrm); M.col.push(...P.col); for (const i of P.idx) M.idx.push(i + b); }
+    return M;
+  };
   B.tibiaTree = function (id, variant) {
     const key = id + ':' + variant;
     if (!treeMeshCache.has(key)) {
@@ -25075,6 +25289,42 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         xf(m0, rotZ(tiltZ)); xf(m0, rotX(tiltX), [x, 0, z]);
       }
       function stone(x, y, z, rx, ry, rz, c, amt = 0.25) { const m0 = mark(); ell(x, y, z, rx, ry, rz, c, 12, 7); jitter(m0, Math.min(rx, rz) * amt); }
+      // v0.7.268 (Freddy: "clean up these rocks ... so they look more realistic"): a weathered stone: smooth noise for its shape,
+      // a flatter underside, normals remade, and colour in patches (warmer and cooler greys, darker hollows, damp foot, lichen)
+      function vnz(x, y, z) {   // (a function, so it is ready before the code above it runs)
+        const h = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+        const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, s = (t) => t * t * (3 - 2 * t), u = s(fx), v = s(fy), w = s(fz);
+        const l = (a, b, t) => a + (b - a) * t;
+        return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), u), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), u), v), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), u), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), u), v), w) * 2 - 1;
+      }
+      function rstone(x, y, z, rx, ry, rz, c) {
+        const m0 = mark(), i0 = A.idx.length, sd = rnd() * 50, r0 = Math.min(rx, ry, rz);
+        ell(x, y, z, rx, ry, rz, c, 18, 10);
+        const n = A.pos.length / 3, warm = mix3(c, rgb(0x9a8468), 0.3), cool = mix3(c, rgb(0x6a7280), 0.3), hollow = c.map((v) => v * 0.45);
+        for (let i = m0; i < n; i++) {
+          const px = (A.pos[3 * i] - x) / rx, py = (A.pos[3 * i + 1] - y) / ry, pz = (A.pos[3 * i + 2] - z) / rz;
+          const big = vnz(px * 1.4 + sd, py * 1.4, pz * 1.4), fine = vnz(px * 4.2 + sd, py * 4.2 + 7, pz * 4.2);
+          let d = (big * 0.2 + fine * 0.07) * r0;
+          if (py < -0.35) d -= (-0.35 - py) * ry * 0.5;                 // sits flat
+          A.pos[3 * i] += A.nrm[3 * i] * d; A.pos[3 * i + 1] += A.nrm[3 * i + 1] * d; A.pos[3 * i + 2] += A.nrm[3 * i + 2] * d;
+          const patch = vnz(px * 1.1 + sd + 20, py * 1.1, pz * 1.1);
+          let k = mix3(patch > 0 ? warm : cool, c, 1 - Math.min(1, Math.abs(patch) * 2));
+          k = mix3(k, hollow, Math.max(0, Math.min(0.6, -fine * 0.9)));
+          const up = Math.max(-1, Math.min(1, py)), lit = 0.82 + Math.max(0, up) * 0.22 - Math.max(0, -up) * 0.22;
+          k = k.map((v) => v * lit);
+          if (up > -0.1 && vnz(px * 9 + sd, py * 9, pz * 9) > 0.62) k = mix3(k, rgb(0xc9c79a), 0.4);   // lichen
+          A.col[3 * i] = k[0]; A.col[3 * i + 1] = k[1]; A.col[3 * i + 2] = k[2];
+        }
+        // normals from the new shape (corners at the same place share one)
+        const acc = new Map(), key = (i) => Math.round(A.pos[3 * i] * 1e4) + ',' + Math.round(A.pos[3 * i + 1] * 1e4) + ',' + Math.round(A.pos[3 * i + 2] * 1e4);
+        for (let q = i0; q < A.idx.length; q += 3) {
+          const a = A.idx[q], b = A.idx[q + 1], e = A.idx[q + 2];
+          const ab = [A.pos[3 * b] - A.pos[3 * a], A.pos[3 * b + 1] - A.pos[3 * a + 1], A.pos[3 * b + 2] - A.pos[3 * a + 2]], ae = [A.pos[3 * e] - A.pos[3 * a], A.pos[3 * e + 1] - A.pos[3 * a + 1], A.pos[3 * e + 2] - A.pos[3 * a + 2]];
+          const f = cross(ab, ae);
+          for (const v of [a, b, e]) { const kk = key(v); const s = acc.get(kk) || [0, 0, 0]; s[0] += f[0]; s[1] += f[1]; s[2] += f[2]; acc.set(kk, s); }
+        }
+        for (let i = m0; i < n; i++) { const s = acc.get(key(i)); if (!s) continue; const l = Math.hypot(s[0], s[1], s[2]) || 1; A.nrm[3 * i] = s[0] / l; A.nrm[3 * i + 1] = s[1] / l; A.nrm[3 * i + 2] = s[2] / l; }
+      }
       function mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
       function caveProp(id) {
         const grey = rgb(0x8a8a86), pale = rgb(0xe4e2da), dark = rgb(0x5a5752);
@@ -25165,11 +25415,12 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         const greys = [0x2b2b2b, 0x494949, 0x5a5a5a, 0x6b6b6b, 0x7d7d7d, 0x8c8c8c].map(rgb);
         let dark = 0;                                       // 1: the darker greys of a shut pile
         const grey = () => greys[dark ? Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * (greys.length - 1))];
+        const reals = [0x6b675f, 0x7a756b, 0x8a8478, 0x5f5b54, 0x948d80].map(rgb), real = () => reals[Math.floor(rnd() * reals.length)];   // v0.7.268
         // a ring of rough stones round radius R (the rim of a hole, as in the sprites: grey stones round a black middle)
         function stoneRing(R, count, size, y0 = 0) {
           for (let k = 0; k < count; k++) {
             const a = (k / count) * Math.PI * 2 + rnd() * 0.3, d = R * (0.92 + rnd() * 0.18), s = size * (0.75 + rnd() * 0.5);
-            stone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), grey(), 0.35);
+            rstone(Math.sin(a) * d, y0 + s * 0.45, Math.cos(a) * d, s, s * (0.6 + rnd() * 0.25), s * (0.8 + rnd() * 0.3), real());
           }
         }
         // the black pit: a dark throat sloping into a black middle
@@ -25203,7 +25454,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         // a pile of stones: rings stacked into a mound
         function pile(R, size) {
           stoneRing(R, 12, size); stoneRing(R * 0.62, 8, size * 0.95, size * 0.55); stoneRing(R * 0.28, 4, size * 0.9, size * 1.05);
-          stone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, grey(), 0.3);
+          rstone(0, size * 1.55, 0, size * 0.8, size * 0.6, size * 0.75, real());
         }
         const dirt = rgb(0x6e391e), dirtD = rgb(0x4a2410), sand = rgb(0xe2cb8c), sandD = rgb(0xc8b070), mud = rgb(0x6a3a1f), mudL = rgb(0x8a5634);
         const wood = rgb(0x83511f), woodL = rgb(0xb07838), woodD = rgb(0x3b2402), iron = rgb(0x4b4746), ironL = rgb(0x858585);
@@ -25220,13 +25471,13 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
           const m0 = mark();
           for (let k = 0; k < 10; k++) {                     // the inner ring: big stones leaning over the black
             const a = (k / 10) * Math.PI * 2 + rnd() * 0.25, d = 0.62 + rnd() * 0.06, s = 0.2 + rnd() * 0.07;
-            stone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), grey(), 0.3);
+            rstone(Math.sin(a) * d, s * 0.42, Math.cos(a) * d, s, s * 0.62, s * (0.85 + rnd() * 0.25), real());
           }
           for (let k = 0; k < 9; k++) {                      // the outer ring, filling out to the tile's corners
             const a = (k / 9) * Math.PI * 2 + 0.35 + rnd() * 0.3, d = 0.86 + rnd() * 0.08, s = 0.14 + rnd() * 0.05;
-            stone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, grey(), 0.3);
+            rstone(Math.sin(a) * d, s * 0.38, Math.cos(a) * d, s, s * 0.55, s, real());
           }
-          shadeStones(m0);
+          void m0;   // v0.7.268: the weathered stones carry their own light and shade
         } else if (id === 7932 || id === 7933) {
           // large hole: a lumpy rim of rust-brown earth; shut (7932) it is heaped with earth and dark stones, open (7933) it is black
           const rust = rgb(0x6d2301), rustL = rgb(0xa0461e), rustD = rgb(0x391501);
@@ -26375,6 +26626,9 @@ void main() {
         // v0.69.19: the bankers (game v0.7.140): deposit, withdraw and change coins. One bank account, any banker.
         kit.append(h('button', { title: 'Naji, banker (game v0.7.140): deposit, withdraw, change gold, platinum and crystal coins. Without a spot he stands by the Home Island campfire.', onclick: () => GM.place('gameplay.npc', { npc: 'Naji', role: 'bank' }) }, 'Banker Naji spawn'));
         kit.append(h('button', { title: 'Paulie, banker (game v0.7.140). Without a spot he stands west of the Mainland temple.', onclick: () => GM.place('gameplay.npc', { npc: 'Paulie', role: 'bank' }) }, 'Banker Paulie spawn'));
+        // v0.70.0: the game's other people
+        for (const [npc, role, about] of [['Professor Nullius', 'quest', 'the MIRN ring quest'], ['Cipfried', 'quest', 'blessings and enchanting'], ['Grizzly Adams', 'quest', 'hunting tasks'], ['Xodet', 'shop', 'runes, potions, wands and rods']])
+          kit.append(h('button', { title: npc + ': ' + about + '. Without a spot they stand by the Mainland temple.', onclick: () => GM.place('gameplay.npc', { npc, role }) }, npc + ' spawn'));
       }
       this.listEl = h('div.gm-list');
       el.append(
@@ -26733,6 +26987,401 @@ function vessel(T,s){
 }
 
 for(const s of specs){const sid=s[0],name={"2008":"vase","2011":"blue amphora","2012":"mug","2014":"jug","2023":"amphora","2033":"golden mug","2034":"large amphora","2571":"bowl","2572":"bowl","2573":"bowl","2574":"white vase","2575":"yellow vase","2576":"blue vase","2577":"green vase","5805":"golden goblet","5806":"silver goblet","5807":"bronze goblet","7582":"fine vase","7583":"elven vase","7679":"empty flower pot"}[sid],id="tibia.prop."+sid; CM.assets.define({id,name:name+" (Tibia "+sid+")",category:"Props",tags:["vessel",String(sid)],collision:"none",metadata:{tibiaServerId:sid,creator:"GPT",modelCredit:"Model created by GPT"},build(){const g=vessel(THREE,s);g.name=name;g.userData={tibiaServerId:sid,modelCredit:"Model created by GPT"};return g}});CM.tibiaPropModels[sid]=id;}
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* src/assets/glow-plants.js */
+/* Glowing cave plants (v0.70.0, Freddy: "i need glowing mushrooms, glowing moss, random glowing plants for a cave im going to
+ * make on the mainland that is like blackreach from skyrim"). Everything here is made by code: one mesh per plant (vertex
+ * colours, and aGlow: how brightly each point shines in its own colour) and one soft ball of light round it (the halo). All
+ * plants share two materials, so a cave full of them stays cheap. metadata.glow tells the game what light each one throws:
+ * { c: colour, y: height of the light, p: strength, d: reach in metres }.
+ * Pivot: the foot of the plant; wall plants (tag "wall") have their back at z = 0 and grow toward +Z; hanging plants (tag
+ * "ceiling") have their top at y = 0 and hang down. Looting Legends copies this file unchanged (rule 9). */
+(function (root) {
+  'use strict';
+  const CM = root.CM, A = CM.assets, U = CM.util;
+
+  const TONES = {
+    blue:   { name: 'Blue',   c: 0x2f9dff, hi: 0xa8e0ff, deep: 0x16386e, flesh: 0x3d5f94 },
+    teal:   { name: 'Teal',   c: 0x22f0cc, hi: 0xb8fff0, deep: 0x0d4a48, flesh: 0x3a7f80 },
+    violet: { name: 'Violet', c: 0xa255ff, hi: 0xe2c4ff, deep: 0x38186a, flesh: 0x6a4f96 },
+    green:  { name: 'Green',  c: 0x7dff4f, hi: 0xdcffc0, deep: 0x1d5420, flesh: 0x5a7f48 },
+  };
+  CM.GlowTones = TONES;
+
+  // ------------------------------------------------------------ the two shared materials
+  const T = { value: 0 };                                  // seconds: the slow breathing of the light
+  const tick = () => { T.value = performance.now() / 1000; };
+  const PHASE = `vec3 gw = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #ifdef USE_INSTANCING
+      gw = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    #endif
+    float gb = 0.84 + 0.16 * sin(uGlowT * 1.25 + dot(gw.xz, vec2(0.73, 0.91)));`;
+  let bodyMat = null, haloMat = null;
+  function body() {
+    if (bodyMat) return bodyMat;
+    const m = bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.35 });
+    m.name = 'CM_GlowPlant';
+    m.onBeforeRender = tick;
+    m.onBeforeCompile = (s) => {
+      s.uniforms.uGlowT = T;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow; uniform float uGlowT;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ ' + PHASE + ' vGlow = aGlow * gb * 0.5; }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * vGlow;');
+    };
+    m.customProgramCacheKey = () => 'cm-glow-plant';
+    return m;
+  }
+  function halo() {
+    if (haloMat) return haloMat;
+    const m = haloMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uGlowT: T },
+      vertexShader: `attribute vec3 color; attribute float aGlow; attribute vec4 aDrift; uniform float uGlowT; varying vec3 vC; varying vec3 vN; varying vec3 vV; varying float vA;
+        void main() {
+          ${PHASE}
+          vec3 p = position; float fade = 1.0;
+          if (aDrift.w > 0.0) {                              // a floating spore: up and round, fading in and out
+            float t = fract(uGlowT * aDrift.w + aDrift.x + gw.x * 0.13);
+            p += vec3(sin(t * 6.283 + aDrift.y) * aDrift.z, t * 2.6, cos(t * 5.0 + aDrift.y) * aDrift.z);
+            fade = sin(t * 3.1416);
+          }
+          vec4 q = vec4(p, 1.0); vec3 n = normal;
+          #ifdef USE_INSTANCING
+            q = instanceMatrix * q; n = mat3(instanceMatrix) * n;
+          #endif
+          vec4 mv = modelViewMatrix * q;
+          vC = color; vN = normalMatrix * n; vV = -mv.xyz;
+          vA = aGlow * gb * fade * smoothstep(0.4, 2.2, -mv.z);   // never a wall of light in your face
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `varying vec3 vC; varying vec3 vN; varying vec3 vV; varying float vA;
+        void main() {
+          float f = max(dot(normalize(vN), normalize(vV)), 0.0);
+          gl_FragColor = vec4(vC * vA * 0.2 * f * f * f * f * f * f, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    });
+    m.name = 'CM_GlowHalo';
+    m.userData.noShadow = true;
+    m.onBeforeRender = tick;
+    return m;
+  }
+  let HaloMesh = null;
+  function haloMesh(geo) {
+    // clicks go through the halo to the plant (and through it to what is behind)
+    if (!HaloMesh) HaloMesh = class GlowHalo extends THREE.Mesh {
+      raycast() {}
+      // left out of passes that draw the scene in another material (contact shadows would read the light as a solid ball)
+      onBeforeRender(r, s, c, g, m) { tick(); g.drawRange.count = m === haloMat ? Infinity : 0; }
+    };
+    const m = new HaloMesh(geo, halo());
+    m.name = 'Glow'; m.renderOrder = 6;
+    return m;
+  }
+
+  // ------------------------------------------------------------ building
+  const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const scaled = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? V(...s) : V(s, s, s));
+
+  class Plant {
+    constructor(seed) { this.r = U.mulberry32(seed); this.P = []; this.N = []; this.C = []; this.G = []; this.I = []; this.H = []; }
+    rnd(a, b) { return a + (b - a) * this.r(); }
+    /** Add a geometry. col(x, y, z, u, v) -> [r, g, b, glow], in the geometry's own space. */
+    add(geo, m, col) {
+      const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv, off = this.P.length / 3, v = V(0, 0, 0), nm = new THREE.Matrix3().getNormalMatrix(m);
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), c = col(x, y, z, uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+        v.set(x, y, z).applyMatrix4(m); this.P.push(v.x, v.y, v.z);
+        v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(nm).normalize(); this.N.push(v.x, v.y, v.z);
+        this.C.push(c[0], c[1], c[2]); this.G.push(c[3] || 0);
+      }
+      if (geo.index) for (let i = 0; i < geo.index.count; i++) this.I.push(off + geo.index.getX(i));
+      else for (let i = 0; i < p.count; i++) this.I.push(off + i);
+      return this;
+    }
+    lathe(pts, seg, m, col, warp) {
+      const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+      if (warp) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = warp(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, q[0], q[1], q[2]); } g.computeVertexNormals(); }
+      return this.add(g, m, col);
+    }
+    /** A tube along points; rad(t) its thickness, t 0..1 from the first point. col(x, y, z, t). */
+    tube(pts, rad, seg, sides, m, col) {
+      const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, seg, 1, sides), p = g.attributes.position, c = V(0, 0, 0);
+      for (let i = 0; i <= seg; i++) {
+        curve.getPointAt(i / seg, c); const r = rad(i / seg);
+        for (let k = 0; k <= sides; k++) { const q = i * (sides + 1) + k; p.setXYZ(q, c.x + (p.getX(q) - c.x) * r, c.y + (p.getY(q) - c.y) * r, c.z + (p.getZ(q) - c.z) * r); }
+      }
+      return this.add(g, m, (x, y, z, u) => col(x, y, z, u));
+    }
+    ball(x, y, z, r, col, flat = 1, seg = 12) { return this.add(new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.7 | 0)), M(x, y, z, 0, 0, 0, [r, r * flat, r]), col); }
+    /** A leaf: along the points, width(t) wide, folded up along its middle by fold. col(t, side) side -1 | 0 | 1. */
+    leaf(pts, width, fold, m, col, n = 10) {
+      const curve = new THREE.CatmullRomCurve3(pts), pos = [], idx = [], tag = [], c = V(0, 0, 0), t = V(0, 0, 0), side = V(0, 0, 0);
+      for (let i = 0; i <= n; i++) {
+        const k = i / n; curve.getPointAt(k, c); curve.getTangentAt(k, t); side.set(t.z, 0, -t.x); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
+        const w = width(k);
+        for (const s of [-1, 0, 1]) { pos.push(c.x + side.x * w * s, c.y + Math.abs(s) * w * fold, c.z + side.z * w * s); tag.push([k, s]); }
+        if (i < n) { const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      let i = 0; return this.add(g, m, () => { const q = tag[i++]; return col(q[0], q[1]); });
+    }
+    /** A soft ball of light. drift: a floating spore. */
+    glow(x, y, z, r, hex, strength, drift) { this.H.push([x, y, z, r, lin(hex), strength, drift]); return this; }
+    build(name) {
+      const g = new THREE.Group(); g.name = name;
+      if (this.I.length) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); geo.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.G, 1));
+        geo.setIndex(this.I); geo.computeBoundingSphere(); geo.computeBoundingBox();
+        const mesh = new THREE.Mesh(geo, body()); mesh.name = name; g.add(mesh);
+      }
+      if (this.H.length) {
+        const P = [], N = [], C = [], G = [], D = [], I = [], box = new THREE.Box3(), all = new THREE.Box3();
+        for (const [x, y, z, r, c, s, drift] of this.H) {
+          const sp = new THREE.SphereGeometry(1, drift ? 8 : 20, drift ? 6 : 14), p = sp.attributes.position, off = P.length / 3;
+          for (let i = 0; i < p.count; i++) { P.push(x + p.getX(i) * r, y + p.getY(i) * r, z + p.getZ(i) * r); N.push(p.getX(i), p.getY(i), p.getZ(i)); C.push(...c); G.push(s); D.push(...(drift || [0, 0, 0, 0])); }
+          for (let i = 0; i < sp.index.count; i++) I.push(off + sp.index.getX(i));
+          box.expandByPoint(V(x, y, z)); all.expandByPoint(V(x - r, y - r, z - r)); all.expandByPoint(V(x + r, y + r + (drift ? 2.6 : 0), z + r));
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+        geo.setAttribute('aGlow', new THREE.Float32BufferAttribute(G, 1)); geo.setAttribute('aDrift', new THREE.Float32BufferAttribute(D, 4)); geo.setIndex(I);
+        geo.boundingSphere = all.getBoundingSphere(new THREE.Sphere());
+        geo.boundingBox = box;                              // the light has no size of its own: selection boxes and collision follow the plant
+        g.add(haloMesh(geo));
+      }
+      return g;
+    }
+  }
+
+  // ------------------------------------------------------------ parts
+  /** A mushroom: stem from the foot to (tx, h, tz), a domed cap of radius R and height H on top, gills underneath. */
+  function shroom(B, t, o) {
+    const { x = 0, z = 0, h, R, H = R * 0.62, sr = R * 0.13, lean = 0, dir = 0, spots = 0, seg = 28, rim = 0.16, veil = false } = o;
+    const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep), flesh = lin(t.flesh), pale = mix(flesh, hi, 0.45);
+    const lx = Math.sin(dir) * lean, lz = Math.cos(dir) * lean, top = V(x + lx, h - H * 0.5, z + lz);
+    // the stem: a bulb at the foot, a curve, glowing toward the cap
+    B.tube([V(x, -0.04 * h, z), V(x + lx * 0.15, h * 0.28, z + lz * 0.15), V(x + lx * 0.6, h * 0.62, z + lz * 0.6), top], (k) => sr * (1.75 - 1.1 * Math.min(1, k * 1.6) + 0.35 * Math.max(0, k - 0.75) * 4), seg < 16 ? 6 : 14, seg < 16 ? 6 : 12, M(),
+      (px, py, pz, k) => [...mix(scaled(flesh, 0.5), pale, k), 0.05 + 0.4 * k * k]);
+    const tilt = M(top.x, top.y, top.z, lz / h * 0.55, 0, -lx / h * 0.55);
+    // the cap: dome, curled rim; dark on the crown, brighter to the rim
+    const prof = [[0.001, H], [R * 0.26, H * 0.965], [R * 0.5, H * 0.85], [R * 0.72, H * 0.64], [R * 0.88, H * 0.38], [R * 0.975, H * 0.14], [R, -H * rim * 0.4], [R * 0.965, -H * rim], [R * 0.9, -H * rim * 0.75]];
+    const wob = B.rnd(0, 6.28), lobes = 3 + Math.floor(B.r() * 3);
+    const warp = (px, py, pz) => { const a = Math.atan2(px, pz), d = Math.hypot(px, pz) / R, k = 1 + 0.045 * d * Math.sin(a * lobes + wob); return [px * k, py + 0.05 * R * d * d * Math.sin(a * (lobes + 1) + wob * 2), pz * k]; };
+    B.lathe(prof, seg, tilt, (px, py, pz) => { const d = clamp(Math.hypot(px, pz) / R, 0, 1); return [...mix(mix(deep, C, 0.22), C, Math.pow(d, 2.6)), 0.16 + 1.15 * Math.pow(d, 5)]; }, warp);
+    // the gills: a ribbed cone underneath, the brightest part
+    const ribs = seg < 16 ? 6 : Math.max(18, Math.round(seg * 0.9));
+    B.lathe([[R * 0.9, -H * rim * 0.75], [R * 0.62, H * 0.02], [R * 0.34, H * 0.08], [sr * 0.9, H * 0.02]], ribs * 2, tilt,
+      (px, py, pz, u, v) => { const rib = Math.round(u * ribs * 2) % 2; return [...mix(C, hi, rib ? 0.75 : 0.1), (rib ? 1.5 : 0.55)]; },
+      (px, py, pz) => { const a = Math.atan2(px, pz), k = warp(px, 0, pz); const rib = Math.round((a / 6.2832) * ribs * 2) % 2; return [k[0], py + k[1] + (rib ? -0.018 * R : 0.018 * R), k[2]]; });
+    // glowing spots on the dome
+    for (let i = 0; i < spots; i++) {
+      const a = i * 2.4 + wob, d = Math.sqrt((i + 0.6) / spots) * 0.86, yy = H * Math.sqrt(Math.max(0, 1 - d * d * 0.94)), s = R * B.rnd(0.035, 0.075), q = V(Math.sin(a) * d * R, yy, Math.cos(a) * d * R).applyMatrix4(tilt);
+      B.ball(q.x, q.y, q.z, s, () => [...hi, 1.5], 0.55, 8);
+    }
+    // threads of light hanging from the rim
+    if (veil) for (let i = 0; i < veil; i++) {
+      const a = (i / veil) * 6.2832 + B.rnd(-0.1, 0.1), q = V(Math.sin(a) * R * 0.93, -H * rim * 0.8, Math.cos(a) * R * 0.93).applyMatrix4(tilt), len = B.rnd(0.16, 0.5) * R;
+      B.tube([q.clone(), V(q.x + B.rnd(-0.04, 0.04), q.y - len * 0.5, q.z + B.rnd(-0.04, 0.04)), V(q.x, q.y - len, q.z)], () => 0.008 * R + 0.004, 5, 4, M(), (px, py, pz, k) => [...mix(C, hi, k), 0.5 + k]);
+      B.ball(q.x, q.y - len, q.z, 0.016 * R + 0.012, () => [...hi, 1.8], 1.25, 6);
+    }
+    return top;
+  }
+  /** A drooping strand with leaves or buds, from (x, 0, z) down len. */
+  function strand(B, t, x, z, len, o = {}) {
+    const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep), sway = B.rnd(0, 6.28), w = o.w || 0.18;
+    const pts = [0, 0.35, 0.7, 1].map((k) => V(x + Math.sin(sway + k * 3) * w * k, -len * k, z + Math.cos(sway + k * 2.3) * w * k));
+    B.tube(pts, (k) => (o.r || 0.022) * (1.15 - k * 0.8), 12, 5, M(), (px, py, pz, k) => [...mix(scaled(deep, 0.8), C, k * 0.6), 0.06 + 0.55 * k]);
+    const curve = new THREE.CatmullRomCurve3(pts), n = o.n || Math.round(len * 5), c = V(0, 0, 0);
+    for (let i = 1; i <= n; i++) {
+      const k = i / n; curve.getPoint(k, c);
+      if (o.buds && (i % o.buds === 0 || i === n)) { B.ball(c.x, c.y - 0.03, c.z, B.rnd(0.035, 0.065) * (o.bs || 1), (px, py) => [...mix(C, hi, 0.5 - py * 0.5), 1.35], 1.3, 8); }
+      else { const a = sway + i * 2.4, L = B.rnd(0.09, 0.17) * (o.ls || 1); B.leaf([c.clone(), V(c.x + Math.sin(a) * L * 0.6, c.y + 0.01, c.z + Math.cos(a) * L * 0.6), V(c.x + Math.sin(a) * L, c.y - L * 0.5, c.z + Math.cos(a) * L)], (q) => 0.034 * (o.ls || 1) * Math.sin(Math.PI * clamp(q * 0.92 + 0.06, 0, 1)), 0.25, M(), (q, s) => [...mix(deep, C, 0.2 + q * 0.7), 0.1 + 0.7 * q * q], 3); }
+    }
+  }
+  /** A lumpy cushion of moss: a round patch lying on the ground (or, with wall, on the z = 0 plane). */
+  function moss(B, t, R, wall) {
+    const C = lin(t.c), hi = lin(t.hi), deep = mix(lin(t.deep), [0.01, 0.05, 0.02], 0.35), RINGS = 12, SEG = 40, ph = [B.rnd(0, 6), B.rnd(0, 6), B.rnd(0, 6), B.rnd(0, 6)];
+    const edge = (a) => R * (0.82 + 0.11 * Math.sin(a * 3 + ph[0]) + 0.08 * Math.sin(a * 5 + ph[1]) + 0.04 * Math.sin(a * 9 + ph[2]));
+    const bump = (x, z) => 0.5 + 0.28 * Math.sin(x * 5.3 + ph[0]) * Math.cos(z * 4.7 + ph[1]) + 0.22 * Math.sin(x * 11 + ph[2]) * Math.sin(z * 12.5 + ph[3]);
+    const H = (x, z, d) => (1 - d * d * d) * (0.05 + 0.12 * bump(x, z)) - 0.05 * d * d;
+    const rot = wall ? M(0, R, 0, Math.PI / 2) : M();                                             // on a wall: y up becomes +Z out
+    const pos = [], idx = [], uv = [];
+    for (let j = 0; j <= RINGS; j++) for (let i = 0; i <= SEG; i++) { const a = (i / SEG) * 6.2832, d = j / RINGS, r = edge(a) * d, x = Math.sin(a) * r, z = Math.cos(a) * r; pos.push(x, H(x, z, d), z); uv.push(d, 0); }
+    for (let j = 0; j < RINGS; j++) for (let i = 0; i < SEG; i++) { const a = j * (SEG + 1) + i, b = a + SEG + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    B.add(g, rot, (x, y, z, d) => { const b = bump(x, z), hot = Math.pow(clamp(b * 1.25 - 0.2, 0, 1), 2.2); return [...mix(scaled(deep, 0.7), mix(deep, C, 0.75), hot * (1 - d * 0.35)), 0.05 + 0.6 * hot * (1 - d * 0.5)]; });
+    // little tufts and shining tips
+    const blade = new THREE.ConeGeometry(0.016, 0.11, 4, 1); blade.translate(0, 0.05, 0);
+    for (let i = 0; i < 150 * R * R; i++) {
+      const a = B.rnd(0, 6.2832), d = Math.sqrt(B.r()) * 0.95, r = edge(a) * d, x = Math.sin(a) * r, z = Math.cos(a) * r, hot = bump(x, z);
+      B.add(blade, rot.clone().multiply(M(x, H(x, z, d) - 0.01, z, B.rnd(-0.5, 0.5), B.rnd(0, 6), B.rnd(-0.5, 0.5), B.rnd(0.7, 1.5))), (px, py) => [...mix(deep, C, 0.15 + clamp(py * 8, 0, 1) * 0.7), 0.04 + clamp(py * 9, 0, 1) * (0.25 + 0.6 * hot)]);
+    }
+    for (let i = 0; i < 16 * R * R; i++) {
+      const a = B.rnd(0, 6.2832), d = Math.sqrt(B.r()) * 0.85, r = edge(a) * d, x = Math.sin(a) * r, z = Math.cos(a) * r, y = H(x, z, d), q = V(x, y + 0.1, z).applyMatrix4(rot), f = V(x, y, z).applyMatrix4(rot);
+      B.tube([f, f.clone().lerp(q, 0.5), q], () => 0.006, 3, 4, M(), () => [...C, 0.5]);
+      B.ball(q.x, q.y, q.z, B.rnd(0.016, 0.028), () => [...hi, 1.7], 1, 6);
+    }
+  }
+
+  // ------------------------------------------------------------ the plants: [id, name, tones, tags, options, build(B, tone)]
+  // options: glow { y, p, d }, collision, seed
+  const KINDS = [
+    ['shroom_giant', 'Giant Glowing Mushroom', ['blue', 'teal', 'violet'], ['mushroom', 'giant', 'huge', 'tree sized'], { glow: { y: 4.6, p: 34, d: 20 }, collision: 'cylinder', seed: 11 }, (B, t) => {
+      shroom(B, t, { h: 7.2, R: 3.1, H: 2.15, sr: 0.34, lean: 0.75, dir: 0.6, spots: 26, seg: 44, veil: 34 });
+      shroom(B, t, { x: 0.75, z: -0.35, h: 1.5, R: 0.55, H: 0.4, sr: 0.09, lean: 0.3, dir: 2.2, spots: 6, seg: 22 });
+      shroom(B, t, { x: -0.55, z: 0.45, h: 0.95, R: 0.36, H: 0.28, sr: 0.07, lean: 0.2, dir: 4.4, spots: 4, seg: 18 });
+      B.glow(0.45, 5.6, 0.6, 5.2, t.c, 0.34).glow(0, 0.6, 0, 1.9, t.c, 0.16);
+    }],
+    ['shroom_tall', 'Tall Glowing Mushroom', ['blue', 'teal', 'violet'], ['mushroom', 'tall'], { glow: { y: 2.0, p: 14, d: 13 }, collision: 'cylinder', seed: 21 }, (B, t) => {
+      shroom(B, t, { h: 2.9, R: 0.95, H: 0.95, sr: 0.12, lean: 0.35, dir: 1.1, spots: 12, seg: 32, veil: 18 });
+      shroom(B, t, { x: 0.42, z: 0.2, h: 1.7, R: 0.52, H: 0.5, sr: 0.07, lean: 0.35, dir: 1.6, spots: 6, seg: 24, veil: 8 });
+      shroom(B, t, { x: -0.3, z: -0.2, h: 0.8, R: 0.28, H: 0.25, sr: 0.045, lean: 0.15, dir: 4, spots: 3, seg: 18 });
+      B.glow(0.25, 2.2, 0.15, 2.1, t.c, 0.36);
+    }],
+    ['shroom', 'Glowing Mushroom Cluster', ['blue', 'teal', 'violet', 'green'], ['mushroom', 'mushrooms', 'cluster'], { glow: { y: 0.6, p: 5, d: 8 }, seed: 31 }, (B, t) => {
+      for (const [x, z, h, R] of [[0, 0, 0.78, 0.3], [0.3, 0.12, 0.52, 0.21], [-0.27, 0.16, 0.6, 0.2], [0.08, -0.3, 0.42, 0.18], [-0.2, -0.24, 0.3, 0.13], [0.36, -0.2, 0.26, 0.11], [0.02, 0.38, 0.22, 0.1]])
+        shroom(B, t, { x, z, h, R, H: R * 0.8, sr: R * 0.15, lean: h * 0.22, dir: Math.atan2(x + 0.01, z), spots: R > 0.15 ? 5 : 0, seg: 22 });
+      B.glow(0, 0.45, 0, 1.15, t.c, 0.4);
+    }],
+    ['shroom_tiny', 'Tiny Glowing Mushrooms', ['blue', 'teal', 'violet', 'green'], ['mushroom', 'mushrooms', 'small', 'patch'], { glow: { y: 0.4, p: 3, d: 6 }, seed: 41 }, (B, t) => {
+      for (let i = 0; i < 24; i++) { const a = i * 2.4, d = Math.sqrt(i / 24) * 0.8, h = B.rnd(0.09, 0.26), R = h * B.rnd(0.28, 0.42); shroom(B, t, { x: Math.sin(a) * d, z: Math.cos(a) * d, h, R, H: R * 1.1, sr: R * 0.22, lean: h * 0.2, dir: a, seg: 12 }); }
+      B.glow(0, 0.2, 0, 1.1, t.c, 0.28);
+    }],
+    ['shroom_shelf', 'Glowing Shelf Mushrooms (wall)', ['blue', 'teal', 'violet'], ['mushroom', 'shelf', 'bracket', 'wall'], { glow: { y: 0.8, p: 5, d: 8 }, seed: 51 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (const [x, y, R] of [[0, 0.95, 0.42], [0.34, 0.6, 0.32], [-0.3, 0.5, 0.36], [0.1, 0.22, 0.26], [-0.15, 1.3, 0.22]]) {
+        const g = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI, 0, Math.PI), p = g.attributes.position;   // half a flattened ball, flat side to the wall
+        for (let i = 0; i < p.count; i++) { const k = p.getY(i); p.setXYZ(i, p.getX(i) * R, (k > 0 ? k * 0.28 : k * 0.12) * R + p.getZ(i) * R * 0.12, p.getZ(i) * R * 1.05); }
+        g.computeVertexNormals();
+        B.add(g, M(x, y, -0.02), (px, py, pz) => { const d = clamp(Math.hypot(px, pz) / R, 0, 1), under = py < pz * 0.12; return under ? [...mix(C, hi, 0.4), 1.1] : [...mix(mix(deep, C, 0.2 + 0.12 * Math.sin(d * 22)), hi, Math.pow(d, 9) * 0.6), 0.12 + 1.0 * Math.pow(d, 6)]; });
+      }
+      B.glow(0, 0.75, 0.3, 1.2, t.c, 0.36);
+    }],
+    ['moss', 'Glowing Moss', ['teal', 'blue', 'violet', 'green'], ['moss', 'patch', 'ground'], { glow: { y: 0.5, p: 4, d: 7 }, seed: 61 }, (B, t) => { moss(B, t, 1.4); B.glow(0, 0.1, 0, 1.5, t.c, 0.2); }],
+    ['moss_small', 'Glowing Moss, small', ['teal', 'blue', 'violet', 'green'], ['moss', 'patch', 'ground', 'small'], { glow: { y: 0.4, p: 2, d: 5 }, seed: 66 }, (B, t) => { moss(B, t, 0.65); B.glow(0, 0.08, 0, 0.75, t.c, 0.2); }],
+    ['moss_wall', 'Glowing Moss (wall)', ['teal', 'blue', 'violet', 'green'], ['moss', 'wall'], { glow: { y: 1.2, p: 4, d: 7 }, seed: 71 }, (B, t) => {
+      moss(B, t, 1.2, true);
+      for (let i = 0; i < 7; i++) { const x = B.rnd(-0.8, 0.8); const q = new Plant(90 + i); strand(q, t, 0, 0, B.rnd(0.4, 1.0), { w: 0.06, r: 0.014, n: 6, ls: 0.6 }); const off = B.P.length / 3; for (let k = 0; k < q.P.length; k += 3) B.P.push(q.P[k] + x, q.P[k + 1] + 0.55 + Math.abs(x) * 0.15, q.P[k + 2] + 0.08); B.N.push(...q.N); B.C.push(...q.C); B.G.push(...q.G); for (const k of q.I) B.I.push(off + k); }
+      B.glow(0, 1.15, 0.15, 1.3, t.c, 0.22);
+    }],
+    ['moss_hanging', 'Hanging Glowing Moss (ceiling)', ['teal', 'blue', 'violet', 'green'], ['moss', 'ceiling', 'hanging'], { glow: { y: -1.2, p: 5, d: 9 }, seed: 81 }, (B, t) => {
+      moss(B, t, 0.8);
+      for (let i = 0; i < B.P.length; i += 3) { B.P[i + 1] *= -1; B.N[i + 1] *= -1; }               // the cushion, turned over
+      for (let i = 0; i < 26; i++) { const a = i * 2.4, d = Math.sqrt(i / 26) * 0.62; strand(B, t, Math.sin(a) * d, Math.cos(a) * d, B.rnd(0.7, 2.3) * (1.15 - d * 0.7), { w: 0.1, r: 0.016, ls: 0.75 }); }
+      B.glow(0, -0.9, 0, 1.4, t.c, 0.3);
+    }],
+    ['vine', 'Glowing Lantern Vine (ceiling)', ['blue', 'teal', 'violet'], ['vine', 'ceiling', 'hanging', 'lantern'], { glow: { y: -2.6, p: 9, d: 11 }, seed: 91 }, (B, t) => {
+      for (let i = 0; i < 6; i++) { const a = i * 1.9, d = i ? 0.28 : 0; strand(B, t, Math.sin(a) * d, Math.cos(a) * d, B.rnd(2.4, 4.4), { w: 0.4, r: 0.028, buds: 4, bs: 1.7, n: 18 }); }
+      B.glow(0, -2.6, 0, 1.9, t.c, 0.32).glow(0, -1.1, 0, 1.2, t.c, 0.2);
+    }],
+    ['fern', 'Glowing Fern', ['teal', 'violet', 'blue', 'green'], ['fern', 'plant'], { glow: { y: 0.7, p: 4, d: 7 }, seed: 101 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4 + B.rnd(-0.2, 0.2), L = B.rnd(0.75, 1.15), up = i < 4 ? 0.95 : 0.6, dx = Math.sin(a), dz = Math.cos(a);
+        const pts = [V(0, 0, 0), V(dx * L * 0.3, L * up * 0.75, dz * L * 0.3), V(dx * L * 0.75, L * up, dz * L * 0.75), V(dx * L * 1.12, L * up * 0.62, dz * L * 1.12)];
+        B.tube(pts, (k) => 0.018 * (1.1 - k), 10, 5, M(), (x, y, z, k) => [...mix(deep, C, 0.4 + k * 0.5), 0.5 + 0.6 * k]);
+        const curve = new THREE.CatmullRomCurve3(pts), c = V(0, 0, 0);
+        for (let j = 2; j <= 13; j++) {
+          const k = j / 13.5; curve.getPoint(k, c); const w = 0.24 * Math.sin(Math.PI * clamp(k * 0.9 + 0.1, 0, 1)) * L;
+          for (const s of [-1, 1]) { const sx = dz * s, sz = -dx * s; B.leaf([c.clone(), V(c.x + sx * w * 0.5 + dx * w * 0.2, c.y + 0.015, c.z + sz * w * 0.5 + dz * w * 0.2), V(c.x + sx * w + dx * w * 0.45, c.y - w * 0.28, c.z + sz * w + dz * w * 0.45)], (q) => 0.032 * L * Math.sin(Math.PI * clamp(q * 0.9 + 0.08, 0, 1)), 0.2, M(), (q, e) => [...mix(deep, C, 0.25 + q * 0.5), 0.1 + (e ? 0.2 : 0.75) * (0.4 + q)], 3); }
+          if (j % 3 === 0) B.ball(c.x, c.y + 0.015, c.z, 0.016, () => [...hi, 1.6], 1, 6);
+        }
+      }
+      B.glow(0, 0.5, 0, 1.15, t.c, 0.24);
+    }],
+    ['bulbs', 'Glowing Lantern Plant', ['blue', 'violet', 'green'], ['lantern', 'bulb', 'pod', 'plant', 'flower'], { glow: { y: 1.1, p: 8, d: 9 }, seed: 111 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 2.4 + 0.4, h = [1.75, 1.35, 1.1, 0.8, 1.5][i], o = h * 0.36, x = Math.sin(a), z = Math.cos(a), tip = V(x * o * 1.5, h * 0.8, z * o * 1.5), s = 0.075 + h * 0.045;
+        B.tube([V(0, 0, 0), V(x * o * 0.3, h * 0.5, z * o * 0.3), V(x * o * 0.85, h, z * o * 0.85), tip], (k) => 0.03 * (1.15 - k * 0.75), 14, 6, M(), (px, py, pz, k) => [...mix(scaled(deep, 0.9), C, k * 0.4), 0.05 + 0.35 * k * k]);
+        B.lathe([[0.001, 0], [s * 0.5, -s * 0.2], [s * 0.95, -s * 0.9], [s, -s * 1.4], [s * 0.7, -s * 2.1], [s * 0.25, -s * 2.5], [0.001, -s * 2.65]], 16, M(tip.x, tip.y, tip.z), (px, py) => [...mix(C, hi, clamp(-py / (s * 2.2), 0, 1)), 1.0 + 0.6 * clamp(-py / (s * 2.2), 0, 1)]);
+        for (let k = 0; k < 4; k++) { const b = k * 1.571 + a; B.leaf([V(tip.x, tip.y + 0.01, tip.z), V(tip.x + Math.sin(b) * s * 1.1, tip.y - s * 0.3, tip.z + Math.cos(b) * s * 1.1), V(tip.x + Math.sin(b) * s * 1.35, tip.y - s * 1.5, tip.z + Math.cos(b) * s * 1.35)], (q) => s * 0.42 * Math.sin(Math.PI * clamp(q * 0.9 + 0.1, 0, 1)), 0.1, M(), (q) => [...mix(deep, C, 0.2 + q * 0.3), 0.06 + q * 0.2]); }
+        B.glow(tip.x, tip.y - s * 1.3, tip.z, s * 4.6, t.c, 0.5);
+      }
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, L = B.rnd(0.45, 0.7), x = Math.sin(a), z = Math.cos(a); B.leaf([V(0, 0, 0), V(x * L * 0.5, L * 0.45, z * L * 0.5), V(x * L, L * 0.12, z * L)], (q) => 0.1 * Math.sin(Math.PI * clamp(q * 0.95 + 0.04, 0, 1)), 0.35, M(), (q, s) => [...mix(scaled(deep, 0.8), C, s ? 0.12 : 0.35), s ? 0.06 : 0.35]); }
+    }],
+    ['starroot', 'Glowing Starroot', ['teal', 'green', 'violet'], ['starroot', 'nirnroot', 'root', 'plant', 'herb'], { glow: { y: 0.6, p: 6, d: 8 }, seed: 121 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 7; i++) {
+        const a = i * 0.8976 + ring * 0.45, L = [0.85, 0.75, 0.55][ring], lift = [0.28, 0.62, 0.95][ring], x = Math.sin(a), z = Math.cos(a);
+        B.leaf([V(x * 0.03, 0, z * 0.03), V(x * L * 0.45, L * lift * 0.75, z * L * 0.45), V(x * L * (1.05 - lift * 0.4), L * lift, z * L * (1.05 - lift * 0.4))], (q) => 0.085 * Math.sin(Math.PI * clamp(q * 0.97 + 0.02, 0, 1)), 0.45, M(), (q, s) => [...mix(deep, s ? C : hi, 0.35 + q * 0.6), (s ? 0.35 : 1.3) * (0.3 + q * 0.9)]);
+      }
+      B.ball(0, 0.16, 0, 0.13, (x, y) => [...mix(C, hi, 0.5 + y * 0.5), 1.7]);
+      B.glow(0, 0.4, 0, 1.05, t.c, 0.42);
+    }],
+    ['flower', 'Glowing Cave Lilies', ['violet', 'blue', 'teal'], ['flower', 'lily', 'lotus', 'plant'], { glow: { y: 0.7, p: 5, d: 8 }, seed: 131 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (const [x, z, h, s] of [[0, 0, 0.75, 1], [0.35, 0.15, 0.5, 0.8], [-0.28, 0.28, 0.58, 0.85], [-0.12, -0.35, 0.4, 0.7]]) {
+        B.tube([V(x * 0.4, 0, z * 0.4), V(x * 0.6, h * 0.5, z * 0.6), V(x, h, z)], () => 0.018, 8, 6, M(), (px, py, pz, k) => [...mix(scaled(deep, 0.8), C, k * 0.4), 0.05 + 0.3 * k]);
+        for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 6; i++) { const a = i * 1.047 + ring * 0.52, L = (ring ? 0.2 : 0.27) * s, up = ring ? 1.0 : 0.45, dx = Math.sin(a), dz = Math.cos(a); B.leaf([V(x, h, z), V(x + dx * L * 0.65, h + L * up * 0.45, z + dz * L * 0.65), V(x + dx * L, h + L * up, z + dz * L)], (q) => 0.072 * s * Math.sin(Math.PI * clamp(q * 0.93 + 0.05, 0, 1)), 0.3, M(), (q) => [...mix(mix(C, hi, 0.35), mix(deep, C, 0.8), q), 1.15 - 0.55 * q]); }
+        B.ball(x, h + 0.04 * s, z, 0.045 * s, () => [...hi, 1.9], 1, 8);
+        B.glow(x, h + 0.08, z, 0.5 * s, t.c, 0.42);
+      }
+      for (let i = 0; i < 9; i++) { const a = i * 0.698, L = B.rnd(0.4, 0.62), x = Math.sin(a), z = Math.cos(a); B.leaf([V(0, 0.01, 0), V(x * L * 0.5, L * 0.35, z * L * 0.5), V(x * L, L * 0.05, z * L)], (q) => 0.075 * Math.sin(Math.PI * clamp(q * 0.95 + 0.04, 0, 1)), 0.3, M(), (q, s) => [...mix(scaled(deep, 0.75), C, s ? 0.08 : 0.3), s ? 0.04 : 0.3]); }
+    }],
+    ['tendril', 'Glowing Tendrils', ['violet', 'teal', 'blue'], ['tendril', 'curl', 'spiral', 'plant', 'alien'], { glow: { y: 1.0, p: 6, d: 8 }, seed: 141 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.4, h = [1.6, 1.25, 1.0, 1.4, 0.8, 0.6][i], x = Math.sin(a) * 0.14, z = Math.cos(a) * 0.14, dx = Math.sin(a), dz = Math.cos(a), pts = [V(x, 0, z), V(x + dx * 0.05, h * 0.45, z + dz * 0.05), V(x + dx * 0.14, h * 0.85, z + dz * 0.14)], cr = h * 0.15;
+        for (let k = 1; k <= 9; k++) { const an = 1.2 - k * 0.72, rr = cr * (1 - k / 11); pts.push(V(x + dx * (0.2 + cr + Math.cos(an + 1.9) * rr), h * 0.93 + Math.sin(an + 1.9) * rr, z + dz * (0.2 + cr + Math.cos(an + 1.9) * rr))); }
+        B.tube(pts, (k) => 0.05 * h * (1.1 - k * 0.85), 44, 7, M(), (px, py, pz, k) => [...mix(scaled(deep, 0.9), k > 0.75 ? hi : C, k), 0.06 + 1.25 * k * k]);
+      }
+      B.glow(0, 1.0, 0, 1.2, t.c, 0.3);
+    }],
+    ['grass', 'Glowing Cave Grass', ['teal', 'blue', 'violet'], ['grass', 'plant'], { glow: { y: 0.4, p: 2.5, d: 6 }, seed: 151 }, (B, t) => {
+      const C = lin(t.c), hi = lin(t.hi), deep = lin(t.deep);
+      for (let i = 0; i < 46; i++) { const a = B.rnd(0, 6.28), d = Math.sqrt(B.r()) * 0.5, b = B.rnd(0, 6.28), L = B.rnd(0.35, 0.75), x = Math.sin(a) * d, z = Math.cos(a) * d; B.leaf([V(x, 0, z), V(x + Math.sin(b) * L * 0.12, L * 0.6, z + Math.cos(b) * L * 0.12), V(x + Math.sin(b) * L * 0.4, L, z + Math.cos(b) * L * 0.4)], (q) => 0.016 * (1.05 - q), 0.2, M(), (q) => [...mix(deep, mix(C, hi, 0.3), q), 0.03 + 1.1 * q * q * q]); }
+      B.glow(0, 0.45, 0, 0.8, t.c, 0.18);
+    }],
+    ['spores', 'Floating Spores (light in the air)', ['teal', 'blue', 'violet'], ['spores', 'fireflies', 'air', 'particles', 'magic'], { glow: { y: 1.2, p: 2, d: 7 }, seed: 161 }, (B, t) => {
+      const C = lin(t.c); B.ball(0, 0.02, 0, 0.03, () => [...C, 1.2], 1, 6);                         // a speck on the floor to click on
+      for (let i = 0; i < 26; i++) { const a = i * 2.4, d = Math.sqrt(i / 26) * 2.4; B.glow(Math.sin(a) * d, 0.2 + B.rnd(0, 0.8), Math.cos(a) * d, B.rnd(0.03, 0.065), t.hi, 9, [B.r(), a, B.rnd(0.15, 0.5), B.rnd(0.04, 0.1)]); }
+    }],
+  ];
+
+  for (const [kid, name, tones, tags, o, make] of KINDS) {
+    tones.forEach((tid, i) => {
+      const t = TONES[tid];
+      A.define({
+        id: 'glow.' + kid + '.' + tid, name: name + ', ' + t.name.toLowerCase(), category: 'Glowing Plants',
+        tags: ['glow', 'glowing', 'cave', 'blackreach', 'underground', tid].concat(tags), collision: o.collision || 'none',
+        groundOffset: 0, randomize: tags.includes('wall') || tags.includes('ceiling') ? { rot: !tags.includes('wall'), scale: [0.85, 1.2] } : { rot: true, scale: [0.8, 1.25] },
+        metadata: { glow: { c: t.c, ...o.glow } },
+        build: () => { const B = new Plant(o.seed * 100 + i); make(B, t); return B.build(name); },
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ the Dress brush's glowing plants (src/world/caves.js)
+  // where: 'floor' | 'open' (a wide floor, far from walls) | 'edge' (floor by a wall) | 'wall' | 'ceiling'
+  const MIXES = { blackreach: ['blue', 'blue', 'teal', 'teal', 'violet'], blue: ['blue'], teal: ['teal'], violet: ['violet'], green: ['green'], all: ['blue', 'teal', 'violet', 'green'] };
+  const PICKS = {
+    floor: [['shroom', 3], ['moss', 2.4], ['moss_small', 2], ['shroom_tiny', 2.2], ['fern', 2], ['grass', 2.4], ['starroot', 0.8], ['bulbs', 1], ['flower', 1.1], ['tendril', 0.9], ['shroom_tall', 0.7]],
+    open: [['shroom_tall', 2], ['spores', 1], ['bulbs', 1.2], ['fern', 1.5], ['grass', 2], ['moss', 2], ['flower', 1.2], ['shroom', 1.5]],
+    edge: [['shroom', 3], ['moss', 3], ['shroom_tiny', 2.5], ['fern', 1.6], ['tendril', 1.2], ['moss_small', 2]],
+    wall: [['moss_wall', 2], ['shroom_shelf', 2.4]],
+    ceiling: [['moss_hanging', 2], ['vine', 1.2]],
+  };
+  CM.GlowPlants = {
+    TONES, MIXES, KINDS: KINDS.map((k) => k[0]),
+    /** An asset id for a spot. Neighbouring spots share a colour, so the cave has blue corners and violet corners. */
+    pick(where, rnd, mixName, x = 0, z = 0, only) {
+      const L = only ? [[only, 1]] : PICKS[where] || PICKS.floor; let tot = 0; for (const [, w] of L) tot += w;
+      let q = rnd() * tot, kid = L[0][0]; for (const [k, w] of L) { q -= w; if (q <= 0) { kid = k; break; } }
+      const tones = MIXES[mixName] || MIXES.blackreach, n = 0.5 + 0.25 * (Math.sin(x * 0.11 + z * 0.05) + Math.sin(z * 0.13 - x * 0.04 + 1.3));
+      let tid = tones[Math.min(tones.length - 1, Math.floor(clamp(n + (rnd() - 0.5) * 0.35, 0, 0.999) * tones.length))];
+      const has = KINDS.find((k) => k[0] === kid)[2]; if (!has.includes(tid)) tid = has.includes('teal') ? 'teal' : has[0];
+      return 'glow.' + kid + '.' + tid;
+    },
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* src/world/cave-volume.js */
@@ -27228,7 +27877,7 @@ function makeCaveVolume(data, heightAt) {
     // the same code (sim/cave-volume.js), floors and walls you walk on included.
     get vdata() { return this.editor.world?.settings.caves; }
     _vopts() {
-      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1, level: false, levelY: null, waterR: 4, waterDepth: 0.6 };
+      if (!this.vo) this.vo = { radius: 2.6, rough: 0.35, flat: 0.55, depth: 8, dive: 30, cavern: 7, voxel: 0.6, dressRadius: 6, density: 1, dressKind: 'cave', dressMix: 'blackreach', level: false, levelY: null, waterR: 4, waterDepth: 0.6 };
       return this.vo;
     }
     burrowPanel(h) {
@@ -27248,7 +27897,7 @@ function makeCaveVolume(data, heightAt) {
           h('button.btn', { onclick: () => arm('cavern'), title: 'Click to blow out a big chamber' }, '🕳 Dig cavern')),
         h('div.btn-row', null,
           h('button.btn', { onclick: () => arm('fill'), title: 'Drag to put rock back (or hold Ctrl while burrowing)' }, '🪨 Fill rock'),
-          h('button.btn', { onclick: () => arm('dress'), title: 'Drag over cave floors to scatter Tibia cave things' }, '💎 Dress cave')),
+          h('button.btn', { onclick: () => arm('dress'), title: 'Drag over cave floors to scatter cave things or glowing plants (choose below)' }, '💎 Dress cave')),
         // v0.69.8 (owner: "not to fill the cave with water unless using a 'cave water' tool inside the cave section"):
         // the game keeps the sea out of every cave; only pools put down with this tool are water underground
         h('div.btn-row', null,
@@ -27265,11 +27914,16 @@ function makeCaveVolume(data, heightAt) {
         num('Floor flatness', 'flat', 0, 0.9, 0.05, 'How flat the floor is: 0 a round tube, 0.55 a walkable floor'),
         num('Cavern radius (m)', 'cavern', 3, 24, 0.5, 'Size of a cavern'),
         this._levelRows(h),
+        // v0.70.0 (Freddy): the Dress brush can plant glowing mushrooms, moss and plants
+        h('label.row', { title: 'What Dress cave and Dress all caves put down' }, h('span.lbl', null, 'Dress with'), h('select', { onchange: (e) => { o.dressKind = e.target.value; } },
+          [['cave', 'Cave things (stones, crystals, bones)'], ['glow', 'Glowing plants'], ['both', 'Both']].map(([v, l]) => h('option', { value: v, selected: o.dressKind === v }, l)))),
+        h('label.row', { title: 'Colors of the glowing plants' }, h('span.lbl', null, 'Glow colors'), h('select', { onchange: (e) => { o.dressMix = e.target.value; } },
+          [['blackreach', 'Blackreach (blue, teal, violet)'], ['blue', 'Blue'], ['teal', 'Teal'], ['violet', 'Violet'], ['green', 'Green'], ['all', 'All colors']].map(([v, l]) => h('option', { value: v, selected: o.dressMix === v }, l)))),
         num('Dress brush (m)', 'dressRadius', 2, 20, 1, 'Radius of the Dress brush'),
         num('Dress density', 'density', 0.2, 4, 0.1, 'How much the Dress brush puts down'),
         num('Detail (voxel m)', 'voxel', 0.35, 1.2, 0.05, 'Mesh detail: smaller is finer and slower'),
         h('div.btn-row', null,
-          h('button.btn', { onclick: () => this.dressAll(), title: 'Scatter Tibia cave things over every cave floor' }, 'Dress all caves'),
+          h('button.btn', { onclick: () => this.dressAll(), title: 'Scatter cave things or glowing plants (choose above) over every cave floor' }, 'Dress all caves'),
           h('button.btn', { onclick: () => this.removeLastBurrow(), disabled: !n }, 'Remove last burrow'),
           h('button.btn', { onclick: () => { if (n && confirm('Remove all burrowed caves? (Objects you placed stay.)')) this.clearBurrows(); }, disabled: !n }, 'Clear')),
         h('div.btn-row', null, h('button.btn', { onclick: () => this.exportForGame(), disabled: !n, title: 'A small file with just the caves, their Tibia cave things and quest chests, for Looting Legends: put it in the game\'s assets/areas/ next to the area (e.g. tutorial_home_island_caves.json). The full area export carries them too.' }, 'Export caves for Looting Legends (.json)'),
@@ -27579,7 +28233,7 @@ function makeCaveVolume(data, heightAt) {
       return T[0][0];
     }
     _dressPlace(id, x, y, z, rotX, yaw, sc) {
-      const assetId = 'tibia.landmark.' + id, def = CM.assets.get(assetId);
+      const assetId = typeof id === 'string' ? id : 'tibia.landmark.' + id, def = CM.assets.get(assetId);
       if (!def) return null;
       return this.editor.objects.create({ assetId, name: def.name, position: [U.round(x, 3), U.round(y, 3), U.round(z, 3)], rotation: [rotX, U.round(yaw, 3), 0], scale: [sc, sc, sc], snapToGround: false, collision: def.collision, metadata: { ...(def.metadata || {}), cave: true } });
     }
@@ -27596,6 +28250,8 @@ function makeCaveVolume(data, heightAt) {
           const a = (k / 6) * Math.PI * 2;
           for (let d = 0.4; d < 3; d += 0.4) if (V.solid(x + Math.sin(a) * d, y + 0.8, z + Math.cos(a) * d)) { if (d < wall) { wall = d; wdir = a; } break; }
         }
+        const opt = this._vopts(), GL = CM.GlowPlants;
+        if (GL && (opt.dressKind === 'glow' || (opt.dressKind === 'both' && rnd() < 0.6))) { made += this._dressGlow(x, y, z, wall, wdir, rnd, placed, opt.dressMix); continue; }
         const id = this._dressPick(rnd, wall < 1.6);
         const o = this._dressPlace(id, x, y - 0.03, z, 0, rnd() * Math.PI * 2, U.round(0.8 + rnd() * 0.45, 2));
         if (o) { placed.push(o.position); made++; }
@@ -27609,6 +28265,23 @@ function makeCaveVolume(data, heightAt) {
           if (this._dressPlace(rnd() < 0.6 ? 391 : 386, x + (rnd() - 0.5), roof + 0.25, z + (rnd() - 0.5), Math.PI, rnd() * 6.28, U.round(0.7 + rnd() * 0.5, 2))) made++;
         }
       }
+      return made;
+    }
+    /** v0.70.0: glowing plants for one spot: something on the floor, and often something on the wall or the roof by it. */
+    _dressGlow(x, y, z, wall, wdir, rnd, placed, mix) {
+      const G = CM.GlowPlants, V = this.vol, roof = V.ceilingAbove(x, z, y + 0.5, 24), tall = roof === null ? 24 : roof - y;
+      let made = 0;
+      const put = (id, px, py, pz, yaw, sc) => { const o = this._dressPlace(id, px, py, pz, 0, yaw, U.round(sc, 2)); if (o) { placed.push(o.position); made++; } return o; };
+      const giants = this.editor.objects.all().filter((o) => /^glow\.shroom_giant/.test(o.userData.cm.assetId));
+      const yaw = rnd() * Math.PI * 2;
+      if (tall > 4.6 && wall > 2.5 && rnd() < 0.14 && !giants.some((o) => Math.hypot(o.position.x - x, o.position.z - z) < 8)) put(G.pick('open', rnd, mix, x, z, 'shroom_giant'), x, y - 0.1, z, yaw, Math.min(1.25, (tall - 0.5) / 7.4));
+      else put(G.pick(wall < 1.6 ? 'edge' : wall > 2.8 ? 'open' : 'floor', rnd, mix, x, z), x, y - 0.04, z, yaw, (tall < 2.6 ? 0.6 : 0.8) + rnd() * 0.45);
+      if (wall < 2.4 && rnd() < 0.5) {
+        const up = y + 0.2 + rnd() * Math.min(1.4, Math.max(0, tall - 2.2)), dx = Math.sin(wdir), dz = Math.cos(wdir);
+        let d = 0.3; while (d < 3 && !V.solid(x + dx * d, up + 0.6, z + dz * d)) d += 0.1;
+        if (d < 3) put(G.pick('wall', rnd, mix, x, z), x + dx * (d - 0.06), up, z + dz * (d - 0.06), wdir + Math.PI, 0.75 + rnd() * 0.5);
+      }
+      if (roof !== null && tall > 2.8 && rnd() < 0.4) put(G.pick('ceiling', rnd, mix, x, z), x, roof + 0.12, z, yaw, Math.min(1.2, (tall - 1.2) / (tall > 5.2 ? 3.4 : 2.4)));
       return made;
     }
     _dressAt(point) {
