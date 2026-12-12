@@ -8781,6 +8781,11 @@ function drawTibiaMap(group, world) {
   const cellAt = (x, z) => { const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), k = cx * 1000 + cz; let c = cells.get(k); if (!c) cells.set(k, (c = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, inst: [], soft: [], tris: [], far: [], own: [] })); return c; };
   const doorSet = new Set(T.doors.filter((o) => !o.low).map((o) => o.i)), lowSet = new Set(T.doors.filter((o) => o.low).map((o) => o.i));
   const stepAt = (x, y, z) => T.steps.some((s) => Math.abs(s.x - x) < 0.6 && Math.abs(s.z - z) < 0.6 && Math.abs(s.y - y) < 1.5);
+  // v0.7.278 (Freddy: "there are still plants inside"): no flowers, plants or grass tufts on a building's floor
+  // (floor points are marked by convertCmworld: each colour channel ends in binary 011)
+  const RM = world.rook.meta, RC = world.rook.colors, RN = RM.n, RS = RM.cs || 1;
+  const floorAt = (x, z) => { if (!RC) return false; const i = Math.round((x + RM.half) / RS), j = Math.round((z + RM.half) / RS); if (i < 0 || j < 0 || i >= RN || j >= RN) return false; const k = (j * RN + i) * 3; return (RC[k] & 7) === 3 && (RC[k + 1] & 7) === 3 && (RC[k + 2] & 7) === 3; };
+  const PLANT = /^nature\/(flowers|plant|grass|reeds|mushroom)/;
   L._splitForDistance = () => {};
   let mat, doorGeo;
   try {
@@ -8802,12 +8807,13 @@ function drawTibiaMap(group, world) {
     if (o.isInstancedMesh) {
       const g0 = o.geometry, kind0 = (o.userData.tibia && o.userData.tibia.kind) || '', m1 = Array.isArray(o.material) ? o.material[0] : o.material, sm = m1.name === 'CM_Tibia_Trees', g = !m1.map && !m1.transparent && !sm ? LIGHT(g0, kind0) : g0, m0 = Array.isArray(o.material) ? o.material[0] : o.material, plain = !m0.map && !m0.transparent, kind = (o.userData.tibia && o.userData.tibia.kind) || '', idx = o.userData.indices || [];
       if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(box); g.boundingBox.getCenter(ctr);
-      const farOK = FARKIND.test(kind), by = new Map(), isStair = kind === 'level/stairs';
+      const farOK = FARKIND.test(kind), by = new Map(), isStair = kind === 'level/stairs', isPlant = PLANT.test(kind) || /^Tibia_Grass_/.test(o.name || '');
       for (let k = 0; k < o.count; k++) {
         if (doorSet.has(idx[k]) || lowSet.has(idx[k])) continue;
         o.getMatrixAt(k, M);
         // v0.7.275 (Freddy: "two sets of stairs on top of each other"): a staircase the game builds steps for isn't drawn twice
         if (isStair && stepAt(M.elements[12], M.elements[13], M.elements[14])) { T.stairsHidden = (T.stairsHidden || 0) + 1; continue; }
+        if (isPlant && M.elements[13] < 1.5 && floorAt(M.elements[12], M.elements[14])) { T.plantsHidden = (T.plantsHidden || 0) + 1; continue; }
         const c = cellAt(M.elements[12], M.elements[14]);
         if (o.instanceColor) o.getColorAt(k, col); else col.copy(white);
         if (m0.color) col.multiply(m0.color);
@@ -36999,7 +37005,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.277';
+const VERSION = '0.7.278';
 const BUILD_DATE = '12/11/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
