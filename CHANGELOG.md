@@ -2,6 +2,7 @@
 
 - Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
 - Settings has volume for effects and wind; M mutes.
+- Click the same critter 4 times in a row and it complains (first call from the critter recording).
 - Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
 - Tested headless on desktop and phone sizes. Not tested by hand.
 - Rollback revision: `22218cf`

@@ -1714,7 +1714,11 @@ function clickSelect(wx, wy, shift) {
       else S.sel = [e];
     } else if (!shift) S.sel = [];
     mouse.lastClick = now; mouse.lastId = e && e.id;
-    if (S.sel.some(o => o.kind === 'unit' && o.team === ME)) sfx('select', null, null, .8);
+    // poke the same critter 4 times in a row and it complains (first call of the critter recording)
+    if (e && e.kind === 'unit' && e.team === ME) { if (mouse.pokeId === e.id && now - mouse.pokeT < 1500) mouse.pokes++; else mouse.pokes = 1; mouse.pokeId = e.id; mouse.pokeT = now; }
+    else mouse.pokes = 0;
+    if (mouse.pokes >= 4) { mouse.pokes = 0; sfx('poke', null, null, 1); }
+    else if (S.sel.some(o => o.kind === 'unit' && o.team === ME)) sfx('select', null, null, .8);
 }
 cv.addEventListener('wheel', ev => {
   ev.preventDefault();
@@ -2248,8 +2252,8 @@ function devSpawnAt(wx, wy, o = devSpawn) {
 // ===== Sound: the person's recordings, played through Web Audio =====
 // Effects fade with distance from the middle of the screen and only play for things you can see.
 const AUD = { ctx: null, buf: {}, last: {}, live: {}, amb: null };
-const SGROUP = { ack: ['ack1', 'ack2', 'ack3', 'ack4'], chop: ['chop1', 'chop2', 'chop3', 'chop4'], fight: ['fight1', 'fight2', 'fight3', 'fight4'] };
-const SGAP = { select: .12, ack: .25, chop: .07, fight: .2, scream: .45, loot: .3, drop: .15, crash: .3, place: .2, built: .3 };
+const SGROUP = { ack: ['ack2', 'ack3', 'ack4'], poke: ['ack1'], chop: ['chop1', 'chop2', 'chop3', 'chop4'], fight: ['fight1', 'fight2', 'fight3', 'fight4'] };
+const SGAP = { poke: .5, select: .12, ack: .25, chop: .07, fight: .2, scream: .45, loot: .3, drop: .15, crash: .3, place: .2, built: .3 };
 const SMAX = { chop: 3, fight: 3, scream: 2, loot: 2, drop: 3 };
 const VOLS = [0, .35, .7, 1], VOLN = ['Off', 'Low', 'Medium', 'High'];
 if (SET.sfx == null) SET.sfx = 2; if (SET.amb == null) SET.amb = 2;
