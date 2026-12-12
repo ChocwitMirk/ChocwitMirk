@@ -1911,7 +1911,7 @@ const STEP = .05;
 let lastErr = 0;
 function safeUpdate(dt) { try { update(dt); } catch (e) { if (S.t - lastErr > 5) { lastErr = S.t; noteErr('game', e); console.error('TrashCraft:', e); } } }
 function simAdvance(dt) {
-  const spd = MP ? 1 : (devOn('speed') || 1);
+  const spd = MP ? (MP.behind && MP.behind() ? 1.5 : 1) : (devOn('speed') || 1);
   acc = Math.min(acc + dt * spd, .25 * spd);
   if (!MP) { while (acc >= STEP) { safeUpdate(STEP); acc -= STEP; } return; }
   let n = 0;
@@ -1929,7 +1929,7 @@ function loop(now) {
   try { frame(now); } catch (e) { noteErr('draw', e); if (window.__tcErrs.length < 5) console.error('TrashCraft frame:', e); }
 }
 function frame(now) {
-  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  const raw = Math.min(.25, Math.max(0, (now - lastT) / 1000)), dt = Math.min(.05, raw); lastT = now; // slow devices still play at full speed
   if (started && !S.over) {
     const sp = 700 * SET.scroll * dt / cam.z; mouse.edge = SET.edge && mouse.in;
     if (keys.ArrowLeft || (mouse.edge && mouse.x < 6)) cam.x -= sp;
@@ -1937,7 +1937,7 @@ function frame(now) {
     if (keys.ArrowUp || (mouse.edge && mouse.y < 6)) cam.y -= sp;
     if (keys.ArrowDown || (mouse.edge && mouse.y > H - 6)) cam.y += sp;
     clampCam();
-    if (!paused || MP) simAdvance(dt);
+    if (!paused || MP) simAdvance(raw);
   }
   render(); drawMinimap();
   hudTimer -= dt; if (hudTimer <= 0) { hudTimer = .2; updateHud(); }
@@ -2012,6 +2012,7 @@ function makeSession(isHost, link, me, players) {
       }
       return true;
     },
+    behind() { let n = 0; for (const k in N.bundles) n++; return n > DELAY + 2; }, // turns waiting to be played: catch up
     beforeStep() {
       if (N.step !== 0) return;
       if (isHost) { const b = { n: N.turn + DELAY, c: N.pending.splice(0) }; N.bundles[b.n] = b.c; link.broadcast({ k: 't', n: b.n, c: b.c }); }

@@ -4,6 +4,7 @@
 - Settings has volume for effects and wind; M mutes.
 - Click the same critter 4 times in a row and it complains (first call from the critter recording).
 - A bug in one frame no longer stops the game; the error shows in the Field Report instead.
+- The game keeps full speed on slower phones and computers, and an online player who falls behind catches up instead of slowing everyone down.
 - Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
 - Tested headless on desktop and phone sizes. Not tested by hand.
 - Rollback revision: `22218cf`
