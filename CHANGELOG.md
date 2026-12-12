@@ -1,3 +1,10 @@
+## 2026-12-11 21:51 ET · Claude · World Editor v0.73.0 (River brush) + Looting Legends v0.7.279
+
+- World Editor: Terrain → Water → River brush. Drag a line from a mountain top down; the river digs its bed, makes terraces with waterfalls on steep ground, and opens ponds in dips, under waterfalls and where it ends.
+- Looting Legends: draws those rivers on maps made in the editor.
+- Tested headless. Not tested by hand.
+- Rollback revision: `5ed0eb6`
+
 ## 2026-12-11 21:16 ET · Claude · Looting Legends v0.7.278: no plants on mainland building floors
 
 - Flowers, plants and grass tufts standing on a building's floor are no longer drawn (688 on the mainland).

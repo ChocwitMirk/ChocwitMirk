@@ -625,7 +625,7 @@ body.exporting .export-btn { opacity: .6; pointer-events: none; }
   'use strict';
 
   const CM = root.CM || {};
-  CM.VERSION = '0.72.1';
+  CM.VERSION = '0.73.0';
 CM.shovelRules = (()=>{
 function holeScore(p, yaw, a) {
   const dx = a.x-p.x, dz = a.z-p.z, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -17438,6 +17438,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
         h('div.row', null, h('span.lbl', null, 'Water level'), this.waterLvl, h('span.muted', null, 'm')),
         this.shoreRows(),
         this.waterfallRow(),
+        CM.River ? CM.River.panelRow() : null,
         this.oceanBox = this.oceanOptions()));
 
       const shade = h('select', { onchange: (e) => { ed.world.settings.shading = e.target.value; ed.terrainView.setShading(e.target.value); CM.style.setFlat(e.target.value === 'faceted'); ed.markDirty(true); } },
@@ -18465,6 +18466,7 @@ objects.json         every placed object: asset id, position (m), rotation (radi
           h('div.muted', { style: { fontSize: '12px' } }, 'Exported as COL_* proxies in the GLB; used by playtest.')),
         def && (def.isMap || def.libraryFile) ? this.lineUpSection(o) : null,
         CM.Waterfall && CM.Waterfall.isWaterfall(o) ? CM.Waterfall.inspector(this, o) : null,
+        CM.River && CM.River.isRiver(o) ? CM.River.inspector(this, o) : null,
         CM.SoundRooms && CM.SoundRooms.isRoom(o) ? CM.SoundRooms.inspector(this, o) : null,
         CM.GameMarkers && CM.GameMarkers.isMarker(o) ? CM.GameMarkers.inspector(this, o) : null,
         this.metadataSection(o),
@@ -26189,6 +26191,288 @@ void main() {
       h('div.btn-row', null, h('button.btn.small', { title: 'Set the drop so the water lands exactly on the ground below', onclick: fit }, '⤓ Fit to ground')));
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+/* src/world/river.js */
+(function (root) {
+  // v0.73.0 (Freddy, 12/12/2026: "I would like to have a "river brush" to be able to draw a river from the top of a mountain
+  // to the bottom and it autofill waterfalls little ponds etc based off the terrain"): the River brush. Drag a line on the
+  // ground; the river runs downhill along it: it digs its bed, keeps its water level flat or falling, turns steep stretches into
+  // terraces with waterfalls (the Waterfall tool's falls), and opens little ponds in dips, under each waterfall and where it
+  // ends (unless it reaches the sea). The water is one 'water.river' object (its shape is in metadata.river), so it saves,
+  // undoes and loads like any object, and the game draws it the same way.
+  'use strict';
+  const CM = root.CM;
+  if (!CM) return;
+  const RV = (CM.River = {});
+  RV.DEFAULTS = { width: 4, depth: 1, flow: 1, color: '#5fb4cc', foam: 0.7, opacity: 0.88, fall: 3.5 };
+  RV.params = (o) => Object.assign({}, RV.DEFAULTS, (o.userData.cm.metadata || {}).river || {});
+  RV.isRiver = (o) => !!(o && o.userData.cm && o.userData.cm.assetId === 'water.river');
+
+  if (typeof document === 'undefined') return;
+  const TIME = { value: 0 };
+  const NOISE = `
+float rvH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float rvN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rvH(i), rvH(i + vec2(1.0, 0.0)), f.x), mix(rvH(i + vec2(0.0, 1.0)), rvH(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+  const VS = `attribute float aFoam;
+varying vec2 vUv; varying float vFoam; varying vec3 vW;
+#include <fog_pars_vertex>
+void main() { vUv = uv; vFoam = aFoam; vW = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+  // a running river: lighter, shallow banks; a darker middle; streaks and foam carried downstream; white water on rapids
+  const RIVER_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity;
+varying vec2 vUv; varying float vFoam; varying vec3 vW;
+${NOISE}
+#include <fog_pars_fragment>
+void main() {
+  float x = vUv.x, y = vUv.y, sp = uTime * uFlow * (0.7 + vFoam * 2.0);
+  float mid = 1.0 - abs(x - 0.5) * 2.0;
+  float n = rvN(vec2(x * 3.0, y * 0.9 - sp)) * 0.6 + rvN(vec2(x * 7.0 + 3.0, y * 2.2 - sp * 1.6)) * 0.4;
+  float streak = smoothstep(0.58, 0.92, n);
+  float bank = smoothstep(0.35, 0.0, mid) * smoothstep(0.45, 0.75, rvN(vec2(x * 14.0, y * 3.0 - sp * 0.7)));
+  float rapids = vFoam * smoothstep(0.3, 0.75, rvN(vec2(x * 9.0, y * 4.0 - sp * 2.0)));
+  vec3 col = mix(uColor * 1.15, uColor * 0.55, smoothstep(0.0, 0.8, mid));
+  col += vec3(0.08) * rvN(vW.xz * 0.35 + vec2(0.0, -sp * 0.2));
+  float foam = clamp(streak * 0.3 + bank * 0.55 + rapids, 0.0, 1.0) * uFoam;
+  col = mix(col, vec3(1.0), foam);
+  float a = uOpacity * smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x);
+  gl_FragColor = vec4(col, mix(a, 1.0, foam * 0.6) * smoothstep(0.0, 0.07, x) * smoothstep(1.0, 0.93, x));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  // a still pond: dark in the middle, lighter at the edge, slow ripples
+  const POND_FS = `uniform float uTime; uniform float uFlow; uniform vec3 uColor; uniform float uFoam; uniform float uOpacity;
+varying vec2 vUv; varying float vFoam; varying vec3 vW;
+${NOISE}
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = vUv * 2.0 - 1.0; float r = length(c);
+  float rip = 0.5 + 0.5 * sin(r * 18.0 - uTime * 1.4 + rvN(vW.xz * 0.6) * 3.0);
+  vec3 col = mix(uColor * 1.1, uColor * 0.5, smoothstep(0.95, 0.15, r));
+  col += vec3(0.07) * rvN(vW.xz * 0.3 + uTime * 0.05);
+  float foam = (rip * smoothstep(0.7, 0.98, r) * 0.35 + vFoam * smoothstep(0.6, 0.0, r) * 0.5) * uFoam;
+  col = mix(col, vec3(1.0), clamp(foam, 0.0, 1.0));
+  float a = uOpacity * smoothstep(1.0, 0.9, r);
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+  function mat(fs, p) {
+    const u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFlow: { value: p.flow }, uColor: { value: new THREE.Color(p.color) }, uFoam: { value: p.foam }, uOpacity: { value: p.opacity } }]);
+    u.uTime = TIME;
+    return new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  }
+
+  /** Build the water from metadata.river: strips (split at waterfalls) and ponds. */
+  RV.rebuild = function (o) {
+    for (const c of [...o.children]) { o.remove(c); c.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material) n.material.dispose(); }); }
+    const p = RV.params(o), pts = p.pts || [], hw = p.width / 2, breaks = new Set(p.breaks || []), foamAt = p.foamAt || [];
+    const strips = []; let cur = [];
+    for (let i = 0; i < pts.length; i++) { if (breaks.has(i) && cur.length) { strips.push(cur); cur = []; } cur.push(i); }
+    if (cur.length) strips.push(cur);
+    for (const s of strips) {
+      if (s.length < 2) continue;
+      const pos = [], uv = [], fo = [], idx = []; let along = 0;
+      for (let q = 0; q < s.length; q++) {
+        const i = s[q], a = pts[s[Math.max(0, q - 1)]], b = pts[s[Math.min(s.length - 1, q + 1)]], P = pts[i];
+        let dx = b[0] - a[0], dz = b[2] - a[2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        if (q) along += Math.hypot(P[0] - pts[s[q - 1]][0], P[2] - pts[s[q - 1]][2]);
+        const nx = -dz * hw, nz = dx * hw, y = P[1] + 0.02;
+        pos.push(P[0] + nx, y, P[2] + nz, P[0] - nx, y, P[2] - nz);
+        uv.push(0, along / Math.max(1, p.width), 1, along / Math.max(1, p.width));
+        const f = foamAt[i] || 0; fo.push(f, f);
+        if (q) { const v = q * 2; idx.push(v - 2, v - 1, v, v - 1, v + 1, v); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFoam', new THREE.Float32BufferAttribute(fo, 1)); g.setIndex(idx);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat(RIVER_FS, p)); m.name = 'River water'; m.renderOrder = 2; m.raycast = () => {};
+      o.add(m);
+    }
+    for (const q of p.ponds || []) {
+      const g = new THREE.CircleGeometry(q[3], 40); g.rotateX(-Math.PI / 2);
+      const n = g.attributes.position.count; g.setAttribute('aFoam', new THREE.Float32BufferAttribute(new Float32Array(n).fill(q[4] || 0), 1));
+      const m = new THREE.Mesh(g, mat(POND_FS, p)); m.position.set(q[0], q[1] + 0.03, q[2]); m.name = 'Pond'; m.renderOrder = 2; m.raycast = () => {};
+      o.add(m);
+    }
+    // something to click on in the editor: a thin invisible strip along the river
+    if (pts.length > 1) {
+      const g = new THREE.BufferGeometry(); const a = [];
+      for (let i = 1; i < pts.length; i++) a.push(...pts[i - 1], ...pts[i]);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
+      const pick = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ visible: false })); pick.name = 'River pick';
+      o.add(pick);
+    }
+  };
+  RV.update = function (o, patch) {
+    const d = o.userData.cm; d.metadata = Object.assign({}, d.metadata || {});
+    d.metadata.river = Object.assign(RV.params(o), patch);
+    RV.rebuild(o);
+  };
+  RV.defineAsset = function () {
+    if (!CM.assets || CM.assets.has('water.river')) return;
+    CM.assets.define({ id: 'water.river', name: 'River', category: 'Nature', tags: ['water', 'river', 'stream', 'pond'], collision: 'none', groundOffset: 0,
+      metadata: { river: Object.assign({}, RV.DEFAULTS) }, build: () => new THREE.Group() });
+  };
+  RV.defineAsset();
+
+  /** Lay out a river from a drawn line (world points) and carve it into the terrain. Returns the river object. */
+  RV.build = function (editor, raw, opts = {}) {
+    const hf = editor.heightfield, W = editor.water, sea = W && W.enabled !== false ? (W.level || 0) : -1e9;
+    const P = Object.assign({}, RV.DEFAULTS, opts), hw = P.width / 2, depth = P.depth;
+    let line = raw.map((p) => ({ x: p.x, z: p.z }));
+    if (line.length < 2) return null;
+    // water runs downhill: start at the higher end
+    if (hf.heightAt(line[0].x, line[0].z) < hf.heightAt(line[line.length - 1].x, line[line.length - 1].z)) line.reverse();
+    // every metre along the line, smoothed so the river bends instead of zig-zagging
+    let S = [line[0]];
+    for (let i = 1; i < line.length; i++) {
+      const a = S[S.length - 1], b = line[i], L = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let t = 1; t <= Math.floor(L); t++) S.push({ x: a.x + (b.x - a.x) * t / L, z: a.z + (b.z - a.z) * t / L });
+    }
+    for (let pass = 0; pass < 3; pass++) S = S.map((p, i) => (i === 0 || i === S.length - 1 ? p : { x: (S[i - 1].x + 2 * p.x + S[i + 1].x) / 4, z: (S[i - 1].z + 2 * p.z + S[i + 1].z) / 4 }));
+    let n = S.length;
+    if (n < 4) return null;
+    const h = S.map((p) => hf.heightAt(p.x, p.z));
+    // the lowest the water can be: never higher than the ground it passes, never uphill
+    const t = new Float32Array(n); t[0] = h[0] - depth * 0.4;
+    for (let i = 1; i < n; i++) t[i] = Math.min(t[i - 1], h[i] - depth * 0.4);
+    let toSea = false;
+    for (let i = 1; i < n; i++) if (t[i] < sea + 0.02) { n = i + 1; toSea = true; t[i] = Math.max(t[i], sea); break; }
+    // the water level: follows gentle ground; on steep ground it stays level (a terrace) and drops in waterfalls
+    const w = new Float32Array(n), foam = new Float32Array(n), falls = [], breaks = []; let L = t[0];
+    for (let i = 0; i < n; i++) {
+      const slope = i ? t[i - 1] - t[i] : 0;
+      if (L - t[i] >= P.fall || (slope < 0.12 && L - t[i] > 1.2)) { falls.push({ i, top: L, bottom: t[i] }); breaks.push(i); L = t[i]; }
+      else if (slope < 0.12) { if (L - t[i] > 0.25) foam[i] = Math.min(1, (L - t[i]) * 1.5); L = t[i]; }
+      w[i] = L;
+    }
+    for (const f of falls) for (let k = f.i; k < Math.min(n, f.i + 4); k++) foam[k] = Math.max(foam[k], 0.9 - (k - f.i) * 0.2);
+    // little ponds: in dips of the ground, under each waterfall, and where the river ends (unless it reaches the sea)
+    const ponds = [], pondNear = (i) => ponds.some((q) => Math.abs(q.i - i) < 10);
+    for (const f of falls) if (f.i + 1 < n) ponds.push({ i: Math.min(n - 1, f.i + 1), r: hw * 1.7, foam: 0.8 });
+    for (let i = 6; i < n - 6; i++) {
+      let lo = true; for (let k = i - 6; k <= i + 6; k++) if (h[k] < h[i]) { lo = false; break; }
+      if (lo && Math.min(h[i - 6], h[i + 6]) - h[i] > 0.6 && !pondNear(i)) ponds.push({ i, r: hw * 2, foam: 0 });
+    }
+    if (!toSea && !pondNear(n - 1)) ponds.push({ i: n - 1, r: hw * 2.4, foam: 0 });
+    // carve: each ground point takes the shape of the nearest stretch of river (bed, banks) or pond
+    const dabs = [];
+    for (let i = 0; i < n; i++) dabs.push({ x: S[i].x, z: S[i].z, w: w[i], hw, depth, terrace: w[i] > h[i] - depth * 0.4 + 0.3 });
+    for (const q of ponds) dabs.push({ x: S[q.i].x, z: S[q.i].z, w: w[q.i], hw: q.r, depth: depth * 1.3, terrace: false });
+    const best = new Map(), BANK = 3;
+    let rect = null;
+    for (const d of dabs) {
+      const r = hf._forBrush(d.x, d.z, d.hw + BANK, (i, j) => {
+        const dist = Math.hypot(hf.vx(i) - d.x, hf.vz(j) - d.z), score = dist - d.hw, k = hf.index(i, j), b = best.get(k);
+        if (!b || score < b.score) best.set(k, { score, dist, d });
+      });
+      rect = rect ? { i0: Math.min(rect.i0, r.i0), i1: Math.max(rect.i1, r.i1), j0: Math.min(rect.j0, r.j0), j1: Math.max(rect.j1, r.j1) } : r;
+    }
+    for (const [k, b] of best) {
+      const d = b.d, H = hf.heights[k];
+      if (b.dist <= d.hw) { const u = b.dist / d.hw; hf.heights[k] = d.w - 0.15 - d.depth * (1 - u * u); }       // the bed, under the water
+      else {
+        const u = (b.dist - d.hw) / BANK, bank = d.w + 0.25 + u * 1.5;                                          // banks rise from the water
+        if (H > bank) hf.heights[k] = H + (bank - H) * (1 - u * u);
+        else if (H < d.w + 0.2 && d.terrace) hf.heights[k] = H + (d.w + 0.2 - H) * (1 - u);                    // a terrace holds its water in
+      }
+    }
+    hf.version = ++hf.constructor._ver;
+    if (rect) editor.terrainView.update(rect);
+    // the river object, at its source
+    const o0 = { x: S[0].x, y: w[0], z: S[0].z };
+    const pts = []; for (let i = 0; i < n; i++) pts.push([+(S[i].x - o0.x).toFixed(2), +(w[i] - o0.y).toFixed(2), +(S[i].z - o0.z).toFixed(2)]);
+    const meta = { width: P.width, depth, flow: P.flow, color: P.color, foam: P.foam, opacity: P.opacity, pts, breaks, foamAt: Array.from(foam, (v) => +v.toFixed(2)),
+      ponds: ponds.map((q) => [+(S[q.i].x - o0.x).toFixed(2), +(w[q.i] - o0.y).toFixed(2), +(S[q.i].z - o0.z).toFixed(2), +q.r.toFixed(2), q.foam]) };
+    const river = editor.objects.create({ assetId: 'water.river', name: 'River', position: [o0.x, o0.y, o0.z], rotation: [0, 0, 0], scale: [1, 1, 1], snapToGround: false, metadata: { river: meta } });
+    // the waterfalls (the Waterfall tool's own falls, so they can be fine-tuned the same way)
+    const WF = CM.Waterfall;
+    if (WF) for (const f of falls) {
+      const a = S[Math.max(0, f.i - 1)], b = S[f.i], dx = b.x - a.x, dz = b.z - a.z;
+      const wp = Object.assign({}, WF.DEFAULTS, { width: Math.max(1, P.width * 0.9), drop: +Math.max(1, f.top - f.bottom).toFixed(1), reach: 0.6, lip: 0.2, pool: 0.8, color: '#d6f2fb' });
+      editor.objects.create({ assetId: 'water.waterfall', name: 'Waterfall', position: [a.x, f.top + 0.05, a.z], rotation: [0, Math.atan2(dx, dz), 0], scale: [1, 1, 1], snapToGround: false, metadata: { waterfall: wp } });
+    }
+    if (editor.objects.regroundArea) {
+      const cx = (S[0].x + S[n - 1].x) / 2, cz = (S[0].z + S[n - 1].z) / 2, R = Math.hypot(S[0].x - S[n - 1].x, S[0].z - S[n - 1].z) / 2 + 12;
+      editor.objects.regroundArea(cx, cz, R);
+    }
+    CM.emit('terrain:changed');
+    editor.selection.set([river]);
+    editor.history.push('Add river');
+    CM.emit('world:changed');
+    CM.log('River: ' + n + ' m, ' + falls.length + ' waterfall' + (falls.length === 1 ? '' : 's') + ', ' + ponds.length + ' pond' + (ponds.length === 1 ? '' : 's') + (toSea ? ', flows into the sea.' : '.'));
+    return river;
+  };
+
+  /** Brush input: press "River brush", drag a line from the source down to where it should end. */
+  RV.attach = function (editor) {
+    const objs = editor.objects, create = objs.create.bind(objs);
+    objs.create = function (rec) { const o = create(rec); if (RV.isRiver(o)) { o.userData.cm.snapToGround = false; RV.rebuild(o); } return o; };
+    for (const o of objs.all()) if (RV.isRiver(o)) RV.rebuild(o);
+    editor.viewport.onFrame((dt) => { TIME.value += dt || 0.016; });
+    const vp = editor.viewport, T = editor.tools, down = T._down.bind(T), move = T._move.bind(T), up = T._up.bind(T), key = T._key.bind(T);
+    const preview = new THREE.Group(); preview.name = 'RiverPreview'; preview.userData.editorOnly = true; vp.scene.add(preview);
+    const drawPreview = () => {
+      for (const c of [...preview.children]) { preview.remove(c); c.geometry.dispose(); c.material.dispose(); }
+      const s = RV._drawing; if (!s || s.pts.length < 2) return;
+      const g = new THREE.BufferGeometry().setFromPoints(s.pts.map((p) => new THREE.Vector3(p.x, editor.heightfield.heightAt(p.x, p.z) + 0.4, p.z)));
+      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x5fd0ff, depthTest: false })); l.renderOrder = 999; preview.add(l);
+    };
+    T._down = function (e) {
+      if (!RV._armed || e.button !== 0) return down(e);
+      const hit = T._surfaceHit(e, false); if (!hit) return;
+      e.preventDefault(); e.stopPropagation();
+      RV._drawing = { pts: [hit.point.clone()], pointerId: e.pointerId };
+      vp.controls.enabled = false; try { vp.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+    };
+    T._move = function (e) {
+      if (!RV._armed) return move(e);
+      const hit = T._surfaceHit(e, false); if (!hit) return;
+      editor.terrainView.showCursor(hit.point.x, hit.point.z, RV.opts.width / 2, 0x5fd0ff);
+      const s = RV._drawing;
+      if (s) { const last = s.pts[s.pts.length - 1]; if (Math.hypot(hit.point.x - last.x, hit.point.z - last.z) > 1.5) { s.pts.push(hit.point.clone()); drawPreview(); } }
+    };
+    T._up = function (e) {
+      if (!RV._armed || !RV._drawing) return up(e);
+      const s = RV._drawing; RV._drawing = null; drawPreview();
+      vp.controls.enabled = true; try { vp.renderer.domElement.releasePointerCapture(s.pointerId); } catch (_) {}
+      if (s.pts.length < 3) { CM.log('River: drag a longer line, from the source down to where it should end.'); return; }
+      RV.build(editor, s.pts, RV.opts);
+    };
+    T._key = function (e) { if (RV._armed && e.key === 'Escape') { RV.stop(); CM.log('River brush off.'); return; } return key(e); };
+  };
+  RV.opts = { width: 4, depth: 1 };
+  RV.start = function () { RV._armed = true; CM.emit('river:brush', true); CM.log('River brush: drag from the top (the source) down to where the river should end. Esc to stop.'); };
+  RV.stop = function () { RV._armed = false; RV._drawing = null; CM.emit('river:brush', false); };
+
+  /** Water panel row: 〰 River brush, its width and depth. */
+  RV.panelRow = function () {
+    const h = CM.ui.h;
+    const btn = h('button.btn', { title: 'Drag a line from a mountain top down: the river digs its bed, adds waterfalls on steep ground and ponds in dips and at its end', onclick: () => (RV._armed ? RV.stop() : RV.start()) }, '〰 River brush');
+    CM.on('river:brush', (on) => { btn.textContent = on ? 'Drag the river… (Esc)' : '〰 River brush'; btn.classList.toggle('active', !!on); });
+    const num = (key, min, max, step, label) => { const i = h('input', { type: 'number', min, max, step, value: RV.opts[key], style: { width: '52px' }, title: label }); i.addEventListener('change', () => { RV.opts[key] = Math.max(min, Math.min(max, parseFloat(i.value) || RV.opts[key])); }); return h('label', null, label + ' ', i); };
+    return h('div.row', { style: { flexWrap: 'wrap', gap: '6px' } }, btn, num('width', 1, 30, 0.5, 'width m'), num('depth', 0.3, 4, 0.1, 'depth m'));
+  };
+
+  /** Inspector section for a selected river (the look; the carved bed stays as drawn). */
+  RV.inspector = function (panel, o) {
+    const h = CM.ui.h, p = RV.params(o);
+    const sl = (label, key, min, max, step, unit) => {
+      const out = h('span.muted', { style: { minWidth: '46px', textAlign: 'right' } }, (+p[key]).toFixed(step < 1 ? 2 : 0) + unit);
+      const inp = h('input', { type: 'range', min, max, step, value: p[key] });
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); RV.update(o, { [key]: v }); out.textContent = v.toFixed(step < 1 ? 2 : 0) + unit; });
+      inp.addEventListener('change', () => panel.commit('Edit river'));
+      return h('div.row', null, h('span.lbl', null, label), inp, out);
+    };
+    return h('div.section', null, h('h4', null, '〰 River'),
+      h('div.muted', null, (p.pts || []).length + ' m long, ' + (p.ponds || []).length + ' ponds. Its waterfalls are separate objects.'),
+      sl('Width', 'width', 1, 30, 0.5, ' m'), sl('Flow speed', 'flow', 0.1, 3, 0.05, '×'), sl('Foam', 'foam', 0, 1, 0.01, ''), sl('Opacity', 'opacity', 0.3, 1, 0.01, ''),
+      h('div.row', null, h('span.lbl', null, 'Water colour'), h('input', { type: 'color', value: p.color, oninput: (e) => RV.update(o, { color: e.target.value }), onchange: () => panel.commit('Edit river') })));
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>/* src/world/sound-rooms.js */
 /* Sound Rooms: boxes on the map that each have their own background music and background noise (ambience). Walking
@@ -28754,6 +29038,7 @@ function makeCaveVolume(data, heightAt) {
       if (CM.Ocean && CM.Ocean.attach) CM.Ocean.attach(this); // waves, tides, underwater fog, safe ocean previews
       if (CM.RenderQuality) CM.RenderQuality.attach(this);
       if (CM.Waterfall && CM.Waterfall.attach) CM.Waterfall.attach(this);
+      if (CM.River && CM.River.attach) CM.River.attach(this);   // v0.73.0: River brush
       if (CM.SkyFx && CM.SkyFx.attach) CM.SkyFx.attach(this); // aurora, lightning, rain, snow, stars, cloud drift
       if (CM.SoundRooms && CM.SoundRooms.attach) CM.SoundRooms.attach(this); // rooms with their own music and background noise
       if (CM.SkyGen && CM.SkyGen.attach) CM.SkyGen.attach(this); // generated skies: repaint from the map's recipe, sun follows the painted sun
