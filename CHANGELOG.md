@@ -1,3 +1,11 @@
+## 2026-12-13 06:52 ET · Claude · TrashCraft: online games no longer drop, and a dropped game can be picked up again
+
+- Found why online games ended at random. When the connection to the free PeerJS matchmaking server blinked, the game treated it as fatal. On the host this shut the whole game down for everyone. A connection error or 30 seconds of silence from a friend (a phone locking, a tab in the background) also deleted that friend's whole crew.
+- A server blink is now repaired quietly in the background. A friend whose connection drops is no longer removed. The game pauses with a bar that says who it is waiting for, and the friend reconnects by themselves. The host can tap "Go on without them" to carry on.
+- If a page was closed or reloaded, open TrashCraft again and tap "Resume your online game" (host) or "Rejoin online game" (friend) on the menu. The game replays the moves so far and continues from the same spot. This also works when the host's page reloads.
+- Tested headless with two players in one browser: a silent drop, a friend reloading, the host reloading, and the host crashing before it saved the last moves. Both games matched move for move afterward. Not yet tested on two real devices over the internet.
+- Rollback revision: `6ea8ee7`
+
 ## 2026-12-12 — Eyewitness Museum episode galleries
 
 - Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.
