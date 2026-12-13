@@ -1,3 +1,10 @@
+## 2026-12-13 15:55 ET · Claude · TrashCraft: smoother big fights
+
+- Critters that get hit no longer use a canvas brightness filter for their flash. That filter was by far the biggest slowdown: in a headless test with 300 critters fighting, the game ran at under 1 fps before and about 9 fps after (on a sandbox with no graphics card, so real numbers are much higher). The flash is now the critter drawn a second time on top, which looks about the same.
+- Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
+- Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
+- Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+- Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
 - Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.

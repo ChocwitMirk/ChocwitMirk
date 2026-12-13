@@ -984,20 +984,37 @@ function addUnit(type, x, y, team) {
   const e = { id: S.nextId++, kind: 'unit', type, team: team ?? u.team, x, y, hp: u.hp, maxhp: u.hp, cmd: null, path: null, cd: 0, face: 1, anim: rnd() * 10, carry: null, hidden: 0, scan: rnd() * .5, flash: 0, post: null, moving: false };
   if (u.mana) e.mana = 60;
   if (u.summon) e.life = u.summon;
-  S.ents.push(e); return e;
+  addEnt(e); return e;
 }
 function addBld(type, tx, ty, built = true, team) {
   const b = BT[type];
   const e = { id: S.nextId++, kind: 'bld', type, team: team ?? b.team, tx, ty, w: b.w, h: b.h, x: (tx + b.w / 2) * T, y: (ty + b.h / 2) * T, hp: built ? b.hp : 1, maxhp: b.hp, done: built, prog: built ? 1 : 0, queue: [], qt: 0, rally: null, flash: 0, builder: null };
-  S.ents.push(e); setOcc(e, e.id); return e;
+  addEnt(e); setOcc(e, e.id); return e;
 }
 function addMine(tx, ty, spr) {
   const e = { id: S.nextId++, kind: 'mine', type: 'mine', spr, team: -1, tx, ty, w: 2, h: 2, x: (tx + 1) * T, y: (ty + 1) * T, amt: 4000, hp: 1, maxhp: 1, flash: 0, busy: 0 };
-  S.ents.push(e); setOcc(e, e.id); return e;
+  addEnt(e); setOcc(e, e.id); return e;
 }
 function setOcc(e, v) { for (let y = e.ty; y < e.ty + e.h; y++) for (let x = e.tx; x < e.tx + e.w; x++) S.occ[idx(x, y)] = v; }
-const byId = id => S.ents.find(e => e.id === id);
-const alive = e => e && !e.dead && S.ents.includes(e);
+// id -> entity lookup, kept in step with S.ents (searching the whole list for every lookup got slow with big armies)
+let IDS = new Map(), IDS_S = null;
+function idMap() { if (IDS_S !== S) { IDS_S = S; IDS = new Map(S.ents.map(e => [e.id, e])); } return IDS; }
+function addEnt(e) { S.ents.push(e); idMap().set(e.id, e); if (UGRID && e.kind === 'unit') gridAdd(e); }
+// units bucketed by position for one update, so a unit steering around others only checks its neighbours.
+// unitsNear gives them back in S.ents order, so results match a scan of the whole list exactly.
+const GC = 32, GR = 46; // cell size; reach = 30px look-ahead plus room for moves made earlier in the update
+let UGRID = null, gridN = 0;
+function gridAdd(e) { const k = Math.floor(e.x / GC) + Math.floor(e.y / GC) * 4096; let l = UGRID.get(k); if (!l) UGRID.set(k, l = []); e._gi = gridN++; l.push(e); }
+function buildUnitGrid() { UGRID = new Map(); gridN = 0; for (const e of S.ents) if (e.kind === 'unit') gridAdd(e); }
+function unitsNear(x, y) {
+  if (!UGRID) return S.ents;
+  const out = [];
+  for (let cy = Math.floor((y - GR) / GC); cy <= Math.floor((y + GR) / GC); cy++) for (let cx = Math.floor((x - GR) / GC); cx <= Math.floor((x + GR) / GC); cx++) { const l = UGRID.get(cx + cy * 4096); if (l) for (const o of l) if (!o.dead) out.push(o); }
+  return out.length > 1 ? out.sort((a, b) => a._gi - b._gi) : out;
+}
+function rmEnt(e) { const i = S.ents.indexOf(e); if (i >= 0) S.ents.splice(i, 1); idMap().delete(e.id); }
+const byId = id => idMap().get(id);
+const alive = e => e && !e.dead && idMap().get(e.id) === e;
 function stat(e) { return e.kind === 'unit' ? UT[e.type] : BT[e.type]; }
 function tileOf(e) { return [Math.floor(e.x / T), Math.floor(e.y / T)]; }
 
@@ -1068,7 +1085,7 @@ function exec(c, team) {
     case 'train': if (b && b.done) train(b, c.u); break;
     case 'res': if (b && b.done) research(b, c.u); break;
     case 'cq': if (b) cancelQueue(b); break;
-    case 'cb': if (b && !b.done) { pay((b.moveHp ? halfCost(BT[b.type].cost) : BT[b.type].cost).map(v => Math.floor(v * .75)), -1, team); const w = byId(b.builder); if (w) { w.hidden = 0; w.buildIn = null; } b.dead = true; S.ents.splice(S.ents.indexOf(b), 1); setOcc(b, 0); S.sel = S.sel.filter(e => e !== b); } break;
+    case 'cb': if (b && !b.done) { pay((b.moveHp ? halfCost(BT[b.type].cost) : BT[b.type].cost).map(v => Math.floor(v * .75)), -1, team); const w = byId(b.builder); if (w) { w.hidden = 0; w.buildIn = null; } b.dead = true; rmEnt(b); setOcc(b, 0); S.sel = S.sel.filter(e => e !== b); } break;
     case 'mv': { const w = ownUnits([c.id], team)[0]; if (!b || !b.done || b.queue.length || !w || !UT[w.type].worker) break; const hc = halfCost(BT[b.type].cost); if (!canPay(hc, team)) break; pay(hc, 1, team); order(w, { t: 'build', type: b.type, tx: c.tx | 0, ty: c.ty | 0, move: b.id }); break; }
     case 'build': { const w = ownUnits([c.id], team)[0]; const bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || !bt.cost || bt.fac !== facOf(team)) break; if (!reqOk(bt.req, team) || !canPay(bt.cost, team)) break; pay(bt.cost, 1, team); order(w, { t: 'build', type: c.u, tx: c.tx | 0, ty: c.ty | 0 }); break; }
   }
@@ -1143,11 +1160,13 @@ function canPlace(type, tx, ty, ign) {
 function update(dt) {
   S.t += dt;
   for (const e of S.ents) if (e.flash > 0) e.flash -= dt;
+  buildUnitGrid();
   for (const e of S.ents.slice()) {
     if (e.dead) continue;
     if (e.kind === 'unit') updUnit(e, dt);
     else if (e.kind === 'bld') updBld(e, dt);
   }
+  UGRID = null;
   updConstruction(dt);
   separate(dt);
   updProj(dt);
@@ -1197,7 +1216,7 @@ function followPath(u, dt) {
   if (d > sp && !(u.ghost > 0)) {
     // steer around units standing in the way (always pass on the same side so two units don't dance)
     const fx = dx / d, fy = dy / d; let side = 0;
-    for (const o of S.ents) {
+    for (const o of unitsNear(u.x, u.y)) {
       if (o === u || o.kind !== 'unit' || o.hidden || o.ghost > 0) continue;
       const ox = o.x - u.x, oy = o.y - u.y; if (Math.abs(ox) > 30 || Math.abs(oy) > 30) continue;
       const ahead = ox * fx + oy * fy; if (ahead < 2 || ahead > 28) continue;
@@ -1244,7 +1263,7 @@ function hurt(t, dmg, src) {
 function kill(e) {
   if (e.kind === 'bld') sfx('crash', e.x, e.y); else if (e.kind === 'unit' && !(e.life <= 0)) sfx('scream', e.x, e.y, .55);
   e.dead = true; e.hp = 0;
-  S.ents.splice(S.ents.indexOf(e), 1);
+  rmEnt(e);
   S.sel = S.sel.filter(s => s !== e);
   if (e.kind === 'bld') {
     setOcc(e, 0);
@@ -1576,7 +1595,7 @@ function buildStep(u, c, dt) {
     let moved = null;
     if (old) { // pack up the old building: it comes back with the same damage, in half the time
       moved = { hp: old.hp / old.maxhp, rally: old.rally };
-      setOcc(old, 0); old.dead = true; S.ents.splice(S.ents.indexOf(old), 1); S.sel = S.sel.filter(e => e !== old);
+      setOcc(old, 0); old.dead = true; rmEnt(old); S.sel = S.sel.filter(e => e !== old);
     }
     const e = addBld(c.type, c.tx, c.ty, false, u.team); e.builder = u.id; sfx('place', e.x, e.y);
     if (moved) { e.moveHp = moved.hp; e.timeMul = .5; e.rally = moved.rally; }
@@ -1748,6 +1767,16 @@ function clampCam() {
   const vw = W / cam.z, vh = VH / cam.z;
   cam.x = Math.max(-40, Math.min(MW * T - vw + 40, cam.x)); cam.y = Math.max(-40, Math.min(MH * T - vh + 40, cam.y));
 }
+// ctx.filter is very slow when it runs every frame (each filtered draw gets its own offscreen layer),
+// so tinted copies of building art are made once and reused.
+const TINT = new WeakMap();
+function tinted(im, f) {
+  if (!f || !im.width) return im;
+  let m = TINT.get(im); if (!m) TINT.set(im, m = new Map());
+  let c = m.get(f);
+  if (!c) { c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.filter = f; g.drawImage(im, 0, 0); m.set(f, c); }
+  return c;
+}
 function drawSprite(im, x, y, w, flip, alpha = 1) {
   const h = w * im.height / im.width;
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
@@ -1839,10 +1868,11 @@ function drawCollapse(f) {
   ctx.save();
   ctx.globalAlpha = Math.min(1, f.life / 1.5);
   ctx.beginPath(); ctx.rect(bx - w, by - h - 40, w * 2, h + 40); ctx.clip(); // nothing shows below the ground line
-  ctx.filter = `brightness(${(1 - q * .55).toFixed(2)}) sepia(${(q * .5).toFixed(2)})`;
+  const qs = Math.round(q * 8) / 8; // a few cached shades instead of a live filter
+  const art = tinted(im, qs ? `brightness(${(1 - qs * .55).toFixed(2)}) sepia(${(qs * .5).toFixed(2)})` : null);
   ctx.translate(bx + shake, by); ctx.rotate((e.id % 2 ? 1 : -1) * q * .07);
   ctx.scale(1 + q * .12, k); // squashes down and spreads as it caves in
-  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.drawImage(art, -w / 2, -h, w, h);
   ctx.restore();
 }
 function drawFx(f) {
@@ -1905,9 +1935,9 @@ function drawUnit(u) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 3, st.w * .38, st.w * .14, 0, 0, 7); ctx.fill();
   ctx.save();
   if (u.invis > 0) ctx.globalAlpha = .4; // playing dead: only its own side can see it
-  if (u.flash > 0) ctx.filter = 'brightness(2.2)';
   ctx.translate(u.x + ox, u.y + 4); ctx.scale(sc * u.face, sc);
-  drawRig(ctx, u.type, poseOf(u));
+  const P = poseOf(u); drawRig(ctx, u.type, P);
+  if (u.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= .75; drawRig(ctx, u.type, P); } // hit flash: the critter drawn again, added on top
   ctx.restore();
   const top = u.y - (st.rig ? 40 * sc : st.w * .62) - (u.rear || 0) * st.w * .2;
   if (u.carry) { const cx = u.x - u.face * 6, cy = top + 2; if (u.carry.r === 'scr') drawBag(ctx, cx, cy, 18); else drawSticks(ctx, cx, cy, 22); }
@@ -1921,15 +1951,15 @@ function drawBld(e) {
   if (e.kind === 'mine') {
     const im = IMG[e.spr]; const w = 84;
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 22, 40, 12, 0, 0, 7); ctx.fill();
-    ctx.save(); if (e.flash > 0) ctx.filter = 'brightness(1.6)'; drawSprite(im, e.x, (e.ty + 2) * T + 10, w, false); ctx.restore();
+    drawSprite(e.flash > 0 ? tinted(im, 'brightness(1.6)') : im, e.x, (e.ty + 2) * T + 10, w, false);
     if (S.sel.includes(e)) { ctx.fillStyle = '#f4cf6a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(e.amt + ' left', e.x, e.ty * T - 8); ctx.textAlign = 'left'; }
     return;
   }
-  const st = BT[e.type], im = ART[st.art];
-  const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im.height / im.width;
+  const st = BT[e.type], im0 = ART[st.art];
+  const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im0.height / im0.width;
+  const im = tinted(im0, e.flash > 0 ? 'brightness(1.5)' : st.fac === 'o' && !st.art.startsWith('trailer') && st.art !== 'stash' ? 'saturate(.7) brightness(.85) hue-rotate(-12deg)' : null);
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 12, w * .38, e.h * T * .22, 0, 0, 7); ctx.fill();
   ctx.save();
-  if (e.flash > 0) ctx.filter = 'brightness(1.5)'; else if (st.fac === 'o' && !st.art.startsWith('trailer') && st.art !== 'stash') ctx.filter = 'saturate(.7) brightness(.85) hue-rotate(-12deg)';
   if (!e.done) {
     ctx.globalAlpha = .28; ctx.drawImage(im, bx - w / 2, by - h, w, h); ctx.globalAlpha = 1;
     const ph = h * Math.max(.06, e.prog); ctx.beginPath(); ctx.rect(bx - w / 2 - 4, by - ph, w + 8, ph); ctx.clip(); ctx.drawImage(im, bx - w / 2, by - h, w, h);
@@ -2649,7 +2679,7 @@ function makeSession(isHost, link, me, players) {
 }
 function stateHash() { let h = 0; for (const e of S.ents) h = (h * 31 + Math.round(e.x * 8) + Math.round(e.y * 8) * 7 + Math.round(e.hp) * 13 + e.id) % 1000000007; return h + ':' + S.res.map(r => r.join('/')).join(','); }
 function quitTeam(team) {
-  for (const e of S.ents.slice()) if (e.team === team) { if (e.kind === 'bld') setOcc(e, 0); e.dead = true; S.ents.splice(S.ents.indexOf(e), 1); }
+  for (const e of S.ents.slice()) if (e.team === team) { if (e.kind === 'bld') setOcc(e, 0); e.dead = true; rmEnt(e); }
   S.sel = S.sel.filter(e => !e.dead);
   msg(TEAMN[team] + ' left the game.', 1); updateHud(true);
 }
@@ -3175,7 +3205,7 @@ function devMenu() {
   $('dres').onclick = () => { if (MP || !started) return; S.res[ME][0] += 1000; S.res[ME][1] += 1000; updateHud(true); $('devnote').textContent = 'Added 1000 scraps and 1000 sticks.'; };
   $('dspawn').onclick = game(() => { pick(); devSpawn = { ...devPick }; place = null; setOpen = false; hideOverlay(); paused = setWasPaused; msg('Click the map to spawn ' + devPick.n + ' ' + UT[devPick.type].name + '. Shift-click to keep spawning, right-click to stop.'); });
   $('dcenter').onclick = game(() => { pick(); devSpawnAt(cam.x + W / cam.z / 2, cam.y + VH / cam.z / 2, devPick); $('devnote').textContent = 'Spawned ' + devPick.n + ' ' + UT[devPick.type].name + '.'; });
-  $('dkill').onclick = game(() => { for (const e of S.ents.slice()) if (e.team === OPO && (e.kind === 'unit' || e.kind === 'bld')) { if (e.kind === 'bld') setOcc(e, 0); e.dead = true; S.ents.splice(S.ents.indexOf(e), 1); } S.sel = S.sel.filter(e => !e.dead); $('devnote').textContent = 'All opossums gone.'; });
+  $('dkill').onclick = game(() => { for (const e of S.ents.slice()) if (e.team === OPO && (e.kind === 'unit' || e.kind === 'bld')) { if (e.kind === 'bld') setOcc(e, 0); e.dead = true; rmEnt(e); } S.sel = S.sel.filter(e => !e.dead); $('devnote').textContent = 'All opossums gone.'; });
   $('dheal').onclick = game(() => { for (const e of S.ents) if (e.team === ME && e.maxhp) e.hp = e.maxhp; $('devnote').textContent = 'Everything of yours is at full health.'; });
   $('dfin').onclick = game(() => { for (const e of S.ents) if (e.team === ME && e.kind === 'bld') { if (!e.done) { e.prog = .999; e.hp = e.maxhp * (e.moveHp || 1); } if (e.queue.length) e.qt = 999; } $('devnote').textContent = 'Everything finishes on the next tick.'; });
   $('dwin').onclick = game(() => { setOpen = false; end(true); });
