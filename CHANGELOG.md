@@ -1,3 +1,10 @@
+## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
+
+- Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
+- Right-click orders now go out when the button is let go instead of when it is pressed, so a drag never sends critters anywhere. The cursor shows a grabbing hand while the map is being dragged.
+- How to Play text mentions right-drag.
+- Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
+- Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
 - Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.

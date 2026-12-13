@@ -2218,24 +2218,33 @@ cv.addEventListener('mousedown', ev => {
   const [wx, wy] = toWorld(ev.clientX, ev.clientY);
   if (ev.clientY > VH) return;
   if (ev.button === 2) {
-    if (devSpawn) { devSpawn = null; msg('Cancelled.'); return; }
-    if (place) { place = null; msg('Cancelled.'); return; }
-    if (attackMode || protectMode || castMode) { attackMode = protectMode = false; castMode = null; return; }
-    rightClick(wx, wy); return;
+    // right button: a click gives orders, a drag pans the map like the middle button
+    let cancel = false;
+    if (devSpawn) { devSpawn = null; msg('Cancelled.'); cancel = true; }
+    else if (place) { place = null; msg('Cancelled.'); cancel = true; }
+    else if (attackMode || protectMode || castMode) { attackMode = protectMode = false; castMode = null; cancel = true; }
+    mouse.pan = [ev.clientX, ev.clientY, cam.x, cam.y]; mouse.rpan = { wx, wy, cancel, moved: false };
+    return;
   }
-  if (ev.button === 1) { mouse.pan = [ev.clientX, ev.clientY, cam.x, cam.y]; ev.preventDefault(); return; }
+  if (ev.button === 1) { mouse.pan = [ev.clientX, ev.clientY, cam.x, cam.y]; mouse.rpan = null; ev.preventDefault(); return; }
   if (modeClick(wx, wy, ev.shiftKey)) return;
   mouse.down = true; mouse.sx = ev.clientX; mouse.sy = ev.clientY; mouse.drag = false; mouse.shift = ev.shiftKey;
 });
 addEventListener('mousemove', ev => {
   mouse.x = ev.clientX; mouse.y = ev.clientY; mouse.in = true;
   [mouse.wx, mouse.wy] = toWorld(mouse.x, mouse.y);
-  if (mouse.pan) { cam.x = mouse.pan[2] - (ev.clientX - mouse.pan[0]) / cam.z; cam.y = mouse.pan[3] - (ev.clientY - mouse.pan[1]) / cam.z; clampCam(); }
+  if (mouse.rpan && !mouse.rpan.moved && dist2(ev.clientX - mouse.pan[0], ev.clientY - mouse.pan[1]) > 8) mouse.rpan.moved = true;
+  if (mouse.pan && (!mouse.rpan || mouse.rpan.moved)) { cam.x = mouse.pan[2] - (ev.clientX - mouse.pan[0]) / cam.z; cam.y = mouse.pan[3] - (ev.clientY - mouse.pan[1]) / cam.z; clampCam(); }
   if (mouse.down && dist2(mouse.x - mouse.sx, mouse.y - mouse.sy) > 6) mouse.drag = true;
-  cv.style.cursor = devSpawn ? 'cell' : attackMode || castMode ? 'crosshair' : protectMode ? 'help' : place ? 'copy' : 'default';
+  cv.style.cursor = mouse.pan && (!mouse.rpan || mouse.rpan.moved) ? 'grabbing' : devSpawn ? 'cell' : attackMode || castMode ? 'crosshair' : protectMode ? 'help' : place ? 'copy' : 'default';
 });
 addEventListener('mouseup', ev => {
   if (ev.button === 1) { mouse.pan = null; return; }
+  if (ev.button === 2) {
+    const r = mouse.rpan; mouse.pan = mouse.rpan = null;
+    if (r && !r.moved && !r.cancel && started && !S.over) rightClick(r.wx, r.wy);
+    return;
+  }
   if (!mouse.down) return; mouse.down = false;
   if (!started || S.over) return;
   if (mouse.drag) {
@@ -2426,7 +2435,7 @@ function intro() {
   Build all eight raccoon buildings: Stash, Burrow, Barracks, and under <b>More Builds</b> the Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower.<br>
   Fighters can <b>Protect</b> a raccoon or building and will hit anything that attacks it.<br>
   <b>Bone Whisperers</b> (Moon Chapel) and <b>Junk Shamans</b> (Radio Tower) use mana to cast spells, raise skeletons and summon spiders and demons.<br>
-  <b>Q W E / A S D</b> press the command buttons. <b>Arrow keys</b>, screen edges, or middle-drag scroll. Wheel zooms.<br>
+  <b>Q W E / A S D</b> press the command buttons. <b>Arrow keys</b>, screen edges, or right- or middle-drag scroll. Wheel zooms.<br>
   <b>Ctrl+1-9</b> makes a group. <b>.</b> finds an idle Scavenger. <b>Space</b> jumps home. <b>P</b> pauses.</p>
   <p style="color:#f0d77a">The first opossum wave hits at about 4:00. Get a Barracks up.</p>
   <div style="text-align:center"><span class="btn" id="go">Start</span></div>`);
@@ -2790,7 +2799,7 @@ function teamProblem(L) {
 function howTo() {
   showOverlay(`<h1>HOW TO PLAY</h1>
   <p>Gather Scraps from dumpsters and Sticks from trees, build up your crew and wipe out your enemies. Solo, you pick a side and face the other one in the top right. Online, up to 4 players start in the corners and the last crew standing wins.</p>
-  <p><b>Mouse:</b> left-click or drag to select, right-click to move, gather or attack. Arrow keys, screen edges or middle-drag scroll; the wheel zooms. <b>Q W E / A S D</b> press the command buttons. Ctrl+1-9 makes a group.</p>
+  <p><b>Mouse:</b> left-click or drag to select, right-click to move, gather or attack. Arrow keys, screen edges or right- or middle-drag scroll; the wheel zooms. <b>Q W E / A S D</b> press the command buttons. Ctrl+1-9 makes a group.</p>
   <p><b>Touch:</b> tap a unit to select it, then tap the ground, a tree, a dumpster or an enemy to send it there. Drag to scroll, pinch to zoom. To select several units: hold a finger still for a moment then drag a box, or tap <b>Box</b> then drag. Double-tap a unit to pick all of that kind on screen, tap <b>Army</b> for all your fighters (twice to jump to them), and turn on <b>Add</b> to add units to the group one tap at a time. Tap the minimap to jump.</p>
   <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
   <p><b>Playing the opossums:</b> pick <b>Play as Opossums</b> on the menu, or the side button in an online lobby. Every raccoon has an opossum match: Forager (worker), Biter, Spitter, Rabid Brute, Rot Lobber, the Moss Priest (heals, and casts Mend, Play Dead and Night Eyes) and the Bog Conjurer (Tick Swarm, Sludge Storm and Puddle Golem). Opossums build the Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple and Hiss Tower. A critter that is playing dead can't be seen by enemies until it attacks or casts.</p>
