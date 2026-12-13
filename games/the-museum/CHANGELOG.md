@@ -1,5 +1,13 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-13 — Gallery cleanup
+
+- Photo orientation is set per frame from the frame's own UV directions and the side it faces (`orientPosterTexture`). The old back-face heuristic now skips these frames.
+- `posterMoves` relocates five frames: skeleton to Fossils & Skeletons, eagle and forest to Birds & Jungle, lionfish and reef photos to the Underwater Portholes' clear south walls. The Mammal Gallery frame shows the elephant photo.
+- `episodeWallPlan` gives each of the 39 TVs a wall and a bay centre. Screens without a plan entry still use the automatic slot finder.
+- Earth is lifted 0.75 units above the pedestal. The Moon orbits at Earth's centre height, 8.8 units from its centre, with its light attached to it.
+- Headless Chrome checks passed at desktop and phone widths. Physical Xbox and hands-on visual checks remain open.
+
 ## 2026-12-12 — All 39 episode stations (staged)
 
 - Added wall-mounted stations and directory entries for all 39 regular episodes across 15 galleries. Each station retains the larger TV design and a reachable keyboard and controller interaction point.
