@@ -1,3 +1,9 @@
+## 2026-12-13 — TrashCraft: nicer carts in the Cart Corral
+
+- The Cart Corral (and the opossum Rabies Pen, which shares its art) now shows two parked shopping carts drawn the same way as the Cart Rider's cart: wire basket, rust, red handle grip, casters and shadow. Each cart has a different load of junk in it.
+- Checked by rendering the building art before and after in Chromium, with no page errors.
+- Rollback revision: 6ea8ee7.
+
 ## 2026-12-12 — Eyewitness Museum episode galleries
 
 - Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.
