@@ -1,0 +1,5 @@
+cat.glb (GCA V1 1.0.22 town cats)
+Source: "Free Low-Poly Animals (CC0): rigged cat, fox and owl" by Vuena
+https://github.com/Vuena/free-low-poly-animals-cc0  file GLB/animal_cat.glb, commit 5193189ee05866edf554a73e01536f533e65d24b (2026-11-26)
+SHA-256 326acc214d5f700940df3313647464a5a74356c96eb412d4c841de0e8cbb1d6e (unchanged copy)
+License: CC0 1.0 Universal (public domain dedication). No credit required. Downloaded 2026-12-07 by Atlas.

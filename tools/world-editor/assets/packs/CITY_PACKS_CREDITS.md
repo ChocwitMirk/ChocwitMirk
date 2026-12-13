@@ -1,0 +1,71 @@
+# City packs: credits and licences
+
+Made by Claude on 12/06/2026 from `G:\Game Design\Slices Pizza Game` for the World Editor (Assets → Game: Cities). Every model was resized to Looting Legends scale (1 unit = 1 m; cars about 4.5 m long) and its textures shrunk to at most 1024 px.
+
+**Licences:** models marked CC-BY-4.0 may be used and shared with credit to the author (keep this file with the packs). Models under the *Sketchfab Standard* licence may be used in your own projects but not redistributed as standalone assets, so those packs are kept off the public website for now.
+
+| Source file | Title | Author | Licence |
+|---|---|---|---|
+| low_poly_city__cartocity_pack__cartoonsih_city.glb | Low Poly City | CartoCity Pack | Cartoonsih City | DevPoly3D (https://sketchfab.com/DevPoly3D) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| low_poly_city-pack.glb | Low Poly City-Pack | medmgames (https://sketchfab.com/medmgames) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| low_poly_house_1.glb | Low poly house 1 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_house_2.glb | Low poly house 2 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_house_3.glb | Low poly house 3 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_house_5.glb | Low poly house 5 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_apartment_building_3.glb | Low poly apartment building 3 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_burger_restaurant.glb | Low poly burger restaurant | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_pizza_restaurant.glb | Low poly pizza restaurant | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_cinema.glb | Low poly cinema | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_city_hall.glb | Low poly city hall | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_gas_station.glb | Low poly gas station | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_generic_shop.glb | Low poly generic shop | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_hospital.glb | Low poly hospital | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_hotel_2.glb | Low poly Hotel 2 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_pharmacy.glb | Low poly pharmacy | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_police_station.glb | Low poly police station | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_school.glb | Low poly school | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_accommodations_buildings.glb | Low poly accommodations buildings | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_business_buildings_pack.glb | Low poly business buildings pack | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_building.glb | Low Poly Building | Ahmed Galeb (https://sketchfab.com/AhmedGaleb) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| low_poly_car_3.glb | Low poly car 3 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_car_4.glb | Low poly car 4 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_car_5.glb | Low poly car 5 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_car_6.glb | Low poly car 6 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| low_poly_car_7.glb | Low poly car 7 | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| stylized_3d_car_pack.glb | Stylized 3D Car Pack | DevPoly3D (https://sketchfab.com/DevPoly3D) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| stylized_bulldozer.glb | Stylized Bulldozer | freddielin (https://sketchfab.com/freddielin) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| free_pack_-_car.glb | Free Pack - Car | PolyOne Studio (https://sketchfab.com/polyone) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| lowpoly_city_street_pack_buildings_stylized.glb | LOWPOLY CITY STREET PACK BUILDINGS STYLIZED | haykel-shaba (https://sketchfab.com/haykel1993) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| cartoon_city_block.glb | Cartoon City Block | Jungle Jim (https://sketchfab.com/jungle_jim) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| new_york_cartoon_city_kitbash_kit_promo.glb | New York Cartoon City Kitbash Kit promo | Jungle Jim (https://sketchfab.com/jungle_jim) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| amusement_park_game_attractions_pack.glb | Amusement park game attractions pack | assetfactory (https://sketchfab.com/assetfactory) | SKETCHFAB Standard (https://sketchfab.com/licenses) |
+| signboard_asset_pack.glb | Signboard Asset Pack | Ret.ouchs (https://sketchfab.com/ret.ouchs) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+
+## Packs
+
+| Pack | Models | Size | Built from |
+|---|---|---|---|
+| Cartocity: Buildings (`city-cartocity-buildings`) | 30 | 4.5 MB | Low Poly City | CartoCity Pack | Cartoonsih City by DevPoly3D (CC-BY-4.0) |
+| Cartocity: Props (`city-cartocity-props`) | 19 | 1.3 MB | Low Poly City | CartoCity Pack | Cartoonsih City by DevPoly3D (CC-BY-4.0) |
+| Cartocity: Vehicles (`city-cartocity-vehicles`) | 7 | 0.5 MB | Low Poly City | CartoCity Pack | Cartoonsih City by DevPoly3D (CC-BY-4.0) |
+| City Pack: Streets (`city-citypack-streets`) | 15 | 0.6 MB | Low Poly City-Pack by medmgames (CC-BY-4.0) |
+| City Pack: Buildings (`city-citypack-buildings`) | 48 | 13.0 MB | Low Poly City-Pack by medmgames (CC-BY-4.0) |
+| City Pack: Nature (`city-citypack-nature`) | 13 | 0.3 MB | Low Poly City-Pack by medmgames (CC-BY-4.0) |
+| City Pack: Props (`city-citypack-props`) | 13 | 0.6 MB | Low Poly City-Pack by medmgames (CC-BY-4.0) |
+| City Pack: Vehicles (`city-citypack-vehicles`) | 34 | 14.0 MB | Low Poly City-Pack by medmgames (CC-BY-4.0) |
+| Cartoon Town: Buildings (`city-cartoon-town-buildings`) | 31 | 19.9 MB | Low poly house 1 by assetfactory (SKETCHFAB Standard); Low poly house 2 by assetfactory (SKETCHFAB Standard); Low poly house 3 by assetfactory (SKETCHFAB Standard); Low poly house 5 by assetfactory (SKETCHFAB Standard); Low poly apartment building 3 by assetfactory (SKETCHFAB Standard); Low poly burger restaurant by assetfactory (SKETCHFAB Standard); Low poly pizza restaurant by assetfactory (SKETCHFAB Standard); Low poly cinema by assetfactory (SKETCHFAB Standard); Low poly city hall by assetfactory (SKETCHFAB Standard); Low poly gas station by assetfactory (SKETCHFAB Standard); Low poly generic shop by assetfactory (SKETCHFAB Standard); Low poly hospital by assetfactory (SKETCHFAB Standard); Low poly Hotel 2 by assetfactory (SKETCHFAB Standard); Low poly pharmacy by assetfactory (SKETCHFAB Standard); Low poly police station by assetfactory (SKETCHFAB Standard); Low poly school by assetfactory (SKETCHFAB Standard); Low poly accommodations buildings by assetfactory (SKETCHFAB Standard); Low poly business buildings pack by assetfactory (SKETCHFAB Standard); Low Poly Building by Ahmed Galeb (CC-BY-4.0) |
+| Cartoon Town: Vehicles (`city-cartoon-town-vehicles`) | 5 | 1.6 MB | Low poly car 3 by assetfactory (SKETCHFAB Standard); Low poly car 4 by assetfactory (SKETCHFAB Standard); Low poly car 5 by assetfactory (SKETCHFAB Standard); Low poly car 6 by assetfactory (SKETCHFAB Standard); Low poly car 7 by assetfactory (SKETCHFAB Standard) |
+| More Vehicles: Vehicles (`city-more-vehicles-vehicles`) | 7 | 7.0 MB | Stylized 3D Car Pack by DevPoly3D (CC-BY-4.0); Stylized Bulldozer by freddielin (CC-BY-4.0); Free Pack - Car by PolyOne Studio (CC-BY-4.0) |
+| Street Props: Vehicles (`city-street-props-vehicles`) | 5 | 1.5 MB | LOWPOLY CITY STREET PACK BUILDINGS STYLIZED by haykel-shaba (CC-BY-4.0) |
+| Street Props: Props (`city-street-props-props`) | 15 | 1.9 MB | LOWPOLY CITY STREET PACK BUILDINGS STYLIZED by haykel-shaba (CC-BY-4.0) |
+| Cartoon Block: Buildings (`city-cartoon-block-buildings`) | 8 | 38.8 MB | Cartoon City Block by Jungle Jim (CC-BY-4.0) |
+| Cartoon Block: Props (`city-cartoon-block-props`) | 1 | 0.9 MB | Cartoon City Block by Jungle Jim (CC-BY-4.0) |
+| Cartoon Block: Streets (`city-cartoon-block-streets`) | 3 | 1.4 MB | Cartoon City Block by Jungle Jim (CC-BY-4.0) |
+| New York Kit: Buildings (`city-new-york-buildings`) | 5 | 42.3 MB | New York Cartoon City Kitbash Kit promo by Jungle Jim (CC-BY-4.0) |
+| Amusement Park: Props (`city-amusement-props`) | 4 | 10.0 MB | Amusement park game attractions pack by assetfactory (SKETCHFAB Standard) |
+| Street Signs: Props (`city-signs-props`) | 15 | 1.3 MB | Signboard Asset Pack by Ret.ouchs (CC-BY-4.0) |
+| New York Kit: Props (`city-new-york-props`) | 2 | 1.5 MB | New York Cartoon City Kitbash Kit promo by Jungle Jim (CC-BY-4.0) |
+
+## Left out (owner: skip what is not city related or does not fit the art style)
+
+Poppy Playtime concretes and duct pipes, sunglasses pack, Christmas pack, temple ruins, platformer kit, wood logs, snowy medieval church (not city related); Australian bus pack, propane tanks, coffee cart, factory, desert mud houses, forest tree pack, rustic lowpoly buildings, photo-textured street stalls, photo-textured modular roads, plain white 100-buildings pack (style does not match); exact duplicate files "(1)", "(2)", "(3)".

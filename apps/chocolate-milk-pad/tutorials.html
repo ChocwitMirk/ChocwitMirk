@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Draw 10 — Chocolate Milk Pad</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#211e22;color:#f6eee6;font:16px system-ui}header{padding:14px;background:#342c30;display:flex;gap:14px;align-items:center;flex-wrap:wrap}a{color:#ffd6ad}h1{font-size:21px;margin:0}main{max-width:1050px;margin:auto;padding:16px}button,select{font:inherit;border-radius:9px;border:1px solid #846c72;background:#45363e;color:white;padding:10px;cursor:pointer}button.active{background:#edbb8b;color:#2a2020}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}.paper{background:#fff;border-radius:12px;position:relative;aspect-ratio:4/3;overflow:hidden}.paper svg,.paper canvas{position:absolute;inset:0;width:100%;height:100%}.paper canvas{touch-action:none;cursor:crosshair}aside{background:#342c30;padding:14px;border-radius:12px}#subjects{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:430px;overflow:auto}#subjects button{font-size:13px;padding:8px}#instruction{font-size:19px;font-weight:700}small{color:#d8c6c8}@media(max-width:750px){.layout{grid-template-columns:1fr}#subjects{grid-template-columns:repeat(3,1fr)}.paper{aspect-ratio:4/3}}</style>
+<header><a href="../">← Back to Chocolate Milk Pad</a><h1>✏️ Draw 10: step-by-step tutorials</h1></header><main><p>Thirty original beginner-friendly drawing lessons. Follow the faint guide lines, draw over them, and advance one step at a time.</p><nav id="categories"></nav><div class="layout"><section><h2 id="heading"></h2><div class="paper"><svg id="guide" viewBox="0 0 600 450" aria-label="Drawing guide"></svg><canvas id="ink" width="1200" height="900" aria-label="Drawing practice area"></canvas></div><nav><button id="previous">← Previous step</button><button id="next">Next step →</button><button id="clear">Clear my drawing</button><button id="save">Save drawing PNG</button></nav><p id="instruction"></p><small>Step <span id="stepnum"></span> of 4. Your drawing stays while you advance. Use your finger, mouse, or stylus.</small></section><aside><h3 id="collection"></h3><div id="subjects"></div></aside></div></main>
+<script>
+const lessons=[["animals","Cat","Head","Pointed ears","Eyes and nose","Whiskers and tail"],["animals","Dog","Head","Floppy ears","Eyes and muzzle","Paws and tail"],["animals","Rabbit","Round head","Long ears","Face","Body and feet"],["animals","Fox","Pointed face","Triangle ears","Eyes and nose","Bushy tail"],["animals","Bear","Round head","Round ears","Face","Paws"],["animals","Owl","Body oval","Ear tufts","Big eyes","Wings and feet"],["animals","Fish","Body oval","Tail fin","Eye","Fins and scales"],["animals","Turtle","Shell oval","Head and legs","Eye","Shell pattern"],["animals","Butterfly","Body","Upper wings","Lower wings","Antennae and spots"],["animals","Elephant","Head","Large ears","Trunk","Eyes and tusks"],["cars","Sedan","Car body","Roof and windows","Wheels","Lights and doors"],["cars","Sports car","Low body","Sloping roof","Wheels","Spoiler and lights"],["cars","Pickup truck","Truck body","Cab and bed","Wheels","Lights and bumper"],["cars","Race car","Low chassis","Cockpit","Wheels","Wing and number"],["cars","Jeep","Boxy body","Roof and windows","Wheels","Spare tire and grille"],["cars","Van","Tall body","Windshield","Wheels","Sliding door"],["cars","Taxi","Sedan body","Cab roof","Wheels","Taxi sign and details"],["cars","Police car","Car body","Roof","Wheels","Light bar and badge"],["cars","Monster truck","Raised body","Cab","Huge wheels","Suspension and lights"],["cars","Convertible","Low body","Open cabin","Wheels","Seats and lights"],["monsters","One-eyed blob","Blob outline","Single big eye","Mouth","Spots and arms"],["monsters","Three-eyed alien","Head shape","Three eyes","Mouth","Antennae"],["monsters","Fuzzy monster","Furry body","Two eyes","Big mouth","Claws"],["monsters","Horned beast","Body","Horns","Face","Claws and tail"],["monsters","Friendly ghost","Ghost shape","Eyes","Smile","Wavy hem"],["monsters","Tiny dragon","Body","Wings","Head and eyes","Spikes and tail"],["monsters","Tentacle monster","Round head","Tentacles","Eyes","Suckers"],["monsters","Rock golem","Blocky torso","Rock arms","Face","Cracks and feet"],["monsters","Bat monster","Body","Wings","Ears and eyes","Fangs"],["monsters","Slime creature","Puddle body","Two eyes","Mouth","Bubbles"]];
+let category='animals',chosen=0,step=0,drawing=false,last=null;
+const $=id=>document.getElementById(id),ctx=$('ink').getContext('2d');
+const el=(tag,attrs={},children='')=>'<'+tag+' '+Object.entries(attrs).map(([k,v])=>k+'="'+v+'"').join(' ')+'>'+children+'</'+tag+'>';
+const path=(d)=>el('path',{d}),circle=(x,y,r)=>el('circle',{cx:x,cy:y,r}),ellipse=(x,y,rx,ry)=>el('ellipse',{cx:x,cy:y,rx,ry}),rect=(x,y,w,h,rx=0)=>el('rect',{x,y,width:w,height:h,rx});
+function stages(item){
+ const [kind,name]=item, n=lessons.filter(x=>x[0]===kind).findIndex(x=>x[1]===name);
+ let a=[],b=[],c=[],d=[];
+ if(kind==='cars'){
+  const tall=[2,4,5,8].includes(n),low=[1,3,9].includes(n),truck=n===2,monster=n===8;
+  const y=tall?235:low?284:265, top=tall?145:low?235:205,rad=monster?57:37;
+  a=[path('M85 '+y+' L'+(truck?465:520)+' '+y+' Q545 '+y+' 545 '+(y+70)+' L70 '+(y+70)+' Q55 '+(y+70)+' 70 '+(y+30)+' Z')];
+  b=[path('M160 '+y+' L225 '+top+' L'+(truck?365:420)+' '+top+' L'+(truck?420:490)+' '+y),path('M235 '+(top+13)+' L215 '+(y-10)+' L'+(truck?360:408)+' '+(y-10)+' L'+(truck?360:410)+' '+(top+13)+' Z')];
+  c=[circle(180,y+70,rad),circle(450,y+70,rad),circle(180,y+70,rad*.43),circle(450,y+70,rad*.43)];
+  d=[rect(85,y+15,45,17,4),rect(500,y+15,35,17,4),path('M340 '+y+' L340 '+(y+65))];
+  if(n===3||n===1)d.push(path('M435 '+top+' L490 '+(top-15)+' L500 '+(top-15)));
+  if(n===6)d.push(rect(293,top-28,72,26,5));
+  if(n===7)d.push(rect(295,top-28,80,24,5));
+  if(n===8)d.push(path('M180 '+(y+10)+' L450 '+(y+10)));
+ }else if(kind==='animals'){
+  if(n===6){a=[ellipse(295,225,145,92)];b=[path('M430 225 L545 145 L545 305 Z')];c=[circle(230,210,11)];d=[path('M300 155 L340 115 L360 177'),path('M300 285 L340 335 L365 280'),path('M330 185 Q345 210 330 235')];}
+  else if(n===8){a=[ellipse(300,230,22,115)];b=[ellipse(230,180,75,92),ellipse(370,180,75,92)];c=[ellipse(235,292,62,65),ellipse(365,292,62,65)];d=[path('M290 125 Q260 80 230 80'),path('M310 125 Q340 80 370 80'),circle(225,180,12),circle(375,180,12)];}
+  else if(n===7){a=[ellipse(290,255,160,105)];b=[circle(455,265,47),path('M160 295 L110 335 M220 338 L190 390 M360 340 L400 388')];c=[circle(465,253,7)];d=[path('M220 215 Q290 170 360 215 M220 250 Q290 300 360 250 M290 160 L290 345')];}
+  else if(n===9){a=[circle(310,195,100)];b=[ellipse(200,220,68,95),ellipse(420,220,68,95)];c=[path('M310 235 Q305 335 350 330 Q395 320 370 285'),circle(275,180,9),circle(345,180,9)];d=[path('M270 270 L245 290 M370 270 L390 290')];}
+  else {a=[circle(300,185,95)];b=n===2?[ellipse(240,65,25,75),ellipse(360,65,25,75)]:n===4?[circle(235,112,32),circle(365,112,32)]:n===5?[path('M225 130 L200 75 L260 105'),path('M375 130 L400 75 L340 105')]:[path('M230 130 L210 60 L280 103 Z'),path('M370 130 L390 60 L320 103 Z')];c=[circle(267,183,9),circle(333,183,9),ellipse(300,222,13,9),path('M282 243 Q300 260 318 243')];d=[ellipse(300,342,100,67),path('M215 355 L185 395 M385 355 L415 395')];if(n===0)d.push(path('M240 225 L190 215 M240 235 L185 240 M360 225 L410 215 M360 235 L415 240'));if(n===3)d.push(path('M380 340 Q510 300 460 240'));if(n===5)d.push(ellipse(240,330,45,55),ellipse(360,330,45,55));}
+ }else{
+  if(n===4){a=[path('M210 365 L210 175 Q210 70 300 70 Q390 70 390 175 L390 365 Q360 325 330 365 Q300 325 270 365 Q240 325 210 365 Z')];}
+  else if(n===7){a=[rect(220,130,160,180,20)];}
+  else if(n===9){a=[path('M125 320 Q145 235 225 245 Q240 130 310 170 Q370 130 405 240 Q470 225 490 320 Q490 365 125 365 Z')];}
+  else{a=[path('M195 340 Q145 270 195 155 Q225 75 300 100 Q380 75 410 165 Q455 280 400 340 Q300 380 195 340 Z')];}
+  b=n===0?[circle(300,208,62)]:n===1?[circle(250,200,24),circle(300,190,24),circle(350,200,24)]:n===3?[path('M220 120 L195 40 L275 105 M380 120 L405 40 L325 105')]:n===5?[path('M220 210 L120 125 L150 265 M380 210 L480 125 L450 265')]:n===6?[path('M225 325 Q130 370 130 415 M270 340 Q220 420 190 430 M345 340 Q400 420 440 430')]:[circle(265,195,22),circle(345,195,22)];
+  c=n===0?[path('M255 292 Q300 330 345 292')]:[path('M255 260 Q300 305 345 260'),path('M275 270 L285 290 L300 275 L315 290 L325 270')];
+  d=[circle(240,325,8),circle(370,315,8),path('M225 350 L200 390 M375 350 L400 390')];
+  if(n===8)d.push(path('M210 160 L130 80 L150 200 M390 160 L470 80 L450 200'));
+ }
+ return [a,b,c,d];
+}
+function render(){
+ const arr=lessons.filter(x=>x[0]===category),item=arr[chosen];$('heading').textContent=item[1];$('collection').textContent='Draw 10 '+category;$('stepnum').textContent=step+1;$('instruction').textContent='Step '+(step+1)+': '+item[step+2]+'.';
+ $('categories').innerHTML=['animals','cars','monsters'].map(x=>'<button class="'+(x===category?'active':'')+'" data-cat="'+x+'">Draw 10 '+x+'</button>').join('');
+ $('subjects').innerHTML=arr.map((x,i)=>'<button class="'+(i===chosen?'active':'')+'" data-sub="'+i+'">'+(i+1)+'. '+x[1]+'</button>').join('');
+ const parts=stages(item);$('guide').innerHTML=parts.map((shapes,i)=>i<=step?'<g fill="none" stroke="'+(i===step?'#a4b5c5':'#e0e4e8')+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">'+shapes.join('')+'</g>':'').join('');
+ $('previous').disabled=step===0;$('next').disabled=step===3;
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{category=b.dataset.cat;chosen=0;step=0;clear();render()});
+ document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{chosen=+b.dataset.sub;step=0;clear();render()});
+}
+function clear(){ctx.clearRect(0,0,1200,900)}
+function point(e){const r=$('ink').getBoundingClientRect();return {x:(e.clientX-r.left)*1200/r.width,y:(e.clientY-r.top)*900/r.height}}
+$('ink').addEventListener('pointerdown',e=>{drawing=true;$('ink').setPointerCapture(e.pointerId);last=point(e);ctx.beginPath();ctx.arc(last.x,last.y,3,0,Math.PI*2);ctx.fillStyle='#303036';ctx.fill()});
+$('ink').addEventListener('pointermove',e=>{if(!drawing)return;const p=point(e);ctx.strokeStyle='#303036';ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p});
+['pointerup','pointercancel'].forEach(x=>$('ink').addEventListener(x,()=>drawing=false));
+$('previous').onclick=()=>{step=Math.max(0,step-1);render()};$('next').onclick=()=>{step=Math.min(3,step+1);render()};$('clear').onclick=clear;
+$('save').onclick=()=>{const out=document.createElement('canvas');out.width=1200;out.height=900;const c=out.getContext('2d');c.fillStyle='white';c.fillRect(0,0,1200,900);c.drawImage($('ink'),0,0);const a=document.createElement('a');a.download='chocolate-milk-pad-practice.png';a.href=out.toDataURL('image/png');a.click()};render();
+</script></html>
