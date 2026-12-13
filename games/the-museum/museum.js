@@ -187,6 +187,50 @@ async function preparePosters(){
   }));
 }
 
+// Each move puts a frame in the gallery whose subject matches its photo.
+// x and z give the wall and the bay; facing is the side of the wall the
+// photo faces (+1 east, -1 west).
+const posterMoves={
+  // Human skeleton: Optical Illusions -> Fossils & Skeletons.
+  ACCENT_VHS_ERA_ANATOMY_media_surface_01570:{x:-34,z:-157,facing:-1},
+  // Bald eagle: Mammal Gallery annex -> Birds & Jungle.
+  ACCENT_VHS_ERA_BIRDS_media_surface_01521:{x:-34,z:-202,facing:-1},
+  // Insects & Close-Up had a bald eagle. Its frame now hangs the forest photo in Birds & Jungle.
+  ACCENT_VHS_ERA_BIRDS_media_surface_01493:{x:-34,z:-234,facing:-1},
+  // The lionfish photo was hidden behind a porthole tank. Pair it with the reef photo
+  // across the gallery.
+  ACCENT_VHS_ERA_FISH_media_surface_01486:{x:15,z:-80.75,facing:-1},
+  ACCENT_VHS_ERA_MARINE_LIFE_media_surface_01479:{x:-15,z:-80.75,facing:1}
+};
+
+// Turn a photo so that it reads left to right and right side up for a visitor
+// standing on the side the frame faces. The source frames were modelled with
+// mixed UV directions, so each one is checked against its own geometry.
+function orientPosterTexture(face,facing){
+  const geometry=face.geometry,position=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
+  if(!position||!uv||!face.material.map)return;
+  face.updateWorldMatrix(true,false);
+  const index=geometry.index?[0,1,2].map(i=>geometry.index.getX(i)):[0,1,2];
+  const p=index.map(i=>new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(face.matrixWorld));
+  const t=index.map(i=>new THREE.Vector2().fromBufferAttribute(uv,i));
+  const e1=p[1].clone().sub(p[0]),e2=p[2].clone().sub(p[0]);
+  const du1=t[1].x-t[0].x,dv1=t[1].y-t[0].y,du2=t[2].x-t[0].x,dv2=t[2].y-t[0].y;
+  const det=du1*dv2-du2*dv1;
+  if(Math.abs(det)<1e-9)return;
+  const alongU=e1.clone().multiplyScalar(dv2).addScaledVector(e2,-dv1).divideScalar(det);
+  const alongV=e2.clone().multiplyScalar(du1).addScaledVector(e1,-du2).divideScalar(det);
+  const up=new THREE.Vector3(0,1,0);
+  const right=facing.clone().negate().cross(up);
+  const flipU=alongU.dot(right)<0,flipV=alongV.dot(up)<0;
+  const map=face.material.map.clone();
+  map.repeat.set(flipU?-1:1,flipV?-1:1);
+  map.offset.set(flipU?1:0,flipV?1:0);
+  map.needsUpdate=true;
+  face.material=face.material.clone();
+  face.material.map=map;
+  face.userData.posterOrientation={flipU,flipV};
+}
+
 function mountArt(parts,wallEntries) {
   const panels=parts.filter(part=>part.name.includes('media_surface'));
   const used=new Map();
@@ -209,26 +253,22 @@ function mountArt(parts,wallEntries) {
     const key=topic.replace('ACCENT_VHS_ERA_','');
     const assignedPhotos={
       ACCENT_VHS_ERA_MAMMALS_media_surface_01507:'ENGINE',
-      ACCENT_VHS_ERA_REPTILES_media_surface_01500:'BRAKE'
+      ACCENT_VHS_ERA_REPTILES_media_surface_01500:'BRAKE',
+      ACCENT_VHS_ERA_BIRDS_media_surface_01493:'FORESTS',
+      ACCENT_VHS_ERA_FORESTS_media_surface_01514:'MAMMALS'
     };
     if(face.name==='ACCENT_VHS_ERA_MAMMALS_media_surface_01528'){
       for(const piece of group)piece.visible=false;
       continue;
     }
-    const moveEaglePhoto=face.name==='ACCENT_VHS_ERA_BIRDS_media_surface_01521';
-    // Reuse the existing frame, moving it from the annex to the inner wall of Birds & Jungle.
-    const destination=moveEaglePhoto?new THREE.Vector3(-34,original.y,-204):original;
+    // Frames that are reused in a gallery that matches their photo.
+    const move=posterMoves[face.name];
+    const destination=move?new THREE.Vector3(move.x,original.y,move.z):original;
     const variant=assignedPhotos[face.name]??
       ((key==='REPTILES'&&original.x<0)||(key==='BIRDS'&&original.z< -90)?key+'_ALT':key);
     let texture=posterTextures.get(variant);
     if(!texture&&!assignedPhotos[face.name])texture=posterTextures.get(key);
     if(texture){
-      if(moveEaglePhoto){
-        texture=texture.clone();
-        texture.repeat.x=-1;
-        texture.offset.x=1;
-        texture.needsUpdate=true;
-      }
       face.material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
       face.userData.exhibitPhoto=variant;
     }else if(face.material.map){
@@ -242,7 +282,7 @@ function mountArt(parts,wallEntries) {
       const dimensions=sizeOf(box);
       if(dimensions.x>.8 || dimensions.z<width+1.05 || dimensions.y<5 || Math.abs(centerOf(box).x-destination.x)>2)continue;
       const bayCenter=(box.min.z+box.max.z)/2;
-      const z=THREE.MathUtils.clamp(THREE.MathUtils.lerp(destination.z,bayCenter,.4),box.min.z+width/2+.5,box.max.z-width/2-.5);
+      const z=THREE.MathUtils.clamp(move?destination.z:THREE.MathUtils.lerp(destination.z,bayCenter,.4),box.min.z+width/2+.5,box.max.z-width/2-.5);
       const shift=Math.abs(z-destination.z);
       if(used.get(mesh)?.some(entry=>Math.abs(entry.z-z)<(entry.width+width)/2+.45))continue;
       if(!target || shift<target.shift)target={mesh,box,z,shift};
@@ -254,7 +294,7 @@ function mountArt(parts,wallEntries) {
     const {mesh,box,z}=target;
     const inward=destination.x>0?-1:1;
     // Side-wing panels sit on the inner-facing side of the wing wall.
-    const normal=moveEaglePhoto?-1:Math.abs(destination.x)>30?-inward:inward;
+    const normal=move?.facing??(Math.abs(destination.x)>30?-inward:inward);
     const dx=normal>0?box.max.x+.006-back.min.x:box.min.x-.006-back.max.x;
     const dy=2.57-centerOf(back).y;
     const mount=new THREE.Group();
@@ -275,6 +315,7 @@ function mountArt(parts,wallEntries) {
     }
     const entries=used.get(mesh)??[];
     entries.push({z,width});used.set(mesh,entries);
+    if(face.userData.exhibitPhoto)orientPosterTexture(face,new THREE.Vector3(normal,0,0));
     diagnostics.mounted++;
   }
 }
@@ -354,7 +395,7 @@ function correctBackFacingPosterMaps(){
   const audit=[];window.museumPosterOrientation=audit;
   museum.updateMatrixWorld(true);
   museum.traverse(face=>{
-    if(!face.isMesh||!face.name.includes('media_surface')||!face.material?.map)return;
+    if(!face.isMesh||!face.name.includes('media_surface')||!face.material?.map||face.userData.posterOrientation)return;
     const normalAttr=face.geometry?.getAttribute('normal');
     if(!normalAttr||normalAttr.count<1)return;
     face.updateWorldMatrix(true,false);
@@ -1131,9 +1172,15 @@ function installStageOneMuseumUpgrades() {
 // REAL EARTH / MOON — only activates when both GLBs are installed in assets/.
 async function installRealEarthAndMoon(loader){
   const earthDiameter=5.5;
+  // Earth hovers this far above the pedestal rim, so it reads as floating.
+  const earthLift=.75;
+  const earthCenterY=.88+earthDiameter/2+earthLift;
+  // The Moon is 27.3% of Earth's diameter and orbits level with Earth's centre,
+  // one Earth diameter clear of its surface.
+  const moonOrbitRadius=earthDiameter*1.6;
   const manifest=[
     {file:'planet-earth.glb',name:'Earth',diameter:earthDiameter,position:[49,0,-184],seconds:300},
-    {file:'moon.glb',name:'Moon',diameter:earthDiameter*.273,position:[53.6,2.7,-184],seconds:420}
+    {file:'moon.glb',name:'Moon',diameter:earthDiameter*.273,position:[49+moonOrbitRadius,earthCenterY,-184],seconds:420}
   ];
   function removeLegacyAstronomy(names){
     let removed=0;
@@ -1180,7 +1227,7 @@ async function installRealEarthAndMoon(loader){
       const pivot=new THREE.Group();
       pivot.name='Eyewitness_REAL_'+item.name;
       pivot.position.set(...item.position);
-      if(item.name==='Earth')pivot.position.y=.88+size.y*factor/2;
+      if(item.name==='Earth')pivot.position.y=.88+size.y*factor/2+earthLift;
       pivot.add(root);
       scene.add(pivot);exhibitGroups.push(pivot);
       animatedExhibits.push((t)=>{pivot.rotation.y=(t*2*Math.PI/item.seconds)%(Math.PI*2);});
@@ -1190,14 +1237,16 @@ async function installRealEarthAndMoon(loader){
         pedestal.position.set(49,.38,-184);scene.add(pedestal);walls.push(bounds(pedestal));
         const rim=new THREE.Mesh(new THREE.CylinderGeometry(2.01,2.01,.04,40),new THREE.MeshStandardMaterial({color:0xb8cbd0,metalness:.34,roughness:.38}));
         rim.position.set(49,.78,-184);scene.add(rim);
-        const glow=new THREE.PointLight(0xa1d8fc,2.7,9,2);glow.position.set(47.8,5.2,-183.4);scene.add(glow);
+        const glow=new THREE.PointLight(0xa1d8fc,2.7,9,2);glow.position.set(47.8,earthCenterY+2.6,-183.4);scene.add(glow);
+        // A soft light under the globe shows the gap between Earth and the pedestal.
+        const underGlow=new THREE.PointLight(0x9fd4ff,1.6,4,2);underGlow.position.set(49,1.05,-184);scene.add(underGlow);
         status.hiddenPriorEarth=removeLegacyAstronomy([
           'Museum_EARTH_globe_000','Museum_globe_edge_000','Museum_globe_base_000','Museum_ZONE_08_plinth_000'
         ]);
         status.earth=true;
       }else{
         const moonGlow=new THREE.PointLight(0xe7ecf2,1.35,5,2);
-        moonGlow.position.set(51.1,4,-184);scene.add(moonGlow);
+        moonGlow.position.set(-1.6,1.2,0);pivot.add(moonGlow);
         const orbitOrigin=new THREE.Vector3(49,0,-184);
         const px=item.position[0]-orbitOrigin.x,pz=item.position[2]-orbitOrigin.z;
         animatedExhibits.push(t=>{
@@ -1265,6 +1314,25 @@ const episodeGalleries=[
     ['Sight','tOb9Y9BjKDI']
   ]]
 ];
+// Wall and bay for each screen: N, S, E or W wall of its gallery, then the
+// position along that wall. Each position is the middle of a bay between the
+// wall's reveal lines, and rows on one wall keep the same 10-unit rhythm.
+const episodeWallPlan={
+  Cat:['W',-50.75],
+  Flight:['W',-72.5],
+  Insect:['N',-9.5],'Butterfly and Moth':['N',9.5],
+  Mammal:['N',-14.5],Ape:['N',-6],Bear:['N',4],Horse:['N',13.5],
+  Dog:['W',-44],
+  Elephant:['W',-82],
+  Weather:['W',-141],Mountain:['W',-132],Volcano:['W',-122],'Rock and Mineral':['W',-112],'Natural Disaster':['W',-103.5],
+  Monster:['W',-186],Skeleton:['W',-177],'Human Machine':['W',-167],'Prehistoric Life':['W',-157],Life:['W',-148.5],
+  Plant:['W',-234],Jungle:['W',-222],Tree:['W',-212],Bird:['W',-202],
+  Ocean:['S',46],Fish:['S',56],Shark:['S',67.5],Seashore:['N',44],Shell:['N',56],'Pond and River':['W',-69],
+  Reptile:['E',-103],Amphibian:['E',-93],
+  Survival:['E',-154],'Arctic and Antarctic':['E',-142],Desert:['E',-132],Island:['E',-123.5],
+  Planets:['E',-183],
+  Sight:['E',-229]
+};
 const episodeLibrary=episodeGalleries.flatMap(([room,,episodes])=>
   episodes.map(([title,video,dailymotion])=>({title,room,video,dailymotion}))
 );
@@ -1506,7 +1574,24 @@ function installEpisodeGalleryScreens(){
   const raycaster=new THREE.Raycaster(undefined,undefined,0,32);
   const mounts=[];
   for(const [room,prefix] of episodeGalleries){
-    const episodes=episodeLibrary.filter(item=>item.room===room);
+    let episodes=episodeLibrary.filter(item=>item.room===room);
+    const floor=prefix&&museum.getObjectByName(prefix+'_floor_000');
+    if(floor){
+      // Planned screens hang in the middle of a wall bay, between the wall's reveal lines.
+      const center=centerOf(bounds(floor));
+      episodes=episodes.filter(item=>{
+        const plan=episodeWallPlan[item.title];
+        if(!plan)return true;
+        const [side,along]=plan;
+        const outward=new THREE.Vector3(...{N:[0,0,-1],S:[0,0,1],E:[1,0,0],W:[-1,0,0]}[side]);
+        const probe=side==='N'||side==='S'?new THREE.Vector3(along,3,center.z):new THREE.Vector3(center.x,3,along);
+        raycaster.set(probe,outward);
+        const hit=raycaster.intersectObjects(wallMeshes,false).find(candidate=>candidate.distance>1);
+        if(!hit){console.warn('Planned wall missing for Eyewitness episode',item.title);return true;}
+        mounts.push({item,slot:{point:hit.point,outward,clearance:.12}});
+        return false;
+      });
+    }
     const slots=[];
     if(!prefix){
       const outward=new THREE.Vector3(.5,0,Math.sqrt(.75));
