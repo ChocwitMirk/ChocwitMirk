@@ -1,5 +1,12 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-12 — All 39 episode stations (staged)
+
+- Added wall-mounted stations and directory entries for all 39 regular episodes across 15 galleries. Each station retains the larger TV design and a reachable keyboard and controller interaction point.
+- Grouped Fish, Shark, Ocean, Seashore, Shell, and Pond and River in the expanded aquarium. Amphibian joins Reptile next door. The Dog Gallery stays dedicated to Dog.
+- Kept the eight existing YouTube links and added 26 more. Mountain and Life link to the official Eyewitness channel on Dailymotion. Bear, Island, and Seashore have stations with a clear message until playback sources are supplied.
+- Desktop and phone-width Edge checks passed for 39 screens and 39 unique directory entries, all gallery arrival points, aquarium grouping and collision, and the three playback paths. A simulated Xbox session started Flight in the real YouTube player and paused museum music. Physical controller testing remains open.
+
 ## 2026-12-12 — Episode controls and exhibit corrections (staged)
 
 - Xbox A selects an episode, then plays or pauses it. Museum music pauses during YouTube playback and resumes according to the visitor's music setting.
