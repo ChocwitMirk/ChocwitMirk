@@ -1,5 +1,11 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-12 — Marine Life gallery expansion (staged)
+
+- Widened the Marine Life gallery eastward from 32 to 40 scene units. The matching floor, roof, outer walls, and trim extend together. Both existing doorways stay in place.
+- Moved the lionfish and tigerfish tanks, their close-up cameras, and discovery markers toward the new wall.
+- Headless Edge checks passed at desktop and phone widths for all 20 gallery arrival points, aquarium doorway and boundary collision, all four tanks, and the eight-episode directory and fallback. Simulated Xbox X, D-pad, A, and B passed. Still pending: physical controller walkthrough, visual review on real devices, and end-to-end YouTube playback.
+
 ## 2026-11-30 — V13 portable HTML test assembled (not merged)
 
 - Rebuilt downloadable HTML from the hosted museum UI and **exactly matching** embedded 3D geometry (9,254,032 base64 characters, FNV-1a32 `8b7d3d21`). Unlike old V10–V12 launchers, it **does not fetch and rewrite the hosted page with document.write**.

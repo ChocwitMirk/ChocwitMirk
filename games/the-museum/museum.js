@@ -366,7 +366,32 @@ function correctBackFacingPosterMaps(){
   console.info('Museum picture orientation audit:',audit.filter(item=>item.mirrorCorrected));
 }
 
+// Extend the Marine Life gallery eastward, away from both existing doorways.
+const marineLifeExpansion = 8;
+function expandMarineLifeGallery() {
+  museum.traverse(mesh=>{
+    if(!mesh.isMesh || !/^(Museum_E_ocean_sharks_|ACCENT_East_Ocean_)/.test(mesh.name))return;
+    const roomBounds=bounds(mesh);
+    const eastTrim=mesh.name.startsWith('ACCENT_') && roomBounds.min.x>65.4;
+    const eastStructure=/^Museum_E_ocean_sharks_(east_wall|column)_/.test(mesh.name);
+    const boundary=/^Museum_E_ocean_sharks_(floor|ceiling|north_wall_R|south_wall)_/.test(mesh.name);
+    const boundaryTrim=/^ACCENT_East_Ocean_(TOP_COVE|BASEBOARD)_/.test(mesh.name) &&
+      roomBounds.max.x>=65.99 && roomBounds.max.x-roomBounds.min.x>1;
+    let scale=1, offset=marineLifeExpansion;
+    if(boundary || boundaryTrim){
+      scale+=marineLifeExpansion/(roomBounds.max.x-roomBounds.min.x);
+      offset=(1-scale)*roomBounds.min.x;
+    }else if(!eastStructure && !eastTrim)return;
+    // The imported GLB is rotated. Apply the world-space expansion in mesh coordinates.
+    const worldChange=new THREE.Matrix4().makeScale(scale,1,1);
+    worldChange.setPosition(offset,0,0);
+    const localChange=mesh.matrixWorld.clone().invert().multiply(worldChange).multiply(mesh.matrixWorld);
+    mesh.geometry=mesh.geometry.clone().applyMatrix4(localChange);
+  });
+}
+
 function prepareMuseum() {
+  expandMarineLifeGallery();
   const art=[];
   const wallEntries=[];
   const shared=new Map();
@@ -708,8 +733,8 @@ const aquariumCamera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.06,1
 const tanks=[
   [-11.93,-95.8,'Schooling fish','Moving as a group can make it harder for a predator to single out one fish.'],
   [11.93,-95.8,'Coral reef fish','Many reef butterflyfish have a dark stripe across the eye, which makes the eye harder to spot.'],
-  [62.93,-46,'Lionfish','Lionfish spread their broad fins to corner prey. Native to the Indo-Pacific, they are invasive on many Atlantic reefs.'],
-  [62.93,-57,'Goliath tigerfish','This large freshwater predator lives in the Congo River basin and has prominent interlocking teeth.']
+  [62.93+marineLifeExpansion,-46,'Lionfish','Lionfish spread their broad fins to corner prey. Native to the Indo-Pacific, they are invasive on many Atlantic reefs.'],
+  [62.93+marineLifeExpansion,-57,'Goliath tigerfish','This large freshwater predator lives in the Congo River basin and has prominent interlocking teeth.']
 ];
 let aquariumActive=false,tankIndex=0;
 const flute=new Audio('assets/Filtered Flute.mp3');
@@ -793,8 +818,8 @@ const discoveryEntries=[
   ['Guard hairs and undercoat',-56,1.65,-50,'A German Shepherd has two layers of fur. The outer guard hairs are coarser, while the soft undercoat helps insulate the dog.'],
   ['From pastures to search teams',-47,1.65,-47,'German Shepherds were bred for farm and herding work. Today some train for search and rescue, guide work, or other jobs that involve working closely with a person.'],
   ['Elephant',-47,1.75,-79,'An elephant uses its trunk for breathing, smelling, drinking, and handling objects. The trunk contains muscle, with no bones.'],
-  ['Lionfish',59.75,1.85,-46,'The long spines contain venom and help protect the lionfish from predators.',2],
-  ['Goliath tigerfish',59.75,1.85,-57,'This freshwater hunter comes from the Congo basin. Look for its prominent interlocking teeth.',3],
+  ['Lionfish',tanks[2][0]-3.18,1.85,-46,'The long spines contain venom and help protect the lionfish from predators.',2],
+  ['Goliath tigerfish',tanks[3][0]-3.18,1.85,-57,'This freshwater hunter comes from the Congo basin. Look for its prominent interlocking teeth.',3],
   ['Crocodile',50,1.65,-90,'A crocodile’s eyes and nostrils sit high on its head, so it can watch and breathe while most of its body is underwater.'],
   ['Triceratops',-52,1.75,-170,'Triceratops means three-horned face. Its beak cropped plants, which rows of teeth then processed.'],
   ['Eagle',-51,2.0,-221,'Broad wings help an eagle soar. Rising columns of warm air can let it gain altitude with little flapping.']
