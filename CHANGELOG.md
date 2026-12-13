@@ -1,3 +1,12 @@
+## 2026-12-12 — Eyewitness Museum episode galleries
+
+- Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.
+- Xbox A plays and pauses YouTube after selecting an episode. Museum music pauses during playback and follows the visitor's music preference afterward.
+- Corrected the Astronomy display, ceiling lights, car-room photos, bird placements, and Dog Gallery artwork.
+- The catalog contains 34 YouTube videos, two official Eyewitness external links, and three stations pending sources: Bear, Island, and Seashore.
+- Desktop and phone-width browser tests and a simulated Xbox YouTube playback check passed. Physical Xbox testing remains open.
+- Rollback revision: 6a6d7b225bf9617ac4a8e9f5613dc67612f1eade.
+
 ## 2026-12-12 — Eyewitness Museum V13
 
 - Brings the eight in-room episode screens, episode directory, exhibit pedestals, lighting, jellyfish, and photo orientation adjustments into the 3D walkthrough.
