@@ -5,8 +5,8 @@ const {GLTFLoader}=LoaderKit;
 const $=id=>document.getElementById(id);
 const animatedExhibits=[];
 const rooms=[
-['Entrance Hall',0,-12.5,0],['Long White Corridor',0,14.5,0],['Tiger & Macaw Gallery',0,35,0],['Biplane Junction',0,59.5,0],['Underwater Portholes',0,88.5,0],['Pheasant & Camera Gallery',0,110.5,0],['Sports Car Atrium',0,138,0],['T. rex Star Dome',0,181,0],['Biome & Macaw Annex',0,233,0],
-['Mammals & Predators',-49,40,1],['Elephant Great Hall',-49,80,1],['Geology & Volcanoes',-49,121,1],['Fossils & Skeletons',-49,165,1],['Birds & Jungle',-49,216,1],
+['Entrance Hall',0,-12.5,0],['Long White Corridor',0,14.5,0],['Tiger & Macaw Welcome Room',0,35,0],['Biplane Junction',0,59.5,0],['Underwater Portholes',0,88.5,0],['Pheasant & Camera Gallery',0,110.5,0],['Sports Car Atrium',0,138,0],['T. rex Star Dome',0,181,0],['Biome & Macaw Annex',0,233,0],
+['Dog Gallery',-49,40,1],['Elephant Great Hall',-49,80,1],['Geology & Volcanoes',-49,121,1],['Fossils & Skeletons',-49,165,1],['Birds & Jungle',-49,216,1],
 ['Marine Life',49,43,2],['Reptile Hall',49,83,2],['Earth & Geography',49,123,2],['Flight & Inventions',49,150,2],['Astronomy',49,184,2],['Optical Illusions',49,226,2]];
 const scene=new THREE.Scene(); scene.background=new THREE.Color('#dbe5eb');scene.fog=new THREE.FogExp2('#e9f1f3',.0018);
 const eyeHeight=1.82;
@@ -84,7 +84,7 @@ if(matchMedia('(pointer:coarse)').matches){$('mobile').style.display='block';con
 const EXTRA_MODELS=[
   {id:'tiger',x:-5,y:.025,z:-41,length:3.05,rotation:.65,naturalSize:true,hide:/^Museum_TIGER_/},
   {id:'macaw',x:6,y:3.1,z:-44,length:3.3,rotation:-.62,hide:/^Museum_MACAW_/},
-  {id:'macaw',x:8,y:3.3,z:-241,length:2.9,rotation:.8},
+  {id:'macaw',x:-53,y:3.3,z:-207,length:2.9,rotation:.8},
   {id:'elephant',x:-51,y:.025,z:-80,length:6.4,rotation:1.05,hide:/^Museum_(ELEPHANT_|elephant_(base|edge))/},
   {id:'crocodile',x:52,y:.025,z:-91,length:4.8,rotation:1.35,hide:/^Museum_ALLIGATOR_/},
   {id:'biplane',x:0,y:3.1,z:-67,length:12.1,rotation:.12,hide:/^Museum_(BIPLANE_|biplane_(base|edge))/},
@@ -156,10 +156,12 @@ const posterLabels={
  ANATOMY:'Human skeleton',EARTH:'Earth from Apollo 17',REPTILES:'Nile crocodile',REPTILES_ALT:'Green iguana',
  MARINE_LIFE:'Life on a coral reef',FOSSILS:'Triceratops',VOLCANOES:'Mount St. Helens',
  MAMMALS:'African bush elephant',BIRDS:'Scarlet macaw',BIRDS_ALT:'Bald eagle',
- FORESTS:'Old-growth forest',FISH:'Lionfish',FLIGHT:'The Wright Flyer',BIG_CATS:'Bengal tiger'
+ FORESTS:'Old-growth forest',FISH:'Lionfish',FLIGHT:'The Wright Flyer',BIG_CATS:'Bengal tiger',
+ ENGINE:'V6 engine cutaway',BRAKE:'Disc brake'
 };
 async function preparePosters(){
-  const photos=window.museumPosterPhotos??{};
+  const base=location.protocol==='file:'?'https://chocwitmirkgames.com/games/the-museum/assets/':'assets/';
+  const photos={...window.museumPosterPhotos,ENGINE:base+'v6-engine-cutaway.jpg',BRAKE:base+'disc-brake.jpg'};
   await Promise.all(Object.entries(photos).map(async ([id,source])=>{
     const photo=new Image();
     photo.src=source;
@@ -169,7 +171,7 @@ async function preparePosters(){
     const paper=canvas.getContext('2d');
     paper.fillStyle='#eae6da';paper.fillRect(0,0,1024,640);
     paper.fillStyle='#16302f';paper.fillRect(34,31,956,474);
-    const ratio=id==='ANATOMY'?Math.min(956/photo.width,474/photo.height):Math.max(956/photo.width,474/photo.height);
+    const ratio=/^(ANATOMY|ENGINE|BRAKE)$/.test(id)?Math.min(956/photo.width,474/photo.height):Math.max(956/photo.width,474/photo.height);
     const w=photo.width*ratio,h=photo.height*ratio;
     paper.save();
     paper.beginPath();paper.rect(34,31,956,474);paper.clip();
@@ -205,9 +207,28 @@ function mountArt(parts,wallEntries) {
     const scale=.76;
     const width=extents.z*scale;
     const key=topic.replace('ACCENT_VHS_ERA_','');
-    const variant=(key==='REPTILES'&&original.x<0)||(key==='BIRDS'&&original.z< -90)?key+'_ALT':key;
-    const texture=posterTextures.get(variant)??posterTextures.get(key);
+    const assignedPhotos={
+      ACCENT_VHS_ERA_MAMMALS_media_surface_01507:'ENGINE',
+      ACCENT_VHS_ERA_REPTILES_media_surface_01500:'BRAKE'
+    };
+    if(face.name==='ACCENT_VHS_ERA_MAMMALS_media_surface_01528'){
+      for(const piece of group)piece.visible=false;
+      continue;
+    }
+    const moveEaglePhoto=face.name==='ACCENT_VHS_ERA_BIRDS_media_surface_01521';
+    // Reuse the existing frame, moving it from the annex to the inner wall of Birds & Jungle.
+    const destination=moveEaglePhoto?new THREE.Vector3(-34,original.y,-204):original;
+    const variant=assignedPhotos[face.name]??
+      ((key==='REPTILES'&&original.x<0)||(key==='BIRDS'&&original.z< -90)?key+'_ALT':key);
+    let texture=posterTextures.get(variant);
+    if(!texture&&!assignedPhotos[face.name])texture=posterTextures.get(key);
     if(texture){
+      if(moveEaglePhoto){
+        texture=texture.clone();
+        texture.repeat.x=-1;
+        texture.offset.x=1;
+        texture.needsUpdate=true;
+      }
       face.material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false});
       face.userData.exhibitPhoto=variant;
     }else if(face.material.map){
@@ -219,10 +240,10 @@ function mountArt(parts,wallEntries) {
     let target;
     for(const {mesh,box} of wallEntries) {
       const dimensions=sizeOf(box);
-      if(dimensions.x>.8 || dimensions.z<width+1.05 || dimensions.y<5 || Math.abs(centerOf(box).x-original.x)>2)continue;
+      if(dimensions.x>.8 || dimensions.z<width+1.05 || dimensions.y<5 || Math.abs(centerOf(box).x-destination.x)>2)continue;
       const bayCenter=(box.min.z+box.max.z)/2;
-      const z=THREE.MathUtils.clamp(THREE.MathUtils.lerp(original.z,bayCenter,.4),box.min.z+width/2+.5,box.max.z-width/2-.5);
-      const shift=Math.abs(z-original.z);
+      const z=THREE.MathUtils.clamp(THREE.MathUtils.lerp(destination.z,bayCenter,.4),box.min.z+width/2+.5,box.max.z-width/2-.5);
+      const shift=Math.abs(z-destination.z);
       if(used.get(mesh)?.some(entry=>Math.abs(entry.z-z)<(entry.width+width)/2+.45))continue;
       if(!target || shift<target.shift)target={mesh,box,z,shift};
     }
@@ -231,9 +252,9 @@ function mountArt(parts,wallEntries) {
       continue;
     }
     const {mesh,box,z}=target;
-    const inward=original.x>0?-1:1;
+    const inward=destination.x>0?-1:1;
     // Side-wing panels sit on the inner-facing side of the wing wall.
-    const normal=Math.abs(original.x)>30?-inward:inward;
+    const normal=moveEaglePhoto?-1:Math.abs(destination.x)>30?-inward:inward;
     const dx=normal>0?box.max.x+.006-back.min.x:box.min.x-.006-back.max.x;
     const dy=2.57-centerOf(back).y;
     const mount=new THREE.Group();
@@ -772,7 +793,7 @@ $('quietTank').onclick=()=>{
   $('tankFact').hidden=!$('tankFact').hidden;
   $('quietTank').textContent=$('tankFact').hidden?'SHOW FACT':'HIDE FACT';
 };
-let musicEnabled=true;
+let musicEnabled=true,episodeMusicSuppressed=false;
 const musicButtons=[$('musicButton'),$('tankSound')];
 function syncMusicButtons(){
   for(const button of musicButtons){
@@ -783,10 +804,10 @@ function syncMusicButtons(){
 function startMusic(){
   if(!ready)return;
   audioContext?.resume().catch(()=>{});
-  if(musicEnabled&&flute.paused)flute.play().catch(syncMusicButtons);
+  if(musicEnabled&&!episodeMusicSuppressed&&flute.paused)flute.play().catch(syncMusicButtons);
 }
 function toggleMusic(){
-  musicEnabled=flute.paused;
+  musicEnabled=!musicEnabled;
   if(musicEnabled)startMusic();
   else flute.pause();
   syncMusicButtons();
@@ -939,7 +960,7 @@ function controllerInput(dt){
       if(tapped(12)||tapped(14)){episodeSelection=(episodeSelection+episodeLibrary.length-1)%episodeLibrary.length;updateEpisodeSelection();}
       if(tapped(13)||tapped(15)){episodeSelection=(episodeSelection+1)%episodeLibrary.length;updateEpisodeSelection();}
       if(tapped(0))openMuseumEpisode(episodeLibrary[episodeSelection]);
-    }
+    }else if(tapped(0))toggleEpisodePlayback();
   }else if(aquariumActive){
     if(tapped(1))closeAquarium();
     if(tapped(0)||tapped(5))$('nextTank').click();
@@ -1042,11 +1063,25 @@ function installStageOneMuseumUpgrades() {
   if(sun)sun.intensity=Math.min(sun.intensity,1.8);
   const discs=new THREE.CylinderGeometry(.44,.44,.065,20);
   const lamps=[];
+  const ceilings=[];
+  const carFloor=museum.getObjectByName('Museum_06_sports_car_atrium_floor_000');
+  const atriumBounds=carFloor?bounds(carFloor):null;
+  museum.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.visible||!/ceiling|roof/i.test(mesh.name))return;
+    const box=bounds(mesh),size=sizeOf(box);
+    if(box.min.y>3&&size.x>3&&size.z>3)ceilings.push(box);
+  });
   const palette=[0xa3cff2,0xc9b9d5,0xb4d5ee,0xdcc6b0];
   function fixture(x,y,z,n) {
+    const inAtrium=atriumBounds&&x>=atriumBounds.min.x&&x<=atriumBounds.max.x&&
+      z>=atriumBounds.min.z&&z<=atriumBounds.max.z;
+    if(inAtrium)return;
+    const overhead=ceilings.filter(box=>x>=box.min.x&&x<=box.max.x&&z>=box.min.z&&z<=box.max.z);
+    if(!overhead.length)return;
+    const ceiling=Math.min(...overhead.map(box=>box.min.y));
     const material=new THREE.MeshBasicMaterial({color:0x263f53,toneMapped:false});
     const mesh=new THREE.Mesh(discs,material);
-    mesh.position.set(x,y,z);mesh.name='STAGED_ProximityLight';scene.add(mesh);
+    mesh.position.set(x,ceiling-.0325,z);mesh.name='STAGED_ProximityLight';scene.add(mesh);
     const lamp=new THREE.PointLight(palette[n%palette.length],0,11,2);
     lamp.position.set(x,y-.22,z);scene.add(lamp);
     lamps.push({mesh,lamp,x,z,power:0});
@@ -1095,10 +1130,22 @@ function installStageOneMuseumUpgrades() {
 
 // REAL EARTH / MOON — only activates when both GLBs are installed in assets/.
 async function installRealEarthAndMoon(loader){
+  const earthDiameter=5.5;
   const manifest=[
-    {file:'planet-earth.glb',name:'Earth',diameter:2.75,position:[49,2.52,-184],seconds:300},
-    {file:'moon.glb',name:'Moon',diameter:.83,position:[52.0,2.28,-184],seconds:420}
+    {file:'planet-earth.glb',name:'Earth',diameter:earthDiameter,position:[49,0,-184],seconds:300},
+    {file:'moon.glb',name:'Moon',diameter:earthDiameter*.273,position:[53.6,2.7,-184],seconds:420}
   ];
+  function removeLegacyAstronomy(names){
+    let removed=0;
+    for(const name of names){
+      const object=museum.getObjectByName(name);
+      if(!object)continue;
+      const collision=walls.findIndex(box=>box.source===object);
+      if(collision>=0)walls.splice(collision,1);
+      object.removeFromParent();removed++;
+    }
+    return removed;
+  }
   const status={earth:false,moon:false,missing:[]};window.eyewitnessPlanetAssets=status;
   for(const item of manifest){
     let data;
@@ -1132,26 +1179,21 @@ async function installRealEarthAndMoon(loader){
       root.position.set(-center.x*factor,-center.y*factor,-center.z*factor);
       const pivot=new THREE.Group();
       pivot.name='Eyewitness_REAL_'+item.name;
-      pivot.position.set(...item.position);pivot.add(root);
+      pivot.position.set(...item.position);
+      if(item.name==='Earth')pivot.position.y=.88+size.y*factor/2;
+      pivot.add(root);
       scene.add(pivot);exhibitGroups.push(pivot);
       animatedExhibits.push((t)=>{pivot.rotation.y=(t*2*Math.PI/item.seconds)%(Math.PI*2);});
       if(item.name==='Earth'){
-        const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(1.48,1.66,.76,40),new THREE.MeshStandardMaterial({color:0x455e6d,metalness:.16,roughness:.45}));
+        const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(2,2.2,.76,40),new THREE.MeshStandardMaterial({color:0x455e6d,metalness:.16,roughness:.45}));
         pedestal.name='STAGED_EarthPedestal';
-        pedestal.position.set(49,.38,-184);scene.add(pedestal);
-        const rim=new THREE.Mesh(new THREE.CylinderGeometry(1.49,1.49,.04,40),new THREE.MeshStandardMaterial({color:0xb8cbd0,metalness:.34,roughness:.38}));
+        pedestal.position.set(49,.38,-184);scene.add(pedestal);walls.push(bounds(pedestal));
+        const rim=new THREE.Mesh(new THREE.CylinderGeometry(2.01,2.01,.04,40),new THREE.MeshStandardMaterial({color:0xb8cbd0,metalness:.34,roughness:.38}));
         rim.position.set(49,.78,-184);scene.add(rim);
         const glow=new THREE.PointLight(0xa1d8fc,2.7,9,2);glow.position.set(47.8,5.2,-183.4);scene.add(glow);
-        // Only remove old astronomy Earth objects if confidently identified in
-        // astronomy room — never remove Earth & Geography displays.
-        let removed=0;
-        museum?.traverse(mesh=>{
-          if(!mesh.isMesh||!/EARTH|GLOBE/i.test(mesh.name)||!/PLANET|ASTRO|SOLAR|EARTH/i.test(mesh.name))return;
-          const b=bounds(mesh),c=centerOf(b);
-          if(Math.hypot(c.x-49,c.z+184)>11)return;
-          mesh.visible=false;removed++;
-        });
-        status.hiddenPriorEarth=removed;
+        status.hiddenPriorEarth=removeLegacyAstronomy([
+          'Museum_EARTH_globe_000','Museum_globe_edge_000','Museum_globe_base_000','Museum_ZONE_08_plinth_000'
+        ]);
         status.earth=true;
       }else{
         const moonGlow=new THREE.PointLight(0xe7ecf2,1.35,5,2);
@@ -1164,6 +1206,7 @@ async function installRealEarthAndMoon(loader){
           pivot.position.x=orbitOrigin.x+px*Math.cos(angle)-pz*Math.sin(angle);
           pivot.position.z=orbitOrigin.z+px*Math.sin(angle)+pz*Math.cos(angle);
         });
+        removeLegacyAstronomy(['Museum_MOON_globe_000']);
         status.moon=true;
       }
     }catch(err){status.missing.push(item.file+' (invalid model)');console.warn('Could not place',item.name,err);}
@@ -1173,19 +1216,82 @@ async function installRealEarthAndMoon(loader){
 
 // EPISODE SCREENS — uses the museum's existing E/A discovery controls.
 const episodeLibrary=[
-  {title:'Dogs',room:'Mammals & Predators',video:'3q2A2aBw-nA',x:-49,z:-40,wall:'left'},
+  {title:'Dogs',room:'Dog Gallery',video:'3q2A2aBw-nA',x:-49,z:-40,wall:'left'},
   {title:'Dinosaurs',room:'T. rex Star Dome',video:'0E0y5D5ab5c',x:0,z:-181,wall:'dome'},
-  {title:'Fish',room:'Marine Life',video:'gBcPylRyvKs',x:49,z:-43,wall:'right'},
+  {title:'Fish',room:'Marine Life',video:'gBcPylRyvKs',x:49,z:-69,wall:'right'},
   {title:'Birds',room:'Birds & Jungle',video:'0d_5ppyglJI',x:-49,z:-216,wall:'left'},
-  {title:'Reptiles',room:'Reptile Hall',video:'WQVHdP7mJbQ',x:49,z:-83,wall:'right'},
+  {title:'Reptiles',room:'Reptile Hall',video:'WQVHdP7mJbQ',x:49,z:-91,wall:'right'},
   {title:'Elephants',room:'Elephant Great Hall',video:'oaWyNUVt-Ko',x:-49,z:-80,wall:'left'},
   {title:'Planets',room:'Astronomy',video:'9OWSmnjPeXw',x:49,z:-184,wall:'right'},
   {title:'Volcanoes',room:'Geology & Volcanoes',video:'ccAcjgaaQ6A',x:-49,z:-121,wall:'left'}
 ];
 let episodeDialog=null,episodeFrame=null,episodeOpen=false,episodeSelection=0;
+let episodePlayer=null,episodePlayButton=null,episodeStatus=null,episodePlayerReady=false;
+let episodePlayRequested=false,youtubePlayerAPI=null;
+
+function suppressEpisodeMusic(suppress){
+  if(episodeMusicSuppressed===suppress)return;
+  episodeMusicSuppressed=suppress;
+  if(suppress)flute.pause();
+  else startMusic();
+}
+
+function loadYouTubePlayerAPI(){
+  if(window.YT?.Player)return Promise.resolve(window.YT);
+  if(!youtubePlayerAPI)youtubePlayerAPI=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const previous=window.onYouTubeIframeAPIReady;
+    const timeout=setTimeout(()=>finish(Error('YouTube controls timed out')),12000);
+    function finish(error){
+      clearTimeout(timeout);
+      window.onYouTubeIframeAPIReady=previous;
+      if(error){script.remove();reject(error);}
+      else resolve(window.YT);
+    }
+    window.onYouTubeIframeAPIReady=()=>{finish();previous?.();};
+    script.src='https://www.youtube.com/iframe_api';
+    script.onerror=()=>finish(Error('YouTube controls failed to load'));
+    document.head.append(script);
+  }).catch(error=>{youtubePlayerAPI=null;throw error;});
+  return youtubePlayerAPI;
+}
+
+function setEpisodePlaybackState(playing){
+  episodePlayRequested=playing;
+  episodePlayButton.textContent=playing?'PAUSE · A':'PLAY · A';
+  suppressEpisodeMusic(playing);
+}
+
+function toggleEpisodePlayback(){
+  if(!episodePlayerReady||!episodePlayer)return;
+  const play=!episodePlayRequested;
+  setEpisodePlaybackState(play);
+  episodeStatus.textContent='';
+  if(play)episodePlayer.playVideo();
+  else episodePlayer.pauseVideo();
+}
+
+function resetEpisodePlayer(){
+  const oldFrame=episodeFrame;
+  const newFrame=oldFrame.cloneNode(false);
+  newFrame.src='about:blank';
+  oldFrame.replaceWith(newFrame);
+  episodeFrame=newFrame;
+  const player=episodePlayer;
+  episodePlayer=null;
+  episodePlayerReady=false;
+  player?.destroy();
+  episodePlayButton.disabled=true;
+  episodePlayButton.hidden=true;
+  episodeStatus.textContent='';
+  setEpisodePlaybackState(false);
+}
+
 function closeMuseumEpisode(){
   if(!episodeDialog)return;
-  episodeOpen=false;episodeFrame.src='about:blank';episodeDialog.style.display='none';
+  episodeOpen=false;
+  resetEpisodePlayer();
+  episodeDialog.style.display='none';
   keys.clear();
 }
 function openMuseumEpisode(item){
@@ -1199,10 +1305,50 @@ function openMuseumEpisode(item){
   fallback.textContent='Watch '+item.title+' on YouTube if embedding is unavailable';
   episodeDialog.querySelector('[data-episode-directory]').hidden=true;
   episodeDialog.querySelector('[data-episode-directory]').style.display='none';
-  episodeFrame.title='Eyewitness '+item.title+' episode';
-  episodeFrame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(item.video)+'?rel=0&playsinline=1';
+  resetEpisodePlayer();
+  const frame=episodeFrame;
+  frame.title='Eyewitness '+item.title+' episode';
+  const url=new URL('https://www.youtube-nocookie.com/embed/'+encodeURIComponent(item.video));
+  url.search=new URLSearchParams({rel:'0',playsinline:'1',enablejsapi:'1'});
+  if(location.protocol==='https:'||location.protocol==='http:')url.searchParams.set('origin',location.origin);
+  frame.src=url.href;
   episodeOpen=true;
   episodeDialog.style.display='flex';
+  episodePlayButton.hidden=false;
+  episodeStatus.textContent='Connecting to YouTube…';
+  loadYouTubePlayerAPI().then(YT=>{
+    if(frame!==episodeFrame)return;
+    function unavailable(message){
+      if(frame!==episodeFrame)return;
+      setEpisodePlaybackState(false);
+      episodeStatus.textContent=message;
+    }
+    episodePlayer=new YT.Player(frame,{
+      events:{
+        onReady:()=>{
+          if(frame!==episodeFrame)return;
+          episodePlayerReady=true;
+          episodePlayButton.disabled=false;
+          episodeStatus.textContent='';
+        },
+        onStateChange:({data})=>{
+          if(frame!==episodeFrame)return;
+          if(data===YT.PlayerState.PLAYING){
+            setEpisodePlaybackState(true);
+            episodeStatus.textContent='';
+          }else if(data===YT.PlayerState.BUFFERING){
+            suppressEpisodeMusic(true);
+          }else if(data===YT.PlayerState.PAUSED||data===YT.PlayerState.ENDED){
+            setEpisodePlaybackState(false);
+          }
+        },
+        onAutoplayBlocked:()=>unavailable('The browser blocked controller playback. Click Play once, then try A again.'),
+        onError:()=>unavailable('This video could not play here. Open it on YouTube below.')
+      }
+    });
+  }).catch(()=>{
+    if(frame===episodeFrame)episodeStatus.textContent='Controller playback is unavailable. Use the video controls or open it on YouTube.';
+  });
 }
 function showEpisodeDirectory(){
   if(!episodeDialog||!ready)return;
@@ -1210,7 +1356,8 @@ function showEpisodeDirectory(){
   inputX=inputZ=0;keys.clear();
   const dir=episodeDialog.querySelector('[data-episode-directory]');
   dir.hidden=false;dir.style.display='flex';
-  episodeFrame.src='about:blank';
+  resetEpisodePlayer();
+  loadYouTubePlayerAPI().catch(()=>{});
   episodeDialog.querySelector('[data-episode-title]').textContent='Choose an Eyewitness episode';
   episodeDialog.querySelector('[data-episode-link]').textContent='';
   episodeSelection=0;episodeOpen=true;episodeDialog.style.display='flex';updateEpisodeSelection();
@@ -1232,7 +1379,16 @@ function installEpisodeGalleryScreens(){
   const header=document.createElement('div');header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
   const title=document.createElement('strong');title.dataset.episodeTitle='';title.style.cssText='font:clamp(18px,3vw,30px) Georgia,serif';
   const close=document.createElement('button');close.textContent='CLOSE · ESC / B';close.style.cssText='font:600 14px system-ui;padding:12px 18px;cursor:pointer;border-radius:9px;border:1px solid #a5b8c1;background:#e8e1c9;color:#132737';
-  close.onclick=closeMuseumEpisode;header.append(title,close);
+  close.onclick=closeMuseumEpisode;
+  const play=document.createElement('button');
+  play.type='button';play.textContent='PLAY · A';play.hidden=true;play.disabled=true;
+  play.style.cssText=close.style.cssText;
+  play.onclick=toggleEpisodePlayback;
+  header.append(title,play,close);
+  const status=document.createElement('div');
+  status.setAttribute('role','status');
+  status.style.cssText='font-size:14px;color:#b5cad2;';
+  episodePlayButton=play;episodeStatus=status;
   const directory=document.createElement('div');directory.dataset.episodeDirectory='';directory.hidden=true;
   directory.style.cssText='display:none;flex-wrap:wrap;gap:9px;padding:6px 0';
   for(const item of episodeLibrary){
@@ -1248,8 +1404,8 @@ function installEpisodeGalleryScreens(){
   frame.style.cssText='align-self:center;width:min(100%,1150px);height:auto;aspect-ratio:16/9;max-height:75vh;border:1px solid #758992;background:#05080a';
   const a=document.createElement('a');a.dataset.episodeLink='';a.target='_blank';a.rel='noopener noreferrer';
   a.style.cssText='color:#aee1ff;align-self:center;text-align:center;padding:7px';
-  const note=document.createElement('small');note.textContent='Videos are streamed from YouTube; some uploaders may restrict embedding. Xbox X opens episodes, D-pad chooses, A plays and B closes.';note.style.cssText='color:#b5cad2;align-self:center;text-align:center';
-  wrap.append(header,directory,frame,a,note);document.body.append(wrap);
+  const note=document.createElement('small');note.textContent='Videos are streamed from YouTube; some uploaders may restrict embedding. Xbox X opens episodes, D-pad chooses, A selects or plays/pauses, and B closes.';note.style.cssText='color:#b5cad2;align-self:center;text-align:center';
+  wrap.append(header, status, directory, frame, a, note);document.body.append(wrap);
   episodeDialog=wrap;episodeFrame=frame;
   document.addEventListener('keydown',event=>{
     if(!episodeOpen)return;
@@ -1267,17 +1423,31 @@ function installEpisodeGalleryScreens(){
   });
   const mat=new THREE.MeshStandardMaterial({color:0xece7d9,roughness:.64});
   const rim=new THREE.MeshStandardMaterial({color:0x273d4c,roughness:.45});
+  const wallMeshes=[];
+  museum.traverse(mesh=>{
+    if(mesh.isMesh&&mesh.visible&&/wall/i.test(mesh.name)&&!mesh.userData.isAccent)wallMeshes.push(mesh);
+  });
+  const raycaster=new THREE.Raycaster(undefined,undefined,0,32);
+  const backingGeometry=new THREE.BoxGeometry(6,3.8,.18);
+  const screenGeometry=new THREE.PlaneGeometry(5.52,3.32);
   for(const item of episodeLibrary){
-    const isDome=item.wall==='dome',right=item.wall==='right';
-    const x=isDome?0:item.x+(right?9:-9);
-    const z=isDome?item.z-12:item.z;
+    const dome=item.wall==='dome';
+    const outward=dome?new THREE.Vector3(.5,0,Math.sqrt(.75)):new THREE.Vector3(item.wall==='right'?1:-1,0,0);
+    const origin=new THREE.Vector3(item.x,3,dome?-192:item.z);
+    raycaster.set(origin,outward);
+    const wall=raycaster.intersectObjects(wallMeshes,false).find(hit=>hit.distance>3);
+    if(!wall)continue;
+    // Leave room for the shallower chord of the curved dome wall at the TV's edges.
+    const clearance=dome?.38:.12;
     const group=new THREE.Group();group.name='EyewitnessScreen_'+item.title.replace(/\s+/g,'_');
-    group.position.set(x,2.48,z);
-    group.rotation.y=isDome?0:right?-Math.PI/2:Math.PI/2;
-    const backing=new THREE.Mesh(new THREE.BoxGeometry(3.0,1.9,.15),rim);
-    group.add(backing);
-    const screen=new THREE.Mesh(new THREE.PlaneGeometry(2.76,1.66),new THREE.MeshBasicMaterial({color:0x173a4c,side:THREE.DoubleSide,toneMapped:false}));
-    screen.position.z=.085;
+    group.position.copy(wall.point).addScaledVector(outward,-clearance);
+    group.rotation.y=Math.atan2(-outward.x,-outward.z);
+    group.add(new THREE.Mesh(backingGeometry,rim));
+    const mount=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,clearance),mat);
+    mount.position.z=-clearance/2;
+    group.add(mount);
+    const screen=new THREE.Mesh(screenGeometry,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
+    screen.position.z=.095;
     const canvas=document.createElement('canvas');canvas.width=768;canvas.height=448;
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#123449';ctx.fillRect(0,0,768,448);
@@ -1288,9 +1458,8 @@ function installEpisodeGalleryScreens(){
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     screen.material.map=texture;screen.material.needsUpdate=true;
     group.add(screen);
-    const spacer=new THREE.Mesh(new THREE.BoxGeometry(3.15,.16,.12),mat);spacer.position.y=-1.03;group.add(spacer);
     scene.add(group);
-    const approach=isDome?{x:0,z:z+2}:{x:x+(right?-2:2),z};
+    const approach=group.position.clone().addScaledVector(outward,-2.6);
     discoveryEntries.push(['Video: '+item.title,approach.x,1.8,approach.z,'Watch Eyewitness: '+item.title+' from the gallery wall screen.',undefined,item]);
   }
 }

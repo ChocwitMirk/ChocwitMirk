@@ -1,5 +1,14 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-12 — Episode controls and exhibit corrections (staged)
+
+- Xbox A selects an episode, then plays or pauses it. Museum music pauses during YouTube playback and resumes according to the visitor's music setting.
+- All eight episode TVs mount to gallery walls with four times the previous screen area. Raised and named each TV's interaction prompt at its new location.
+- Doubled the Earth display diameter and set the Moon to 27.3% of Earth's diameter. Removed the legacy globes and square podium components while retaining the round pedestal and the Astronomy floor and ceiling.
+- Mounted proximity fixtures to their ceilings and excluded the open-air Sports Car Atrium. Replaced its animal photos with a V6 engine and a disc brake.
+- Renamed the welcome room and Dog Gallery, removed the elephant photo from Dog Gallery, and moved the rear macaw and bald eagle photo to Birds & Jungle. The entrance macaw stays.
+- Edge at desktop and phone widths passed checks for 20 arrivals, four tanks, eight TV approaches, ceiling fixtures, poster placements, and planet cleanup. Real YouTube playback reached playing state on simulated Xbox A and museum music paused. Physical controller testing of this revision is still open.
+
 ## 2026-12-12 — Marine Life gallery expansion (staged)
 
 - Widened the Marine Life gallery eastward from 32 to 40 scene units. The matching floor, roof, outer walls, and trim extend together. Both existing doorways stay in place.
