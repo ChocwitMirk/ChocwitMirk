@@ -1,3 +1,12 @@
+## 2026-12-13 07:22 ET · Claude · TrashCraft: play as the opossums
+
+- The menu has Play as Raccoons and Play as Opossums. Solo, the AI base in the top right plays the other side. Online, each player picks a side in the lobby.
+- Opossums now have a match for every raccoon role: Forager (worker), Biter, Spitter, Rabid Brute (fast heavy fighter), Rot Lobber (siege), Moss Priest (heals; Mend, Play Dead, Night Eyes) and Bog Conjurer (Tick Swarm, Sludge Storm, Puddle Golem). Summons: Giant Tick and Puddle Golem.
+- Opossum buildings are buildable: Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple, Hiss Tower, with their own upgrades (Sour Spit, Filed Teeth, Thick Hide) and spell research (Play Dead, Bog Pact).
+- Play Dead hides a critter from enemies for 30 seconds, until it attacks or casts.
+- Tested headless: solo as opossums (every unit, upgrade and spell, 12-minute AI run), solo as raccoons, and a two-player online test (raccoons vs opossums) that stayed in sync. Not tested by hand.
+- Rollback revision: `4ecbbe8`
+
 ## 2026-12-13 — TrashCraft: nicer carts in the Cart Corral
 
 - The Cart Corral (and the opossum Rabies Pen, which shares its art) now shows two parked shopping carts drawn the same way as the Cart Rider's cart: wire basket, rust, red handle grip, casters and shadow. Each cart has a different load of junk in it.

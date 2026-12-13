@@ -366,12 +366,12 @@ function drawLauncher(g, P) { // trash-can catapult
   const fire = P.strike >= 0 ? P.strike : 1;
   const arm = fire < .3 ? lerp(-2.6, -0.8, fire / .3) : lerp(-0.8, -2.6, clamp01((fire - .3) / .7));
   // little raccoon operator
-  g.save(); g.translate(-24, 0); drawSpriteCritter(g, { kind: 'raccoon', w: 28, walk: P.walk, moving: P.moving, rear: 0, strike: -1, t }); g.restore();
+  g.save(); g.translate(-24, 0); drawSpriteCritter(g, { kind: P.op || 'raccoon', w: 28, walk: P.walk, moving: P.moving, rear: 0, strike: -1, t }); g.restore();
   limb(g, -20, -7, 18, -7, 4, '#7a5428');
   limb(g, -4, -7, 2, -24, 3.6, '#8a6234'); limb(g, 8, -7, 2, -24, 3.6, '#7a5428');
   g.save(); g.translate(2, -22); g.rotate(arm);
   limb(g, 0, 0, 22, 0, 3.4, '#a0743c');
-  if (fire >= .3 || P.strike < 0) { blob(g, 24, -3, 5, 4, '#8f969c', 0, 1.8); g.fillStyle = '#5c6268'; g.fillRect(20, -5, 8, 1.4); }
+  if (fire >= .3 || P.strike < 0) { if (P.op === 'opossum') { blob(g, 24, -3, 5.5, 4.5, '#b8862e', 0, 1.8); g.fillStyle = '#5a7a2a'; g.beginPath(); g.ellipse(22, -4, 2.2, 1.6, 0, 0, 7); g.fill(); } else { blob(g, 24, -3, 5, 4, '#8f969c', 0, 1.8); g.fillStyle = '#5c6268'; g.fillRect(20, -5, 8, 1.4); } }
   g.restore();
   for (const wx of [-13, 12]) { blob(g, wx, -4, 5, 5, '#5a3e1e', 0, 1.8); g.strokeStyle = OUT; g.lineWidth = 1.2; for (let k = 0; k < 2; k++) { const a = wheel + k * Math.PI / 2; g.beginPath(); g.moveTo(wx + Math.cos(a) * 4, -4 + Math.sin(a) * 4); g.lineTo(wx - Math.cos(a) * 4, -4 - Math.sin(a) * 4); g.stroke(); } }
 }
@@ -432,6 +432,42 @@ function drawDemon(g, P) { // Dumpster Demon: a dented, burning trash can with f
   g.strokeStyle = OUT; g.lineWidth = 2.6; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(13, 4); g.lineTo(19, 3 + k * 3.2); g.stroke(); }
   g.strokeStyle = '#b8743a'; g.lineWidth = 1.2; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(13, 4); g.lineTo(19, 3 + k * 3.2); g.stroke(); }
   g.restore(); g.lineCap = 'butt';
+}
+function drawTick(g, P) { // Giant Tick: a fat, leathery seed of a bug on eight short legs
+  const t = P.t || 0, ph = (P.walk || 0) * 1.8, mv = P.moving ? 1 : 0, bite = P.strike >= 0 ? Math.sin(clamp01(P.strike) * Math.PI) : 0;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, -1, 15, 3.5, 0, 0, 7); g.fill();
+  const leg = (i, far) => { const bx = -6 + i * 4, s = Math.sin(ph + i * 1.9 + (far ? Math.PI : 0)) * 2.5 * mv, lift = Math.max(0, Math.cos(ph + i * 1.9 + (far ? Math.PI : 0))) * 2 * mv, dir = i < 2 ? -1 : 1;
+    g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = 3; g.beginPath(); g.moveTo(bx, far ? -10 : -7); g.lineTo(bx + dir * 5 + s * .5, far ? -13 : -9); g.lineTo(bx + dir * 8 + s, -lift - (far ? 1.5 : 0)); g.stroke(); g.strokeStyle = far ? '#4a2c22' : '#6a4030'; g.lineWidth = 1.5; g.stroke(); };
+  for (let i = 0; i < 4; i++) leg(i, true);
+  blob(g, -3, -12, 13, 9.5, '#8a6a58', -.05, 2.4);
+  g.fillStyle = '#5a3a2c'; g.beginPath(); g.ellipse(-1, -15, 7, 4.2, -.1, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(40,20,10,.45)'; g.lineWidth = 1; for (const a of [-1, 0, 1]) { g.beginPath(); g.arc(-3 + a * 5, -12, 6, 1.9, 2.9); g.stroke(); }
+  g.strokeStyle = 'rgba(255,240,220,.35)'; g.lineWidth = 1.6; g.beginPath(); g.arc(-6, -15, 7, 3.6, 4.5); g.stroke();
+  blob(g, 10 + bite * 2, -9, 4, 3.2, '#3a2219', 0, 1.8);
+  g.strokeStyle = OUT; g.lineWidth = 1.8; g.beginPath(); g.moveTo(13 + bite * 2, -10); g.lineTo(16 + bite * 3, -8 + bite); g.moveTo(13 + bite * 2, -8); g.lineTo(15.5 + bite * 3, -5.5 + bite); g.stroke();
+  g.fillStyle = '#ff5a3a'; g.beginPath(); g.arc(11 + bite * 2, -10, .9, 0, 7); g.fill();
+  for (let i = 0; i < 4; i++) leg(i, false);
+  g.lineCap = 'butt';
+}
+function drawGolem(g, P) { // Puddle Golem: a sloshing heap of bog water with junk floating in it
+  const t = P.t || 0, ph = (P.walk || 0), mv = P.moving ? 1 : 0, sw = P.strike >= 0 ? clamp01(P.strike) : -1, wob = Math.sin(t * 4) * 1.2;
+  g.fillStyle = 'rgba(30,50,40,.35)'; g.beginPath(); g.ellipse(0, -1, 22, 5.5, 0, 0, 7); g.fill();
+  const water = '#4f7f86', deep = '#38606a', foam = '#cfe8e0';
+  for (const [x, o] of [[-7, 0], [7, Math.PI]]) { const s = Math.sin(ph + o) * 3.5 * mv; blob(g, x + s, -4, 5.5, 4.5, deep, 0, 2); }
+  limb(g, -12, -26, -19, -12 + wob, 6, deep, -2); // far arm
+  g.beginPath(); g.moveTo(-14, -6); g.quadraticCurveTo(-18, -26, -8, -38 + wob); g.quadraticCurveTo(2, -44 + wob, 10, -37 + wob); g.quadraticCurveTo(18, -26, 14, -6); g.closePath();
+  g.fillStyle = water; g.fill(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.stroke();
+  g.save(); g.clip(); g.fillStyle = deep; g.beginPath(); g.ellipse(0, -8, 16, 8, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(210,240,235,.5)'; g.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const y = -30 + i * 8 + Math.sin(t * 3 + i) * 1.5; g.beginPath(); g.moveTo(-12, y); g.quadraticCurveTo(-4, y - 3, 4, y); g.quadraticCurveTo(10, y + 3, 14, y); g.stroke(); }
+  g.save(); g.translate(-5, -18 + Math.sin(t * 2) * 1.5); g.rotate(.5); quad(g, [[-2, 4], [2, 4], [2, -5], [1, -7], [-1, -7], [-2, -5]], 'rgba(120,180,90,.85)', 1.2); g.restore();
+  g.save(); g.translate(7, -12 + Math.sin(t * 2 + 1) * 1.5); g.rotate(-.3); quad(g, [[-3, 2], [3, 2], [3, -4], [-3, -4]], '#aab0b6', 1.2); g.fillStyle = '#c63a22'; g.fillRect(-3, -2, 6, 1.6); g.restore();
+  g.restore();
+  g.fillStyle = foam; g.beginPath(); g.ellipse(-1, -39 + wob, 8, 2.4, 0, 0, 7); g.fill();
+  for (const ex of [-4, 4]) { g.fillStyle = '#e8ff9a'; g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.ellipse(ex, -30 + wob, 2.4, 3, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#1a2a10'; g.beginPath(); g.arc(ex + .8, -29.5 + wob, 1, 0, 7); g.fill(); }
+  g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.arc(0, -24 + wob, 4, .3, 2.8); g.stroke();
+  const a = sw >= 0 ? (sw < .4 ? lerp(.3, -1.8, sw / .4) : lerp(-1.8, .8, clamp01((sw - .4) / .35))) : .35 + Math.sin(t * 3) * .15;
+  g.save(); g.translate(12, -26 + wob); g.rotate(a); limb(g, 0, 0, 13, 3, 6.5, water, 1.5); blob(g, 14, 3, 4.5, 4, deep, 0, 1.8); g.restore();
+  for (let i = 0; i < 3; i++) { const k = (t * .8 + i / 3) % 1; g.fillStyle = `rgba(80,130,140,${.6 * (1 - k)})`; g.beginPath(); g.arc(-8 + i * 8, -2 + k * 2, 1.6, 0, 7); g.fill(); }
 }
 function drawBonePile(g, x, y, a = 1) { // what a fallen critter leaves behind; Bone Whisperers raise skeletons from these
   g.save(); g.globalAlpha = a; g.translate(x, y);
@@ -561,6 +597,8 @@ function drawSpriteCritter(g, P) {
   g.save(); g.translate(hx, hy); g.scale(w / 60, w / 60);
   if (P.band) { g.fillStyle = P.band; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -1); g.quadraticCurveTo(0, -6, 9, -3); g.lineTo(9, 0); g.quadraticCurveTo(0, -3, -9, 2); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, 0); g.lineTo(-15, -2 + Math.sin((P.t || 0) * 9) * 1.5); g.lineTo(-13, 3); g.closePath(); g.fill(); g.stroke(); if (P.cross) { g.fillStyle = '#3cb043'; g.fillRect(-.8, -5, 1.6, 4.4); g.fillRect(-2.2, -3.6, 4.4, 1.6); } }
   if (P.hat === 'foil') { g.fillStyle = '#c9ccd2'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -17); g.lineTo(8, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffe96a'; g.beginPath(); g.arc(0, -17, 1.6 + Math.sin((P.t || 0) * 8) * .6, 0, 7); g.fill(); }
+  if (P.hat === 'moss') { g.fillStyle = '#5f8a2e'; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, -2, 9, 3, 0, 0, 7); g.fill(); g.stroke(); for (const [lx, a] of [[-6, -.6], [-2, -.2], [2, .2], [6, .6]]) { g.save(); g.translate(lx, -3); g.rotate(a); g.fillStyle = '#86b84a'; g.beginPath(); g.ellipse(0, -4, 2, 4.2, 0, 0, 7); g.fill(); g.stroke(); g.restore(); } g.fillStyle = '#f2efe6'; g.beginPath(); g.arc(0, -4, 1.6, 0, 7); g.fill(); }
+  if (P.hat === 'witch') { g.fillStyle = '#2e3a2a'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, -1, 11, 3, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-6, -2); g.quadraticCurveTo(-1, -12, 4, -20); g.quadraticCurveTo(3, -10, 6, -2); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#9fe02a'; g.beginPath(); g.arc(0, -5, 1.8 + Math.sin((P.t || 0) * 7) * .4, 0, 7); g.fill(); }
   if (P.hat === 'skull') { blob(g, 0, -5, 8, 6, '#ece6d0', 0, 1.6); g.fillStyle = '#1a1410'; g.beginPath(); g.ellipse(-3, -5, 1.9, 2.2, 0, 0, 7); g.ellipse(3, -5, 1.9, 2.2, 0, 0, 7); g.fill(); g.fillStyle = '#c9b4ff'; g.beginPath(); g.arc(-3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.arc(3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -1); g.lineTo(1, -1); g.stroke(); g.fillStyle = '#f0de7a'; g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.arc(0, -13, 3.2, .6, 5.7); g.arc(1.6, -13, 2.4, 5.4, .9, true); g.closePath(); g.fill(); g.stroke(); }
   if (P.collar) { g.fillStyle = '#3a2a1a'; g.fillRect(-12, 6, 4, 12); g.fillStyle = '#d8d8d0'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-8, 7 + i * 4); g.lineTo(-4, 8 + i * 4); g.lineTo(-8, 9.5 + i * 4); g.fill(); } }
   if (P.drool) { g.fillStyle = '#9fe02a'; g.strokeStyle = OUT; g.lineWidth = .8; const d = 2 + Math.abs(Math.sin((P.t || 0) * 3)) * 3; g.beginPath(); g.ellipse(14, 16 + d / 2, 1.3, d / 2 + .5, 0, 0, 7); g.fill(); g.stroke(); }
@@ -608,9 +646,9 @@ function fbm(x, y, s) { return vnoise(x, y, s) * .55 + vnoise(x * 2.1, y * 2.1, 
 const UT = {
   scav:  { name: 'Scavenger', team: 0, hp: 30, atk: 3, arm: 0, rng: 1, spd: 2.3, sight: 5, cost: [50, 0], time: 10, w: 38, worker: true, cd: 1.2, kind: 'raccoon', tool: 'axe', desc: 'Gathers Scraps and Sticks. Builds.' },
   brawl: { name: 'Brawler', team: 0, hp: 65, atk: 8, arm: 2, rng: 1, spd: 2.0, sight: 5, cost: [90, 10], time: 12, w: 46, cd: 1, kind: 'raccoon', tool: 'bat', band: '#c63a22', desc: 'Tough melee fighter with a nail bat.' },
-  sling: { name: 'Slinger', team: 0, hp: 40, atk: 6, arm: 0, rng: 4.5, spd: 2.1, sight: 6, cost: [70, 30], time: 13, w: 40, cd: 1.3, proj: 'pebble', kind: 'raccoon', tool: 'sling', band: '#2f6db8', req: ['mill'], desc: 'Ranged. Flings bottle caps.' },
+  sling: { name: 'Slinger', team: 0, hp: 40, atk: 6, arm: 0, rng: 4.5, spd: 2.1, sight: 6, cost: [70, 30], time: 13, w: 40, cd: 1.3, proj: 'pebble', rangedUp: true, kind: 'raccoon', tool: 'sling', band: '#2f6db8', req: ['mill'], desc: 'Ranged. Flings bottle caps.' },
   cart:  { name: 'Cart Rider', team: 0, hp: 110, atk: 11, arm: 4, rng: 1, spd: 3.0, sight: 5, cost: [220, 60], time: 22, w: 50, cd: 1.1, rig: 'cart', req: ['corral'], desc: 'Fast and armored. Charges in a shopping cart with a mop lance.' },
-  launcher: { name: 'Can Launcher', team: 0, hp: 90, atk: 26, arm: 0, rng: 7, spd: 1.2, sight: 8, cost: [250, 150], time: 30, w: 50, cd: 3.5, proj: 'can', splash: 1.3, rig: 'launcher', req: ['smith', 'mill'], desc: 'Siege. Lobs trash cans that splash. Great against buildings.' },
+  launcher: { name: 'Can Launcher', team: 0, hp: 90, atk: 26, arm: 0, rng: 7, spd: 1.2, sight: 8, cost: [250, 150], time: 30, w: 50, cd: 3.5, proj: 'can', splash: 1.3, rangedUp: true, rig: 'launcher', req: ['smith', 'mill'], desc: 'Siege. Lobs trash cans that splash. Great against buildings.' },
   healer: { name: 'Healer', team: 0, hp: 40, atk: 0, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [120, 0], time: 18, w: 40, cd: 1.5, heal: 6, kind: 'raccoon', band: '#f2efe6', cross: true, desc: 'Patches up hurt raccoons nearby.' },
   shaman: { name: 'Junk Shaman', team: 0, hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'zap', kind: 'raccoon', hat: 'foil', mana: 150, spells: ['spider', 'fire', 'demon'], desc: 'Caster. Zaps foes with radio static. Spells: Spider Call, Flaming Garbage, Dumpster Demon.' },
   whisper: { name: 'Bone Whisperer', team: 0, hp: 40, atk: 9, arm: 0, rng: 4, spd: 2.0, sight: 7, cost: [140, 30], time: 20, w: 40, cd: 1.6, proj: 'bone', kind: 'raccoon', band: '#6b4a9a', hat: 'skull', mana: 150, spells: ['bones', 'moon', 'plate'], desc: 'Caster. Throws old bones. Spells: Wake the Bones, Moon Eye, Bone Plating.' },
@@ -618,14 +656,26 @@ const UT = {
   skel:  { name: 'Raccoon Skeleton', team: 0, hp: 40, atk: 6, arm: 0, rng: 1, spd: 2.1, sight: 4, w: 44, cd: 1.1, rig: 'skel', summon: 60, desc: 'Raised from bones by a Bone Whisperer. Crumbles after a minute.' },
   spider: { name: 'Dumpster Spider', team: 0, hp: 32, atk: 5, arm: 0, rng: 1, spd: 2.9, sight: 6, w: 46, cd: .9, rig: 'spider', summon: 45, desc: 'Fast biter called up by a Junk Shaman. Scuttles off after 45 seconds.' },
   demon: { name: 'Dumpster Demon', team: 0, hp: 320, atk: 22, arm: 3, rng: 1, spd: 2.4, sight: 7, w: 56, cd: 1.3, rig: 'demon', summon: 60, desc: 'A huge burning trash can called up by a Junk Shaman. Burns out after a minute.' },
-  biter: { name: 'Biter', team: OPO, hp: 60, atk: 7, arm: 1, rng: 1, spd: 1.9, sight: 5, w: 46, cd: 1, kind: 'opossum', desc: 'Opossum melee fighter.' },
-  spit:  { name: 'Spitter', team: OPO, hp: 38, atk: 6, arm: 0, rng: 4, spd: 2.0, sight: 6, w: 40, cd: 1.4, proj: 'spit', kind: 'opossum', drool: true, desc: 'Opossum that spits sludge.' },
-  brute: { name: 'Rabid Brute', team: OPO, hp: 115, atk: 11, arm: 3, rng: 1, spd: 2.4, sight: 5, w: 60, cd: 1.1, kind: 'opossum', collar: true, tint: '#7a7870', desc: 'Huge, foaming opossum.' },
+  // ---- opossums: a matching unit for every raccoon role, so either side can be played ----
+  forager: { name: 'Forager', team: OPO, fac: 'o', hp: 30, atk: 3, arm: 0, rng: 1, spd: 2.3, sight: 5, cost: [50, 0], time: 10, w: 40, worker: true, cd: 1.2, kind: 'opossum', tool: 'axe', desc: 'Gathers Scraps and Sticks. Builds.' },
+  biter: { name: 'Biter', team: OPO, fac: 'o', hp: 60, atk: 7, arm: 1, rng: 1, spd: 1.9, sight: 5, cost: [85, 10], time: 12, w: 46, cd: 1, kind: 'opossum', desc: 'Opossum melee fighter.' },
+  spit:  { name: 'Spitter', team: OPO, fac: 'o', hp: 38, atk: 6, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [70, 30], time: 13, w: 40, cd: 1.4, proj: 'spit', rangedUp: true, kind: 'opossum', drool: true, req: ['omill'], desc: 'Ranged. Spits sludge.' },
+  brute: { name: 'Rabid Brute', team: OPO, fac: 'o', hp: 115, atk: 11, arm: 3, rng: 1, spd: 2.8, sight: 5, cost: [220, 60], time: 22, w: 60, cd: 1.1, kind: 'opossum', collar: true, tint: '#7a7870', req: ['kennel'], desc: 'Fast and tough. A huge, foaming opossum that charges in.' },
+  lobber: { name: 'Rot Lobber', team: OPO, fac: 'o', hp: 90, atk: 26, arm: 0, rng: 7, spd: 1.2, sight: 8, cost: [250, 150], time: 30, w: 50, cd: 3.5, proj: 'rot', splash: 1.3, rangedUp: true, rig: 'launcher', op: 'opossum', req: ['osmith', 'omill'], desc: 'Siege. Lobs rotten pumpkins that splash. Great against buildings.' },
+  priest: { name: 'Moss Priest', team: OPO, fac: 'o', hp: 40, atk: 0, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [130, 10], time: 20, w: 40, cd: 1.5, heal: 6, kind: 'opossum', hat: 'moss', mana: 150, spells: ['mend', 'playdead', 'nighteyes'], desc: 'Caster. Patches up hurt opossums nearby. Spells: Mend, Play Dead, Night Eyes.' },
+  conjurer: { name: 'Bog Conjurer', team: OPO, fac: 'o', hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'bog', kind: 'opossum', hat: 'witch', mana: 150, spells: ['ticks', 'sludge', 'golem'], desc: 'Caster. Flings bog water. Spells: Tick Swarm, Sludge Storm, Puddle Golem.' },
+  tick:  { name: 'Giant Tick', team: OPO, fac: 'o', hp: 30, atk: 5, arm: 1, rng: 1, spd: 2.6, sight: 5, w: 52, cd: .9, rig: 'tick', summon: 45, desc: 'Called up by a Bog Conjurer. Drops off after 45 seconds.' },
+  golem: { name: 'Puddle Golem', team: OPO, fac: 'o', hp: 220, atk: 14, arm: 1, rng: 3, spd: 2.0, sight: 7, w: 54, cd: 1.4, proj: 'mud', rig: 'golem', summon: 60, desc: 'A walking puddle of bog water called up by a Bog Conjurer. Throws mud. Drains away after a minute.' },
 };
 const UP = {
-  up_caps: { name: 'Sharp Caps', cost: [150, 100], time: 30, desc: 'Slingers and Can Launchers +2 attack.' },
-  up_bats: { name: 'Nail Bats', cost: [200, 50], time: 35, desc: 'Melee raccoons +2 attack.' },
-  up_lids: { name: 'Lid Shields', cost: [150, 100], time: 35, desc: 'Raccoon fighters +1 armor.' },
+  up_caps: { name: 'Sharp Caps', eff: 'ranged', cost: [150, 100], time: 30, desc: 'Slingers and Can Launchers +2 attack.' },
+  up_bats: { name: 'Nail Bats', eff: 'melee', cost: [200, 50], time: 35, desc: 'Melee raccoons +2 attack.' },
+  up_lids: { name: 'Lid Shields', eff: 'arm', cost: [150, 100], time: 35, desc: 'Raccoon fighters +1 armor.' },
+  op_spit: { name: 'Sour Spit', eff: 'ranged', cost: [150, 100], time: 30, desc: 'Spitters and Rot Lobbers +2 attack.' },
+  op_teeth: { name: 'Filed Teeth', eff: 'melee', cost: [200, 50], time: 35, desc: 'Melee opossums +2 attack.' },
+  op_hide: { name: 'Thick Hide', eff: 'arm', cost: [150, 100], time: 35, desc: 'Opossum fighters +1 armor.' },
+  sp_playdead: { name: 'Play Dead', cost: [200, 100], time: 40, desc: 'Teaches Moss Priests the Play Dead spell.' },
+  sp_golem: { name: 'Bog Pact', cost: [300, 150], time: 50, desc: 'Teaches Bog Conjurers to call up the Puddle Golem.' },
   sp_plate: { name: 'Bone Plating', cost: [200, 100], time: 40, desc: 'Teaches Bone Whisperers the Bone Plating spell.' },
   sp_demon: { name: 'Dumpster Pact', cost: [300, 150], time: 50, desc: 'Teaches Junk Shamans to summon the Dumpster Demon.' },
 };
@@ -638,16 +688,28 @@ const BT = {
   corral: { name: 'Cart Corral', team: 0, w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'corral', dw: 160, req: ['barr'], wc: 'Stables', desc: 'Unlocks Cart Riders at the Barracks.' },
   chapel: { name: 'Moon Chapel', team: 0, w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'chapel', dw: 160, trains: ['healer', 'whisper'], research: ['sp_plate'], req: ['barr'], wc: 'Temple', desc: 'Trains Healers and Bone Whisperers. Researches Bone Plating.' },
   tower:  { name: 'Radio Tower', team: 0, w: 3, h: 3, hp: 650, cost: [280, 120], time: 50, art: 'tower', dw: 100, trains: ['shaman'], research: ['sp_demon'], req: ['barr'], wc: 'Tower', desc: 'Trains Junk Shamans. Researches Dumpster Pact.' },
-  hq:     { name: 'Opossum Den', team: OPO, w: 4, h: 3, hp: 1400, art: 'trailer3', dw: 156, desc: 'The opossum headquarters.' },
-  pit:    { name: 'Hiss Pit', team: OPO, w: 4, h: 3, hp: 900, art: 'trailer1', dw: 152, desc: 'Where opossums train.' },
-  nest:   { name: 'Nest', team: OPO, w: 3, h: 2, hp: 450, art: 'trailer5', dw: 112, desc: 'Opossum nest.' },
-  nest2:  { name: 'Nest', team: OPO, w: 3, h: 2, hp: 450, art: 'trailer6', dw: 112, desc: 'Opossum nest.' },
-  omill:  { name: 'Rot Mill', team: OPO, w: 3, h: 3, hp: 600, art: 'mill', dw: 142, desc: 'Opossum stick pile.' },
-  osmith: { name: 'Bone Smithy', team: OPO, w: 3, h: 3, hp: 700, art: 'smith', dw: 140, desc: 'Opossum smithy.' },
-  kennel: { name: 'Rabies Pen', team: OPO, w: 4, h: 3, hp: 700, art: 'corral', dw: 160, desc: 'Breeds Rabid Brutes.' },
-  otemple:{ name: 'Possum Temple', team: OPO, w: 4, h: 3, hp: 700, art: 'chapel', dw: 160, desc: 'Opossum temple.' },
-  otower: { name: 'Hiss Tower', team: OPO, w: 3, h: 3, hp: 650, art: 'tower', dw: 100, desc: 'Opossum radio tower.' },
+  // opossum buildings: the AI's base in single player, and the opossum side's own buildings when you play them
+  hq:     { name: 'Opossum Den', team: OPO, fac: 'o', w: 4, h: 3, hp: 1200, cost: [400, 200], time: 55, art: 'trailer3', dw: 156, crew: 6, drop: true, trains: ['forager'], wc: 'Town Hall', desc: 'Main base and drop-off. Trains Foragers. +6 Crew.' },
+  pit:    { name: 'Hiss Pit', team: OPO, fac: 'o', w: 4, h: 3, hp: 800, cost: [250, 100], time: 40, art: 'trailer1', dw: 152, trains: ['biter', 'spit', 'brute', 'lobber'], wc: 'Barracks', desc: 'Trains Biters, Spitters, Rabid Brutes and Rot Lobbers.' },
+  nest:   { name: 'Nest', team: OPO, fac: 'o', w: 3, h: 2, hp: 400, cost: [100, 60], time: 25, art: 'trailer5', dw: 112, crew: 4, wc: 'Farm', desc: 'Housing. +4 Crew.' },
+  nest2:  { name: 'Nest', team: OPO, fac: 'o', w: 3, h: 2, hp: 400, art: 'trailer6', dw: 112, crew: 4, desc: 'Housing. +4 Crew.' },
+  omill:  { name: 'Rot Mill', team: OPO, fac: 'o', w: 3, h: 3, hp: 600, cost: [200, 60], time: 35, art: 'mill', dw: 142, dropStk: true, research: ['op_spit'], wc: 'Lumber Mill', desc: 'Sticks drop-off. Unlocks Spitters. Researches Sour Spit.' },
+  osmith: { name: 'Bone Smithy', team: OPO, fac: 'o', w: 3, h: 3, hp: 700, cost: [220, 80], time: 40, art: 'smith', dw: 140, research: ['op_teeth', 'op_hide'], req: ['pit'], wc: 'Blacksmith', desc: 'Researches Filed Teeth and Thick Hide.' },
+  kennel: { name: 'Rabies Pen', team: OPO, fac: 'o', w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'corral', dw: 160, req: ['pit'], wc: 'Stables', desc: 'Unlocks Rabid Brutes at the Hiss Pit.' },
+  otemple:{ name: 'Possum Temple', team: OPO, fac: 'o', w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'chapel', dw: 160, trains: ['priest'], research: ['sp_playdead'], req: ['pit'], wc: 'Church', desc: 'Trains Moss Priests. Researches Play Dead.' },
+  otower: { name: 'Hiss Tower', team: OPO, fac: 'o', w: 3, h: 3, hp: 650, cost: [280, 120], time: 50, art: 'tower', dw: 100, trains: ['conjurer'], research: ['sp_golem'], req: ['pit'], wc: 'Tower', desc: 'Trains Bog Conjurers. Researches Bog Pact.' },
 };
+// ---- the two sides. Each team plays one; S.fac[team] is 'r' (raccoons) or 'o' (opossums).
+const FAC = {
+  r: { name: 'Raccoons', one: 'raccoon', hall: 'stash', farm: 'burrow', barr: 'barr', mill: 'mill', smith: 'smith', stable: 'corral', temple: 'chapel', tower: 'tower', worker: 'scav', melee: 'brawl', ranged: 'sling', rider: 'cart', siege: 'launcher' },
+  o: { name: 'Opossums', one: 'opossum', hall: 'hq', farm: 'nest', barr: 'pit', mill: 'omill', smith: 'osmith', stable: 'kennel', temple: 'otemple', tower: 'otower', worker: 'forager', melee: 'biter', ranged: 'spit', rider: 'brute', siege: 'lobber' },
+};
+const ROLE = {}; for (const f in FAC) for (const k in FAC[f]) ROLE[FAC[f][k]] = k; ROLE.nest2 = 'farm';
+const facOf = t => (S && S.fac && S.fac[t]) || 'r';
+const FB = (t, role) => FAC[facOf(t)][role]; // this team's building or unit for a role
+const isHall = e => e.kind === 'bld' && ROLE[e.type] === 'hall';
+for (const k in UT) UT[k].fac = UT[k].fac || 'r';
+for (const k in BT) BT[k].fac = BT[k].fac || 'r';
 // Caster spells. tgt: null = cast on the spot, 'pt' = pick a place, 'own' = pick one of your units.
 const SPELL = {
   bones:  { name: 'Wake the Bones', l: 'Wake Bones', mana: 40, desc: 'Raises up to 3 Raccoon Skeletons from bone piles within 5 tiles. Bones are left wherever critters fall.' },
@@ -656,14 +718,21 @@ const SPELL = {
   spider: { name: 'Spider Call', l: 'Spider Call', mana: 40, desc: 'Calls 2 Dumpster Spiders to the Shaman for 45 seconds.' },
   fire:   { name: 'Flaming Garbage', l: 'Flaming Garbage', mana: 60, tgt: 'pt', rng: 7, desc: 'Burning trash rains on a spot for 6 seconds, hurting enemy critters and buildings there.' },
   demon:  { name: 'Dumpster Demon', l: 'Dumpster Demon', mana: 120, req: 'sp_demon', desc: 'Summons a huge Dumpster Demon for 60 seconds.' },
+  mend:   { name: 'Mend', l: 'Mend', mana: 30, tgt: 'own', rng: 5, desc: 'Heals one of your critters by up to 60 health.' },
+  playdead: { name: 'Play Dead', l: 'Play Dead', mana: 50, tgt: 'own', rng: 5, req: 'sp_playdead', desc: 'One of your critters goes still and enemies can\'t see it for 30 seconds, until it attacks or casts.' },
+  nighteyes: { name: 'Night Eyes', l: 'Night Eyes', mana: 30, tgt: 'pt', rng: 12, desc: 'Lets you see any spot within 12 tiles for 20 seconds.' },
+  ticks:  { name: 'Tick Swarm', l: 'Tick Swarm', mana: 40, desc: 'Calls 2 Giant Ticks to the Conjurer for 45 seconds.' },
+  sludge: { name: 'Sludge Storm', l: 'Sludge Storm', mana: 60, tgt: 'pt', rng: 7, desc: 'Burning bog sludge pours on a spot for 6 seconds, hurting enemy critters and buildings there.' },
+  golem:  { name: 'Puddle Golem', l: 'Puddle Golem', mana: 120, req: 'sp_golem', desc: 'Calls up a Puddle Golem that throws mud, for 60 seconds.' },
 };
 const MANA_REGEN = 1.2;
 const itemCost = k => (UT[k] || UP[k]).cost, itemTime = k => (UT[k] || UP[k]).time, itemName = k => (UT[k] || UP[k]).name;
 function have(type, team = ME) { return S.ents.some(e => e.team === team && e.type === type && e.done); }
 function reqOk(list, team = ME) { return !list || list.every(t => have(t, team)); }
 function reqText(list, team = ME) { return (list || []).filter(t => !have(t, team)).map(t => BT[t].name).join(' and '); }
-function atkOf(u) { const st = UT[u.type]; let a = st.atk; const up = S.up[u.team] || {}; if (up.up_bats && st.rng <= 1 && !st.worker && !st.summon) a += 2; if (up.up_caps && (u.type === 'sling' || u.type === 'launcher')) a += 2; return a; }
-function armOf(u) { const st = UT[u.type]; return st.arm + ((S.up[u.team] || {}).up_lids && !st.worker && !st.heal && !st.summon ? 1 : 0); }
+const upEff = (team, eff) => { const up = S.up[team] || {}; for (const k in up) if (up[k] && UP[k] && UP[k].eff === eff) return true; return false; };
+function atkOf(u) { const st = UT[u.type]; let a = st.atk; if (st.rng <= 1 && !st.worker && !st.summon && upEff(u.team, 'melee')) a += 2; if (st.rangedUp && upEff(u.team, 'ranged')) a += 2; return a; }
+function armOf(u) { const st = UT[u.type]; return st.arm + (!st.worker && !st.heal && !st.summon && upEff(u.team, 'arm') ? 1 : 0); }
 
 // ---------- state ----------
 let S; // game state
@@ -911,7 +980,7 @@ function exec(c, team) {
     case 'cq': if (b) cancelQueue(b); break;
     case 'cb': if (b && !b.done) { pay((b.moveHp ? halfCost(BT[b.type].cost) : BT[b.type].cost).map(v => Math.floor(v * .75)), -1, team); const w = byId(b.builder); if (w) { w.hidden = 0; w.buildIn = null; } b.dead = true; S.ents.splice(S.ents.indexOf(b), 1); setOcc(b, 0); S.sel = S.sel.filter(e => e !== b); } break;
     case 'mv': { const w = ownUnits([c.id], team)[0]; if (!b || !b.done || b.queue.length || !w || !UT[w.type].worker) break; const hc = halfCost(BT[b.type].cost); if (!canPay(hc, team)) break; pay(hc, 1, team); order(w, { t: 'build', type: b.type, tx: c.tx | 0, ty: c.ty | 0, move: b.id }); break; }
-    case 'build': { const w = ownUnits([c.id], team)[0]; const bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || bt.team !== 0) break; if (!reqOk(bt.req, team) || !canPay(bt.cost, team)) break; pay(bt.cost, 1, team); order(w, { t: 'build', type: c.u, tx: c.tx | 0, ty: c.ty | 0 }); break; }
+    case 'build': { const w = ownUnits([c.id], team)[0]; const bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || !bt.cost || bt.fac !== facOf(team)) break; if (!reqOk(bt.req, team) || !canPay(bt.cost, team)) break; pay(bt.cost, 1, team); order(w, { t: 'build', type: c.u, tx: c.tx | 0, ty: c.ty | 0 }); break; }
   }
 }
 const selIds = units => units.map(u => u.id);
@@ -955,7 +1024,7 @@ function crew(team = ME) {
 }
 function canPay(c, team = ME) { const r = S.res[team]; if (r[0] < c[0]) { if (team === ME) msg('Not enough Scraps.', 1); return false; } if (r[1] < c[1]) { if (team === ME) msg('Not enough Sticks.', 1); return false; } return true; }
 function pay(c, k = 1, team = ME) { S.res[team][0] -= c[0] * k; S.res[team][1] -= c[1] * k; }
-function nearestDrop(u, team = 0, res) { let best = null, bd = 1e9; for (const e of S.ents) if (e.kind === 'bld' && e.team === team && e.done && (BT[e.type].drop || e.type === 'hq' || (res === 'stk' && BT[e.type].dropStk))) { const d = distToRect(u, e); if (d < bd) { bd = d; best = e; } } return best; }
+function nearestDrop(u, team = 0, res) { let best = null, bd = 1e9; for (const e of S.ents) if (e.kind === 'bld' && e.team === team && e.done && (BT[e.type].drop || (res === 'stk' && BT[e.type].dropStk))) { const d = distToRect(u, e); if (d < bd) { bd = d; best = e; } } return best; }
 function treeClaims(self) { const m = new Map(); for (const e of S.ents) if (e !== self && e.kind === 'unit' && e.cmd && e.cmd.t === 'gather' && e.cmd.res === 'stk' && !e.carry) { const k = e.cmd.tx + e.cmd.ty * MW; m.set(k, (m.get(k) || 0) + 1); } return m; }
 function nearestTree(tx, ty, r = 10, self = null) { const cl = self ? treeClaims(self) : null; let best = null, bd = 1e9; for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) if (inb(x, y) && S.tiles[idx(x, y)] === TREE && S.wood[idx(x, y)] > 0 && hasOpenSide(x, y)) { const d = dist2(x - tx, y - ty) + (cl ? (cl.get(x + y * MW) || 0) * 3 : 0); if (d < bd) { bd = d; best = [x, y]; } } return best; }
 function hasOpenSide(x, y) { return walk(x + 1, y) || walk(x - 1, y) || walk(x, y + 1) || walk(x, y - 1); }
@@ -964,7 +1033,7 @@ function train(b, type) {
   const u = UT[type], tm = b.team, mine = tm === ME; if (!u || !(BT[b.type].trains || []).includes(type)) return; const [used, cap] = crew(tm);
   if (!reqOk(u.req, tm)) { if (mine) msg('Needs a ' + reqText(u.req, tm) + '.', 1); return; }
   if (b.queue.length >= 5) { if (mine) msg('Queue is full.', 1); return; }
-  if (used >= cap) { if (mine) msg('Not enough Crew. Build a Burrow.', 1); return; }
+  if (used >= cap) { if (mine) msg('Not enough Crew. Build a ' + BT[FB(tm, 'farm')].name + '.', 1); return; }
   if (!canPay(u.cost, tm)) return;
   pay(u.cost, 1, tm); b.queue.push(type);
 }
@@ -1056,7 +1125,7 @@ function followPath(u, dt) {
 function enemiesNear(u, r) {
   let best = null, bd = r * T, bu = false;
   for (const e of S.ents) {
-    if (e.dead || e.team === u.team || e.team < 0 || e.hidden) continue;
+    if (e.dead || e.team === u.team || e.team < 0 || e.hidden || e.invis > 0) continue;
     if (e.kind !== 'unit' && e.kind !== 'bld') continue;
     const d = distTo(u, e); const isU = e.kind === 'unit';
     if (d < bd + (isU && !bu ? 40 : 0) && (isU || !bu)) { if (isU || d < bd) { bd = d; best = e; bu = isU; } }
@@ -1071,7 +1140,7 @@ function hurt(t, dmg, src) {
   t.hp -= dmg; t.flash = .15;
   if (src && src.kind === 'unit' && UT[src.type].rng <= 1.5 && Math.random() < .4) sfx('fight', t.x, t.y, .7);
   if (t.team === ME && t.kind === 'bld' && S.t - (S.lastHurtMsg || -9) > 8) { S.lastHurtMsg = S.t; msg('Our ' + BT[t.type].name + ' is under attack!', 1); }
-  if (t.team === ME && t.kind === 'unit' && S.t - (S.lastHurtMsg || -9) > 12) { S.lastHurtMsg = S.t; msg('Raccoons are under attack!', 1); }
+  if (t.team === ME && t.kind === 'unit' && S.t - (S.lastHurtMsg || -9) > 12) { S.lastHurtMsg = S.t; msg(FAC[facOf(ME)].name + ' are under attack!', 1); }
   // retaliate / call help
   if (src && alive(src) && t.team >= 0) for (const o of S.ents) if (o.team === t.team) if (o.kind === 'unit' && o.cmd && o.cmd.t === 'protect' && o.cmd.id === t.id) o.cmd.foe = src.id;
   if (src && alive(src)) {
@@ -1115,10 +1184,10 @@ function attackStep(u, t, dt) {
     u.path = null; u.moving = false; if (st.rng <= 1) u.inMelee = true;
     u.face = t.x > u.x ? 1 : -1;
     if (u.cd <= 0) {
-      u.cd = st.cd; u.lunge = .2; u.strikeT = 0; u.armSide = 1 - (u.armSide || 0);
+      u.cd = st.cd; u.lunge = .2; u.strikeT = 0; u.armSide = 1 - (u.armSide || 0); u.invis = 0;
       if (st.proj) u.castT = .45;
       const dmg = Math.max(1, Math.round(atkOf(u) * (.6 + rnd() * .4)) - (t.kind === 'unit' ? armOf(t) : 1));
-      if (st.proj) { const sp = st.proj === 'zap' ? 520 : st.proj === 'can' ? 170 : 260; S.proj.push({ x: u.x + u.face * 10, y: u.y - 18, ox: u.x, oy: u.y - 18, t: t.id, dmg, src: u.id, kind: st.proj, sp, splash: st.splash, team: u.team }); }
+      if (st.proj) { const sp = st.proj === 'zap' ? 520 : st.proj === 'can' || st.proj === 'rot' ? 170 : 260; S.proj.push({ x: u.x + u.face * 10, y: u.y - 18, ox: u.x, oy: u.y - 18, t: t.id, dmg, src: u.id, kind: st.proj, sp, splash: st.splash, team: u.team }); }
       else hurt(t, dmg, u);
     }
     return true;
@@ -1145,6 +1214,7 @@ function updUnit(u, dt) {
   if (u.hidden < 0) return; // inside building being built
   if (st.mana) u.mana = Math.min(st.mana, (u.mana || 0) + MANA_REGEN * dt);
   if (u.ward > 0) u.ward -= dt;
+  if (u.invis > 0) u.invis -= dt; // Play Dead
   if (u.life != null && (u.life -= dt) <= 0) { kill(u); return; } // summons fade away
   const c = u.cmd;
   // auto-acquire
@@ -1171,7 +1241,7 @@ function updUnit(u, dt) {
     case 'hold': { const t = byId(u.holdT); if (t && distTo(u, t) <= st.rng * T + 12) attackStep(u, t, dt); break; }
     case 'attack': {
       const t = byId(c.id);
-      if (!t || t.dead) { u.cmd = c.auto && u.prev && alive2(u.prev) ? u.prev : null; u.prev = null; u.path = null; break; }
+      if (!t || t.dead || (t.invis > 0 && t.team !== u.team)) { u.cmd = c.auto && u.prev && alive2(u.prev) ? u.prev : null; u.prev = null; u.path = null; break; }
       if (u.post && dist2(u.x - u.post[0] * T, u.y - u.post[1] * T) > 9 * T) { order(u, { t: 'move', tx: u.post[0], ty: u.post[1] }); break; }
       if (c.auto && distTo(u, t) > 9 * T) { u.cmd = u.prev || null; u.prev = null; u.path = null; break; }
       attackStep(u, t, dt);
@@ -1181,7 +1251,7 @@ function updUnit(u, dt) {
     case 'protect': {
       const w = byId(c.id); if (!w) { u.cmd = null; u.path = null; msg(st.name + ': nothing left to protect.'); break; }
       let en = c.foe && byId(c.foe);
-      if (!en && (u.scanP = (u.scanP || 0) - dt) <= 0) { u.scanP = .4; let bd = 4 * T; for (const o of S.ents) if (foe(o, u) && o.kind === 'unit') { const d = distTo(o, w); if (d < bd) { bd = d; en = o; } } if (en) c.foe = en.id; }
+      if (!en && (u.scanP = (u.scanP || 0) - dt) <= 0) { u.scanP = .4; let bd = 4 * T; for (const o of S.ents) if (foe(o, u) && o.kind === 'unit' && !(o.invis > 0)) { const d = distTo(o, w); if (d < bd) { bd = d; en = o; } } if (en) c.foe = en.id; }
       if (en && distTo(en, w) < 9 * T) { attackStep(u, en, dt); break; }
       c.foe = null;
       const far = w.kind === 'unit' ? dist2(w.x - u.x, w.y - u.y) > 2.2 * T : distToRect(u, w) > 1.6 * T;
@@ -1227,6 +1297,12 @@ const CAST = {
   spider(u) { if (!spawnNear('spider', u.x, u.y, u.team, 2).length) return false; if (u.team === ME) msg('Dumpster Spiders scuttle out!'); return true; },
   fire(u, x, y) { S.zones.push({ id: S.nextId++, x, y, r: 2, team: u.team, src: u.id, life: 6, tick: .25 }); return true; },
   demon(u) { if (!spawnNear('demon', u.x, u.y, u.team, 1).length) return false; if (u.team === ME) msg('A Dumpster Demon bursts out of the trash!'); return true; },
+  mend(u, x, y, t) { if (t.hp >= t.maxhp) { if (u.team === ME) msg('That critter is not hurt.', 1); return false; } t.hp = Math.min(t.maxhp, t.hp + 60); for (let i = 0; i < 6; i++) S.fx.push({ t: 'plus', x: t.x + (rnd() - .5) * 20, y: t.y - 14 - rnd() * 14, life: 1, max: 1 }); return true; },
+  playdead(u, x, y, t) { t.invis = 30; if (t.cmd && t.cmd.t === 'attack') t.cmd = null; puff(t.x, t.y - 12, '#b8d8a0'); return true; },
+  nighteyes(u, x, y) { S.reveals.push({ x, y, r: 5, team: u.team, life: 20 }); S.visT = 0; S.fx.push({ t: 'ring', x, y, c: '#9fe02a', life: 1.2, max: 1.2, big: 1 }); return true; },
+  ticks(u) { if (!spawnNear('tick', u.x, u.y, u.team, 2).length) return false; if (u.team === ME) msg('Giant Ticks crawl out of the grass!'); return true; },
+  sludge(u, x, y) { S.zones.push({ id: S.nextId++, x, y, r: 2, team: u.team, src: u.id, life: 6, tick: .25, kind: 'sludge' }); return true; },
+  golem(u) { if (!spawnNear('golem', u.x, u.y, u.team, 1).length) return false; if (u.team === ME) msg('A Puddle Golem sloshes up out of the bog!'); return true; },
 };
 function castStep(u, c, dt) {
   const st = UT[u.type], sp = SPELL[c.sp];
@@ -1245,7 +1321,7 @@ function castStep(u, c, dt) {
   u.path = null; u.moving = false; if (x !== u.x) u.face = x > u.x ? 1 : -1;
   u.cmd = null;
   if (!CAST[c.sp](u, x, y, t)) return;
-  u.mana -= sp.mana; u.castT = .7; sfx('built', u.x, u.y, .5);
+  u.mana -= sp.mana; u.castT = .7; if (c.sp !== 'playdead' || t !== u) u.invis = 0; sfx('built', u.x, u.y, .5);
 }
 function updSpells(dt) {
   S.bones = S.bones.filter(b => S.t - b.t < 60);
@@ -1399,7 +1475,7 @@ function updProj(dt) {
     const ty = t.y - (t.kind === 'unit' ? 8 : 10);
     const dx = t.x - p.x, dy = ty - p.y, d = dist2(dx, dy), sp = p.sp * dt;
     if (d <= sp + 4 || (t.kind === 'bld' && distToRect(p, t) < 4)) { p.done = true; hurt(t, p.dmg, byId(p.src));
-      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && o.team !== p.team && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : p.kind === 'bone' ? '#c9b4ff' : '#d8c8a0', life: .3, max: .3 }); continue; }
+      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && o.team !== p.team && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : p.kind === 'bone' ? '#c9b4ff' : p.kind === 'rot' ? '#b8862e' : p.kind === 'bog' ? '#6fcf8f' : p.kind === 'mud' ? '#6b5232' : '#d8c8a0', life: .3, max: .3 }); continue; }
     p.x += dx / d * sp; p.y += dy / d * sp;
   }
   S.proj = S.proj.filter(p => !p.done);
@@ -1424,6 +1500,7 @@ function computeVis() {
 }
 function seen(e) {
   if (e.team === ME) return true;
+  if (e.invis > 0) return false;
   if (e.kind === 'unit') return !!S.vis[idx(Math.floor(e.x / T), Math.floor(e.y / T))];
   for (let y = e.ty; y < e.ty + e.h; y++) for (let x = e.tx; x < e.tx + e.w; x++) if (S.exp[idx(x, y)]) return true;
   return false;
@@ -1433,34 +1510,34 @@ function seen(e) {
 function updAI(dt) {
   if (MP) return;
   const ai = S.ai;
-  const pit = S.ents.find(e => e.type === 'pit'), hq = S.ents.find(e => e.type === 'hq');
+  const pit = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'barr')), hq = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'hall'));
   const opp = S.ents.filter(e => e.kind === 'unit' && e.team === OPO && !e.post);
   ai.nextTrain -= dt;
   const trainer = pit || hq;
   const nests = S.ents.filter(e => e.team === OPO && e.kind === 'bld').length;
-  const kennel = S.ents.find(e => e.type === 'kennel');
+  const kennel = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'stable'));
   if (trainer && ai.nextTrain <= 0) {
     ai.nextTrain = Math.max(11, 24 - S.t / 60) + (nests < 5 ? 10 : 0);
-    if (opp.length < 26) { if (kennel && S.t > 330 && rnd() < .3) kennel.queue.push('brute'); else trainer.queue.push(rnd() < .38 ? 'spit' : 'biter'); }
+    if (opp.length < 26) { if (kennel && S.t > 330 && rnd() < .3) kennel.queue.push(FB(OPO, 'rider')); else trainer.queue.push(rnd() < .38 ? FB(OPO, 'ranged') : FB(OPO, 'melee')); }
   }
   for (const u of opp) if (!u.cmd && !u.waving) { const hx = 72, hy = 18; if (dist2(u.x / T - hx, u.y / T - hy) > 6) order(u, { t: 'move', tx: Math.floor(hx + (rnd() - .5) * 6), ty: Math.floor(hy + (rnd() - .5) * 4) }); }
   ai.nextWave -= dt;
-  if (ai.nextWave <= 25 && !ai.warned) { ai.warned = true; msg('Scouts smell opossums gathering...', 1); }
+  if (ai.nextWave <= 25 && !ai.warned) { ai.warned = true; msg('Scouts smell ' + FAC[S.fac[OPO]].name.toLowerCase() + ' gathering...', 1); }
   if (ai.nextWave <= 0) {
     ai.waveN++; ai.warned = false; ai.nextWave = 150;
     const home = opp.filter(u => !u.waving);
     const keep = Math.min(2, Math.floor(home.length / 4));
     const wave = home.slice(keep, keep + 3 + ai.waveN * 2);
-    let target = S.ents.find(e => e.team === 0 && e.type === 'stash') || S.ents.find(e => e.team === 0 && e.kind === 'bld') || S.ents.find(e => e.team === 0 && e.kind === 'unit');
+    let target = S.ents.find(e => e.team === 0 && isHall(e)) || S.ents.find(e => e.team === 0 && e.kind === 'bld') || S.ents.find(e => e.team === 0 && e.kind === 'unit');
     if (target && wave.length) {
       for (const u of wave) { u.waving = true; order(u, { t: 'amove', tx: Math.floor(target.x / T), ty: Math.floor(target.y / T) }); }
-      msg('Opossum attack wave ' + ai.waveN + ' incoming!', 1);
+      msg(FAC[S.fac[OPO]].name.slice(0, -1) + ' attack wave ' + ai.waveN + ' incoming!', 1);
     }
   }
   // waving units that finish their move: keep hunting
   for (const u of opp) if (u.waving && !u.cmd) { const t = nearestEnemyAny(u); if (t) order(u, { t: 'attack', id: t.id }); }
 }
-function nearestEnemyAny(u) { let b = null, bd = 1e9; for (const e of S.ents) if (e.team === 0 && (e.kind === 'unit' || e.kind === 'bld') && !e.hidden) { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } return b; }
+function nearestEnemyAny(u) { let b = null, bd = 1e9; for (const e of S.ents) if (e.team === 0 && (e.kind === 'unit' || e.kind === 'bld') && !e.hidden && !(e.invis > 0)) { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } return b; }
 
 function alivePlayer(t) { return S.ents.some(e => e.team === t && (e.kind === 'bld' || e.kind === 'unit')); }
 function checkEnd() {
@@ -1476,7 +1553,7 @@ function checkEnd() {
 }
 function end(win) {
   if (!MP || win) S.over = true;
-  const txt = MP ? (win ? 'Your crew is the last one standing. The trash is yours.' : 'Your crew has been wiped out.') : (win ? 'The opossums have been driven out of the trailer park. The trash is yours.' : 'The opossums have taken the trailer park. Every last bin.');
+  const txt = MP ? (win ? 'Your crew is the last one standing. The trash is yours.' : 'Your crew has been wiped out.') : (win ? 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have been driven out of the trailer park. The trash is yours.' : 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have taken the trailer park. Every last bin.');
   showOverlay(`<h1>${win ? 'VICTORY' : 'DEFEAT'}</h1><p style="text-align:center">${txt}<br>Time: ${fmtTime(S.t)}</p><div style="text-align:center">${MP && !win ? '<span class="btn" id="watch">Keep watching</span> ' : ''}<span class="btn" id="again">Main menu</span></div>`);
   if ($('watch')) $('watch').onclick = hideOverlay;
   $('again').onclick = () => { start(); menu(); };
@@ -1516,7 +1593,7 @@ function render() {
     if (f.t === 'click') { const k = f.life / f.max; ctx.strokeStyle = f.c; ctx.lineWidth = 2; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(f.x, f.y, 14 * (1.4 - k), 7 * (1.4 - k), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
   for (const b of S.bones) { if (b.x < vx0 - 20 || b.x > vx1 + 20 || b.y < vy0 - 20 || b.y > vy1 + 20 || !S.vis[idx(Math.floor(b.x / T), Math.floor(b.y / T))]) continue; drawBonePile(ctx, b.x, b.y, Math.min(1, (60 - (S.t - b.t)) / 8)); }
-  for (const z of S.zones) { if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue; const R = z.r * T, gr = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, R); gr.addColorStop(0, 'rgba(255,170,40,.55)'); gr.addColorStop(.7, 'rgba(220,70,20,.3)'); gr.addColorStop(1, 'rgba(120,30,10,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, z.y, R, R * .6, 0, 0, 7); ctx.fill(); }
+  for (const z of S.zones) { if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue; const R = z.r * T, gr = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, R); const sl = z.kind === 'sludge'; gr.addColorStop(0, sl ? 'rgba(170,230,60,.55)' : 'rgba(255,170,40,.55)'); gr.addColorStop(.7, sl ? 'rgba(90,150,30,.3)' : 'rgba(220,70,20,.3)'); gr.addColorStop(1, 'rgba(40,70,10,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, z.y, R, R * .6, 0, 0, 7); ctx.fill(); }
   for (const e of S.sel) {
     if (e.kind === 'unit' && !e.hidden) ring(e.x, e.y + 2, 17, 8, e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a');
     else if (e.kind !== 'unit') { ctx.strokeStyle = e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(e.tx * T + 2, e.ty * T + 2, e.w * T - 4, e.h * T - 4); ctx.setLineDash([]); }
@@ -1537,6 +1614,8 @@ function render() {
   }
   // projectiles
   for (const p of S.proj) {
+    if (p.kind === 'rot') { const tt = byId(p.t); const tot = tt ? dist2(tt.x - p.ox, tt.y - p.oy) + 1 : 1; const done = tt ? 1 - dist2(tt.x - p.x, tt.y - p.y) / tot : 1; const hgt = Math.sin(Math.max(0, Math.min(1, done)) * Math.PI) * Math.min(90, tot * .35); ctx.save(); ctx.translate(p.x, p.y - hgt); ctx.rotate(S.t * 7); blob(ctx, 0, 0, 5.5, 4.5, '#b8862e', 0, 1.6); ctx.fillStyle = '#5a7a2a'; ctx.beginPath(); ctx.ellipse(-2, -1, 2, 1.6, 0, 0, 7); ctx.fill(); ctx.restore(); continue; }
+    if (p.kind === 'bog' || p.kind === 'mud') { ctx.fillStyle = p.kind === 'bog' ? '#6fcf8f' : '#6b5232'; ctx.strokeStyle = '#1a2414'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.kind === 'mud' ? 5 : 4, 3.4, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(p.x - 1.5, p.y - 1.2, 1, 0, 7); ctx.fill(); continue; }
     if (p.kind === 'can') { const tt = byId(p.t); const tot = tt ? dist2(tt.x - p.ox, tt.y - p.oy) + 1 : 1; const done = tt ? 1 - dist2(tt.x - p.x, tt.y - p.y) / tot : 1; const hgt = Math.sin(Math.max(0, Math.min(1, done)) * Math.PI) * Math.min(90, tot * .35); ctx.save(); ctx.translate(p.x, p.y - hgt); ctx.rotate(S.t * 9); blob(ctx, 0, 0, 5, 4, '#8f969c', 0, 1.6); ctx.fillStyle = '#5c6268'; ctx.fillRect(-5, -1, 10, 1.4); ctx.restore(); continue; }
     if (p.kind === 'zap') { ctx.strokeStyle = '#bff3ff'; ctx.lineWidth = 2; ctx.shadowColor = '#6fd8ff'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(p.x - 8, p.y); for (let i = 0; i < 4; i++) ctx.lineTo(p.x - 8 + i * 5, p.y + (i % 2 ? -4 : 4)); ctx.stroke(); ctx.shadowBlur = 0; continue; }
     if (p.kind === 'bone') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(S.t * 14); boneShape(ctx); ctx.restore(); continue; }
@@ -1547,6 +1626,7 @@ function render() {
     if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue;
     for (let i = 0; i < 7; i++) { const ph = S.t * 1.6 + i / 7, n = Math.floor(ph), k = ph - n, ang = hash(i, n, z.id) * 6.28, rr = Math.sqrt(hash(n, i, z.id + 1)) * z.r * T * .9;
       const gx = z.x + Math.cos(ang) * rr, gy = z.y + Math.sin(ang) * rr * .6, hy = (1 - k) * 160;
+      if (z.kind === 'sludge') { if (k < .85) { ctx.fillStyle = '#9fe02a'; ctx.strokeStyle = '#2d4a06'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(gx - hy * .1, gy - hy, 3.5, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); } else { const q = (k - .85) / .15; ctx.fillStyle = `rgba(160,224,42,${1 - q})`; ctx.beginPath(); ctx.ellipse(gx, gy, 5 + q * 12, (5 + q * 12) * .5, 0, 0, 7); ctx.fill(); } continue; }
       if (k < .85) { ctx.save(); ctx.translate(gx - hy * .25, gy - hy); ctx.rotate(S.t * 6 + i); ctx.scale(1.6, 1.6); ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.beginPath(); ctx.arc(0, -4, 7, 0, 7); ctx.fill(); blob(ctx, 0, 0, 4, 3, ['#8f969c', '#6b4a26', '#3c4838'][i % 3], 0, 1.4); ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.moveTo(-3, -2); ctx.quadraticCurveTo(0, -12, 3, -2); ctx.fill(); ctx.restore(); }
       else { const q = (k - .85) / .15; ctx.fillStyle = `rgba(255,${150 + q * 80 | 0},40,${1 - q})`; ctx.beginPath(); ctx.ellipse(gx, gy, 6 + q * 14, (6 + q * 14) * .5, 0, 0, 7); ctx.fill(); } }
   }
@@ -1587,12 +1667,13 @@ function poseOf(u) {
   return { kind: st.kind, w: st.w, walk: u.walkPh || 0, moving: u.moving, rear: u.rear || 0, strike: u.chopping ? (u.anim * 1.7) % 1 : (u.strikeT >= 0 ? u.strikeT : -1), arm: u.armSide || 0,
     tool: st.tool === 'axe' ? (u.chopping ? 'axe' : null) : st.tool, band: st.band, cross: st.cross, hat: st.hat, collar: st.collar, drool: st.drool, cast: u.castT > 0 ? 1 : 0, t: u.anim };
 }
-function drawRig(g, type, P) { const st = UT[type]; if (st.rig === 'cart') drawCart(g, P); else if (st.rig === 'launcher') drawLauncher(g, P); else if (st.rig === 'skel') drawCritter(g, { ...P, kind: 'skel' }); else if (st.rig === 'spider') drawSpider(g, P); else if (st.rig === 'demon') drawDemon(g, P); else drawSpriteCritter(g, P); }
+function drawRig(g, type, P) { const st = UT[type]; if (st.rig === 'cart') drawCart(g, P); else if (st.rig === 'launcher') drawLauncher(g, { ...P, op: st.op }); else if (st.rig === 'skel') drawCritter(g, { ...P, kind: 'skel' }); else if (st.rig === 'spider') drawSpider(g, P); else if (st.rig === 'demon') drawDemon(g, P); else if (st.rig === 'tick') drawTick(g, P); else if (st.rig === 'golem') drawGolem(g, P); else drawSpriteCritter(g, P); }
 function drawUnit(u) {
   const st = UT[u.type], sc = st.rig ? st.w / 44 : 1;
   let ox = 0; if (u.lunge > 0 && st.rng <= 1) ox = u.face * Math.sin(u.lunge / .2 * Math.PI) * 5;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 3, st.w * .38, st.w * .14, 0, 0, 7); ctx.fill();
   ctx.save();
+  if (u.invis > 0) ctx.globalAlpha = .4; // playing dead: only its own side can see it
   if (u.flash > 0) ctx.filter = 'brightness(2.2)'; else if (u.type === 'spit') ctx.filter = 'hue-rotate(-18deg) saturate(1.3)'; else if (u.type === 'brute') ctx.filter = 'brightness(.85) contrast(1.1)';
   ctx.translate(u.x + ox, u.y + 4); ctx.scale(sc * u.face, sc);
   drawRig(ctx, u.type, poseOf(u));
@@ -1617,7 +1698,7 @@ function drawBld(e) {
   const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im.height / im.width;
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 12, w * .38, e.h * T * .22, 0, 0, 7); ctx.fill();
   ctx.save();
-  if (e.flash > 0) ctx.filter = 'brightness(1.5)'; else if (e.team === OPO && !st.art.startsWith('trailer')) ctx.filter = 'saturate(.7) brightness(.85) hue-rotate(-12deg)';
+  if (e.flash > 0) ctx.filter = 'brightness(1.5)'; else if (st.fac === 'o' && !st.art.startsWith('trailer')) ctx.filter = 'saturate(.7) brightness(.85) hue-rotate(-12deg)';
   if (!e.done) {
     ctx.globalAlpha = .28; ctx.drawImage(im, bx - w / 2, by - h, w, h); ctx.globalAlpha = 1;
     const ph = h * Math.max(.06, e.prog); ctx.beginPath(); ctx.rect(bx - w / 2 - 4, by - ph, w + 8, ph); ctx.clip(); ctx.drawImage(im, bx - w / 2, by - h, w, h);
@@ -1725,11 +1806,12 @@ function buttonsFor(sel) {
   const f = mine[0];
   if (f.kind === 'unit') {
     if (mine.every(u => UT[u.type].worker)) {
-      if (S.bpage === 1) return [bldBtn('mill'), bldBtn('smith'), bldBtn('corral'), bldBtn('chapel'), bldBtn('tower'), { l: 'Back', tip: 'Basic buildings.', f: () => { S.bpage = 0; } }];
-      return [bldBtn('stash'), bldBtn('barr'), bldBtn('burrow'),
+      const F = FAC[UT[f.type].fac];
+      if (S.bpage === 1) return [bldBtn(F.mill), bldBtn(F.smith), bldBtn(F.stable), bldBtn(F.temple), bldBtn(F.tower), { l: 'Back', tip: 'Basic buildings.', f: () => { S.bpage = 0; } }];
+      return [bldBtn(F.hall), bldBtn(F.barr), bldBtn(F.farm),
         { l: 'Repair', tip: 'Fix a damaged building. Costs a little Scraps and Sticks as they work. You can also right-click (or tap) a damaged building.', f: () => { protectMode = 'repair'; attackMode = false; place = null; msg('Pick a damaged building to repair.'); } },
-        { l: 'Return Cargo', tip: 'Bring carried resources to the Stash. (Stop: move them anywhere.)', f: () => issue({ k: 'ret', ids: selIds(mine) }) },
-        { l: 'More Builds', tip: 'Stick Shed, Can Smithy, Cart Corral, Moon Chapel, Radio Tower.', f: () => { S.bpage = 1; } }];
+        { l: 'Return Cargo', tip: 'Bring carried resources to the ' + BT[F.hall].name + '. (Stop: move them anywhere.)', f: () => issue({ k: 'ret', ids: selIds(mine) }) },
+        { l: 'More Builds', tip: ['mill', 'smith', 'stable', 'temple', 'tower'].map(r => BT[F[r]].name).join(', ') + '.', f: () => { S.bpage = 1; } }];
     }
     if (mine.every(u => u.type === f.type) && UT[f.type].spells) {
       const st = UT[f.type];
@@ -1759,7 +1841,7 @@ function buttonsFor(sel) {
     const st = BT[f.type];
     const bs = (st.trains || []).map(t => { const ok = reqOk(UT[t].req); return { l: 'Train ' + UT[t].name, c: UT[t].cost, off: !ok, tip: UT[t].desc + ' (' + UT[t].time + 's)' + (ok ? '' : '<br><span style="color:#ff9a6a">Needs a ' + reqText(UT[t].req) + '.</span>'), f: () => { if (MP) { if (reqOk(UT[t].req) && canPay(UT[t].cost)) issue({ k: 'train', b: f.id, u: t }); } else train(f, t); updateHud(true); } }; });
     for (const k of st.research || []) { const done = S.up[ME][k], busy = S.ents.some(e => e.team === ME && e.queue && e.queue.includes(k)); if (!done && !busy) bs.push({ l: UP[k].name, c: UP[k].cost, tip: UP[k].desc + ' (' + UP[k].time + 's)', f: () => { if (canPay(UP[k].cost)) issue({ k: 'res', b: f.id, u: k }); updateHud(true); } }); }
-    if (!f.queue.length) { const hc = halfCost(st.cost); bs.push({ l: 'Move', c: hc, slot: 4, tip: 'Pack it up and rebuild it somewhere else. Half the cost and half the time of a new one. The nearest Scavenger does the moving.', f: () => { if (!S.ents.some(u => u.kind === 'unit' && u.team === ME && UT[u.type].worker)) { msg('You need a Scavenger to move it.', 1); return; } if (!canPay(hc)) return; place = { type: f.type, move: f.id }; attackMode = protectMode = false; msg('Pick a new spot for the ' + st.name + '. Right-click to cancel.'); } }); }
+    if (!f.queue.length) { const hc = halfCost(st.cost); bs.push({ l: 'Move', c: hc, slot: 4, tip: 'Pack it up and rebuild it somewhere else. Half the cost and half the time of a new one. The nearest worker does the moving.', f: () => { if (!S.ents.some(u => u.kind === 'unit' && u.team === ME && UT[u.type].worker)) { msg('You need a ' + UT[FB(ME, 'worker')].name + ' to move it.', 1); return; } if (!canPay(hc)) return; place = { type: f.type, move: f.id }; attackMode = protectMode = false; msg('Pick a new spot for the ' + st.name + '. Right-click to cancel.'); } }); }
     if (f.queue.length) bs.push({ l: 'Cancel', tip: 'Cancel the last item in the queue.', f: () => { issue({ k: 'cq', b: f.id }); updateHud(true); }, slot: 5 });
     return bs;
   }
@@ -1850,10 +1932,10 @@ function modeClick(wx, wy, shift) {
   if (place && place.move) {
       if (!place.ok) { msg("Can't move it there.", 1); return true; }
       const ob = byId(place.move); const workers = S.ents.filter(u => u.kind === 'unit' && u.team === ME && UT[u.type].worker && !u.hidden);
-      if (!ob || !workers.length) { msg('You need a Scavenger to move it.', 1); place = null; return true; }
+      if (!ob || !workers.length) { msg('You need a ' + UT[FB(ME, 'worker')].name + ' to move it.', 1); place = null; return true; }
       if (!canPay(halfCost(BT[ob.type].cost))) { place = null; return true; }
       const w = workers.reduce((a, u) => dist2(u.x - ob.x, u.y - ob.y) < dist2(a.x - ob.x, a.y - ob.y) ? u : a);
-      issue({ k: 'mv', b: ob.id, id: w.id, tx: place.tx, ty: place.ty }); spark(wx, wy, '#7cff4a'); msg('A Scavenger is on the way to move the ' + BT[ob.type].name + '.');
+      issue({ k: 'mv', b: ob.id, id: w.id, tx: place.tx, ty: place.ty }); spark(wx, wy, '#7cff4a'); msg('A ' + UT[FB(ME, 'worker')].name + ' is on the way to move the ' + BT[ob.type].name + '.');
       place = null; return true;
     }
   if (place) {
@@ -1982,8 +2064,8 @@ addEventListener('keydown', ev => {
     else { const g = (S.groups[ev.key] || []).map(byId).filter(Boolean); if (g.length) { if (S.sel.length === g.length && S.sel.every(e => g.includes(e))) centerOn(g[0]); S.sel = g; updateHud(true); } }
     return;
   }
-  if (ev.key === ' ' || k === 'H') { const st = S.ents.find(e => e.team === ME && e.type === 'stash') || S.sel[0]; if (st) centerOn(st); ev.preventDefault(); return; }
-  if (ev.key === '.') { const idle = S.ents.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker && !e.cmd && !e.hidden); if (idle.length) { S.cycle = ((S.cycle || 0) + 1) % idle.length; S.sel = [idle[S.cycle]]; centerOn(idle[S.cycle]); updateHud(true); } else msg('No idle Scavengers.'); return; }
+  if (ev.key === ' ' || k === 'H') { const st = S.ents.find(e => e.team === ME && isHall(e)) || S.sel[0]; if (st) centerOn(st); ev.preventDefault(); return; }
+  if (ev.key === '.') { const idle = S.ents.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker && !e.cmd && !e.hidden); if (idle.length) { S.cycle = ((S.cycle || 0) + 1) % idle.length; S.sel = [idle[S.cycle]]; centerOn(idle[S.cycle]); updateHud(true); } else msg('No idle workers.'); return; }
   const i = 'QWEASD'.indexOf(k);
   if (i >= 0 && !ev.ctrlKey && !ev.metaKey) { const box = $('cmds').children[i]; if (box && !box.classList.contains('empty')) box.click(); }
 });
@@ -2076,8 +2158,8 @@ function syncTouchBar() {
 }
 $('tbox').onclick = () => { touch.box = !touch.box; syncTouchBar(); };
 $('tcancel').onclick = () => { if (place || attackMode || protectMode || castMode) { place = null; devSpawn = null; attackMode = protectMode = false; castMode = null; msg('Cancelled.'); } else { S.sel = []; S.bpage = 0; } syncTouchBar(); updateHud(true); };
-$('thome').onclick = () => { const st = S.ents.find(e => e.team === ME && e.type === 'stash') || S.sel[0]; if (st) centerOn(st); };
-$('tidle').onclick = () => { const idle = S.ents.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker && !e.cmd && !e.hidden); if (idle.length) { S.cycle = ((S.cycle || 0) + 1) % idle.length; S.sel = [idle[S.cycle]]; centerOn(idle[S.cycle]); updateHud(true); } else msg('No idle Scavengers.'); };
+$('thome').onclick = () => { const st = S.ents.find(e => e.team === ME && isHall(e)) || S.sel[0]; if (st) centerOn(st); };
+$('tidle').onclick = () => { const idle = S.ents.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker && !e.cmd && !e.hidden); if (idle.length) { S.cycle = ((S.cycle || 0) + 1) % idle.length; S.sel = [idle[S.cycle]]; centerOn(idle[S.cycle]); updateHud(true); } else msg('No idle workers.'); };
 $('tfull').onclick = () => { const d = document, el = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } };
 if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $('tfull').classList.add('hidden');
 setInterval(() => { if (isTouch && started) syncTouchBar(); }, 250);
@@ -2107,25 +2189,29 @@ function start(opts = {}) {
   MP = opts.net || null; ME = opts.me || 0;
   S = newState(); place = null; devSpawn = null; attackMode = protectMode = false; castMode = null;
   S.players = MP ? opts.players : [0];
+  // sides: solo, the AI base plays whichever side you don't; online, neutral camps are always opossums
+  S.fac = [0, 1, 2, 3].map(t => (MP ? (opts.facs || {})[t] : t === 0 ? opts.fac : null) === 'o' ? 'o' : 'r');
+  S.fac[OPO] = !MP && S.fac[0] === 'o' ? 'r' : 'o';
   genMap();
   for (const c of CORNERS) addMine(c.mine[0], c.mine[1], 'dump1');
   for (const m of LAYOUT.mines) addMine(m[0], m[1], m[2]);
-  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash; addBld('stash', sx, sy); S.ents[S.ents.length - 1].team = t; }
-  if (!MP) {
-    addBld('hq', LAYOUT.hq[0], LAYOUT.hq[1]); addBld('pit', LAYOUT.pit[0], LAYOUT.pit[1]);
-    for (const n of LAYOUT.nests) addBld(n[2], n[0], n[1]);
-    for (const [t, x, y] of LAYOUT.oextra) addBld(t, x, y);
+  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash; addBld(FB(t, 'hall'), sx, sy, true, t); }
+  if (!MP) { // the AI base, built from the AI side's own buildings
+    const ab = (type, x, y) => addBld(S.fac[OPO] === 'o' ? type : FB(OPO, ROLE[type]), x, y, true, OPO);
+    ab('hq', LAYOUT.hq[0], LAYOUT.hq[1]); ab('pit', LAYOUT.pit[0], LAYOUT.pit[1]);
+    for (const n of LAYOUT.nests) ab(n[2], n[0], n[1]);
+    for (const [t, x, y] of LAYOUT.oextra) ab(t, x, y);
   }
   seed = opts.seed || 4242;
-  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash, dx = sx < MW / 2 ? 1 : -1; for (let i = 0; i < 3; i++) addUnit('scav', (sx + 1.5 + dx * (2 + i * .8)) * T, (sy + .5 + (sy < MH / 2 ? 1 : -1) * (i * .9)) * T, t); }
-  for (const [cx, cy, n] of LAYOUT.camps) for (let i = 0; i < n; i++) { const u = addUnit(i % 3 === 2 ? 'spit' : 'biter', (cx + i * 1.2) * T, (cy + (i % 2)) * T); u.post = [cx + i, cy]; }
-  if (!MP) for (let i = 0; i < 4; i++) addUnit(i % 2 ? 'spit' : 'biter', (71 + i) * T, 18 * T);
+  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash, dx = sx < MW / 2 ? 1 : -1; for (let i = 0; i < 3; i++) addUnit(FB(t, 'worker'), (sx + 1.5 + dx * (2 + i * .8)) * T, (sy + .5 + (sy < MH / 2 ? 1 : -1) * (i * .9)) * T, t); }
+  for (const [cx, cy, n] of LAYOUT.camps) for (let i = 0; i < n; i++) { const u = addUnit(FB(OPO, i % 3 === 2 ? 'ranged' : 'melee'), (cx + i * 1.2) * T, (cy + (i % 2)) * T, OPO); u.post = [cx + i, cy]; }
+  if (!MP) for (let i = 0; i < 4; i++) addUnit(FB(OPO, i % 2 ? 'ranged' : 'melee'), (71 + i) * T, 18 * T, OPO);
   renderGround(); mmBase = null;
   fogCv = document.createElement('canvas'); fogCv.width = MW; fogCv.height = MH; fogCtx = fogCv.getContext('2d');
   computeVis();
   cam.z = Math.min(W, H * 1.8) < 1000 ? .85 : 1.4;
-  const st = S.ents.find(e => e.type === 'stash' && e.team === ME); centerOn(st);
-  S.sel = []; $('msgs').innerHTML = ''; msg(MP ? 'You are ' + TEAMN[ME] + '. Destroy the other raccoon crews.' : 'Scavengers are ready.'); msg('Secure scraps and sticks.');
+  const st = S.ents.find(e => isHall(e) && e.team === ME); centerOn(st);
+  S.sel = []; $('msgs').innerHTML = ''; msg(MP ? 'You are ' + TEAMN[ME] + ' (' + FAC[facOf(ME)].name + '). Destroy the other crews.' : UT[FB(ME, 'worker')].name + 's are ready.'); msg('Secure scraps and sticks.');
   hudKey = ''; updateHud(true);
   acc = 0; paused = false;
 }
@@ -2187,6 +2273,8 @@ const PING_MS = 2000, SILENT_MS = 15000, SAVE_TTL = 6 * 3600e3;
 const esc = v => String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16) || 'Raccoon';
 const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0]).join('');
+const cleanFac = f => f === 'o' ? 'o' : 'r';
+const facMap = (teams, src) => { const o = {}; for (const t of teams) o[t] = cleanFac(src && src[t]); return o; };
 const newToken = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
 let myName = 'Raccoon';
 try { myName = cleanName(localStorage.getItem('tc-name') || 'Raccoon'); } catch (e) { }
@@ -2321,7 +2409,7 @@ function loadOnline(role) { try { const r = JSON.parse(localStorage.getItem('tc-
 function saveHost(L) {
   const N = L.net, log = [];
   for (const n in N.log) if (N.log[n].length) log.push([+n, N.log[n]]);
-  saveOnline('host', { code: L.code, seed: L.seed, players: N.players, names: L.names, tokens: L.tokens, log, top: N.top, at: Date.now() });
+  saveOnline('host', { code: L.code, seed: L.seed, players: N.players, names: L.names, facs: L.facs, tokens: L.tokens, log, top: N.top, at: Date.now() });
   N.dirty = false; L.savedAt = performance.now();
 }
 addEventListener('pagehide', () => { if (lobby && lobby.net && lobby.role === 'host' && !S.over) saveHost(lobby); });
@@ -2347,7 +2435,8 @@ function menu() {
     ${rh && online ? `<span class="btn" id="rhost">Resume your online game ${esc(rh.code)}</span>` : ''}
     ${rj && online ? `<span class="btn" id="rjoin">Rejoin online game ${esc(rj.code)}</span>` : ''}
     ${rh || rj ? '<span class="link" id="rforget">Forget the unfinished online game</span>' : ''}
-    <span class="btn" id="solo">Play vs Opossums</span>
+    <span class="btn" id="solo">Play as Raccoons</span>
+    <span class="btn" id="soloo">Play as Opossums</span>
     <span class="btn ${online ? '' : 'off'}" id="host">Host online game</span>
     <div class="join"><input id="code" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters"><span class="btn ${online ? '' : 'off'}" id="join">Join</span></div>
     <span class="link" id="how">How to play</span>
@@ -2357,6 +2446,7 @@ function menu() {
   $('nm').value = myName;
   $('nm').oninput = () => { myName = cleanName($('nm').value); try { localStorage.setItem('tc-name', myName); } catch (e) { } };
   $('solo').onclick = () => { hideOverlay(); start(); started = true; };
+  $('soloo').onclick = () => { hideOverlay(); start({ fac: 'o' }); started = true; };
   $('host').onclick = () => online && hostLobby();
   $('join').onclick = () => online && joinLobby($('code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
   if ($('rhost')) $('rhost').onclick = () => hostLobby(rh);
@@ -2368,25 +2458,29 @@ function menu() {
 }
 function howTo() {
   showOverlay(`<h1>HOW TO PLAY</h1>
-  <p>Gather Scraps from dumpsters and Sticks from trees, build up your crew and wipe out your enemies. Solo, you face the opossums in the top right. Online, up to 4 players start in the corners and the last crew standing wins.</p>
+  <p>Gather Scraps from dumpsters and Sticks from trees, build up your crew and wipe out your enemies. Solo, you pick a side and face the other one in the top right. Online, up to 4 players start in the corners and the last crew standing wins.</p>
   <p><b>Mouse:</b> left-click or drag to select, right-click to move, gather or attack. Arrow keys, screen edges or middle-drag scroll; the wheel zooms. <b>Q W E / A S D</b> press the command buttons. Ctrl+1-9 makes a group.</p>
   <p><b>Touch:</b> tap a unit to select it, then tap the ground, a tree, a dumpster or an enemy to send it there. Drag to scroll, pinch to zoom. Tap <b>Box</b> then drag to select several units. Tap the minimap to jump.</p>
   <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
+  <p><b>Playing the opossums:</b> pick <b>Play as Opossums</b> on the menu, or the side button in an online lobby. Every raccoon has an opossum match: Forager (worker), Biter, Spitter, Rabid Brute, Rot Lobber, the Moss Priest (heals, and casts Mend, Play Dead and Night Eyes) and the Bog Conjurer (Tick Swarm, Sludge Storm and Puddle Golem). Opossums build the Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple and Hiss Tower. A critter that is playing dead can't be seen by enemies until it attacks or casts.</p>
   <p><b>Online:</b> if someone's connection drops, the game pauses and reconnects them by itself. If a page was closed or reloaded, open TrashCraft again and tap <b>Resume</b> or <b>Rejoin</b> on the menu to pick up where you left off.</p>
   <div style="text-align:center"><span class="btn" id="back">Back</span></div>`);
   $('back').onclick = menu;
 }
 function lobbyView(note) {
   const L = lobby; if (!L) return;
-  const rows = [0, 1, 2, 3].map(t => { const p = L.players.find(q => q.team === t); return `<div class="slot"><i style="background:${TEAMC[t]}"></i><b>${TEAMN[t]}</b> <span>${p ? esc(p.name) + (p.team === L.me ? ' (you)' : '') : '<em>open</em>'}</span></div>`; }).join('');
+  const rows = [0, 1, 2, 3].map(t => { const p = L.players.find(q => q.team === t); return `<div class="slot"><i style="background:${TEAMC[t]}"></i><b>${TEAMN[t]}</b> <span>${p ? esc(p.name) + (p.team === L.me ? ' (you)' : '') + ' · ' + FAC[cleanFac(p.fac)].name : '<em>open</em>'}</span></div>`; }).join('');
+  const mine = L.players.find(q => q.team === L.me);
   showOverlay(`<h1>${L.role === 'host' ? 'HOSTING' : 'JOINED'}</h1>
   <p style="text-align:center">Game code</p><div class="code">${esc(L.code)}</div>
   <p style="text-align:center">${L.role === 'host' ? 'Friends open this page, tap Join and type this code.' : 'Waiting for the host to start the game.'}</p>
   <div class="slots">${rows}</div>
+  ${mine ? `<div style="text-align:center"><span class="btn" id="pfac">Play as ${FAC[cleanFac(mine.fac) === 'o' ? 'r' : 'o'].name} instead</span></div>` : ''}
   <p class="lmsg">${esc(note || '')}</p>
   <div style="text-align:center">${L.role === 'host' ? `<span class="btn ${L.players.length > 1 ? '' : 'off'}" id="go">Start game</span> ` : ''}<span class="btn" id="back">Leave</span></div>`);
   $('back').onclick = menu;
   if ($('go')) $('go').onclick = () => { if (L.players.length > 1) hostStart(); };
+  if ($('pfac')) $('pfac').onclick = () => { const f = cleanFac(mine.fac) === 'o' ? 'r' : 'o'; if (L.role === 'host') { mine.fac = f; L.pushLobby(); } else L.tr.send({ k: 'fac', fac: f }); };
 }
 const teamLabel = t => esc((S.names && S.names[t]) || 'Raccoon') + ' (' + TEAMN[t] + ')';
 
@@ -2398,7 +2492,7 @@ function hostLobby(resume) {
   if (resume) showOverlay(`<h1>RESUMING</h1><p style="text-align:center">Reopening game <b>${esc(code)}</b>…</p><p id="rmsg" style="text-align:center"></p><div style="text-align:center"><span class="btn" id="back">Cancel</span></div>`);
   else showOverlay('<h1>HOSTING</h1><p style="text-align:center">Opening a game…</p>');
   if ($('back')) $('back').onclick = menu;
-  const pushLobby = () => { for (const p of L.players) if (p.c) p.c.send({ k: 'lobby', players: L.players.map(q => ({ team: q.team, name: q.name })), you: p.team }); if (!L.net) lobbyView(); };
+  const pushLobby = L.pushLobby = () => { for (const p of L.players) if (p.c) p.c.send({ k: 'lobby', players: L.players.map(q => ({ team: q.team, name: q.name, fac: cleanFac(q.fac) })), you: p.team }); if (!L.net) lobbyView(); };
   const h = {
     open: () => { if (lobby !== L) return; if (resume) resumeHost(L, resume); else lobbyView(); },
     error: e => {
@@ -2421,7 +2515,7 @@ function hostLobby(resume) {
       if (lobby !== L || !d || typeof d !== 'object') return;
       const N = L.net, p = L.players.find(q => q.c === c);
       if (!p) { if (N && L.limbo.has(c)) { if (d.k === 'rejoin') hostRejoin(L, c, d); else if (d.k !== 'ping') c.send({ k: 'full', why: 'started' }); } return; }
-      if (!N) { if (d.k === 'name') { p.name = cleanName(d.name); pushLobby(); } return; }
+      if (!N) { if (d.k === 'name') { p.name = cleanName(d.name); pushLobby(); } else if (d.k === 'fac') { p.fac = cleanFac(d.fac); pushLobby(); } return; }
       N.seen[p.team] = performance.now();
       if (d.k === 'cmd' && d.c && typeof d.c === 'object' && !N.gone.has(p.team) && !p.sync) N.pending.push([p.team, d.c]);
       else if (d.k === 'ack' && Number.isFinite(d.n)) { N.acks[p.team] = d.n; if (d.h && N.myHash && d.n === N.myHash[0] && d.h !== N.myHash[1]) msg('Warning: games out of sync with ' + TEAMN[p.team] + '.', 1); }
@@ -2457,7 +2551,7 @@ function hostResync(L, p, d) {
   const N = L.net, c = p.c, from = p.sync.from;
   if (Number.isInteger(d.top) && d.top > N.top) N.top = d.top;
   p.sync = null; N.dirty = true;
-  c.send({ k: 'resync', seed: L.seed, players: N.players, names: L.names, you: p.team });
+  c.send({ k: 'resync', seed: L.seed, players: N.players, names: L.names, facs: L.facs, you: p.team });
   sendLog(x => c.send(x), 'tb', N, from, N.top);
   c.send({ k: 'synced', top: N.top });
   N.away.delete(p.team); msg(TEAMN[p.team] + ' is back.'); hostStatus(L);
@@ -2480,22 +2574,23 @@ function hostStatus(L) {
 function hostStart() {
   const L = lobby, seed = (Math.random() * 1e9) | 0, teams = L.players.map(p => p.team).sort();
   const names = {}; L.players.forEach(p => names[p.team] = p.name);
-  L.seed = seed; L.names = names; L.tokens = {};
+  const facs = {}; L.players.forEach(p => facs[p.team] = cleanFac(p.fac));
+  L.seed = seed; L.names = names; L.facs = facs; L.tokens = {};
   for (const p of L.players) if (p.team !== L.me) p.token = L.tokens[p.team] = newToken();
   L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, 0, teams);
-  for (const p of L.players) if (p.c) p.c.send({ k: 'start', seed, players: teams, names, you: p.team, token: p.token });
-  beginOnline(seed, teams, 0, names);
+  for (const p of L.players) if (p.c) p.c.send({ k: 'start', seed, players: teams, names, facs, you: p.team, token: p.token });
+  beginOnline(seed, teams, 0, names, facs);
   saveHost(L);
 }
 function resumeHost(L, rec) {
   const teams = (rec.players || []).filter(t => [0, 1, 2, 3].includes(t)), names = {};
   for (const t of teams) names[t] = cleanName(rec.names && rec.names[t]);
-  L.seed = rec.seed | 0; L.names = names; L.tokens = rec.tokens || {};
+  L.seed = rec.seed | 0; L.names = names; L.facs = facMap(teams, rec.facs); L.tokens = rec.tokens || {};
   L.players = teams.map(t => ({ team: t, name: names[t], c: null, token: L.tokens[t] }));
   const N = L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, 0, teams);
   for (const [n, c] of rec.log || []) if (Number.isInteger(n)) N.log[n] = cleanTurn(c);
   N.top = Math.max(N.top, rec.top | 0);
-  start({ net: N, players: teams, me: 0, seed: L.seed }); S.names = names;
+  start({ net: N, players: teams, me: 0, seed: L.seed, facs: L.facs }); S.names = names;
   const now = performance.now(); for (const t of teams) if (t !== 0) N.away.set(t, now);
   catchUp(L, 'RESUMING', () => {
     for (const t of N.gone) N.away.delete(t);
@@ -2558,7 +2653,7 @@ function joinData(L, d) {
   const N = L.net;
   if (d.k === 't') { if (N && Number.isInteger(d.n) && d.n >= 0) N.put(d.n, cleanTurn(d.c)); }
   else if (d.k === 'st') { L.status = { away: Array.isArray(d.away) ? d.away : [], slow: Array.isArray(d.slow) ? d.slow : [] }; netBar(); }
-  else if (d.k === 'lobby' && Array.isArray(d.players)) { L.players = d.players.filter(p => [0, 1, 2, 3].includes(p.team)).map(p => ({ team: p.team, name: cleanName(p.name) })); L.me = d.you; lobbyView(); }
+  else if (d.k === 'lobby' && Array.isArray(d.players)) { L.players = d.players.filter(p => [0, 1, 2, 3].includes(p.team)).map(p => ({ team: p.team, name: cleanName(p.name), fac: cleanFac(p.fac) })); L.me = d.you; lobbyView(); }
   else if (d.k === 'full') {
     if (L.token) { joinEnded(L, d.why === 'dropped' ? 'The host carried on without you.' : 'That game is no longer running.'); return; }
     leaveLobby(); menu(); $('lmsg').textContent = d.why === 'started' ? 'That game has already started.' : 'That game is full.';
@@ -2568,7 +2663,7 @@ function joinData(L, d) {
     L.me = d.you; L.token = typeof d.token === 'string' ? d.token : null;
     if (L.token) saveOnline('join', { code: L.code, team: L.me, token: L.token, at: Date.now() });
     L.net = makeSession(false, { send: x => L.tr.send(x) }, d.you, teams);
-    beginOnline(d.seed | 0, teams, d.you, names);
+    beginOnline(d.seed | 0, teams, d.you, names, facMap(teams, d.facs));
   }
   else if (d.k === 'hi') { // the host knows us again; hand over any turns it may have lost, newest first
     L.sync = true;
@@ -2578,7 +2673,7 @@ function joinData(L, d) {
   else if (d.k === 'resync' && !N && Array.isArray(d.players)) { // this page was reloaded: rebuild the game from the start
     const teams = d.players.filter(t => [0, 1, 2, 3].includes(t)); const names = {}; for (const t of teams) names[t] = cleanName(d.names && d.names[t]);
     L.me = d.you; L.net = makeSession(false, { send: x => L.tr.send(x) }, d.you, teams); L.fresh = true;
-    start({ net: L.net, players: teams, me: d.you, seed: d.seed | 0 }); S.names = names; started = false;
+    start({ net: L.net, players: teams, me: d.you, seed: d.seed | 0, facs: facMap(teams, d.facs) }); S.names = names; started = false;
   }
   else if (d.k === 'tb' && N && Array.isArray(d.b)) { for (const x of d.b) if (Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0) N.put(x[0], cleanTurn(x[1])); }
   else if (d.k === 'synced' && N) {
@@ -2590,12 +2685,12 @@ function joinData(L, d) {
   }
   else if (d.k === 'bye' && L.token) joinEnded(L, 'The host ended the game.');
 }
-function beginOnline(seed, teams, me, names) {
+function beginOnline(seed, teams, me, names, facs) {
   hideOverlay();
-  start({ net: lobby.net, players: teams, me, seed });
+  start({ net: lobby.net, players: teams, me, seed, facs });
   S.names = names;
   started = true;
-  msg('Players: ' + teams.map(t => TEAMN[t] + ' ' + names[t]).join(', '));
+  msg('Players: ' + teams.map(t => TEAMN[t] + ' ' + names[t] + ' (' + FAC[facOf(t)].name + ')').join(', '));
 }
 
 // ---- connection bar: who the game is waiting for ----
@@ -2704,7 +2799,7 @@ const DEVTOG = [['reveal', 'Show full map'], ['god', 'Invincible critters'], ['i
 let devPick = { type: 'brawl', team: 0, n: 5 };
 function devMenu() {
   const off = !!MP, inGame = setFrom === 'game';
-  const opts = Object.keys(UT).map(k => `<option value="${k}" ${k === devPick.type ? 'selected' : ''}>${esc(UT[k].name)} (${UT[k].team === OPO ? 'opossum' : 'raccoon'})</option>`).join('');
+  const opts = Object.keys(UT).map(k => `<option value="${k}" ${k === devPick.type ? 'selected' : ''}>${esc(UT[k].name)} (${UT[k].fac === 'o' ? 'opossum' : 'raccoon'})</option>`).join('');
   showOverlay(`<h1>DEVELOPER</h1>
   <p id="devnote" class="lmsg">${off ? 'Developer options only work in single player games.' : inGame ? '' : 'These apply in single player games.'}</p>
   <div class="devgrid ${off ? 'devoff' : ''}">
@@ -2715,7 +2810,7 @@ function devMenu() {
   <h4 class="devh">Spawn critters</h4>
   <div class="devspawn">
     <select id="dtype">${opts}</select>
-    <select id="dteam"><option value="0">For me</option><option value="${OPO}" ${devPick.team === OPO ? 'selected' : ''}>For the opossums</option></select>
+    <select id="dteam"><option value="0">For me</option><option value="${OPO}" ${devPick.team === OPO ? 'selected' : ''}>For the enemy</option></select>
     <select id="dn">${[1, 5, 10, 25].map(n => `<option ${n === devPick.n ? 'selected' : ''}>${n}</option>`).join('')}</select>
   </div>
   <div class="devgrid ${off || !inGame ? 'devoff' : ''}">
