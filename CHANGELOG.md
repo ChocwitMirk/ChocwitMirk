@@ -1,3 +1,11 @@
+## 2026-12-13 06:49 ET · Claude · TrashCraft: raccoon casters, spells and summons
+
+- New caster, the Bone Whisperer, trained at the Moon Chapel. Spells: Wake the Bones (raises up to 3 Raccoon Skeletons from bone piles that fallen critters leave), Moon Eye (lights up a far-off spot for 20 seconds) and Bone Plating (a critter takes no damage for 15 seconds but loses half its health; researched at the Moon Chapel).
+- The Junk Shaman at the Radio Tower is now a full caster. Spells: Spider Call (2 Dumpster Spiders), Flaming Garbage (burning trash rains on an area for 6 seconds) and Dumpster Demon (a huge burning trash can; needs the Dumpster Pact research at the Radio Tower).
+- Casters have mana that refills over time. Summoned critters fade after 45 to 60 seconds and don't use Crew. Spells run as normal commands, so they work in online games.
+- Tested headless in single player: training, research, every spell, summons fighting and fading, no errors. Not tested by hand or online.
+- Rollback revision: `6ea8ee7`
+
 ## 2026-12-12 — Eyewitness Museum episode galleries
 
 - Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.

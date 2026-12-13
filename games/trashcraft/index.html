@@ -147,6 +147,7 @@ const SOUNDS={"select": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2
 const OUT = '#17110b';
 const PAL = {
   raccoon: { fur: '#8d7c66', far: '#6c5e4d', light: '#c9b998', dark: '#2a221a', paw: '#3a2f25' },
+  skel: { fur: '#e6dfc6', far: '#b9b19a', light: '#f7f3e4', dark: '#2a2219', paw: '#d6cdb2' }, // raccoon skeleton (raised bones)
   opossum: { fur: '#6d6c65', far: '#55544e', light: '#a8a498', dark: '#2c2b28', pink: '#e39c8e', pinkD: '#b86d62', paw: '#d9958a' },
 };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -163,7 +164,7 @@ function eye(g, x, y, r, look = 0) { blob(g, x, y, r, r, '#f3eec2', 0, 1.6); g.f
 
 // pose P: { kind:'raccoon'|'opossum', walk, moving, rear 0..1, strike -1|0..1, arm 0|1, tool, band, hat, cast, t, tint, collar, drool }
 function drawCritter(g, P) {
-  const C = PAL[P.kind], isR = P.kind === 'raccoon';
+  const C = PAL[P.kind], isR = P.kind !== 'opossum', isS = P.kind === 'skel';
   const ph = P.walk || 0, mv = P.moving ? 1 : 0, rear = P.rear || 0;
   const H = isR ? [-9, -11] : [-11, -10];         // hip (pivot)
   const A = -rear * 1.12;                          // body tilt
@@ -218,6 +219,12 @@ function drawCritter(g, P) {
     g.fillStyle = 'rgba(40,30,20,.35)'; for (const [x, y] of [[-6, -19], [-1, -21], [4, -18], [-9, -14]]) { g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); }
     g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-12, -21); g.lineTo(-10, -25); g.lineTo(-7, -22); g.lineTo(-4, -26); g.lineTo(-1, -23); g.stroke();
     g.fillStyle = C.light; g.beginPath(); g.ellipse(2, -9.5, 8, 3.2, 0, 0, 7); g.fill();
+    if (isS) { // ribs, spine and a dark hollow between them
+      g.fillStyle = 'rgba(40,30,20,.55)'; g.beginPath(); g.ellipse(-1, -14, 11, 5, 0, 0, 7); g.fill();
+      g.strokeStyle = OUT; g.lineWidth = 2.6; for (let i = 0; i < 5; i++) { const x = -10 + i * 4.5; g.beginPath(); g.moveTo(x, -22); g.quadraticCurveTo(x + 3, -15, x + 1, -8); g.stroke(); }
+      g.strokeStyle = C.light; g.lineWidth = 1.4; for (let i = 0; i < 5; i++) { const x = -10 + i * 4.5; g.beginPath(); g.moveTo(x, -22); g.quadraticCurveTo(x + 3, -15, x + 1, -8); g.stroke(); }
+      g.strokeStyle = OUT; g.lineWidth = 3; g.beginPath(); g.moveTo(-14, -21); g.quadraticCurveTo(-1, -26, 12, -20); g.stroke(); g.strokeStyle = C.fur; g.lineWidth = 1.6; g.stroke();
+    }
     if (P.collar) { }
   } else {
     blob(g, -2, -13, 17, 9, C.fur);
@@ -239,8 +246,11 @@ function drawCritter(g, P) {
     g.fillStyle = '#111'; g.beginPath(); g.arc(13, 1.6, 2.1, 0, 7); g.fill();
     g.fillStyle = C.dark; g.beginPath(); g.ellipse(2.5, -1, 8.2, 3.8, -.08, 0, 7); g.fill();
     g.strokeStyle = '#ece4cf'; g.lineWidth = 1.6; g.beginPath(); g.arc(2.5, -1.5, 7.5, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-    eye(g, 1, -1.5, 3.7); eye(g, 6.6, -2, 3.3);
-    if (P.strike >= 0 || P.cast > 0) { g.fillStyle = '#5a1a14'; g.beginPath(); g.ellipse(8, 5.2, 3, 1.6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(6.5, 4, 1.2, 1.4); g.fillRect(8.8, 4, 1.2, 1.4); }
+    if (isS) { // empty sockets with a faint moonlit glow, and a grin of teeth
+      for (const [ex, ey, r] of [[1, -1.5, 3.4], [6.6, -2, 3]]) { blob(g, ex, ey, r, r, '#120d08', 0, 1.2); g.fillStyle = '#c9b4ff'; g.beginPath(); g.arc(ex + .6, ey + .3, r * .32 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.fill(); }
+      g.fillStyle = '#f7f3e4'; g.strokeStyle = OUT; g.lineWidth = .8; for (let i = 0; i < 4; i++) { g.beginPath(); g.rect(6 + i * 1.8, 4.6, 1.5, 2); g.fill(); g.stroke(); }
+    } else { eye(g, 1, -1.5, 3.7); eye(g, 6.6, -2, 3.3); }
+    if (!isS && (P.strike >= 0 || P.cast > 0)) { g.fillStyle = '#5a1a14'; g.beginPath(); g.ellipse(8, 5.2, 3, 1.6, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(6.5, 4, 1.2, 1.4); g.fillRect(8.8, 4, 1.2, 1.4); }
     if (P.band) { g.fillStyle = P.band; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -5); g.quadraticCurveTo(0, -10, 8.5, -6); g.lineTo(8, -3.5); g.quadraticCurveTo(0, -7.5, -9, -2.5); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, -4); g.lineTo(-14, -6 + Math.sin((P.t || 0) * 9) * 1.5); g.lineTo(-13, -2); g.closePath(); g.fill(); g.stroke(); if (P.cross) { g.fillStyle = '#3cb043'; g.fillRect(0, -8, 1.6, 4.4); g.fillRect(-1.4, -6.6, 4.4, 1.6); } }
     if (P.hat === 'foil') { g.fillStyle = '#c9ccd2'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -6); g.lineTo(1, -22); g.lineTo(8, -6); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = '#8a8e96'; g.lineWidth = 1; g.beginPath(); g.moveTo(-4, -10); g.lineTo(-1, -13); g.lineTo(2, -10); g.lineTo(5, -13); g.stroke(); g.fillStyle = '#ffe96a'; g.beginPath(); g.arc(1, -22, 1.6 + Math.sin((P.t || 0) * 8) * .6, 0, 7); g.fill(); }
   } else {
@@ -346,6 +356,72 @@ function drawLauncher(g, P) { // trash-can catapult
   g.restore();
   for (const wx of [-13, 12]) { blob(g, wx, -4, 5, 5, '#5a3e1e', 0, 1.8); g.strokeStyle = OUT; g.lineWidth = 1.2; for (let k = 0; k < 2; k++) { const a = wheel + k * Math.PI / 2; g.beginPath(); g.moveTo(wx + Math.cos(a) * 4, -4 + Math.sin(a) * 4); g.lineTo(wx - Math.cos(a) * 4, -4 - Math.sin(a) * 4); g.stroke(); } }
 }
+
+function drawSpider(g, P) { // Dumpster Spider: a garbage-bag body with a bottle-cap marking and eight scuttling legs
+  const t = P.t || 0, ph = (P.walk || 0) * 1.6, mv = P.moving ? 1 : 0, bite = P.strike >= 0 ? Math.sin(clamp01(P.strike) * Math.PI) : 0;
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, -1, 18, 4, 0, 0, 7); g.fill();
+  const leg = (i, far) => {
+    const bx = -4 + i * 3.4, by = far ? -12 : -8, sw = Math.sin(ph + i * 1.7 + (far ? Math.PI : 0)) * 3.5 * mv, lift = Math.max(0, Math.cos(ph + i * 1.7 + (far ? Math.PI : 0))) * 2.5 * mv;
+    const dir = i < 2 ? -1 : 1, kx = bx + dir * (far ? 8 + Math.abs(i - 1.5) * 4 : 6 + Math.abs(i - 1.5) * 5) + sw * .5, ky = far ? -23 : -12, fx = bx + dir * (12 + Math.abs(i - 1.5) * 6) + sw, fy = -lift - (far ? 2 : 0);
+    const col = far ? '#3a3f33' : '#5b634e';
+    g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = far ? 3.2 : 3.4; g.beginPath(); g.moveTo(bx, by); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+    g.strokeStyle = col; g.lineWidth = far ? 1.6 : 1.9; g.stroke();
+  };
+  for (let i = 0; i < 4; i++) leg(i, true);
+  // abdomen: a knotted trash bag
+  blob(g, -9, -14, 12.5, 9.5, '#56664c', -.15, 2.4);
+  g.strokeStyle = 'rgba(190,210,170,.35)'; g.lineWidth = 1.4; g.beginPath(); g.arc(-11, -15, 6, 3.6, 4.6); g.stroke();
+  g.save(); g.translate(-9, -15); blob(g, 0, 0, 4.2, 3.4, '#d0542c', 0, 1.2); g.strokeStyle = '#7a2412'; g.lineWidth = .9; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 3.2, Math.sin(a) * 2.6); g.lineTo(Math.cos(a) * 4.2, Math.sin(a) * 3.4); g.stroke(); } g.restore();
+  blob(g, -21, -17, 2.4, 1.8, '#647558', .4, 1.4);
+  // head
+  blob(g, 6 + bite * 2, -11, 7, 5.8, '#3e4736', 0, 2.2);
+  for (const [ex, ey, r] of [[7, -12.5, 1.3], [9.5, -11.5, 1.1], [5.5, -13.4, .9], [8.6, -13.8, .8]]) { g.fillStyle = '#ff3a2a'; g.beginPath(); g.arc(ex + bite * 2, ey, r, 0, 7); g.fill(); }
+  g.strokeStyle = OUT; g.lineWidth = 2; g.beginPath(); g.moveTo(10 + bite * 3, -8); g.lineTo(12.5 + bite * 4, -5 + bite); g.moveTo(9 + bite * 3, -7); g.lineTo(10 + bite * 4, -3.5 + bite); g.stroke();
+  g.strokeStyle = '#d8d0b8'; g.lineWidth = 1; g.stroke();
+  for (let i = 0; i < 4; i++) leg(i, false);
+  g.lineCap = 'butt';
+}
+function drawDemon(g, P) { // Dumpster Demon: a dented, burning trash can with fork horns and junk claws
+  const t = P.t || 0, ph = (P.walk || 0), mv = P.moving ? 1 : 0, sw = P.strike >= 0 ? clamp01(P.strike) : -1;
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, -1, 20, 5, 0, 0, 7); g.fill();
+  // stumpy legs
+  for (const [x, o] of [[-7, 0], [7, Math.PI]]) { const s = Math.sin(ph + o) * 4 * mv, lift = Math.max(0, Math.cos(ph + o)) * 2.5 * mv; limb(g, x, -9, x + s, -lift - 1, 5.5, '#6d7378', 0); blob(g, x + s + 2, -lift - 1, 4.2, 2.2, '#3d4246', 0, 1.6); }
+  // far arm
+  limb(g, -10, -30, -17, -18 + Math.sin(t * 3) * 1.5, 4.2, '#5f666b', -2);
+  // flames licking out of the top
+  for (let i = 0; i < 5; i++) { const x = -9 + i * 4.5, hgt = 9 + Math.sin(t * 9 + i * 1.9) * 3 + (i % 2) * 3; g.fillStyle = i % 2 ? '#ff8a1e' : '#ffcf3a'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 3.5, -38); g.quadraticCurveTo(x - 2, -38 - hgt * .6, x, -38 - hgt); g.quadraticCurveTo(x + 2, -38 - hgt * .6, x + 3.5, -38); g.closePath(); g.fill(); g.stroke(); }
+  // the can body with ridges and dents
+  quad(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], '#8f969c', 2.6);
+  g.strokeStyle = '#5c6268'; g.lineWidth = 1.6; for (const y of [-31, -22, -14]) { g.beginPath(); g.moveTo(-12.4 + (y + 39) * .06, y); g.lineTo(12.4 - (y + 39) * .06, y); g.stroke(); }
+  g.strokeStyle = '#c4cacf'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -37); g.lineTo(-8, -10); g.stroke();
+  grime(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], 13, ['rgba(138,74,30,.6)', 'rgba(60,46,30,.5)'], 8, 2);
+  g.fillStyle = 'rgba(30,30,30,.35)'; g.beginPath(); g.ellipse(5, -18, 3.5, 2.5, .4, 0, 7); g.fill();
+  // glowing face punched in the can
+  g.fillStyle = '#1a0c06'; g.beginPath(); g.moveTo(-8, -30); g.lineTo(-2, -27); g.lineTo(-8, -25); g.closePath(); g.moveTo(9, -30); g.lineTo(3, -27); g.lineTo(9, -25); g.closePath(); g.fill();
+  g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(-5.5, -27.3, 1.3, 0, 7); g.arc(5.8, -27.3, 1.3, 0, 7); g.fill();
+  g.fillStyle = '#1a0c06'; g.beginPath(); g.moveTo(-7, -20); g.quadraticCurveTo(0, -14 + (sw >= 0 ? -3 : 0), 7, -20); g.quadraticCurveTo(0, -17, -7, -20); g.fill();
+  g.fillStyle = '#f2ead0'; for (let i = 0; i < 4; i++) g.fillRect(-5 + i * 3, -19.5, 1.6, 1.8);
+  // lid tipped back like a hat, with bent fork horns
+  g.save(); g.translate(0, -40); g.rotate(-.18); blob(g, 0, 0, 15, 3.6, '#a7aeb3', 0, 2.2); blob(g, 0, -3, 3, 1.6, '#6d7378', 0, 1.4);
+  for (const s of [-1, 1]) { g.strokeStyle = OUT; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(s * 9, -1); g.quadraticCurveTo(s * 13, -7, s * 11, -14); g.stroke(); g.strokeStyle = '#d6d9dc'; g.lineWidth = 1.6; g.stroke();
+    g.strokeStyle = OUT; g.lineWidth = 2.2; g.beginPath(); for (let k = -1; k <= 1; k++) { g.moveTo(s * 11 + k * 1.6, -13); g.lineTo(s * 11 + k * 1.8, -17); } g.stroke(); }
+  g.restore(); g.lineCap = 'butt';
+  // near arm: swings a rusty rake-claw
+  const a = sw >= 0 ? (sw < .4 ? lerp(.2, -2, sw / .4) : lerp(-2, .9, clamp01((sw - .4) / .35))) : .25 + Math.sin(t * 3) * .12;
+  g.save(); g.translate(11, -28); g.rotate(a);
+  limb(g, 0, 0, 13, 4, 4.6, '#7c8389', 1);
+  g.strokeStyle = OUT; g.lineWidth = 2.6; g.lineCap = 'round'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(13, 4); g.lineTo(19, 3 + k * 3.2); g.stroke(); }
+  g.strokeStyle = '#b8743a'; g.lineWidth = 1.2; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(13, 4); g.lineTo(19, 3 + k * 3.2); g.stroke(); }
+  g.restore(); g.lineCap = 'butt';
+}
+function drawBonePile(g, x, y, a = 1) { // what a fallen critter leaves behind; Bone Whisperers raise skeletons from these
+  g.save(); g.globalAlpha = a; g.translate(x, y);
+  const bone = (x0, y0, x1, y1) => { g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = 3.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#e6dfc6'; g.lineWidth = 2; g.stroke(); for (const [bx, by] of [[x0, y0], [x1, y1]]) { g.fillStyle = '#e6dfc6'; g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.arc(bx, by, 1.8, 0, 7); g.fill(); g.stroke(); } };
+  bone(-8, 2, 6, -2); bone(-6, -3, 7, 3);
+  blob(g, 2, -3, 4, 3.2, '#e6dfc6', 0, 1.4); g.fillStyle = '#1a1410'; g.beginPath(); g.arc(1, -3.4, .9, 0, 7); g.arc(3.4, -3.4, .9, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.restore();
+}
+function boneShape(g) { g.strokeStyle = OUT; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-5, 0); g.lineTo(5, 0); g.stroke(); g.strokeStyle = '#efe8d2'; g.lineWidth = 1.8; g.stroke(); g.fillStyle = '#efe8d2'; g.strokeStyle = OUT; g.lineWidth = .9; for (const x of [-5.5, 5.5]) for (const y of [-1.3, 1.3]) { g.beginPath(); g.arc(x, y, 1.4, 0, 7); g.fill(); g.stroke(); } g.lineCap = 'butt'; }
 
 // ===== Building art composed from the screenshot sprites + drawn props =====
 const ART = {}, ART_META = {}, PORT = {};
@@ -466,6 +542,7 @@ function drawSpriteCritter(g, P) {
   g.save(); g.translate(hx, hy); g.scale(w / 60, w / 60);
   if (P.band) { g.fillStyle = P.band; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -1); g.quadraticCurveTo(0, -6, 9, -3); g.lineTo(9, 0); g.quadraticCurveTo(0, -3, -9, 2); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, 0); g.lineTo(-15, -2 + Math.sin((P.t || 0) * 9) * 1.5); g.lineTo(-13, 3); g.closePath(); g.fill(); g.stroke(); if (P.cross) { g.fillStyle = '#3cb043'; g.fillRect(-.8, -5, 1.6, 4.4); g.fillRect(-2.2, -3.6, 4.4, 1.6); } }
   if (P.hat === 'foil') { g.fillStyle = '#c9ccd2'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -17); g.lineTo(8, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffe96a'; g.beginPath(); g.arc(0, -17, 1.6 + Math.sin((P.t || 0) * 8) * .6, 0, 7); g.fill(); }
+  if (P.hat === 'skull') { blob(g, 0, -5, 8, 6, '#ece6d0', 0, 1.6); g.fillStyle = '#1a1410'; g.beginPath(); g.ellipse(-3, -5, 1.9, 2.2, 0, 0, 7); g.ellipse(3, -5, 1.9, 2.2, 0, 0, 7); g.fill(); g.fillStyle = '#c9b4ff'; g.beginPath(); g.arc(-3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.arc(3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -1); g.lineTo(1, -1); g.stroke(); g.fillStyle = '#f0de7a'; g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.arc(0, -13, 3.2, .6, 5.7); g.arc(1.6, -13, 2.4, 5.4, .9, true); g.closePath(); g.fill(); g.stroke(); }
   if (P.collar) { g.fillStyle = '#3a2a1a'; g.fillRect(-12, 6, 4, 12); g.fillStyle = '#d8d8d0'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-8, 7 + i * 4); g.lineTo(-4, 8 + i * 4); g.lineTo(-8, 9.5 + i * 4); g.fill(); } }
   if (P.drool) { g.fillStyle = '#9fe02a'; g.strokeStyle = OUT; g.lineWidth = .8; const d = 2 + Math.abs(Math.sin((P.t || 0) * 3)) * 3; g.beginPath(); g.ellipse(14, 16 + d / 2, 1.3, d / 2 + .5, 0, 0, 7); g.fill(); g.stroke(); }
   g.restore();
@@ -516,7 +593,12 @@ const UT = {
   cart:  { name: 'Cart Rider', team: 0, hp: 110, atk: 11, arm: 4, rng: 1, spd: 3.0, sight: 5, cost: [220, 60], time: 22, w: 50, cd: 1.1, rig: 'cart', req: ['corral'], desc: 'Fast and armored. Charges in a shopping cart with a mop lance.' },
   launcher: { name: 'Can Launcher', team: 0, hp: 90, atk: 26, arm: 0, rng: 7, spd: 1.2, sight: 8, cost: [250, 150], time: 30, w: 50, cd: 3.5, proj: 'can', splash: 1.3, rig: 'launcher', req: ['smith', 'mill'], desc: 'Siege. Lobs trash cans that splash. Great against buildings.' },
   healer: { name: 'Healer', team: 0, hp: 40, atk: 0, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [120, 0], time: 18, w: 40, cd: 1.5, heal: 6, kind: 'raccoon', band: '#f2efe6', cross: true, desc: 'Patches up hurt raccoons nearby.' },
-  shaman: { name: 'Junk Shaman', team: 0, hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'zap', kind: 'raccoon', hat: 'foil', desc: 'Ranged. Zaps foes with radio static.' },
+  shaman: { name: 'Junk Shaman', team: 0, hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'zap', kind: 'raccoon', hat: 'foil', mana: 150, spells: ['spider', 'fire', 'demon'], desc: 'Caster. Zaps foes with radio static. Spells: Spider Call, Flaming Garbage, Dumpster Demon.' },
+  whisper: { name: 'Bone Whisperer', team: 0, hp: 40, atk: 9, arm: 0, rng: 4, spd: 2.0, sight: 7, cost: [140, 30], time: 20, w: 40, cd: 1.6, proj: 'bone', kind: 'raccoon', band: '#6b4a9a', hat: 'skull', mana: 150, spells: ['bones', 'moon', 'plate'], desc: 'Caster. Throws old bones. Spells: Wake the Bones, Moon Eye, Bone Plating.' },
+  // summoned critters: they fade away after `summon` seconds and don't use Crew
+  skel:  { name: 'Raccoon Skeleton', team: 0, hp: 40, atk: 6, arm: 0, rng: 1, spd: 2.1, sight: 4, w: 44, cd: 1.1, rig: 'skel', summon: 60, desc: 'Raised from bones by a Bone Whisperer. Crumbles after a minute.' },
+  spider: { name: 'Dumpster Spider', team: 0, hp: 32, atk: 5, arm: 0, rng: 1, spd: 2.9, sight: 6, w: 46, cd: .9, rig: 'spider', summon: 45, desc: 'Fast biter called up by a Junk Shaman. Scuttles off after 45 seconds.' },
+  demon: { name: 'Dumpster Demon', team: 0, hp: 320, atk: 22, arm: 3, rng: 1, spd: 2.4, sight: 7, w: 56, cd: 1.3, rig: 'demon', summon: 60, desc: 'A huge burning trash can called up by a Junk Shaman. Burns out after a minute.' },
   biter: { name: 'Biter', team: OPO, hp: 60, atk: 7, arm: 1, rng: 1, spd: 1.9, sight: 5, w: 46, cd: 1, kind: 'opossum', desc: 'Opossum melee fighter.' },
   spit:  { name: 'Spitter', team: OPO, hp: 38, atk: 6, arm: 0, rng: 4, spd: 2.0, sight: 6, w: 40, cd: 1.4, proj: 'spit', kind: 'opossum', drool: true, desc: 'Opossum that spits sludge.' },
   brute: { name: 'Rabid Brute', team: OPO, hp: 115, atk: 11, arm: 3, rng: 1, spd: 2.4, sight: 5, w: 60, cd: 1.1, kind: 'opossum', collar: true, tint: '#7a7870', desc: 'Huge, foaming opossum.' },
@@ -525,6 +607,8 @@ const UP = {
   up_caps: { name: 'Sharp Caps', cost: [150, 100], time: 30, desc: 'Slingers and Can Launchers +2 attack.' },
   up_bats: { name: 'Nail Bats', cost: [200, 50], time: 35, desc: 'Melee raccoons +2 attack.' },
   up_lids: { name: 'Lid Shields', cost: [150, 100], time: 35, desc: 'Raccoon fighters +1 armor.' },
+  sp_plate: { name: 'Bone Plating', cost: [200, 100], time: 40, desc: 'Teaches Bone Whisperers the Bone Plating spell.' },
+  sp_demon: { name: 'Dumpster Pact', cost: [300, 150], time: 50, desc: 'Teaches Junk Shamans to summon the Dumpster Demon.' },
 };
 const BT = {
   stash:  { name: 'Stash', team: 0, w: 3, h: 3, hp: 1200, cost: [400, 200], time: 55, art: 'stash', dw: 132, crew: 6, drop: true, trains: ['scav'], wc: 'Town Hall', desc: 'Main base and drop-off. Trains Scavengers. +6 Crew.' },
@@ -533,8 +617,8 @@ const BT = {
   mill:   { name: 'Stick Shed', team: 0, w: 3, h: 3, hp: 600, cost: [200, 60], time: 35, art: 'mill', dw: 142, dropStk: true, research: ['up_caps'], wc: 'Lumber Mill', desc: 'Sticks drop-off. Unlocks Slingers. Researches Sharp Caps.' },
   smith:  { name: 'Can Smithy', team: 0, w: 3, h: 3, hp: 700, cost: [220, 80], time: 40, art: 'smith', dw: 140, research: ['up_bats', 'up_lids'], req: ['barr'], wc: 'Blacksmith', desc: 'Researches Nail Bats and Lid Shields.' },
   corral: { name: 'Cart Corral', team: 0, w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'corral', dw: 160, req: ['barr'], wc: 'Stables', desc: 'Unlocks Cart Riders at the Barracks.' },
-  chapel: { name: 'Moon Chapel', team: 0, w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'chapel', dw: 160, trains: ['healer'], req: ['barr'], wc: 'Church', desc: 'Trains Healers.' },
-  tower:  { name: 'Radio Tower', team: 0, w: 3, h: 3, hp: 650, cost: [280, 120], time: 50, art: 'tower', dw: 100, trains: ['shaman'], req: ['barr'], wc: 'Tower', desc: 'Trains Junk Shamans.' },
+  chapel: { name: 'Moon Chapel', team: 0, w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'chapel', dw: 160, trains: ['healer', 'whisper'], research: ['sp_plate'], req: ['barr'], wc: 'Temple', desc: 'Trains Healers and Bone Whisperers. Researches Bone Plating.' },
+  tower:  { name: 'Radio Tower', team: 0, w: 3, h: 3, hp: 650, cost: [280, 120], time: 50, art: 'tower', dw: 100, trains: ['shaman'], research: ['sp_demon'], req: ['barr'], wc: 'Tower', desc: 'Trains Junk Shamans. Researches Dumpster Pact.' },
   hq:     { name: 'Opossum Den', team: OPO, w: 4, h: 3, hp: 1400, art: 'trailer3', dw: 156, desc: 'The opossum headquarters.' },
   pit:    { name: 'Hiss Pit', team: OPO, w: 4, h: 3, hp: 900, art: 'trailer1', dw: 152, desc: 'Where opossums train.' },
   nest:   { name: 'Nest', team: OPO, w: 3, h: 2, hp: 450, art: 'trailer5', dw: 112, desc: 'Opossum nest.' },
@@ -545,12 +629,22 @@ const BT = {
   otemple:{ name: 'Possum Temple', team: OPO, w: 4, h: 3, hp: 700, art: 'chapel', dw: 160, desc: 'Opossum temple.' },
   otower: { name: 'Hiss Tower', team: OPO, w: 3, h: 3, hp: 650, art: 'tower', dw: 100, desc: 'Opossum radio tower.' },
 };
+// Caster spells. tgt: null = cast on the spot, 'pt' = pick a place, 'own' = pick one of your units.
+const SPELL = {
+  bones:  { name: 'Wake the Bones', l: 'Wake Bones', mana: 40, desc: 'Raises up to 3 Raccoon Skeletons from bone piles within 5 tiles. Bones are left wherever critters fall.' },
+  moon:   { name: 'Moon Eye', l: 'Moon Eye', mana: 30, tgt: 'pt', rng: 12, desc: 'Lights up any spot within 12 tiles so you can see it for 20 seconds.' },
+  plate:  { name: 'Bone Plating', l: 'Bone Plating', mana: 80, tgt: 'own', rng: 5, req: 'sp_plate', desc: 'One of your critters takes no damage for 15 seconds, but the spell costs it half its health.' },
+  spider: { name: 'Spider Call', l: 'Spider Call', mana: 40, desc: 'Calls 2 Dumpster Spiders to the Shaman for 45 seconds.' },
+  fire:   { name: 'Flaming Garbage', l: 'Flaming Garbage', mana: 60, tgt: 'pt', rng: 7, desc: 'Burning trash rains on a spot for 6 seconds, hurting enemy critters and buildings there.' },
+  demon:  { name: 'Dumpster Demon', l: 'Dumpster Demon', mana: 120, req: 'sp_demon', desc: 'Summons a huge Dumpster Demon for 60 seconds.' },
+};
+const MANA_REGEN = 1.2;
 const itemCost = k => (UT[k] || UP[k]).cost, itemTime = k => (UT[k] || UP[k]).time, itemName = k => (UT[k] || UP[k]).name;
 function have(type, team = ME) { return S.ents.some(e => e.team === team && e.type === type && e.done); }
 function reqOk(list, team = ME) { return !list || list.every(t => have(t, team)); }
 function reqText(list, team = ME) { return (list || []).filter(t => !have(t, team)).map(t => BT[t].name).join(' and '); }
-function atkOf(u) { const st = UT[u.type]; let a = st.atk; const up = S.up[u.team] || {}; if (up.up_bats && st.rng <= 1 && !st.worker) a += 2; if (up.up_caps && (u.type === 'sling' || u.type === 'launcher')) a += 2; return a; }
-function armOf(u) { const st = UT[u.type]; return st.arm + ((S.up[u.team] || {}).up_lids && !st.worker && !st.heal ? 1 : 0); }
+function atkOf(u) { const st = UT[u.type]; let a = st.atk; const up = S.up[u.team] || {}; if (up.up_bats && st.rng <= 1 && !st.worker && !st.summon) a += 2; if (up.up_caps && (u.type === 'sling' || u.type === 'launcher')) a += 2; return a; }
+function armOf(u) { const st = UT[u.type]; return st.arm + ((S.up[u.team] || {}).up_lids && !st.worker && !st.heal && !st.summon ? 1 : 0); }
 
 // ---------- state ----------
 let S; // game state
@@ -559,7 +653,7 @@ let cam = { x: 0, y: 0, z: 1.4 };
 let mouse = { x: 0, y: 0, wx: 0, wy: 0, down: false, sx: 0, sy: 0, drag: false, in: false };
 let devSpawn = null; // developer click-to-spawn {type, team, n}
 let place = null; // building placement {type}
-let attackMode = false, protectMode = false;
+let attackMode = false, protectMode = false, castMode = null; // castMode: { sp } while picking where a spell goes
 let groundCv, fogCv, fogCtx, mmBase;
 let W = 0, H = 0, VH = 0;
 let lastT = 0, paused = false, started = false;
@@ -571,6 +665,7 @@ function newState() {
     vis: new Uint8Array(MW * MH), exp: new Uint8Array(MW * MH), groups: {}, up: [{}, {}, {}, {}, {}], bpage: 0, players: [0],
     ai: { income: 0, nextTrain: 30, nextWave: 240, waveN: 0, homeX: 52 * T, homeY: 10 * T, warned: false },
     over: false, treeV: new Uint8Array(MW * MH), visT: 0,
+    bones: [], reveals: [], zones: [], // spell leftovers: bone piles, Moon Eye sight, Flaming Garbage
   };
 }
 const idx = (x, y) => y * MW + x;
@@ -709,6 +804,8 @@ function makeTrees() {
 function addUnit(type, x, y, team) {
   const u = UT[type];
   const e = { id: S.nextId++, kind: 'unit', type, team: team ?? u.team, x, y, hp: u.hp, maxhp: u.hp, cmd: null, path: null, cd: 0, face: 1, anim: rnd() * 10, carry: null, hidden: 0, scan: rnd() * .5, flash: 0, post: null, moving: false };
+  if (u.mana) e.mana = 60;
+  if (u.summon) e.life = u.summon;
   S.ents.push(e); return e;
 }
 function addBld(type, tx, ty, built = true, team) {
@@ -832,7 +929,7 @@ function msg(text, warn) {
 function crew(team = ME) {
   let used = 0, cap = 0;
   for (const e of S.ents) if (e.team === team) {
-    if (e.kind === 'unit') used++;
+    if (e.kind === 'unit') { if (!UT[e.type].summon) used++; }
     else if (e.kind === 'bld') { if (e.done) cap += BT[e.type].crew || 0; used += e.queue.filter(q => UT[q]).length; }
   }
   return [used, team === ME && devOn('nocap') ? 999 : Math.min(cap, 60)];
@@ -876,6 +973,7 @@ function update(dt) {
   updConstruction(dt);
   separate(dt);
   updProj(dt);
+  updSpells(dt);
   for (const f of S.fx) f.life -= dt;
   S.fx = S.fx.filter(f => f.life > 0);
   S.visT -= dt; if (S.visT <= 0) { S.visT = .2; computeVis(); }
@@ -950,6 +1048,7 @@ function enemiesNear(u, r) {
 function hurt(t, dmg, src) {
   if (t.dead) return;
   if (t.team === ME && devOn('god')) { t.flash = .15; return; }
+  if (t.ward > 0) { t.flash = .1; return; } // Bone Plating
   t.hp -= dmg; t.flash = .15;
   if (src && src.kind === 'unit' && UT[src.type].rng <= 1.5 && Math.random() < .4) sfx('fight', t.x, t.y, .7);
   if (t.team === ME && t.kind === 'bld' && S.t - (S.lastHurtMsg || -9) > 8) { S.lastHurtMsg = S.t; msg('Our ' + BT[t.type].name + ' is under attack!', 1); }
@@ -964,7 +1063,7 @@ function hurt(t, dmg, src) {
   if (t.hp <= 0) kill(t);
 }
 function kill(e) {
-  if (e.kind === 'bld') sfx('crash', e.x, e.y); else if (e.kind === 'unit') sfx('scream', e.x, e.y, .55);
+  if (e.kind === 'bld') sfx('crash', e.x, e.y); else if (e.kind === 'unit' && !(e.life <= 0)) sfx('scream', e.x, e.y, .55);
   e.dead = true; e.hp = 0;
   S.ents.splice(S.ents.indexOf(e), 1);
   S.sel = S.sel.filter(s => s !== e);
@@ -978,8 +1077,12 @@ function kill(e) {
   } else if (e.kind === 'mine') {
     setOcc(e, 0); // an empty dumpster frees its tiles and leaves no body behind
     for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: e.x + (rnd() - .5) * e.w * T, y: e.y + (rnd() - .5) * e.h * T, vx: (rnd() - .5) * 20, vy: -20 - rnd() * 30, life: 1 + rnd(), max: 2 });
+  } else if (UT[e.type].summon) {
+    for (let i = 0; i < 6; i++) S.fx.push({ t: 'smoke', x: e.x + (rnd() - .5) * 20, y: e.y - 10 + (rnd() - .5) * 14, vx: (rnd() - .5) * 20, vy: -15 - rnd() * 20, life: .9, max: .9 });
+    if (e.type === 'skel') S.fx.push({ t: 'hit', x: e.x, y: e.y - 10, c: '#e6dfc6', life: .4, max: .4 });
   } else {
     S.fx.push({ t: 'corpse', x: e.x, y: e.y, e, life: 2.5, max: 2.5 });
+    if (!e.hidden) S.bones.push({ x: Math.round(e.x), y: Math.round(e.y), t: S.t }); // a Bone Whisperer can raise these
     if (e.hiddenIn) e.hidden = 0;
   }
   updateHud(true);
@@ -1016,11 +1119,14 @@ function updUnit(u, dt) {
   u.cd -= dt; u.anim += dt; if (u.lunge > 0) u.lunge -= dt;
   { const mv = dist2(u.x - (u.lx ?? u.x), u.y - (u.ly ?? u.y)); u.walkPh = (u.walkPh || 0) + mv * .3; u.moving = mv > .05; u.lx = u.x; u.ly = u.y;
     if (u.chopping && u.cmd && u.cmd.t !== 'gather') { u.workSnd = (u.workSnd || 0) + dt; if (u.workSnd > .9) { u.workSnd = 0; sfx('chop', u.x, u.y, .5); } }
-    const tgt = st.rig ? 0 : (u.inMelee || u.chopping || u.castT > 0) ? 1 : 0; u.rear = (u.rear || 0) + (tgt - (u.rear || 0)) * Math.min(1, dt * 9);
+    const tgt = st.rig && st.rig !== 'skel' ? 0 : (u.inMelee || u.chopping || u.castT > 0) ? 1 : 0; u.rear = (u.rear || 0) + (tgt - (u.rear || 0)) * Math.min(1, dt * 9);
     if (u.strikeT >= 0) { u.strikeT += dt / .38; if (u.strikeT >= 1) u.strikeT = -1; }
     if (u.castT > 0) u.castT -= dt; u.inMelee = false; }
   if (u.hidden > 0) { u.hidden -= dt; if (u.hidden > 0) return; u.hidden = 0; u.onUnhide && u.onUnhide(); u.onUnhide = null; }
   if (u.hidden < 0) return; // inside building being built
+  if (st.mana) u.mana = Math.min(st.mana, (u.mana || 0) + MANA_REGEN * dt);
+  if (u.ward > 0) u.ward -= dt;
+  if (u.life != null && (u.life -= dt) <= 0) { kill(u); return; } // summons fade away
   const c = u.cmd;
   // auto-acquire
   u.scan -= dt;
@@ -1067,6 +1173,7 @@ function updUnit(u, dt) {
       if (dist2(t.x - u.x, t.y - u.y) <= st.rng * T) { u.path = null; u.face = t.x > u.x ? 1 : -1; if (u.cd <= 0) { u.cd = st.cd; u.castT = .6; t.hp = Math.min(t.maxhp, t.hp + st.heal); for (let i = 0; i < 4; i++) S.fx.push({ t: 'plus', x: t.x + (rnd() - .5) * 16, y: t.y - 14 - rnd() * 10, life: .8, max: .8 }); } }
       else { u.repath = (u.repath || 0) - dt; if (!u.path || !u.path.length || u.repath <= 0) { u.repath = .6; pathTo(u, Math.floor(t.x / T), Math.floor(t.y / T)); } followPath(u, dt); } break; }
     case 'return': returnStep(u, dt); break;
+    case 'cast': castStep(u, c, dt); break;
     case 'build': buildStep(u, c, dt); break;
     case 'repair': {
       const b = byId(c.id);
@@ -1076,6 +1183,66 @@ function updUnit(u, dt) {
       break; }
     case 'help': { const b = byId(c.id); if (!b || b.done) { u.cmd = null; u.chopping = false; break; } if (distToRect(u, b) < T * .9) { b.helpNow = (b.helpNow || 0) + 1; u.path = null; u.moving = false; u.chopping = true; u.face = b.x > u.x ? 1 : -1; } else { if (!u.path) pathAdj(u, b.tx, b.ty, b.w, b.h); if (followPath(u, dt) && distToRect(u, b) >= T * .9) u.cmd = null; } break; }
   }
+}
+// ---------- spells ----------
+function spawnNear(type, x, y, team, n) { // put n new critters on free tiles around a spot
+  const tx0 = Math.floor(x / T), ty0 = Math.floor(y / T), out = [];
+  for (let r = 1; r < 6 && out.length < n; r++) for (let yy = ty0 - r; yy <= ty0 + r && out.length < n; yy++) for (let xx = tx0 - r; xx <= tx0 + r && out.length < n; xx++) {
+    if (Math.max(Math.abs(xx - tx0), Math.abs(yy - ty0)) !== r || !walk(xx, yy)) continue;
+    const u = addUnit(type, xx * T + T / 2, yy * T + T / 2, team); out.push(u); puff(u.x, u.y - 12, '#c77dff');
+  }
+  return out;
+}
+function puff(x, y, c) { S.fx.push({ t: 'hit', x, y, c, life: .5, max: .5 }); S.fx.push({ t: 'ring', x, y: y + 10, c, life: .6, max: .6 }); }
+// each returns false when the spell fizzles (no mana is spent)
+const CAST = {
+  bones(u) {
+    const near = S.bones.filter(b => dist2(b.x - u.x, b.y - u.y) < 5 * T).sort((a, b) => dist2(a.x - u.x, a.y - u.y) - dist2(b.x - u.x, b.y - u.y)).slice(0, 3);
+    if (!near.length) { if (u.team === ME) msg('No bones nearby. Critters leave bones where they fall.', 1); return false; }
+    for (const b of near) { S.bones.splice(S.bones.indexOf(b), 1); const [tx, ty] = nearestWalk(Math.floor(b.x / T), Math.floor(b.y / T)); const s = addUnit('skel', tx * T + T / 2, ty * T + T / 2, u.team); s.face = u.face; puff(s.x, s.y - 12, '#c9b4ff'); }
+    if (u.team === ME) msg('The bones rattle up!');
+    return true;
+  },
+  moon(u, x, y) { S.reveals.push({ x, y, r: 5, team: u.team, life: 20 }); S.visT = 0; S.fx.push({ t: 'ring', x, y, c: '#f0de7a', life: 1.2, max: 1.2, big: 1 }); return true; },
+  plate(u, x, y, t) { t.ward = 15; t.hp = Math.max(1, Math.ceil(t.hp / 2)); puff(t.x, t.y - 12, '#e6dfc6'); return true; },
+  spider(u) { if (!spawnNear('spider', u.x, u.y, u.team, 2).length) return false; if (u.team === ME) msg('Dumpster Spiders scuttle out!'); return true; },
+  fire(u, x, y) { S.zones.push({ id: S.nextId++, x, y, r: 2, team: u.team, src: u.id, life: 6, tick: .25 }); return true; },
+  demon(u) { if (!spawnNear('demon', u.x, u.y, u.team, 1).length) return false; if (u.team === ME) msg('A Dumpster Demon bursts out of the trash!'); return true; },
+};
+function castStep(u, c, dt) {
+  const st = UT[u.type], sp = SPELL[c.sp];
+  if (!sp || !(st.spells || []).includes(c.sp)) { u.cmd = null; return; }
+  if (sp.req && !S.up[u.team][sp.req]) { u.cmd = null; if (u.team === ME) msg('Research ' + UP[sp.req].name + ' first.', 1); return; }
+  if ((u.mana || 0) < sp.mana) { u.cmd = null; if (u.team === ME) msg('Not enough mana for ' + sp.name + '.', 1); return; }
+  let x = u.x, y = u.y, t = null;
+  if (sp.tgt === 'own') { t = byId(c.id); if (!t || t.team !== u.team || t.kind !== 'unit' || t.hidden) { u.cmd = null; return; } x = t.x; y = t.y; }
+  else if (sp.tgt === 'pt') { if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) { u.cmd = null; return; } x = Math.max(0, Math.min(MW * T - 1, c.x)); y = Math.max(0, Math.min(MH * T - 1, c.y)); }
+  if (sp.rng && dist2(x - u.x, y - u.y) > sp.rng * T) { // walk closer first
+    u.repath = (u.repath || 0) - dt;
+    if (!u.path || !u.path.length || u.repath <= 0) { u.repath = .6; pathTo(u, Math.floor(x / T), Math.floor(y / T)); }
+    if (followPath(u, dt)) { c.miss = (c.miss || 0) + 1; if (c.miss > 4) { u.cmd = null; if (u.team === ME) msg("Can't get close enough to cast that.", 1); } }
+    return;
+  }
+  u.path = null; u.moving = false; if (x !== u.x) u.face = x > u.x ? 1 : -1;
+  u.cmd = null;
+  if (!CAST[c.sp](u, x, y, t)) return;
+  u.mana -= sp.mana; u.castT = .7; sfx('built', u.x, u.y, .5);
+}
+function updSpells(dt) {
+  S.bones = S.bones.filter(b => S.t - b.t < 60);
+  for (const r of S.reveals) r.life -= dt;
+  S.reveals = S.reveals.filter(r => r.life > 0);
+  for (const z of S.zones) {
+    z.life -= dt; z.tick -= dt;
+    if (z.tick > 0) continue;
+    z.tick = .5;
+    const src = byId(z.src);
+    for (const o of S.ents.slice()) {
+      if (o.dead || o.team < 0 || o.team === z.team || o.hidden || (o.kind !== 'unit' && o.kind !== 'bld')) continue;
+      if (distTo(z, o) < z.r * T) hurt(o, o.kind === 'unit' ? Math.max(2, 8 - armOf(o)) : 8, src && src.team === z.team ? src : null);
+    }
+  }
+  S.zones = S.zones.filter(z => z.life > 0);
 }
 function alive2(c) { if (!c) return false; if (c.t === 'attack') return !!byId(c.id); return true; }
 
@@ -1213,7 +1380,7 @@ function updProj(dt) {
     const ty = t.y - (t.kind === 'unit' ? 8 : 10);
     const dx = t.x - p.x, dy = ty - p.y, d = dist2(dx, dy), sp = p.sp * dt;
     if (d <= sp + 4 || (t.kind === 'bld' && distToRect(p, t) < 4)) { p.done = true; hurt(t, p.dmg, byId(p.src));
-      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && o.team !== p.team && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : '#d8c8a0', life: .3, max: .3 }); continue; }
+      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && o.team !== p.team && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : p.kind === 'bone' ? '#c9b4ff' : '#d8c8a0', life: .3, max: .3 }); continue; }
     p.x += dx / d * sp; p.y += dy / d * sp;
   }
   S.proj = S.proj.filter(p => !p.done);
@@ -1229,6 +1396,8 @@ function computeVis() {
     else { r = (e.done ? 6 : 3) + Math.max(e.w, e.h) / 2; cx = e.tx + e.w / 2; cy = e.ty + e.h / 2; }
     for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (inb(x, y) && (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) { v[idx(x, y)] = 1; S.exp[idx(x, y)] = 1; }
   }
+  for (const m of S.reveals) if (m.team === ME) { const cx = m.x / T, cy = m.y / T, r = m.r; // Moon Eye
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (inb(x, y) && (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) { v[idx(x, y)] = 1; S.exp[idx(x, y)] = 1; } }
   if (devOn('reveal')) { v.fill(1); S.exp.fill(1); }
   const id = fogCtx.createImageData(MW, MH);
   for (let i = 0; i < MW * MH; i++) id.data[i * 4 + 3] = v[i] ? 0 : S.exp[i] ? 125 : 255;
@@ -1324,8 +1493,11 @@ function render() {
   for (const f of S.fx) {
     if (f.t === 'rubble') { const st = BT[f.e.type]; const im = ART[st.art]; ctx.save(); ctx.filter = 'brightness(.35) sepia(.6)'; drawSprite(im, f.x, (f.e.ty + f.e.h) * T + 6, st.dw, false, Math.min(1, f.life / f.max * 1.5)); ctx.restore(); }
     if (f.t === 'corpse' && UT[f.e.type]) { const st = UT[f.e.type], sc = st.rig ? st.w / 44 : 1; ctx.save(); ctx.globalAlpha = Math.min(1, f.life / f.max * 1.6) * .85; ctx.translate(f.x, f.y - 14); ctx.scale(sc * f.e.face, -sc); drawRig(ctx, f.e.type, { kind: st.kind, w: st.w, walk: 0, moving: false, rear: 0, strike: -1, t: 0 }); ctx.restore(); }
+    if (f.t === 'ring') { const k = f.life / f.max, R = f.big ? 150 : 22; ctx.strokeStyle = f.c; ctx.lineWidth = 2.5; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(f.x, f.y, R * (1.2 - k), R * .5 * (1.2 - k), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     if (f.t === 'click') { const k = f.life / f.max; ctx.strokeStyle = f.c; ctx.lineWidth = 2; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(f.x, f.y, 14 * (1.4 - k), 7 * (1.4 - k), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
+  for (const b of S.bones) { if (b.x < vx0 - 20 || b.x > vx1 + 20 || b.y < vy0 - 20 || b.y > vy1 + 20 || !S.vis[idx(Math.floor(b.x / T), Math.floor(b.y / T))]) continue; drawBonePile(ctx, b.x, b.y, Math.min(1, (60 - (S.t - b.t)) / 8)); }
+  for (const z of S.zones) { if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue; const R = z.r * T, gr = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, R); gr.addColorStop(0, 'rgba(255,170,40,.55)'); gr.addColorStop(.7, 'rgba(220,70,20,.3)'); gr.addColorStop(1, 'rgba(120,30,10,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, z.y, R, R * .6, 0, 0, 7); ctx.fill(); }
   for (const e of S.sel) {
     if (e.kind === 'unit' && !e.hidden) ring(e.x, e.y + 2, 17, 8, e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a');
     else if (e.kind !== 'unit') { ctx.strokeStyle = e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(e.tx * T + 2, e.ty * T + 2, e.w * T - 4, e.h * T - 4); ctx.setLineDash([]); }
@@ -1348,8 +1520,16 @@ function render() {
   for (const p of S.proj) {
     if (p.kind === 'can') { const tt = byId(p.t); const tot = tt ? dist2(tt.x - p.ox, tt.y - p.oy) + 1 : 1; const done = tt ? 1 - dist2(tt.x - p.x, tt.y - p.y) / tot : 1; const hgt = Math.sin(Math.max(0, Math.min(1, done)) * Math.PI) * Math.min(90, tot * .35); ctx.save(); ctx.translate(p.x, p.y - hgt); ctx.rotate(S.t * 9); blob(ctx, 0, 0, 5, 4, '#8f969c', 0, 1.6); ctx.fillStyle = '#5c6268'; ctx.fillRect(-5, -1, 10, 1.4); ctx.restore(); continue; }
     if (p.kind === 'zap') { ctx.strokeStyle = '#bff3ff'; ctx.lineWidth = 2; ctx.shadowColor = '#6fd8ff'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(p.x - 8, p.y); for (let i = 0; i < 4; i++) ctx.lineTo(p.x - 8 + i * 5, p.y + (i % 2 ? -4 : 4)); ctx.stroke(); ctx.shadowBlur = 0; continue; }
+    if (p.kind === 'bone') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(S.t * 14); boneShape(ctx); ctx.restore(); continue; }
     if (p.kind === 'spit') { ctx.fillStyle = '#9fe02a'; ctx.strokeStyle = '#2d4a06'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, 7); ctx.fill(); ctx.stroke(); }
     else { ctx.fillStyle = '#d0c7b0'; ctx.strokeStyle = '#222'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  for (const z of S.zones) { // Flaming Garbage: burning junk falling from the sky
+    if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue;
+    for (let i = 0; i < 7; i++) { const ph = S.t * 1.6 + i / 7, n = Math.floor(ph), k = ph - n, ang = hash(i, n, z.id) * 6.28, rr = Math.sqrt(hash(n, i, z.id + 1)) * z.r * T * .9;
+      const gx = z.x + Math.cos(ang) * rr, gy = z.y + Math.sin(ang) * rr * .6, hy = (1 - k) * 160;
+      if (k < .85) { ctx.save(); ctx.translate(gx - hy * .25, gy - hy); ctx.rotate(S.t * 6 + i); ctx.scale(1.6, 1.6); ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.beginPath(); ctx.arc(0, -4, 7, 0, 7); ctx.fill(); blob(ctx, 0, 0, 4, 3, ['#8f969c', '#6b4a26', '#3c4838'][i % 3], 0, 1.4); ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.moveTo(-3, -2); ctx.quadraticCurveTo(0, -12, 3, -2); ctx.fill(); ctx.restore(); }
+      else { const q = (k - .85) / .15; ctx.fillStyle = `rgba(255,${150 + q * 80 | 0},40,${1 - q})`; ctx.beginPath(); ctx.ellipse(gx, gy, 6 + q * 14, (6 + q * 14) * .5, 0, 0, 7); ctx.fill(); } }
   }
   for (const f of S.fx) {
     if (f.t === 'plus') { f.y -= .4; const k = f.life / f.max; ctx.globalAlpha = k; ctx.fillStyle = '#5ef05a'; ctx.strokeStyle = '#123'; ctx.lineWidth = 1; ctx.fillRect(f.x - 1.5, f.y - 5, 3, 10); ctx.fillRect(f.x - 5, f.y - 1.5, 10, 3); ctx.globalAlpha = 1; }
@@ -1388,7 +1568,7 @@ function poseOf(u) {
   return { kind: st.kind, w: st.w, walk: u.walkPh || 0, moving: u.moving, rear: u.rear || 0, strike: u.chopping ? (u.anim * 1.7) % 1 : (u.strikeT >= 0 ? u.strikeT : -1), arm: u.armSide || 0,
     tool: st.tool === 'axe' ? (u.chopping ? 'axe' : null) : st.tool, band: st.band, cross: st.cross, hat: st.hat, collar: st.collar, drool: st.drool, cast: u.castT > 0 ? 1 : 0, t: u.anim };
 }
-function drawRig(g, type, P) { const st = UT[type]; if (st.rig === 'cart') drawCart(g, P); else if (st.rig === 'launcher') drawLauncher(g, P); else drawSpriteCritter(g, P); }
+function drawRig(g, type, P) { const st = UT[type]; if (st.rig === 'cart') drawCart(g, P); else if (st.rig === 'launcher') drawLauncher(g, P); else if (st.rig === 'skel') drawCritter(g, { ...P, kind: 'skel' }); else if (st.rig === 'spider') drawSpider(g, P); else if (st.rig === 'demon') drawDemon(g, P); else drawSpriteCritter(g, P); }
 function drawUnit(u) {
   const st = UT[u.type], sc = st.rig ? st.w / 44 : 1;
   let ox = 0; if (u.lunge > 0 && st.rng <= 1) ox = u.face * Math.sin(u.lunge / .2 * Math.PI) * 5;
@@ -1400,7 +1580,9 @@ function drawUnit(u) {
   ctx.restore();
   const top = u.y - (st.rig ? 40 * sc : st.w * .62) - (u.rear || 0) * st.w * .2;
   if (u.carry) { const cx = u.x - u.face * 6, cy = top + 2; if (u.carry.r === 'scr') drawBag(ctx, cx, cy, 18); else drawSticks(ctx, cx, cy, 22); }
+  if (u.ward > 0) { ctx.save(); ctx.globalAlpha = .55 + Math.sin(S.t * 8) * .2; ctx.strokeStyle = '#efe8d2'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]); ctx.lineDashOffset = -S.t * 20; ctx.beginPath(); ctx.ellipse(u.x, u.y - st.w * .3, st.w * .5, st.w * .45, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   if (u.hp < u.maxhp || S.sel.includes(u)) hpBar(u.x - 14, top - 10, 28, u.hp / u.maxhp);
+  if (st.mana && u.team === ME && S.sel.includes(u)) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(u.x - 15, top - 5, 30, 4); ctx.fillStyle = '#6aa8ff'; ctx.fillRect(u.x - 14, top - 4, 28 * u.mana / st.mana, 2); }
   if (S.sel.includes(u) && u.cmd && u.cmd.t === 'protect') { const w = byId(u.cmd.id); if (w) { ctx.strokeStyle = 'rgba(111,216,255,.5)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(w.x, w.y); ctx.stroke(); ctx.setLineDash([]); } }
 }
 function hpBar(x, y, w, k) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = k > .6 ? '#6fc23a' : k > .3 ? '#e2c23a' : '#e2432a'; ctx.fillRect(x, y, w * k, 4); }
@@ -1530,6 +1712,19 @@ function buttonsFor(sel) {
         { l: 'Return Cargo', tip: 'Bring carried resources to the Stash. (Stop: move them anywhere.)', f: () => issue({ k: 'ret', ids: selIds(mine) }) },
         { l: 'More Builds', tip: 'Stick Shed, Can Smithy, Cart Corral, Moon Chapel, Radio Tower.', f: () => { S.bpage = 1; } }];
     }
+    if (mine.every(u => u.type === f.type) && UT[f.type].spells) {
+      const st = UT[f.type];
+      return [
+        { l: 'Attack', tip: 'Attack-move: fight anything on the way.', f: () => { attackMode = true; protectMode = false; castMode = null; msg('Pick a target or spot.'); } },
+        { l: 'Stop', tip: 'Stop and stand guard.', f: () => issue({ k: 'ord', ids: selIds(mine), c: null }) },
+        { l: 'Hold', tip: 'Hold position. Fight only what is in range.', f: () => issue({ k: 'ord', ids: selIds(mine), c: { t: 'hold' } }) },
+        ...st.spells.map(k => { const sp = SPELL[k], learned = !sp.req || S.up[ME][sp.req], ready = mine.some(u => u.mana >= sp.mana);
+          return { l: sp.l, m: sp.mana, off: !learned || !ready, tip: sp.desc + (learned ? '' : '<br><span style="color:#ff9a6a">Research ' + UP[sp.req].name + ' first.</span>'),
+            f: () => { if (!learned) { msg('Research ' + UP[sp.req].name + ' first.', 1); return; } if (!ready) { msg('Not enough mana for ' + sp.name + '.', 1); return; }
+              if (!sp.tgt) { const u = castFor(k, mine); if (u) issue({ k: 'ord', ids: [u.id], c: { t: 'cast', sp: k } }); }
+              else { castMode = { sp: k }; attackMode = protectMode = false; place = null; msg(sp.tgt === 'own' ? 'Pick one of your critters for ' + sp.name + '.' : 'Pick a spot for ' + sp.name + '.'); } } }; }),
+      ];
+    }
     if (mine.every(u => UT[u.type].heal)) return [
       { l: 'Stop', tip: 'Stop and stand by.', f: () => issue({ k: 'ord', ids: selIds(mine), c: null }) },
     ];
@@ -1551,6 +1746,8 @@ function buttonsFor(sel) {
   }
   return [];
 }
+// the selected caster with enough mana that is closest to the spot (or with the most mana)
+function castFor(k, list, x, y) { const sp = SPELL[k]; let best = null, bd = 1e9; for (const u of list) if (u.mana >= sp.mana && UT[u.type].spells.includes(k)) { const d = x == null ? -u.mana : dist2(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } } return best; }
 function startPlace(type) { const b = BT[type]; if (S.res[ME][0] < b.cost[0] || S.res[ME][1] < b.cost[1]) { canPay(b.cost); return; } place = { type }; attackMode = false; msg('Place the ' + b.name + '. Right-click to cancel.'); }
 let curBtns = [];
 function updateHud(force) {
@@ -1558,7 +1755,7 @@ function updateHud(force) {
   const [u, c] = crew(); $('rC').textContent = u + '/' + c;
   $('day').textContent = 'Day ' + (Math.floor(S.t / 600) + 1) + ' · ' + fmtTime(S.t % 600);
   const sel = S.sel;
-  const key = S.bpage + Object.keys(S.up[ME]).join() + S.ents.filter(e => e.team === ME && e.kind === 'bld' && e.done).length + sel.map(e => e.id + ':' + (e.done ? 1 : 0) + ':' + (e.queue ? e.queue.length : '')).join(',') + '|' + Math.floor(S.res[ME][0] / 10) + Math.floor(S.res[ME][1] / 10);
+  const key = S.bpage + Object.keys(S.up[ME]).join() + S.ents.filter(e => e.team === ME && e.kind === 'bld' && e.done).length + sel.map(e => e.id + ':' + (e.done ? 1 : 0) + ':' + (e.queue ? e.queue.length : '') + (e.mana != null ? ':' + Math.floor(e.mana / 10) : '')).join(',') + '|' + Math.floor(S.res[ME][0] / 10) + Math.floor(S.res[ME][1] / 10);
   // portrait/stat
   const pi = $('portimg'), pn = $('pname'), ps = $('pstat');
   if (key !== hudKey || force) {
@@ -1586,7 +1783,7 @@ function updateHud(force) {
       const d = document.createElement('div'); d.className = 'btn' + (b ? '' : ' empty');
       if (b) {
         b.k = keymap[i];
-        d.innerHTML = `<kbd>${b.k}</kbd>${/^(Build|Train) /.test(b.l) ? b.l.replace(' ', '<br>') : b.l.replace(/ (?=\S+$)/, '<br>')}` + (b.c ? `<small>${b.c[0]}<img class="mi" src="${ICON.scr}"> ${b.c[1] ? b.c[1] + `<img class="mi" src="${ICON.stk}">` : ''}</small>` : '');
+        d.innerHTML = `<kbd>${b.k}</kbd>${/^(Build|Train) /.test(b.l) ? b.l.replace(' ', '<br>') : b.l.replace(/ (?=\S+$)/, '<br>')}` + (b.c ? `<small>${b.c[0]}<img class="mi" src="${ICON.scr}"> ${b.c[1] ? b.c[1] + `<img class="mi" src="${ICON.stk}">` : ''}</small>` : '') + (b.m ? `<small style="color:#9cc4ff">${b.m} mana</small>` : '');
         if (b.off || (b.c && (S.res[ME][0] < b.c[0] || S.res[ME][1] < b.c[1]))) d.classList.add('off');
         d.onclick = () => { b.f(); updateHud(true); };
         d.onmouseenter = ev => showTip(b, ev); d.onmouseleave = () => $('tip').style.display = 'none';
@@ -1599,7 +1796,7 @@ function updateHud(force) {
     if (e.kind === 'mine') s = `${e.amt} Scraps left`;
     else {
       s = `HP ${Math.ceil(e.hp)}/${e.maxhp}`;
-      if (e.kind === 'unit') { const st = UT[e.type]; s += st.heal ? `<br>Heals ${st.heal} · Range ${st.rng}` : `<br>Attack ${atkOf(e)} · Armor ${armOf(e)} · Range ${st.rng > 1 ? st.rng : 'melee'}`; if (e.cmd && e.cmd.t === 'protect') { const w = byId(e.cmd.id); if (w) s += `<br>Protecting the ${stat(w).name}`; } if (e.carry) s += `<br>Carrying ${e.carry.n} ${e.carry.r === 'scr' ? 'Scraps' : 'Sticks'}`; }
+      if (e.kind === 'unit') { const st = UT[e.type]; s += st.heal ? `<br>Heals ${st.heal} · Range ${st.rng}` : `<br>Attack ${atkOf(e)} · Armor ${armOf(e)} · Range ${st.rng > 1 ? st.rng : 'melee'}`; if (st.mana) s += `<br><span style="color:#9cc4ff">Mana ${Math.floor(e.mana)}/${st.mana}</span>`; if (e.life != null) s += `<br>Fades in ${Math.ceil(e.life)}s`; if (e.ward > 0) s += `<br>Bone Plating ${Math.ceil(e.ward)}s`; if (e.cmd && e.cmd.t === 'protect') { const w = byId(e.cmd.id); if (w) s += `<br>Protecting the ${stat(w).name}`; } if (e.carry) s += `<br>Carrying ${e.carry.n} ${e.carry.r === 'scr' ? 'Scraps' : 'Sticks'}`; }
       else if (!e.done) s += `<br>Building… ${Math.floor(e.prog * 100)}%`;
       else if (e.queue && e.queue.length) s += `<br>${UP[e.queue[0]] ? 'Researching' : 'Training'} ${itemName(e.queue[0])} ${Math.floor(e.qt / itemTime(e.queue[0]) * 100)}%` + (e.queue.length > 1 ? ` (+${e.queue.length - 1})` : '');
       else if (e.team === ME) s += '<br>' + BT[e.type].desc;
@@ -1610,6 +1807,7 @@ function updateHud(force) {
 }
 function showTip(b, ev) {
   const t = $('tip'); t.innerHTML = `<b>${b.l}</b> <span style="color:#bfae86">[${b.k}]</span><br>${b.tip || ''}` + (b.c ? `<br><span style="color:#f4cf6a">${b.c[0]} Scraps${b.c[1] ? ', ' + b.c[1] + ' Sticks' : ''}</span>` : '');
+  if (b.m) t.innerHTML += `<br><span style="color:#9cc4ff">${b.m} mana</span>`;
   t.style.display = 'block'; const r = ev.target.getBoundingClientRect(); t.style.left = r.left + 'px'; t.style.top = (r.top - t.offsetHeight - 8) + 'px';
 }
 
@@ -1649,6 +1847,16 @@ function modeClick(wx, wy, shift) {
       if (!shift) place = null;
       return true;
     }
+    if (castMode) {
+      const k = castMode.sp, sp = SPELL[k]; castMode = null;
+      const casters = S.sel.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].spells);
+      if (sp.tgt === 'own') {
+        const t = pick(wx, wy, true);
+        if (!t || t.team !== ME || t.kind !== 'unit') { msg('Pick one of your own critters.', 1); return true; }
+        const u = castFor(k, casters, t.x, t.y); if (u) { issue({ k: 'ord', ids: [u.id], c: { t: 'cast', sp: k, id: t.id } }); spark(wx, wy, '#e6dfc6'); }
+      } else { const u = castFor(k, casters, wx, wy); if (u) { issue({ k: 'ord', ids: [u.id], c: { t: 'cast', sp: k, x: Math.round(wx), y: Math.round(wy) } }); spark(wx, wy, k === 'fire' ? '#ff8a1e' : '#f0de7a'); } }
+      return true;
+    }
     if (protectMode === 'repair') {
       protectMode = false;
       const t = pick(wx, wy, true); const ws = S.sel.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker);
@@ -1680,7 +1888,7 @@ cv.addEventListener('mousedown', ev => {
   if (ev.button === 2) {
     if (devSpawn) { devSpawn = null; msg('Cancelled.'); return; }
     if (place) { place = null; msg('Cancelled.'); return; }
-    if (attackMode || protectMode) { attackMode = protectMode = false; return; }
+    if (attackMode || protectMode || castMode) { attackMode = protectMode = false; castMode = null; return; }
     rightClick(wx, wy); return;
   }
   if (ev.button === 1) { mouse.pan = [ev.clientX, ev.clientY, cam.x, cam.y]; ev.preventDefault(); return; }
@@ -1692,7 +1900,7 @@ addEventListener('mousemove', ev => {
   [mouse.wx, mouse.wy] = toWorld(mouse.x, mouse.y);
   if (mouse.pan) { cam.x = mouse.pan[2] - (ev.clientX - mouse.pan[0]) / cam.z; cam.y = mouse.pan[3] - (ev.clientY - mouse.pan[1]) / cam.z; clampCam(); }
   if (mouse.down && dist2(mouse.x - mouse.sx, mouse.y - mouse.sy) > 6) mouse.drag = true;
-  cv.style.cursor = devSpawn ? 'cell' : attackMode ? 'crosshair' : protectMode ? 'help' : place ? 'copy' : 'default';
+  cv.style.cursor = devSpawn ? 'cell' : attackMode || castMode ? 'crosshair' : protectMode ? 'help' : place ? 'copy' : 'default';
 });
 addEventListener('mouseup', ev => {
   if (ev.button === 1) { mouse.pan = null; return; }
@@ -1748,7 +1956,7 @@ addEventListener('keydown', ev => {
   keys[ev.key] = true;
   if (!started || S.over) return;
   const k = ev.key.toUpperCase();
-  if (ev.key === 'Escape') { place = null; devSpawn = null; attackMode = protectMode = false; S.bpage = 0; S.sel = []; updateHud(true); return; }
+  if (ev.key === 'Escape') { place = null; devSpawn = null; attackMode = protectMode = false; castMode = null; S.bpage = 0; S.sel = []; updateHud(true); return; }
   if ((k === 'P' || ev.key === 'Pause') && !MP) { paused = !paused; return; }
   if (/^[0-9]$/.test(ev.key)) {
     if (ev.ctrlKey || ev.metaKey) { S.groups[ev.key] = S.sel.filter(e => e.team === ME).map(e => e.id); msg('Group ' + ev.key + ' set.'); ev.preventDefault(); }
@@ -1843,12 +2051,12 @@ $('mm').addEventListener('touchmove', mmTouch, { passive: false });
 $('hud').addEventListener('touchstart', () => setTouchUI(), { passive: true });
 function syncTouchBar() {
   $('tbox').classList.toggle('on', touch.box);
-  const modal = !!(place || attackMode || protectMode);
+  const modal = !!(place || attackMode || protectMode || castMode);
   $('tcancel').classList.toggle('hidden', !modal && !S.sel.length);
   $('tcancel').textContent = modal ? 'Cancel' : 'Clear';
 }
 $('tbox').onclick = () => { touch.box = !touch.box; syncTouchBar(); };
-$('tcancel').onclick = () => { if (place || attackMode || protectMode) { place = null; devSpawn = null; attackMode = protectMode = false; msg('Cancelled.'); } else { S.sel = []; S.bpage = 0; } syncTouchBar(); updateHud(true); };
+$('tcancel').onclick = () => { if (place || attackMode || protectMode || castMode) { place = null; devSpawn = null; attackMode = protectMode = false; castMode = null; msg('Cancelled.'); } else { S.sel = []; S.bpage = 0; } syncTouchBar(); updateHud(true); };
 $('thome').onclick = () => { const st = S.ents.find(e => e.team === ME && e.type === 'stash') || S.sel[0]; if (st) centerOn(st); };
 $('tidle').onclick = () => { const idle = S.ents.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker && !e.cmd && !e.hidden); if (idle.length) { S.cycle = ((S.cycle || 0) + 1) % idle.length; S.sel = [idle[S.cycle]]; centerOn(idle[S.cycle]); updateHud(true); } else msg('No idle Scavengers.'); };
 $('tfull').onclick = () => { const d = document, el = d.documentElement; try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el).then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } };
@@ -1867,6 +2075,7 @@ function intro() {
   <b>Scavengers</b> gather Scraps from dumpsters and Sticks from trees, and build.<br>
   Build all eight raccoon buildings: Stash, Burrow, Barracks, and under <b>More Builds</b> the Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower.<br>
   Fighters can <b>Protect</b> a raccoon or building and will hit anything that attacks it.<br>
+  <b>Bone Whisperers</b> (Moon Chapel) and <b>Junk Shamans</b> (Radio Tower) use mana to cast spells, raise skeletons and summon spiders and demons.<br>
   <b>Q W E / A S D</b> press the command buttons. <b>Arrow keys</b>, screen edges, or middle-drag scroll. Wheel zooms.<br>
   <b>Ctrl+1-9</b> makes a group. <b>.</b> finds an idle Scavenger. <b>Space</b> jumps home. <b>P</b> pauses.</p>
   <p style="color:#f0d77a">The first opossum wave hits at about 4:00. Get a Barracks up.</p>
@@ -1877,7 +2086,7 @@ function intro() {
 // ---------- setup ----------
 function start(opts = {}) {
   MP = opts.net || null; ME = opts.me || 0;
-  S = newState(); place = null; devSpawn = null; attackMode = protectMode = false;
+  S = newState(); place = null; devSpawn = null; attackMode = protectMode = false; castMode = null;
   S.players = MP ? opts.players : [0];
   genMap();
   for (const c of CORNERS) addMine(c.mine[0], c.mine[1], 'dump1');
@@ -2071,7 +2280,7 @@ function howTo() {
   <p>Gather Scraps from dumpsters and Sticks from trees, build up your crew and wipe out your enemies. Solo, you face the opossums in the top right. Online, up to 4 players start in the corners and the last crew standing wins.</p>
   <p><b>Mouse:</b> left-click or drag to select, right-click to move, gather or attack. Arrow keys, screen edges or middle-drag scroll; the wheel zooms. <b>Q W E / A S D</b> press the command buttons. Ctrl+1-9 makes a group.</p>
   <p><b>Touch:</b> tap a unit to select it, then tap the ground, a tree, a dumpster or an enemy to send it there. Drag to scroll, pinch to zoom. Tap <b>Box</b> then drag to select several units. Tap the minimap to jump.</p>
-  <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
+  <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
   <div style="text-align:center"><span class="btn" id="back">Back</span></div>`);
   $('back').onclick = menu;
 }
