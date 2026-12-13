@@ -1,3 +1,10 @@
+## 2026-12-12 — Eyewitness Museum V13
+
+- Brings the eight in-room episode screens, episode directory, exhibit pedestals, lighting, jellyfish, and photo orientation adjustments into the 3D walkthrough.
+- Adds the original Earth and Moon models to Astronomy. The separate episode gallery remains available.
+- Edge startup passed at desktop and phone widths, with both planet files requested in each run. Physical Xbox controls and full visual and playback checks are pending. Aquarium enlargement remains open.
+- Rollback revision: `e1d9463fc40745efc56554010dff1a1fa6d73e8c`.
+
 ## 2026-12-12 14:05 ET · Claude · Looting Legends v0.7.291: the Home Island hill is too steep to walk up, hair in the outfit window
 
 - The little mountain on the Home Island is too steep to walk up again. Over a cave the hillside was counted as flat ground, so you could walk straight up it. Now it has its real slope, and the climbing limit is 50 degrees, just under the hill's. Players reach the Oracle on top by building slopes or stairways in building mode (L). Built stairs and roofs still climb as before.
