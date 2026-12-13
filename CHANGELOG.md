@@ -1,3 +1,9 @@
+## 2026-12-13 — TrashCraft: nicer carts in the Cart Corral
+
+- The Cart Corral (and the opossum Rabies Pen, which shares its art) now shows two parked shopping carts drawn the same way as the Cart Rider's cart: wire basket, rust, red handle grip, casters and shadow. Each cart has a different load of junk in it.
+- Checked by rendering the building art before and after in Chromium, with no page errors.
+- Rollback revision: e40fc1b.
+
 ## 2026-12-13 06:52 ET · Claude · TrashCraft: online games no longer drop, and a dropped game can be picked up again
 
 - Found why online games ended at random. When the connection to the free PeerJS matchmaking server blinked, the game treated it as fatal. On the host this shut the whole game down for everyone. A connection error or 30 seconds of silence from a friend (a phone locking, a tab in the background) also deleted that friend's whole crew.
