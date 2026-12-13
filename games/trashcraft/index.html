@@ -86,6 +86,16 @@ body{font-family:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",Verdana,sans-
 #tbar .btn{font-size:15px;padding:8px 12px;min-width:56px;min-height:40px}
 #tbar .btn.on{background:linear-gradient(#7a6a3a,#5b4d28);box-shadow:inset 0 0 0 2px #f4cf6a}
 #rotate{display:none}
+.setup{max-width:520px;margin:6px auto 0;text-align:left}
+.orow{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:16px;color:#dccfae}
+.orow>span:first-child{flex:1;min-width:0}
+.orow b{min-width:30px;text-align:center;color:#f4cf6a;font-size:20px}
+#overlay .orow .btn{margin:0;padding:4px 0;font-size:20px;min-width:40px;display:inline-flex;justify-content:center}
+#overlay .orow .btn.wide{min-width:210px;font-size:16px;padding:7px 10px}
+.osum{font-size:14px!important;color:#bfae86!important;text-align:center!important;margin:6px 0!important;line-height:1.4!important}
+.slot.pick{cursor:pointer;border-style:dashed}.slot.pick:hover{background:#2a251a}
+.slot u{text-decoration:none;font-size:12px;color:#8a7d60;margin-left:auto;flex:none}
+@media(max-width:900px),(max-height:560px){.orow{font-size:13px;padding:1px 0}#overlay .orow .btn{font-size:16px;min-width:34px;padding:2px 0}#overlay .orow .btn.wide{min-width:170px;font-size:13px;padding:5px 8px}.orow b{font-size:16px}}
 #netbar{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9;padding:10px 18px;font-size:18px;line-height:1.8;text-align:center;color:#f6e0a8;max-width:92vw}
 #netbar .btn{display:inline-flex;margin-left:12px;padding:4px 14px;font-size:15px;vertical-align:middle}
 @media(max-width:1250px){#report{position:fixed;left:8px;bottom:calc(var(--hud,206px) + 8px);top:auto;width:auto;max-width:60vw;min-width:0;background:none;border:0;box-shadow:none;padding:0;pointer-events:none;z-index:3}
@@ -625,12 +635,14 @@ function drawSpriteCritter(g, P) {
 
 'use strict';
 // ===== TrashCraft =====
-const T = 32, MW = 88, MH = 48; let HUDH = 206;
+const T = 32, MW0 = 88, MH0 = 48; let MW = MW0, MH = MH0, GS = 1, HUDH = 206; // GS: ground canvas scale (big maps draw the ground at lower resolution)
 const dist2 = (a, b) => Math.sqrt(a * a + b * b);
 const OPO = 4; // opossum team (AI base in single player, neutral camps in multiplayer)
 const TEAMC = ['#c63a22', '#2f6db8', '#e0a020', '#2aa58a'], TEAMN = ['Red', 'Blue', 'Gold', 'Teal'];
 let ME = 0, MP = null, replaying = false, netBarHtml = ''; // replaying: fast-forwarding a rejoined online game
-const foe = (a, b) => a.team !== b.team && a.team >= 0 && b.team >= 0;
+// friends: the same team, or teammates in a team game (S.side[team] is each team's side)
+const friends = (a, b) => a === b || (a >= 0 && b >= 0 && !!S && !!S.side && S.side[a] === S.side[b]);
+const foe = (a, b) => a.team >= 0 && b.team >= 0 && !friends(a.team, b.team);
 const G = 0, DIRT = 1, TREE = 2, SLUDGE = 3;
 const $ = id => document.getElementById(id);
 // developer cheats (single player only) and player settings
@@ -638,6 +650,30 @@ const DEV = { unlocked: false, reveal: false, god: false, inf: false, fast: fals
 const devOn = k => !MP && DEV.unlocked && DEV[k];
 const SET = { edge: true, scroll: 1 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('tc-set') || '{}')); DEV.unlocked = localStorage.getItem('tc-dev') === '1'; } catch (e) { }
+// ---- game setup (like the old RTS custom game screen): starting critters, resources, speeds, map size, teams ----
+// u: starting critters for each role. Rows name the raccoon and opossum critter that a role gives.
+const START_ROWS = [
+  ['worker', 'Scavengers / Foragers', 'scav', 'forager'], ['melee', 'Brawlers / Biters', 'brawl', 'biter'], ['ranged', 'Slingers / Spitters', 'sling', 'spit'],
+  ['rider', 'Cart Riders / Rabid Brutes', 'cart', 'brute'], ['siege', 'Can Launchers / Rot Lobbers', 'launcher', 'lobber'], ['healer', 'Healers / Moss Priests', 'healer', 'priest'],
+  ['temple', 'Bone Whisperers / Moss Priests', 'whisper', 'priest'], ['tower', 'Junk Shamans / Bog Conjurers', 'shaman', 'conjurer'],
+];
+const START_MAX = 12;
+const RES_LV = [[200, 100], [400, 200], [1000, 500], [2500, 1500], [10000, 6000]], RES_N = ['Low', 'Normal', 'Medium', 'High', 'Huge'];
+const SPEED_LV = [.5, .75, 1, 1.5, 2], SPEED_N = ['Slowest', 'Slow', 'Normal', 'Fast', 'Fastest'];
+const CRIT_LV = [.6, .8, 1, 1.3, 1.6], CRIT_N = ['Very slow', 'Slow', 'Normal', 'Fast', 'Very fast'];
+const TEAM_MODES = ['ffa', 'coop', 'teams'], TEAM_MODE_N = { ffa: 'Free for all', coop: 'Team up vs opossums', teams: '2 vs 2: Red & Gold vs Blue & Teal' };
+const optDefault = () => ({ u: { worker: 3, melee: 0, ranged: 0, rider: 0, siege: 0, healer: 0, temple: 0, tower: 0 }, res: 1, speed: 2, crit: 2, big: false, teams: 'ffa' });
+const lvl = (v, n, d) => Number.isInteger(v) && v >= 0 && v < n ? v : d;
+function cleanOpt(o) { // anything from storage or the network goes through here
+  const d = optDefault(); if (!o || typeof o !== 'object') return d;
+  for (const [k] of START_ROWS) { const v = o.u && o.u[k]; d.u[k] = Number.isInteger(v) ? Math.max(0, Math.min(START_MAX, v)) : d.u[k]; }
+  d.res = lvl(o.res, RES_LV.length, 1); d.speed = lvl(o.speed, SPEED_LV.length, 2); d.crit = lvl(o.crit, CRIT_LV.length, 2);
+  d.big = o.big === true; d.teams = TEAM_MODES.includes(o.teams) ? o.teams : 'ffa';
+  return d;
+}
+let OPT = optDefault();
+try { OPT = cleanOpt(JSON.parse(localStorage.getItem('tc-opt') || 'null')); } catch (e) { }
+const saveOpt = () => { try { localStorage.setItem('tc-opt', JSON.stringify(OPT)); } catch (e) { } };
 const cv = $('game'), ctx = cv.getContext('2d');
 const IMG = {};
 let assetsLeft = 0;
@@ -746,6 +782,7 @@ function reqOk(list, team = ME) { return !list || list.every(t => have(t, team))
 function reqText(list, team = ME) { return (list || []).filter(t => !have(t, team)).map(t => BT[t].name).join(' and '); }
 const upEff = (team, eff) => { const up = S.up[team] || {}; for (const k in up) if (up[k] && UP[k] && UP[k].eff === eff) return true; return false; };
 function atkOf(u) { const st = UT[u.type]; let a = st.atk; if (st.rng <= 1 && !st.worker && !st.summon && upEff(u.team, 'melee')) a += 2; if (st.rangedUp && upEff(u.team, 'ranged')) a += 2; return a; }
+const spdOf = u => UT[u.type].spd * CRIT_LV[S.opt ? S.opt.crit : 2];
 function armOf(u) { const st = UT[u.type]; return st.arm + (!st.worker && !st.heal && !st.summon && upEff(u.team, 'arm') ? 1 : 0); }
 
 // ---------- state ----------
@@ -758,6 +795,7 @@ let place = null; // building placement {type}
 let attackMode = false, protectMode = false, castMode = null; // castMode: { sp } while picking where a spell goes
 let groundCv, fogCv, fogCtx, mmBase;
 let W = 0, H = 0, VH = 0;
+const MMW = 216, MMH = 117; let MMS = Math.min(MMW / MW0, MMH / MH0), MMX = (MMW - MW0 * MMS) / 2; // minimap scale
 let lastT = 0, paused = false, started = false;
 
 function newState() {
@@ -765,7 +803,7 @@ function newState() {
     t: 0, tiles: new Uint8Array(MW * MH), wood: new Uint8Array(MW * MH), occ: new Int32Array(MW * MH),
     ents: [], nextId: 1, res: [[400, 200], [400, 200], [400, 200], [400, 200], [0, 0]], sel: [], msgs: [], fx: [], proj: [],
     vis: new Uint8Array(MW * MH), exp: new Uint8Array(MW * MH), groups: {}, up: [{}, {}, {}, {}, {}], bpage: 0, players: [0],
-    ai: { income: 0, nextTrain: 30, nextWave: 240, waveN: 0, homeX: 52 * T, homeY: 10 * T, warned: false },
+    ais: [], // one entry per opossum AI base (solo has one, team-up games have two)
     over: false, treeV: new Uint8Array(MW * MH), visT: 0,
     bones: [], reveals: [], zones: [], // spell leftovers: bone piles, Moon Eye sight, Flaming Garbage
   };
@@ -775,13 +813,40 @@ const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
 function walk(x, y) { return inb(x, y) && S.tiles[idx(x, y)] !== TREE && S.occ[idx(x, y)] === 0; }
 
 // ---------- map generation ----------
-const CORNERS = [{ stash: [5, 39], mine: [11, 33] }, { stash: [80, 5], mine: [74, 11] }, { stash: [5, 5], mine: [11, 11] }, { stash: [80, 39], mine: [74, 34] }];
+// Layouts are written for the normal 88x48 map. On the BIG map (twice as wide and tall, so 4x the
+// area) things near a corner keep their distance from the edges, things in the middle spread out
+// with the map, and extra dumpsters and camps fill the new space.
+const anX = x => x < MW0 / 2 ? x : x + MW - MW0, anY = y => y < MH0 / 2 ? y : y + MH - MH0; // corner-anchored
+const spX = x => Math.round(x * MW / MW0), spY = y => Math.round(y * MH / MH0); // spread with the map
+const CORNERS0 = [{ stash: [5, 39], mine: [11, 33] }, { stash: [80, 5], mine: [74, 11] }, { stash: [5, 5], mine: [11, 11] }, { stash: [80, 39], mine: [74, 34] }];
 const LAYOUT = {
   mines: [[43, 22, 'dump2'], [28, 22, 'dump3'], [58, 22, 'dump1'], [43, 10, 'dump3'], [43, 34, 'dump1']],
   hq: [77, 6], pit: [70, 5], nests: [[82, 12, 'nest'], [75, 13, 'nest2'], [83, 3, 'nest2']],
   oextra: [['omill', 66, 9], ['osmith', 82, 15], ['kennel', 77, 15], ['otemple', 65, 13], ['otower', 72, 9]],
   camps: [[44, 25, 3], [29, 25, 2], [59, 25, 2], [44, 13, 2], [44, 37, 2]],
 };
+// extra dumpsters on the BIG map (already in big-map tiles), each with a small camp next to it
+const BIG_MINES = [[40, 22, 'dump2'], [134, 22, 'dump3'], [40, 72, 'dump3'], [134, 72, 'dump2']];
+let CORNERS = CORNERS0, MAP = null;
+function makeLayout(big, aiCount) {
+  MW = big ? MW0 * 2 : MW0; MH = big ? MH0 * 2 : MH0; GS = big ? .7 : 1;
+  MMS = Math.min(MMW / MW, MMH / MH); MMX = (MMW - MW * MMS) / 2;
+  CORNERS = CORNERS0.map(c => ({ stash: [anX(c.stash[0]), anY(c.stash[1])], mine: [anX(c.mine[0]), anY(c.mine[1])] }));
+  // each camp guards the dumpster with the same number, just below it
+  const m = { mines: LAYOUT.mines.map(([x, y, k]) => [spX(x + 1) - 1, spY(y + 1) - 1, k]), bases: [] };
+  m.camps = LAYOUT.camps.map(([x, y, n], i) => [m.mines[i][0] + x - LAYOUT.mines[i][0], m.mines[i][1] + y - LAYOUT.mines[i][1], n]);
+  if (big) for (const b of BIG_MINES) { m.mines.push(b); m.camps.push([b[0] + 1, b[1] + 3, 2]); }
+  // AI bases: the first in the top right; a second one (team-up games) is the same base flipped into the bottom right
+  for (let i = 0; i < aiCount; i++) {
+    const fy = i ? (y, h = 1) => MH - anY(y) - h : (y) => anY(y); // flip top to bottom for the second base
+    const B = (t, x, y) => [t, anX(x), fy(y, BT[t].h)];
+    m.bases.push({
+      blds: [B('hq', ...LAYOUT.hq), B('pit', ...LAYOUT.pit), ...LAYOUT.nests.map(n => B(n[2], n[0], n[1])), ...LAYOUT.oextra.map(o => B(o[0], o[1], o[2]))],
+      home: [anX(72), fy(18)], guard: [anX(71), fy(18)], clear: [anX(76), fy(10)],
+    });
+  }
+  return m;
+}
 function genMap() {
   const s = S;
   seed = 1234567;
@@ -797,14 +862,22 @@ function genMap() {
   // clear around key spots
   const clear = (cx, cy, r) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (inb(x, y) && Math.min(x, y, MW - 1 - x, MH - 1 - y) >= 2 && dist2(x - cx, y - cy) <= r + .5 * hash(x, y, 4)) { s.tiles[idx(x, y)] = G; s.wood[idx(x, y)] = 0; } };
   for (const c of CORNERS) { clear(c.stash[0] + 1, c.stash[1] + 1, 7); clear(c.mine[0] + 1, c.mine[1] + 1, 3); }
-  if (!MP) clear(76, 10, 11);
-  for (const m of LAYOUT.mines) clear(m[0] + 1, m[1] + 1, 3);
-  // dirt paths between points
-  const pts = [[7, 40], [12, 34], [7, 6], [12, 12], [81, 6], [75, 12], [81, 40], [75, 35], [44, 23], [29, 23], [59, 23], [44, 11], [44, 35]];
+  for (const b of MAP.bases) clear(b.clear[0], b.clear[1], 11);
+  for (const m of MAP.mines) clear(m[0] + 1, m[1] + 1, 3);
+  // dirt paths between points: corner points (0-7) keep to their corners, the middle ones (8-12) spread out
+  const P0 = [[7, 40], [12, 34], [7, 6], [12, 12], [81, 6], [75, 12], [81, 40], [75, 35], [44, 23], [29, 23], [59, 23], [44, 11], [44, 35]];
+  const pts = P0.map(([x, y], i) => i < 8 ? [anX(x), anY(y)] : [spX(x), spY(y)]);
   const links = [[0, 1], [1, 9], [2, 3], [3, 9], [4, 5], [5, 10], [6, 7], [7, 10], [9, 8], [8, 10], [8, 11], [8, 12], [11, 5], [11, 3], [12, 1], [12, 7]];
+  if (MW > MW0) { // the BIG map's extra dumpsters join the corners to the middle
+    for (const b of BIG_MINES) pts.push([b[0] + 1, b[1] + 1]);
+    links.push([3, 13], [13, 9], [13, 11], [5, 14], [14, 10], [14, 11], [1, 15], [15, 9], [15, 12], [7, 16], [16, 10], [16, 12]);
+  }
   for (const [a, b] of links) carvePath(pts[a], pts[b]);
   // sludge puddles
-  for (const [px, py, r] of [[20, 28, 2.2], [35, 16, 1.8], [52, 30, 2], [22, 8, 1.6], [66, 40, 2], [36, 42, 1.7], [64, 4, 1.4]]) {
+  const pud = [[20, 28, 2.2], [35, 16, 1.8], [52, 30, 2], [22, 8, 1.6], [66, 40, 2], [36, 42, 1.7], [64, 4, 1.4]];
+  if (MW > MW0) for (const [px, py, r] of pud.slice()) pud.push([MW0 - px, MH0 - py, r]); // twice as many on the BIG map
+  for (const [px0, py0, r0] of pud) {
+    const px = px0 * MW / MW0, py = py0 * MH / MH0, r = r0 * (MW > MW0 ? 1.4 : 1);
     for (let y = Math.floor(py - r - 1); y <= py + r + 1; y++) for (let x = Math.floor(px - r - 1); x <= px + r + 1; x++)
       if (inb(x, y) && s.tiles[idx(x, y)] === G && dist2(x - px, y - py) < r + (hash(x, y, 5) - .5)) s.tiles[idx(x, y)] = SLUDGE;
   }
@@ -812,7 +885,7 @@ function genMap() {
 function carvePath(a, b) {
   let x = a[0], y = a[1]; let guard = 0;
   const wob = hash(a[0], b[1], 2) * 10;
-  while ((Math.abs(x - b[0]) > 0 || Math.abs(y - b[1]) > 0) && guard++ < 400) {
+  while ((Math.abs(x - b[0]) > 0 || Math.abs(y - b[1]) > 0) && guard++ < 1600) {
     const dx = b[0] - x, dy = b[1] - y;
     const n = vnoise(x / 5 + wob, y / 5, 11);
     if (Math.abs(dx) > Math.abs(dy) ? n < .72 : n < .28) x += Math.sign(dx) || (n < .5 ? 1 : -1); else y += Math.sign(dy) || 0;
@@ -826,18 +899,20 @@ function carvePath(a, b) {
 
 // ---------- ground render ----------
 function renderGround() {
-  groundCv = document.createElement('canvas'); groundCv.width = MW * T; groundCv.height = MH * T;
+  const CW = Math.ceil(MW * T * GS), CH = Math.ceil(MH * T * GS);
+  groundCv = document.createElement('canvas'); groundCv.width = CW; groundCv.height = CH;
   const g = groundCv.getContext('2d');
-  const id = g.createImageData(MW * T, MH * T), d = id.data;
+  const id = g.createImageData(CW, CH), d = id.data;
   const tl = (x, y) => { x = Math.max(0, Math.min(MW - 1, x)); y = Math.max(0, Math.min(MH - 1, y)); return S.tiles[idx(x, y)]; };
   // smooth masks per tile corner
   const mask = (type) => { const m = new Float32Array((MW + 1) * (MH + 1)); for (let y = 0; y <= MH; y++) for (let x = 0; x <= MW; x++) { let c = 0; for (let oy = -1; oy <= 0; oy++) for (let ox = -1; ox <= 0; ox++) if (tl(x + ox, y + oy) === type) c++; m[y * (MW + 1) + x] = c / 4; } return m; };
   const md = mask(DIRT), ms = mask(SLUDGE), mt = mask(TREE);
   const samp = (m, fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy), u = fx - x, v = fy - y, W1 = MW + 1; const a = m[y * W1 + x], b = m[y * W1 + x + 1], c = m[(y + 1) * W1 + x], e = m[(y + 1) * W1 + x + 1]; return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v; };
-  for (let py = 0; py < MH * T; py++) {
-    for (let px = 0; px < MW * T; px++) {
+  for (let cy = 0; cy < CH; cy++) {
+    for (let cx = 0; cx < CW; cx++) {
+      const px = cx / GS, py = cy / GS; // world pixel
       const fx = px / T + .5, fy = py / T + .5;
-      const n1 = vnoise(px / 46, py / 46, 1), n2 = vnoise(px / 11, py / 11, 2), n3 = hash(px, py, 3);
+      const n1 = vnoise(px / 46, py / 46, 1), n2 = vnoise(px / 11, py / 11, 2), n3 = hash(cx, cy, 3);
       // grass
       let r = 58 + n1 * 28 + n2 * 12, gg = 82 + n1 * 28 + n2 * 18, b = 26 + n1 * 10;
       if (n2 > .72) { r -= 14; gg -= 10; b -= 4; }
@@ -860,13 +935,14 @@ function renderGround() {
         else if (sv < .55) { r = 150; gg = 205; b = 40; }
         else { const k = vnoise(px / 9, py / 9, 12); r = 105 + k * 30; gg = 160 + k * 30; b = 14 + k * 10; if (hash(px >> 2, py >> 2, 4) > .97) { r += 50; gg += 40; } }
       }
-      const o = (py * MW * T + px) * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+      const o = (cy * CW + cx) * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
     }
   }
   g.putImageData(id, 0, 0);
+  g.setTransform(GS, 0, 0, GS, 0, 0); // from here on (and in fellTree) draw in world pixels
   // decorations
   seed = 99;
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0, nd = Math.round(900 * MW * MH / (MW0 * MH0)); i < nd; i++) {
     const x = rnd() * MW, y = rnd() * MH, t = S.tiles[idx(x | 0, y | 0)];
     if (t !== G) continue;
     const px = x * T, py = y * T, k = rnd();
@@ -926,7 +1002,7 @@ function stat(e) { return e.kind === 'unit' ? UT[e.type] : BT[e.type]; }
 function tileOf(e) { return [Math.floor(e.x / T), Math.floor(e.y / T)]; }
 
 // ---------- pathfinding ----------
-function astar(sx, sy, goalFn, hx, hy, maxN = 5000) {
+function astar(sx, sy, goalFn, hx, hy, maxN = Math.max(5000, MW * MH * .6)) {
   const N = MW * MH, gs = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
   const heap = [];
   const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
@@ -1007,12 +1083,12 @@ function rightClick(wx, wy) {
   wx = Math.round(wx); wy = Math.round(wy);
   if (!mine.length) { if (bld && BT[bld.type].trains) { issue({ k: 'rally', b: bld.id, x: wx, y: wy }); spark(wx, wy, '#7cff4a'); } return; }
   const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
-  if (tgt && tgt.team !== ME && tgt.team >= 0 && (tgt.kind === 'unit' || tgt.kind === 'bld')) { issue({ k: 'ord', ids: selIds(mine.filter(u => UT[u.type].atk > 0)), c: { t: 'attack', id: tgt.id } }); spark(wx, wy, '#ff4a3a'); return; }
+  if (tgt && tgt.team >= 0 && !friends(tgt.team, ME) && (tgt.kind === 'unit' || tgt.kind === 'bld')) { issue({ k: 'ord', ids: selIds(mine.filter(u => UT[u.type].atk > 0)), c: { t: 'attack', id: tgt.id } }); spark(wx, wy, '#ff4a3a'); return; }
   const workers = mine.filter(u => UT[u.type].worker), others = mine.filter(u => !UT[u.type].worker);
   if (tgt && tgt.kind === 'mine' && workers.length) { issue({ k: 'ord', ids: selIds(workers), c: { t: 'gather', res: 'scr', id: tgt.id } }); if (others.length) issue({ k: 'move', ids: selIds(others), x: wx, y: wy }); spark(wx, wy, '#f4cf6a'); return; }
   if (inb(tx, ty) && S.tiles[idx(tx, ty)] === TREE && S.exp[idx(tx, ty)] && workers.length) { issue({ k: 'ord', ids: selIds(workers), c: { t: 'gather', res: 'stk', tx, ty } }); if (others.length) issue({ k: 'move', ids: selIds(others), x: wx, y: wy }); spark(wx, wy, '#c8742c'); return; }
   if (tgt && tgt.kind === 'bld' && tgt.team === ME && !tgt.done && workers.length) { issue({ k: 'ord', ids: selIds(workers), c: { t: 'help', id: tgt.id } }); return; }
-  if (tgt && tgt.team === ME && isDamaged(tgt) && workers.length && !workers.some(u => u.carry)) { issue({ k: 'ord', ids: selIds(workers), c: { t: 'repair', id: tgt.id } }); if (others.length) issue({ k: 'move', ids: selIds(others), x: wx, y: wy }); spark(wx, wy, '#6fd8ff'); return; }
+  if (tgt && friends(tgt.team, ME) && isDamaged(tgt) && workers.length && !workers.some(u => u.carry)) { issue({ k: 'ord', ids: selIds(workers), c: { t: 'repair', id: tgt.id } }); if (others.length) issue({ k: 'move', ids: selIds(others), x: wx, y: wy }); spark(wx, wy, '#6fd8ff'); return; }
   if (tgt && tgt.kind === 'bld' && tgt.team === ME && (BT[tgt.type].drop || BT[tgt.type].dropStk) && workers.some(u => u.carry)) { issue({ k: 'ret', ids: selIds(workers) }); const rest = mine.filter(u => !u.carry); if (rest.length) issue({ k: 'move', ids: selIds(rest), x: wx, y: wy }); return; }
   issue({ k: 'move', ids: selIds(mine), x: wx, y: wy }); spark(wx, wy, '#7cff4a');
 }
@@ -1112,7 +1188,7 @@ function spawnSpot(b) {
 function followPath(u, dt) {
   if (!u.path || !u.path.length) { u.moving = false; return true; }
   const [px, py] = u.path[0]; const dx = px - u.x, dy = py - u.y, d = dist2(dx, dy);
-  const sp = UT[u.type].spd * T * dt;
+  const sp = spdOf(u) * T * dt;
   if (Math.abs(dx) > 1) u.face = dx > 0 ? 1 : -1;
   u.moving = true;
   // stuck watch: if the next waypoint isn't getting closer, slip past other units for a moment
@@ -1139,7 +1215,7 @@ function followPath(u, dt) {
 function enemiesNear(u, r) {
   let best = null, bd = r * T, bu = false;
   for (const e of S.ents) {
-    if (e.dead || e.team === u.team || e.team < 0 || e.hidden || e.invis > 0) continue;
+    if (e.dead || e.team < 0 || friends(e.team, u.team) || e.hidden || e.invis > 0) continue;
     if (e.kind !== 'unit' && e.kind !== 'bld') continue;
     const d = distTo(u, e); const isU = e.kind === 'unit';
     if (d < bd + (isU && !bu ? 40 : 0) && (isU || !bu)) { if (isU || d < bd) { bd = d; best = e; bu = isU; } }
@@ -1156,7 +1232,7 @@ function hurt(t, dmg, src) {
   if (t.team === ME && t.kind === 'bld' && S.t - (S.lastHurtMsg || -9) > 8) { S.lastHurtMsg = S.t; msg('Our ' + BT[t.type].name + ' is under attack!', 1); }
   if (t.team === ME && t.kind === 'unit' && S.t - (S.lastHurtMsg || -9) > 12) { S.lastHurtMsg = S.t; msg(FAC[facOf(ME)].name + ' are under attack!', 1); }
   // retaliate / call help
-  if (src && alive(src) && t.team >= 0) for (const o of S.ents) if (o.team === t.team) if (o.kind === 'unit' && o.cmd && o.cmd.t === 'protect' && o.cmd.id === t.id) o.cmd.foe = src.id;
+  if (src && alive(src) && t.team >= 0 && !friends(src.team, t.team)) for (const o of S.ents) if (friends(o.team, t.team)) if (o.kind === 'unit' && o.cmd && o.cmd.t === 'protect' && o.cmd.id === t.id) o.cmd.foe = src.id;
   if (src && alive(src)) {
     if (t.kind === 'unit' && (!t.cmd || t.cmd.t === 'move' && t.team === OPO && t.post) && !UT[t.type].worker) order(t, { t: 'attack', id: src.id });
     if (t.team === OPO) for (const o of S.ents) if (o.kind === 'unit' && o.team === OPO && !o.cmd && dist2(o.x - t.x, o.y - t.y) < 8 * T) order(o, { t: 'attack', id: src.id });
@@ -1210,7 +1286,7 @@ function attackStep(u, t, dt) {
   if (!u.path || !u.path.length || u.repath <= 0) {
     u.repath = .6;
     if (t.kind === 'unit') pathTo(u, Math.floor(t.x / T), Math.floor(t.y / T)); else pathAdj(u, t.tx, t.ty, t.w, t.h);
-    if (!u.path.length) { /* close in directly */ const dx = t.x - u.x, dy = t.y - u.y, dd = dist2(dx, dy) || 1; u.x += dx / dd * st.spd * T * dt; u.y += dy / dd * st.spd * T * dt; return false; }
+    if (!u.path.length) { /* close in directly */ const dx = t.x - u.x, dy = t.y - u.y, dd = dist2(dx, dy) || 1; u.x += dx / dd * spdOf(u) * T * dt; u.y += dy / dd * spdOf(u) * T * dt; return false; }
   }
   followPath(u, dt);
   return false;
@@ -1235,7 +1311,7 @@ function updUnit(u, dt) {
   u.scan -= dt;
   if (u.scan <= 0) {
     u.scan = .4;
-    if (st.heal && (!c || c.t === 'amove')) { let best = null, bk = 1; for (const o of S.ents) if (o.kind === 'unit' && o.team === u.team && o !== u && !o.hidden && o.hp < o.maxhp && dist2(o.x - u.x, o.y - u.y) < 7 * T) { const k = o.hp / o.maxhp; if (k < bk) { bk = k; best = o; } } if (best) { u.prev = c; order(u, { t: 'heal', id: best.id }); } }
+    if (st.heal && (!c || c.t === 'amove')) { let best = null, bk = 1; for (const o of S.ents) if (o.kind === 'unit' && friends(o.team, u.team) && o !== u && !o.hidden && o.hp < o.maxhp && dist2(o.x - u.x, o.y - u.y) < 7 * T) { const k = o.hp / o.maxhp; if (k < bk) { bk = k; best = o; } } if (best) { u.prev = c; order(u, { t: 'heal', id: best.id }); } }
     else if (!st.worker && st.atk > 0 && (!c || c.t === 'amove' || c.t === 'hold')) {
       const en = enemiesNear(u, c && c.t === 'hold' ? st.rng + .5 : Math.max(5, st.rng + 1));
       if (en && (u.team !== OPO || en.kind === 'unit' || c)) {
@@ -1255,7 +1331,7 @@ function updUnit(u, dt) {
     case 'hold': { const t = byId(u.holdT); if (t && distTo(u, t) <= st.rng * T + 12) attackStep(u, t, dt); break; }
     case 'attack': {
       const t = byId(c.id);
-      if (!t || t.dead || (t.invis > 0 && t.team !== u.team)) { u.cmd = c.auto && u.prev && alive2(u.prev) ? u.prev : null; u.prev = null; u.path = null; break; }
+      if (!t || t.dead || (t.invis > 0 && t.team !== u.team) || (t.team !== u.team && friends(t.team, u.team))) { u.cmd = c.auto && u.prev && alive2(u.prev) ? u.prev : null; u.prev = null; u.path = null; break; }
       if (u.post && dist2(u.x - u.post[0] * T, u.y - u.post[1] * T) > 9 * T) { order(u, { t: 'move', tx: u.post[0], ty: u.post[1] }); break; }
       if (c.auto && distTo(u, t) > 9 * T) { u.cmd = u.prev || null; u.prev = null; u.path = null; break; }
       attackStep(u, t, dt);
@@ -1280,7 +1356,7 @@ function updUnit(u, dt) {
     case 'build': buildStep(u, c, dt); break;
     case 'repair': {
       const b = byId(c.id);
-      if (!b || !b.done || b.team !== u.team || b.hp >= b.maxhp) { if (b && b.done && b.hp >= b.maxhp && u.chopping && u.team === ME) msg(BT[b.type].name + ' repaired.'); u.cmd = null; u.chopping = false; break; }
+      if (!b || !b.done || !friends(b.team, u.team) || b.hp >= b.maxhp) { if (b && b.done && b.hp >= b.maxhp && u.chopping && u.team === ME) msg(BT[b.type].name + ' repaired.'); u.cmd = null; u.chopping = false; break; }
       if (distToRect(u, b) < T * .9) { u.path = null; u.moving = false; u.chopping = true; u.face = b.x > u.x ? 1 : -1; if (!repairTick(b, u, dt)) { u.cmd = null; u.chopping = false; } }
       else { u.chopping = false; if (!u.path) pathAdj(u, b.tx, b.ty, b.w, b.h); if (followPath(u, dt) && distToRect(u, b) >= T * .9) { u.path = null; c.miss = (c.miss || 0) + 1; if (c.miss > 4) u.cmd = null; } }
       break; }
@@ -1347,7 +1423,7 @@ function updSpells(dt) {
     z.tick = .5;
     const src = byId(z.src);
     for (const o of S.ents.slice()) {
-      if (o.dead || o.team < 0 || o.team === z.team || o.hidden || (o.kind !== 'unit' && o.kind !== 'bld')) continue;
+      if (o.dead || o.team < 0 || friends(o.team, z.team) || o.hidden || (o.kind !== 'unit' && o.kind !== 'bld')) continue;
       if (distTo(z, o) < z.r * T) hurt(o, o.kind === 'unit' ? Math.max(2, 8 - armOf(o)) : 8, src && src.team === z.team ? src : null);
     }
   }
@@ -1489,7 +1565,7 @@ function updProj(dt) {
     const ty = t.y - (t.kind === 'unit' ? 8 : 10);
     const dx = t.x - p.x, dy = ty - p.y, d = dist2(dx, dy), sp = p.sp * dt;
     if (d <= sp + 4 || (t.kind === 'bld' && distToRect(p, t) < 4)) { p.done = true; hurt(t, p.dmg, byId(p.src));
-      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && o.team !== p.team && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : p.kind === 'bone' ? '#c9b4ff' : p.kind === 'rot' ? '#b8862e' : p.kind === 'bog' ? '#6fcf8f' : p.kind === 'mud' ? '#6b5232' : '#d8c8a0', life: .3, max: .3 }); continue; }
+      if (p.splash) { for (const o of S.ents.slice()) if (o !== t && o.kind === 'unit' && !friends(o.team, p.team) && o.team >= 0 && dist2(o.x - p.x, o.y - p.y) < p.splash * T) hurt(o, Math.round(p.dmg * .5), byId(p.src)); for (let i = 0; i < 8; i++) S.fx.push({ t: 'smoke', x: p.x + (rnd() - .5) * 30, y: p.y + (rnd() - .5) * 20, vx: (rnd() - .5) * 30, vy: -10 - rnd() * 20, life: .8, max: .8 }); } S.fx.push({ t: 'hit', x: p.x, y: p.y, c: p.kind === 'spit' ? '#a6e22e' : p.kind === 'zap' ? '#9fe8ff' : p.kind === 'bone' ? '#c9b4ff' : p.kind === 'rot' ? '#b8862e' : p.kind === 'bog' ? '#6fcf8f' : p.kind === 'mud' ? '#6b5232' : '#d8c8a0', life: .3, max: .3 }); continue; }
     p.x += dx / d * sp; p.y += dy / d * sp;
   }
   S.proj = S.proj.filter(p => !p.done);
@@ -1499,13 +1575,13 @@ function updProj(dt) {
 function computeVis() {
   const v = S.vis; v.fill(0);
   for (const e of S.ents) {
-    if (e.team !== ME) continue;
+    if (!friends(e.team, ME)) continue; // teammates share what they see
     let r, cx, cy;
     if (e.kind === 'unit') { if (e.hidden) continue; r = UT[e.type].sight; cx = e.x / T; cy = e.y / T; }
     else { r = (e.done ? 6 : 3) + Math.max(e.w, e.h) / 2; cx = e.tx + e.w / 2; cy = e.ty + e.h / 2; }
     for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (inb(x, y) && (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) { v[idx(x, y)] = 1; S.exp[idx(x, y)] = 1; }
   }
-  for (const m of S.reveals) if (m.team === ME) { const cx = m.x / T, cy = m.y / T, r = m.r; // Moon Eye
+  for (const m of S.reveals) if (friends(m.team, ME)) { const cx = m.x / T, cy = m.y / T, r = m.r; // Moon Eye
     for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (inb(x, y) && (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) { v[idx(x, y)] = 1; S.exp[idx(x, y)] = 1; } }
   if (devOn('reveal')) { v.fill(1); S.exp.fill(1); }
   const id = fogCtx.createImageData(MW, MH);
@@ -1513,7 +1589,7 @@ function computeVis() {
   fogCtx.putImageData(id, 0, 0);
 }
 function seen(e) {
-  if (e.team === ME) return true;
+  if (friends(e.team, ME)) return true;
   if (e.invis > 0) return false;
   if (e.kind === 'unit') return !!S.vis[idx(Math.floor(e.x / T), Math.floor(e.y / T))];
   for (let y = e.ty; y < e.ty + e.h; y++) for (let x = e.tx; x < e.tx + e.w; x++) if (S.exp[idx(x, y)]) return true;
@@ -1522,19 +1598,22 @@ function seen(e) {
 
 // ---------- AI ----------
 function updAI(dt) {
-  if (MP) return;
-  const ai = S.ai;
-  const pit = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'barr')), hq = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'hall'));
-  const opp = S.ents.filter(e => e.kind === 'unit' && e.team === OPO && !e.post);
+  for (const ai of S.ais) aiBase(ai, dt);
+}
+// one opossum base: trains critters, keeps them at home, and every so often sends a wave at the nearest player
+function aiBase(ai, dt) {
+  const mine = e => e.team === OPO && e.aib === ai.i;
+  const pit = S.ents.find(e => mine(e) && e.type === FB(OPO, 'barr')), hq = S.ents.find(e => mine(e) && e.type === FB(OPO, 'hall'));
+  const opp = S.ents.filter(e => e.kind === 'unit' && mine(e) && !e.post);
   ai.nextTrain -= dt;
   const trainer = pit || hq;
-  const nests = S.ents.filter(e => e.team === OPO && e.kind === 'bld').length;
-  const kennel = S.ents.find(e => e.team === OPO && e.type === FB(OPO, 'stable'));
+  const nests = S.ents.filter(e => mine(e) && e.kind === 'bld').length;
+  const kennel = S.ents.find(e => mine(e) && e.type === FB(OPO, 'stable'));
   if (trainer && ai.nextTrain <= 0) {
     ai.nextTrain = Math.max(11, 24 - S.t / 60) + (nests < 5 ? 10 : 0);
     if (opp.length < 26) { if (kennel && S.t > 330 && rnd() < .3) kennel.queue.push(FB(OPO, 'rider')); else trainer.queue.push(rnd() < .38 ? FB(OPO, 'ranged') : FB(OPO, 'melee')); }
   }
-  for (const u of opp) if (!u.cmd && !u.waving) { const hx = 72, hy = 18; if (dist2(u.x / T - hx, u.y / T - hy) > 6) order(u, { t: 'move', tx: Math.floor(hx + (rnd() - .5) * 6), ty: Math.floor(hy + (rnd() - .5) * 4) }); }
+  for (const u of opp) if (!u.cmd && !u.waving) { const [hx, hy] = ai.home; if (dist2(u.x / T - hx, u.y / T - hy) > 6) order(u, { t: 'move', tx: Math.floor(hx + (rnd() - .5) * 6), ty: Math.floor(hy + (rnd() - .5) * 4) }); }
   ai.nextWave -= dt;
   if (ai.nextWave <= 25 && !ai.warned) { ai.warned = true; msg('Scouts smell ' + FAC[S.fac[OPO]].name.toLowerCase() + ' gathering...', 1); }
   if (ai.nextWave <= 0) {
@@ -1542,7 +1621,8 @@ function updAI(dt) {
     const home = opp.filter(u => !u.waving);
     const keep = Math.min(2, Math.floor(home.length / 4));
     const wave = home.slice(keep, keep + 3 + ai.waveN * 2);
-    let target = S.ents.find(e => e.team === 0 && isHall(e)) || S.ents.find(e => e.team === 0 && e.kind === 'bld') || S.ents.find(e => e.team === 0 && e.kind === 'unit');
+    const from = { x: ai.home[0] * T, y: ai.home[1] * T }, near = f => { let b = null, bd = 1e9; for (const e of S.ents) if (e.team >= 0 && e.team < OPO && f(e)) { const d = dist2(e.x - from.x, e.y - from.y); if (d < bd) { bd = d; b = e; } } return b; };
+    const target = near(isHall) || near(e => e.kind === 'bld') || near(e => e.kind === 'unit');
     if (target && wave.length) {
       for (const u of wave) { u.waving = true; order(u, { t: 'amove', tx: Math.floor(target.x / T), ty: Math.floor(target.y / T) }); }
       msg(FAC[S.fac[OPO]].name.slice(0, -1) + ' attack wave ' + ai.waveN + ' incoming!', 1);
@@ -1551,23 +1631,28 @@ function updAI(dt) {
   // waving units that finish their move: keep hunting
   for (const u of opp) if (u.waving && !u.cmd) { const t = nearestEnemyAny(u); if (t) order(u, { t: 'attack', id: t.id }); }
 }
-function nearestEnemyAny(u) { let b = null, bd = 1e9; for (const e of S.ents) if (e.team === 0 && (e.kind === 'unit' || e.kind === 'bld') && !e.hidden && !(e.invis > 0)) { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } return b; }
+function nearestEnemyAny(u) { let b = null, bd = 1e9; for (const e of S.ents) if (e.team >= 0 && e.team < OPO && (e.kind === 'unit' || e.kind === 'bld') && !e.hidden && !(e.invis > 0)) { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } return b; }
 
 function alivePlayer(t) { return S.ents.some(e => e.team === t && (e.kind === 'bld' || e.kind === 'unit')); }
 function checkEnd() {
   if (S.over) return;
-  if (!MP) {
-    const ob = S.ents.some(e => e.team === OPO && e.kind === 'bld');
-    if (!ob) end(true); else if (!alivePlayer(ME)) end(false);
+  if (S.ais.length) { // solo, or teaming up: win by wiping out every opossum building
+    if (!S.ents.some(e => e.team === OPO && e.kind === 'bld')) end(true);
+    else if (!MP && !alivePlayer(ME)) end(false);
+    else if (MP && !S.players.some(alivePlayer)) { S.lost = true; end(false); S.over = true; } // the whole team is gone
+    else if (MP && !S.lost && !alivePlayer(ME)) { S.lost = true; end(false); }
     return;
   }
-  const live = S.players.filter(alivePlayer);
-  if (live.length === 1 && live[0] === ME) end(true);
+  // free for all and 2 vs 2: the last side standing wins, even if some of its players were wiped out
+  const live = new Set(S.players.filter(alivePlayer).map(t => S.side[t]));
+  if (live.size === 1 && live.has(S.side[ME])) end(true);
   else if (!S.lost && !alivePlayer(ME)) { S.lost = true; end(false); }
 }
 function end(win) {
   if (!MP || win) S.over = true;
-  const txt = MP ? (win ? 'Your crew is the last one standing. The trash is yours.' : 'Your crew has been wiped out.') : (win ? 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have been driven out of the trailer park. The trash is yours.' : 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have taken the trailer park. Every last bin.');
+  const team = MP && S.mode !== 'ffa';
+  const txt = MP && S.ais.length ? (win ? 'Your team drove the opossums out of the trailer park. The trash is yours.' : S.players.some(alivePlayer) ? 'Your crew has been wiped out. Your teammate fights on.' : 'The opossums have taken the trailer park. Every last bin.')
+    : MP ? (win ? (team ? 'Your team is the last one standing. The trash is yours.' : 'Your crew is the last one standing. The trash is yours.') : 'Your crew has been wiped out.') : (win ? 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have been driven out of the trailer park. The trash is yours.' : 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have taken the trailer park. Every last bin.');
   showOverlay(`<h1>${win ? 'VICTORY' : 'DEFEAT'}</h1><p style="text-align:center">${txt}<br>Time: ${fmtTime(S.t)}</p><div style="text-align:center">${MP && !win ? '<span class="btn" id="watch">Keep watching</span> ' : ''}<span class="btn" id="again">Main menu</span></div>`);
   if ($('watch')) $('watch').onclick = hideOverlay;
   $('again').onclick = () => { start(); menu(); };
@@ -1598,7 +1683,8 @@ function render() {
   ctx.save(); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const vx0 = cam.x, vy0 = cam.y, vx1 = cam.x + W / cam.z, vy1 = cam.y + VH / cam.z;
-  ctx.drawImage(groundCv, Math.max(0, vx0), Math.max(0, vy0), Math.min(MW * T, vx1) - Math.max(0, vx0), Math.min(MH * T, vy1) - Math.max(0, vy0), Math.max(0, vx0), Math.max(0, vy0), Math.min(MW * T, vx1) - Math.max(0, vx0), Math.min(MH * T, vy1) - Math.max(0, vy0));
+  { const gx = Math.max(0, vx0), gy = Math.max(0, vy0), gw = Math.min(MW * T, vx1) - gx, gh = Math.min(MH * T, vy1) - gy;
+    if (gw > 0 && gh > 0) ctx.drawImage(groundCv, gx * GS, gy * GS, Math.min(gw * GS, groundCv.width - gx * GS), Math.min(gh * GS, groundCv.height - gy * GS), gx, gy, gw, gh); }
   // effects under (corpses, rubble, click marks, selection rings)
   for (const f of S.fx) {
     if (f.t === 'rubble') { const st = BT[f.e.type]; const im = ART[st.art]; ctx.save(); ctx.filter = 'brightness(.35) sepia(.6)'; drawSprite(im, f.x, (f.e.ty + f.e.h) * T + 6, st.dw, false, Math.min(1, f.life / f.max * 1.5)); ctx.restore(); }
@@ -1609,8 +1695,8 @@ function render() {
   for (const b of S.bones) { if (b.x < vx0 - 20 || b.x > vx1 + 20 || b.y < vy0 - 20 || b.y > vy1 + 20 || !S.vis[idx(Math.floor(b.x / T), Math.floor(b.y / T))]) continue; drawBonePile(ctx, b.x, b.y, Math.min(1, (60 - (S.t - b.t)) / 8)); }
   for (const z of S.zones) { if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue; const R = z.r * T, gr = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, R); const sl = z.kind === 'sludge'; gr.addColorStop(0, sl ? 'rgba(170,230,60,.55)' : 'rgba(255,170,40,.55)'); gr.addColorStop(.7, sl ? 'rgba(90,150,30,.3)' : 'rgba(220,70,20,.3)'); gr.addColorStop(1, 'rgba(40,70,10,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, z.y, R, R * .6, 0, 0, 7); ctx.fill(); }
   for (const e of S.sel) {
-    if (e.kind === 'unit' && !e.hidden) ring(e.x, e.y + 2, 17, 8, e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a');
-    else if (e.kind !== 'unit') { ctx.strokeStyle = e.team === ME ? '#7cff4a' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(e.tx * T + 2, e.ty * T + 2, e.w * T - 4, e.h * T - 4); ctx.setLineDash([]); }
+    if (e.kind === 'unit' && !e.hidden) ring(e.x, e.y + 2, 17, 8, e.team === ME ? '#7cff4a' : friends(e.team, ME) ? '#6fd8ff' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a');
+    else if (e.kind !== 'unit') { ctx.strokeStyle = e.team === ME ? '#7cff4a' : friends(e.team, ME) ? '#6fd8ff' : e.team >= 0 ? '#ff5a3a' : '#f4cf6a'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(e.tx * T + 2, e.ty * T + 2, e.w * T - 4, e.h * T - 4); ctx.setLineDash([]); }
   }
   // drawables y-sorted: trees + entities
   const list = [];
@@ -1742,7 +1828,7 @@ function drawBld(e) {
 }
 
 // ---------- minimap ----------
-const MMW = 216, MMH = 117, MMS = Math.min(216 / MW, 117 / MH), MMX = (216 - MW * MMS) / 2;
+
 function drawMinimap() {
   const m = $('mm').getContext('2d');
   if (!mmBase) {
@@ -1976,21 +2062,21 @@ function modeClick(wx, wy, shift) {
     if (protectMode === 'repair') {
       protectMode = false;
       const t = pick(wx, wy, true); const ws = S.sel.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].worker);
-      if (t && t.team === ME && isDamaged(t)) { issue({ k: 'ord', ids: selIds(ws), c: { t: 'repair', id: t.id } }); spark(wx, wy, '#6fd8ff'); }
-      else msg(t && t.team === ME && t.kind === 'bld' ? 'That building is not damaged.' : 'Pick one of your damaged buildings.', 1);
+      if (t && friends(t.team, ME) && isDamaged(t)) { issue({ k: 'ord', ids: selIds(ws), c: { t: 'repair', id: t.id } }); spark(wx, wy, '#6fd8ff'); }
+      else msg(t && friends(t.team, ME) && t.kind === 'bld' ? 'That building is not damaged.' : S.side && S.players.some(p => p !== ME && friends(p, ME)) ? "Pick a damaged building of yours or your teammate's." : 'Pick one of your damaged buildings.', 1);
       return true;
     }
     if (protectMode) {
       protectMode = false;
       const t = pick(wx, wy, true); const mine = S.sel.filter(e => e.team === ME && e.kind === 'unit' && UT[e.type].atk > 0 && !UT[e.type].worker);
-      if (t && t.team === ME && (t.kind === 'unit' || t.kind === 'bld')) { issue({ k: 'ord', ids: selIds(mine.filter(u => u !== t)), c: { t: 'protect', id: t.id } }); spark(wx, wy, '#6fd8ff'); msg('Protecting the ' + stat(t).name + '.'); }
-      else msg('Pick one of your own raccoons or buildings to protect.', 1);
+      if (t && friends(t.team, ME) && (t.kind === 'unit' || t.kind === 'bld')) { issue({ k: 'ord', ids: selIds(mine.filter(u => u !== t)), c: { t: 'protect', id: t.id } }); spark(wx, wy, '#6fd8ff'); msg('Protecting the ' + stat(t).name + '.'); }
+      else msg("Pick one of your own (or a teammate's) critters or buildings to protect.", 1);
       return true;
     }
     if (attackMode) {
       attackMode = false;
       const t = pick(wx, wy, true); const mine = S.sel.filter(e => e.team === ME && e.kind === 'unit');
-      if (t && t.team !== ME && t.team >= 0) issue({ k: 'ord', ids: selIds(mine), c: { t: 'attack', id: t.id } });
+      if (t && t.team >= 0 && !friends(t.team, ME)) issue({ k: 'ord', ids: selIds(mine), c: { t: 'attack', id: t.id } });
       else issue({ k: 'move', ids: selIds(mine), x: Math.round(wx), y: Math.round(wy), am: true });
       spark(wx, wy, '#ff4a3a'); return true;
     }
@@ -2220,33 +2306,63 @@ function intro() {
 // ---------- setup ----------
 function start(opts = {}) {
   MP = opts.net || null; ME = opts.me || 0;
+  const O = cleanOpt(opts.opt), players = MP ? opts.players : [0];
+  const mode = MP ? O.teams : 'ffa', coop = mode === 'coop'; // team modes are for online games
+  MAP = makeLayout(O.big, MP ? (coop ? 2 : 0) : 1);
   S = newState(); place = null; devSpawn = null; attackMode = protectMode = false; castMode = null;
-  S.players = MP ? opts.players : [0];
-  // sides: solo, the AI base plays whichever side you don't; online, neutral camps are always opossums
+  S.opt = O; S.mode = mode; S.players = players;
+  // sides: teammates share a side. Team up: every player against two opossum bases. 2 vs 2: Red & Gold (left) vs Blue & Teal (right).
+  S.side = [0, 1, 2, 3].map(t => coop ? 0 : mode === 'teams' ? t % 2 : t); S.side[OPO] = 9;
+  // which corner each player starts in. Teaming up, the players take the left side and the opossums the right.
+  S.corner = [0, 1, 2, 3]; if (coop) players.forEach((t, i) => S.corner[t] = [0, 2, 1, 3][i]);
+  S.res = [0, 1, 2, 3, OPO].map(t => t === OPO ? [0, 0] : RES_LV[O.res].slice());
+  // factions: solo, the AI base plays whichever side you don't; online, neutral camps and team-up bases are always opossums
   S.fac = [0, 1, 2, 3].map(t => (MP ? (opts.facs || {})[t] : t === 0 ? opts.fac : null) === 'o' ? 'o' : 'r');
   S.fac[OPO] = !MP && S.fac[0] === 'o' ? 'r' : 'o';
   genMap();
   for (const c of CORNERS) addMine(c.mine[0], c.mine[1], 'dump1');
-  for (const m of LAYOUT.mines) addMine(m[0], m[1], m[2]);
-  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash; addBld(FB(t, 'hall'), sx, sy, true, t); }
-  if (!MP) { // the AI base, built from the AI side's own buildings
-    const ab = (type, x, y) => addBld(S.fac[OPO] === 'o' ? type : FB(OPO, ROLE[type]), x, y, true, OPO);
-    ab('hq', LAYOUT.hq[0], LAYOUT.hq[1]); ab('pit', LAYOUT.pit[0], LAYOUT.pit[1]);
-    for (const n of LAYOUT.nests) ab(n[2], n[0], n[1]);
-    for (const [t, x, y] of LAYOUT.oextra) ab(t, x, y);
-  }
+  for (const m of MAP.mines) addMine(m[0], m[1], m[2]);
+  for (const t of S.players) { const [sx, sy] = CORNERS[S.corner[t]].stash; addBld(FB(t, 'hall'), sx, sy, true, t); }
+  MAP.bases.forEach((B, i) => { // the AI bases, built from the AI side's own buildings
+    S.ais.push({ i, home: B.home, nextTrain: 30 + i * 6, nextWave: 240 + i * 30, waveN: 0, warned: false });
+    for (const [type, x, y] of B.blds) addBld(S.fac[OPO] === 'o' ? type : FB(OPO, ROLE[type]), x, y, true, OPO).aib = i;
+  });
   seed = opts.seed || 4242;
-  for (const t of S.players) { const [sx, sy] = CORNERS[t].stash, dx = sx < MW / 2 ? 1 : -1; for (let i = 0; i < 3; i++) addUnit(FB(t, 'worker'), (sx + 1.5 + dx * (2 + i * .8)) * T, (sy + .5 + (sy < MH / 2 ? 1 : -1) * (i * .9)) * T, t); }
-  for (const [cx, cy, n] of LAYOUT.camps) for (let i = 0; i < n; i++) { const u = addUnit(FB(OPO, i % 3 === 2 ? 'ranged' : 'melee'), (cx + i * 1.2) * T, (cy + (i % 2)) * T, OPO); u.post = [cx + i, cy]; }
-  if (!MP) for (let i = 0; i < 4; i++) addUnit(FB(OPO, i % 2 ? 'ranged' : 'melee'), (71 + i) * T, 18 * T, OPO);
+  for (const t of S.players) startCrew(t);
+  const twice = mode !== 'ffa'; // team games have twice as many opossums in every camp
+  for (const [cx, cy, n0] of MAP.camps) for (let i = 0, n = twice ? n0 * 2 : n0; i < n; i++) {
+    const col = i % 3, row = Math.floor(i / 3); let tx = cx + col, ty = cy + row * 2;
+    if (row && !walk(tx, ty)) [tx, ty] = nearestWalk(tx, ty);
+    const u = addUnit(FB(OPO, col === 2 ? 'ranged' : 'melee'), (row ? tx + .5 : cx + col * 1.2) * T, (row ? ty + .5 : cy + (col % 2)) * T, OPO); u.post = [tx, ty];
+  }
+  MAP.bases.forEach((B, i) => { for (let k = 0; k < 4; k++) addUnit(FB(OPO, k % 2 ? 'ranged' : 'melee'), (B.guard[0] + k) * T, B.guard[1] * T, OPO).aib = i; });
   renderGround(); mmBase = null;
   fogCv = document.createElement('canvas'); fogCv.width = MW; fogCv.height = MH; fogCtx = fogCv.getContext('2d');
   computeVis();
   cam.z = Math.min(W, H * 1.8) < 1000 ? .85 : 1.4;
   const st = S.ents.find(e => isHall(e) && e.team === ME); centerOn(st);
-  S.sel = []; $('msgs').innerHTML = ''; msg(MP ? 'You are ' + TEAMN[ME] + ' (' + FAC[facOf(ME)].name + '). Destroy the other crews.' : UT[FB(ME, 'worker')].name + 's are ready.'); msg('Secure scraps and sticks.');
+  S.sel = []; $('msgs').innerHTML = '';
+  const mates = S.players.filter(t => t !== ME && friends(t, ME)).map(t => TEAMN[t]).join(' and ');
+  msg(!MP ? UT[FB(ME, 'worker')].name + 's are ready.' : 'You are ' + TEAMN[ME] + ' (' + FAC[facOf(ME)].name + '). ' + (coop ? 'Team up with ' + mates + ' and wipe out both opossum bases.' : mode === 'teams' ? (mates ? 'Your teammate is ' + mates + '. ' : '') + 'Destroy the other team.' : 'Destroy the other crews.'));
+  msg('Secure scraps and sticks.');
   hudKey = ''; updateHud(true);
   acc = 0; paused = false;
+}
+// the starting crew from the game setup, around the player's main base, the side facing the middle first
+function startCrew(t) {
+  const hall = S.ents.find(e => e.team === t && isHall(e)); if (!hall) return;
+  const list = []; for (const [k, , r, o] of START_ROWS) for (let i = 0; i < S.opt.u[k]; i++) list.push(facOf(t) === 'o' ? o : r);
+  const cx = hall.tx + hall.w / 2, cy = hall.ty + hall.h / 2, dx = cx < MW / 2 ? 1 : -1, dy = cy < MH / 2 ? 1 : -1, spots = [];
+  for (let r = 2; r < 16 && spots.length < list.length; r++) {
+    const ring = [];
+    for (let y = hall.ty - r; y < hall.ty + hall.h + r; y++) for (let x = hall.tx - r; x < hall.tx + hall.w + r; x++) {
+      if (x > hall.tx - r && x < hall.tx + hall.w + r - 1 && y > hall.ty - r && y < hall.ty + hall.h + r - 1) continue;
+      if (walk(x, y)) ring.push([x, y]);
+    }
+    ring.sort((a, b) => ((b[0] - cx) * dx + (b[1] - cy) * dy) - ((a[0] - cx) * dx + (a[1] - cy) * dy));
+    spots.push(...ring);
+  }
+  list.forEach((type, i) => { const p = spots[i]; if (p) addUnit(type, p[0] * T + T / 2, p[1] * T + T / 2, t); });
 }
 function boot() {
   makeTrees(); makeIcons(); makeArt(); makeSprites(); makePortraits();
@@ -2261,7 +2377,7 @@ const STEP = .05;
 let lastErr = 0;
 function safeUpdate(dt) { try { update(dt); } catch (e) { if (S.t - lastErr > 5) { lastErr = S.t; noteErr('game', e); console.error('TrashCraft:', e); } } }
 function simAdvance(dt) {
-  const spd = MP ? (MP.behind && MP.behind() ? 1.5 : 1) : (devOn('speed') || 1);
+  const spd = (MP ? (MP.behind && MP.behind() ? 1.5 : 1) : (devOn('speed') || 1)) * SPEED_LV[S.opt ? S.opt.speed : 2]; // game speed from the game setup
   acc = Math.min(acc + dt * spd, .25 * spd);
   if (!MP) { while (acc >= STEP) { safeUpdate(STEP); acc -= STEP; } return; }
   let n = 0;
@@ -2442,7 +2558,7 @@ function loadOnline(role) { try { const r = JSON.parse(localStorage.getItem('tc-
 function saveHost(L) {
   const N = L.net, log = [];
   for (const n in N.log) if (N.log[n].length) log.push([+n, N.log[n]]);
-  saveOnline('host', { code: L.code, seed: L.seed, players: N.players, names: L.names, facs: L.facs, tokens: L.tokens, log, top: N.top, at: Date.now() });
+  saveOnline('host', { code: L.code, seed: L.seed, players: N.players, names: L.names, facs: L.facs, opt: L.opt, me: L.me, tokens: L.tokens, log, top: N.top, at: Date.now() });
   N.dirty = false; L.savedAt = performance.now();
 }
 addEventListener('pagehide', () => { if (lobby && lobby.net && lobby.role === 'host' && !S.over) saveHost(lobby); });
@@ -2468,6 +2584,8 @@ function menu() {
     ${rh && online ? `<span class="btn" id="rhost">Resume your online game ${esc(rh.code)}</span>` : ''}
     ${rj && online ? `<span class="btn" id="rjoin">Rejoin online game ${esc(rj.code)}</span>` : ''}
     ${rh || rj ? '<span class="link" id="rforget">Forget the unfinished online game</span>' : ''}
+    <p class="osum">${esc(optSummary(OPT, true))}</p>
+    <span class="btn" id="setup">Game setup</span>
     <span class="btn" id="solo">Play as Raccoons</span>
     <span class="btn" id="soloo">Play as Opossums</span>
     <span class="btn ${online ? '' : 'off'}" id="host">Host online game</span>
@@ -2478,8 +2596,9 @@ function menu() {
   <p id="lmsg" class="lmsg"></p>`);
   $('nm').value = myName;
   $('nm').oninput = () => { myName = cleanName($('nm').value); try { localStorage.setItem('tc-name', myName); } catch (e) { } };
-  $('solo').onclick = () => { hideOverlay(); start(); started = true; };
-  $('soloo').onclick = () => { hideOverlay(); start({ fac: 'o' }); started = true; };
+  $('solo').onclick = () => { hideOverlay(); start({ opt: OPT }); started = true; };
+  $('soloo').onclick = () => { hideOverlay(); start({ fac: 'o', opt: OPT }); started = true; };
+  $('setup').onclick = () => gameSetup(menu);
   $('host').onclick = () => online && hostLobby();
   $('join').onclick = () => online && joinLobby($('code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
   if ($('rhost')) $('rhost').onclick = () => hostLobby(rh);
@@ -2489,6 +2608,55 @@ function menu() {
   $('how').onclick = howTo;
   $('sett').onclick = () => openSettings('menu');
 }
+// ---- game setup: starting critters, resources, speeds, map size and teams ----
+function optSummary(O, solo) {
+  const crew = START_ROWS.filter(([k]) => O.u[k]).map(([k, l]) => O.u[k] + ' ' + l.split(' / ')[0]).join(', ') || 'no critters';
+  const bits = ['Start with ' + crew, RES_N[O.res] + ' resources'];
+  if (O.speed !== 2) bits.push(SPEED_N[O.speed] + ' game');
+  if (O.crit !== 2) bits.push(CRIT_N[O.crit] + ' critters');
+  bits.push(O.big ? 'BIG map' : 'Normal map');
+  if (!solo) bits.push(TEAM_MODE_N[O.teams]);
+  return bits.join(' · ');
+}
+// back: where Done goes. lobby: the host's lobby (settings go to every player), or null for solo
+function gameSetup(back, L) {
+  if (L) L.inSetup = true;
+  const O = OPT, row = (label, val, key, note) => `<div class="orow"><span>${label}${note ? `<br><small style="color:#8a7d60">${note}</small>` : ''}</span>${val}</div>`;
+  const step = k => `<span class="btn" data-os="${k}" data-d="-1">&minus;</span><b>${O.u[k]}</b><span class="btn" data-os="${k}" data-d="1">+</span>`;
+  const cyc = (k, text) => `<span class="btn wide" data-oc="${k}">${esc(text)}</span>`;
+  showOverlay(`<h1>GAME SETUP</h1>
+  <div class="setup">
+    <h4 class="devh">Starting critters for each player (raccoons / opossums)</h4>
+    ${START_ROWS.map(([k, l]) => row(esc(l), step(k))).join('')}
+    <h4 class="devh">Game</h4>
+    ${row('Starting resources', cyc('res', RES_N[O.res] + ' (' + RES_LV[O.res][0] + ' / ' + RES_LV[O.res][1] + ')'))}
+    ${row('Game speed', cyc('speed', SPEED_N[O.speed]))}
+    ${row('Critter speed', cyc('crit', CRIT_N[O.crit]), '', 'How fast critters walk')}
+    ${row('Map size', cyc('big', O.big ? 'BIG (4x the size)' : 'Normal'))}
+    ${row('Teams', cyc('teams', TEAM_MODE_N[O.teams]), '', L ? teamNote(O.teams) : 'Online games only. ' + teamNote(O.teams))}
+  </div>
+  <div style="text-align:center;margin-top:10px"><span class="btn" id="oreset">Defaults</span> <span class="btn" id="odone">Done</span></div>`);
+  const redraw = () => { saveOpt(); if (L && L.pushLobby) L.pushLobby(); gameSetup(back, L); };
+  $('ovbox').querySelectorAll('[data-os]').forEach(b => b.onclick = () => { const k = b.dataset.os; O.u[k] = Math.max(0, Math.min(START_MAX, O.u[k] + +b.dataset.d)); redraw(); });
+  $('ovbox').querySelectorAll('[data-oc]').forEach(b => b.onclick = () => {
+    const k = b.dataset.oc;
+    if (k === 'res') O.res = (O.res + 1) % RES_LV.length; else if (k === 'speed') O.speed = (O.speed + 1) % SPEED_LV.length;
+    else if (k === 'crit') O.crit = (O.crit + 1) % CRIT_LV.length; else if (k === 'big') O.big = !O.big;
+    else if (k === 'teams') O.teams = TEAM_MODES[(TEAM_MODES.indexOf(O.teams) + 1) % TEAM_MODES.length];
+    redraw();
+  });
+  $('oreset').onclick = () => { OPT = optDefault(); saveOpt(); if (L && L.pushLobby) L.pushLobby(); gameSetup(back, L); };
+  $('odone').onclick = () => { if (L) L.inSetup = false; back(); };
+}
+const teamNote = m => m === 'coop' ? 'Two players on one team against two opossum bases, with twice as many opossums.' : m === 'teams' ? 'Red and Gold start on the left, Blue and Teal on the right. Twice as many opossums in the camps.' : 'Everyone for themselves.';
+// can the host start with these players and this team mode? Returns a reason when not.
+function teamProblem(L) {
+  const O = L.opt || OPT, ts = L.players.map(p => p.team);
+  if (ts.length < 2) return 'Waiting for at least one more player.';
+  if (O.teams === 'coop' && ts.length !== 2) return 'Team up vs opossums is for 2 players.';
+  if (O.teams === 'teams' && new Set(ts.map(t => t % 2)).size < 2) return 'Both teams need a player: Red or Gold against Blue or Teal. Tap an open colour to move.';
+  return '';
+}
 function howTo() {
   showOverlay(`<h1>HOW TO PLAY</h1>
   <p>Gather Scraps from dumpsters and Sticks from trees, build up your crew and wipe out your enemies. Solo, you pick a side and face the other one in the top right. Online, up to 4 players start in the corners and the last crew standing wins.</p>
@@ -2496,24 +2664,36 @@ function howTo() {
   <p><b>Touch:</b> tap a unit to select it, then tap the ground, a tree, a dumpster or an enemy to send it there. Drag to scroll, pinch to zoom. To select several units: hold a finger still for a moment then drag a box, or tap <b>Box</b> then drag. Double-tap a unit to pick all of that kind on screen, tap <b>Army</b> for all your fighters (twice to jump to them), and turn on <b>Add</b> to add units to the group one tap at a time. Tap the minimap to jump.</p>
   <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
   <p><b>Playing the opossums:</b> pick <b>Play as Opossums</b> on the menu, or the side button in an online lobby. Every raccoon has an opossum match: Forager (worker), Biter, Spitter, Rabid Brute, Rot Lobber, the Moss Priest (heals, and casts Mend, Play Dead and Night Eyes) and the Bog Conjurer (Tick Swarm, Sludge Storm and Puddle Golem). Opossums build the Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple and Hiss Tower. A critter that is playing dead can't be seen by enemies until it attacks or casts.</p>
+  <p><b>Game setup:</b> pick how many of each critter every player starts with, the starting Scraps and Sticks, how fast the game runs and how fast critters walk, and a BIG map that is twice as wide and twice as tall (4x the size) with more dumpsters. Online, the host's setup is used for everyone.</p>
+  <p><b>Teams (online):</b> in <b>Team up vs opossums</b> two players share a side against two opossum bases, with twice as many opossums. In <b>2 vs 2</b>, Red and Gold play against Blue and Teal. Teammates can't hurt each other, share what they see, and can repair (right-click with workers) and Protect each other's critters and buildings. Tap an open colour in the lobby to pick your colour.</p>
   <p><b>Online:</b> if someone's connection drops, the game pauses and reconnects them by itself. If a page was closed or reloaded, open TrashCraft again and tap <b>Resume</b> or <b>Rejoin</b> on the menu to pick up where you left off.</p>
   <div style="text-align:center"><span class="btn" id="back">Back</span></div>`);
   $('back').onclick = menu;
 }
 function lobbyView(note) {
-  const L = lobby; if (!L) return;
-  const rows = [0, 1, 2, 3].map(t => { const p = L.players.find(q => q.team === t); return `<div class="slot"><i style="background:${TEAMC[t]}"></i><b>${TEAMN[t]}</b> <span>${p ? esc(p.name) + (p.team === L.me ? ' (you)' : '') + ' · ' + FAC[cleanFac(p.fac)].name : '<em>open</em>'}</span></div>`; }).join('');
-  const mine = L.players.find(q => q.team === L.me);
-  showOverlay(`<h1>${L.role === 'host' ? 'HOSTING' : 'JOINED'}</h1>
+  const L = lobby; if (!L || L.inSetup) return;
+  const O = L.role === 'host' ? OPT : (L.opt || optDefault()), host = L.role === 'host';
+  const tag = t => O.teams === 'teams' ? ` <u>Team ${t % 2 + 1}</u>` : '';
+  const rows = [0, 1, 2, 3].map(t => { const p = L.players.find(q => q.team === t);
+    return p ? `<div class="slot"><i style="background:${TEAMC[t]}"></i><b>${TEAMN[t]}</b> <span>${esc(p.name) + (p.team === L.me ? ' (you)' : '') + ' · ' + FAC[cleanFac(p.fac)].name}</span>${tag(t)}</div>`
+      : `<div class="slot pick" data-slot="${t}" title="Tap to play ${TEAMN[t]}"><i style="background:${TEAMC[t]}"></i><b>${TEAMN[t]}</b> <span><em>open</em></span>${tag(t)}</div>`; }).join('');
+  const mine = L.players.find(q => q.team === L.me), why = host ? teamProblem(L) : '';
+  showOverlay(`<h1>${host ? 'HOSTING' : 'JOINED'}</h1>
   <p style="text-align:center">Game code</p><div class="code">${esc(L.code)}</div>
-  <p style="text-align:center">${L.role === 'host' ? 'Friends open this page, tap Join and type this code.' : 'Waiting for the host to start the game.'}</p>
+  <p style="text-align:center">${host ? 'Friends open this page, tap Join and type this code.' : 'Waiting for the host to start the game.'} Tap an open colour to switch to it.</p>
   <div class="slots">${rows}</div>
   ${mine ? `<div style="text-align:center"><span class="btn" id="pfac">Play as ${FAC[cleanFac(mine.fac) === 'o' ? 'r' : 'o'].name} instead</span></div>` : ''}
-  <p class="lmsg">${esc(note || '')}</p>
-  <div style="text-align:center">${L.role === 'host' ? `<span class="btn ${L.players.length > 1 ? '' : 'off'}" id="go">Start game</span> ` : ''}<span class="btn" id="back">Leave</span></div>`);
+  <p class="osum">${esc(optSummary(O))}</p>
+  <p class="lmsg">${esc(note || (L.players.length > 1 ? why : ''))}</p>
+  <div style="text-align:center">${host ? `<span class="btn" id="lsetup">Game setup</span> <span class="btn ${why ? 'off' : ''}" id="go">Start game</span> ` : ''}<span class="btn" id="back">Leave</span></div>`);
   $('back').onclick = menu;
-  if ($('go')) $('go').onclick = () => { if (L.players.length > 1) hostStart(); };
-  if ($('pfac')) $('pfac').onclick = () => { const f = cleanFac(mine.fac) === 'o' ? 'r' : 'o'; if (L.role === 'host') { mine.fac = f; L.pushLobby(); } else L.tr.send({ k: 'fac', fac: f }); };
+  if ($('go')) $('go').onclick = () => { const w = teamProblem(L); if (!w) hostStart(); else lobbyView(w); };
+  if ($('lsetup')) $('lsetup').onclick = () => gameSetup(() => lobbyView(), L);
+  if ($('pfac')) $('pfac').onclick = () => { const f = cleanFac(mine.fac) === 'o' ? 'r' : 'o'; if (host) { mine.fac = f; L.pushLobby(); } else L.tr.send({ k: 'fac', fac: f }); };
+  $('ovbox').querySelectorAll('[data-slot]').forEach(el => el.onclick = () => { // move to an open colour
+    const t = +el.dataset.slot; if (L.players.some(q => q.team === t)) return;
+    if (host) { if (mine) { mine.team = t; L.me = t; } L.pushLobby(); } else if (L.tr) L.tr.send({ k: 'slot', team: t });
+  });
 }
 const teamLabel = t => esc((S.names && S.names[t]) || 'Raccoon') + ' (' + TEAMN[t] + ')';
 
@@ -2525,7 +2705,7 @@ function hostLobby(resume) {
   if (resume) showOverlay(`<h1>RESUMING</h1><p style="text-align:center">Reopening game <b>${esc(code)}</b>…</p><p id="rmsg" style="text-align:center"></p><div style="text-align:center"><span class="btn" id="back">Cancel</span></div>`);
   else showOverlay('<h1>HOSTING</h1><p style="text-align:center">Opening a game…</p>');
   if ($('back')) $('back').onclick = menu;
-  const pushLobby = L.pushLobby = () => { for (const p of L.players) if (p.c) p.c.send({ k: 'lobby', players: L.players.map(q => ({ team: q.team, name: q.name, fac: cleanFac(q.fac) })), you: p.team }); if (!L.net) lobbyView(); };
+  const pushLobby = L.pushLobby = () => { for (const p of L.players) if (p.c) p.c.send({ k: 'lobby', players: L.players.map(q => ({ team: q.team, name: q.name, fac: cleanFac(q.fac) })), you: p.team, opt: OPT }); if (!L.net) lobbyView(); };
   const h = {
     open: () => { if (lobby !== L) return; if (resume) resumeHost(L, resume); else lobbyView(); },
     error: e => {
@@ -2540,7 +2720,7 @@ function hostLobby(resume) {
     conn: c => {
       if (lobby !== L) return;
       if (L.net) { L.limbo.add(c); return; } // in a game: only a player coming back may join
-      const free = [1, 3, 2].find(t => !L.players.some(p => p.team === t));
+      const free = [1, 3, 2, 0].find(t => !L.players.some(p => p.team === t));
       if (free == null) { c.send({ k: 'full', why: 'full' }); return; }
       L.players.push({ team: free, name: 'Raccoon', c }); pushLobby();
     },
@@ -2548,7 +2728,8 @@ function hostLobby(resume) {
       if (lobby !== L || !d || typeof d !== 'object') return;
       const N = L.net, p = L.players.find(q => q.c === c);
       if (!p) { if (N && L.limbo.has(c)) { if (d.k === 'rejoin') hostRejoin(L, c, d); else if (d.k !== 'ping') c.send({ k: 'full', why: 'started' }); } return; }
-      if (!N) { if (d.k === 'name') { p.name = cleanName(d.name); pushLobby(); } else if (d.k === 'fac') { p.fac = cleanFac(d.fac); pushLobby(); } return; }
+      if (!N) { if (d.k === 'name') { p.name = cleanName(d.name); pushLobby(); } else if (d.k === 'fac') { p.fac = cleanFac(d.fac); pushLobby(); }
+        else if (d.k === 'slot' && [0, 1, 2, 3].includes(d.team) && !L.players.some(q => q.team === d.team)) { p.team = d.team; pushLobby(); } return; }
       N.seen[p.team] = performance.now();
       if (d.k === 'cmd' && d.c && typeof d.c === 'object' && !N.gone.has(p.team) && !p.sync) N.pending.push([p.team, d.c]);
       else if (d.k === 'ack' && Number.isFinite(d.n)) { N.acks[p.team] = d.n; if (d.h && N.myHash && d.n === N.myHash[0] && d.h !== N.myHash[1]) msg('Warning: games out of sync with ' + TEAMN[p.team] + '.', 1); }
@@ -2584,7 +2765,7 @@ function hostResync(L, p, d) {
   const N = L.net, c = p.c, from = p.sync.from;
   if (Number.isInteger(d.top) && d.top > N.top) N.top = d.top;
   p.sync = null; N.dirty = true;
-  c.send({ k: 'resync', seed: L.seed, players: N.players, names: L.names, facs: L.facs, you: p.team });
+  c.send({ k: 'resync', seed: L.seed, players: N.players, names: L.names, facs: L.facs, opt: L.opt, you: p.team });
   sendLog(x => c.send(x), 'tb', N, from, N.top);
   c.send({ k: 'synced', top: N.top });
   N.away.delete(p.team); msg(TEAMN[p.team] + ' is back.'); hostStatus(L);
@@ -2608,23 +2789,24 @@ function hostStart() {
   const L = lobby, seed = (Math.random() * 1e9) | 0, teams = L.players.map(p => p.team).sort();
   const names = {}; L.players.forEach(p => names[p.team] = p.name);
   const facs = {}; L.players.forEach(p => facs[p.team] = cleanFac(p.fac));
-  L.seed = seed; L.names = names; L.facs = facs; L.tokens = {};
+  L.seed = seed; L.names = names; L.facs = facs; L.tokens = {}; L.opt = cleanOpt(OPT); L.inSetup = false;
   for (const p of L.players) if (p.team !== L.me) p.token = L.tokens[p.team] = newToken();
-  L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, 0, teams);
-  for (const p of L.players) if (p.c) p.c.send({ k: 'start', seed, players: teams, names, facs, you: p.team, token: p.token });
-  beginOnline(seed, teams, 0, names, facs);
+  L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, L.me, teams);
+  for (const p of L.players) if (p.c) p.c.send({ k: 'start', seed, players: teams, names, facs, opt: L.opt, you: p.team, token: p.token });
+  beginOnline(seed, teams, L.me, names, facs, L.opt);
   saveHost(L);
 }
 function resumeHost(L, rec) {
   const teams = (rec.players || []).filter(t => [0, 1, 2, 3].includes(t)), names = {};
   for (const t of teams) names[t] = cleanName(rec.names && rec.names[t]);
-  L.seed = rec.seed | 0; L.names = names; L.facs = facMap(teams, rec.facs); L.tokens = rec.tokens || {};
+  const me = teams.includes(rec.me) ? rec.me : 0; // older saves: the host was always Red
+  L.seed = rec.seed | 0; L.names = names; L.facs = facMap(teams, rec.facs); L.tokens = rec.tokens || {}; L.opt = cleanOpt(rec.opt); L.me = me;
   L.players = teams.map(t => ({ team: t, name: names[t], c: null, token: L.tokens[t] }));
-  const N = L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, 0, teams);
+  const N = L.net = makeSession(true, { broadcast: d => { for (const p of L.players) if (p.c && !p.sync) p.c.send(d); } }, me, teams);
   for (const [n, c] of rec.log || []) if (Number.isInteger(n)) N.log[n] = cleanTurn(c);
   N.top = Math.max(N.top, rec.top | 0);
-  start({ net: N, players: teams, me: 0, seed: L.seed, facs: L.facs }); S.names = names;
-  const now = performance.now(); for (const t of teams) if (t !== 0) N.away.set(t, now);
+  start({ net: N, players: teams, me, seed: L.seed, facs: L.facs, opt: L.opt }); S.names = names;
+  const now = performance.now(); for (const t of teams) if (t !== me) N.away.set(t, now);
   catchUp(L, 'RESUMING', () => {
     for (const t of N.gone) N.away.delete(t);
     const now = performance.now(); for (const t of N.away.keys()) N.away.set(t, now);
@@ -2686,7 +2868,7 @@ function joinData(L, d) {
   const N = L.net;
   if (d.k === 't') { if (N && Number.isInteger(d.n) && d.n >= 0) N.put(d.n, cleanTurn(d.c)); }
   else if (d.k === 'st') { L.status = { away: Array.isArray(d.away) ? d.away : [], slow: Array.isArray(d.slow) ? d.slow : [] }; netBar(); }
-  else if (d.k === 'lobby' && Array.isArray(d.players)) { L.players = d.players.filter(p => [0, 1, 2, 3].includes(p.team)).map(p => ({ team: p.team, name: cleanName(p.name), fac: cleanFac(p.fac) })); L.me = d.you; lobbyView(); }
+  else if (d.k === 'lobby' && Array.isArray(d.players)) { L.players = d.players.filter(p => [0, 1, 2, 3].includes(p.team)).map(p => ({ team: p.team, name: cleanName(p.name), fac: cleanFac(p.fac) })); L.me = d.you; L.opt = cleanOpt(d.opt); lobbyView(); }
   else if (d.k === 'full') {
     if (L.token) { joinEnded(L, d.why === 'dropped' ? 'The host carried on without you.' : 'That game is no longer running.'); return; }
     leaveLobby(); menu(); $('lmsg').textContent = d.why === 'started' ? 'That game has already started.' : 'That game is full.';
@@ -2696,7 +2878,7 @@ function joinData(L, d) {
     L.me = d.you; L.token = typeof d.token === 'string' ? d.token : null;
     if (L.token) saveOnline('join', { code: L.code, team: L.me, token: L.token, at: Date.now() });
     L.net = makeSession(false, { send: x => L.tr.send(x) }, d.you, teams);
-    beginOnline(d.seed | 0, teams, d.you, names, facMap(teams, d.facs));
+    beginOnline(d.seed | 0, teams, d.you, names, facMap(teams, d.facs), cleanOpt(d.opt));
   }
   else if (d.k === 'hi') { // the host knows us again; hand over any turns it may have lost, newest first
     L.sync = true;
@@ -2706,7 +2888,7 @@ function joinData(L, d) {
   else if (d.k === 'resync' && !N && Array.isArray(d.players)) { // this page was reloaded: rebuild the game from the start
     const teams = d.players.filter(t => [0, 1, 2, 3].includes(t)); const names = {}; for (const t of teams) names[t] = cleanName(d.names && d.names[t]);
     L.me = d.you; L.net = makeSession(false, { send: x => L.tr.send(x) }, d.you, teams); L.fresh = true;
-    start({ net: L.net, players: teams, me: d.you, seed: d.seed | 0, facs: facMap(teams, d.facs) }); S.names = names; started = false;
+    start({ net: L.net, players: teams, me: d.you, seed: d.seed | 0, facs: facMap(teams, d.facs), opt: cleanOpt(d.opt) }); S.names = names; started = false;
   }
   else if (d.k === 'tb' && N && Array.isArray(d.b)) { for (const x of d.b) if (Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0) N.put(x[0], cleanTurn(x[1])); }
   else if (d.k === 'synced' && N) {
@@ -2718,9 +2900,9 @@ function joinData(L, d) {
   }
   else if (d.k === 'bye' && L.token) joinEnded(L, 'The host ended the game.');
 }
-function beginOnline(seed, teams, me, names, facs) {
+function beginOnline(seed, teams, me, names, facs, opt) {
   hideOverlay();
-  start({ net: lobby.net, players: teams, me, seed, facs });
+  start({ net: lobby.net, players: teams, me, seed, facs, opt });
   S.names = names;
   started = true;
   msg('Players: ' + teams.map(t => TEAMN[t] + ' ' + names[t] + ' (' + FAC[facOf(t)].name + ')').join(', '));
