@@ -10,6 +10,12 @@
 - A server blink is now repaired quietly in the background. A friend whose connection drops is no longer removed. The game pauses with a bar that says who it is waiting for, and the friend reconnects by themselves. The host can tap "Go on without them" to carry on.
 - If a page was closed or reloaded, open TrashCraft again and tap "Resume your online game" (host) or "Rejoin online game" (friend) on the menu. The game replays the moves so far and continues from the same spot. This also works when the host's page reloads.
 - Tested headless with two players in one browser: a silent drop, a friend reloading, the host reloading, and the host crashing before it saved the last moves. Both games matched move for move afterward. Not yet tested on two real devices over the internet.
+## 2026-12-13 06:49 ET · Claude · TrashCraft: raccoon casters, spells and summons
+
+- New caster, the Bone Whisperer, trained at the Moon Chapel. Spells: Wake the Bones (raises up to 3 Raccoon Skeletons from bone piles that fallen critters leave), Moon Eye (lights up a far-off spot for 20 seconds) and Bone Plating (a critter takes no damage for 15 seconds but loses half its health; researched at the Moon Chapel).
+- The Junk Shaman at the Radio Tower is now a full caster. Spells: Spider Call (2 Dumpster Spiders), Flaming Garbage (burning trash rains on an area for 6 seconds) and Dumpster Demon (a huge burning trash can; needs the Dumpster Pact research at the Radio Tower).
+- Casters have mana that refills over time. Summoned critters fade after 45 to 60 seconds and don't use Crew. Spells run as normal commands, so they work in online games.
+- Tested headless in single player: training, research, every spell, summons fighting and fading, no errors. Not tested by hand or online.
 - Rollback revision: `6ea8ee7`
 
 ## 2026-12-12 — Eyewitness Museum episode galleries
