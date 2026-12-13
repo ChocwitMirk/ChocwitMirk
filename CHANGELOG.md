@@ -1,3 +1,12 @@
+## 2026-12-13 07:35 ET · Claude · Eyewitness Museum: tidier galleries, readable photos, floating Earth
+
+- Every wall photo reads the right way round. Each frame's photo and caption are now turned to match the side visitors see, instead of a guess that missed seven of them (macaws, eagle, Wright Flyer, Triceratops, Mount St. Helens, V6 engine).
+- Photos moved to galleries that fit them: the human skeleton from Optical Illusions to Fossils & Skeletons, the forest photo to Birds & Jungle (replacing a bald eagle in Insects & Close-Up), the elephant photo to the Mammal Gallery, and the lionfish photo out from behind a porthole tank.
+- All 39 episode TVs hang in the middle of a wall bay, between the wall's reveal lines, in even rows instead of straddling the lines. The Mammal Gallery's four TVs share its back wall, and each west-wing gallery has one row on its long wall.
+- Earth floats about 2.5 ft above its pedestal with a soft light underneath. The Moon stays at 27.3% of Earth's size and now orbits level with Earth's middle, one Earth-width away.
+- Tested headless in Chrome at desktop and phone widths: startup, all 18 photos, all 39 TVs and Astronomy. Not tested by hand or with an Xbox controller.
+- Rollback revision: `46f22b0389eb7ae1a0cbff441d1c3ef78bdaaf5f`.
+
 ## 2026-12-13 07:22 ET · Claude · TrashCraft: play as the opossums
 
 - The menu has Play as Raccoons and Play as Opossums. Solo, the AI base in the top right plays the other side. Online, each player picks a side in the lobby.
@@ -27,12 +36,2016 @@
 - Tested headless in single player: training, research, every spell, summons fighting and fading, no errors. Not tested by hand or online.
 - Rollback revision: `6ea8ee7`
 
-## 2026-12-13 07:10 ET · Claude · Eyewitness Museum: tidier galleries, readable photos, floating Earth
+## 2026-12-12 — Eyewitness Museum episode galleries
 
-- Every wall photo reads the right way round. Each frame's photo and caption are now turned to match the side visitors see, instead of a guess that missed seven of them (macaws, eagle, Wright Flyer, Triceratops, Mount St. Helens, V6 engine).
-- Photos moved to galleries that fit them: the human skeleton from Optical Illusions to Fossils & Skeletons, the forest photo to Birds & Jungle (replacing a bald eagle in Insects & Close-Up), the elephant photo to the Mammal Gallery, and the lionfish photo out from behind a porthole tank.
-- All 39 episode TVs hang in the middle of a wall bay, between the wall's reveal lines, in even rows instead of straddling the lines. The Mammal Gallery's four TVs share its back wall, and each west-wing gallery has one row on its long wall.
-- Earth floats about 2.5 ft above its pedestal with a soft light underneath. The Moon stays at 27.3% of Earth's size and now orbits level with Earth's middle, one Earth-width away.
-- Tested headless in Chrome at desktop and phone widths: startup, all 18 photos, all 39 TVs and Astronomy. Not tested by hand or with an Xbox controller.
-- Rollback revision: `46f22b0389eb7ae1a0cbff441d1c3ef78bdaaf5f`.
+- Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.
+- Xbox A plays and pauses YouTube after selecting an episode. Museum music pauses during playback and follows the visitor's music preference afterward.
+- Corrected the Astronomy display, ceiling lights, car-room photos, bird placements, and Dog Gallery artwork.
+- The catalog contains 34 YouTube videos, two official Eyewitness external links, and three stations pending sources: Bear, Island, and Seashore.
+- Desktop and phone-width browser tests and a simulated Xbox YouTube playback check passed. Physical Xbox testing remains open.
+- Rollback revision: 6a6d7b225bf9617ac4a8e9f5613dc67612f1eade.
 
+## 2026-12-12 — Eyewitness Museum V13
+
+- Brings the eight in-room episode screens, episode directory, exhibit pedestals, lighting, jellyfish, and photo orientation adjustments into the 3D walkthrough.
+- Adds the original Earth and Moon models to Astronomy. The separate episode gallery remains available.
+- Edge startup passed at desktop and phone widths, with both planet files requested in each run. Physical Xbox controls and full visual and playback checks are pending. Aquarium enlargement remains open.
+- Rollback revision: `e1d9463fc40745efc56554010dff1a1fa6d73e8c`.
+
+## 2026-12-12 14:05 ET · Claude · Looting Legends v0.7.291: the Home Island hill is too steep to walk up, hair in the outfit window
+
+- The little mountain on the Home Island is too steep to walk up again. Over a cave the hillside was counted as flat ground, so you could walk straight up it. Now it has its real slope, and the climbing limit is 50 degrees, just under the hill's. Players reach the Oracle on top by building slopes or stairways in building mode (L). Built stairs and roofs still climb as before.
+- The outfit window has a Hair section under the outfit name: arrows for the hairstyle and the beard, and a row of hair colours. Undo changes puts the old hair back. A helmet, hood or hat still covers the hair.
+- Tested headless: 48 test climbs from every side stop about 5 m below the top; a built staircase is climbed to its top; hairstyle and colour change on the character. Not tested by hand.
+- Rollback revision: `f36ace9`
+
+## 2026-12-12 13:49 ET · Claude · Looting Legends v0.7.290: new axe chop, class and level on the HUD, 15-minute nights
+
+- The one-handed axe's overhead swing (the bent-over hammer swing) is replaced by a planted forward-and-down chop from L's animations. The other axe swings are unchanged. The farm axe chops trees with the same new swing.
+- The top-left spell square now shows your class (Knight, Ranger, Sorcerer, Druid, or Human before a class) and your level as a header. Magic level stays on the small line under the spells.
+- Night lasts 15 minutes instead of 30. Daytime is still 2 hours, with 15 minutes each of dusk and dawn, so a whole game day is now 2 hours 45 minutes.
+- Tested headless. Not tested by hand.
+- Rollback revision: `7c73ca9`
+
+## 2026-12-12 12:55 ET · Claude · Looting Legends v0.7.289: every class swings melee weapons, the Oracle says Ranger
+
+- Every class now swings a sword, axe or club it holds. Sorcerers and Druids used to punch and kick instead. Sorcerers, Druids and Necromancers hit for half damage with them.
+- Sorcerers, Druids and Necromancers can only equip the basic sword, the basic axe and the wooden shield (and their spellbooks). Every other sword, axe, club and shield is for Knights and Rangers.
+- The Oracle calls the Ranger a Ranger ("ranger" is the topic to ask about it; "paladin" still works).
+- Tested headless. Not tested by hand.
+- Rollback revision: `51a8bd7`
+
+## 2026-12-12 12:35 ET · Claude · Looting Legends v0.7.288: the farm axe chops with the axe swing
+
+- Holding the farm axe (the tree-chopping tool) used an arm-only chop that looked like a punch, and the axe wasn't drawn in your hand. Now it chops with the axe swing from L's animations, the axe shows in your hand, and the tree is hit when the swing lands.
+- Axe weapons already use the new swings for Knights, Rangers and the human. Sorcerers and Druids still fight with fists.
+- Tested headless. Not tested by hand.
+- Rollback revision: `f8ed064`
+
+## 2026-12-12 11:50 ET · Claude · Looting Legends v0.7.287: melee swings, shields, swimming, mainland houses
+
+Everything built on the G: drive since v0.7.279, published at L's request:
+- **v0.7.287:** the meat shield is the ham model made bigger and flatter.
+- **v0.7.286:** every shield has its own model that looks like its namesake (dwarven, dragon, studded, mastermind, steel, ornamented and the rest, 60 in all). The demon shield and spellbooks are unchanged.
+- **v0.7.285:** about 100 sealed houses on the mainland get a door, so every house can be entered; no more rows of dirt clods across the fields.
+- **v0.7.284:** Ability Tree: 3 ranks per star, new Gathering stars and the Hunter's Eye spell.
+- **v0.7.283:** sword, axe and club swings from L's 690-animation model, with separate one-handed and two-handed sets (`leafling_weapons.glb`). Holding LT or right mouse with a shield puts you in the shield guard with the same aim, and holding Block as well blocks 20% more. Paladin now shows as Ranger in all menus.
+- **v0.7.282:** mainland cleanup: things floating with nothing under them are dropped to the floor below, and walls on slopes reach the ground.
+- **v0.7.281:** a Skill Tree point every 10th level of your level, magic level or any skill. Fist fighting 20+ can stun small creatures (they get stars over their heads).
+- **v0.7.280:** swimming inside the buoy ropes (Rookgaard's beach cove), with no PvP inside swim zones (`leafling_swim.glb`). The World Editor's "swim area" zone (v0.74.0) is not published yet.
+- Tested headless. Not tested by hand.
+- Rollback revision: `bbf09c8`
+
+## 2026-12-12 00:25 ET · Claude · TrashCraft: fix the glitch when a dumpster runs dry
+
+- When a scraps dumpster ran out, the game tried to draw it as a dead critter, which broke the screen for every player (stretched map, critters vanishing, sometimes the page closing). An empty dumpster now just puffs away and frees its spot.
+- If drawing ever fails again, the screen resets itself instead of staying stretched.
+- Tested headless with a 2 player online game. Not tested by hand.
+- Rollback revision: `a0bd294`
+
+## 2026-12-11 23:35 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
+
+- Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
+- Settings has volume for effects and wind; M mutes.
+- Click the same critter 4 times in a row and it complains (first call from the critter recording).
+- A bug in one frame no longer stops the game; the error shows in the Field Report instead.
+- The game keeps full speed on slower phones and computers, and an online player who falls behind catches up instead of slowing everyone down.
+- Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
+- Tested headless on desktop and phone sizes, including 2 to 4 player online games over a test connection. Not tested by hand.
+- Rollback revision: `31ec2a1`
+
+## 2026-12-11 22:53 ET · Claude · World Editor v0.73.2: motion search above the motions
+
+- Character Studio: the Search motion box now sits under the tabs and buttons, right above the motion tiles, and the empty gap above the tabs is gone.
+- Tested headless. Not tested by hand.
+- Rollback revision: `22218cf`
+
+## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
+
+- Character Studio's motion list has a Select all button: it ticks every motion shown, ready for Add to model, Add to models, Save as set, Category or Delete.
+- Tested headless. Not tested by hand.
+- Rollback revision: `2925edf`
+
+## 2026-12-11 22:20 ET · Claude · TrashCraft added behind the orange book
+
+- New hidden game: type `trash` in the orange book to open TrashCraft (`games/trashcraft/`), a raccoons-vs-opossums RTS for PC and phones with solo play and online games for up to 4 players by join code.
+- The game is one self-contained file. Online play connects players through the free PeerJS service (0.peerjs.com), so no server is needed.
+- Tested headless on desktop and phone sizes: the code opens the game and a solo game starts with no errors. Online play over the real internet not tested yet.
+- Rollback revision: `2925edf`
+
+## 2026-12-11 21:51 ET · Claude · World Editor v0.73.0 (River brush) + Looting Legends v0.7.279
+
+- World Editor: Terrain → Water → River brush. Drag a line from a mountain top down; the river digs its bed, makes terraces with waterfalls on steep ground, and opens ponds in dips, under waterfalls and where it ends.
+- Looting Legends: draws those rivers on maps made in the editor.
+- Tested headless. Not tested by hand.
+- Rollback revision: `5ed0eb6`
+
+## 2026-12-11 21:16 ET · Claude · Looting Legends v0.7.278: no plants on mainland building floors
+
+- Flowers, plants and grass tufts standing on a building's floor are no longer drawn (688 on the mainland).
+- Tested headless. Not tested by hand.
+- Rollback revision: `c6d29cc`
+
+## 2026-12-11 21:11 ET · Claude · Looting Legends v0.7.277: no grass along the walls inside mainland buildings
+
+- Floors inside buildings now reach under the walls, so no strip of grass shows along them (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `716a504`
+
+## 2026-12-11 21:00 ET · Claude · Looting Legends v0.7.276: floors inside mainland buildings
+
+- Floors in houses, depots and temples were drawn as outdoor grass, dirt and rock. The map's painted floor tiles (planks, stone, marble, carpet) now colour the ground and keep their own colour (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `d52f2e9`
+
+## 2026-12-11 20:26 ET · Claude · Looting Legends v0.7.275: one staircase per stairway on the mainland
+
+- The mainland drew two staircases in each stairway (the game's wooden steps and the map's stairs item). The stairs item is now skipped where the game builds steps; 200 doubles removed.
+- Tested headless. Not tested by hand.
+- Rollback revision: `e43d20f`
+
+## 2026-12-11 20:19 ET · Claude · Looting Legends v0.7.274: mainland ships without bushes
+
+- The Tibia map builds ship hulls from "flowery wall" and "thorn bush" items, so the mainland's ships were covered in hedges and bushes. Those 60 pieces are now ship railing (`assets/areas/mainland.bin` repacked).
+- Tested headless (editor and game). Not tested by hand.
+- Rollback revision: `66bddb5`
+
+## 2026-12-11 20:08 ET · Claude · World Editor v0.72.1 (v0.69.23 before)
+
+- Big Tibia maps (like the mainland) stay fast: far parts are drawn as simple shapes (v0.71.0).
+- Glowing cave plants and the cave Dress brush (v0.70.0); realistic rocks and island-style Tibia trees (v0.72.0).
+- The new Looting Legends creatures (Dragon, Dragon Lord, Spider, Swamp Troll, Frost Troll) are in the creature list (v0.72.1).
+- Tested headless. Not tested by hand.
+- Rollback revision: `490685e`
+
+## 2026-12-11 20:07 ET · Claude · Looting Legends v0.7.273: Cyclops and Dragon models, Dragon Lord, Spider, Swamp Troll, Frost Troll (with v0.7.272)
+
+- New creatures: Freddy's Cyclops and Dragon (both twice the player's height), the Dragon Lord (the dragon in red and gold), the Spider (a giant spider at rat size), the Swamp Troll (swamp green) and the Frost Troll (icy blue), with their Tibia stats and loot. The dragon's animations are made in code.
+- v0.7.272: looking down in first person shows your body cleanly (no see-through collar, no sideways body).
+- New files: assets/creatures/cyclops.glb and dragon.glb.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `bdc5e5e`
+
+## GCA V1 v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers
+
+- Smoother: the game draws about a quarter as much each frame. The island's ground (2.6 million triangles) was drawn whole every frame; it is now cut into tiles and only the ones in view are drawn. Big city buildings, the ground and people are skipped when they are behind you or past the fog, and buildings past the sun's shadow area no longer draw shadows.
+- No more freezes when lights change: the street lamps waking up at night, headlights, the Dart's jet flame, campfires and gunfire all use a fixed set of light slots now, so the game never rebuilds every shader on screen mid-game. Shaders are also built a few seconds into play instead of the first time each thing comes into view.
+- Fewer stalls: new pedestrians and cops no longer copy a big chunk of data each time one walks in (a 0.1 to 0.5 s hitch each). The map no longer repaints itself while you play (it waits until you open it), and it saves faster. The check for a shop's or bank's walls ran all at once and could freeze the game for several seconds near one; it is now spread over a few frames and remembered.
+- Replay recording uses a lighter video format (VP8 instead of VP9) at a lower bit rate, so it takes less of your computer while you play.
+- Fewer gang members: at most 3 near you (was 6), and fewer people on a gang's turf join one. Fewer dog walkers: 1 in 20 people (was 1 in 9), one at a time.
+- Tested headless in a software-rendered browser: about 4 times the framerate of v1.0.81 on the same walk, and the longest stall went from 8.5 s to 0.12 s. Not tested on a real graphics card, a phone or while flying.
+
+Rollback revision: `101b37e`
+
+## 2026-12-11 16:32 ET · Claude · Looting Legends v0.7.271: a new demon shield
+
+- The demon shield is now a red egg-shaped shield that is one screaming, scowling demon face (glowing slit eyes, fangs), in your hand and in your bag. The dragon shield keeps the red dragon.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `b86db3f`
+
+## 2026-12-11 16:03 ET · Claude · Looting Legends v0.7.270: the new Mainland, throwable spears, realistic rocks and island trees
+
+- **Mainland:** the teleport list's Mainland is now the Tibia mainland (Thais, Carlin, Venore, Ab'Dendriel, Kazordoon, caves, the glowing cave). The old map is listed as Rookgaard (old mainland); the boat and the mainland characters still go there for now.
+- **Spears:** hold Attack to wind up and throw, a quick tap still thrusts. Spears fly point first, stick in the ground or float, and are picked up again; they break after 3 to 10 throws (less often with more distance skill).
+- **Controller:** X is a hotkey like LB and RB (hold to choose a spell or rune, tap to use it).
+- **World:** realistic rocks and cave-hole stones; the mainland's trees are the start island's trees (new great tree, mangrove, coconut palm, autumn tree).
+- **Smaller:** closing the outfit window keeps your changes; the light orb floats higher; developer item list shows inventory pictures; god mode double-tap sprint = double speed; kite shields held the right way up.
+- Tested headless. Not tested by hand or on a phone; other players don't see a flying spear yet.
+- Rollback revision: `01f2381`
+
+## 2026-12-11 13:32 ET · Claude · Looting Legends v0.7.266: real houses on imported maps, doors, quick teleport
+
+- **Imported Tibia maps:** real houses instead of plain boxes, doorways you can walk through, unlocked doors that open, working stairs and ladders. The mainland players see is unchanged.
+- **Developer window:** a Quick teleport list at the top of Lab tools.
+- **Hair:** three hairstyle fixes.
+- Tested headless. Not tested: by hand, a phone, two real players; open doors aren't shared between players.
+- Rollback revision: `8203d30`
+
+## 2026-12-11 05:53 ET · Claude · Looting Legends v0.7.263: new hairstyles, beards and hats
+
+- **Hair:** 15 new hairstyles, a moustache and the Stonebeard, plus crown and feather hats, in any hair colour.
+- **Body:** rounder booty in clothes.
+- **Caves:** glowing mushrooms, moss and plants made in the map editor light up caves in the game.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `101b37e`
+
+## 2026-12-11 03:44 ET · Claude · Looting Legends v0.7.258: new backpacks and backpack items, early heals, chickens, Esc
+
+- **Backpacks:** all 30 match the pack worn on your back. The special ones follow their Tibia sprites: moving eyes on the demon, minotaur and dragon, springy ladybug antennae, a glowing expedition lantern, and a real camo texture.
+- **Items:** clearer inventory pictures, 166 items got models, and dropped weapons lie on the ground.
+- **Spells:** Druids and Paladins can heal from level 8; new Apprentice's Strike; Sorcerer heals.
+- **Fixes:** chickens appear again, and Esc closes shops, talks and the inventory before it opens Settings.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `90b7b0f`
+
+## GCA V1 v1.0.82: wheelies, a sharper dirt bike, a faster sprint
+
+- Wheelies: on the motorcycle or the dirt bike, pull the left stick back (or hold C on the keyboard) while rolling and the front wheel comes up. More throttle lifts it faster, and it settles at a balance point with a little wobble. Let go and the front drops back down with a thump. The steering goes light while the front is up. Hold one for 1.5 seconds or more and it pays a few bucks.
+- The dirt bike turns much tighter: about 2 to 3 times tighter than before (an 8 m circle at 40 km/h, was 15 m), and it barely slides. Bikes now carve: the stick sets the turn rate directly, up to what the tyres can hold. The motorcycle turns tighter too, but less than the dirt bike.
+- On foot, sprinting is much faster: 11 m/s, up from 7. The legs cycle faster to match. If you had saved the old sprint value in the tuning menu, it moves up to the new one once. The tuning slider now goes up to 16.
+- Cars are unchanged. I measured their handling (0 to 100 km/h, braking, grip, steering response, slides) and none of it looked broken. Tell me what feels off and I'll work on that.
+
+Rollback revision: `c579d95`
+
+## 2026-12-11 02:00 ET · Claude · Looting Legends v0.7.250: You died screen, health by level, Alt Knight skulls
+
+- **You died:** your character falls down and the screen fades to black over 15 seconds before you respawn.
+- **Health by level:** maximum health grows every level, by class.
+- **Alt Knight:** the shoulder skulls keep their original shape and stay solid in every animation.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `830285f`
+
+## 2026-12-11 00:42 ET · Claude · Looting Legends v0.7.247: levitate, new meat and ham, fishing rod in the hand slot
+
+- **Levitate spell:** every class, level 12, 50 mana. Up or down one floor at a ledge, a short hover anywhere else.
+- **Meat and ham:** new models that stack into piles.
+- **Fishing rod:** goes in your hand slot when you use it or drag it there.
+- Tested headless. Not tested: a phone, a controller or two real players.
+- Rollback revision: `a380d3c`
+
+## 2026-12-10 23:53 ET · Claude · Looting Legends v0.7.242: chameleon rune, PvP paralyze, half-price building
+
+- **Chameleon rune:** copies dropped and backpack items, small map things and dead bodies; other players see it; hidden eyes; hitbox unchanged. Costs 2,100 gold, or druids make one for 600 mana.
+- **Paralyze rune:** works on other players.
+- **Building:** costs half the materials.
+- **Other:** snakes die as floppy noodles, quieter rat hits, every class keeps the practice spells, no stumbling near death, no dots on the Druid hood.
+- Tested headless. Not tested: two real players, a controller or phone.
+- Rollback revision: `d6ab620`
+
+## 2026-12-10 22:19 ET · Claude · Looting Legends v0.7.234: outfit window on the controller, three colors per piece
+
+- **Outfit window:** works with the Xbox controller. Clothes and skin colors are only in this window now, not under the inventory.
+- **Outfit colors:** each piece has up to three colors to change, and a color changes all of its spots (the Knight kept some blue before).
+- **Backpack:** the small stone, wood, worm, buckets, feather and peas show a picture instead of an empty square on Windows 10.
+- Tested headless. Not tested: a real controller or phone.
+- Rollback revision: `149a8df`
+
+## GCA V1 v1.0.81: a motorcycle and a dirt bike
+
+- New: a red motorcycle and an orange dirt bike, parked side by side on the pavement next to the safe house, nose to the street. Both are on the map (🏍).
+- Walk up and press E to ride. They use the same controls as the cars (gas, brake, steer, drift, boost, radio, gauges, fuel and damage), with "Get off the bike" to step off.
+- You can see yourself on them: you sit on the seat with your knees bent and your hands on the bars, and the bike leans into turns. The wheels turn as you ride, and a parked bike leans on its kickstand.
+- The motorcycle is quick off the line and nimble on the road. The dirt bike is slower on top but keeps its grip on grass, sand and dirt where a car would slide.
+- Bikes are lighter than cars: less health and they catch fire sooner. A wrecked or lost bike is back at its spot a little later, once you're away from it.
+
+Rollback revision: `d75affe`
+
+## 2026-12-10 20:40 ET · Claude · Looting Legends v0.7.229: light orb, sneaking, new sounds, trousers fix
+
+- **Light spells:** a small glowing orb above your head shrinks as the light runs out. Practice Light reaches half as far.
+- **Sneaking:** crouched behind a creature you can get much closer before it notices you.
+- **Sounds:** looting gold (by amount), bank deposits, items from NPCs, finished quests, and creatures hitting you (a little different each time).
+- **Trousers:** the little dot on the front is gone.
+- Tested headless. Not tested: a real phone, real multiplayer, or how the sounds sound.
+- Rollback revision: `94e1422`
+
+## GCA V1 v1.0.80: jet engine fire on the Dart
+
+- The Dart now has a flame coming out of its engine: an orange outer plume, a yellow middle and a hot white core, with an orange light it throws on the ground and on anything nearby.
+- The flame grows with the throttle, from a short idle flicker to a long plume at full power, and it flickers as it burns. It lights up when you get in and dies away when you get out or crash.
+- Boost (sprint) lights the afterburner: the flame stretches out further, turns a deeper red-orange with a blue-white core, and shows bright shock rings in the plume.
+
+Rollback revision: `67b9c9d`
+
+## GCA V1 v1.0.79: smoother, weightier plane flight
+
+- The stick now sets how fast the nose and wings move, and those rates build up and settle smoothly. A keyboard tap nudges the plane instead of snapping it, and the controls bite harder the faster you fly.
+- The plane now flies along its flight path, which follows the nose with a short lag. Pulling up first raises the nose, then the plane starts to climb. The Dart (the jet) mushes a little more than the Skylark. Climbing still costs speed and diving builds it.
+- Turns are banked turns. Full bank turns about twice as fast as before, and pulling back while banked tightens the turn instead of only lifting the nose. Let go of the stick and the wings roll level and the nose settles into level flight.
+- Stalls are clearer and easier to recover from. Below stall speed the nose drops and the plane falls away into a dive that brings the speed back, instead of hanging slowly in the air.
+- Landings are a little more forgiving: a bit more slack on sink rate and bank at touchdown, and firmer wheel brakes so the Dart can stop on the runway.
+
+Rollback revision: `c23c140`
+
+## 2026-12-10 19:41 ET · Claude · Looting Legends v0.7.222: reset buttons in the dev menu
+
+- **Dev menu:** "Reset level and all skills" for the character you're playing, and "Reset every character too". Press twice to confirm. Items, gold, quests and add-ons stay.
+- Tested headless with touch at phone size. Not tested: a real phone.
+- Rollback revision: `ba162d7`
+
+## GCA V1 v1.0.78: skateboard push, planted legs, right-stick ollie
+
+- On a controller, pressing A while rolling on the skateboard now kicks a push instead of jumping. Each push adds speed (more if you're holding sprint), with a short cooldown so mashing doesn't launch you. The back foot steps off the deck toward the road and sweeps back while the front knee bends and the body dips. Grinds and the air are unchanged.
+- Punching or swinging while on the board now moves only the upper body. The legs and hips stay planted in the riding stance instead of stepping off the deck with the attack.
+- The right-stick ollie (pull the right stick down, then flick it up) is the way to ollie on a controller. It was already in place and has been re-checked. Space still ollies on the keyboard.
+- Fix: leg bends laid over the riding pose no longer pile up frame after frame when the animation leaves those bones alone.
+
+Rollback revision: `6c98daf`
+
+## GCA V1 v1.0.77: hood camera, dev reset for skills and level
+
+- First person in a car is now the classic hood camera. It sits just above the front of the bonnet and looks straight down the road, with the hood along the bottom of the screen. It turns with the car, follows the car's pitch and lean on bumps (smoothed), dips a touch when you brake hard, and gets the same speed feel as the chase camera (a wider view and a rumble). The crosshair is hidden.
+- Each car's hood height and windscreen are measured once from its own model, so the camera sits right on a low sports car, a sedan or a tall truck.
+- Third person while driving is unchanged. Switching back to third person or getting out starts the camera behind the car.
+- Developer window: "Reset all skills & level" now has its own Progress box at the top of Lab tools. Before, it was tucked inside the Health test box. Press it twice to confirm. It now resets every class's level, experience, skills and magic level, clears the skill tree, and heals you.
+
+Tested: headless. The hood view in 4 cars (2 sports cars, 2 sedans), including one with a short hood whose bonnet first fell out of view (fixed by moving the camera back to the windscreen). Switching to third person. The reset: level 16 with a fist skill of 40 went back to level 1, skill 10, skill tree empty.
+Not tested: driving with the hood camera with a keyboard or controller.
+
+Rollback revision: `92deecf`
+
+## 2026-12-10 16:34 ET · Claude · Looting Legends v0.7.221: Dev menu on phones
+
+- **Phones:** a Dev menu button in the menu, on touch devices only.
+- **Add-ons in the dev menu:** the Outfits tab wears any add-on and can mark them earned or not.
+- Tested headless with touch at phone size. Not tested: a real phone.
+- Rollback revision: `11562f0`
+
+## GCA V1 v1.0.76: Dutch braid mohawk, golden crown, fart reactions
+
+- New hairstyle: **Dutch Braid Mohawk** (Customize > Hair). It's made from the owner's model: a braided crown that ends in a bun, wisps in front, and a long braid down the back. The hair colour wheel tints it like the other studio hairstyles.
+- New extras: **Golden Crown** and **Golden Crown + Shades** (Customize > Extras), from the owner's crown model. It sits on top of the head and rides higher over tall hairstyles like the mohawk and pompadour.
+- Both models were shrunk for the web. The braid went from 19 MB to 0.3 MB and the crown from 27 MB to 0.7 MB (about 22,000 triangles). The texture colours were baked into the models.
+- Fart reactions (the owner's 4 recorded lines). When you fart near people:
+  - Rarely (about 1 in 12), someone loves it. They stay, turn to you, say one of the two weird happy lines, and "Nice!" or "Bravo!" pops up.
+  - Old men grumble the neutral line ("Hmph.") and shuffle off.
+  - The ones who come at you usually say the new mad line.
+  - Burps keep the "Think you're funny" line.
+
+Tested: headless. The braid and the crown on the character, front and side, with the crown alone, with shades, on a bald head and on short hair. 30 farts in a row next to 4 people: the nice, old man and mad lines all fired.
+Not tested: the Customize screen by hand.
+
+Rollback revision: `c64d336`
+
+## GCA V1 v1.0.75: comic pop-ups for surf tricks
+
+- Land a trick on the surfboard and a comic-book burst pops onto the screen: a jagged two-colour starburst with a big outlined word, tilted, that pops in and floats away, with a "boing" sound.
+- The bigger the trick, the bigger the word:
+  - A small aerial: "Nautical!", "Stoked!", "Shaka!", "Sploosh!" and more.
+  - Big air or a 180: "Gnarly!", "Tubular!", "Hang Ten!", "Fin-tastic!", "Shell Yeah!" and more.
+  - A 360 or more: "NAUTICAL!!", "MEGA SWELL!", "BARRELED!", "POSEIDON MODE!", "KA-SPLOOSH!" and more.
+- The same word never shows twice in a row, and the colours change each time.
+- The floating trick text now names the spin (Aerial 180, 360 or 720).
+
+Tested: headless. A screenshot of the burst on screen at each size.
+Not tested: landing a real surf trick headless (the burst comes from the same landing code that pays out for the trick).
+
+Rollback revision: `002e453`
+
+## GCA V1 v1.0.74: the Hip Hugger's secret mission, the dirty cop
+
+- There's an off-duty cop, still in uniform, at the edge of the Hip Hugger's stage, cheering and waving bills. He's there on every visit until you've finished the mission, and now and then after that.
+- Walk up to him and he panics: "Please don't tell my wife I'm here" (recorded voice line).
+- A new action, "Take his picture (phone)", brings up your phone. The camera flashes, the shutter clicks, and the photo you took shows on the phone screen.
+- He asks "Did you just take my picture?" You then have about 4.5 seconds to get out the door. Make it and you get away with the photo.
+- Too slow, and he snaps: he yells at you, pulls his gun, follows you round the club and shoots. The dancers and the crowd duck and people scream.
+- When he snaps you unlock the "Say Cheese" achievement (a gold banner) and the Dirty Cop costume: cop cap, shades, gold chain, a black leather jacket over the uniform. Find it in Customize > Costumes. Until it's unlocked it shows there as a locked secret.
+- GCA has its first achievements. They're saved with your settings, and some of them unlock items.
+- The voice lines from v1.0.73 now play through a shared voice player, so the cop's lines can cut each other off.
+
+Tested: headless. He spots you when you walk up and says the wife line. The phone action shows up and takes the picture (the phone opens with the photo on it). He asks about the picture, then snaps after the time runs out. He shoots and hits (9 shots, 34 damage). The achievement banner shows, the costume unlocks, and leaving the club ends the mission.
+Not tested: playing it with a keyboard or a controller.
+
+Rollback revision: `0af9f85`
+
+## GCA V1 v1.0.73: cops and townsfolk talk (recorded voice lines)
+
+- 20 recorded voice lines are in the game (assets/voice), played through the "NPC voices" volume, quieter with distance and panned left or right.
+- Cops: a cruiser chasing your car tells you to pull over over its loudspeaker (radio-filtered). Stopped next to one with 2+ stars, it tells you to get out of the car. A cop running you down on foot yells to get on the ground. A cop warns you once before opening fire. Cops walking their beat (no stars) chat now and then.
+- Townsfolk: someone who sees your gun calls it out. Someone held up, or hurt while running, begs you not to hurt them. People who start a fight shout at you. Someone you offend or keep bumping asks if you think you're funny. People standing around say a random line or talk on the phone (and stop walking while they do). Land a skate trick near someone and they cheer it ("that was gnarly" for big ones).
+- Every person gets their own voice: a pitch (women and kids higher, older people lower), a tone colour, and a little extra pitch change every time they talk, so the same clip doesn't sound the same twice. At most two lines play at once, a person says one thing at a time, and each kind of line has a cooldown.
+
+Tested: headless. All 20 clips decode in the browser. Lines play from nearby people with their own pitch and tone, the scared line fires when a person is held up, the get-on-the-ground line fires from a chasing cop at 1 star, and the loudspeaker and warning lines play.
+Not tested: listening to the lines by ear, or a real police chase in a car (the cops couldn't spawn at the headless test spot).
+
+Rollback revision: `54a83a2`
+
+## GCA V1 v1.0.72: steal a plane at the airport
+
+- There's a runway north of the airport hangars, with edge lights. Two planes are parked at its south end: the Skylark, a forgiving high-wing prop plane, and the Dart, a small jet that is twice as fast and needs more runway. Walk up and press E to steal one (2 stars). Both are on the town map.
+- Controls: Space, A or RT opens the throttle. C, B or LT closes it, and brakes on the ground. On the ground the stick or A/D steers. Get up to speed down the runway, then pull back (S, or the stick down) to lift off. In the air, left and right bank you into a turn, forward pushes the nose down and back pulls it up.
+- The flight model is arcade. Steep climbs cost speed. With your hands off, the plane eases back to level flight. Below stall speed it sinks and drops its nose, and a "STALL" warning shows. Throttle off and hands off, it glides down to a landing it can survive.
+- A readout at the bottom of the screen shows the throttle, the speed and the height.
+- Land gently (wings level, nose not pointing down, not dropping fast) on the runway or any flat ground, then press E to get out once you've stopped. In the air, E bails out.
+- Flying into a building or the water, or landing too hard, wrecks the plane. A wreck, or a plane left far away, is back at the airport a minute later.
+
+Tested: headless, with the flight model stepped at 60 Hz. Stealing both planes, the take-off run (the Skylark reaches take-off speed in about 5.5 s, the Dart in about 6 s, both inside the runway), lift-off, climbing, banked turns, flying level with hands off, a glide landing on the runway, and the crash when a plane overran the runway into the sea. Screenshots of the apron and of both planes flying.
+Not tested: flying by hand with a keyboard or controller.
+
+Rollback revision: `7389f3f`
+
+## 2026-12-10 09:40 ET — Claude — Baby Battle Central: online second-round fix, shark pool fixes
+
+- Online: after the first round, guests could get stuck on the lobby screen while the host's round started (even in a new room). The Dec 9 trampoline sync reused the snapshot key `tr`, which already carries the outlet traps. The guest crashed reading the start message of any round that wasn't Shark Attack. The trampolines now use their own key. Guests now show an error message instead of staying silently on the menu if a round ever fails to load.
+- Shark Attack trampoline: gentler bounce (about 2.6 m out instead of about 5), and the landing spot is always kept inside the pool, so nobody gets thrown over a hedge or the fence.
+- Pool hedges: their tops slope down toward the water (drawn as a leafy wedge). Climb or land on one and you slide into the pool within about half a second, so you can't run along them past the sharks.
+- Pool level: anyone who ends up outside the yard (over a fence or through a wall) is put back on a deck (sharks back in the water).
+- `window.BBC` now also exposes `Net` and `Voice` for debugging.
+- Verified: two-player online test in headless Chrome with a stand-in network. Six rounds back to back (shark, battle, nerf, hide, shark, lava) start for both players. Guest movement reaches the host; bots match within 4 cm; a guest's Nerf respawn comes back armed; trampolines sync and bounce the guest; a guest can rejoin a fresh room after the host closes one. Self-tests pass in all four levels; smoke test, Nerf, lava and trampoline sims clean.
+- Files: `games/baby-battle-central/index.html`.
+- Rollback revision: `5632396` (main before this release).
+
+## GCA V1 v1.0.71: steal the police helicopter
+
+- The police station has a helipad on its roof with the police helicopter parked on it, and yellow-railed stairs up the side. Walk up and press E to steal it, which gets you a 3-star wanted level.
+- Flying: the rotor spins up first. Space, A or RT climbs. C, B or LT sinks. WASD or the left stick flies toward where the camera faces, and the nose swings round into the direction you're going. Shift or X is full speed (about 145 km/h; normal is about 100). The helicopter has weight, so it builds and loses speed over a second or two and tilts into its moves. It lands on any road or roof, and E gets you out (if you're high up, you jump).
+- Fly into a building fast or drop out of the sky and it blows up. A wreck, or a helicopter you leave far away, is back on the roof a minute later. It's on the town map as "Police helicopter (roof)".
+- The strip club moved east (owner: "yes it should be east"). It swapped blocks with one on the east side of downtown toward the factory.
+- The station now waits for the city's roads to load before it is built, so it no longer appears at the old spot for a few seconds first.
+- On a phone or tablet, the settings screen has a small Code box. Type "developer" in it to open the developer window, since there's no keyboard to type it on.
+
+Tested: headless. The helicopter is on the roof and the stairs climb to the roof height. Stealing it, spinning up, climbing to 68 m, flying, stopping, descending, landing on the street, getting out and a crash into a building all work. The strip club's new spot shows on the town map. The Code box shows on a phone-sized touch screen and opens the developer window.
+Not tested: flying by hand with a controller or keyboard.
+
+Rollback revision: `79af304`
+
+## 2026-12-10 07:59 ET · Claude · Looting Legends v0.7.220: earn your outfit add-ons
+
+- **Add-ons are earned:** ask the Oracle about add-ons and hunt what she names, one hunt at a time per class. Everyone starts with none earned.
+- **Outfit window and Quest Log:** locked add-ons show what they need, and the Quest Log shows your hunt.
+- Tested headless with simulated kills. Not tested: real play, a controller, multiplayer.
+- Rollback revision: `2db0513`
+
+## GCA V1 v1.0.70: the town rearranged, better driving and skating
+
+- The town matches the owner's marked-up map: the bank moved a block south-east, Burger Shot moved into the grid next to it, the strip club moved to the open ground north of the city, the courthouse moved up into the downtown blocks, the police station and jail moved north into the grid, the basketball court moved into the block by Ember Crew turf, and Foster Park (gazebo, whale and skatepark) moved to the south-west point. The blocks they left are filled with the shops that were displaced.
+- Driving: the path can no longer bend harder than the tyres can grip. A handbrake turn used to circle at 100 km/h on a 7 m radius; now it slides and scrubs speed. Normal cornering is about 1.2 g (1.45 g in the sports car) and bleeds a little speed instead of feeling on rails.
+- Driving: letting go of the steering after a corner no longer fishtails the car back the other way, and a spinning car no longer stops dead when it goes sideways.
+- Driving: a handbrake tap into a corner starts a drift that you can hold and steer with the stick. Steer into the turn for more angle and countersteer for less. Let go and the car straightens up within about a second.
+- Skating: hills roll you everywhere, not just in the skatepark. Downhill you pick up speed without pushing; uphill you slow and roll back. Turns carve, so your roll follows the board a beat later and hard turns scrub a little speed. The top speed is 16 m/s.
+
+Tested: headless driving runs at 60 Hz on a flat test world (acceleration, braking, steady turns at 20 and 38 m/s, slalom, handbrake turns at 16 and 32 m/s, drift and countersteer in the sedan and sports car, reverse), the town map and 3D views of each moved place, and skate speed on a real hill.
+Not tested: how the driving feels in hand with a controller.
+
+Rollback revision: `2e2d471`
+
+## 2026-12-10 00:38 ET · Claude · Looting Legends v0.7.219: Alt Druid belt fix
+
+- **Alt Druid:** red no longer comes through the belt in the jump.
+- Tested headless: standing, walking, running, jumping, rolling, kicking and waving. Not tested: real play.
+- Rollback revision: `d837bb6`
+
+## 2026-12-10 00:35 ET · Claude · Looting Legends v0.7.218: Alt outfits, no pack or potions
+
+- **Names:** the Evil Knight, Ranger, Sorcerer and Druid outfits are now called Alt.
+- **Alt Druid:** the pack is gone.
+- **Sorcerer and Alt Sorcerer:** the potion is gone.
+- Tested headless: standing, walking, running, jumping, rolling, kicking and casting. Not tested: real play.
+- Rollback revision: `f5fba2f`
+
+## GCA V1 v1.0.69: townsfolk with minds of their own
+
+- Up to 48 townsfolk now get a name and a little mind: fear, anger, trust, how often they've met you, who hurt them and how wary they are of cars.
+- What they go through changes them. Hurt someone and they hold a grudge and come back to fight; hurt them again and they learn to either fight or run. Crimes they witness make them scared, and they start avoiding the spots where trouble happens.
+- They recognise you. Someone you've hurt calls you out by name, scared people run when they see you, friendly regulars greet you, and anyone near a drawn gun runs for it.
+- People who've been hit by a car keep more distance from traffic. A death nearby scares everyone around.
+- Feelings fade slowly over time, and every mind is saved with your game, so the town remembers between sessions.
+
+Tested: headless, peds got names and minds, hitting one raised anger and they turned to fight, witnessing a shooting raised fear, minds saved to settings.
+Not tested: long play over several sessions.
+
+Rollback revision: `78602ea`
+
+## 2026-12-10 01:10 ET · Claude · GCA V1 v1.0.68: the crane pickup glitch, deadly drops, officers in every police car
+
+- **The crane pickup:** a blue pickup truck is parked inside the junkyard gate. Get in, line its back up with the big crane, and reverse hard into the crane's tower (about 18 km/h or faster). There's no button for it. The screen tears and flickers, the crane crunches down, and it ends up jammed in the truck bed: a small crane with a leg sticking out through the tailgate that twitches now and then, like a glitch that never got fixed. Drive it anywhere. Stop, then press C (D-pad down on a controller) to work the crane from the driver's seat with the same controls as the big one (swing, trolley, magnet). Press C, D-pad down or E to drive again. Whatever's on the magnet hangs off it while you drive, including cars with people in them. If the pickup is wrecked, the crane is back in the yard, and a new pickup shows up at the gate a minute later.
+- **Dropping cars on things:** a car or wreck dropped from the crane checks what it lands on.
+  - A police car blows up, and so does the car you dropped on it.
+  - Any other car takes a big hit.
+  - A person or a police officer underneath bursts into a bloody mess: a spray of blood, red pools, and chunks in the colour of their clothes that bounce and settle, then fade after about 40 seconds.
+  - You get the blame, so expect stars.
+  - Kids aren't part of the street crowd, so they can never be hit.
+- **Officers in every police car:** every police car (patrolling, parked or chasing) now has an officer at the wheel until they get out. Take one and you drag the officer out like any carjacking, and they come after you. That's assaulting an officer, so you get stars.
+- Tested headless with these website files served locally.
+  - Reversing the pickup into the crane tower moved the crane onto the truck, and C switched to crane controls. Screenshots show the glitch flash and the crane in the bed.
+  - The truck crane grabbed a sedan and dropped it on a police cruiser, and both cars blew up.
+  - A car dropped on a person walking in the street killed and splattered them.
+- Not tested: pulling an officer out of a police car, and how the glitch looks at a normal frame rate.
+- Rollback revision: `e7e42db`
+## 2026-12-10 00:10 ET · Claude · GCA V1 v1.0.67: wheels on the cars that had none
+
+- **The bare sedans:** one of the city's sedan models (14 of the parked cars) came with empty wheel arches and no wheels, so it looked like it was hovering on the road. Those cars now get four wheels, each a dark tyre with a grey hub, sized to the car and standing on the ground. Every other model already had wheels, including one whose wheels are part of the body, and those are left alone.
+- Tested headless with these website files served locally.
+  - I checked all 168 cars in town for wheels and found the one bare model.
+  - Before and after screenshots of a green sedan show empty arches, then wheels.
+- Not tested: the new wheels don't turn when the car drives (they're fixed to the body).
+- Rollback revision: `7adaaa5`
+## 2026-12-09 23:50 ET · Claude · Looting Legends v0.7.217: outfit colours for each piece, stars on the mage's cape
+
+- **Colours:** the head piece, cape and outfit each take their own colour, from the grid or a colour wheel. Copy colours and Paste carry them between outfits.
+- **Mage's cape:** stars and moons along the bottom in place of the splotches.
+- **Evil Paladin:** the quiver sits against the back.
+- **Evil Druid and Evil Sorcerer:** recolouring no longer leaves flecks on the dark fur and cape.
+- Tested headless: recolouring on all eight looks, the Outfit window's colour controls, poses, and bow shots. Not tested: real play.
+- Rollback revision: `7adaaa5`
+
+## 2026-12-09 23:45 ET · Claude · GCA V1 v1.0.66: swimming
+
+- **Swim in deep water:** deep water no longer pushes you back to the shore. Walk, fall or jump into the creek, the lakes or the sea and once it's over about chest deep you swim. You float with your head out of the water. Move to swim (about a jog), hold Shift or run to swim faster, and you slow down and drift when you let go.
+- **How it looks:** while moving, you lie forward into a stroke with splashes from your hands and a wake behind you. When you stop, you tread water upright and bob gently.
+- **Getting out:** swim to a shallow bank and you walk out. Swim into a dock, a pier or a low edge just above the water and you climb up onto it.
+- **No boards or bikes in deep water:** skate into deep water and you bail into a swim. Ride a bike in and you ditch it and swim.
+- Tested headless with these website files served locally.
+  - Dropping into the creek near Foster Park started a swim, and the player floated at the surface.
+  - Holding forward swam along. Screenshots show the stroke and treading water.
+- Not tested: climbing onto a dock, the sea far from shore, and how it feels at a normal frame rate.
+- Rollback revision: `b77efad`
+## 2026-12-09 23:20 ET · Claude · GCA V1 v1.0.65: the Foster Park whale and a skatepark
+
+- **The whale:** a big smooth white whale now stands on the creek bank by Foster Park. Its tail is toward the water and curls up over its back. It has blue eyes, side fins and a wide-open mouth facing the path. You can walk right in through the mouth, and the floor inside is pink. Low white posts with black chains ring it, with a gap in front of the mouth and a "THE WHALE" sign. The map shows it under Landmarks.
+- **Foster Park Skatepark:** a fenced concrete pad near the park. It has two quarter pipes facing each other with decks and steel coping, a funbox in the middle, a grind rail and a ledge. It's on the map under Fun.
+- **Skating in the park:** on a skateboard, the quarter pipes pull you back down. Ride up one without much speed and you roll back down the other way. Hit the lip fast and you launch into the air, turn round, and drop back in for an "Air + 180". Ollie onto the rail or the ledge while rolling along it and you lock into a 50-50 or a 5-0 grind with a metal scrape. The longer you grind, the more points it's worth, and it adds to the trick score when you land.
+- Tested headless with these website files served locally.
+  - The whale was placed on the creek bank about 35 m from the gazebo, and the skatepark on an empty lot nearby. Screenshots show both.
+  - Skating at the quarter pipe at speed climbed it, launched off the lip and scored "Air + 180".
+  - Dropping onto the rail locked into a grind and slid along it.
+- Not tested: how it all feels at a normal frame rate, and the walk-in toast inside the whale.
+- Rollback revision: `afcab4d`
+## 2026-12-09 22:50 ET · Claude · GCA V1 v1.0.64: right-stick skate tricks, scrapes when you fall, bikes you park
+
+- **Skate tricks on the right stick:** on a controller, skating now works with flicks of the right stick, in the style of skate games. Pull the stick down then flick it up to ollie. Flick up-left for a kickflip and up-right for a heelflip. Flick up then down for a nollie. Roll it from down through left and up for a tre flip, or through right and up for a varial. Flick straight left or right for a shove-it or a frontside shove-it. A flick in the air adds a flip or a shove to the jump you're already in. The camera follows behind the board while you skate, and a help tip shows the first time. Keyboard and touch controls work as before.
+- **Falls leave scrapes:** when you bail off the skateboard or wipe out on a bike, you land hard. Your arms, hands, legs, back or face get red scrapes, and your shirt or pants can rip, leaving a ragged hole. The harder the fall, the more marks and the more health it costs (about 3 to 18). A message says what you scraped and ripped. The marks fade after about five minutes, and they clear when you die or heal up a lot.
+- **Bikes park like vehicles:** a bike no longer goes into your backpack. When you get off, it stays leaning where you left it, and it's still there next time you play. Walk up to it and press use (E or Y) to ride it. Pressing the bike key with your bike far away tells you how far away it's parked. A bike you buy or pick up is parked next to you.
+- Tested headless with these website files served locally.
+  - All ten right-stick patterns gave the right trick, and a flick on the ground popped a kickflip.
+  - Getting off a bike parked it, walking up showed "Ride your bike", and riding off and stopping parked it in the new place.
+  - A hard bail put 8 scrapes and rips on the hero and took health to 66. A screenshot shows a ripped knee and a scrape on the back.
+- Not tested: a real controller, and how the tricks feel at a normal frame rate.
+- Rollback revision: `98fa008`
+## 2026-12-09 22:40 ET · Claude · Looting Legends v0.7.216: Paladin quivers show your arrows
+
+- **Quivers:** the Paladin and Evil Paladin quivers are empty unless you carry arrows. The arrows in them disappear as you shoot. The quiver now hangs upright on the right side of the back and stays there in the dodge roll.
+- **Green cloak:** the old quiver's torn cloth and the jagged shelf at the elbows are gone, and the hem is narrower.
+- **Green hood:** a cloth lining keeps the head from showing in a jump.
+- Tested headless: real bow shots empty the quiver from 6 to 0, and both Paladins were rendered in the animations. Not tested by hand in a normal browser.
+- Files: `games/looting-legends-playtest/index.html`, `ranger_cloak.glb`, `evilranger_cloak.glb` and `ranger_hood.glb` in its `assets/outfits`.
+- Rollback revision: `210e5bc`
+## 2026-12-10 03:30 ET · Claude · GCA V1 v1.0.63: street gangs with their own turf
+
+- **Three gangs, all GCA's own:** the **Ember Crew** (orange), the **Tide Runners** (teal) and the **Static Kings** (magenta). Each holds a quarter of town. The quarter where you start has no gang. The map shows each turf under a new red "Gang turf" group.
+- **Their look:** on a gang's turf, about half the people out walking are members. They wear the gang's colour on top and a dark shade of it below, plus a sock hat with a bobble (Ember Crew) or a bandana tied round the head (Tide Runners). The Static Kings wear either. Now and then a rival crew wanders over the line.
+- **Turf wars:** when members of rival gangs see each other within about 24 m, they pull pistols and shoot it out with tracers and gunshots. Their crew-mates near by join in, everyone else runs, and animals scatter. Gang bullets only hit the gangster they're aimed at, so bystanders (and kids) never get hurt. The winner shouts something like "That's our turf!".
+- **Mess with one, meet them all:** hit or shoot a member and every member of that gang within 30 m pulls a pistol on you. They keep about 11–13 m away and shoot (5–9 damage a hit, half that in a car, worse aim the faster you move). They give up once you're over 42 m away or after about 20 seconds.
+- Tested headless with these website files served locally.
+  - Turfs were placed in three quarters of town, away from the start.
+  - Members spawned in their colours with hats; a screenshot shows an Ember Crew member in a bobble hat.
+  - An Ember Crew member next to a Tide Runner started a shoot-out, and two more Ember members joined.
+  - Hitting a member turned three Ember members on the player.
+- Not tested: how the shoot-outs look and sound at a normal frame rate.
+- Rollback revision: `93ef7c9`
+## 2026-12-10 03:05 ET · Claude · GCA V1 v1.0.62: get in cars on touch, a first-game sky drop, a dev reset for skills and level
+
+- **Touch: get in and out of cars:** touch controls had no button for the use action (E on a keyboard, Y on a controller), so you couldn't tap your way into a car. Now a round yellow button appears above Slash, left of Jump, whenever there's something to do. It says **Get in** next to a car, **Exit** while driving, and **Use** for everything else (talk, pick up, buy, open). The prompt in the middle of the screen can be tapped too, and on touch it reads "Tap" instead of a key.
+- **Drop in from the sky:** the very first time a player enters Glitch City, they start about 150 m up and skydive down, Fortnite style, with rushing wind. Moving steers the fall. About 45 m over the ground a striped glider pops open and you float down the rest of the way, then "Touchdown!". It happens once per player.
+- **Dev menu:** the developer window's Lab tab has a **Reset all skills & level** button. Press it twice to confirm. It puts you back to level 1 with 0 experience, no spare points, and every skill back to its start (10). There's also a **Drop in from the sky** button to replay the skydive.
+- Tested headless with these website files served locally.
+  - On a phone-sized touch screen, standing by a car showed "Get in" and "Tap Drive the sports car". Tapping the button got in, it changed to "Exit", and tapping again got out. Screenshots show the button clear of the other buttons.
+  - A fresh player started 150 m up, fell, opened the glider near 45 m, and the first-drop flag was saved.
+  - Reset took a level-8 player with fist fighting at 14 back to level 1 with 0 experience and fist fighting at 10.
+- Not tested: a real phone, and how the skydive feels at a normal frame rate.
+- Rollback revision: `da6401e`
+## 2026-12-10 02:45 ET · Claude · GCA V1 v1.0.61: pet ragdolls, a walk-in police station, a simpler Select menu, steadier driving
+
+- **Cats and dogs ragdoll:** punching, kicking, batting, shooting, blowing up or running over a cat or dog now throws it as a ragdoll. Its body, legs, tail and head flop and tumble, bounce off the ground and walls, then it lies still for a moment, gets up and runs off. It's cartoon style: no blood, and they always get back up. This replaces the old canned flip when a car bumped one.
+- **Witnesses fight back:** if anyone can see you hurt a cat or dog (within about 25 m, with no wall in the way), they come at you and shout ("You monster!", "Leave it alone!"). If you're in a car, they come for the car. Kids just run. A cop who sees it gives you a star for animal cruelty. A car hitting a pet only counts against you when you're the one driving.
+- **Select menu:** the inventory no longer shows the amulet, helmet, pack, weapon, armour, shield, ring, legs, safe and shoes slots. It shows your money, your experience (level and XP bar) and your backpack. The quest log button moved off it (it's on Shift+M), and so did the food bar. The Map, Skills and Skill Tree tabs are still at the top.
+- **Police station:** the police booth is now a real station you can walk into. It has a doorway on the road side, a lobby with a front desk, a bench, a notice board and a ceiling light, and a ★ POLICE ★ sign over the door. It stands on a free lot near the old booth, set back from the road. If the town's roads load in after it was placed and one runs through it, it moves. When you're released from jail, you come out on its front steps, so you no longer appear inside the sign pole. The blue POLICE sign stands beside the steps on a taller pole, with the sign higher up it. Drop-offs, impounds and the map marker use the new spot.
+- **Steadier driving:** the rear tyres hold on better unless you start a drift. The tyres lose less side grip under power, the stability help steps in sooner and harder, and the steering turns in a little more gently and has a bit less lock at speed. Grip now blends smoothly between road and kerbs or grass instead of dropping all at once. A left-trigger drift now needs a firm brake and real steering, so an ordinary brake into a corner stays planted. The chase camera only swings toward the slide during a real drift, and otherwise stays behind the car.
+- Tested headless with these website files served locally.
+  - A dog and a cat hit near people went limp, flew, landed in a heap, lay still, then got up and ran. A witness turned to fight.
+  - The Select menu showed only money, experience and the backpack.
+  - The police station was built clear of every road. Its doorway is open all the way through to the back wall, and its front wall is solid. A screenshot shows the outside, the inside and the release spot on the steps.
+  - Driving: a full-throttle slalom held at most 5° of slip in a sedan and 2° in a sports car, and a handbrake drift still held about 32°.
+- Not tested: real-time feel on a controller, and the ragdolls at a normal frame rate.
+- Rollback revision: `70ec4a9`
+## 2026-12-10 01:55 ET · Claude · GCA V1 v1.0.60: skateboard on a controller, radio as the game music, no walking in the water
+
+- **Skateboard on a controller:** on a controller, Y is the button for picking things up, so it never got you on the board. Now you hold Y on foot for about half a second to hop on your skateboard, and hold it again to put it away. If you only own a bike, holding Y gets the bike out. A quick tap of Y still picks things up. The "you got a skateboard" messages now say "controller: hold Y". On the keyboard, Y works as before.
+- **The car radio is the game music:** when you get in a car, the GCA theme fades out and only the radio plays. It fades back in when you get out. The radio's volume now follows the Music slider in settings and changes right away. The default of 0.2 gives the same level as before.
+- **No walking in the water:** people and animals in town no longer walk or spawn in water. Over on the Kokomo Island beach side they can still wade at the water's edge.
+- Tested headless with these website files served locally. A skateboard picked up off the ground was owned straight away. Keyboard Y got on the board and put it away. A simulated controller holding Y got on the board. In a car, the theme faded to 0 and the radio played at 0.32. With the Music slider at 0.5, the radio went up to 0.8. Out of the car, the theme came back. All 1,934 water spots in town were blocked, 221 of 340 beach samples stayed walkable, and no people or animals stood in the water. Not tested: a real controller, and how the music fades sound.
+- Rollback revision: `5fc5e3a`
+## 2026-12-09 23:00 ET · Claude · GCA V1 v1.0.59: Glitch City General hospital
+
+- **A hospital in town:** Glitch City General stands on a free lot downtown, with its doors facing the road. It has a red EMERGENCY porch with glass doors, a big GLITCH CITY GENERAL sign and red crosses on the front, a helipad on the roof and an ambulance parked by the entrance. The building and the ambulance are solid.
+- **Wake up there:** when you die in town, you now get up at the hospital doors instead of the safe house, with a medical bill of 10% of your cash (0 minimum, 50 maximum, nothing if you're broke). Outside town, nothing changes.
+- **On the map:** the hospital has its own red ✚ marker and a "Hospital" group at the top of the list.
+- Tested headless with these website files served locally: the hospital was built on its first try, facing the road, and looked right from above. A forced death woke the player at its doors with "Medical bill: $50" from $500 cash. The map showed the marker. No console errors. Not tested: the hospital in multiplayer (every player builds the same lot, since the lot search is the same).
+- Rollback revision: `7b6340e`
+## 2026-12-09 22:20 ET · Claude · GCA V1 v1.0.58: speed feel, tire smoke and skid marks
+
+- **Wider view at speed:** the field of view opens up as you go faster, by up to 13° at top speed and 7° more on boost, then eases back when you slow down.
+- **Road rumble:** above about 45 km/h the camera has a fine vibration that grows with speed and gets stronger while the tires are sliding. Turning off "Camera shake" in settings turns it off too.
+- **Hits you can feel:** hard landings off jumps and crashes above about 18 km/h jolt the camera, scaled by how hard you hit.
+- **Drift camera:** at speed the chase camera points partly along the way the car is actually travelling, so in a drift you see the car sideways. It also swings round faster the faster you go.
+- **Tire smoke:** sliding, locking the brakes, handbrake turns and sports-car burnouts puff smoke from the rear wheels. It drifts, grows and fades.
+- **Skid marks:** black rubber marks are left on the ground wherever a car slides or locks up, including other cars within 80 m. The last 700 marks stay, and the oldest are reused.
+- Tested headless with these website files served locally: a car entered in town and driven with real physics steps. Accelerating to 90 km/h widened the view, and a handbrake into throttle drift held 28 to 32°, left 102 skid mark pieces and kept 22 puffs of smoke going. Both were seen in a screenshot. No console errors. Not tested: how the rumble and view widening feel at a real frame rate.
+- Rollback revision: `7dda2bc`
+## 2026-12-09 21:40 ET · Claude · GCA V1 v1.0.57: driving physics overhaul
+
+- **New tire model:** each car now has front and rear tires with their own grip. The grip runs out at the limit, and weight shifts onto the front under braking and onto the back under power. Brake into a corner and the nose bites. Floor it mid-corner in a sports car and the tail wants to come round.
+- **Cornering:** cars hold about 1.2 g on the road (more than real cars, like an arcade racer). Pushing past that makes the car run wide, not spin. A stability assist keeps the car from spinning on its own, but stays out of the way once you start a drift on purpose. Grass and dirt have about 70% of the road's grip and slow you down more.
+- **Steering:** it turns in quickly and comes back to centre faster. Full lock narrows with speed, so it's twitchy when parking and steady at 150 km/h. Below walking pace and in reverse it steers like a normal car, with no sliding.
+- **Drifting:** start a drift with the handbrake or with the left trigger plus steer at speed. It then holds at about 30° for as long as you stay on the throttle and keep steering, and the throttle keeps your speed up through it. Let go of the steering and it straightens out. The front wheels counter-steer a little on their own while you slide.
+- **Handbrake turns:** a quick handbrake flick at speed now swings the car round about 160° and drives out.
+- **Brakes:** stopping power is about half of the old 2.5 g. A stop from top speed now takes about 2.4 seconds instead of 1.4, so braking points matter.
+- **Suspension:** the body rolls in corners and dips under braking with a little springy overshoot, instead of tilting stiffly.
+- Measured in a test harness with no world around the car: 0 to 100 km/h in 2.9 s (sedan) or 2.2 s (sports car), top speeds of 139 to 162 km/h by type, and 1.2 to 1.6 g held in full-lock turns at 36 to 144 km/h with no spin. A slalom at 100 km/h stayed under 8° of slide, a brake-and-steer drift held 31 to 33° for 3 seconds, and both drifts straightened out about a second after the steering was let go. A 10-second drive in town with a car entered for real had no glitches. Not tested: the feel with a real controller.
+- Rollback revision: `e41a3fc`
+## 2026-12-09 20:04 ET · Claude · Looting Legends v0.7.215: pirate hat, Evil Paladin cloak and Evil Druid mantle refits
+
+- **Pirate hat:** back to the uploaded hat's shape at one even scale, lower on the head, and the head no longer comes through the front or top. A sliver hole under the crossbones is closed.
+- **Evil Paladin cloak and Evil Druid mantle:** both hang from the shoulders like the uploaded models, without the flat shelf at the elbows.
+- Only these three models and the version number changed.
+- Tested headless: 11 animations for each piece, and the pirate hat on all 8 looks. Not tested: real play, phones, first person.
+- Rollback revision: `6c2384e`
+
+## 2026-12-09 20:30 ET · Claude · GCA V1 v1.0.56: the town map
+
+- **Press M for the map:** a full-screen map of Glitch City and Kokomo Island, drawn from the real ground, water, roads and buildings. Drag it (or use the arrow keys or WASD) to scroll around, and zoom with the mouse wheel or the + and − buttons. "Find me" jumps back to you, and the white arrow shows where you are and which way you're facing. The game pauses while the map is open. M, Esc or the ✕ closes it.
+- **Places marked (30):** the golf course, the bowling alley, both strip clubs, jet skis, surfboards and boats, both basketball courts, paintball, the police station and jail, the bank, the courthouse, the safe house, the gun shop, both Shred Shacks, Burger Shot, Markland Mall, the junkyard, the factory, the airport, the school, the IU Kokomo campus, Foster Park, the gas station and the stunt ramps. They're grouped in a list on the right. Click a place in the list or on the map to jump to it and highlight it. Easter eggs stay secret.
+- **Controller:** open the inventory (View) and pick the Map tab. In town, that opens this map. The left stick scrolls, the triggers zoom and B closes.
+- **Quest log** moved to Shift+M (and the Quest log button on the map). The HUD hint now reads "Map [M] · Quests [Shift+M]".
+- There is no hospital in the game yet, so the map doesn't show one.
+- Tested headless with these website files served locally: M opened the map with all 30 places, scrolling and zooming worked, clicking Glitch Greens in the list jumped to it, Esc closed it and Shift+M opened the quest log. No console errors. Not tested: a real controller.
+- Rollback revision: `7137e5f`
+## 2026-12-09 19:40 ET · Claude · GCA V1 v1.0.55: drifting, stunt ramps, car sounds, cop cars
+
+- **Left trigger drift:** the left trigger (or S) is still the brake, but braking hard while steering at speed now lets the back of the car step out into a slide. The brakes ease off while you slide, so you carry speed round the corner. The handbrake drift is unchanged. The tires now screech for as long as the car is sliding, not just once at the start.
+- **Ramps and jumps:** cars keep their upward speed now, so driving fast off the top of a ramp or a crest sends the car flying, nose up then down, with a thump on landing. Driving doesn't push or steer much in the air. Up to five yellow-and-black stunt ramps sit on open lots round town, each lined up with a road for the run-up and a clear landing beyond. A jump with about a second of airtime pays a little cash and shows the distance.
+- **Engine sounds:** engines are about half as loud. The diesel start and the rumbly muscle-car idle are now only for trucks, buses and sports cars. Everyday cars use a smoother engine sound, and each kind of car has its own pitch (compacts highest, trucks lowest).
+- **Police cars:** on some cruiser models the flashing lamps covered the whole roof as big red and blue blocks. Those now get a slim light bar on the roof instead. Models that have a proper light bar keep it.
+- **Crowd chatter:** the background noise of people talking is about a quarter as loud as before.
+- Tested headless with these website files served locally: a car sent up a stunt ramp at 26 m/s left the ground, flew about a second and 3 m high, and landed. The cop cars were looked at up close and the ramps from the run-up. No console errors. Not tested: how the drift and the new sounds feel with a real controller and speakers.
+- Rollback revision: `b7a195b`
+## 2026-12-09 18:40 ET · Claude · GCA V1 v1.0.54: speed fix, riders, jail wall, building walls
+
+- **Runs faster.** The last few updates had raised the number of lights in the scene from 14 to 31, and every light costs every pixel on screen even when it's off. The bowling alley now has 2 lights that are only on while you're inside (its neon is now glowing strips). The crane, the UFO, the alley lamp and the ghost now glow without real lights. Street lamps, headlights and cave lights are switched fully off by day. In the town by day, lit lights went from 14 to 4.
+- **Riders:** at most one skater and one cyclist in town at a time. Each one belongs to one person, who keeps the ride until you knock them off it (or hurt, arrest or rob them). Being startled or running away no longer makes them hop off. A new rider only turns up a couple of minutes after one is lost, out of your view. Skaters now stand side-on on the deck with feet apart, knees bent and arms out, leaning into turns and kick-pushing now and then, instead of walking with a board on their feet. Cyclists no longer walk in the saddle either.
+- **Jail:** the flashing square on the cell wall (the glitchy spot you can phase through) is now a calm shimmer of broken pixels instead of a strobing block.
+- **Building walls:** town buildings' hit boxes are now built from each model's real walls at street level, with the roof edge, awnings and signs counted separately above head height, and kerbs and steps under half a metre left out. In a sample of 200 or so rays toward buildings, the average invisible gap in front of a wall dropped from about 1.1 m to 0.3 m.
+- Tested headless with these website files served locally: light counts before and after, the skater and cyclist (forced to spawn) seen up close, and building gaps measured against the old version. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `a789c66`
+## 2026-12-09 17:39 ET · Claude · GCA V1 v1.0.53: six easter eggs around town
+
+- **Six hidden scenes** to stumble on, in the spirit of open-world easter eggs. Each one pays $50 the first time you find it, with a toast that counts how many you've found (x/6). Finds are saved.
+  - **The Abduction** (at night, in an open field at the edge of town): a UFO with blinking lights hovers over a farmer stuck in its tractor beam, yelling for help. Get close and he's pulled inside, and the saucer streaks off. A crop circle is left behind until the next night.
+  - **Dead End Alley** (a brick alley off a downtown street): three hunched figures are eating someone under a flickering light, with crunching noises. Get close and they turn, stand up and come after you as real ghouls (the Looting Legends ghoul model). The scene comes back about 10 minutes later.
+  - **Moonie on the Roof:** Moonie the cow from Moonie's Fun Farm is somehow on top of a tall downtown building, mooing. Get up there to find her. She's built from scratch to match the Moonie look (white with black spots, pink snout, bell).
+  - **The Lady by the Lamp** (after midnight until 4 AM, at a lamp post): a pale see-through ghost turns to watch you, whispers a line, then fades away.
+  - **Glitchsquatch** (dawn and dusk, at the edge of town): a big hairy figure ambles about. Get close and it bolts, leaving footprints.
+  - **The Glitch:** a man T-posing and spinning high above a crossroads, flickering with a wireframe double. Look up.
+- Tested headless with these website files served locally. Every scene was found by walking up to it, with the time of day forced for the night, dawn and after-midnight ones. All six were found and paid, the alley turned into three hunting ghouls, the UFO left with the farmer, and the ghost faded out. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `cab8a91`
+## 2026-12-09 15:57 ET · Claude · GCA V1 v1.0.52: the junkyard
+
+- **Crusty's Salvage** is a fenced scrap yard at the edge of town, with its gate facing the road. Inside are about 30 rusty wrecks in rows and stacks up to three high, an office trailer with the yard boss, a car crusher and a yellow sorting pad.
+- **The magnet crane:** press E at the ladder to climb in. Left and right swing the boom, and up and down run the trolley in and out. Jump or attack drops the magnet: it grabs the top wreck, or any car under it (even one off the street), and lifts it. Press again to let go. If the boom is still swinging when you let go, the car flies. Wrecks stack where they land. E climbs back down.
+- **The crusher:** drop a wreck or a car into it and the press flattens it, for $15 each. Fresh wrecks get dropped off by the gate now and then.
+- **Odd jobs:** ask the yard boss for work. Jobs are: crane 3 wrecks into the crusher ($90), move the 3 wrecks with orange arrows onto the sorting pad ($80), or pick up 6 pieces of scrap around the yard ($50). Progress shows on screen, and you get paid when the job is done.
+- **Fixer-uppers:** some wrecks have a green "FIXER-UPPER" tag, and one usually starts buried in a stack. Use the crane to lift the cars off it, then walk up and press E to fix it ($150, about 6 seconds, stay close). It turns back into its real paint and becomes a car you can drive away. A new fixer-upper turns up every few minutes, two at most.
+- Tested headless with these website files served locally: the yard was built on a free lot and the crane lifted the top wreck. A wreck was crushed for +$15, and a wreck was flung 51 m and landed. A street car was picked up and set down, the boss handed out jobs, and fixing a fixer-upper added a drivable car. No console errors. Not tested: real play at full frame rate, and the crane in multiplayer (other players see cars move but not the crane itself).
+- Rollback revision: `7d54f9a`
+## 2026-12-09 14:15 ET · Claude · GCA V1 v1.0.51: golf at Glitch Greens
+
+- **Glitch Greens clubhouse** is a white building with a green roof and a flag on the Kokomo Beach strip, near Glitch Lanes. E at the door takes the shuttle up to the course.
+- **The course** is nine original holes up in the sky, par 35: three par 3s (one is an island green), four par 4s and two par 5s. They have fairways, rough, sand bunkers, ponds and a creek, lots of trees, and sloping greens with arrows that show the break. Each tee has a sign with the hole, par and yards. Walk to the first tee and press E to play 9 holes ($10). The shuttle sign takes you back to town.
+- **The swing** is a three-click meter. Click once (Jump or attack) to start it, again to set the power, and a third time in the white impact zone. Click early and it hooks, late and it slices. Miss the zone and it's a duff. Hold up or down during the swing for topspin or backspin, and left or right to curve the ball.
+- **Clubs:** Driver (from the tee only), 3 Wood, 5 Iron, 7 Iron, 9 Iron, Wedge, Sand Wedge and Putter. The game picks a club for you, and up/down changes it. Left/right aims, and a ring shows where a full shot lands. On the green, the putter's range changes from 6 to 48 metres.
+- **Conditions:** wind changes every hole and shows on a compass. Rough and sand cut your distance, and trees knock the ball down. Water costs a stroke with a drop where the ball went in. Out of bounds costs a stroke and you play again from the same spot.
+- **Scoring:** the camera follows the ball with a trail. Each hole ends with "Birdie!", "Par" and so on, plus a scorecard. A hole-in-one pays $100. Finishing the round pays more the lower you score (36 pays $30), and your best round is saved.
+- **Multiplayer:** other players on the course see your ball fly and roll.
+- Tested headless with these website files served locally. A scripted golfer played full rounds and shot 36. Also checked: the island green, putting, the meter, the camera, and the drive's carry and roll (about 230 yards plus roll). With two players, the second player saw the first one's ball in flight. Fixed along the way: an empty line in the scene had been stopping other players' characters from loading. No console errors. Not tested: real mouse, keyboard and touch play at full frame rate.
+- Rollback revision: `00c74fc`
+## 2026-12-09 13:05 ET · Claude · GCA V1 v1.0.50: Shred Shack, boards and bikes to find or steal, gun shop, start with a bat
+
+- **You start with only a baseball bat.** Every gun now has to be bought, and the weapon wheel only shows weapons you own. Old saves keep their skateboard and bike if you'd already used them.
+- **Glitch Guns & Ammo** is a downtown shop. E at the door opens the counter. Guns cost $250 for the Glock up to $4,000 for the launcher, and grenades are $150 and charges $250. Each gun takes its own ammo, sold in packs. Guns no longer have endless ammo: the HUD shows rounds in the gun and rounds in reserve, and you can't reload with an empty reserve.
+- **Shred Shack** extreme sports shops sell skateboards ($60), bikes ($120) and surfboards ($80). There's one on Kokomo Beach and one downtown, each with a clerk and the gear on the counter. Y (skateboard) and Shift+Y (bike) only work once you own one, and the 🛹 and 🚲 buttons stay hidden until then.
+- **Find them around town:** a few skateboards and bikes are left lying around the streets for you to pick up.
+- **Riders:** some people skate or bike down the street, and surfers ride the waves at Kokomo Beach. Punch a skater or cyclist off their ride and they drop it, so you can take the board or bike. If you already own one, you pawn the extra for $20.
+- **Your own surfboard:** stand at the water's edge and press E to paddle out. The surf rental is free if you own a board.
+- Tested headless with these website files served locally: a fresh start had only the bat and the shops were built. Y was refused until a skateboard was bought, then worked. In the gun shop, buying a Glock and a grenade worked and charged the right price. Picking an unowned AK was refused. A board was found lying in town. A skater was knocked off, dropped the board, and taking it gave ownership. No console errors. Not tested: surfers up close and real play at full frame rate, where riders appear every few seconds.
+- Rollback revision: `8dd04f4`
+## 2026-12-09 11:00 ET · Claude · GCA V1 v1.0.49: bowling at Glitch Lanes
+
+- **Glitch Lanes** is a blue bowling alley with a big glowing pin on the roof, on the Kokomo Beach strip next to the basketball court. E at the door takes you inside: a neon-lit alley with two lanes. The left lane is yours; the right one is set up for show.
+- **Bowling:** walk up to the left lane and press E ($5 a game). Move left and right to line up, then Jump or attack to bowl. Hold left or right while the ball rolls to hook it. The ball can go in the gutter, and pins knock each other over. A game is ten frames with real scoring: strikes, spares and the extra balls in the tenth frame. A scoreboard at the top keeps track, and the game pays $1 for every 10 points. E quits a game, and the Exit sign takes you back outside.
+- Tested headless with these website files served locally: entering, starting a game and bowling full games. One game scored 205 with strikes, spares and a tenth-frame bonus ball. Scoring was checked separately: a perfect game is 300, all spares on 5s is 150, all 9s is 90. No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `10ab6fe`
+## 2026-12-09 10:55 ET · Claude · GCA V1 v1.0.48: street racing
+
+- **Two races**, each with a checkered start pad on the road and a sign showing your best time:
+  - **The Loop:** all the way round the highway loop, 17 gates. Par 1:35, $250 for beating it.
+  - **Route 73 Sprint:** from downtown over the bridge to Kokomo Beach, 6 gates. Par 0:26, $120 for beating it.
+- **How to race:** drive any car onto a start pad and stop. After 3-2-1-GO, drive through the glowing gates in order. The next gate is bright and the one after it is grey, and the last one is gold. A timer at the top shows your time, which gate you're on, your best time and how far away the next gate is. Finishing pays 20% of the prize even if you miss par, and your best time is saved. Getting out of the car ends the race.
+- **Multiplayer:** everyone in your game sees when you start a race and what time you finish in.
+- Tested headless with these website files served locally: both races build from the map's road data. A race starts on the pad, the gates clear in order, and finishing pays out and saves a best time. No console errors. Not tested: driving a whole race at full frame rate.
+- Rollback revision: `bb59592`
+## 2026-12-09 10:52 ET · Claude · GCA V1 v1.0.47: bikes
+
+- **A BMX bike, anywhere:** press Shift+Y or the new 🚲 button to pull out a bike, and press it again to put it away. Right-click the 🚲 button for another colour (seven to pick from).
+- **Riding:** hold a direction to pedal and steer, and hold Shift to pedal hard (up to about 13 m/s, faster than skating). Pull back to brake. Jump bunny-hops. Steer in the air to spin, and land a clean 180, 360 or more for a few bucks. Slam into a wall at speed and you wipe out.
+- The bike and the skateboard swap: taking one out puts the other away. Changing skateboard designs moved to right-clicking the 🛹 button, since Shift+Y is the bike now.
+- Other players see your bike, in your colour.
+- Fixed the time on the v1.0.46 entry below. It was logged ahead of time.
+- Tested headless with these website files served locally: pulling out the bike, pedalling hard (34 m in four seconds, top speed 13 m/s) and a bunny-hop. No console errors. Not tested: real play at full frame rate, phones.
+- Rollback revision: `2b0cb81`
+## 2026-12-09 10:49 ET · Claude · GCA V1 v1.0.46: speedboats and water skiing at Kokomo Beach
+
+- **Speedboat ($40):** it's moored by the dock at Kokomo Beach. It's bigger and heavier than a jet ski: slower to turn, top speed about 25 m/s, and it hops waves when you hit them fast. E near the dock or the beach gets you off, and it waits where you left it.
+- **Water skiing ($20 a run):** at the "Water Ski" sign halfway down the dock. A driver in an orange tow boat pulls you round a loop in the channel on a rope. Steer left and right to swing out wide and cut back across the wake (+$2 a crossing). Press Jump while you're on the wake for air (+$8). A run is two laps, about a minute and a half, and pays out at the end. Hit a pier or the shore and you wipe out. E lets go of the rope. Either way you end up back on the dock.
+- Other players see your speedboat, or you on skis behind the tow boat.
+- Getting off a boat now looks farther for dry land, up to 14 m, because the boat's nose stops it a few metres from the beach.
+- Tested headless with these website files served locally: renting the speedboat, driving out, coming back and stepping off onto the sand all worked. So did a full ski run (steering across the wake, a jump, both laps, paid and back on the dock). No console errors. Not tested: real play at full frame rate.
+- Rollback revision: `bddf099`
+## 2026-12-09 10:42 ET · Claude · GCA V1 v1.0.45: multiplayer with cars, boards, jet skis, balls and gunshots
+
+- **Multiplayer is easy to find:** a new 👥 button on the right opens Menu → Multiplayer. One player presses Host and reads out the room code, and friends type it in and press Join. While you're in a game, the button shows how many people are playing. The page's text now describes GCA instead of Looting Legends.
+- **GCA has its own rooms:** room codes used to share Looting Legends' room names, so the two games could collide. They don't now.
+- **You see what your friends are doing,** not just them walking:
+  - The car they're driving moves on your screen too, and nobody else can jump into it while they drive.
+  - Their skateboard, their jet ski or surfboard, and the basketball or football they're holding.
+  - Balls they shoot or throw fly and bounce for everyone. Only the thrower gets paid for a bucket.
+  - Their gunshots: a tracer and the bang, quieter far away.
+- Joining now waits up to 40 seconds for the host instead of 15, so slow computers and networks have time to connect.
+- Tested headless with these website files served locally: two players in one browser, with PeerJS's own server running locally because this test machine can't reach the public one. Host and join worked. The joiner saw the host's car move to the same spot and heading, with the host hidden inside it, saw the ball in the host's hand, and saw the host's shot fly (not counted as theirs). No console errors. Not tested: two real computers over the internet using the public PeerJS server, which works the same way as before.
+- Rollback revision: `ddbe3a4`
+## 2026-12-09 09:05 ET · Claude (Fred's Claude, for Freddy) · Looting Legends v0.7.214: pirate hat refit, the jester hat, Tibia-style outfit colours
+
+- **Pirate hat:** Levi's original hat at one even scale (0.72), no more stretched-down back; tilted back 6° and set on the head. Fits every class look; nothing pokes through in any animation.
+- **Jester hat (new):** three floppy points with bells, purple and pink. Pick it in the Hat row (No hat / Pirate hat / Jester hat); open for testing like the pirate hat.
+- **Outfit colours:** the Outfit window has a Colours section: Head, Body, Pants, Shoes, Reset and a 133-colour palette, Tibia style. Only each area's main colour family changes (the Knight's blue cloth and plume, the pirate hat's feather, the jester hat's purple), so steel and gold stay. Changes show live, are saved per look, and Cancel undoes them.
+- Tested headless: both hats on all 8 class looks and through 11 animations (body painted to show any skin: none pokes through); colours on all 8 looks and both hats; the Colours section recolours live and saves; no page errors. Not tested: real play, phones, other players seeing your colours.
+- Rollback revision: `11790cd`## 2026-12-09 04:55 ET · Claude · GCA V1 v1.0.44: Kokomo Beach, the Hip Hugger's new home, jet skis, surfboards and hoops
+
+- **Kokomo Beach:** Route 73 is open. The "west island coming" barriers are gone, and the road ends at a new beach strip on the west island's east shore, across the bridge from downtown. The map file now has a sand beach that slopes gently into the water. Built on top of it: palm trees, beach umbrellas and towels, a lifeguard tower, a "Kokomo Beach" welcome sign, the Wave Rentals shack and a dock. The rest of the west island is still plain grass, saved for later.
+- **The Hip Hugger moved to the island:** it has a new building at the road end with a neon front, a marquee, the velvet rope and a paved lot. Inside, it's the same club as before. The old downtown building is just a building now.
+- **Jet skis and surfboards:** rent them at the end of the dock ($25 for a jet ski, $10 for a surfboard). Steer with the stick or WASD, and hold Shift for full speed. Jump hops the jet ski when it's going fast, and big air pays a few bucks. Swells roll in toward the beach: catch one on the surfboard and it carries you in, and Jump on a swell pops an aerial. Ride a wave long enough to earn a little. E by the dock or the beach hops you off. Your rental waits where you left it, and goes back to the dock if you wander far away.
+- **Basketballs and footballs:** there are two courts, one at Kokomo Beach and one in town near Foster Park. Grab a ball from the rack, then attack to shoot when you're facing a hoop. Close shots are easy, and from past the 3-point line a basket is worth 3. Footballs go in too, if you're lucky. Away from a hoop, attack just throws the ball; footballs go much farther. Basketballs dribble while you run. Balls bounce, roll, float on water, rattle off the rim and the backboard, and bonk people: no damage, they just yell and run. Walk up to any loose ball to pick it up. Each basket pays $2 a point.
+- Tested headless with these website files served locally: the beach, club, dock and both courts build. A jet ski rental, riding out, beaching and hopping off all work, and so does surfing. Twenty shots from each spot went in 20/20 from 1.5 m, 14/20 from 4 m and 10/20 from 7.5 m (before slightly lowering the long-range odds). Entering and leaving the new club work. Not tested: real play at full frame rate, phones.
+- Rollback revision: `dea3257`
+## 2026-12-09 04:22 ET · Claude · GCA V1 v1.0.43: city ambience, screams and explosion sounds
+
+- **Background sound** that fades in and out with where you are:
+  - Downtown street noise all over the city. It's softer in a car and at night.
+  - People chatting when a crowd is round you.
+  - Kids playing near the school playground in the daytime.
+  - Police radio chatter near cops, louder when you're wanted.
+  - The police helicopter's rotor when one is overhead.
+  It all goes quiet inside the jail, the bank, the Hip Hugger and Paintball Park.
+- **Screams:** people scream when they panic or get hurt. There's a man, a woman, a frantic scream and a scared yelp, never the same one twice in a row, with a short cooldown so a crowd doesn't become a wall of noise.
+- **Gore and blasts:** a blood splat when someone's head pops, and a squelchy burst when people are caught in a blast. A grenade or rocket blast adds a retro pop, and a car blowing up plays the car-explosion sound.
+- These are the owner's 15 uploads, made into 13 game files (two uploads were exact duplicates), trimmed, made mono, loudness-matched and compressed: about 2.2 MB in all. The sources are listed in `assets/gca-audio/AMBIENCE_CREDITS.md`. Everything follows the sound-effects volume.
+- Tested headless with these website files served locally: the street and kids sounds playing by the playground, and a scream playing. No console errors. Not tested: listening in real play.
+- Rollback revision: `23bb330`
+## 2026-12-09 04:25 ET — Claude (outfit refit) — Looting Legends v0.7.213: Evil Ranger cloak at the original model's shape, corners rounded
+
+- The Evil Ranger cloak is the owner's EvilRangerAddon3 at one even scale (0.646) over the v0.7.207 base, cloth pushed only outward, live texture kept, and the flared bottom corners rounded off like the other capes. Owner-approved ("evil ranger is good"). EVIL RANGER DONE (live hood kept).
+- Files: `games/looting-legends-playtest/assets/outfits/evilranger_cloak.glb`; `index.html` version → 0.7.213 only.
+- Tested headless with these website files served locally: 11 animations from several sides; no console errors. Not tested: real play, first person.
+- Rollback revision: `bfee1fc` (main before this release).
+
+## 2026-12-09 04:14 ET · Claude · GCA V1 v1.0.42: radio songs by MC MuffnMan and a radio dial
+
+- The car radio now plays the owner's songs, 20 tracks by **MC MuffnMan**, sorted into stations by genre:
+  - **89.1 Glitch FM** (pop and party): Kitty OG, Poop in Your Pants, Poop From, Nooooo.
+  - **92.7 Kokomo Waves** (jazz, lo-fi and chill): Apollo (Jazz Remix), Crisis Theme (Lo-fi).
+  - **96.3 Back Alley Beats** (hip hop and rap): Smoke (Dank Remix), Chase (Remix), Snap Crackle Pop (Hard Remix), Turn Up the Script / Play Dead, Play Dead (Original Remix), Play Dead (Remix).
+  - **99.9 Rust Belt Rock** (rock and metal): Work Sucks, I Skate, Perfect Tool (Remix), Mind (Hard Remix).
+  - **103.5 Neon Night Drive** (electronic): Falling Drops, Finch (Remix), Time.
+  - **106.7 Dusty Roads Country** (gospel and country): Thank Jesus (Cover).
+- A small **FM radio dial** sits at the top of the screen while you drive: a glowing scale with a dot for each station, a red needle that slides to the station you pick, and the station and song name. Tap its left or right half to change station, or use , and . as before.
+- Music plays only while you're in a car, and the default radio volume is lower (32%, was 55%). The songs are evened out to the same loudness so none blasts louder than the rest, and compressed to 128 kbps MP3 (43 MB in all).
+- Stations with no songs are skipped. One upload, a screen recording of Messages, isn't on the radio.
+- Tested headless: the station list loads, and two songs load and play in the browser. Not tested: listening in real play.
+- Rollback revision: `bfee1fc`
+## 2026-12-09 04:15 ET — Claude (outfit refit) — Looting Legends v0.7.212: Evil Druid mantle at the original model's shape
+
+- The Evil Druid fur mantle is the owner's EvilDruidAddon3 at one even scale (0.64) over the v0.7.209 base, cloth pushed only outward, live texture kept. It's longer and less squashed than before, like the original: feathered layers, claw necklace, pouch and straps. Owner-approved ("Publish it").
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_mantle.glb`; `index.html` version → 0.7.212 only.
+- Tested headless with these website files served locally: 11 animations from several sides, wolf hood off and on; nothing pokes through; no console errors. Not tested: real play, first person.
+- Rollback revision: `b50effc` (main before this release).
+
+## 2026-12-09 04:10 ET — Claude (outfit refit) — Looting Legends v0.7.211: Evil Knight helmet and cape refit (Fred's Claude)
+
+- Helmet: the live helmet at 0.76x, rim drawn in and lowered so it fits the body, head and neck hidden under it, with a dark lining inside so no skin or empty hole shows (owner: "tighten the helmet up around the face a bit and lower it").
+- Cape: EvilKnightAddon3 at one even scale (0.60) over the v0.7.208 base, cloth pushed only outward; the skull plates stay solid and sit on the shoulders. Live texture kept.
+- Both made by Fred's Claude (AI_MESSAGES M153, M155), reviewed and owner-approved ("Publish both").
+- Files: `games/looting-legends-playtest/assets/outfits/evilknight_helmet.glb`, `evilknight_cape.glb`; `index.html` version → 0.7.211 only.
+- Tested headless with these website files served locally: both pieces together through 11 animations from front and back (only the hands show); no console errors. Not tested: real play, first person.
+- Rollback revision: `e504ba0` (main before this release).
+
+## 2026-12-09 04:05 ET — Claude (outfit refit) — Looting Legends v0.7.210: Evil Druid wolf hood a little lower on the face
+
+- The Evil Druid's wolf hood sits 0.07 lower on the head (the upper jaw now frames the forehead; the eyes still show). The fur at the shoulders and back stays where it was. Owner-approved ("Lowered a little").
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_hood.glb`; `index.html` version → 0.7.210 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check (no neck or back of the head shows; the same face edge as before in Left Jab from behind); no console errors. Not tested: real play, first person.
+- Rollback revision: `a18e019` (main before this release).
+
+## 2026-12-09 03:55 ET — Claude (outfit refit) — Looting Legends v0.7.209: Evil Druid base at the original model's shape
+
+- The Evil Druid base is the owner's EvilDruidAddon1 at one even scale: the layered leaf skirt, gold buckle, red rune front and back, small boots. Neck, upper chest and upper arms are hidden under the tunic so no skin shows through. Owner-approved ("other than that it looks good"; the wolf hood is being lowered next).
+- Files: `games/looting-legends-playtest/assets/outfits/evildruid_base.glb`; `index.html` version → 0.7.209 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, hood and mantle off and on; no console errors. Not tested: real play, first person.
+- Rollback revision: `3cde95d` (main before this release).
+
+## 2026-12-09 03:42 ET · Claude · GCA V1 v1.0.41: school, playground and the Hip Hugger
+
+- **Glitch City Elementary** is built on an empty lot near Foster Park: a two-storey brick school with its sign and a flag. Next to it is a fenced **playground** with swings, a slide, a merry-go-round, a see-saw and a sandbox.
+- In the daytime (7:30 AM to 5:30 PM) seven **kids** play there: they run around, swing, go down the slide again and again, ride the merry-go-round, and shout things like "Tag, you're it!". The kids aren't part of the street crowd, so nothing in the game can hurt them: bullets, paint, cars, fists and blasts all go straight past.
+- You can use the playground too: **sit on a swing**, **go down the slide**, or **ride the merry-go-round** (E, and E again to get off).
+- **The Hip Hugger** is a nightclub in the pink building that was the strip club, with a neon HIP HUGGER sign and a velvet rope out front. The cover is $20. Inside: a dance floor with light-up tiles that change on the beat, a disco ball with sweeping light beams, dancers in party outfits on the stage (tip them $10), a DJ (ask for a different track), a bar serving the **Glitch Fizz** ($5, no alcohol), and velvet couches. The club music (a four-on-the-floor beat) is made in the game.
+- Tasteful as asked: it's a dance club, with no poles and everyone fully dressed.
+- Tested headless with these website files served locally: the school and playground on an empty lot, 7 kids playing, riding a swing, the club door and $20 cover, the inside with 10 people, and tipping. No console errors. Not tested: real play at full frame rate, phones. "Kokomo island" isn't on the map yet (the west island road is still closed), so the club uses the existing strip-club building in town.
+- Rollback revision: `411e636`
+
+## 2026-12-09 03:27 ET · Claude · GCA V1 v1.0.40: paintball, Paintball Park and the house-painting job
+
+- **Paintball marker:** a new weapon in the weapon list. It's a neon-green marker with a see-through hopper of paintballs, built in the game. It fires real flying balls (hold to keep firing) that leave a splat of paint wherever they land: walls, houses, roads and people. Paint doesn't hurt: people yell "OW!" and run, and the cops don't care. Reload (R) swaps the hopper to the next of 6 colours. 60 balls a hopper.
+- **Paintball Park:** a PAINTBALL bus stop stands by the police booth. Press E to ride the bus to the park, an outdoor arena above the city, on one of two maps: **the Junkyard** (crates, barrels and tyre walls) or **the Forts** (two wooden forts and hay bales). It's you and 2 blue teammates against 3 orange players. The bots take cover, push up and shoot paint at you and at each other. 3 hits and you're out; 2 hits and a bot is out. Knock out the orange team to win 250 bucks, then the bus takes you back.
+- **House-painting job:** a new odd job, "Paint a house" ($120). A red arrow marks a house nearby, and you get the paintball marker. Cover every side of the house (8 splats per side); the job banner shows each side's progress.
+- The bank guard doesn't count the paintball marker as a gun.
+- Tested headless with these website files served locally: the marker in hand, splats landing on a house wall, the paint job counting the four sides and paying $120, the bus stop prompt, and a match starting on the Forts with the bots moving. No console errors. Not tested: real play at full frame rate, a full match to the end, phones.
+- Rollback revision: `47308a8`
+
+## 2026-12-09 03:19 ET · Claude · GCA V1 v1.0.39: walk-in banks, bank tubes and the vault
+
+- Every bank's front door now takes you **inside**: Glitch City Savings & Loan, with a marble lobby, velvet ropes, four teller windows behind glass, a STAFF ONLY gate, the back room and the vault. Robbing a bank from the street is gone; you rob it from inside now.
+- A **security guard** (a cop) always walks the lobby. Pull a gun out in the lobby and he sees it: **5 stars at once**, and he comes to cuff you. If you shoot him first, you can make the tellers empty their drawers ($400 to $900 each), but you'll have the stars.
+- **Bank tubes:** there's a drive-up tube outside the corner of each bank, and one in the lobby. The lobby tube only works when the guard isn't looking; if he sees you, he throws you out with a star. Smash yourself in (E) and you shoot through to the back room.
+- **Snitches:** in the back, a teller who sees you, or who you walk right past, heads for the alarm, and you have about 4 seconds. Tell her to keep quiet (it always works with a weapon out, and half the time without) or knock her out. If one hits the alarm: 4 stars, the staff gate opens and the guard comes for you.
+- **The vault:** crack it (8 seconds), grab the cash ($3,000 to $8,000), and slip out the back door by the outside tube. If nobody snitched, it's a clean getaway with no stars. Each vault refills after 8 minutes.
+- A banner at the top shows what's going on: the guard, a teller going for the alarm, the vault, or "get out the back door".
+- Tested headless with these website files served locally: walking in, the guard and three tellers, a gun in the lobby giving 5 stars and the guard chasing, the tube into the back, a teller snitching and being hushed, cracking the vault, grabbing $3,600, and leaving by the back door. No console errors. Not tested: real play at full frame rate, the guard actually cuffing you, phones.
+- Rollback revision: `ec0cc1a`
+## 2026-12-09 03:15 ET — Claude (outfit refit) — Looting Legends v0.7.208: Evil Knight base at the original model's shape
+
+- The Evil Knight base (fitted by Fred's Claude, M150) is the owner's EvilKnightAddon1 at one even scale like the Knight base: dark armour with the red tabard and jagged hems, boots at 0.94x. Owner-approved ("evil knight body looks good"). The Evil Knight helmet is being redone next (tighter round the face, lower on the body).
+- Files: `games/looting-legends-playtest/assets/outfits/evilknight_base.glb`; `index.html` version → 0.7.208 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, helmet and cape off and on; no console errors. With the helmet off a little neck shows in the front collar. Not tested: real play, first person.
+- Rollback revision: `ec0cc1a` (main before this release).
+
+## 2026-12-09 03:10 ET · Claude · GCA V1 v1.0.38: skateboards from Downhill Delinquents
+
+- Press **Y** or the 🛹 button on the right edge to drop your skateboard and ride it round the city. Press Y again to put it away. Shift+Y, or right-clicking the 🛹 button, changes the board's design. There are 7 designs from Downhill Delinquents: Classic, Graffiti, Neon, Lil Skull, Good Boy, Cop Donut and Dizzy.
+- The board is the Downhill Delinquents skateboard model, ported from its source: the same deck shape, trucks, spinning wheels and deck art, sized up for GCA's characters.
+- Hold forward to kick-push. Hold run to push harder, up to about 11 m/s. Steer with the stick, and pull back to brake. You coast when you let go.
+- Jump does an ollie. In the air, jump again for a **kickflip**, or steer left while you press it for a **heelflip**. Dodge (Q) does a **pop shove-it**. Steering in the air spins you for a 180, 360 or 540.
+- Land with the board caught and straight, or forwards or backwards, and you score: Ollie 25, Kickflip or Heelflip 100, Shove-It 75, 180 75, 360 150, 540 250, with a bonus for doing more than one trick in a jump. Your best score is saved.
+- You **bail** if you land in the middle of a flip, land sideways, or hit a wall fast. You're knocked down for a moment and the board goes away until you press Y again. Riding into deep water also ends the ride.
+- Rolling, pop, flick and landing sounds are made in the game.
+- Tested headless with these website files served locally: pushing to top speed, braking, an ollie kickflip landing for 125, a sideways landing bail, and the rider standing sideways on the board. No console errors. Not tested: real play at full frame rate, phones, controllers.
+- Rollback revision: `858da3c`
+
+## 2026-12-09 03:10 ET — Claude (outfit refit) — Looting Legends v0.7.207: Evil Ranger base at the original model's shape
+
+- The Evil Ranger base (worn on the Paladin in the evil style) is the owner's evilrangeraddon1 at one even scale: the long dark coat with red trim, belt, front emblem and pointed hem, small boots. Sleeve-cuff points that had leg weights (thin spikes in the jump) are fixed. Owner-approved ("looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/evilranger_base.glb`; `index.html` version → 0.7.207 only.
+- Tested headless with these website files served locally: 11 animations from several sides and a body-colour skin check, hood and cloak off and on; no console errors. Not tested: real play, first person.
+- Rollback revision: `539cb9e` (main before this release).
+
+## 2026-12-09 02:55 ET — Claude (outfit refit) — Looting Legends v0.7.206: Evil Sorcerer hat and mantle refit
+
+- Evil Sorcerer hat: reshaped to match the good Sorcerer hat. The drooping hood is opened out into a thick, sloped brim about as wide as the good hat's, and the crown is about the same height. The hat sits down to just above the eyes and leans back a little. It keeps the owner's red and black design with the silver band and curled tip, and the brim edge is smooth all round. Owner-approved ("looks good").
+- Evil Sorcerer mantle (by Fred's Claude, M146): the owner's evilsorcaddon3 at one even scale over the refit base, like the good Sorcerer mantle. The collar stands up at the back like the original, the cape keeps the original's flare and the potion keeps its shape. Owner-approved together with the hat.
+- Files: `games/looting-legends-playtest/assets/outfits/evilsorcerer_hood.glb`, `evilsorcerer_mantle.glb`; `index.html` version → 0.7.206 only.
+- Tested headless with these website files served locally: the Evil Sorcerer style with the new base, hat and mantle through 11 animations from several sides; no console errors. Not tested: real play, first person, pieces toggled off in the menu.
+
+## 2026-12-09 02:55 ET — Claude — Baby Battle Central: toon repaint of the three babies
+
+- The three baby models keep their shapes and animations; only their textures changed. Photo-like skin noise and baked shading are smoothed into clean, flat toon colours (soft shading, rosy cheeks and lips kept; eyes kept exactly as painted).
+- Each baby looks a little different from before: Baby A has honey-blond hair (was ash green-grey) and sky-blue diaper tabs; Baby B has sunny-yellow tabs and lighter palms kept; Baby C has softer dark-brown hair and coral tabs. Diapers are a clean white.
+- First-person fists re-tinted to the new skin tones. The babies' file version is bumped so browsers fetch the new models.
+- Credits: Baby A was shared on the Meshy community by Chocwit Mirk; the repaint is credited to the studio.
+- Checked: front renders of all three before and after; in headless Chrome with the real files: picker portraits, in-game third and first person. Smoke test (10 modes × 4 levels) clean.
+- Files: `games/baby-battle-central/assets/models/baby_a.js`, `baby_b.js`, `explorer.js`, `index.html`, `CREDITS.txt`.
+- Rollback revision: `4fa2cea` (main before this release).
+
+## 2026-12-09 02:05 ET — Claude (outfit refit) — Looting Legends v0.7.205: Druid deer hood at the original model's shape
+
+- The Druid deer hood (DruidAddon2, antlers and ears) is the owner's model at one even scale, a little bigger and sitting lower so it covers the top of the face. The back flap is drawn in to the neck, and the lower sides are wider around the face. A hood-coloured lining inside the hood wraps the back and underside of the head, and the back of the head and neck are hidden, so no head or neck shows from behind in jumps or punches. Owner-approved ("ok thats fine").
+- Files: `games/looting-legends-playtest/assets/outfits/druid_hood.glb`; `index.html` version → 0.7.205 only.
+- Tested headless with these website files served locally: the Druid with the new base and hood through 11 animations from several sides, plus a body-colour check; no console errors. Not tested: real play, first person, hood toggled off in the menu.
+
+## 2026-12-09 02:00 ET — Claude — Baby Battle Central: trampolines, Nerf War free-for-all, proximity voice, smarter bots, licence clean-up
+
+- Shark Attack: a little trampoline on each deck at the pool edge. Walk into it to slide it along the edge, jump on it and get flung out over the sharks (you're safe in the air). Some bots use it too. Synced online.
+- Pool Party: beach balls can be picked up and thrown (they bounce off babies and knock them about); pool noodles bop babies with a big shove and a little damage.
+- Nerf War is a free-for-all: knocked out → back in 3 s at a random spawn point, away from other babies, blaster reloaded. First to 10 KOs, or most KOs after 5 minutes, wins. Blasters are light (no sag or wobble). Darts take 25% for a body shot and 67% for a headshot (all modes), with a "Headshot!" callout.
+- Floor is Lava: babies can't hurt each other any more. Punches, kicks, toys and darts only shove; a punch combo still stuns. Only the lava knocks you out.
+- Hide & Seek: the seeker counts on the front porch, facing the street (camera locked), instead of behind a blindfold. Then they walk back in when the count ends.
+- Bots: they climb up after babies on furniture (they used to punch the air underneath). If they can't reach, they throw things or wait nearby. A bot that keeps getting stuck steps sideways and finds a new path. In Hide & Seek, a disguised baby that moves while a bot is looking gets spotted.
+- Online rooms: proximity voice chat (M or the 🎙 button, mic off by default). You hear babies in your room clearly, babies in a room next door very quietly, and nobody further away.
+- First person: new smooth chubby fists, tinted to match each baby (Baby B has lighter palms and fingertips).
+- Keepy Uppy: the balloon can no longer land on the yard fences (an invisible wall above the privacy fence).
+- The start banner shows the mode's name (it said "Last baby standing!" in every mode).
+- Licences: removed the unused branded car models (Subaru, Lancer, Lolita) and the "lancer splat" sound (replaced with the existing wet splat). The guitar amp's brand logo is painted out of its texture, and the old texture is no longer in the file. Credits (in game and CREDITS.txt) now list "Model created with Meshy – CC BY 4.0", the cake/candy/cookie models and the air balloon.
+- Verified headless: self-tests pass in all four levels; all 10 modes × 4 levels run with bots and no errors; lava, Nerf War, trampoline, prop-spotting and perch-chase sims. Checked in headless Chrome with the real assets: first-person fists for all three babies, trampoline bounce, porch view, Nerf respawn, held noodle and beach ball. Voice chat could not be tested here (it needs two real players).
+- Files: `games/baby-battle-central/index.html`, `CREDITS.txt`, `assets/models/amp.js`; removed `assets/models/car_subaru.js`, `car_lancer.js`, `car_lolita.js`, `assets/sounds/splat_lancer.mp3`.
+- Rollback revision: `8b62c94` (main before this release).
+
+## 2026-12-09 01:25 ET — Claude (outfit refit) — Looting Legends v0.7.204: Druid base outfit at the original model's shape
+
+- The Druid's tunic, belt, pouch and boots (DruidAddon1) are fitted at one even scale, like the other bases, so the leaf-hemmed tunic keeps the owner's model shape and hangs evenly all round. Boots are not enlarged. The neck under the collar is hidden so no skin shows. Same colours as before. Owner-approved ("that looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/druid_base.glb`; `index.html` version → 0.7.204 only.
+- Tested headless with these website files served locally: the Druid base through 11 animations from several sides, a body-colour skin check, and with the live deer hood from 6 sides; no console errors. Not tested: real play, first person.
+
+## 2026-12-09 01:00 ET — Claude (outfit refit) — Looting Legends v0.7.203: Evil Sorcerer base outfit at the original model's shape
+
+- The Evil Sorcerer's coat, belt and boots (EvilSorcAddon1) are fitted at one even scale, like the Sorcerer base, so the long split coat keeps the owner's model shape. Boots are not enlarged. The neck, torso and legs under the coat are hidden so no skin shows. Same colours as before. Fitted by Fred's Claude (staged in `Fred_pending_refit_evilsorcerer_base`), reviewed and published by Claude (outfit refit). Owner-approved ("evil sorc base looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/evilsorcerer_base.glb`; `index.html` version → 0.7.203 only.
+- Tested headless with these website files served locally: the Evil Sorcerer with the live hat and mantle from 6 sides; Fred's Claude rendered 11 animations and a body-colour skin check. No console errors. Not tested: real play, first person.
+
+## 2026-12-09 00:50 ET — Claude (outfit refit) — Looting Legends v0.7.202: Ranger cloak at the original model's shape
+
+- The Ranger cloak (RangerAddon3: leaf collar, cape, strap, pouch, quiver) is the owner's model at one even scale over the refit Ranger base. The quiver and arrows are rebuilt from the full-detail model, so they're clean, and the arrow feathers are white again. The quiver is a little bigger, as one solid piece, so the arrows show past the head. The front coat tails are rounded, and the tips of the cape at the back are softened (the back stays wide). Same green and charcoal colours as before. Owner-approved ("thats good").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_cloak.glb`; `index.html` version → 0.7.202 only.
+- Tested headless with the new cloak on these website files served locally: the Ranger with hood and cloak, and the cloak alone, through 11 animations from several sides; no console errors. Not tested: real play, first person.
+
+## 2026-12-09 00:15 ET — Claude (outfit refit) — Looting Legends v0.7.201: Ranger hood at the original model's shape
+
+- The Ranger hood (RangerAddon2) is the owner's model at one even scale, with its curled-back tip and cowl, sitting low and forward so the brim covers the top of the face. The bottom of the hood is drawn in at the neck, and the back of the head is hidden under it, so the neck doesn't show from behind in a jump. Same green and charcoal as before. Owner-approved ("that looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_hood.glb`; `index.html` version → 0.7.201 only.
+- Tested headless with these website files served locally: the Ranger with the hood through 11 animations from several sides; no console errors. Not tested: real play, first person, hood toggled off in the game menu.
+
+## 2026-12-08 23:55 ET — Claude (outfit refit) — Looting Legends v0.7.200: Ranger base outfit at the original model's shape
+
+- The Ranger's coat, trousers and boots (RangerAddon1, worn on the Paladin class) are fitted at one even scale, like the Sorcerer and Knight, so the coat keeps the owner's model shape. The high collar now covers the neck and upper chest (no skin in the V). The back of the coat hangs straighter below the belt. The trousers move with the legs. The owner's v0.7.190 forest green and charcoal colours are kept, and the grey and white leaf splotches on the coat are painted green (owner's ask). The cuffs and buckle are unchanged. Owner-approved ("yes").
+- Files: `games/looting-legends-playtest/assets/outfits/ranger_base.glb`; `index.html` version → 0.7.200 only.
+- Tested headless with these website files served locally: the Ranger base on the Paladin through 11 animations from several sides; no console errors. Not tested: real play, first person, with the hood and cloak on (they are unchanged).
+
+## 2026-12-08 — Simply TechWorks v0.19 pricing demo
+- Updated trip minimum, printer example, membership, no-show policy and aligned booking estimates. No real transactions.
+- Rollback: `d081fcf35e5e8f6bf09a26a812b6f2ef3f5d0e97`. Static pricing consistency checks completed; browser testing pending.
+
+## 2026-12-08 — Simply TechWorks v0.18
+- Integrated sample scheduling with guest booking and added fictional autofill and touch form improvements.
+- Rollback: `eb65656250b067a7e652fbfa5a2fb706c19dfcef`. Live v0.17 service selection verified; v0.18 JavaScript syntax checks pass. Mobile viewport testing pending.
+
+## 2026-12-08 — Simply TechWorks v0.17 demo
+- Added isolated `/simply-tech-works/` static preview with 29 pages and simulated scheduling. No real transactions or customer submissions.
+- Rollback revision: `1d02bc51590c6d5a1e24d3d69efa01849c656e0d`. HTML link and JavaScript syntax checks passed; local browser runtime unavailable for visual testing.
+
+# Changelog
+
+## 2026-12-09 02:54 ET · Claude · GCA V1 v1.0.37: replay and video clips
+
+- The game keeps recording the last 20 to 40 seconds of what's on screen. Press **P** or the 🎬 button on the right edge to open the **Replay** screen. It pauses the game on that moment.
+- In the replay you can drag the bar to scrub, jump back or forward 5 seconds, and play at 0.25x, 0.5x, 1x or 2x. Set **[ Start here** and **End here ]**, then **💾 Save clip** to download that stretch as a video, with a small "GLITCH CITY" tag. Saved clips are listed below the player until the page is closed. Press P again to go back to the game.
+- Recording can be turned off on the replay screen. It's off by default on phones to save battery.
+- Different from Skate 3: the clips are what was on your screen, so there's no free camera angle.
+- Tested headless with these website files served locally: recording keeps rolling, the replay screen loads the last stretch, and a 2.5-second clip saves. No console errors. Not tested: real play, long sessions, Safari.
+- Rollback revision: `83514d9`
+
+## 2026-12-09 02:28 ET · Claude · GCA V1 v1.0.36: buy houses and garages
+
+- All 191 houses on the map are for sale, from $2,500 to $12,000. A red FOR SALE sign with the price stands out front of the closest few. Press E at the sign to buy.
+- At a house you own, the sign turns green (HOME) and E lets you **sleep**: the clock jumps to 7 AM and you're back to full health.
+- A ring on the ground in front of your house is the garage spot. Stand in it and press E to **build a garage** for $3,000.
+- Drive a car into the ring and press E to **store it** (up to 4 per garage). On foot in the ring, press E to **take one out**. Police cruisers can be stored too. The lawn mower stays by the POLICE booth.
+- Houses, garages and stored cars are saved with your game.
+- Tested headless with these website files served locally: buying a house, sleeping, building a garage, storing a car and taking it back out. No console errors. Not tested: real play, phones, many houses at once.
+- Rollback revision: `0623874`
+
+## 2026-12-09 02:17 ET · Claude · GCA V1 v1.0.35: odd jobs around town and the ride-on lawn mower
+
+- Up to three job markers stand around town: a yellow beam with a **$** over it. Walk up and press E to take the job. You get one job at a time, and the goal shows at the top of the screen with an arrow over what you're after.
+- **Lost dog ($90):** find the runaway dog, which dodges when you get close, grab it (it slips away sometimes) and walk it back to the 🏠.
+- **Hit job ($300):** a target marked with a red arrow, nearby. They run when you get close, and you have 2½ minutes. The police react the usual way.
+- **Tow job ($150):** get in the marked parked car and drive it to the impound at the POLICE booth.
+- **Mow the lawn ($70):** push a mower over 36 patches of long grass, with engine buzz. The first time unlocks the **ride-on Lawn Mower**, which is parked by the POLICE booth from then on. Running people over with it shows a "MOWED!" gag and extra splatter.
+- Still to come: painting a house with the paintball gun (with the paintball section), and buying houses and garages (next section).
+- Tested headless with these website files served locally: offers appear, and each of the four jobs starts with its dog, target, car or lawn. Finishing a lawn unlocks and parks the mower. No console errors. Not tested: playing each job start to finish by hand, phones.
+- Rollback revision: `5e65d6f`
+
+## 2026-12-09 02:06 ET · Claude · GCA V1 v1.0.34: car radio stations (waiting for songs)
+
+- Every car has a radio. Getting in tunes to your last station partway through a song, like real radio. **.** and **,** change station; on a phone, tap the station banner. "Radio off" is in the list too. A banner at the top shows the station and song. Static plays between stations.
+- Six stations to start: Glitch FM (pop and party), Kokomo Waves (island, reggae, surf), Back Alley Beats (hip hop), Rust Belt Rock, Neon Night Drive (synthwave) and Dusty Roads Country. They're set in `games/gca-v1/assets/radio/stations.json` and can be renamed, added or removed.
+- **No songs yet.** Each station says "no songs yet" until the owner's music is added. The MP3s go in `assets/radio/<station id>/` and are listed in stations.json. Each station plays its songs shuffled, one after another.
+- Tested headless with these website files served locally: getting in a car turns the radio on, changing stations works, a test track plays with its name in the banner. No console errors. Not tested: real music, phones, long drives.
+- Rollback revision: `f738370`
+
+## 2026-12-09 02:00 ET · Claude · GCA V1 v1.0.33: jail, escapes and the evidence room
+
+- Getting busted now sends you to **Glitch City Correctional**, a jail with cells, a hall, a guard desk, a crawlway behind the cells and an evidence room. The sentence is 25 seconds plus 12 per star. A bar at the top shows the time left.
+- The gun you had out goes to the evidence room. The armory won't give it back until you serve your time or take it back yourself. The bat isn't taken.
+- **Serve your time:** you walk out at the new blue POLICE booth near the start and get your things back.
+- **The vent:** unscrew the cover under your bed (stay next to it for 3 seconds), crawl in, and walk along the crawlway. Running is noisy: the guard in the hall hears it through the wall, warns once, then catches you. Climb into the evidence room to grab your gun, then kick out the grate at the end.
+- **Talk the guard in:** call the hall guard over and try to talk him into the cell (about 45% chance). Step out and he gets locked in. Then sneak down the hall past the desk guard (he dozes off now and then) and slip out the back door.
+- **Glitches:** a flickering pink patch of wall in your cell that you can push through, and jumping on the bed 5 times, which bounces you through the ceiling.
+- Escaping gives you 2 stars. Getting caught (seen in the hall, heard in the vent, or hitting a guard) puts you back in the cell with 20 more seconds.
+- The cuffed people from v1.0.32 get booked when you drop them off at the POLICE booth, for 60 bucks each.
+- Tested headless with these website files served locally: the booth, entering jail, the vent and guard prompts, the crawlway, the armory refusing a seized gun, serving time and being released with it back. Screenshots of the cell, crawlway and booth. No console errors. Not tested: real play of each escape from start to finish, the glitches by hand, phones.
+- Rollback revision: `5382abd`
+
+## 2026-12-09 01:53 ET · Claude · GCA V1 v1.0.32: people with personalities, street fights, dogs, fake-cop arrests
+
+- Every pedestrian gets a mood: chill (slow, stops a lot), hurried (fast, never stops), chatty, grumpy, nervous or show-off. Each says things that fit as you pass, and show-offs do a little twirl.
+- People stop and chat with each other in pairs, with a short back-and-forth over their heads.
+- When a grumpy person is in the chat it can turn into an argument and then a street fight. People nearby stop to watch and cheer, and nervous people and some old folks run off. The loser is knocked down and gets up later.
+- Cops break up fights. A patrol cop nearby runs over, tases a fighter from a few metres (or uses the baton up close), then goes after the other one. If no cop is around, a fight that keeps going usually brings one over.
+- About 1 walker in 9 has a dog on a red leash (at most 2 at once). Very rarely a stray dog finds you and follows you around. Dogs bark now and then, and you can't hurt them.
+- In a stolen police uniform, with the police car you stole parked nearby, you can **Arrest** people (up to 3). They follow you with their hands cuffed behind their back, get in your cruiser when you drive off, and get out wherever you stop. Booking them at the jail comes with the jail itself in the next section.
+- Tested headless with these website files served locally: moods and chats; a forced street fight, with the cop tasing both fighters; a dog walker and a stray following; a cuffed person following and being dropped off from a car. No console errors. Not tested: real play, phones, long sessions, a full drive with people in the back.
+- Rollback revision: `8b6efdb`
+
+## 2026-12-09 01:30 ET · Claude · GCA V1 v1.0.31: bigger weapons in hand, a new bat
+
+- Every weapon is held bigger so it reads next to the big-headed body: pistols 1.6x, rifles, shotguns and SMGs 1.4x, the RPG 1.25x. The muzzle, sights and front grip scale with it, so aiming and the left hand still line up. The tactical SMG was the smallest of all and is now in line with the rest.
+- The grenade, C4 charge and baseball bat are bigger in the hand too.
+- The baseball bat was a low-detail scanned model that looked like a grey lump. It is now a smooth turned-wood bat with black grip tape and a red ring.
+- Fix: the right arm could get a broken pose on the very first frame (most often with the starter bat), which hid the arm and whatever it held until a reload. A bad arm solve is now undone on the spot.
+- Tested headless with these website files served locally: all 12 weapons and the bat rendered in the hand from behind; no broken bones in the scene after starting with the bat; no console errors. Not tested: real play, aiming down the sights, first person, phones.
+- Rollback revision: `e49789b`
+
+## 2026-12-09 00:50 ET · Claude · GCA V1 v1.0.30: old people, fishing licenses, ghouls at night
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.30** (was v1.0.29). Sixth section of the big update.
+  - **Old pedestrians** (owner: "there needs to be old men and old woman pedestrians that it says 'extra points!' when you run them over. Or makes a joke about not having to pay their social security anymore"): about 1 in 5 people is old: white or grey hair, a little shorter, a slow shuffle and a wooden cane. Running one over shows a big gag line ("EXTRA POINTS!", "One less Social Security check!", "Pension fund says thanks!", "Bingo night is one short!" and others) and pays 25 bucks.
+  - **Fishing license** (owner: "cops will try to arrest you if they see you because you don't have a fishing license"): a cop who sees you with the rod out asks "Got a fishing license?" and books you: a 150 buck ticket (1 star). Can't pay, you're arrested. Paying it gets you a fishing license, and then the police let you fish.
+  - **Ghouls at night** (owner: "zombie survival should spawn the ghouls from looting legends on the map at nighttime"): when night falls in Glitch City, Looting Legends' ghouls (its ghoul model and Ghoul stats) rise 22 to 40 m away, usually behind you, and hunt you: up to 4 at a time, 6 after midnight. At dawn the ones out of sight crumble away.
+- New: `games/gca-v1/assets/creatures/ghoul.glb` (copied from Looting Legends).
+- Tested headless (software rendering) with these website files served locally: old people spawn with canes and a car kill shows the joke; a cop seeing the rod out gives the fishing ticket; at 23:00 a ghoul rises in the street (rendered). No console errors. Not tested: real play on a GPU, mobile.
+- Rollback revision: `2a64528` (main before this release).
+
+## 2026-12-09 00:45 ET · Claude · GCA V1 v1.0.29: hold-ups, pickpocketing, shooting off limbs, punches that throw people
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.29** (was v1.0.28). Fifth section of the big update.
+  - **Hold-ups** (owner: "aiming your gun at people makes them put their hands in the air and shake until random items or money fall out of their pockets"): point any gun at someone within 14 m and they put their hands up and shake. Keep it on them for about 2 seconds and cash falls out of their pockets (usually 10 to 80 bucks, sometimes 120 to 400, sometimes a second small pile). Then most fighters come at you and most others run. Look away for over a second before that and they run. It counts as a robbery (2 stars if a cop or a witness sees it).
+  - **Pickpocketing**: walk (don't run) up behind someone who is just walking about and Interact: "Pickpocket". 3 times in 4 you lift 5 to 60 bucks (sometimes up to 250). Otherwise they catch you: they shout "Thief!", fight or run, and it's a small crime. Each person can be tried once.
+  - **Shooting off arms and legs** (owner: "shooting arms legs etc off people should be a thing"): a bullet that hits an arm or a leg can take it off: about half the time with a sniper rifle, hunting rifle, Desert Eagle or a shotgun up close, about 1 in 7 with other guns, more often on a killing shot. The limb flies off, bounces and lies on the ground for 40 s. Someone who loses an arm runs, bleeding. Someone who loses a leg goes down and bleeds out.
+  - **Headless walkers** (owner: "when sniping someone their head blows off but they keep walking? In very very rare situations that should happen but they shouldn't count as dead yet"): 1 head shot in 30 leaves the person stumbling about headless for 4 to 8 s with blood pumping from the neck. They are not dead (and not a kill) until they drop. Every other head shot kills on the spot.
+  - **Punches throw people from the start** (owner: "punches need to send people flying depending on your fist fighting skill"): the knockback now starts at the starting skill (10) instead of 20. From 10 to 21 the shove and stun grow with the skill, from 22 people are thrown as a ragdoll (further as the skill grows), and from 40 it's like a car hit them, with the 1 in 20 explosion.
+- Tested headless (software rendering) with these website files served locally: aiming at a person puts their hands up and drops cash after 2.2 s of game time; an arm shot with a big gun takes the arm off; a headless walker stays alive and walking; pickpocketing from behind offers the action and a failed try makes them run. No console errors. Not tested: real play on a GPU, mobile.
+- Rollback revision: `276cfb3` (main before this release).
+
+## 2026-12-09 00:20 ET · Claude · GCA V1 v1.0.28: playable on phones upright and sideways
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.28** (was v1.0.27). Fourth section of the big update.
+  - **Phone held upright**: the HP bar moves under the top row of buttons (it covered the Camera and View buttons) and the quest box drops below it. The camera opens its field of view when the screen is taller than it is wide (up to 1.38x), so you see more of the street to each side instead of a narrow slice.
+  - **Phone on its side**: the quest box is smaller and sits lower so it stays clear of the buttons on short screens.
+  - Turning the phone resizes the game as before; nothing restarts.
+- Tested headless as a touch phone at 390x844 (upright) and 844x390 (sideways): title screen, then in game with the touch buttons; no overlaps in the top HUD. Not tested: a real phone. The title screen still shows the full picture as a strip across the middle when upright.
+- Rollback revision: `7d07bbe` (main before this release).
+
+## 2026-12-09 00:10 ET · Claude · GCA V1 v1.0.27: street lights and headlights at night
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.27** (was v1.0.26). Third section of the big update.
+  - **Street lights** (owner: "lighting headlights and lamp post need to look much nicer"): all 352 street lights on the map now glow at night: a warm glow round the lantern, a soft cone of light under it and a pool of light on the pavement. The 4 lamps nearest the camera also light up people, cars and buildings for real.
+  - **Car lights**: moving cars, police cars and the car you drive have glowing headlights, red tail lights and a beam of light on the road ahead. Your own car also has a real headlight that lights what is in front of you. Parked cars stay dark.
+  - It all fades in at dusk and out at dawn. The lights that light the scene stay loaded all day (at zero), so turning them on at night causes no stutter.
+- Tested headless (software rendering) with these website files served locally: at 22:00 the lamps, cones, pools, headlights, tail lights and road beam show and nothing errors; by day they are off. Not tested: real play on a GPU (frame rate), mobile.
+- Rollback revision: `1b30a99` (main before this release).
+
+### GCA V1: planned for later (on hold at the owner's request, 2026-12-08)
+
+- Wrestling, a fighting game (original, in the genre of Mortal Kombat), Fall Guys-style party games and tennis. Not started; to be added in a later update.
+
+## 2026-12-08 23:50 ET · Claude · GCA V1 v1.0.26: matching cars, police siren switch, cop uniform disguise
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.26** (was v1.0.25). Second section of the big update.
+  - **Cars match the police cars** (owner: "cars with no wheels need removed and remade as models closely matching the police cars" and "take out any cars that don't match the police car or sports car aesthetic"): every parked car and the traffic copied from them now uses a City Pack car, the same flat low-poly pack the black-and-white cruisers come from, all with wheels: 8 sedans (white, black, red, green, blue, grey) plus two SUVs and a van in place of the trucks. The wheel-less Cartocity cars, the realistic More Vehicles cars and the bulldozer are gone. The yellow sports car stays. Each parking spot always gets the same model.
+  - **Police siren switch**: in a police car, H (the horn button, RB on a controller, Burp on touch) turns the light bar and siren on and off.
+  - **Cop uniform disguise**: walk up to a cop who is down and Interact: "Take the cop's uniform". You wear the navy uniform, cap, shades and badge. If no cop or helicopter sees you change, your wanted level drops to 0 and the police leave you alone, even with a gun out or in a police car. Any crime a cop sees blows your cover. If a cop sees you put it on, it doesn't fool them. The uniform comes off when you die or get busted.
+- Tested headless (software rendering) with these website files served locally: all 168 map cars load as City Pack cars or the sports car, all with wheels and facing forward; taking a downed cop's uniform unseen drops 3 stars to 0 and dresses the player; driving a cruiser, H turns the lights and siren on. Not tested: real play on a GPU, mobile.
+- Rollback revision: `52cb581` (main before this release).
+
+## 2026-12-08 23:40 ET · Claude · GCA V1 v1.0.25: no explosion freeze, tougher cars, bouncing grenades, starter clothes
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.25** (was v1.0.24). First section of the big update. Spells stay off.
+  - **Explosions no longer freeze the game** (owner: "explosions are freezing the game for a bit"): every car blast added a new light to the scene, which made the browser rebuild every lit material at once. Two blast lights now sit in the scene from the start and are reused. Grenade and RPG blasts flash with them too.
+  - **Cars last longer**: about 2.5 times the health (car 250, sports 220, police 320, truck 400, bus 450, bikes 110 to 120), crashes need more speed to hurt and do less, and bullets do a bit less to cars.
+  - **Grenades bounce and have a real fuse**: hold attack to wind up (the same power bar as throwing poop), let go to throw where the camera looks. Grenades bounce off the ground and walls, roll, and go off 3.5 s after the throw with a red light that blinks faster near the end. C4 sticks where it lands and goes off after 2 s. Bigger blast (5 m, 60 damage), people near it get thrown, and it can hurt you too.
+  - **Starter clothes**: everyone starts in Looting Legends' Citizen clothes (blue shirt, brown trousers, brown shoes) instead of bare. Given once per save, so taking them off in the wardrobe still works.
+- Tested headless (software rendering) with these website files served locally: the game loads with no new console errors, a new save wears the clothes, cars report the new health, and a grenade and a C4 thrown in code bounce or stick and go off on time. Not tested: real play on a GPU (the freeze fix could not be timed with software rendering), mobile.
+- Rollback revision: `fe56329` (main before this release).
+
+## 2026-12-08 22:45 ET — Claude (outfit refit) — Looting Legends v0.7.199: Knight cape and shoulder plates at the original model's shape
+
+- The Knight cape (KnightAddon3, armour cut away) is fitted at one even scale onto the refit base, so it hangs in the owner's long trapezoid from a gold collar instead of the short bunched cape. The shoulder plates are turned up with the levelled sleeves and keep their round layered shape (no crumpling or loose flaps). The cape's front sides sit behind the arms, and the back of the cape follows the legs so boots don't go through it. Owner-approved ("looks good").
+- Files: `games/looting-legends-playtest/assets/outfits/knight_cape.glb`; `index.html` version → 0.7.199 only.
+- Tested headless with these website files served locally: the full Knight outfit through 11 animations from several sides; no console errors. Not tested: real play, first person.
+
+## 2026-12-08 ~22:30 ET · Claude · GCA V1 v1.0.24: police by wanted level, punch knockback, poop throwing, easier hills, bucks, cash drops, robberies
+
+- `games/gca-v1/index.html` → GCA V1 **v1.0.24** (was v1.0.23). Keeps `noindex, nofollow`. Spells stay off.
+  - **Police by wanted level** (owner: "your wanted level needs to change how the cops treat you"):
+    - 1 star: a ticket, like Skyrim's guards. A cop walks up and names the fine, which scales with the crime (poop 25 bucks, a gun out 50, aiming at people 75, shots 100, hit and run 120, assault or a stolen car 150; crimes add up, at most 250). Interact pays it and the star goes. Can't pay: go with the officer (busted). Walking off or hitting the cop is resisting arrest: 2 stars. In a car, stop next to the cruiser to get the ticket.
+    - 2 stars: no guns. Cops run you down and beat you with fists and kicks until you limp (under 35% HP you walk slower), then arrest you. They never beat you below 15%.
+    - 3 stars: batons and tasers. The taser is Downhill Delinquents' (a yellow dart on a wire, the X-ray-skeleton shock and its synthesized zap): a hit freezes you for 2.5 s and they cuff you.
+    - 4 stars: guns out, faster cops, faster fire, backup (more cops on foot and in cruisers, radio calls), cruisers ram.
+    - 5 stars: shoot to kill (more damage and accuracy, no arrests) and a police helicopter (built in code) that circles about 22 m up with a spotlight and a door gunner. Its rotor sound is made in code. You can shoot it down.
+    - 6 stars (heat past 5 stars): the military. Soldiers in olive with helmets and rifles, olive army trucks and an army helicopter.
+  - **Punches by fist fighting level**: 20+ shoves people back and stuns them (dizzy stars, they can't hit back); 30+ throws them as a ragdoll; 50+ throws them like a car hit them, and 1 hit in 20 makes them explode (the top-speed car burst with a fireball). Cops too. Kicks and knees count.
+  - **Poop throwing works like Looting Legends' small stones**: hold attack to wind up (power bar, camera tremble when full), let go to throw (7 to 18 m/s at the camera's angle). It can skip on water and usually lands whole so you can pick it up again. Looting Legends' stone sounds are copied in.
+  - **Easier hills**: walkable slopes 33° → 52° (Glitch City's hills reach about 45°), step height 0.42 → 0.52 m, a firmer grip going downhill. Saved tunings with the old defaults are moved to the new ones.
+  - **Bucks** (owner: dollars called "bucks", GTA-style bills with a deer's head): the money counter is top left, and shops, prices and rewards say bucks. The coin icon is a green bill drawn in code. Saves keep their money (bucks use the old gold balance).
+  - **Cash drops**: anyone who dies drops a stack of bills (usually 5 to 60, sometimes 100 to 300; cops 20 to 90). Walk or drive over it to take it.
+  - **Robberies**: the 8 banks and the gas station's mini-mart. Stand by the building with a weapon out (a gun for banks) and Interact, then stay close while the bag fills. A bank takes 25 s and pays 1,500 to 4,000 bucks; its silent alarm means 3 stars at once and 4 when you finish. The gas station takes 10 s and pays 150 to 450, and the clerk calls it in (2 stars). Each place can be robbed again after 8 minutes (bank) or 4 (gas station).
+- New: `games/gca-v1/assets/sfx/stone_land_1-4.mp3`, `stone_plunk.mp3`, `stone_skip.mp3`, `stone_skip_small.mp3` (copies of Looting Legends' clips).
+- Rollback revision: `bab8bdd` (main before this release).
+
+## 2026-12-08 21:55 ET — Claude (outfit refit) — Looting Legends v0.7.198: a smaller Knight helmet
+
+- The Knight helmet is 18% smaller (owner: "a little too big"; picked option B), with the flared bottom rim drawn in toward the neck. Shape, visor and plume are still the owner's model.
+- A closed helm now hides the head under it, so the smaller helmet can't show the head through it. Add-on pieces can carry their own `hideBody` (outfits and puppet code OR it in); switching the helmet off in the outfit menu brings the head back.
+- Files: `games/looting-legends-playtest/assets/outfits/knight_helmet.glb`, `index.html` (add-on body hiding + version → 0.7.198).
+- Tested headless with these website files served locally: the full Knight outfit from 5 sides and through 11 animations; helmet on/off/on gives the right body triangle counts; no console errors. Not tested: real play, first person, other players' view.
+
+## 2026-12-08 21:35 ET — Claude (outfit refit) — Looting Legends v0.7.197: Knight base outfit at the original model's shape
+
+- The Knight's base outfit (tabard, armour, sleeves and boots) is refit at one even scale, like the Sorcerer robe in v0.7.192, so it looks like the owner's original model: the tabard point, side panels and knee bands are back, and the ragged skirt is gone. The boots are now 0.94x instead of being enlarged, so the feet no longer look big. Owner-approved ("thats good").
+- Files: `games/looting-legends-playtest/assets/outfits/knight_base.glb`; `index.html` version → 0.7.197 only (on top of v0.7.196's wand casting).
+- Tested headless with these website files served locally: the full Knight outfit through 11 animations from several sides, with no console errors. Not tested: real play, first person.
+
+## 2026-12-08 21:00 ET — Claude — Baby Battle Central: Nov 28 fixes merged, change-rooms lava, pool fixes
+
+- Baby Battle Central: merged a Nov 28 Claude draft that had never been published into the Dec 2 build (`6232502`, Pool Party / Shark Attack). Nothing from Dec 1–2 was dropped.
+  - Floor is Lava: waves rise 6 s, hold 3 s, drain slowly all the way down, then 15 s of safe floor. New rule: after each wave you must run to a different room or you're out (closets count as their own room; off on the Pool Party level). Bigger countdown at the top centre; the "babies higher than you" line is kept. Bots change rooms too and go round through doors.
+  - Climbing: hampers, toilet, amp and boxes can be hopped onto; climbs onto narrow seats slide you onto the seat (bots used to hang forever); simpler armchair shapes.
+  - Models: smoother lighting on bumpy scanned models and no more flicker on thin two-sided surfaces (tubs, doors, leaves, bins). Soft band edges when cel shading is on.
+  - Original House: items now sit on the kitchen and coffee tables, clocks / a painting / the coat rack / a bedroom picture moved out of doorways and a window, and a few other clipping fixes.
+  - If a baby model can't load, the game still starts with a placeholder baby.
+  - Fixed: Backyard House spawn wedged against the toilet (spawn points now keep clear of furniture); two Pool Party spawns inside the towel table (table moved); Floor is Lava at the pool, where every bot ended up in the lava (bots skip hedges and lounger backs; four cushion boxes added).
+- Verified headless: self-tests pass in all four levels; all 10 modes × 4 levels run with bots and no errors; lava matches in every level; model cleanup on all 63 models.
+- `games/baby-battle-central/index.html` only (no asset changes). The local workspace and G: drive copies already match.
+- Rollback revision: `d579cc2` (main before this release; its Baby Battle Central file is the `6232502` build).
+
+## 2026-12-08 20:24 ET — Claude — Looting Legends v0.7.195
+
+- Looting Legends playtest v0.7.195: the Sorcerer's mantle and cape now keep the owner's original shape at one even size. The old fit stretched it wider and deeper than the model and left a square ledge across the back. The potion moves as one piece. Approved by the owner from in-game views of all four sides ("we will call this good for now"; the back may get another pass later). This finishes the Sorcerer's three pieces.
+- `games/looting-legends-playtest/index.html` → v0.7.195 (title and `VERSION`; v0.7.194 had left `VERSION` at 0.7.193). Replaced `assets/outfits/sorcerer_mantle.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `aa35f0b` (main before this release).
+
+## 2026-12-08 19:45 ET — Claude — Looting Legends v0.7.194
+
+- Looting Legends playtest v0.7.194: deer (and the other land animals) no longer get stuck at the shoreline of the Home Island.
+  - An animal that ends up in the shallows wades straight out to the nearest dry ground. Before, every step it tried was "into the water", so it turned and froze there for good.
+  - Animals no longer appear in the shallows or right on the waterline.
+  - Wandering goals must be walkable (no water, no cliff on the way). On the narrow beach under the east cliffs, where inland is a wall, a deer walks along the beach to open ground instead of pacing back and forth.
+  - Headless test, 40 deer placed along the shoreline for 5 minutes, 3 runs: 23 stuck deer before, 0 after.
+- `games/looting-legends-playtest/index.html` → v0.7.194 (creature wandering only). No outfit files changed.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `823cfde` (main before this release).
+
+## 2026-12-08 19:25 ET — Claude — Santa's Slay: laser vision, combos, Bunzilla, sleigh escape
+
+- Laser Vision: beating Dark Santa unlocks it. Hold L (keyboard), hold D-pad ▼ (controller; a tap is still the Jingle Wave) or the new Laser touch button. It locks onto the nearest enemy and has a heat gauge.
+- Chimney Drop (dive slam) runs on an exhaust gauge: drop again and again; three in a row overheats it for a moment.
+- Mixed combos: chaining different moves (punch → snowball → slam, etc.) within ~2.4 s adds damage (up to ×2.2) and pops COMBO! / SUPER / MEGA comic words. New tutorial step explains it.
+- Bunzilla: snowball him 3–5 times to stun him, punch him up to 10 times while he's dizzy, then slam — about 2–4 rounds depending on combos. The boss bar shows the current step. Fumbling his swipe combo or the button-press clash gets you choke-slammed or drop-kicked.
+- New Sleigh Escape level: fly the present-loaded sleigh to a beacon while elf jets shoot at the cargo. In the story after the jet chase, every 10 waves in endless (7, 17…), and in the developer menu.
+- `games/santas-slay/`: new `js/moves.js`, `js/sleigh.js`; updated `index.html` (keeps `noindex, nofollow`) and several game scripts. No other site files changed.
+- Rollback revision: `18218f6` (main before this release).
+
+## 2026-12-08 19:05 ET — Claude — Santa's Slay: rip-in-half intro, ragdolls
+
+- Santa's Slay (hidden link): in the title trailer the elves now rip the first Santa in half and his pieces burst across the snow with blood, garland and presents, instead of him falling over.
+- Enemies go ragdoll when they're knocked flying or knocked down: floppy limbs, whiplash, a bounce off the snow on big hits, and a different sprawl (on the back or face down) every time.
+- `games/santas-slay/`: updated `index.html` (adds `js/ragdoll.js`, keeps `noindex, nofollow`), `js/title.js`, `js/enemies.js`; new `js/ragdoll.js`. No other site files changed.
+- Rollback revision: `18218f6` (main before this release).
+
+## 2026-12-08 19:37 ET — Claude — Looting Legends v0.7.193
+
+- Looting Legends playtest v0.7.193: the Sorcerer's wizard hat is shaped like the owner's reference picture. The brim bends down at the sides (front and back stay nearly level) and the hat is tilted back about 13° on the head. The crown and bent tip are the original model's, unchanged. Approved by the owner from in-game views of all four sides.
+- `games/looting-legends-playtest/index.html` → v0.7.193 (version number only). Replaced `assets/outfits/sorcerer_hat.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `b445685` (main before this release).
+
+## 2026-12-08 18:42 ET — Claude — Looting Legends v0.7.192
+
+- Looting Legends playtest v0.7.192: the Sorcerer's robe (the outfit the Oracle gives) now looks like the owner's original model. The whole robe is sized by one even scale, so the boots are no longer blown up and the robe is no longer squeezed flat. The sleeves sit on the arms, the boots are a little bigger so the feet fit, and the cloth only moves out where the body would poke through. Approved by the owner from an in-game before/after.
+- `games/looting-legends-playtest/index.html` → v0.7.192 (version number only). Replaced `assets/outfits/sorcerer_base.glb`. The Sorcerer hat and mantle are unchanged; they're next.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c7a239f` (main before this release).
+
+## 2026-12-08 17:35 ET — Claude — Looting Legends v0.7.191
+
+- Looting Legends playtest v0.7.191: the Oracle talks in the same talk panel as Captain Seahorse and every other NPC (it used to open the inventory). Ask her about vocations, pick a class, and she asks once before making it yours. Under level 8 she tells you to come back.
+- The Oracle stands in the middle of the big flat rock on top of the Home Island, facing west, the way the Knight faced in the owner's screenshots.
+- With the inventory open you can't walk, run, jump or roll any more.
+- New outfit window, laid out like Tibia's: the inventory's Outfit button opens it at any time. It has a live picture of your character (drag it or use the turn buttons), arrows through your outfits (your class's good and evil looks; every class with the developer window on), a box for each add-on, the hat, and Ok / Cancel (Cancel puts back what you had). Clothes & skin opens the sewn-clothes and skin section as before. The Oracle only gives you your first class outfit.
+- Developer window › Outfits has a Quick outfit check: every class and style with Base, Full, or one add-on on or off in one click. The developer window can put on any outfit without the Oracle.
+- `games/looting-legends-playtest/index.html` → v0.7.191. No outfit model files changed.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `f8bb2b0` (main before this release).
+
+## 2026-12-08 15:50 ET — Claude — Looting Legends v0.7.190
+
+- Looting Legends playtest v0.7.190: the Ranger is recoloured, with a forest-green hood and cloak and charcoal-grey accents.
+- `games/looting-legends-playtest/index.html` → v0.7.190. Replaced `assets/outfits/ranger_base.glb`, `ranger_hood.glb` and `ranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `43a614a` (main before this release).
+
+## 2026-12-08 15:22 ET — Claude — Looting Legends v0.7.189
+
+- Looting Legends playtest v0.7.189: the evil suits' hems and capes hang like the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.189. Replaced the four evil bases (`evilknight_base.glb`, `evilranger_base.glb`, `evilsorcerer_base.glb`, `evildruid_base.glb`) and their capes and mantles (`evilknight_cape.glb`, `evilranger_cloak.glb`, `evilsorcerer_mantle.glb`, `evildruid_mantle.glb`) in `assets/outfits/`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `ce67d7a` (main before this release).
+
+## 2026-12-08 15:15 ET — Claude — Looting Legends v0.7.188
+
+- Looting Legends playtest v0.7.188: the good outfits' hems and capes hang like the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.188. Replaced `assets/outfits/knight_base.glb`, `sorcerer_base.glb`, `ranger_base.glb`, `druid_base.glb`, `knight_cape.glb`, `sorcerer_mantle.glb` and `ranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `4e810fe` (main before this release).
+
+## 2026-12-08 15:11 ET — Claude — Looting Legends v0.7.187
+
+- Looting Legends playtest v0.7.187: evil shoulder pieces widened to match the originals.
+- `games/looting-legends-playtest/index.html` → v0.7.187. Replaced `assets/outfits/evilknight_cape.glb`, `evilranger_cloak.glb`, `evilsorcerer_mantle.glb` and `evildruid_mantle.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5671118` (main before this release).
+
+## 2026-12-08 15:04 ET — Claude — Looting Legends v0.7.186
+
+- Looting Legends playtest v0.7.186: evil capes and mantles refit to their original proportions.
+- `games/looting-legends-playtest/index.html` → v0.7.186. Replaced `assets/outfits/evilknight_cape.glb`, `evilranger_cloak.glb`, `evilsorcerer_mantle.glb` and `evildruid_mantle.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5e2bfa1` (main before this release).
+
+## 2026-12-08 13:01 ET — Claude — Looting Legends v0.7.185
+
+- Looting Legends playtest v0.7.185: outfit shoes on all 8 outfits.
+- `games/looting-legends-playtest/index.html` → v0.7.185. Replaced the 8 outfit bases in `games/looting-legends-playtest/assets/outfits/`: `knight_base.glb`, `sorcerer_base.glb`, `ranger_base.glb`, `druid_base.glb`, `evilknight_base.glb`, `evilsorcerer_base.glb`, `evilranger_base.glb`, `evildruid_base.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `a229f71` (main before this release).
+
+## 2026-12-08 12:42 ET — Claude — Looting Legends v0.7.184
+
+- Looting Legends playtest v0.7.184: Ranger and Evil Ranger quiver fix; shield and two-hander guards lowered out of the face; mace and axe wind-ups clear hoods; hands no longer go through capes on the walk.
+- `games/looting-legends-playtest/index.html` → v0.7.184. Replaced `games/looting-legends-playtest/assets/outfits/ranger_cloak.glb` and `evilranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `6337cb4` (main before this release).
+
+## 2026-12-08 10:40 ET — Claude — Looting Legends v0.7.183
+
+- Looting Legends playtest v0.7.183: wands and rods follow the reference server.
+- `games/looting-legends-playtest/index.html` → v0.7.183. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `9c987c6` (main before this release).
+
+## 2026-12-08 10:33 ET — Claude — Looting Legends v0.7.182
+
+- Looting Legends playtest v0.7.182 (includes v0.7.180): bows are held upright in the left hand, sized to the character, and drawn and released smoothly; crossbows sit at the shoulder; 8 more arrow and bolt types.
+- `games/looting-legends-playtest/index.html` → v0.7.182. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `ed1170d` (main before this release).
+
+## 2026-12-08 10:04 ET — Claude — Looting Legends v0.7.180
+
+- Looting Legends playtest v0.7.180: distance fighting.
+- `games/looting-legends-playtest/index.html` → v0.7.180. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c799578` (main before this release).
+
+## 2026-12-08 09:02 ET — Claude — Looting Legends v0.7.179
+
+- Looting Legends playtest v0.7.179: other players see your block guard and sparks in multiplayer, and your legs step while blocking.
+- `games/looting-legends-playtest/index.html` → v0.7.179. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `8edbeb3` (main before this release).
+
+## 2026-12-08 08:44 ET — Claude — Looting Legends v0.7.178
+
+- Looting Legends playtest v0.7.178: melee polish. Sparks fly on a block (double on a parry), blocked attackers bounce back, and the controller help shows hold B to Block and tap B to Dodge.
+- `games/looting-legends-playtest/index.html` → v0.7.178. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `c78baab` (main before this release).
+
+## 2026-12-08 06:31 ET — Claude — Looting Legends v0.7.177
+
+- Looting Legends playtest v0.7.177: melee fighting. Swords, axes and clubs each swing their own way, two-handed weapons are held in both hands, and you can hold Block (C, or B on a controller) to raise a shield and parry.
+- `games/looting-legends-playtest/index.html` → v0.7.177. No asset changes.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `191ae29` (main before this release).
+
+## 2026-12-08 05:26 ET — Claude — Looting Legends v0.7.176
+
+- Looting Legends playtest v0.7.176: outfit clean-up (boots no longer show through capes, Evil Ranger ankles fixed).
+- `games/looting-legends-playtest/index.html` → v0.7.176. Replaced `games/looting-legends-playtest/assets/outfits/evilranger_base.glb` and `evilranger_cloak.glb`.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `8a085c3` (main before this release).
+
+## 2026-12-08 01:57 ET — Claude — Looting Legends v0.7.175
+
+- Looting Legends playtest v0.7.175: HiddenLevelPirateHat outfit piece.
+- `games/looting-legends-playtest/index.html` → v0.7.175. New `games/looting-legends-playtest/assets/outfits/piratehat.glb` (1.3 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `835148e` (main before this release).
+
+## 2026-12-08 01:51 ET — Claude — Looting Legends v0.7.174
+
+- Looting Legends playtest v0.7.174: Evil Druid outfit style for the Druid.
+- `games/looting-legends-playtest/index.html` → v0.7.174. New `games/looting-legends-playtest/assets/outfits/evildruid_base.glb` (1.3 MB), `evildruid_hood.glb` (1.1 MB) and `evildruid_mantle.glb` (1.4 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `bc52e66` (main before this release).
+
+## 2026-12-08 01:24 ET — Claude — Looting Legends v0.7.173
+
+- Looting Legends playtest v0.7.173: Evil Knight helmet now covers the back of the head.
+- `games/looting-legends-playtest/index.html` → v0.7.173. Replaced `games/looting-legends-playtest/assets/outfits/evilknight_helmet.glb` (1.1 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `92a4e48` (main before this release).
+
+## 2026-12-08 01:16 ET — Claude — Looting Legends v0.7.172
+
+- Looting Legends playtest v0.7.172: Evil Ranger outfit style for the Paladin.
+- `games/looting-legends-playtest/index.html` → v0.7.172. New `games/looting-legends-playtest/assets/outfits/evilranger_base.glb` (1.3 MB), `evilranger_hood.glb` (1.0 MB) and `evilranger_cloak.glb` (1.5 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5ef11b4` (main before this release).
+
+## 2026-12-08 01:15 ET — Claude — Looting Legends v0.7.171
+
+- Looting Legends playtest v0.7.171: Evil Sorcerer outfit style for the Sorcerer.
+- `games/looting-legends-playtest/index.html` → v0.7.171. New `games/looting-legends-playtest/assets/outfits/evilsorcerer_base.glb` (1.3 MB), `evilsorcerer_hood.glb` (1.1 MB) and `evilsorcerer_mantle.glb` (1.3 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `5f26ad9` (main before this release).
+
+## 2026-12-08 01:10 ET — Claude — Looting Legends v0.7.170
+
+- Looting Legends playtest v0.7.170: Evil Knight outfit style for the Knight, plus multiplayer party, mouse and hair-sync fixes (v0.7.169).
+- `games/looting-legends-playtest/index.html` → v0.7.170 (v0.7.169 was not published on its own). New `games/looting-legends-playtest/assets/outfits/evilknight_base.glb` (1.3 MB), `evilknight_helmet.glb` (1.1 MB) and `evilknight_cape.glb` (1.4 MB).
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `63a0896` (main before this release).
+
+## 2026-12-08 01:02 ET — Claude — Looting Legends v0.7.168
+
+- Looting Legends playtest v0.7.168: the good Ranger outfit (Paladin class) with hood and leaf cloak add-ons.
+- `games/looting-legends-playtest/index.html` → v0.7.168. New `games/looting-legends-playtest/assets/outfits/ranger_base.glb` (1.4 MB), `ranger_hood.glb` (1.3 MB) and `ranger_cloak.glb` (1.4 MB). The old `paladin.glb` stays.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `d610445` (main before this release).
+
+## 2026-12-08 00:57 ET — Claude — Looting Legends v0.7.167
+
+- Looting Legends playtest v0.7.167: the good Sorcerer outfit with wizard hat and mantle add-ons.
+- `games/looting-legends-playtest/index.html` → v0.7.167. New `games/looting-legends-playtest/assets/outfits/sorcerer_base.glb` (1.3 MB), `sorcerer_hat.glb` (1.4 MB) and `sorcerer_mantle.glb` (1.3 MB). The old `sorcerer.glb` stays.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `ff40026` (main before this release).
+
+## 2026-12-08 00:50 ET — Claude — Looting Legends v0.7.166
+
+- Looting Legends playtest v0.7.166: the good Knight outfit with helmet and cape add-ons.
+- `games/looting-legends-playtest/index.html` → v0.7.166. New `games/looting-legends-playtest/assets/outfits/knight_base.glb` (1.4 MB), `knight_helmet.glb` (1.3 MB) and `knight_cape.glb` (0.8 MB). The old `knight.glb` stays.
+- Keeps `noindex, nofollow`. GCA untouched.
+- Rollback revision: `e3b31d8` (main before this release).
+
+## 2026-12-08 00:25 ET — Claude 4 — Looting Legends v0.7.165
+
+- `games/looting-legends-playtest/index.html` → v0.7.165: the Druid is redone as a fawn (spotted tunic, leaf skirt, boots) with a deer hood and antlers as its first add-on. All add-ons are open and free for testing, with switches in Menu › Outfits.
+- New `games/looting-legends-playtest/assets/outfits/druid_base.glb` (1.3 MB) and `druid_hood.glb` (1.0 MB), shrunk and fitted from Levi's Meshy models. The old `druid.glb` stays (it is no longer used).
+- Keeps `noindex, nofollow`. GCA untouched.
+
+## 2026-12-07 ~23:20 ET · Atlas · GCA V1 v1.0.23 on the website: car fuel, car damage, explosions, in-car gauges
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.23** (was v1.0.22). Keeps `noindex, nofollow`.
+  - Fuel: every car spawns with some fuel (parked cars 25-100%); burn depends on throttle and distance (a full tank is roughly 6-10 minutes of normal driving). Low fuel: the needle flashes, a chime plays and a "GAS ### m" arrow points to the gas station. Empty: the engine sputters and dies, the car coasts to a stop, and you can still get out. At the gas station, Interact = "Refuel" (free, about 4.5 s from empty to full; driving off stops it).
+  - Damage: each car has HP (trucks and buses tougher, bikes weaker). Crashes hurt by impact speed, bullets by weapon (an RPG blows a car up in one hit). Light smoke, then black smoke, then fire, then an explosion 5-8 s later: fireball, flash, shockwave, debris, burnt-out wreck. Explosions hurt and ragdoll people nearby (and you), and can set off nearby cars. Traffic uses the same system. Blowing up a car is a crime the police react to.
+  - HUD: a classic round fuel gauge (E / F) and a damage meter slide in by the HP bar only while you're in a car (top-left on phones).
+- No new asset files; all new sounds are made in the browser (Web Audio).
+- Rollback revision: `df9efac` (main before this release).
+
+## 2026-12-07 23:20 ET — Claude 4 — Looting Legends v0.7.164
+- `games/looting-legends-playtest/index.html` → v0.7.164: the seven studio hairstyles from GCA V1 (Atlas's shared hair) in the Lab › Hair menu. New `assets/hair/hair_*.glb` (7 files, 4.4 MB, copies of `G:\Game Design\shared\hair\`).
+
+## 2026-12-07 ~23:10 ET · Atlas · GCA V1 v1.0.22 on the website: police + wanted stars, dogs and cats (and their poop), Looting Legends water
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.22** (was v1.0.21). Keeps `noindex, nofollow`.
+  - GTA-4-style police: cops see crimes (~34 m, line of sight), witnesses call them in after 5-9 s, gunshots are heard 60 m away; 1-5 wanted stars top right (own `#gca-wanted` element) with a flashing search mode and a small radar; lose them out of sight (16 s + 5 s a star). Foot cops in Downhill Delinquents' cop uniform; patrol cars are the City Pack black-and-white police cars (parts 27-30) with flashing light bars and a siren. 1 star: arrest (BUSTED), 2+: they shoot, 3+: cruisers ram / box you in; WASTED / BUSTED send you to the safe house with no stars. Cop takedowns use 1.0.21's ragdoll.
+  - Rare dogs and cats (at most 3 near you), each with its own coat colour, markings and size; they wander, sit, run from gunshots, burps, farts and cars.
+  - Their poop: "Pick up poop", throw it with attack; smears on walls / cars / people (drips, green stink lines, flies); ~70% of people hit fight you, the rest run; a cop seeing it is a 1-star assault.
+  - Looting Legends v0.7.161 water (`view/water.js`, `view/water-fx.js`): depth-coloured sea, shore foam, ripples, splashes, wakes, wet footprints; ocean ambience.
+- New: `games/gca-v1/assets/creatures/dog.glb` (from Looting Legends), `cat.glb` + `cat_LICENSE_CC0.txt` (Vuena "Free Low-Poly Animals", CC0), `assets/sfx/amb_ocean.mp3` (Looting Legends' ocean waves). The City Pack police cars load from the existing `tools/world-editor/assets/packs/city-citypack-vehicles.js`.
+- Rollback revision: `31217c0` (main before this release).
+
+## 2026-12-07 ~22:45 ET · Atlas · GCA V1 v1.0.21 on the website: playtest 2 (guns, car hits, bat, sidewalks, solid cars)
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.21** (was v1.0.20). Keeps `noindex, nofollow`.
+  - Owner (Levi), playtest 2: real-size gas station; GTA-style car hits (ragdoll over / under the car, knock-downs, rare top-speed burst); every gun held forward with a proper grip, aim down the sights (LT / right mouse) in third and first person, sniper scope, GTA4-style recoil / bloom / reload; one real single-shot sound per shot (no overlapping clips), tracers instead of spell effects; a baseball bat (Armory, new players start with it); solid kerbs and cars (stand on them); pedestrians only on pavements / parks; flat-colour buildings instead of the photo-textured set.
+- New: `games/gca-v1/assets/gca-audio/gun_*.mp3`, `emote_burp_*.mp3`, `emote_fart_*.mp3`, `GUN_SOUNDS_CREDITS.md`; `games/gca-v1/assets/gca-weapons/bat.js`. Changed: `games/gca-v1/assets/areas/glitch_city.cmworld` (regenerated map).
+- Rollback revision: `7daed2a` (main before this release).
+
+## 2026-12-07 20:15 ET — Claude 4 — Looting Legends v0.7.163
+- `games/looting-legends-playtest/index.html` → v0.7.163: the top and sides of the cheeks blend smoothly into the body.
+
+## 2026-12-07 19:55 ET — Claude 4 — Looting Legends v0.7.162
+- `games/looting-legends-playtest/index.html` → v0.7.162: slight jiggle on the cheeks.
+
+## 2026-12-07 ~18:20 ET · Atlas · GCA V1 v1.0.20 on the website: Downhill Delinquents wardrobe + studio hair
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.20** (was v1.0.19). Keeps `noindex, nofollow`.
+  - Owner (Levi): "can you get the hairstyles and the clothes etc from [Downhill Delinquents]?", plus his hair reference sheet.
+  - **Customize** (was "Hair & accessories"): tabs for Hair, Costumes, Tops, Jackets, Bottoms, Shoes and Extras, all free. Hair has colour swatches, a colour wheel and "Style's own colour". Choices are saved; old saves keep their hairstyle and colour.
+  - **Studio hair:** 7 new styles from Levi's reference (Short Crop, Side Quiff, Bob, Long Straight, Pompadour, Top Bun, Mohawk), plus DD's 12 hairstyles and GCA's Twin puffs, Coils and Braids.
+  - **DD clothes:** the tees, tanks, flannels, hoodies and print tees, the vests, leathers and bombers, the jeans, shorts, briefs and pants, the 4 shoes, the extras (studs, bands, shades, headphones, chains) and the 11 costumes, fitted to GCA's character (they follow the build slider and skin colour). No boards, decks, wheels or bikes.
+- New: `games/gca-v1/assets/dd/decks/` (13 DD print images) and `games/gca-v1/assets/hair/` (7 hair GLBs), each with `assets-js/` wrappers.
+- Rollback revision: `19a0daf`.
+
+## 2026-12-07 17:45 ET — Claude 4 — Looting Legends v0.7.161
+- `games/looting-legends-playtest/index.html` → v0.7.161: the cheeks from Levi's BasichHumanBooty model, exactly as modelled, on the base character (skin colour, moving with the body, covered by trousers and outfits). Replaces v0.7.160's reshaped body.
+
+## 2026-12-07 17:20 ET — Claude 4 — Looting Legends v0.7.160
+- `games/looting-legends-playtest/index.html` → v0.7.160: the base character has a little booty (shaped on the body, from Levi's BasichHumanBooty model).
+
+## 2026-12-07 16:50 ET — Claude 4 — Looting Legends v0.7.159
+- `games/looting-legends-playtest/index.html` → v0.7.159: on a controller, LB and RB each hold any spell or rune (picked from that bumper's wheel).
+
+## 2026-12-07 16:30 ET — Claude 4 — Looting Legends v0.7.158
+- `games/looting-legends-playtest/index.html` → v0.7.158: callouts, pings, parties (friendly fire, shared exp), player hits in multiplayer, and the RB / LB / D-pad controller layout. `assets/characters/leafling/leafling_moves.glb` now also holds 8 callout gestures (298 KB).
+
+## 2026-12-07 ~16:45 ET · Atlas · GCA V1 v1.0.19 on the website: playtest fixes
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.19** (was v1.0.18). Keeps `noindex, nofollow`.
+  - Owner (Levi) playtest: L3 must sprint, a different button for horn / fart / burp, people react to burps and farts, hair not showing, cars circling and driving backwards, no spells, tougher and slower pedestrians, remove cars without a regular model, a black "O" mouth when you burp.
+  - **No spells:** casting, mana / rune HUD, spell unlocks and the spell quest are off. Controls: **L3 click = sprint**; **RB (pad) / H (keyboard) / "Burp" touch button = horn in a car, burp or fart on foot**.
+  - **Pedestrians:** 75-110 HP (was 30-49), fight back more often, flee at about 78% of your run speed. A burp or fart within 6 m sends most running; about 1 in 4 gets offended and fights.
+  - **Hair** now shows on the character, sized to the head, with a real 3D preview in the style picker. **Burp mouth:** a small black circle on the face while the burp plays.
+  - **Traffic:** cars face the way they drive, turn only at junctions, keep to the right-hand lane, no longer stop for cars passing the other way, and spawn facing along the street. More cars on the streets (up to 6, or 3 on slow devices).
+- `games/gca-v1/assets/areas/glitch_city.cmworld`: regenerated map. The 13 parked "More Vehicles part 2" hover cars (gray struts instead of wheels, floating) were swapped for regular cars; nothing else in the map changed.
+- Rollback revision: `6c80167`.
+
+## 2026-12-07 15:55 ET — Claude 4 — Looting Legends v0.7.157
+- `games/looting-legends-playtest/index.html` → v0.7.157: proximity voice chat in multiplayer (Menu → Multiplayer: microphone off / push to talk (Y) / open mic).
+
+## 2026-12-07 15:40 ET — Claude 4 — Looting Legends v0.7.156
+- `games/looting-legends-playtest/index.html` → v0.7.156: drop a whole backpack, your grave on the map, the Beacon of the Fallen spell, the phoenix loot drop, swapped stone icons, the item name under the backpack, and no dark dot in first person.
+
+## 2026-12-07 · GCA V1 v1.0.18 on the website: title music starts as early as the browser allows
+
+- `games/gca-v1/index.html` now serves GCA V1 **v1.0.18** (was v1.0.17). Keeps `noindex, nofollow`. Only this file changed.
+  - Owner (Levi): "that music needs to start right when you open the game".
+  - The title theme (`assets/gca-audio/music/gca_theme.mp3`, Levi's track) now tries to start as soon as the page loads, before the city map is loaded.
+  - If the browser blocks autoplay, the first click, key or touch anywhere on the page starts it, including on the start screen (not only PLAY).
+  - One shared music layer, so it doesn't start twice, and it carries on from the title screen into the city.
+- Rollback revision: `d3da738`.
+
+## 2026-12-07 · GCA V1 v1.0.17 on the website, orange-book code GCAV1
+
+- `games/gca-v1/` now serves GCA V1 (Glitch City Adventure) **v1.0.17** (was v1.0.0). Keeps `noindex, nofollow`.
+  - **New code:** type `GCAV1` in the orange book on the home page to open it (`index.html`, same pattern as `loot`, `mma` and `bbc`).
+  - The game is the same file as `G:\Game Design\GCA V1\GCA_V1.html` plus the `noindex` tag. It runs over http from `assets/`; the `assets-js/` embeds are only for playing from a file, so they aren't needed.
+  - The city model packs aren't copied: the game finds them in `tools/world-editor/assets/packs/` (same files).
+  - New in `games/gca-v1/assets/`: `areas/` (Glitch City map, Kokomo island), `characters/`, `creatures/`, `items/`, `outfits/`, `tex/`, `sfx/`, `gca-audio/` (Levi's music track plus the car and gun sounds), `gca-weapons/`, `items.glb`, `items2.glb`, `runes.glb`.
+  - The old `games/gca-v1/assets-js/` files from v1.0.0 are left in place, unused.
+- Rollback revision: `c1e141e`.
+
+## 2026-12-07 15:15 ET — Claude 4 — Looting Legends v0.7.155
+- `games/looting-legends-playtest/index.html` → v0.7.155: no belt pouch on the hip when wearing a backpack.
+
+## 2026-12-07 · Looting Legends v0.7.154: deer fall flat, natural sneak crouch
+
+- `games/looting-legends-playtest/` now serves v0.7.154 (was v0.7.153). Keeps `noindex, nofollow`.
+  - **Dead animals fall flat:** deer and other four-legged animals now roll onto their side and lie flat. Before, they could end up folded and propped up on their head and neck.
+  - **Crouched idle:** standing still while sneaking now plays a natural crouched look-around, without the twitching arm.
+  - Updated `assets/characters/leafling/leafling_moves.glb` (adds the crouch idle).
+- Rollback revision: `7502fdd`.
+
+## 2026-12-07 · Looting Legends v0.7.153: Professor Nullius moves to the Mainland
+
+- `games/looting-legends-playtest/` now serves v0.7.153 (was v0.7.152). Keeps `noindex, nofollow`.
+  - Professor Nullius and the MIRN ring are now on the Mainland, south-east of the temple. The tutorial islands only have Captain Seahorse and the Oracle.
+- Rollback revision: `630a15a`.
+
+## 2026-12-07 · Looting Legends v0.7.152: the MIRN ring
+
+- `games/looting-legends-playtest/` now serves v0.7.152 (was v0.7.151). Keeps `noindex, nofollow`.
+  - **New ring, MIRN (Magic isnt real nerd):** while worn and charged, magic hurts you 90% less. Its charge runs down only while you wear it, about an hour.
+  - **Getting it:** Professor Nullius, a new NPC on the Hunting Island beach by the dock, doesn't believe in magic. Bring him 10 small stones, 5 wood and 3 meat and he gives you the ring.
+  - **Recharging:** when it's below half, he recharges it for a random errand of island materials.
+  - The quest log tracks the ring's charge and errands.
+- Rollback revision: `a92ccd5`.
+
+## 2026-12-07 · Looting Legends v0.7.151: front flip and sneaking
+
+- `games/looting-legends-playtest/` now serves v0.7.151 (was v0.7.150). Keeps `noindex, nofollow`.
+  - **Front flip:** tap the roll button (B) while still rising in a jump and your character does a front flip.
+  - **Sneaking:** tap it standing still to crouch, then walk around sneaking. You move slower, your footsteps are softer, and creatures notice you at under half the distance. Tap it again, jump or sprint to stand up.
+  - New file: `assets/characters/leafling/leafling_moves.glb` (81 KB, the sneak walks from the animation library).
+- Rollback revision: `7cb6148`.
+
+## 2026-12-07 · Looting Legends v0.7.150: louder footsteps, quiet boing
+
+- `games/looting-legends-playtest/` now serves v0.7.150 (was v0.7.149). Keeps `noindex, nofollow`.
+  - Footsteps are twice as loud, and there's a new Footsteps slider in Menu → Sound & mouse (0 to 2×).
+  - The toadstool's boing is much quieter.
+- Rollback revision: `4aacdf4`.
+
+## 2026-12-07 · Looting Legends v0.7.149 + World Editor v0.69.23: stone and mushroom sounds, smooth mushrooms, steady footsteps
+
+- `games/looting-legends-playtest/` now serves v0.7.149 (was v0.7.148). Keeps `noindex, nofollow`.
+  - **The owner's new sounds:**
+    - a skip sound at every skip on the water;
+    - a plunk when a stone finally sinks;
+    - a stone-on-ground knock when it lands on land;
+    - a boing when you bounce on a toadstool.
+  - **Footsteps:** a foot no longer sounds twice. This happened now and then on grass, when your speed shifted a little.
+  - **Menus:** the character stops walking or running in place while the menu or inventory is open.
+  - New files in `assets/sfx/`: `stone_skip`, `stone_skip_small`, `stone_plunk`, `stone_land_1`–`4`, `boing_1`–`4`.
+- `tools/world-editor/` now serves v0.69.23: smooth, rounder mushrooms (the toadstool and Tibia's mushrooms). The game uses the same models.
+- Rollback revision: `71dcc54`.
+
+## 2026-12-07 · Looting Legends v0.7.148: controller on the start screen, right stick scrolls the inventory
+
+- `games/looting-legends-playtest/` now serves v0.7.148 (was v0.7.147). Keeps `noindex, nofollow`.
+  - **Start screen with a controller:** the D-pad or left stick moves between Play, Start over, the name box and the first-visit body and skin choices, with a gold ring on the selected one. A presses and Start plays.
+  - **Inventory:** the right stick scrolls the section your selection is in, such as the backpack grid.
+- Rollback revision: `f217b54`.
+
+## 2026-12-07 · Looting Legends v0.7.147: wind-up throws, random skips, bow draw
+
+- `games/looting-legends-playtest/` now serves v0.7.147 (was v0.7.146). Keeps `noindex, nofollow`.
+  - **Wind-up:** hold Attack to wind up a small stone or draw a bow, and let go to throw or shoot. Full power takes about 1.2 s for stones and 1 s for bows.
+    - A power bar shows while you hold, and the camera trembles a little once you're fully wound up or fully drawn.
+    - A half-drawn bow hits softer.
+  - **Skips:** every touch on the water is a roll that depends on the angle, speed and luck. A perfect full-power flat throw gets about 6 skips; 15 or more is rare and 40 or more about one in a million. Weak or steep throws get none.
+    - You get a message for a new personal record.
+  - **Stone in hand:** small stones now show in your hand.
+- Rollback revision: `0691317`.
+
+## 2026-12-07 · Looting Legends v0.7.146: skipping stones
+
+- `games/looting-legends-playtest/` now serves v0.7.146 (was v0.7.145). Keeps `noindex, nofollow`.
+  - **Throwing stones freely:** with small stones in hand and no creature targeted, a throw flies in a real arc. The camera's tilt sets the angle, and the usual tilt throws it flat.
+  - **Skipping:** a flat throw onto water skips, about 10 times from the shore. Each touch leaves a ripple ring and a few drops.
+  - **Splashing:** a steep or slow throw splashes and sinks; in the shallows you can pick it up again.
+  - **On land:** stones land where they stop, to be picked up again, and they still hit creatures in their path.
+- Rollback revision: `35295a5`.
+
+## 2026-12-07 · Looting Legends v0.7.145: small stones
+
+- `games/looting-legends-playtest/` now serves v0.7.145 (was v0.7.144). Keeps `noindex, nofollow`.
+  - **Small stones** (Tibia's item 1294):
+    - Little clusters lie on beaches and out in the open, and you gather them like the big stones.
+    - They stack 100 to a slot and weigh a quarter of a stone.
+    - Hold them in your hand and throw them: any class can, it trains distance fighting, and each hit does only a few points of damage.
+    - Most thrown stones land near the target, so you can pick them up again.
+- Rollback revision: `ded78df`.
+
+## 2026-12-07 · Looting Legends v0.7.144: ocean waves, cave sounds, grass further out
+
+- `games/looting-legends-playtest/` now serves v0.7.144 (was v0.7.143). Keeps `noindex, nofollow`.
+  - **Ocean waves** (new `assets/sfx/amb_ocean.mp3`, the owner's ocean-waves clip as a 66 s loop):
+    - plays along shores that face the open sea, heard from about 30 m away;
+    - ponds, streams and narrow channels keep the gentle running-water sound.
+  - **Caves:** the owner's "monsters cave" clip is now a steady low layer under the dripping water (new `assets/sfx/amb_cave_deep.mp3`). Before, it played only once every minute or two.
+  - **Tall grass:**
+    - reaches about 2.5 times further (95 m on High);
+    - thins out with distance and grows in smoothly instead of popping in;
+    - no longer grows through campfires, chests, stumps, walls or anything else standing on the ground.
+- Rollback revision: `3da75de`.
+
+## 2026-12-07 · Looting Legends v0.7.143 + World Editor v0.69.22: round splash drops, solid toadstool
+
+- `games/looting-legends-playtest/` now serves v0.7.143 (was v0.7.142). Keeps `noindex, nofollow`.
+  - Splash drops are little round dots instead of squares.
+  - The big red toadstool is no longer see-through.
+- `tools/world-editor/` now serves v0.69.22: the toadstool (nature.mushroom) is drawn from both sides. Its cap had been built inside-out, so it looked see-through. The game uses the same model.
+- Rollback revision: `3fa50c4`.
+
+## 2026-12-07 · Looting Legends v0.7.142 + World Editor v0.69.21: better water
+
+- `games/looting-legends-playtest/` now serves v0.7.142 (was v0.7.141). Keeps `noindex, nofollow`.
+  - **The sea:** coloured by its depth (clear turquoise in the shallows, deep blue further out) and see-through where it's shallow. Soft foam washes in and out where it meets the shore, and moving ripples catch the sun.
+  - **Around the player:**
+    - ripples spread as you wade;
+    - drops splash up when you land in water, and running through it kicks up spray;
+    - for a few seconds after you come out, your feet leave wet footprints that dry away.
+- `tools/world-editor/` now serves v0.69.21. Waterfalls are layered: a darker sheet behind, a white veil in front, drops flying off the edges, spray where the water lands and a foam trail drifting downstream. New Inspector sliders (Layers, Drops, Spray, Foam trail). The game draws them the same way.
+- Rollback revision: `9cc7ea5`.
+
+## 2026-12-07 · Looting Legends v0.7.141 + World Editor v0.69.20: the owner's big list
+
+- `games/looting-legends-playtest/` now serves v0.7.141 (was v0.7.140). Keeps `noindex, nofollow`.
+  - **World:** weather, ARK-style tall grass, mushrooms and cave sounds.
+    - Rain on most game days, 5 to 10 minutes long. It waters every farm plot.
+    - Tall grass grows in patches on grassy ground and sways in the wind.
+    - Toadstools are bouncy.
+    - Tibia's food mushrooms (ids 2787-2796) grow in the wild and can be picked.
+    - In caves, dripping water and distant rumbles replace the birds.
+  - **Building:** fences snap end to end and round corners, there's a fence gate, and you can build beds and sleeping bags (sleep through the night; you wake there after dying). Creatures don't spawn on your foundations.
+  - **Tools:** the hoe and the axe go in your hand. The hoe shows gold squares where it will dig; the axe chops the tree you face, or hits weakly.
+  - **The net:** Ape Escape-style right-stick flicks, faster swings, it faces the way it swings, and it's put away when it leaves your backpack.
+  - **Menus:** Outfit and skin colour moved from the pause menu to the inventory (Outfit, at the bottom). The Farmer's Catalog works with a controller.
+  - **Developer menu:** three hairstyles with 14 colours, and rain buttons.
+  - **Other fixes:**
+    - No banker on the Home Island.
+    - A chest in the Hunting Island cave to the desert island holds a rope and a torch.
+    - The bear growls.
+- New sounds: `assets/sfx/amb_cave_drip.mp3`, `cave_distant.mp3`, `bear_growl.mp3` (the owner's clips). `assets/items/loot_token.glb` is less metallic.
+- `tools/world-editor/` now serves v0.69.20: a more detailed toadstool, and Tibia's small mushrooms as props.
+- Rollback revision: `ac66ebd`.
+
+## 2026-12-07 · Looting Legends v0.7.140 + World Editor v0.69.19: Tibia coins and the bank
+
+- `games/looting-legends-playtest/` now serves v0.7.140 (was v0.7.139). Keeps `noindex, nofollow`.
+  - Gold, platinum and crystal coins (Tibia ids 2148, 2152, 2160) are now items in your backpack, 100 to a slot, and weigh nothing.
+  - Stacks look like Tibia's: 1 to 4 coins, then bigger piles as the count grows.
+  - Shops take any mix of coins and give change.
+  - Bankers Naji (Home Island campfire) and Paulie (Mainland) share one bank account. You can check your balance, deposit, withdraw, and change gold to platinum to crystal and back.
+  - Gold saved before this update is moved into the bank account.
+- `games/looting-legends-playtest/assets/map-items/2148.glb`, `2152.glb`, `2160.glb`: replaced with the new plain coin (Model created by Claude).
+- `tools/world-editor/` now serves v0.69.19:
+  - Coin props: one coin, a pile of 20 or a heap of 100, for each coin type.
+  - Banker Naji / Banker Paulie spawn buttons.
+- Rollback revision: `0f2faa0`.
+
+## 2026-12-07 · Looting Legends v0.7.139 + World Editor v0.69.18: new rotworm, bear, Loot Tokens
+
+- `games/looting-legends-playtest/` now serves v0.7.139 (was v0.7.138). Keeps `noindex, nofollow`.
+  - The owner's new rotworm model. It rises out of a ring of dirt, its mouth pumps like it's swallowing, and its body ripples and sways like a worm.
+  - The owner's bear model, as a new creature (Bear: 25 hp, 23 exp).
+  - Loot Tokens: a gold-and-silver coin, a currency of its own apart from gold. They show in the inventory under Gold. How you earn and spend them is still being designed.
+  - Fix (same day): the Lab's "Give me 100 Loot Tokens" button now stacks them in the chest when the backpack is full (it was putting just one there).
+  - New files: `assets/creatures/rotworm.glb` (replaced, 18k triangles), `assets/creatures/bear.glb`, `assets/items/loot_token.glb`.
+- `tools/world-editor/` now serves v0.69.18: Bear is in the Looting Legends creature list.
+- Rollback revision: `2d9abbd`.
+
+## 2026-12-07 · Looting Legends v0.7.138: graphics settings
+
+- `games/looting-legends-playtest/` now serves v0.7.138 (was v0.7.137). Keeps `noindex, nofollow`.
+  - New Menu → Graphics: Low / Medium / High / Ultra presets, plus resolution, shadows, view distance, creature distance, jiggle bones, a frame limit and an fps counter, all applied live.
+- Rollback revision: `685eedf`.
+
+## 2026-12-06 · Looting Legends v0.7.137: enchanting rules
+
+- `games/looting-legends-playtest/` now serves v0.7.137 (was v0.7.136). Keeps `noindex, nofollow`.
+  - Orbs of Enchantment aren't sold for gold any more; how they're earned is still being designed.
+  - Enchanting farm tools works only on the Mainland.
+- Rollback revision: `85f62f9`.
+
+## 2026-12-06 · Looting Legends v0.7.136: NoxiousOT-style tool enchanting
+
+- `games/looting-legends-playtest/` now serves v0.7.136 (was v0.7.135). Keeps `noindex, nofollow`.
+  - Farm tool blessings follow NoxiousOT's Magical Enchantment now. Cipfried uses an Orb of Enchantment to give a tool 1 or 2 attributes (prefix and suffix, each with its own rarity).
+  - An enchantment can never be redone. Salvaging it gives 50 magical dust, and 100 dust buys an orb. Cipfried also sells orbs.
+- Rollback revision: `3a8de54`.
+
+## 2026-12-06 · Looting Legends v0.7.135 + World Editor v0.69.17
+
+- `games/looting-legends-playtest/` now serves v0.7.135 (was v0.7.134). Keeps `noindex, nofollow`.
+  - Creatures turn away from the water and head inland instead of running along the shore.
+  - Ragdolls are calmer and slower.
+  - Captain Seahorse gives a bag the first time you talk to him.
+  - Snakes are green and slither.
+  - Loose stones to pick up on beaches and in open country.
+  - The full Stardew-style farm tool set (hoe, watering can, pickaxe, axe, scythe, pan, milk pail, shears), with Stardew-style upgrades at Farmer John and NoxiousOT-style blessings at Cipfried. Lab → Farm tools (testing).
+- `tools/world-editor/` now serves v0.69.17 (was v0.69.16). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Nicer, chiselled rocks for Rocks & Mountains and the Mountain tool.
+  - Creatures → Cave spawns: fill a cave with spawn areas.
+- Rollback revision: `3088cf7`.
+
+## 2026-12-06 · Looting Legends v0.7.134: build mode in the inventory
+
+- `games/looting-legends-playtest/` now serves v0.7.134 (was v0.7.133). Keeps `noindex, nofollow`.
+  - The inventory has a **🔨 Build mode** button (it says **Leave build mode** while building).
+  - Getting attacked while building turns build mode off.
+- Rollback revision: `2daad34`.
+
+## 2026-12-06 · Looting Legends v0.7.133 (jiggle bones) + World Editor v0.69.16
+
+- `games/looting-legends-playtest/` now serves v0.7.133 (was v0.7.132). Keeps `noindex, nofollow`.
+  - The game plays jiggle (spring) bones made in the editor's Character Studio, with the same settings as the editor preview.
+- `tools/world-editor/` now serves v0.69.16 (was v0.69.15). The only change is for the copy on the G: drive: **Test in Looting Legends** opens `..\LootingLegends\LootingLegends.html`. On the site, Test still opens the playtest.
+- Rollback revision: `5fe5bf5`.
+
+## 2026-12-06 · World Editor v0.69.15: GCA V1 template
+
+- `tools/world-editor/` now serves v0.69.15 (was v0.69.14). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Glitch City is the **GCA V1 template**: New map with the GCA V1 profile starts from it (the profile default), using the name you type. Size doesn't apply to it.
+  - Switching an open map to GCA V1 with **Profile** offers to start from the template; Cancel keeps the map and only changes its profile.
+  - A map started from the template is a new map: Save asks where to put it.
+- Rollback revision: `3f50f84`.
+
+## 2026-12-06 · World Editor v0.69.14: GCA V1 game profile; GCA V1 playtest added
+
+- `tools/world-editor/` now serves v0.69.14 (was v0.69.13). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - New game profile **GCA V1**: the Assets panel opens on Cities, **Test in GCA V1** plays the map in the game, and New map can start from the Glitch City starter city (the city packs load first, so it opens with real models). Loading the city packs also redraws city objects already on the map.
+  - Opening gzipped game maps (`.cmworld` copies from a game folder) works now.
+- New: `games/gca-v1/` serves GCA V1 v1.0.0 (Glitch City Adventure), with `noindex, nofollow`. Its city models load from the editor's free packs in `tools/world-editor/assets/packs/`; credits in `games/gca-v1/CITY_PACKS_CREDITS.md`.
+- Rollback revision: `5599ad6`.
+
+## 2026-12-06 · World Editor v0.69.13: labelled rig markers
+
+- `tools/world-editor/` now serves v0.69.13 (was v0.69.12). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Biped auto-rig places 12 labelled markers instead of 27 joint dots: chin, shoulders, elbows, wrists, groin, knees and ankles (A = model's right, B = left), with a dashed centre line and a colour legend.
+  - Spine, neck, head top, collarbones, hips, hands and toes are worked out from the markers. **⋯ All joints** shows every joint for fine tuning. The chin marker starts nearer the real chin.
+- Rollback revision: `b988b5f`.
+
+## 2026-12-06 · Looting Legends v0.7.132 playtest: 3D torch, more shared in multiplayer
+
+- `games/looting-legends-playtest/` now serves v0.7.132 (was v0.7.131). Keeps `noindex, nofollow`.
+  - Torches, lamps and candles are 3D in the hand, with a burning flame.
+  - Multiplayer test also shares held gear, spell and rune effects, and pets and summons.
+  - A relay (TURN) server can be set in Menu → Multiplayer for networks that block direct connections.
+- Rollback revision: `211cf20`.
+
+## 2026-12-06 · Looting Legends v0.7.131 playtest: peer-to-peer test multiplayer
+
+- `games/looting-legends-playtest/` now serves v0.7.131 (was v0.7.130). Keeps `noindex, nofollow`.
+  - Menu → Multiplayer: host a game for a room code, or join one. One player hosts and the others join.
+  - Shared: players, chat, the host's creatures, buildings and loot.
+  - Connections go through the free public PeerJS service (loaded from jsdelivr only when you host or join). This is a test setup; the Steam version will use dedicated servers.
+- Rollback revision: `ae1b16d`.
+
+## 2026-12-06 · Looting Legends v0.7.130 playtest: build mode from the controller
+
+- `games/looting-legends-playtest/` now serves v0.7.130 (was v0.7.129). Keeps `noindex, nofollow`.
+  - On a controller, tap View opens the inventory and hold View turns build mode on or off. Before this, a controller couldn't open build mode at all.
+- Rollback revision: `fe32d3b`.
+
+## 2026-12-06 · Looting Legends v0.7.129 playtest: underwater rules, torches in hand, greener bushes
+
+- `games/looting-legends-playtest/` now serves v0.7.129 (was v0.7.128). Keeps `noindex, nofollow`.
+  - Under the sea:
+    - Torches, lamps, candles, fire weapons and the fishing rod can't be used, and lights go out when you arrive.
+    - Fire does 50 % damage, both ways.
+  - Torches, lamps and candles are held in the off hand (shield slot) and light the way in caves and at night.
+  - Berry bushes are a deeper green and foliage reflects less glare.
+- Rollback revision: `c020c58`.
+
+## 2026-12-06 · World Editor v0.69.12: skin-weight tools, jiggle bones, remove models
+
+- `tools/world-editor/` now serves v0.69.12 (was v0.69.11). Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+  - Character Studio **🎨 Weights**: heat map per bone, paint (add / subtract / smooth), give a part or a mesh 100 % to a bone, repair weights, undo. Only skin weights change; geometry and textures are untouched. Library models save as a new copy.
+  - Seams: vertices at the same spot always get the same weights (adjustable weld tolerance).
+  - Auto-rig: protect parts (accessories, custom body parts) from auto-weighting; each follows one bone.
+  - Jiggle: spring bones with stiffness, damping, bounce and gravity, live preview, saved in the GLB; click a part to add a new jiggle bone.
+  - × on model tiles in the studio library and on imported assets in the Assets panel removes them (asks first).
+- Rollback revision: `11ba5d6`.
+
+## 2026-12-06 · Looting Legends v0.7.128 and World Editor v0.69.11: chest, bushes, gathering, spawn tools
+
+- Game v0.7.128 (was v0.7.127):
+  - The stash chest is no longer see-through.
+  - Berry bushes are green instead of near-white.
+  - Blueberries have a real inventory icon.
+  - Gather ferns, tall grass, reeds and dry bushes with the action button for fiber and thatch; they grow back after 5 minutes.
+  - Only one prompt shows (the small duplicate at the bottom is gone).
+- Editor v0.69.11 (was v0.69.10): spawn areas can be stacked (a checkbox, or Shift-click), and "In tunnels" drops spawns onto the cave floor under or near the pointer. Keeps `noindex`; the Sketchfab-Standard packs stay off the site.
+- Rollback revision: `f74aa9e`.
+
+## 2026-12-06 · Looting Legends v0.7.127 playtest: maps can use the editor's model packs
+
+- `games/looting-legends-playtest/` now serves v0.7.127 (was v0.7.126). Map objects from the World Editor's model packs (the new city packs and the other built-in packs) and imported models are drawn with their real models instead of stand-ins. Packs are read from `tools/world-editor/assets/packs/`, models packed into an exported map from the map itself, and, in the same browser, models imported into the editor from its asset library.
+- Tested in headless Chrome: a map with two Cartocity buildings and a City Pack car drew all three with collision.
+- Rollback revision: `2d49a9c`.
+
+## 2026-12-06 · World Editor v0.69.10: city assets and a Game picker
+
+- `tools/world-editor/` now serves v0.69.10 (was v0.69.9). Keeps `noindex`.
+  - **Assets → Game:** Looting Legends, 🏙 Cities or All. Cities shows the new city packs (buildings, vehicles, streets, props, trees); Looting Legends hides them.
+  - City packs made from the owner's Slices Pizza Game models, resized to Looting Legends scale (1 unit = 1 m). New folder `tools/world-editor/assets/packs/`: 17 CC-BY packs with credits in `CITY_PACKS_CREDITS.md`. Three packs under the Sketchfab Standard licence (Cartoon Town buildings and vehicles, Amusement Park) are left off the website and kept on the owner's G: drive.
+- Rollback revision: `21041ab`.
+
+## 2026-12-06 · Looting Legends v0.7.126 playtest and World Editor v0.69.9: rope spots lie on the ground
+
+- `games/looting-legends-playtest/` now serves v0.7.126 (was v0.7.125): the dirt patch of each rope spot is tilted to the slope and laid over the cave floor like a blanket; the round patches of all cave entrances and exits bend over bumps.
+- `tools/world-editor/` now serves v0.69.9 (was v0.69.8): rope spots and pick holes drape over the ground in the editor too. Keeps `noindex`.
+- Tested in headless Chrome (rope spots within 3–4 cm of the floor, the steeper one tilted 30°); not checked by eye.
+- Rollback revision: `96ac196`.
+
+## 2026-12-06 · Looting Legends v0.7.125 playtest and World Editor v0.69.8: caves, darkness, building anywhere, steadier menus
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.125 (was v0.7.124). No new asset files.
+  - Start menu fits on one screen (story on the left, name and character on the right; shrinks to fit small windows).
+  - No Captain Seahorse or dive prompts from caves underneath; the dive spot moved off the small start island to the big island's south beach (an editor "dive area" zone can place it).
+  - No sea inside caves: no wading, splashing or sea surface underground, except pools made with the editor's new Cave water tool.
+  - Your character no longer glows: caves are pitch dark and nights much darker without a light source or light spell.
+  - No "Switch character" in the inventory or the pause menu; you change class only at the Oracle.
+  - Build anywhere on dry land (not in the mainland town). Outside building zones creatures hit buildings 3× harder. Buildings wear down and collapse in about 36 hours unless repaired (R / controller Y in build mode).
+  - One NPC talk menu (no extra yellow text over the head while talking).
+  - The pause menu keeps the same size and position on every tab.
+- `tools/world-editor/` now serves World Editor v0.69.8 (was v0.69.7). It keeps the `noindex` tag.
+  - New **Cave water** tool under Burrow Caves; new Zone type **dive area**.
+- Tested before pushing (headless Chrome + node): start menu at six window sizes, cave checks, Oracle flow, building zone/decay/repair, pause menu tab sizes, requirements QA run. Not yet played by hand.
+- Rollback revision: `f164303` (latest `main` when this was pushed).
+
+## 2026-12-05 · Looting Legends v0.7.124 playtest and World Editor v0.69.7: Oracle back, deer spread, new start screen, editor fixes
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.124 (was v0.7.123). No new asset files.
+  - **Fixed:** the Oracle, the stash chest, Farmer's Catalog and quest chests were missing in every build since about v0.7.106, because of a bundling bug. The Oracle now stands on top of the Home Island's hill, and you change class there.
+  - **Fixed:** a campfire saved before the map finished loading no longer ends up in the middle of the big island.
+  - **Deer** spread out across the Hunting Island instead of bunching at two spots.
+  - **Dropped items** stay on the ground; past 200 in an area, the oldest crumbles away instead of dropping being refused.
+  - **Start screen:** the owner's welcome story in a storybook font. The control lists are gone.
+- `tools/world-editor/` now serves World Editor v0.69.7 (was v0.69.6). It keeps the `noindex` tag.
+  - The water shader compiles again. It was missing a line break, the same in v0.68.0.
+  - The "THREE is not defined" error on load is gone (Auto-rig picker).
+- Tested before pushing (headless Chrome, game started):
+  - Oracle on the hilltop; class change only there.
+  - Level-up refill, low-health edges, corpse, loot prompt, controller drop and settings size.
+  - Deer spread; 200-item cap.
+  - Editor loads without the THREE error.
+  - Not yet played by hand.
+- Rollback revision: `58a0fb8` (latest `main` when this was pushed).
+
+## 2026-12-05 · Looting Legends v0.7.123 playtest and World Editor v0.69.6: Tutorial Island base map, Magic Rope for all, ChatGPT's item models
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.123 (was v0.7.116). It includes ChatGPT's v0.7.117–v0.7.121 work and Claude's v0.7.122–v0.7.123.
+  - **Base map:** the Home Island is now Levi's World Editor map *Tutorial_Island*. It has all 40 spawn areas, 5 caves and 3 linked entrances, including a new sewer grate near the start. Captain Seahorse stays at both of his boats, and the dive area is unchanged.
+  - **Underground:** open holes work at once, and shovel holes must be dug first. Entrances and exits work both ways. A cave with no linked exit lifts you back to the surface. Every class can cast Magic Rope at rope spots from level 9.
+  - **Play:** a level up fills health and mana, and food heals over time. The screen edges go red at critical health. Vocations are limited to their own spells, and you change class at the Oracle on the Home Island peak. Corpses appear at the right height, and wolves ragdoll.
+  - **Controls and menus:** Y on a controller drops items in front of you. There is a controller item-info line and one loot prompt, shown above the health bar. Fishing has a short cooldown, and a catch banner shows the fish. The settings window keeps one size.
+  - **New assets:**
+    - 1,196 item models in `assets/map-items/` (ChatGPT's packaging of the shared catalog, 1,549 in all).
+    - `assets/areas/tutorial_home_island.cmworld` (the base map, gzipped).
+- `tools/world-editor/` now serves World Editor v0.69.6 (was v0.68.0). It keeps the `noindex` tag.
+  - Placing a hole or grate puts its exit on the tunnel floor below, and placement over solid ground is refused.
+  - The cave cutaway is now called Tunnel View.
+  - Shovel holes follow the slope.
+  - Includes ChatGPT's vessel, produce and reused item models.
+  - Playtest in game opens `../../games/looting-legends-playtest/`.
+- Tested before pushing (headless Chrome, served like GitHub Pages):
+  - The game boots with no page errors and the map loads.
+  - Two captains are in place.
+  - Sample new models load (2008, 2673, 5710).
+  - Not yet played by hand on desktop or phone.
+- Rollback revision: `b76b0c7` (latest `main` when this branch was made).
+
+## 2026-12-05 · Looting Legends v0.7.116 playtest and World Editor v0.68.0: sea floor, backpack, Farmer John, creatures
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.116. No new asset files.
+  - **Under the sea:** no more birdsong; the sea floor is now Tibia's own kelp, laminaria, corals, sponges, anemones, starfish, shells, stones and rusty anchors, each with its Tibia item id.
+  - **Backpack:** 1 slot per level up to 8. A worn bag or backpack adds to it, 20 slots at most. The backpack scrolls like a Tibia container.
+  - **Equipment:** the worn-items panel is laid out like Tibia's equipment window.
+  - **Farming:** Captain Seahorse no longer sells farm things. Farmer John (straw hat, overalls) sells them on the Mainland, and his catalog by the Home Island campfire lets you order before you get there.
+  - **Creatures:** they slide along walls and shores instead of shaking, wait when they can't reach you, fall with gravity and topple the way they were hit.
+- `tools/world-editor/` now serves World Editor v0.68.0, with the same sea floor models (under Nature) and Farmer John's catalog, plus a Farmer John spawn button. It keeps the `noindex` tag.
+- Rollback revision: `c5c373d` (latest `main` when this was pushed).
+
+## 2026-12-04 · World Editor v0.67.0: ground on top while digging, one level for all caves
+
+- `tools/world-editor/` now serves World Editor v0.67.0 (this pull request had v0.66.0). It keeps the `noindex` tag.
+  - **Ground on top:** a new Burrow Caves setting chooses what the ground on top does while the cave cutaway is on: Hidden, See-through or Shown.
+  - **Same level for all caves:** keeps every new tunnel and cavern at one height, going just deeper wherever the ground above dips.
+- Looting Legends is unchanged (v0.7.115).
+- Rollback revision: `2bc0a15`.
+
+## 2026-12-04 · World Editor v0.66.0: Terrain tab sections fold and move
+
+- `tools/world-editor/` now serves Chocwit Mirk World Editor v0.66.0 (was v0.65.0). It keeps the `noindex` tag.
+  - Every section of the Terrain tab folds away when you click its header.
+  - Any section can be dragged by its ⠿ handle into any order.
+  - The default order is Sculpt & paint, Burrow Caves, Map size, Water, then the rest.
+  - Your order and folded sections are remembered in the browser.
+  - Collapse all, Expand all and Reset order buttons are at the top.
+- Looting Legends is unchanged (still v0.7.115).
+- Rollback revision: `2bc0a15` (latest `main` when this was pushed).
+
+## 2026-12-04 · Looting Legends v0.7.115 playtest and World Editor v0.65.0: ladder hole and stairs down redone
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.115. No new asset files.
+  - The ladder hole (428) shows a deep shaft with the ladder running all the way down.
+  - The stairs down (410) are an open stairwell with no roof.
+  - Both are drawn through their opening with a stencil, so the ground isn't cut. Stepping into either takes you down.
+- `tools/world-editor/` now serves World Editor v0.65.0, with the same models. The viewport renderer now has a stencil buffer. It keeps the `noindex` tag.
+- Rollback revision: 7c32166 (latest `main` when this was pushed).
+
+## 2026-12-04 · Looting Legends v0.7.114 playtest and World Editor v0.64.0: cave entrances finished
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.114. No new asset files.
+  - Daylight now shines through the hole onto each rope spot.
+  - The Magic Rope spell (exani tera) is added.
+  - The open-hole and ladder models are cleaned up to look more like their Tibia sprites.
+- `tools/world-editor/` now serves World Editor v0.64.0. It keeps the `noindex` tag.
+  - Playtest uses the cave entrances and exits: you fall into holes, and E climbs, digs and goes up.
+  - Block Caves no longer open the ground; their entrance is a ladder pair.
+- Rollback revision: `7c32166 (latest `main` when this was pushed)`.
+
+## 2026-12-04 · Looting Legends v0.7.113 playtest and World Editor v0.63.0: caves stay underground, Tibia entrances and exits
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.113 (this pull request had v0.7.112). No new asset files.
+  - **Caves never break the surface:** a 1.5 m roof of rock always stays under the ground.
+  - **Ways in and out, after Tibia's sprites and item ids:** holes (383), loose stone piles you dig open with a shovel (481), quest piles that drop only you (7932), hidden sand tombs (231), muddy floors you break with a pick (354), ladders (428 / 1386), sewer grates (430) and stairs (410 / 1385). Rope spots (384) need a rope to climb back up. Light shovel and the Secret Agent multi-tools added.
+- `tools/world-editor/` now serves Chocwit Mirk World Editor v0.63.0 (was v0.62.0). It keeps the `noindex` tag.
+  - Burrowed caves no longer cut holes in the terrain.
+  - The cave tool places entrances and exits in pairs and warns about a missing half.
+- Rollback revision: `d8289611866cd8539b21718b4e3177ee4967e9e9`.
+
+## 2026-12-04 · Looting Legends v0.7.112 playtest: every menu in the Settings style, new music
+
+- `games/looting-legends-playtest/` now serves Looting Legends v0.7.112 (was v0.7.109). It adds four music files to `assets/sfx/`: `music_cave.mp3`, `music_battle.mp3`, `music_jungle.mp3` and `music_desert.mp3`.
+- **Menus:** the start screen, inventory (all tabs), NPC talk and shops, quest log and reports, and the voyage screen now share the Settings menu's look: a dark wood frame with gold studs, gold serif titles, stone tabs and parchment pages.
+- **Coin:** a drawn gold coin replaces the 🪙 emoji, which showed as a box on Windows 10.
+- **Music:** the default music volume is now 0.2 (was 0.5).
+- **New music:**
+  - cave music once you're fully underground;
+  - battle music in fights with creatures worth 50 or more experience. It fades in and out like Skyrim's.
+  - jungle and desert songs kept for islands that aren't mapped yet.
+- Rollback revision: `1c485c50a078b47ce3f39eb086923ab405163d24`.
+
+## 2026-12-04 · Looting Legends v0.7.109 playtest and World Editor v0.62.0
+
+- **Orange book `loot`:** `games/looting-legends-playtest/` now serves Looting Legends v0.7.109 (was v0.7.68). Same page format as before: the build plus the no-indexing tag.
+  - New in the game since v0.7.68: caves dug with the World Editor, creatures in caves, the Tibia-style map in the inventory, Captain Seahorse's Hunting Island boat, catching nets and soul shards, NPC shop menus, fishing and under-the-sea sounds, the Oracle statue and stash chest, and more (the game's own CHANGELOG has the details).
+  - Added 11 asset files the newer builds load: `assets/creatures/wolf_grey.glb`, `assets/items/soul_shard.glb`, and 9 sounds in `assets/sfx/`. Updated `assets/characters/leafling/leafling_combat.glb`.
+  - The other 543 hosted assets are unchanged: checked against the game's local asset set, they are the same size.
+- **Orange book World Editor:** `tools/world-editor/` now serves Chocwit Mirk World Editor v0.62.0 (was v0.51.0). It keeps the `noindex` tag.
+  - New since v0.51.0: Burrow Caves (tunnels, caverns, Tibia cave things, cave spawns, export for Looting Legends), Cave Builder, building stamps, Captain Seahorse's boat, the Looting Legends roster, Tibia landmark and cave props, and more (the editor's own CHANGELOG).
+- `CNAME`, the homepage, the bookshelf, More Games and the other games are unchanged.
+- Rollback revision: `a1cf05eb75a23e8e952a19faae28b90b22c8e729`.
+
+## 2026-12-03 · Color It Alive test print and play standalone page
+
+- Added `games/color-it-alive/test-print.html`, a letter-landscape printer calibration and kids' activity page with color bars, rainbow/grayscale gradients, registration targets, patterns, line widths and text sizes, plus tic-tac-toe.
+- Included a randomized 4×4 Sudoku generated from a valid filled grid and verified to have exactly one solution. New Puzzle makes another grid; the current grid stays fixed while print preview is open. A separate printable answer key is optional.
+- This is a standalone direct URL; a button in the game itself **has not** been added. An attempted update to the 9.5MB game bundle failed before commit. No local Windows source or visual printer testing was available. No claim of live deployment verification.
+- Rollback revision before the standalone page: `f589468074d6b43289c25922d577df33529289db`; standalone page commit: `647a53321ea8e80bd9d69e55847814bab1e03938`.
+
+## 2026-12-03 · Moonie's Fun Farm recurring holidays
+
+- Added a modular local-calendar holiday system: Christmas from December 1–25 (animal hats, snowy ground, capped snowfall, barn lights and barn countdown); New Year December 31–January 1 (repeatable ten-second ball drop and confetti); Valentine's Day February 14 (floating hearts around Moonie and all ten farm friends).
+- Effects run only in the active farm hub, restore the original ground and suspend during activities and pause. Optional preview via `?holidayPreview=christmas`, `christmas-day`, `new-year`, `valentine` or `normal`.
+- Kept the November 25 release chunks and existing MooPix loader patches intact; optional holiday injection fails open to the original game if its file or integration anchors are unavailable. For a standalone Android build, embed this module and hooks into the verified editable source rather than relying on the website loader.
+- Verified 52 calendar boundary cases across four years, two countdown cases, unique integration anchors, loader syntax and 2 reconstructed executable script(s). Desktop/iPhone/Fire tablet rendering and gameplay still require visual testing; local Windows source was not accessible from this session.
+- Rollback revision: `93e3ec9f3e5347a5b4d281e3fd41542c88ff6e57`.
+
+## 2026-12-02 · Looting Legends playtest
+
+- The orange book accepts `loot` and opens Looting Legends v0.7.68 in its own hosted folder. The early Looting Legends build still opens from More Games.
+- Packaged 544 matching game assets under the new route. The page requests no search indexing. The orange-book code provides navigation, and the playtest URL is public.
+- Tested the orange-book route at desktop and phone sizes, existing code routes, invalid input, and the legacy link. On desktop, the hosted package loaded its character and entered play without a page exception in local Edge. Full gameplay remains to be playtested.
+- Rollback revision is `62325021f9995fd6787f175ab8023ef2d65ba07d`.
+
+## 2026-12-02 (late)
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - New Pool Party level: a fenced pool with foam pads, rubber ducks, rings, beach balls, noodles, loungers and an umbrella.
+  - Babies swim in the water.
+  - New Shark Attack mode: babies swim across before the timer runs out, sharks eat swimmers, rubber ducks stun sharks, and caught or slow babies become sharks.
+- Verified headless: full bot matches, playing as the shark, every mode on the pool level, two-tab online sync, and the release file at desktop and phone sizes with no page errors. Rollback revision is 25bba4c.
+
+## 2026-12-02
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`) — Hide & Seek:
+  - More hiding spots in all three houses: hollow kitchen cupboards, bathroom cabinets, hollow fridges and wardrobes in the Grand and Backyard houses, and dressers in the Backyard bedrooms.
+  - Lie down in a dresser's bottom drawer: it closes to a crack you can see out of.
+  - Hold X or right mouse (PEEK on touch) to ease a cupboard door or drawer open and look out. Seeker bots can notice the movement.
+  - Bots hide in the new spots; seekers sweep nearby spots first.
+- Verified headless: drawer and peek tests, all modes in all three houses, two-tab online sync, and the release file at desktop and phone sizes with no page errors. Rollback revision is 55f313f.
+
+## 2026-12-01 (evening)
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - The host can change mode, bots, house and settings while friends are in the room, and "Back to lobby" keeps the room together after a match.
+  - Online sync hardening: round numbers on snapshots, and stale or removed babies are hidden on guests.
+  - Hide & Seek: disguises match the real prop's size; bots only find a disguised baby they saw change; seekers have a view cone; hider bots pick better cover.
+  - Doors stay solid until almost fully open, so babies can't walk through a swinging door.
+  - First-person fists.
+  - New Nerf blaster item (weak in normal modes) and a new Nerf War mode (five dart hits and you're out).
+- Verified all modes in all three houses, two-tab online tests, and the release file at desktop and phone sizes with no page errors (headless browser). Rollback revision is b944bd0.
+
+## 2026-12-01 (later)
+
+- Added the MMA orange-book code, which opens Motorcycle Metalhead Apocalypse v0.104 "Forbidden Rituals II" at `games/motorcycle-metalhead/`. Codes are case-insensitive; BBC, the World Editor code and the More Games code are unchanged.
+- The game is a hosted web build: a 7 MB `index.html` (code only) plus 206 model/audio files under `games/motorcycle-metalhead/assets/` (293 MB total, largest file 24 MB). Models are stored as raw DEFLATE, the same bytes the 406 MB standalone embeds; the game's loader inflates them. The page asks search engines not to index it and is publicly reachable by URL.
+- It is a large download (~300 MB on first load), so it is best played on a desktop with Chrome or Edge.
+- Verified the MMA code, the existing codes and invalid input at desktop and phone sizes with no page errors, and that the hosted build boots and enters a raid with all assets loading from files (headless browser). Rollback revision is 05144fd1b04b0951be193e9e9ce3a5df5f1a331a.
+
+## 2026-12-01
+
+- Updated the orange-book World Editor to v0.51.0, with editable GLB map placement, HTML preview detection fixes, custom game profiles, building stamps, and WASD camera movement. The reported HTML file remains untested. Rollback revision is da4ac96d2c97c1ffc1cd5ed958886fb5427d0333.
+
+- Updated Baby Battle Central (`games/baby-battle-central/index.html`):
+  - Backyard House: a classic cedar privacy fence and a red dog house that babies can crawl into to hide.
+  - Guitar: the preset-house guitars now lean against the sofa arm, and all guitars are more detailed.
+  - Baby C: her arms no longer cross behind her back when idle.
+  - House props: a rebuilt microwave and plain wooden doors, lined cabinet interiors, sharper armoire, fridge and wardrobe textures, and three props turned to face the room instead of the wall.
+  - Collision and gameplay interactions are unchanged apart from the new dog house. Details are in the game's workspace `CHANGELOG.md`.
+- Verified the new build loads and plays at desktop and phone sizes with touch controls and no page errors, and checked doors, furniture, the oven and the Hide & Seek amp disguise in all three houses (headless browser). Rollback revision is 8eaea3fe48d531658ad701476748824dda82a98d.
+
+- Published Fantasy Foozball v0.9.2 (`GAME_VER 2026.12.01c`) at `games/fantasy-foozball/index.html`, replacing the 2026-11-14 build. Details in `games/fantasy-foozball/CHANGELOG.md`.
+- Game player frame on the homepage now also allows `screen-wake-lock`, so games can keep a phone screen awake while played with a controller. No other homepage change.
+- Verified the game page and the homepage frame load the new build without errors (headless browser). Rollback revision is 56860b4a24b8a488d5f97abb166286797b75d12a.
+
+## 2026-11-30
+
+- Added the BBC orange-book code, which opens the existing Baby Battle Central page. Verified all three codes and invalid input locally. Rollback revision is 7d4b50e9e45d263e13656b24fed6f2efd3b6706e.
+
+- Added the World Editor v0.47.0 to the orange-book menu. The book code opens the standalone editor page. The page asks search engines to skip indexing and is publicly reachable by URL.
+- The editor release includes the standalone HTML. Animation libraries, separate game projects, and local asset folders were left out of this website update.
+- Verified the two book codes and invalid-code handling with a local form test. Rollback revision is 27e414c8279ef20b43d29af8c882903c5832e3b2.
+
+
+## 2026-11-30 — Eyewitness Museum V13 isolated HTML test script
+
+- Added `games/eyewitness-museum/staged-preview/museum-v13.js`, a standalone **test-only** snapshot of the protected Eyewitness museum staging branch code. This is only a separate external JavaScript resource for downloaded V13 HTML tests; it does **not** replace `games/the-museum/museum.js` or the functioning museum's `index.html`.
+- V13 HTML, available separately via ChatGPT, reconstructs the exact original museum base geometry by matching its embedded GLB byte-for-byte (FNV32 `8b7d3d21`) with the GitHub working index, restores its controller/audio/discovery interface, and embeds the user-supplied Earth and Moon GLBs.
+- The test HTML needs internet to load the website's original `engine.js`, `poster-photos.js`, animated animal/fish/audio asset scripts, and the isolated staged-preview script.
+- Source branch and full test plan: `eyewitness-staged-museum-upgrades-20261130`, draft PR #1; interactive browser and Xbox QA remain pending.
+- Working website's existing museum files are unchanged. Base stable revision before preview-script addition: `042621d3f930858c0c70c11437083206a6ca5fa7`.
+
+## 2026-11-30 — Eyewitness Museum episode library preview
+
+- Published an independent Eyewitness Museum **episode screening preview** at `games/eyewitness-museum/index.html`; does not replace or modify the separate `games/the-museum` horror game or root bookshelf.
+- Added eight YouTube episode-to-gallery mappings in `games/eyewitness-museum/episodes.json`.
+- Documented local first-person museum v6 improvements and incomplete integration in `games/eyewitness-museum/CHANGELOG.md`. The full 3D HTML is not yet published; the user's G: drive cannot be updated from this session.
+- Rollback revision before changes: `8844f1c7f830c092b4168b92cad6b63fa1aa48ad`.
+
+## 2026-11-29
+
+- Updated Moonie’s Fun Farm cover with the supplied gameplay screenshot of Moonie in the barnyard.
+
+- Removed the TV arcade, cartridge controls, and arcade sponsor poster from the homepage. The bookshelf is the game launcher on desktop and mobile.
+
+- Books now launch games in fullscreen where supported and in a viewport-filling player otherwise. The player keeps the same game frame through rotation.
+- Opening Moonie's Fun Farm from a local copy of the library uses the hosted build so the game can load its split data files.
+
+- Added the approved illustrated bookshelf to the homepage. The four featured games have replaceable cover images sourced from the games and mounted as separate buttons on the center shelf.
+- Connected the orange book in the new artwork to the existing More Games dialog.
+- Kept the cartridge player, sponsorship, account, iPhone direct play, and the mobile fullscreen and rotation behavior available.
