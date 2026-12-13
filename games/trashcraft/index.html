@@ -282,6 +282,11 @@ function drawCritter(g, P) {
   g.restore();
 }
 function batShape(g) { g.fillStyle = '#7a5428'; g.strokeStyle = OUT; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-1.6, 2); g.lineTo(1.6, 2); g.lineTo(3, -17); g.lineTo(-3, -17); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d6d6d6'; g.fillRect(-5, -15, 2.2, 1.4); g.fillRect(2.8, -12, 2.2, 1.4); g.fillRect(-4.6, -9, 2, 1.3); }
+function clubShape(g) { // a big gnawed bone, held like a club
+  g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = 5.4; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -15); g.stroke(); g.strokeStyle = '#e8e0c6'; g.lineWidth = 3.4; g.stroke();
+  for (const [x, y, r] of [[-2.4, -16.5, 3], [2.4, -16.5, 3], [-1.8, 3, 2.2], [1.8, 3, 2.2]]) { g.fillStyle = '#e8e0c6'; g.strokeStyle = OUT; g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); }
+  g.strokeStyle = 'rgba(120,90,60,.6)'; g.lineWidth = .9; g.beginPath(); g.moveTo(-1, -9); g.lineTo(1, -7.5); g.moveTo(-1, -5); g.lineTo(1, -3.5); g.stroke(); g.lineCap = 'butt';
+}
 function axeShape(g) { g.strokeStyle = OUT; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 3); g.lineTo(0, -14); g.stroke(); g.strokeStyle = '#7a5428'; g.lineWidth = 2.2; g.stroke(); g.fillStyle = '#aab0b6'; g.strokeStyle = OUT; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, -15); g.lineTo(6, -17); g.lineTo(6, -9); g.lineTo(0, -11); g.closePath(); g.fill(); g.stroke(); }
 function slingShape(g) { g.strokeStyle = OUT; g.lineWidth = 3.6; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, -5); g.lineTo(-3.5, -10); g.moveTo(0, -5); g.lineTo(3.5, -10); g.stroke(); g.strokeStyle = '#8a5a2b'; g.lineWidth = 2; g.stroke(); g.strokeStyle = '#c33'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3.5, -10); g.lineTo(0, -7); g.lineTo(3.5, -10); g.stroke(); }
 
@@ -537,10 +542,10 @@ function makeArt() {
 function makePortraits() {
   for (const k in UT) {
     const st = UT[k];
-    if ((k === 'scav' || k === 'brawl' || k === 'sling' || k === 'biter') ) { PORT[k] = ASSETS[st.kind]; continue; }
+    if ((k === 'scav' || k === 'brawl' || k === 'sling') ) { PORT[k] = ASSETS[st.kind]; continue; }
     const [c, g] = cnv(150, 130); g.translate(75, 118);
     if (st.rig) { const sc = st.rig === 'cart' ? 2.3 : 2.2; g.scale(sc, sc); drawRig(g, k, { walk: 0, moving: false, strike: -1, t: 1 }); }
-    else { if (st.kind === 'opossum') { g.scale(-1, 1); } drawSpriteCritter(g, { kind: st.kind, w: 130, rear: 0, strike: -1, t: 1, band: st.band, cross: st.cross, hat: st.hat, collar: st.collar, drool: st.drool }); }
+    else { if (st.kind === 'opossum') { g.scale(-1, 1); } drawSpriteCritter(g, { kind: st.kind, w: 130, rear: 0, strike: -1, t: 1, band: st.band, cross: st.cross, hat: st.hat, skin: st.skin, tool: st.tool === 'axe' ? null : st.tool, collar: st.collar, drool: st.drool }); }
     PORT[k] = c.toDataURL();
   }
 }
@@ -560,12 +565,16 @@ function makeSprites() {
     fg.fillStyle = gr; fg.fillRect(0, 0, w, h);
     FRONT[kind] = { c: fc, sx, ly };
   }
+  // fur tints so each opossum type reads at a glance (a plain canvas wash, so it works on every browser)
+  const tinted = (src, col, a) => { const [c, g] = cnv(src.width, src.height); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = a; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+  for (const [k, col, a] of SKINS) { SPRF['opossum:' + k] = tinted(SPRF.opossum, col, a); FRONT['opossum:' + k] = { ...FRONT.opossum, c: tinted(FRONT.opossum.c, col, a) }; }
 }
 const FRONT = {};
+const SKINS = [['tan', '#c08a3e', .38], ['green', '#6fbf2e', .3], ['dark', '#3a1410', .42], ['pale', '#f4efe0', .45], ['purple', '#7a3aa8', .34]];
 const PAW = { raccoon: [.80, .86], opossum: [.80, .86] }; // near front paw, as a fraction of the sprite
 // P: { kind, w, walk, moving, rear, strike, arm, t, tool, band, cross, hat, collar, drool }
 function drawSpriteCritter(g, P) {
-  const im = SPRF[P.kind], L = LEG[P.kind], iw = im.width, ih = im.height;
+  const sk = P.skin ? P.kind + ':' + P.skin : P.kind, im = SPRF[sk] || SPRF[P.kind], L = LEG[P.kind], iw = im.width, ih = im.height;
   const w = P.w, h = w * ih / iw, k = w / iw;
   const rear = P.rear || 0, mv = P.moving ? 1 : 0, ph = P.walk || 0;
   const bob = mv * Math.abs(Math.sin(ph)) * 2.2 * (1 - rear);
@@ -583,10 +592,11 @@ function drawSpriteCritter(g, P) {
   const drawFront = () => { g.save(); g.translate(pivX, legTop + 2); g.rotate(armRot); g.transform(1, 0, armSk, 1, 0, 0);
     // weapon goes in the near front paw, drawn under the paw so the paw wraps the handle
     if (P.tool) { const PW = PAW[P.kind]; g.save(); g.translate(-w / 2 + PW[0] * w - pivX, (PW[1] * ih - ly) * k - 2); const sc = w / 50; g.scale(sc, sc);
-      if (rear > .3) g.rotate(P.tool === 'bat' ? 1.0 : 1.2); else g.rotate((P.tool === 'bat' ? 1.2 : .95) + armSk * .6);
+      const club = P.tool === 'bat' || P.tool === 'club';
+      if (rear > .3) g.rotate(club ? 1.0 : 1.2); else g.rotate((club ? 1.2 : .95) + armSk * .6);
       g.translate(0, -2.5);
-      if (P.tool === 'bat') batShape(g); else if (P.tool === 'axe') axeShape(g); else if (P.tool === 'sling') slingShape(g); g.restore(); }
-    if (rear > .3) { const F = FRONT[P.kind]; g.drawImage(F.c, -w / 2 + F.sx * k - pivX, (F.ly - ly) * k - 2, F.c.width * k, F.c.height * k); }
+      if (P.tool === 'bat') batShape(g); else if (P.tool === 'club') clubShape(g); else if (P.tool === 'axe') axeShape(g); else if (P.tool === 'sling') slingShape(g); g.restore(); }
+    if (rear > .3) { const F = FRONT[sk] || FRONT[P.kind]; g.drawImage(F.c, -w / 2 + F.sx * k - pivX, (F.ly - ly) * k - 2, F.c.width * k, F.c.height * k); }
     else g.drawImage(im, sx, ly, iw - sx, ih - ly, frontX - pivX, -2, fw, legH);
     g.restore(); };
   if (rear <= .3 && !P.tool) drawFront();
@@ -597,6 +607,10 @@ function drawSpriteCritter(g, P) {
   g.save(); g.translate(hx, hy); g.scale(w / 60, w / 60);
   if (P.band) { g.fillStyle = P.band; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -1); g.quadraticCurveTo(0, -6, 9, -3); g.lineTo(9, 0); g.quadraticCurveTo(0, -3, -9, 2); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, 0); g.lineTo(-15, -2 + Math.sin((P.t || 0) * 9) * 1.5); g.lineTo(-13, 3); g.closePath(); g.fill(); g.stroke(); if (P.cross) { g.fillStyle = '#3cb043'; g.fillRect(-.8, -5, 1.6, 4.4); g.fillRect(-2.2, -3.6, 4.4, 1.6); } }
   if (P.hat === 'foil') { g.fillStyle = '#c9ccd2'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -1); g.lineTo(0, -17); g.lineTo(8, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffe96a'; g.beginPath(); g.arc(0, -17, 1.6 + Math.sin((P.t || 0) * 8) * .6, 0, 7); g.fill(); }
+  if (P.hat === 'straw') { g.fillStyle = '#d8b35a'; g.strokeStyle = OUT; g.lineWidth = 1.3; g.beginPath(); g.ellipse(0, -2, 13, 3.4, -.08, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(0, -5.5, 6.5, 4.5, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#b5473a'; g.fillRect(-6.4, -5, 12.8, 1.8); g.strokeStyle = 'rgba(120,80,30,.6)'; g.lineWidth = .8; for (let i = -9; i <= 9; i += 3) { g.beginPath(); g.moveTo(i, -3.5); g.lineTo(i * 1.15, -.5); g.stroke(); } }
+  if (P.hat === 'pot') { g.fillStyle = '#9aa1a8'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-8, -1); g.lineTo(-7, -10); g.quadraticCurveTo(0, -13, 7, -10); g.lineTo(8, -1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c9ced3'; g.fillRect(-6, -9, 2, 7); g.fillStyle = '#6d747b'; g.beginPath(); g.ellipse(0, -1, 9.5, 2, 0, 0, 7); g.fill(); g.stroke(); g.strokeStyle = OUT; g.lineWidth = 2.6; g.beginPath(); g.moveTo(8, -6); g.lineTo(14, -7); g.stroke(); g.strokeStyle = '#3a3a3a'; g.lineWidth = 1.4; g.stroke(); }
+  if (P.hat === 'mask') { g.fillStyle = '#6fae2e'; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -5, 9, -2); g.lineTo(9, 1.5); g.quadraticCurveTo(0, -1.5, -9, 3); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-9, 1); g.lineTo(-15, -1 + Math.sin((P.t || 0) * 9) * 1.5); g.lineTo(-14, 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d8ff7a'; for (const [x, y] of [[-3, -1], [2, -2], [6, -1]]) { g.beginPath(); g.arc(x, y, .9, 0, 7); g.fill(); } }
+  if (P.hat === 'spikes') { g.fillStyle = '#d8d8d0'; g.strokeStyle = OUT; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const x = -9 + i * 4.5; g.beginPath(); g.moveTo(x - 2, -1); g.lineTo(x, -8 - (i % 2) * 2); g.lineTo(x + 2, -1); g.closePath(); g.fill(); g.stroke(); } g.fillStyle = '#ff3a2a'; g.beginPath(); g.arc(6, 3, 1.3 + Math.sin((P.t || 0) * 6) * .3, 0, 7); g.fill(); }
   if (P.hat === 'moss') { g.fillStyle = '#5f8a2e'; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, -2, 9, 3, 0, 0, 7); g.fill(); g.stroke(); for (const [lx, a] of [[-6, -.6], [-2, -.2], [2, .2], [6, .6]]) { g.save(); g.translate(lx, -3); g.rotate(a); g.fillStyle = '#86b84a'; g.beginPath(); g.ellipse(0, -4, 2, 4.2, 0, 0, 7); g.fill(); g.stroke(); g.restore(); } g.fillStyle = '#f2efe6'; g.beginPath(); g.arc(0, -4, 1.6, 0, 7); g.fill(); }
   if (P.hat === 'witch') { g.fillStyle = '#2e3a2a'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.ellipse(0, -1, 11, 3, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-6, -2); g.quadraticCurveTo(-1, -12, 4, -20); g.quadraticCurveTo(3, -10, 6, -2); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#9fe02a'; g.beginPath(); g.arc(0, -5, 1.8 + Math.sin((P.t || 0) * 7) * .4, 0, 7); g.fill(); }
   if (P.hat === 'skull') { blob(g, 0, -5, 8, 6, '#ece6d0', 0, 1.6); g.fillStyle = '#1a1410'; g.beginPath(); g.ellipse(-3, -5, 1.9, 2.2, 0, 0, 7); g.ellipse(3, -5, 1.9, 2.2, 0, 0, 7); g.fill(); g.fillStyle = '#c9b4ff'; g.beginPath(); g.arc(-3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.arc(3, -4.6, .7 + Math.sin((P.t || 0) * 6) * .25, 0, 7); g.fill(); g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -1); g.lineTo(1, -1); g.stroke(); g.fillStyle = '#f0de7a'; g.strokeStyle = OUT; g.lineWidth = 1; g.beginPath(); g.arc(0, -13, 3.2, .6, 5.7); g.arc(1.6, -13, 2.4, 5.4, .9, true); g.closePath(); g.fill(); g.stroke(); }
@@ -657,13 +671,13 @@ const UT = {
   spider: { name: 'Dumpster Spider', team: 0, hp: 32, atk: 5, arm: 0, rng: 1, spd: 2.9, sight: 6, w: 46, cd: .9, rig: 'spider', summon: 45, desc: 'Fast biter called up by a Junk Shaman. Scuttles off after 45 seconds.' },
   demon: { name: 'Dumpster Demon', team: 0, hp: 320, atk: 22, arm: 3, rng: 1, spd: 2.4, sight: 7, w: 56, cd: 1.3, rig: 'demon', summon: 60, desc: 'A huge burning trash can called up by a Junk Shaman. Burns out after a minute.' },
   // ---- opossums: a matching unit for every raccoon role, so either side can be played ----
-  forager: { name: 'Forager', team: OPO, fac: 'o', hp: 30, atk: 3, arm: 0, rng: 1, spd: 2.3, sight: 5, cost: [50, 0], time: 10, w: 40, worker: true, cd: 1.2, kind: 'opossum', tool: 'axe', desc: 'Gathers Scraps and Sticks. Builds.' },
-  biter: { name: 'Biter', team: OPO, fac: 'o', hp: 60, atk: 7, arm: 1, rng: 1, spd: 1.9, sight: 5, cost: [85, 10], time: 12, w: 46, cd: 1, kind: 'opossum', desc: 'Opossum melee fighter.' },
-  spit:  { name: 'Spitter', team: OPO, fac: 'o', hp: 38, atk: 6, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [70, 30], time: 13, w: 40, cd: 1.4, proj: 'spit', rangedUp: true, kind: 'opossum', drool: true, req: ['omill'], desc: 'Ranged. Spits sludge.' },
-  brute: { name: 'Rabid Brute', team: OPO, fac: 'o', hp: 115, atk: 11, arm: 3, rng: 1, spd: 2.8, sight: 5, cost: [220, 60], time: 22, w: 60, cd: 1.1, kind: 'opossum', collar: true, tint: '#7a7870', req: ['kennel'], desc: 'Fast and tough. A huge, foaming opossum that charges in.' },
+  forager: { name: 'Forager', team: OPO, fac: 'o', hp: 30, atk: 3, arm: 0, rng: 1, spd: 2.3, sight: 5, cost: [50, 0], time: 10, w: 40, worker: true, cd: 1.2, kind: 'opossum', tool: 'axe', hat: 'straw', skin: 'tan', desc: 'Gathers Scraps and Sticks. Builds.' },
+  biter: { name: 'Biter', team: OPO, fac: 'o', hp: 60, atk: 7, arm: 1, rng: 1, spd: 1.9, sight: 5, cost: [85, 10], time: 12, w: 46, cd: 1, kind: 'opossum', tool: 'club', hat: 'pot', desc: 'Opossum melee fighter. Swings a big bone.' },
+  spit:  { name: 'Spitter', team: OPO, fac: 'o', hp: 38, atk: 6, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [70, 30], time: 13, w: 40, cd: 1.4, proj: 'spit', rangedUp: true, kind: 'opossum', drool: true, hat: 'mask', skin: 'green', req: ['omill'], desc: 'Ranged. Spits sludge.' },
+  brute: { name: 'Rabid Brute', team: OPO, fac: 'o', hp: 115, atk: 11, arm: 3, rng: 1, spd: 2.8, sight: 5, cost: [220, 60], time: 22, w: 60, cd: 1.1, kind: 'opossum', collar: true, hat: 'spikes', skin: 'dark', tint: '#7a7870', req: ['kennel'], desc: 'Fast and tough. A huge, foaming opossum that charges in.' },
   lobber: { name: 'Rot Lobber', team: OPO, fac: 'o', hp: 90, atk: 26, arm: 0, rng: 7, spd: 1.2, sight: 8, cost: [250, 150], time: 30, w: 50, cd: 3.5, proj: 'rot', splash: 1.3, rangedUp: true, rig: 'launcher', op: 'opossum', req: ['osmith', 'omill'], desc: 'Siege. Lobs rotten pumpkins that splash. Great against buildings.' },
-  priest: { name: 'Moss Priest', team: OPO, fac: 'o', hp: 40, atk: 0, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [130, 10], time: 20, w: 40, cd: 1.5, heal: 6, kind: 'opossum', hat: 'moss', mana: 150, spells: ['mend', 'playdead', 'nighteyes'], desc: 'Caster. Patches up hurt opossums nearby. Spells: Mend, Play Dead, Night Eyes.' },
-  conjurer: { name: 'Bog Conjurer', team: OPO, fac: 'o', hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'bog', kind: 'opossum', hat: 'witch', mana: 150, spells: ['ticks', 'sludge', 'golem'], desc: 'Caster. Flings bog water. Spells: Tick Swarm, Sludge Storm, Puddle Golem.' },
+  priest: { name: 'Moss Priest', team: OPO, fac: 'o', hp: 40, atk: 0, arm: 0, rng: 4, spd: 2.0, sight: 6, cost: [130, 10], time: 20, w: 40, cd: 1.5, heal: 6, kind: 'opossum', hat: 'moss', skin: 'pale', mana: 150, spells: ['mend', 'playdead', 'nighteyes'], desc: 'Caster. Patches up hurt opossums nearby. Spells: Mend, Play Dead, Night Eyes.' },
+  conjurer: { name: 'Bog Conjurer', team: OPO, fac: 'o', hp: 40, atk: 11, arm: 0, rng: 5, spd: 2.0, sight: 7, cost: [140, 20], time: 20, w: 40, cd: 1.6, proj: 'bog', kind: 'opossum', hat: 'witch', skin: 'purple', mana: 150, spells: ['ticks', 'sludge', 'golem'], desc: 'Caster. Flings bog water. Spells: Tick Swarm, Sludge Storm, Puddle Golem.' },
   tick:  { name: 'Giant Tick', team: OPO, fac: 'o', hp: 30, atk: 5, arm: 1, rng: 1, spd: 2.6, sight: 5, w: 52, cd: .9, rig: 'tick', summon: 45, desc: 'Called up by a Bog Conjurer. Drops off after 45 seconds.' },
   golem: { name: 'Puddle Golem', team: OPO, fac: 'o', hp: 220, atk: 14, arm: 1, rng: 3, spd: 2.0, sight: 7, w: 54, cd: 1.4, proj: 'mud', rig: 'golem', summon: 60, desc: 'A walking puddle of bog water called up by a Bog Conjurer. Throws mud. Drains away after a minute.' },
 };
@@ -1666,7 +1680,7 @@ function drawTree(x, y) {
 function poseOf(u) {
   const st = UT[u.type];
   return { kind: st.kind, w: st.w, walk: u.walkPh || 0, moving: u.moving, rear: u.rear || 0, strike: u.chopping ? (u.anim * 1.7) % 1 : (u.strikeT >= 0 ? u.strikeT : -1), arm: u.armSide || 0,
-    tool: st.tool === 'axe' ? (u.chopping ? 'axe' : null) : st.tool, band: st.band, cross: st.cross, hat: st.hat, collar: st.collar, drool: st.drool, cast: u.castT > 0 ? 1 : 0, t: u.anim };
+    tool: st.tool === 'axe' ? (u.chopping ? 'axe' : null) : st.tool, band: st.band, cross: st.cross, hat: st.hat, skin: st.skin, collar: st.collar, drool: st.drool, cast: u.castT > 0 ? 1 : 0, t: u.anim };
 }
 function drawRig(g, type, P) { const st = UT[type]; if (st.rig === 'cart') drawCart(g, P); else if (st.rig === 'launcher') drawLauncher(g, { ...P, op: st.op }); else if (st.rig === 'skel') drawCritter(g, { ...P, kind: 'skel' }); else if (st.rig === 'spider') drawSpider(g, P); else if (st.rig === 'demon') drawDemon(g, P); else if (st.rig === 'tick') drawTick(g, P); else if (st.rig === 'golem') drawGolem(g, P); else drawSpriteCritter(g, P); }
 function drawUnit(u) {
@@ -1675,7 +1689,7 @@ function drawUnit(u) {
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(u.x, u.y + 3, st.w * .38, st.w * .14, 0, 0, 7); ctx.fill();
   ctx.save();
   if (u.invis > 0) ctx.globalAlpha = .4; // playing dead: only its own side can see it
-  if (u.flash > 0) ctx.filter = 'brightness(2.2)'; else if (u.type === 'spit') ctx.filter = 'hue-rotate(-18deg) saturate(1.3)'; else if (u.type === 'brute') ctx.filter = 'brightness(.85) contrast(1.1)';
+  if (u.flash > 0) ctx.filter = 'brightness(2.2)';
   ctx.translate(u.x + ox, u.y + 4); ctx.scale(sc * u.face, sc);
   drawRig(ctx, u.type, poseOf(u));
   ctx.restore();

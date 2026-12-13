@@ -6,6 +6,12 @@
 - The **Box** button and double-tap (all units of that kind on screen) still work. The How to Play text explains all of it.
 - Tested headless in Chrome on an iPhone-sized landscape screen: hold-and-drag box, quick-drag scroll, Army and Add. Not tested by hand on a real phone.
 - Rollback revision: `31ac9c2`.
+## 2026-12-13 07:55 ET · Claude · TrashCraft: each opossum looks different
+
+- Each opossum type has its own fur colour and gear: Forager (tan fur, straw hat), Biter (dark grey, pot helmet and a bone club), Spitter (green fur, green bandana, drooling), Rabid Brute (dark red-brown, spiked collar and head spikes), Moss Priest (pale fur, moss crown) and Bog Conjurer (purple fur, witch hat). Portraits match.
+- The colour is baked into the sprite, so it shows on iPhone and iPad too.
+- Tested headless: unit sheet and an in-game screenshot checked, spell tests still pass, no errors. Not tested by hand.
+- Rollback revision: `31ac9c2`
 
 ## 2026-12-13 07:35 ET · Claude · Eyewitness Museum: tidier galleries, readable photos, floating Earth
 
