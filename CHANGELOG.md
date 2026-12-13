@@ -1,3 +1,10 @@
+## 2026-12-13 15:20 ET · Claude · TrashCraft: buildings jiggle like jelly
+
+- When a critter dives into a dumpster, climbs back out, drops scraps or sticks at a Stash or the main base, or goes in to build, that building squashes down, bulges up and wobbles back to rest in about a second. The team flag rides the wobble too.
+- A finished building gives a slightly bigger jiggle when its builder pops out.
+- Purely visual: it lives outside the game state, so online games stay in sync.
+- Tested headless in Chrome: a drop-off at the base wobbled and settled, resources still counted, no errors. Not tested by hand.
+- Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
 - Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.
