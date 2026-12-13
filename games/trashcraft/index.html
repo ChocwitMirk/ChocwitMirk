@@ -504,13 +504,15 @@ function makeArt() {
   for (const k of ['stash', 'trailer1', 'trailer2', 'trailer3', 'trailer4', 'trailer5', 'trailer6']) ART[k] = IMG[k];
   ART_META.stash = { flag: .3 };
   // Stick Shed (lumber mill): trailer + big stick piles + saw blade
-  { const [c, g] = cnv(340, 260);
-    put(g, IMG.trailer6, 70, 40, 250);
+  // The stick piles and saw sit on a separate front layer so critters can walk in front of them but still behind the trailer
+  { const [f, g] = cnv(340, 260);
     put(g, IMG.sticks, 0, 150, 150); put(g, IMG.sticks, 40, 182, 140); put(g, IMG.sticks, 170, 196, 120);
     g.save(); g.translate(292, 200); blob(g, 0, 0, 26, 26, '#b9bec4', 0, 3); g.fillStyle = '#b9bec4'; g.strokeStyle = OUT; g.lineWidth = 2;
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 24, Math.sin(a) * 24); g.lineTo(Math.cos(a + .18) * 31, Math.sin(a + .18) * 31); g.lineTo(Math.cos(a + .35) * 24, Math.sin(a + .35) * 24); g.fill(); g.stroke(); }
     blob(g, 0, 0, 7, 7, '#6a6f74', 0, 2); g.fillStyle = 'rgba(140,60,30,.45)'; g.beginPath(); g.arc(-8, 6, 9, 0, 7); g.fill(); g.restore();
-    ART.mill = c; ART_META.mill = { flagAt: [262, 62] }; }
+    const [back, bg] = cnv(340, 260); put(bg, IMG.trailer6, 70, 40, 250); bg.globalCompositeOperation = 'destination-out'; bg.drawImage(f, 0, 0);
+    const [c, cg] = cnv(340, 260); put(cg, IMG.trailer6, 70, 40, 250); cg.drawImage(f, 0, 0);
+    ART.mill = c; ART_META.mill = { flagAt: [262, 62], back }; }
   // Can Smithy (blacksmith): trailer + brick chimney + anvil + barrel
   { const [c, g] = cnv(330, 270);
     plank(g, 232, 6, 30, 92, '#8a3f2a'); g.strokeStyle = '#5a2414'; g.lineWidth = 1.5; for (let y = 16; y < 96; y += 10) { g.beginPath(); g.moveTo(234, y); g.lineTo(260, y); g.stroke(); }
@@ -1782,13 +1784,16 @@ function render() {
   for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) if (S.tiles[idx(x, y)] === TREE) list.push({ y: y * T + T, tree: [x, y] });
   for (const e of S.ents) {
     if (e.kind === 'unit') { if (e.hidden) continue; if (e.x < vx0 - 60 || e.x > vx1 + 60 || e.y < vy0 - 60 || e.y > vy1 + 60) continue; if (!seen(e)) continue; list.push({ y: e.y, e }); }
-    else { if ((e.tx + e.w) * T < vx0 - 80 || e.tx * T > vx1 + 80 || (e.ty + e.h) * T < vy0 - 40 || e.ty * T > vy1 + 200) continue; if (!seen(e)) continue; list.push({ y: (e.ty + e.h) * T - 4, e }); }
+    else { if ((e.tx + e.w) * T < vx0 - 80 || e.tx * T > vx1 + 80 || (e.ty + e.h) * T < vy0 - 40 || e.ty * T > vy1 + 200) continue; if (!seen(e)) continue;
+      const meta = e.kind !== 'mine' && e.done && ART_META[BT[e.type].art];
+      if (meta && meta.back) { list.push({ y: e.ty * T, e, ground: true }); list.push({ y: (e.ty + e.h) * T - 4, e, back: meta.back }); } // ground props in front of critters beside it, trailer drawn again over them
+      else list.push({ y: (e.ty + e.h) * T - 4, e }); }
   }
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     if (it.tree) drawTree(it.tree[0], it.tree[1]);
     else if (it.e.kind === 'unit') drawUnit(it.e);
-    else drawBld(it.e);
+    else drawBld(it.e, it);
   }
   // projectiles
   for (const p of S.proj) {
@@ -1917,7 +1922,7 @@ function drawUnit(u) {
   if (S.sel.includes(u) && u.cmd && u.cmd.t === 'protect') { const w = byId(u.cmd.id); if (w) { ctx.strokeStyle = 'rgba(111,216,255,.5)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(w.x, w.y); ctx.stroke(); ctx.setLineDash([]); } }
 }
 function hpBar(x, y, w, k) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = k > .6 ? '#6fc23a' : k > .3 ? '#e2c23a' : '#e2432a'; ctx.fillRect(x, y, w * k, 4); }
-function drawBld(e) {
+function drawBld(e, layer = {}) {
   if (e.kind === 'mine') {
     const im = IMG[e.spr]; const w = 84;
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 22, 40, 12, 0, 0, 7); ctx.fill();
@@ -1927,6 +1932,10 @@ function drawBld(e) {
   }
   const st = BT[e.type], im = ART[st.art];
   const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im.height / im.width;
+  if (layer.back) { // second pass: only the trailer, over critters standing beside the stick piles
+    ctx.save(); if (e.flash > 0) ctx.filter = 'brightness(1.5)'; else if (st.fac === 'o') ctx.filter = 'saturate(.7) brightness(.85) hue-rotate(-12deg)';
+    ctx.drawImage(layer.back, bx - w / 2, by - h, w, h); ctx.restore();
+  } else {
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 12, w * .38, e.h * T * .22, 0, 0, 7); ctx.fill();
   ctx.save();
   if (e.flash > 0) ctx.filter = 'brightness(1.5)'; else if (st.fac === 'o' && !st.art.startsWith('trailer') && st.art !== 'stash') ctx.filter = 'saturate(.7) brightness(.85) hue-rotate(-12deg)';
@@ -1935,6 +1944,8 @@ function drawBld(e) {
     const ph = h * Math.max(.06, e.prog); ctx.beginPath(); ctx.rect(bx - w / 2 - 4, by - ph, w + 8, ph); ctx.clip(); ctx.drawImage(im, bx - w / 2, by - h, w, h);
   } else ctx.drawImage(im, bx - w / 2, by - h, w, h);
   ctx.restore();
+  if (layer.ground) return; // flag, smoke and bars come with the trailer pass
+  }
   if (!e.done) { // scaffolding
     ctx.strokeStyle = '#8a6334'; ctx.lineWidth = 2;
     for (let i = 0; i <= 4; i++) { const x = bx - w / 2 + 8 + i * (w - 16) / 4; ctx.beginPath(); ctx.moveTo(x, by - 4); ctx.lineTo(x, by - h * .8); ctx.stroke(); }
