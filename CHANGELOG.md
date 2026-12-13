@@ -1,3 +1,12 @@
+## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
+
+- Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.
+- New **Army** button selects every fighter you own (everything but workers). Tap it again right away to jump the camera to them.
+- New **Add** toggle: while it is on, tapping a unit adds it to (or drops it from) the group, and boxes and double-taps add to the group instead of replacing it.
+- The **Box** button and double-tap (all units of that kind on screen) still work. The How to Play text explains all of it.
+- Tested headless in Chrome on an iPhone-sized landscape screen: hold-and-drag box, quick-drag scroll, Army and Add. Not tested by hand on a real phone.
+- Rollback revision: `31ac9c2`.
+
 ## 2026-12-13 07:35 ET · Claude · Eyewitness Museum: tidier galleries, readable photos, floating Earth
 
 - Every wall photo reads the right way round. Each frame's photo and caption are now turned to match the side visitors see, instead of a guess that missed seven of them (macaws, eagle, Wright Flyer, Triceratops, Mount St. Helens, V6 engine).
