@@ -4,6 +4,12 @@
 - Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
 - Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
 - Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
+
+- Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
+- Right-click orders now go out when the button is let go instead of when it is pressed, so a drag never sends critters anywhere. The cursor shows a grabbing hand while the map is being dragged.
+- How to Play text mentions right-drag.
+- Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
 - Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
