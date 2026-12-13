@@ -601,13 +601,18 @@ function drawSpriteCritter(g, P) {
   const pivX = frontX + fw * .35;
   const drawFront = () => { g.save(); g.translate(pivX, legTop + 2); g.rotate(armRot); g.transform(1, 0, armSk, 1, 0, 0);
     // weapon goes in the near front paw, drawn under the paw so the paw wraps the handle
-    if (P.tool) { const PW = PAW[P.kind]; g.save(); g.translate(-w / 2 + PW[0] * w - pivX, (PW[1] * ih - ly) * k - 2); const sc = w / 50; g.scale(sc, sc);
-      const club = P.tool === 'bat' || P.tool === 'club';
+    if (P.tool === 'club') { // the Biter's bone: held upright against its chest, clear of the big head, its pink fingers wrapped round the shaft
+      // leaned back over the shoulder when walking; held up when reared, and the swing stops short of the eyes
+      var grip = () => { g.translate(-w / 2 + .56 * w - pivX, (.78 * ih - ly) * k - 2); g.scale(w / 50, w / 50); g.rotate(rear > .3 ? .2 - Math.max(0, armRot) * .5 : -.55 + armSk * .4); };
+      g.save(); grip(); g.translate(0, 4); clubShape(g); g.restore(); }
+    else if (P.tool) { const PW = PAW[P.kind]; g.save(); g.translate(-w / 2 + PW[0] * w - pivX, (PW[1] * ih - ly) * k - 2); const sc = w / 50; g.scale(sc, sc);
+      const club = P.tool === 'bat';
       if (rear > .3) g.rotate(club ? 1.0 : 1.2); else g.rotate((club ? 1.2 : .95) + armSk * .6);
       g.translate(0, -2.5);
-      if (P.tool === 'bat') batShape(g); else if (P.tool === 'club') clubShape(g); else if (P.tool === 'axe') axeShape(g); else if (P.tool === 'sling') slingShape(g); g.restore(); }
+      if (P.tool === 'bat') batShape(g); else if (P.tool === 'axe') axeShape(g); else if (P.tool === 'sling') slingShape(g); g.restore(); }
     if (rear > .3) { const F = FRONT[sk] || FRONT[P.kind]; g.drawImage(F.c, -w / 2 + F.sx * k - pivX, (F.ly - ly) * k - 2, F.c.width * k, F.c.height * k); }
     else g.drawImage(im, sx, ly, iw - sx, ih - ly, frontX - pivX, -2, fw, legH);
+    if (P.tool === 'club') { g.save(); grip(); for (const fy of [-1.7, 1.7]) blob(g, 0, fy, 3.6, 2, '#e9a3a0', 0, 1.2); g.restore(); }
     g.restore(); };
   if (rear <= .3 && !P.tool) drawFront();
   // body + head
