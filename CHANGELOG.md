@@ -3,7 +3,7 @@
 - The 39 episode signs are now slim wall-mounted flat-screen TVs: a thin glossy black bezel and a 16:9 screen with the episode title, gallery, a play button and a player bar. Each gallery has its own screen colour.
 - Every gallery ceiling was rendering black because of a material setting in the original model. They now share one light plaster finish.
 - Photos and TVs share one centre line on every wall.
-- Removed leftover clutter: the empty plinth in the Entrance Hall, the small square plinths in the middle of eleven galleries, the empty plinths in Fossils & Skeletons and Insects & Close-Up, and the low-poly pheasant in Insects & Close-Up.
+- Removed leftover clutter: the empty plinth in the Entrance Hall, the small square plinths in the middle of nine galleries, the empty plinths in Fossils & Skeletons and Insects & Close-Up, and the low-poly pheasant in Insects & Close-Up.
 - Tested headless in Chrome: the museum loads with no errors, and the TVs, ceilings and cleared rooms were checked in screenshots. Not tested by hand.
 - Rollback revision: `ea9d603950dc5854d5d00783a53c5f486fc89a4b`.
 
