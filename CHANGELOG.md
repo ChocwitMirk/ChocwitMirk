@@ -1,3 +1,10 @@
+## 2026-12-13 22:30 ET · Claude · Eyewitness Museum: jellyfish across the whole aquarium ceiling
+
+- The Marine Life ceiling is filled with 272 hanging teal pieces, modelled on the suspended JetStream sculpture at Indianapolis International Airport: long, curved, perforated blades on fine cables, rising and falling in slow waves like a school drifting one way. They replace the 19 small jellyfish in the middle of the room.
+- Removed the dark floating shape in the middle of Marine Life (an unfinished dolphin placeholder from the original model).
+- Tested headless in Chrome: the room loads with no errors and the pieces stay above the TVs and tanks. Not tested by hand.
+- Rollback revision: `133a00271e4bce1953cb681a8b11dd733ee341c0`.
+
 ## 2026-12-13 19:40 ET · Claude · TrashCraft: buildings jiggle like jelly
 
 - When a critter dives into a dumpster, climbs back out, drops scraps or sticks at a Stash or the main base, or goes in to build, that building squashes down, bulges up and wobbles back to rest in about a second. The team flag rides the wobble too.

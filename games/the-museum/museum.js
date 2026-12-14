@@ -481,7 +481,8 @@ function prepareMuseum() {
       discard.push(mesh);
       return;
     }
-    if(/^Museum_bridge_|^DOME_TO_MUSEUM_CORRIDOR_|^Museum_FISH_|^Museum_SKELETON_exhibit_bone/.test(name)) {
+    // Museum_DOLPHIN_ is a rough placeholder blob that floated in the middle of Marine Life.
+    if(/^Museum_bridge_|^DOME_TO_MUSEUM_CORRIDOR_|^Museum_FISH_|^Museum_DOLPHIN_|^Museum_SKELETON_exhibit_bone/.test(name)) {
       discard.push(mesh);return;
     }
     if(!/floor|_wall|_column|_base_|_plinth|CURVED_WALL/i.test(name) || mesh.userData.isAccent)return;
@@ -1144,30 +1145,102 @@ function installStageOneMuseumUpgrades() {
     if(hemi)hemi.intensity=THREE.MathUtils.lerp(hemi.intensity,quiet?2.45:2.75,Math.min(1,dt*.9));
     if(sun)sun.intensity=THREE.MathUtils.lerp(sun.intensity,quiet?1.55:1.8,Math.min(1,dt*.9));
   });
-  // Translucent ceiling installation, inspired by the supplied airport photos.
-  const bellMat=new THREE.MeshPhysicalMaterial({color:0x5bc4db,emissive:0x145879,emissiveIntensity:.24,transparent:true,opacity:.48,roughness:.28,depthWrite:false,side:THREE.DoubleSide});
-  const stringMat=new THREE.LineBasicMaterial({color:0xb4ecf7,transparent:true,opacity:.25});
-  const strandMat=new THREE.MeshBasicMaterial({color:0x79bcd9,transparent:true,opacity:.48});
-  const caps=new THREE.SphereGeometry(.44,12,8,0,Math.PI*2,0,Math.PI*.58);
-  const sway=[];
-  for(let i=0;i<19;i++){
-    const col=i%5,row=Math.floor(i/5),x=49+(col-2)*2.15,z=-43+(row-1.5)*3.0,y=5.0+(i%4)*.34;
-    const group=new THREE.Group();group.name='STAGED_HangingJellyfish';group.position.set(x,y,z);
-    const cap=new THREE.Mesh(caps,bellMat);cap.scale.y=.8;group.add(cap);
-    for(let j=0;j<4;j++){
-      const angle=j*Math.PI/2;
-      const thread=new THREE.Mesh(new THREE.CylinderGeometry(.014,.017,.68,5),strandMat);
-      thread.position.set(Math.sin(angle)*.23,-.43,Math.cos(angle)*.23);group.add(thread);
-    }
-    scene.add(group);
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,9.5,z),new THREE.Vector3(x,y+.34,z)]),stringMat));
-    sway.push({group,y,phase:i*.4});results.jellyfish++;
-  }
-  const aquatic=new THREE.PointLight(0x76c4dd,1.5,16,2);aquatic.position.set(49,6,-43);scene.add(aquatic);
-  animatedExhibits.push(t=>{for(const j of sway){j.group.position.y=j.y+Math.sin(t*.24+j.phase)*.048;j.group.rotation.y=Math.sin(t*.13+j.phase)*.055;}});
+  installCeilingJellyfish(results);
   console.info('Eyewitness staged improvements',results);
 }
 
+
+// Hanging jellyfish across the whole Marine Life ceiling, in the spirit of the
+// teal suspended sculpture at Indianapolis International Airport: hundreds of
+// curved, perforated teal pieces on fine cables at staggered heights, drifting
+// in one general direction like a school.
+function installCeilingJellyfish(results){
+  const room={minX:34,maxX:66+marineLifeExpansion,minZ:-81,maxZ:-37,ceiling:12.98};
+  const inset=1.6,spacing=2.45,lowest=5.9,highest=11.4;
+  // Seeded random numbers keep the layout the same on every visit.
+  let seed=20261214;
+  const random=()=>((seed=Math.imul(seed^seed>>>15,2246822519)^Math.imul(seed^seed>>>13,3266489917))>>>0)/4294967296;
+
+  // One piece: a long, cupped, pointed blade whose ends sweep upward and whose
+  // cross-section twists along its length, like a drifting jellyfish bell.
+  const across=10,along=30,positions=[],uvs=[],indices=[];
+  for(let i=0;i<=along;i++){
+    const u=i/along*2-1,width=.46*Math.pow(Math.max(0,1-u*u),.7);
+    const twist=.55*u,lift=.42*u*u+.08*u*u*u;
+    for(let j=0;j<=across;j++){
+      const v=j/across*2-1,side=v*width,cup=-.5*v*v*width;
+      positions.push(u*1.55,lift+cup*Math.cos(twist)-side*Math.sin(twist),cup*Math.sin(twist)+side*Math.cos(twist));
+      uvs.push(i/along*3.5,j/across);
+    }
+  }
+  for(let i=0;i<along;i++)for(let j=0;j<across;j++){
+    const a=i*(across+1)+j,b=a+across+1;
+    indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  const shape=new THREE.BufferGeometry();
+  shape.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  shape.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  shape.setIndex(indices);shape.computeVertexNormals();
+
+  // Perforated metal: a fine grid of holes cut out with alphaTest.
+  const holes=document.createElement('canvas');holes.width=holes.height=64;
+  const paint=holes.getContext('2d');
+  paint.fillStyle='#fff';paint.fillRect(0,0,64,64);paint.fillStyle='#000';
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    paint.beginPath();paint.arc(8+x*16+(y%2)*8,8+y*16,3.3,0,Math.PI*2);paint.fill();
+  }
+  const perforation=new THREE.CanvasTexture(holes);
+  perforation.wrapS=perforation.wrapT=THREE.RepeatWrapping;perforation.repeat.set(5,2);
+  const metal=new THREE.MeshStandardMaterial({
+    color:0xffffff,emissive:0x0b4f57,emissiveIntensity:.35,metalness:.45,roughness:.32,
+    side:THREE.DoubleSide,alphaMap:perforation,alphaTest:.5
+  });
+
+  const spots=[];
+  for(let x=room.minX+inset;x<=room.maxX-inset+.01;x+=spacing){
+    for(let z=room.minZ+inset;z<=room.maxZ-inset+.01;z+=spacing){
+      spots.push({x:x+(random()-.5)*1.3,z:z+(random()-.5)*1.3});
+    }
+  }
+  const pieces=new THREE.InstancedMesh(shape,metal,spots.length),tint=new THREE.Color();
+  pieces.name='STAGED_HangingJellyfish';
+  const cables=[],drift=[];
+  const matrix=new THREE.Matrix4(),turn=new THREE.Quaternion(),euler=new THREE.Euler(),scale=new THREE.Vector3(),where=new THREE.Vector3();
+  spots.forEach(spot=>{
+    // Heights rise and fall in slow waves across the room, like a moving school.
+    const wave=.5+.5*Math.sin(spot.x*.21+spot.z*.17)*Math.cos(spot.z*.11);
+    const y=lowest+(highest-lowest)*(.15+.7*wave)+(random()-.5)*1.1;
+    const size=.75+random()*.5;
+    const piece={x:spot.x,y,z:spot.z,size,yaw:-.55+(random()-.5)*.7,pitch:(random()-.5)*.28,roll:(random()-.5)*.35,phase:random()*Math.PI*2};
+    drift.push(piece);
+    pieces.setColorAt(drift.length-1,tint.setHSL(.5+(random()-.5)*.035,.62+random()*.15,.36+random()*.1));
+    cables.push(spot.x,room.ceiling,spot.z,spot.x,y+.2*size,spot.z);
+  });
+  function place(t){
+    drift.forEach((piece,index)=>{
+      euler.set(piece.roll+Math.sin(t*.21+piece.phase)*.05,piece.yaw+Math.sin(t*.09+piece.phase)*.07,piece.pitch);
+      turn.setFromEuler(euler);
+      scale.setScalar(piece.size);
+      matrix.compose(where.set(piece.x,piece.y+Math.sin(t*.25+piece.phase)*.06,piece.z),turn,scale);
+      pieces.setMatrixAt(index,matrix);
+    });
+    pieces.instanceMatrix.needsUpdate=true;
+  }
+  place(0);
+  pieces.computeBoundingSphere();
+  scene.add(pieces);
+  const lines=new THREE.BufferGeometry();
+  lines.setAttribute('position',new THREE.Float32BufferAttribute(cables,3));
+  const cableLines=new THREE.LineSegments(lines,new THREE.LineBasicMaterial({color:0xc9dfe4,transparent:true,opacity:.35}));
+  cableLines.name='STAGED_JellyfishCables';
+  scene.add(cableLines);
+  const center=[(room.minX+room.maxX)/2,(room.minZ+room.maxZ)/2];
+  for(const [dx,dz] of [[-10,-10],[10,-10],[-10,10],[10,10]]){
+    const glow=new THREE.PointLight(0x6fd3e0,1.1,18,2);glow.position.set(center[0]+dx,7.5,center[1]+dz);scene.add(glow);
+  }
+  animatedExhibits.push(place);
+  results.jellyfish=spots.length;
+}
 
 // REAL EARTH / MOON — only activates when both GLBs are installed in assets/.
 async function installRealEarthAndMoon(loader){
