@@ -1615,8 +1615,8 @@ function gatherStep(u, c, dt) {
   if (c.res === 'scr') {
     const m = byId(c.id); if (!m) { u.cmd = null; (u.team === ME && msg('That dumpster is empty.')); return; }
     if (distToRect(u, m) < T * .8) {
-      u.path = null; u.moving = false; u.hidden = 2; u.hiddenIn = m.id; sfx('loot', m.x, m.y, .9);
-      u.onUnhide = () => { const mm = byId(c.id); if (!mm) return; const take = Math.min(10, mm.amt); mm.amt -= take; u.carry = { r: 'scr', n: take }; u.hiddenIn = null; if (mm.amt <= 0) { kill(mm); (u.team === ME && msg('A scraps dumpster ran dry.')); } const sp = nearestWalk(Math.floor(u.x / T), Math.floor(u.y / T)); };
+      u.path = null; u.moving = false; u.hidden = 2; u.hiddenIn = m.id; sfx('loot', m.x, m.y, .9); jelly(m);
+      u.onUnhide = () => { const mm = byId(c.id); if (!mm) return; const take = Math.min(10, mm.amt); mm.amt -= take; u.carry = { r: 'scr', n: take }; u.hiddenIn = null; jelly(mm, .7); if (mm.amt <= 0) { kill(mm); (u.team === ME && msg('A scraps dumpster ran dry.')); } const sp = nearestWalk(Math.floor(u.x / T), Math.floor(u.y / T)); };
       return;
     }
     if (!u.path) pathAdj(u, m.tx, m.ty, 2, 2);
@@ -1654,7 +1654,7 @@ function returnStep(u, dt, resume) {
   const d = nearestDrop(u, u.team, u.carry && u.carry.r);
   if (!d) { u.cmd = null; (u.team === ME && msg('Build a Stash to drop off resources.', 1)); return; }
   if (distToRect(u, d) < T * .8) {
-    sfx('drop', u.x, u.y, .8);
+    sfx('drop', u.x, u.y, .8); jelly(d);
     if (u.team < OPO) { if (u.carry.r === 'scr') S.res[u.team][0] += u.carry.n; else S.res[u.team][1] += u.carry.n; }
     const last = u.carry; u.carry = null; u.path = null;
     if (u.cmd && u.cmd.t === 'return') { u.cmd = u.lastGather || null; }
@@ -1681,7 +1681,7 @@ function buildStep(u, c, dt) {
     }
     const e = addBld(c.type, c.tx, c.ty, false, u.team); e.builder = u.id; sfx('place', e.x, e.y);
     if (moved) { e.moveHp = moved.hp; e.timeMul = .5; e.rally = moved.rally; }
-    u.hidden = -1; u.buildIn = e.id; u.cmd = null; u.path = null;
+    u.hidden = -1; u.buildIn = e.id; u.cmd = null; u.path = null; jelly(e);
     // push units off footprint
     for (const o of S.ents) if (o.kind === 'unit' && o !== u) { const [ox, oy] = tileOf(o); if (ox >= c.tx && ox < c.tx + b.w && oy >= c.ty && oy < c.ty + b.h) { const sp = spawnSpot(e); if (sp) { o.x = sp[0] * T + T / 2; o.y = sp[1] * T + T / 2; o.path = null; } } }
     if (u.team === ME) msg((moved ? 'Moving the ' : 'Building ') + b.name + '...');
@@ -1707,7 +1707,7 @@ function updConstruction(dt) {
     b.prog = Math.min(1, b.prog + inc); b.hp = Math.min(top, b.hp + top * inc);
     if (b.prog >= 1) {
       b.done = true; sfx('built', b.x, b.y);
-      if (bu) { bu.hidden = 0; const sp = spawnSpot(b); if (sp) { bu.x = sp[0] * T + T / 2; bu.y = sp[1] * T + T / 2; } bu.buildIn = null; }
+      jelly(b, 1.3); if (bu) { bu.hidden = 0; const sp = spawnSpot(b); if (sp) { bu.x = sp[0] * T + T / 2; bu.y = sp[1] * T + T / 2; } bu.buildIn = null; }
       if (b.team === ME) msg(st.name + ' complete.');
       updateHud(true);
     }
@@ -1973,6 +1973,7 @@ function render() {
   const dpr = Math.min(2, devicePixelRatio || 1);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#0b0b08'; ctx.fillRect(0, 0, W, H);
+  jellyTick();
   ctx.save(); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const vx0 = cam.x, vy0 = cam.y, vx1 = cam.x + W / cam.z, vy1 = cam.y + VH / cam.z;
@@ -2136,12 +2137,31 @@ function drawUnit(u) {
   if (st.mana && u.team === ME && S.sel.includes(u)) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(u.x - 15, top - 5, 30, 4); ctx.fillStyle = '#6aa8ff'; ctx.fillRect(u.x - 14, top - 4, 28 * u.mana / st.mana, 2); }
   if (S.sel.includes(u) && u.cmd && u.cmd.t === 'protect') { const w = byId(u.cmd.id); if (w) { ctx.strokeStyle = 'rgba(111,216,255,.5)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(w.x, w.y); ctx.stroke(); ctx.setLineDash([]); } }
 }
+// Jelly wobble: cosmetic only, kept outside S so it never touches the lockstep sim or stateHash.
+// Each building gets a little damped spring; jelly(b) kicks it and the building squashes, bulges and settles.
+const JELLY = new Map(); let jellyT = 0;
+function jelly(b, kick = 1) {
+  if (!b || replaying) return; const j = JELLY.get(b.id) || { x: 0, v: 0 }; JELLY.set(b.id, j);
+  j.v = Math.max(-3.2, Math.min(3.2, j.v - 2.4 * kick)); // negative = squash down first
+}
+function jellyTick() {
+  const now = performance.now(), dt = Math.min(.1, jellyT ? (now - jellyT) / 1000 : 0); jellyT = now;
+  for (const [id, j] of JELLY) {
+    for (let t = dt; t > 0; t -= 1 / 120) { const h = Math.min(t, 1 / 120); j.v += (-300 * j.x - 5.5 * j.v) * h; j.x += j.v * h; }
+    j.x = Math.max(-.16, Math.min(.16, j.x));
+    if (Math.abs(j.x) < .002 && Math.abs(j.v) < .02) JELLY.delete(id);
+  }
+}
+function jellyOn(e, bx, by) { // stretch about the building's base: taller and thinner, then shorter and wider
+  const j = JELLY.get(e.id); if (!j) return;
+  ctx.translate(bx, by); ctx.scale(1 - j.x * .75, 1 + j.x); ctx.translate(-bx, -by);
+}
 function hpBar(x, y, w, k) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = k > .6 ? '#6fc23a' : k > .3 ? '#e2c23a' : '#e2432a'; ctx.fillRect(x, y, w * k, 4); }
 function drawBld(e) {
   if (e.kind === 'mine') {
     const im = IMG[e.spr]; const w = 84;
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + 22, 40, 12, 0, 0, 7); ctx.fill();
-    drawSprite(e.flash > 0 ? tinted(im, 'brightness(1.6)') : im, e.x, (e.ty + 2) * T + 10, w, false);
+    ctx.save(); jellyOn(e, e.x, (e.ty + 2) * T + 10); drawSprite(e.flash > 0 ? tinted(im, 'brightness(1.6)') : im, e.x, (e.ty + 2) * T + 10, w, false); ctx.restore();
     if (S.sel.includes(e)) { ctx.fillStyle = '#f4cf6a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(e.amt + ' left', e.x, e.ty * T - 8); ctx.textAlign = 'left'; }
     return;
   }
@@ -2149,7 +2169,7 @@ function drawBld(e) {
   const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im0.height / im0.width;
   const im = tinted(im0, e.flash > 0 ? 'brightness(1.5)' : st.fac === 'o' && !st.art.startsWith('trailer') && st.art !== 'stash' ? 'saturate(.7) brightness(.85) hue-rotate(-12deg)' : null);
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 12, w * .38, e.h * T * .22, 0, 0, 7); ctx.fill();
-  ctx.save();
+  ctx.save(); jellyOn(e, bx, by - 6);
   if (!e.done) {
     ctx.globalAlpha = .28; ctx.drawImage(im, bx - w / 2, by - h, w, h); ctx.globalAlpha = 1;
     const ph = h * Math.max(.06, e.prog); ctx.beginPath(); ctx.rect(bx - w / 2 - 4, by - ph, w + 8, ph); ctx.clip(); ctx.drawImage(im, bx - w / 2, by - h, w, h);
@@ -2168,10 +2188,12 @@ function drawBld(e) {
   }
   // team flag
   const fa = meta && meta.flagAt, fx = fa ? bx - w / 2 + fa[0] * w / im.width : bx + w * .3, fy = fa ? by - h + fa[1] * w / im.width : by - h + 4;
+  ctx.save(); jellyOn(e, bx, by - 6); // the flag rides the wobble too
   ctx.strokeStyle = '#2a1d10'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy + 18); ctx.lineTo(fx, fy - 14); ctx.stroke();
   const wave = Math.sin(S.t * 4 + e.id) * 2;
   ctx.fillStyle = e.team === OPO ? '#8a3fa0' : TEAMC[e.team]; ctx.strokeStyle = '#1a0d06'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.moveTo(fx, fy - 14); ctx.quadraticCurveTo(fx + 9, fy - 14 + wave, fx + 18, fy - 10); ctx.lineTo(fx + 13, fy - 7); ctx.lineTo(fx + 18, fy - 3); ctx.quadraticCurveTo(fx + 9, fy - 5 + wave, fx, fy - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
   if (e.hp < e.maxhp || S.sel.includes(e)) hpBar(bx - 30, by - h - 2, 60, e.hp / e.maxhp);
   if (e.queue && e.queue.length && e.team === ME) { const k = e.qt / itemTime(e.queue[0]); ctx.fillStyle = '#0c0a06'; ctx.fillRect(bx - 30, by + 2, 60, 5); ctx.fillStyle = '#f4cf6a'; ctx.fillRect(bx - 29, by + 3, 58 * k, 3); }
   if (e.rally && S.sel.includes(e)) { ctx.strokeStyle = 'rgba(124,255,74,.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.rally[0], e.rally[1]); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#7cff4a'; ctx.fillRect(e.rally[0] - 2, e.rally[1] - 12, 2, 12); ctx.fillRect(e.rally[0], e.rally[1] - 12, 8, 6); }
