@@ -1,9 +1,22 @@
-## 2026-12-13 15:20 ET · Claude · TrashCraft: buildings jiggle like jelly
+## 2026-12-13 19:40 ET · Claude · TrashCraft: buildings jiggle like jelly
 
 - When a critter dives into a dumpster, climbs back out, drops scraps or sticks at a Stash or the main base, or goes in to build, that building squashes down, bulges up and wobbles back to rest in about a second. The team flag rides the wobble too.
 - A finished building gives a slightly bigger jiggle when its builder pops out.
 - Purely visual: it lives outside the game state, so online games stay in sync.
 - Tested headless in Chrome: a drop-off at the base wobbled and settled, resources still counted, no errors. Not tested by hand.
+- Rollback revision: `9398b13`.
+## 2026-12-13 15:55 ET · Claude · TrashCraft: smoother big fights
+
+- Critters that get hit no longer use a canvas brightness filter for their flash. That filter was by far the biggest slowdown: in a headless test with 300 critters fighting, the game ran at under 1 fps before and about 9 fps after (on a sandbox with no graphics card, so real numbers are much higher). The flash is now the critter drawn a second time on top, which looks about the same.
+- Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
+- Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
+- Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
+
+- Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
+- Right-click orders now go out when the button is let go instead of when it is pressed, so a drag never sends critters anywhere. The cursor shows a grabbing hand while the map is being dragged.
+- How to Play text mentions right-drag.
+- Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
 - Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
