@@ -1,3 +1,12 @@
+## 2026-12-13 23:30 ET · Claude · TrashCraft: buildable roads and trash walls
+
+- Workers have a new **Walls & Roads** button (slot S) that opens Road, Trash Wall (opossums get a Junk Fence) and Spike Trap. Return Cargo moved onto that page too; right-clicking the base still drops cargo off.
+- Drag across the map to lay a whole line (up to 40 tiles); a click or tap lays one piece. Placing stays on so you can draw several lines, and several selected workers split the line. A line drawn while a worker is still laying goes on the end of its list. Cost is paid up front and anything it can't finish is refunded.
+- Roads: 10 Scraps a tile, 1.5 seconds of work. Every critter walks 40% faster on them. They are painted into the ground and show on the minimap.
+- Walls and fences: 15 Scraps and 5 Sticks a piece, 160 health, 5 seconds of work. They join up with their neighbours, block the way, can be repaired, and a selected piece can be torn down to open a gap. Attackers that can't get past a wall knock it down; idle units don't wander off to hit walls. Walls alone don't keep a player alive.
+- Tested headless in Chrome: laying by mouse drag and by touch drag, a biter breaking through a pen to reach the raccoon inside, Tear Down, and a two-page `?mock` online game laying roads and walls on both sides stayed in sync. Not tested by hand.
+- Rollback revision: `3c9efff`.
+
 ## 2026-12-13 22:30 ET · Claude · Eyewitness Museum: jellyfish across the whole aquarium ceiling
 
 - The Marine Life ceiling is filled with 272 hanging teal pieces, modelled on the suspended JetStream sculpture at Indianapolis International Airport: long, curved, perforated blades on fine cables, rising and falling in slow waves like a school drifting one way. They replace the 19 small jellyfish in the middle of the room.
