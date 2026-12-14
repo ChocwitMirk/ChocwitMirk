@@ -1,5 +1,10 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-14 — Aquarium ceiling installation
+
+- `installCeilingJellyfish` replaces the 19 staged jellyfish with 272 instanced, perforated teal blades (one draw call) covering the Marine Life ceiling at 5.9–11.4 units, with one cable line set and four soft teal lights.
+- `Museum_DOLPHIN_` meshes are discarded with the other placeholder geometry.
+
 ## 2026-12-13 — Gallery cleanup
 
 - Photo orientation is set per frame from the frame's own UV directions and the side it faces (`orientPosterTexture`). The old back-face heuristic now skips these frames.
