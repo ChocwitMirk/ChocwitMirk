@@ -296,7 +296,8 @@ function mountArt(parts,wallEntries) {
     // Side-wing panels sit on the inner-facing side of the wing wall.
     const normal=move?.facing??(Math.abs(destination.x)>30?-inward:inward);
     const dx=normal>0?box.max.x+.006-back.min.x:box.min.x-.006-back.max.x;
-    const dy=2.57-centerOf(back).y;
+    // Photos share one centre line with the episode TVs.
+    const dy=2.7-centerOf(back).y;
     const mount=new THREE.Group();
     mount.name=topic;
     mount.position.copy(original);
@@ -452,7 +453,21 @@ function expandMarineLifeGallery() {
   });
 }
 
+// The model's ceilings carry glTF's default metalness of 1 and no normals, so
+// with no environment map they render black. Give every gallery ceiling the
+// same matte, softly lit plaster finish. The dark trims keep their look, since
+// they outline the walls and doorways.
+const ceilingPlaster=new THREE.MeshStandardMaterial({color:0xc9d3da,roughness:.92,metalness:0,side:THREE.DoubleSide});
+function normalizeMuseumCeilings(){
+  museum.traverse(mesh=>{
+    if(!mesh.isMesh||!/^Museum_.*_ceiling_/.test(mesh.name))return;
+    if(!mesh.geometry.hasAttribute('normal'))mesh.geometry.computeVertexNormals();
+    mesh.material=ceilingPlaster;
+  });
+}
+
 function prepareMuseum() {
+  normalizeMuseumCeilings();
   expandMarineLifeGallery();
   const art=[];
   const wallEntries=[];
@@ -482,7 +497,9 @@ function prepareMuseum() {
       return;
     }
     // Museum_DOLPHIN_ is a rough placeholder blob that floated in the middle of Marine Life.
-    if(/^Museum_bridge_|^DOME_TO_MUSEUM_CORRIDOR_|^Museum_FISH_|^Museum_DOLPHIN_|^Museum_SKELETON_exhibit_bone/.test(name)) {
+    // The rest are empty plinths and a low-poly pheasant left from the original layout.
+    if(/^Museum_bridge_|^DOME_TO_MUSEUM_CORRIDOR_|^Museum_FISH_|^Museum_DOLPHIN_|^Museum_SKELETON_exhibit_bone/.test(name) ||
+       /^Museum_(entry_logo_(base|edge)|ZONE_\d+_plinth|skeleton_(base|edge)|film_camera_(base|edge)|PHEASANT_)/.test(name)) {
       discard.push(mesh);return;
     }
     if(!/floor|_wall|_column|_base_|_plinth|CURVED_WALL/i.test(name) || mesh.userData.isAccent)return;
@@ -1636,8 +1653,6 @@ function installEpisodeGalleryScreens(){
   document.addEventListener('keydown',event=>{
     if(event.code==='KeyV'&&!episodeOpen&&!discoveryOpen&&!aquariumActive&&!event.repeat)showEpisodeDirectory();
   });
-  const mat=new THREE.MeshStandardMaterial({color:0xece7d9,roughness:.64});
-  const rim=new THREE.MeshStandardMaterial({color:0x273d4c,roughness:.45});
   const wallMeshes=[],posterBoxes=[];
   museum.traverse(mesh=>{
     if(!mesh.isMesh||!mesh.visible)return;
@@ -1710,27 +1725,65 @@ function installEpisodeGalleryScreens(){
     }
   }
 
-  const backingGeometry=new THREE.BoxGeometry(6,3.8,.18);
-  const screenGeometry=new THREE.PlaneGeometry(5.52,3.32);
+  // Slim wall-mounted flat-screen TVs: 16:9 panel, thin glossy black bezel.
+  const screenWidth=5.6,screenHeight=3.15,bezel=.07,depth=.09;
+  const bezelGeometry=new THREE.BoxGeometry(screenWidth+bezel*2,screenHeight+bezel*2,depth);
+  const bezelMaterial=new THREE.MeshPhysicalMaterial({color:0x0b0d10,roughness:.28,metalness:.1,clearcoat:1,clearcoatRoughness:.12});
+  const backGeometry=new THREE.BoxGeometry(screenWidth*.62,screenHeight*.62,.06);
+  const backMaterial=new THREE.MeshStandardMaterial({color:0x1b1f24,roughness:.7});
+  const glassMaterial=new THREE.MeshPhysicalMaterial({color:0x000000,roughness:.06,metalness:0,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.12,depthWrite:false});
+  const lightGeometry=new THREE.PlaneGeometry(.06,.025);
+  const lightMaterial=new THREE.MeshBasicMaterial({color:0x6fe3ff,toneMapped:false});
+  const screenGeometry=new THREE.PlaneGeometry(screenWidth,screenHeight);
+  const tvCenterHeight=2.7;
+  // Each gallery gets its own accent colour on its screens.
+  const hueFor=room=>{let h=0;for(const c of room)h=(h*31+c.charCodeAt(0))%360;return h;};
   for(const {item,slot:{point,outward,clearance}} of mounts){
     const group=new THREE.Group();
     group.name='EyewitnessScreen_'+item.title.replace(/\s+/g,'_');
     group.position.copy(point).addScaledVector(outward,-clearance);
+    group.position.y=tvCenterHeight;
     group.rotation.y=Math.atan2(-outward.x,-outward.z);
-    group.add(new THREE.Mesh(backingGeometry,rim));
-    const mount=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,clearance),mat);
-    mount.position.z=-clearance/2;group.add(mount);
+    const frame=new THREE.Mesh(bezelGeometry,bezelMaterial);frame.position.z=depth/2;group.add(frame);
+    const back=new THREE.Mesh(backGeometry,backMaterial);back.position.z=-.03;group.add(back);
     const screen=new THREE.Mesh(screenGeometry,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
-    screen.position.z=.095;
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=308;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#123449';ctx.fillRect(0,0,512,308);
-    ctx.strokeStyle='#c9d3d4';ctx.lineWidth=7;ctx.strokeRect(12,12,488,284);
-    ctx.fillStyle='#d6edeb';ctx.font='bold 21px Georgia';ctx.textAlign='center';ctx.fillText('E Y E W I T N E S S',256,66);
-    ctx.font='bold 48px Georgia';ctx.fillText(item.title.toUpperCase(),256,163,443);
-    ctx.fillStyle='#ffeac3';ctx.font='bold 20px sans-serif';
-    ctx.fillText(item.video||item.dailymotion?'▶  WATCH EPISODE  •  E / A':'EPISODE DETAILS  •  E / A',256,241);
+    screen.position.z=depth+.002;
+    const glass=new THREE.Mesh(screenGeometry,glassMaterial);glass.position.z=depth+.006;group.add(glass);
+    const power=new THREE.Mesh(lightGeometry,lightMaterial);power.position.set(screenWidth/2-.18,-screenHeight/2-bezel/2,depth+.003);group.add(power);
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=576;
+    const ctx=canvas.getContext('2d'),hue=hueFor(item.room);
+    const sky=ctx.createLinearGradient(0,0,1024,576);
+    sky.addColorStop(0,`hsl(${hue},48%,22%)`);sky.addColorStop(.55,`hsl(${(hue+28)%360},42%,12%)`);sky.addColorStop(1,'#05070a');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,1024,576);
+    const glow=ctx.createRadialGradient(760,250,20,760,250,420);
+    glow.addColorStop(0,`hsla(${hue},70%,60%,.35)`);glow.addColorStop(1,'hsla(0,0%,0%,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1024,576);
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    ctx.fillStyle=`hsl(${hue},70%,72%)`;ctx.font='600 26px system-ui,Segoe UI,sans-serif';
+    ctx.fillText('EYEWITNESS',70,120);
+    ctx.fillStyle='#ffffff';
+    let size=92;ctx.font=`700 ${size}px system-ui,Segoe UI,sans-serif`;
+    while(ctx.measureText(item.title).width>560&&size>48){size-=4;ctx.font=`700 ${size}px system-ui,Segoe UI,sans-serif`;}
+    ctx.fillText(item.title,66,250);
+    ctx.fillStyle='rgba(235,242,247,.72)';ctx.font='400 30px system-ui,Segoe UI,sans-serif';
+    ctx.fillText(item.room,70,305);
+    const playable=item.video||item.dailymotion;
+    // Play button
+    ctx.beginPath();ctx.arc(790,250,92,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fill();
+    ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
+    ctx.fillStyle='#ffffff';
+    if(playable){ctx.beginPath();ctx.moveTo(762,200);ctx.lineTo(762,300);ctx.lineTo(848,250);ctx.closePath();ctx.fill();}
+    else{ctx.fillRect(782,205,16,16);ctx.fillRect(782,234,16,62);}
+    // Player bar
+    ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(70,470,884,6);
+    ctx.fillStyle=`hsl(${hue},75%,62%)`;ctx.fillRect(70,470,120,6);
+    ctx.beginPath();ctx.arc(190,473,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='600 26px system-ui,Segoe UI,sans-serif';
+    ctx.fillText(playable?'Press E or A to watch':'Press E or A for details',70,530);
+    ctx.textAlign='right';ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='500 24px system-ui,Segoe UI,sans-serif';
+    ctx.fillText(item.dailymotion?'Dailymotion':item.video?'YouTube':'Coming soon',954,530);
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     screen.material.map=texture;screen.material.needsUpdate=true;
     group.add(screen);
     scene.add(group);
