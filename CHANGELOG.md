@@ -1,3 +1,15 @@
+## 2026-12-14 10:50 ET · Claude · Looting Legends v0.7.303: Lootalulu and Kyra, pets, beach chairs, the dwarves and the Quara
+
+Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303; the full notes are in the game's own changelog on the studio drive).
+- Two new islands to sail to with Captain Seahorse: **Lootalulu** (the main island for now) and **Kyra** (the island that was called "the New Island"). Their maps are in `games/looting-legends-playtest/assets/areas/`.
+- Kyra: the pyramids and a bazaar, three oases, tar pits, Dragon Mountain, a big walkable pirate ship, a coastal city with a fountain square, a farm, lakes with a jetty, the turtle islands and Pirate Island.
+- Pets can be attacked, level up to 100, train melee, and die for good unless their soul is sealed in a soul shard and taken to Necromancer Mortis (deep in Dragon Mountain's lair on Kyra).
+- Beach chairs you can lie in. Lootalulu's swim beach and Kyra's swimming beach are safe zones: no wild creatures, and no PvP outside a party.
+- Tim's dwarves (5 kinds) and Quara (5 kinds) as creatures, the fairy turtle ferries, mine carts, ore and gem mining, Apex sliding, graves to dig up, and the cemetery and Egyptian desert songs.
+- New files: the two maps, 11 creature models, 2 songs and `leafling_sit.glb`.
+- Tested headless in Chrome: both islands load from `assets/areas/` with no page errors, Captain Seahorse offers Kyra, and the area label reads "Kyra". Not tested by hand.
+- Rollback revision: `25892ef`.
+
 ## 2026-12-14 00:37 ET · Claude · Eyewitness Museum: modern TVs, light ceilings, tidier rooms
 
 - The 39 episode signs are now slim wall-mounted flat-screen TVs: a thin glossy black bezel and a 16:9 screen with the episode title, gallery, a play button and a player bar. Each gallery has its own screen colour.
