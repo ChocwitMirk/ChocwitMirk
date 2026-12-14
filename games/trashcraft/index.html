@@ -612,6 +612,43 @@ function makeArt() {
     g.save(); g.translate(lx - 26, top + 60); g.rotate(-.5); blob(g, 0, 0, 20, 24, '#d6d9dc', 0, 3); blob(g, 0, 0, 12, 15, '#b8bcc0', 0, 1.6); limb(g, 0, 0, 14, 0, 2, '#7c858c'); g.restore();
     put(g, IMG.junk, 5, 250, 190);
     ART.tower = c; ART_META.tower = { light: [lx, top - 8], flagAt: [160, 262] }; }
+  // Trash Wall and Junk Fence: one piece standing on its own (portrait, placing ghost, falling down)
+  for (const [k, type] of [['wall', 'wall'], ['fence', 'owall']]) { const [c, g] = cnv(114, 120); g.scale(3, 3); drawWallPiece(g, type, 19, 37, [], '#c63a22', 7, true); ART[k] = c; }
+}
+// One wall tile drawn at its ground point x,y (world pixels). conn: [dx,dy] directions toward wall pieces it joins up with.
+function drawWallPiece(g, type, x, y, conn, tc, seed, alone) {
+  const ln = (x0, y0, x1, y1, w, col) => { g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = w + 2.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  if (type === 'owall') { // Junk Fence: board posts, two rails, chicken wire between
+    const rails = (x1, y1) => {
+      g.strokeStyle = 'rgba(205,210,200,.75)'; g.lineWidth = .8; g.beginPath(); const n = Math.max(3, Math.round(dist2(x1 - x, y1 - y) / 5));
+      for (let i = 0; i <= n; i++) { const k = i / n, px = x + (x1 - x) * k, py = y + (y1 - y) * k; g.moveTo(px, py - 21); g.lineTo(px + (x1 - x) / n / 2, py - 10); g.lineTo(px + (x1 - x) / n, py - 21); } g.stroke();
+      ln(x, y - 22, x1, y1 - 22, 2.6, '#94683a'); ln(x, y - 9, x1, y1 - 9, 2.6, '#86602f'); };
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + 1, y, 9, 3, 0, 0, 7); g.fill();
+    if (alone) { rails(x - 13, y); }
+    g.fillStyle = '#7a5428'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 3.2, y); g.lineTo(x - 3.2, y - 28); g.lineTo(x, y - 31); g.lineTo(x + 3.2, y - 28); g.lineTo(x + 3.2, y); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = tc; g.fillRect(x - 2.5, y - 26, 5, 3); // team paint
+    g.fillStyle = '#d8d2c0'; g.beginPath(); g.arc(x, y - 21.5, .9, 0, 7); g.arc(x, y - 8.5, .9, 0, 7); g.fill(); // nail heads
+    if (alone) rails(x + 13, y);
+    for (const [dx, dy] of conn) rails(x + dx * T, y + dy * T);
+    return;
+  }
+  // Trash Wall: a tire, a stuffed trash bag and a can, with boxes and bags filling the gaps to the next piece
+  const bags = ['#3c4838', '#2c3446', '#4a463c', '#5a5f66'], bag = bags[Math.floor(hash(seed, 1, 9) * 4)];
+  const filler = (mx, my, i) => {
+    g.fillStyle = '#a07a46'; g.strokeStyle = OUT; g.lineWidth = 1.3; g.beginPath(); g.rect(mx - 8, my - 12, 16, 11); g.fill(); g.stroke();
+    g.strokeStyle = '#7a5a30'; g.lineWidth = .8; g.beginPath(); g.moveTo(mx - 8, my - 9); g.lineTo(mx + 8, my - 9); g.stroke();
+    blob(g, mx + (i ? -2 : 2), my - 14, 7.5, 6, bags[Math.floor(hash(seed, i + 2, 5) * 4)], 0, 1.3);
+  };
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 1, y - 1, 14, 4.5, 0, 0, 7); g.fill();
+  if (alone) filler(x - 11, y + 1, 0);
+  blob(g, x, y - 5, 12.5, 5.5, '#2b2a28', 0, 1.4); g.fillStyle = '#121110'; g.beginPath(); g.ellipse(x, y - 6, 6, 2.3, 0, 0, 7); g.fill();
+  g.strokeStyle = '#4a4844'; g.lineWidth = .8; g.beginPath(); g.ellipse(x, y - 5, 10, 4, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+  blob(g, x - 2, y - 15, 10, 8.5, bag, 0, 1.4);
+  g.strokeStyle = 'rgba(190,210,170,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 9, y - 16); g.quadraticCurveTo(x - 9, y - 11, x - 7, y - 9); g.stroke();
+  blob(g, x - 2, y - 24, 2.6, 2, bag, 0, 1.1); g.fillStyle = tc; g.fillRect(x - 4, y - 23.5, 4, 2); // team-coloured tie
+  g.save(); g.translate(x + 6, y - 20); g.rotate(.4 - hash(seed, 3, 3) * .8); g.fillStyle = '#b9bec4'; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.rect(-2.5, -4, 5, 8); g.fill(); g.stroke(); g.fillStyle = '#c0442e'; g.fillRect(-2.5, -1.5, 5, 3); g.restore();
+  if (alone) filler(x + 11, y + 1, 1);
+  for (const [dx, dy] of conn) filler(x + dx * T / 2, y + dy * T / 2 + 1, dx < 0 ? 1 : 0);
 }
 function makePortraits() {
   for (const k in UT) {
@@ -822,11 +859,16 @@ const BT = {
   kennel: { name: 'Rabies Pen', team: OPO, fac: 'o', w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'corral', dw: 160, req: ['pit'], wc: 'Stables', desc: 'Unlocks Rabid Brutes at the Hiss Pit.' },
   otemple:{ name: 'Possum Temple', team: OPO, fac: 'o', w: 4, h: 3, hp: 700, cost: [260, 100], time: 45, art: 'chapel', dw: 160, trains: ['priest'], research: ['sp_playdead'], req: ['pit'], wc: 'Church', desc: 'Trains Moss Priests. Researches Play Dead.' },
   otower: { name: 'Hiss Tower', team: OPO, fac: 'o', w: 3, h: 3, hp: 650, cost: [280, 120], time: 50, art: 'tower', dw: 100, trains: ['conjurer'], research: ['sp_golem'], req: ['pit'], wc: 'Tower', desc: 'Trains Bog Conjurers. Researches Bog Pact.' },
+  // one-tile pieces a worker lays down in a line (drag to draw it). time = seconds of work per tile.
+  wall:   { name: 'Trash Wall', team: 0, w: 1, h: 1, hp: 160, cost: [15, 5], time: 5, art: 'wall', dw: 38, line: true, wall: true, wc: 'Wall', desc: 'A tiny wall of tires and trash bags. Blocks the way until someone knocks it down. Drag to lay a whole line.' },
+  owall:  { name: 'Junk Fence', team: OPO, fac: 'o', w: 1, h: 1, hp: 160, cost: [15, 5], time: 5, art: 'fence', dw: 38, line: true, wall: true, wc: 'Wall', desc: 'A little fence of old boards and chicken wire. Blocks the way until someone knocks it down. Drag to lay a whole line.' },
+  road:   { name: 'Road', fac: '*', w: 1, h: 1, hp: 1, cost: [10, 0], time: 1.5, line: true, road: true, wc: 'Road', desc: 'Packed gravel and flattened cans. Every critter walks 40% faster on it. Drag to lay a whole line.' },
 };
+const ROAD_SPD = 1.4, LINE_MAX = 40; // speed boost on roads; most tiles in one drag
 // ---- the two sides. Each team plays one; S.fac[team] is 'r' (raccoons) or 'o' (opossums).
 const FAC = {
-  r: { name: 'Raccoons', one: 'raccoon', hall: 'stash', farm: 'burrow', barr: 'barr', mill: 'mill', smith: 'smith', stable: 'corral', temple: 'chapel', tower: 'tower', worker: 'scav', melee: 'brawl', ranged: 'sling', rider: 'cart', siege: 'launcher' },
-  o: { name: 'Opossums', one: 'opossum', hall: 'hq', farm: 'nest', barr: 'pit', mill: 'omill', smith: 'osmith', stable: 'kennel', temple: 'otemple', tower: 'otower', worker: 'forager', melee: 'biter', ranged: 'spit', rider: 'brute', siege: 'lobber' },
+  r: { name: 'Raccoons', one: 'raccoon', hall: 'stash', farm: 'burrow', wall: 'wall', barr: 'barr', mill: 'mill', smith: 'smith', stable: 'corral', temple: 'chapel', tower: 'tower', worker: 'scav', melee: 'brawl', ranged: 'sling', rider: 'cart', siege: 'launcher' },
+  o: { name: 'Opossums', one: 'opossum', hall: 'hq', farm: 'nest', wall: 'owall', barr: 'pit', mill: 'omill', smith: 'osmith', stable: 'kennel', temple: 'otemple', tower: 'otower', worker: 'forager', melee: 'biter', ranged: 'spit', rider: 'brute', siege: 'lobber' },
 };
 const ROLE = {}; for (const f in FAC) for (const k in FAC[f]) ROLE[FAC[f][k]] = k; ROLE.nest2 = 'farm';
 const facOf = t => (S && S.fac && S.fac[t]) || 'r';
@@ -880,7 +922,7 @@ function newState() {
     ais: [], // one entry per opossum AI base (solo has one, team-up games have two)
     over: false, treeV: new Uint8Array(MW * MH), visT: 0,
     bones: [], reveals: [], zones: [], // spell leftovers: bone piles, Moon Eye sight, Flaming Garbage
-    traps: [], humN: 0, humT: 0, // hidden spike traps; how many neighbors roam the park and when the next one turns up
+    traps: [], humN: 0, humT: 0, road: new Uint8Array(MW * MH), // hidden spike traps; how many neighbors roam the park and when the next one turns up
   };
 }
 const idx = (x, y) => y * MW + x;
@@ -1136,7 +1178,7 @@ function distToRect(u, e) { const x0 = e.tx * T, y0 = e.ty * T, x1 = x0 + e.w * 
 function distTo(u, e) { return e.kind === 'unit' ? dist2(e.x - u.x, e.y - u.y) : distToRect(u, e); }
 
 // ---------- commands ----------
-function order(u, cmd) { if (u.cmd && u.cmd.t === 'trap' && !u.cmd.done) { u.cmd.done = true; pay(TRAP.cost, -1, u.team); } u.chopping = false; u.cmd = cmd; u.path = null; u.repath = 0; if (u.hidden && cmd) { } }
+function order(u, cmd) { if (u.cmd && u.cmd.t === 'trap' && !u.cmd.done) { u.cmd.done = true; pay(TRAP.cost, -1, u.team); } if (u.cmd && u.cmd.t === 'lay' && u.cmd.q.length) { pay(BT[u.cmd.u].cost, -u.cmd.q.length, u.team); u.cmd.q = []; } u.chopping = false; u.cmd = cmd; u.path = null; u.repath = 0; if (u.hidden && cmd) { } }
 function cmdMove(units, wx, wy, amove) {
   const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
   const spots = []; const used = new Set();
@@ -1147,7 +1189,7 @@ function cmdMove(units, wx, wy, amove) {
   units.forEach((u, i) => { const sp = spots[i] || [tx, ty]; order(u, { t: amove ? 'amove' : 'move', tx: sp[0], ty: sp[1] }); });
 }
 // All player actions become commands, so multiplayer can run them on every machine in the same turn.
-function issue(c) { if (['ord', 'move', 'ret', 'build', 'mv', 'trap'].includes(c.k)) sfx('ack', null, null, .8); if (MP) MP.queue(c); else exec(c, ME); }
+function issue(c) { if (['ord', 'move', 'ret', 'build', 'mv', 'trap', 'lay'].includes(c.k)) sfx('ack', null, null, .8); if (MP) MP.queue(c); else exec(c, ME); }
 const ownUnits = (ids, team) => ids.map(byId).filter(u => u && u.team === team && u.kind === 'unit');
 function exec(c, team) {
   const b = c.b != null ? byId(c.b) : null;
@@ -1164,7 +1206,17 @@ function exec(c, team) {
     case 'mv': { const w = ownUnits([c.id], team)[0]; if (!b || !b.done || b.queue.length || !w || !UT[w.type].worker) break; const hc = halfCost(BT[b.type].cost); if (!canPay(hc, team)) break; pay(hc, 1, team); order(w, { t: 'build', type: b.type, tx: c.tx | 0, ty: c.ty | 0, move: b.id }); break; }
     case 'trap': { const w = ownUnits([c.id], team)[0], tx = c.tx | 0, ty = c.ty | 0; if (!w || !UT[w.type].worker || !walk(tx, ty) || trapAt(tx, ty)) break;
       if (trapsOf(team) >= TRAP.max) { if (team === ME) msg('You already have ' + TRAP.max + ' spike traps out.', 1); break; } if (!canPay(TRAP.cost, team)) break; pay(TRAP.cost, 1, team); order(w, { t: 'trap', tx, ty }); break; }
-    case 'build': { const w = ownUnits([c.id], team)[0]; const bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || !bt.cost || bt.fac !== facOf(team)) break; if (!reqOk(bt.req, team) || !canPay(bt.cost, team)) break; pay(bt.cost, 1, team); order(w, { t: 'build', type: c.u, tx: c.tx | 0, ty: c.ty | 0 }); break; }
+    case 'lay': { // a worker lays a line of road or wall tiles, paid for up front (whatever it can't finish is refunded)
+      const w = ownUnits([c.id], team)[0], bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || !bt.line || (bt.fac !== '*' && bt.fac !== facOf(team)) || !reqOk(bt.req, team) || !Array.isArray(c.q)) break;
+      const more = w.cmd && w.cmd.t === 'lay' && w.cmd.u === c.u && w.cmd.q.length < LINE_MAX * 3 ? w.cmd : null; // already laying this: the new line goes on the end
+      if (!more) order(w, null);
+      let q = c.q.slice(0, LINE_MAX).map(p => [p[0] | 0, p[1] | 0]).filter(([x, y]) => inb(x, y) && S.tiles[idx(x, y)] !== TREE);
+      const r = S.res[team]; q = q.slice(0, Math.min(...bt.cost.map((v, i) => v ? Math.floor(r[i] / v) : LINE_MAX)));
+      if (!q.length) { canPay(bt.cost, team); break; }
+      const [ux, uy] = more ? more.q[more.q.length - 1] : tileOf(w), e = q[q.length - 1]; if (dist2(e[0] - ux, e[1] - uy) < dist2(q[0][0] - ux, q[0][1] - uy)) q.reverse(); // start at the near end
+      pay(bt.cost, q.length, team); if (more) more.q.push(...q); else order(w, { t: 'lay', u: c.u, q, w: 0 }); break; }
+    case 'del': if (b && b.kind === 'bld' && BT[b.type].wall) { b.quiet = true; kill(b); } break;
+    case 'build': { const w = ownUnits([c.id], team)[0]; const bt = BT[c.u]; if (!w || !UT[w.type].worker || !bt || !bt.cost || bt.line || bt.fac !== facOf(team)) break; if (!reqOk(bt.req, team) || !canPay(bt.cost, team)) break; pay(bt.cost, 1, team); order(w, { t: 'build', type: c.u, tx: c.tx | 0, ty: c.ty | 0 }); break; }
   }
 }
 const selIds = units => units.map(u => u.id);
@@ -1286,7 +1338,7 @@ function spawnSpot(b) {
 function followPath(u, dt) {
   if (!u.path || !u.path.length) { u.moving = false; return true; }
   const [px, py] = u.path[0]; const dx = px - u.x, dy = py - u.y, d = dist2(dx, dy);
-  const sp = spdOf(u) * T * dt;
+  const sp = spdOf(u) * T * dt * (S.road[idx(Math.floor(u.x / T), Math.floor(u.y / T))] ? ROAD_SPD : 1);
   if (Math.abs(dx) > 1) u.face = dx > 0 ? 1 : -1;
   u.moving = true;
   // stuck watch: if the next waypoint isn't getting closer, slip past other units for a moment
@@ -1314,7 +1366,7 @@ function enemiesNear(u, r) {
   let best = null, bd = r * T, bu = false;
   for (const e of S.ents) {
     if (e.dead || e.team < 0 || friends(e.team, u.team) || e.hidden || e.invis > 0) continue;
-    if (e.kind !== 'unit' && e.kind !== 'bld') continue;
+    if (e.kind !== 'unit' && (e.kind !== 'bld' || BT[e.type].wall)) continue;
     const d = distTo(u, e); const isU = e.kind === 'unit';
     if (d < bd + (isU && !bu ? 40 : 0) && (isU || !bu)) { if (isU || d < bd) { bd = d; best = e; bu = isU; } }
   }
@@ -1347,7 +1399,7 @@ function kill(e) {
   if (e.kind === 'bld') {
     setOcc(e, 0);
     collapseFx(e);
-    if (e.team === ME) msg('We lost a ' + BT[e.type].name + '.', 1);
+    if (e.quiet) { } else if (e.team === ME) msg('We lost a ' + BT[e.type].name + '.', 1);
     else msg(BT[e.type].name + ' destroyed!');
     if (e.builder) { const b = byId(e.builder); if (b) { b.hidden = 0; } }
   } else if (e.kind === 'mine') {
@@ -1384,7 +1436,8 @@ function attackStep(u, t, dt) {
   u.repath -= dt;
   if (!u.path || !u.path.length || u.repath <= 0) {
     u.repath = .6;
-    if (t.kind === 'unit') pathTo(u, Math.floor(t.x / T), Math.floor(t.y / T)); else pathAdj(u, t.tx, t.ty, t.w, t.h);
+    const ok = t.kind === 'unit' ? pathTo(u, Math.floor(t.x / T), Math.floor(t.y / T)) : pathAdj(u, t.tx, t.ty, t.w, t.h);
+    if (!ok && u.cmd && u.cmd.t === 'attack' && !UT[u.type].wander) { const wl = wallInWay(u); if (wl && wl !== t) { const was = u.cmd; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = was; return false; } }
     if (!u.path.length) { /* close in directly */ const dx = t.x - u.x, dy = t.y - u.y, dd = dist2(dx, dy) || 1; u.x += dx / dd * spdOf(u) * T * dt; u.y += dy / dd * spdOf(u) * T * dt; return false; }
   }
   followPath(u, dt);
@@ -1424,8 +1477,10 @@ function updUnit(u, dt) {
   if (!c) { u.moving = false; if (u.post && dist2(u.x - u.post[0] * T, u.y - u.post[1] * T) > 3 * T) order(u, { t: 'move', tx: u.post[0], ty: u.post[1] }); return; }
   switch (c.t) {
     case 'move': case 'amove': {
-      if (!u.path) { pathTo(u, c.tx, c.ty); }
-      if (u.blocked) { u.blocked = false; pathTo(u, c.tx, c.ty); }
+      let ok = true;
+      if (!u.path) ok = pathTo(u, c.tx, c.ty);
+      if (u.blocked) { u.blocked = false; ok = pathTo(u, c.tx, c.ty); }
+      if (!ok && c.t === 'amove' && !UT[u.type].wander && st.atk > 0) { const wl = wallInWay(u); if (wl) { u.prev = c; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = c; break; } }
       if (followPath(u, dt)) { u.cmd = null; u.path = null; }
       break;
     }
@@ -1455,6 +1510,7 @@ function updUnit(u, dt) {
     case 'return': returnStep(u, dt); break;
     case 'cast': castStep(u, c, dt); break;
     case 'trap': trapStep(u, c, dt); break;
+    case 'lay': layStep(u, c, dt); break;
     case 'build': buildStep(u, c, dt); break;
     case 'repair': {
       const b = byId(c.id);
@@ -1527,16 +1583,17 @@ function deathFx(e) {
 // a building caves in: it shakes, sinks into the ground and leaves a heap, while a big dust cloud rolls up and out
 function collapseFx(e) {
   S.fx.push({ t: 'collapse', x: e.x, y: e.y, e, life: 7, max: 7 });
+  const k = BT[e.type].wall ? .3 : 1; // a little wall makes a little mess
   const W = e.w * T, H = e.h * T, gy = (e.ty + e.h) * T + 2, x0 = e.tx * T;
   // dust rolling out along the ground
-  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2 + fr(-.1, .1), sp = fr(45, 95);
+  for (let i = 0; i < 22 * k; i++) { const a = i / 22 * Math.PI * 2 + fr(-.1, .1), sp = fr(45, 95);
     dust(e.x + Math.cos(a) * W * .4, gy - H * .3 + Math.sin(a) * H * .35, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .45, r: fr(10, 14), gr: fr(22, 34), life: fr(1.6, 2.4), d: fr(.1, .5), c: i % 4 ? 0 : 2, a: .8, drag: 1.4 }); }
   // the big column of dust going up as it falls
-  for (let i = 0; i < 26; i++) dust(x0 + fr(.1, .9) * W, gy - fr(.1, .8) * H, { vx: fr(-18, 18), vy: fr(-60, -18), r: fr(14, 20), gr: fr(28, 48), life: fr(2, 3.2), d: fr(0, 1), c: i % 5 ? 0 : 1, a: .78, drag: .9 });
+  for (let i = 0; i < 26 * k; i++) dust(x0 + fr(.1, .9) * W, gy - fr(.1, .8) * H, { vx: fr(-18, 18), vy: fr(-60, -18), r: fr(14, 20), gr: fr(28, 48), life: fr(2, 3.2), d: fr(0, 1), c: i % 5 ? 0 : 1, a: .78, drag: .9 });
   // a few darker smoke puffs
-  for (let i = 0; i < 6; i++) dust(x0 + fr(.2, .8) * W, gy - fr(.3, .9) * H, { vx: fr(-10, 10), vy: fr(-40, -20), r: 12, gr: 30, life: fr(2.2, 3), d: fr(.3, 1.2), c: 1, a: .55, drag: .8 });
+  for (let i = 0; i < 6 * k; i++) dust(x0 + fr(.2, .8) * W, gy - fr(.3, .9) * H, { vx: fr(-10, 10), vy: fr(-40, -20), r: 12, gr: 30, life: fr(2.2, 3), d: fr(.3, 1.2), c: 1, a: .55, drag: .8 });
   // boards, cans and junk thrown out
-  for (let i = 0; i < 18; i++) debris(x0 + fr(.15, .85) * W, gy - fr(.3, 1) * H, gy + fr(-H * .4, 10), { vx: fr(-140, 140), vy: fr(-240, -60), s: fr(2.5, 5.5), c: ['#6b4a26', '#8f969c', '#94683a', '#4a3a28', '#b04a2a'][i % 5], d: fr(0, .5), life: 1.6 });
+  for (let i = 0; i < 18 * k; i++) debris(x0 + fr(.15, .85) * W, gy - fr(.3, 1) * H, gy + fr(-H * .4, 10), { vx: fr(-140, 140), vy: fr(-240, -60), s: fr(2.5, 5.5), c: ['#6b4a26', '#8f969c', '#94683a', '#4a3a28', '#b04a2a'][i % 5], d: fr(0, .5), life: 1.6 });
   if (S.fx.length > 900) S.fx.splice(0, S.fx.length - 900);
 }
 // soft puff sprites, drawn once
@@ -1843,6 +1900,72 @@ function trapStep(u, c, dt) {
   S.traps.push({ tx: c.tx, ty: c.ty, team: u.team });
   if (u.team === ME) msg('Spike trap set. Only your side can see it.');
 }
+// ---------- roads and walls ----------
+// A worker walks the line it was given and lays one tile at a time: a road tile goes into S.road (critters walk faster on
+// it), a wall tile becomes a one-tile building. A tile that got taken in the meantime is skipped and refunded.
+const lineOk = (type, x, y) => inb(x, y) && S.tiles[idx(x, y)] !== TREE && S.occ[idx(x, y)] === 0 && !(BT[type].road && S.road[idx(x, y)]);
+const unitsOnTile = (x, y) => S.ents.filter(o => o.kind === 'unit' && !o.hidden && Math.floor(o.x / T) === x && Math.floor(o.y / T) === y);
+function layStep(u, c, dt) {
+  const bt = BT[c.u];
+  while (c.q.length && !lineOk(c.u, c.q[0][0], c.q[0][1])) { pay(bt.cost, -1, u.team); c.q.shift(); c.w = 0; c.miss = 0; }
+  if (!c.q.length) { u.cmd = null; u.chopping = false; return; }
+  const [tx, ty] = c.q[0], spot = { tx, ty, w: 1, h: 1 };
+  if (distToRect(u, spot) >= T * .9) {
+    u.chopping = false;
+    if (!u.path) pathAdj(u, tx, ty, 1, 1);
+    if (followPath(u, dt) && distToRect(u, spot) >= T * .9) { u.path = null; if ((c.miss = (c.miss || 0) + 1) > 3) { pay(bt.cost, -1, u.team); c.q.shift(); c.w = 0; c.miss = 0; if (u.team === ME) msg("Can't reach part of that " + bt.name + '. Refunded.', 1); } }
+    return;
+  }
+  u.path = null; u.moving = false; u.chopping = true; u.face = (tx + .5) * T >= u.x ? 1 : -1;
+  c.w = Math.min(bt.time, c.w + dt * (u.team === ME && devOn('fast') ? 20 : 1));
+  if (c.w < bt.time) return;
+  if (bt.wall) {
+    const on = unitsOnTile(tx, ty);
+    if (on.some(o => !friends(o.team, u.team))) return; // wait for the enemy to step off
+    const e = addBld(c.u, tx, ty, true, u.team); jelly(e, .8); sfx('place', e.x, e.y, .6);
+    for (const o of on) { const sp = spawnSpot(e); if (sp) { o.x = sp[0] * T + T / 2; o.y = sp[1] * T + T / 2; o.path = null; } }
+  } else { S.road[idx(tx, ty)] = 1; paintRoad(tx, ty); }
+  c.q.shift(); c.w = 0; c.miss = 0;
+  if (!c.q.length) { u.cmd = null; u.chopping = false; }
+}
+// roads are painted straight into the ground canvas: outline, then fill, then the neighbours' fill again so joins stay seamless
+const ROAD_N = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+const isRoad = (x, y) => inb(x, y) && S.road[idx(x, y)] === 1;
+function roadShape(g, x, y, grow, col) { // the tile's patch plus a band toward each road neighbour, filled one piece at a time
+  const cx = x * T + T / 2, cy = y * T + T / 2, r = T * .4 + grow;
+  g.fillStyle = g.strokeStyle = col;
+  g.beginPath(); g.moveTo(cx - r + 7, cy - r); g.arcTo(cx + r, cy - r, cx + r, cy + r, 7); g.arcTo(cx + r, cy + r, cx - r, cy + r, 7); g.arcTo(cx - r, cy + r, cx - r, cy - r, 7); g.arcTo(cx - r, cy - r, cx + r, cy - r, 7); g.closePath(); g.fill();
+  const ex = T / 2 + 2 + grow; // to just past the tile edge
+  for (const [dx, dy] of ROAD_N) {
+    if (!isRoad(x + dx, y + dy)) continue;
+    if (dx && dy) { if (isRoad(x + dx, y) || isRoad(x, y + dy)) continue; // a diagonal step: a fat band out to the corner
+      g.lineWidth = r * 1.7; g.lineCap = 'butt'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + dx * (T / 2 + 2 + grow), cy + dy * (T / 2 + 2 + grow)); g.stroke(); continue; }
+    if (dx) g.fillRect(dx > 0 ? cx : cx - ex, cy - r, ex, 2 * r); else g.fillRect(cx - r, dy > 0 ? cy : cy - ex, 2 * r, ex);
+  }
+}
+function roadFill(g, x, y) {
+  roadShape(g, x, y, 0, '#857a64');
+  const cx = x * T + T / 2, cy = y * T + T / 2;
+  for (let i = 0; i < 7; i++) { const a = hash(x, y, i * 3 + 1), b = hash(x, y, i * 3 + 2), k = hash(x, y, i * 3 + 3); // pebbles, flattened cans and caps
+    const px = cx + (a - .5) * T * .6, py = cy + (b - .5) * T * .6;
+    g.fillStyle = k < .45 ? '#6e6452' : k < .8 ? '#a09479' : k < .9 ? '#b9bec4' : '#c0442e';
+    g.beginPath(); g.ellipse(px, py, k > .8 ? 2.6 : 1.6, k > .8 ? 1.5 : 1.1, a * 3, 0, 7); g.fill(); }
+}
+function paintRoad(x, y) {
+  if (!groundCv) return;
+  const g = groundCv.getContext('2d');
+  roadShape(g, x, y, 1.8, '#4a4134');
+  roadFill(g, x, y);
+  for (const [dx, dy] of ROAD_N) if (isRoad(x + dx, y + dy)) roadFill(g, x + dx, y + dy);
+  mmBase = null;
+}
+// an enemy wall near where a blocked path gives out (so attackers knock it down instead of standing there)
+function wallInWay(u) {
+  const end = u.path && u.path.length ? u.path[u.path.length - 1] : [u.x, u.y];
+  let best = null, bd = 3.2 * T;
+  for (const e of S.ents) if (e.kind === 'bld' && BT[e.type].wall && foe(e, u)) { const d = distToRect({ x: end[0], y: end[1] }, e); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
 function updTraps() {
   for (let i = S.traps.length - 1; i >= 0; i--) {
     const tr = S.traps[i], cx = (tr.tx + .5) * T, cy = (tr.ty + .5) * T;
@@ -1908,7 +2031,7 @@ function aiBase(ai, dt) {
     const keep = Math.min(2, Math.floor(home.length / 4));
     const wave = home.slice(keep, keep + 3 + ai.waveN * 2);
     const from = { x: ai.home[0] * T, y: ai.home[1] * T }, near = f => { let b = null, bd = 1e9; for (const e of S.ents) if (e.team >= 0 && e.team < OPO && f(e)) { const d = dist2(e.x - from.x, e.y - from.y); if (d < bd) { bd = d; b = e; } } return b; };
-    const target = near(isHall) || near(e => e.kind === 'bld') || near(e => e.kind === 'unit');
+    const target = near(isHall) || near(e => e.kind === 'bld' && !BT[e.type].wall) || near(e => e.kind === 'unit');
     if (target && wave.length) {
       for (const u of wave) { u.waving = true; order(u, { t: 'amove', tx: Math.floor(target.x / T), ty: Math.floor(target.y / T) }); }
       msg(FAC[S.fac[OPO]].name.slice(0, -1) + ' attack wave ' + ai.waveN + ' incoming!', 1);
@@ -1919,11 +2042,11 @@ function aiBase(ai, dt) {
 }
 function nearestEnemyAny(u) { let b = null, bd = 1e9; for (const e of S.ents) if (e.team >= 0 && e.team < OPO && (e.kind === 'unit' || e.kind === 'bld') && !e.hidden && !(e.invis > 0)) { const d = distTo(u, e); if (d < bd) { bd = d; b = e; } } return b; }
 
-function alivePlayer(t) { return S.ents.some(e => e.team === t && (e.kind === 'bld' || e.kind === 'unit')); }
+function alivePlayer(t) { return S.ents.some(e => e.team === t && ((e.kind === 'bld' && !BT[e.type].wall) || e.kind === 'unit')); } // walls alone don't keep a player in the game
 function checkEnd() {
   if (S.over) return;
   if (S.ais.length) { // solo, or teaming up: win by wiping out every opossum building
-    if (!S.ents.some(e => e.team === OPO && e.kind === 'bld')) end(true);
+    if (!S.ents.some(e => e.team === OPO && e.kind === 'bld' && !BT[e.type].wall)) end(true);
     else if (!MP && !alivePlayer(ME)) end(false);
     else if (MP && !S.players.some(alivePlayer)) { S.lost = true; end(false); S.over = true; } // the whole team is gone
     else if (MP && !S.lost && !alivePlayer(ME)) { S.lost = true; end(false); }
@@ -1991,6 +2114,14 @@ function render() {
     if (f.t === 'click') { const k = f.life / f.max; ctx.strokeStyle = f.c; ctx.lineWidth = 2; ctx.globalAlpha = k; ctx.beginPath(); ctx.ellipse(f.x, f.y, 14 * (1.4 - k), 7 * (1.4 - k), 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   }
   for (const b of S.bones) { if (b.x < vx0 - 20 || b.x > vx1 + 20 || b.y < vy0 - 20 || b.y > vy1 + 20 || !S.vis[idx(Math.floor(b.x / T), Math.floor(b.y / T))]) continue; drawBonePile(ctx, b.x, b.y, Math.min(1, (60 - (S.t - b.t)) / 8)); }
+  for (const u of S.ents) { // road and wall tiles being laid right now
+    const c = u.cmd; if (u.kind !== 'unit' || !c || c.t !== 'lay' || !c.w || !c.q.length) continue;
+    const [x, y] = c.q[0]; if ((x + 1) * T < vx0 || x * T > vx1 || (y + 1) * T < vy0 || y * T > vy1 || !(friends(u.team, ME) || S.vis[idx(x, y)])) continue;
+    const bt = BT[c.u], k = c.w / bt.time;
+    if (bt.road) { ctx.save(); ctx.globalAlpha = .35 + .5 * k; ctx.fillStyle = '#857a64'; const r = T * .4 * k; ctx.fillRect((x + .5) * T - r, (y + .5) * T - r, 2 * r, 2 * r); ctx.restore(); }
+    else { ctx.save(); ctx.globalAlpha = .25 + .45 * k; drawWallPiece(ctx, c.u, (x + .5) * T, (y + 1) * T - 4, [], u.team === OPO ? '#8a3fa0' : TEAMC[u.team] || '#888', x * 7 + y, false); ctx.restore(); }
+    if (friends(u.team, ME)) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(x * T + 4, y * T - 6, T - 8, 4); ctx.fillStyle = '#f4cf6a'; ctx.fillRect(x * T + 5, y * T - 5, (T - 10) * k, 2); }
+  }
   for (const tr of S.traps) { if ((tr.tx + 1) * T < vx0 || tr.tx * T > vx1 || (tr.ty + 1) * T < vy0 || tr.ty * T > vy1 || !S.exp[idx(tr.tx, tr.ty)]) continue; drawTrap(tr, friends(tr.team, ME)); }
   for (const z of S.zones) { if (!S.vis[idx(Math.floor(z.x / T), Math.floor(z.y / T))]) continue; const R = z.r * T, gr = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, R); const sl = z.kind === 'sludge'; gr.addColorStop(0, sl ? 'rgba(170,230,60,.55)' : 'rgba(255,170,40,.55)'); gr.addColorStop(.7, sl ? 'rgba(90,150,30,.3)' : 'rgba(220,70,20,.3)'); gr.addColorStop(1, 'rgba(40,70,10,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(z.x, z.y, R, R * .6, 0, 0, 7); ctx.fill(); }
   for (const e of S.sel) {
@@ -2036,7 +2167,14 @@ function render() {
     if (f.t === 'hit') { const k = f.life / f.max; ctx.fillStyle = f.c; ctx.globalAlpha = k; for (let i = 0; i < 5; i++) { const a = i * 1.26; ctx.fillRect(f.x + Math.cos(a) * (1 - k) * 12, f.y + Math.sin(a) * (1 - k) * 12, 3, 3); } ctx.globalAlpha = 1; }
   }
   // placement ghost
-  if (place) {
+  if (place && BT[place.type].line) {
+    const b = BT[place.type], m = mouseTile(), tiles = place.a ? lineTiles(place.a, m) : [m];
+    const r = S.res[ME], afford = Math.min(...b.cost.map((v, i) => v ? Math.floor(r[i] / v) : LINE_MAX)); let n = 0;
+    for (const [x, y] of tiles) { if (!inb(x, y)) continue; const ok = lineOkHere(place.type, x, y) && n < afford; if (ok) n++;
+      ctx.fillStyle = ok ? (b.road ? 'rgba(200,185,140,.55)' : 'rgba(90,255,60,.28)') : 'rgba(255,50,30,.35)'; ctx.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
+      if (ok && b.wall) { ctx.save(); ctx.globalAlpha = .55; drawWallPiece(ctx, place.type, (x + .5) * T, (y + 1) * T - 4, [], ME === OPO ? '#8a3fa0' : TEAMC[ME], x * 7 + y, false); ctx.restore(); } }
+    if (place.a && n) { const c = [b.cost[0] * n, b.cost[1] * n]; place.txt = n + (b.road ? ' tiles: ' : ' pieces: ') + c[0] + ' Scraps' + (c[1] ? ', ' + c[1] + ' Sticks' : ''); } else place.txt = null;
+  } else if (place) {
     const b = BT[place.type]; const tx = Math.floor(mouse.wx / T - b.w / 2 + .5), ty = Math.floor(mouse.wy / T - b.h / 2 + .5);
     place.tx = tx; place.ty = ty; place.ok = canPlace(place.type, tx, ty, place.move);
     drawSprite(ART[b.art], (tx + b.w / 2) * T, (ty + b.h) * T + 6, b.dw, false, .6);
@@ -2047,6 +2185,7 @@ function render() {
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(fogCv, -T / 2, -T / 2, MW * T + T, MH * T + T);
   ctx.drawImage(fogCv, 0, 0, MW * T, MH * T);
+  if (place && place.txt) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#0c0a06'; ctx.fillText(place.txt, mouse.wx + 15, mouse.wy + 25); ctx.fillStyle = '#f4cf6a'; ctx.fillText(place.txt, mouse.wx + 14, mouse.wy + 24); }
   ctx.restore();
   // drag box
   if (mouse.drag) { ctx.strokeStyle = '#7cff4a'; ctx.lineWidth = 1.5; ctx.fillStyle = 'rgba(124,255,74,.08)'; const x = Math.min(mouse.sx, mouse.x), y = Math.min(mouse.sy, mouse.y), w = Math.abs(mouse.x - mouse.sx), h = Math.abs(mouse.y - mouse.sy); ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); }
@@ -2159,6 +2298,22 @@ function jellyOn(e, bx, by) { // stretch about the building's base: taller and t
   const j = JELLY.get(e.id); if (!j) return;
   ctx.translate(bx, by); ctx.scale(1 - j.x * .75, 1 + j.x); ctx.translate(-bx, -by);
 }
+const wallOf = (x, y, team) => { if (!inb(x, y)) return null; const e = S.occ[idx(x, y)] && byId(S.occ[idx(x, y)]); return e && e.kind === 'bld' && BT[e.type].wall && e.team === team ? e : null; };
+function wallConn(e) { // join up with the pieces to the right and below (and diagonally, when nothing straight joins)
+  const x = e.tx, y = e.ty, t = e.team, out = [], E = wallOf(x + 1, y, t), S_ = wallOf(x, y + 1, t), W_ = wallOf(x - 1, y, t);
+  if (E) out.push([1, 0]); if (S_) out.push([0, 1]);
+  if (!E && !S_ && wallOf(x + 1, y + 1, t)) out.push([1, 1]);
+  if (!W_ && !S_ && wallOf(x - 1, y + 1, t)) out.push([-1, 1]);
+  return out;
+}
+function drawWall(e) {
+  const bx = e.x, by = (e.ty + 1) * T - 4;
+  ctx.save(); jellyOn(e, bx, by);
+  drawWallPiece(ctx, e.type, bx, by, wallConn(e), e.team === OPO ? '#8a3fa0' : TEAMC[e.team] || '#888', e.id, false);
+  if (e.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,220,.35)'; ctx.beginPath(); ctx.ellipse(bx, by - 14, 13, 15, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (e.hp < e.maxhp || S.sel.includes(e)) hpBar(bx - 14, by - 38, 28, e.hp / e.maxhp);
+}
 function hpBar(x, y, w, k) { ctx.fillStyle = '#0c0a06'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = k > .6 ? '#6fc23a' : k > .3 ? '#e2c23a' : '#e2432a'; ctx.fillRect(x, y, w * k, 4); }
 function drawBld(e) {
   if (e.kind === 'mine') {
@@ -2168,7 +2323,9 @@ function drawBld(e) {
     if (S.sel.includes(e)) { ctx.fillStyle = '#f4cf6a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(e.amt + ' left', e.x, e.ty * T - 8); ctx.textAlign = 'left'; }
     return;
   }
-  const st = BT[e.type], im0 = ART[st.art];
+  const st = BT[e.type];
+  if (st.wall) { drawWall(e); return; }
+  const im0 = ART[st.art];
   const bx = e.x, by = (e.ty + e.h) * T + 6, w = st.dw, h = w * im0.height / im0.width;
   const im = tinted(im0, e.flash > 0 ? 'brightness(1.5)' : st.fac === 'o' && !st.art.startsWith('trailer') && st.art !== 'stash' ? 'saturate(.7) brightness(.85) hue-rotate(-12deg)' : null);
   ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(bx + 4, by - 12, w * .38, e.h * T * .22, 0, 0, 7); ctx.fill();
@@ -2208,7 +2365,7 @@ function drawMinimap() {
   const m = $('mm').getContext('2d');
   if (!mmBase) {
     mmBase = document.createElement('canvas'); mmBase.width = MW; mmBase.height = MH; const g = mmBase.getContext('2d');
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = S.tiles[idx(x, y)]; g.fillStyle = t === TREE ? '#26400f' : t === DIRT ? '#7a6234' : t === SLUDGE ? '#8fcf1f' : '#4e6a22'; g.fillRect(x, y, 1, 1); }
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const t = S.tiles[idx(x, y)]; g.fillStyle = t === TREE ? '#26400f' : S.road[idx(x, y)] ? '#a39675' : t === DIRT ? '#7a6234' : t === SLUDGE ? '#8fcf1f' : '#4e6a22'; g.fillRect(x, y, 1, 1); }
   }
   m.fillStyle = '#1b2410'; m.fillRect(0, 0, MMW, MMH);
   m.imageSmoothingEnabled = false;
@@ -2283,11 +2440,13 @@ function buttonsFor(sel) {
   if (f.kind === 'unit') {
     if (mine.every(u => UT[u.type].worker)) {
       const F = FAC[UT[f.type].fac];
+      const trapBtn = { l: 'Spike Trap', c: TRAP.cost, tip: 'Dig a hidden spike pit. Enemies and the neighbors can\'t see it, so they walk right in: ' + TRAP.dmg + ' damage and stuck for a moment. Up to ' + TRAP.max + ' at a time.', f: () => { castMode = { trap: true }; attackMode = protectMode = false; place = null; msg('Pick a spot for the spike trap.'); } };
+      const cargoBtn = { l: 'Return Cargo', tip: 'Bring carried resources to the ' + BT[F.hall].name + '. (Stop: move them anywhere.) You can also right-click the ' + BT[F.hall].name + '.', f: () => issue({ k: 'ret', ids: selIds(mine) }) };
       if (S.bpage === 1) return [bldBtn(F.mill), bldBtn(F.smith), bldBtn(F.stable), bldBtn(F.temple), bldBtn(F.tower), { l: 'Back', tip: 'Basic buildings.', f: () => { S.bpage = 0; } }];
+      if (S.bpage === 2) return [bldBtn('road'), bldBtn(F.wall), trapBtn, mine.some(u => u.carry) ? cargoBtn : null, null, { l: 'Back', tip: 'Basic buildings.', f: () => { S.bpage = 0; } }].map((b, i) => b && { ...b, slot: i }).filter(Boolean);
       return [bldBtn(F.hall), bldBtn(F.barr), bldBtn(F.farm),
         { l: 'Repair', tip: 'Fix a damaged building. Costs a little Scraps and Sticks as they work. You can also right-click (or tap) a damaged building.', f: () => { protectMode = 'repair'; attackMode = false; place = null; msg('Pick a damaged building to repair.'); } },
-        mine.some(u => u.carry) ? { l: 'Return Cargo', tip: 'Bring carried resources to the ' + BT[F.hall].name + '. (Stop: move them anywhere.) You can also right-click the ' + BT[F.hall].name + '.', f: () => issue({ k: 'ret', ids: selIds(mine) }) }
-          : { l: 'Spike Trap', c: TRAP.cost, tip: 'Dig a hidden spike pit. Enemies and the neighbors can\'t see it, so they walk right in: ' + TRAP.dmg + ' damage and stuck for a moment. Up to ' + TRAP.max + ' at a time.', f: () => { castMode = { trap: true }; attackMode = protectMode = false; place = null; msg('Pick a spot for the spike trap.'); } },
+        { l: 'Walls & Roads', tip: 'Roads, ' + BT[F.wall].name + 's and Spike Traps.', f: () => { S.bpage = 2; } },
         { l: 'More Builds', tip: ['mill', 'smith', 'stable', 'temple', 'tower'].map(r => BT[F[r]].name).join(', ') + '.', f: () => { S.bpage = 1; } }];
     }
     if (mine.every(u => u.type === f.type) && UT[f.type].spells) {
@@ -2316,6 +2475,7 @@ function buttonsFor(sel) {
   if (f.kind === 'bld' && mine.length === 1) {
     if (!f.done) return [{ l: 'Cancel', tip: 'Cancel construction. 75% refund.', slot: 4, f: () => { issue({ k: 'cb', b: f.id }); S.sel = []; updateHud(true); } }];
     const st = BT[f.type];
+    if (st.wall) return [{ l: 'Tear Down', slot: 5, tip: 'Knock this piece down to open a gap. No refund.', f: () => { issue({ k: 'del', b: f.id }); S.sel = []; updateHud(true); } }];
     const bs = (st.trains || []).map(t => { const ok = reqOk(UT[t].req); return { l: 'Train ' + UT[t].name, c: UT[t].cost, off: !ok, tip: UT[t].desc + ' (' + UT[t].time + 's)' + (ok ? '' : '<br><span style="color:#ff9a6a">Needs a ' + reqText(UT[t].req) + '.</span>'), f: () => { if (MP) { if (reqOk(UT[t].req) && canPay(UT[t].cost)) issue({ k: 'train', b: f.id, u: t }); } else train(f, t); updateHud(true); } }; });
     for (const k of st.research || []) { const done = S.up[ME][k], busy = S.ents.some(e => e.team === ME && e.queue && e.queue.includes(k)); if (!done && !busy) bs.push({ l: UP[k].name, c: UP[k].cost, tip: UP[k].desc + ' (' + UP[k].time + 's)', f: () => { if (canPay(UP[k].cost)) issue({ k: 'res', b: f.id, u: k }); updateHud(true); } }); }
     if (!f.queue.length) { const hc = halfCost(st.cost); bs.push({ l: 'Move', c: hc, slot: 4, tip: 'Pack it up and rebuild it somewhere else. Half the cost and half the time of a new one. The nearest worker does the moving.', f: () => { if (!S.ents.some(u => u.kind === 'unit' && u.team === ME && UT[u.type].worker)) { msg('You need a ' + UT[FB(ME, 'worker')].name + ' to move it.', 1); return; } if (!canPay(hc)) return; place = { type: f.type, move: f.id }; attackMode = protectMode = false; msg('Pick a new spot for the ' + st.name + '. Right-click to cancel.'); } }); }
@@ -2326,7 +2486,32 @@ function buttonsFor(sel) {
 }
 // the selected caster with enough mana that is closest to the spot (or with the most mana)
 function castFor(k, list, x, y) { const sp = SPELL[k]; let best = null, bd = 1e9; for (const u of list) if (u.mana >= sp.mana && UT[u.type].spells.includes(k)) { const d = x == null ? -u.mana : dist2(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; } } return best; }
-function startPlace(type) { const b = BT[type]; if (S.res[ME][0] < b.cost[0] || S.res[ME][1] < b.cost[1]) { canPay(b.cost); return; } place = { type }; attackMode = false; msg('Place the ' + b.name + '. Right-click to cancel.'); }
+function startPlace(type) { const b = BT[type]; if (S.res[ME][0] < b.cost[0] || S.res[ME][1] < b.cost[1]) { canPay(b.cost); return; } place = { type }; attackMode = false; protectMode = false; castMode = null; msg(b.line ? (isTouch ? 'Tap or drag' : 'Click or drag') + ' to lay ' + (b.road ? 'road' : b.name + 's') + '. ' + (isTouch ? 'Tap Cancel' : 'Right-click') + ' to stop.' : 'Place the ' + b.name + '. Right-click to cancel.'); }
+// tiles on a straight line from a to b (inclusive), at most LINE_MAX
+function lineTiles(a, b) {
+  const out = []; let [x, y] = a; const dx = Math.abs(b[0] - x), dy = -Math.abs(b[1] - y), sx = x < b[0] ? 1 : -1, sy = y < b[1] ? 1 : -1; let err = dx + dy;
+  for (;;) { out.push([x, y]); if (out.length >= LINE_MAX || (x === b[0] && y === b[1])) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x += sx; } if (e2 <= dx) { err += dx; y += sy; } }
+  return out;
+}
+const lineOkHere = (type, x, y) => lineOk(type, x, y) && S.exp[idx(x, y)] && !S.ents.some(o => o.kind === 'unit' && !o.hidden && !friends(o.team, ME) && BT[type].wall && Math.floor(o.x / T) === x && Math.floor(o.y / T) === y);
+const mouseTile = () => [Math.floor(mouse.wx / T), Math.floor(mouse.wy / T)];
+// hand a drawn line to the selected workers: each takes a stretch, the closest worker to each stretch
+function layLine(a, b) {
+  const type = place && place.type; if (!type) return;
+  const bt = BT[type], ws = S.sel.filter(u => u.kind === 'unit' && u.team === ME && UT[u.type].worker && !u.hidden);
+  if (!ws.length) { place = null; return; }
+  let tiles = lineTiles(a, b).filter(([x, y]) => lineOkHere(type, x, y));
+  if (!tiles.length) { msg(bt.road ? "Can't lay road there." : "Can't build a " + bt.name + ' there.', 1); return; }
+  const r = S.res[ME], n = Math.min(tiles.length, ...bt.cost.map((v, i) => v ? Math.floor(r[i] / v) : LINE_MAX));
+  if (!n) { canPay(bt.cost); return; } if (n < tiles.length) { tiles = tiles.slice(0, n); msg('Only enough for ' + n + '.', 1); }
+  const k = Math.min(ws.length, tiles.length), per = Math.ceil(tiles.length / k), free = ws.slice();
+  for (let i = 0; i < tiles.length; i += per) {
+    const part = tiles.slice(i, i + per), [px, py] = part[0];
+    const w = free.reduce((m, u) => dist2(u.x / T - px, u.y / T - py) < dist2(m.x / T - px, m.y / T - py) ? u : m); free.splice(free.indexOf(w), 1);
+    issue({ k: 'lay', id: w.id, u: type, q: part });
+  }
+  for (const [x, y] of tiles) spark((x + .5) * T, (y + .5) * T, bt.road ? '#c8b890' : '#7cff4a');
+}
 let curBtns = [];
 function updateHud(force) {
   $('rS').textContent = Math.floor(S.res[ME][0]); $('rK').textContent = Math.floor(S.res[ME][1]);
@@ -2415,6 +2600,7 @@ function modeClick(wx, wy, shift) {
       issue({ k: 'mv', b: ob.id, id: w.id, tx: place.tx, ty: place.ty }); spark(wx, wy, '#7cff4a'); msg('A ' + UT[FB(ME, 'worker')].name + ' is on the way to move the ' + BT[ob.type].name + '.');
       place = null; return true;
     }
+  if (place && BT[place.type].line) { const t = [Math.floor(wx / T), Math.floor(wy / T)]; layLine(t, t); return true; }
   if (place) {
       if (!place.ok) { msg("Can't build there.", 1); return true; }
       const workers = S.sel.filter(u => u.kind === 'unit' && UT[u.type].worker && u.team === ME);
@@ -2484,6 +2670,7 @@ cv.addEventListener('mousedown', ev => {
     return;
   }
   if (ev.button === 1) { mouse.pan = [ev.clientX, ev.clientY, cam.x, cam.y]; mouse.rpan = null; ev.preventDefault(); return; }
+  if (place && BT[place.type].line) { place.a = [Math.floor(wx / T), Math.floor(wy / T)]; return; } // drag out a line, laid on mouseup
   if (modeClick(wx, wy, ev.shiftKey)) return;
   mouse.down = true; mouse.sx = ev.clientX; mouse.sy = ev.clientY; mouse.drag = false; mouse.shift = ev.shiftKey;
 });
@@ -2502,6 +2689,7 @@ addEventListener('mouseup', ev => {
     if (r && !r.moved && !r.cancel && started && !S.over) rightClick(r.wx, r.wy);
     return;
   }
+  if (ev.button === 0 && place && place.a) { const a = place.a; place.a = null; if (started && !S.over) layLine(a, mouseTile()); return; }
   if (!mouse.down) return; mouse.down = false;
   if (!started || S.over) return;
   if (mouse.drag) {
@@ -2630,7 +2818,8 @@ cv.addEventListener('touchmove', ev => {
   mouse.x = x; mouse.y = y; [mouse.wx, mouse.wy] = toWorld(x, y);
   if ((touch.mode === 'tap' || touch.mode === 'hold') && dist2(x - st.x, y - st.y) > 12) {
     clearTimeout(touch.hold);
-    if (touch.box || touch.mode === 'hold') { touch.mode = 'box'; mouse.down = true; mouse.drag = true; mouse.sx = st.x; mouse.sy = st.y; mouse.shift = touch.add; }
+    if (place && BT[place.type].line) { touch.mode = 'line'; const [ax, ay] = toWorld(st.x, st.y); place.a = [Math.floor(ax / T), Math.floor(ay / T)]; }
+    else if (touch.box || touch.mode === 'hold') { touch.mode = 'box'; mouse.down = true; mouse.drag = true; mouse.sx = st.x; mouse.sy = st.y; mouse.shift = touch.add; }
     else touch.mode = 'pan';
   }
   if (touch.mode === 'pan') { cam.x = st.cx - (x - st.x) / cam.z; cam.y = st.cy - (y - st.y) / cam.z; clampCam(); }
@@ -2644,6 +2833,7 @@ function touchUp(ev) {
   if (was === 'pinch') { if (touch.pts.size === 0) tEnd(); else touch.start = null; return; }
   if (touch.pts.size) return;
   if ((was === 'tap' || was === 'hold') && st && last && ev.type === 'touchend') { tapAt(st.x, st.y); S.bpage = S.bpage && S.sel.length ? S.bpage : 0; updateHud(true); }
+  else if (was === 'line') { if (place && place.a) { const a = place.a; place.a = null; layLine(a, mouseTile()); } }
   else if (was === 'box') { mouse.down = false; mouse.drag = false; boxSelect(st.x, st.y, mouse.x, mouse.y, touch.add); touch.box = false; syncTouchBar(); S.bpage = 0; updateHud(true); }
   tEnd();
 }
@@ -3062,7 +3252,8 @@ function howTo() {
   <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
   <p><b>Playing the opossums:</b> pick <b>Play as Opossums</b> on the menu, or the side button in an online lobby. Every raccoon has an opossum match: Forager (worker), Biter, Spitter, Rabid Brute, Rot Lobber, the Moss Priest (heals, and casts Mend, Play Dead and Night Eyes) and the Bog Conjurer (Tick Swarm, Sludge Storm and Puddle Golem). Opossums build the Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple and Hiss Tower. A critter that is playing dead can't be seen by enemies until it attacks or casts.</p>
   <p><b>The neighbors:</b> a Cranky Neighbor with a fire poker and an Angry Neighbor with a shovel live in the park. They come out about 5 minutes into the game and wander around away from everyone's base and chase down any raccoon or opossum they spot. They're much tougher than any critter, but they never touch buildings. When one falls, another moves in a couple of minutes later.</p>
-  <p><b>Spike traps:</b> workers can dig a hidden <b>Spike Trap</b> (it shares a button with Return Cargo, which shows while they carry something). Only you and your teammates can see your traps. Enemies and the neighbors only see ground that looks a tiny bit off, and the first one to step in gets hurt and stuck for a moment.</p>
+  <p><b>Walls &amp; Roads:</b> select workers, open <b>Walls &amp; Roads</b>, pick <b>Road</b> or <b>Trash Wall</b> (opossums build a <b>Junk Fence</b>) and drag across the map to lay a whole line; a single click or tap lays one piece. It stays on so you can draw more lines. Right-click, Esc or Cancel to stop. With several workers selected they split the line. Every critter walks 40% faster on roads. Walls block the way until someone knocks them down, and attackers that can't get past go for the wall. Select one of your walls to <b>Tear Down</b> a gap.</p>
+  <p><b>Spike traps:</b> workers can dig a hidden <b>Spike Trap</b> (under <b>Walls &amp; Roads</b>; Return Cargo is there too while they carry something). Only you and your teammates can see your traps. Enemies and the neighbors only see ground that looks a tiny bit off, and the first one to step in gets hurt and stuck for a moment.</p>
   <p><b>Game setup:</b> pick how many of each critter every player starts with, the starting Scraps and Sticks, how fast the game runs and how fast critters walk, and a BIG map that is twice as wide and twice as tall (4x the size) with more dumpsters. Online, the host's setup is used for everyone.</p>
   <p><b>Teams (online):</b> in <b>Team up vs opossums</b> two players share a side against two opossum bases, with twice as many opossums. In <b>2 vs 2</b>, Red and Gold play against Blue and Teal. Teammates can't hurt each other, share what they see, and can repair (right-click with workers) and Protect each other's critters and buildings. Tap an open colour in the lobby to pick your colour.</p>
   <p><b>Online:</b> if someone's connection drops, the game pauses and reconnects them by itself. If a page was closed or reloaded, open TrashCraft again and tap <b>Resume</b> or <b>Rejoin</b> on the menu to pick up where you left off.</p>
