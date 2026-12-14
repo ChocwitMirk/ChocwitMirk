@@ -1798,7 +1798,10 @@ function updHumans(dt) {
   if (!S.humN) return;
   const n = S.ents.filter(e => e.team === HUMT && e.kind === 'unit').length;
   if (n >= S.humN) { S.humT = 120; return; }
-  if ((S.humT -= dt) <= 0) { S.humT = 120; if (spawnHuman()) msg('Another neighbor has come out of their trailer.'); } // a new one moves in a couple of minutes after one falls
+  if ((S.humT -= dt) > 0) return;
+  S.humT = 120;
+  if (!S.humOut) { S.humOut = true; for (let i = n; i < S.humN; i++) spawnHuman(); msg('The neighbors have come out of their trailers. Watch out, they hit hard!', 1); return; } // 5 minutes in: everyone comes out at once
+  if (spawnHuman()) msg('Another neighbor has come out of their trailer.'); // a new one moves in a couple of minutes after one falls
 }
 function humanThink(u, c) {
   const st = UT[u.type];
@@ -2729,7 +2732,7 @@ function start(opts = {}) {
     const u = addUnit(FB(OPO, col === 2 ? 'ranged' : 'melee'), (row ? tx + .5 : cx + col * 1.2) * T, (row ? ty + .5 : cy + (col % 2)) * T, OPO); u.post = [tx, ty];
   }
   MAP.bases.forEach((B, i) => { for (let k = 0; k < 4; k++) addUnit(FB(OPO, k % 2 ? 'ranged' : 'melee'), (B.guard[0] + k) * T, B.guard[1] * T, OPO).aib = i; });
-  S.humN = O.big ? 4 : 2; S.humT = 120; for (let i = 0; i < S.humN; i++) spawnHuman();
+  S.humN = O.big ? 4 : 2; S.humT = 300; // the neighbors stay in their trailers for the first 5 minutes
   renderGround(); mmBase = null;
   fogCv = document.createElement('canvas'); fogCv.width = MW; fogCv.height = MH; fogCtx = fogCv.getContext('2d');
   computeVis();
@@ -2739,7 +2742,6 @@ function start(opts = {}) {
   const mates = S.players.filter(t => t !== ME && friends(t, ME)).map(t => TEAMN[t]).join(' and ');
   msg(!MP ? UT[FB(ME, 'worker')].name + 's are ready.' : 'You are ' + TEAMN[ME] + ' (' + FAC[facOf(ME)].name + '). ' + (coop ? 'Team up with ' + mates + ' and wipe out both opossum bases.' : mode === 'teams' ? (mates ? 'Your teammate is ' + mates + '. ' : '') + 'Destroy the other team.' : 'Destroy the other crews.'));
   msg('Secure scraps and sticks.');
-  msg('Watch out for the neighbors. They roam the park and hit hard.');
   hudKey = ''; updateHud(true);
   acc = 0; paused = false;
 }
@@ -3059,7 +3061,7 @@ function howTo() {
   <p><b>Touch:</b> tap a unit to select it, then tap the ground, a tree, a dumpster or an enemy to send it there. Drag to scroll, pinch to zoom. To select several units: hold a finger still for a moment then drag a box, or tap <b>Box</b> then drag. Double-tap a unit to pick all of that kind on screen, tap <b>Army</b> for all your fighters (twice to jump to them), and turn on <b>Add</b> to add units to the group one tap at a time. Tap the minimap to jump.</p>
   <p>Scavengers build everything. The Stick Shed, Can Smithy, Cart Corral, Moon Chapel and Radio Tower are under <b>More Builds</b>. Fighters can <b>Protect</b> a raccoon or building. <b>Casters:</b> the Moon Chapel trains Bone Whisperers, who raise Raccoon Skeletons from fallen critters' bones, light up far-off spots with Moon Eye and shield a critter with Bone Plating. The Radio Tower trains Junk Shamans, who call Dumpster Spiders, rain Flaming Garbage on enemies and summon the Dumpster Demon. Spells use mana, which refills over time; the strongest spell of each needs research first. Summoned critters fade after a while and don't use Crew. Scavengers can <b>Repair</b> damaged buildings for a little Scraps and Sticks, and any finished building has a <b>Move</b> button that rebuilds it somewhere else for half the price and half the time.</p>
   <p><b>Playing the opossums:</b> pick <b>Play as Opossums</b> on the menu, or the side button in an online lobby. Every raccoon has an opossum match: Forager (worker), Biter, Spitter, Rabid Brute, Rot Lobber, the Moss Priest (heals, and casts Mend, Play Dead and Night Eyes) and the Bog Conjurer (Tick Swarm, Sludge Storm and Puddle Golem). Opossums build the Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple and Hiss Tower. A critter that is playing dead can't be seen by enemies until it attacks or casts.</p>
-  <p><b>The neighbors:</b> a Cranky Neighbor with a fire poker and an Angry Neighbor with a shovel live in the park. They wander around away from everyone's base and chase down any raccoon or opossum they spot. They're much tougher than any critter, but they never touch buildings. When one falls, another moves in a couple of minutes later.</p>
+  <p><b>The neighbors:</b> a Cranky Neighbor with a fire poker and an Angry Neighbor with a shovel live in the park. They come out about 5 minutes into the game and wander around away from everyone's base and chase down any raccoon or opossum they spot. They're much tougher than any critter, but they never touch buildings. When one falls, another moves in a couple of minutes later.</p>
   <p><b>Spike traps:</b> workers can dig a hidden <b>Spike Trap</b> (it shares a button with Return Cargo, which shows while they carry something). Only you and your teammates can see your traps. Enemies and the neighbors only see ground that looks a tiny bit off, and the first one to step in gets hurt and stuck for a moment.</p>
   <p><b>Game setup:</b> pick how many of each critter every player starts with, the starting Scraps and Sticks, how fast the game runs and how fast critters walk, and a BIG map that is twice as wide and twice as tall (4x the size) with more dumpsters. Online, the host's setup is used for everyone.</p>
   <p><b>Teams (online):</b> in <b>Team up vs opossums</b> two players share a side against two opossum bases, with twice as many opossums. In <b>2 vs 2</b>, Red and Gold play against Blue and Teal. Teammates can't hurt each other, share what they see, and can repair (right-click with workers) and Protect each other's critters and buildings. Tap an open colour in the lobby to pick your colour.</p>
