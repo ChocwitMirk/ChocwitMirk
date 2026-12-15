@@ -1,3 +1,10 @@
+## 2026-12-15 18:55 ET · Claude · Fantasy Foozball v0.12.1: new hands
+
+- The players' arms no longer end in a rounded pill. Every class has a proper fist with a thumb, finger grooves and a wrist cuff, gauntlet or bracer.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome with close-up renders of all five classes and brawls. Not played by hand.
+- Rollback revision: `f9eb8a8`.
+
 ## 2026-12-15 18:25 ET · Claude · Fantasy Foozball v0.12.0 visual polish, and `foozball` opens it from the orange book
 
 - Typing `foozball` (or `fantasy foozball`, any capitals) into the orange book now opens Fantasy Foozball.
