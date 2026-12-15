@@ -1,3 +1,27 @@
+## 2026-12-14 22:25 ET · Claude · Looting Legends v0.7.311: turtle rides, the way to the Mainland, new caves and creatures, four towns
+
+Looting Legends goes from v0.7.303 to v0.7.311 (Tim's builds v0.7.304–v0.7.311; the full notes are in the game's own changelog on the studio drive).
+- **Kyra's turtles** are real rides: you stand on the shell and it swims you across.
+- **The way through the game:**
+  - The Home Island comes first.
+  - From level 10 (as any class), Captain Seahorse sails you to the Mainland, Lootalulu. He warns you twice that you can never come back.
+  - From Lootalulu you sail on to Kyra.
+  - There are depot chests on both islands, and the game starts you where you last were.
+- **Kyra:**
+  - Caves inside the east cliff (wyrms, energy and earth elementals, nightstalkers).
+  - A 3-floor cave under the Rolling Hills, with ladders between the floors.
+  - Turtle Islands wildlife: tortoises, toads, frogs, seagulls and a rare parrot.
+  - Nomads in the desert.
+- **Lootalulu:**
+  - Jungle caves with a hydra cave under them, and glowing loops east of the deep cave.
+  - Nomads in the desert.
+  - Four towns: Carlin (walled, blue roofs), Svargrond (log longhouses on the ice island), Venore (houses on stilts and raised boardwalks over a lagoon) and Darashia (sandstone, domes, a minaret).
+- **New creatures:** Tim's Earth Elemental model, plus stand-in models for the centipede, tarantula, carrion worm, tortoises, toad, frog, seagull, parrot, energy elemental, nightstalker, nomad and hydra.
+- **Looks:** rotworms come up through churned dirt; cave stalagmites and new ceiling stalactites are the caves' own rock; cobwebs sit on the walls; cave walls are finer; nothing floats.
+- **Files changed:** `index.html`, the two maps in `assets/areas/`, and the new `assets/creatures/earth_elemental.glb`.
+- **Tested** headless in Chrome (both islands, the caves, the towns, the turtle rides and the Mainland trip), with no page errors. Not played by hand.
+- Rollback revision: `8222bf4`.
+
 ## 2026-12-14 10:50 ET · Claude · Looting Legends v0.7.303: Lootalulu and Kyra, pets, beach chairs, the dwarves and the Quara
 
 Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303; the full notes are in the game's own changelog on the studio drive).
