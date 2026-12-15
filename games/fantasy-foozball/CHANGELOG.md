@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.1 new hands (GAME_VER 2026.12.15e)
+- Contributor: Claude.
+- Starting commit / branch: `f9eb8a8` on `main`; work on `claude/fantasy-foozball-hands`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,774 bytes; SHA-256 `d8632e63f56402f9db805f35cd03f59922d46c8db7383e348a9a1d02a400e2a8`), this changelog.
+- Changes: arms used to end in a rounded pill a shade off the arm colour, which read as phallic. Every class now has a squared fist that is wider than the wrist, with finger grooves, a thumb and a wrist cuff (knight: dark steel gauntlet cuff, wizard: gold sleeve trim, orc and troll: leather bracers, skeleton: bare bone fist). New `fist()` helper used by `limb()` and `buffArm()`; `cuff` added to the class palette.
+- Tests and results: headless Chrome with three.js r128: close-up front and side renders of all five classes before and after; knight vs orc, wizard vs troll and skeleton vs knight brawls; title demo and replay test pass with no page errors. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.0 visual polish (GAME_VER 2026.12.15d)
 - Contributor: Claude.
 - Starting point: branch `claude/fantasy-foozball-emotes` (PR #249, v0.11.0); work on `claude/fantasy-foozball-visuals`.
