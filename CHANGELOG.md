@@ -1,3 +1,12 @@
+## 2026-12-15 00:50 ET · Claude · TrashCraft: refreshing the page picks the game up where you left off
+
+- A single player game saves itself every few seconds, and again whenever the tab is hidden or closed. Refreshing (or reopening the page later, within a week) drops you straight back into that game: same critters, buildings, resources, clock, fog, opossum waves, camera spot and selection. No menu click needed.
+- Winning, losing, or quitting from Settings clears the save, so the next visit starts at the menu as usual.
+- An unfinished online game now resumes (host) or rejoins (guest) on its own after a refresh too, instead of waiting for the Resume button.
+- Saves are about 80–270 KB in the browser's storage and take a few milliseconds.
+- Tested headless in Chrome: a mid-fight game saved and restored, then played on 400 steps, matched the same game played on without a reload exactly. Big map and Opossum games reload too, with no page errors. Not tested by hand.
+- Rollback revision: `2addbf6`.
+
 ## 2026-12-14 22:25 ET · Claude · Looting Legends v0.7.311: turtle rides, the way to the Mainland, new caves and creatures, four towns
 
 Looting Legends goes from v0.7.303 to v0.7.311 (Tim's builds v0.7.304–v0.7.311; the full notes are in the game's own changelog on the studio drive).
