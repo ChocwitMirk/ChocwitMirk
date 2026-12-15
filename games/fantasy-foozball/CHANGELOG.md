@@ -1,5 +1,13 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.10.0 fight animations (GAME_VER 2026.12.15)
+- Contributor: Claude.
+- Starting commit / branch: `4a4c7d6` on `main`; work on `claude/fantasy-foozball-fight-animations`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4,147,591 → 4,155,322 bytes; SHA-256 `527617605ff79ff072f7f6af626ce770a9e1a4606bd84543831c3f35aec85fc8`), this changelog.
+- Changes: fighters get elbows and knees; per-class fight stances (knight, orc, troll, skeleton, wizard); punches snap the elbow straight, kicks chamber the knee; each class's special has its own motion; new block, hit, knockdown and get-up poses; per-class K.O. celebrations; players also bend elbows and knees on the field; replays record the new joints. Fight rules, timing, damage and AI unchanged. Full notes: `studio-projects/fantasy-foozball/CHANGELOG.md`.
+- Tests and results: headless Chrome with three.js r128 (software WebGL): Arena fights for all five classes run without errors; every pose screenshot-checked; title demo runs without errors; replay joint recording checked. Not tested on real devices, controllers, phones or online.
+- Next steps: owner play-test on desktop, controller and phone; copy the build to `G:\Game Design\FantasyFoozballs\`.
+
 ## 2026-12-01 — Publish v0.9.2 (GAME_VER 2026.12.01c)
 - Contributor: Claude.
 - Starting commit / branch: `56860b4a24b8a488d5f97abb166286797b75d12a` on `main` (rollback revision); work on `claude/fantasy-foozball-v0.9.2`.
