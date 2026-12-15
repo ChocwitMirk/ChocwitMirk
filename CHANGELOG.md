@@ -1,3 +1,84 @@
+## 2026-12-14 22:25 ET · Claude · Looting Legends v0.7.311: turtle rides, the way to the Mainland, new caves and creatures, four towns
+
+Looting Legends goes from v0.7.303 to v0.7.311 (Tim's builds v0.7.304–v0.7.311; the full notes are in the game's own changelog on the studio drive).
+- **Kyra's turtles** are real rides: you stand on the shell and it swims you across.
+- **The way through the game:**
+  - The Home Island comes first.
+  - From level 10 (as any class), Captain Seahorse sails you to the Mainland, Lootalulu. He warns you twice that you can never come back.
+  - From Lootalulu you sail on to Kyra.
+  - There are depot chests on both islands, and the game starts you where you last were.
+- **Kyra:**
+  - Caves inside the east cliff (wyrms, energy and earth elementals, nightstalkers).
+  - A 3-floor cave under the Rolling Hills, with ladders between the floors.
+  - Turtle Islands wildlife: tortoises, toads, frogs, seagulls and a rare parrot.
+  - Nomads in the desert.
+- **Lootalulu:**
+  - Jungle caves with a hydra cave under them, and glowing loops east of the deep cave.
+  - Nomads in the desert.
+  - Four towns: Carlin (walled, blue roofs), Svargrond (log longhouses on the ice island), Venore (houses on stilts and raised boardwalks over a lagoon) and Darashia (sandstone, domes, a minaret).
+- **New creatures:** Tim's Earth Elemental model, plus stand-in models for the centipede, tarantula, carrion worm, tortoises, toad, frog, seagull, parrot, energy elemental, nightstalker, nomad and hydra.
+- **Looks:** rotworms come up through churned dirt; cave stalagmites and new ceiling stalactites are the caves' own rock; cobwebs sit on the walls; cave walls are finer; nothing floats.
+- **Files changed:** `index.html`, the two maps in `assets/areas/`, and the new `assets/creatures/earth_elemental.glb`.
+- **Tested** headless in Chrome (both islands, the caves, the towns, the turtle rides and the Mainland trip), with no page errors. Not played by hand.
+- Rollback revision: `8222bf4`.
+
+## 2026-12-14 10:50 ET · Claude · Looting Legends v0.7.303: Lootalulu and Kyra, pets, beach chairs, the dwarves and the Quara
+
+Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303; the full notes are in the game's own changelog on the studio drive).
+- Two new islands to sail to with Captain Seahorse: **Lootalulu** (the main island for now) and **Kyra** (the island that was called "the New Island"). Their maps are in `games/looting-legends-playtest/assets/areas/`.
+- Kyra: the pyramids and a bazaar, three oases, tar pits, Dragon Mountain, a big walkable pirate ship, a coastal city with a fountain square, a farm, lakes with a jetty, the turtle islands and Pirate Island.
+- Pets can be attacked, level up to 100, train melee, and die for good unless their soul is sealed in a soul shard and taken to Necromancer Mortis (deep in Dragon Mountain's lair on Kyra).
+- Beach chairs you can lie in. Lootalulu's swim beach and Kyra's swimming beach are safe zones: no wild creatures, and no PvP outside a party.
+- Tim's dwarves (5 kinds) and Quara (5 kinds) as creatures, the fairy turtle ferries, mine carts, ore and gem mining, Apex sliding, graves to dig up, and the cemetery and Egyptian desert songs.
+- New files: the two maps, 11 creature models, 2 songs and `leafling_sit.glb`.
+- Tested headless in Chrome: both islands load from `assets/areas/` with no page errors, Captain Seahorse offers Kyra, and the area label reads "Kyra". Not tested by hand.
+- Rollback revision: `25892ef`.
+
+## 2026-12-14 00:37 ET · Claude · Eyewitness Museum: modern TVs, light ceilings, tidier rooms
+
+- The 39 episode signs are now slim wall-mounted flat-screen TVs: a thin glossy black bezel and a 16:9 screen with the episode title, gallery, a play button and a player bar. Each gallery has its own screen colour.
+- Every gallery ceiling was rendering black because of a material setting in the original model. They now share one light plaster finish.
+- Photos and TVs share one centre line on every wall.
+- Removed leftover clutter: the empty plinth in the Entrance Hall, the small square plinths in the middle of nine galleries, the empty plinths in Fossils & Skeletons and Insects & Close-Up, and the low-poly pheasant in Insects & Close-Up.
+- Tested headless in Chrome: the museum loads with no errors, and the TVs, ceilings and cleared rooms were checked in screenshots. Not tested by hand.
+- Rollback revision: `ea9d603950dc5854d5d00783a53c5f486fc89a4b`.
+
+## 2026-12-13 23:30 ET · Claude · TrashCraft: buildable roads and trash walls
+
+- Workers have a new **Walls & Roads** button (slot S) that opens Road, Trash Wall (opossums get a Junk Fence) and Spike Trap. Return Cargo moved onto that page too; right-clicking the base still drops cargo off.
+- Drag across the map to lay a whole line (up to 40 tiles); a click or tap lays one piece. Placing stays on so you can draw several lines, and several selected workers split the line. A line drawn while a worker is still laying goes on the end of its list. Cost is paid up front and anything it can't finish is refunded.
+- Roads: 10 Scraps a tile, 1.5 seconds of work. Every critter walks 40% faster on them. They are painted into the ground and show on the minimap.
+- Walls and fences: 15 Scraps and 5 Sticks a piece, 160 health, 5 seconds of work. They join up with their neighbours, block the way, can be repaired, and a selected piece can be torn down to open a gap. Attackers that can't get past a wall knock it down; idle units don't wander off to hit walls. Walls alone don't keep a player alive.
+- Tested headless in Chrome: laying by mouse drag and by touch drag, a biter breaking through a pen to reach the raccoon inside, Tear Down, and a two-page `?mock` online game laying roads and walls on both sides stayed in sync. Not tested by hand.
+- Rollback revision: `3c9efff`.
+
+## 2026-12-13 22:30 ET · Claude · Eyewitness Museum: jellyfish across the whole aquarium ceiling
+
+- The Marine Life ceiling is filled with 272 hanging teal pieces, modelled on the suspended JetStream sculpture at Indianapolis International Airport: long, curved, perforated blades on fine cables, rising and falling in slow waves like a school drifting one way. They replace the 19 small jellyfish in the middle of the room.
+- Removed the dark floating shape in the middle of Marine Life (an unfinished dolphin placeholder from the original model).
+- Tested headless in Chrome: the room loads with no errors and the pieces stay above the TVs and tanks. Not tested by hand.
+- Rollback revision: `133a00271e4bce1953cb681a8b11dd733ee341c0`.
+
+## 2026-12-13 19:40 ET · Claude · TrashCraft: buildings jiggle like jelly
+
+- When a critter dives into a dumpster, climbs back out, drops scraps or sticks at a Stash or the main base, or goes in to build, that building squashes down, bulges up and wobbles back to rest in about a second. The team flag rides the wobble too.
+- A finished building gives a slightly bigger jiggle when its builder pops out.
+- Purely visual: it lives outside the game state, so online games stay in sync.
+- Tested headless in Chrome: a drop-off at the base wobbled and settled, resources still counted, no errors. Not tested by hand.
+- Rollback revision: `9398b13`.
+## 2026-12-13 15:55 ET · Claude · TrashCraft: smoother big fights
+
+- Critters that get hit no longer use a canvas brightness filter for their flash. That filter was by far the biggest slowdown: in a headless test with 300 critters fighting, the game ran at under 1 fps before and about 9 fps after (on a sandbox with no graphics card, so real numbers are much higher). The flash is now the critter drawn a second time on top, which looks about the same.
+- Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
+- Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
+- Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
+
+- Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
+- Right-click orders now go out when the button is let go instead of when it is pressed, so a drag never sends critters anywhere. The cursor shows a grabbing hand while the map is being dragged.
+- How to Play text mentions right-drag.
+- Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
+- Rollback revision: `908def6`.
 ## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
 
 - Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.

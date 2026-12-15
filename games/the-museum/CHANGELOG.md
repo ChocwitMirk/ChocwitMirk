@@ -1,5 +1,16 @@
 # Eyewitness Museum — Changelog
 
+## 2026-12-14 — Uniform galleries
+
+- Episode screens are built as slim 16:9 TVs (bezel, back plate, glass layer, standby light) with a canvas player screen per episode. All mount at a 2.7-unit centre line, and photo frames now use the same line.
+- `normalizeMuseumCeilings` replaces the ceilings' metallic default material with one matte plaster material.
+- Discards `Museum_entry_logo_base/edge`, `Museum_ZONE_*_plinth`, `Museum_skeleton_base/edge`, `Museum_film_camera_base/edge` and `Museum_PHEASANT_*`.
+
+## 2026-12-14 — Aquarium ceiling installation
+
+- `installCeilingJellyfish` replaces the 19 staged jellyfish with 272 instanced, perforated teal blades (one draw call) covering the Marine Life ceiling at 5.9–11.4 units, with one cable line set and four soft teal lights.
+- `Museum_DOLPHIN_` meshes are discarded with the other placeholder geometry.
+
 ## 2026-12-13 — Gallery cleanup
 
 - Photo orientation is set per frame from the frame's own UV directions and the side it faces (`orientPosterTexture`). The old back-face heuristic now skips these frames.
