@@ -1,3 +1,10 @@
+## 2026-12-15 18:25 ET · Claude · Fantasy Foozball v0.12.0 visual polish, and `foozball` opens it from the orange book
+
+- Typing `foozball` (or `fantasy foozball`, any capitals) into the orange book now opens Fantasy Foozball.
+- Fantasy Foozball looks better: deeper grass instead of neon lime, stronger lighting and shadows, torch glow, soft vignette. Full notes in the game's own changelog.
+- Files: `index.html` (book code), `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome at desktop and phone width (book codes) and with before/after game renders. Not played by hand.
+- Rollback revision: `f35ed33`.
 ## 2026-12-15 17:55 ET · Claude · Looting Legends v0.7.319: towns, minotaurs, snow, new bow and crossbow
 
 Looting Legends goes from v0.7.311 to v0.7.319 (Tim's builds v0.7.312–v0.7.319; the full notes are in the game's own changelog on the studio drive).
