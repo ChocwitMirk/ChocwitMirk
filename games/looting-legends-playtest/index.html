@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.303 — 12/14/2026</title>
+<title>Looting Legends Movement Lab — v0.7.311 — 12/14/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4103,6 +4103,20 @@ const MONSTERS = {
   "armor": 40, "defense": 40, "defenses": [], "elements": { "energy": 80, "earth": 20, "ice": -10 }, "immunities": [], "voices": { "interval": 5000, "chance": 10, "lines": [ "GRROARR" ] }, "summons": [],
   "loot": [ { "id": 3976, "countmax": 3, "chance": 60000 } ], "_note": "v0.7.296 (Tim): Tibia's wyrm, for the New Island's mountains"
  },
+ "Centipede": {"name": "Centipede", "description": "a centipede", "race": "venom", "experience": 34, "speed": 200, "health": 70, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 1, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -46, "poison": 30}], "armor": 12, "defense": 12, "defenses": [], "elements": {"earth": 100, "fire": -10}, "immunities": ["earth"], "voices": null, "summons": [], "loot": [{"id": 2148, "countmax": 15, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's centipede, for the Rolling Hills caves (level 1). PROVISIONAL numbers (close to Tibia's)"},
+ "Carrion Worm": {"name": "Carrion Worm", "description": "a carrion worm", "race": "blood", "experience": 70, "speed": 160, "health": 145, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -45}], "armor": 15, "defense": 15, "defenses": [], "elements": {"earth": 15, "fire": -10}, "immunities": [], "voices": null, "summons": [], "loot": [{"id": 2148, "countmax": 15, "chance": 70000}, {"id": 3976, "countmax": 3, "chance": 40000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's carrion worm, for the deep Rolling Hills caves. PROVISIONAL numbers (close to Tibia's)"},
+ "Tarantula": {"name": "Tarantula", "description": "a tarantula", "race": "venom", "experience": 120, "speed": 220, "health": 225, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -90, "poison": 40}], "armor": 20, "defense": 20, "defenses": [], "elements": {"earth": 100, "fire": -10, "ice": -20}, "immunities": ["earth"], "voices": null, "summons": [], "loot": [{"id": 2148, "countmax": 40, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's tarantula, for the deep Rolling Hills caves. PROVISIONAL numbers (close to Tibia's)"},
+ "Tortoise": {"name": "Tortoise", "description": "a tortoise", "race": "blood", "experience": 90, "speed": 120, "health": 185, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -50}], "armor": 40, "defense": 40, "defenses": [], "elements": {"earth": 20, "energy": -10}, "immunities": [], "voices": null, "summons": [], "loot": [{"id": 2148, "countmax": 30, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's tortoise, for the Turtle Islands (Liberty Bay's turtle island). PROVISIONAL numbers (close to Tibia's)"},
+ "Thornback Tortoise": {"name": "Thornback Tortoise", "description": "a thornback tortoise", "race": "blood", "experience": 150, "speed": 130, "health": 300, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 0, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -112}], "armor": 45, "defense": 45, "defenses": [], "elements": {"earth": 20, "energy": -10}, "immunities": [], "voices": null, "summons": [], "loot": [{"id": 2148, "countmax": 48, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's thornback tortoise, for the Turtle Islands (Liberty Bay's turtle island). PROVISIONAL numbers (close to Tibia's)"},
+ "Toad": {"name": "Toad", "description": "a toad", "race": "venom", "experience": 60, "speed": 190, "health": 135, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 1, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -48, "poison": 20}, {"name": "earth", "interval": 2000, "chance": 15, "range": 6, "min": -8, "max": -20, "shootEffect": "poison"}], "armor": 10, "defense": 10, "defenses": [], "elements": {"earth": 100, "fire": -10}, "immunities": ["earth"], "voices": {"interval": 5000, "chance": 10, "lines": ["Ribbit! Ribbit!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 20, "chance": 70000}, {"id": 3976, "countmax": 3, "chance": 40000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's toad, for the Turtle Islands (Liberty Bay's turtle island). PROVISIONAL numbers (close to Tibia's)"},
+ "Frog": {"name": "Frog", "description": "a frog", "race": "blood", "experience": 20, "speed": 180, "health": 60, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 1, "pushable": 1, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -24}], "armor": 5, "defense": 5, "defenses": [], "elements": {"earth": 20, "fire": -10}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["Ribbit!", "Ribbit! Ribbit!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 10, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's frog, for the Turtle Islands (Liberty Bay's turtle island). PROVISIONAL numbers (close to Tibia's)"},
+ "Seagull": {"name": "Seagull", "description": "a seagull", "race": "blood", "experience": 0, "speed": 220, "health": 25, "flags": {"summonable": 1, "attackable": 1, "hostile": 0, "illusionable": 1, "convinceable": 1, "pushable": 1, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 25}, "attacks": [], "armor": 2, "defense": 2, "defenses": [], "elements": {}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["Kreeeh!"]}, "summons": [], "loot": [], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's seagull, for the Turtle Islands (Liberty Bay's turtle island). PROVISIONAL numbers (close to Tibia's)"},
+ "Parrot": {"name": "Parrot", "description": "a parrot", "race": "blood", "experience": 0, "speed": 230, "health": 25, "flags": {"summonable": 1, "attackable": 1, "hostile": 0, "illusionable": 1, "convinceable": 1, "pushable": 1, "canpushitems": 0, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 25}, "attacks": [], "armor": 2, "defense": 2, "defenses": [], "elements": {}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["BR? PL? SWE?", "You advanshed, you advanshed!", "Neeewbiiieee!", "Screeech!", "Hunterrr ish PK!", "Leeave orrr hunted!!"]}, "summons": [], "loot": [], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's parrot, for the Turtle Islands (Liberty Bay's turtle island): very rare. PROVISIONAL numbers (close to Tibia's)"},
+ "Energy Elemental": {"name": "Energy Elemental", "description": "an energy elemental", "race": "undead", "experience": 550, "speed": 220, "health": 500, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -130}, {"name": "energy", "interval": 2000, "chance": 20, "range": 6, "min": -10, "max": -100, "shootEffect": "energy"}], "armor": 30, "defense": 30, "defenses": [], "elements": {"earth": -15, "ice": 10, "fire": 10}, "immunities": ["energy", "paralyze", "invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["BZZZZZZZZZZ"]}, "summons": [], "loot": [{"id": 2148, "countmax": 90, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's energy elemental, for the caves in the cliff by the wyrms. PROVISIONAL numbers (close to Tibia's)"},
+ "Nightstalker": {"name": "Nightstalker", "description": "a nightstalker", "race": "undead", "experience": 500, "speed": 260, "health": 700, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 0, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -120}, {"name": "lifedrain", "interval": 2000, "chance": 15, "range": 7, "min": -60, "max": -130, "shootEffect": "death"}, {"name": "death", "interval": 2000, "chance": 10, "range": 1, "min": -40, "max": -90}], "armor": 25, "defense": 25, "defenses": [], "elements": {"holy": -10, "ice": 10, "earth": 20}, "immunities": ["death", "lifedrain", "paralyze", "invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["The sunlight is so depressing.", "Come with me, my child.", "I've been in the shadow under your bed last night."]}, "summons": [], "loot": [{"id": 2148, "countmax": 80, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's nightstalker, for the caves in the cliff by the wyrms (Tim: \"when i said nightmare, i meant nightstalker\"). PROVISIONAL numbers (close to Tibia's)"},
+ "Earth Elemental": {"name": "Earth Elemental", "description": "an earth elemental", "race": "undead", "experience": 450, "speed": 160, "health": 650, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -110}, {"name": "earth", "interval": 2000, "chance": 15, "range": 6, "min": -30, "max": -90, "shootEffect": "smallstone"}], "armor": 40, "defense": 40, "defenses": [], "elements": {"energy": 90, "fire": -20, "ice": 5}, "immunities": ["earth", "paralyze", "invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["Grrr!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 70, "chance": 70000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's earth elemental, for the caves in the cliff by the wyrms (Tim: \"There should also be earth elementals that spawn in that same area\"). PROVISIONAL numbers (close to Tibia's)"},
+ "Nomad": {"name": "Nomad", "description": "a nomad", "race": "blood", "experience": 60, "speed": 200, "health": 160, "flags": {"summonable": 1, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -80}], "armor": 15, "defense": 15, "defenses": [], "elements": {"fire": 10, "ice": -5}, "immunities": [], "voices": {"interval": 5000, "chance": 10, "lines": ["We are the true sons of the desert!", "I will leave your remains to the vultures!", "We are swift as the wind of the desert!", "Your riches will be mine!"]}, "summons": [], "loot": [{"id": 2148, "countmax": 40, "chance": 70000}, {"id": 2148, "countmax": 20, "chance": 40000}], "_note": "v0.7.307 (Tim, notes on the Kyra map): Tibia's nomad, wandering the deserts of Lootalulu and Kyra (Tim: \"there should be nomads wandering the desert areas\"). PROVISIONAL numbers (close to Tibia's)"},
+ "Hydra": {"name": "Hydra", "description": "a hydra", "race": "blood", "experience": 800, "speed": 200, "health": 2350, "flags": {"summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 0, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 1, "targetdistance": 1, "staticattack": 90, "runonhealth": 0}, "attacks": [{"name": "melee", "interval": 2000, "min": 0, "max": -270}, {"name": "earth", "interval": 2000, "chance": 15, "range": 7, "min": -65, "max": -320, "shootEffect": "poison"}, {"name": "ice", "interval": 2000, "chance": 10, "range": 7, "min": -80, "max": -155, "shootEffect": "ice"}], "armor": 35, "defense": 35, "defenses": [{"name": "healing", "interval": 2000, "chance": 15, "min": 100, "max": 200}], "elements": {"earth": 100, "ice": 50, "energy": 10, "fire": -10}, "immunities": ["earth", "paralyze", "invisible"], "voices": {"interval": 5000, "chance": 10, "lines": ["FCHHHHH", "HISSSS"]}, "summons": [], "loot": [{"id": 2148, "countmax": 100, "chance": 80000}, {"id": 2148, "countmax": 80, "chance": 60000}], "_note": "v0.7.309 (Tim: \"There is a level underneath this cave thats a hydra cave\"): Tibia's hydra, for the hydra cave under Lootalulu's jungle caves. PROVISIONAL numbers (close to Tibia's)"},
  "Pirate Marauder": {
   "name": "Pirate Marauder", "description": "a pirate marauder", "race": "blood", "experience": 125, "speed": 200, "health": 210,
   "flags": { "summonable": 0, "attackable": 1, "hostile": 1, "illusionable": 1, "convinceable": 0, "pushable": 0, "canpushitems": 1, "canpushcreatures": 0, "targetdistance": 1, "staticattack": 90, "runonhealth": 20 },
@@ -7166,6 +7180,17 @@ const FARM_SHOP = () => [
 captain.keywords = [
   passage(['hunting island', 'hunt'], 'hunt', 'Sail to the Hunting Island now?'),
   passage(['home island', 'home'], 'home', 'Sail back to the Home Island now?'),
+  // v0.7.305 (Tim): from level 10, the Mainland, Lootalulu (its ship sails on to Kyra)
+  // v0.7.306 (Tim): a one-way trip, so he warns you twice
+  { keywords: ['mainland', 'lootalulu'], action: 'passage', route: 'mainland',
+    description: 'The Mainland is Lootalulu, with the dwarven city, and from its harbour a ship sails on to Kyra. But hear me well, matey: it is a ONE-WAY trip. Once you sail, you can NEVER come back here, not to the Home Island and not to the Hunting Island. Your house and your farm stay behind for good. Your chest comes with you: it opens at any depot on the Mainland.',
+    text: 'Do you still want to sail to the Mainland?', children: [
+      { keywords: ['yes'], action: 'say', text: 'Last chance. There is no way back, ever. Are you absolutely sure?', children: [
+        { keywords: ['yes'], action: 'travel', route: 'mainland', area: 'lootalulu', text: 'Then hoist the anchor! Say goodbye to the Home Island.', children: [] },
+        { keywords: ['no'], action: 'say', reset: true, text: "A wise choice for now. I'll be here when you're ready.", children: [] },
+      ] },
+      { keywords: ['no'], action: 'say', reset: true, text: "Alright. I'll be here when you're ready.", children: [] },
+    ] },
   // what the first voyage needs, with your progress (main.js npcs.info)
   { keywords: ['supplies', 'voyage supplies', 'quest'], action: 'info', topic: 'supplies', text: 'Before your first trip I need supplies: kill 3 rats and bring me 5 pieces of meat.', children: [] },
   // v0.7.69 (owner): fishing. v0.7.73 (owner): the fishing rod is 50 gold, and there are four rods, Stardew style.
@@ -7795,7 +7820,8 @@ class Controller {
       }
     }
 
-    if (this.pos.y < t.respawnY) {
+    const fallY = w.caves && w.caves.box ? Math.min(t.respawnY, w.caves.box.min[1] - 6) : t.respawnY;   // v0.7.307: under the deepest cave
+    if (this.pos.y < fallY) {
       const sp = w.spawnPoint || { x: 0, y: 0, z: 2 };   // the area's own spawn (the Home Island map's is on the small island)
       this.reset({ x: sp.x, y: sp.y || 0, z: sp.z }, Math.PI);
       this.events.push({ type: 'respawn' });
@@ -8486,17 +8512,38 @@ function makeCaveVolume(data, heightAt) {
   }
 
   // ---- the mesh: surface nets over a voxel grid. Plain arrays: { pos, nrm, col, idx } (linear colours).
+  // v0.7.307: one grid over the box round ALL the caves got coarse once an island had caves far apart (Lootalulu: 2.3 m
+  // cells, Kyra with the new caves: 2.9 m; the walls went blocky). Now the caves are meshed in 32 m tiles, each only as tall
+  // as the tunnels in it, all on one lattice (so the tiles meet without seams); the cells go where the caves are.
   function mesh(opts = {}) {
     if (!box) return { pos: [], nrm: [], col: [], idx: [] };
-    let v = opts.voxel || voxel;
-    const lo = box.min.map((a) => a - v * 2), hi = box.max.map((a) => a + v * 2);
-    const maxCells = opts.maxCells || 4e6;
-    let nx, ny, nz;
-    for (;;) {
-      nx = Math.ceil((hi[0] - lo[0]) / v) + 1; ny = Math.ceil((hi[1] - lo[1]) / v) + 1; nz = Math.ceil((hi[2] - lo[2]) / v) + 1;
-      if (nx * ny * nz <= maxCells) break;
-      v *= 1.25;
+    const out = { pos: [], nrm: [], col: [], idx: [] }, maxCells = opts.maxCells || 4e6;
+    if (opts.voxel || opts.whole) {
+      let v = opts.voxel || voxel;
+      const lo = box.min.map((a) => a - v * 2), hi = box.max.map((a) => a + v * 2);
+      for (;;) { const n = (hi[0] - lo[0]) / v * (hi[1] - lo[1]) / v * (hi[2] - lo[2]) / v; if (n <= maxCells) break; v *= 1.25; }
+      meshPart(lo, hi, v, opts, out); out.voxel = v; return out;
     }
+    const TS = 32, tiles = new Map();
+    segs.forEach((sg) => {
+      for (let tx = Math.floor(sg.min[0] / TS); tx <= Math.floor(sg.max[0] / TS); tx++)
+        for (let tz = Math.floor(sg.min[2] / TS); tz <= Math.floor(sg.max[2] / TS); tz++) {
+          const key = tx * 100003 + tz, t = tiles.get(key) || { tx, tz, y0: Infinity, y1: -Infinity };
+          t.y0 = Math.min(t.y0, sg.min[1]); t.y1 = Math.max(t.y1, sg.max[1]); tiles.set(key, t);
+        }
+    });
+    let vol = 0; for (const t of tiles.values()) vol += TS * TS * (t.y1 - t.y0 + 4);
+    const v = Math.max(voxel, Math.cbrt(vol / maxCells));
+    for (const t of tiles.values()) {
+      const lo = [(Math.floor(t.tx * TS / v) - 2) * v, (Math.floor(t.y0 / v) - 2) * v, (Math.floor(t.tz * TS / v) - 2) * v];
+      const hi = [(Math.ceil((t.tx + 1) * TS / v) + 2) * v, (Math.ceil(t.y1 / v) + 2) * v, (Math.ceil((t.tz + 1) * TS / v) + 2) * v];
+      meshPart(lo, hi, v, opts, out);
+    }
+    out.voxel = v; out.tiles = tiles.size;
+    return out;
+  }
+  function meshPart(lo, hi, v, opts, out) {
+    const nx = Math.round((hi[0] - lo[0]) / v) + 1, ny = Math.round((hi[1] - lo[1]) / v) + 1, nz = Math.round((hi[2] - lo[2]) / v) + 1;
     const F = new Float32Array(nx * ny * nz);
     const at = (i, j, k) => (k * ny + j) * nx + i;
     // the field: carve (negative in the cave); far from every tube it is just rock
@@ -8505,7 +8552,7 @@ function makeCaveVolume(data, heightAt) {
       const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
       for (let j = 0; j < ny; j++) F[at(i, j, k)] = list ? carve(x, lo[1] + j * v, z) : 99;
     }
-    const pos = [], nrm = [], col = [], idx = [];
+    const { pos, nrm, col, idx } = out;
     const vid = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
     const cid = (i, j, k) => (k * (ny - 1) + j) * (nx - 1) + i;
     const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
@@ -8557,7 +8604,6 @@ function makeCaveVolume(data, heightAt) {
       if (j < ny - 1 && f0 !== (F[at(i, j + 1, k)] < 0)) quad(vid[cid(i - 1, j, k - 1)], vid[cid(i, j, k - 1)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)]);
       if (k < nz - 1 && f0 !== (F[at(i, j, k + 1)] < 0)) quad(vid[cid(i - 1, j - 1, k)], vid[cid(i, j - 1, k)], vid[cid(i, j, k)], vid[cid(i - 1, j, k)]);
     }
-    return { pos, nrm, col, idx, voxel: v };
   }
   // where to put things down there: random floor spots (for stalagmites, mushrooms, monsters)
   function floorSpots(count, rnd = Math.random) {
@@ -16517,8 +16563,8 @@ function landmarkArrays(id, part) {   // part 'pit': the inside of a ladder hole
         390: [[0, 0, 2.1, 0.28], [0.42, 0.2, 1.6, 0.23], [-0.4, 0.1, 1.35, 0.21], [0.1, -0.42, 1.15, 0.2]],
         391: [[0, 0, 0.75, 0.16], [0.26, 0.12, 0.5, 0.12]],
       }[id];
-      sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, mix3(dark, grey, 0.35), pale, [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));
-      stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, dark, 0.3);
+      sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, rgb(0x5a4a3a), rgb(0x9c8a72), [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));   // v0.7.311: cave rock colours
+      stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, rgb(0x4c3f32), 0.3);
     } else if ([8633, 8634, 8637, 8638, 9691, 10015].includes(id)) {
       // crystals: large clusters (8633 blue, 8634 cyan, 9691 green) and small ones (8637 blue, 8638 and 10015 cyan)
       const c = rgb({ 8633: 0x2f6fe0, 8634: 0x4fd8f0, 8637: 0x2f6fe0, 8638: 0x4fd8f0, 9691: 0x46d43a, 10015: 0x5fd0f0 }[id]);
@@ -17327,7 +17373,48 @@ function buildCaveMesh(C) {
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'caves'; mesh.receiveShadow = true; mesh.castShadow = false;
   mesh.userData.keep = true;   // stays drawn when you're down there
+  try { const st = buildStalactites(C, mat); if (st) mesh.add(st); } catch (e) { console.warn('stalactites', e); }
   return mesh;
+}
+// v0.7.311 (Tim: "the stalagmites and stalactites need to look and match the environment around them"): stalactites hang from
+// the roofs where a cave is tall enough (3.2 m and up), in clumps of one to three, as long as a third of the height at most.
+// They use the walls' own material, so they are the same rock. The same every time (seeded by the cave).
+function buildStalactites(C, mat) {
+  if (!C.floorSpots || !C.ceilingAbove || !C.segs || !C.segs.length) return null;
+  let sd = ((C.data && C.data.seed) | 0) * 7919 + 12345 || 12345;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; if (sd <= 0) sd += 2147483646; return sd / 2147483647; };
+  const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => c ** 2.2);
+  const BASE = lin(0x5e554b), MID = lin(0x7a6e60), TIP = lin(0xa89a84);
+  const pos = [], col = [], idx = [];
+  const spots = C.floorSpots(Math.min(1500, C.segs.length * 14), rnd);
+  for (const [x, y, z] of spots) {
+    if (rnd() < 0.3) continue;
+    const n = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) {
+      const ox = x + (rnd() - 0.5) * 1.4, oz = z + (rnd() - 0.5) * 1.4;
+      const top = C.ceilingAbove(ox, oz, y + 1.0, 16); if (top == null) continue;
+      const clear = top - y; if (clear < 3.2) continue;
+      const L = Math.min(clear * 0.33, 0.45 + rnd() * rnd() * 2.2), r = L * (0.13 + rnd() * 0.08), S = 7, rings = 7, base = pos.length / 3, tw = rnd() * 6.28;
+      for (let i = 0; i <= rings; i++) {
+        const t = i / rings, yy = top + 0.35 - t * (L + 0.35), rr = i === rings ? 0.003 : r * Math.pow(1 - t, 1.25) * (1 + 0.14 * Math.sin(t * 9 + tw)) + 0.004;
+        const c = t < 0.5 ? BASE.map((v, q) => v + (MID[q] - v) * t * 2) : MID.map((v, q) => v + (TIP[q] - v) * (t - 0.5) * 2);
+        for (let j = 0; j < S; j++) {
+          const a = (j / S) * Math.PI * 2 + tw, wob = 1 + (rnd() - 0.5) * 0.25;
+          pos.push(ox + Math.cos(a) * rr * wob, yy, oz + Math.sin(a) * rr * wob); col.push(c[0], c[1], c[2]);
+        }
+      }
+      for (let i = 0; i < rings; i++) for (let j = 0; j < S; j++) {
+        const a = base + i * S + j, b = base + i * S + ((j + 1) % S), c = a + S, d = b + S;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+  }
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, mat); m.name = 'stalactites'; m.receiveShadow = true; m.userData.keep = true;
+  return m;
 }
 
 // v0.7.125: cave water (the World Editor's Cave water tool): a still, dark pool surface per pool, inside the cave only
@@ -19546,6 +19633,29 @@ const CREATURE_TYPES = {
   'Ancient Scarab': { file: 'spider', size: { w: 2.0 }, radius: 0.65, hitY: 0.45, recolor: [0x0e0b06, 0xe6c35a], walkSpeed: 0.7, standIn: true },
   'Mummy':         { file: 'ghoul', size: { h: 1.8 }, radius: 0.34, hitY: 0.6, recolor: [0x5e4f36, 0xeee3c8], standIn: true },
   'Kongra':        { file: 'troll', size: { h: 2.15 }, radius: 0.5, hitY: 0.6, recolor: [0x140f0b, 0x5a4434], standIn: true },
+  // v0.7.307 (Tim's notes on the Kyra map: the Turtle Islands, the Rolling Hills caves, the caves in the cliff): STAND-INS until
+  // they have their own models. On other models: the tarantula is a big brown spider, the carrion worm a pale rotworm, the
+  // nightstalker a shadowy stalker. Made of simple shapes (PROC_BUILD, look: which version): the rest.
+  'Tarantula':     { file: 'spider', size: { w: 1.7 }, radius: 0.55, hitY: 0.45, recolor: [0x140c06, 0x7a5232], walkSpeed: 0.8, standIn: true },
+  'Carrion Worm':  { file: 'rotworm', size: { h: 1.5 }, radius: 0.42, hitY: 0.6, bleach: true, burrow: { sink: 0.32 }, recolor: [0x6a5650, 0xead2c4], standIn: true,
+                     worm: { mouth: [0, 0.31, 0.8], axis: [-0.07, -0.22, 0.97], mouthR: 0.28, len: 2.1, ymin: -0.93, ymax: 0.93, gulp: 0.045, rings: 0.012, sway: 0.08 } },
+  // v0.7.309: STAND-IN until it has its own model: the dragon in deep green (no fire)
+  'Hydra':         { file: 'dragon', size: { h: 3.2 }, radius: 1.0, hitY: 0.5, smasher: 2, recolor: [0x0a2416, 0x6fae6a], standIn: true },
+  'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x040208, 0x3c2a58], standIn: true },
+  // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
+  'Nomad':         { puppet: 'evildruid_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  'Tortoise':      { proc: 'tortoise', radius: 0.55, standIn: true },
+  'Thornback Tortoise': { proc: 'tortoise', look: 'thorn', radius: 0.62, scale: 1.15, standIn: true },
+  'Toad':          { proc: 'frog', look: 'toad', radius: 0.3, scale: 1.5, standIn: true },
+  'Frog':          { proc: 'frog', radius: 0.22, standIn: true },
+  'Seagull':       { proc: 'bird', radius: 0.22, float: 1.3, standIn: true },
+  'Parrot':        { proc: 'bird', look: 'parrot', radius: 0.2, float: 1.2, standIn: true },
+  'Centipede':     { proc: 'centipede', radius: 0.32, scale: 1.25, standIn: true },
+  'Energy Elemental': { proc: 'elemental', radius: 0.5, float: 0.35, standIn: true },
+  // v0.7.308: Tim's earth elemental model (creatures\\EarthElemental.glb): the hero's rig, so it borrows the hero's idle, hit and death;
+  // it punches (left hook, right swing) and stomps the ground when it throws stones (its earth spell)
+  'Earth Elemental': { file: 'earth_elemental', size: { h: 2.4 }, radius: 0.6, hitY: 0.55, bleach: true, special: 'attack2', clips: { walk: 'Walking', run: 'Running', attack: 'Left_Hook_from_Guard', attack2: 'Right_Hand_Sword_Slash', cast: 'Angry_Ground_Stomp_2', roar: 'Angry_Ground_Stomp_2' },
+                     heroClips: { idle: 'Combat_Stance', die: 'Dead', hit: 'Mummy_Stagger', flyup: 'Shot_and_Blown_Back' } },
 
 
   // v0.7.297 (Tim's dwarf models: "the animations from the main character should line up"): the same rig as the hero, so they
@@ -19982,6 +20092,118 @@ function makeChicken() {
   return { root, body, parts, mat, skeleton: [] };
 }
 
+// ---- v0.7.307 (Tim, 2026-12-14, notes on the Kyra map: "any creatures we do not have a model for, just do a quick filler
+// model that looks somewhat like the creatures"): STAND-IN models made of simple shapes (no model file) for the Kyra
+// creatures with no model yet: the tortoise and the thornback tortoise, the toad and the frog, the seagull and the parrot,
+// the centipede and the energy elemental. PLACEHOLDER ART until real models come. They have the rat's and the chicken's
+// record (root, body, parts, mat), so they walk, fight, die and rot the same way. kind says how each one moves:
+// walk (the four legs swing), hop, fly (wings flap, it hovers), crawl (a wave runs down the body), hover (shards circle a core).
+const PK = (() => {
+  const col = (geo, hex) => { geo = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+  const merge = (list) => {
+    let n = 0; for (const g of list) n += g.attributes.position.count;
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+    for (const g of list) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); return m;
+  };
+  // a shape: geometry, colour, place, stretch, turn (x, y, z)
+  const S = (geo, hex, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { geo.scale(sx, sy, sz); if (rx) geo.rotateX(rx); if (ry) geo.rotateY(ry); if (rz) geo.rotateZ(rz); geo.translate(x, y, z); return col(geo, hex); };
+  const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
+  const cyl = (r0, r1, h, n = 7) => new THREE.CylinderGeometry(r0, r1, h, n);
+  const cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n);
+  const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+  return { merge, S, ball, cyl, cone, box };
+})();
+const PROC_BUILD = {
+  // tortoise, and the thornback tortoise (look: 'thorn'): a domed shell with plates, a head on a neck, four stubby legs
+  tortoise(T) {
+    const { merge, S, ball, cyl, cone } = PK, thorn = T.look === 'thorn';
+    const shell = thorn ? 0x3e3a2a : 0x6b5a2e, plate = thorn ? 0x58523a : 0x8f7a44, rim = thorn ? 0x2a2618 : 0x4d4020, skin = thorn ? 0x6e6a50 : 0x7d8a4a;
+    const dome = new THREE.SphereGeometry(0.5, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2);
+    const L = [S(dome, shell, 0, 0.2, 0, 1, 0.72, 1.25), S(cyl(0.52, 0.55, 0.09, 14), rim, 0, 0.2, 0, 1, 1, 1.25), S(cyl(0.46, 0.46, 0.06, 12), 0xc8b070, 0, 0.17, 0, 1, 1, 1.22),
+      S(ball(0.14), plate, 0, 0.56, 0, 1, 0.3, 1.15)];
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.5, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.38; L.push(S(ball(0.11), plate, x, 0.47, z, 1, 0.32, 1.1, -z * 1.2, 0, x * 1.4)); }
+    if (thorn) for (let k = 0; k < 11; k++) { const a = (k / 11) * Math.PI * 2, rr = k < 1 ? 0 : 0.32, x = Math.sin(a) * rr, z = Math.cos(a) * rr * 1.2, y = rr ? 0.5 : 0.6; L.push(S(cone(0.045, 0.17, 5), 0xd8c89a, x, y + 0.06, z, 1, 1, 1, z * 1.6, 0, -x * 1.6)); }
+    L.push(S(cyl(0.085, 0.1, 0.3), skin, 0, 0.24, 0.62, 1, 1, 1, Math.PI / 2 - 0.3), S(ball(0.13, 1), skin, 0, 0.3, 0.8, 1, 0.85, 1.3), S(ball(0.025, 0), 0x111111, -0.075, 0.34, 0.87), S(ball(0.025, 0), 0x111111, 0.075, 0.34, 0.87), S(cone(0.05, 0.08, 5), 0x3a3a26, 0, 0.27, 0.95, 1, 1, 1, Math.PI / 2));
+    const leg = merge([S(cyl(0.085, 0.1, 0.22), skin, 0, -0.11, 0), S(ball(0.1, 0), skin, 0, -0.2, 0.03, 1, 0.45, 1.25)]);
+    const tail = S(cone(0.05, 0.16, 5), skin, 0, 0, -0.06, 1, 1, 1, -Math.PI / 2);
+    return { kind: 'walk', h: 0.62, body: merge(L), parts: [['aL', leg, -0.37, 0.22, 0.42], ['aR', leg, 0.37, 0.22, 0.42], ['lL', leg, -0.35, 0.22, -0.42], ['lR', leg, 0.35, 0.22, -0.42], ['tail', tail, 0, 0.18, -0.66]] };
+  },
+  // frog, and the toad (look: 'toad': brown, warty): a squat body, bulging eyes, folded hind legs it hops with
+  frog(T) {
+    const { merge, S, ball, cyl, box } = PK, toad = T.look === 'toad';
+    const skin = toad ? 0x7a6a3e : 0x3f9a3a, belly = toad ? 0xc8b888 : 0xd8d27a, spot = toad ? 0x5a4a28 : 0x2a6022, eye = toad ? 0xc89a40 : 0xe8d040;
+    const L = [S(ball(0.2, 1), skin, 0, 0.17, 0, 1, 0.62, 1.2), S(ball(0.17, 1), belly, 0, 0.12, 0.02, 1, 0.45, 1.1), S(ball(0.14, 1), skin, 0, 0.21, 0.2, 1.15, 0.6, 1)];
+    for (const s of [-1, 1]) L.push(S(ball(0.05, 1), eye, s * 0.085, 0.285, 0.23), S(ball(0.026, 0), 0x111111, s * 0.095, 0.3, 0.265), S(box(0.08, 0.012, 0.02), 0x2a2010, s * 0.05, 0.17, 0.33, 1, 1, 1, 0, s * 0.5));
+    for (let k = 0; k < (toad ? 16 : 7); k++) { const a = k * 2.4, rr = 0.06 + (k % 4) * 0.035; L.push(S(ball(toad ? 0.03 : 0.035, 0), spot, Math.sin(a) * rr, 0.27 - rr * 0.35, -0.05 + Math.cos(a) * rr * 1.3, 1, toad ? 0.9 : 0.35, 1)); }
+    const hind = merge([S(ball(0.07, 1), skin, 0, -0.02, 0.02, 0.8, 0.6, 1.8), S(cyl(0.025, 0.025, 0.16), skin, 0, -0.07, 0.1, 1, 1, 1, 1.1), S(box(0.09, 0.015, 0.12), skin, 0, -0.11, 0.17)]);
+    const front = merge([S(cyl(0.022, 0.022, 0.12), skin, 0, -0.06, 0), S(box(0.07, 0.012, 0.06), skin, 0, -0.12, 0.02)]);
+    return { kind: 'hop', h: 0.32, body: merge(L), parts: [['lL', hind, -0.15, 0.12, -0.12], ['lR', hind, 0.15, 0.12, -0.12], ['aL', front, -0.12, 0.12, 0.17], ['aR', front, 0.12, 0.12, 0.17]] };
+  },
+  // seagull, and the parrot (look: 'parrot': red, blue and yellow, a long tail and a hooked beak): flies about, wings flapping
+  bird(T) {
+    const { merge, S, ball, cone, box, cyl } = PK, par = T.look === 'parrot';
+    const body = par ? 0xd42420 : 0xf2f2ee, back = par ? 0xd42420 : 0xa9b0b6, wing = par ? 0x2050d0 : 0xa9b0b6, tip = par ? 0xf0c020 : 0x1c1c1c, beak = par ? 0xe8e0c8 : 0xe8c040;
+    const L = [S(ball(0.12, 1), body, 0, 0.2, 0, 0.9, 0.85, 1.8), S(ball(0.1, 1), back, 0, 0.25, -0.03, 0.85, 0.45, 1.6), S(ball(0.075, 1), body, 0, 0.29, 0.2)];
+    if (par) L.push(S(ball(0.045, 1), 0xf4f0e8, 0, 0.29, 0.25, 1.3, 1, 0.6), S(cone(0.032, 0.1, 6), beak, 0, 0.27, 0.29, 1, 1, 1, 2.3), S(box(0.07, 0.015, 0.34), 0xd42420, 0, 0.2, -0.36, 1, 1, 1, 0.25), S(box(0.05, 0.016, 0.3), 0x2050d0, 0, 0.21, -0.38, 1, 1, 1, 0.25));
+    else L.push(S(cone(0.022, 0.1, 6), beak, 0, 0.285, 0.31, 1, 1, 1, Math.PI / 2), S(ball(0.012, 0), 0xd02020, 0, 0.27, 0.33), S(box(0.13, 0.02, 0.16), back, 0, 0.21, -0.26, 1, 1, 1, 0.1), S(box(0.13, 0.021, 0.05), 0x1c1c1c, 0, 0.21, -0.33, 1, 1, 1, 0.1));
+    for (const s of [-1, 1]) L.push(S(ball(0.014, 0), 0x111111, s * 0.05, 0.31, 0.24), S(cyl(0.008, 0.008, 0.08, 4), par ? 0x777777 : 0xe08a3a, s * 0.035, 0.09, 0.02, 1, 1, 1, 0.7));
+    const span = par ? 0.36 : 0.52;
+    const wingGeo = (s) => merge([S(box(span, 0.022, 0.2), wing, s * span / 2, 0, 0), S(box(span * 0.3, 0.024, 0.16), tip, s * span * 0.9, 0, -0.03)]);
+    return { kind: 'fly', h: 0.36, body: merge(L), parts: [['aL', wingGeo(-1), -0.07, 0.25, 0.02], ['aR', wingGeo(1), 0.07, 0.25, 0.02]] };
+  },
+  // centipede: a long body of plated segments, a pair of legs on each, feelers and pincers; a wave runs down it as it crawls
+  centipede(T) {
+    const { merge, S, ball, cyl, cone } = PK, N = 13, dark = 0x4a170c, plate = 0x8a3418, leg = 0xc8783a;
+    const parts = [];
+    const head = merge([S(ball(0.1, 1), dark, 0, 0, 0, 1.15, 0.6, 1.2), S(cone(0.022, 0.14, 4), 0xe0c080, -0.05, -0.02, 0.12, 1, 1, 1, Math.PI / 2, -0.5), S(cone(0.022, 0.14, 4), 0xe0c080, 0.05, -0.02, 0.12, 1, 1, 1, Math.PI / 2, 0.5),
+      S(cyl(0.008, 0.008, 0.36, 4), leg, -0.09, 0.08, 0.25, 1, 1, 1, 1.0, 0, 0.5), S(cyl(0.008, 0.008, 0.36, 4), leg, 0.09, 0.08, 0.25, 1, 1, 1, 1.0, 0, -0.5),
+      S(ball(0.02, 0), 0x111111, -0.06, 0.04, 0.08), S(ball(0.02, 0), 0x111111, 0.06, 0.04, 0.08)]);
+    parts.push(['head', head, 0, 0.11, 0.8]);
+    for (let i = 0; i < N; i++) {
+      const r = 0.1 - (i / N) * 0.045, z = 0.66 - i * 0.12, L = [S(ball(r, 1), i % 2 ? dark : plate, 0, 0, 0, 1.25, 0.55, 1.45)];
+      for (const s of [-1, 1]) L.push(S(cyl(0.012, 0.009, 0.2, 4), leg, s * (r + 0.07), -0.04, 0, 1, 1, 1, 0, 0, s * 1.15));
+      if (i === N - 1) L.push(S(cone(0.02, 0.16, 4), 0xe0c080, -0.04, 0, -0.12, 1, 1, 1, -Math.PI / 2, 0, 0), S(cone(0.02, 0.16, 4), 0xe0c080, 0.04, 0, -0.12, 1, 1, 1, -Math.PI / 2, 0, 0));
+      parts.push(['s' + i, merge(L), 0, 0.11, z]);
+    }
+    return { kind: 'crawl', h: 0.24, body: merge([S(ball(0.01, 0), dark, 0, 0.1, 0)]), parts };
+  },
+  // energy elemental: a crackling core of blue-white crystal with shards circling it and sparks; it floats. The earth elemental
+  // (look: 'earth'): the same shape in rock: a boulder body, stones circling it, no sparks
+  elemental(T) {
+    const { merge, S, ball, box } = PK, earth = T.look === 'earth';
+    const C = earth ? [0x6e5a40, 0x4a3c2a, 0x8a7656, 0x5c4a34, 0x3a5a2a] : [0xbfe8ff, 0xffffff, 0x6ec8ff, 0x3a7aff, 0x9ad8ff];
+    const core = earth ? merge([S(ball(0.42, 0), C[0], 0, 0, 0, 1.1, 1.3, 1), S(ball(0.24, 0), C[1], 0.18, 0.32, 0.12), S(ball(0.22, 0), C[2], -0.2, -0.3, 0.1), S(ball(0.18, 0), C[4], -0.1, 0.42, -0.15), S(ball(0.25, 0), C[3], 0, -0.62, 0, 1.2, 0.8, 1.1)])
+      : merge([S(new THREE.OctahedronGeometry(0.34, 0), C[0], 0, 0, 0, 1, 1.5, 1), S(ball(0.2, 1), C[1], 0, 0, 0), S(new THREE.OctahedronGeometry(0.2, 0), C[2], 0, -0.5, 0, 1, 2, 1)]);
+    const parts = [['core', core, 0, 1.0, 0]];
+    for (let k = 0; k < 6; k++) parts.push(['sh' + k, earth ? S(ball(0.12 + (k % 3) * 0.05, 0), k % 2 ? C[3] : C[2]) : S(new THREE.OctahedronGeometry(0.1 + (k % 3) * 0.04, 0), k % 2 ? C[3] : C[4], 0, 0, 0, 1, 1.8, 1), 0, 1.0, 0]);
+    if (!earth) {
+      const arc = [];   // zig-zag bolts round the core
+      for (let b = 0; b < 3; b++) { let p = [0, 0.7 + b * 0.25, 0]; for (let s = 0; s < 5; s++) { const a = b * 2.1 + s * 0.6, q = [Math.cos(a) * (0.25 + s * 0.09), p[1] + (s % 2 ? 0.12 : -0.1), Math.sin(a) * (0.25 + s * 0.09)], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], L = Math.hypot(dx, dy, dz);
+        const g = new THREE.BoxGeometry(0.025, 0.025, L); g.lookAt(new THREE.Vector3(dx, dy, dz)); g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2); arc.push(PK.S(g, 0xe8f8ff)); p = q; } }
+      parts.push(['arc', merge(arc), 0, 0, 0]);
+    }
+    return { kind: 'hover', h: 1.6, body: merge([S(ball(0.01, 0), C[1], 0, 1, 0)]), parts, ...(earth ? {} : { emissive: 0x3a8cff }) };
+  },
+};
+const PROC_CACHE = {};
+function makeProc(T) {
+  const key = T.proc + ':' + (T.look || '');
+  const A = PROC_CACHE[key] || (PROC_CACHE[key] = (() => {
+    const a = PROC_BUILD[T.proc](T);
+    a.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: a.emissive ? 0.35 : 0.85, flatShading: true, ...(a.emissive ? { emissive: a.emissive, emissiveIntensity: 0.9 } : {}) });
+    return a;
+  })());
+  const mat = dissolvable(A.mat);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const m = new THREE.Mesh(A.body, mat); m.castShadow = true; body.add(m);
+  const parts = {};
+  for (const [n, geo, x, y, z] of A.parts) { const g = new THREE.Group(); g.position.set(x, y, z); g.userData.home = [x, y, z]; const pm = new THREE.Mesh(geo, mat); pm.castShadow = !A.emissive; g.add(pm); body.add(g); parts[n] = g; }
+  const k = T.scale || 1;
+  if (T.scale) root.scale.setScalar(k);
+  return { root, body, parts, mat, skeleton: [], height: A.h * k, hitH: A.h * 0.5 * k, procKind: A.kind };
+}
+
 // v0.7.139: the dirt ring round a burrowing creature (rotworm): a squashed lumpy torus
 const MOUND_GEO = (() => {
   const g = new THREE.TorusGeometry(0.62, 0.32, 7, 18); g.rotateX(Math.PI / 2);
@@ -19989,7 +20211,70 @@ const MOUND_GEO = (() => {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x); const k = 1 + Math.sin(a * 5) * 0.08 + Math.sin(a * 11 + 1) * 0.05; p.setXYZ(i, x * k, Math.max(0, p.getY(i)) * k, z * k); }
   g.computeVertexNormals(); return g;
 })();
-const MOUND_MAT = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1, flatShading: true });
+const MOUND_MAT = new THREE.MeshStandardMaterial({ color: 0x5b4330, roughness: 1, flatShading: true });   // (before v0.7.308)
+// v0.7.308 (Tim: "the rotworm needs more realistic dirt surrounding it in on the ground as well"): the burrow is churned soil
+// now, not a plain brown ring: a patch of the dirt photo that fades out into the ground round it, a lumpy rim of broken earth
+// (dark and damp on the inside, drier crumbs on top), the black hole it comes up out of, and clods and pebbles thrown about.
+// Model units: the rim's middle is 0.62 out; the creature scales the group by its radius (as before).
+const MOUND = (() => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const wav = (a, k) => Math.sin(a * 3 + k) * 0.5 + Math.sin(a * 7 + k * 2.3) * 0.3 + Math.sin(a * 13 + k * 0.7) * 0.2;
+  const C = (h) => new THREE.Color(h);
+  const DAMP = C(0x2e2015), SOIL = C(0x5a4230), DRY = C(0x7f6648), CRUMB = C(0x947a58), tmp = new THREE.Color();
+  // the rim of thrown-up earth
+  const rim = new THREE.TorusGeometry(0.62, 0.3, 12, 48); rim.rotateX(Math.PI / 2);
+  { const p = rim.attributes.position, col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), out = (Math.hypot(x, z) - 0.62) / 0.3;
+      const k = 1 + wav(a, 1) * 0.11 + (rnd() - 0.5) * 0.04, up = Math.max(0, y) * (1 + wav(a * 1.7, 4) * 0.4) * (out > 0 ? 1 - out * 0.6 : 1) * 0.8 + (y > 0 ? (rnd() - 0.5) * 0.04 : 0);
+      p.setXYZ(i, x * k, up, z * k);
+      const top = Math.min(1, up / 0.3);
+      tmp.copy(out < 0 ? DAMP : SOIL).lerp(out < 0 ? SOIL : DRY, out < 0 ? 1 + out : out * 0.8).lerp(CRUMB, top * 0.35 * (0.5 + rnd()));
+      tmp.toArray(col, i * 3);
+    }
+    rim.setAttribute('color', new THREE.BufferAttribute(col, 3)); rim.computeVertexNormals(); }
+  // the churned patch round it, fading out at its ragged edge
+  const t0 = (rr) => Math.min(1, rr / 1.8);   // the patch sits a little higher near the middle (over bumpy ground)
+  const patch = new THREE.RingGeometry(0.3, 1.6, 56, 7); patch.rotateX(-Math.PI / 2);
+  { const p = patch.attributes.position, col = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), edge = 1.15 + wav(a, 2.5) * 0.28;
+      const rr = r > 1.55 ? edge + 0.25 : r * (edge + 0.25) / 1.6; p.setXYZ(i, Math.cos(a) * rr, 0.07 - t0(rr) * 0.05, Math.sin(a) * rr);
+      const t = Math.min(1, rr / (edge + 0.25)), alpha = t < 0.62 ? 1 : Math.max(0, 1 - (t - 0.62) / 0.38);
+      tmp.copy(DAMP).lerp(SOIL, Math.min(1, t * 2.2)).lerp(DRY, Math.min(1, Math.max(0, t - 0.35) * 1.2 * (0.6 + 0.4 * rnd())));
+      col[i * 4] = tmp.r; col[i * 4 + 1] = tmp.g; col[i * 4 + 2] = tmp.b; col[i * 4 + 3] = alpha * (0.85 + rnd() * 0.15);
+    }
+    patch.setAttribute('color', new THREE.BufferAttribute(col, 4)); patch.computeVertexNormals(); }
+  // the hole
+  const hole = new THREE.CircleGeometry(0.5, 28); hole.rotateX(-Math.PI / 2); hole.translate(0, 0.09, 0);
+  // clods of earth and a few pebbles
+  const bits = [];
+  for (let k = 0; k < 22; k++) {
+    const a = rnd() * Math.PI * 2, r = 0.78 + rnd() * 0.7, s = 0.03 + rnd() * rnd() * 0.07, stone = k % 6 === 0;
+    const g = new THREE.IcosahedronGeometry(s, 0); g.scale(1 + rnd() * 0.5, 0.55 + rnd() * 0.3, 1 + rnd() * 0.4); g.rotateY(rnd() * 6.3); g.translate(Math.cos(a) * r, s * 0.25, Math.sin(a) * r);
+    const n = g.attributes.position.count, c = new Float32Array(n * 3);
+    tmp.copy(stone ? C(0x77726a) : (rnd() < 0.5 ? SOIL : DRY)).multiplyScalar(0.85 + rnd() * 0.3);
+    for (let i = 0; i < n; i++) tmp.toArray(c, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); bits.push(g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g);
+  }
+  const merge = (list) => { let n = 0; for (const g of list) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), Cc = new Float32Array(n * 3); let o = 0;
+    for (const g of list) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); Cc.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+    const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); return m; };
+  const clods = merge(bits);
+  const rimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  const patchMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x0d0805, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const clodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+  // the dirt photo on the soil (tinted by the colours above)
+  try { __M["app/view/ground-tex.js"].groundTexture('dirt').then((t) => { for (const [m, rep] of [[rimMat, 2], [patchMat, 3]]) { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rep, rep); c.needsUpdate = true; m.map = c; m.color.setScalar(1.6); m.needsUpdate = true; } }).catch(() => {}); } catch (e) {}
+  return { rim, patch, hole, clods, rimMat, patchMat, holeMat, clodMat };
+})();
+function makeMound() {
+  const g = new THREE.Group(), M = MOUND;
+  const add = (geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = !!cast; m.userData.shared = true; g.add(m); return m; };
+  add(M.patch, M.patchMat).renderOrder = 1; add(M.hole, M.holeMat); add(M.rim, M.rimMat, true); add(M.clods, M.clodMat, true);
+  return g;
+}
 // flesh rots away (noise discard), bleaches to bone, optional hue shift; works on any material
 const BONE_WHITE = new THREE.Color(0xefe8d8);
 function patchCreatureMat(m, hue = 0, face = null, T = null) {
@@ -20453,7 +20738,8 @@ class Creatures {
   async bodyLook(d) {
     const T = CREATURE_TYPES[d.kind]; if (!T) return null;
     let m;
-    if (T.proc) { m = T.proc === 'rat' ? makeRat() : makeChicken(); if (T.scale) m.root.scale.setScalar(T.scale); }
+    if (T.proc && PROC_BUILD[T.proc]) m = makeProc(T);   // v0.7.307
+    else if (T.proc) { m = T.proc === 'rat' ? makeRat() : makeChicken(); if (T.scale) m.root.scale.setScalar(T.scale); }
     else {
       m = await makeModelCreature(d.kind);
       for (const mat of m.mats) { const u = patchCreatureMat(mat, T.hue || 0, T.face || null, T); if (u.uSlA) u.uSlA.value = 0; if (u.uWLive) u.uWLive.value = 0; }
@@ -20471,6 +20757,7 @@ class Creatures {
   async spawn(type, x, z, facing = 0, atY = null) {
     const T = CREATURE_TYPES[type];
     if (!T || !MONSTERS[type]) throw new Error('unknown creature ' + type);
+    if (T.proc && PROC_BUILD[T.proc]) return this._common(makeProc(T), type, x, z, facing, atY);   // v0.7.307: stand-ins of simple shapes
     if (T.proc === 'chicken') {
       const r = makeChicken();
       if (T.turkey) HOL.turkeyLook(r);
@@ -20492,8 +20779,8 @@ class Creatures {
     r.uniforms = m.mats.map((mat) => patchCreatureMat(mat, T.hue || 0, T.face || null, T));
     if (T.burrow) {
       // v0.7.139: it lives in the ground: a ring of churned dirt where it breaks the surface, and it rises out of it
-      const mound = new THREE.Mesh(MOUND_GEO, MOUND_MAT);
-      mound.scale.set(T.radius * 2.1, T.radius * 0.9, T.radius * 2.1); mound.position.y = -0.02; mound.receiveShadow = true;
+      const mound = makeMound();   // v0.7.308: churned soil, a hole, clods
+      mound.scale.set(T.radius * 2.1, T.radius * 0.9, T.radius * 2.1); mound.position.y = 0.02;
       r.root.add(mound); r.mound = mound; r.emerge = 0;
     }
     this._play(r, r.actions.idle ? 'idle' : 'walk', 0);
@@ -20609,8 +20896,8 @@ class Creatures {
   _remove(r) {
     if (r.noodle && r.noodle.geo) r.noodle.geo.dispose();   // v0.7.237: a dead snake's own copy of the model
     this.scene.remove(r.root);
-    if (r.model) { r.mixer.stopAllAction(); r.root.traverse((o) => { if (o.isMesh) [].concat(o.material).forEach((m) => m.dispose()); }); }
-    else r.mat?.dispose();
+    if (r.model) { r.mixer.stopAllAction(); if (!r.compiling) r.root.traverse((o) => { if (o.isMesh && !o.userData.shared) [].concat(o.material).forEach((m) => m.dispose()); }); }   // v0.7.307: not while compiling
+    else if (!r.compiling) r.mat?.dispose();
     if (r.bones) r.bones.mixer && r.bones.mixer.stopAllAction();
   }
   clear() {
@@ -21574,8 +21861,49 @@ class Creatures {
     r.mixer.update(dt);
   }
 
+  // v0.7.307: the stand-in models made of simple shapes (PROC_BUILD): each moves its own way
+  _animateProc(r, dt) {
+    const T = r.type, P = r.parts, w = Math.min(1, r.speed * 1.2), kind = r.procKind, k = T.scale || 1;
+    r.phase += dt * (2 + r.speed * 9 / k);
+    let y = 0, rx = 0, rz = Math.sin(r.t * 40) * 0.2 * r.flinch;
+    if (kind === 'walk') {                       // a slow plod, the shell rocking a little
+      const q = Math.sin(r.phase * 1.2) * 0.55 * w;
+      P.aL.rotation.x = q; P.lR.rotation.x = q; P.aR.rotation.x = -q; P.lL.rotation.x = -q;
+      y = Math.abs(q) * 0.02; rz += Math.sin(r.phase * 1.2) * 0.035 * w;
+      if (P.tail) P.tail.rotation.y = Math.sin(r.t * 2) * 0.3;
+    } else if (kind === 'hop') {                 // hops along; sits and breathes when still
+      const c = (r.phase * 0.8) % Math.PI, s = Math.sin(c) * w;
+      y = s * 0.22; rx = -Math.cos(c) * 0.3 * w;
+      P.lL.rotation.x = P.lR.rotation.x = -s * 1.2; P.aL.rotation.x = P.aR.rotation.x = s * 0.7;
+      if (w < 0.1) r.body.scale.set(1, 1 + Math.sin(r.t * 5) * 0.03, 1); else r.body.scale.set(1, 1, 1);
+    } else if (kind === 'fly') {                 // hovers in the air, wings beating (faster when it flies off)
+      const f = Math.sin(r.t * (w > 0.1 ? 17 : 10));
+      P.aL.rotation.z = f * 0.75; P.aR.rotation.z = -f * 0.75;
+      y = (T.float || 1) + Math.sin(r.t * 2.1) * 0.12 + f * 0.02; rx = -0.15 * w; rz += Math.sin(r.t * 1.3) * 0.12;
+    } else if (kind === 'crawl') {               // a wave runs down the body; the legs ripple
+      for (let i = 0; P['s' + i]; i++) {
+        const s = P['s' + i], h = s.userData.home;
+        s.position.x = h[0] + Math.sin(r.phase * 1.1 - i * 0.5) * 0.06 * (0.25 + w) * Math.min(1, i / 4);
+        s.rotation.z = Math.sin(r.phase * 3 - i * 0.9) * 0.18 * (0.2 + w);
+        s.rotation.y = Math.cos(r.phase * 1.1 - i * 0.5) * 0.25 * (0.25 + w) * Math.min(1, i / 4);
+      }
+      if (P.head) P.head.rotation.y = Math.sin(r.t * 1.7) * 0.25;
+    } else if (kind === 'hover') {               // the shards circle the core, it crackles
+      y = (T.float || 0.3) + Math.sin(r.t * 1.8) * 0.15;
+      const sp = T.look === 'earth' ? 0.45 : 1;   // stones circle slowly, sparks fast
+      for (let i = 0; P['sh' + i]; i++) { const a = r.t * sp * (1.2 + 0.15 * i) + i * 1.047; P['sh' + i].position.set(Math.cos(a) * 0.62, 1.0 + Math.sin(r.t * 2 + i) * 0.3, Math.sin(a) * 0.62); P['sh' + i].rotation.set(r.t * 2 + i, r.t * 3, 0); }
+      if (P.core) { P.core.scale.setScalar(1 + Math.sin(r.t * 9 * sp) * 0.06 * sp); P.core.rotation.y = r.t * 1.5 * sp; }
+      if (P.arc) { P.arc.rotation.y = r.t * 4; P.arc.visible = Math.sin(r.t * 23) > -0.3; }
+      if (r.mat.emissiveIntensity != null) r.mat.emissiveIntensity = 0.75 + Math.random() * 0.5;
+    }
+    if (r.bite > 0) { r.bite = Math.max(0, r.bite - dt * 3.5); const b = Math.sin(r.bite * Math.PI); rx -= 0.3 * b; r.body.position.z = (r.radius || 0.3) * 0.4 * b; }
+    else r.body.position.z = 0;
+    r.body.position.y = y; r.body.rotation.x = rx; r.body.rotation.z = rz;
+  }
+
   // the old build's leg swing, bob and tail wag
   _animateRat(r, dt) {
+    if (r.procKind) return this._animateProc(r, dt);   // v0.7.307
     r.phase += dt * (2 + r.speed * 9);
     const q = Math.sin(r.phase * 1.7), w = Math.min(1, r.speed * 1.2), P = r.parts;
     if (P.lL) P.lL.rotation.x = q * w;
@@ -31353,8 +31681,8 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
             390: [[0, 0, 2.1, 0.28], [0.42, 0.2, 1.6, 0.23], [-0.4, 0.1, 1.35, 0.21], [0.1, -0.42, 1.15, 0.2]],
             391: [[0, 0, 0.75, 0.16], [0.26, 0.12, 0.5, 0.12]],
           }[id];
-          sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, mix3(dark, grey, 0.35), pale, [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));
-          stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, dark, 0.3);
+          sets.forEach(([x, z, h, r], k) => spike(x, z, h, r, rgb(0x5a4a3a), rgb(0x9c8a72), [(k % 2 ? 0.06 : -0.05), (k % 3 ? 0.04 : -0.05)]));   // v0.7.311: cave rock colours
+          stone(0, 0.02, 0, 0.42 + sets.length * 0.04, 0.09, 0.36 + sets.length * 0.04, rgb(0x4c3f32), 0.3);
         } else if ([8633, 8634, 8637, 8638, 9691, 10015].includes(id)) {
           // crystals: large clusters (8633 blue, 8634 cyan, 9691 green) and small ones (8637 blue, 8638 and 10015 cyan)
           const c = rgb({ 8633: 0x2f6fe0, 8634: 0x4fd8f0, 8637: 0x2f6fe0, 8638: 0x4fd8f0, 9691: 0x46d43a, 10015: 0x5fd0f0 }[id]);
@@ -38298,7 +38626,7 @@ function convertCmworld(d, opts = {}) {
   const creatures = new Map((d.creatures || []).map(c=>[c.id,c.name]));
   out.spawns = (d.spawns || []).filter(s=>s.visible !== false).flatMap(s =>
     s.entries?.length ? s.entries.filter(e=>e.count>0).map(e=>({name:s.name, creature:creatures.get(e.creatureId) || e.creatureId,
-      pos:s.position, r:s.radius, count:e.count, respawn:e.respawn, cave:!!s.metadata?.cave})) :
+      pos:s.position, r:s.radius, count:e.count, respawn:e.respawn, cave:!!s.metadata?.cave, ...(e.chance != null ? { chance: +e.chance } : {})})) :
     [{name:(s.name || '').split(' (')[0],x:s.position[0],z:s.position[2]}]);
   // v0.7.262: the people placed on the map (the Home Island's own reader does the same)
   out.npcSpawns = (d.objects || []).filter((o) => o.assetId === 'gameplay.npc' && o.visible !== false && o.metadata?.gm?.npc)
@@ -38328,6 +38656,7 @@ function convertCmworld(d, opts = {}) {
   // v0.7.299 (Tim: "beach chairs you can sit in"): chairs you can lie in (beach chairs, deck chairs, sun loungers, or metadata.seat)
   out.seats = (d.objects || []).filter((o) => o.visible !== false && (o.metadata?.seat || /beach[ _]?chair|deck[ _]?chair|sun[ _]?lounger/i.test(String(o.assetId || '') + ' ' + String(o.name || ''))))
     .map((o) => ({ x: o.position[0], y: o.position[1], z: o.position[2], yaw: (o.rotation && o.rotation[1]) || 0, name: String(o.name || 'beach chair').toLowerCase() }));
+  out.depots = (d.objects || []).filter((o) => o.visible !== false && o.metadata && o.metadata.depot).map((o) => ({ x: o.position[0], z: o.position[2] }));   // v0.7.306
   out.swimAreas = (d.objects || []).filter((o) => o.assetId === 'gameplay.zone' && o.visible !== false && /swim/i.test(String(o.metadata?.gm?.zone || '') + ' ' + String(o.metadata?.gm?.tag || '')))
     .map((o) => ({ x: o.position[0], z: o.position[2], r: Math.max(3, +o.metadata.gm.radius || 10), name: String(o.metadata.gm.tag || '') }));
   const meta = { name: (d.meta && d.meta.name) || 'Imported map', n: N, half, cs, water, spawn: { x: spx, z: spz, y: r2(height(spx, spz)) }, ...out };
@@ -38360,7 +38689,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.303';
+const VERSION = '0.7.311';
 const BUILD_DATE = '12/13/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -42706,7 +43035,8 @@ const AREAS = {
   mainland: { name: 'Mainland', async: true, file: 'assets/areas/mainland.bin' },
   // v0.7.296 (Tim: "this is another island you can sail to"): World Editor maps you sail to. The game looks for the map in
   // assets/areas/ first (the website), then in the Map folder next to the game (G:).
-  lootalulu: { name: 'Lootalulu', async: true, cmworld: ['assets/areas/Lootalulu.cmworld', 'Map/Lootalulu.cmworld'] },
+  lootalulu: { name: 'Lootalulu', async: true,   // v0.7.305 (Tim): the Mainland
+    cmworld: ['assets/areas/Lootalulu.cmworld', 'Map/Lootalulu.cmworld'] },
   newisland: { name: 'Kyra', async: true,   // v0.7.303 (Tim): the New Island is called Kyra
     cmworld: ['assets/areas/New_Island.cmworld', 'Map/New_Island.cmworld'] },
   rookgaard: { name: 'Rookgaard (old mainland)', async: true },          // the newest Rookgaard map from the map editor
@@ -45407,6 +45737,7 @@ function prepareArea(key) {
 }
 async function switchArea(key, at = null, again = false) {
   if (key === 'rookgaard' && !inv.data.mainlandReached) { inv.data.mainlandReached = true; inv.save(); }   // the house chest opens from now on
+  if ((key === 'lootalulu' || key === 'newisland') && !inv.data.leftTutorial && !teleported) { inv.data.leftTutorial = true; inv.data.mainlandReached = true; inv.save(); }   // v0.7.306: no way back
   if (!AREAS[key] || (key === areaKey && !again) || areaLoading) return false;
   if ((AREAS[key].async && !AREAS[key].build) || (AREAS[key].map && !AREAS[key].mapReady)) {
     // Rookgaard loads its map file the first time
@@ -46166,6 +46497,7 @@ function requestBundledItem(id) {
 // the captain won't take you while you carry a fresh PvP fight (Tibia's protection-zone lock: "blood stains")
 npcs.travelBlock = (k) => {
   if (pvp.isMarked('me')) return 'First get rid of those blood stains! You are not going to ruin my vehicle!';
+  if (inv.data.leftTutorial && (k.route === 'hunt' || k.route === 'home')) return 'You left for the Mainland. There is no way back.';   // v0.7.306
   if (k.route === 'hunt') {
     if (areaKey !== 'island' || !starterShore(ctrl.pos.z)) return 'Take the boat from the starter island to reach the Hunting Island.';
     if (!world.home) return 'The chart for that crossing has not loaded.';
@@ -46174,11 +46506,10 @@ npcs.travelBlock = (k) => {
     }
   }
   if (k.route === 'home' && starterShore(ctrl.pos.z)) return 'You are already on the starter island.';
-  if (k.route === 'mainland') {
-    if (areaKey === 'rookgaard') return 'You are already on the Mainland.';
-    if (starterShore(ctrl.pos.z)) return 'The Mainland ship leaves from the Hunting Island.';
-    if (!voyageQuest.completed) return 'Finish Voyage Supplies before sailing to the Mainland.';
-    if (!classReadyForMainland()) return 'Reach level 10 in your current class before sailing to the Mainland.';
+  if (k.route === 'mainland') {   // v0.7.306 (Tim): only from the small (starter) island, from level 10 as anyone
+    if (areaKey !== 'island') return 'You are already past the Home Island.';
+    if (!starterShore(ctrl.pos.z)) return 'The Mainland ship leaves from the Home Island, not from here.';
+    if (!readyToLeave()) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
   }
   return null;
 };
@@ -46192,6 +46523,9 @@ const MEAT = 2666;
 const voyageQuest = inv.data.voyageQuest ||= { rats: 0, completed: false };
 const starterShore = (z) => areaKey === 'island' && (!world.home || z < CROSSING_Z);
 const classReadyForMainland = () => inv.current !== 'none' && inv.level >= LEAVE_LEVEL;
+// v0.7.306 (Tim): you may leave once any of Human, Knight, Ranger (paladin), Sorcerer or Druid has reached level 10
+const LEAVE_CLASSES = ['none', 'knight', 'paladin', 'sorcerer', 'druid'];
+const readyToLeave = () => LEAVE_CLASSES.some((k) => inv.hasLegend(k) && levelFor(inv.data.legends[k].exp || 0) >= LEAVE_LEVEL);
 const voyageMeat = () => inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT);
 function questRows() {
   const supplies = voyageQuest.completed ? 'Completed' : `Rats slain ${voyageQuest.rats}/3 · Meat in backpack ${Math.min(5, voyageMeat())}/5`;
@@ -46340,6 +46674,7 @@ npcs.topicVisible = (npc, k) => {
   const outbound = starterShore(ctrl.pos.z);
   if (k.route === 'hunt') return outbound;
   if (k.route === 'home') return !outbound;
+  if (k.route === 'mainland') return outbound && readyToLeave();   // v0.7.306 (Tim): only on the small island, only from level 10
   if (k.topic === 'supplies') return outbound && !voyageQuest.completed;
   return true;
 };
@@ -46427,7 +46762,7 @@ function updateVoyage() {
   const left = Math.max(0, v.dur - t), k = Math.min(1, t / v.dur);
   voyageEl.hidden = false;
   let status = `${Math.ceil(left)} s at sea`;
-  const destination = v.dest || (v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'Mainland' : AREAS[v.key].name);
+  const destination = v.dest || (v.route === 'hunt' ? 'Hunting Island' : v.route === 'mainland' ? 'the Mainland' : AREAS[v.key].name);
   if (left <= 0) status = v.failed ? `The harbour can't be reached. <button data-v="retry">Try again</button> <button data-v="back">Stay here</button>` : 'Docking…';
   // v0.7.110: in a wood frame like every other menu
   const html = `<div class="ll-voy"><div class="sea"><div class="boat" style="left:${(4 + k * 84).toFixed(1)}%">⛵</div></div><h3>Sailing to ${destination}…</h3><div class="bar"><i style="width:${(k * 100).toFixed(1)}%"></i></div><p>${status}</p></div>`;
@@ -46456,7 +46791,8 @@ function updateVoyage() {
         ctrl.reset(s, s.facing); prev = ctrl.snapshot(); rig.yaw = s.facing; rig.pivotInit = false;
         return true;
       }
-      if (v.route === 'mainland' && !classReadyForMainland()) throw new Error('Reach level 10 in your current class');
+      if (v.route === 'mainland' && !readyToLeave()) throw new Error('Reach level 10 first');
+      if (v.route === 'mainland' && AREAS[v.key].cmworld) return switchArea(v.key, harborFor(v.key, 'island'));   // v0.7.305: Lootalulu's harbour
       return switchArea(v.key, captainSpot(v.key)?.arrive);
     }).then((ok) => {
       if (ok === false && areaKey !== v.key) { v.failed = 'the map did not load'; v.docking = false; return; }
@@ -46526,7 +46862,7 @@ const zmatch = new ZombieMatch({
       ['Reward (adventure world)', `${res.gold} gold, ${res.exp} experience`],
     ], 'Only this reward carries over. Equipment and points stay in the arena.');
     zmHud(null);
-    if (areaKey === 'arena') setTimeout(() => switchArea('island'), 300);
+    if (areaKey === 'arena') setTimeout(() => switchArea(homeArea()), 300);
   },
 });
 // ---- level 10: PvP (Mainland only) and home raids start. Below it you're protected; at level 9 you're told what's coming.
@@ -46649,7 +46985,7 @@ function attachMapSpawns() {
 // certain areas"): a deer from any deer spawn area appears anywhere on that spawn's island within SPREAD radius, at the
 // open spot farthest from the deer already about (best of 14 tries), so the herds spread out instead of bunching. The map's
 // spawn areas still decide how many deer there are and where the island is.
-const SPREAD_CREATURES = { deer: 120 };
+const SPREAD_CREATURES = { deer: 120, nomad: 90 };   // v0.7.307: nomads wander the deserts
 function spreadSpot(s, P) {
   const R = SPREAD_CREATURES[String(s.creature).toLowerCase()], side = (z) => (areaKey === 'island' && world.home ? z < CROSSING_Z : true);
   const mine = side(s.pos[2]), others = creatures.list.filter((c) => !c.dead && c.kind && c.kind.toLowerCase() === String(s.creature).toLowerCase());
@@ -46687,6 +47023,8 @@ function updateMapSpawns(dt) {
     s.dueAt = s.dueAt.filter((t) => t > now);
     const want = (s.count || 1) - s.alive.length - s.dueAt.length - s.loading;
     if (want <= 0 || total >= CAP) continue;
+    // v0.7.307 (Tim: "very rarely will see a parrot"): a rare spawn only fills now and then (chance per cent); a miss waits a respawn time
+    if (s.chance != null && Math.random() * 100 >= s.chance) { s.dueAt.push(now + (s.respawn || 60)); continue; }
     // a spot inside the spawn circle, on land, out of your sight line if it can be
     const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * (s.r || 10);
     const spot = !s.inCave && SPREAD_CREATURES[String(s.creature).toLowerCase()] ? spreadSpot(s, P) : s.inCave
@@ -48769,6 +49107,7 @@ const DEPOT_IDS = new Set([1732, 1733, 1734, 1735, 2589, 2590, 2591, 2592, 2594]
 function depotsOf(w) {
   if (w._depots) return w._depots;
   const D = w.rook || w.home, M = D && D.meta, out = [];
+  for (const p of (M && M.depots) || []) out.push({ x: p.x, z: p.z });   // v0.7.306: depot chests on the map islands
   if (M) {
     for (const p of M.props || []) if (/locker|depot/i.test(String(p[3] || ''))) out.push({ x: p[0], z: p[1] });
     for (const it of M.itemProps || []) if (DEPOT_IDS.has(it.id)) out.push({ x: it.position[0], z: it.position[2] });
@@ -49751,7 +50090,7 @@ menu.ctx.worldTools = () => [
     ['w-raidaway', 'Away-raid warning (60 s countdown)', () => { raids.debugStart(null, 60); }],
   ], note: `Raids: about one per ${RAID_CONFIG.meanActiveDays} active days (an active day = ${RAID_CONFIG.activeDaySecs / 3600} h of play, provisional). Play time so far: ${fmtTime(clock.now())}.` },
   { title: 'Zombie Survival', items: [
-    ['w-zm', areaKey === 'arena' ? 'Leave the arena' : 'Play Zombie Survival', () => switchArea(areaKey === 'arena' ? 'island' : 'arena')],
+    ['w-zm', areaKey === 'arena' ? 'Leave the arena' : 'Play Zombie Survival', () => switchArea(areaKey === 'arena' ? homeArea() : 'arena')],
   ], note: 'A separate wave mode with its own score. Only a small gold and experience reward comes back with you.' },
   { title: 'About', items: [], get note() { return aboutNote(); } },   // v0.7.292 (Tim): with the map files
 ];
@@ -51641,6 +51980,12 @@ function frameBody(now) {
     }
     if (sneak.on && (e.jump || f.sprint)) sneak.on = false;
     prev = ctrl.snapshot();
+    if (tride) {   // v0.7.304: riding a turtle across the water
+      turtleStep(SIM_DT, wx, wz, e);
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     if (seat) {   // v0.7.299: lying in a beach chair
       seatStep(SIM_DT, wx, wz, e);
       acc -= SIM_DT; steps++; simTicks++;
@@ -52013,11 +52358,16 @@ function seatStep(dt, wx, wz, e) {
 // the same sailing screen as Captain Seahorse's boat, then you step off at the other end.
 function mapMeta() { return (world.rook || world.home)?.meta || {}; }
 function seaContext(P) {
-  if (voyage) return null;
+  if (voyage || tride) return null;
   const M = mapMeta();
   for (const f of M.ferries || []) {
     if (Math.abs(P.y - f.y) > 2.5 || Math.hypot(P.x - f.x, P.z - f.z) > 3.2) continue;
     const to = (M.ferries || []).find((g) => g.link === f.link && g !== f);
+    if (to && f.ride) {   // v0.7.304: a turtle you ride
+      const rec = ridesHere().find((r) => r.f === f);
+      if (rec && rec.busy) return { label: 'The turtle is swimming back. Wait a moment', run: () => hud.toast('The turtle is on its way back to this pier.', 1.6) };
+      if (rec && rec.root) return { label: f.label, run: () => turtleStart(rec, f, to) };
+    }
     if (to) return { label: f.label, run: () => startFerry(f, to) };
   }
   let best = null, bd = 2.6;   // the nearest ship (a harbour can have two side by side)
@@ -52050,7 +52400,144 @@ function ridesHere() {
   return rides.list;
 }
 function updateRides(dt) {
-  for (const r of ridesHere()) { if (!r.root) continue; r.t += dt; if (r.mixer) r.mixer.update(dt); r.root.position.y = r.y0 + Math.sin(r.t * 1.3) * 0.12; r.root.rotation.y = r.yaw0 + Math.sin(r.t * 0.4) * 0.06; }
+  for (const r of ridesHere()) {
+    if (!r.root) continue; r.t += dt; if (r.mixer) r.mixer.update(dt * (r.swimming ? 1.6 : 1));
+    if (r.back) { turtleHome(r, dt); continue; }
+    if (r.swimming) continue;                          // carrying someone (turtleStep moves it)
+    r.root.position.y = r.y0 + Math.sin(r.t * 1.3) * 0.12; r.root.rotation.y = r.yaw0 + Math.sin(r.t * 0.4) * 0.06;
+  }
+}
+// ---------------------------------------------------------------- v0.7.304 (Tim): ride the turtle's back across the water
+// The fairy turtle's head points along its local -x, so a turtle heading (dx, dz) has rotation.y = atan2(dz, -dx).
+const TURTLE = { cell: 4, deep: -0.9, accel: 1.6, turn: 1.4, home: 1.4, board: 0.7 };   // speeds per turtle: 8 m/s giant, 5 m/s small
+let tride = null;
+function turtleYaw(dx, dz) { return Math.atan2(dz, -dx); }
+function turtleRest(f) { const d = f.ride.dist ?? 5; return { x: f.x - Math.sin(f.facing) * d, z: f.z - Math.cos(f.facing) * d }; }
+// a path through water deep enough for the turtle: A* on a 4 m grid, then pulled straight and rounded
+function waterPath(a, b) {
+  const C = TURTLE.cell, pad = 160;
+  const x0 = Math.min(a.x, b.x) - pad, z0 = Math.min(a.z, b.z) - pad, nx = Math.ceil((Math.abs(a.x - b.x) + 2 * pad) / C) + 1, nz = Math.ceil((Math.abs(a.z - b.z) + 2 * pad) / C) + 1;
+  const wet = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) wet[j * nx + i] = world.terrainHeight(x0 + i * C, z0 + j * C) < TURTLE.deep ? 1 : 0;
+  const cellOf = (p) => [Math.max(0, Math.min(nx - 1, Math.round((p.x - x0) / C))), Math.max(0, Math.min(nz - 1, Math.round((p.z - z0) / C)))];
+  const [si, sj] = cellOf(a), [ei, ej] = cellOf(b);
+  for (const [ci, cj] of [[si, sj], [ei, ej]]) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < nx && j < nz) wet[j * nx + i] = 1; }
+  const shallow = (i, j) => world.terrainHeight(x0 + i * C, z0 + j * C) > -2.5 ? 1.5 : 0;
+  const N = nx * nz, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const heap = []; const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const S = sj * nx + si, E = ej * nx + ei; g[S] = 0; push(S, 0);
+  while (heap.length) {
+    const [, k] = pop(); if (done[k]) continue; done[k] = 1; if (k === E) break;
+    const i = k % nx, j = (k / nx) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+      const q = jj * nx + ii; if (!wet[q] || done[q]) continue;
+      const c = g[k] + Math.hypot(di, dj) * (1 + shallow(ii, jj));
+      if (c < g[q]) { g[q] = c; from[q] = k; push(q, c + Math.hypot(ii - ei, jj - ej)); }
+    }
+  }
+  if (!done[E]) return null;
+  let pts = []; for (let k = E; k >= 0; k = from[k]) pts.push({ x: x0 + (k % nx) * C, z: z0 + ((k / nx) | 0) * C });
+  pts.reverse(); pts[0] = { x: a.x, z: a.z }; pts[pts.length - 1] = { x: b.x, z: b.z };
+  const clear = (p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 2); for (let t = 1; t < n; t++) { const x = p.x + (q.x - p.x) * t / n, z = p.z + (q.z - p.z) * t / n; if (world.terrainHeight(x, z) >= TURTLE.deep && Math.hypot(x - a.x, z - a.z) > 10 && Math.hypot(x - b.x, z - b.z) > 10) return false; } return true; };
+  const pulled = [pts[0]]; let i = 0;
+  while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(pts[i], pts[j])) j--; pulled.push(pts[j]); i = j; }
+  let P = pulled;
+  for (let it = 0; it < 2; it++) { const Q = [P[0]]; for (let k = 0; k < P.length - 1; k++) { const p = P[k], q = P[k + 1]; Q.push({ x: p.x * 0.75 + q.x * 0.25, z: p.z * 0.75 + q.z * 0.25 }, { x: p.x * 0.25 + q.x * 0.75, z: p.z * 0.25 + q.z * 0.75 }); } Q.push(P[P.length - 1]); P = Q; }
+  const L = [0]; for (let k = 1; k < P.length; k++) L.push(L[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z));
+  return { pts: P, L, len: L[L.length - 1] };
+}
+function pathAt(p, s) {
+  s = Math.max(0, Math.min(p.len, s)); let k = 1; while (k < p.L.length - 1 && p.L[k] < s) k++;
+  const a = p.pts[k - 1], b = p.pts[k], seg = (p.L[k] - p.L[k - 1]) || 1, t = (s - p.L[k - 1]) / seg;
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, dx: (b.x - a.x) / seg, dz: (b.z - a.z) / seg };
+}
+function turnTo(cur, want, max) { let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return cur + Math.max(-max, Math.min(max, d)); }
+// where you stand on the shell: a ray down onto the turtle's mesh at its middle (the shell's top), as an offset from its root
+function shellTop(rec) {
+  const box = new THREE.Box3().setFromObject(rec.root), c = box.getCenter(new THREE.Vector3());
+  const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 2, c.z), new THREE.Vector3(0, -1, 0));
+  const hit = ray.intersectObject(rec.root, true)[0];
+  const y = hit ? hit.point.y : box.max.y - 0.3;
+  const inv_ = new THREE.Matrix4().copy(rec.root.matrixWorld).invert();
+  const lp = new THREE.Vector3(c.x, y, c.z).applyMatrix4(inv_);   // in the turtle's own frame (so it turns with it)
+  return { lx: lp.x, ly: y - rec.root.position.y, lz: lp.z };
+}
+function turtleStart(rec, f, to) {
+  if (health.dead || tride || !rec.root) return;
+  const dest = turtleRest(to), side = (f.ride.scale || 4) * 1.1;   // beside the turtle that waits at that pier, not on top of it
+  dest.x += Math.cos(to.facing) * side; dest.z -= Math.sin(to.facing) * side;
+  const p = waterPath({ x: rec.root.position.x, z: rec.root.position.z }, dest);
+  if (!p) { startFerry(f, to); return; }    // no way through the water: the old crossing
+  rec.root.updateMatrixWorld(true);
+  const top = shellTop(rec);
+  const big = (f.ride.scale || 4) >= 6;
+  rec.busy = true; rec.swimming = true;
+  tride = { rec, f, to, path: p, s: 0, v: 0, max: big ? 8 : 5, phase: 'board', t: 0, top, yaw: rec.root.rotation.y, startY: ctrl.pos.y, sx: ctrl.pos.x, sz: ctrl.pos.z };
+  if (sneak.on) sneak.on = false;
+  hud.toast(`You climb onto the turtle's shell. It swims for ${to.place}. (Jump to dive off.)`, 2.4);
+}
+function standOnShell(T_) {
+  const r = T_.rec.root, c = Math.cos(r.rotation.y), sn = Math.sin(r.rotation.y);
+  return { x: r.position.x + T_.top.lx * c + T_.top.lz * sn, y: r.position.y + T_.top.ly, z: r.position.z - T_.top.lx * sn + T_.top.lz * c };
+}
+function turtleStep(dt, wx, wz, e) {
+  const T_ = tride, rec = T_.rec, root = rec.root;
+  if (!root || !root.parent || health.dead) { turtleRelease(); return; }
+  T_.t += dt;
+  const bob = Math.sin(rec.t * 1.3) * 0.12;
+  if (T_.phase === 'board') {                  // a hop from the pier onto the shell
+    const k = Math.min(1, T_.t / TURTLE.board), q = standOnShell(T_), arc = Math.sin(k * Math.PI) * 1.2;
+    ctrl.pos.x = T_.sx + (q.x - T_.sx) * k; ctrl.pos.z = T_.sz + (q.z - T_.sz) * k; ctrl.pos.y = T_.startY + (q.y - T_.startY) * k + arc;
+    ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = k >= 1;
+    if (k >= 1) { T_.phase = 'swim'; T_.t = 0; }
+    return;
+  }
+  if (T_.phase === 'swim') {
+    if (e && e.jump && T_.t > 0.5) {          // dive off: you're in the water, the turtle goes home
+      const q = standOnShell(T_); turtleRelease(); ctrl.reset({ x: q.x, y: q.y + 0.3, z: q.z }, ctrl.facing); prev = ctrl.snapshot(); ctrl.vel.y = 5;
+      hud.toast('You dive off the turtle.', 1.4); return;
+    }
+    const left = T_.path.len - T_.s;
+    T_.v = Math.min(T_.max, T_.v + TURTLE.accel * dt, Math.sqrt(2 * TURTLE.accel * Math.max(0, left)) + 0.4);
+    T_.s = Math.min(T_.path.len, T_.s + T_.v * dt);
+    const p = pathAt(T_.path, T_.s + 3);
+    const here = pathAt(T_.path, T_.s);
+    T_.yaw = turnTo(T_.yaw, turtleYaw(p.x - here.x || here.dx, p.z - here.z || here.dz), TURTLE.turn * dt);
+    root.position.set(here.x, rec.y0 + bob, here.z); root.rotation.y = T_.yaw;
+    if (left < 0.05) { T_.phase = 'dock'; T_.t = 0; }
+  } else if (T_.phase === 'dock') {           // turn broadside to the pier, then step off onto it
+    const want = T_.to.facing + Math.PI / 2;
+    T_.yaw = turnTo(T_.yaw, want, TURTLE.turn * dt); root.rotation.y = T_.yaw; root.position.y = rec.y0 + bob;
+    if (T_.t > 1.2) {
+      const s_ = safeSpawn({ x: T_.to.x, y: T_.to.y + 0.2, z: T_.to.z, facing: T_.to.facing });
+      turtleRelease();
+      ctrl.reset(s_, s_.facing); prev = ctrl.snapshot(); rig.yaw = s_.facing; rig.pivotInit = false;
+      hud.toast(`The turtle sets you down at ${T_.to.place}.`, 2);
+      return;
+    }
+  }
+  const q = standOnShell(T_);
+  ctrl.pos.x = q.x; ctrl.pos.y = q.y; ctrl.pos.z = q.z; ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; ctrl.grounded = true; ctrl.airTime = 0;
+  ctrl.facing = T_.yaw - Math.PI / 2;           // face where it swims (its head: local -x)
+}
+// the turtle swims home along the way it came (the part it swam), then settles at its pier again
+function turtleRelease() {
+  const T_ = tride; if (!T_) return; tride = null;
+  const rec = T_.rec; rec.swimming = false;
+  const back = waterPath({ x: rec.root.position.x, z: rec.root.position.z }, turtleRest(T_.f));
+  rec.back = back ? { path: back, s: 0, v: 0, yaw: rec.root.rotation.y, max: T_.max * 1.3 } : null;
+  if (!rec.back) { rec.root.position.set(turtleRest(T_.f).x, rec.y0, turtleRest(T_.f).z); rec.root.rotation.y = rec.yaw0; rec.busy = false; }
+}
+function turtleHome(rec, dt) {
+  const B = rec.back, root = rec.root, left = B.path.len - B.s;
+  B.v = Math.min(B.max, B.v + TURTLE.accel * dt, Math.sqrt(2 * TURTLE.accel * Math.max(0, left)) + 0.4); B.s = Math.min(B.path.len, B.s + B.v * dt);
+  const here = pathAt(B.path, B.s), p = pathAt(B.path, B.s + 3);
+  B.yaw = left > 0.05 ? turnTo(B.yaw, turtleYaw(p.x - here.x || here.dx, p.z - here.z || here.dz), TURTLE.turn * dt) : turnTo(B.yaw, rec.yaw0, TURTLE.turn * dt);
+  root.position.set(here.x, rec.y0 + Math.sin(rec.t * 1.3) * 0.12, here.z); root.rotation.y = B.yaw;
+  const dy = Math.atan2(Math.sin(B.yaw - rec.yaw0), Math.cos(B.yaw - rec.yaw0));
+  if (left <= 0.05 && Math.abs(dy) < 0.02) { rec.back = null; rec.busy = false; rec.swimming = false; root.rotation.y = rec.yaw0; }
 }
 function startFerry(from, to) {
   voyage = { key: areaKey, route: 'ferry', to, dest: to.place || 'the other side', start: performance.now(), dur: 4, ready: true, docking: false, failed: null };
@@ -52273,7 +52760,7 @@ function renderFrame(dt) {
   // v0.7.149 (owner: "anytime a menu is brought up or the inventory is brought up the character run/walk animation needs to stop"):
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
   const chatting = !!npcs.talking || menu.open || invUI.open;
-  const speed = chatting || cartRide || seat ? 0 : ctrl.horizSpeed;   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
+  const speed = chatting || cartRide || seat || tride ? 0 : ctrl.horizSpeed;   // (v0.7.304: on a turtle's back)   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
@@ -52380,10 +52867,20 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 
+// v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
+// (saved every few seconds; the arena and the developer window's places don't count)
+function homeArea() { const a = inv.data.lastSpot && inv.data.lastSpot.area; return inv.data.leftTutorial ? (a === 'newisland' ? 'newisland' : 'lootalulu') : 'island'; }
+setInterval(() => {
+  if (!inv.data.leftTutorial || !hud.started || health.dead || tride || seat || voyage || areaLoading) return;
+  if (areaKey !== 'lootalulu' && areaKey !== 'newisland') return;
+  inv.data.lastSpot = { area: areaKey, x: +ctrl.pos.x.toFixed(2), y: +ctrl.pos.y.toFixed(2), z: +ctrl.pos.z.toFixed(2), facing: +ctrl.facing.toFixed(3) };
+  inv.save();
+}, 5000);
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
-if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
+if (inv.data.leftTutorial && !location.hash) { const L_ = inv.data.lastSpot, k_ = homeArea(); switchArea(k_, L_ && L_.area === k_ ? safeSpawn({ x: L_.x, y: L_.y + 0.2, z: L_.z, facing: L_.facing }) : null); }
+else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
 // the Home Island from the map replaces the stand-in as soon as it has loaded
 else if (areaKey === 'island') prepareArea('island').then(() => { if (areaKey === 'island') switchArea('island', null, true); }).catch((e) => console.warn('Home Island map', e));
 
