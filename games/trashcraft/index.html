@@ -170,9 +170,44 @@ function limb(g, x0, y0, x1, y1, w, col, bend = 0) {
   const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2;
   g.lineCap = 'round'; g.lineJoin = 'round';
   g.strokeStyle = OUT; g.lineWidth = w + 3; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke();
-  g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke();
+  g.strokeStyle = w >= 3.4 ? tex(col) : col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke();
+  if (w >= 3.4) { // round it off: a shade line along the lower side, a thin sheen along the upper one
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, sg = ny < 0 ? -1 : 1, o = w * .26 * sg;
+    g.strokeStyle = 'rgba(14,9,4,.3)'; g.lineWidth = w * .34; g.beginPath(); g.moveTo(x0 + nx * o, y0 + ny * o); g.quadraticCurveTo(mx + nx * o, my + ny * o, x1 + nx * o, y1 + ny * o); g.stroke();
+    g.strokeStyle = 'rgba(255,246,222,.16)'; g.lineWidth = w * .18; g.beginPath(); g.moveTo(x0 - nx * o, y0 - ny * o); g.quadraticCurveTo(mx - nx * o, my - ny * o, x1 - nx * o, y1 - ny * o); g.stroke();
+  }
 }
-function blob(g, x, y, rx, ry, col, a = 0, lw = 2.4) { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fillStyle = col; g.fill(); g.strokeStyle = OUT; g.lineWidth = lw; g.stroke(); }
+function blob(g, x, y, rx, ry, col, a = 0, lw = 2.4) {
+  g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fillStyle = rx * ry > 15 ? tex(col) : col; g.fill();
+  if (rx > 3.5 && ry > 3.5) { // painted volume: a shadow along the lower right, a soft sheen at the upper left
+    const s = Math.min(rx, ry) * .34;
+    g.strokeStyle = 'rgba(12,8,4,.26)'; g.lineWidth = s; g.beginPath(); g.ellipse(x, y, rx - s / 2, ry - s / 2, a, .05, 2.2); g.stroke();
+    g.strokeStyle = 'rgba(255,246,222,.15)'; g.lineWidth = s * .6; g.beginPath(); g.ellipse(x, y, rx - s * .7, ry - s * .7, a, 3.6, 4.6); g.stroke();
+  }
+  g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.strokeStyle = OUT; g.lineWidth = lw; g.stroke();
+}
+// Worn paint: a flat colour becomes a cached tiling pattern of the same colour with mottling, grime specks and scratches,
+// so shapes drawn in code pick up the grubby, hand-painted look of the sprite art. Colours that aren't #rgb/#rrggbb pass through.
+const _tex = new Map();
+function tex(col) {
+  if (typeof col !== 'string' || col[0] !== '#' || (col.length !== 7 && col.length !== 4) || typeof document === 'undefined') return col;
+  let p = _tex.get(col); if (p !== undefined) return p;
+  const N = 64, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  const h = col.length === 4 ? col.slice(1).split('').map(q => parseInt(q + q, 16)) : [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+  const lum = (h[0] * .3 + h[1] * .59 + h[2] * .11) / 255, sd = h[0] * 7 + h[1] * 13 + h[2] * 17;
+  if (lum < .1 || lum > .93) { _tex.set(col, col); return col; } // outlines, pupils and highlights stay clean
+  // pull the colour toward the grubby palette of the painted art: a touch darker and less saturated
+  const m = (h[0] + h[1] + h[2]) / 3; for (let i = 0; i < 3; i++) h[i] = Math.round((h[i] * .84 + m * .16) * .9 + 0x2a * .1 * (i ? .8 : 1));
+  g.fillStyle = `rgb(${h[0]},${h[1]},${h[2]})`; g.fillRect(0, 0, N, N);
+  const dot = (x, y, rx, ry, fs) => { g.fillStyle = fs; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, 0, 0, 7); g.fill(); } };
+  for (let i = 0; i < 12; i++) dot(hash(sd, i, 1) * N, hash(sd, i, 2) * N, 4 + hash(sd, i, 3) * 9, 3 + hash(sd, i, 4) * 7, i % 3 ? 'rgba(30,16,4,.17)' : `rgba(255,240,210,${lum < .25 ? .08 : .12})`);
+  for (let i = 0; i < 5; i++) dot(hash(sd, i, 14) * N, hash(sd, i, 15) * N, 2 + hash(sd, i, 16) * 3, 1.5 + hash(sd, i, 17) * 2, 'rgba(96,52,18,.2)'); // rust and dirt stains
+  for (let i = 0; i < 46; i++) dot(hash(sd, i, 5) * N, hash(sd, i, 6) * N, .5 + hash(sd, i, 7) * .9, .4 + hash(sd, i, 8) * .6, hash(sd, i, 9) < .7 ? 'rgba(24,16,8,.3)' : `rgba(255,248,230,${lum < .25 ? .16 : .22})`);
+  g.lineCap = 'round'; g.lineWidth = .6;
+  for (let i = 0; i < 7; i++) { const x = hash(sd, i, 10) * N, y = hash(sd, i, 11) * N, a = hash(sd, i, 12) * 3, l = 2 + hash(sd, i, 13) * 4;
+    g.strokeStyle = i & 1 ? 'rgba(24,16,8,.22)' : 'rgba(255,248,230,.14)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  p = g.createPattern(c, 'repeat'); _tex.set(col, p); return p;
+}
 function eye(g, x, y, r, look = 0) { blob(g, x, y, r, r, '#f3eec2', 0, 1.6); g.fillStyle = '#141008'; g.beginPath(); g.arc(x + r * .35 + look, y + r * .15, r * .38, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + r * .2, y - r * .2, r * .13, 0, 7); g.fill(); }
 
 // pose P: { kind:'raccoon'|'opossum', walk, moving, rear 0..1, strike -1|0..1, arm 0|1, tool, band, hat, cast, t, tint, collar, drool }
@@ -308,7 +343,7 @@ function grime(g, pts, seed, col, n, r) { // deterministic rust/dirt specks insi
   for (let i = 0; i < n; i++) { g.fillStyle = col[i % col.length]; g.beginPath(); g.ellipse(x0 + rr() * (x1 - x0), y0 + rr() * (y1 - y0), r * (.4 + rr()), r * (.3 + rr() * .6), rr() * 3, 0, 7); g.fill(); }
   g.restore();
 }
-function quad(g, pts, fill, lw = 2.2) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.strokeStyle = OUT; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } }
+function quad(g, pts, fill, lw = 2.2) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.closePath(); if (fill) { g.fillStyle = tex(fill); g.fill(); } if (lw) { g.strokeStyle = OUT; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(); } }
 function drawCart(g, P) { // raccoon riding a beat-up shopping cart with a mop lance; P.empty draws a parked cart with junk in it
   const seed = P.seed || 0;
   const t = P.t || 0, wheel = (P.walk || 0) * 2, rattle = P.moving ? Math.sin((P.walk || 0) * 3) * .6 : 0;
@@ -382,13 +417,31 @@ function drawLauncher(g, P) { // trash-can catapult
   const arm = fire < .3 ? lerp(-2.6, -0.8, fire / .3) : lerp(-0.8, -2.6, clamp01((fire - .3) / .7));
   // little raccoon operator
   g.save(); g.translate(-24, 0); drawSpriteCritter(g, { kind: P.op || 'raccoon', w: 28, walk: P.walk, moving: P.moving, rear: 0, strike: -1, t }); g.restore();
-  limb(g, -20, -7, 18, -7, 4, '#7a5428');
-  limb(g, -4, -7, 2, -24, 3.6, '#8a6234'); limb(g, 8, -7, 2, -24, 3.6, '#7a5428');
+  limb(g, -20, -7, 18, -7, 4.4, '#6b4824'); grain(g, -18, -7, 16, -7, 4.4);
+  limb(g, -4, -7, 2, -24, 3.8, '#76522a'); grain(g, -4, -7, 2, -24, 3.8); limb(g, 8, -7, 2, -24, 3.8, '#6b4824'); grain(g, 8, -7, 2, -24, 3.8);
+  strap(g, -2.5, -8.5, 1); strap(g, 6.5, -8.5, -1);
   g.save(); g.translate(2, -22); g.rotate(arm);
-  limb(g, 0, 0, 22, 0, 3.4, '#a0743c');
+  limb(g, 0, 0, 22, 0, 3.6, '#85602f'); grain(g, 2, 0, 20, 0, 3.6); strap(g, 14, 0, 0);
   if (fire >= .3 || P.strike < 0) { if (P.op === 'opossum') { blob(g, 24, -3, 5.5, 4.5, '#b8862e', 0, 1.8); g.fillStyle = '#5a7a2a'; g.beginPath(); g.ellipse(22, -4, 2.2, 1.6, 0, 0, 7); g.fill(); } else { blob(g, 24, -3, 5, 4, '#8f969c', 0, 1.8); g.fillStyle = '#5c6268'; g.fillRect(20, -5, 8, 1.4); } }
   g.restore();
-  for (const wx of [-13, 12]) { blob(g, wx, -4, 5, 5, '#5a3e1e', 0, 1.8); g.strokeStyle = OUT; g.lineWidth = 1.2; for (let k = 0; k < 2; k++) { const a = wheel + k * Math.PI / 2; g.beginPath(); g.moveTo(wx + Math.cos(a) * 4, -4 + Math.sin(a) * 4); g.lineTo(wx - Math.cos(a) * 4, -4 - Math.sin(a) * 4); g.stroke(); } }
+  for (const wx of [-13, 12]) { blob(g, wx, -4, 5, 5, '#4e361b', 0, 1.8); g.strokeStyle = '#3a3c3e'; g.lineWidth = 1.1; g.beginPath(); g.arc(wx, -4, 4.3, 0, 7); g.stroke(); // iron tyre
+    g.strokeStyle = OUT; g.lineWidth = 1.2; for (let k = 0; k < 2; k++) { const a = wheel + k * Math.PI / 2; g.beginPath(); g.moveTo(wx + Math.cos(a) * 4, -4 + Math.sin(a) * 4); g.lineTo(wx - Math.cos(a) * 4, -4 - Math.sin(a) * 4); g.stroke(); }
+    blob(g, wx, -4, 1.3, 1.3, '#6d7276', 0, .9); }
+}
+const _canShade = {};
+function canShade(g, r) { // left-lit cylinder shading laid over a metal body r wide each side of x=0
+  return _canShade[r] || (_canShade[r] = (() => { const gr = g.createLinearGradient(-r, 0, r, 0);
+    for (const [k, c] of [[0, 'rgba(10,8,6,.42)'], [.2, 'rgba(10,8,6,.08)'], [.36, 'rgba(255,255,250,.28)'], [.5, 'rgba(255,255,250,0)'], [.8, 'rgba(10,8,6,.2)'], [1, 'rgba(10,8,6,.5)']]) gr.addColorStop(k, c); return gr; })());
+}
+function grain(g, x0, y0, x1, y1, w) { // a couple of dark grain lines and a knot along a wooden beam
+  const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L * w * .18, ny = (x1 - x0) / L * w * .18;
+  g.strokeStyle = 'rgba(30,16,6,.45)'; g.lineWidth = .5; g.beginPath();
+  g.moveTo(x0 + nx, y0 + ny); g.lineTo(x0 + (x1 - x0) * .55 + nx * 1.3, y0 + (y1 - y0) * .55 + ny * 1.3); g.moveTo(x0 + (x1 - x0) * .3 - nx, y0 + (y1 - y0) * .3 - ny); g.lineTo(x1 - nx * .8, y1 - ny * .8); g.stroke();
+  g.fillStyle = 'rgba(30,16,6,.5)'; g.beginPath(); g.ellipse(x0 + (x1 - x0) * .7, y0 + (y1 - y0) * .7, w * .2, w * .12, Math.atan2(y1 - y0, x1 - x0), 0, 7); g.fill();
+}
+function strap(g, x, y, a) { // an iron strap with a bolt, where two beams are lashed together
+  g.save(); g.translate(x, y); g.rotate(a * .5); g.fillStyle = '#45484b'; g.strokeStyle = OUT; g.lineWidth = .9; g.beginPath(); g.rect(-1.6, -2.6, 3.2, 5.2); g.fill(); g.stroke();
+  g.fillStyle = '#9aa0a5'; g.beginPath(); g.arc(0, 0, .8, 0, 7); g.fill(); g.restore();
 }
 
 function drawSpider(g, P) { // Dumpster Spider: a garbage-bag body with a bottle-cap marking and eight scuttling legs
@@ -425,7 +478,7 @@ function drawDemon(g, P) { // Dumpster Demon: a dented, burning trash can with f
   // flames licking out of the top
   for (let i = 0; i < 5; i++) { const x = -9 + i * 4.5, hgt = 9 + Math.sin(t * 9 + i * 1.9) * 3 + (i % 2) * 3; g.fillStyle = i % 2 ? '#ff8a1e' : '#ffcf3a'; g.strokeStyle = OUT; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 3.5, -38); g.quadraticCurveTo(x - 2, -38 - hgt * .6, x, -38 - hgt); g.quadraticCurveTo(x + 2, -38 - hgt * .6, x + 3.5, -38); g.closePath(); g.fill(); g.stroke(); }
   // the can body with ridges and dents
-  quad(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], '#8f969c', 2.6);
+  quad(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], '#8f969c', 0); quad(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], canShade(g, 13), 2.6);
   g.strokeStyle = '#5c6268'; g.lineWidth = 1.6; for (const y of [-31, -22, -14]) { g.beginPath(); g.moveTo(-12.4 + (y + 39) * .06, y); g.lineTo(12.4 - (y + 39) * .06, y); g.stroke(); }
   g.strokeStyle = '#c4cacf'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-9, -37); g.lineTo(-8, -10); g.stroke();
   grime(g, [[-13, -39], [13, -39], [11, -7], [-11, -7]], 13, ['rgba(138,74,30,.6)', 'rgba(60,46,30,.5)'], 8, 2);
@@ -563,7 +616,7 @@ const _artUrl = {};
 function ARTURL(k) { if (!_artUrl[k]) _artUrl[k] = ART[k] instanceof HTMLCanvasElement ? ART[k].toDataURL() : ART[k].src; return _artUrl[k]; }
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; return [c, g]; }
 function put(g, im, x, y, w) { const h = w * im.height / im.width; g.drawImage(im, x, y, w, h); return h; }
-function plank(g, x, y, w, h, col) { g.fillStyle = col; g.strokeStyle = OUT; g.lineWidth = 3; g.beginPath(); g.rect(x, y, w, h); g.fill(); g.stroke(); }
+function plank(g, x, y, w, h, col) { g.fillStyle = tex(col); g.strokeStyle = OUT; g.lineWidth = 3; g.beginPath(); g.rect(x, y, w, h); g.fill(); g.stroke(); }
 function makeArt() {
   for (const k of ['stash', 'trailer1', 'trailer2', 'trailer3', 'trailer4', 'trailer5', 'trailer6']) ART[k] = IMG[k];
   ART_META.stash = { flag: .3 };
@@ -617,7 +670,7 @@ function makeArt() {
 }
 // One wall tile drawn at its ground point x,y (world pixels). conn: [dx,dy] directions toward wall pieces it joins up with.
 function drawWallPiece(g, type, x, y, conn, tc, seed, alone) {
-  const ln = (x0, y0, x1, y1, w, col) => { g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = w + 2.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  const ln = (x0, y0, x1, y1, w, col) => { g.lineCap = 'round'; g.strokeStyle = OUT; g.lineWidth = w + 2.2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = tex(col); g.lineWidth = w; g.stroke(); };
   if (type === 'owall') { // Junk Fence: board posts, two rails, chicken wire between
     const rails = (x1, y1) => {
       g.strokeStyle = 'rgba(205,210,200,.75)'; g.lineWidth = .8; g.beginPath(); const n = Math.max(3, Math.round(dist2(x1 - x, y1 - y) / 5));
@@ -632,24 +685,88 @@ function drawWallPiece(g, type, x, y, conn, tc, seed, alone) {
     for (const [dx, dy] of conn) rails(x + dx * T, y + dy * T);
     return;
   }
-  // Trash Wall: a tire, a stuffed trash bag and a can, with boxes and bags filling the gaps to the next piece
-  const bags = ['#3c4838', '#2c3446', '#4a463c', '#5a5f66'], bag = bags[Math.floor(hash(seed, 1, 9) * 4)];
-  const filler = (mx, my, i) => {
-    g.fillStyle = '#a07a46'; g.strokeStyle = OUT; g.lineWidth = 1.3; g.beginPath(); g.rect(mx - 8, my - 12, 16, 11); g.fill(); g.stroke();
-    g.strokeStyle = '#7a5a30'; g.lineWidth = .8; g.beginPath(); g.moveTo(mx - 8, my - 9); g.lineTo(mx + 8, my - 9); g.stroke();
-    blob(g, mx + (i ? -2 : 2), my - 14, 7.5, 6, bags[Math.floor(hash(seed, i + 2, 5) * 4)], 0, 1.3);
-  };
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 1, y - 1, 14, 4.5, 0, 0, 7); g.fill();
-  if (alone) filler(x - 11, y + 1, 0);
-  blob(g, x, y - 5, 12.5, 5.5, '#2b2a28', 0, 1.4); g.fillStyle = '#121110'; g.beginPath(); g.ellipse(x, y - 6, 6, 2.3, 0, 0, 7); g.fill();
-  g.strokeStyle = '#4a4844'; g.lineWidth = .8; g.beginPath(); g.ellipse(x, y - 5, 10, 4, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
-  blob(g, x - 2, y - 15, 10, 8.5, bag, 0, 1.4);
-  g.strokeStyle = 'rgba(190,210,170,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 9, y - 16); g.quadraticCurveTo(x - 9, y - 11, x - 7, y - 9); g.stroke();
-  blob(g, x - 2, y - 24, 2.6, 2, bag, 0, 1.1); g.fillStyle = tc; g.fillRect(x - 4, y - 23.5, 4, 2); // team-coloured tie
-  g.save(); g.translate(x + 6, y - 20); g.rotate(.4 - hash(seed, 3, 3) * .8); g.fillStyle = '#b9bec4'; g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.rect(-2.5, -4, 5, 8); g.fill(); g.stroke(); g.fillStyle = '#c0442e'; g.fillRect(-2.5, -1.5, 5, 3); g.restore();
-  if (alone) filler(x + 11, y + 1, 1);
-  for (const [dx, dy] of conn) filler(x + dx * T / 2, y + dy * T / 2 + 1, dx < 0 ? 1 : 0);
+  // Trash Wall: a battered trash can at each post with stacks of old tires filling the gaps to the next piece
+  if (alone) tireStack(g, x - 15, y + 1, 2 + (seed & 1), seed + 1);
+  for (const [dx, dy] of conn) if (dy === 0) tireStack(g, x + dx * T / 2, y + 1, 2 + (hash(seed, dx, 4) > .45 ? 1 : 0), seed * 3 + dx);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + 1, y - 1, 10, 3.4, 0, 0, 7); g.fill();
+  const v = Math.floor(hash(seed, 1, 9) * CAN_V);
+  g.drawImage(canArt(v, tc), x - 13, y - 33, 26, 36);
+  if (alone) tireStack(g, x + 15, y + 1, 3 - (seed & 1), seed + 2);
+  for (const [dx, dy] of conn) if (dy !== 0) tireStack(g, x + dx * T / 2, y + dy * T / 2 + 1, 2 + (hash(seed, dy, 5) > .5 ? 1 : 0), seed * 5 + dx + 7);
 }
+// ---- painted junk for the Trash Wall, drawn once at 2x into little canvases in the same worn, outlined style as the base art ----
+const CAN_V = 4, _canArt = {}, _tireArt = {};
+function speckle(g, x0, y0, w, h, seed, n, cols, r = .6) { // worn paint: dirt and rust specks over what is already drawn
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < n; i++) { const a = hash(seed, i, 41), b = hash(seed, i, 42), k = hash(seed, i, 43);
+    g.fillStyle = cols[Math.floor(k * cols.length)]; g.beginPath(); g.ellipse(x0 + a * w, y0 + b * h, r * (.6 + k * 1.4), r * (.5 + hash(seed, i, 44)), k * 3, 0, 7); g.fill(); }
+  g.restore();
+}
+function canArt(v, tc) {
+  const key = v + tc; if (_canArt[key]) return _canArt[key];
+  const R = 2, [c, g] = cnv(26 * R, 36 * R); g.scale(R, R); g.translate(13, 33); g.lineJoin = 'round'; g.lineCap = 'round';
+  const pal = [['#3f4448', '#7b8187', '#b9bec2', '#959ba0', '#5f656a', '#33373a'], ['#3e4436', '#677255', '#9ba585', '#7d8868', '#535d45', '#30362a'],
+    ['#4a4038', '#7d7062', '#b3a48f', '#8f8271', '#61574b', '#352e28'], ['#3f4448', '#7b8187', '#b9bec2', '#959ba0', '#5f656a', '#33373a']][v];
+  const body = () => { g.beginPath(); g.moveTo(-8, -20); g.lineTo(-7, 0); g.ellipse(0, 0, 7, 2.4, 0, Math.PI, 0, true); g.lineTo(8, -20); g.closePath(); };
+  // body: a tapered metal cylinder lit from the upper left
+  body(); const gr = g.createLinearGradient(-8, 0, 8, 0); pal.forEach((col, i) => gr.addColorStop(i / 5, col)); g.fillStyle = gr; g.fill();
+  g.save(); body(); g.clip();
+  for (const rx of [-5, -2, 1.2, 4.4]) { g.strokeStyle = 'rgba(0,0,0,.32)'; g.lineWidth = .8; g.beginPath(); g.moveTo(rx, -19); g.lineTo(rx * .92, 1); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(rx + .8, -19); g.lineTo(rx * .92 + .8, 1); g.stroke(); }
+  for (const by of [-16.5, -4]) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.1; g.beginPath(); g.ellipse(0, by, 8, 2.3, 0, .05, Math.PI - .05); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = .7; g.beginPath(); g.ellipse(0, by - 1, 8, 2.3, 0, .15, Math.PI - .15); g.stroke(); }
+  // spray-painted team stripe with a couple of drips
+  g.globalAlpha = .88; g.fillStyle = tc; g.beginPath(); g.moveTo(-9, -12.5); g.quadraticCurveTo(0, -9.8, 9, -12.8); g.lineTo(9, -9.6); g.quadraticCurveTo(0, -6.6, -9, -9.4); g.closePath(); g.fill();
+  g.fillRect(-3.4, -8, .9, 2.6 + v); g.fillRect(4.1, -8.6, .8, 1.8 + (v & 1) * 2); g.globalAlpha = 1;
+  if (v === 3) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(3, -6, 3, 2.2, .4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = .7; g.beginPath(); g.ellipse(3, -6, 3, 2.2, .4, 3.4, 5.2); g.stroke(); } // a dent
+  g.restore();
+  speckle(g, -9, -21, 18, 24, 11 + v * 7, 26 + v * 6, ['rgba(110,62,26,.42)', 'rgba(128,76,34,.34)', 'rgba(30,24,16,.32)'], 1.1);
+  speckle(g, -9, -6, 18, 9, 5 + v, 14, ['rgba(70,52,28,.5)', 'rgba(52,40,22,.55)'], 1.8); // grime round the foot
+  body(); g.strokeStyle = OUT; g.lineWidth = 1.4; g.stroke();
+  const opening = () => { g.beginPath(); g.ellipse(0, -20, 8, 2.8, 0, 0, 7); g.fillStyle = '#16120d'; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke(); };
+  const lid = (lx, ly, a) => { g.save(); g.translate(lx, ly); g.rotate(a);
+    g.beginPath(); g.ellipse(0, 1, 9, 3.2, 0, 0, Math.PI); g.lineTo(-9, 0); g.ellipse(0, 0, 9, 3.2, 0, Math.PI, 0); g.closePath(); g.fillStyle = pal[4]; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke();
+    const lg = g.createLinearGradient(-9, -3, 9, 3); lg.addColorStop(0, pal[2]); lg.addColorStop(.5, pal[3]); lg.addColorStop(1, pal[0]);
+    g.beginPath(); g.ellipse(0, -.4, 8.6, 3, 0, 0, 7); g.fillStyle = lg; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .7; g.beginPath(); g.ellipse(0, -.4, 5.2, 1.8, 0, 0, 7); g.stroke();
+    g.strokeStyle = OUT; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-2.6, -.6); g.quadraticCurveTo(0, -3.8, 2.6, -.6); g.stroke(); g.strokeStyle = pal[2]; g.lineWidth = 1.1; g.stroke(); // handle
+    speckle(g, -9, -4, 18, 8, 3 + v, 10, ['rgba(110,62,26,.4)', 'rgba(30,24,16,.35)'], 1);
+    g.restore(); };
+  const bag = (bx, by, col, s = 1) => { // a stuffed trash bag poking out, knotted on top
+    g.save(); g.translate(bx, by); g.scale(s, s);
+    g.beginPath(); g.moveTo(-6.5, 2); g.bezierCurveTo(-8, -5, -3, -8.5, 0, -7.5); g.bezierCurveTo(4, -8.5, 8, -4, 6.5, 2); g.closePath();
+    const bg = g.createLinearGradient(-6, -8, 6, 2); bg.addColorStop(0, '#5d6a52'); bg.addColorStop(.45, col); bg.addColorStop(1, '#14170f'); g.fillStyle = bg; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(200,220,190,.35)'; g.lineWidth = .7; g.beginPath(); g.moveTo(-4.5, -3); g.quadraticCurveTo(-3.5, -6, -1, -6.4); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.moveTo(1, -6); g.lineTo(2.4, -1.5); g.stroke();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-1, -7.4); g.lineTo(-2.4, -10.4); g.lineTo(.2, -9); g.lineTo(2.2, -10.6); g.lineTo(1.4, -7.4); g.closePath(); g.fill(); g.strokeStyle = OUT; g.lineWidth = .9; g.stroke();
+    g.restore(); };
+  if (v === 0 || v === 3) lid(0, -20.2, v ? .06 : 0);
+  else if (v === 1) { opening(); bag(0, -20.5, '#2c3326', .95); g.fillStyle = '#d8cfb4'; g.strokeStyle = OUT; g.lineWidth = .8; g.beginPath(); g.moveTo(3.6, -22); g.lineTo(7.6, -24.5); g.lineTo(8.4, -21.6); g.lineTo(5, -20); g.closePath(); g.fill(); g.stroke(); lid(-3.2, -24.4, -.42); }
+  else { opening(); bag(-1.5, -20.5, '#25282c', 1.05);
+    g.save(); g.translate(4.6, -23); g.rotate(.5); g.fillStyle = '#7a8a3a'; g.strokeStyle = OUT; g.lineWidth = .9; g.beginPath(); g.rect(-1.6, -4, 3.2, 7); g.fill(); g.stroke(); g.fillStyle = '#b9bec4'; g.fillRect(-1.6, -4, 3.2, 1.2); g.restore(); } // a crushed can
+  return _canArt[key] = c;
+}
+function tireArt(n, seed) {
+  const key = n + ':' + (seed & 7); if (_tireArt[key]) return _tireArt[key];
+  const R = 2, [c, g] = cnv(24 * R, 28 * R); g.scale(R, R); g.translate(12, 24); g.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const ox = (hash(seed & 7, i, 6) - .5) * 3, oy = -i * 4.4, th = 4.2, rx = 8.6 - (i === n - 1 ? hash(seed & 7, i, 8) * .8 : 0), ry = 3.5;
+    g.save(); g.translate(ox, oy);
+    // the side wall: a band between the bottom rim and the top face, with chunky tread
+    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI); g.lineTo(-rx, -th); g.ellipse(0, -th, rx, ry, 0, Math.PI, 0, true); g.closePath();
+    const sg = g.createLinearGradient(-rx, 0, rx, 0); sg.addColorStop(0, '#1b1a19'); sg.addColorStop(.3, '#3d3b37'); sg.addColorStop(.55, '#2e2c29'); sg.addColorStop(1, '#141312'); g.fillStyle = sg; g.fill();
+    g.save(); g.clip(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1.2;
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (k + .5) / 9, tx = -Math.cos(a) * rx; g.beginPath(); g.moveTo(tx - .6, -th + Math.sin(a) * ry); g.lineTo(tx + .6, Math.sin(a) * ry); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = .6; g.beginPath(); g.ellipse(0, -th / 2, rx - .3, ry, 0, .3, Math.PI - .3); g.stroke(); g.restore();
+    g.strokeStyle = OUT; g.lineWidth = 1.3; g.stroke();
+    // top face: rubber ring round a dark hole
+    g.beginPath(); g.ellipse(0, -th, rx, ry, 0, 0, 7); const tg = g.createLinearGradient(-rx, -th - ry, rx, -th + ry); tg.addColorStop(0, '#55524c'); tg.addColorStop(.5, '#34322e'); tg.addColorStop(1, '#1e1d1b'); g.fillStyle = tg; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.3; g.stroke();
+    g.beginPath(); g.ellipse(.3, -th + .2, rx * .5, ry * .46, 0, 0, 7); g.fillStyle = '#0d0c0b'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = .9; g.stroke();
+    g.strokeStyle = 'rgba(255,250,235,.22)'; g.lineWidth = .8; g.beginPath(); g.ellipse(0, -th, rx * .76, ry * .72, 0, Math.PI * 1.08, Math.PI * 1.7); g.stroke();
+    g.restore();
+  }
+  speckle(g, -12, -24, 24, 28, seed + 31, 14, ['rgba(120,96,60,.35)', 'rgba(90,70,40,.4)'], 1);
+  return _tireArt[key] = c;
+}
+function tireStack(g, x, y, n, seed) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + 1, y, 10, 3.6, 0, 0, 7); g.fill(); g.drawImage(tireArt(n, seed), x - 12, y - 24, 24, 28); }
 function makePortraits() {
   for (const k in UT) {
     const st = UT[k];
@@ -1081,6 +1198,7 @@ function renderGround() {
   }
   // map edge vignette
   const grd = g.createLinearGradient(0, 0, 0, 0);
+  roadA = null; if (S.road) for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (S.road[idx(x, y)]) paintRoad(x, y);
 }
 
 // small bush canvases from tree sprites
@@ -1928,35 +2046,40 @@ function layStep(u, c, dt) {
   c.q.shift(); c.w = 0; c.miss = 0;
   if (!c.q.length) { u.cmd = null; u.chopping = false; }
 }
-// roads are painted straight into the ground canvas: outline, then fill, then the neighbours' fill again so joins stay seamless
+// Roads are painted straight into the ground canvas as trodden dirt, with the same colours and ragged, darker rim as the
+// dirt paths in the grass. Coverage is a smooth blend of the road tiles around each pixel, so joins and corners come out
+// round. roadA keeps how much road each ground pixel already has, so painting a neighbour again never darkens it twice.
 const ROAD_N = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const isRoad = (x, y) => inb(x, y) && S.road[idx(x, y)] === 1;
-function roadShape(g, x, y, grow, col) { // the tile's patch plus a band toward each road neighbour, filled one piece at a time
-  const cx = x * T + T / 2, cy = y * T + T / 2, r = T * .4 + grow;
-  g.fillStyle = g.strokeStyle = col;
-  g.beginPath(); g.moveTo(cx - r + 7, cy - r); g.arcTo(cx + r, cy - r, cx + r, cy + r, 7); g.arcTo(cx + r, cy + r, cx - r, cy + r, 7); g.arcTo(cx - r, cy + r, cx - r, cy - r, 7); g.arcTo(cx - r, cy - r, cx + r, cy - r, 7); g.closePath(); g.fill();
-  const ex = T / 2 + 2 + grow; // to just past the tile edge
-  for (const [dx, dy] of ROAD_N) {
-    if (!isRoad(x + dx, y + dy)) continue;
-    if (dx && dy) { if (isRoad(x + dx, y) || isRoad(x, y + dy)) continue; // a diagonal step: a fat band out to the corner
-      g.lineWidth = r * 1.7; g.lineCap = 'butt'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + dx * (T / 2 + 2 + grow), cy + dy * (T / 2 + 2 + grow)); g.stroke(); continue; }
-    if (dx) g.fillRect(dx > 0 ? cx : cx - ex, cy - r, ex, 2 * r); else g.fillRect(cx - r, dy > 0 ? cy : cy - ex, 2 * r, ex);
-  }
-}
-function roadFill(g, x, y) {
-  roadShape(g, x, y, 0, '#857a64');
-  const cx = x * T + T / 2, cy = y * T + T / 2;
-  for (let i = 0; i < 7; i++) { const a = hash(x, y, i * 3 + 1), b = hash(x, y, i * 3 + 2), k = hash(x, y, i * 3 + 3); // pebbles, flattened cans and caps
-    const px = cx + (a - .5) * T * .6, py = cy + (b - .5) * T * .6;
-    g.fillStyle = k < .45 ? '#6e6452' : k < .8 ? '#a09479' : k < .9 ? '#b9bec4' : '#c0442e';
-    g.beginPath(); g.ellipse(px, py, k > .8 ? 2.6 : 1.6, k > .8 ? 1.5 : 1.1, a * 3, 0, 7); g.fill(); }
-}
+let roadA = null;
 function paintRoad(x, y) {
   if (!groundCv) return;
-  const g = groundCv.getContext('2d');
-  roadShape(g, x, y, 1.8, '#4a4134');
-  roadFill(g, x, y);
-  for (const [dx, dy] of ROAD_N) if (isRoad(x + dx, y + dy)) roadFill(g, x + dx, y + dy);
+  const g = groundCv.getContext('2d'), CW = groundCv.width, CH = groundCv.height;
+  if (!roadA || roadA.length !== CW * CH) roadA = new Uint8Array(CW * CH);
+  const x0 = Math.max(0, Math.floor((x - 1) * T * GS)), y0 = Math.max(0, Math.floor((y - 1) * T * GS));
+  const x1 = Math.min(CW, Math.ceil((x + 2) * T * GS)), y1 = Math.min(CH, Math.ceil((y + 2) * T * GS)), w = x1 - x0, h = y1 - y0;
+  if (w <= 0 || h <= 0) return;
+  const id = g.getImageData(x0, y0, w, h), d = id.data;
+  const rv = (tx, ty) => isRoad(tx, ty) ? 1 : 0, sm = u => u * u * (3 - 2 * u);
+  for (let cy = y0; cy < y1; cy++) for (let cx = x0; cx < x1; cx++) {
+    const px = cx / GS, py = cy / GS, fx = px / T - .5, fy = py / T - .5, ix = Math.floor(fx), iy = Math.floor(fy), u = sm(fx - ix), v = sm(fy - iy);
+    const a = rv(ix, iy), b = rv(ix + 1, iy), c = rv(ix, iy + 1), e = rv(ix + 1, iy + 1);
+    let cov = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + e * u) * v;
+    if (a && e && !b && !c || b && c && !a && !e) cov += .22 * (1 - Math.abs(u - v) * 2); // diagonal steps stay joined
+    const dv = cov + (vnoise(px / 7, py / 7, 6) - .5) * .5 - .02;
+    if (dv <= .42) continue;
+    const k1 = Math.min(1, (dv - .42) * 6), o = (cy - y0) * w + (cx - x0), ai = cy * CW + cx, a0 = roadA[ai] / 255;
+    if (k1 <= a0 + .002) continue;
+    const n2 = vnoise(px / 11, py / 11, 2), n3 = hash(cx, cy, 3);
+    let dr = 106 + n2 * 22 + (n3 - .5) * 20, dg = 86 + n2 * 16 + (n3 - .5) * 16, db = 46 + n2 * 8;
+    if (n3 > .975) { dr -= 40; dg -= 38; db -= 22; }
+    if (dv < .5) { dr -= 28; dg -= 26; db -= 14; }
+    else if (hash(cx >> 1, cy >> 1, 17) > .992) { dr += 34; dg += 30; db += 26; } // the odd pebble
+    const k = (k1 - a0) / (1 - a0), q = o * 4;
+    d[q] += (dr - d[q]) * k; d[q + 1] += (dg - d[q + 1]) * k; d[q + 2] += (db - d[q + 2]) * k;
+    roadA[ai] = Math.round(k1 * 255);
+  }
+  g.putImageData(id, x0, y0);
   mmBase = null;
 }
 // an enemy wall near where a blocked path gives out (so attackers knock it down instead of standing there)
