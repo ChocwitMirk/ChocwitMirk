@@ -5,6 +5,16 @@
 - Files: `index.html` (book code), `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
 - Tested headless in Chrome at desktop and phone width (book codes) and with before/after game renders. Not played by hand.
 - Rollback revision: `f35ed33`.
+## 2026-12-15 17:55 ET · Claude · Looting Legends v0.7.319: towns, minotaurs, snow, new bow and crossbow
+
+Looting Legends goes from v0.7.311 to v0.7.319 (Tim's builds v0.7.312–v0.7.319; the full notes are in the game's own changelog on the studio drive).
+- **Towns on Lootalulu:** more detail on the buildings; Darashia's rooftop awnings rebuilt; bare market stall counters (ready for NPC sellers); trees moved out of buildings and rocks; rocks set down on the ground.
+- **Minotaurs:** new Minotaur Guard, Minotaur Archer (crossbow) and Minotaur Mage.
+- **Snow island:** snow on the ground, snow piles where you can make snowballs; snowballs are thrown like small stones, do no damage, train distance fighting and burst on hitting.
+- **Bows and crossbows:** Tim's new crossbow and bow models; cleaned-up aim poses; the camera moves to the left shoulder while a bow is raised; the pulled bowstring is now visible and bends to your fingers.
+- Files: `index.html`, `assets/areas/Lootalulu.cmworld`, new `assets/creatures/minotaur_guard.glb`, `minotaur_archer.glb`, `minotaur_mage.glb`, new `assets/items/bow.glb`, `crossbow.glb`.
+- Tested headless in Chrome only (not played by hand).
+- Rollback revision: `0d6b12a`.
 
 ## 2026-12-15 00:50 ET · Claude · TrashCraft: refreshing the page picks the game up where you left off
 
