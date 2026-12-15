@@ -1,3 +1,13 @@
+## 2026-12-15 07:30 ET · Claude · TrashCraft: spells, wizard hats, bigger map
+
+- Junk Shamans wear blue wizard hats with stars and a moon.
+- The Moon Chapel researches Big Patches (Healers heal twice as much), Moon Sight (see any spot for 20 s) and Hide in Trash (one raccoon turns invisible for 20 s, until it attacks).
+- The Radio Tower researches Loud Static (+4 zap damage), Static Chain (zaps jump to 2 more foes) and Garbage Storm (junk rains on an area for 3 s).
+- Spells are cast from the Healer and Shaman buttons; each caster has its own cooldown, shown on the button.
+- The map is about twice as big (124 x 68 tiles) with two more dumpsters, and you can no longer zoom out to see more than a quarter of it.
+- Tested headless: single player full game, spells, touch controls, and 2 and 4 player online games over a test connection (in sync). Not tested by hand.
+- Rollback revision: `0d6b12a`
+
 ## 2026-12-15 00:50 ET · Claude · TrashCraft: refreshing the page picks the game up where you left off
 
 - A single player game saves itself every few seconds, and again whenever the tab is hidden or closed. Refreshing (or reopening the page later, within a week) drops you straight back into that game: same critters, buildings, resources, clock, fog, opossum waves, camera spot and selection. No menu click needed.
