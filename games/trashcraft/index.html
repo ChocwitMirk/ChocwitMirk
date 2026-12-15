@@ -1385,7 +1385,7 @@ function hurt(t, dmg, src) {
   // retaliate / call help
   if (src && alive(src) && t.team >= 0 && !friends(src.team, t.team)) for (const o of S.ents) if (friends(o.team, t.team)) if (o.kind === 'unit' && o.cmd && o.cmd.t === 'protect' && o.cmd.id === t.id) o.cmd.foe = src.id;
   if (src && alive(src)) {
-    if (t.kind === 'unit' && (!t.cmd || t.cmd.t === 'move' && (t.team === OPO && t.post || UT[t.type].wander)) && !UT[t.type].worker && (src.kind === 'unit' || !UT[t.type].wander)) order(t, { t: 'attack', id: src.id });
+    if (t.kind === 'unit' && (!t.cmd || t.cmd.t === 'move' && (t.team === OPO && t.post || wanders(t))) && !UT[t.type].worker && (src.kind === 'unit' || !wanders(t))) order(t, { t: 'attack', id: src.id });
     if (t.team === OPO) for (const o of S.ents) if (o.kind === 'unit' && o.team === OPO && !o.cmd && dist2(o.x - t.x, o.y - t.y) < 8 * T) order(o, { t: 'attack', id: src.id });
     if (t.team !== OPO && t.kind === 'unit') for (const o of S.ents) if (o.kind === 'unit' && o.team === t.team && !o.cmd && !UT[o.type].worker && dist2(o.x - t.x, o.y - t.y) < 6 * T) order(o, { t: 'attack', id: src.id });
   }
@@ -1437,7 +1437,7 @@ function attackStep(u, t, dt) {
   if (!u.path || !u.path.length || u.repath <= 0) {
     u.repath = .6;
     const ok = t.kind === 'unit' ? pathTo(u, Math.floor(t.x / T), Math.floor(t.y / T)) : pathAdj(u, t.tx, t.ty, t.w, t.h);
-    if (!ok && u.cmd && u.cmd.t === 'attack' && !UT[u.type].wander) { const wl = wallInWay(u); if (wl && wl !== t) { const was = u.cmd; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = was; return false; } }
+    if (!ok && u.cmd && u.cmd.t === 'attack' && !wanders(u)) { const wl = wallInWay(u); if (wl && wl !== t) { const was = u.cmd; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = was; return false; } }
     if (!u.path.length) { /* close in directly */ const dx = t.x - u.x, dy = t.y - u.y, dd = dist2(dx, dy) || 1; u.x += dx / dd * spdOf(u) * T * dt; u.y += dy / dd * spdOf(u) * T * dt; return false; }
   }
   followPath(u, dt);
@@ -1465,7 +1465,7 @@ function updUnit(u, dt) {
   if (u.scan <= 0) {
     u.scan = .4;
     if (st.heal && (!c || c.t === 'amove')) { let best = null, bk = 1; for (const o of S.ents) if (o.kind === 'unit' && friends(o.team, u.team) && o !== u && !o.hidden && o.hp < o.maxhp && dist2(o.x - u.x, o.y - u.y) < 7 * T) { const k = o.hp / o.maxhp; if (k < bk) { bk = k; best = o; } } if (best) { u.prev = c; order(u, { t: 'heal', id: best.id }); } }
-    else if (st.wander) humanThink(u, c);
+    else if (wanders(u)) humanThink(u, c);
     else if (!st.worker && st.atk > 0 && (!c || c.t === 'amove' || c.t === 'hold')) {
       const en = enemiesNear(u, c && c.t === 'hold' ? st.rng + .5 : Math.max(5, st.rng + 1));
       if (en && (u.team !== OPO || en.kind === 'unit' || c)) {
@@ -1480,7 +1480,7 @@ function updUnit(u, dt) {
       let ok = true;
       if (!u.path) ok = pathTo(u, c.tx, c.ty);
       if (u.blocked) { u.blocked = false; ok = pathTo(u, c.tx, c.ty); }
-      if (!ok && c.t === 'amove' && !UT[u.type].wander && st.atk > 0) { const wl = wallInWay(u); if (wl) { u.prev = c; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = c; break; } }
+      if (!ok && c.t === 'amove' && !wanders(u) && st.atk > 0) { const wl = wallInWay(u); if (wl) { u.prev = c; order(u, { t: 'attack', id: wl.id, auto: true }); u.prev = c; break; } }
       if (followPath(u, dt)) { u.cmd = null; u.path = null; }
       break;
     }
@@ -1835,6 +1835,7 @@ function seen(e) {
 // ---------- the neighbors ----------
 // They belong to no player. They stroll around the park at random, keep away from everyone's base, and chase down any
 // raccoon or opossum they see. They never go after buildings. All their choices use the seeded rnd(), so online games stay in step.
+const wanders = u => UT[u.type].wander && u.team === HUMT; // a neighbor on a player's side (developer spawn or take-over) fights like any critter
 const isCritter = e => e.kind === 'unit' && e.team >= 0 && e.team !== HUMT && !e.dead && !e.hidden && !(e.invis > 0);
 function farFromBases(x, y, r) {
   for (const e of S.ents) if (e.kind === 'bld' && dist2(e.tx + e.w / 2 - x, e.ty + e.h / 2 - y) < r) return false;
@@ -3615,7 +3616,7 @@ function devMenu() {
   <h4 class="devh">Spawn critters</h4>
   <div class="devspawn">
     <select id="dtype">${opts}</select>
-    <select id="dteam"><option value="0">For me</option><option value="${OPO}" ${devPick.team === OPO ? 'selected' : ''}>For the enemy</option></select>
+    <select id="dteam"><option value="0">For me</option><option value="${OPO}" ${devPick.team === OPO ? 'selected' : ''}>For the enemy</option><option value="${HUMT}" ${devPick.team === HUMT ? 'selected' : ''}>For the neighbors</option></select>
     <select id="dn">${[1, 5, 10, 25].map(n => `<option ${n === devPick.n ? 'selected' : ''}>${n}</option>`).join('')}</select>
   </div>
   <div class="devgrid ${off || !inGame ? 'devoff' : ''}">
@@ -3624,6 +3625,7 @@ function devMenu() {
     <span class="btn" id="dkill">Wipe out all opossums</span>
     <span class="btn" id="dheal">Heal everything of mine</span>
     <span class="btn" id="dfin">Finish all building & research</span>
+    <span class="btn" id="dhum">Take control of the neighbors</span>
     <span class="btn" id="dwin">Win now</span>
   </div>
   <div style="text-align:center;margin-top:12px"><span class="btn" id="dback">Back</span></div>`);
@@ -3638,6 +3640,7 @@ function devMenu() {
   $('dkill').onclick = game(() => { for (const e of S.ents.slice()) if (e.team === OPO && (e.kind === 'unit' || e.kind === 'bld')) { if (e.kind === 'bld') setOcc(e, 0); e.dead = true; rmEnt(e); } S.sel = S.sel.filter(e => !e.dead); $('devnote').textContent = 'All opossums gone.'; });
   $('dheal').onclick = game(() => { for (const e of S.ents) if (e.team === ME && e.maxhp) e.hp = e.maxhp; $('devnote').textContent = 'Everything of yours is at full health.'; });
   $('dfin').onclick = game(() => { for (const e of S.ents) if (e.team === ME && e.kind === 'bld') { if (!e.done) { e.prog = .999; e.hp = e.maxhp * (e.moveHp || 1); } if (e.queue.length) e.qt = 999; } $('devnote').textContent = 'Everything finishes on the next tick.'; });
+  $('dhum').onclick = game(() => { let n = 0; for (const e of S.ents) if (e.team === HUMT && e.kind === 'unit' && !e.dead) { e.team = ME; order(e, null); e.post = null; n++; } $('devnote').textContent = n ? n + (n === 1 ? ' neighbor is' : ' neighbors are') + ' yours now. Select and order them like your critters.' : 'No neighbors are out right now. Spawn some "For me" instead.'; });
   $('dwin').onclick = game(() => { setOpen = false; end(true); });
   $('dback').onclick = () => openSettings();
 }
