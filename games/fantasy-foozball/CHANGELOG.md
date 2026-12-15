@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.11.0 touchdown emotes and gameplay animations (GAME_VER 2026.12.15c)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-fight-cleanup` (PR #248, v0.10.1); work on `claude/fantasy-foozball-emotes`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4164824 bytes; SHA-256 `c4999eed58cc2d34a888ef87fa8e9d3b85ab73e77e6d596c4b70b0d79e01bf97`), this changelog.
+- Changes: touchdown emotes (GOOD GAME!, TOO EASY!, YOU SUCK!, SEE YA!) on 1-4, D-pad and touch buttons; per-class touchdown dances; the team that got scored on sulks; wrap-up tackle dives; carriers fold over on normal tackles; get up to one knee; coiled late-hit punches and tucked stomps.
+- Tests and results: headless Chrome with three.js r128: real key presses fire all four emotes; touch buttons work; CPU team emotes once; title demo and replay run without errors. Not tested on real controllers, phones or online.
+
 ## 2026-12-15 — v0.10.1 fight animation cleanup (GAME_VER 2026.12.15b)
 - Contributor: Claude.
 - Starting commit / branch: `0d6b12a` on `main`; work on `claude/fantasy-foozball-fight-cleanup`. Same build as `studio-projects` branch `claude/fight-animations`.
