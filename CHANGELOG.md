@@ -1,3 +1,11 @@
+## 2026-12-15 18:25 ET · Claude · Fantasy Foozball v0.12.0 visual polish, and `foozball` opens it from the orange book
+
+- Typing `foozball` (or `fantasy foozball`, any capitals) into the orange book now opens Fantasy Foozball.
+- Fantasy Foozball looks better: deeper grass instead of neon lime, stronger lighting and shadows, torch glow, soft vignette. Full notes in the game's own changelog.
+- Files: `index.html` (book code), `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome at desktop and phone width (book codes) and with before/after game renders. Not played by hand.
+- Rollback revision: `f35ed33`.
+
 ## 2026-12-15 00:50 ET · Claude · TrashCraft: refreshing the page picks the game up where you left off
 
 - A single player game saves itself every few seconds, and again whenever the tab is hidden or closed. Refreshing (or reopening the page later, within a week) drops you straight back into that game: same critters, buildings, resources, clock, fog, opossum waves, camera spot and selection. No menu click needed.

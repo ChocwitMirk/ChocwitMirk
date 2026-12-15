@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.0 visual polish (GAME_VER 2026.12.15d)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-emotes` (PR #249, v0.11.0); work on `claude/fantasy-foozball-visuals`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,079 bytes; SHA-256 `2471db5b4822e02696cd6070b2647fc6688dbf6ee4cffd2ecc79cec09c3b26ca`), this changelog. The site homepage `index.html` also gains the orange-book code `foozball`.
+- Changes: the field no longer blows out to neon lime (it was lit to about 1.6x and clipped); deeper mown grass with blade texture and shaded sidelines; less flat fill light and a stronger key light so players and shadows stand out; darker turf outside the walls; warm glow halos on every torch (hidden during brawls); soft screen vignette; sky and jumbotron keep their exact colours. Rain and snow lighting rebalanced to match.
+- Tests and results: headless Chrome with three.js r128: before/after renders of play, wide, low and end-zone views, rain, snow and a knight vs orc brawl; title demo and replay test pass with no page errors. Orange book: `foozball`, ` FoozBall `, `fantasy foozball` (phone width) open the game, wrong codes still show the error, `trash` still opens TrashCraft. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.11.0 touchdown emotes and gameplay animations (GAME_VER 2026.12.15c)
 - Contributor: Claude.
 - Starting point: branch `claude/fantasy-foozball-fight-cleanup` (PR #248, v0.10.1); work on `claude/fantasy-foozball-emotes`. Same build as `studio-projects` branch `claude/fight-animations`.
