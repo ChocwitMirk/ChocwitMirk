@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.10.1 fight animation cleanup (GAME_VER 2026.12.15b)
+- Contributor: Claude.
+- Starting commit / branch: `0d6b12a` on `main`; work on `claude/fantasy-foozball-fight-cleanup`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4,155,322 → 4156333 bytes; SHA-256 `d10fd7c820185e9602c02107b404bb8077261b2f55aa760ebe88523f5b1c57e0`), this changelog.
+- Changes: punches and kicks use the limb nearest the camera; punches twist and lunge forward instead of pulling back; high kick no longer tips backward; uppercut drives up; knight slash ends level; small knockback steps on hits and blocks. Visual only: hitboxes, timing, damage and AI unchanged.
+- Tests and results: headless Chrome with three.js r128, using the game's side-on fight camera, with frame-by-frame renders for all five classes. Not tested on real devices, controllers, phones or online.
+
 ## 2026-12-15 — v0.10.0 fight animations (GAME_VER 2026.12.15)
 - Contributor: Claude.
 - Starting commit / branch: `4a4c7d6` on `main`; work on `claude/fantasy-foozball-fight-animations`. Same build as `studio-projects` branch `claude/fight-animations`.

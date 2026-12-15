@@ -2921,7 +2921,7 @@ function animate(p,dt,t){
       if(ball.state==='held'&&ball.holder===p)eR=-1.25;
       if(game.mode==='presnap'&&st==='normal')kL=kR=0.35;
       if(st==='stomp')kL=kR=1.2;}
-    const kk=Math.min(1,dt*14);F.foreL.rotation.x+=(eL-F.foreL.rotation.x)*kk;F.foreR.rotation.x+=(eR-F.foreR.rotation.x)*kk;F.shinL.rotation.x+=(kL-F.shinL.rotation.x)*kk;F.shinR.rotation.x+=(kR-F.shinR.rotation.x)*kk;}}
+    const kk=Math.min(1,dt*14);F.rig.position.z-=F.rig.position.z*kk;F.foreL.rotation.x+=(eL-F.foreL.rotation.x)*kk;F.foreR.rotation.x+=(eR-F.foreR.rotation.x)*kk;F.shinL.rotation.x+=(kL-F.shinL.rotation.x)*kk;F.shinR.rotation.x+=(kR-F.shinR.rotation.x)*kk;}}
   p.squash=Math.max(0,p.squash-dt*4);const sq=p.squash;
   if(p.flat>0){
     // flattened on its back into a round pancake that still looks like the player, with a splat disc underneath
@@ -3528,7 +3528,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15';
+const GAME_VER='2026.12.15b';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};
@@ -4212,6 +4212,7 @@ const FSTANCE={
   wizard:  {rx:-0.04,aL:[-1.3,0,0.5],  eL:-0.55,aR:[-0.45,0,-0.2], eR:-0.6, lL:-0.3, kL:0.3, lR:0.25,kR:0.2, bob:0.035,bf:4,sway:0.03},
 };
 // hip height from thigh + knee angles (two 0.31 segments) so the feet stay on the floor in every bent-knee pose
+const _fcam=new THREE.Vector3();
 const legH=(th,kn)=>0.31*(Math.cos(th)+Math.cos(th+kn));
 function brawlAnim(f,rdt){
   const p=f.p,P=p.parts,rig=P.rig,m=p.mesh;if(p.state==='ko')return;
@@ -4220,7 +4221,7 @@ function brawlAnim(f,rdt){
   const S=FSTANCE[p.cls]||FSTANCE.knight,ti=T*S.bf+p.id,br=Math.sin(ti);
   const tg={y:null,bob:br*S.bob+(S.hop?Math.abs(Math.sin(ti))*0.06:0),rx:S.rx+br*0.02,ry:0,rz:Math.sin(T*S.bf*0.5+p.id)*S.sway,
     aL:[S.aL[0]+br*0.05,0,S.aL[2]],aR:[S.aR[0]-br*0.05,0,S.aR[2]],eL:S.eL,eR:S.eR,
-    lL:[S.lL,0,-0.08],lR:[S.lR,0,0.08],kL:S.kL+Math.max(0,br)*0.08,kR:S.kR+Math.max(0,-br)*0.08,hd:[0,0,0]};
+    lL:[S.lL,0,-0.08],lR:[S.lR,0,0.08],kL:S.kL+Math.max(0,br)*0.08,kR:S.kR+Math.max(0,-br)*0.08,hd:[0,0,0],fz:0};
   let snap=false;const ph=(x,a,b)=>clamp((x-a)/Math.max(1e-4,b-a),0,1),L=(a,b,k)=>a+(b-a)*k;
   const crouchPose=()=>{tg.rx=0.22;tg.lL=[-1.35,0,-0.15];tg.kL=2.3;tg.lR=[-0.75,0,0.15];tg.kR=2.4;tg.bob=0;};
   const g=grounded(f);
@@ -4235,27 +4236,27 @@ function brawlAnim(f,rdt){
   if(!g&&!f.act&&f.down<=0&&!f.thrown){tg.lL=[-1.4,0,-0.1];tg.kL=2.0;tg.lR=[-0.8,0,0.1];tg.kR=1.7;tg.aL=[-2.0,0,0.4];tg.aR=[-1.8,0,-0.4];tg.eL=tg.eR=-1.0;tg.rx=0.2;tg.y=0.9;}
   // blocking: forearms crossed in front of the face
   if(f.block||f.bstun>0){if(f.crouch)crouchPose();tg.aL=[-1.25,0,0.55];tg.aR=[-1.35,0,-0.55];tg.eL=-1.75;tg.eR=-1.65;tg.rx=f.crouch?0.32:0.04;tg.hd=[0.3,0,0];
-    if(f.bstun>0){tg.rx-=0.14;tg.kL+=0.15;tg.kR+=0.15;}}
+    if(f.bstun>0){tg.rx-=0.14;tg.kL+=0.15;tg.kR+=0.15;tg.fz=-0.12;}}
   // attacks: wind-up → strike → recover, all from the same timing the hit uses.
   // punches coil the elbow then snap it straight; kicks chamber the knee then snap the leg out.
   if(f.act&&f.mv){const M=f.mv,t=f.actT,wu=ph(t,0,M.s),hit=t>=M.s&&t<M.s+M.a,rec=ph(t,M.s+M.a,M.s+M.a+M.r),ext=t<M.s?wu*0.35:hit?1:1-rec*0.85,up=t<M.s;snap=hit;
     const kick=(th0,th1,kc)=>{tg.lR=[up?L(tg.lR[0],th0,wu):L(th0,th1,ext),0,0];tg.kR=up?L(tg.kR,kc,wu):L(kc,0.04,ext);};
     const punch=(sd,x0,x1,z)=>{tg['a'+sd]=[up?L(S['a'+sd][0],x0,wu):L(x0,x1,ext),0,z];tg['e'+sd]=up?L(S['e'+sd],-2.1,wu):L(-2.1,-0.06,ext);};
     switch(f.act){
-      case 'hp':punch('R',-1.25,-1.62,-0.05);tg.ry=L(-0.12,0.45,ext);tg.rx=S.rx*0.5+0.05;tg.kL+=0.1*ext;break;
-      case 'lp':punch('L',-1.15,-1.45,L(0.3,0,ext));tg.ry=L(0.15,-0.3,ext);tg.rx=0.2;tg.kL+=0.15;tg.kR+=0.15;break;
+      case 'hp':punch('R',-1.2,-1.66,-0.08);tg.ry=L(0.15,-0.55,ext);tg.rx=S.rx*0.5+0.08*ext;tg.kL+=0.15*ext;tg.fz=0.24*ext;tg.hd=[0.1*ext,0,0];break;
+      case 'lp':punch('R',-1.0,-1.35,-0.05);tg.ry=L(0.12,-0.4,ext);tg.rx=0.22;tg.kL+=0.2;tg.kR+=0.2;tg.fz=0.16*ext;break;
       case 'hs':tg.rx=L(0.05,0.62,ext);tg.hd=[L(0,0.45,ext),0,0];tg.aL=[-0.9,0,0.6];tg.aR=[-0.9,0,-0.6];tg.eL=tg.eR=-1.7;break;
-      case 'hk':kick(-1.3,-2.4,1.9);tg.lL=[0.2,0,-0.08];tg.kL=0.15;tg.rx=L(0.05,-0.62,ext);tg.aL=[-1.0,0,0.5];tg.eL=-1.6;tg.aR=[-0.4,0,-0.6];tg.eR=-0.7;break;
-      case 'lk':kick(-0.7,-1.35,1.5);tg.lL=[0.15,0,-0.08];tg.kL=0.35;tg.rx=L(0.05,-0.15,ext);break;
-      case 'knee':tg.lR=[L(-0.6,-1.65,ext),0,0];tg.kR=L(1.2,2.3,ext);tg.rx=L(0.1,0.38,ext);tg.aL=[-1.3,0,0.25];tg.aR=[-1.3,0,-0.25];tg.eL=tg.eR=-0.9;break;
+      case 'hk':kick(-1.5,-2.45,2.1);tg.lL=[0.2,0,-0.08];tg.kL=0.15;tg.rx=L(0.05,-0.38,ext);tg.aL=[-1.2,0,0.45];tg.eL=-1.7;tg.aR=[0.45,0,-0.45];tg.eR=-0.4;break;
+      case 'lk':kick(-0.9,-1.4,1.7);tg.lL=[0.15,0,-0.08];tg.kL=0.4;tg.rx=L(0.08,-0.12,ext);break;
+      case 'knee':tg.lR=[L(-0.6,-1.65,ext),0,0];tg.kR=L(1.2,2.3,ext);tg.rx=L(0.1,0.38,ext);tg.fz=0.18*ext;tg.aL=[-1.3,0,0.25];tg.aR=[-1.3,0,-0.25];tg.eL=tg.eR=-0.9;break;
       case 'bhk':tg.ry=-Math.PI*2*clamp(ph(t,M.s*0.4,M.s+M.a),0,1);kick(-1.0,-1.95,1.6);tg.lL=[0.1,0,-0.08];tg.kL=0.25;tg.rx=L(0.05,-0.42,ext);
         tg.aL=[-0.8,0,0.9];tg.aR=[-0.8,0,-0.9];tg.eL=tg.eR=-0.5;snap=true;break;
       case 'blk':crouchPose();tg.y=0.52;tg.rx=0.38;tg.ry=-Math.PI*clamp(ph(t,M.s*0.3,M.s+M.a),0,1);tg.lR=[L(-0.8,-1.6,ext),0,L(0,0.3,ext)];tg.kR=L(1.4,0.05,ext);
         tg.aL=[-0.3,0,0.5];tg.aR=[-0.3,0,-0.5];tg.eL=tg.eR=-0.3;snap=true;break;
       case 'dhp':if(up){crouchPose();tg.aR=[-0.35,0,-0.1];tg.eR=L(S.eR,-2.3,wu);tg.rx=0.38;}
         else{const r=Math.min(1,ext*1.5);tg.lL=[L(-1.35,-0.5,r),0,-0.1];tg.kL=L(2.3,0.3,r);tg.lR=[L(-0.75,0.2,r),0,0.1];tg.kR=L(2.4,0.2,r);
-          tg.aR=[L(-0.4,-3.0,ext),0,-0.1];tg.eR=L(-2.2,-0.25,ext);tg.rx=L(0.3,-0.38,ext);tg.bob=r*0.1;}break;
-      case 'dlp':crouchPose();punch('L',-1.1,-1.5,0);tg.ry=L(0.1,-0.25,ext);break;
+          tg.aR=[L(-0.4,-2.95,ext),0,-0.12];tg.eR=L(-2.2,-0.2,ext);tg.rx=L(0.3,-0.18,ext);tg.ry=L(0.2,-0.35,ext);tg.bob=r*0.12;tg.fz=0.12*ext;}break;
+      case 'dlp':crouchPose();punch('R',-1.1,-1.5,-0.05);tg.ry=L(0.1,-0.35,ext);tg.fz=0.12*ext;break;
       case 'dhk':crouchPose();tg.lR=[-0.9,0,0.15];tg.kR=1.6;kick(-1.0,-1.6,1.6);tg.rx=L(0.2,-0.3,ext);break;
       case 'dlk':crouchPose();tg.lR=[-0.9,0,0.15];tg.kR=1.6;kick(-1.0,-1.45,1.4);tg.rx=0.28;break;
       case 'ap':punch('R',-1.25,-1.05,0);tg.lL=[-1.3,0,-0.1];tg.kL=1.9;tg.lR=[-0.7,0,0.1];tg.kR=1.5;tg.rx=L(0.1,0.35,ext);tg.y=0.9;break;
@@ -4270,13 +4271,13 @@ function brawlAnim(f,rdt){
           tg.rx=up?L(0.2,-0.3,wu):L(-0.3,0.6,ext);tg.kL=tg.kR=up?0.3:L(0.3,1.0,ext);tg.lL=[up?-0.3:-0.75,0,-0.12];tg.lR=[up?0.2:0.15,0,0.12];}
         else if(c==='orc'){// twists back, then swings the axe across in a big chop
           tg.ry=up?L(0,0.9,wu):L(0.9,-0.45,ext);tg.aR=[up?L(-0.6,-2.4,wu):L(-2.4,-1.3,ext),0,up?-0.9:L(-0.9,0.35,ext)];tg.eR=up?L(-1.6,-1.4,wu):L(-1.4,-0.08,ext);
-          tg.aL=[-1.1,0,0.6];tg.eL=-1.5;tg.rx=up?0.1:L(0.1,0.45,ext);tg.lL=[-0.75,0,-0.12];tg.kL=0.9;tg.lR=[0.5,0,0.12];tg.kR=0.3;}
+          tg.aL=[-1.1,0,0.6];tg.eL=-1.5;tg.fz=up?0:0.22*ext;tg.rx=up?0.1:L(0.1,0.45,ext);tg.lL=[-0.75,0,-0.12];tg.kL=0.9;tg.lR=[0.5,0,0.12];tg.kR=0.3;}
         else if(c==='skeleton'){// hops up with the hammer over its head and slams it down
           tg.aL=[up?L(-1.4,-3.1,wu):L(-3.1,-0.4,ext),0,0.15];tg.aR=[up?L(-1.4,-3.1,wu):L(-3.1,-0.4,ext),0,-0.15];tg.eL=tg.eR=up?L(-1.6,-1.0,wu):L(-1.0,-0.05,ext);
           tg.rx=up?L(0,-0.25,wu):L(-0.25,0.55,ext);tg.bob=up?wu*0.32:L(0.32,0,Math.min(1,ext*1.6));tg.kL=up?L(0.45,1.3,wu):0.7;tg.kR=up?L(0.4,1.1,wu):0.5;}
         else{// knight: lunging overhead slash
-          tg.aR=[up?L(-1.4,-3.1,wu):L(-3.1,-0.6,ext),0,-0.15];tg.eR=up?L(-2.0,-1.3,wu):L(-1.3,-0.05,ext);tg.aL=[up?-2.2:-0.9,0,0.35];tg.eL=-1.2;
-          tg.rx=up?L(0.05,-0.35,wu):L(-0.35,0.5,ext);tg.lL=[up?-0.5:-0.9,0,-0.1];tg.kL=up?0.5:0.95;tg.lR=[0.5,0,0.1];tg.kR=0.1;}
+          {const hp_=ph(t,M.s,M.s+M.a);tg.aR=[up?L(-1.4,-3.1,wu):hit?L(-3.1,-1.45,hp_):L(-1.45,-0.75,rec),0,-0.15];tg.eR=up?L(-2.0,-1.3,wu):hit?L(-1.3,-0.05,hp_):-0.1;}tg.aL=[up?-2.2:-0.9,0,0.35];tg.eL=-1.2;
+          tg.fz=up?-0.1*wu:0.3*ext;tg.rx=up?L(0.05,-0.35,wu):L(-0.35,0.5,ext);tg.lL=[up?-0.5:-0.9,0,-0.1];tg.kL=up?0.5:0.95;tg.lR=[0.5,0,0.1];tg.kR=0.1;}
         snap=!up;break;}}}
   if(f.act==='throwing'&&f.holding&&f.holding.thrown){const u=Math.min(1,f.holding.thrown.t/0.46);tg.aL=[-1.7-u*1.4,0,0.2];tg.aR=[-1.7-u*1.4,0,-0.2];tg.eL=tg.eR=-0.6+u*0.4;tg.rx=0.18-u*0.6;tg.ry=-u*0.5;snap=true;}
   // hit reactions: limp elbows, buckling knees
@@ -4287,8 +4288,8 @@ function brawlAnim(f,rdt){
   else if(f.getup>0){const u=1-f.getup/0.32;tg.rx=lerp(-1.48,0.08,u);tg.y=lerp(0.42,0.92,u);tg.aL=[-1.2,0,0.3];tg.aR=[-1.2,0,-0.3];tg.eL=tg.eR=-0.8;
     tg.lL=[L(-1.2,S.lL,u),0,-0.1];tg.kL=L(1.9,S.kL,u);tg.lR=[L(-0.3,S.lR,u),0,0.1];tg.kR=L(0.9,S.kR,u);}
   else if(f.stun>0&&!f.act){const k=Math.min(1,f.stun/0.3);
-    if(f.rx==='gut'){tg.rx=0.62*k;tg.hd=[0.3*k,0,0];tg.aL=[-0.55,0,0.45];tg.aR=[-0.55,0,-0.45];tg.eL=tg.eR=-1.5;tg.kL+=0.35*k;tg.kR+=0.35*k;}
-    else{tg.rx=-0.48*k;tg.hd=[-0.45*k,0,0];tg.aL=[-0.4,0,-0.7];tg.aR=[-0.3,0,0.7];tg.eL=tg.eR=-0.3;tg.kL+=0.2*k;tg.kR+=0.1*k;tg.rz=Math.sin(T*30)*0.05;}}
+    if(f.rx==='gut'){tg.fz=-0.18*k;tg.rx=0.62*k;tg.hd=[0.3*k,0,0];tg.aL=[-0.55,0,0.45];tg.aR=[-0.55,0,-0.45];tg.eL=tg.eR=-1.5;tg.kL+=0.35*k;tg.kR+=0.35*k;}
+    else{tg.fz=-0.22*k;tg.rx=-0.48*k;tg.hd=[-0.45*k,0,0];tg.aL=[-0.4,0,-0.7];tg.aR=[-0.3,0,0.7];tg.eL=tg.eR=-0.3;tg.kL+=0.2*k;tg.kR+=0.1*k;tg.rz=Math.sin(T*30)*0.05;}}
   // K.O. winner: each class celebrates its own way
   if(brawl.phase==='ko'&&brawl.winner===f){const w=Math.sin(T*10);tg.rx=0;tg.ry=0;tg.hd=[0,0,0];tg.lL=[-0.2,0,-0.1];tg.kL=0.15;tg.lR=[0.15,0,0.1];tg.kR=0.1;tg.bob=0;
     switch(p.cls){
@@ -4298,12 +4299,17 @@ function brawlAnim(f,rdt){
         tg.lL=[-0.3-Math.max(0,s2)*0.8,0,-0.1];tg.kL=0.3+Math.max(0,s2)*1.2;tg.lR=[-0.3-Math.max(0,-s2)*0.8,0,0.1];tg.kR=0.3+Math.max(0,-s2)*1.2;break;}
       case 'wizard':tg.aR=[-3.0,0,0.1];tg.eR=-0.1;tg.aL=[-1.6,0,0.6];tg.eL=-1.2;tg.bob=0.1+Math.sin(T*4)*0.05;break;
       default:tg.aR=[-3.0+w*0.1,0,0.15];tg.eR=-0.15;tg.aL=[-0.4,0,-0.35];tg.eL=-1.3;tg.hd=[-0.15,0,0];}}
+  // the striking side ('R' above) is mirrored onto the arm/leg nearest the camera, so punches and kicks never hide behind the body.
+  // weapon specials stay on the weapon hand.
+  if(camera){p.mesh.updateMatrixWorld();_fcam.copy(camera.position);p.mesh.worldToLocal(_fcam);const nr=_fcam.x>0;if(f.nearR===undefined||Math.abs(_fcam.x)>0.5)f.nearR=nr;}
+  if(f.nearR===false&&!(f.act==='sp'&&p.cls!=='wizard')){const sw=(a,b)=>{const t=tg[a];tg[a]=tg[b];tg[b]=t;};sw('aL','aR');sw('eL','eR');sw('lL','lR');sw('kL','kR');
+    for(const n of ['aL','aR','lL','lR'])tg[n]=[tg[n][0],-tg[n][1],-tg[n][2]];tg.ry=-tg.ry;tg.rz=-tg.rz;}
   // feet on the floor: hip height follows the bent legs unless the pose set its own
   if(tg.y==null)tg.y=0.38+Math.max(legH(tg.lL[0],tg.kL),legH(tg.lR[0],tg.kR))+tg.bob;
   // blend (fast while striking so hits read crisply)
   const k=1-Math.exp(-rdt*(snap?60:26)),lr=(o,v)=>{o.rotation.x+=(v[0]-o.rotation.x)*k;o.rotation.y+=(v[1]-o.rotation.y)*k;o.rotation.z+=(v[2]-o.rotation.z)*k;},lj=(o,v)=>{if(o)o.rotation.x+=(v-o.rotation.x)*k;};
   if(f.act==='bhk'||f.act==='blk'){rig.rotation.y=tg.ry;}else{let d=tg.ry-rig.rotation.y;if(Math.abs(d)>Math.PI)rig.rotation.y=tg.ry;else rig.rotation.y+=d*k;}
-  rig.rotation.x+=(tg.rx-rig.rotation.x)*k;rig.rotation.z+=(tg.rz-rig.rotation.z)*k;rig.position.y+=(tg.y-rig.position.y)*k;
+  rig.rotation.x+=(tg.rx-rig.rotation.x)*k;rig.rotation.z+=(tg.rz-rig.rotation.z)*k;rig.position.y+=(tg.y-rig.position.y)*k;rig.position.z+=(tg.fz-rig.position.z)*k;
   lr(P.armL,tg.aL);lr(P.armR,tg.aR);lr(P.legL,tg.lL);lr(P.legR,tg.lR);if(P.head)lr(P.head,tg.hd);
   lj(P.foreL,tg.eL);lj(P.foreR,tg.eR);lj(P.shinL,tg.kL);lj(P.shinR,tg.kR);
   p.fx.shield.visible=f.block;if(f.block)p.fx.shield.scale.setScalar(f.crouch?0.7:1);
