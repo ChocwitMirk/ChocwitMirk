@@ -2185,6 +2185,7 @@ function checkEnd() {
 }
 function end(win) {
   if (!MP || win) S.over = true;
+  if (!MP) forgetSolo();
   const team = MP && S.mode !== 'ffa';
   const txt = MP && S.ais.length ? (win ? 'Your team drove the opossums out of the trailer park. The trash is yours.' : S.players.some(alivePlayer) ? 'Your crew has been wiped out. Your teammate fights on.' : 'The opossums have taken the trailer park. Every last bin.')
     : MP ? (win ? (team ? 'Your team is the last one standing. The trash is yours.' : 'Your crew is the last one standing. The trash is yours.') : 'Your crew has been wiped out.') : (win ? 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have been driven out of the trailer park. The trash is yours.' : 'The ' + FAC[S.fac[OPO]].name.toLowerCase() + ' have taken the trailer park. Every last bin.');
@@ -3026,7 +3027,7 @@ function intro() {
 
 // ---------- setup ----------
 function start(opts = {}) {
-  MP = opts.net || null; ME = opts.me || 0;
+  MP = opts.net || null; ME = opts.me || 0; SOLO = null;
   const O = cleanOpt(opts.opt), players = MP ? opts.players : [0];
   const mode = MP ? O.teams : 'ffa', coop = mode === 'coop'; // team modes are for online games
   MAP = makeLayout(O.big, MP ? (coop ? 2 : 0) : 1);
@@ -3089,7 +3090,7 @@ function startCrew(t) {
 function boot() {
   makeTrees(); makeIcons(); makeArt(); makeSprites(); makeHumans(); makePortraits();
   resize(); addEventListener('resize', resize);
-  start(); menu();
+  start(); menu(); autoResume();
   lastT = performance.now(); requestAnimationFrame(loop);
 }
 let hudTimer = 0;
@@ -3127,6 +3128,7 @@ function frame(now) {
     clampCam();
     if (!paused || MP) simAdvance(raw);
   }
+  if (SOLO && started && now - SOLO.savedAt > 4000) saveSolo();
   render(); drawMinimap();
   hudTimer -= dt; if (hudTimer <= 0) { hudTimer = .2; updateHud(); }
 }
@@ -3285,6 +3287,67 @@ function saveHost(L) {
 }
 addEventListener('pagehide', () => { if (lobby && lobby.net && lobby.role === 'host' && !S.over) saveHost(lobby); });
 
+// ---- remembering an unfinished single player game, so a reloaded page picks up where it left off ----
+// Every few seconds (and as the page closes) the whole game state goes into localStorage.
+// The map layout isn't saved: start() rebuilds it from the same setup, then the saved state replaces S.
+let SOLO = null; // { fac, opt, savedAt }
+const SOLO_TTL = 7 * 24 * 3600e3, SOLO_SKIP = new Set(['fx', 'sel']); // effects are cosmetic; the selection is saved as ids
+function startSolo(fac) {
+  hideOverlay(); start({ fac, opt: OPT }); started = true;
+  SOLO = { fac: fac === 'o' ? 'o' : 'r', opt: S.opt, savedAt: 0 };
+}
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+const TYPED = { Uint8Array, Int32Array, Float32Array, Uint16Array, Int16Array };
+// typed arrays and Infinity don't survive plain JSON, so they're tagged
+function packState(st) {
+  return JSON.stringify(st, function (k, v) {
+    if (this === st && SOLO_SKIP.has(k)) return undefined;
+    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (ArrayBuffer.isView(v)) return { $t: v.constructor.name, d: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) };
+    return v;
+  });
+}
+function unpackState(txt) {
+  return JSON.parse(txt, (k, v) => {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      if (typeof v.$n === 'string' && Object.keys(v).length === 1) return Number(v.$n);
+      if (typeof v.$t === 'string' && TYPED[v.$t] && typeof v.d === 'string') { const u = unb64(v.d); return new TYPED[v.$t](u.buffer, 0, u.byteLength / TYPED[v.$t].BYTES_PER_ELEMENT); }
+    }
+    return v;
+  });
+}
+function saveSolo() {
+  if (!SOLO || MP) return; SOLO.savedAt = performance.now();
+  if (S.over) return forgetSolo();
+  try { localStorage.setItem('tc-solo', JSON.stringify({ fac: SOLO.fac, opt: SOLO.opt, seed, sel: S.sel.map(e => e.id), cam: [cam.x, cam.y, cam.z], at: Date.now(), s: packState(S) })); } catch (e) { noteErr('save', e); }
+}
+function forgetSolo() { SOLO = null; try { localStorage.removeItem('tc-solo'); } catch (e) { } }
+function loadSolo() { try { const r = JSON.parse(localStorage.getItem('tc-solo') || 'null'); if (r && typeof r.s === 'string' && Date.now() - r.at < SOLO_TTL) return r; } catch (e) { } return null; }
+addEventListener('pagehide', () => { if (SOLO && started) saveSolo(); });
+addEventListener('visibilitychange', () => { if (document.hidden && SOLO && started) saveSolo(); });
+function resumeSolo(rec) {
+  let st; try { st = unpackState(rec.s); } catch (e) { noteErr('resume', e); forgetSolo(); return false; }
+  hideOverlay(); start({ fac: rec.fac, opt: rec.opt });
+  S = Object.assign({}, S, st, { fx: [], sel: [] }); // a new S object, so the id lookup is rebuilt
+  S.sel = (Array.isArray(rec.sel) ? rec.sel : []).map(byId).filter(e => e && !e.dead);
+  renderGround(); mmBase = null;
+  const vis = S.vis.slice(); computeVis(); S.vis = vis; // draws the fog; the saved sight stays until the next refresh
+  if (Array.isArray(rec.cam) && rec.cam.length === 3 && rec.cam.every(Number.isFinite)) { [cam.x, cam.y, cam.z] = rec.cam; clampCam(); }
+  SOLO = { fac: rec.fac === 'o' ? 'o' : 'r', opt: S.opt, savedAt: performance.now() };
+  $('msgs').innerHTML = ''; S.msgs = []; hudKey = ''; updateHud(true); msg('Back where you left off.');
+  if (Number.isFinite(rec.seed)) seed = rec.seed >>> 0; // last, since drawing the ground uses the random numbers too
+  started = true; paused = false; acc = 0;
+  return true;
+}
+// a reloaded page goes straight back into the game it was showing
+function autoResume() {
+  const online = USE_MOCK || typeof Peer !== 'undefined';
+  const c = [['solo', loadSolo()], ...(online ? [['host', loadOnline('host')], ['join', loadOnline('join')]] : [])].filter(x => x[1]).sort((a, b) => b[1].at - a[1].at)[0];
+  if (!c) return;
+  if (c[0] === 'solo') { if (!resumeSolo(c[1])) menu(); } else if (c[0] === 'host') hostLobby(c[1]); else joinLobby(c[1].code, c[1]);
+}
+
 // ---- lobby / menus ----
 let lobby = null; // { role, code, tr, players: [{team,name,c,token}], net }
 function leaveLobby(quit) {
@@ -3318,8 +3381,8 @@ function menu() {
   <p id="lmsg" class="lmsg"></p>`);
   $('nm').value = myName;
   $('nm').oninput = () => { myName = cleanName($('nm').value); try { localStorage.setItem('tc-name', myName); } catch (e) { } };
-  $('solo').onclick = () => { hideOverlay(); start({ opt: OPT }); started = true; };
-  $('soloo').onclick = () => { hideOverlay(); start({ fac: 'o', opt: OPT }); started = true; };
+  $('solo').onclick = () => startSolo();
+  $('soloo').onclick = () => startSolo('o');
   $('setup').onclick = () => gameSetup(menu);
   $('host').onclick = () => online && hostLobby();
   $('join').onclick = () => online && joinLobby($('code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
@@ -3724,7 +3787,7 @@ function openSettings(from) {
   $('samb').onclick = () => { SET.amb = ((SET.amb ?? 2) + 1) % 4; audioVol(); saveSet(); openSettings(); };
   $('sscroll').onclick = () => { SET.scroll = SET.scroll < 1 ? 1 : SET.scroll > 1 ? .6 : 1.6; saveSet(); openSettings(); };
   if ($('sdev')) $('sdev').onclick = devMenu;
-  if ($('squit')) $('squit').onclick = () => { setOpen = false; if (lobby) leaveLobby(true); start(); menu(); };
+  if ($('squit')) $('squit').onclick = () => { setOpen = false; if (lobby) leaveLobby(true); forgetSolo(); start(); menu(); };
   $('sback').onclick = closeSettings;
 }
 function unlockDev() { const was = DEV.unlocked; DEV.unlocked = true; saveSet(); devMenu(); if (!was) setTimeout(() => { const n = $('devnote'); if (n) n.textContent = 'Developer menu unlocked. It stays under Settings from now on.'; }, 0); }
