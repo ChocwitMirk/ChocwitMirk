@@ -1,5 +1,40 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.6 model shapes (GAME_VER 2026.12.15k)
+- Contributor: Claude.
+- Starting point: v0.12.5 on the same branch `claude/fantasy-foozball-character-rework` (PR #258).
+- Files changed: `games/fantasy-foozball/index.html` (4,173,259 bytes; SHA-256 `fe1494aec9fdd56608ce3799ef19164cdbe53d55e7b426623079dc74706b312d`), this changelog.
+- Changes: orc and troll eyes back to plain black (Freddy). Shaped limbs for every class (`tcapGeo`/`addTCap`): full at the shoulder and hip, slimmer at the elbow and knee, a forearm and calf swell, narrow at the wrist and ankle; skeleton limbs are bone-shaped with knobbly ends. Torsos swell a little at chest height. Wizard gets puffed sleeve tops. The team crest is sized to the emblem and sits in front of the chest.
+- Tests and results: headless Chrome with three.js r128: close-ups before and after, skeleton vs orc and troll vs wizard brawls, title demo and replay test with no page errors; draw calls on the title demo about 1,070. Not tested on real devices or online.
+
+## 2026-12-15 — v0.12.5 character rework (GAME_VER 2026.12.15j)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-cape-club` (PR #257, v0.12.4); work on `claude/fantasy-foozball-character-rework`.
+- Files changed: `games/fantasy-foozball/index.html` (4,171,582 bytes; SHA-256 `3bbc440131acc7db8e1eec41ac147c5e75c489ebb96066cac48380315c3083b5`), this changelog.
+- Changes: torsos taper toward the waist (`taperGeo`, same UVs so custom jerseys still fit); jerseys with a small team crest on the chest (not on the wizard, whose beard covers it), side stripes and a collar, replacing the plain yellow square (Freddy asked for no numbers); shaped boots with a rounded toe cap and a darker sole for every class; the wizard's robe is longer and flared with a gold hem.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups of all five classes before and after; knight vs orc and wizard vs troll brawls; field camera; title demo and replay test with no page errors. Draw calls on the title demo 986 → 1112. Not tested on real devices or online.
+
+## 2026-12-15 — v0.12.4 troll club, skeleton cape, eye whites (GAME_VER 2026.12.15h)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-character-graphics` (PR #256, v0.12.3); work on `claude/fantasy-foozball-cape-club`.
+- Files changed: `games/fantasy-foozball/index.html` (4,169,745 bytes; SHA-256 `b13d4b2748a09bda4e857425e977ecf864ee573bc0aff9e9fd203e76ea0ad119`), this changelog.
+- Changes: the troll's club is held in the fist on the forearm (it was on the upper arm and floated off the hand when the elbow bent); troll rope wraps and orc bracers moved to the forearm for the same reason. Skeleton cape is now three hinged, curved cloth panels with a tattered hem and gold clasps; `capeTick()` lifts it with the wearer's speed and runs a wave down the panels (one tiny update per cape per frame, measured at about 0.0015 ms). Eye whites behind the pupils for knight, wizard, orc and troll.
+- Tests and results: headless Chrome with three.js r128: close-ups of the troll arm, standing and running capes, faces; skeleton vs troll and troll vs knight brawls; title demo and replay test with no page errors; draw calls 994 → 1038 on the title demo. Not tested on real devices or online.
+
+## 2026-12-15 — v0.12.3 character graphics (GAME_VER 2026.12.15g)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-wizard-hat` (PR #255, v0.12.2); work on `claude/fantasy-foozball-character-graphics`.
+- Files changed: `games/fantasy-foozball/index.html` (4,167,790 bytes; SHA-256 `4226da7ea119f1208b919b97d07c98fcca90cb560c0618073693d7f2a0b96ced`), this changelog.
+- Changes: four-step cel shading with a lifted shadow tone (was three hard steps); a soft warm rim light on every character material (`rimLit()` patches the toon shader), including jerseys; eye glints for the knight and wizard; glowing pinpoint pupils in the skeleton's sockets; rosy cheeks on the knight.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups of all five classes before and after under the game's lighting, an orc vs wizard brawl, the gameplay camera, title demo and replay test with no page errors. Not tested on real devices or online.
+
+## 2026-12-15 — v0.12.2 wizard hat sits lower (GAME_VER 2026.12.15f)
+- Contributor: Claude.
+- Starting commit / branch: `856356d` on `main`; work on `claude/fantasy-foozball-wizard-hat`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,887 bytes; SHA-256 `483e0ad40304626c9acb3e6e781db915747315fa4a3cf7faf41bce3ecd15740b`), this changelog.
+- Changes: the wizard's hat (brim, band, cone, bent tip and stars) is grouped and sits 0.12 lower on the head; the gold band is slightly wider so the hair no longer pokes through it.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups before and after, a wizard vs troll brawl, title demo and replay test with no page errors. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.1 new hands (GAME_VER 2026.12.15e)
 - Contributor: Claude.
 - Starting commit / branch: `f9eb8a8` on `main`; work on `claude/fantasy-foozball-hands`.

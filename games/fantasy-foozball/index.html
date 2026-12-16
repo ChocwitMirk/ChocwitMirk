@@ -1256,8 +1256,12 @@ scene.add(sun);scene.add(sun.target);
 
 // ================= MATERIAL HELPERS =================
 const matCache={},geoCache={};
-const gradTex=new THREE.DataTexture(new Uint8Array([120,195,255]),3,1,THREE.LuminanceFormat);gradTex.minFilter=gradTex.magFilter=THREE.NearestFilter;gradTex.generateMipmaps=false;gradTex.needsUpdate=true;
-const toonCache={};function toon(color){return toonCache[color]||(toonCache[color]=new THREE.MeshToonMaterial({color,gradientMap:gradTex}));}
+const gradTex=new THREE.DataTexture(new Uint8Array([132,182,228,255]),4,1,THREE.LuminanceFormat);gradTex.minFilter=gradTex.magFilter=THREE.NearestFilter;gradTex.generateMipmaps=false;gradTex.needsUpdate=true;
+// rim light: a thin bright edge where a surface turns away from the camera, so characters pop off the field
+function rimLit(m){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',
+  'float rimF=1.0-max(dot(normalize(normal),normalize(vViewPosition)),0.0);gl_FragColor.rgb+=vec3(1.0,0.96,0.9)*smoothstep(0.55,0.9,rimF)*0.34*gl_FragColor.a;\n#include <fog_fragment>');};
+  m.customProgramCacheKey=()=>'rim';return m;}
+const toonCache={};function toon(color){return toonCache[color]||(toonCache[color]=rimLit(new THREE.MeshToonMaterial({color,gradientMap:gradTex})));}
 const outlineMat=new THREE.MeshBasicMaterial({color:0x160d22,side:THREE.BackSide});
 function mat(color,basic){const k=color+(basic?'b':'l');if(!matCache[k])matCache[k]=basic?new THREE.MeshBasicMaterial({color}):new THREE.MeshLambertMaterial({color});return matCache[k];}
 function bgeo(w,h,d){const k=w+'_'+h+'_'+d;return geoCache[k]||(geoCache[k]=new THREE.BoxGeometry(w,h,d));}
@@ -1279,11 +1283,19 @@ function capGeo(r,h){r=Math.min(r,h/2);const key=r.toFixed(3)+'_'+h.toFixed(3);i
   for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),-L/2+Math.sin(a)*r));}
   for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r),L/2+Math.sin(a)*r));}
   return capCache[key]=new THREE.LatheGeometry(pts,12);}
+let BONY=false;const tcapCache={};function tcapGeo(r1,r2,h,bul,at){const key=[r1,r2,h,bul,at].map(v=>(+v).toFixed(3)).join('_');if(tcapCache[key])return tcapCache[key];
+  const yb=-h/2+r2,yt=h/2-r1,pts=[],n=6;
+  for(let i=0;i<=n;i++){const a=-Math.PI/2+i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r2),yb+Math.sin(a)*r2));}
+  if(bul){for(let i=1;i<6;i++){const u=i/6,y=yb+(yt-yb)*u,base=r2+(r1-r2)*u,b=Math.exp(-Math.pow((u-at)/0.22,2))*bul*Math.max(r1,r2);pts.push(new THREE.Vector2(base+b,y));}}
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,Math.cos(a)*r1),yt+Math.sin(a)*r1));}
+  return tcapCache[key]=new THREE.LatheGeometry(pts,14);}
+function addTCap(parent,r1,r2,h,color,x,y,z,bul,at){const g=tcapGeo(r1,r2,h,bul||0,at||0.5),m=new THREE.Mesh(g,toon(color));const R=Math.max(r1,r2)*(1+(bul||0));
+  const o=new THREE.Mesh(g,outlineMat);const t=0.035;o.scale.set(1+t/R,1+2*t/h,1+t/R);m.add(o);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function addCap(parent,r,h,color,x,y,z){r=Math.min(r,h/2);const m=new THREE.Mesh(capGeo(r,h),toon(color));
   const o=new THREE.Mesh(m.geometry,outlineMat);const t=0.035;o.scale.set(1+t/r,1+2*t/h,1+t/r);m.add(o);
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 // smooth toon mesh with a cartoon outline (for helmets, hats, pads)
-function smooth(parent,geo,color,x,y,z,opt){opt=opt||{};const m=new THREE.Mesh(geo,opt.double?new THREE.MeshToonMaterial({color,gradientMap:gradTex,side:THREE.DoubleSide}):toon(color));
+function smooth(parent,geo,color,x,y,z,opt){opt=opt||{};const m=new THREE.Mesh(geo,opt.double?rimLit(new THREE.MeshToonMaterial({color,gradientMap:gradTex,side:THREE.DoubleSide})):toon(color));
   if(!opt.noOutline){geo.computeBoundingSphere();const o=new THREE.Mesh(geo,outlineMat);o.scale.setScalar(1+0.035/Math.max(0.1,geo.boundingSphere.radius));m.add(o);}
   m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 const dome=(r,seg)=>new THREE.SphereGeometry(r,seg||24,10,0,Math.PI*2,0,Math.PI/2);
@@ -1301,9 +1313,16 @@ function fist(lo,aw,yw,col,cuff,side){const fw=aw*1.34,fh=aw*0.98,fd=aw*1.16,cy=
 function limb(parent,x,y,w,h,d,color,hand,foot,cuff){const g=new THREE.Group();g.position.set(x,y,0);parent.add(g);
   if(ROUND){const r=Math.min(w,d)/2*1.08,j=h/2,lo=new THREE.Group();lo.position.y=-j;g.add(lo);g.userData.lo=lo;g.userData.jy=-j;
     // two-piece limb: upper half on the shoulder/hip, lower half (forearm/shin) on the elbow/knee; the rounded ends overlap so a bent joint stays closed
-    const h1=j+r*0.6,h2=h-j+r*0.6;addCap(g,r,h1,color,0,-h1/2,0).userData.upper=true;addCap(lo,r*0.97,h2,color,0,r*0.6-h2/2,0);
+    const h1=j+r*0.6,h2=h-j+r*0.6,leg=foot!=null;
+    // shaped limbs: full at the shoulder/hip, slimmer at the elbow/knee, a forearm or calf swell, narrow at the wrist/ankle
+    if(BONY){addTCap(g,r*1.05,r*1.0,h1,color,0,-h1/2,0,-0.24,0.5).userData.upper=true;addTCap(lo,r*1.0,r*0.95,h2,color,0,r*0.6-h2/2,0,-0.22,0.5);}
+    else{addTCap(g,r*1.08,r*0.93,h1,color,0,-h1/2,0,leg?0.04:0.06,0.65).userData.upper=true;
+    addTCap(lo,r*0.94,r*0.78,h2,color,0,r*0.6-h2/2,0,leg?0.1:0.07,leg?0.68:0.7);}
     if(hand!=null)fist(lo,w,-(h-j)+0.02,hand,cuff,Math.sign(x)||1);
-    if(foot!=null)addBox(lo,w+0.1,0.2,d+0.3,foot,0,-h+0.07+j,0.1);}
+    if(foot!=null){const fy=-h+0.07+j,dk=new THREE.Color(foot).multiplyScalar(0.55).getHex();
+      addBox(lo,w+0.1,0.22,d+0.16,foot,0,fy+0.02,0.03);
+      const toe=smooth(lo,new THREE.SphereGeometry((w+0.1)/2,14,8),foot,0,fy-0.01,0.03+(d+0.16)/2-0.02,{noOutline:true});toe.scale.set(1,0.62,0.85);
+      addBox(lo,w+0.14,0.06,d+0.34,dk,0,fy-0.1,0.09,true);}}
   else{addBox(g,w,h,d,color,0,-h/2,0);if(hand!=null)addBox(g,w+0.04,0.22,d+0.04,hand,0,-h-0.06,0);}
   return g;}
 // buff arm for the orc and troll: one smooth shape (round shoulder, thick upper arm, pinched elbow, swelling forearm), a bicep peak and a big fist
@@ -1523,32 +1542,47 @@ function updateCrowd(t){
 
 // ================= CHARACTERS =================
 const BODY_PARTS=['head','armL','armR','legL','legR'];
+const CAPES=[];
+// torso that narrows toward the waist (same UVs as the rounded box, so jersey art still fits)
+const taperCache={};function taperGeo(w,h,d,k){const key=[w,h,d,k,'c'].join('_');if(taperCache[key])return taperCache[key];
+  const g=rgeo(w,h,d).clone(),pos=g.attributes.position;for(let i=0;i<pos.count;i++){const t=(pos.getY(i)+h/2)/h,f=k+(1-k)*Math.min(1,t*1.4);pos.setX(i,pos.getX(i)*f);pos.setZ(i,pos.getZ(i)*(0.93+0.07*Math.min(1,t*1.4)+0.07*Math.exp(-Math.pow((t-0.7)/0.2,2))));}
+  pos.needsUpdate=true;g.computeBoundingSphere();return taperCache[key]=g;}
+const embCache={};function emblemMat(team){const T=TEAMS[team],key=team+'_'+T.emblem+'_'+T.trim;if(embCache[key])return embCache[key];
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');{const E=PIX[T.emblem]||PIX.tower,n=Math.max(E.length,E[0].length),k=Math.floor(104/n);drawPix(g,E,(128-k*E[0].length)/2,(128-k*E.length)/2,k,hex(T.trim));}
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return embCache[key]=rimLit(new THREE.MeshToonMaterial({map:t,gradientMap:gradTex,transparent:true,alphaTest:0.3}));}
 function buildChar(cls,team){
   const T=TEAMS[team],C=PAL[cls];
   ROUND=true;
   const root=new THREE.Group(),rig=new THREE.Group();rig.position.y=1;root.add(rig);
   const P={rig};
   const big=cls==='troll'||cls==='orc';
+  BONY=cls==='skeleton';
   const lw=cls==='skeleton'?0.22:big?0.38:0.3;
   P.legL=limb(rig,-0.24,-0.35,lw,0.62,lw+0.04,C.leg,null,C.foot);P.legR=limb(rig,0.24,-0.35,lw,0.62,lw+0.04,C.leg,null,C.foot);
   const tw=cls==='troll'?1.15:cls==='orc'?1.05:0.95,th=cls==='troll'?0.92:0.8,td=cls==='troll'?0.74:0.62;
   const torsoC=cls==='skeleton'?C.skin:T.color;
   const torso=addBox(rig,tw,th,td,torsoC,0,0.05,0);
+  if(cls!=='skeleton'){const tg=taperGeo(tw,th,td,0.86);torso.geometry=tg;if(torso.children[0])torso.children[0].geometry=tg;}
   const jm=cls==='skeleton'?null:jerseyMat(team);if(jm)torso.material=jm;
-  addBox(rig,tw+0.02,0.14,td+0.02,cls==='skeleton'?0x2a2234:T.dark,0,-0.3,0);
-  if(cls!=='skeleton'&&!jm)addBox(rig,0.34,0.28,0.03,T.trim,0,0.12,td/2+0.01);
+  addBox(rig,tw*0.88+0.02,0.14,td*0.94+0.02,cls==='skeleton'?0x2a2234:T.dark,0,-0.3,0);
+  if(cls!=='skeleton'){addBox(rig,tw*0.6,0.1,td*0.74,T.trim,0,th/2+0.06,0); // collar
+    if(!jm){if(cls!=='wizard'){const f=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.36),emblemMat(team));f.position.set(0,0.1,td/2*1.075+0.014);rig.add(f);} // team crest (in front of the chest swell)
+      [-1,1].forEach(sd=>addBox(rig,0.05,th*0.7,0.03,T.trim,sd*tw*0.36,0.05,td/2*1.04,true));}} // side stripes
   const ax=tw/2+(big?0.24:0.17),aw=cls==='skeleton'?0.22:big?0.4:0.3;
   if(big){const s=cls==='troll'?1.22:1.1;P.armL=buffArm(rig,-ax,0.38,C.limb,C.hand,s,C.cuff);P.armR=buffArm(rig,ax,0.38,C.limb,C.hand,s,C.cuff);}
   else{P.armL=limb(rig,-ax,0.38,aw,0.68,aw+0.02,C.limb,C.hand,null,C.cuff);P.armR=limb(rig,ax,0.38,aw,0.68,aw+0.02,C.limb,C.hand,null,C.cuff);}
+  BONY=false;
   const head=new THREE.Group();head.position.y=0.95;rig.add(head);P.head=head;
   const hs=cls==='troll'?0.82:0.9;
   addBox(head,hs,hs,hs,C.skin,0,0,0);
   const eye=0x161020,BONE=0xf4efe0,GOLD=0xffc83d;
   if(cls==='skeleton'){addBox(head,0.24,0.26,0.1,eye,-0.19,0.06,0.42,true);addBox(head,0.24,0.26,0.1,eye,0.19,0.06,0.42,true);
+    [-0.19,0.19].forEach(x=>{const pp=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),new THREE.MeshBasicMaterial({color:0x9ff6ff}));pp.position.set(x,0.05,0.475);head.add(pp);});
     const nose=smooth(head,new THREE.ConeGeometry(0.07,0.13,3),eye,0,-0.1,0.45,{noOutline:true});nose.rotation.z=Math.PI;
     // classic skull mouth: one horizontal seam crossed by short vertical tooth lines
     addBox(head,0.46,0.035,0.06,eye,0,-0.27,0.445,true);[-0.18,-0.09,0,0.09,0.18].forEach(x=>addBox(head,0.032,0.17,0.06,eye,x,-0.27,0.445,true));}
-  else if(!big){addBox(head,0.13,0.22,0.1,eye,-0.18,0.02,hs/2-0.03,true);addBox(head,0.13,0.22,0.1,eye,0.18,0.02,hs/2-0.03,true);}
+  else if(!big){[-0.18,0.18].forEach(x=>addBox(head,0.2,0.27,0.06,0xfffdf6,x,0.02,hs/2-0.015,true));addBox(head,0.13,0.2,0.1,eye,-0.17,0.0,hs/2-0.01,true);addBox(head,0.13,0.2,0.1,eye,0.17,0.0,hs/2-0.01,true);
+    addBox(head,0.05,0.06,0.04,0xffffff,-0.15,0.08,hs/2+0.03,true);addBox(head,0.05,0.06,0.04,0xffffff,0.21,0.08,hs/2+0.03,true);}
   // orc + troll face: eyes with a glint, angry brows, snout, underbite jaw with a mouth line, two clean upward tusks, pointed ears
   if(big){const tr=cls==='troll',S=C.skin,SD=tr?0x6d9384:0x6fa82e,f=hs/2;
     addBox(head,0.13,0.17,0.1,eye,-0.18,0.0,f-0.02,true);addBox(head,0.13,0.17,0.1,eye,0.18,0.0,f-0.02,true);
@@ -1569,6 +1603,7 @@ function buildChar(cls,team){
       const w=1.75;smooth(head,new THREE.SphereGeometry(0.555,24,8,Math.PI/2+w/2,Math.PI*2-w,Math.PI/2,Math.PI*0.3),ar,0,0.06,0,{double:true,noOutline:true});
       const brow=smooth(head,new THREE.TorusGeometry(0.56,0.06,8,40),dk,0,0.06,0,{noOutline:true});brow.rotation.x=Math.PI/2;
       addBox(head,0.1,0.36,0.08,dk,0,-0.05,0.5);
+      [-1,1].forEach(sd=>addBox(head,0.11,0.05,0.02,0xf08a8a,sd*0.27,-0.13,0.455,true)); // rosy cheeks
       const comb=smooth(head,new THREE.TorusGeometry(0.585,0.045,8,40,Math.PI),GOLD,0,0.06,0,{noOutline:true});comb.rotation.y=Math.PI/2;comb.scale.set(1,1.12,1.04);
       smooth(head,new THREE.CylinderGeometry(0.08,0.11,0.16,12),GOLD,0,0.7,0);
       [[0.86,0.02,0.2],[0.98,-0.14,0.21],[0.96,-0.34,0.19],[0.84,-0.52,0.16],[0.64,-0.64,0.13],[0.42,-0.7,0.1]].forEach(([y,z,r],i)=>{const t=smooth(head,new THREE.SphereGeometry(r,16,12),i%2?T.dark:T.color,0,y,z);t.scale.set(0.85,1.05,1.25);});
@@ -1588,18 +1623,19 @@ function buildChar(cls,team){
       [-1,1].forEach(sd=>{const pd=smooth(rig,dome(0.31,16),0x6e4426,sd*ax,0.46,0);pd.scale.set(1.05,0.75,1.1);pd.rotation.z=-sd*0.25;cone(rig,0.08,0.3,0xdcd8e6,sd*ax,0.74,0.08);cone(rig,0.08,0.3,0xdcd8e6,sd*ax,0.74,-0.1);});
       // detail: skull belt buckle, leather bracers with studs
       addBox(rig,0.22,0.2,0.06,BONE,0,-0.3,td/2+0.03);addBox(rig,0.05,0.05,0.02,eye,-0.05,-0.28,td/2+0.065,true);addBox(rig,0.05,0.05,0.02,eye,0.05,-0.28,td/2+0.065,true);
-      [P.armL,P.armR].forEach(a=>{smooth(a,new THREE.CylinderGeometry(0.2,0.19,0.18,16),0x6e4426,0,-0.55,0);[-1,1].forEach(z=>smooth(a,new THREE.SphereGeometry(0.035,8,6),0xdcd8e6,z*0.12,-0.55,0.16,{noOutline:true}));});
+      [P.armL,P.armR].forEach(A=>{const a=A.userData.lo||A,y=-0.55-(a===A?0:A.userData.jy);smooth(a,new THREE.CylinderGeometry(0.2,0.19,0.18,16),0x6e4426,0,y,0);[-1,1].forEach(z=>smooth(a,new THREE.SphereGeometry(0.035,8,6),0xdcd8e6,z*0.12,y,0.16,{noOutline:true}));});
       break;}
     case 'wizard':{
-      // round brim, gold band, and a tall hat that bends back at the tip
-      smooth(head,new THREE.CylinderGeometry(0.76,0.8,0.07,32),0x6a32c0,0,0.47,0);
-      smooth(head,new THREE.CylinderGeometry(0.5,0.52,0.15,28),GOLD,0,0.57,0,{noOutline:true});
-      smooth(head,new THREE.CylinderGeometry(0.27,0.5,0.7,24),0x7b3fd1,0,0.92,-0.02);
-      const bend=new THREE.Group();bend.position.set(0,1.27,-0.02);bend.rotation.x=-0.55;head.add(bend);
+      // round brim, gold band, and a tall hat that bends back at the tip; the whole hat sits down onto the head (hat.y)
+      const hat=new THREE.Group();hat.position.y=-0.12;head.add(hat);
+      smooth(hat,new THREE.CylinderGeometry(0.76,0.8,0.07,32),0x6a32c0,0,0.47,0);
+      smooth(hat,new THREE.CylinderGeometry(0.54,0.56,0.15,28),GOLD,0,0.57,0,{noOutline:true});
+      smooth(hat,new THREE.CylinderGeometry(0.27,0.5,0.7,24),0x7b3fd1,0,0.92,-0.02);
+      const bend=new THREE.Group();bend.position.set(0,1.27,-0.02);bend.rotation.x=-0.55;hat.add(bend);
       smooth(bend,new THREE.ConeGeometry(0.27,0.75,24),0x7b3fd1,0,0.37,0);
       smooth(bend,new THREE.SphereGeometry(0.07,10,8),GOLD,0,0.76,0,{noOutline:true});
       // detail: gold stars on the hat
-      [[0.18,0.85,0.36,0.4],[-0.2,1.05,0.27,-0.3],[0.05,1.16,0.22,0.2]].forEach(([x,y,z,r])=>{const st=smooth(head,new THREE.OctahedronGeometry(0.075),GOLD,x,y,z,{noOutline:true});st.scale.set(1,1,0.35);st.rotation.z=r;});
+      [[0.18,0.85,0.36,0.4],[-0.2,1.05,0.27,-0.3],[0.05,1.16,0.22,0.2]].forEach(([x,y,z,r])=>{const st=smooth(hat,new THREE.OctahedronGeometry(0.075),GOLD,x,y,z,{noOutline:true});st.scale.set(1,1,0.35);st.rotation.z=r;});
       // long white hair (mane down the back, a lock by each ear), bushy brows, and a big pointed beard with a curled moustache
       {const HAIR=0xeceaf4,HAIR2=0xd6d2e6;
       [-1,1].forEach(s=>{const b=addBox(head,0.24,0.09,0.12,HAIR,s*0.19,0.21,0.44);b.rotation.z=s*0.18;});
@@ -1608,7 +1644,9 @@ function buildChar(cls,team){
       const beard=smooth(head,lathe([[0,0.12],[0.36,0.08],[0.44,-0.08],[0.4,-0.36],[0.28,-0.66],[0.13,-0.9],[0,-0.98]],22),HAIR,0,-0.2,0.24);beard.scale.set(1.05,1,0.5);beard.rotation.x=0.18;
       const crease=smooth(head,lathe([[0,0.04],[0.12,0.0],[0.11,-0.2],[0.05,-0.4],[0,-0.44]],14),HAIR2,0,-0.4,0.465,{noOutline:true});crease.scale.set(1,1,0.35);crease.rotation.x=0.18;
       [-1,1].forEach(s=>{const m=smooth(head,lathe([[0,0.15],[0.08,0.08],[0.085,-0.06],[0,-0.15]],10),HAIR,s*0.15,-0.16,0.47);m.rotation.z=s*1.2;m.scale.set(1,1.4,0.8);});}
-      const robe=smooth(rig,new THREE.CylinderGeometry(0.5,0.64,0.5,24),T.color,0,-0.44,0);robe.scale.z=0.75;
+      [P.armL,P.armR].forEach(a=>{const pf=smooth(a,new THREE.SphereGeometry(0.2,16,12),C.limb,0,-0.05,0);pf.scale.set(1,0.9,1);});
+      const robe=smooth(rig,new THREE.CylinderGeometry(0.48,0.7,0.62,24),T.color,0,-0.5,0);robe.scale.z=0.76;
+      {const hm=smooth(rig,new THREE.TorusGeometry(0.69,0.04,8,32),GOLD,0,-0.8,0,{noOutline:true});hm.rotation.x=Math.PI/2;hm.scale.set(1,0.76,1);}
       // detail: gold rope sash with tassels, gold sleeve cuffs, gold prongs holding the staff gem
       {const sash=smooth(rig,new THREE.TorusGeometry(0.5,0.045,8,32),GOLD,0,-0.24,0,{noOutline:true});sash.rotation.x=Math.PI/2;sash.scale.set(1,0.66,1);
       [-0.08,0.06].forEach((x,i)=>addCap(rig,0.04,0.26-i*0.05,GOLD,0.3+x,-0.38,0.3));
@@ -1619,7 +1657,14 @@ function buildChar(cls,team){
       const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.2),mat(0xff3048,true));gem.position.y=1.05;st.add(gem);P.gem=gem;break;}
     case 'skeleton':{
       [0.28,0.1,-0.08].forEach(y=>addBox(rig,tw+0.02,0.07,td+0.02,0x2a2234,0,y,0,true));
-      addBox(rig,0.82,1.0,0.07,T.color,0,-0.05,-td/2-0.05);addBox(rig,1.1,0.18,0.5,T.color,0,0.42,-0.12);
+      addBox(rig,1.1,0.18,0.5,T.color,0,0.42,-0.12);
+      {const segs=[],seg=[[0.86,0.34],[0.94,0.34],[1.02,0.36]];let par=new THREE.Group();par.position.set(0,0.4,-td/2-0.06);rig.add(par);
+      seg.forEach(([w,h],i)=>{const g=new THREE.Group();if(i)g.position.y=-seg[i-1][1]+0.02;par.add(g);
+        const R=0.62,L=2*Math.asin(Math.min(0.95,w/2/R)),cl=smooth(g,new THREE.CylinderGeometry(R,R,h+0.03,14,1,true,Math.PI-L/2,L),i===2?T.dark:T.color,0,-h/2,R-0.02,{double:true,noOutline:true});cl.castShadow=true;
+        if(i===2)[-0.36,-0.12,0.12,0.36].forEach((x,j)=>addBox(g,0.13,0.1+0.05*(j%2),0.05,T.dark,x,-h-0.04,Math.abs(x)*0.25,true));
+        segs.push(g);par=g;});
+      addBox(rig,0.12,0.12,0.06,GOLD,-0.36,0.38,td/2-0.06,true);addBox(rig,0.12,0.12,0.06,GOLD,0.36,0.38,td/2-0.06,true); // clasps
+      CAPES.push({root,segs,lx:null,lz:null,t:Math.random()*6,lift:0});}
       // detail: breastbone, kneecaps and elbow knobs
       addBox(rig,0.12,0.52,0.06,0xe2d9c2,0,0.1,td/2+0.05);
       [P.legL,P.legR].forEach(l=>smooth(l,new THREE.SphereGeometry(0.135,12,10),C.skin,0,-0.3,0.07));
@@ -1631,8 +1676,8 @@ function buildChar(cls,team){
       // detail: rope belt with a knot, rope wrist wraps, bone spikes on the club
       {const rope=smooth(rig,new THREE.TorusGeometry(0.62,0.05,8,32),0xb8935a,0,-0.2,0,{noOutline:true});rope.rotation.x=Math.PI/2;rope.scale.set(1,0.66,1);
       smooth(rig,new THREE.SphereGeometry(0.09,10,8),0xb8935a,0.25,-0.22,td/2+0.03);
-      [P.armL,P.armR].forEach(a=>[-0.5,-0.58].forEach(y=>{const r=smooth(a,new THREE.TorusGeometry(0.21,0.035,6,18),0xb8935a,0,y,0,{noOutline:true});r.rotation.x=Math.PI/2;}));}
-      const club=new THREE.Group();club.position.set(0,-0.95,0.2);P.armR.add(club);P.club=club;
+      [P.armL,P.armR].forEach(A=>[-0.5,-0.58].forEach(Y=>{const a=A.userData.lo||A,y=Y-(a===A?0:A.userData.jy);const r=smooth(a,new THREE.TorusGeometry(0.21,0.035,6,18),0xb8935a,0,y,0,{noOutline:true});r.rotation.x=Math.PI/2;}));}
+      const club=new THREE.Group();const fr=P.armR.userData.lo||P.armR;club.position.set(0,-0.95-(fr===P.armR?0:P.armR.userData.jy),0.2);club.rotation.x=0.35;fr.add(club);P.club=club;
       const cm=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.1,1.4,12),toon(0x6b4020));cm.position.y=0.5;cm.castShadow=true;club.add(cm);
       [[0.2,1.0,0],[-0.2,0.9,0.05],[0,1.1,0.2],[0.05,0.8,-0.2]].forEach(([x,y,z])=>{const sp=smooth(club,new THREE.ConeGeometry(0.05,0.16,6),BONE,x,y,z,{noOutline:true});sp.lookAt(new THREE.Vector3(x*10,y,z*10));sp.rotateX(Math.PI/2);});
       break;}
@@ -3616,7 +3661,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15e';
+const GAME_VER='2026.12.15k';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};
@@ -5255,9 +5300,17 @@ function handleMenus(){
     if(IN.confirm){IN.a=false;IN.confirm=false;const b=items[i].b;if(b){if(b==='resumeBtn')togglePause();else $(b).click();}}
     else if(IN.b){IN.b=false;togglePause();}}
 }
+// cape flap: lift with how fast the wearer moves (from its own position change), plus a wave down the panels
+let capeLast=0;
+function capeTick(now){const dt=Math.min(0.05,Math.max(0,(now-capeLast)/1000));capeLast=now;if(!dt)return;
+  for(let i=CAPES.length-1;i>=0;i--){const c=CAPES[i];if(!c.root.parent){CAPES.splice(i,1);continue;}if(!c.root.visible)continue;
+    const p=c.root.position,ry=c.root.rotation.y;let fwd=0;
+    if(c.lx!==null){const dx=p.x-c.lx,dz=p.z-c.lz;fwd=(dx*Math.sin(ry)+dz*Math.cos(ry))/dt;}c.lx=p.x;c.lz=p.z;
+    const sp=Math.min(1,Math.max(0,Math.abs(fwd)/9));c.lift+=(sp-c.lift)*Math.min(1,dt*5);c.t+=dt*(4+8*c.lift);
+    for(let k=0;k<3;k++)c.segs[k].rotation.x=0.06+c.lift*(k?0.26:0.42)+Math.sin(c.t-k*1.2)*(0.05+0.16*c.lift)*(k+1)*0.6;}}
 function frame(now){
   requestAnimationFrame(frame);
-  if(NET.watch){pollInput();netGuestTick(now);last=now;return;}   // online friend: the host runs the game, this screen shows its stream
+  if(NET.watch){pollInput();capeTick(now);netGuestTick(now);last=now;return;}   // online friend: the host runs the game, this screen shows its stream
   let rdt=(now-last)/1000;last=now;if(!(rdt>0))rdt=0;if(rdt<0.25)gfxTick(rdt);rdt=Math.min(0.05,rdt);
   pollInput();if(!handleIntro()&&!onlineMenus()&&!emblemMenus(rdt||1/60)&&!arenaMenus()&&!lockerMenus()&&!teamMenus()&&!seasonMenus())handleMenus();
   if(slowT>0){slowT-=rdt;if(slowT<=0)timeScale=1;}
@@ -5267,7 +5320,7 @@ function frame(now){
   else if(game.mode!=='paused'){update(dt,rdt);fxTick(dt);oobTick(rdt);deadRingTick(rdt);updateCamera(rdt);updatePops(rdt);updateBtnLabs();updateHUD();updatePups();checkTips();if(game.mode!=='brawl'&&scene.fog){scene.fog.near=WXF.near;scene.fog.far=WXF.far;}}
   else for(const k in btnLabs)btnLabs[k].hidden=true;
   if(game.mode!=='paused')weatherTick(rdt*timeScale);
-  healNaN();
+  healNaN();capeTick(now);
   renderer.render(scene,camera);
   if(NET.match)netHostTick(now);
   if((game.mode==='live'||game.mode==='dead')&&!game.attract)recordFrame();
@@ -5662,7 +5715,7 @@ function jerseyMat(team){const id=jerseyOf(team);if(id==='classic')return null;c
   if(jerseyMatCache[key])return jerseyMatCache[key];
   const cv=document.createElement('canvas');cv.width=cv.height=SZ;drawJersey(cv.getContext('2d'),SZ,T,id);
   const tx=new THREE.CanvasTexture(cv);tx.anisotropy=4;
-  return jerseyMatCache[key]=new THREE.MeshToonMaterial({color:0xffffff,map:tx,gradientMap:gradTex});}
+  return jerseyMatCache[key]=rimLit(new THREE.MeshToonMaterial({color:0xffffff,map:tx,gradientMap:gradTex}));}
 // shirt-shaped preview for menus
 let jerseyCardDraw=false;
 function drawJerseyCard(cv,T,id){jerseyCardDraw=true;try{drawJerseyCard_(cv,T,id);}finally{jerseyCardDraw=false;}}

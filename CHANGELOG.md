@@ -1,3 +1,37 @@
+## 2026-12-15 21:27 ET · Claude · Fantasy Foozball v0.12.6: better model shapes
+
+- Arms and legs are shaped (thicker at the shoulder and hip, slimmer at the wrist and ankle), skeleton limbs look like bones, chests are fuller, and the orc and troll have plain black eyes again.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawls, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
+## 2026-12-15 20:49 ET · Claude · Fantasy Foozball v0.12.5: character rework
+
+- Every player now wears a jersey with the team crest, stripes and a collar (no numbers), has a slimmer waist and proper boots; the wizard's robe is longer with a gold hem.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawls, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
+## 2026-12-15 20:38 ET · Claude · Fantasy Foozball v0.12.4: troll club, skeleton cape, eye whites
+
+- The troll's club stays in his fist when he swings, the skeleton has a real cloth cape that flaps as he runs, and faces have eye whites.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawls, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
+## 2026-12-15 20:04 ET · Claude · Fantasy Foozball v0.12.3: character graphics
+
+- Softer four-step cel shading and a rim light on every character, eye glints, glowing skeleton pupils and rosy knight cheeks.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawl, gameplay camera, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
+## 2026-12-15 19:58 ET · Claude · Fantasy Foozball v0.12.2: wizard hat sits lower
+
+- The wizard's hat sits slightly lower on his head, and the gold band covers the hair cleanly.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, a brawl, title demo). Not played by hand.
+- Rollback revision: `856356d`.
 ## 2026-12-15 22:00 ET · Claude · War of Warlords: developer mode online, behind a private code
 
 - Developer mode now works in online games as well as against the computer. It asks for a private developer code once on each device; typing `developer` alone no longer opens it. Only a salted fingerprint of the code is in the game file.
