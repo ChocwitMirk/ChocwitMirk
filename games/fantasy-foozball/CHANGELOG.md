@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.4 troll club, skeleton cape, eye whites (GAME_VER 2026.12.15h)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-character-graphics` (PR #256, v0.12.3); work on `claude/fantasy-foozball-cape-club`.
+- Files changed: `games/fantasy-foozball/index.html` (4,169,745 bytes; SHA-256 `b13d4b2748a09bda4e857425e977ecf864ee573bc0aff9e9fd203e76ea0ad119`), this changelog.
+- Changes: the troll's club is held in the fist on the forearm (it was on the upper arm and floated off the hand when the elbow bent); troll rope wraps and orc bracers moved to the forearm for the same reason. Skeleton cape is now three hinged, curved cloth panels with a tattered hem and gold clasps; `capeTick()` lifts it with the wearer's speed and runs a wave down the panels (one tiny update per cape per frame, measured at about 0.0015 ms). Eye whites behind the pupils for knight, wizard, orc and troll.
+- Tests and results: headless Chrome with three.js r128: close-ups of the troll arm, standing and running capes, faces; skeleton vs troll and troll vs knight brawls; title demo and replay test with no page errors; draw calls 994 → 1038 on the title demo. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.3 character graphics (GAME_VER 2026.12.15g)
 - Contributor: Claude.
 - Starting point: branch `claude/fantasy-foozball-wizard-hat` (PR #255, v0.12.2); work on `claude/fantasy-foozball-character-graphics`.
