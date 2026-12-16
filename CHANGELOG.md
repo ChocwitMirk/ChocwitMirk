@@ -1,3 +1,14 @@
+## 2026-12-15 21:15 ET · Claude · War of Warlords: clean character textures, beaches, plunder, developer mode
+
+- Characters: textures are repainted from the Looting Legends originals, so the cracked patterns and near-black ranger are gone. The ranger keeps his green. Jumping uses the Looting Legends jump.
+- Camera: third person no longer flashes into first person near walls and trees, and the mouse wheel no longer switches views. First person is on V, in the pause menu, and LT + R3. Leaves between you and the camera go see-through. The above view turns to four sides (Q and C, right stick, Turn button).
+- The map ends in a sandy shoreline and sea on every side instead of a wall of trees.
+- Killing someone who carries gold or lumber gives it to whoever killed them; bring it home to keep it.
+- Music: the calm tune is very quiet, and the battle music fades in when the sides fight and out afterwards.
+- Developer mode in wars against the computer: pause and type `developer`. Off in online games.
+- Tested headless: solo play, simulated controller and touch, and a simulated two-player online game. Not tested on a real controller, a real phone or between two computers over the internet.
+- Rollback revision: `856356d`
+
 ## 2026-12-15 20:00 ET · Claude · War of Warlords added behind the orange book
 
 - New hidden game: type `wow` in the orange book to open War of Warlords (`games/war-of-warlords/`), a 3D war game on foot built from Looting Legends characters and scenery. Start with a Town Hall and two Scavengers, gather, build, train and fight, and take control of any of your people, or command everyone from above.
