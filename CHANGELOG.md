@@ -1,3 +1,12 @@
+## 2026-12-15 20:00 ET · Claude · War of Warlords added behind the orange book
+
+- New hidden game: type `wow` in the orange book to open War of Warlords (`games/war-of-warlords/`), a 3D war game on foot built from Looting Legends characters and scenery. Start with a Town Hall and two Scavengers, gather, build, train and fight, and take control of any of your people, or command everyone from above.
+- Solo against 1 to 3 computer warlords, or online for up to 4 players by join code, co-op or on separate sides. Online games can be reopened from where they stopped.
+- Keyboard and mouse, Xbox controller and touch. Attack and hurt voices are cut from Fantasy Foozball's sounds.
+- The game is one self-contained file. Online play connects players through the free PeerJS service (0.peerjs.com), so no server is needed.
+- Tested headless: solo play, simulated controller and touch, and a simulated two-player online game with leaving and resuming. Not tested on a real controller, a real phone or between two computers over the internet.
+- Rollback revision: `7a2a434`
+
 ## GCA V1 v1.0.84: cops come in farther away and less often, nights last about 5 minutes
 
 - Easier to get away from the cops: new cops on foot now show up 55 to 80 m away (was 28 to 46 m), past the 34 m a cop can see you, so a fresh cop no longer spots you the moment they arrive and restarts your escape. They come about every 8 to 13 s (was every 2.5 to 4.5 s), and twice as slowly again while no cop can see you. Police cars come in 85 to 120 m away (was 55 to 85 m) every 10 to 16 s (was 4 to 7 s). Soldiers at 6 stars and patrols with no stars come in farther away and less often too. How many cops can chase you at once is unchanged.
