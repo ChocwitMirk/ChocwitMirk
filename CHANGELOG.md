@@ -1,3 +1,13 @@
+## 2026-12-16 00:39 ET · Claude · War of Warlords: losing the Town Hall, protect and follow, faster horses
+
+- Lose your last Town Hall and the war is lost, unless a new one is going up or you hold its price (1000 gold, 800 lumber) and still have a Scavenger. A red banner says so. Computer warlords follow the same rule and rebuild first.
+- Protect and follow: look at one of your people and press 1 and they follow you; press 3 and nearby troops protect that person. From above, use Protect (4) and Follow (5), or right-click a friend.
+- Anything summoned protects its summoner until told otherwise.
+- Mounted Knights are the fastest people on the field, a little ahead of a sprinting Ranger. Rangers are next.
+- Escape, or a click beside the war map, goes straight back to the game.
+- Tested headless, including simulated two-player online games and full four-way computer wars. Not played by hand. Everyone in an online game has to be on this version.
+- Rollback revision: `7c04069`
+
 ## 2026-12-16 00:10 ET · Claude · War of Warlords: tracks you lay and can lose, auto build, explored ground, mounted knight
 
 - Cart track is laid piece by piece like a road; the ready-made Mine Cart Loop is gone. Nobody rides until the track joins a Town Hall to a gold mine. Carts never pass through each other: a single line takes one cart at a time, a loop takes a string of them.
