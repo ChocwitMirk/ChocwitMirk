@@ -1,3 +1,12 @@
+## 2026-12-15 23:00 ET · Claude · War of Warlords: mine carts
+
+- New in the build menu: Cart Track and Mine Cart Loop. When track joins a Town Hall to a gold mine, Scavengers ride carts at twice a person's running speed. A single line carries carts one way at a time, two at most; a loop has a lane each way and keeps everyone moving. Mine Cart Loop plans and prices a whole loop.
+- Players can ride too: stand at a stop and press T (LT + A, or Use on a phone).
+- You can lay walls, roads and track yourself when no other Scavenger is free.
+- Normal and Hard computer warlords build a loop once they can afford it.
+- Tested headless, including a simulated two-player online game and saving in the middle of a ride. Everyone in an online game has to be on this version.
+- Rollback revision: `9caea17`
+
 ## 2026-12-15 21:27 ET · Claude · Fantasy Foozball v0.12.6: better model shapes
 
 - Arms and legs are shaped (thicker at the shoulder and hip, slimmer at the wrist and ankle), skeleton limbs look like bones, chests are fuller, and the orc and troll have plain black eyes again.
