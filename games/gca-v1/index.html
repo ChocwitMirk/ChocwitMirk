@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.84</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.85</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5369,6 +5369,17 @@ class CharacterView {
     this.rollW = ease(this.rollW, s.dodging ? 1 : 0, s.dodging ? 30 : 12, dt);
     if (s.dodging) this.actions.roll.time = ROLL.start + s.dodgeU * (ROLL.end - ROLL.start);
 
+    // ---- v1.0.85 (owner: "there should be swimming, there is swimming animations inside looting legends already"): the swim clips
+    // from Looting Legends (v0.7.280, leafling_swim.glb, the same Leafling model): Swim Idle treading water, Swim Forward moving.
+    this.swimW = ease(this.swimW || 0, s.swim ? 1 : 0, 10, dt);
+    if (this.swimW > 0.001 && !this.actions.swim && this.clips['Swim Forward'] && this.clips['Swim Idle']) {
+      this.actions.swim = this.mixer.clipAction(this.clips['Swim Forward']); this.actions.swim.play(); this.actions.swim.setEffectiveWeight(0);
+      this.actions.swimIdle = this.mixer.clipAction(this.clips['Swim Idle']); this.actions.swimIdle.play(); this.actions.swimIdle.setEffectiveWeight(0);
+    }
+    const swW = this.actions.swim ? this.swimW : 0;
+    this.swimMv = ease(this.swimMv || 0, clamp((sp - 0.15) / 0.6, 0, 1), 8, dt);
+    if (this.actions.swim) this.actions.swim.timeScale = clamp(sp / 1.7, 0.6, 1.5);
+
     // ---- preview clip (debug panel)
     let pW = 0;
     if (this.preview) {
@@ -5402,6 +5413,10 @@ class CharacterView {
       hurtIdle: loco * hw * wI,
       jump: a * (1 - this.fallMix), fall: a * this.fallMix, land: l, roll: r,
     };
+    if (swW > 0) {   // v1.0.85: swimming takes over the whole body
+      for (const k of ['idle', 'walk', 'run', 'sprint', 'hurt', 'hurtIdle']) W[k] *= 1 - swW;
+      W.swim = swW * loco * this.swimMv; W.swimIdle = swW * loco * (1 - this.swimMv);
+    } else if (this.actions.swim) { W.swim = 0; W.swimIdle = 0; }
     for (const k in W) if (this.actions[k]) this.actions[k].setEffectiveWeight(W[k]);
     if (this.previewAction) this.previewAction.setEffectiveWeight(pW);
     this.weights = W;
@@ -28653,6 +28668,9 @@ const roadTune={
   utility:{power:.82,brakes:.90,turn:.83,grip:.93,top:.86},
   bus:{power:.60,brakes:.76,turn:.64,grip:.86,top:.68},
   moto:{power:1.3,brakes:1.12,turn:1.6,grip:1.18,top:1.05,fall:14},   // v1.0.81: the motorcycle (v1.0.82: turns tighter)
+  dozer:{power:1.6,brakes:1.6,turn:.95,grip:1.7,top:.27},              // v1.0.85: the bulldozer (slow, strong, grips anywhere)
+  digger:{power:1.3,brakes:1.6,turn:.85,grip:1.7,top:.22},             // v1.0.85: the excavator
+  firetruck:{power:.85,brakes:.9,turn:.72,grip:.95,top:.8},            // v1.0.85: the fire truck
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
 class Vehicles {
@@ -28784,7 +28802,7 @@ class Vehicles {
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
-    const heavy=fam==='bus'?3.2:fam==='utility'?1.45:1;
+    const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'?4:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
     // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
     // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
     // point with a little wobble. Let go and the front drops back down. The steering goes light while the front wheel is up.
@@ -29070,6 +29088,7 @@ const GCA_NO_TRAFFIC = new Set(['builtin_city-more-vehicles-vehicles#5']);
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
 const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
 const loaded = new Map();   // library id -> Promise<{ scene, roots }>
+const gcaPlacedMap = new WeakMap();   // v1.0.85: a placed map object -> its record in globalThis.gcaPlaced
 const STAND_IN = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const STAND_IN_MAT = new THREE.MeshStandardMaterial({ color: 0xb04ab0, roughness: 0.9 });
 
@@ -29194,10 +29213,12 @@ async function attachLibraryObjects(world, group) {
         if(w<3||d<3||b.max.y-b.min.y>2)continue;
         (world.gcaRoads||(world.gcaRoads=[])).push({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,y:b.max.y});
       }
+      // v1.0.85: every placed object is remembered with its meshes / instances and collision boxes, so a bulldozer can knock it down
+      const rec = (i) => { const o = os[i]; let r = gcaPlacedMap.get(o); if (!r) { r = { name: String(o.name || ''), lib: id, pos: { x: o.position[0], y: o.position[1], z: o.position[2] }, parts: [], boxes: [] }; gcaPlacedMap.set(o, r); (globalThis.gcaPlaced || (globalThis.gcaPlaced = [])).push(r); } return r; };
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts = []; let odd = false;
       tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
       if (odd || !parts.length) {
-        for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
+        mats.forEach((m, i) => { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); rec(i).parts.push({ obj: c, base: c.matrix.clone() }); });
       } else {
         for (const p of parts) {
           // v1.0.83: a heavy piece (thousands of triangles: the big city buildings) gets a mesh per placement, so the ones behind you,
@@ -29210,18 +29231,18 @@ async function attachLibraryObjects(world, group) {
             const mat = Array.isArray(p.mat) ? p.mat.map(one) : one(p.mat);
             for (let i = 0; i < os.length; i++) {
               const m = new THREE.Mesh(p.geo, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(mats[i], p.rel);
-              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m);
+              m.castShadow = true; m.receiveShadow = true; m.name = id; holder.add(m); (globalThis.gcaFarList || (globalThis.gcaFarList = new Set())).add(m); rec(i).parts.push({ mesh: m, base: m.matrix.clone() });
             }
             continue;
           }
           const im = new THREE.InstancedMesh(p.geo, p.mat, os.length);
-          for (let i = 0; i < os.length; i++) im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel));
+          for (let i = 0; i < os.length; i++) { im.setMatrixAt(i, _m.multiplyMatrices(mats[i], p.rel)); rec(i).parts.push({ im, i, base: _m.clone() }); }
           im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = id;
           holder.add(im);
         }
       }
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, parts, mats[i]);
+      for (let i = 0; i < os.length; i++) { const b0 = world.boxes.length; boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, parts, mats[i]); const r = gcaPlacedMap.get(os[i]); if (r) r.boxes = world.boxes.slice(b0); }
       result.drawn += os.length;
     }
   }));
@@ -33578,7 +33599,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.84';   // v1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
+const VERSION = '1.0.85';   // v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -38542,6 +38563,8 @@ function attackPress(key) {
   if(gcaBowl.active){gcaBowl.roll();return;}   // v1.0.49: bowl
   if(gcaGolf.active){gcaGolf.click();return;}   // v1.0.51: golf swing
   if(gcaJunk.crane){gcaJunk.magnet();return;}   // v1.0.52: the junkyard crane's magnet
+  if(window.gcaWork&&gcaWork.armMode){gcaWork.bucket();return;}   // v1.0.85: the excavator's bucket
+  if(window.gcaWork&&gcaWork.spraying)return;   // v1.0.85: the fire truck's water cannon (held)
   if(gcaBalls.held){gcaBalls.shoot();return;}   // v1.0.44: holding a ball: attack shoots / throws it
   if(cityEquipped){cityAttack();return;}
   const mv = fighter.press(key);
@@ -41605,7 +41628,9 @@ function interaction() {
   if (gcaBank.inside) return gcaBank.interaction();   // v1.0.39: inside a bank
   { const bw = gcaBowl.interaction(); if (bw) return bw; if (gcaBowl.inside) return null; }   // v1.0.49: Glitch Lanes
   { const gf = gcaGolf.interaction(); if (gf) return gf; if (gcaGolf.inside) return null; }   // v1.0.51: Glitch Greens
-  { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }   // v1.0.52: the junkyard
+  { const jk = gcaJunk.interaction(); if (jk) return jk; if (gcaJunk.crane) return null; }
+  { const wk = window.gcaWork && gcaWork.interaction(); if (wk) return wk; }   // v1.0.85: the fire truck ladder, the excavator arm
+  { const sw = window.gcaSewer && gcaSewer.interaction(); if (sw) return sw; }   // v1.0.85: manholes   // v1.0.52: the junkyard
   { const il = gcaIsland.interaction(); if (il) return il; }
   { const bk = gcaBike.interaction(); if (bk) return bk; }   // v1.0.64: your parked bike
   { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
@@ -42745,6 +42770,7 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   if (settings.data.outfit && settings.data.outfit !== 'none' && allowedClass(settings.data.outfit) && classOpen()) setOutfit(settings.data.outfit, true);   // a class outfit only once classes are open
   // v0.7.40: the boxing clips for the fist combo (jab, cross, hook, kick; 0.2 MB)
   hero.loadLibrary('assets/characters/leafling/leafling_combat.glb').catch((e) => console.warn('combat clips not loaded', e));
+  hero.loadLibrary('assets/characters/leafling/leafling_swim.glb').catch((e) => console.warn('swim clips not loaded', e));   // v1.0.85
 }).catch((err) => {
   console.error(err);
   hero.error = String(err && err.message || err);
@@ -42933,7 +42959,7 @@ function frameBody(now) {
   if(armory.open){input.takeEdges();acc=0;return;}
   if(gcaReplay.isOpen){input.takeEdges();acc=0;return;}   // v1.0.37: the replay screen pauses the game
   if(gcaMap.isOpen){input.takeEdges();acc=0;try{gcaMap.tick(dt);}catch(e){console.warn('GCA map:',e);}return;}   // v1.0.56: the map pauses the game too
-  lastInput = f;
+  lastInput = f; f.attackRaw = !!f.attackHeld;   // v1.0.85: the fire truck's water cannon reads the trigger before 'hands on the wheel' clears it
   // the spell wheel: time runs slowly while it's open (single player)
   if (wheel.isOpen) dt *= WHEEL_SLOW;
 
@@ -43132,6 +43158,12 @@ function frameBody(now) {
       else lastJumpTap = t;
     }
     if(vehicles.takeover){cityPedestrians.pullStep(SIM_DT);acc-=SIM_DT;steps++;simTicks++;if(steps>8){acc=0;break;}continue;}
+    if (window.gcaWork && (gcaWork.armMode || gcaWork.climbing)) {   // v1.0.85: working the excavator's arm, climbing a fire truck ladder
+      try { if (gcaWork.armMode) gcaWork.armStep(f, e, SIM_DT); else gcaWork.climbStep(SIM_DT); } catch (er) { console.warn('GCA work trucks:', er); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
     if (gcaJunk.crane) {   // v1.0.52: driving the junkyard crane
       try { gcaJunk.craneStep(f, e, SIM_DT); } catch (er) { console.warn('GCA crane:', er); }
       acc -= SIM_DT; steps++; simTicks++;
@@ -43228,6 +43260,7 @@ function flyStep(wx, wz, f, dt) {
 function handleEvent(ev) {
   if (ev.type === 'step') stepOffset -= ev.dy;
   if (ev.type === 'land') {
+    try { gcaFall.land(ev); } catch (e) { console.warn('GCA fall:', e); }   // v1.0.85: fall damage
     if (ev.speed > MOVE.hardLandSpeed) rig.kick(Math.min(1, ev.speed / 20));
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
   }
@@ -45042,6 +45075,7 @@ const gcaPolice=(()=>{
   const CRIMES={
     assault:{min:1,heat:1,say:'Assault',fine:150}, kill:{min:2,heat:3,say:'Murder'}, shots:{min:1,heat:1,say:'Shots fired',fine:100},
     shootPerson:{min:2,heat:2,say:'Shooting'}, aim:{min:1,heat:.5,say:'Threatening with a gun',fine:75}, brandish:{min:1,heat:.5,say:'Armed',fine:50},
+    demolish:{min:1,heat:2,say:'Demolishing property',fine:400},   // v1.0.85: the bulldozer
     carHit:{min:1,heat:1,say:'Hit and run',fine:120}, carKill:{min:2,heat:3,say:'Vehicular homicide'}, carBomb:{min:2,heat:3,say:'Blew up a car'}, carjack:{min:1,heat:.5,say:'Car theft',fine:150},
     attackCop:{min:2,heat:3,say:'Assaulting an officer'}, poop:{min:1,heat:.25,say:'Assault (with poop)',fine:25}, animal:{min:1,heat:.4,say:'Animal cruelty',fine:40}, killCop:{min:3,heat:6,say:'Cop killer'}, stealCop:{min:1,heat:1,say:'Stole a police car',fine:150}, stealHeli:{min:3,heat:10,say:'Stole the police helicopter'}, stealPlane:{min:2,heat:4,say:'Stole a plane'},
     resist:{min:2,heat:1.5,say:'Resisting arrest'}, fishing:{min:1,heat:.5,say:'Fishing without a license',fine:150}, pickpocket:{min:1,heat:.5,say:'Pickpocketing',fine:60}, robbery:{min:3,heat:10,say:'Armed robbery'}, holdup:{min:2,heat:4,say:'Robbery'},
@@ -46276,8 +46310,12 @@ window.gcaPolice=gcaPolice;
 // cell, then sneak down the hall (the desk guard dozes on and off) and out the back door; two glitches (a flickering patch of
 // wall you can push through, and bouncing on the bed until you clip through the ceiling). Escaping gives you 2 stars.
 // In the city, a police booth near the start is where you're released, and where cuffed people you drop off get booked.
+// v1.0.85 (owner: "jail time should be 5 min unless you break out or have someone break you out"): every sentence is 5 minutes
+// (it was 37 s plus 12 s a star). The old ways out all still work, and there's a new one: the phone on the cell wall. Call your
+// crew ($150) and about a minute later they blow a hole in the cell wall and you're out (with 2 stars, like any escape).
+const JAIL_TIME=300,CREW_COST=150,CREW_WAIT=60;
 const gcaJail=(()=>{
-  const st={in:false,left:0,stars:0,vent:false,inTunnel:false,doorOpen:false,lured:null,warned:0,bounces:[],glitchT:0,caughtN:0,hudEl:null,busy:null};
+  const st={crew:null,phoned:false,in:false,left:0,stars:0,vent:false,inTunnel:false,doorOpen:false,lured:null,warned:0,bounces:[],glitchT:0,caughtN:0,hudEl:null,busy:null};
   let B=null,builtFor=null,station=null,stationFor=null;
   const seized=()=>settings.data.gcaSeized||(settings.data.gcaSeized=[]);
   const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -46319,6 +46357,7 @@ const gcaJail=(()=>{
     bx(.25,0,.3,1.55,.42,2.3,mats.bed);bx(.3,.42,.35,1.5,.56,2.25,mats.mattress,false);
     const vent=bx(.45,.04,-.02,1.35,.38,.02,mats.grate,false).me;
     bx(3.2,0,.3,3.8,.45,.9,mats.white);bx(3.25,.45,.3,3.75,.95,.45,mats.white,false);
+    bx(3.72,1.15,2.75,3.84,1.65,3.1,mats.bar,false);bx(3.66,1.3,2.8,3.74,1.55,2.92,mats.white,false);   // v1.0.85: the phone on the wall
     const glitch=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.6),mats.glitch);glitch.rotation.y=Math.PI/2;glitch.position.set(o.x+.02,o.y+1.1,o.z+2.9);g.add(glitch);
     // lights (emissive panels; no extra lights, so nothing recompiles)
     for(const [x,z] of [[2,2],[6,2],[10,2],[3,6],[9,6],[15,6],[20,6],[3,-1.6],[11,-1.6],[19,-1.6],[16,-5]])bx(x-.5,H-.06,z-.3,x+.5,H,z+.3,mats.lamp,false);
@@ -46351,11 +46390,11 @@ const gcaJail=(()=>{
     try{
       if(builtFor!==world||!B){if(B){B.g.removeFromParent();for(const b of B.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}}B=build();builtFor=world;}
       if(opt.gun&&!seized().includes(opt.gun)){seized().push(opt.gun);settings.save();}
-      st.in=true;st.stars=opt.stars||1;st.left=25+12*st.stars;st.vent=false;st.inTunnel=false;st.lured=null;st.warned=0;st.bounces=[];st.glitchT=0;st.caughtN=0;st.busy=null;
+      st.in=true;st.stars=opt.stars||1;st.left=JAIL_TIME;st.crew=null;st.phoned=false;st.vent=false;st.inTunnel=false;st.lured=null;st.warned=0;st.bounces=[];st.glitchT=0;st.caughtN=0;st.busy=null;
       B.vent.visible=true;B.vent.position.y=B.o.y+.21;setDoor(false);spawnGuards();
       teleport(2.2,0,2.6,0);
       const gun=opt.gun&&cityItems[opt.gun]?cityItems[opt.gun][0]:'';
-      hud.toast((gun?'Busted. Your '+gun+' is in the evidence room. ':'Busted. ')+'Serve '+st.left+' seconds, or find a way out. (The vent under the bed looks loose... and this place is glitchy.)',6);
+      hud.toast((gun?'Busted. Your '+gun+' is in the evidence room. ':'Busted. ')+'Serve 5 minutes, or find a way out. (The vent under the bed looks loose, there\'s a phone on the wall... and this place is glitchy.)',6);
       return true;
     }catch(e){console.warn('GCA jail:',e);st.in=false;return false;}
   }
@@ -46466,6 +46505,7 @@ const gcaJail=(()=>{
     if(!st.inTunnel){
       if(near(.9,.6,1.3)&&p.z<4){return st.vent?{label:'Crawl into the vent',run:()=>{st.inTunnel=true;teleport(1.2,0,-1.6,Math.PI/2);hud.toast("You squeeze into the crawlway. Walk, don't run: the guards can hear you through the wall.",3.5);}}
         :{label:'Unscrew the vent',run:()=>{st.busy={t:3,what:'vent'};hud.toast('Unscrewing the vent cover...',2.6);}};}
+      if(near(3.35,2.95,.8)&&p.z<4)return st.crew?{label:'Your crew is on the way...',run:()=>{}}:st.phoned?{label:'You already used your phone call',run:()=>{}}:{label:'Call your crew to break you out ($'+CREW_COST+')',run:callCrew};   // v1.0.85: the phone (checked before the guard, who you call from further along the bars)
       const g=B.guards.find(q=>q.role==='walk');
       if(g&&!st.doorOpen&&p.z<4&&p.z>2.8&&p.x<4){
         if(st.lured===g&&Math.hypot(g.x-L(2,0,4.8).x,g.z-L(2,0,4.8).z)<1)return {label:'Talk the guard into the cell',run:()=>convince(g)};
@@ -46484,6 +46524,19 @@ const gcaJail=(()=>{
     return null;
   }
   function say(p,t){try{spellFx.text({x:p.x,y:p.y+(p.height||1.7)+.3,z:p.z},t,'#9fd0ff',{h:.2,life:2.2});}catch(_){}}
+  // v1.0.85: one phone call: your crew comes and blows the wall
+  function callCrew(){st.phoned=true;
+    if(!inv.spendGold(CREW_COST)){hud.toast('"You want us to bust you out for free? Call back when you\'ve got $'+CREW_COST+'." *click*',3);return;}
+    st.crew={t:CREW_WAIT};hud.toast('"Sit tight, we\'re coming." Your crew will break you out in about a minute. Stay in your cell.',3.5);}
+  function crewTick(dt){if(!st.crew)return false;st.crew.t-=dt;const t=st.crew.t;
+    if(t<6&&!st.crew.warned){st.crew.warned=true;hud.toast('You hear an engine outside the wall... get away from the back wall!',2.5);}
+    if(t>0)return false;
+    st.crew=null;const at=L(.3,1.2,2.6);
+    try{gcaGun.explode(new THREE.Vector3(at.x,at.y,at.z),3);}catch(_){}
+    try{sfxAt('boom',at.x,at.z);}catch(_){}try{rig.kick(1);}catch(_){}
+    try{spellFx.text(L(1.5,2.6,2.5),'BOOM!','#ffb347',{h:.4,life:1.6});}catch(_){}
+    setTimeout(()=>{if(st.in)leave('💥 Your crew blew a hole in the wall and broke you out!');},700);
+    return true;}
   function convince(g){
     if(Math.random()<.45){say(g,pick(["Fine, but make it quick.","Huh? Under the bed? Let me see...","A spider? Where?"]));setDoor(true);g.goIn=true;st.lured=null;
       hud.toast('He steps in to look... get out and he gets locked in!',3);}
@@ -46510,6 +46563,7 @@ const gcaJail=(()=>{
     if(p.y<-4||p.y>8||Math.abs(p.x-11)>16||Math.abs(p.z)>12){teleport(2.2,0,2.6,0);return;}
     st.left-=dt;
     if(st.left<=0){leave('served');return;}
+    if(crewTick(dt))return;   // v1.0.85
     if(st.busy){st.busy.t-=dt;if(Math.hypot(p.x-.9,p.z-.6)>1.6){st.busy=null;hud.toast('You stopped unscrewing.',1.2);}
       else if(st.busy.t<=0){st.busy=null;st.vent=true;B.vent.visible=false;hud.toast('The vent cover is off. Crawl in (E).',2.4);}}
     // the guards
@@ -46551,7 +46605,7 @@ const gcaJail=(()=>{
   function hudTick(){
     if(!st.hudEl){const e=document.createElement('div');e.id='gca-jail';e.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(20,26,40,.82);color:#e8eefc;font:600 14px system-ui,sans-serif;padding:6px 14px;border-radius:10px;border:1px solid #3d5a8a;z-index:30;pointer-events:none;text-align:center';document.body.append(e);st.hudEl=e;}
     const s=Math.max(0,Math.ceil(st.left));st.hudEl.hidden=false;
-    st.hudEl.textContent='GLITCH CITY CORRECTIONAL · time left '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(st.busy?' · unscrewing...':st.inTunnel?' · in the vents: walk slowly':'');
+    st.hudEl.textContent='GLITCH CITY CORRECTIONAL · time left '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(st.crew?' · your crew arrives in '+Math.max(0,Math.ceil(st.crew.t))+' s':'')+(st.busy?' · unscrewing...':st.inTunnel?' · in the vents: walk slowly':'');
   }
   return {enter,tick,interaction,book,caught,stationSpot,get lot(){return stationLot;},get inside(){return st.in;},seized:id=>seized().includes(id),st,get B(){return B;}};
 })();
@@ -51223,6 +51277,724 @@ const gcaMoto=(()=>{
 })();
 window.gcaMoto=gcaMoto;
 
+// ===================== v1.0.85: the sewers =====================
+// (owner: "there needs to be large sewers you can drive into like gta", "Needs sewer systems under the cities. Some are big enough
+// to drive cars through"): a storm drain network under Glitch City, built once the roads are in. A big flooded basin under the
+// middle of town, four wide drain tunnels out from it (12 m across, 6.5 m high: drive anything through them), and concrete ramps
+// that cut down into the ground off the street at the far ends, like the storm drains in the old open-world games. Narrow 4 m
+// pipes run from manholes on the pavements down to the big tunnels: climb down a manhole (E), walk the pipe, climb the ladder
+// back up. Down there it is dark and the fog closes in; work lamps along the walls and a light that follows you.
+// It is laid out on a 4 m grid (the ground's own grid): every cell is a big tunnel or a small pipe, and walls go wherever a cell
+// has no neighbour, so junctions and bends need no special cases. The ground over a ramp is cut away (the terrain and the sea are
+// told not to draw there, and the ground's height there is "none" so you fall onto the ramp).
+const gcaSewer=(()=>{
+  const C=4,FY=-6,BIG=6.5,SMALL=3.2,WB=3;   // cell size, floor height, big / small ceiling above the floor, big tunnel width in cells
+  const S={built:null,tries:0,next:0,cells:new Map(),blocked:new Set(),open:new Set(),g:null,boxes:[],ramps:[],rampsW:[],holes:[],manholes:[],ladders:[],
+    dbg:[],inside:false,inRamp:false,light:null,holeU:null,patched:new WeakSet(),orig:null,X0:0,Z0:0,G:2,hub:null,said:0};
+  const K=(i,j)=>i*100003+j;
+  const cellAt=(x,z)=>[Math.floor((x-S.X0)/C),Math.floor((z-S.Z0)/C)];
+  const cx=i=>S.X0+i*C+C/2,cz=j=>S.Z0+j*C+C/2;
+  const get=(i,j)=>S.cells.get(K(i,j));
+  const ceil=t=>FY+(t==='b'?BIG:SMALL);
+  const ground=(x,z)=>{try{return S.orig?S.orig(x,z):world.terrainHeight(x,z);}catch(_){return -1e9;}};
+  // a cell is fine if there's at least 0.8 m of ground over its roof, and it isn't under a ramp
+  function ok(i,j,t){if(S.blocked.has(K(i,j)))return false;const top=ceil(t)+.8;
+    for(const [dx,dz] of [[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]]){const h=ground(S.X0+(i+dx)*C,S.Z0+(j+dz)*C);if(!(h>top))return false;}return true;}
+  function put(i,j,t){const o=get(i,j);if(!o||(o.t==='s'&&t==='b'))S.cells.set(K(i,j),{i,j,t});}
+  // a straight run of cells from (i0,j0) to (i1,j1) (one of them the same), w cells across
+  function runCells(i0,j0,i1,j1,w,alongZ){const out=[],h=Math.floor(w/2);
+    if(j0===j1&&!(i0===i1&&alongZ)){for(let i=Math.min(i0,i1);i<=Math.max(i0,i1);i++)for(let d=-h;d<=w-1-h;d++)out.push([i,j0+d]);}
+    else{for(let j=Math.min(j0,j1);j<=Math.max(j0,j1);j++)for(let d=-h;d<=w-1-h;d++)out.push([i0+d,j]);}
+    return out;}
+  // an L-shaped path (x first or z first, whichever fits), carved only if every cell is fine
+  function carveL(a,b,w,t){
+    for(const xFirst of [true,false]){
+      const mid=xFirst?[b[0],a[1]]:[a[0],b[1]];
+      const cells=[...runCells(a[0],a[1],mid[0],mid[1],w),...runCells(mid[0],mid[1],b[0],b[1],w)];
+      if(cells.every(([i,j])=>get(i,j)||ok(i,j,t))){for(const [i,j] of cells)put(i,j,t);return true;}}
+    return false;}
+  function nearestBig(i,j){let best=null,bd=1e9;for(const c of S.cells.values()){if(c.t!=='b')continue;const d=Math.abs(c.i-i)+Math.abs(c.j-j);if(d<bd){bd=d;best=c;}}return best;}
+  // ---------- the layout ----------
+  function plan(){
+    const R=world.gcaRoads;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of R){x0=Math.min(x0,r.x0);x1=Math.max(x1,r.x1);z0=Math.min(z0,r.z0);z1=Math.max(z1,r.z1);}
+    const t=world.terrain;S.X0=t.x0;S.Z0=t.z0;
+    // the hub: a 9 x 9 cell basin as close to the middle of town as fits
+    const mx=(x0+x1)/2,mz=(z0+z1)/2;let hub=null;
+    for(let r=0;r<200&&!hub;r+=8)for(let k=0;k<(r?16:1)&&!hub;k++){const a=k/16*Math.PI*2,[i,j]=cellAt(mx+Math.sin(a)*r,mz+Math.cos(a)*r);
+      let good=true;for(let a2=-4;a2<=4&&good;a2++)for(let b2=-4;b2<=4&&good;b2++)if(!ok(i+a2,j+b2,'b'))good=false;if(good)hub=[i,j];}
+    if(!hub)return false;S.hub=hub;
+    for(let a2=-4;a2<=4;a2++)for(let b2=-4;b2<=4;b2++)put(hub[0]+a2,hub[1]+b2,'b');
+    // four trunks out from the hub toward the edges of town, as far as the ground allows
+    const ends=[];const [I0,J0]=cellAt(x0+40,z0+40),[I1,J1]=cellAt(x1-40,z1-40);
+    for(const [di,dj,lim] of [[1,0,I1],[-1,0,I0],[0,1,J1],[0,-1,J0]]){
+      let i=hub[0]+di*5,j=hub[1]+dj*5,last=null;
+      while(di?(di>0?i<=lim:i>=lim):(dj>0?j<=lim:j>=lim)){const cells=runCells(i,j,i,j,WB,!!dj);if(!cells.every(([a,b])=>get(a,b)||ok(a,b,'b')))break;for(const [a,b] of cells)put(a,b,'b');last=[i,j];i+=di;j+=dj;}
+      if(last)ends.push({at:last,dir:[di,dj]});}
+    return ends;
+  }
+  // ---------- the drive-in ramps ----------
+  const RL=11;   // ramp length in cells (44 m: 8 m down at about 1 in 5.5)
+  function tryRamp(near,i){
+    const along=i%2;   // try both ways round
+    for(let r0=0;r0<=180;r0+=30)for(const ax of along?['z','x']:['x','z']){
+      const hx=ax==='x'?RL*C/2+3:WB*C/2+3,hz=ax==='x'?WB*C/2+3:RL*C/2+3;
+      let lot=null;try{lot=gcaTown.findLot(near.x,near.z,hx,hz,r0,r0+30);}catch(_){}
+      if(!lot){S.dbg.push('nolot '+ax);continue;}
+      // snap to the 4 m grid: ri0..ri1, rj0..rj1 are the ramp's cells
+      const [ci,cj]=cellAt(lot.x,lot.z);
+      const ri0=ax==='x'?ci-Math.floor(RL/2):ci-1,ri1=ax==='x'?ri0+RL-1:ci+1,rj0=ax==='z'?cj-Math.floor(RL/2):cj-1,rj1=ax==='z'?rj0+RL-1:cj+1;
+      let clash=false;for(let a=ri0-1;a<=ri1+1&&!clash;a++)for(let b=rj0-1;b<=rj1+1&&!clash;b++)if(get(a,b)||S.blocked.has(K(a,b)))clash=true;if(clash){S.dbg.push('clash');continue;}
+      // which end is the street end: the one with a road just past it (else the one away from the hub)
+      const X=a=>S.X0+a*C,Z=b=>S.Z0+b*C,road=(x,z)=>{try{return !!cityTraffic.roadAt(x,z);}catch(_){return false;}};
+      const lo=ax==='x'?{x:X(ri0),z:(Z(rj0)+Z(rj1+1))/2}:{x:(X(ri0)+X(ri1+1))/2,z:Z(rj0)},hi=ax==='x'?{x:X(ri1+1),z:lo.z}:{x:lo.x,z:Z(rj1+1)};
+      const near2=(p,s)=>{for(let d=2;d<=16;d+=2){const q=ax==='x'?{x:p.x+s*d,z:p.z}:{x:p.x,z:p.z+s*d};if(road(q.x,q.z))return d;}return 99;};
+      const dLo=near2(lo,-1),dHi=near2(hi,1);
+      const hubW={x:cx(S.hub[0]),z:cz(S.hub[1])};
+      let streetHi=dHi<dLo?true:dLo<dHi?false:(ax==='x'?Math.abs(hi.x-hubW.x)>Math.abs(lo.x-hubW.x):Math.abs(hi.z-hubW.z)>Math.abs(lo.z-hubW.z));
+      // the tunnel mouth: the 3 cells just past the deep end
+      const di=ax==='x'?(streetHi?-1:1):0,dj=ax==='z'?(streetHi?-1:1):0;
+      const mouth=ax==='x'?[streetHi?ri0-1:ri1+1,ci]:[ci,streetHi?rj0-1:rj1+1];
+      // the ramp's cells may not be dug under
+      const block=new Set();for(let a=ri0;a<=ri1;a++)for(let b=rj0;b<=rj1;b++)block.add(K(a,b));
+      for(const k of block)S.blocked.add(k);
+      const m2=[mouth[0]+di*2,mouth[1]+dj*2];
+      const first=runCells(mouth[0],mouth[1],m2[0],m2[1],WB);
+      if(!first.every(([a,b])=>get(a,b)||ok(a,b,'b'))){S.dbg.push('mouth');for(const k of block)S.blocked.delete(k);continue;}
+      const saved=new Map(S.cells);for(const [a,b] of first)put(a,b,'b');
+      const tgt=nearestBig(m2[0]+di*3,m2[1]+dj*3);
+      if(!tgt||!carveL(m2,[tgt.i,tgt.j],WB,'b')){S.dbg.push('path');S.cells=saved;for(const k of block)S.blocked.delete(k);continue;}
+      // the mouth cells are open toward the ramp
+      for(const [a,b] of runCells(mouth[0],mouth[1],mouth[0],mouth[1],WB,ax==='z'))S.open.add(K(a,b)+'|'+(di?(di>0?'-x':'+x'):(dj>0?'-z':'+z')));
+      const G=lot.y;
+      S.ramps.push({ax,ri0,ri1,rj0,rj1,streetHi,G,x0:X(ri0),x1:X(ri1+1),z0:Z(rj0),z1:Z(rj1+1),mouth,di,dj});
+      return true;}
+    return false;}
+  // ---------- manholes and the small pipes ----------
+  function manholes(){
+    const m=(world.rook||world.home)&&(world.rook||world.home).meta,lib=(m&&m.libraryObjects)||[];
+    const pav=lib.filter(o=>/^Pavement/i.test(o.name||'')&&o.position);
+    const picked=[];
+    for(let n=0;n<pav.length&&picked.length<10;n++){const o=pav[(n*37)%pav.length];const x=o.position[0],z=o.position[2];
+      if(picked.some(p=>Math.hypot(p.x-x,p.z-z)<110))continue;
+      const [i,j]=cellAt(x,z);const near=nearestBig(i,j);if(!near||Math.abs(near.i-i)+Math.abs(near.j-j)>40)continue;
+      if(!ok(i,j,'s')&&!get(i,j))continue;
+      if(!carveL([i,j],[near.i,near.j],1,'s'))continue;
+      const y=(()=>{try{const s=world.surfaceAt(x,z,10);return Number.isFinite(s.h)?s.h:S.G;}catch(_){return S.G;}})();
+      picked.push({x:cx(i),z:cz(j),px:x,pz:z,i,j,y});}
+    S.manholes=picked;}
+  // ---------- drawing ----------
+  function tex(draw,rep){const cv=document.createElement('canvas');cv.width=cv.height=256;draw(cv.getContext('2d'),256);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
+  function grime(c,n,base,spots){c.fillStyle=base;c.fillRect(0,0,n,n);for(let k=0;k<spots;k++){c.fillStyle=`rgba(${20+Math.random()*30|0},${25+Math.random()*30|0},${15+Math.random()*20|0},${Math.random()*.12})`;const r=4+Math.random()*30;c.beginPath();c.arc(Math.random()*n,Math.random()*n,r,0,7);c.fill();}}
+  function mats(){
+    const conc=tex((c,n)=>{grime(c,n,'#6d6f6a',220);c.strokeStyle='rgba(30,30,28,.5)';c.lineWidth=3;c.strokeRect(0,0,n,n);c.beginPath();c.moveTo(0,n/2);c.lineTo(n,n/2);c.stroke();});
+    const wall=tex((c,n)=>{grime(c,n,'#7b7566',200);c.fillStyle='rgba(40,35,25,.35)';for(let y=0;y<n;y+=32)c.fillRect(0,y,n,2);for(let y=0;y<n;y+=32)for(let x=(y/32%2)*32;x<n;x+=64)c.fillRect(x,y,2,32);
+      const g=c.createLinearGradient(0,n*.7,0,n);g.addColorStop(0,'rgba(60,70,30,0)');g.addColorStop(1,'rgba(60,70,30,.55)');c.fillStyle=g;c.fillRect(0,0,n,n);});
+    const water=tex((c,n)=>{grime(c,n,'#3b4a33',60);for(let k=0;k<40;k++){c.strokeStyle='rgba(160,180,130,.12)';c.beginPath();c.arc(Math.random()*n,Math.random()*n,6+Math.random()*20,0,7);c.stroke();}});
+    return {floor:new THREE.MeshStandardMaterial({map:conc,roughness:.92,color:0xbcbcb6}),
+      wall:new THREE.MeshStandardMaterial({map:wall,roughness:.88,color:0xc8c2b4}),
+      ceil:new THREE.MeshStandardMaterial({map:conc,roughness:.95,color:0x8a8a84}),
+      water:new THREE.MeshStandardMaterial({map:water,roughness:.12,metalness:.25,color:0x9aa88a}),
+      ramp:new THREE.MeshStandardMaterial({map:conc,roughness:.9,color:0xd0d0c8}),
+      lamp:new THREE.MeshStandardMaterial({color:0xffe9b0,emissive:0xffd98a,emissiveIntensity:2.2}),
+      rail:new THREE.MeshStandardMaterial({color:0xd9a400,roughness:.6,metalness:.3}),
+      cover:new THREE.MeshStandardMaterial({color:0x3a3a3a,roughness:.6,metalness:.6}),
+      ladder:new THREE.MeshStandardMaterial({color:0x8f9399,roughness:.5,metalness:.7})};}
+  // a quad list builder: four corners (counter-clockwise seen from the side it faces), uv in metres / 4
+  function Q(){const p=[],n=[],u=[];return {p,n,u,add(a,b,c,d,nx,ny,nz,uv){p.push(...a,...b,...c,...a,...c,...d);for(let k=0;k<6;k++)n.push(nx,ny,nz);u.push(...uv[0],...uv[1],...uv[2],...uv[0],...uv[2],...uv[3]);},
+    mesh(m){if(!p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.computeBoundingSphere();const me=new THREE.Mesh(g,m);me.receiveShadow=true;return me;}};}
+  function build(){
+    const M=mats(),g=new THREE.Group();g.name='GCA sewers';S.g=g;
+    const fl=Q(),wa=Q(),ce=Q(),wt=Q();const U=s=>s/4;
+    const lamps=[];
+    const box=(x0,y0,z0,x1,y1,z1)=>{const b=world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'sewer'});S.boxes.push(b);return b;};
+    // floors (one collision slab per row run), ceilings, walls
+    const rows=new Map();
+    for(const c of S.cells.values()){const x0=S.X0+c.i*C,z0=S.Z0+c.j*C,x1=x0+C,z1=z0+C,top=ceil(c.t);
+      const chan=c.t==='b'&&[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>{const o=get(c.i+a,c.j+b);return o&&o.t==='b';});
+      (chan?wt:fl).add([x0,FY+(chan?.02:0),z1],[x1,FY+(chan?.02:0),z1],[x1,FY+(chan?.02:0),z0],[x0,FY+(chan?.02:0),z0],0,1,0,[[U(x0),U(z1)],[U(x1),U(z1)],[U(x1),U(z0)],[U(x0),U(z0)]]);
+      ce.add([x0,top,z0],[x1,top,z0],[x1,top,z1],[x0,top,z1],0,-1,0,[[U(x0),U(z0)],[U(x1),U(z0)],[U(x1),U(z1)],[U(x0),U(z1)]]);
+      if(!rows.has(c.j))rows.set(c.j,[]);rows.get(c.j).push(c.i);
+      // walls: no neighbour -> full wall; a small neighbour beside a big cell -> the wall above the small pipe's roof
+      for(const [a,b,dir] of [[1,0,'+x'],[-1,0,'-x'],[0,1,'+z'],[0,-1,'-z']]){
+        const o=get(c.i+a,c.j+b);if(S.open.has(K(c.i,c.j)+'|'+dir))continue;
+        let y0=FY,y1=top;if(o){if(o.t==='b'||c.t==='s')continue;y0=ceil('s');}
+        // the wall face, facing into this cell
+        const ex=a>0?x1:a<0?x0:null,ez=b>0?z1:b<0?z0:null;
+        if(ex!=null){const s=a>0?1:-1;const A=[ex,y0,s>0?z0:z1],B=[ex,y0,s>0?z1:z0],Cc=[ex,y1,s>0?z1:z0],D=[ex,y1,s>0?z0:z1];wa.add(A,B,Cc,D,-s,0,0,[[0,U(y0)],[1,U(y0)],[1,U(y1)],[0,U(y1)]]);
+          if(!o)box(a>0?x1:x0-.5,FY-1,z0,a>0?x1+.5:x0,top+1,z1);}
+        else{const s=b>0?1:-1;const A=[s>0?x1:x0,y0,ez],B=[s>0?x0:x1,y0,ez],Cc=[s>0?x0:x1,y1,ez],D=[s>0?x1:x0,y1,ez];wa.add(A,B,Cc,D,0,0,-s,[[0,U(y0)],[1,U(y0)],[1,U(y1)],[0,U(y1)]]);
+          if(!o)box(x0,FY-1,b>0?z1:z0-.5,x1,top+1,b>0?z1+.5:z0);}
+        if(!o&&((c.i*7+c.j*3)%4===0))lamps.push({x:ex!=null?ex-(a)*.08:(x0+x1)/2,z:ez!=null?ez-(b)*.08:(z0+z1)/2,y:top-(c.t==='b'?1.1:.6),rot:ex!=null?Math.PI/2:0});}
+    }
+    for(const [j,is] of rows){is.sort((p,q)=>p-q);let s=is[0],prev=is[0];for(let k=1;k<=is.length;k++){if(k<is.length&&is[k]===prev+1){prev=is[k];continue;}
+      box(S.X0+s*C,FY-1,S.Z0+j*C,S.X0+(prev+1)*C,FY,S.Z0+(j+1)*C);if(k<is.length){s=is[k];prev=is[k];}}}
+    for(const [q,m] of [[fl,M.floor],[wa,M.wall],[ce,M.ceil],[wt,M.water]]){const me=q.mesh(m);if(me)g.add(me);}
+    if(lamps.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.1,.22,.16),M.lamp,lamps.length),o=new THREE.Object3D();
+      lamps.forEach((l,k)=>{o.position.set(l.x,l.y,l.z);o.rotation.set(0,l.rot,0);o.updateMatrix();im.setMatrixAt(k,o.matrix);});im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();g.add(im);}
+    // the ramps: a sloped concrete deck, retaining walls with a yellow rail, a headwall over the tunnel mouth
+    const geo=new THREE.BoxGeometry(1,1,1);
+    const slab=(x0,y0,z0,x1,y1,z1,m)=>{const me=new THREE.Mesh(geo,m);me.scale.set(x1-x0,y1-y0,z1-z0);me.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);me.castShadow=me.receiveShadow=true;g.add(me);return me;};
+    for(const R of S.ramps){const G=R.G,rise=G-FY,dir=R.ax==='x'?(R.streetHi?1:-1):(R.streetHi?1:-1);
+      S.rampsW.push(world.addRamp({x0:R.x0,x1:R.x1,z0:R.z0,z1:R.z1,base:FY,rise,axis:R.ax,dir,color:'stone',tag:'sewer'}));
+      // the deck
+      const len=R.ax==='x'?R.x1-R.x0:R.z1-R.z0,wid=R.ax==='x'?R.z1-R.z0:R.x1-R.x0,ang=Math.atan2(rise,len);
+      const deck=new THREE.Mesh(new THREE.BoxGeometry(R.ax==='x'?Math.hypot(len,rise):wid,.3,R.ax==='x'?wid:Math.hypot(len,rise)),M.ramp);
+      deck.position.set((R.x0+R.x1)/2,FY+rise/2-.15,(R.z0+R.z1)/2);if(R.ax==='x')deck.rotation.z=dir*ang;else deck.rotation.x=-dir*ang;deck.receiveShadow=true;g.add(deck);
+      if(deck.material.map){}
+      // side walls (and the rail on top), full depth
+      const T=.5,top=G+.95;
+      if(R.ax==='x'){for(const zz of [[R.z0-T,R.z0],[R.z1,R.z1+T]]){slab(R.x0,FY-1,zz[0],R.x1,top,zz[1],M.wall);S.boxes.push(world.addBox(R.x0,FY-1,zz[0],R.x1,top,zz[1],{color:'none',tag:'sewer'}));slab(R.x0,top,zz[0]-.05,R.x1,top+.12,zz[1]+.05,M.rail);}}
+      else{for(const xx of [[R.x0-T,R.x0],[R.x1,R.x1+T]]){slab(xx[0],FY-1,R.z0,xx[1],top,R.z1,M.wall);S.boxes.push(world.addBox(xx[0],FY-1,R.z0,xx[1],top,R.z1,{color:'none',tag:'sewer'}));slab(xx[0]-.05,top,R.z0,xx[1]+.05,top+.12,R.z1,M.rail);}}
+      // the headwall over the mouth, from the tunnel roof up to the ground (and a little parapet)
+      if(R.ax==='x'){const xm=R.streetHi?R.x0:R.x1,s=R.streetHi?-1:1;slab(Math.min(xm,xm+s*.6),FY+BIG,R.z0-T,Math.max(xm,xm+s*.6),top,R.z1+T,M.wall);}
+      else{const zm=R.streetHi?R.z0:R.z1,s=R.streetHi?-1:1;slab(R.x0-T,FY+BIG,Math.min(zm,zm+s*.6),R.x1+T,top,Math.max(zm,zm+s*.6),M.wall);}
+      S.holes.push([R.x0,R.z0,R.x1,R.z1]);}
+    // manholes: a cover in the pavement; down below, a ladder up the wall of the pipe
+    for(const h of S.manholes){const cv=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.05,20),M.cover);cv.position.set(h.px,h.y+.03,h.pz);g.add(cv);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.56,.05,6,20),M.cover);rim.rotation.x=Math.PI/2;rim.position.set(h.px,h.y+.04,h.pz);g.add(rim);
+      const lg=new THREE.Group();for(const s of [-.25,.25]){const r=new THREE.Mesh(geo,M.ladder);r.scale.set(.05,SMALL,.05);r.position.set(s,FY+SMALL/2,0);lg.add(r);}
+      for(let y=FY+.3;y<FY+SMALL;y+=.35){const r=new THREE.Mesh(geo,M.ladder);r.scale.set(.5,.04,.04);r.position.set(0,y,0);lg.add(r);}
+      lg.position.set(h.x,0,h.z);g.add(lg);}
+    areaGroup.add(g);world._grid=null;
+    patchHoles();
+    hookWorld();
+  }
+  // ---------- the ground and the sea leave the ramps open ----------
+  function patchMat(mat,expr){
+    if(!mat||S.patched.has(mat))return;S.patched.add(mat);
+    const prev=mat.onBeforeCompile,U=S.holeU;
+    mat.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uGcaHole=U;
+      sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec4 uGcaHole[8];\nvoid main() {')
+        .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{ vec2 gp = '+expr+'; for (int k = 0; k < 8; k++) { vec4 h = uGcaHole[k]; if (gp.x > h.x && gp.x < h.z && gp.y > h.y && gp.y < h.w) discard; } }');};
+    const pk=mat.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):()=>'';mat.customProgramCacheKey=()=>pk()+'-gca-holes';mat.needsUpdate=true;}
+  function patchHoles(){
+    if(!S.holeU)S.holeU={value:Array.from({length:8},()=>new THREE.Vector4(0,0,0,0))};
+    S.holes.slice(0,8).forEach((h,k)=>S.holeU.value[k].set(h[0],h[1],h[2],h[3]));
+    areaGroup.traverse(o=>{if(!o.isMesh)return;if(o.name==='terrain tile')patchMat(o.material,'vGxz');else if(o.userData&&o.userData.sea)patchMat(o.material,'vWP.xz');});}
+  function inHole(x,z){for(const h of S.holes)if(x>h[0]&&x<h[2]&&z>h[1]&&z<h[3])return true;return false;}
+  function hookWorld(){
+    if(world._gcaSewerHook)return;world._gcaSewerHook=true;
+    S.orig=world.terrainHeight.bind(world);world.terrainHeight=(x,z)=>inHole(x,z)?-Infinity:S.orig(x,z);
+    const prevUnder=world.isUnder;world.isUnder=(x,z,y)=>(prevUnder?prevUnder(x,z,y):false)||under(x,z,y);
+  }
+  // is (x, y, z) down in the drains (a tunnel, or low in a ramp)?
+  function under(x,z,y){if(!S.built)return false;if(y>S.G-.4)return false;const [i,j]=cellAt(x,z),c=get(i,j);if(c&&y<ceil(c.t)+.3&&y>FY-1.5)return true;
+    for(const R of S.ramps)if(x>R.x0-.6&&x<R.x1+.6&&z>R.z0-.6&&z<R.z1+.6&&y<R.G-.4)return true;return false;}
+  function inTunnel(x,z,y){if(!S.built)return false;const [i,j]=cellAt(x,z),c=get(i,j);return !!c&&y<ceil(c.t)+.2&&y>FY-1.5;}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined')return;
+    if(S.built!==world){
+      const t=performance.now()/1000;if(t<S.next||S.tries>6)return;S.next=t+4;S.tries++;
+      try{
+        if(S.g){S.g.removeFromParent();S.g=null;}
+        Object.assign(S,{cells:new Map(),blocked:new Set(),open:new Set(),boxes:[],ramps:[],rampsW:[],holes:[],manholes:[]});
+        const ends=plan();if(!ends){console.warn('GCA sewers: no room for the basin');return;}
+        S.G=world.terrainHeight(cx(S.hub[0]),cz(S.hub[1]));
+        // a ramp near the far end of each trunk
+        let n=0;for(const e of ends){const w={x:cx(e.at[0]),z:cz(e.at[1])};if(tryRamp(w,n))n++;}
+        manholes();build();S.built=world;
+        console.log('GCA sewers: '+S.cells.size+' cells, '+S.ramps.length+' ramps, '+S.manholes.length+' manholes');
+      }catch(e){console.warn('GCA sewers:',e);}
+      return;}
+    const P=ctrl.pos;
+    S.inside=inTunnel(P.x,P.z,P.y);
+    if(S.inside&&!S.wasIn){const t=performance.now();if(t-S.said>90000){S.said=t;hud.toast('🕳️ The sewers. Tunnels run under the whole city.',2.6);}}
+    S.wasIn=S.inside;
+    if(!S.light){S.light=new THREE.PointLight(0xffd9a0,0,34,1.4);scene.add(S.light);}
+    S.light.intensity=S.inside?(vehicles.driving?60:38):0;if(S.inside)S.light.position.set(P.x,P.y+2.6,P.z);
+  }
+  // after the level code has had its say: dark and foggy in the tunnels
+  function after(){if(S.inside){try{sky.caveTarget=.92;}catch(_){}}}
+  // ---------- climbing in and out ----------
+  function interaction(){
+    if(!S.built||vehicles.driving||health.dead)return null;const P=ctrl.pos;
+    for(const h of S.manholes){
+      if(Math.hypot(P.x-h.px,P.z-h.pz)<1.6&&Math.abs(P.y-h.y)<1.2)return {label:'Climb down the manhole',run:()=>go(h.x,FY+.05,h.z+.9,Math.PI,'You climb down into the sewer.')};
+      if(Math.hypot(P.x-h.x,P.z-h.z)<1.8&&P.y<FY+1.5&&P.y>FY-1)return {label:'Climb up the ladder',run:()=>go(h.px+.9,h.y+.05,h.pz,0,'You push the cover up and climb out.')};}
+    return null;}
+  function go(x,y,z,f,msg){try{ctrl.reset({x,y,z},f);prev=ctrl.snapshot();rig.yaw=f;rig.pivotInit=false;}catch(e){console.warn('GCA sewer ladder:',e);}hud.toast(msg,1.6);}
+  // map pins: the ramps and the manholes
+  function places(){const out=[];for(const R of S.ramps){const e=R.ax==='x'?{x:R.streetHi?R.x1:R.x0,z:(R.z0+R.z1)/2}:{x:(R.x0+R.x1)/2,z:R.streetHi?R.z1:R.z0};out.push({n:'Sewer entrance (drive in)',x:e.x,z:e.z});}
+    for(const h of S.manholes)out.push({n:'Manhole',x:h.px,z:h.pz});return out;}
+  return {tick,after,interaction,under,inTunnel,places,S,get inside(){return S.inside;},FY};
+})();
+window.gcaSewer=gcaSewer;
+
+// ===================== v1.0.85: work trucks: a bulldozer, an excavator, fire trucks =====================
+// (owner: "There needs to be a bulldozer that can actually demolish most buildings", "a escavator you can get that you can move cars
+// around and stuff", "firetrucks that you can spray water from and raise the ladders on to climb things").
+//  · Glitch City Public Works, a yard near the start, has a bulldozer and an excavator. Drive the bulldozer blade-first into a house,
+//    shop or office and keep pushing: it shakes, cracks, then comes down in a cloud of dust and leaves a pile of rubble (the police
+//    don't like it). Buildings are back after about 10 minutes when you're far away. C (D-pad down) lifts and drops the blade.
+//  · The excavator drives slowly on its tracks. Stop and press C (D-pad down) to work the arm: A/D (left stick) swings the cab,
+//    W/S reaches out and down / pulls up, Jump or attack scoops up the car under the bucket or drops it (swing and drop to throw it).
+//  · The fire station has two fire trucks. Hold attack while driving one to spray the water cannon where the camera looks: it puts
+//    out burning cars, knocks people over and shoves cars. Stop and press C (D-pad down) to raise or lower the ladder; get out and
+//    press E at the back of the truck to climb it, to a roof if it reaches one or to the basket at the top.
+const gcaWork=(()=>{
+  const W={built:null,tries:0,next:0,yard:null,station:null,list:[],g:null,boxes:[],arm:null,armMode:false,climb:null,cKey:false,dust:[],debris:[],fly:[],spray:[],sprayT:0,
+    demo:{cur:null,list:[],down:[],count:0},tipBox:null};
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const geo=new THREE.BoxGeometry(1,1,1);
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.15},o||{}));
+  const bx=(par,w,h,d,m,x,y,z)=>{const me=new THREE.Mesh(geo,m);me.scale.set(w,h,d);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;par.add(me);return me;};
+  const cyl=(par,r,len,m,x,y,z,axis)=>{const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,14),m);if(axis==='x')me.rotation.z=Math.PI/2;else if(axis==='z')me.rotation.x=Math.PI/2;me.position.set(x,y,z);me.castShadow=true;par.add(me);return me;};
+  function tracks(par,len,wid,dark){for(const s of [-1,1]){const t=bx(par,.62,.82,len,dark,s*(wid/2-.31),.41,0);
+      for(let k=0;k<5;k++)cyl(par,.26,.66,M(0x4a4d52,{metalness:.5}),s*(wid/2-.31),.32,-len/2+.45+k*(len-.9)/4,'x');
+      for(let k=0;k<Math.floor(len/.35);k++)bx(par,.66,.06,.12,M(0x26282b),s*(wid/2-.31),.84,-len/2+.2+k*.35);}}
+  // ---------- the models (nose toward +z, wheels / tracks on y = 0) ----------
+  function dozerMesh(){
+    const g=new THREE.Group(),yel=M(0xf2b705,{roughness:.45,metalness:.25,name:'paint'}),dark=M(0x1d1f22,{roughness:.9}),grey=M(0x5c6168,{metalness:.5}),glass=M(0x9ad0ff,{roughness:.1,metalness:.4,transparent:true,opacity:.55});
+    yel.userData.paint=true;
+    tracks(g,3.8,2.9,dark);
+    bx(g,2.1,1.2,3.1,yel,0,1.42,-.25);                 // body / engine
+    bx(g,1.9,.12,1.6,grey,0,2.08,.55);                  // hood top grille
+    bx(g,1.6,1.5,1.5,yel,0,2.75,-1.0);                  // cab
+    for(const s of [-1,1])bx(g,.04,1.0,1.2,glass,s*.81,2.85,-1.0);bx(g,1.4,1.0,.04,glass,0,2.85,-.24);bx(g,1.4,1.0,.04,glass,0,2.85,-1.76);
+    bx(g,1.8,.12,1.7,yel,0,3.56,-1.0);                  // roof
+    cyl(g,.09,1.2,dark,.7,2.6,.6);                      // exhaust stack
+    bx(g,.6,.3,.6,dark,0,1.7,-1.9);                     // ripper housing
+    const blade=new THREE.Group();blade.position.set(0,.7,2.05);g.add(blade);
+    const bl=bx(blade,3.3,1.35,.22,yel,0,.25,.65);bl.rotation.x=-.12;
+    bx(blade,3.35,.12,.3,grey,0,-.42,.72);              // cutting edge
+    for(const s of [-1,1])bx(blade,.18,.22,1.6,yel,s*1.25,.05,-.1);   // push arms
+    for(const s of [-1,1]){const r=cyl(blade,.07,1.3,grey,s*.55,.85,-.2);r.rotation.x=1.0;}   // rams
+    return {g,blade,len:5.0,wid:2.95,h:3.6};}
+  function diggerMesh(){
+    const g=new THREE.Group(),yel=M(0xffa91f,{roughness:.45,metalness:.25,name:'paint'}),dark=M(0x1d1f22,{roughness:.9}),grey=M(0x5c6168,{metalness:.5}),glass=M(0x9ad0ff,{roughness:.1,metalness:.4,transparent:true,opacity:.55});
+    yel.userData.paint=true;
+    tracks(g,3.9,2.7,dark);bx(g,1.6,.4,2.6,grey,0,.98,0);
+    const up=new THREE.Group();up.position.set(0,1.2,0);g.add(up);   // the upper works turn on the tracks
+    bx(up,2.5,1.0,3.0,yel,0,.55,-.35);bx(up,2.4,.7,.9,M(0x3d4045),0,.65,-1.85);   // body, counterweight
+    const cab=new THREE.Group();cab.position.set(-.55,1.05,.55);up.add(cab);
+    bx(cab,1.1,1.55,1.3,yel,0,.78,0);for(const s of [-1,1])bx(cab,.04,1.0,1.0,glass,s*.56,.95,0);bx(cab,1.0,1.0,.04,glass,0,.95,.66);bx(cab,1.2,.1,1.4,yel,0,1.6,0);
+    cyl(up,.08,1.0,dark,.85,1.55,-1.1);
+    // boom (pivots at the front of the upper), stick (at the boom's end), bucket (at the stick's end)
+    const boom=new THREE.Group();boom.position.set(.45,1.0,.95);up.add(boom);
+    bx(boom,.38,.5,4.6,yel,0,0,2.3);
+    const stick=new THREE.Group();stick.position.set(0,0,4.55);boom.add(stick);
+    bx(stick,.32,.42,2.9,yel,0,0,1.45);
+    const bucket=new THREE.Group();bucket.position.set(0,0,2.9);stick.add(bucket);
+    bx(bucket,1.2,.08,.9,grey,0,-.55,.3);bx(bucket,1.2,.8,.08,grey,0,-.2,.73);bx(bucket,1.2,.6,.08,grey,0,-.25,-.12);for(const s of [-1,1])bx(bucket,.06,.8,.9,grey,s*.6,-.2,.3);
+    for(let k=-2;k<=2;k++)bx(bucket,.1,.12,.2,dark,k*.27,-.6,.8);
+    const tip=new THREE.Object3D();tip.position.set(0,-.7,.35);bucket.add(tip);
+    for(const s of [-1,1]){const r=cyl(up,.08,2.2,grey,.45+s*.15,1.3,1.6);r.rotation.x=1.15;}
+    return {g,up,boom,stick,bucket,tip,len:4.2,wid:2.75,h:3.4};}
+  function fireMesh(){
+    const g=new THREE.Group(),red=M(0xc8102e,{roughness:.35,metalness:.3,name:'paint'}),white=M(0xf1f3f5,{roughness:.5}),dark=M(0x16171a,{roughness:.9}),chrome=M(0xdee2e6,{metalness:.85,roughness:.2}),
+      glass=M(0x9ad0ff,{roughness:.1,metalness:.4,transparent:true,opacity:.6}),grey=M(0x868e96,{metalness:.6,roughness:.35});
+    red.userData.paint=true;
+    bx(g,2.45,.5,8.4,M(0x2b2d31),0,.85,0);              // chassis
+    bx(g,2.5,2.1,2.3,red,0,2.0,3.05);                   // cab
+    bx(g,2.42,.9,.06,glass,0,2.45,4.22);for(const s of [-1,1])bx(g,.06,.8,1.6,glass,s*1.26,2.45,3.2);
+    bx(g,2.52,.18,2.32,white,0,1.55,3.05);              // white stripe
+    bx(g,1.9,.16,.4,M(0xff1a1a,{emissive:0xff0000,emissiveIntensity:.9}),0,3.15,3.6);bx(g,.5,.16,.4,M(0x2f6bff,{emissive:0x1f4fff,emissiveIntensity:.9}),0,3.15,3.6);   // light bar
+    bx(g,2.5,1.9,5.9,red,0,1.95,-1.15);                 // the body with lockers
+    for(const s of [-1,1])for(let k=0;k<4;k++)bx(g,.04,1.3,1.25,M(0xb0b5ba,{metalness:.7,roughness:.3}),s*1.27,1.9,-3.4+k*1.45);
+    bx(g,2.6,.2,8.5,white,0,1.05,0);                    // bumper line
+    bx(g,2.5,.3,.3,chrome,0,.9,4.3);bx(g,2.5,.3,.3,chrome,0,.9,-4.2);
+    for(const s of [-1,1]){bx(g,.3,.2,.06,M(0xfff3b0,{emissive:0xfff3b0,emissiveIntensity:.7}),s*.85,1.3,4.21);bx(g,.3,.2,.06,M(0xd92b2b,{emissive:0x6a0000}),s*.9,1.3,-4.21);}
+    const wheels=[];for(const z of [2.9,-1.9,-3.2])for(const s of [-1,1]){const t=cyl(g,.52,.42,dark,s*1.13,.52,z,'x');const h=cyl(g,.26,.44,chrome,s*1.14,.52,z,'x');wheels.push(t,h);}
+    // the water cannon on the cab roof
+    const can=new THREE.Group();can.position.set(0,3.25,2.4);g.add(can);cyl(can,.18,.3,grey,0,.1,0);const noz=new THREE.Group();noz.position.y=.25;can.add(noz);const n=cyl(noz,.07,1.0,chrome,0,0,.45,'z');
+    const out=new THREE.Object3D();out.position.set(0,0,.95);noz.add(out);
+    // the ladder: a turntable at the back, the ladder pivots up and slides out
+    const turn=new THREE.Group();turn.position.set(0,3.0,-3.3);g.add(turn);cyl(turn,.7,.3,grey,0,0,0);
+    const lad=new THREE.Group();lad.position.set(0,.35,0);turn.add(lad);
+    const base=new THREE.Group();lad.add(base);const fly=new THREE.Group();lad.add(fly);
+    const rail=(par,L,w,z0)=>{for(const s of [-1,1])bx(par,.08,.14,L,white,s*w,0,z0+L/2);for(let z=.3;z<L;z+=.45)bx(par,w*2,.05,.05,grey,0,0,z0+z);};
+    rail(base,6.3,.42,0);rail(fly,6.3,.34,0);
+    const basket=new THREE.Group();fly.add(basket);bx(basket,1.2,.08,1.0,grey,0,-.2,.5);for(const s of [-1,1])bx(basket,.05,.9,1.0,white,s*.6,.25,.5);bx(basket,1.2,.9,.05,white,0,.25,1.0);
+    return {g,can,noz,out,turn,lad,base,fly,basket,wheels,len:8.6,wid:2.6,h:3.4};}
+  // ---------- where they live ----------
+  function sign(text,sub,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 58px sans-serif';c.fillText(text,256,sub?60:80,490);if(sub){c.font='bold 26px sans-serif';c.fillText(sub,256,124,490);}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.35});}
+  // the road side of a lot: the direction (0, 90, 180, 270 degrees) with a road closest
+  function faceRoad(L,reach){let f=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=4;q<reach;q+=2)if(cityTraffic.roadAt(L.x+Math.sin(a)*q,L.z+Math.cos(a)*q)){if(q<bd){bd=q;f=a;}break;}}return f;}
+  function spawnAt(){const s=AREAS[areaKey].spawn||{x:ctrl.pos.x,z:ctrl.pos.z};return s;}
+  function addBox(x0,y0,z0,x1,y1,z1){const b=world.addBox(x0,y0,z0,x1,y1,z1,{color:'none',tag:'work'});W.boxes.push(b);return b;}
+  function buildYard(){
+    const s=spawnAt();let lot=null;try{lot=gcaTown.findLot(s.x,s.z,13,11,20,260);}catch(_){}if(!lot)return null;
+    const f=faceRoad(lot,40),g=new THREE.Group();g.position.set(lot.x,lot.y,lot.z);g.rotation.y=f;W.g.add(g);
+    const cs=Math.cos(f),sn=Math.sin(f),P=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs});
+    bx(g,26,.06,22,M(0x8a7a62,{roughness:1}),0,.03,0);   // packed dirt
+    const fence=M(0x9aa1a8,{metalness:.6,roughness:.4,transparent:true,opacity:.55});
+    for(const [u0,v0,u1,v1] of [[-13,-11,13,-11],[-13,-11,-13,11],[13,-11,13,11],[-13,11,-4,11],[4,11,13,11]]){const L=Math.hypot(u1-u0,v1-v0),m=bx(g,u0===u1?.08:L,2,u0===u1?L:.08,fence,(u0+u1)/2,1,(v0+v1)/2);
+      const A=P(u0,v0),B=P(u1,v1);addBox(Math.min(A.x,B.x)-.1,lot.y,Math.min(A.z,B.z)-.1,Math.max(A.x,B.x)+.1,lot.y+2,Math.max(A.z,B.z)+.1);}
+    for(let k=0;k<6;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(.22,.7,10),M(0xff6b00));c.position.set(-3.5+k*1.4,.35,12);g.add(c);}
+    for(const [u,v,r] of [[-8,-6,3.2],[8,-7,2.6]]){const p=new THREE.Mesh(new THREE.SphereGeometry(r,14,8,0,Math.PI*2,0,Math.PI/2),M(0x7a5b3a,{roughness:1}));p.scale.y=.5;p.position.set(u,0,v);g.add(p);}
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.9),sign('PUBLIC WORKS','GLITCH CITY · BULLDOZER · EXCAVATOR','#f2b705','#1d1f22'));sg.position.set(0,3.2,11.1);g.add(sg);
+    for(const s2 of [-1,1])bx(g,.15,3.6,.15,M(0x5c6168),s2*3,1.8,11.05);
+    return {lot,f,P,spots:[{k:'dozer',p:P(-5,2),yaw:f},{k:'digger',p:P(5,1),yaw:f}]};}
+  function buildStation(){
+    const s=spawnAt();let lot=null;try{lot=gcaTown.findLot(s.x+60,s.z-40,11,10,0,300);}catch(_){}if(!lot)return null;
+    const f=faceRoad(lot,40),g=new THREE.Group();g.position.set(lot.x,lot.y,lot.z);g.rotation.y=f;W.g.add(g);
+    const cs=Math.cos(f),sn=Math.sin(f),P=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs});
+    const brick=M(0x9c3b2e,{roughness:.85}),trim=M(0xf1f3f5),dark=M(0x2b2d31);
+    // the station: two open bays facing the road, the trucks parked out front on the apron
+    bx(g,22,.05,20,M(0x9aa0a6,{roughness:.9}),0,.025,0);
+    const H=6.5,box=(u0,y0,v0,u1,y1,v1,m,solid)=>{bx(g,u1-u0,y1-y0,v1-v0,m,(u0+u1)/2,(y0+y1)/2,(v0+v1)/2);if(solid){const A=P(u0,v0),B=P(u1,v1);addBox(Math.min(A.x,B.x),lot.y+y0,Math.min(A.z,B.z),Math.max(A.x,B.x),lot.y+y1,Math.max(A.z,B.z));}};
+    box(-10,0,-9,10,H,-8.6,brick,true);box(-10,0,-9,-9.6,H,0,brick,true);box(9.6,0,-9,10,H,0,brick,true);
+    box(-10,0,-.4,-8.6,H,0,brick,true);box(-1,0,-.4,1,H,0,brick,true);box(8.6,0,-.4,10,H,0,brick,true);box(-10,4.6,-.4,10,H,0,brick,false);
+    box(-10.2,H,-9.2,10.2,H+.3,.2,dark,true);
+    for(const u of [-4.8,4.8]){const d=bx(g,7.4,.4,.1,M(0xe9ecef),u,4.35,.02);}
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.3),sign('FIRE STATION 1','GLITCH CITY FIRE DEPT.','#c8102e','#ffffff'));sg.position.set(0,5.4,.06);g.add(sg);
+    return {lot,f,P,spots:[{k:'fire',p:P(-4.8,5.2),yaw:f},{k:'fire',p:P(4.8,5.2),yaw:f}]};}
+  const KINDS={dozer:{name:'Bulldozer',family:'dozer',mk:dozerMesh,carId:'gca-bulldozer'},digger:{name:'Excavator',family:'digger',mk:diggerMesh,carId:'gca-excavator'},fire:{name:'Fire truck',family:'firetruck',mk:fireMesh,carId:'gca-firetruck'}};
+  function spawn(sp){const K=KINDS[sp.k],P=K.mk(),y=world.surfaceAt(sp.p.x,sp.p.z,20).h;areaGroup.add(P.g);
+    const c=vehicles.add({obj:P.g,x:sp.p.x,y:Number.isFinite(y)?y:2,z:sp.p.z,yaw:sp.yaw,name:K.name,family:K.family,len:P.len,wid:P.wid,axisYaw:0,carId:K.carId,ambient:false,traffic:false,noTraffic:true,path:null});
+    c.work=P;c.workKind=sp.k;c._hgt=P.h;c.bladeUp=0;c.ladder=0;c.ladderWant=0;vehicles._place(c);
+    try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,80);if(sp.k!=='fire'){c.maxHp=(c.maxHp||100)*2.5;c.hp=c.maxHp;}}catch(_){}
+    return {sp,c,gone:0};}
+  // ---------- buildings you can knock down ----------
+  // library-objects.js records every placed map object (globalThis.gcaPlaced): its meshes / instances and its collision boxes
+  const BLD=/house|shop|building|warehouse|store|office|apartment|tower|hotel|motel|garage|diner|restaurant|cafe|bar\b|church|factory|barn|shed|cabin|market|block|condo|kiosk|stall|gas/i;
+  const KEEP=/safe house|landmark/i;
+  let tagged=0;
+  function tagBuildings(){const L=globalThis.gcaPlaced;if(!L||L.length===tagged)return;
+    for(let k=tagged;k<L.length;k++){const e=L[k];if(!e.boxes||!e.boxes.length||!BLD.test(e.name||'')||KEEP.test(e.name||''))continue;
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const b of e.boxes){b.gcaBld=e;x0=Math.min(x0,b.min[0]);x1=Math.max(x1,b.max[0]);y0=Math.min(y0,b.min[1]);y1=Math.max(y1,b.max[1]);z0=Math.min(z0,b.min[2]);z1=Math.max(z1,b.max[2]);}
+      e.bb={x0,x1,y0,y1,z0,z1};const area=(x1-x0)*(z1-z0);e.maxHp=e.hp=cl(area*.9+(y1-y0)*6,70,520);e.bld=true;}
+    tagged=L.length;}
+  const _m=new THREE.Matrix4(),_t=new THREE.Matrix4(),ZERO=new THREE.Matrix4().makeScale(0,0,0);
+  function setPose(e,dy,jx,jz,hide){
+    for(const p of e.parts){
+      if(p.im){if(!p.base){p.base=new THREE.Matrix4();p.im.getMatrixAt(p.i,p.base);}
+        if(hide)p.im.setMatrixAt(p.i,ZERO);else{_t.makeTranslation(jx,dy,jz);p.im.setMatrixAt(p.i,_m.multiplyMatrices(_t,p.base));}p.im.instanceMatrix.needsUpdate=true;}
+      else if(p.mesh||p.obj){const o=p.mesh||p.obj;if(!p.base)p.base=o.matrix.clone();o.visible=!hide;if(!hide){_t.makeTranslation(jx,dy,jz);o.matrix.multiplyMatrices(_t,p.base);o.matrixAutoUpdate=false;o.matrixWorldNeedsUpdate=true;}}}}
+  function hitBuilding(e,dmg,at){
+    if(e.down||e.falling)return;e.hp-=dmg;e.shake=.35;e.lastHit=performance.now()/1000;
+    if(Math.random()<.35)puff(at.x+rnd(-1,1),at.y+rnd(.5,2.5),at.z+rnd(-1,1),rnd(1,2),0x9c968a,.9);
+    if(Math.random()<.15)chunk(at.x,at.y+rnd(1,3),at.z);
+    if(e.hp<=0)collapse(e);}
+  function collapse(e){
+    e.falling={t:0};W.demo.list.push(e);W.demo.count++;
+    for(const b of e.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}world._grid=null;
+    const B=e.bb,cx=(B.x0+B.x1)/2,cz=(B.z0+B.z1)/2;e.at={x:cx,y:B.y0,z:cz};
+    for(let k=0;k<26;k++)puff(rnd(B.x0,B.x1),B.y0+rnd(0,(B.y1-B.y0)*.7),rnd(B.z0,B.z1),rnd(2.5,5),0xa39d90,rnd(2.5,4));
+    for(let k=0;k<18;k++)chunk(rnd(B.x0,B.x1),B.y0+rnd(1,(B.y1-B.y0)),rnd(B.z0,B.z1));
+    try{streetSound.play('394903',.6);}catch(_){}try{sfxAt('boom',cx,cz,.8);}catch(_){}
+    try{rig.kick(Math.max(.2,1-Math.hypot(ctrl.pos.x-cx,ctrl.pos.z-cz)/60));}catch(_){}
+    try{gcaPolice.crime('demolish',{x:cx,y:B.y0,z:cz},{loud:true,throttle:3});}catch(_){}
+    hud.toast('💥 Demolished! ('+W.demo.count+' down)',1.8);}
+  function rubble(e){const B=e.bb,g=new THREE.Group(),mats=[M(0x8d8779,{roughness:1}),M(0x6f6a60,{roughness:1}),M(0xa0522d,{roughness:1}),M(0x5a5650,{roughness:1})];
+    const n=Math.min(60,Math.round((B.x1-B.x0)*(B.z1-B.z0)/5));
+    for(let k=0;k<n;k++){const s=rnd(.4,1.6),m=new THREE.Mesh(geo,mats[k%4]);m.scale.set(s*rnd(.6,1.6),s*rnd(.3,.8),s*rnd(.6,1.6));m.position.set(rnd(B.x0+.5,B.x1-.5),B.y0+s*.25,rnd(B.z0+.5,B.z1-.5));m.rotation.set(rnd(-.4,.4),rnd(0,6),rnd(-.4,.4));m.castShadow=m.receiveShadow=true;g.add(m);}
+    const mound=new THREE.Mesh(new THREE.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2),M(0x7d776b,{roughness:1}));mound.scale.set((B.x1-B.x0)*.42,Math.min(2.2,(B.y1-B.y0)*.15),(B.z1-B.z0)*.42);mound.position.set((B.x0+B.x1)/2,B.y0,(B.z0+B.z1)/2);g.add(mound);
+    scene.add(g);e.rubble=g;}
+  function restore(e){setPose(e,0,0,0,false);for(const b of e.boxes)if(!world.boxes.includes(b))world.boxes.push(b);world._grid=null;if(e.rubble){e.rubble.removeFromParent();e.rubble=null;}e.down=false;e.falling=null;e.hp=e.maxHp;}
+  function demoTick(dt){
+    const now=performance.now()/1000;
+    for(const e of [...W.demo.list]){
+      if(e.falling){const F=e.falling;F.t+=dt;const H=e.bb.y1-e.bb.y0,k=Math.min(1,F.t/2.4);
+        setPose(e,-H*1.05*k*k,rnd(-.25,.25)*(1-k*.5),rnd(-.25,.25)*(1-k*.5),false);
+        if(Math.random()<dt*14){const B=e.bb;puff(rnd(B.x0,B.x1),B.y0+rnd(0,1.5),rnd(B.z0,B.z1),rnd(2.5,4.5),0xa39d90,rnd(2,3.5));}
+        if(F.t>=2.4){setPose(e,0,0,0,true);e.falling=null;e.down=now;rubble(e);}continue;}
+      if(e.down&&now-e.down>600&&Math.hypot(ctrl.pos.x-e.at.x,ctrl.pos.z-e.at.z)>220){restore(e);W.demo.list.splice(W.demo.list.indexOf(e),1);}}
+    // shaking under the blade
+    for(const e of (globalThis.gcaPlaced||[])){if(!e.shake||e.falling||e.down)continue;e.shake-=dt;const s=e.shake>0?.06:0;setPose(e,0,rnd(-s,s),rnd(-s,s),false);if(e.shake<=0)e.shake=0;}
+    // regrow a little health when left alone
+  }
+  // the bulldozer's blade: whatever is just in front of it
+  function bladeTick(c,dt){
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),ahead=c.len/2+.9,bx2=c.x+fx*ahead,bz2=c.z+fz*ahead;
+    const f=lastInput||{},gas=cl(f.carGas??f.moveY??0,-1,1);
+    tagBuildings();
+    let hit=null;for(const k of [-1.2,0,1.2]){const x=bx2+fz*k,z=bz2-fx*k;for(const b of world.near(x,z)){if(!b.gcaBld||b.max[1]<c.y+.3||b.min[1]>c.y+2.5)continue;
+      if(x>b.min[0]-.7&&x<b.max[0]+.7&&z>b.min[2]-.7&&z<b.max[2]+.7){hit=b.gcaBld;break;}}if(hit)break;}
+    if(hit&&gas>.25&&c.bladeUp<.5){hitBuilding(hit,dt*(42+18*gas),{x:bx2,y:c.y,z:bz2});c.dozeT=(c.dozeT||0)-dt;if(c.dozeT<=0){c.dozeT=.5;try{rig.kick(.08);}catch(_){}try{streetSound.play('92001',.25);}catch(_){}}}
+    // the blade shoves cars ahead of it
+    if(Math.abs(c.speed)>.4)for(const o of vehicles.list){if(o===c||o.junkHeld||o.workHeld)continue;const dx=o.x-bx2,dz=o.z-bz2;if(Math.hypot(dx,dz)>2.6)continue;const push=Math.max(0,c.speed)*1.05;
+      o.vx=(o.vx||0)*.6+fx*push;o.vz=(o.vz||0)*.6+fz*push;o.coasting=true;o.speed=o.vx*Math.sin(o.heading)+o.vz*Math.cos(o.heading);}
+    // and bowls people over
+    for(const p of cityPedestrians.people){if(p.dead||p.rag||p.figure||p.jailGuard)continue;if(Math.hypot(p.x-bx2,p.z-bz2)<2.2&&Math.abs(c.speed)>1.5){try{cityPedestrians.startBody(p,fx*5,fz*5,null,false,false);}catch(_){}}}
+    // blade height (C)
+    const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;c.work.blade.rotation.x=-c.bladeAnim*.25;}
+  // ---------- dust, chunks ----------
+  let puffTex=null;
+  function ptex(){if(puffTex)return puffTex;const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);puffTex=new THREE.CanvasTexture(cv);return puffTex;}
+  function puff(x,y,z,s,col,life){if(W.dust.length>160)return;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:ptex(),color:col,transparent:true,opacity:.75,depthWrite:false}));m.position.set(x,y,z);m.scale.setScalar(s);scene.add(m);W.dust.push({m,t:0,life:life||2,s,vy:rnd(.3,1.2)});}
+  function chunk(x,y,z){if(W.debris.length>120)return;const m=new THREE.Mesh(geo,M([0x8d8779,0x6f6a60,0xa0522d][Math.floor(Math.random()*3)],{roughness:1}));const s=rnd(.15,.5);m.scale.set(s,s*rnd(.5,1),s);m.position.set(x,y,z);m.castShadow=true;scene.add(m);
+    W.debris.push({m,vx:rnd(-4,4),vy:rnd(2,6),vz:rnd(-4,4),t:0,rest:false});}
+  function fxTick(dt){
+    for(let i=W.dust.length-1;i>=0;i--){const d=W.dust[i];d.t+=dt;const k=d.t/d.life;d.m.position.y+=d.vy*dt;d.m.scale.setScalar(d.s*(1+k*1.6));d.m.material.opacity=.75*(1-k);if(k>=1){d.m.removeFromParent();d.m.material.dispose();W.dust.splice(i,1);}}
+    for(let i=W.debris.length-1;i>=0;i--){const d=W.debris[i];d.t+=dt;if(!d.rest){d.vy-=14*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;d.m.rotation.x+=d.vx*dt;d.m.rotation.z+=d.vz*dt;
+        const gy=world.surfaceAt(d.m.position.x,d.m.position.z,d.m.position.y+.5).h;if(Number.isFinite(gy)&&d.m.position.y<=gy+.05){d.m.position.y=gy+.05;if(d.vy>-2){d.rest=true;}d.vy*=-.3;d.vx*=.5;d.vz*=.5;}}
+      if(d.t>25){d.m.removeFromParent();d.m.material.dispose();W.debris.splice(i,1);}}}
+  // ---------- the excavator's arm ----------
+  function armOf(c){return c.arm||(c.arm={swing:0,sv:0,u:.35,uv:0,held:null,mode:'idle',prevTip:null,tipV:new THREE.Vector3()});}
+  function armPose(c,dt){const A=armOf(c),P=c.work;P.up.rotation.y=A.swing;
+    const al=.95-1.05*A.u,be=-2.0+1.45*A.u;P.boom.rotation.x=-al;P.stick.rotation.x=-be;P.bucket.rotation.x=(al+be)+.25;
+    P.g.updateMatrixWorld(true);const tp=P.tip.getWorldPosition(new THREE.Vector3());
+    if(dt>0){if(A.prevTip)A.tipV.copy(tp).sub(A.prevTip).multiplyScalar(1/dt);A.prevTip=(A.prevTip||new THREE.Vector3()).copy(tp);}
+    const H=A.held;if(H){const h=H._hgt||1.5;H.x=tp.x;H.z=tp.z;H.y=tp.y-h*.55;H.heading=c.heading+A.swing+A.off;H.speed=0;H.vx=H.vz=0;vehicles._place(H);}
+    return tp;}
+  function armStep(f,e,dt){const c=vehicles.driving;if(!c||c.workKind!=='digger'){W.armMode=false;return;}const A=armOf(c);
+    A.sv+=(-(f.moveX||0)*1.1-A.sv)*Math.min(1,dt*3);A.swing+=A.sv*dt;
+    const up=cl(f.carGas??f.moveY??0,-1,1);A.uv+=(up*.45-A.uv)*Math.min(1,dt*5);A.u=cl(A.u+A.uv*dt,0,1);
+    if(e.jump)bucket();
+    c.speed=0;c.vx=c.vz=0;ctrl.pos.x=c.x;ctrl.pos.z=c.z;ctrl.pos.y=c.y+.25;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.grounded=true;ctrl.airTime=0;}
+  function bucket(){const c=vehicles.driving;if(!c||c.workKind!=='digger')return;const A=armOf(c);
+    if(A.held){const H=A.held;A.held=null;H.workHeld=false;const v=A.tipV.clone().multiplyScalar(1.1);W.fly.push({c:H,vx:v.x,vy:Math.max(v.y,0)+1,vz:v.z,spin:rnd(-1,1)*Math.min(2,v.length()*.1),hit:new Set([c])});try{streetSound.play('92001',.3);}catch(_){}return;}
+    const tp=armPose(c,0);let best=null,bd=3.2;
+    for(const o of vehicles.list){if(o===c||o.junkHeld||o.workHeld||o.craneTruck)continue;if(o.netT&&performance.now()/1000-o.netT<1.5)continue;const d=Math.hypot(o.x-tp.x,o.z-tp.z);if(d<bd&&tp.y<o.y+(o._hgt||1.6)+2.2&&tp.y>o.y-1.5){bd=d;best=o;}}
+    if(!best){hud.toast('Nothing in reach of the bucket. Lower it over a car (W) and try again.',1.8);return;}
+    if(!best._hgt){try{const b=new THREE.Box3().setFromObject(best.obj);best._hgt=Math.max(1,b.max.y-b.min.y);}catch(_){best._hgt=1.5;}}
+    best.workHeld=true;best.ambient=false;best.traffic=false;best.noTraffic=true;best.path=null;best.cruise=0;best.speed=0;A.held=best;A.off=best.heading-(c.heading+A.swing);
+    try{if(window.gcaPolice&&gcaPolice.copInside&&gcaPolice.copInside(best))gcaPolice.crime('stealCop',{x:best.x,y:best.y,z:best.z},{loud:true,throttle:2});}catch(_){}
+    try{streetSound.play('376874',.3);}catch(_){}hud.toast('Got it! Swing (A/D) and drop it (Jump). Swing fast and drop to throw it.',2.2);}
+  function flyTick(dt){
+    for(const F of [...W.fly]){const o=F.c;if(!vehicles.list.includes(o)){W.fly.splice(W.fly.indexOf(F),1);continue;}
+      const y0=o.y;F.vy-=12*dt;o.x+=F.vx*dt;o.y+=F.vy*dt;o.z+=F.vz*dt;o.heading+=F.spin*dt;
+      // coming down on people and cars
+      if(F.vy<-2){for(const p of [...cityPedestrians.people]){if(p.dead||p.figure||F.hit.has(p))continue;if(Math.hypot(p.x-o.x,p.z-o.z)<1.6&&o.y<p.y+1.7&&y0>p.y){F.hit.add(p);try{gcaJunk.splatPerson(p);}catch(_){try{cityPedestrians.hit(p,999,'car');}catch(__){}}}}
+        for(const q of vehicles.list){if(q===o||F.hit.has(q))continue;if(Math.hypot(q.x-o.x,q.z-o.z)<2.2&&o.y<q.y+(q._hgt||1.6)&&y0>q.y+.5){F.hit.add(q);o.y=q.y+(q._hgt||1.6);try{gcaCars.damage(q,40-F.vy*5,'crash',true);}catch(_){}}}}
+      const s=world.surfaceAt(o.x,o.z,y0+.5).h;
+      if(Number.isFinite(s)&&o.y<=s){o.y=s;const sp=Math.hypot(F.vx,F.vy,F.vz);o.speed=0;o.vx=o.vz=0;W.fly.splice(W.fly.indexOf(F),1);if(sp>11){try{gcaCars.damage(o,(sp-11)*7,'crash',true);}catch(_){}}try{streetSound.play(sp>10?'394903':'92001',Math.min(.6,sp*.04));}catch(_){}}
+      else if(!Number.isFinite(s)&&o.y<-40){W.fly.splice(W.fly.indexOf(F),1);}
+      vehicles._place(o);}}
+  // ---------- the fire truck ----------
+  const DROPS=220;let dropMesh=null;const drops=[];
+  function dropIM(){if(dropMesh)return dropMesh;dropMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,6,4),new THREE.MeshStandardMaterial({color:0xcfe9ff,roughness:.1,metalness:.1,transparent:true,opacity:.7,emissive:0x2b5a7a,emissiveIntensity:.3}),DROPS);
+    dropMesh.count=0;dropMesh.frustumCulled=false;scene.add(dropMesh);return dropMesh;}
+  const _o=new THREE.Object3D(),_v=new THREE.Vector3(),_d=new THREE.Vector3();
+  function sprayTick(c,dt,on){
+    const P=c.work;
+    // aim: the cannon follows the camera
+    if(on){camera.getWorldDirection(_d);const yaw=Math.atan2(_d.x,_d.z)-c.heading,pitch=cl(Math.asin(cl(_d.y,-1,1))+.18,-.15,.75);P.can.rotation.y+=wrapA(yaw-P.can.rotation.y)*Math.min(1,dt*10);P.noz.rotation.x+=(-pitch-P.noz.rotation.x)*Math.min(1,dt*10);}
+    if(on){W.sprayT-=dt;while(W.sprayT<=0&&drops.length<DROPS){W.sprayT+=1/90;P.g.updateMatrixWorld(true);P.out.getWorldPosition(_v);const q=new THREE.Quaternion();P.noz.getWorldQuaternion(q);const dir=new THREE.Vector3(0,0,1).applyQuaternion(q);
+        dir.x+=rnd(-.03,.03);dir.y+=rnd(-.03,.03);dir.z+=rnd(-.03,.03);dir.normalize();const sp=rnd(24,28);drops.push({x:_v.x,y:_v.y,z:_v.z,vx:dir.x*sp+(c.vx||0),vy:dir.y*sp,vz:dir.z*sp+(c.vz||0),t:0});}
+}}
+  function dropsTick(dt){if(!drops.length&&!dropMesh)return;const im=dropIM();let n=0;const now=performance.now()/1000;
+    for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;d.vy-=9.8*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;
+      let gone=d.t>2.2;
+      if(!gone&&(i%3===0)){const g=world.surfaceAt(d.x,d.z,d.y+.4).h;if(Number.isFinite(g)&&d.y<=g+.05){gone=true;if(Math.random()<.25)try{waterFx.splash(d.x,g+.02,d.z,3,.25);}catch(_){}}
+        for(const b of world.near(d.x,d.z)){if(d.x>b.min[0]&&d.x<b.max[0]&&d.z>b.min[2]&&d.z<b.max[2]&&d.y>b.min[1]&&d.y<b.max[1]){gone=true;break;}}}
+      // what the water hits
+      if(!gone&&i%2===0){
+        for(const p of cityPedestrians.people){if(p.dead||p.rag||p.figure||p.jailGuard)continue;if(Math.abs(p.x-d.x)<.8&&Math.abs(p.z-d.z)<.8&&d.y>p.y&&d.y<p.y+1.9){if(!p.hosedT||now-p.hosedT>2){p.hosedT=now;
+          const s=Math.hypot(d.vx,d.vz)||1;try{cityPedestrians.startBody(p,d.vx/s*7,d.vz/s*7,null,false,false);}catch(_){}try{if(p.cop)gcaPolice.crime('attackCop',{x:p.x,y:p.y,z:p.z},{throttle:4});else gcaPolice.crime('assault',{x:p.x,y:p.y,z:p.z},{throttle:6});}catch(_){}}gone=true;break;}}
+        if(!gone)for(const o of vehicles.list){if(o===vehicles.driving)continue;if(Math.hypot(o.x-d.x,o.z-d.z)<Math.max(1.4,(o.len||4)*.45)&&d.y>o.y&&d.y<o.y+(o._hgt||1.8)){
+          if(o.burning){o.burning=false;o.fuse=99;try{o.hp=Math.max(o.hp,(o.maxHp||100)*.45);}catch(_){}hud.toast('🚒 Fire\'s out!',1.4);}
+          if(!o.wrecked&&!o.workHeld&&!o.junkHeld){o.vx=(o.vx||0)+d.vx*.012;o.vz=(o.vz||0)+d.vz*.012;o.coasting=true;}gone=true;break;}}
+        if(!gone&&!vehicles.driving){}}
+      if(gone){drops.splice(i,1);continue;}
+      _o.position.set(d.x,d.y,d.z);_o.scale.setScalar(1+d.t*1.6);_o.updateMatrix();im.setMatrixAt(n++,_o.matrix);}
+    im.count=n;im.instanceMatrix.needsUpdate=true;}
+  // the ladder: up to about 60 degrees and 12 m out (C, stopped)
+  function ladderTick(c,dt){const P=c.work;c.ladder=(c.ladder||0)+((c.ladderWant||0)-(c.ladder||0))*Math.min(1,dt*.9);if(Math.abs(c.ladderWant-c.ladder)<.003)c.ladder=c.ladderWant;
+    const k=c.ladder;P.lad.rotation.x=-.85*Math.min(1,k*1.6);P.turn.rotation.y=0;P.fly.position.z=Math.max(0,k*1.6-.6)*7.5;
+    P.basket.position.z=6.3;P.basket.rotation.x=.85*Math.min(1,k*1.6);
+    // the basket at the top is a little floor you can stand on
+    if(k>.98&&vehicles.driving!==c){const t=ladderTop(c);if(!c.tipBox){c.tipBox=world.addBox(t.x-.65,t.y-.2,t.z-.65,t.x+.65,t.y,t.z+.65,{color:'none',tag:'work'});world._grid=null;}}
+    else if(c.tipBox){const i=world.boxes.indexOf(c.tipBox);if(i>=0)world.boxes.splice(i,1);c.tipBox=null;world._grid=null;}}
+  function ladderTop(c){const P=c.work;P.g.updateMatrixWorld(true);const v=new THREE.Vector3(0,-.15,.55);P.basket.localToWorld(v);return {x:v.x,y:v.y,z:v.z};}
+  function ladderFoot(c){const fx=Math.sin(c.heading),fz=Math.cos(c.heading);return {x:c.x-fx*(c.len/2+.6),z:c.z-fz*(c.len/2+.6),y:c.y};}
+  function climbStep(dt){const L=W.climb;if(!L)return;L.t+=dt*(L.down?1.3:1);const k=Math.min(1,L.t/L.dur);
+    const a=L.from,b=L.to;ctrl.pos.x=a.x+(b.x-a.x)*k;ctrl.pos.y=a.y+(b.y-a.y)*k;ctrl.pos.z=a.z+(b.z-a.z)*k;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.grounded=true;ctrl.airTime=0;ctrl.facing=L.face;
+    if(k>=1){W.climb=null;ctrl.reset({x:b.x,y:b.y+.05,z:b.z},L.face);try{prev=ctrl.snapshot();}catch(_){}if(!L.down)hud.toast(L.roof?'On the roof!':'At the top. Walk off onto a roof, or E to climb back down.',2.2);}}
+  function startClimb(c,down){const top=ladderTop(c),foot=ladderFoot(c),fx=Math.sin(c.heading),fz=Math.cos(c.heading);
+    let to=top,roof=false;
+    if(!down){for(const d of [1.4,2.2,3]){const x=top.x+fx*d,z=top.z+fz*d,s=world.surfaceAt(x,z,top.y+2.6);if(Number.isFinite(s.h)&&s.h>top.y-3&&s.h>c.y+3){to={x,y:s.h,z};roof=true;break;}}}
+    const deck={x:c.x-fx*(c.len/2-.8),y:c.y+3.3,z:c.z-fz*(c.len/2-.8)};
+    W.climb=down?{from:{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z},to:{x:foot.x,y:world.surfaceAt(foot.x,foot.z,c.y+2).h||c.y,z:foot.z},t:0,dur:Math.max(1.5,(ctrl.pos.y-c.y)/4),face:c.heading+Math.PI,down:true}
+      :{from:{x:deck.x,y:deck.y,z:deck.z},to,t:0,dur:Math.max(1.8,Math.hypot(to.x-deck.x,to.y-deck.y,to.z-deck.z)/3.2),face:c.heading,roof};
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
+    hud.toast(down?'Climbing down...':'Climbing the ladder...',1.2);}
+  // ---------- input: C / D-pad down ----------
+  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&vehicles.driving&&vehicles.driving.work&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))W.cKey=true;});
+  function cPressed(c){let p=!!W.cKey;W.cKey=false;try{if(input.takeUiEdge&&input.takeUiEdge('padDown'))p=true;}catch(_){}
+    if(!p)return;
+    if(c.workKind==='dozer'){c.bladeUp=c.bladeUp?0:1;hud.toast(c.bladeUp?'Blade up':'Blade down: push into a building to knock it down',1.4);}
+    else if(c.workKind==='digger'){if(W.armMode){W.armMode=false;hud.toast('Back to driving',.9);}else if(Math.abs(c.speed)<1.5){W.armMode=true;c.speed=c.vx=c.vz=0;hud.toast('Excavator arm: A/D swing · W/S reach out and down / pull up · Jump or attack: scoop / drop · C: drive',4);}else hud.toast('Stop first',.8);}
+    else if(c.workKind==='fire'){if(Math.abs(c.speed)>1&&!c.ladderWant){hud.toast('Stop first',.8);return;}c.ladderWant=c.ladderWant?0:1;hud.toast(c.ladderWant?'Raising the ladder. Get out and press E at the back to climb it.':'Lowering the ladder',2.2);}}
+  // ---------- each frame ----------
+  function build(){
+    W.g=new THREE.Group();W.g.name='GCA work trucks';scene.add(W.g);
+    W.yard=buildYard();W.station=buildStation();world._grid=null;
+    const spots=[...(W.yard?W.yard.spots:[]),...(W.station?W.station.spots:[])];
+    W.list=spots.map(spawn);W.built=world;
+    console.log('GCA work trucks: '+W.list.map(e=>e.c.name).join(', '));}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined')return;
+    if(W.built!==world){const t=performance.now()/1000;if(t<W.next||W.tries>6)return;W.next=t+5;W.tries++;
+      try{if(W.g){W.g.removeFromParent();}for(const b of W.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}W.boxes=[];build();}catch(e){console.warn('GCA work trucks:',e);}return;}
+    tagBuildings();
+    const d=vehicles.driving;
+    if(d&&d.work)cPressed(d);else W.cKey=false;
+    if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
+    for(const e of W.list){const c=e.c;
+      if(!vehicles.list.includes(c)||c.wrecked){e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
+      e.gone=0;
+      if(c.workKind==='dozer'){if(vehicles.driving===c)bladeTick(c,dt);else{const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;}}
+      else if(c.workKind==='digger'){armPose(c,dt);}
+      else if(c.workKind==='fire'){
+        const on=vehicles.driving===c&&!!(lastInput&&lastInput.attackRaw)&&!W.armMode;sprayTick(c,dt,on);
+        ladderTick(c,dt);if(c.ladder>.05&&vehicles.driving===c){c.speed=0;c.vx=c.vz=0;}}
+      // the tracks don't roll like wheels, so no wheel spin; treads squeak a little at speed
+    }
+    demoTick(dt);fxTick(dt);flyTick(dt);dropsTick(dt);
+  }
+  function interaction(){
+    if(!W.built||health.dead)return null;
+    if(W.climb)return {label:'Climbing...',run:()=>{}};
+    if(W.armMode)return {label:'Back to driving',run:()=>{W.armMode=false;}};
+    if(vehicles.driving)return null;
+    const P=ctrl.pos;
+    for(const e of W.list){const c=e.c;if(c.workKind!=='fire'||c.ladder<.98||!vehicles.list.includes(c))continue;
+      const f=ladderFoot(c);if(Math.hypot(P.x-f.x,P.z-f.z)<2.4&&Math.abs(P.y-c.y)<2)return {label:'Climb the ladder',run:()=>startClimb(c,false)};
+      const t=ladderTop(c);if(Math.hypot(P.x-t.x,P.z-t.z)<3.2&&Math.abs(P.y-t.y)<2.5)return {label:'Climb down the ladder',run:()=>startClimb(c,true)};}
+    return null;}
+  function places(){const out=[];if(W.yard)out.push({n:'Public Works (bulldozer, excavator)',x:W.yard.lot.x,z:W.yard.lot.z});if(W.station)out.push({n:'Fire station',x:W.station.lot.x,z:W.station.lot.z});return out;}
+  return {tick,interaction,armStep,bucket,climbStep,places,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
+    get drops(){return drops.length;},get spraying(){const c=vehicles.driving;return !!(c&&c.workKind==='fire');},_collapse:e=>collapse(e),_tag:tagBuildings};
+})();
+window.gcaWork=gcaWork;
+
+// ===================== v1.0.85: Glitch Paint & Spray =====================
+// (owner: "There need to be a garage you can pull into and change the color of your car like old gta"): a respray shop in town.
+// Drive into the open bay and stop: the shutter comes down, the car gets a new colour ($100), and if the cops were after you they
+// lose track of the car. On the city cars (one shared colour sheet for every car) the body colour is found by looking at which
+// colour covers most of the car and that colour alone is swapped in the shader; the work trucks and bikes have their own paint.
+const gcaSpray=(()=>{
+  const COST=100,COLS=[0xd62828,0x1d4ed8,0xf2c200,0x2b9348,0x111111,0xf1f1f1,0xf77f00,0x7b2cbf,0xff4d9d,0x00a6a6,0x9aa3ad,0x7dff1f,0x5a3a22,0x0b2545];
+  const S={built:null,tries:0,next:0,lot:null,face:0,g:null,boxes:[],door:null,busy:null,cool:0,n:0};
+  const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const L=(x,z)=>{const a=S.face,c=Math.cos(a),s=Math.sin(a),dx=x-S.lot.x,dz=z-S.lot.z;return {u:dx*c-dz*s,v:dx*s+dz*c};};
+  function build(){
+    const s=AREAS[areaKey].spawn||{x:ctrl.pos.x,z:ctrl.pos.z};let lot=null;
+    try{lot=gcaTown.findLot(s.x-70,s.z-90,8,9,0,320);}catch(_){}if(!lot)return false;
+    let f=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=6;q<40;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;f=a;}break;}}
+    S.lot=lot;S.face=f;
+    const g=S.g=new THREE.Group();g.name='GCA paint shop';g.position.set(lot.x,lot.y,lot.z);g.rotation.y=f;scene.add(g);
+    const cs=Math.cos(f),sn=Math.sin(f),Wp=(u,v)=>({x:lot.x+u*cs+v*sn,z:lot.z-u*sn+v*cs});
+    const b=(u0,y0,v0,u1,y1,v1,m,solid)=>{const me=new THREE.Mesh(geo,m);me.scale.set(u1-u0,y1-y0,v1-v0);me.position.set((u0+u1)/2,(y0+y1)/2,(v0+v1)/2);me.castShadow=me.receiveShadow=true;g.add(me);
+      if(solid){const A=Wp(u0,v0),B=Wp(u1,v1);S.boxes.push(world.addBox(Math.min(A.x,B.x),lot.y+y0,Math.min(A.z,B.z),Math.max(A.x,B.x),lot.y+y1,Math.max(A.z,B.z),{color:'none',tag:'paintshop'}));}return me;};
+    const wall=M(0xe9e3d5),stripe=M(0x7b2cbf),dark=M(0x2b2d31),H=4.6;
+    b(-6,-.1,-7,6,.04,6,M(0x4a4e55,{roughness:.9}),false);                      // the floor
+    b(-6,0,-7,6,H,-6.6,wall,true);b(-6,0,-7,-5.6,H,6,wall,true);b(5.6,0,-7,6,H,6,wall,true);   // back and sides
+    b(-6,3.9,5.6,6,H,6,wall,false);b(-6.3,H,-7.3,6.3,H+.35,6.3,dark,true);      // over the door, the roof
+    b(-6.02,1.2,-7,-5.98,1.7,6,stripe,false);b(5.98,1.2,-7,6.02,1.7,6,stripe,false);
+    // spray guns and lamps inside
+    for(const u of [-4.8,4.8])for(const v of [-4,0]){b(u-.15,2.2,v-.15,u+.15,2.6,v+.15,M(0x868e96,{metalness:.7}),false);}
+    b(-3,H-.1,-5,3,H-.05,3,M(0xffffff,{emissive:0xffffff,emissiveIntensity:.8}),false);
+    // the roller shutter (starts up)
+    S.door=b(-5.6,0,5.62,5.6,3.9,5.82,M(0x9aa1a8,{metalness:.6,roughness:.4}),false);S.door.scale.y=.45;S.door.position.y=3.9-.45/2;
+    // the sign
+    const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');const gr=c.createLinearGradient(0,0,512,0);['#ff4d9d','#ffd23c','#7dff1f','#4dabf7','#7b2cbf'].forEach((k,i)=>gr.addColorStop(i/4,k));
+    c.fillStyle='#1d1f22';c.fillRect(0,0,512,160);c.fillStyle=gr;c.font='bold 62px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('PAINT & SPRAY',256,62,490);c.fillStyle='#fff';c.font='bold 26px sans-serif';c.fillText('GLITCH CITY · RESPRAY $'+COST,256,126,490);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,2.2),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.45}));sg.position.set(0,H+1.3,6.05);g.add(sg);
+    world._grid=null;S.built=world;return true;}
+  // ---------- the paint ----------
+  const pixCache=new WeakMap();
+  function pixels(tex){if(pixCache.has(tex))return pixCache.get(tex);let out=null;try{const im=tex.image;const w=im.width,h=im.height;if(w&&h){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.drawImage(im,0,0);out={w,h,d:c.getImageData(0,0,w,h).data,flip:tex.flipY};}}catch(e){console.warn('GCA respray: texture',e);}
+    pixCache.set(tex,out);return out;}
+  // the colour that covers most of the car (area weighted, greys count less)
+  function bodyColour(c){
+    const score=new Map(),A=new THREE.Vector3(),B=new THREE.Vector3(),Cc=new THREE.Vector3();
+    c.obj.traverse(m=>{if(!m.isMesh||!m.geometry||!m.geometry.attributes.uv)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(!mt||!mt.map)return;const px=pixels(mt.map);if(!px)return;
+      const g=m.geometry,uv=g.attributes.uv,pos=g.attributes.position,ix=g.index,n=(ix?ix.count:pos.count)/3;
+      for(let t=0;t<n;t++){const a=ix?ix.getX(t*3):t*3,b=ix?ix.getX(t*3+1):t*3+1,d=ix?ix.getX(t*3+2):t*3+2;
+        A.fromBufferAttribute(pos,a);B.fromBufferAttribute(pos,b);Cc.fromBufferAttribute(pos,d);const area=B.sub(A).cross(Cc.sub(A)).length();
+        let u=(uv.getX(a)+uv.getX(b)+uv.getX(d))/3,v=(uv.getY(a)+uv.getY(b)+uv.getY(d))/3;u-=Math.floor(u);v-=Math.floor(v);
+        const x=Math.min(px.w-1,Math.floor(u*px.w)),y=Math.min(px.h-1,Math.floor((px.flip?1-v:v)*px.h)),k=(y*px.w+x)*4;
+        const r=px.d[k],gg=px.d[k+1],bb=px.d[k+2],key=(r>>3)<<10|(gg>>3)<<5|(bb>>3);
+        const mx=Math.max(r,gg,bb),mn=Math.min(r,gg,bb),sat=mx?(mx-mn)/mx:0,lum=(r+gg+bb)/765;
+        const w=area*(sat>.18?1:.35)*(lum<.12?.2:1);const o=score.get(key)||{w:0,r,g:gg,b:bb};o.w+=w;score.set(key,o);}});
+    let best=null;for(const o of score.values())if(!best||o.w>best.w)best=o;
+    return best?new THREE.Color().setRGB(best.r/255,best.g/255,best.b/255,THREE.SRGBColorSpace):null;}
+  function ownMaterials(c){if(c._ownMats)return;const map=new Map();
+    c.obj.traverse(m=>{if(!m.isMesh||!m.material)return;const f=mt=>{if(!mt)return mt;let k=map.get(mt);if(!k){k=mt.clone();k.userData=Object.assign({},mt.userData);map.set(mt,k);}return k;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});
+    c._ownMats=true;}
+  function recolor(c,hex){
+    ownMaterials(c);const to=new THREE.Color(hex);let flagged=false;
+    c.obj.traverse(m=>{if(!m.isMesh)return;for(const mt of (Array.isArray(m.material)?m.material:[m.material]))if(mt&&mt.userData&&mt.userData.paint){mt.color.copy(to);flagged=true;}});
+    if(flagged)return true;
+    if(!c._bodyCol)c._bodyCol=bodyColour(c);
+    if(!c._bodyCol){c.obj.traverse(m=>{if(m.isMesh)for(const mt of (Array.isArray(m.material)?m.material:[m.material]))if(mt&&mt.color)mt.color.copy(to);});return true;}
+    if(!c._sprayU){c._sprayU={uFrom:{value:c._bodyCol.clone()},uTo:{value:new THREE.Color()}};
+      c.obj.traverse(m=>{if(!m.isMesh)return;for(const mt of (Array.isArray(m.material)?m.material:[m.material])){if(!mt||!mt.map||mt.userData.gcaSpray)continue;mt.userData.gcaSpray=true;const U=c._sprayU,prevC=mt.onBeforeCompile;
+        mt.onBeforeCompile=function(sh,r){if(prevC)prevC.call(this,sh,r);sh.uniforms.uFrom=U.uFrom;sh.uniforms.uTo=U.uTo;
+          sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform vec3 uFrom; uniform vec3 uTo;\nvoid main() {')
+            .replace('#include <map_fragment>','#include <map_fragment>\n{ float dd = distance(diffuseColor.rgb, uFrom); float kk = 1.0 - smoothstep(0.035, 0.09, dd); float lu = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) / max(0.03, dot(uFrom, vec3(0.299, 0.587, 0.114))); diffuseColor.rgb = mix(diffuseColor.rgb, uTo * clamp(lu, 0.4, 1.5), kk); }');};
+        const pk=mt.customProgramCacheKey?mt.customProgramCacheKey.bind(mt):()=>'';mt.customProgramCacheKey=()=>pk()+'-gca-respray';mt.needsUpdate=true;}});}
+    c._sprayU.uTo.value.copy(to);return true;}
+  // ---------- each frame ----------
+  let puffTex=null;function ptex(){if(puffTex)return puffTex;const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d');const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);puffTex=new THREE.CanvasTexture(cv);return puffTex;}
+  const mist=[];
+  function inBay(x,z){if(!S.lot)return false;const p=L(x,z);return Math.abs(p.u)<4.4&&p.v>-6.2&&p.v<3.6;}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island')return;
+    if(S.built!==world){const t=performance.now()/1000;if(t<S.next||S.tries>6)return;S.next=t+5;S.tries++;try{if(S.g)S.g.removeFromParent();for(const b of S.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}S.boxes=[];build();}catch(e){console.warn('GCA paint shop:',e);}return;}
+    for(let i=mist.length-1;i>=0;i--){const m=mist[i];m.t+=dt;const k=m.t/2;m.s.scale.setScalar(m.z*(1+k*2));m.s.material.opacity=.6*(1-k);m.s.position.y+=dt*.4;if(k>=1){m.s.removeFromParent();m.s.material.dispose();mist.splice(i,1);}}
+    const B=S.busy;
+    if(B){B.t+=dt;const c=B.c;
+      if(vehicles.list.includes(c)){c.speed=0;c.vx=c.vz=0;}
+      const shut=B.t<1?B.t:B.t<3.4?1:Math.max(0,1-(B.t-3.4));const dh=.45+shut*3.45;S.door.scale.y=dh;S.door.position.y=3.9-dh/2;
+      if(B.t>1&&B.t<3.2&&Math.random()<dt*22){const p=c.obj.position,s=new THREE.Sprite(new THREE.SpriteMaterial({map:ptex(),color:B.col,transparent:true,opacity:.6,depthWrite:false}));s.position.set(p.x+rnd(-2,2),p.y+rnd(.5,2),p.z+rnd(-2,2));const z=rnd(1.2,2.4);s.scale.setScalar(z);scene.add(s);mist.push({s,t:0,z});}
+      if(B.t>2.4&&!B.done){B.done=true;try{recolor(c,B.col);}catch(e){console.warn('GCA respray:',e);}
+        let lost=false;try{if(gcaPolice.level>0){gcaPolice.state.heat=0;gcaPolice.state.fine=0;gcaPolice.setWanted(0);lost=true;}}catch(_){}
+        S.n++;hud.toast('🎨 New paint!'+(lost?' The cops lost track of your car.':'')+' (-$'+COST+')',2.6);}
+      if(B.t>4.4){S.busy=null;S.cool=1;}
+      return;}
+    const c=vehicles.driving;
+    if(!c){S.cool=0;return;}
+    if(!inBay(c.x,c.z)){S.cool=0;return;}
+    if(S.cool)return;
+    if(Math.abs(c.speed)>2.5)return;
+    if(c.moto){hud.toast('Bikes are too small for the paint booth, sorry.',1.6);S.cool=1;return;}
+    if(!inv.spendGold(COST)){hud.toast('A respray costs $'+COST+'. Come back with cash.',2);S.cool=1;return;}
+    let col;do{col=COLS[Math.floor(Math.random()*COLS.length)];}while(col===c._sprayCol&&COLS.length>1);c._sprayCol=col;
+    S.busy={t:0,c,col,done:false};try{streetSound.play('376874',.2);}catch(_){}hud.toast('Hold still... spraying.',1.6);}
+  function places(){return S.lot?[{n:'Paint & Spray (respray $'+COST+')',x:S.lot.x,z:S.lot.z,cat:'shop',icon:'🎨'}]:[];}
+  return {tick,recolor,bodyColour,places,S,get busy(){return !!S.busy;}};
+})();
+window.gcaSpray=gcaSpray;
+
+// ===================== v1.0.85: fall damage =====================
+// (owner: "There should be fall damage, if you jump from over 5 stories high you splat into a bloody explosion when you land"):
+// a fall of more than about 6 m hurts (more the further you fell), and landing from 15 m or more (five storeys) is fatal: you
+// burst into blood and chunks. Water breaks a fall, and so does the glider on your first jump into the city.
+const gcaFall=(()=>{
+  const F={gibs:[],splatted:false,geo:null};
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  function land(ev){
+    if(!ev||health.dead||vehicles.driving||state.flying||state.god)return;
+    try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
+    try{if(gcaSkyDrop.D.on&&gcaSkyDrop.D.glide)return;}catch(_){}
+    const h=ev.height||0,v=ev.speed||0;
+    if(h>=15&&v>=17){splat();return;}
+    if(h>=6&&v>=12){const k=Math.min(1,(h-6)/9);try{hurt(health.max*(.1+.7*k),null,{noShield:true});}catch(_){}
+      try{rig.kick(.3+k*.5);}catch(_){}hud.toast(k>.6?'That hurt. A lot.':'Ouch! Hard landing.',1.2);}}
+  function splat(){
+    const P=ctrl.pos,at=new THREE.Vector3(P.x,P.y+.5,P.z);
+    try{for(let i=0;i<8;i++)blood.spray(at,26,1.5,i*Math.PI/4,'blood',true);for(let i=0;i<9;i++)blood.splat(P.x+rnd(-2,2),P.y+.02,P.z+rnd(-2,2),rnd(.6,1.6));blood.splat(P.x,P.y+.02,P.z,2.8);}catch(_){}
+    if(!F.geo)F.geo=new THREE.BoxGeometry(1,1,1);
+    let shirt=0x5577aa,pants=0x333344;try{hero.model.traverse(o=>{if(o.isMesh&&o.userData.clothes&&o.material&&o.material.color){const h=o.material.color.getHex();if(/shirt|top|vest|long/.test(o.userData.clothes))shirt=h;else if(/pant/.test(o.userData.clothes))pants=h;}});}catch(_){}
+    for(let i=0;i<18;i++){const col=i<3?shirt:i<5?pants:i<7?0xd9a27a:[0x8a0c0c,0x6e0707,0xb01818][i%3];const m=new THREE.Mesh(F.geo,new THREE.MeshStandardMaterial({color:col,roughness:.6}));const s=rnd(.08,.24);m.scale.set(s,s*rnd(.6,1.3),s);
+      m.position.set(P.x,P.y+rnd(.2,1),P.z);scene.add(m);const a=rnd(0,Math.PI*2),sp=rnd(2,7);F.gibs.push({m,vx:Math.cos(a)*sp,vy:rnd(3,7),vz:Math.sin(a)*sp,sx:rnd(-8,8),sz:rnd(-8,8),t:0,rest:false});}
+    try{streetSound.play('394903',.5);}catch(_){}try{rig.kick(1.2);}catch(_){}
+    F.splatted=true;try{if(hero.root)hero.root.visible=false;}catch(_){}
+    hud.toast('SPLAT!',1.5);
+    try{hurt(health.max*5,null,{noShield:true});}catch(_){}}
+  function tick(dt){
+    if(F.splatted){if(health.dead){try{if(hero.root)hero.root.visible=false;}catch(_){}}else{F.splatted=false;try{if(hero.root)hero.root.visible=true;}catch(_){}}}
+    for(let i=F.gibs.length-1;i>=0;i--){const g=F.gibs[i];g.t+=dt;
+      if(!g.rest){g.vy-=12*dt;g.m.position.x+=g.vx*dt;g.m.position.y+=g.vy*dt;g.m.position.z+=g.vz*dt;g.m.rotation.x+=g.sx*dt;g.m.rotation.z+=g.sz*dt;
+        const gy=world.surfaceAt(g.m.position.x,g.m.position.z,g.m.position.y+.3).h;if(Number.isFinite(gy)&&g.m.position.y<=gy+.04){g.m.position.y=gy+.04;if(Math.abs(g.vy)<1.5){g.rest=true;try{blood.splat(g.m.position.x,gy+.02,g.m.position.z,.35);}catch(_){}}g.vy*=-.25;g.vx*=.5;g.vz*=.5;}}
+      if(g.t>40){g.m.material.transparent=true;g.m.material.opacity=Math.max(0,1-(g.t-40)/4);if(g.t>44){g.m.removeFromParent();g.m.material.dispose();F.gibs.splice(i,1);}}}}
+  return {land,tick,splat,F};
+})();
+window.gcaFall=gcaFall;
+window.gca85Places=()=>{const out=[];const q=f=>{try{return f()||[];}catch(_){return [];}};
+  for(const p of q(()=>gcaSewer.places()))out.push({...p,cat:'place',icon:p.n==='Manhole'?'○':'⛛'});
+  for(const p of q(()=>gcaWork.places()))out.push({...p,cat:'work',icon:/Fire/.test(p.n)?'🚒':'🚜'});
+  for(const p of q(()=>gcaSpray.places()))out.push(p);return out;};
+
+
 // ===================== v1.0.66: swimming =====================
 // (owner: "swimming in water need to be a thing"): deep water isn't a wall any more. Walk, fall or bail into water deeper than
 // about chest height and you swim: you float with your head out, the left stick (WASD) swims (Shift / run swims faster), and you
@@ -51275,6 +52047,11 @@ const gcaSwim=(()=>{
   function frame(dt){
     if(!S.on){if(S.pitch>.01&&hero.root){S.pitch=0;hero.root.rotation.x=0;}return;}
     const W=water();if(!W||!hero.root)return;
+    if(hero.actions&&hero.actions.swim){   // v1.0.85: Looting Legends' swim clips: the stroke lies flat by itself, lift it to the surface
+      S.pitch=0;hero.root.rotation.x=0;S.bob+=dt;const sp=ctrl.horizSpeed,mv=hero.swimMv||0;
+      hero.root.position.y=W.wl-FLOAT+.55*mv+.1*(1-mv)+Math.sin(S.bob*(sp>.7?6:2.2))*(sp>.7?.02:.04);
+      S.splashT-=dt;if(sp>.7&&S.splashT<=0){S.splashT=.42-Math.min(.18,sp*.04);try{const fx=Math.sin(ctrl.facing),fz=Math.cos(ctrl.facing),side=(Math.random()<.5?-1:1)*.3;waterFx.splash(ctrl.pos.x+fx*1.1+fz*side,W.wl,ctrl.pos.z+fz*1.1-fx*side,6,.38);}catch(_){}}
+      return;}
     const sp=ctrl.horizSpeed,goal=sp>.7?1.2:.12;S.pitch+=(goal-S.pitch)*(1-Math.exp(-4*dt));S.bob+=dt;
     hero.root.rotation.order='YXZ';hero.root.rotation.x=S.pitch;
     const feet=W.wl-.15-.9*Math.cos(S.pitch)+.3*Math.min(1,S.pitch/1.2)+Math.sin(S.bob*(sp>.7?6:2.2))*(sp>.7?.03:.05);
@@ -51425,7 +52202,8 @@ const gcaMap=(()=>{
     const js=q(()=>gcaJail.stationSpot());if(js)add(P('Police station and jail',js.x,js.z,'law','★'));
     const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
-    for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));   // v1.0.81   // v1.0.72
+    for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
+    for(const s of q(()=>window.gca85Places&&gca85Places())||[])add(P(s.n,s.x,s.z,s.cat||'work',s.icon||'●'));   // v1.0.85: sewers, work trucks, the paint shop   // v1.0.81   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
     const gs=q(()=>gcaArms.A.shop&&gcaArms.A.shop.door);if(gs)add(P('Gun shop',gs.x,gs.z,'shop','⌖'));
@@ -52660,6 +53438,7 @@ function renderFrame(dt) {
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
+    swim: !!(window.gcaSwim && gcaSwim.on) && !vehicles.driving,   // v1.0.85: the swim clips
   });
   try { gcaSkate.pose(dt); } catch (e) { console.warn('GCA skate pose:', e); }
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
@@ -52675,6 +53454,10 @@ function renderFrame(dt) {
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33
+  try{gcaSewer.tick(dt);}catch(e){console.warn('GCA sewers:',e);}   // v1.0.85
+  try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
+  try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
+  try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
@@ -52715,7 +53498,7 @@ function renderFrame(dt) {
   M('bucks'); gcaBucks.tick(dt);   // v1.0.24: the money counter, cash on the ground, robberies
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateCaveWays(); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); try { gcaSewer.after(); } catch (e) { console.warn('GCA sewers:', e); } updateCaveWays(); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   // v1.0.22 (Looting Legends v0.7.142 water FX): ripples, splashes and wet footprints round you; a car going in makes a big splash
