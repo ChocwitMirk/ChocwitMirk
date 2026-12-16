@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.85</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.86</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28671,6 +28671,7 @@ const roadTune={
   dozer:{power:1.6,brakes:1.6,turn:.95,grip:1.7,top:.27},              // v1.0.85: the bulldozer (slow, strong, grips anywhere)
   digger:{power:1.3,brakes:1.6,turn:.85,grip:1.7,top:.22},             // v1.0.85: the excavator
   firetruck:{power:.85,brakes:.9,turn:.72,grip:.95,top:.8},            // v1.0.85: the fire truck
+  forklift:{power:.9,brakes:1.4,turn:1.55,grip:1.4,top:.42},           // v1.0.86: the forklift (slow, turns on the spot)
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
 class Vehicles {
@@ -28802,7 +28803,7 @@ class Vehicles {
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
-    const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'?4:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
+    const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'?4:fam==='forklift'?2.2:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
     // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
     // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
     // point with a little wobble. Let go and the front drops back down. The steering goes light while the front wheel is up.
@@ -33599,7 +33600,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.85';   // v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
+const VERSION = '1.0.86';   // v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -51532,6 +51533,8 @@ window.gcaSewer=gcaSewer;
 //  · The fire station has two fire trucks. Hold attack while driving one to spray the water cannon where the camera looks: it puts
 //    out burning cars, knocks people over and shoves cars. Stop and press C (D-pad down) to raise or lower the ladder; get out and
 //    press E at the back of the truck to climb it, to a roof if it reaches one or to the basket at the top.
+//  · v1.0.86 (owner: "also add a forklift"): a forklift at the Public Works yard. Drive its forks under a car (nose it up to the car's
+//    side or end) and press C (D-pad down) to lift it; drive it somewhere and press C again to set it down.
 const gcaWork=(()=>{
   const W={built:null,tries:0,next:0,yard:null,station:null,list:[],g:null,boxes:[],arm:null,armMode:false,climb:null,cKey:false,dust:[],debris:[],fly:[],spray:[],sprayT:0,
     demo:{cur:null,list:[],down:[],count:0},tipBox:null};
@@ -51607,6 +51610,23 @@ const gcaWork=(()=>{
     rail(base,6.3,.42,0);rail(fly,6.3,.34,0);
     const basket=new THREE.Group();fly.add(basket);bx(basket,1.2,.08,1.0,grey,0,-.2,.5);for(const s of [-1,1])bx(basket,.05,.9,1.0,white,s*.6,.25,.5);bx(basket,1.2,.9,.05,white,0,.25,1.0);
     return {g,can,noz,out,turn,lad,base,fly,basket,wheels,len:8.6,wid:2.6,h:3.4};}
+  function forkMesh(){   // v1.0.86: the forklift
+    const g=new THREE.Group(),org=M(0xf08c00,{roughness:.45,metalness:.25,name:'paint'}),dark=M(0x1d1f22,{roughness:.9}),grey=M(0x5c6168,{metalness:.55,roughness:.35}),steel=M(0x8d939a,{metalness:.8,roughness:.3});
+    org.userData.paint=true;
+    bx(g,1.35,.7,2.3,org,0,.75,-.2);                    // body
+    bx(g,1.3,.9,.55,M(0x3d4045),0,.95,-1.3);            // counterweight
+    bx(g,.6,.5,.6,dark,0,1.35,-.45);                    // seat
+    bx(g,.5,.08,.4,dark,0,1.2,.35);                     // floor plate / pedals
+    for(const [x,z] of [[-.6,.55],[.6,.55],[-.6,-1.0],[.6,-1.0]])bx(g,.07,1.5,.07,grey,x,1.85,z);   // overhead guard posts
+    bx(g,1.3,.06,1.65,grey,0,2.6,-.22);for(let k=0;k<5;k++)bx(g,1.25,.05,.07,dark,0,2.64,-.95+k*.36);
+    const wheels=[];for(const [z,r] of [[.55,.36],[-1.05,.3]])for(const sd of [-1,1]){wheels.push(cyl(g,r,.32,dark,sd*.6,r,z,'x'));cyl(g,r*.5,.34,steel,sd*.61,r,z,'x');}
+    const mast=new THREE.Group();mast.position.set(0,0,1.0);g.add(mast);
+    for(const sd of [-1,1])bx(mast,.1,2.6,.14,grey,sd*.45,1.35,0);bx(mast,1.0,.1,.12,grey,0,2.6,0);bx(mast,1.0,.1,.12,grey,0,.15,0);
+    for(const sd of [-1,1]){const r=cyl(mast,.05,2.3,steel,sd*.2,1.3,-.08);}
+    const carr=new THREE.Group();carr.position.set(0,.12,.12);mast.add(carr);   // the carriage slides up the mast
+    bx(carr,1.05,.55,.08,grey,0,.3,0);for(let k=0;k<3;k++)bx(carr,1.05,.04,.1,dark,0,.1+k*.2,.02);
+    for(const sd of [-1,1]){bx(carr,.13,.6,.07,steel,sd*.32,.3,.06);bx(carr,.13,.06,1.5,steel,sd*.32,.03,.8);}   // the forks
+    return {g,mast,carr,wheels,len:3.3,wid:1.45,h:2.65};}
   // ---------- where they live ----------
   function sign(text,sub,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';
     c.font='bold 58px sans-serif';c.fillText(text,256,sub?60:80,490);if(sub){c.font='bold 26px sans-serif';c.fillText(sub,256,124,490);}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
@@ -51625,9 +51645,9 @@ const gcaWork=(()=>{
       const A=P(u0,v0),B=P(u1,v1);addBox(Math.min(A.x,B.x)-.1,lot.y,Math.min(A.z,B.z)-.1,Math.max(A.x,B.x)+.1,lot.y+2,Math.max(A.z,B.z)+.1);}
     for(let k=0;k<6;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(.22,.7,10),M(0xff6b00));c.position.set(-3.5+k*1.4,.35,12);g.add(c);}
     for(const [u,v,r] of [[-8,-6,3.2],[8,-7,2.6]]){const p=new THREE.Mesh(new THREE.SphereGeometry(r,14,8,0,Math.PI*2,0,Math.PI/2),M(0x7a5b3a,{roughness:1}));p.scale.y=.5;p.position.set(u,0,v);g.add(p);}
-    const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.9),sign('PUBLIC WORKS','GLITCH CITY · BULLDOZER · EXCAVATOR','#f2b705','#1d1f22'));sg.position.set(0,3.2,11.1);g.add(sg);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.9),sign('PUBLIC WORKS','GLITCH CITY · BULLDOZER · EXCAVATOR · FORKLIFT','#f2b705','#1d1f22'));sg.position.set(0,3.2,11.1);g.add(sg);
     for(const s2 of [-1,1])bx(g,.15,3.6,.15,M(0x5c6168),s2*3,1.8,11.05);
-    return {lot,f,P,spots:[{k:'dozer',p:P(-5,2),yaw:f},{k:'digger',p:P(5,1),yaw:f}]};}
+    return {lot,f,P,spots:[{k:'dozer',p:P(-5,2),yaw:f},{k:'digger',p:P(5,1),yaw:f},{k:'fork',p:P(0,-6),yaw:f}]};}
   function buildStation(){
     const s=spawnAt();let lot=null;try{lot=gcaTown.findLot(s.x+60,s.z-40,11,10,0,300);}catch(_){}if(!lot)return null;
     const f=faceRoad(lot,40),g=new THREE.Group();g.position.set(lot.x,lot.y,lot.z);g.rotation.y=f;W.g.add(g);
@@ -51642,10 +51662,11 @@ const gcaWork=(()=>{
     for(const u of [-4.8,4.8]){const d=bx(g,7.4,.4,.1,M(0xe9ecef),u,4.35,.02);}
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.3),sign('FIRE STATION 1','GLITCH CITY FIRE DEPT.','#c8102e','#ffffff'));sg.position.set(0,5.4,.06);g.add(sg);
     return {lot,f,P,spots:[{k:'fire',p:P(-4.8,5.2),yaw:f},{k:'fire',p:P(4.8,5.2),yaw:f}]};}
-  const KINDS={dozer:{name:'Bulldozer',family:'dozer',mk:dozerMesh,carId:'gca-bulldozer'},digger:{name:'Excavator',family:'digger',mk:diggerMesh,carId:'gca-excavator'},fire:{name:'Fire truck',family:'firetruck',mk:fireMesh,carId:'gca-firetruck'}};
+  const KINDS={dozer:{name:'Bulldozer',family:'dozer',mk:dozerMesh,carId:'gca-bulldozer'},digger:{name:'Excavator',family:'digger',mk:diggerMesh,carId:'gca-excavator'},fire:{name:'Fire truck',family:'firetruck',mk:fireMesh,carId:'gca-firetruck'},
+    fork:{name:'Forklift',family:'forklift',mk:forkMesh,carId:'gca-forklift'}};
   function spawn(sp){const K=KINDS[sp.k],P=K.mk(),y=world.surfaceAt(sp.p.x,sp.p.z,20).h;areaGroup.add(P.g);
     const c=vehicles.add({obj:P.g,x:sp.p.x,y:Number.isFinite(y)?y:2,z:sp.p.z,yaw:sp.yaw,name:K.name,family:K.family,len:P.len,wid:P.wid,axisYaw:0,carId:K.carId,ambient:false,traffic:false,noTraffic:true,path:null});
-    c.work=P;c.workKind=sp.k;c._hgt=P.h;c.bladeUp=0;c.ladder=0;c.ladderWant=0;vehicles._place(c);
+    c.work=P;c.workKind=sp.k;c._hgt=P.h;c.bladeUp=0;c.ladder=0;c.ladderWant=0;c.lift=0;c.liftWant=0;c.forkHeld=null;vehicles._place(c);
     try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,80);if(sp.k!=='fire'){c.maxHp=(c.maxHp||100)*2.5;c.hp=c.maxHp;}}catch(_){}
     return {sp,c,gone:0};}
   // ---------- buildings you can knock down ----------
@@ -51755,6 +51776,40 @@ const gcaWork=(()=>{
       if(Number.isFinite(s)&&o.y<=s){o.y=s;const sp=Math.hypot(F.vx,F.vy,F.vz);o.speed=0;o.vx=o.vz=0;W.fly.splice(W.fly.indexOf(F),1);if(sp>11){try{gcaCars.damage(o,(sp-11)*7,'crash',true);}catch(_){}}try{streetSound.play(sp>10?'394903':'92001',Math.min(.6,sp*.04));}catch(_){}}
       else if(!Number.isFinite(s)&&o.y<-40){W.fly.splice(W.fly.indexOf(F),1);}
       vehicles._place(o);}}
+  // ---------- v1.0.86: the forklift ----------
+  // the car on the forks: what's in front of the forks (nose-on to it, a little to either side), not too big
+  const LIFT=2.2;   // metres the forks go up
+  function forkTarget(c){const fx=Math.sin(c.heading),fz=Math.cos(c.heading);let best=null,bd=1e9;
+    for(const o of vehicles.list){if(o===c||o.work||o.workHeld||o.junkHeld||o.craneTruck||o.wrecked&&o.burning)continue;
+      const dx=o.x-c.x,dz=o.z-c.z,along=dx*fx+dz*fz,side=dx*fz-dz*fx;if(along<c.len/2||along>c.len/2+Math.max(o.len,o.wid)/2+2.2||Math.abs(side)>1.4)continue;
+      if(Math.abs(o.y-c.y)>1.2||(o.len||4)>7)continue;const d=along+Math.abs(side)*2;if(d<bd){bd=d;best=o;}}
+    return best;}
+  function forkGrab(c){const o=forkTarget(c);if(!o)return false;
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading),dx=o.x-c.x,dz=o.z-c.z;
+    // slide it onto the forks: it rides just in front of the mast, where it was across or along
+    const side=dx*fz-dz*fx,ext=Math.abs(Math.sin(o.heading-c.heading))>.7?o.wid/2:o.len/2;
+    c.forkHeld=o;o.workHeld=true;o.ambient=false;o.traffic=false;o.noTraffic=true;o.path=null;o.cruise=0;o.speed=0;o.vx=o.vz=0;o.coasting=false;
+    o._fork={along:c.len/2+ext+.35,side:cl(side,-.4,.4),off:o.heading-c.heading,y0:o.y-c.y};
+    try{if(window.gcaPolice&&gcaPolice.copInside&&gcaPolice.copInside(o))gcaPolice.crime('stealCop',{x:o.x,y:o.y,z:o.z},{loud:true,throttle:2});}catch(_){}
+    try{streetSound.play('376874',.25);}catch(_){}return true;}
+  function forkDrop(c){const o=c.forkHeld;c.forkHeld=null;if(!o)return;o.workHeld=false;delete o._fork;
+    const s=world.surfaceAt(o.x,o.z,o.y+.6).h;if(Number.isFinite(s)&&s<o.y-.15){W.fly.push({c:o,vx:c.vx||0,vy:0,vz:c.vz||0,spin:0,hit:new Set([c])});}else if(Number.isFinite(s))o.y=s;
+    vehicles._place(o);}
+  function forkTick(c,dt){const P=c.work;
+    c.lift=(c.lift||0)+cl((c.liftWant||0)-(c.lift||0),-dt*.55,dt*.55);
+    P.carr.position.y=.12+c.lift*LIFT;
+    const o=c.forkHeld;
+    if(o){if(!vehicles.list.includes(o)||o.junkHeld){c.forkHeld=null;}else{
+      const fx=Math.sin(c.heading),fz=Math.cos(c.heading),F=o._fork;
+      o.x=c.x+fx*F.along+fz*F.side;o.z=c.z+fz*F.along-fx*F.side;o.y=c.y+Math.max(F.y0,.12+c.lift*LIFT-.05);o.heading=c.heading+F.off;o.speed=0;o.vx=o.vz=0;o.coasting=false;vehicles._place(o);
+      if(!c.liftWant&&c.lift<=.001)forkDrop(c);}}
+    if(o&&vehicles.driving===c)c.speed*=1-Math.min(1,dt*.4*c.lift);   // careful with a car up there
+  }
+  function forkC(c){
+    if(c.liftWant){c.liftWant=0;hud.toast(c.forkHeld?'Lowering the forks: it comes off when they touch down':'Forks down',1.4);return;}
+    if(c.forkHeld){c.liftWant=1;return;}
+    const got=forkGrab(c);c.liftWant=1;
+    hud.toast(got?'Lifting '+(c.forkHeld.name||'the car')+'. Drive it somewhere and press C to set it down.':'Forks up. Nose the forks up to a car and press C to lift it.',2.2);}
   // ---------- the fire truck ----------
   const DROPS=220;let dropMesh=null;const drops=[];
   function dropIM(){if(dropMesh)return dropMesh;dropMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,6,4),new THREE.MeshStandardMaterial({color:0xcfe9ff,roughness:.1,metalness:.1,transparent:true,opacity:.7,emissive:0x2b5a7a,emissiveIntensity:.3}),DROPS);
@@ -51809,6 +51864,7 @@ const gcaWork=(()=>{
     if(!p)return;
     if(c.workKind==='dozer'){c.bladeUp=c.bladeUp?0:1;hud.toast(c.bladeUp?'Blade up':'Blade down: push into a building to knock it down',1.4);}
     else if(c.workKind==='digger'){if(W.armMode){W.armMode=false;hud.toast('Back to driving',.9);}else if(Math.abs(c.speed)<1.5){W.armMode=true;c.speed=c.vx=c.vz=0;hud.toast('Excavator arm: A/D swing · W/S reach out and down / pull up · Jump or attack: scoop / drop · C: drive',4);}else hud.toast('Stop first',.8);}
+    else if(c.workKind==='fork'){forkC(c);}
     else if(c.workKind==='fire'){if(Math.abs(c.speed)>1&&!c.ladderWant){hud.toast('Stop first',.8);return;}c.ladderWant=c.ladderWant?0:1;hud.toast(c.ladderWant?'Raising the ladder. Get out and press E at the back to climb it.':'Lowering the ladder',2.2);}}
   // ---------- each frame ----------
   function build(){
@@ -51826,10 +51882,11 @@ const gcaWork=(()=>{
     if(d&&d.work)cPressed(d);else W.cKey=false;
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     for(const e of W.list){const c=e.c;
-      if(!vehicles.list.includes(c)||c.wrecked){e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
+      if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
       e.gone=0;
       if(c.workKind==='dozer'){if(vehicles.driving===c)bladeTick(c,dt);else{const tgt=c.bladeUp?1:0;c.bladeAnim=(c.bladeAnim||0)+(tgt-(c.bladeAnim||0))*Math.min(1,dt*4);c.work.blade.position.y=.7+c.bladeAnim*.9;}}
       else if(c.workKind==='digger'){armPose(c,dt);}
+      else if(c.workKind==='fork'){forkTick(c,dt);}
       else if(c.workKind==='fire'){
         const on=vehicles.driving===c&&!!(lastInput&&lastInput.attackRaw)&&!W.armMode;sprayTick(c,dt,on);
         ladderTick(c,dt);if(c.ladder>.05&&vehicles.driving===c){c.speed=0;c.vx=c.vz=0;}}
@@ -51847,7 +51904,7 @@ const gcaWork=(()=>{
       const f=ladderFoot(c);if(Math.hypot(P.x-f.x,P.z-f.z)<2.4&&Math.abs(P.y-c.y)<2)return {label:'Climb the ladder',run:()=>startClimb(c,false)};
       const t=ladderTop(c);if(Math.hypot(P.x-t.x,P.z-t.z)<3.2&&Math.abs(P.y-t.y)<2.5)return {label:'Climb down the ladder',run:()=>startClimb(c,true)};}
     return null;}
-  function places(){const out=[];if(W.yard)out.push({n:'Public Works (bulldozer, excavator)',x:W.yard.lot.x,z:W.yard.lot.z});if(W.station)out.push({n:'Fire station',x:W.station.lot.x,z:W.station.lot.z});return out;}
+  function places(){const out=[];if(W.yard)out.push({n:'Public Works (bulldozer, excavator, forklift)',x:W.yard.lot.x,z:W.yard.lot.z});if(W.station)out.push({n:'Fire station',x:W.station.lot.x,z:W.station.lot.z});return out;}
   return {tick,interaction,armStep,bucket,climbStep,places,W,get armMode(){return W.armMode;},get climbing(){return !!W.climb;},
     get drops(){return drops.length;},get spraying(){const c=vehicles.driving;return !!(c&&c.workKind==='fire');},_collapse:e=>collapse(e),_tag:tagBuildings};
 })();
@@ -51989,6 +52046,40 @@ const gcaFall=(()=>{
   return {land,tick,splat,F};
 })();
 window.gcaFall=gcaFall;
+// ===================== v1.0.86: no cars stuck inside buildings =====================
+// (owner: "some of the vehicles spawning inside them. If the building isnt accessible vehicles shouldnt be inside them"): every
+// second and a half, any car near you that isn't moving and sits inside a building's walls (its middle in a solid box, not just
+// touching a wall) is moved out to the nearest clear spot beside the building, or taken away if there's no room for it.
+const gcaUnstick=(()=>{
+  const U={t:2,moved:0,removed:0};
+  const tall=b=>b.max[1]-b.min[1]>2.2&&b.max[0]-b.min[0]>1.5&&b.max[2]-b.min[2]>1.5&&b.tag!=='sewer'&&b.tag!=='trunk'&&b.tag!=='ceiling'&&b.tag!=='work';
+  function inside(c,x,z,y,deep){for(const k of vehicles._circles(c,x,z,c.heading))for(const b of world.near(k.x,k.z)){
+      if(!tall(b)||b.max[1]<y+.4||b.min[1]>y+1.6)continue;
+      const px=Math.max(b.min[0],Math.min(k.x,b.max[0])),pz=Math.max(b.min[2],Math.min(k.z,b.max[2])),d=Math.hypot(k.x-px,k.z-pz);
+      if(deep?d<1e-6:d<k.r)return b;}
+    return null;}
+  function free(c,x,z){const s=world.surfaceAt(x,z,c.y+2).h;if(!Number.isFinite(s)||Math.abs(s-c.y)>1.6)return null;
+    if(inside(c,x,z,s,false))return null;for(const o of vehicles.list)if(o!==c&&Math.hypot(o.x-x,o.z-z)<(o.len+c.len)/2)return null;return s;}
+  function fix(c,b){const r=Math.max(c.len,c.wid)/2+.6,cands=[];
+    for(const [x,z] of [[b.min[0]-r,c.z],[b.max[0]+r,c.z],[c.x,b.min[2]-r],[c.x,b.max[2]+r]])cands.push({x,z,d:Math.hypot(x-c.x,z-c.z)});
+    cands.sort((a,b2)=>a.d-b2.d);
+    for(const p of cands){for(const step of [0,2,-2,4,-4]){const x=p.x+(p.x===c.x?step:0),z=p.z+(p.z===c.z?step:0);const s=free(c,x,z);
+        if(s!==null){c.x=x;c.z=z;c.y=s;c.speed=0;c.vx=c.vz=0;c.path=null;vehicles._place(c);U.moved++;return true;}}}
+    return false;}
+  function tick(dt){U.t-=dt;if(U.t>0)return;U.t=1.5;
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    const P=ctrl.pos;
+    for(const c of [...vehicles.list]){
+      if(c===vehicles.driving||c.work||c.workHeld||c.junkHeld||c.craneTruck||c.moto||c.netT)continue;
+      if(Math.abs(c.speed||0)>1||Math.hypot(c.vx||0,c.vz||0)>1)continue;
+      if(Math.hypot(c.x-P.x,c.z-P.z)>260||!c.obj||!Number.isFinite(c.y))continue;
+      const b=inside(c,c.x,c.z,c.y,true);if(!b)continue;
+      if(fix(c,b))continue;
+      try{c.obj.removeFromParent();}catch(_){}const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);U.removed++;}
+    }
+  return {tick,U,inside};
+})();
+window.gcaUnstick=gcaUnstick;
 window.gca85Places=()=>{const out=[];const q=f=>{try{return f()||[];}catch(_){return [];}};
   for(const p of q(()=>gcaSewer.places()))out.push({...p,cat:'place',icon:p.n==='Manhole'?'○':'⛛'});
   for(const p of q(()=>gcaWork.places()))out.push({...p,cat:'work',icon:/Fire/.test(p.n)?'🚒':'🚜'});
@@ -53458,6 +53549,7 @@ function renderFrame(dt) {
   try{gcaWork.tick(dt);}catch(e){console.warn('GCA work trucks:',e);}   // v1.0.85
   try{gcaSpray.tick(dt);}catch(e){console.warn('GCA paint shop:',e);}   // v1.0.85
   try{gcaFall.tick(dt);}catch(e){console.warn('GCA fall:',e);}   // v1.0.85
+  try{gcaUnstick.tick(dt);}catch(e){console.warn('GCA unstick:',e);}   // v1.0.86: no cars inside buildings
   try{gcaBank.tick(dt);}catch(e){console.warn('GCA bank:',e);}   // v1.0.39
   try{gcaPaint.tick(dt);}catch(e){console.warn('GCA paint:',e);}   // v1.0.40
   try{gcaTown.tick(dt);}catch(e){console.warn('GCA town:',e);}   // v1.0.41
