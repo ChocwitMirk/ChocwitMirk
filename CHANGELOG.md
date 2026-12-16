@@ -26,12 +26,29 @@
 - Tested headless in Chrome (close-ups, brawl, gameplay camera, title demo). Not played by hand.
 - Rollback revision: `856356d`.
 
-## 2026-12-16 19:58 ET · Claude · Fantasy Foozball v0.12.2: wizard hat sits lower
+## 2026-12-15 19:58 ET · Claude · Fantasy Foozball v0.12.2: wizard hat sits lower
 
 - The wizard's hat sits slightly lower on his head, and the gold band covers the hair cleanly.
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
 - Tested headless in Chrome (close-ups, a brawl, title demo). Not played by hand.
 - Rollback revision: `856356d`.
+## 2026-12-15 22:00 ET · Claude · War of Warlords: developer mode online, behind a private code
+
+- Developer mode now works in online games as well as against the computer. It asks for a private developer code once on each device; typing `developer` alone no longer opens it. Only a salted fingerprint of the code is in the game file.
+- Everyone in an online game has to be on this version. When it is used, the game log says so to all players.
+- Tested headless: a simulated two-player online game stays in step with the switches on, and commands without the right key are ignored.
+- Rollback revision: `e052c09`
+
+## 2026-12-15 21:15 ET · Claude · War of Warlords: clean character textures, beaches, plunder, developer mode
+
+- Characters: textures are repainted from the Looting Legends originals, so the cracked patterns and near-black ranger are gone. The ranger keeps his green. Jumping uses the Looting Legends jump.
+- Camera: third person no longer flashes into first person near walls and trees, and the mouse wheel no longer switches views. First person is on V, in the pause menu, and LT + R3. Leaves between you and the camera go see-through. The above view turns to four sides (Q and C, right stick, Turn button).
+- The map ends in a sandy shoreline and sea on every side instead of a wall of trees.
+- Killing someone who carries gold or lumber gives it to whoever killed them; bring it home to keep it.
+- Music: the calm tune is very quiet, and the battle music fades in when the sides fight and out afterwards.
+- Developer mode in wars against the computer: pause and type `developer`. Off in online games.
+- Tested headless: solo play, simulated controller and touch, and a simulated two-player online game. Not tested on a real controller, a real phone or between two computers over the internet.
+- Rollback revision: `856356d`
 
 ## 2026-12-15 20:00 ET · Claude · War of Warlords added behind the orange book
 
