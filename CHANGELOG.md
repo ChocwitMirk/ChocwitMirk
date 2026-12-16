@@ -1,3 +1,10 @@
+## 2026-12-15 20:04 ET · Claude · Fantasy Foozball v0.12.3: character graphics
+
+- Softer four-step cel shading and a rim light on every character, eye glints, glowing skeleton pupils and rosy knight cheeks.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawl, gameplay camera, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
 ## 2026-12-16 19:58 ET · Claude · Fantasy Foozball v0.12.2: wizard hat sits lower
 
 - The wizard's hat sits slightly lower on his head, and the gold band covers the hair cleanly.

@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.3 character graphics (GAME_VER 2026.12.15g)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-wizard-hat` (PR #255, v0.12.2); work on `claude/fantasy-foozball-character-graphics`.
+- Files changed: `games/fantasy-foozball/index.html` (4,167,790 bytes; SHA-256 `4226da7ea119f1208b919b97d07c98fcca90cb560c0618073693d7f2a0b96ced`), this changelog.
+- Changes: four-step cel shading with a lifted shadow tone (was three hard steps); a soft warm rim light on every character material (`rimLit()` patches the toon shader), including jerseys; eye glints for the knight and wizard; glowing pinpoint pupils in the skeleton's sockets; rosy cheeks on the knight.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups of all five classes before and after under the game's lighting, an orc vs wizard brawl, the gameplay camera, title demo and replay test with no page errors. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.2 wizard hat sits lower (GAME_VER 2026.12.15f)
 - Contributor: Claude.
 - Starting commit / branch: `856356d` on `main`; work on `claude/fantasy-foozball-wizard-hat`.
