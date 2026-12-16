@@ -1,3 +1,13 @@
+## 2026-12-16 00:10 ET · Claude · War of Warlords: tracks you lay and can lose, auto build, explored ground, mounted knight
+
+- Cart track is laid piece by piece like a road; the ready-made Mine Cart Loop is gone. Nobody rides until the track joins a Town Hall to a gold mine. Carts never pass through each other: a single line takes one cart at a time, a loop takes a string of them.
+- Track has an owner and health. Enemies can smash it by hand, with arrows, spells and explosions, or by right-clicking it from above; computer warlords do it too. Remove Track in the build menu takes up your own for half the price.
+- Auto build (F, or X on the pad, or the build menu): finishes every unfinished building, mends damaged ones, then goes back to mining or chopping.
+- Above view shows everywhere your people have been. It used to show only the ground near your buildings, so people walked off into the dark.
+- The mounted knight sits in the saddle. He used to be sunk inside the horse.
+- Tested headless, including simulated two-player online games. Not played by hand. Everyone in an online game has to be on this version.
+- Rollback revision: `16f6c94`
+
 ## 2026-12-15 23:00 ET · Claude · War of Warlords: mine carts
 
 - New in the build menu: Cart Track and Mine Cart Loop. When track joins a Town Hall to a gold mine, Scavengers ride carts at twice a person's running speed. A single line carries carts one way at a time, two at most; a loop has a lane each way and keeps everyone moving. Mine Cart Loop plans and prices a whole loop.
