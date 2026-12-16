@@ -1,3 +1,12 @@
+## GCA V1 v1.0.86: forklift, no cars stuck inside buildings
+
+- Forklift at the Public Works yard. Drive the forks up to a car and press C (pad: D-pad down) to lift it, drive it somewhere, and press C again to set it down.
+- Cars no longer sit inside buildings: a stopped car near you whose middle is inside a building's walls is moved out to the nearest clear spot beside it, or taken away if there's no room.
+- Buildings: in testing, walking and driving into houses, shops, downtown towers and warehouses all stop at the walls, and every building has collision. Waiting on the owner to say where they go through one.
+- Built on v1.0.85. Tested headless: the forklift lifting a pickup 2.2 m, backing up with it and setting it down on the ground; a parked car put inside a shop was moved outside within a couple of seconds. Not played by hand or on a phone.
+
+Rollback revision: `6b4d973` (v1.0.85)
+
 ## 2026-12-16 00:39 ET · Claude · War of Warlords: losing the Town Hall, protect and follow, faster horses
 
 - Lose your last Town Hall and the war is lost, unless a new one is going up or you hold its price (1000 gold, 800 lumber) and still have a Scavenger. A red banner says so. Computer warlords follow the same rule and rebuild first.
