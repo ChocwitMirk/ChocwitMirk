@@ -1,3 +1,10 @@
+## 2026-12-15 22:00 ET · Claude · War of Warlords: developer mode online, behind a private code
+
+- Developer mode now works in online games as well as against the computer. It asks for a private developer code once on each device; typing `developer` alone no longer opens it. Only a salted fingerprint of the code is in the game file.
+- Everyone in an online game has to be on this version. When it is used, the game log says so to all players.
+- Tested headless: a simulated two-player online game stays in step with the switches on, and commands without the right key are ignored.
+- Rollback revision: `e052c09`
+
 ## 2026-12-15 21:15 ET · Claude · War of Warlords: clean character textures, beaches, plunder, developer mode
 
 - Characters: textures are repainted from the Looting Legends originals, so the cracked patterns and near-black ranger are gone. The ranger keeps his green. Jumping uses the Looting Legends jump.
