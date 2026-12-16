@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.6 model shapes (GAME_VER 2026.12.15k)
+- Contributor: Claude.
+- Starting point: v0.12.5 on the same branch `claude/fantasy-foozball-character-rework` (PR #258).
+- Files changed: `games/fantasy-foozball/index.html` (4,173,259 bytes; SHA-256 `fe1494aec9fdd56608ce3799ef19164cdbe53d55e7b426623079dc74706b312d`), this changelog.
+- Changes: orc and troll eyes back to plain black (Freddy). Shaped limbs for every class (`tcapGeo`/`addTCap`): full at the shoulder and hip, slimmer at the elbow and knee, a forearm and calf swell, narrow at the wrist and ankle; skeleton limbs are bone-shaped with knobbly ends. Torsos swell a little at chest height. Wizard gets puffed sleeve tops. The team crest is sized to the emblem and sits in front of the chest.
+- Tests and results: headless Chrome with three.js r128: close-ups before and after, skeleton vs orc and troll vs wizard brawls, title demo and replay test with no page errors; draw calls on the title demo about 1,070. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.5 character rework (GAME_VER 2026.12.15j)
 - Contributor: Claude.
 - Starting point: branch `claude/fantasy-foozball-cape-club` (PR #257, v0.12.4); work on `claude/fantasy-foozball-character-rework`.
