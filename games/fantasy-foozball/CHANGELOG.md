@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.2 wizard hat sits lower (GAME_VER 2026.12.15f)
+- Contributor: Claude.
+- Starting commit / branch: `856356d` on `main`; work on `claude/fantasy-foozball-wizard-hat`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,887 bytes; SHA-256 `483e0ad40304626c9acb3e6e781db915747315fa4a3cf7faf41bce3ecd15740b`), this changelog.
+- Changes: the wizard's hat (brim, band, cone, bent tip and stars) is grouped and sits 0.12 lower on the head; the gold band is slightly wider so the hair no longer pokes through it.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups before and after, a wizard vs troll brawl, title demo and replay test with no page errors. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.1 new hands (GAME_VER 2026.12.15e)
 - Contributor: Claude.
 - Starting commit / branch: `f9eb8a8` on `main`; work on `claude/fantasy-foozball-hands`.

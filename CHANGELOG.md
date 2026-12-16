@@ -1,3 +1,10 @@
+## 2026-12-16 19:58 ET · Claude · Fantasy Foozball v0.12.2: wizard hat sits lower
+
+- The wizard's hat sits slightly lower on his head, and the gold band covers the hair cleanly.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, a brawl, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
 ## 2026-12-15 20:00 ET · Claude · War of Warlords added behind the orange book
 
 - New hidden game: type `wow` in the orange book to open War of Warlords (`games/war-of-warlords/`), a 3D war game on foot built from Looting Legends characters and scenery. Start with a Town Hall and two Scavengers, gather, build, train and fight, and take control of any of your people, or command everyone from above.

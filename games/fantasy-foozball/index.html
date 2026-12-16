@@ -1591,15 +1591,16 @@ function buildChar(cls,team){
       [P.armL,P.armR].forEach(a=>{smooth(a,new THREE.CylinderGeometry(0.2,0.19,0.18,16),0x6e4426,0,-0.55,0);[-1,1].forEach(z=>smooth(a,new THREE.SphereGeometry(0.035,8,6),0xdcd8e6,z*0.12,-0.55,0.16,{noOutline:true}));});
       break;}
     case 'wizard':{
-      // round brim, gold band, and a tall hat that bends back at the tip
-      smooth(head,new THREE.CylinderGeometry(0.76,0.8,0.07,32),0x6a32c0,0,0.47,0);
-      smooth(head,new THREE.CylinderGeometry(0.5,0.52,0.15,28),GOLD,0,0.57,0,{noOutline:true});
-      smooth(head,new THREE.CylinderGeometry(0.27,0.5,0.7,24),0x7b3fd1,0,0.92,-0.02);
-      const bend=new THREE.Group();bend.position.set(0,1.27,-0.02);bend.rotation.x=-0.55;head.add(bend);
+      // round brim, gold band, and a tall hat that bends back at the tip; the whole hat sits down onto the head (hat.y)
+      const hat=new THREE.Group();hat.position.y=-0.12;head.add(hat);
+      smooth(hat,new THREE.CylinderGeometry(0.76,0.8,0.07,32),0x6a32c0,0,0.47,0);
+      smooth(hat,new THREE.CylinderGeometry(0.54,0.56,0.15,28),GOLD,0,0.57,0,{noOutline:true});
+      smooth(hat,new THREE.CylinderGeometry(0.27,0.5,0.7,24),0x7b3fd1,0,0.92,-0.02);
+      const bend=new THREE.Group();bend.position.set(0,1.27,-0.02);bend.rotation.x=-0.55;hat.add(bend);
       smooth(bend,new THREE.ConeGeometry(0.27,0.75,24),0x7b3fd1,0,0.37,0);
       smooth(bend,new THREE.SphereGeometry(0.07,10,8),GOLD,0,0.76,0,{noOutline:true});
       // detail: gold stars on the hat
-      [[0.18,0.85,0.36,0.4],[-0.2,1.05,0.27,-0.3],[0.05,1.16,0.22,0.2]].forEach(([x,y,z,r])=>{const st=smooth(head,new THREE.OctahedronGeometry(0.075),GOLD,x,y,z,{noOutline:true});st.scale.set(1,1,0.35);st.rotation.z=r;});
+      [[0.18,0.85,0.36,0.4],[-0.2,1.05,0.27,-0.3],[0.05,1.16,0.22,0.2]].forEach(([x,y,z,r])=>{const st=smooth(hat,new THREE.OctahedronGeometry(0.075),GOLD,x,y,z,{noOutline:true});st.scale.set(1,1,0.35);st.rotation.z=r;});
       // long white hair (mane down the back, a lock by each ear), bushy brows, and a big pointed beard with a curled moustache
       {const HAIR=0xeceaf4,HAIR2=0xd6d2e6;
       [-1,1].forEach(s=>{const b=addBox(head,0.24,0.09,0.12,HAIR,s*0.19,0.21,0.44);b.rotation.z=s*0.18;});
@@ -3616,7 +3617,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15e';
+const GAME_VER='2026.12.15f';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};
