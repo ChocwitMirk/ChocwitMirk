@@ -1,3 +1,10 @@
+## 2026-12-16 17:28 ET · Claude · War of Warlords: invisibility that looks like it
+
+- Anyone made invisible now shows to their own side as floating sparkles with no body. Enemies see nothing at all, on the field or on the map.
+- The Druid's Invisibility spell itself is unchanged: learned at the Druid Grove, 70 mana, 40 seconds, ends when you strike. A countdown shows while it lasts and you are told when it ends.
+- Tested headless, including simulated two-player online games. Not played by hand.
+- Rollback revision: `04f502c`
+
 ## GCA V1 v1.0.86: forklift, no cars stuck inside buildings
 
 - Forklift at the Public Works yard. Drive the forks up to a car and press C (pad: D-pad down) to lift it, drive it somewhere, and press C again to set it down.
