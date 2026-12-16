@@ -1,3 +1,13 @@
+## 2026-12-16 00:39 ET · Claude · War of Warlords: losing the Town Hall, protect and follow, faster horses
+
+- Lose your last Town Hall and the war is lost, unless a new one is going up or you hold its price (1000 gold, 800 lumber) and still have a Scavenger. A red banner says so. Computer warlords follow the same rule and rebuild first.
+- Protect and follow: look at one of your people and press 1 and they follow you; press 3 and nearby troops protect that person. From above, use Protect (4) and Follow (5), or right-click a friend.
+- Anything summoned protects its summoner until told otherwise.
+- Mounted Knights are the fastest people on the field, a little ahead of a sprinting Ranger. Rangers are next.
+- Escape, or a click beside the war map, goes straight back to the game.
+- Tested headless, including simulated two-player online games and full four-way computer wars. Not played by hand. Everyone in an online game has to be on this version.
+- Rollback revision: `7c04069`
+
 ## GCA V1 v1.0.85: sewers, bulldozer, excavator, fire trucks, paint shop, fall damage, 5 minute jail, swimming
 
 - Sewers under the city: a big brick basin under downtown with wide tunnels you can drive cars through, reached by 4 concrete ramps off the streets. 10 manholes on the pavement drop you into smaller pipes on foot, with ladders back up. The tunnels are dark and lit by wall lamps.
