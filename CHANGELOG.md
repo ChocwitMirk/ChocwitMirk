@@ -7,6 +7,334 @@
 
 Rollback revision: `1f1d03d` (v1.0.83)
 
+## 2026-12-15 19:30 ET · Claude · TrashCraft: wizard hats, healer spells, zoom limit
+
+- Junk Shamans wear a blue wizard hat with stars and a moon instead of the foil hat.
+- Healers are casters now: they can Mend, and the Moon Chapel researches Big Patches (Healers heal twice as much) and Hide in Trash (one critter is invisible for 20 s, until it attacks or casts).
+- You can no longer zoom out to see more than a quarter of the map (on both the normal and BIG maps).
+- Hidden critters (Hide in Trash, Play Dead) no longer jump into fights on their own, and Healers no longer try to fight back with no attack.
+- When a building shows 5 buttons, Move moves to the last slot instead of covering one.
+- Built on top of the current site version. Tested headless: single player, touch controls, and 2 player online games (in sync). Not tested by hand.
+- Rollback revision: `2704542`
+
+## 2026-12-15 18:55 ET · Claude · Fantasy Foozball v0.12.1: new hands
+
+- The players' arms no longer end in a rounded pill. Every class has a proper fist with a thumb, finger grooves and a wrist cuff, gauntlet or bracer.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome with close-up renders of all five classes and brawls. Not played by hand.
+- Rollback revision: `f9eb8a8`.
+
+## 2026-12-15 18:25 ET · Claude · Fantasy Foozball v0.12.0 visual polish, and `foozball` opens it from the orange book
+
+- Typing `foozball` (or `fantasy foozball`, any capitals) into the orange book now opens Fantasy Foozball.
+- Fantasy Foozball looks better: deeper grass instead of neon lime, stronger lighting and shadows, torch glow, soft vignette. Full notes in the game's own changelog.
+- Files: `index.html` (book code), `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome at desktop and phone width (book codes) and with before/after game renders. Not played by hand.
+- Rollback revision: `f35ed33`.
+## 2026-12-15 17:55 ET · Claude · Looting Legends v0.7.319: towns, minotaurs, snow, new bow and crossbow
+
+Looting Legends goes from v0.7.311 to v0.7.319 (Tim's builds v0.7.312–v0.7.319; the full notes are in the game's own changelog on the studio drive).
+- **Towns on Lootalulu:** more detail on the buildings; Darashia's rooftop awnings rebuilt; bare market stall counters (ready for NPC sellers); trees moved out of buildings and rocks; rocks set down on the ground.
+- **Minotaurs:** new Minotaur Guard, Minotaur Archer (crossbow) and Minotaur Mage.
+- **Snow island:** snow on the ground, snow piles where you can make snowballs; snowballs are thrown like small stones, do no damage, train distance fighting and burst on hitting.
+- **Bows and crossbows:** Tim's new crossbow and bow models; cleaned-up aim poses; the camera moves to the left shoulder while a bow is raised; the pulled bowstring is now visible and bends to your fingers.
+- Files: `index.html`, `assets/areas/Lootalulu.cmworld`, new `assets/creatures/minotaur_guard.glb`, `minotaur_archer.glb`, `minotaur_mage.glb`, new `assets/items/bow.glb`, `crossbow.glb`.
+- Tested headless in Chrome only (not played by hand).
+- Rollback revision: `0d6b12a`.
+
+## 2026-12-15 00:50 ET · Claude · TrashCraft: refreshing the page picks the game up where you left off
+
+- A single player game saves itself every few seconds, and again whenever the tab is hidden or closed. Refreshing (or reopening the page later, within a week) drops you straight back into that game: same critters, buildings, resources, clock, fog, opossum waves, camera spot and selection. No menu click needed.
+- Winning, losing, or quitting from Settings clears the save, so the next visit starts at the menu as usual.
+- An unfinished online game now resumes (host) or rejoins (guest) on its own after a refresh too, instead of waiting for the Resume button.
+- Saves are about 80–270 KB in the browser's storage and take a few milliseconds.
+- Tested headless in Chrome: a mid-fight game saved and restored, then played on 400 steps, matched the same game played on without a reload exactly. Big map and Opossum games reload too, with no page errors. Not tested by hand.
+- Rollback revision: `2addbf6`.
+
+## 2026-12-14 22:25 ET · Claude · Looting Legends v0.7.311: turtle rides, the way to the Mainland, new caves and creatures, four towns
+
+Looting Legends goes from v0.7.303 to v0.7.311 (Tim's builds v0.7.304–v0.7.311; the full notes are in the game's own changelog on the studio drive).
+- **Kyra's turtles** are real rides: you stand on the shell and it swims you across.
+- **The way through the game:**
+  - The Home Island comes first.
+  - From level 10 (as any class), Captain Seahorse sails you to the Mainland, Lootalulu. He warns you twice that you can never come back.
+  - From Lootalulu you sail on to Kyra.
+  - There are depot chests on both islands, and the game starts you where you last were.
+- **Kyra:**
+  - Caves inside the east cliff (wyrms, energy and earth elementals, nightstalkers).
+  - A 3-floor cave under the Rolling Hills, with ladders between the floors.
+  - Turtle Islands wildlife: tortoises, toads, frogs, seagulls and a rare parrot.
+  - Nomads in the desert.
+- **Lootalulu:**
+  - Jungle caves with a hydra cave under them, and glowing loops east of the deep cave.
+  - Nomads in the desert.
+  - Four towns: Carlin (walled, blue roofs), Svargrond (log longhouses on the ice island), Venore (houses on stilts and raised boardwalks over a lagoon) and Darashia (sandstone, domes, a minaret).
+- **New creatures:** Tim's Earth Elemental model, plus stand-in models for the centipede, tarantula, carrion worm, tortoises, toad, frog, seagull, parrot, energy elemental, nightstalker, nomad and hydra.
+- **Looks:** rotworms come up through churned dirt; cave stalagmites and new ceiling stalactites are the caves' own rock; cobwebs sit on the walls; cave walls are finer; nothing floats.
+- **Files changed:** `index.html`, the two maps in `assets/areas/`, and the new `assets/creatures/earth_elemental.glb`.
+- **Tested** headless in Chrome (both islands, the caves, the towns, the turtle rides and the Mainland trip), with no page errors. Not played by hand.
+- Rollback revision: `8222bf4`.
+
+## 2026-12-14 10:50 ET · Claude · Looting Legends v0.7.303: Lootalulu and Kyra, pets, beach chairs, the dwarves and the Quara
+
+Looting Legends goes from v0.7.291 to v0.7.303 (Tim's builds v0.7.292–v0.7.303; the full notes are in the game's own changelog on the studio drive).
+- Two new islands to sail to with Captain Seahorse: **Lootalulu** (the main island for now) and **Kyra** (the island that was called "the New Island"). Their maps are in `games/looting-legends-playtest/assets/areas/`.
+- Kyra: the pyramids and a bazaar, three oases, tar pits, Dragon Mountain, a big walkable pirate ship, a coastal city with a fountain square, a farm, lakes with a jetty, the turtle islands and Pirate Island.
+- Pets can be attacked, level up to 100, train melee, and die for good unless their soul is sealed in a soul shard and taken to Necromancer Mortis (deep in Dragon Mountain's lair on Kyra).
+- Beach chairs you can lie in. Lootalulu's swim beach and Kyra's swimming beach are safe zones: no wild creatures, and no PvP outside a party.
+- Tim's dwarves (5 kinds) and Quara (5 kinds) as creatures, the fairy turtle ferries, mine carts, ore and gem mining, Apex sliding, graves to dig up, and the cemetery and Egyptian desert songs.
+- New files: the two maps, 11 creature models, 2 songs and `leafling_sit.glb`.
+- Tested headless in Chrome: both islands load from `assets/areas/` with no page errors, Captain Seahorse offers Kyra, and the area label reads "Kyra". Not tested by hand.
+- Rollback revision: `25892ef`.
+
+## 2026-12-14 00:37 ET · Claude · Eyewitness Museum: modern TVs, light ceilings, tidier rooms
+
+- The 39 episode signs are now slim wall-mounted flat-screen TVs: a thin glossy black bezel and a 16:9 screen with the episode title, gallery, a play button and a player bar. Each gallery has its own screen colour.
+- Every gallery ceiling was rendering black because of a material setting in the original model. They now share one light plaster finish.
+- Photos and TVs share one centre line on every wall.
+- Removed leftover clutter: the empty plinth in the Entrance Hall, the small square plinths in the middle of nine galleries, the empty plinths in Fossils & Skeletons and Insects & Close-Up, and the low-poly pheasant in Insects & Close-Up.
+- Tested headless in Chrome: the museum loads with no errors, and the TVs, ceilings and cleared rooms were checked in screenshots. Not tested by hand.
+- Rollback revision: `ea9d603950dc5854d5d00783a53c5f486fc89a4b`.
+
+## 2026-12-13 23:30 ET · Claude · TrashCraft: buildable roads and trash walls
+
+- Workers have a new **Walls & Roads** button (slot S) that opens Road, Trash Wall (opossums get a Junk Fence) and Spike Trap. Return Cargo moved onto that page too; right-clicking the base still drops cargo off.
+- Drag across the map to lay a whole line (up to 40 tiles); a click or tap lays one piece. Placing stays on so you can draw several lines, and several selected workers split the line. A line drawn while a worker is still laying goes on the end of its list. Cost is paid up front and anything it can't finish is refunded.
+- Roads: 10 Scraps a tile, 1.5 seconds of work. Every critter walks 40% faster on them. They are painted into the ground and show on the minimap.
+- Walls and fences: 15 Scraps and 5 Sticks a piece, 160 health, 5 seconds of work. They join up with their neighbours, block the way, can be repaired, and a selected piece can be torn down to open a gap. Attackers that can't get past a wall knock it down; idle units don't wander off to hit walls. Walls alone don't keep a player alive.
+- Tested headless in Chrome: laying by mouse drag and by touch drag, a biter breaking through a pen to reach the raccoon inside, Tear Down, and a two-page `?mock` online game laying roads and walls on both sides stayed in sync. Not tested by hand.
+- Rollback revision: `3c9efff`.
+
+## 2026-12-13 22:30 ET · Claude · Eyewitness Museum: jellyfish across the whole aquarium ceiling
+
+- The Marine Life ceiling is filled with 272 hanging teal pieces, modelled on the suspended JetStream sculpture at Indianapolis International Airport: long, curved, perforated blades on fine cables, rising and falling in slow waves like a school drifting one way. They replace the 19 small jellyfish in the middle of the room.
+- Removed the dark floating shape in the middle of Marine Life (an unfinished dolphin placeholder from the original model).
+- Tested headless in Chrome: the room loads with no errors and the pieces stay above the TVs and tanks. Not tested by hand.
+- Rollback revision: `133a00271e4bce1953cb681a8b11dd733ee341c0`.
+
+## 2026-12-13 19:40 ET · Claude · TrashCraft: buildings jiggle like jelly
+
+- When a critter dives into a dumpster, climbs back out, drops scraps or sticks at a Stash or the main base, or goes in to build, that building squashes down, bulges up and wobbles back to rest in about a second. The team flag rides the wobble too.
+- A finished building gives a slightly bigger jiggle when its builder pops out.
+- Purely visual: it lives outside the game state, so online games stay in sync.
+- Tested headless in Chrome: a drop-off at the base wobbled and settled, resources still counted, no errors. Not tested by hand.
+- Rollback revision: `9398b13`.
+## 2026-12-13 15:55 ET · Claude · TrashCraft: smoother big fights
+
+- Critters that get hit no longer use a canvas brightness filter for their flash. That filter was by far the biggest slowdown: in a headless test with 300 critters fighting, the game ran at under 1 fps before and about 9 fps after (on a sandbox with no graphics card, so real numbers are much higher). The flash is now the critter drawn a second time on top, which looks about the same.
+- Opossum buildings, hit buildings and collapsing buildings use tinted copies of their art made once, instead of a filter every frame.
+- Looking up a unit by id is now instant instead of a search through every unit, and critters steering around each other only check their neighbours. Game logic with ~580 critters went from about 12.8 to 9.8 ms per step.
+- Online games are unaffected: the game state after 1,600 steps of a 300-critter fight matched the old version exactly.
+## 2026-12-13 15:20 ET · Claude · TrashCraft: right-drag scrolls the map
+
+- Hold the right mouse button and drag to move the map, the same as middle-drag. A plain right-click (moving less than 8 pixels) still moves, gathers or attacks, and still cancels placing a building or picking a target.
+- Right-click orders now go out when the button is let go instead of when it is pressed, so a drag never sends critters anywhere. The cursor shows a grabbing hand while the map is being dragged.
+- How to Play text mentions right-drag.
+- Tested headless in Chrome: a right-drag moved the camera and gave no order; a right-click still gave a move order. Not tested by hand.
+- Rollback revision: `908def6`.
+## 2026-12-13 07:58 ET · Claude · TrashCraft: select several units on phones and tablets
+
+- Hold a finger still for a moment (a green ring appears), then drag to draw a selection box, just like dragging with a mouse. A quick drag still scrolls the map.
+- New **Army** button selects every fighter you own (everything but workers). Tap it again right away to jump the camera to them.
+- New **Add** toggle: while it is on, tapping a unit adds it to (or drops it from) the group, and boxes and double-taps add to the group instead of replacing it.
+- The **Box** button and double-tap (all units of that kind on screen) still work. The How to Play text explains all of it.
+- Tested headless in Chrome on an iPhone-sized landscape screen: hold-and-drag box, quick-drag scroll, Army and Add. Not tested by hand on a real phone.
+- Rollback revision: `31ac9c2`.
+## 2026-12-13 07:55 ET · Claude · TrashCraft: each opossum looks different
+
+- Each opossum type has its own fur colour and gear: Forager (tan fur, straw hat), Biter (dark grey, pot helmet and a bone club), Spitter (green fur, green bandana, drooling), Rabid Brute (dark red-brown, spiked collar and head spikes), Moss Priest (pale fur, moss crown) and Bog Conjurer (purple fur, witch hat). Portraits match.
+- The colour is baked into the sprite, so it shows on iPhone and iPad too.
+- Tested headless: unit sheet and an in-game screenshot checked, spell tests still pass, no errors. Not tested by hand.
+- Rollback revision: `31ac9c2`
+
+## 2026-12-13 07:35 ET · Claude · Eyewitness Museum: tidier galleries, readable photos, floating Earth
+
+- Every wall photo reads the right way round. Each frame's photo and caption are now turned to match the side visitors see, instead of a guess that missed seven of them (macaws, eagle, Wright Flyer, Triceratops, Mount St. Helens, V6 engine).
+- Photos moved to galleries that fit them: the human skeleton from Optical Illusions to Fossils & Skeletons, the forest photo to Birds & Jungle (replacing a bald eagle in Insects & Close-Up), the elephant photo to the Mammal Gallery, and the lionfish photo out from behind a porthole tank.
+- All 39 episode TVs hang in the middle of a wall bay, between the wall's reveal lines, in even rows instead of straddling the lines. The Mammal Gallery's four TVs share its back wall, and each west-wing gallery has one row on its long wall.
+- Earth floats about 2.5 ft above its pedestal with a soft light underneath. The Moon stays at 27.3% of Earth's size and now orbits level with Earth's middle, one Earth-width away.
+- Tested headless in Chrome at desktop and phone widths: startup, all 18 photos, all 39 TVs and Astronomy. Not tested by hand or with an Xbox controller.
+- Rollback revision: `46f22b0389eb7ae1a0cbff441d1c3ef78bdaaf5f`.
+
+## 2026-12-13 07:22 ET · Claude · TrashCraft: play as the opossums
+
+- The menu has Play as Raccoons and Play as Opossums. Solo, the AI base in the top right plays the other side. Online, each player picks a side in the lobby.
+- Opossums now have a match for every raccoon role: Forager (worker), Biter, Spitter, Rabid Brute (fast heavy fighter), Rot Lobber (siege), Moss Priest (heals; Mend, Play Dead, Night Eyes) and Bog Conjurer (Tick Swarm, Sludge Storm, Puddle Golem). Summons: Giant Tick and Puddle Golem.
+- Opossum buildings are buildable: Opossum Den, Nest, Hiss Pit, Rot Mill, Bone Smithy, Rabies Pen, Possum Temple, Hiss Tower, with their own upgrades (Sour Spit, Filed Teeth, Thick Hide) and spell research (Play Dead, Bog Pact).
+- Play Dead hides a critter from enemies for 30 seconds, until it attacks or casts.
+- Tested headless: solo as opossums (every unit, upgrade and spell, 12-minute AI run), solo as raccoons, and a two-player online test (raccoons vs opossums) that stayed in sync. Not tested by hand.
+- Rollback revision: `4ecbbe8`
+
+## 2026-12-13 — TrashCraft: nicer carts in the Cart Corral
+
+- The Cart Corral (and the opossum Rabies Pen, which shares its art) now shows two parked shopping carts drawn the same way as the Cart Rider's cart: wire basket, rust, red handle grip, casters and shadow. Each cart has a different load of junk in it.
+- Checked by rendering the building art before and after in Chromium, with no page errors.
+- Rollback revision: e40fc1b.
+
+## 2026-12-13 06:52 ET · Claude · TrashCraft: online games no longer drop, and a dropped game can be picked up again
+
+- Found why online games ended at random. When the connection to the free PeerJS matchmaking server blinked, the game treated it as fatal. On the host this shut the whole game down for everyone. A connection error or 30 seconds of silence from a friend (a phone locking, a tab in the background) also deleted that friend's whole crew.
+- A server blink is now repaired quietly in the background. A friend whose connection drops is no longer removed. The game pauses with a bar that says who it is waiting for, and the friend reconnects by themselves. The host can tap "Go on without them" to carry on.
+- If a page was closed or reloaded, open TrashCraft again and tap "Resume your online game" (host) or "Rejoin online game" (friend) on the menu. The game replays the moves so far and continues from the same spot. This also works when the host's page reloads.
+- Tested headless with two players in one browser: a silent drop, a friend reloading, the host reloading, and the host crashing before it saved the last moves. Both games matched move for move afterward. Not yet tested on two real devices over the internet.
+## 2026-12-13 06:49 ET · Claude · TrashCraft: raccoon casters, spells and summons
+
+- New caster, the Bone Whisperer, trained at the Moon Chapel. Spells: Wake the Bones (raises up to 3 Raccoon Skeletons from bone piles that fallen critters leave), Moon Eye (lights up a far-off spot for 20 seconds) and Bone Plating (a critter takes no damage for 15 seconds but loses half its health; researched at the Moon Chapel).
+- The Junk Shaman at the Radio Tower is now a full caster. Spells: Spider Call (2 Dumpster Spiders), Flaming Garbage (burning trash rains on an area for 6 seconds) and Dumpster Demon (a huge burning trash can; needs the Dumpster Pact research at the Radio Tower).
+- Casters have mana that refills over time. Summoned critters fade after 45 to 60 seconds and don't use Crew. Spells run as normal commands, so they work in online games.
+- Tested headless in single player: training, research, every spell, summons fighting and fading, no errors. Not tested by hand or online.
+- Rollback revision: `6ea8ee7`
+
+## 2026-12-12 — Eyewitness Museum episode galleries
+
+- Added wall-mounted stations for all 39 regular episodes across 15 galleries. The expanded aquarium groups Fish, Shark, Ocean, Seashore, Shell, and Pond and River. Amphibian is next to Reptile.
+- Xbox A plays and pauses YouTube after selecting an episode. Museum music pauses during playback and follows the visitor's music preference afterward.
+- Corrected the Astronomy display, ceiling lights, car-room photos, bird placements, and Dog Gallery artwork.
+- The catalog contains 34 YouTube videos, two official Eyewitness external links, and three stations pending sources: Bear, Island, and Seashore.
+- Desktop and phone-width browser tests and a simulated Xbox YouTube playback check passed. Physical Xbox testing remains open.
+- Rollback revision: 6a6d7b225bf9617ac4a8e9f5613dc67612f1eade.
+
+## 2026-12-12 — Eyewitness Museum V13
+
+- Brings the eight in-room episode screens, episode directory, exhibit pedestals, lighting, jellyfish, and photo orientation adjustments into the 3D walkthrough.
+- Adds the original Earth and Moon models to Astronomy. The separate episode gallery remains available.
+- Edge startup passed at desktop and phone widths, with both planet files requested in each run. Physical Xbox controls and full visual and playback checks are pending. Aquarium enlargement remains open.
+- Rollback revision: `e1d9463fc40745efc56554010dff1a1fa6d73e8c`.
+
+## 2026-12-12 14:05 ET · Claude · Looting Legends v0.7.291: the Home Island hill is too steep to walk up, hair in the outfit window
+
+- The little mountain on the Home Island is too steep to walk up again. Over a cave the hillside was counted as flat ground, so you could walk straight up it. Now it has its real slope, and the climbing limit is 50 degrees, just under the hill's. Players reach the Oracle on top by building slopes or stairways in building mode (L). Built stairs and roofs still climb as before.
+- The outfit window has a Hair section under the outfit name: arrows for the hairstyle and the beard, and a row of hair colours. Undo changes puts the old hair back. A helmet, hood or hat still covers the hair.
+- Tested headless: 48 test climbs from every side stop about 5 m below the top; a built staircase is climbed to its top; hairstyle and colour change on the character. Not tested by hand.
+- Rollback revision: `f36ace9`
+
+## 2026-12-12 13:49 ET · Claude · Looting Legends v0.7.290: new axe chop, class and level on the HUD, 15-minute nights
+
+- The one-handed axe's overhead swing (the bent-over hammer swing) is replaced by a planted forward-and-down chop from L's animations. The other axe swings are unchanged. The farm axe chops trees with the same new swing.
+- The top-left spell square now shows your class (Knight, Ranger, Sorcerer, Druid, or Human before a class) and your level as a header. Magic level stays on the small line under the spells.
+- Night lasts 15 minutes instead of 30. Daytime is still 2 hours, with 15 minutes each of dusk and dawn, so a whole game day is now 2 hours 45 minutes.
+- Tested headless. Not tested by hand.
+- Rollback revision: `7c73ca9`
+
+## 2026-12-12 12:55 ET · Claude · Looting Legends v0.7.289: every class swings melee weapons, the Oracle says Ranger
+
+- Every class now swings a sword, axe or club it holds. Sorcerers and Druids used to punch and kick instead. Sorcerers, Druids and Necromancers hit for half damage with them.
+- Sorcerers, Druids and Necromancers can only equip the basic sword, the basic axe and the wooden shield (and their spellbooks). Every other sword, axe, club and shield is for Knights and Rangers.
+- The Oracle calls the Ranger a Ranger ("ranger" is the topic to ask about it; "paladin" still works).
+- Tested headless. Not tested by hand.
+- Rollback revision: `51a8bd7`
+
+## 2026-12-12 12:35 ET · Claude · Looting Legends v0.7.288: the farm axe chops with the axe swing
+
+- Holding the farm axe (the tree-chopping tool) used an arm-only chop that looked like a punch, and the axe wasn't drawn in your hand. Now it chops with the axe swing from L's animations, the axe shows in your hand, and the tree is hit when the swing lands.
+- Axe weapons already use the new swings for Knights, Rangers and the human. Sorcerers and Druids still fight with fists.
+- Tested headless. Not tested by hand.
+- Rollback revision: `f8ed064`
+
+## 2026-12-12 11:50 ET · Claude · Looting Legends v0.7.287: melee swings, shields, swimming, mainland houses
+
+Everything built on the G: drive since v0.7.279, published at L's request:
+- **v0.7.287:** the meat shield is the ham model made bigger and flatter.
+- **v0.7.286:** every shield has its own model that looks like its namesake (dwarven, dragon, studded, mastermind, steel, ornamented and the rest, 60 in all). The demon shield and spellbooks are unchanged.
+- **v0.7.285:** about 100 sealed houses on the mainland get a door, so every house can be entered; no more rows of dirt clods across the fields.
+- **v0.7.284:** Ability Tree: 3 ranks per star, new Gathering stars and the Hunter's Eye spell.
+- **v0.7.283:** sword, axe and club swings from L's 690-animation model, with separate one-handed and two-handed sets (`leafling_weapons.glb`). Holding LT or right mouse with a shield puts you in the shield guard with the same aim, and holding Block as well blocks 20% more. Paladin now shows as Ranger in all menus.
+- **v0.7.282:** mainland cleanup: things floating with nothing under them are dropped to the floor below, and walls on slopes reach the ground.
+- **v0.7.281:** a Skill Tree point every 10th level of your level, magic level or any skill. Fist fighting 20+ can stun small creatures (they get stars over their heads).
+- **v0.7.280:** swimming inside the buoy ropes (Rookgaard's beach cove), with no PvP inside swim zones (`leafling_swim.glb`). The World Editor's "swim area" zone (v0.74.0) is not published yet.
+- Tested headless. Not tested by hand.
+- Rollback revision: `bbf09c8`
+
+## 2026-12-12 00:25 ET · Claude · TrashCraft: fix the glitch when a dumpster runs dry
+
+- When a scraps dumpster ran out, the game tried to draw it as a dead critter, which broke the screen for every player (stretched map, critters vanishing, sometimes the page closing). An empty dumpster now just puffs away and frees its spot.
+- If drawing ever fails again, the screen resets itself instead of staying stretched.
+- Tested headless with a 2 player online game. Not tested by hand.
+- Rollback revision: `a0bd294`
+
+## 2026-12-11 23:35 ET · Claude · TrashCraft: sound effects, wind ambience, cleaner sprites
+
+- Sound effects from the owner's recordings: selecting and ordering critters, chopping, looting dumpsters, dropping off scraps, building, fights, deaths and buildings collapsing. A looping wind track plays in the background.
+- Settings has volume for effects and wind; M mutes.
+- Click the same critter 4 times in a row and it complains (first call from the critter recording).
+- A bug in one frame no longer stops the game; the error shows in the Field Report instead.
+- The game keeps full speed on slower phones and computers, and an online player who falls behind catches up instead of slowing everyone down.
+- Also includes the sprite clean-up (no grass boxes on critters, no chopped building edges).
+- Tested headless on desktop and phone sizes, including 2 to 4 player online games over a test connection. Not tested by hand.
+- Rollback revision: `31ec2a1`
+
+## 2026-12-11 22:53 ET · Claude · World Editor v0.73.2: motion search above the motions
+
+- Character Studio: the Search motion box now sits under the tabs and buttons, right above the motion tiles, and the empty gap above the tabs is gone.
+- Tested headless. Not tested by hand.
+- Rollback revision: `22218cf`
+
+## 2026-12-11 22:39 ET · Claude · World Editor v0.73.1: Select all in Character Studio
+
+- Character Studio's motion list has a Select all button: it ticks every motion shown, ready for Add to model, Add to models, Save as set, Category or Delete.
+- Tested headless. Not tested by hand.
+- Rollback revision: `2925edf`
+
+## 2026-12-11 22:20 ET · Claude · TrashCraft added behind the orange book
+
+- New hidden game: type `trash` in the orange book to open TrashCraft (`games/trashcraft/`), a raccoons-vs-opossums RTS for PC and phones with solo play and online games for up to 4 players by join code.
+- The game is one self-contained file. Online play connects players through the free PeerJS service (0.peerjs.com), so no server is needed.
+- Tested headless on desktop and phone sizes: the code opens the game and a solo game starts with no errors. Online play over the real internet not tested yet.
+- Rollback revision: `2925edf`
+
+## 2026-12-11 21:51 ET · Claude · World Editor v0.73.0 (River brush) + Looting Legends v0.7.279
+
+- World Editor: Terrain → Water → River brush. Drag a line from a mountain top down; the river digs its bed, makes terraces with waterfalls on steep ground, and opens ponds in dips, under waterfalls and where it ends.
+- Looting Legends: draws those rivers on maps made in the editor.
+- Tested headless. Not tested by hand.
+- Rollback revision: `5ed0eb6`
+
+## 2026-12-11 21:16 ET · Claude · Looting Legends v0.7.278: no plants on mainland building floors
+
+- Flowers, plants and grass tufts standing on a building's floor are no longer drawn (688 on the mainland).
+- Tested headless. Not tested by hand.
+- Rollback revision: `c6d29cc`
+
+## 2026-12-11 21:11 ET · Claude · Looting Legends v0.7.277: no grass along the walls inside mainland buildings
+
+- Floors inside buildings now reach under the walls, so no strip of grass shows along them (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `716a504`
+
+## 2026-12-11 21:00 ET · Claude · Looting Legends v0.7.276: floors inside mainland buildings
+
+- Floors in houses, depots and temples were drawn as outdoor grass, dirt and rock. The map's painted floor tiles (planks, stone, marble, carpet) now colour the ground and keep their own colour (`assets/areas/mainland.bin` repacked).
+- Tested headless. Not tested by hand.
+- Rollback revision: `d52f2e9`
+
+## 2026-12-11 20:26 ET · Claude · Looting Legends v0.7.275: one staircase per stairway on the mainland
+
+- The mainland drew two staircases in each stairway (the game's wooden steps and the map's stairs item). The stairs item is now skipped where the game builds steps; 200 doubles removed.
+- Tested headless. Not tested by hand.
+- Rollback revision: `e43d20f`
+
+## 2026-12-11 20:19 ET · Claude · Looting Legends v0.7.274: mainland ships without bushes
+
+- The Tibia map builds ship hulls from "flowery wall" and "thorn bush" items, so the mainland's ships were covered in hedges and bushes. Those 60 pieces are now ship railing (`assets/areas/mainland.bin` repacked).
+- Tested headless (editor and game). Not tested by hand.
+- Rollback revision: `66bddb5`
+
+## 2026-12-11 20:08 ET · Claude · World Editor v0.72.1 (v0.69.23 before)
+
+- Big Tibia maps (like the mainland) stay fast: far parts are drawn as simple shapes (v0.71.0).
+- Glowing cave plants and the cave Dress brush (v0.70.0); realistic rocks and island-style Tibia trees (v0.72.0).
+- The new Looting Legends creatures (Dragon, Dragon Lord, Spider, Swamp Troll, Frost Troll) are in the creature list (v0.72.1).
+- Tested headless. Not tested by hand.
+- Rollback revision: `490685e`
+
+## 2026-12-11 20:07 ET · Claude · Looting Legends v0.7.273: Cyclops and Dragon models, Dragon Lord, Spider, Swamp Troll, Frost Troll (with v0.7.272)
+
+- New creatures: Freddy's Cyclops and Dragon (both twice the player's height), the Dragon Lord (the dragon in red and gold), the Spider (a giant spider at rat size), the Swamp Troll (swamp green) and the Frost Troll (icy blue), with their Tibia stats and loot. The dragon's animations are made in code.
+- v0.7.272: looking down in first person shows your body cleanly (no see-through collar, no sideways body).
+- New files: assets/creatures/cyclops.glb and dragon.glb.
+- Tested headless. Not tested by hand or on a phone.
+- Rollback revision: `bdc5e5e`
+
 ## GCA V1 v1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers
 
 - Smoother: the game draws about a quarter as much each frame. The island's ground (2.6 million triangles) was drawn whole every frame; it is now cut into tiles and only the ones in view are drawn. Big city buildings, the ground and people are skipped when they are behind you or past the fog, and buildings past the sun's shadow area no longer draw shadows.

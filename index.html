@@ -108,6 +108,14 @@
       window.location.assign('games/gca-v1/');
       return;
     }
+    if (enteredCode === 'trash') {
+      window.location.assign('games/trashcraft/');
+      return;
+    }
+    if (enteredCode === 'foozball' || enteredCode === 'fantasy foozball' || enteredCode === 'fantasyfoozball') {
+      window.location.assign('games/fantasy-foozball/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');

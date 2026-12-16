@@ -1,5 +1,41 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.1 new hands (GAME_VER 2026.12.15e)
+- Contributor: Claude.
+- Starting commit / branch: `f9eb8a8` on `main`; work on `claude/fantasy-foozball-hands`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,774 bytes; SHA-256 `d8632e63f56402f9db805f35cd03f59922d46c8db7383e348a9a1d02a400e2a8`), this changelog.
+- Changes: arms used to end in a rounded pill a shade off the arm colour, which read as phallic. Every class now has a squared fist that is wider than the wrist, with finger grooves, a thumb and a wrist cuff (knight: dark steel gauntlet cuff, wizard: gold sleeve trim, orc and troll: leather bracers, skeleton: bare bone fist). New `fist()` helper used by `limb()` and `buffArm()`; `cuff` added to the class palette.
+- Tests and results: headless Chrome with three.js r128: close-up front and side renders of all five classes before and after; knight vs orc, wizard vs troll and skeleton vs knight brawls; title demo and replay test pass with no page errors. Not tested on real devices or online.
+
+## 2026-12-15 — v0.12.0 visual polish (GAME_VER 2026.12.15d)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-emotes` (PR #249, v0.11.0); work on `claude/fantasy-foozball-visuals`.
+- Files changed: `games/fantasy-foozball/index.html` (4,166,079 bytes; SHA-256 `2471db5b4822e02696cd6070b2647fc6688dbf6ee4cffd2ecc79cec09c3b26ca`), this changelog. The site homepage `index.html` also gains the orange-book code `foozball`.
+- Changes: the field no longer blows out to neon lime (it was lit to about 1.6x and clipped); deeper mown grass with blade texture and shaded sidelines; less flat fill light and a stronger key light so players and shadows stand out; darker turf outside the walls; warm glow halos on every torch (hidden during brawls); soft screen vignette; sky and jumbotron keep their exact colours. Rain and snow lighting rebalanced to match.
+- Tests and results: headless Chrome with three.js r128: before/after renders of play, wide, low and end-zone views, rain, snow and a knight vs orc brawl; title demo and replay test pass with no page errors. Orange book: `foozball`, ` FoozBall `, `fantasy foozball` (phone width) open the game, wrong codes still show the error, `trash` still opens TrashCraft. Not tested on real devices or online.
+
+## 2026-12-15 — v0.11.0 touchdown emotes and gameplay animations (GAME_VER 2026.12.15c)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-fight-cleanup` (PR #248, v0.10.1); work on `claude/fantasy-foozball-emotes`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4164824 bytes; SHA-256 `c4999eed58cc2d34a888ef87fa8e9d3b85ab73e77e6d596c4b70b0d79e01bf97`), this changelog.
+- Changes: touchdown emotes (GOOD GAME!, TOO EASY!, YOU SUCK!, SEE YA!) on 1-4, D-pad and touch buttons; per-class touchdown dances; the team that got scored on sulks; wrap-up tackle dives; carriers fold over on normal tackles; get up to one knee; coiled late-hit punches and tucked stomps.
+- Tests and results: headless Chrome with three.js r128: real key presses fire all four emotes; touch buttons work; CPU team emotes once; title demo and replay run without errors. Not tested on real controllers, phones or online.
+
+## 2026-12-15 — v0.10.1 fight animation cleanup (GAME_VER 2026.12.15b)
+- Contributor: Claude.
+- Starting commit / branch: `0d6b12a` on `main`; work on `claude/fantasy-foozball-fight-cleanup`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4,155,322 → 4156333 bytes; SHA-256 `d10fd7c820185e9602c02107b404bb8077261b2f55aa760ebe88523f5b1c57e0`), this changelog.
+- Changes: punches and kicks use the limb nearest the camera; punches twist and lunge forward instead of pulling back; high kick no longer tips backward; uppercut drives up; knight slash ends level; small knockback steps on hits and blocks. Visual only: hitboxes, timing, damage and AI unchanged.
+- Tests and results: headless Chrome with three.js r128, using the game's side-on fight camera, with frame-by-frame renders for all five classes. Not tested on real devices, controllers, phones or online.
+
+## 2026-12-15 — v0.10.0 fight animations (GAME_VER 2026.12.15)
+- Contributor: Claude.
+- Starting commit / branch: `4a4c7d6` on `main`; work on `claude/fantasy-foozball-fight-animations`. Same build as `studio-projects` branch `claude/fight-animations`.
+- Files changed: `games/fantasy-foozball/index.html` (4,147,591 → 4,155,322 bytes; SHA-256 `527617605ff79ff072f7f6af626ce770a9e1a4606bd84543831c3f35aec85fc8`), this changelog.
+- Changes: fighters get elbows and knees; per-class fight stances (knight, orc, troll, skeleton, wizard); punches snap the elbow straight, kicks chamber the knee; each class's special has its own motion; new block, hit, knockdown and get-up poses; per-class K.O. celebrations; players also bend elbows and knees on the field; replays record the new joints. Fight rules, timing, damage and AI unchanged. Full notes: `studio-projects/fantasy-foozball/CHANGELOG.md`.
+- Tests and results: headless Chrome with three.js r128 (software WebGL): Arena fights for all five classes run without errors; every pose screenshot-checked; title demo runs without errors; replay joint recording checked. Not tested on real devices, controllers, phones or online.
+- Next steps: owner play-test on desktop, controller and phone; copy the build to `G:\Game Design\FantasyFoozballs\`.
+
 ## 2026-12-01 — Publish v0.9.2 (GAME_VER 2026.12.01c)
 - Contributor: Claude.
 - Starting commit / branch: `56860b4a24b8a488d5f97abb166286797b75d12a` on `main` (rollback revision); work on `claude/fantasy-foozball-v0.9.2`.
