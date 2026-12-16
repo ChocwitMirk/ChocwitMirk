@@ -1,3 +1,13 @@
+## 2026-12-16 18:42 ET · Claude · War of Warlords: Slayer, Capture the Flag, and parties that stay together
+
+- New game modes next to War: Slayer (team deathmatch) and Capture the Flag. Kill or capture limit, time limit and squad size are chosen before the match. No building; the fallen come back after 5 seconds (8 in Capture the Flag). A tie goes to overtime.
+- B picks who you fight as. Score bar with clock, flag markers, flags on the war map.
+- Online: the party stays together between matches. The host presses Play again or Change the game; nobody needs a new code. A friend can join the party during a match and plays the next one.
+- Online: a lost connection keeps its seat and reconnects by itself. A match waits one minute, then the computer plays until the person is back. Resume online game is one press. After a match or in the lobby, Back to your party returns to the same seat.
+- Online: failed connections retry by themselves, with more address servers to get through home routers.
+- Tested headless, including the real peer-to-peer link between two browsers on one machine (cut links, page reloads by guest and host, matchmaking server dropping out). Not tested between two homes. Everyone has to be on this version.
+- Rollback revision: `3bc77b2`
+
 ## 2026-12-16 18:25 ET · Claude · War of Warlords: Fire Field and one Ultimate Rain of Fire
 
 - Ultimate Explosion and Rain of Fire are now one spell, Ultimate Rain of Fire: a blast all round the Sorcerer, then six seconds of fire from the sky. 140 mana, learned after Arcane Focus, 3 minutes of study.
