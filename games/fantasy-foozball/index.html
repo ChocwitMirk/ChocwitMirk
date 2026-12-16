@@ -1307,7 +1307,10 @@ function limb(parent,x,y,w,h,d,color,hand,foot,cuff){const g=new THREE.Group();g
     // two-piece limb: upper half on the shoulder/hip, lower half (forearm/shin) on the elbow/knee; the rounded ends overlap so a bent joint stays closed
     const h1=j+r*0.6,h2=h-j+r*0.6;addCap(g,r,h1,color,0,-h1/2,0).userData.upper=true;addCap(lo,r*0.97,h2,color,0,r*0.6-h2/2,0);
     if(hand!=null)fist(lo,w,-(h-j)+0.02,hand,cuff,Math.sign(x)||1);
-    if(foot!=null)addBox(lo,w+0.1,0.2,d+0.3,foot,0,-h+0.07+j,0.1);}
+    if(foot!=null){const fy=-h+0.07+j,dk=new THREE.Color(foot).multiplyScalar(0.55).getHex();
+      addBox(lo,w+0.1,0.22,d+0.16,foot,0,fy+0.02,0.03);
+      const toe=smooth(lo,new THREE.SphereGeometry((w+0.1)/2,14,8),foot,0,fy-0.01,0.03+(d+0.16)/2-0.02,{noOutline:true});toe.scale.set(1,0.62,0.85);
+      addBox(lo,w+0.14,0.06,d+0.34,dk,0,fy-0.1,0.09,true);}}
   else{addBox(g,w,h,d,color,0,-h/2,0);if(hand!=null)addBox(g,w+0.04,0.22,d+0.04,hand,0,-h-0.06,0);}
   return g;}
 // buff arm for the orc and troll: one smooth shape (round shoulder, thick upper arm, pinched elbow, swelling forearm), a bicep peak and a big fist
@@ -1528,6 +1531,15 @@ function updateCrowd(t){
 // ================= CHARACTERS =================
 const BODY_PARTS=['head','armL','armR','legL','legR'];
 const CAPES=[];
+// torso that narrows toward the waist (same UVs as the rounded box, so jersey art still fits)
+const taperCache={};function taperGeo(w,h,d,k){const key=[w,h,d,k].join('_');if(taperCache[key])return taperCache[key];
+  const g=rgeo(w,h,d).clone(),pos=g.attributes.position;for(let i=0;i<pos.count;i++){const t=(pos.getY(i)+h/2)/h,f=k+(1-k)*Math.min(1,t*1.4);pos.setX(i,pos.getX(i)*f);pos.setZ(i,pos.getZ(i)*(0.93+0.07*Math.min(1,t*1.4)));}
+  pos.needsUpdate=true;g.computeBoundingSphere();return taperCache[key]=g;}
+const numCache={};function numMat(team,n){const T=TEAMS[team],key=team+'_'+n+'_'+T.trim+'_'+T.dark;if(numCache[key])return numCache[key];
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='bold 92px Bungee, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineJoin='round';g.lineWidth=14;g.strokeStyle=hex(T.dark);g.strokeText(String(n),64,70);g.fillStyle=hex(T.trim);g.fillText(String(n),64,70);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return numCache[key]=rimLit(new THREE.MeshToonMaterial({map:t,gradientMap:gradTex,transparent:true,alphaTest:0.3}));}
+const JNUM={knight:7,orc:54,wizard:11,troll:99,skeleton:13};
 function buildChar(cls,team){
   const T=TEAMS[team],C=PAL[cls];
   ROUND=true;
@@ -1539,9 +1551,14 @@ function buildChar(cls,team){
   const tw=cls==='troll'?1.15:cls==='orc'?1.05:0.95,th=cls==='troll'?0.92:0.8,td=cls==='troll'?0.74:0.62;
   const torsoC=cls==='skeleton'?C.skin:T.color;
   const torso=addBox(rig,tw,th,td,torsoC,0,0.05,0);
+  if(cls!=='skeleton'){const tg=taperGeo(tw,th,td,0.86);torso.geometry=tg;if(torso.children[0])torso.children[0].geometry=tg;}
   const jm=cls==='skeleton'?null:jerseyMat(team);if(jm)torso.material=jm;
-  addBox(rig,tw+0.02,0.14,td+0.02,cls==='skeleton'?0x2a2234:T.dark,0,-0.3,0);
-  if(cls!=='skeleton'&&!jm)addBox(rig,0.34,0.28,0.03,T.trim,0,0.12,td/2+0.01);
+  addBox(rig,tw*0.88+0.02,0.14,td*0.94+0.02,cls==='skeleton'?0x2a2234:T.dark,0,-0.3,0);
+  if(cls!=='skeleton'){addBox(rig,tw*0.6,0.1,td*0.74,T.trim,0,th/2+0.06,0); // collar
+    if(!jm){const nm=numMat(team,JNUM[cls]);
+      if(cls!=='wizard'){const f=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.4),nm);f.position.set(0,0.1,td/2+0.012);rig.add(f);}
+      const b=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.55),nm);b.position.set(0,0.12,-td/2-0.012);b.rotation.y=Math.PI;rig.add(b);
+      [-1,1].forEach(sd=>addBox(rig,0.05,th*0.7,0.03,T.trim,sd*tw*0.36,0.05,td/2-0.005,true));}} // side stripes
   const ax=tw/2+(big?0.24:0.17),aw=cls==='skeleton'?0.22:big?0.4:0.3;
   if(big){const s=cls==='troll'?1.22:1.1;P.armL=buffArm(rig,-ax,0.38,C.limb,C.hand,s,C.cuff);P.armR=buffArm(rig,ax,0.38,C.limb,C.hand,s,C.cuff);}
   else{P.armL=limb(rig,-ax,0.38,aw,0.68,aw+0.02,C.limb,C.hand,null,C.cuff);P.armR=limb(rig,ax,0.38,aw,0.68,aw+0.02,C.limb,C.hand,null,C.cuff);}
@@ -1617,7 +1634,8 @@ function buildChar(cls,team){
       const beard=smooth(head,lathe([[0,0.12],[0.36,0.08],[0.44,-0.08],[0.4,-0.36],[0.28,-0.66],[0.13,-0.9],[0,-0.98]],22),HAIR,0,-0.2,0.24);beard.scale.set(1.05,1,0.5);beard.rotation.x=0.18;
       const crease=smooth(head,lathe([[0,0.04],[0.12,0.0],[0.11,-0.2],[0.05,-0.4],[0,-0.44]],14),HAIR2,0,-0.4,0.465,{noOutline:true});crease.scale.set(1,1,0.35);crease.rotation.x=0.18;
       [-1,1].forEach(s=>{const m=smooth(head,lathe([[0,0.15],[0.08,0.08],[0.085,-0.06],[0,-0.15]],10),HAIR,s*0.15,-0.16,0.47);m.rotation.z=s*1.2;m.scale.set(1,1.4,0.8);});}
-      const robe=smooth(rig,new THREE.CylinderGeometry(0.5,0.64,0.5,24),T.color,0,-0.44,0);robe.scale.z=0.75;
+      const robe=smooth(rig,new THREE.CylinderGeometry(0.48,0.7,0.62,24),T.color,0,-0.5,0);robe.scale.z=0.76;
+      {const hm=smooth(rig,new THREE.TorusGeometry(0.69,0.04,8,32),GOLD,0,-0.8,0,{noOutline:true});hm.rotation.x=Math.PI/2;hm.scale.set(1,0.76,1);}
       // detail: gold rope sash with tassels, gold sleeve cuffs, gold prongs holding the staff gem
       {const sash=smooth(rig,new THREE.TorusGeometry(0.5,0.045,8,32),GOLD,0,-0.24,0,{noOutline:true});sash.rotation.x=Math.PI/2;sash.scale.set(1,0.66,1);
       [-0.08,0.06].forEach((x,i)=>addCap(rig,0.04,0.26-i*0.05,GOLD,0.3+x,-0.38,0.3));
@@ -3632,7 +3650,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15h';
+const GAME_VER='2026.12.15i';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};

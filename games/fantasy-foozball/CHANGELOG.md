@@ -1,5 +1,12 @@
 # Fantasy Foozball changelog
 
+## 2026-12-15 — v0.12.5 character rework (GAME_VER 2026.12.15i)
+- Contributor: Claude.
+- Starting point: branch `claude/fantasy-foozball-cape-club` (PR #257, v0.12.4); work on `claude/fantasy-foozball-character-rework`.
+- Files changed: `games/fantasy-foozball/index.html` (4,171,965 bytes; SHA-256 `ff708c3c44db835a8cec53191070be50890043dd5e19e3866425edd9e3e5ec50`), this changelog.
+- Changes: torsos taper toward the waist (`taperGeo`, same UVs so custom jerseys still fit); real jerseys: team-trim number on the front and a bigger one on the back (knight 7, orc 54, wizard 11 on the back only, troll 99), side stripes and a collar, replacing the plain yellow square; shaped boots with a rounded toe cap and a darker sole for every class; the wizard's robe is longer and flared with a gold hem.
+- Tests and results: headless Chrome with three.js r128: front and side close-ups of all five classes before and after; knight vs orc and wizard vs troll brawls; field camera; title demo and replay test with no page errors. Draw calls on the title demo 986 → 1112. Not tested on real devices or online.
+
 ## 2026-12-15 — v0.12.4 troll club, skeleton cape, eye whites (GAME_VER 2026.12.15h)
 - Contributor: Claude.
 - Starting point: branch `claude/fantasy-foozball-character-graphics` (PR #256, v0.12.3); work on `claude/fantasy-foozball-cape-club`.

@@ -1,3 +1,10 @@
+## 2026-12-15 20:49 ET · Claude · Fantasy Foozball v0.12.5: character rework
+
+- Every player now wears a real jersey with a number, stripes and a collar, has a slimmer waist and proper boots; the wizard's robe is longer with a gold hem.
+- Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
+- Tested headless in Chrome (close-ups, brawls, title demo). Not played by hand.
+- Rollback revision: `856356d`.
+
 ## 2026-12-15 20:38 ET · Claude · Fantasy Foozball v0.12.4: troll club, skeleton cape, eye whites
 
 - The troll's club stays in his fist when he swings, the skeleton has a real cloth cape that flaps as he runs, and faces have eye whites.
