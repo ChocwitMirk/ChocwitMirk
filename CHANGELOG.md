@@ -1,3 +1,11 @@
+## 2026-12-16 18:25 ET · Claude · War of Warlords: Fire Field and one Ultimate Rain of Fire
+
+- Ultimate Explosion and Rain of Fire are now one spell, Ultimate Rain of Fire: a blast all round the Sorcerer, then six seconds of fire from the sky. 140 mana, learned after Arcane Focus, 3 minutes of study.
+- New Sorcerer spell from the start: Fire Field. 20 mana, one square, burns 25 seconds. Squares side by side make a wall. Arcane Focus makes each cast three by three. Enemies walk round it if they can and burn if they cannot; your own side is never hurt.
+- Fixed: people you were not playing could cast Raise Dead, Resurrection and Rain of Fire only once ever.
+- Tested headless, including simulated two-player online games and full computer wars. Not played by hand. Everyone in an online game has to be on this version.
+- Rollback revision: `ec2059f`
+
 ## 2026-12-16 17:28 ET · Claude · War of Warlords: invisibility that looks like it
 
 - Anyone made invisible now shows to their own side as floating sparkles with no body. Enemies see nothing at all, on the field or on the map.
