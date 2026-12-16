@@ -53133,7 +53133,14 @@ const foe = (a, b) => a.team >= 0 && b.team >= 0 && !friends(a.team, b.team);
 const G = 0, DIRT = 1, TREE = 2, SLUDGE = 3; // SLUDGE = water here: nobody can cross it
 const HOOK = { fx() { }, sfx() { }, msg() { }, dirty() { }, road() { }, tree() { }, end() { } };
 const sfx = (k, x, y, v) => HOOK.sfx(k, x, y, v), msg = (t, w) => HOOK.msg(t, w), updateHud = () => HOOK.dirty(), paintRoad = (x, y) => HOOK.road(x, y), jelly = () => { };
-const DEV = {}, devOn = (k) => !MP && !!DEV[k]; // developer mode, single player only
+const DEV = {}, devT = (t, k) => !!(S && S.dev && S.dev[t] && S.dev[t][k]), devOn = (k) => devT(ME, k); // developer mode: part of the shared rules, so every computer agrees
+// SHA-256, small and immediate: checks the developer's code without the code being in here
+const SHA_K = [], SHA_H = []; { const pr = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }, fr = (x) => ((x - Math.floor(x)) * 4294967296) | 0; for (let n = 2; SHA_K.length < 64; n++) if (pr(n)) { if (SHA_H.length < 8) SHA_H.push(fr(Math.pow(n, 1 / 2))); SHA_K.push(fr(Math.pow(n, 1 / 3))); } }
+function sha256(t) { const n = t.length, N = ((n + 8) >> 6) + 1, w = new Int32Array(N * 16), h = SHA_H.slice(), W = new Int32Array(64), R = (x, k) => (x >>> k) | (x << (32 - k)); for (let i = 0; i < n; i++) w[i >> 2] |= (t.charCodeAt(i) & 255) << (24 - (i % 4) * 8); w[n >> 2] |= 128 << (24 - (n % 4) * 8); w[N * 16 - 1] = n * 8;
+  for (let b = 0; b < N; b++) { for (let i = 0; i < 64; i++) W[i] = i < 16 ? w[b * 16 + i] : (W[i - 16] + W[i - 7] + (R(W[i - 15], 7) ^ R(W[i - 15], 18) ^ (W[i - 15] >>> 3)) + (R(W[i - 2], 17) ^ R(W[i - 2], 19) ^ (W[i - 2] >>> 10))) | 0; let [a, c, d, e, f, g, p, q] = h; for (let i = 0; i < 64; i++) { const x = (q + (R(f, 6) ^ R(f, 11) ^ R(f, 25)) + ((f & g) ^ (~f & p)) + SHA_K[i] + W[i]) | 0, y = ((R(a, 2) ^ R(a, 13) ^ R(a, 22)) + ((a & c) ^ (a & d) ^ (c & d))) | 0; q = p; p = g; g = f; f = (e + x) | 0; e = d; d = c; c = a; a = (x + y) | 0; } [a, c, d, e, f, g, p, q].forEach((v, i) => { h[i] = (h[i] + v) | 0; }); }
+  return h.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join(''); }
+const DEV_PRINT = '4ec5b2455e74511f56b818984c561ca4cd2686da61c2f805cee37e461059a956', devGood = {}, devKeyOk = (k) => typeof k === 'string' && k.length === 64 && (k in devGood ? devGood[k] : (devGood[k] = sha256(k) === DEV_PRINT));
+const devKeyOf = (code) => { const c = String(code).toLowerCase().replace(/[^a-z0-9]/g, ''); let t = 'wow-dev:' + c; for (let i = 0; i < 20000; i++) t = sha256(t + c); return t; };
 const RES_LV = [[1000, 500], [2000, 1000], [5000, 2500], [15000, 8000]], RES_N = ['Low', 'Normal', 'High', 'Huge'];
 const CRIT_LV = [1], GOLD = 100, WOOD = 100;
 const UT = {
@@ -53198,7 +53205,7 @@ const SPELL = {
 };
 const HAND = 1.5, MANA_REGEN = 1.8;
 const itemCost = (k) => (UT[k] || UP[k]).cost, itemTime = (k) => (UT[k] || UP[k]).time, itemName = (k) => (UT[k] || UP[k]).name;
-const spdOf = (u) => UT[u.type].spd * (u.type === 'rider' ? 1 + .15 * upN(u.team, 'horse') : 1), packN = (u, n) => upN(u.team, 'pack') ? Math.round(n * 1.25) : n, upOk = (t, k) => { const u = UP[k]; return !!u && !S.up[t][k] && (!u.after || !!S.up[t][u.after]) && reqOk(u.req, t); }, canSpell = (t, k) => !SPELL[k].up || (t === ME && devOn('mana')) || !!S.up[t][SPELL[k].up], halfCost = (c) => c.map((v) => Math.ceil(v / 2));
+const spdOf = (u) => UT[u.type].spd * (u.type === 'rider' ? 1 + .15 * upN(u.team, 'horse') : 1), packN = (u, n) => upN(u.team, 'pack') ? Math.round(n * 1.25) : n, upOk = (t, k) => { const u = UP[k]; return !!u && !S.up[t][k] && (!u.after || !!S.up[t][u.after]) && reqOk(u.req, t); }, canSpell = (t, k) => !SPELL[k].up || (devT(t, 'mana')) || !!S.up[t][SPELL[k].up], halfCost = (c) => c.map((v) => Math.ceil(v / 2));
 const upN = (team, eff) => { const up = S.up[team] || {}; let n = 0; for (const k in up) if (up[k] && UP[k] && UP[k].eff === eff) n++; return n; }; const upEff = (team, eff) => { const up = S.up[team] || {}; for (const k in up) if (up[k] && UP[k] && UP[k].eff === eff) return true; return false; };
 function atkOf(u) { const st = UT[u.type]; let a = st.atk; if (st.rng <= 1 && !st.worker && !st.summon) a += 3 * upN(u.team, 'melee'); if (st.rangedUp && upEff(u.team, 'ranged')) a += 3 * upN(u.team, 'ranged'); return a; }
 function armOf(u) { const st = UT[u.type]; return st.arm + (!st.worker && !st.heal && !st.summon ? 2 * upN(u.team, 'arm') : 0); }
@@ -53291,7 +53298,7 @@ function crew(team = ME) {
     if (e.kind === 'unit') { if (!UT[e.type].summon) used++; }
     else if (e.kind === 'bld') { if (e.done) cap += BT[e.type].crew || 0; used += e.queue.filter(q => UT[q]).length; }
   }
-  return [used, team === ME && devOn('nocap') ? 999 : Math.min(cap, 60)];
+  return [used, devT(team, 'nocap') ? 999 : Math.min(cap, 60)];
 }
 function canPay(c, team = ME) { const r = S.res[team]; if (r[0] < c[0]) { if (team === ME) msg('Not enough gold.', 1); return false; } if (r[1] < c[1]) { if (team === ME) msg('Not enough lumber.', 1); return false; } return true; }
 function pay(c, k = 1, team = ME) { S.res[team][0] -= c[0] * k; S.res[team][1] -= c[1] * k; }
@@ -53302,7 +53309,7 @@ function hasOpenSide(x, y) { return walk(x + 1, y) || walk(x - 1, y) || walk(x, 
 function train(b, type) {
   const u = UT[type], tm = b.team, mine = tm === ME; if (!u || !(BT[b.type].trains || []).includes(type)) return; const [used, cap] = crew(tm);
   if (!reqOk(u.req, tm)) { if (mine) msg('Needs a ' + reqText(u.req, tm) + '.', 1); return; }
-  if (b.queue.length >= (mine && devOn('nocap') ? 60 : 5)) { if (mine) msg('Queue is full.', 1); return; }
+  if (b.queue.length >= (devT(tm, 'nocap') ? 60 : 5)) { if (mine) msg('Queue is full.', 1); return; }
   if (used >= cap) { if (mine) msg('Not enough food. Build a ' + BT[FB(tm, 'farm')].name + '.', 1); return; }
   if (!canPay(u.cost, tm)) return;
   pay(u.cost, 1, tm); b.queue.push(type);
@@ -53313,7 +53320,7 @@ function updBld(b, dt) {
   if (!b.done) return;
   if (b.queue.length) {
     const item = b.queue[0];
-    b.qt += dt * (b.team === ME && devOn('fast') ? 20 : 1);
+    b.qt += dt * (devT(b.team, 'fast') ? 20 : 1);
     if (UP[item]) { if (b.qt >= UP[item].time) { b.qt = 0; b.queue.shift(); S.up[b.team][item] = true; if (b.team === ME) msg(UP[item].name + ' researched.'); updateHud(true); } return; }
     if (b.qt >= UT[item].time) {
       const sp = spawnSpot(b); if (!sp) return;
@@ -53371,7 +53378,7 @@ function enemiesNear(u, r) {
 }
 function hurt(t, dmg, src) {
   if (t.dead) return;
-  if (src && src.id === S.heroes[ME] && src.team === ME && t.team !== ME && devOn('ohk')) dmg = 99999; if (t.team === ME && devOn('god')) { t.flash = .15; return; }
+  if (src && src.id === S.heroes[src.team] && t.team !== src.team && devT(src.team, 'ohk')) dmg = 99999; if (devT(t.team, 'god')) { t.flash = .15; return; }
   if (t.ward > 0) { t.flash = .1; return; } // Bone Plating
   if (t.dodge > 0) return; if (t.blk) dmg = Math.max(1, Math.round(dmg * .3)); t.hp -= dmg; t.flash = .15; t.hitT = S.t; if (t.hp <= 0 && src && src.team >= 0 && src.team !== t.team) S.kills[src.team]++; HOOK.fx({ t: 'hurt', x: t.x, y: t.y, id: t.id, b: t.kind === 'bld', src: src && src.id, dmg });
   hitFx(t, src);
@@ -53612,7 +53619,7 @@ function repairTick(b, u, dt) {
 function updConstruction(dt) {
   for (const b of S.ents) if (b.kind === 'bld' && !b.done) {
     const bu = byId(b.builder);
-    const rate = ((bu ? 1 : 0) + (b.helpNow || 0) * .6) * (b.team === ME && devOn('fast') ? 20 : 1); b.helpNow = 0;
+    const rate = ((bu ? 1 : 0) + (b.helpNow || 0) * .6) * (devT(b.team, 'fast') ? 20 : 1); b.helpNow = 0;
     if (!rate) continue;
     const st = BT[b.type]; const inc = dt * rate / (st.time * (b.timeMul || 1)), top = b.maxhp * (b.moveHp || 1);
     b.prog = Math.min(1, b.prog + inc); b.hp = Math.min(top, b.hp + top * inc);
@@ -53676,7 +53683,7 @@ function layStep(u, c, dt) {
     return;
   }
   u.path = null; u.moving = false; u.chopping = true; u.face = (tx + .5) * T >= u.x ? 1 : -1;
-  c.w = Math.min(bt.time, c.w + dt * (u.team === ME && devOn('fast') ? 20 : 1));
+  c.w = Math.min(bt.time, c.w + dt * (devT(u.team, 'fast') ? 20 : 1));
   if (c.w < bt.time) return;
   if (bt.wall) {
     const on = unitsOnTile(tx, ty);
@@ -53688,7 +53695,7 @@ function layStep(u, c, dt) {
   if (!c.q.length) { u.cmd = null; u.chopping = false; }
 }
 function have(type, team = ME) { return S.ents.some(e => e.team === team && e.type === type && e.done); }
-function reqOk(list, team = ME) { return !list || (team === ME && devOn('noreq')) || list.every(t => have(t, team)); }
+function reqOk(list, team = ME) { return !list || (devT(team, 'noreq')) || list.every(t => have(t, team)); }
 function reqText(list, team = ME) { return (list || []).filter(t => !have(t, team)).map(t => BT[t].name).join(' and '); }
 function unhide(u) { const m = byId(u.inMine); u.inMine = null; u.hiddenIn = null; if (!m) return; const n = Math.min(GOLD, m.amt); m.amt -= n; u.carry = { r: 'scr', n: packN(u, n) }; if (m.amt <= 0) { kill(m); if (u.team === ME) msg('A gold mine has run dry.'); } }
 // ===== map =====
@@ -53697,7 +53704,7 @@ const MINES = [[31, 30, 30000], [31, 8, 15000], [31, 52, 15000], [6, 30, 15000],
 function newState() {
   return { t: 0, tiles: new Uint8Array(MW * MH), wood: new Uint16Array(MW * MH), occ: new Int32Array(MW * MH), ents: [], nextId: 1, res: [[0, 0], [0, 0], [0, 0], [0, 0]], sel: [], proj: [], fx: [],
     vis: new Uint8Array(MW * MH), exp: new Uint8Array(MW * MH), up: [{}, {}, {}, {}], players: [], ais: [], over: false, visT: 0, bones: [], reveals: [], zones: [], booms: [], traps: [], road: new Uint8Array(MW * MH),
-    heroes: {}, respawn: {}, kills: [0, 0, 0, 0], made: [0, 0, 0, 0], mined: [0, 0, 0, 0], out: {} };
+    heroes: {}, respawn: {}, kills: [0, 0, 0, 0], made: [0, 0, 0, 0], mined: [0, 0, 0, 0], out: {}, dev: {} };
 }
 function genMap(seed0) {
   const s = S, k = seed0 % 9973; seed = (seed0 >>> 0) || 1;
@@ -53777,8 +53784,9 @@ function exec(c, team) {
       const h = byId(S.heroes[team]), bt = BT[c.u], tx = c.tx | 0, ty = c.ty | 0; if (!h || !h.pc || !UT[h.type].worker || !bt || bt.line || !reqOk(bt.req, team) || !siteOk(c.u, tx, ty) || distToRect(h, { tx, ty, w: bt.w, h: bt.h }) > 9 * T || !canPay(bt.cost, team)) break;
       for (const o of S.ents) if (o.kind === 'unit' && foe(o, h) && Math.floor(o.x / T) >= tx && Math.floor(o.x / T) < tx + bt.w && Math.floor(o.y / T) >= ty && Math.floor(o.y / T) < ty + bt.h) return;
       pay(bt.cost, 1, team); const e = addBld(c.u, tx, ty, false, team); sfx('place', e.x, e.y); for (const o of S.ents) if (o.kind === 'unit') { const [ox, oy] = tileOf(o); if (ox >= tx && ox < tx + bt.w && oy >= ty && oy < ty + bt.h) { const sp = spawnSpot(e); if (sp) { o.x = sp[0] * T + T / 2; o.y = sp[1] * T + T / 2; o.path = null; if (o.pc) { o.gx = o.x; o.gy = o.y; o.warp = (o.warp || 0) + 1; } } } } break; }
-    case 'hp': { const h = byId(S.heroes[team]); if (h && h.pc && !h.auto && num(c.x) && num(c.y) && num(c.dx) && num(c.dy)) { h.gx = c.x; h.gy = c.y; h.fx = c.dx / 100; h.fy = c.dy / 100; } break; }
+    case 'hp': { const h = byId(S.heroes[team]); if (h && h.pc && !h.auto && !(h.teleT > S.t) && num(c.x) && num(c.y) && num(c.dx) && num(c.dy)) { h.gx = c.x; h.gy = c.y; h.fx = c.dx / 100; h.fy = c.dy / 100; } break; }
     case 'job': { const h = byId(S.heroes[team]); if (h && h.pc && UT[h.type].worker) { const j = c.j; if (j) autoOff(h); h.job = j && typeof j === 'object' && ['stk', 'scr', 'fix'].includes(j.r) ? { r: j.r, tx: j.tx | 0, ty: j.ty | 0, id: j.id | 0, p: 0 } : null; } break; }
+    case 'dev': if (devKeyOk(c.key)) devExec(c, team); break;
     case 'leave': { const h = byId(S.heroes[team]); if (h) { letGo(h); S.heroes[team] = null; updateHud(true); } break; } // looking down from above: nobody in particular, everyone carries on
     case 'stop': ownUnits(c.ids, team).forEach((u) => { if (u.hidden) return; order(u, null); u.prev = null; u.post = UT[u.type].worker ? null : [u.x / T, u.y / T]; }); break;
     case 'auto': { // the person you are gathers by themselves, at the ordinary rate
@@ -53802,6 +53810,25 @@ function castSp(h, k, c) {
 }
 const clampSim = (v, n) => Math.max(0, Math.min(n * T - 1, v));
 const bonesNear = (x, y, r, f) => S.bones.filter((b) => dist2(b.x - x, b.y - y) < r * T && (!f || f(b))).sort((p, q) => dist2(p.x - x, p.y - y) - dist2(q.x - x, q.y - y));
+// ===== developer mode: runs on every computer alike, and only for whoever sent the right key =====
+const DEV_F = ['god', 'rich', 'nocap', 'noreq', 'fast', 'reveal', 'ghost', 'mana', 'ohk', 'run', 'moon', 'peace'];
+function devTop() { for (const t of S.players) { const D = S.dev && S.dev[t]; if (!D || S.out[t]) continue; if (D.rich) { const r = S.res[t]; if (r[0] < 99999) r[0] = 99999; if (r[1] < 99999) r[1] = 99999; } const h = byId(S.heroes[t]); if (h) { if (D.ghost) h.invis = 1; if (D.mana) { if (UT[h.type].mana) h.mana = UT[h.type].mana; h.scd = null; } } } }
+function devExec(c, team) {
+  const D = S.dev[team] = S.dev[team] || {}, h = byId(S.heroes[team]), tile = (v, n) => Math.max(1, Math.min(n - 2, Math.floor(num(v) ? v / T : 1))), tx = tile(c.x, MW), ty = tile(c.y, MH), tm = S.players.includes(c.tm) && !S.out[c.tm] ? c.tm : team, foes = (f) => S.ents.slice().filter((e) => e.team >= 0 && !e.dead && !friends(e.team, team) && f(e)), wipe = (L) => { for (const e of L) if (!e.dead) kill(e); };
+  if (!D.said) { D.said = true; msg(S.names[team] + ' is using developer mode.'); }
+  switch (c.op) {
+    case 'flag': if (DEV_F.includes(c.f)) { D[c.f] = !!c.on; if (!c.on && c.f === 'ghost' && h) h.invis = 0; S.visT = 0; } break; case 'off': for (const k of DEV_F) D[k] = false; if (h) h.invis = 0; S.visT = 0; break;
+    case 'gold': S.res[team][0] += 5000; S.res[team][1] += 5000; break; case 'tech': for (const k in UP) S.up[team][k] = true; break; case 'heal': for (const e of S.ents) if (e.team === team && (e.kind === 'unit' || e.done)) { e.hp = e.maxhp; if (UT[e.type] && UT[e.type].mana) e.mana = UT[e.type].mana; } break;
+    case 'wave': for (const ai of S.ais) if (!friends(ai.t, team)) { ai.next = 0; ai.wave = 0; for (const u of S.ents) if (u.kind === 'unit' && u.team === ai.t && !UT[u.type].worker) u.war = false; } break;
+    case 'bones': for (let i = 0; i < 6; i++) S.bones.push({ x: Math.round(tx * T + (rnd() - .5) * 150), y: Math.round(ty * T + (rnd() - .5) * 150), t: S.t - 5, ty: ['knight', 'ranger', 'scav'][Math.floor(rnd() * 3)], tm: team }); break;
+    case 'rain': case 'boom': if (num(c.x) && num(c.y)) CAST[c.op]({ team, id: S.heroes[team] || 0 }, clampSim(c.x, MW), clampSim(c.y, MH)); break;
+    case 'kill': wipe(foes((e) => e.kind === 'unit')); break; case 'raze': wipe(foes((e) => e.kind === 'bld')); break; case 'win': { const L = foes(() => true); for (const e of L) e.quiet = true; wipe(L); break; } case 'lose': { const L = S.ents.slice().filter((e) => friends(e.team, team)); for (const e of L) e.quiet = true; wipe(L); break; }
+    case 'tele': if (h) { autoOff(h); const w = nearestWalk(tx, ty); h.x = (w[0] + .5) * T; h.y = (w[1] + .5) * T; h.gx = h.gy = null; h.hidden = 0; h.warp = (h.warp || 0) + 1; h.teleT = S.t + .5; puff(h.x, h.y, '#bfe6ff'); } break;
+    case 'unit': { if (!Object.prototype.hasOwnProperty.call(UT, c.u)) break; const N = Math.max(1, Math.min(10, c.n | 0)); if (S.ents.length > 900) break; let n = 0; for (let r = 0; r < 9 && n < N; r++) for (let y = ty - r; y <= ty + r && n < N; y++) for (let x = tx - r; x <= tx + r && n < N; x++) if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) === r && walk(x, y)) { const u = addUnit(c.u, (x + .5) * T, (y + .5) * T, tm); if (u.mana != null) u.mana = UT[c.u].mana || 0; if (UT[c.u].worker && S.ais.every((a) => a.t !== tm)) toWork(u); puff(u.x, u.y, '#ffe08a'); n++; } break; }
+    case 'bld': { const k = c.u; if (!Object.prototype.hasOwnProperty.call(BT, k) || BT[k].line) break; let best = null, bd = 1e9; for (let y = ty - 14; y <= ty + 14; y++) for (let x = tx - 14; x <= tx + 14; x++) if (siteOk(k, x, y) && !S.ents.some((e) => e.kind === 'unit' && Math.floor(e.x / T) >= x && Math.floor(e.x / T) < x + BT[k].w && Math.floor(e.y / T) >= y && Math.floor(e.y / T) < y + BT[k].h)) { const d = dist2(x + BT[k].w / 2 - tx, y + BT[k].h / 2 - ty); if (d < bd) { bd = d; best = [x, y]; } } if (best) addBld(k, best[0], best[1], true, tm); else if (team === ME) msg('There is no room there.', 1); break; }
+  }
+  updateHud(true);
+}
 // whoever strikes down somebody carrying gold or lumber walks off with it
 function loot(t, src) { const c = t.carry; if (!c || t.kind !== 'unit' || !src || src.dead || src.kind !== 'unit' || friends(src.team, t.team) || (src.carry && src.carry.r !== c.r)) return; src.carry = { r: c.r, n: (src.carry ? src.carry.n : 0) + c.n }; t.carry = null; HOOK.fx({ t: 'looted', x: src.x, y: src.y, id: src.id, n: c.n, r: c.r, team: src.team }); }
 function autoOff(h) { if (!h.auto) return; h.auto = false; if (h.hidden > 0) { h.hidden = 0; unhide(h); } order(h, null); h.gx = h.gy = null; h.chopping = false; }
@@ -53819,7 +53846,7 @@ function siteOk(type, tx, ty) { const b = BT[type]; for (let y = ty; y < ty + b.
 const unitsOnTile = (x, y) => S.ents.filter((e) => e.kind === 'unit' && !e.hidden && Math.floor(e.x / T) === x && Math.floor(e.y / T) === y);
 function lineOk(type, x, y) { return inb(x, y) && x > 0 && y > 0 && x < MW - 1 && y < MH - 1 && S.tiles[idx(x, y)] < TREE && !S.occ[idx(x, y)] && !(BT[type].road && S.road[idx(x, y)]); }
 function updHero(u, dt) { // a person with a player inside: goes where the player stands, works what the player works
-  if (u.gx != null) { const dx = u.gx - u.x, dy = u.gy - u.y, d = dist2(dx, dy), sp = 6 * T * dt * (d > T * 2 ? 1.5 : 1); let nx, ny; if (d <= sp) { nx = u.gx; ny = u.gy; } else { nx = u.x + dx / d * sp; ny = u.y + dy / d * sp; } if (walk(Math.floor(nx / T), Math.floor(ny / T)) || !walk(Math.floor(u.x / T), Math.floor(u.y / T))) { u.x = nx; u.y = ny; } }
+  if (u.gx != null) { const dx = u.gx - u.x, dy = u.gy - u.y, d = dist2(dx, dy), sp = 6 * T * dt * (devT(u.team, 'run') ? 3 : 1) * (d > T * 2 ? 1.5 : 1); let nx, ny; if (d <= sp) { nx = u.gx; ny = u.gy; } else { nx = u.x + dx / d * sp; ny = u.y + dy / d * sp; } if (walk(Math.floor(nx / T), Math.floor(ny / T)) || !walk(Math.floor(u.x / T), Math.floor(u.y / T))) { u.x = nx; u.y = ny; } }
   if (u.dodge > 0) u.dodge -= dt; if (u.dcd > 0) u.dcd -= dt; if (u.scd) for (const k in u.scd) if (u.scd[k] > 0) u.scd[k] -= dt; u.chopping = false;
   if (u.carry) for (const b of S.ents) if (b.kind === 'bld' && b.team === u.team && b.done && (BT[b.type].drop || (u.carry.r === 'stk' && BT[b.type].dropStk)) && distToRect(u, b) < T * 1.5) { const n = u.carry.n; S.res[u.team][u.carry.r === 'scr' ? 0 : 1] += n; if (u.carry.r === 'scr') S.mined[u.team] += n; sfx('drop', b.x, b.y, 1); HOOK.fx({ t: 'bank', x: u.x, y: u.y, n, r: u.carry.r, team: u.team }); u.carry = null; break; }
   const j = u.job; if (!j) return; const knock = (k) => { u.wk = (u.wk || 0) + dt; if (u.wk > .7) { u.wk = 0; sfx(k, u.x, u.y, .9); } };
@@ -53844,7 +53871,7 @@ function update(dt) {
   UGRID = null; updConstruction(dt); separate(dt); updProj(dt); updSpells(dt);
   updBooms(dt); if ((S.castT = (S.castT || 0) - dt) <= 0) { S.castT = .6; botCasters(); }
   S.visT -= dt; if (S.visT <= 0) { S.visT = .2; computeVis(); }
-  if (!devOn('peace')) for (const ai of S.ais) aiThink(ai, dt);
+  devTop(); if (!S.players.some((t) => devT(t, 'peace'))) for (const ai of S.ais) aiThink(ai, dt);
   checkEnd();
 }
 const alivePlayer = (t) => S.ents.some((e) => e.team === t && ((e.kind === 'bld' && !BT[e.type].wall) || (e.kind === 'unit' && !UT[e.type].summon)));
@@ -54935,7 +54962,7 @@ function optForm(o, humans) { const K = Object.keys(MODES); return `<label>Compu
 function optWire(o, humans, redo) { segOn('oai', (v) => { o.ai = humans > 1 ? v : v + 1; redo(); }); segOn('olv', (v) => { o.lv = v; redo(); }); segOn('ores', (v) => { o.res = v; redo(); }); segOn('otm', (v) => { o.teams = Object.keys(MODES)[v]; redo(); }); }
 function soloMenu() { if (OPT.ai < 1) OPT.ai = 1; const ok = sidesOk([SOLO.team], OPT); showMenu(`<h2>Against computers</h2><label>Your colour</label><div id="oc">${colours(SOLO.team)}</div>${optForm(OPT, 1)}<p class="c warn">${ok ? '' : 'Everyone is on the same side. Add a computer warlord or change sides.'}</p><div class="row"><button class="btn" id="bk">Back</button><button class="btn big ${ok ? '' : 'off'}" id="go">Start</button></div>`, menuMain); optWire(OPT, 1, () => { saveOpt(); soloMenu(); }); segOn('oc', (v) => { SOLO.team = v; saveOpt(); titleTint(); soloMenu(); }); on('bk', menuMain); on('go', () => { if (!ok) return; lastSolo = { players: [SOLO.team], me: SOLO.team, seed: Math.floor(Math.random() * 1e9), names: { [SOLO.team]: myName }, opt: { ...OPT } }; beginSolo(); }); } let lastSolo = null;
 function beginSolo() { showMenu('<h2>Marching out…</h2>'); setTimeout(() => { start(lastSolo); hideMenu(); freeLook = false; lock(); playMusic('music_title'); play('atk_big1', .8); forgetSolo(); msg('You are a Scavenger. Walk to the gold mine and hold ' + gl('atk', 1) + ' to mine. ' + gl('build', 1) + ' builds.'); }, 40); }
-function pauseMenu() { paused = true; const r = () => { paused = false; hideMenu(); lock(); }; showMenu(`<h2>${MP ? 'Menu' : 'Paused'}</h2><div class="col"><button class="btn big" id="re">Back to the war</button><button class="btn" id="vw">Switch to ${SET.third ? 'first' : 'third'} person view</button><button class="btn" id="how">How to play</button><button class="btn" id="sett">Settings</button>${DEV.unlocked && !MP ? '<button class="btn" id="dv">Developer</button>' : ''}<button class="btn" id="qt">Save and quit to the menu</button></div>${MP ? '<p class="c">The online game keeps going while this is open. If you leave, the computer plays for you until you come back.</p>' : ''}`, r); on('re', r); typedDev = ''; { const t = $('mbox').querySelector('h2'); if (t) t.onclick = () => { const n = performance.now(); devTap = devTap.filter((q) => n - q < 2500).concat(n); if (devTap.length >= 5) { devTap = []; unlockDev(); } }; } on('dv', devMenu); on('vw', () => { setView(!SET.third); r(); }); on('how', () => howTo(pauseMenu)); on('sett', () => settings(pauseMenu)); on('qt', () => { if (lobby) leaveLobby(true); else saveSolo(); started = false; menu(); }); }
+function pauseMenu() { paused = true; const r = () => { paused = false; hideMenu(); lock(); }; showMenu(`<h2>${MP ? 'Menu' : 'Paused'}</h2><div class="col"><button class="btn big" id="re">Back to the war</button><button class="btn" id="vw">Switch to ${SET.third ? 'first' : 'third'} person view</button><button class="btn" id="how">How to play</button><button class="btn" id="sett">Settings</button>${DEV.unlocked ? '<button class="btn" id="dv">Developer</button>' : ''}<button class="btn" id="qt">Save and quit to the menu</button></div>${MP ? '<p class="c">The online game keeps going while this is open. If you leave, the computer plays for you until you come back.</p>' : ''}`, r); on('re', r); typedDev = ''; { const t = $('mbox').querySelector('h2'); if (t) t.onclick = () => { const n = performance.now(); devTap = devTap.filter((q) => n - q < 2500).concat(n); if (devTap.length >= 5) { devTap = []; unlockDev(); } }; } on('dv', devMenu); on('vw', () => { setView(!SET.third); r(); }); on('how', () => howTo(pauseMenu)); on('sett', () => settings(pauseMenu)); on('qt', () => { if (lobby) leaveLobby(true); else saveSolo(); started = false; menu(); }); }
 function settings(back) { const p = (v) => Math.round(v * 100); showMenu(`<h2>Settings</h2><label>Your name</label><input id="nm" maxlength="16" value="${esc(myName)}"><label>View</label>${seg('svw', ['Third person', 'First person'], SET.third ? 0 : 1)}<label>Graphics</label>${seg('sq', ['Low', 'Medium', 'High'], SET.q)}<label>Mouse speed <b id="v1">${p(SET.sens)}%</b></label><input type="range" id="r1" min="20" max="300" value="${p(SET.sens)}"><label>Sound <b id="v2">${p(SET.sfx)}%</b></label><input type="range" id="r2" min="0" max="100" value="${p(SET.sfx)}"><label>Music <b id="v3">${p(SET.music)}%</b></label><input type="range" id="r3" min="0" max="100" value="${p(SET.music)}"><label class="chk"><input type="checkbox" id="iv" ${SET.invert ? 'checked' : ''}> Invert up and down</label><label class="chk"><input type="checkbox" id="au" ${SET.auto ? 'checked' : ''}> Lower graphics by itself when the game runs slowly</label><button class="btn big" id="bk">Done</button>`, back); const r = (i, k) => { $('r' + i).oninput = (e) => { SET[k] = e.target.value / 100; $('v' + i).textContent = e.target.value + '%'; if (AU.ctx) { AU.g.gain.value = SET.sfx; AU.m.gain.value = SET.music * .5; } saveSet(); }; }; r(1, 'sens'); r(2, 'sfx'); r(3, 'music'); segOn('svw', (v) => { SET.third = !v; saveSet(); settings(back); }); segOn('sq', (v) => { SET.q = v; SET.auto = false; saveSet(); applyQ(); settings(back); }); $('iv').onchange = (e) => { SET.invert = e.target.checked; saveSet(); }; $('au').onchange = (e) => { SET.auto = e.target.checked; saveSet(); }; $('nm').oninput = (e) => { myName = cleanName(e.target.value); try { localStorage.setItem('wow-name', myName); } catch (x) { } }; on('bk', back); }
 function howTo(back) { const k = (a, b, x) => `<tr><td>${a.split(' ').map((q) => `<kbd>${q}</kbd>`).join(' ')}</td><td>${x ? `<kbd class="p p${x}">${x}</kbd>` : ''}</td><td>${b}</td></tr>`; showMenu(`<h2>How to play</h2><p>You start as one of two Scavengers beside a Town Hall. Mine gold, chop lumber, build a Barracks, train an army and wipe out the other side. You are always one of your own people, and you can step into any of them whenever you like. What you gather by hand is worth one and a half times as much. Working on automatic pays the normal amount.</p><table><tr><th>Keys</th><th>Xbox</th><th></th></tr>${k('Click', 'Attack. Hold it to chop, mine, build and repair', 'RT')}${k('E', 'Be the person you look at. Train at a building. Choose who to send to a tree, mine or building site', 'Y')}${k('Tab', 'Next person. Hold it to choose who to be', 'LB')}${k('R', 'First skill: Ultimate Explosion, Earth Elemental, Whirlwind, Power Shot', 'RB')}${k('F', 'Second skill: Fire Elemental, Healing Circle. As a Scavenger: auto mine or auto chop until you move', 'X')}${k('4', 'Third spell: Raise Dead, Resurrection', 'LT+RB')}${k('5', 'Far Sight: look at any dark place on the map', 'LT+X')}${k('6', 'Fifth spell: Rain of Fire, Invisibility', 'LT+Y')}${k('B', 'Build menu', 'View')}${k('Q', 'Dodge roll', 'B')}${k('C', 'Block with your shield (hold)', 'B')}${k('Right-click', 'Aim', 'LT')}${k('Space', 'Jump', 'A')}${k('Shift', 'Run', 'L3')}${k('1', 'Troops near you follow you', '▲')}${k('2', 'They attack where you look', '▶')}${k('3', 'They guard where you look', '▼')}${k('G', 'Above view: see your whole town from the sky, as far as you have built. You are nobody in particular up there: Q and C turn the view to any of four sides. Click or drag to select people, right-click to put them to work. Select one person and Take control (E) to go back down as them', 'R3')}${k('L', 'List of your people and what each one is doing. V watches them live', 'Y')}${k('M', 'War map: click a person to be them, drag to pick troops, right-click to send them', '◀')}${k('V', 'Switch between first and third person. It is in the pause menu too. The wheel zooms', 'LT+R3')}${k('H', 'Hide the key list')}</table><p><b>Scavengers</b> gather and build. Strike down an enemy carrying gold or lumber and it is yours, once you bring it home. <b>Knights</b> brawl and block. <b>Rangers</b> shoot. <b>Druids</b> heal, summon Earth Elementals, bring your fallen back to life and hide friends. <b>Sorcerers</b> have the Ultimate Explosion, Fire Elementals, skeletons raised from the dead and, after a long study, Rain of Fire. Both can look into the dark anywhere on the map.</p><p><b>Upgrades:</b> the Blacksmith makes swords and shields in two levels, the Lumber Mill arrows and packs, the Stables faster horses. The Druid Grove and Sorcerer Tower teach new spells.</p><button class="btn big" id="bk">Got it</button>`, back); on('bk', back); }
 HOOK.end = (win) => { if (demo || replaying) { return; } const rows = S.players.map((t) => `<tr><td style="color:${TEAMC[t]}">■</td><td>${esc(S.names[t])}</td><td>${S.kills[t]}</td><td>${S.made[t]}</td><td>${S.mined[t]}</td></tr>`).join(''); if (MP) forgetWar(); else forgetSolo(); play(win ? 'quest_complete' : 'atk_big2', 1); cancelModes(); setTimeout(() => { showMenu(`<h1>${win ? 'Victory' : 'Defeat'}</h1><p class="c">${win ? 'The field is yours.' : 'Your banner has fallen.'} ${fmt(S.t)}</p><table class="st"><tr><th></th><th>Warlord</th><th>Kills</th><th>Trained</th><th>Gold mined</th></tr>${rows}</table><div class="row"><button class="btn" id="wt">Look around</button>${!MP ? '<button class="btn" id="ag">Same map again</button>' : ''}<button class="btn big" id="mm">Main menu</button></div>`); on('wt', () => { hideMenu(); lock(); }); on('ag', beginSolo); on('mm', () => { if (lobby) leaveLobby(true); started = false; menu(); }); }, 1600); };
@@ -55101,43 +55128,44 @@ function titleInputs() {
 }
 function titleCheer() { if (!demo || TITLE.t < (TITLE.ch || 0)) return; TITLE.ch = TITLE.t + 2; TITLE.A.forEach((u, i) => { if (!u.job) setTimeout(() => { if (demo) { u.hop = .34; if (u.at < 0 && u.type !== 'ranger') u.at = 0; } }, i * 70); }); play('atk_big1', .4); }
 
-// ===== developer mode: pause, then type "developer". Single player wars only, so nobody can cheat a friend online =====
-let typedDev = ''; try { DEV.unlocked = localStorage.getItem('wow-dev') === '1'; } catch (e) { }
+// ===== developer mode: pause, type "developer", and give the private code once on each device. Works online too =====
+let typedDev = ''; try { DEV.key = localStorage.getItem('wow-dev-key') || ''; } catch (e) { } DEV.unlocked = !!DEV.key && devKeyOk(DEV.key);
+const dv = (k) => devT(ME, k), devDo = (op, o) => issue({ k: 'dev', key: DEV.key, op, ...o });
 const DEV_T = [['god', 'God mode', 'Your people and buildings take no damage'], ['rich', 'Infinite supplies', 'Gold and lumber never run out'], ['nocap', 'No training cap', 'Train without farms, as many as you like, long queues'], ['noreq', 'No build requirements', 'Build and train anything straight away'], ['fast', 'Instant building', 'Building, training and research finish almost at once'], ['reveal', 'See the full map', 'No darkness anywhere, above view too'],
   ['ghost', 'Invisible', 'Enemies never see the person you are'], ['mana', 'Endless spells', 'No mana cost, no waiting, every spell learned'], ['ohk', 'One-hit kills', 'Whatever you hit yourself, dies'], ['run', 'Super speed', 'You run three times as fast'], ['moon', 'Moon jump', 'Jump over the trees'], ['peace', 'Computer asleep', 'Computer warlords stop thinking'], ['stats', 'Show numbers', 'Frames a second, position and counts']];
 function devTyped(e) { if (!started || demo || !menuOpen() || !paused || e.target.tagName === 'INPUT' || !e.key || e.key.length !== 1) return; typedDev = (typedDev + e.key.toLowerCase()).slice(-9); if (typedDev === 'developer') { typedDev = ''; unlockDev(); } }
-function unlockDev() { if (MP) { toast('Developer mode only works in wars against the computer.', 1); return; } DEV.unlocked = true; try { localStorage.setItem('wow-dev', '1'); } catch (e) { } play('quest_complete', .7); devMenu(); }
+function unlockDev() { if (DEV.unlocked) { devMenu(); return; } paused = true; const back = () => pauseMenu(); let bad = 0;
+  showMenu(`<h2>Developer</h2><p class="c">This part is only for the developer.</p><label>Developer code</label><input id="dcode" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><p class="c warn" id="dmsg"></p><div class="row"><button class="btn" id="bk">Back</button><button class="btn big" id="dok">Open</button></div>`, back); on('bk', back);
+  const go = () => { const b = $('dok'); if (b.disabled) return; b.disabled = true; $('dmsg').textContent = 'Checking…'; setTimeout(() => { const k = devKeyOf($('dcode').value); if (devKeyOk(k)) { DEV.key = k; DEV.unlocked = true; try { localStorage.setItem('wow-dev-key', k); } catch (e) { } play('quest_complete', .7); devMenu(); } else { $('dmsg').textContent = 'That is not the developer code.'; setTimeout(() => { b.disabled = false; }, 600 * ++bad); } }, 30); };
+  on('dok', go); $('dcode').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => $('dcode') && $('dcode').focus(), 30); }
 let devTeam = -1, devN = 1, devTap = [], devAt = null;
 const devFoes = () => S.players.filter((t) => !friends(t, ME));
 function devMenu() {
-  if (MP || !started) return; const back = () => { paused = false; $('menu').classList.remove('dev'); hideMenu(); lock(); }; paused = true; if (devTeam < 0 || S.out[devTeam]) devTeam = ME;
+  if (!started || !DEV.unlocked) return; const back = () => { paused = false; $('menu').classList.remove('dev'); hideMenu(); lock(); }; paused = true; if (devTeam < 0 || S.out[devTeam]) devTeam = ME;
   const B = (id, t, c) => `<button class="db ${c || ''}" data-d="${id}">${t}</button>`, units = Object.keys(UT), keep = $('mbox').scrollTop, same = $('menu').classList.contains('dev');
-  showMenu(`<h2>Developer</h2><div class="dg">${DEV_T.map(([k, t, d]) => `<button class="dt ${DEV[k] ? 'on' : ''}" data-t="${k}" title="${d}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
-  <label>Game speed</label><div class="seg" id="dsp">${[.5, 1, 2, 4, 8].map((v) => `<button data-v="${v}" class="${(DEV.speed || 1) === v ? 'on' : ''}">${v}×</button>`).join('')}</div>
+  showMenu(`<h2>Developer</h2><div class="dg">${DEV_T.map(([k, t, d]) => `<button class="dt ${dv(k) || (k === 'stats' && DEV.stats) ? 'on' : ''}" data-t="${k}" title="${d}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
+  <label>Game speed${MP ? ' (only against the computer)' : ''}</label><div class="seg ${MP ? 'none' : ''}" id="dsp">${[.5, 1, 2, 4, 8].map((v) => `<button data-v="${v}" class="${(DEV.speed || 1) === v ? 'on' : ''}">${v}×</button>`).join('')}</div>
   <label>Do it now</label><div class="dr">${B('gold', '+5,000 gold and lumber')}${B('tech', 'Research everything')}${B('heal', 'Heal everyone')}${B('tele', 'Teleport: pick on the map')}${B('wave', 'Send the enemy army now')}${B('bones', 'Scatter bones here')}${B('rain', 'Rain of Fire where I look')}${B('boom', 'Explosion where I look')}${B('kill', 'Kill all enemy people', 'bad_')}${B('raze', 'Destroy enemy buildings', 'bad_')}${B('win', 'Win', 'bad_')}${B('lose', 'Lose', 'bad_')}</div>
   <label>Put people on the map where I am looking</label><div class="dr">${S.players.filter((t) => !S.out[t]).map((t) => `<button class="db ${t === devTeam ? 'on' : ''}" data-tm="${t}" style="border-bottom:5px solid ${TEAMC[t]}">${t === ME ? 'Yours' : friends(t, ME) ? 'Ally' : 'Enemy'} (${TEAMN[t]})</button>`).join('')}<span style="flex:1"></span>${[1, 5, 10].map((n) => `<button class="db ${n === devN ? 'on' : ''}" data-n="${n}">${n}×</button>`).join('')}</div>
   <div class="dr">${units.map((k) => `<button class="db di" data-u="${k}"><img src="${ICON[k] || ''}" alt="">${UT[k].name}</button>`).join('')}</div>
   <label>Put up a finished building</label><div class="dr">${Object.keys(BT).filter((k) => !BT[k].line).map((k) => `<button class="db di" data-b="${k}"><img src="${ICON[k] || ''}" alt="">${BT[k].name}</button>`).join('')}</div>
   <div class="row"><button class="btn" id="doff">Turn everything off</button><button class="btn big" id="dback">Back to the war</button></div>`, back);
   $('menu').classList.add('dev'); if (same) $('mbox').scrollTop = keep;
-  const redo = () => { play('select', .5); hudDirty = true; devMenu(); }; on('dback', back); on('doff', () => { for (const [k] of DEV_T) DEV[k] = false; DEV.speed = 1; const h = heroE(); if (h) h.invis = 0; redo(); });
-  $('mbox').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { const k = b.dataset.t; DEV[k] = !DEV[k]; if (k === 'ghost' && !DEV[k]) { const h = heroE(); if (h) h.invis = 0; } if (k === 'reveal') { computeVis(); if (above) maskT = 0; } redo(); });
+  const redo = () => { play('select', .5); hudDirty = true; if (MP) setTimeout(() => { if ($('menu').classList.contains('dev')) devMenu(); }, 420); else devMenu(); }; on('dback', back); on('doff', () => { DEV.stats = false; DEV.speed = 1; devDo('off'); if (!MP) computeVis(); redo(); });
+  $('mbox').querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { const k = b.dataset.t; if (k === 'stats') DEV.stats = !DEV.stats; else { b.classList.toggle('on'); devDo('flag', { f: k, on: !dv(k) }); if (k === 'reveal') { if (!MP) computeVis(); maskT = 0; } } redo(); });
   $('mbox').querySelectorAll('[data-tm]').forEach((b) => b.onclick = () => { devTeam = +b.dataset.tm; redo(); }); $('mbox').querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { devN = +b.dataset.n; redo(); }); $('dsp').onclick = (e) => { const b = e.target.closest('button'); if (b) { DEV.speed = +b.dataset.v; redo(); } };
-  const spot = () => { const x = above ? above.x / PX : look.d < 60 ? look.x : me.x, y = above ? above.z / PX : look.d < 60 ? look.y : me.y, w = nearestWalk(clampN(Math.floor(x / T), 1, MW - 2), clampN(Math.floor(y / T), 1, MH - 2)); return w; };
-  $('mbox').querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { const [tx, ty] = spot(), k = b.dataset.u; let n = 0; for (let r = 0; r < 9 && n < devN; r++) for (let y = ty - r; y <= ty + r && n < devN; y++) for (let x = tx - r; x <= tx + r && n < devN; x++) if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) === r && walk(x, y)) { const u = addUnit(k, (x + .5) * T, (y + .5) * T, devTeam); if (u.mana != null) u.mana = UT[k].mana || 0; if (S.ais.every((a) => a.t !== devTeam) && UT[k].worker) toWork(u); puff(u.x, u.y, '#ffe08a'); n++; } play('summon', .6); devNote(n + ' × ' + UT[k].name + ' added.'); hudDirty = true; });
-  $('mbox').querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { const k = b.dataset.b, [tx, ty] = spot(); let best = null, bd = 1e9; for (let y = ty - 14; y <= ty + 14; y++) for (let x = tx - 14; x <= tx + 14; x++) if (siteOk(k, x, y) && !S.ents.some((e) => e.kind === 'unit' && Math.floor(e.x / T) >= x && Math.floor(e.x / T) < x + BT[k].w && Math.floor(e.y / T) >= y && Math.floor(e.y / T) < y + BT[k].h)) { const d = dist2(x + BT[k].w / 2 - tx, y + BT[k].h / 2 - ty); if (d < bd) { bd = d; best = [x, y]; } } if (!best) { devNote('There is no room here.'); return; } addBld(k, best[0], best[1], true, devTeam); play('built', .8); devNote(BT[k].name + ' built.'); hudDirty = true; });
-  const all = (f) => S.ents.slice().filter((e) => !friends(e.team, ME) && e.team >= 0 && f(e)), at = () => { const x = look.d < 60 ? look.x : me.x, y = look.d < 60 ? look.y : me.y; return { x, y }; };
-  const A = { gold() { S.res[ME][0] += 5000; S.res[ME][1] += 5000; devNote('Added.'); }, tech() { for (const k in UP) S.up[ME][k] = true; devNote('Every upgrade and spell is yours.'); }, heal() { for (const e of S.ents) if (e.team === ME && (e.kind === 'unit' || e.done)) { e.hp = e.maxhp; if (UT[e.type] && UT[e.type].mana) e.mana = UT[e.type].mana; } devNote('Everyone is healed.'); },
-    tele() { if (!heroE()) { devNote('Take control of someone first.'); return; } $('menu').classList.remove('dev'); paused = false; hideMenu(); openMap(true); sightFor = { tele: 1 }; $('mapt').textContent = 'Click where you want to be.'; return true; }, wave() { for (const ai of S.ais) { const A_ = S.ents.filter((e) => e.kind === 'unit' && e.team === ai.t && !UT[e.type].worker); ai.next = 0; ai.wave = 0; for (const u of A_) u.war = false; } devNote('They are coming.'); },
-    bones() { for (let i = 0; i < 6; i++) S.bones.push({ x: Math.round(me.x + (Math.random() - .5) * 150), y: Math.round(me.y + (Math.random() - .5) * 150), t: S.t - 5, ty: pick1('knight', 'ranger', 'scav'), tm: ME }); devNote('Bones everywhere. A Sorcerer or Druid can raise them.'); }, rain() { const p = at(); CAST.rain({ team: ME, id: S.heroes[ME] || 0 }, p.x, p.y); back(); return true; }, boom() { const p = at(); CAST.boom({ team: ME, id: S.heroes[ME] || 0 }, p.x, p.y); back(); return true; },
-    kill() { const L = all((e) => e.kind === 'unit'); for (const e of L) kill(e); devNote(L.length + ' gone.'); }, raze() { const L = all((e) => e.kind === 'bld'); for (const e of L) kill(e); devNote(L.length + ' buildings gone.'); }, win() { for (const e of all(() => true)) { e.quiet = true; kill(e); } back(); return true; }, lose() { for (const e of S.ents.slice()) if (friends(e.team, ME)) { e.quiet = true; kill(e); } back(); return true; } };
-  $('mbox').querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { play('select', .6); hudDirty = true; A[b.dataset.d](); });
+  const spot = () => above ? { x: Math.round(above.x / PX), y: Math.round(above.z / PX) } : look.d < 60 ? { x: Math.round(look.x), y: Math.round(look.y) } : { x: Math.round(me.x), y: Math.round(me.y) };
+  $('mbox').querySelectorAll('[data-u]').forEach((b) => b.onclick = () => { devDo('unit', { u: b.dataset.u, n: devN, tm: devTeam, ...spot() }); play('summon', .6); devNote(devN + ' × ' + UT[b.dataset.u].name + ' added.'); hudDirty = true; });
+  $('mbox').querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { devDo('bld', { u: b.dataset.b, tm: devTeam, ...spot() }); play('built', .8); devNote(BT[b.dataset.b].name + ' built.'); hudDirty = true; });
+  const say = { gold: 'Added.', tech: 'Every upgrade and spell is yours.', heal: 'Everyone is healed.', wave: 'They are coming.', bones: 'Bones everywhere. A Sorcerer or Druid can raise them.', kill: 'Enemy people gone.', raze: 'Enemy buildings gone.' };
+  const run = (id) => { if (id === 'tele') { if (!heroE()) { devNote('Take control of someone first.'); return; } $('menu').classList.remove('dev'); paused = false; hideMenu(); openMap(true); sightFor = { tele: 1 }; $('mapt').textContent = 'Click where you want to be.'; return; } devDo(id, spot()); if (say[id]) devNote(say[id]); else back(); };
+  $('mbox').querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { play('select', .6); hudDirty = true; run(b.dataset.d); });
 }
 function devNote(t) { let d = $('devn'); if (!d) { d = document.createElement('p'); d.id = 'devn'; d.className = 'c'; $('mbox').querySelector('h2').after(d); } d.textContent = t; }
-function devTele(x, y) { const h = heroE(), w = nearestWalk(Math.floor(x / T), Math.floor(y / T)); if (!h) return; autoOff(h); h.x = (w[0] + .5) * T; h.y = (w[1] + .5) * T; h.gx = h.gy = null; h.hidden = 0; h.warp = (h.warp || 0) + 1; puff(h.x, h.y, '#bfe6ff'); play('summon', .7); }
-function devTick() { // the toggles that need topping up all the time
-  const s = $('dstat'); if (MP || !started) { if (s.textContent) s.textContent = ''; return; } if (DEV.rich) { const r = S.res[ME]; if (r[0] < 99999) r[0] = 99999; if (r[1] < 99999) r[1] = 99999; } const h = heroE(); if (h) { if (DEV.ghost) h.invis = 1; if (DEV.mana) { if (UT[h.type].mana) h.mana = UT[h.type].mana; h.scd = null; } }
-  const L = DEV_T.filter(([k]) => DEV[k] && k !== 'stats').map((q) => q[1]); if (DEV.speed && DEV.speed !== 1) L.push(DEV.speed + '× speed'); let t = L.length ? 'DEV: ' + L.join(', ') : ''; if (DEV.stats) t += (t ? '\n' : '') + Math.round(window.__fps || 0) + ' fps · tile ' + (me.x / T).toFixed(1) + ', ' + (me.y / T).toFixed(1) + ' · ' + S.ents.filter((e) => e.kind === 'unit').length + ' people · ' + renderer.info.render.triangles.toLocaleString() + ' triangles · ' + S.players.map((p) => TEAMN[p] + ' ' + S.ents.filter((e) => e.kind === 'unit' && e.team === p).length).join(' / '); if (s.textContent !== t) s.textContent = t;
+function devTele(x, y) { me.lastK = ''; devDo('tele', { x, y }); play('summon', .7); }
+function devTick() { // the note along the bottom, for your eyes only
+  const s = $('dstat'); if (!started || !DEV.unlocked) { if (s.textContent) s.textContent = ''; return; }
+  const L = DEV_T.filter(([k]) => dv(k)).map((q) => q[1]); if (!MP && DEV.speed && DEV.speed !== 1) L.push(DEV.speed + '× speed'); let t = L.length ? 'DEV: ' + L.join(', ') : ''; if (DEV.stats) t += (t ? '\n' : '') + Math.round(window.__fps || 0) + ' fps · tile ' + (me.x / T).toFixed(1) + ', ' + (me.y / T).toFixed(1) + ' · ' + S.ents.filter((e) => e.kind === 'unit').length + ' people · ' + renderer.info.render.triangles.toLocaleString() + ' triangles · ' + S.players.map((p) => TEAMN[p] + ' ' + S.ents.filter((e) => e.kind === 'unit' && e.team === p).length).join(' / '); if (s.textContent !== t) s.textContent = t;
 }
 
 // ===== Online play: lockstep over peer-to-peer connections =====
