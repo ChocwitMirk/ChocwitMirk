@@ -8,6 +8,20 @@
 - Tested headless, including simulated two-player online games and full four-way computer wars. Not played by hand. Everyone in an online game has to be on this version.
 - Rollback revision: `7c04069`
 
+## GCA V1 v1.0.85: sewers, bulldozer, excavator, fire trucks, paint shop, fall damage, 5 minute jail, swimming
+
+- Sewers under the city: a big brick basin under downtown with wide tunnels you can drive cars through, reached by 4 concrete ramps off the streets. 10 manholes on the pavement drop you into smaller pipes on foot, with ladders back up. The tunnels are dark and lit by wall lamps.
+- Public Works yard near the start with a bulldozer and an excavator. Drive the bulldozer into most buildings with the blade down and they crumble into rubble (houses, shops, offices; not your safe house or landmarks). Knocked-down buildings come back after 10 minutes when you are far away. Demolishing counts as a crime if seen.
+- Excavator: press C (pad: D-pad down) to work the arm. Steer the arm with the move keys, press attack to grab a car with the bucket and again to drop or throw it.
+- Fire station with two fire trucks. Hold attack while driving one to spray water where you look: it puts out burning cars and knocks people and cars over. Press C to raise the ladder, then get out and climb it onto roofs.
+- Paint & Spray garage: drive in and stop for a $100 respray in a random colour. If the cops are after you, they lose track of the car.
+- Fall damage: falls over about 6 m hurt, and landing from 15 m (5 storeys) or more splats you into blood and chunks. Water breaks your fall.
+- Jail time is 5 minutes. The old escapes still work, and there is a phone on the cell wall: pay $150 to call your crew, who blow a hole in the wall about a minute later.
+- Swimming now uses the Looting Legends swim animations (Swim Forward and Swim Idle, same Leafling model).
+- Built on v1.0.84. Tested headless: driving down a ramp into the sewers, bulldozing a house, the excavator lifting and throwing a car, the fire hose putting out a burning car, raising the ladder and climbing it, a respray clearing a 2 star wanted level, the jail phone breakout, the swim animation in the sea, a 9 m fall (lost a third of health), a 3 m fall (no damage) and a 22 m fall (splat). The software renderer was very slow, so none of it was played by hand or on a phone, and online play with these trucks is not tested.
+
+Rollback revision: `7c04069` (main before v1.0.85)
+
 ## 2026-12-16 00:10 ET · Claude · War of Warlords: tracks you lay and can lose, auto build, explored ground, mounted knight
 
 - Cart track is laid piece by piece like a road; the ready-made Mine Cart Loop is gone. Nobody rides until the track joins a Town Hall to a gold mine. Carts never pass through each other: a single line takes one cart at a time, a loop takes a string of them.
