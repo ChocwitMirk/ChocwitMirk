@@ -1535,11 +1535,9 @@ const CAPES=[];
 const taperCache={};function taperGeo(w,h,d,k){const key=[w,h,d,k].join('_');if(taperCache[key])return taperCache[key];
   const g=rgeo(w,h,d).clone(),pos=g.attributes.position;for(let i=0;i<pos.count;i++){const t=(pos.getY(i)+h/2)/h,f=k+(1-k)*Math.min(1,t*1.4);pos.setX(i,pos.getX(i)*f);pos.setZ(i,pos.getZ(i)*(0.93+0.07*Math.min(1,t*1.4)));}
   pos.needsUpdate=true;g.computeBoundingSphere();return taperCache[key]=g;}
-const numCache={};function numMat(team,n){const T=TEAMS[team],key=team+'_'+n+'_'+T.trim+'_'+T.dark;if(numCache[key])return numCache[key];
-  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='bold 92px Bungee, Impact, sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.lineJoin='round';g.lineWidth=14;g.strokeStyle=hex(T.dark);g.strokeText(String(n),64,70);g.fillStyle=hex(T.trim);g.fillText(String(n),64,70);
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return numCache[key]=rimLit(new THREE.MeshToonMaterial({map:t,gradientMap:gradTex,transparent:true,alphaTest:0.3}));}
-const JNUM={knight:7,orc:54,wizard:11,troll:99,skeleton:13};
+const embCache={};function emblemMat(team){const T=TEAMS[team],key=team+'_'+T.emblem+'_'+T.trim;if(embCache[key])return embCache[key];
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');drawPix(g,PIX[T.emblem],22,22,12,hex(T.trim));
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return embCache[key]=rimLit(new THREE.MeshToonMaterial({map:t,gradientMap:gradTex,transparent:true,alphaTest:0.3}));}
 function buildChar(cls,team){
   const T=TEAMS[team],C=PAL[cls];
   ROUND=true;
@@ -1555,9 +1553,7 @@ function buildChar(cls,team){
   const jm=cls==='skeleton'?null:jerseyMat(team);if(jm)torso.material=jm;
   addBox(rig,tw*0.88+0.02,0.14,td*0.94+0.02,cls==='skeleton'?0x2a2234:T.dark,0,-0.3,0);
   if(cls!=='skeleton'){addBox(rig,tw*0.6,0.1,td*0.74,T.trim,0,th/2+0.06,0); // collar
-    if(!jm){const nm=numMat(team,JNUM[cls]);
-      if(cls!=='wizard'){const f=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.4),nm);f.position.set(0,0.1,td/2+0.012);rig.add(f);}
-      const b=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.55),nm);b.position.set(0,0.12,-td/2-0.012);b.rotation.y=Math.PI;rig.add(b);
+    if(!jm){if(cls!=='wizard'){const f=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.36),emblemMat(team));f.position.set(0,0.1,td/2+0.012);rig.add(f);} // team crest
       [-1,1].forEach(sd=>addBox(rig,0.05,th*0.7,0.03,T.trim,sd*tw*0.36,0.05,td/2-0.005,true));}} // side stripes
   const ax=tw/2+(big?0.24:0.17),aw=cls==='skeleton'?0.22:big?0.4:0.3;
   if(big){const s=cls==='troll'?1.22:1.1;P.armL=buffArm(rig,-ax,0.38,C.limb,C.hand,s,C.cuff);P.armR=buffArm(rig,ax,0.38,C.limb,C.hand,s,C.cuff);}
@@ -3650,7 +3646,7 @@ const NET={peer:null,conn:null,role:null,rtt:0,timer:0,onData:null,match:false,w
   hostVer:null,hostOld:false,hiT:0,gOver:false,rin:Array.from({length:8},()=>blankIn()),gdevs:Array(8).fill('pad'),gStart:false,fromGuest:false,
   lastF:0,lastUi:0,lastSt:'',lastIn:'',lastInT:0,urls:{},rsrc:null,rgain:null,full:false};
 NET.rin.forEach((o,i)=>o.dev='net'+i);
-const GAME_VER='2026.12.15i';
+const GAME_VER='2026.12.15j';
 const CODE_CH='ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[Math.random()*CODE_CH.length|0];return c;};
 const onSay=t=>{$('onStat').textContent=t;};

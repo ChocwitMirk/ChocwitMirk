@@ -1,6 +1,6 @@
 ## 2026-12-15 20:49 ET · Claude · Fantasy Foozball v0.12.5: character rework
 
-- Every player now wears a real jersey with a number, stripes and a collar, has a slimmer waist and proper boots; the wizard's robe is longer with a gold hem.
+- Every player now wears a jersey with the team crest, stripes and a collar (no numbers), has a slimmer waist and proper boots; the wizard's robe is longer with a gold hem.
 - Files: `games/fantasy-foozball/index.html`, `games/fantasy-foozball/CHANGELOG.md`.
 - Tested headless in Chrome (close-ups, brawls, title demo). Not played by hand.
 - Rollback revision: `856356d`.
