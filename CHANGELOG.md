@@ -1,3 +1,13 @@
+## 2026-12-15 19:30 ET · Claude · TrashCraft: wizard hats, healer spells, zoom limit
+
+- Junk Shamans wear a blue wizard hat with stars and a moon instead of the foil hat.
+- Healers are casters now: they can Mend, and the Moon Chapel researches Big Patches (Healers heal twice as much) and Hide in Trash (one critter is invisible for 20 s, until it attacks or casts).
+- You can no longer zoom out to see more than a quarter of the map (on both the normal and BIG maps).
+- Hidden critters (Hide in Trash, Play Dead) no longer jump into fights on their own, and Healers no longer try to fight back with no attack.
+- When a building shows 5 buttons, Move moves to the last slot instead of covering one.
+- Built on top of the current site version. Tested headless: single player, touch controls, and 2 player online games (in sync). Not tested by hand.
+- Rollback revision: `2704542`
+
 ## 2026-12-15 18:55 ET · Claude · Fantasy Foozball v0.12.1: new hands
 
 - The players' arms no longer end in a rounded pill. Every class has a proper fist with a thumb, finger grooves and a wrist cuff, gauntlet or bracer.
