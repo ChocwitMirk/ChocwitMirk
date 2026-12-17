@@ -1,3 +1,12 @@
+## 2026-12-17 17:00 ET · Claude · Looting Legends v0.7.326: skill trainers
+
+- A training yard with a trainer in all 7 towns: the dwarven city, Carlin, Svargrond, Venore and Darashia on Lootalulu, and the coastal city and the pyramid bazaar on Kyra.
+- Each yard has four stations: a straw dummy (sword, axe, club, fists), an archery target (distance; it doesn't use up arrows), a sparring dummy that swings at you (shielding; spellbooks count) and a mana crystal (magic level). Stand at one and press interact to train on your own until you step away. It trains at half the speed of hunting, with no XP or loot.
+- Training time: a Training bar under MP. Each creature you kill that gives XP earns 1 minute, up to 1 hour.
+- Trainer's trial: finish a full round (5 times at each station) at all 7 yards for 2 extra hours of training, once per character.
+- Dev menu: "Fill training time (1 hour)". Trainer names are placeholders. Files: `games/looting-legends-playtest/index.html`.
+- Rollback revision: `03ddcc6` (main before this release).
+
 ## 2026-12-17 · Claude · Spinfield: right-click reverses
 
 - `games/spinfield/`: right-clicking the board reverses the wand's spin, same as C or Shift. Left click or tap still swings. The button labels now mention the mouse.

@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.325 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.326 — 12/17/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7485,7 +7485,43 @@ for (const [area, town, mage, colors, banker, suit] of TOWN_SHOPS) {
   NPCS[banker] = townBankerDef(banker, town, mage, suit);
 }
 
-return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; } };
+// v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
+// how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
+// 1 hour but there can be a quest that you complete to get 2 hours of full training"): a trainer and a training yard in every
+// town. The yard (main.js: training) has a straw dummy (sword, axe, club, fists), an archery target (distance), a sparring
+// dummy that swings at you (shielding) and a mana crystal (magic level). Names and colours are PROVISIONAL.
+// [area, town, trainer, colours, yard centre (x, z), yaw (the side you stand on faces this way)]
+const TRAINERS = [
+  ['lootalulu', 'the dwarven city', 'Brokk Ironfist', robe('#6a6f78', '#c8962a', '#3a2a1a'), [39, -75], 0],
+  ['lootalulu', 'Carlin', 'Sergeant Brynja', robe('#2a4a9a', '#d8dce8', '#1a2448'), [-84, -227], 0],
+  ['lootalulu', 'Svargrond', 'Hjalmar the Bold', robe('#7a8a96', '#3f86c0', '#2a3440'), [-289, -180], Math.PI / 2],
+  ['lootalulu', 'Venore', 'Master Corvin', robe('#2a5a3a', '#d8b04a', '#14281a'), [-309, 4], -Math.PI / 2],
+  ['lootalulu', 'Darashia', 'Kadir the Blade', robe('#a8701a', '#f2e2b0', '#4a2a10'), [405, 92], 0],
+  ['newisland', 'the coastal city', 'Marlo Saltgrip', robe('#1a6a8a', '#ffb070', '#0a2a3a'), [22, 184], Math.PI / 2],
+  ['newisland', 'the pyramid bazaar', 'Anhur the Sentinel', robe('#b8901a', '#2a3a8a', '#4a3008'), [-252, -17], 0],
+];
+// v0.7.326 (Freddy: "the trainers trial should be a quest consisting of a few different things to do. (you must visit each
+// training yard in each town, completing a full round of training at each one"): a round is TRAIN_ROUND actions at every station
+const TRAIN_ROUND = 5;
+function trainerDef(name, town, colors) {
+  return {
+    name, town, outfit: 'knight', colors, noHolidayHat: true, muteSpeech: true,
+    greet: `Welcome to the training yard of ${town}, |PLAYERNAME|. Ask me about training, your training time, or my trial.`,
+    farewell: 'Now go and hunt, |PLAYERNAME|. Dummies don\'t bite back.', walkaway: 'Come back when you have earned more training time!',
+    keywords: [
+      { keywords: ['training', 'train', 'dummies', 'yard'], action: 'say', text: 'Stand at a station and press the button to train: the straw dummy for swords, axes, clubs and fists, the archery target for distance, the sparring dummy for shielding (hold a shield), and the mana crystal for magic level. Training works at half the speed of real hunting and gives no experience or loot.', children: [] },
+      { keywords: ['time', 'training time', 'hours'], action: 'info', topic: 'train-time', text: '', children: [] },
+      { keywords: ['trial', 'quest', 'mission', 'yards'], action: 'info', topic: 'train-quest', text: '', children: [
+        { keywords: ['yes'], action: 'info', topic: 'train-quest-yes', text: '', children: [] },
+        { keywords: ['no'], action: 'say', reset: true, text: 'Then keep hunting. The offer stands.', children: [] },
+      ] },
+      { keywords: ['job', 'name'], action: 'say', text: `I am ${name}, trainer of ${town}. Every creature you slay earns you a minute of training here, up to an hour.`, children: [] },
+    ],
+  };
+}
+for (const [, town, name, colors] of TRAINERS) NPCS[name] = trainerDef(name, town, colors);
+
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; } };
 })();
 
 // ===== app/sim/config.js
@@ -39417,7 +39453,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.325';   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const VERSION = '0.7.326';   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -43659,7 +43695,24 @@ return { get makeCatchNet() { return makeCatchNet; }, get SOUL_SHARD_FILE() { re
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS, TOWN_SHOPS } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS
+const { NPCS, TOWN_SHOPS, TRAINERS, TRAIN_ROUND } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS; v0.7.326: TRAINERS
+// ---------------------------------------------------------------- training yards
+// v0.7.326 (Freddy: "is there trainers you can go to to auto train your skills or magic? This should have time limits as far as
+// how long youre allowed to train before needing to go hunt" / "should earn training time by hunting but the bank cap should be
+// 1 hour but there can be a quest that you complete to get 2 hours of full training"). One yard per town (TRAINERS in
+// data/npcs.js). Stand at a station and press the interact button: you train on your own at half the speed of hunting
+// (half a try per blow, half the mana counts), no experience, no loot. Training time is per character (inv.data.train):
+//   bank   earned by hunting, TRAIN_PER_KILL seconds for every creature you slay that gives experience, at most TRAIN_CAP
+//   bonus  the trainer's trial: a full round (TRAIN_ROUND actions at each of the four stations) at every town's yard;
+//          two hours, on top of the bank, used up first. t.yards holds the trial's progress per yard (by trainer name).
+const TRAIN_CAP = 3600, TRAIN_PER_KILL = 60, TRAIN_BONUS = 7200, TRAIN_RATE = 0.5;
+const TRAIN_KINDS = {
+  melee: { name: 'straw dummy', lx: -3.9, lz: 0, stand: 1.25, every: 1.5 },
+  archery: { name: 'archery target', lx: -1.3, lz: -1.2, stand: 2.6, every: 1.9 },
+  spar: { name: 'sparring dummy', lx: 1.3, lz: 0, stand: 1.25, every: 2.2 },
+  magic: { name: 'mana crystal', lx: 3.9, lz: 0, stand: 1.3, every: 1.0 },
+};
+const training = { yards: [], on: null, barEl: null, saveT: 0 };
 // Looting Legends rebuild: the Default Character on the Home Island (+ the movement test course).
 // Boot, game loop (fixed-step simulation + interpolated rendering), wiring.
 
@@ -47454,6 +47507,15 @@ function spawnAreaNpcs(key) {
       npcs.spawn(nm, sp.x, sp.z, Math.atan2(look[0] - sp.x, look[1] - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y }).catch((e) => console.error('NPC', e));
     }
   }
+  // v0.7.326 (Freddy): a training yard and its trainer in every town (TRAINERS in data/npcs.js)
+  training.yards = training.yards.filter((Y) => Y.area !== key); training.on = null;
+  for (const [area, town, name, , at, yaw] of (TRAINERS || [])) {
+    if (area !== key) continue;
+    try {
+      const tp = buildTrainingYard(key, name, town, at, yaw);
+      if (!placed.has(name) && NPCS[name]) npcs.spawn(name, tp.x, tp.z, yaw, areaGroup, world, NPCS[name].outfit || 'none', { y: tp.y }).catch((e) => console.error('NPC', e));
+    } catch (e) { console.error('training yard', e); }
+  }
   if (cap && !placed.has('Captain Seahorse')) {
     const placement = deck ? { y: deck.max[1] } : { surface: true };
     npcs.spawn('Captain Seahorse', cap.x, cap.z, cap.facing, areaGroup, world, 'none', placement).catch((e) => console.error('NPC', e));
@@ -50000,6 +50062,7 @@ function interaction() {
   if (net && net.on && net.party.invited && net.party.invited.until > Date.now()) return { label: `Join ${net.party.invited.name}'s party`, run: () => net.party.accept() };   // v0.7.158
   const aimed = caveWayContext(P);
   if (aimed?.label === 'Dig' && !carry.held && !corpses.dragging) return aimed;
+  { const tr = training.context && training.context(P); if (tr) return tr; }   // v0.7.326: a training station (ahead of the trainer)
   const npc = npcs.nearest(P.x, P.z, P.y);
   if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
   if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
@@ -50911,6 +50974,7 @@ menu.ctx.worldTools = () => [
     ['w-lvl', 'Gain one level', () => { inv.addExp(Math.max(1, expForLevel(inv.level + 1) - inv.L.exp)); levelNotices(); hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
     ['w-lvl8', 'Jump to level 8', () => { if (inv.level < 8) { inv.addExp(expForLevel(8) - inv.L.exp); levelNotices(); } hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
     ['w-ml', 'Gain one magic level', () => { const L = inv.L; L.mlvl = (L.mlvl || 0) + 1; L.manaSpent = 0; inv.changed(); hud.toast(`Magic level ${L.mlvl}.`, 1.4); return true; }],
+    ['w-train', 'Fill training time (1 hour)', () => { trainState().bank = TRAIN_CAP; inv.save(); hud.toast('Training time: ' + trainWords(trainLeft()) + '.', 1.4); return true; }],   // v0.7.326
     ['w-sk', 'Gain 5 in every fighting skill', () => { const L = inv.L; for (const k of Object.keys(L.skills)) L.skills[k] += 5; inv.changed(); hud.toast('Skills +5.', 1.4); return true; }],
   ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class on your Home Island.`; })() },
   { title: 'Save', items: [
@@ -51753,6 +51817,244 @@ function dressGear(rig, g) {
   else if (sh) { const key = shieldArt(sh), m = gearArt(sh, key); rig.attach('off_hand', m && SHIELD_FLIP.test(key) ? flipShield(m) : m || GEAR.shield()); }
   if (pk) rig.attach('back', wornPack(pk.id));   // v0.7.155: no belt pouch on the hip with a backpack
 }
+function trainState() {
+  const t = inv.data.train || (inv.data.train = { bank: 0, bonus: 0, q: 'new', yards: {} });
+  t.yards = t.yards || {};
+  if (!Number.isFinite(t.bank)) t.bank = 0; if (!Number.isFinite(t.bonus)) t.bonus = 0;
+  return t;
+}
+const trainLeft = () => { const t = trainState(); return Math.max(0, t.bank) + Math.max(0, t.bonus); };
+function trainClock(sec) {
+  sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
+}
+function trainWords(sec) {
+  const m = Math.round(sec / 60); if (m < 1) return 'less than a minute';
+  const h = Math.floor(m / 60), r = m % 60;
+  return [h ? h + (h > 1 ? ' hours' : ' hour') : '', r ? r + (r > 1 ? ' minutes' : ' minute') : ''].filter(Boolean).join(' and ');
+}
+// local yard coordinates (x along the row, z towards the side you stand on) to the world
+function yardPoint(Y, lx, lz) { const c = Math.cos(Y.yaw), s = Math.sin(Y.yaw); return { x: Y.x + lx * c + lz * s, z: Y.z - lx * s + lz * c }; }
+// the four stations, built from plain shapes like the practice dummy
+function trainStationMesh(kind) {
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2c, roughness: 0.9 }), dark = new THREE.MeshStandardMaterial({ color: 0x5a3a1c, roughness: 0.9 });
+  const straw = new THREE.MeshStandardMaterial({ color: 0xe0bc58, roughness: 1 }), sack = new THREE.MeshStandardMaterial({ color: 0xc9b089, roughness: 1 });
+  const add = (geo, mat, x, y, z, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const wobble = new THREE.Group(); g.add(wobble); g.userData.wobble = wobble;
+  if (kind === 'melee' || kind === 'spar') {
+    add(new THREE.CylinderGeometry(0.42, 0.5, 0.12, 16), wood, 0, 0.06, 0);
+    add(new THREE.CylinderGeometry(0.07, 0.09, 1.7, 10), wood, 0, 0.85, 0, wobble);
+    add(new THREE.CapsuleGeometry(0.3, 0.45, 6, 14), kind === 'spar' ? sack : straw, 0, 1.05, 0, wobble);
+    add(new THREE.SphereGeometry(0.22, 16, 12), kind === 'spar' ? sack : straw, 0, 1.62, 0, wobble);
+    // straw ties round the middle
+    for (const y of [0.82, 1.28]) add(new THREE.TorusGeometry(0.3, 0.025, 6, 20), dark, 0, y, 0, wobble).rotation.x = Math.PI / 2;
+    if (kind === 'melee') { const arm = add(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 8), wood, 0, 1.25, 0, wobble); arm.rotation.z = Math.PI / 2; }
+    else {
+      // the sparring dummy: a round wooden shield on its left, and a padded club on an arm that swings at you
+      const sh = add(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 20), dark, -0.42, 1.1, 0.12, wobble); sh.rotation.x = Math.PI / 2; sh.rotation.z = 0.2;
+      add(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xb08a3a, metalness: 0.5, roughness: 0.4 }), -0.42, 1.1, 0.16, wobble);
+      const arm = new THREE.Group(); arm.position.set(0.32, 1.3, 0); wobble.add(arm); g.userData.arm = arm;
+      add(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 8), wood, 0.25, 0, 0, arm).rotation.z = Math.PI / 2;
+      const club = add(new THREE.CylinderGeometry(0.07, 0.05, 0.6, 10), wood, 0.5, 0, 0.25, arm); club.rotation.x = Math.PI / 2;
+      add(new THREE.SphereGeometry(0.11, 12, 10), sack, 0.5, 0, 0.55, arm);
+    }
+  } else if (kind === 'archery') {
+    // a straw boss on an easel, red, white and gold rings, leaning back a little
+    for (const [x, z] of [[-0.45, 0.25], [0.45, 0.25]]) { const l = add(new THREE.CylinderGeometry(0.04, 0.05, 1.6, 8), wood, x, 0.78, z); l.rotation.x = -0.18; }
+    const back = add(new THREE.CylinderGeometry(0.04, 0.05, 1.6, 8), wood, 0, 0.75, -0.3); back.rotation.x = 0.3;
+    const face = new THREE.Group(); face.position.set(0, 1.15, 0.12); face.rotation.x = Math.PI / 2 - 0.15; wobble.add(face);
+    add(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 28), straw, 0, 0, 0, face);
+    const ring = (r, col, y) => add(new THREE.CylinderGeometry(r, r, 0.02, 28), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }), 0, y, 0, face);
+    ring(0.48, 0xf2efe6, 0.075); ring(0.37, 0xd8282c, 0.08); ring(0.26, 0xf2efe6, 0.085); ring(0.15, 0xd8282c, 0.09); ring(0.06, 0xf0c22c, 0.095);
+    g.userData.face = face;
+  } else {
+    // a stone plinth with a floating blue crystal that glows
+    add(new THREE.CylinderGeometry(0.45, 0.55, 0.25, 8), new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 0.95, flatShading: true }), 0, 0.125, 0);
+    add(new THREE.CylinderGeometry(0.3, 0.38, 0.6, 8), new THREE.MeshStandardMaterial({ color: 0x9c9a94, roughness: 0.95, flatShading: true }), 0, 0.55, 0);
+    add(new THREE.CylinderGeometry(0.4, 0.32, 0.1, 8), new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 0.95, flatShading: true }), 0, 0.9, 0);
+    const cr = add(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x4f8cff, emissive: 0x2a5cff, emissiveIntensity: 1.1, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true }), 0, 1.4, 0, wobble);
+    cr.scale.set(0.8, 1.35, 0.8); g.userData.crystal = cr;
+  }
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// build one town's yard (spawnAreaNpcs) and stand its trainer behind the middle of the row, facing you
+function buildTrainingYard(key, name, town, at, yaw) {
+  const Y = { area: key, name, town, x: at[0], z: at[1], yaw, st: [] };
+  for (const [kind, K] of Object.entries(TRAIN_KINDS)) {
+    const p = yardPoint(Y, K.lx, K.lz), sp = findStandSpot(world, p.x, p.z, { area: key, maxR: 2 });
+    const y = sp && !sp.moved ? sp.y : world.terrainHeight(p.x, p.z);
+    const m = trainStationMesh(kind); m.position.set(p.x, y, p.z); m.rotation.y = yaw; areaGroup.add(m);
+    world.addBox(p.x - 0.35, y, p.z - 0.35, p.x + 0.35, y + 1.6, p.z + 0.35, { color: 'none', tag: 'npc' });
+    const s = yardPoint(Y, K.lx, K.lz + K.stand);
+    Y.st.push({ Y, kind, K, x: p.x, y, z: p.z, sx: s.x, sz: s.z, m, wob: 0, swing: 0 });
+  }
+  training.yards.push(Y);
+  const tp = yardPoint(Y, 0, -2.4), ts = findStandSpot(world, tp.x, tp.z, { area: key, maxR: 3 });
+  return { x: ts.x, z: ts.z, y: ts.y };
+}
+function trainStation(P) {
+  let best = null, bd = 0.95;
+  for (const Y of training.yards) if (Y.area === areaKey) for (const st of Y.st) {
+    if (Math.abs(P.y - st.y) > 1.5) continue;
+    const d = Math.hypot(P.x - st.sx, P.z - st.sz); if (d < bd) { bd = d; best = st; }
+  }
+  return best;
+}
+// what the station trains with what you hold right now ('' and a reason when it can't)
+function trainSkillAt(st) {
+  const w = inv.equipped('weapon');
+  if (st.kind === 'magic') return { key: 'magic', what: 'magic level' };
+  if (st.kind === 'spar') return blockKind() === 'shield' ? { key: 'shielding', what: SKILL_NAME.shielding } : { why: 'Hold a shield to train shielding at the sparring dummy.' };
+  if (st.kind === 'archery') return w && w.weaponType === 'distance' ? { key: 'distance', what: SKILL_NAME.distance } : { why: 'Hold a bow, crossbow, spear or throwing stones to train at the archery target.' };
+  if (w && (w.weaponType === 'distance' || w.weaponType === 'wand')) return { why: 'Use the archery target or the mana crystal for that. The straw dummy is for swords, axes, clubs and fists.' };
+  const key = (fighter.meleeKind() || 'fist').replace('2', '');   // a weapon your class can't use is fists
+  return { key, what: SKILL_NAME[key] };
+}
+// the trial: every action at a station counts for that yard's round while the trial is on
+const trialYards = () => (TRAINERS || []).map(([area, town, name]) => ({ area, town, name }));
+function trialRoundDone(t, name) { const r = t.yards[name] || {}; return Object.keys(TRAIN_KINDS).every((k) => (r[k] || 0) >= TRAIN_ROUND); }
+function trainGain(T) {
+  T.gained++;
+  const t = trainState(); if (t.q !== 'active') return;
+  const Y = T.st.Y, r = t.yards[Y.name] || (t.yards[Y.name] = {});
+  if ((r[T.st.kind] || 0) >= TRAIN_ROUND) return;
+  r[T.st.kind] = (r[T.st.kind] || 0) + 1;
+  if (r[T.st.kind] < TRAIN_ROUND) return;
+  const left = Object.keys(TRAIN_KINDS).filter((k) => (r[k] || 0) < TRAIN_ROUND).map((k) => TRAIN_KINDS[k].name);
+  if (left.length) { hud.toast(`Trainer's trial: ${TRAIN_KINDS[T.st.kind].name} done here. Still to do in ${Y.town}: ${left.join(', ')}.`, 2.6); return; }
+  const done = trialYards().filter((y) => trialRoundDone(t, y.name)).length, all = trialYards().length;
+  inv.save();
+  hud.toast(done >= all ? `Trainer's trial: all ${all} training yards done! Go back to any trainer for your reward.` : `Trainer's trial: full round done in ${Y.town} (${done} of ${all} yards).`, 3);
+}
+function trainStart(st) {
+  if (trainLeft() <= 0) { hud.toast(`You have no training time. Hunt to earn it: every creature you slay gives ${TRAIN_PER_KILL / 60} minute, up to ${TRAIN_CAP / 3600} hour.`, 3.2); return; }
+  const sk = trainSkillAt(st); if (sk.why) { hud.toast(sk.why, 2.6); return; }
+  training.on = { st, key: sk.key, what: sk.what, t: 0.4, x: ctrl.pos.x, z: ctrl.pos.z, misses: 0, gained: 0 };
+  ctrl.facing = Math.atan2(st.x - ctrl.pos.x, st.z - ctrl.pos.z);
+  hud.toast(`Training ${sk.what} at the ${st.K.name}. ${trainWords(trainLeft())} of training time left. Step away to stop.`, 2.8);
+}
+function trainStop(msg, secs = 2.4) {
+  if (!training.on) return;
+  training.on = null; inv.save();
+  if (msg) hud.toast(msg, secs);
+}
+// the interact button at a station (interaction(): ahead of the NPCs, so the trainer doesn't take the button)
+training.context = (P) => {
+  const st = trainStation(P); if (!st) return null;
+  if (training.on && training.on.st === st) return { label: 'Stop training', run: () => trainStop('You stop training. ' + trainWords(trainLeft()) + ' of training time left.') };
+  const sk = trainSkillAt(st);
+  return { label: sk.why ? 'Train at the ' + st.K.name : `Train ${sk.what} (${trainLeft() > 0 ? trainClock(trainLeft()) + ' left' : 'no training time'})`, run: () => trainStart(st) };
+};
+// every creature you slay that gives experience earns training time
+training.earn = (c) => {
+  const t = trainState();
+  if (t.bank < TRAIN_CAP) { t.bank = Math.min(TRAIN_CAP, t.bank + TRAIN_PER_KILL); if (t.bank >= TRAIN_CAP) setTimeout(() => hud.toast('Your training time is full: ' + trainWords(TRAIN_CAP) + '.', 2), 1800); }
+};
+// a blow or a shot while training lands on the station: half a try, no damage to anything else
+training.hit = (move) => {
+  const T = training.on; if (!T) return false;
+  const st = T.st;
+  if (st.kind === 'melee' || st.kind === 'archery') {
+    if (st.kind === 'archery') {
+      const w = inv.equipped('weapon'), from = chestPos(1.05), face = st.m.userData.face, to = face ? face.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(st.x, st.y + 1.15, st.z);
+      const obj = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a3a }));
+      shaft.rotation.x = Math.PI / 2; obj.add(shaft);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 6), new THREE.MeshStandardMaterial({ color: 0x9a9a9a, metalness: 0.6 })); tip.rotation.x = Math.PI / 2; tip.position.z = 0.38; obj.add(tip);
+      to.x += (Math.random() - 0.5) * 0.3; to.y += (Math.random() - 0.5) * 0.3;
+      spellFx.missile(from, to, 'physical', () => { st.wob = 1; }, 18, { obj, align: true, arc: 0.15, trail: false, burst: false, style: 'plain' });
+      if (w && /spear/i.test(w.name || '')) obj.scale.setScalar(1.6);
+    } else st.wob = 1;
+    T.misses = 0;
+    const up = inv.addSkillTry(T.key, TRAIN_RATE); trainGain(T);
+    if (up) skillAdvanced(`You advanced in ${SKILL_NAME[T.key]} (${up}).`, 2);
+  }
+  return true;
+};
+function updateTraining(dt) {
+  const T = training.on;
+  for (const Y of training.yards) if (Y.area === areaKey) for (const st of Y.st) {
+    const u = st.m.userData;
+    if (u.crystal) { u.crystal.rotation.y += dt * (T && T.st === st ? 3 : 0.6); u.crystal.position.y = 1.4 + Math.sin(performance.now() / 600) * 0.05; }
+    if (st.wob > 0) { st.wob = Math.max(0, st.wob - dt * 2.2); u.wobble.rotation.x = -Math.sin(st.wob * Math.PI * 3) * 0.12 * st.wob; }
+    if (u.arm) { st.swing = Math.max(0, st.swing - dt * 2.4); u.arm.rotation.y = -Math.sin(Math.min(1, st.swing) * Math.PI) * 1.2; }
+  }
+  trainBar(T);
+  if (!T) return;
+  const st = T.st, P = ctrl.pos;
+  if (health.dead) { trainStop(''); return; }
+  if (!training.yards.some((Y) => Y.area === areaKey && Y.st.includes(st)) || Math.hypot(P.x - T.x, P.z - T.z) > 0.9) { trainStop('You stop training. ' + trainWords(trainLeft()) + ' of training time left.'); return; }
+  // the clock: the trial's two hours first, then the hour you hunted for
+  const t = trainState();
+  if (t.bonus > 0) t.bonus = Math.max(0, t.bonus - dt); else t.bank = Math.max(0, t.bank - dt);
+  if ((training.saveT += dt) > 10) { training.saveT = 0; inv.save(); }
+  if (trainLeft() <= 0) { trainStop(`Your training time is used up. Go hunting to earn more: every creature you slay gives ${TRAIN_PER_KILL / 60} minute, up to ${TRAIN_CAP / 3600} hour.`, 4); return; }
+  if ((T.t -= dt) > 0) return;
+  T.t = st.K.every;
+  const sk = trainSkillAt(st);
+  if (sk.why || sk.key !== T.key) { trainStop(sk.why || 'You changed weapons. Press the button again to train with it.', 2.6); return; }
+  ctrl.facing = Math.atan2(st.x - P.x, st.z - P.z);
+  if (st.kind === 'melee' || st.kind === 'archery') {
+    if (combat.cur) { T.t = 0.25; return; }
+    attackPress('L');
+    // a bow that never looses (no arrows, no bolts): stop after a few tries rather than stand there
+    if (++T.misses > 3) trainStop(st.kind === 'archery' ? 'Your weapon won\'t shoot. Check your arrows or bolts.' : 'You can\'t swing right now.', 2.6);
+  } else if (st.kind === 'spar') {
+    // it swings, you block: half a try of shielding each time
+    st.swing = 1; st.wob = 0.5;
+    setTimeout(() => {
+      if (training.on !== T) return;
+      spellFx.text(chestPos(2.0), 'blocked', '#cfd6e6', { h: 0.16 });
+      const up = inv.addSkillTry('shielding', TRAIN_RATE); trainGain(T);
+      if (up) skillAdvanced(`You advanced in shielding (${up}).`, 2);
+    }, 260);
+  } else {
+    // the crystal draws your mana: half of it counts towards magic level
+    const draw = Math.min(magic.mana, Math.max(5, Math.round(magic.max * 0.04)));
+    if (draw < 1) { if (!T.dry) { T.dry = true; spellFx.text(chestPos(2.0), 'out of mana', '#8fb4ff', { h: 0.15 }); } return; }
+    T.dry = false; magic.mana -= draw; trainGain(T);
+    spellFx.heal(chestPos(0), { color: 0x4f8cff });
+    const up = inv.addManaSpent(draw * TRAIN_RATE); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up');
+  }
+}
+// the training clock under your mana bar: shown near a yard, or while you train
+function trainBar(T) {
+  const vit = document.getElementById('vitals'); if (!vit) return;
+  if (!training.barEl) {
+    const st = document.createElement('style');
+    st.textContent = '.vbar.tr { height: 15px; } .vbar.tr > i { background: linear-gradient(90deg, #8a5a12, #e0a83a); } .vbar.tr.on { box-shadow: 0 0 0 2px rgba(240, 190, 80, .75); }';
+    document.head.appendChild(st);
+    const el = document.createElement('div'); el.className = 'vbar tr'; el.id = 'v-tr'; el.hidden = true;
+    el.innerHTML = '<i></i><span class="vl">Training</span><b></b>'; vit.appendChild(el);
+    training.barEl = el; training.barI = el.querySelector('i'); training.barB = el.querySelector('b');
+  }
+  if (training.barEl.parentNode !== vit) vit.appendChild(training.barEl);
+  let near = !!T;
+  if (!near) for (const Y of training.yards) if (Y.area === areaKey && Math.hypot(ctrl.pos.x - Y.x, ctrl.pos.z - Y.z) < 28) { near = true; break; }
+  training.barEl.hidden = !near;
+  if (!near) return;
+  const left = trainLeft(), txt = trainClock(left) + (trainState().bonus > 0 ? ' (trial ' + trainClock(trainState().bonus) + ')' : '') + ' / ' + trainClock(TRAIN_CAP);
+  if (training.barB.textContent !== txt) { training.barB.textContent = txt; training.barI.style.width = Math.min(100, 100 * left / Math.max(TRAIN_CAP, left)) + '%'; }
+  training.barEl.classList.toggle('on', !!T);
+}
+// the trainers' talk: your training time, and the trial (two hours of training, once per character)
+{ const info4 = npcs.info; npcs.info = (npc, k) => {
+  if (!String(k.topic || '').startsWith('train-')) return info4(npc, k);
+  const t = trainState();
+  if (k.topic === 'train-time') return `You have ${trainWords(trainLeft())} of training time${t.bonus > 0 ? `, ${trainWords(t.bonus)} of it from my trial` : ''}. Every creature you slay earns you ${TRAIN_PER_KILL / 60} minute, up to ${trainWords(TRAIN_CAP)}. Then you must hunt again.`;
+  const all = trialYards(), left = all.filter((y) => !trialRoundDone(t, y.name));
+  const here = all.find((y) => y.name === npc.name), list = (ys) => ys.map((y) => y.town).join(', ');
+  if (k.topic === 'train-quest-yes') { if (t.q === 'new') { t.q = 'active'; inv.save(); } return { text: `Good. Visit every training yard: ${list(all)}. At each one, finish a full round: ${TRAIN_ROUND} times at the straw dummy, the archery target, the sparring dummy and the mana crystal. Then come back to me or any trainer.` }; }
+  if (t.q === 'new') return { ask: true, text: `A real fighter trains everywhere, not just at home. My trial: visit the training yard in every town, all ${all.length} of them, and finish a full round of training at each one: every station, ${TRAIN_ROUND} times. Do it and I will give you two full hours of training on top of your usual hour. Will you do it?` };
+  if (t.q === 'active' && left.length) {
+    const r = here && t.yards[here.name] || {}, todo = here ? Object.keys(TRAIN_KINDS).filter((x) => (r[x] || 0) < TRAIN_ROUND) : [];
+    return { text: `${all.length - left.length} of ${all.length} yards done. Still to visit: ${list(left)}.` + (here && todo.length ? ` Here you still need: ${todo.map((x) => `the ${TRAIN_KINDS[x].name} (${r[x] || 0}/${TRAIN_ROUND})`).join(', ')}.` : '') };
+  }
+  if (t.q === 'active') { t.q = 'done'; t.bonus += TRAIN_BONUS; inv.save(); itemSound(); spellFx.text(chestPos(2.1), '+2 hours of training', '#ffd27a', { h: 0.18 }); return { text: 'Every yard in the land knows your name now. Two full hours of training are yours, on top of your usual hour. Use them at any training yard.' }; }
+  return { text: 'You have finished my trial already. Earn your training time by hunting now.' };
+}; }
+// v0.7.326: a blow or a shot while you train lands on the station, not on whatever is around
+{ const hit0 = combat.onHit; combat.onHit = (move) => { if (training.on && training.hit(move)) return; hit0(move); }; }
 // experience from the monster file; levels give attack-skill points
 function gainExp(c) {
   if (c.adventurer) { rollLoot(c); return; }      // a player's death has its own messages (creatures.onDeath)
@@ -51762,6 +52064,7 @@ function gainExp(c) {
   setTimeout(() => levelNotices(), 400);
   let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
+  if (solo > 0 && c.def && !c.friend) training.earn(c);   // v0.7.326: every kill worth experience earns training time
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
   if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
   // the loot stays in the body until you take it (chance is out of 100000, like the server's files)
@@ -53728,6 +54031,7 @@ function renderFrame(dt) {
   M('blood.update'); blood.update(wdt);
   M('spellFx.update'); spellFx.update(wdt);
   M('updateMagic'); updateMagic(dt);
+  M('updateTraining'); updateTraining(dt);   // v0.7.326
   M('updateRunes'); updateRunes(wdt);
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
@@ -53816,7 +54120,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
