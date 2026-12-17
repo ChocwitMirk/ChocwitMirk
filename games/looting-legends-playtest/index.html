@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.324 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.325 — 12/17/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23499,17 +23499,40 @@ class SpellFx {
     }
     for (let i = 0; i < 6 * k; i++) this.sprite(pos, 'smoke', { size: 0.15 * k, color: 0x8fcfff, vel: [(Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6], life: 0.8, grow: 0.35, op: 0.3, swirl: 3 });
   }
-  // a glowing magic sword spinning flat inside a little whirlwind (Knight's Whirlwind Throw)
-  swordObj() {
-    const g = new THREE.Group(), spin = new THREE.Group(); spin.name = 'spin'; g.add(spin);
+  // a glowing magic weapon spinning flat inside a little whirlwind (Knight's Whirlwind Throw).
+  // v0.7.325: kind follows the weapon you hold: 'sword', 'axe' or 'club' (anything else throws a sword)
+  swordObj(kind = 'sword') {
+    // tipped like a thrown disc so you see the weapon's face, not its edge (the missile points g along its path)
+    const g = new THREE.Group(), tip = new THREE.Group(), spin = new THREE.Group(); spin.name = 'spin'; tip.rotation.set(0.55, 0, 0.6); g.add(tip); tip.add(spin);
     const s = new THREE.Group(); s.rotation.x = Math.PI / 2; spin.add(s);   // blade lies flat, spinning round the middle
     const add = (geo, color, op, y, normal) => { const m = new THREE.Mesh(own(geo), this._dmat(color, op, normal)); m.position.y = y; s.add(m); return m; };
-    add(new THREE.BoxGeometry(0.085, 0.72, 0.018), 0x8fd0ff, 0.92, 0.12, true);
-    add(new THREE.BoxGeometry(0.15, 0.8, 0.01), 0x2a8cff, 0.55, 0.12);
-    add(new THREE.ConeGeometry(0.0425, 0.14, 4), 0x8fd0ff, 0.92, 0.55, true);
-    add(new THREE.BoxGeometry(0.28, 0.045, 0.045), 0xe0a020, 1, -0.26, true);
-    add(new THREE.BoxGeometry(0.04, 0.17, 0.04), 0x6a4a28, 1, -0.37, true);
-    add(new THREE.SphereGeometry(0.035, 8, 6), 0xe0a020, 1, -0.47, true);
+    if (kind === 'axe') {
+      // a long haft with a glowing crescent axe head on one side and a short spike on the other
+      add(new THREE.BoxGeometry(0.045, 0.86, 0.045), 0x6a4a28, 1, -0.08, true);
+      const head = new THREE.Mesh(crescentGeo(0.2, 0.17, 2.3), this._dmat(0x8fd0ff, 0.92, true)); head.position.set(-0.02, 0.27, 0); s.add(head);
+      const glow = new THREE.Mesh(crescentGeo(0.2, 0.3, 2.4), this._dmat(0x2a8cff, 0.5)); glow.position.set(-0.02, 0.27, -0.004); s.add(glow);
+      add(new THREE.BoxGeometry(0.2, 0.1, 0.05), 0x9ab0c8, 1, 0.27, true).position.x = 0.06;
+      const sp = add(new THREE.ConeGeometry(0.035, 0.12, 4), 0x8fd0ff, 0.92, 0.27, true); sp.position.x = -0.1; sp.rotation.z = Math.PI / 2;
+      add(new THREE.SphereGeometry(0.03, 8, 6), 0xe0a020, 1, -0.52, true);
+    } else if (kind === 'club') {
+      // a stout handle and a heavy round head studded with glowing spikes
+      add(new THREE.BoxGeometry(0.055, 0.62, 0.055), 0x6a4a28, 1, -0.16, true);
+      add(new THREE.BoxGeometry(0.075, 0.08, 0.075), 0xe0a020, 1, 0.12, true);
+      const head = add(new THREE.SphereGeometry(0.13, 12, 10), 0x7aa8d8, 1, 0.27, true);
+      add(new THREE.SphereGeometry(0.2, 12, 10), 0x2a8cff, 0.45, 0.27);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, k = new THREE.Mesh(own(new THREE.ConeGeometry(0.035, 0.11, 4)), this._dmat(0xcfeeff, 1, true));
+        k.position.set(Math.cos(a) * 0.15, Math.sin(a) * 0.15, 0); k.rotation.z = a - Math.PI / 2; head.add(k);
+        if (i < 2) { const k2 = k.clone(); k2.position.set(0, 0, i ? 0.15 : -0.15); k2.rotation.set(i ? Math.PI / 2 : -Math.PI / 2, 0, 0); head.add(k2); }
+      }
+          } else {
+      add(new THREE.BoxGeometry(0.085, 0.72, 0.018), 0x8fd0ff, 0.92, 0.12, true);
+      add(new THREE.BoxGeometry(0.15, 0.8, 0.01), 0x2a8cff, 0.55, 0.12);
+      add(new THREE.ConeGeometry(0.0425, 0.14, 4), 0x8fd0ff, 0.92, 0.55, true);
+      add(new THREE.BoxGeometry(0.28, 0.045, 0.045), 0xe0a020, 1, -0.26, true);
+      add(new THREE.BoxGeometry(0.04, 0.17, 0.04), 0x6a4a28, 1, -0.37, true);
+      add(new THREE.SphereGeometry(0.035, 8, 6), 0xe0a020, 1, -0.47, true);
+    }
     this._glowS(g, 0x1a7cff, 1.2, 0.6);
     g.scale.setScalar(1.25);
     const wind = new THREE.Group(); wind.name = 'wind'; g.add(wind);
@@ -39394,7 +39417,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.324';   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const VERSION = '0.7.325';   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -44667,8 +44690,9 @@ function strikeLook(id, sp, kit, target, opts) {
     return true;
   }
   if (id === 'whirlwindThrow' && target) {
-    const to = hitPos(target, 0.3), dmg = rollSpell(sp, kit), obj = spellFx.swordObj();
-    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', arc: 0.12, burst: false });
+    const w = inv.equipped('weapon'), kind = w && ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType : 'sword';   // v0.7.325: throw your weapon's type
+    const to = hitPos(target, 0.3), dmg = rollSpell(sp, kit), obj = spellFx.swordObj(kind);
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', align: true, arc: 0.12, burst: false });
     return true;
   }
   if (id === 'divineMissile') {

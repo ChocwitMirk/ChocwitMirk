@@ -1,3 +1,10 @@
+## 2026-12-17 15:20 ET · Claude · Looting Legends v0.7.325: Whirlwind Throw throws your weapon type
+
+- Whirlwind Throw now throws a glowing copy of the type of weapon you hold: a sword, an axe with a crescent head, or a spiked club. Anything else throws a sword.
+- The spinning weapon is tipped like a thrown disc so you see its face, not its edge.
+- Damage is unchanged. Files: `games/looting-legends-playtest/index.html`.
+- Rollback revision: `ab767f6` (main before this release).
+
 ## 2026-12-17 · Claude · Spinfield replaces Fish Is Fish on the bookshelf
 
 - New game at `games/spinfield/`: steer a spinning wand from dot to dot past enemy wands. 16 levels plus the endless Overload mode, with touch controls for phones held upright or sideways.
