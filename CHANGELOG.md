@@ -1,7 +1,7 @@
 ## 2026-12-17 · Claude · Spinfield: right-click reverses
 
 - `games/spinfield/`: right-clicking the board reverses the wand's spin, same as C or Shift. Left click or tap still swings. The button labels now mention the mouse.
-- Rollback revision: `ab767f6`
+- Rollback revision: `66fcffa`
 
 ## 2026-12-17 15:20 ET · Claude · Looting Legends v0.7.325: Whirlwind Throw throws your weapon type
 
