@@ -1,3 +1,11 @@
+## GCA V1 v1.0.87: the crane pickup waits outside the junkyard, work its crane on foot
+
+- Crusty's pickup is parked on the pavement just outside the junkyard gate, nose toward the gate (it was inside the yard). Drive past the gate and back in hard into the crane to glitch it onto the truck, same as before.
+- Once the crane is on the truck you can get out, walk to the back and press E to climb into the crane on the bed. Pick up cars with the magnet as usual, press E to climb down, then hop in the truck and drive off with the car still hanging from it. Working the crane from the driver's seat (C) still works too.
+- Built on v1.0.86. Tested headless: the pickup spawns outside the gate; with the crane glitched on, climbing into it from the bed, grabbing a car, climbing down, getting in and driving off with the car still on the magnet. Not played by hand.
+
+Rollback revision: `ff7d9a1` (main before v1.0.87)
+
 ## 2026-12-16 18:42 ET · Claude · War of Warlords: Slayer, Capture the Flag, and parties that stay together
 
 - New game modes next to War: Slayer (team deathmatch) and Capture the Flag. Kill or capture limit, time limit and squad size are chosen before the match. No building; the fallen come back after 5 seconds (8 in Capture the Flag). A tie goes to overtime.
