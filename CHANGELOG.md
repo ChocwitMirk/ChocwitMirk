@@ -1,3 +1,11 @@
+## 2026-12-17 18:21 ET · Claude · War of Warlords: one of each character, and a spells option
+
+- Slayer and Capture the Flag have a new squad choice, One of each: all five characters at once, switch between them at will, and choose who you start as.
+- A new Spells option for both modes: All unlocked, or Starting spells (healing, elementals, Fire Field and Far Sight only). Attack, armour, speed and mana upgrades are never in these modes. Arcane Focus, which used to be, is gone from them.
+- In both modes Sorcerers and Druids keep the mana they had saved when they fall, with at least 60 to come back with.
+- Computer Sorcerers and Druids, in every mode, now save up for their bigger spells instead of spending everything on fire fields.
+- Rollback revision: `ee0bbc5`
+
 ## 2026-12-17 · Claude · GCA V1 v1.0.89: your Meshy vehicles are in the game
 
 - Neon Motors, a new car lot near the safe house: the Neon Sunset Racer, Neon Turbo Sunset, Neon Drift Sunset, Vaporwave Velocity, the Bisabo and the Neon Samurai Ride, plus four new bikes (Golden Sentinel, Blue Track Beast, the Unicron cruiser and a dirt bike). The bikes lean, wheelie and seat the rider like the old ones.
