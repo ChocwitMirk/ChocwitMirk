@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.90</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.91</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33608,7 +33608,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.90';   // v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))
+const VERSION = '1.0.91';   // v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37700,7 +37700,7 @@ function releaseCityModel(group){
   resources.forEach(v=>v.dispose());
 }
 async function selectCityWeapon(id){
-  if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast('You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown.',2.4);weaponSelect.value=cityEquipped;return;}   // v1.0.50
+  if(id&&window.gcaArms&&!gcaArms.has(id)){hud.toast('You don\'t have a '+(cityItems[id]?cityItems[id][0]:id)+'. Buy one at Glitch Guns & Ammo downtown, or find one on the street.',2.6);weaponSelect.value=cityEquipped;return;}   // v1.0.50
   if(id&&window.gcaJail&&gcaJail.seized(id)){hud.toast('The police have your '+(cityItems[id]?cityItems[id][0]:id)+'. Serve your time, or find the evidence room in the jail.',3);weaponSelect.value=cityEquipped;return;}   // v1.0.33
   const token=++cityRequest;weaponSelect.disabled=true;
   try{
@@ -43625,7 +43625,8 @@ const cityPedestrians = (() => {
     p.hp=Math.max(0,p.hp-dmg);p.react=.34;p.attackTime=0;
     if(p.mind)try{gcaMinds.hurt(p,dmg,src,p.hp<=0);}catch(_){}   // v1.0.69: they remember
     if(p.anim.kick)p.anim.kick.stop();if(p.anim.punch)p.anim.punch.stop();
-    if(p.hp<=0){p.dead=true;p.mode='down';p.downFor=0;p.weight=0;try{gcaBucks.dropFrom(p);}catch(_){}   // v1.0.24: their cashfor(const a of [p.idle,p.walk,p.anim.run,p.anim.guard,p.anim.hit])if(a)a.stop();playOnce(p,'die');
+    if(p.hp<=0){p.dead=true;p.mode='down';p.downFor=0;p.weight=0;try{gcaBucks.dropFrom(p);}catch(_){}try{gcaLoot.dropFrom(p);}catch(_){}   // v1.0.91: maybe their gun   // v1.0.24: their cash
+      for(const a of [p.idle,p.walk,p.anim.run,p.anim.guard,p.anim.hit])if(a)a.stop();playOnce(p,'die');
       if(!p.anim.die)p.root.rotation.z=Math.PI/2;
     }else if(p.cop){p.react=.3;playOnce(p,'hit');}   // v1.0.22: a cop keeps doing police work (gcaPolice)
     else{p.mode=p.personality==='fighter'&&p.hp>(p.maxHp||40)*.25?'fight':'flee';p.alert=12;p.pause=0;playOnce(p,'hit');}
@@ -53243,7 +53244,7 @@ const gcaArms=(()=>{
   const reserve=id=>id==='paintball'?999:(S().gcaAmmo[id]|0);
   function save(){try{settings.save();}catch(_){}}
   function takeAmmo(id,n){if(id==='paintball')return n;const g=Math.min(n,reserve(id));S().gcaAmmo[id]=reserve(id)-g;save();return g;}
-  function outOfAmmo(id){hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown.',2.4);}
+  function outOfAmmo(id){hud.toast('Out of ammo for the '+cityItems[id][0]+'. Buy more at Glitch Guns & Ammo downtown, or pick up a dropped gun.',2.6);}
   function useThrowable(id){if(!THROW[id])return true;const n=reserve(id);if(n<=0){outOfAmmo(id);return false;}S().gcaAmmo[id]=n-1;
     if(n-1<=0){delete S().gcaArms[id];setTimeout(()=>{try{selectCityWeapon('bat');}catch(_){}},400);hud.toast('That was your last '+cityItems[id][0].toLowerCase()+'.',1.6);}save();refresh();return true;}
   function refresh(){try{for(const o of [...weaponSelect.options])o.hidden=!!o.value&&!has(o.value);}catch(_){}}
@@ -53292,9 +53293,115 @@ const gcaArms=(()=>{
   }
   function interaction(){if(!A.shop||vehicles.driving||health.dead)return null;const d=A.shop.door;
     if(Math.hypot(ctrl.pos.x-d.x,ctrl.pos.z-d.z)<2.2&&Math.abs(ctrl.pos.y-d.y)<2)return {label:'Shop at Glitch Guns & Ammo',run:open};return null;}
-  return {has,reserve,takeAmmo,outOfAmmo,useThrowable,refresh,tick,interaction,open,close,A,SHOP};
+  // v1.0.91: a gun you pick up off the street (gcaLoot): it's yours, with spare rounds (a grenade adds to your stack)
+  function give(id,rounds){if(!cityItems[id])return;S().gcaArms[id]=true;S().gcaAmmo[id]=reserve(id)+(rounds|0);save();refresh();render();}
+  return {has,reserve,takeAmmo,outOfAmmo,useThrowable,refresh,tick,interaction,open,close,give,A,SHOP};
 })();
 window.gcaArms=gcaArms;
+// ===== GCA V1 1.0.91 (owner: "guns should be found in random spots around town or after killing someone")
+//  · Finds: a handful of guns lie around town on the sidewalks, parks and plazas, always a few within a short walk of you.
+//    They float a little off the ground, turning, with a soft glow under them so you can spot one from down the street.
+//    Take one and another turns up somewhere else in town a while later.
+//  · Drops: anyone you kill can leave a gun behind. Gang members and cops always drop theirs (a pistol, now and then a cop's
+//    shotgun); anyone else sometimes was carrying one.
+//  · Walk over a gun to pick it up. A new gun is yours with a loaded magazine and one spare; a gun you already have gives you
+//    its ammo instead. If you only have your bat out, you draw the new gun straight away.
+const gcaLoot=(()=>{
+  const rnd=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+  // what turns up lying around town (weights); pistols most, big guns rarely
+  const FIND={glock:30,'desert-eagle':14,shotgun:14,tactical:12,ak:8,m4:6,rifle:6,'auto-shotgun':4,sniper:3,grenade:3};
+  // what a dead civilian might have had on them
+  const CARRY={glock:40,'desert-eagle':16,shotgun:12,tactical:12,ak:6,m4:4,'auto-shotgun':3,grenade:7};
+  const PISTOL={glock:1,'desert-eagle':1};
+  const L={items:[],builtFor:null,wantFinds:7,nextFind:0,hint:0,civChance:.35};
+  function weighted(T){let s=0;for(const k in T)if(cityItems[k])s+=T[k];let r=Math.random()*s;for(const k in T){if(!cityItems[k])continue;r-=T[k];if(r<=0)return k;}return 'glock';}
+  // ---------- the look: a simple gun shape, bigger than life so it reads on the ground, and a glow under it ----------
+  const MAT=()=>L.mat||(L.mat={metal:new THREE.MeshStandardMaterial({color:0x1d1f24,roughness:.4,metalness:.65,emissive:0x111318,emissiveIntensity:.4}),
+    wood:new THREE.MeshStandardMaterial({color:0x5c3b1e,roughness:.75}),olive:new THREE.MeshStandardMaterial({color:0x3f4a2a,roughness:.6}),
+    green:new THREE.MeshStandardMaterial({color:0x2f6b2f,roughness:.6}),
+    glow:new THREE.MeshBasicMaterial({color:0xff922b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide})});
+  const box=(g,m,w,h,d,x,y,z,rx)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);if(rx)me.rotation.x=rx;g.add(me);return me;};
+  function gunShape(id){
+    const g=new THREE.Group(),M=MAT();
+    if(id==='grenade'){const b=new THREE.Mesh(new THREE.SphereGeometry(.06,12,8),M.green);b.scale.set(1,1.25,1);g.add(b);box(g,M.metal,.03,.04,.03,0,.085,0);return g;}
+    if(PISTOL[id]){const big=id==='desert-eagle'?1.15:1;box(g,M.metal,.035*big,.04*big,.19*big,0,.025,.06);box(g,M.metal,.03,.1,.045,0,-.03,-.01,-.25);return g;}
+    // long guns: body, barrel, stock, grip; the shotguns and hunting rifles get a wooden stock
+    const len=(cityItems[id]&&cityItems[id][1])||.75,wood=/shotgun|rifle|sniper/.test(id);
+    box(g,M.metal,.05,.07,len*.5,0,.03,len*.12);
+    const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.013,.013,len*.42,8).rotateX(Math.PI/2),M.metal);barrel.position.set(0,.045,len*.58);g.add(barrel);
+    box(g,wood?M.wood:M.olive,.045,.085,len*.26,0,0,-len*.2);
+    box(g,M.metal,.03,.09,.04,0,-.035,0,-.3);
+    if(!/shotgun/.test(id))box(g,M.metal,.035,.12,.05,0,-.05,len*.15,.25);
+    if(id==='sniper'){const sc=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.2,10).rotateX(Math.PI/2),M.metal);sc.position.set(0,.1,len*.12);g.add(sc);}
+    return g;}
+  function mesh(id){
+    const root=new THREE.Group(),spin=new THREE.Group(),gun=gunShape(id);
+    gun.scale.setScalar(PISTOL[id]?3:id==='grenade'?3:2);gun.rotation.y=Math.PI/2;spin.add(gun);spin.position.y=.5;root.add(spin);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.28,.55,28).rotateX(-Math.PI/2),MAT().glow);ring.position.y=.03;root.add(ring);
+    root.userData.spin=spin;root.userData.ring=ring;root.name='gca loot '+id;return root;}
+  // ---------- on the ground ----------
+  function place(id,x,y,z,why){
+    let gy=y;try{const f=world.surfaceAt(x,z,y+.8);if(f&&Number.isFinite(f.h)&&Math.abs(f.h-y)<1.5)gy=f.h;}catch(_){}
+    const m=mesh(id);m.position.set(x,gy,z);m.userData.spin.rotation.y=rnd(0,TAU);scene.add(m);
+    const it={id,x,y:gy,z,m,why,t:0,ph:rnd(0,TAU)};L.items.push(it);
+    if(L.items.length>24){const o=L.items.find(q=>q.why==='drop')||L.items[0];remove(o);}
+    return it;}
+  function remove(it){const i=L.items.indexOf(it);if(i>=0)L.items.splice(i,1);it.m.removeFromParent();
+    it.m.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  function clear(){for(const it of [...L.items])remove(it);}
+  // somewhere people walk (pavements, parks, plazas), 40 to 260 m from you
+  function findSpot(){
+    const P=ctrl.pos,G=world.rook&&world.rook.gca,walk=G&&Array.isArray(G.walk)?G.walk:null,R=world.gcaRoads||[];
+    for(let tries=0;tries<30;tries++){let x,z;
+      if(walk&&walk.length){const r=walk[Math.floor(Math.random()*walk.length)];x=rnd(r[0],r[2]);z=rnd(r[1],r[3]);}
+      else if(R.length){const r=R[Math.floor(Math.random()*R.length)],side=Math.random()<.5;   // no walk zones: the edge of a road
+        if(r.x1-r.x0>r.z1-r.z0){x=rnd(r.x0,r.x1);z=side?r.z0-1.5:r.z1+1.5;}else{z=rnd(r.z0,r.z1);x=side?r.x0-1.5:r.x1+1.5;}}
+      else return null;
+      const d=Math.hypot(x-P.x,z-P.z);if(d<40||d>260)continue;
+      if(L.items.some(q=>Math.hypot(q.x-x,q.z-z)<35))continue;
+      let y=null;try{y=cityPedestrians.safe(x,z);}catch(_){}if(y==null||!Number.isFinite(y))continue;
+      return {x,y,z};}
+    return null;}
+  // ---------- when someone dies (cityPedestrians.hit calls this) ----------
+  function dropFrom(p){
+    if(!p||p.gunDropped||!world||!world.gcaRoads||!world.gcaRoads.length)return;p.gunDropped=true;
+    let id=null;
+    if(p.cop)id=Math.random()<.2?'shotgun':'glock';
+    else if(p.gang)id=Math.random()<.15?'desert-eagle':'glock';
+    else if(!p.dog&&Math.random()<L.civChance)id=weighted(CARRY);
+    if(!id||!cityItems[id])return;
+    if(p.gun)try{p.gun.visible=false;}catch(_){}   // a gang member's pistol leaves their hand
+    const a=Math.random()*TAU;place(id,p.x+Math.sin(a)*.8,p.y,p.z+Math.cos(a)*.8,'drop');}
+  // ---------- picking one up ----------
+  function take(it){
+    const id=it.id,name=cityItems[id][0],had=gcaArms.has(id)&&id!=='grenade';
+    const rounds=id==='grenade'?2:((GCA_GUN[id]&&GCA_GUN[id].mag)||10);
+    gcaArms.give(id,rounds);remove(it);
+    try{streetSound.play('475276',.3);}catch(_){}
+    if(had)hud.toast('🔫 +'+rounds+' rounds for your '+name+'.',1.6);
+    else{hud.toast('🔫 Picked up: '+(id==='grenade'?'2 grenades':name)+'! Pick it in the weapon wheel or the armory (;).',2.6);
+      if(id!=='grenade'&&(!cityEquipped||cityEquipped==='bat')&&!vehicles.driving)setTimeout(()=>{try{selectCityWeapon(id);}catch(_){}},150);}}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length){if(L.items.length&&L.builtFor!==world)clear();return;}
+    if(L.builtFor!==world){clear();L.builtFor=world;L.nextFind=3;}
+    const P=ctrl.pos,now=performance.now()/1000;
+    // keep a few finds within reach: the far-off ones go, new ones turn up (one at a time, out of the way)
+    for(const it of [...L.items]){it.t+=dt;const d=Math.hypot(it.x-P.x,it.z-P.z);
+      if(it.why==='find'&&d>420)remove(it);else if(it.why==='drop'&&it.t>180&&d>60)remove(it);}
+    L.nextFind-=dt;
+    if(L.nextFind<=0){L.nextFind=L.items.filter(q=>q.why==='find').length<3?2:rnd(20,40);
+      if(L.items.filter(q=>q.why==='find').length<L.wantFinds){const s=findSpot();if(s)place(weighted(FIND),s.x,s.y,s.z,'find');}}
+    // spin, bob, glow; walk over one to pick it up
+    const canTake=!vehicles.driving&&!health.dead&&!(window.gcaJail&&gcaJail.inside);
+    for(const it of [...L.items]){const d=Math.hypot(it.x-P.x,it.z-P.z);
+      if(d<90){it.m.visible=true;const s=it.m.userData.spin;s.rotation.y+=dt*1.6;s.position.y=.5+Math.sin(now*2.2+it.ph)*.07;it.m.userData.ring.scale.setScalar(.9+Math.sin(now*3+it.ph)*.1);}
+      else it.m.visible=d<260;
+      if(canTake&&d<1.3&&Math.abs(P.y-it.y)<2)take(it);}
+  }
+  return {tick,dropFrom,place,remove,clear,L,FIND,CARRY};
+})();
+window.gcaLoot=gcaLoot;
 
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
@@ -53919,6 +54026,7 @@ function renderFrame(dt) {
   try{gcaMeshy.tick(dt);}catch(e){console.warn('GCA Meshy vehicles:',e);}   // v1.0.89
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
+  try{gcaLoot.tick(dt);}catch(e){console.warn('GCA gun pickups:',e);}   // v1.0.91
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
