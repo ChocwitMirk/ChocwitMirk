@@ -23465,7 +23465,7 @@ class SpellFx {
   physicalStrike(pos, yaw) {
     const cuts = [[0.75, 0, false], [-0.75, 0.09, true], [0.1, 0.18, false]];
     for (const [tilt, delay, flip] of cuts) {
-      this.slash(pos, yaw, { color: 0xffffff, solid: true, halo: 0x6a9cff, R: 0.48, w: 0.1, sweep: 2.0, tilt, delay, flip, life: 0.34 });
+      this.slash(pos, yaw, { color: 0xffffff, solid: true, halo: 0x6a9cff, R: 0.58, w: 0.13, sweep: 2.0, tilt, delay, flip, life: 0.34 });
     }
     this.sprite(pos, 'glow', { size: 0.4, color: 0xdfe8ff, life: 0.3, grow: 1.6, op: 0.8 });
     this._slashSparks(pos, yaw, 18, [0xffffff, 0xcfe0ff], { speed: 2.2, gravity: 3, size: 0.022, life: 0.4 });
@@ -23473,13 +23473,13 @@ class SpellFx {
   // a white crescent of cutting air that flies at the target (physical strike missile)
   airSlashObj() {
     const g = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.z = 0.55; g.add(tilt);
-    const m = new THREE.Mesh(crescentGeo(0.32, 0.09, 2.0), this._dmat(0xffffff, 0.95, true)); m.rotation.y = -Math.PI / 2; m.position.z = -0.3; tilt.add(m);
+    const m = new THREE.Mesh(crescentGeo(0.4, 0.11, 2.0), this._dmat(0xffffff, 0.95, true)); m.rotation.y = -Math.PI / 2; m.position.z = -0.3; tilt.add(m);
     this._glowS(g, 0x6a9cff, 0.6, 0.6);
     return g;
   }
   // a see-through blue spirit spear (Paladin). strong: bigger and brighter
   spearObj(strong) {
-    const g = new THREE.Group(), k = strong ? 1.45 : 1;
+    const g = new THREE.Group(), k = strong ? 1.8 : 1.3;
     const shaft = new THREE.Mesh(own(new THREE.CylinderGeometry(0.028, 0.02, 1.05, 8)), this._dmat(0x3aa4ff, 0.55, true)); shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.38; g.add(shaft);
     const core = new THREE.Mesh(own(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 5)), this._dmat(0xffffff, 0.8)); core.rotation.x = Math.PI / 2; core.position.z = -0.3; g.add(core);
     const tip = new THREE.Mesh(own(new THREE.ConeGeometry(0.07, 0.34, 4)), this._dmat(0x7cc8ff, 0.7, true)); tip.rotation.x = Math.PI / 2; tip.position.z = 0.29; g.add(tip);
