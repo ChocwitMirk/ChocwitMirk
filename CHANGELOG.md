@@ -1,3 +1,9 @@
+## 2026-12-17 18:52 ET · Claude · War of Warlords: the gold of a fallen Town Hall
+
+- A destroyed Town Hall leaves its gold in the ruins: 3,000 from its strongroom and half of what its owner had saved. If that puts the owner out of the war, the rest of their gold is added. Anybody can carry it home: walk up to it for a load of 450, or send troops, 300 each trip.
+- Computers collect it too. Once every gold mine on the map is empty, they go for the nearest enemy Town Hall with everyone they have, so a war no longer stalls when the gold runs out.
+- Rollback revision: `eb61c45`
+
 ## 2026-12-17 18:21 ET · Claude · War of Warlords: one of each character, and a spells option
 
 - Slayer and Capture the Flag have a new squad choice, One of each: all five characters at once, switch between them at will, and choose who you start as.
