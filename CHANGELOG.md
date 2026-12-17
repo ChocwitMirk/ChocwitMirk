@@ -7,7 +7,7 @@
 - Built on v1.0.87. Tested headless by feeding the game a friend's crane messages: the crane glitched onto the pickup, a friend's grab picked up a car, their release dropped it, and the bed was blocked while they worked it. A real two-browser game couldn't be run here (the online matchmaking server isn't reachable from this sandbox), so it is not tested with two real players.
 
 Rollback revision: `22b6f79` (v1.0.87)
-=======
+## 2026-12-16 23:49 ET · Claude · War of Warlords: 2 vs 2 that is 2 vs 2, green team, orders that stick
 
 - 2 vs 2 always has four warlords: the computer takes every open place. The lobby shows "Your side" and "Against you", the first friend joins your side, and the host can swap places with a friend. Teammates carry an arrow in the match.
 - The light blue team is now green. Rangers wear their team's colour.
@@ -15,7 +15,7 @@ Rollback revision: `22b6f79` (v1.0.87)
 - Fixed: the game's own messages (under attack, flag taken, Town Hall lost, one minute left) never showed on screen.
 - Tested headless, including real peer-to-peer links on one machine. Not played by hand. Everyone has to be on this version.
 - Rollback revision: `24b28ac`
->>>>>>> origin/main
+
 ## 2026-12-16 23:10 ET · Claude · Looting Legends v0.7.321: a magic shop and a bank in every town, plus Pickle and Fickle's dwarf shops
 
 Looting Legends goes from v0.7.319 to v0.7.321 (v0.7.320 and v0.7.321; the full notes are in the game's own changelog on the studio drive).
