@@ -1,3 +1,12 @@
+## 2026-12-16 23:49 ET · Claude · War of Warlords: 2 vs 2 that is 2 vs 2, green team, orders that stick
+
+- 2 vs 2 always has four warlords: the computer takes every open place. The lobby shows "Your side" and "Against you", the first friend joins your side, and the host can swap places with a friend. Teammates carry an arrow in the match.
+- The light blue team is now green. Rangers wear their team's colour.
+- Orders: a person next to a building is picked before the building; soldiers leave a building for an enemy person; people left alone or told to stop no longer attack buildings by themselves.
+- Fixed: the game's own messages (under attack, flag taken, Town Hall lost, one minute left) never showed on screen.
+- Tested headless, including real peer-to-peer links on one machine. Not played by hand. Everyone has to be on this version.
+- Rollback revision: `24b28ac`
+
 ## 2026-12-16 23:10 ET · Claude · Looting Legends v0.7.321: a magic shop and a bank in every town, plus Pickle and Fickle's dwarf shops
 
 Looting Legends goes from v0.7.319 to v0.7.321 (v0.7.320 and v0.7.321; the full notes are in the game's own changelog on the studio drive).
