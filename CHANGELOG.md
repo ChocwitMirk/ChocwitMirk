@@ -1,3 +1,10 @@
+## 2026-12-17 01:20 ET · Claude · Looting Legends v0.7.323: energy fields are little balls of arcing electricity
+
+- Energy fields (energy field, energy bomb and energy wall runes) no longer look like glowing white blobs. Each tile now has three small white-hot balls with a purple glow floating just above the ground. Jagged electric arcs jump between the balls and down into the ground, changing shape and blinking every few hundredths of a second, and little sparks fly off.
+- Damage, duration and everything else about the fields are unchanged.
+- Files: `games/looting-legends-playtest/index.html`.
+- Rollback revision: `773bd28` (main before this release).
+
 ## 2026-12-17 00:55 ET · Claude · War of Warlords: choose your squad, abilities on screen, number keys, and a mouse fix
 
 - Slayer and Capture the Flag open with a squad screen: each player picks who they want in every place, repeats allowed. Nobody can be hurt until everyone is ready or 30 seconds are up. When somebody falls, bring them back or choose another class with the Build button. Your squad is remembered.
