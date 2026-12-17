@@ -1,3 +1,12 @@
+## 2026-12-16 20:30 ET — Claude — Baby Battle Central: every player sees the same thing
+
+- Online: items lying on the floor used a random angle on each screen; their angle now comes from the item, so a pan or cupcake points the same way for everyone. Spent Nerf darts on the floor too.
+- Online: guests now get the host's match clock, so spinning and bobbing treats, the pool's waves and floating toys, the lava's movement and the sharks' tail wiggle are in step on every screen (menus keep their own clock). Pool toys use fixed phases instead of random ones.
+- `window.BBC` debugging handle unchanged (Net and Voice still exposed).
+- Verified with a two-player headless test where both players really move (keyboard): babies, items, doors, lights, lava, balloon, trampolines, car, timers, scores, held items, disguises and house all match between host and guest within 4 cm in every mode tested (Baby Brawl, Nerf War, Hide & Seek, Floor is Lava, Tag, Zombie, Keepy Uppy, Shark Attack, Balloon). The same checks pass in special cases: guest in the car, in a drawer, Nerf respawn, host paused, next round, both players on the same baby. The reported "friend shown in the wrong room" did not reproduce on the current build.
+- Files: `games/baby-battle-central/index.html`.
+- Rollback revision: `22b6f79` (main before this release).
+
 ## GCA V1 v1.0.87: the crane pickup waits outside the junkyard, work its crane on foot
 
 - Crusty's pickup is parked on the pavement just outside the junkyard gate, nose toward the gate (it was inside the yard). Drive past the gate and back in hard into the crane to glitch it onto the truck, same as before.
