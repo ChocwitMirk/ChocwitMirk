@@ -6315,6 +6315,10 @@ function loadBabySkins() {
     });
   }
 }
+// a fixed angle from an id, so things look the same on every player's screen
+// animation clock: the match clock in a match (the host's, on guests) so everyone sees the same thing; the local one on menus
+const animT = local => (Game.state === 'playing' || Game.state === 'paused' || Game.state === 'ended') && C.match.time ? C.match.time : local;
+const idAngle = id => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h >>> 0) % 6283) / 1000; };
 const randomSkin = () => { const n = Object.keys(BABY_SKINS); return n[Math.floor(Math.random() * n.length)]; };
 function chooseSkin() {
   const pref = Settings.data.skin;
@@ -6659,8 +6663,8 @@ const Lava = {
     const on = Game.state !== 'menu' && C.match.mode === 'lava' && C.MODES.lava && !C.match.over;
     if (!on) { if (this.mesh) this.mesh.visible = false; return; }
     if (!this.mesh) this.build();
-    this.t += dt;
-    if (this.tex) this.tex.offset.set(Math.sin(this.t * 0.22) * 0.035, Math.cos(this.t * 0.17) * 0.035);
+    this.t += dt; const lt = animT(this.t);
+    if (this.tex) this.tex.offset.set(Math.sin(lt * 0.22) * 0.035, Math.cos(lt * 0.17) * 0.035);
     const warn = C.match.phase === 'warn';
     this.mesh.visible = warn || C.match.lavaY > 0;
     if (!this.mesh.visible) return;
@@ -6861,7 +6865,7 @@ function makeShark() {
 }
 const SharkViews = {
   map: new Map(),
-  get(f) { let g = this.map.get(f.id); if (!g) { g = makeShark(); scene.add(g); this.map.set(f.id, g); } return g; },
+  get(f) { let g = this.map.get(f.id); if (!g) { g = makeShark(); g.userData.phase = idAngle(f.id); scene.add(g); this.map.set(f.id, g); } return g; },
   update(v, f, dt, isMe) {
     const on = C.match.mode === 'shark' && f.shark && f.alive;
     const g = on || this.map.has(f.id) ? this.get(f) : null;
@@ -6947,14 +6951,14 @@ const PoolFX = {
       const o = new THREE.Group();
       const t = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 10, 22), toonMat(c1)); t.rotation.x = Math.PI / 2; o.add(t);
       for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.072, 10, 4, Math.PI / 8), toonMat(c2)); b.rotation.set(Math.PI / 2, 0, k * Math.PI / 2); o.add(b); }
-      o.position.set(x, 0.02, z); g.add(o); this.toys.push({ o, x, z, y: 0.02, ph: Math.random() * 6, spin: 0.2 }); addOutlines(o, 0.003);
+      o.position.set(x, 0.02, z); g.add(o); this.toys.push({ o, x, z, y: 0.02, ph: 1.70, spin: 0.2 }); addOutlines(o, 0.003);
     };
     const ball = (x, y, z, r = 0.14, float = true) => {
       const o = new THREE.Group(), cols = [0xe8423a, 0xffffff, 0x2e7bd6, 0xffd23f, 0xffffff, 0x3cb371];
       cols.forEach((c, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10, k * Math.PI / 3, Math.PI / 3), toonMat(c)); o.add(m); });
-      o.position.set(x, y + r, z); g.add(o); if (float) this.toys.push({ o, x, z, y: y + r * 0.7, ph: Math.random() * 6, spin: 0.5 }); addOutlines(o, 0.003);
+      o.position.set(x, y + r, z); g.add(o); if (float) this.toys.push({ o, x, z, y: y + r * 0.7, ph: 3.40, spin: 0.5 }); addOutlines(o, 0.003);
     };
-    const noodle = (x, z, c, a) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), toonMat(c)); o.rotation.set(0, a, Math.PI / 2); o.position.set(x, 0.0, z); g.add(o); this.toys.push({ o, x, z, y: 0.005, ph: Math.random() * 6, spin: 0, keep: true }); };
+    const noodle = (x, z, c, a) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 10), toonMat(c)); o.rotation.set(0, a, Math.PI / 2); o.position.set(x, 0.0, z); g.add(o); this.toys.push({ o, x, z, y: 0.005, ph: 5.10, spin: 0, keep: true }); };
     ring(P.x0 + 1.0, P.z1 - 0.7, 0xff6fa5, 0xffffff); ring(P.x1 - 1.2, P.z0 + 0.6, 0xffd23f, 0xff8a1f); ring(cx + 0.4, P.z1 - 1.0, 0x5fd0ff, 0xffffff);
     // the beach balls and noodles are real items now (pick them up, throw them, bop babies): see the pool level's PICKUPS
     void ball; void noodle;
@@ -6968,7 +6972,7 @@ const PoolFX = {
   },
   update(dt) {
     if (!this.g) return;
-    this.t += dt; const t = this.t;
+    this.t += dt; const t = animT(this.t);      // shared clock: same waves and bobbing toys for everyone
     const a = this.water.geometry.attributes.position, b = this.base;
     for (let i = 0; i < a.count; i++) { const x = b[i * 3], z = b[i * 3 + 2]; a.array[i * 3 + 1] = Math.sin(x * 2.1 + t * 1.6) * 0.008 + Math.cos(z * 2.7 - t * 1.3) * 0.007; }
     a.needsUpdate = true; this.water.geometry.computeVertexNormals();
@@ -7002,7 +7006,7 @@ const DartFX = {
     d.x = e.x; d.y = e.y; d.z = e.z; d.m.position.set(e.x, e.y, e.z);
     if (e.target) { scene.remove(d.m); this.live.delete(e.id); return; }   // bounced off a baby
     d.stuck = 3;                                                             // lies on the floor / sticks to the wall a moment
-    if (d.y < 0.03) { d.m.rotation.set(Math.PI / 2, Math.random() * 6, 0); d.m.position.y = 0.008; }
+    if (d.y < 0.03) { d.m.rotation.set(Math.PI / 2, idAngle(e.id), 0); d.m.position.y = 0.008; }
   },
   update(dt) {
     const w = C.COMBAT.nerf;
@@ -7107,7 +7111,7 @@ const Items = {
   },
   make(it) {
     const outer = new THREE.Group(), orient = new THREE.Group(); outer.add(orient); scene.add(outer);
-    const v = { it, type: it.type, outer, orient, mats: [], half: 0.02, yaw: Math.random() * Math.PI * 2, glint: null, spin: 0 };
+    const v = { it, type: it.type, outer, orient, mats: [], half: 0.02, yaw: idAngle(it.id), glint: null, spin: 0 };   // same resting angle on every screen
     const add = (geo, color, x, y, z, rx, ry) => { const m = new THREE.Mesh(geo, toonMat(color)); m.position.set(x || 0, y || 0, z || 0); m.rotation.set(rx || 0, ry || 0, 0); orient.add(m); v.mats.push(m.material); return m; };
     if (it.type === 'block') {
       const faces = blockMaterials(it);
@@ -7184,7 +7188,7 @@ const Items = {
     const live = new Set(C.items.map(i => i.id));
     for (const v of [...this.views.values()]) if (!live.has(v.it.id) || !C.items.includes(v.it)) this.remove(v);
     for (const it of C.items) if (!this.views.has(it.id)) this.make(it);
-    const t = performance.now() / 1000, me = Player.f;
+    const t = animT(performance.now() / 1000), me = Player.f;          // shared clock: treats spin and bob in step on every screen
     for (const v of this.views.values()) {
       const it = v.it, o = v.outer;
       if (v.glint) v.glint.material.opacity = 0;
@@ -9379,7 +9383,7 @@ const Net = {
       d: C.doors.map(d => d.target), dp: C.doors.map(d => d.peekBy != null ? 1 : 0), hd: C.HIDE_DRAWERS.map(h => [h.goal, h.occ || '', r3(h.closeT)]), dl: C.doors.map(d => d.locked ? 1 : 0), ov: C.doors.map(d => d.ovenHeat || 0), pm: C.PLACEMENTS.map((p, i) => p.moved ? [i, r3(p.x), r3(p.z)] : null).filter(Boolean), L: C.ROOMS.map(r => C.lights[r.id] ? 1 : 0), LB: C.ROOMS.map(r => C.brokenLights[r.id] ? 1 : 0),
       car: car.p ? [r3(car.x), r3(car.z), r3(car.yaw), r3(car.speed), car.started ? 1 : 0, car.driver ? car.driver.id : ''] : null,
       tramp: C.match.tramps ? C.match.tramps.map(t => [r3(t.x), r3(t.z), t.dir]) : null,   // (not 'tr': that key is the outlet traps)
-      sd: [C.match.side || '', C.match.round || 0], m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0)],
+      sd: [C.match.side || '', C.match.round || 0], m: [C.match.mode, C.match.over ? 1 : 0, C.match.winner || '', C.match.it || '', C.match.phase || '', r3(C.match.left || 0), r3(C.match.lavaY || 0), r3(C.match.time || 0)],
       keepy: C.match.keepy ? { x: r3(C.match.keepy.x), y: r3(C.match.keepy.y), z: r3(C.match.keepy.z),
         last: C.match.keepy.last, delay: r3(C.match.keepy.delay), round: C.match.keepy.round } : null,
       ev
@@ -9558,10 +9562,11 @@ const Net = {
     C.match.keepy = S.keepy || null;
     if (S.sd) { C.match.side = S.sd[0] || null; C.match.round = S.sd[1] || 0; }
     C.match.tramps = S.tramp ? S.tramp.map((q, i) => Object.assign((C.match.tramps && C.match.tramps[i]) || { id: i }, { x: q[0], z: q[1], dir: q[2] })) : null;
-    C.match.mode = S.m[0]; C.match.over = !!S.m[1]; C.match.winner = S.m[2] || null; C.match.it = S.m[3] || null; C.match.phase = S.m[4] || null; C.match.left = S.m[5] || 0; C.match.lavaY = S.m[6] || 0;
+    C.match.mode = S.m[0]; C.match.over = !!S.m[1]; C.match.winner = S.m[2] || null; C.match.it = S.m[3] || null; C.match.phase = S.m[4] || null; C.match.left = S.m[5] || 0; C.match.lavaY = S.m[6] || 0; if (S.m[7] != null) C.match.time = S.m[7];   // the host's clock, for animations
   },
   clientTick(dt) {
     const me = Player.f;
+    C.match.time = (C.match.time || 0) + dt;                // runs on between snapshots
     // smooth everyone the host moves
     const k = Math.min(1, dt * 14);
     for (const f of C.fighters) {
