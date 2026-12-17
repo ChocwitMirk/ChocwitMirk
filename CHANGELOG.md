@@ -1,3 +1,14 @@
+## 2026-12-16 23:10 ET · Claude · Looting Legends v0.7.321: a magic shop and a bank in every town, plus Pickle and Fickle's dwarf shops
+
+Looting Legends goes from v0.7.319 to v0.7.321 (v0.7.320 and v0.7.321; the full notes are in the game's own changelog on the studio drive).
+- **Magic shops:** a wizard shopkeeper in each of the 7 towns (Kazordoon, Carlin, Svargrond, Venore and Darashia on Lootalulu; the coastal city and pyramid bazaar on Kyra). Each wears the Sorcerer outfit in its own colours. They sell runes, health, mana, spirit and antidote potions, wands and rods, and buy wands and rods back for a fifth of the price.
+- **Banks:** a banker in each of those towns: the basic human in a three-piece pinstripe suit with waistcoat, watch chain, cravat and a gold monocle. Balance, deposit, withdraw and change coins, one account for every banker.
+- **v0.7.320:** Pickle and Fickle's dwarf shops, smart looting and the Buy/Sell page the new shops use.
+- NPC names, colours and spots are provisional; a same-named NPC marker in the World Editor moves them.
+- Files: `games/looting-legends-playtest/index.html` (no new maps or models).
+- Tested headless in Chrome only (all 14 NPCs spawn; buying, selling, deposit and withdraw work). Not played by hand.
+- Rollback revision: `528a5f1` (main before this release).
+
 ## 2026-12-16 20:30 ET — Claude — Baby Battle Central: every player sees the same thing
 
 - Online: items lying on the floor used a random angle on each screen; their angle now comes from the item, so a pan or cupcake points the same way for everyone. Spent Nerf darts on the floor too.
