@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.321 — 12/16/2026</title>
+<title>Looting Legends Movement Lab — v0.7.322 — 12/16/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39105,7 +39105,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.321';   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const VERSION = '0.7.322';   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/16/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -47053,8 +47053,8 @@ function spawnAreaNpcs(key) {
   const placed = spawnMapNpcs((world.home || world.rook)?.meta, deck ? 'Captain Seahorse' : undefined);
   // Cipfried stands at the north end of the temple, facing the spawn
   if (key === 'rookgaard' && !placed.has('Cipfried')) npcs.spawn('Cipfried', 3, -4, 0, areaGroup, world, 'monk').catch((e) => console.error('NPC', e));
-  // Grizzly Adams (Killing in the Name of): across the temple from Cipfried
-  if (key === 'rookgaard' && !placed.has('Grizzly Adams')) npcs.spawn('Grizzly Adams', -3, -4, 0, areaGroup, world, 'druid').catch((e) => console.error('NPC', e));
+  // Grizzly Adams (Killing in the Name of): v0.7.322 (Freddy: "Grizzly adams should spawn in the rolling hills area on Kyra island"):
+  // Kyra's map places him (a gameplay.npc marker on top of the Rolling Hills, Map\New_Island.cmworld); he no longer stands by the old temple here
   // v0.7.22: Xodet's magic shop (runes, potions, wands, rods), just south of the temple
   if (key === 'rookgaard' && !placed.has('Xodet')) { const xs = findStandSpot(world, 0, 5, { area: key, maxR: 8 }); npcs.spawn('Xodet', xs.x, xs.z, Math.PI, areaGroup, world, 'sorcerer').catch((e) => console.error('NPC', e)); }
   // v0.7.116 (owner): Farmer John sells seeds and farm tools on the Mainland, east of the temple (a map can place him instead)
