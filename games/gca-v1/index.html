@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.86</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.87</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33600,7 +33600,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.86';   // v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
+const VERSION = '1.0.87';   // v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -50252,7 +50252,17 @@ const gcaJunk=(()=>{
     C.glow.intensity=H?1.6:0;}
   function enterCrane(){J.inCrane=true;J.cam.init=false;try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
     hud.toast('In the crane: ←/→ swing · ↑/↓ trolley out/in · Jump or attack: magnet (grab / drop) · E: climb down. Swing fast and drop to throw!',5);}
-  function leaveCrane(){J.inCrane=false;if(J.crane&&J.crane.truck){if(J.hud)J.hud.hidden=true;hud.toast('Back to driving',.9);return;}const p=J.ladder;try{ctrl.reset({x:p.x,y:J.lot.y+.05,z:p.z},J.face);prev=ctrl.snapshot();}catch(_){}}
+  // v1.0.87 (owner: "you should be able to get out of the truck and then into the crane after you glitch it into the truck so you can
+  // pick up cars with it and then hop back in the truck and drive around with them"): on foot, press E at the truck's bed to stand at
+  // the crane's controls; E climbs back down beside the truck, and whatever is on the magnet stays on it when you drive off.
+  function enterBed(){const C=J.crane;if(!C||!C.truck)return;J.inCrane=true;J.onBed=true;J.cam.init=false;try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
+    hud.toast('On the truck\'s crane: ←/→ swing · ↑/↓ trolley · Jump or attack: magnet · E: climb down. Then hop in and drive off with it!',4.5);}
+  function leaveBed(){J.inCrane=false;J.onBed=false;if(J.hud)J.hud.hidden=true;const C=J.crane,c=C&&C.truck;if(!c)return;
+    const fx=Math.sin(c.heading),fz=Math.cos(c.heading);let spot=null;
+    for(const [a,b] of [[-1.9,-.4],[1.9,-.4],[-1.9,1],[1.9,1],[0,-3.6]]){const x=c.x+fz*a*-1+fx*b,z=c.z+fx*a+fz*b,sy=world.surfaceAt(x,z,c.y+2).h;if(Number.isFinite(sy)&&Math.abs(sy-c.y)<1.5&&!vehicles._blocked(x,z,sy,.4)){spot={x,y:sy+.05,z};break;}}
+    if(!spot)spot={x:c.x-fz*1.9,y:c.y+.05,z:c.z+fx*1.9};
+    try{ctrl.reset(spot,c.heading);prev=ctrl.snapshot();}catch(_){}hud.toast('Hop in the truck (E) to drive off with it',1.6);}
+  function leaveCrane(){if(J.onBed){leaveBed();return;}J.inCrane=false;if(J.crane&&J.crane.truck){if(J.hud)J.hud.hidden=true;hud.toast('Back to driving',.9);return;}const p=J.ladder;try{ctrl.reset({x:p.x,y:J.lot.y+.05,z:p.z},J.face);prev=ctrl.snapshot();}catch(_){}}
   function magnet(){const C=J.crane;if(!C||C.mode==='down'||C.mode==='lift')return;
     if(C.held){release();return;}C.mode='down';C.target=null;}
   function grabTarget(){const C=J.crane,m=C.mag;
@@ -50274,7 +50284,8 @@ const gcaJunk=(()=>{
     const tw=-(f.moveX||0)*1.1;C.w+=(tw-C.w)*Math.min(1,dt*2.2);C.yaw+=C.w*dt;
     const tr=(f.moveY||0)*7*Math.max(.45,C.k);C.rv+=(tr-C.rv)*Math.min(1,dt*4);C.r=cl(C.r+C.rv*dt,C.rMin,C.rMax);if(C.r<=C.rMin||C.r>=C.rMax)C.rv=0;
     if(e.jump)magnet();
-    if(C.truck)return;   // v1.0.68: in the truck you stay in the driver's seat
+    if(C.truck&&!J.onBed)return;   // v1.0.68: in the truck you stay in the driver's seat
+    if(C.truck&&J.onBed){ctrl.pos.x=C.x;ctrl.pos.z=C.z;ctrl.pos.y=C.baseY+1.15;}   // v1.0.87: standing in the bed at the crane
     ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.grounded=true;ctrl.airTime=0;}
   function craneTick(dt){const C=J.crane;if(!C)return;const Y=C.baseY;
     if(C.mode==='down'){if(!C.target)C.target=grabTarget();const T=C.target,stop=T?(T.junk?T.junk.y+T.junk.h:T.car.y+(T.car._hgt||(T.car._hgt=height(T.car.obj).h)))+.25:support(C.mag.x,C.mag.z,C.mag.y,null)+.6;
@@ -50355,9 +50366,17 @@ const gcaJunk=(()=>{
     return g;}
   function spawnPickup(){
     if(J.pickup&&vehicles.list.includes(J.pickup))return;
-    const p=W(-1.3,HZ-5),y=J.lot.y,obj=pickupMesh();areaGroup.add(obj);
-    const c=vehicles.add({obj,x:p.x,y,z:p.z,yaw:J.face,name:'Pickup truck',family:'utility',len:5.25,wid:2.05,axisYaw:0,carId:'gca-pickup',ambient:false,traffic:false,noTraffic:true,path:null});
-    c.heading=J.face;c._hgt=1.7;vehicles._place(c);try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,60);}catch(_){}J.pickup=c;}
+    // v1.0.87 (owner: "the truck you can use to glitch the crane should be parked just outside the junkyard not in it"): parked on the
+    // street side of the gate, nose out, so you back it straight in through the gate to the crane
+    // (kerbside beside the gate, nose toward it: drive past the gate and back in; out on the street if the pavement is taken)
+    const Hp=Math.PI/2;let p=null;
+    for(const [u,v,dy] of [[8,HZ+2.2,-Hp],[-8,HZ+2.2,Hp],[8,HZ+6.8,-Hp],[-8,HZ+6.8,Hp],[13,HZ+2.2,-Hp],[-13,HZ+2.2,Hp]]){const q=W(u,v),sy=world.surfaceAt(q.x,q.z,J.lot.y+3).h;if(!Number.isFinite(sy)||Math.abs(sy-J.lot.y)>1.2)continue;
+      const h=J.face+dy,fx=Math.sin(h),fz=Math.cos(h);let ok=true;for(const k of [-1.8,0,1.8])if(vehicles._blocked(q.x+fx*k,q.z+fz*k,sy,1.1)){ok=false;break;}
+      if(ok&&!vehicles.list.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<4.5)){p={x:q.x,z:q.z,y:sy,h};break;}}
+    if(!p){const q=W(-1.3,HZ-5);p={x:q.x,z:q.z,y:J.lot.y,h:J.face};}
+    const y=p.y,obj=pickupMesh();areaGroup.add(obj);
+    const c=vehicles.add({obj,x:p.x,y,z:p.z,yaw:p.h,name:'Pickup truck',family:'utility',len:5.25,wid:2.05,axisYaw:0,carId:'gca-pickup',ambient:false,traffic:false,noTraffic:true,path:null});
+    c.heading=p.h;c._hgt=1.7;vehicles._place(c);try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,60);}catch(_){}J.pickup=c;}
   function truckFollow(C,dt){const c=C.truck;
     const fx=Math.sin(c.heading),fz=Math.cos(c.heading),bx=c.x-fx*c.len*.32,bz=c.z-fz*c.len*.32;
     if(C.lastH!=null)C.yaw+=wrapA(c.heading-C.lastH);C.lastH=c.heading;
@@ -50385,10 +50404,10 @@ const gcaJunk=(()=>{
     const cv=document.getElementById('game');let n=0;const iv=setInterval(()=>{n++;if(cv)cv.style.filter=n%2?`hue-rotate(${Math.round(rnd(60,300))}deg) contrast(1.7) saturate(2.2)`:`invert(${Math.random()<.3?1:0}) contrast(1.3)`;
       C.head.position.x+=rnd(-1.5,1.5);C.head.position.y+=rnd(-1,1.5);C.head.scale.setScalar(rnd(.15,.6));
       if(n>11){clearInterval(iv);if(cv)cv.style.filter='';C.head.scale.setScalar(.3);}},70);
-    setTimeout(()=>hud.toast('...wait, what? The crane is on your truck now. Stop and press C (D-pad down) to work it.',4),900);
+    setTimeout(()=>hud.toast('...wait, what? The crane is on your truck now. Stop and press C (D-pad down) to work it, or get out and press E at the back to work it from the bed.',5),900);
   }
   function restoreCrane(){
-    const C=J.crane;if(!C||!C.truck)return;if(C.held)release();if(J.inCrane)J.inCrane=false;
+    const C=J.crane;if(!C||!C.truck)return;if(C.held)release();if(J.inCrane)J.inCrane=false;J.onBed=false;
     if(C.truck)C.truck.craneTruck=false;C.truck=null;Object.assign(C,{x:C.home.x,z:C.home.z,top:C.home.top,baseY:C.home.baseY,k:1,rMin:5,rMax:27,hyMax:12,hy:12,r:14,mode:'idle'});
     for(const m of C.tower)m.visible=true;if(!world.boxes.includes(C.mastBox))world.boxes.push(C.mastBox);world._grid=null;
     C.head.scale.setScalar(1);C.head.rotation.z=0;C.head.position.set(C.x,C.top,C.z);C.magnet.scale.setScalar(1);C.cable.scale.x=C.cable.scale.z=1;if(C.mini){C.mini.removeFromParent();C.mini=null;}}
@@ -50402,7 +50421,8 @@ const gcaJunk=(()=>{
       return;}
     const c=C.truck;
     if(!vehicles.list.includes(c)||c.wrecked){restoreCrane();J.pickupGone=performance.now();return;}
-    if(J.inCrane&&vehicles.driving!==c){J.inCrane=false;if(J.hud)J.hud.hidden=true;}
+    if(J.inCrane&&!J.onBed&&vehicles.driving!==c){J.inCrane=false;if(J.hud)J.hud.hidden=true;}
+    if(J.onBed&&(vehicles.driving||health.dead)){J.onBed=false;J.inCrane=false;if(J.hud)J.hud.hidden=true;}
     let pressed=!!J.cKey;J.cKey=false;try{if(vehicles.driving===c&&input.takeUiEdge&&input.takeUiEdge('padDown'))pressed=true;}catch(_){}
     if(pressed&&vehicles.driving===c){if(J.inCrane){leaveCrane();}else if(Math.abs(c.speed)<1.5){J.inCrane=true;J.cam.init=false;c.speed=c.vx=c.vz=0;hud.toast('Crane: ←/→ swing · ↑/↓ trolley · Jump or attack: magnet · C / E: drive',3.5);}else hud.toast('Stop first',.8);}
   }
@@ -50458,15 +50478,17 @@ const gcaJunk=(()=>{
     for(const s of J.scrap){s.m.children[s.m.children.length-1].scale.setScalar(1+Math.sin(tt*4)*.1);}
     // a new fixer-upper every few minutes, up to two
     if(J.junk.filter(q=>q.salv).length<2&&tt-J.lastFix>180&&J.junk.length){J.lastFix=tt;markSalvage(pick(J.junk.filter(q=>!q.salv)));}
-    if(J.inCrane){const el=hudEl();if(!J.job&&!J.fixing){el.textContent='CRANE\n←/→ swing  ↑/↓ trolley\nJump/attack: magnet\n'+(J.crane&&J.crane.truck?'C or E: back to driving':'E: climb down');el.hidden=false;}}else if(!J.job&&!J.fixing&&J.hud)J.hud.hidden=true;
+    if(J.inCrane){const el=hudEl();if(!J.job&&!J.fixing){el.textContent='CRANE\n←/→ swing  ↑/↓ trolley\nJump/attack: magnet\n'+(J.crane&&J.crane.truck&&!J.onBed?'C or E: back to driving':'E: climb down');el.hidden=false;}}else if(!J.job&&!J.fixing&&J.hud)J.hud.hidden=true;
   }
   function cam(camera,dt){if(!J.inCrane||!J.crane)return;const C=J.crane,fx=Math.sin(C.yaw),fz=Math.cos(C.yaw);
     const K=C.truck?.55:1,P=new THREE.Vector3(C.x-fx*7*K+fz*9*K,C.top+5*K,C.z-fz*7*K-fx*9*K),Lk=new THREE.Vector3(C.mag.x,C.baseY+Math.min(C.hy,4),C.mag.z);
     if(!J.cam.init){J.cam.p.copy(P);J.cam.l.copy(Lk);J.cam.init=true;}else{const k=1-Math.exp(-6*dt);J.cam.p.lerp(P,k);J.cam.l.lerp(Lk,k);}camera.position.copy(J.cam.p);camera.lookAt(J.cam.l);}
   function interaction(){
     if(!J.builtFor||health.dead)return null;
-    if(J.inCrane)return {label:J.crane&&J.crane.truck?'Back to driving':'Climb down from the crane',run:leaveCrane};
-    if(vehicles.driving)return null;const p=ctrl.pos;if(Math.abs(p.y-J.lot.y)>3.5)return null;
+    if(J.inCrane)return {label:J.crane&&J.crane.truck&&!J.onBed?'Back to driving':'Climb down from the crane',run:leaveCrane};
+    if(vehicles.driving)return null;const p=ctrl.pos;
+    {const C=J.crane,c=C&&C.truck;if(c&&vehicles.list.includes(c)&&!c.wrecked&&Math.abs(p.y-c.y)<2.6){const fx=Math.sin(c.heading),fz=Math.cos(c.heading),bx=c.x-fx*c.len*.42,bz=c.z-fz*c.len*.42;
+      if(Math.hypot(p.x-bx,p.z-bz)<2.4&&Math.abs(c.speed||0)<1)return {label:'Climb into the crane on the truck',run:enterBed};}}   // v1.0.87if(Math.abs(p.y-J.lot.y)>3.5)return null;
     if(Math.hypot(p.x-J.ladder.x,p.z-J.ladder.z)<2.2)return {label:'Climb into the crane',run:enterCrane};
     if(J.bossAt&&Math.hypot(p.x-J.bossAt.x,p.z-J.bossAt.z)<2.6)return J.job?{label:'Quit the junkyard job',run:()=>{clearJob();hud.toast('Boss: "Suit yourself."',1.4);}}:{label:'Ask the yard boss for work',run:giveJob};
     for(const s of J.scrap)if(Math.hypot(p.x-s.x,p.z-s.z)<1.6)return {label:'Pick up the scrap',run:()=>{s.m.removeFromParent();J.scrap.splice(J.scrap.indexOf(s),1);if(J.job&&J.job.kind==='scrap'){J.job.done++;progress();}}};
