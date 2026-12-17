@@ -1,3 +1,14 @@
+## 2026-12-17 08:05 ET · Claude · Looting Legends v0.7.324: new strike looks
+
+- Brutal Strike: a big dark-red gash rips across the target, with red sparks.
+- Physical Strike: a white crescent of cutting air flies out, then three quick white sword slashes cross on the target.
+- Ethereal Spear and Strong Ethereal Spear: a see-through blue spirit spear flies from the caster to the target with ghostly blue wisps, then bursts in blue light. The Strong one is bigger and brighter.
+- Whirlwind Throw: a glowing magic sword spins flat inside wind rings, hits, and a whirlwind of rings and two blue cuts spins up around the enemy.
+- Divine Missile: a golden orb, then a pillar of holy light with a gold ring on the ground. With no target selected, it now hits the single square right in front of the caster and damages whatever stands there.
+- Flame, Ice, Energy, Terra and Death Strike: each flies its own bigger bolt with a flash at the hand and a bigger hit.
+- Damage numbers are unchanged. Files: `games/looting-legends-playtest/index.html`.
+- Rollback revision: `b4bd742` (main before this release).
+
 ## 2026-12-17 01:52 ET · Claude · War of Warlords: choose the map size, slower mana
 
 - The setup screen, solo and online, has a Map size choice: Automatic, Small, Medium or Large. Medium is new, with a bit over twice the land of Small and 17 gold mines. Automatic is Large for four warlords and Small for fewer.
