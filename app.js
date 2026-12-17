@@ -2,7 +2,7 @@
 /* Chocwit Mirk Studios bookshelf launcher — stable iframe across rotation. */
 const catalog = Object.freeze({
   moonies:{title:"Moonie's Fun Farm",url:'games/moonies-fun-farm/index.html'},
-  fish:{title:'Fish Is Fish',url:'games/fish-is-fish/index.html'},
+  spinfield:{title:'Spinfield',url:'games/spinfield/index.html'},
   color:{title:'Color It Alive',url:(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'games/color-it-alive/play.html':'games/color-it-alive/index.html'},
   museum:{title:'The Museum',url:'games/the-museum/index.html'}
 });
@@ -65,5 +65,5 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',updateF
 document.addEventListener('fullscreenchange',updateFullscreenSize);
 document.addEventListener('webkitfullscreenchange',updateFullscreenSize);
 updateFullscreenSize();
-// Direct-link selections: #moonies, #fish, #color, #museum
+// Direct-link selections: #moonies, #spinfield, #color, #museum
 launchBook(location.hash.slice(1).toLowerCase(), false);

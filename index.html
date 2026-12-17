@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#3b201c"><meta name="description" content="Pick a book from the library and play original games at Chocwit Mirk Studios.">
 <title>Chocwit Mirk Studios | Library of Games</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="bookshelf.css?v=moonie-cover-20261129">
+<link rel="stylesheet" href="bookshelf.css?v=spinfield-20261217">
 <script>
   if (/iPhone|iPod/i.test(navigator.userAgent) || /^(iPhone|iPod)$/.test(navigator.platform)) {
     document.documentElement.classList.add('direct-arcade');
@@ -31,8 +31,8 @@
     <button class="book-cover" type="button" data-game="museum">
       <span>The Museum</span><img src="assets/book-covers/museum.jpg" alt="" draggable="false">
     </button>
-    <button class="book-cover" type="button" data-game="fish">
-      <span>Fish Is Fish</span><img src="assets/book-covers/fish.jpg" alt="" draggable="false">
+    <button class="book-cover" type="button" data-game="spinfield">
+      <span>Spinfield</span><img src="assets/book-covers/spinfield.jpg" alt="" draggable="false">
     </button>
   </div>
   <button class="scene-hit bookshelf-secret" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button>
@@ -57,7 +57,7 @@
   <div id="playerPanel" hidden><div class="player-identity"><img id="playerPhoto" alt="" referrerpolicy="no-referrer" hidden><div><strong id="playerName"></strong><small id="playerEmail"></small></div></div><p id="profileStatus" class="account-note" role="status"></p><button type="button" id="googleLogoutBtn" class="signout-button">SIGN OUT</button></div>
   <p class="account-error" id="accountError" role="alert" hidden></p>
 </dialog>
-<script src="app.js?v=bookshelf-only-20261129" defer></script>
+<script src="app.js?v=spinfield-20261217" defer></script>
 <script type="module" src="account.js"></script>
 <dialog id="bookDialog" class="help-dialog" aria-labelledby="bookTitle">
   <h2 id="bookTitle">The orange book</h2>
@@ -118,6 +118,10 @@
     }
     if (enteredCode === 'foozball' || enteredCode === 'fantasy foozball' || enteredCode === 'fantasyfoozball') {
       window.location.assign('games/fantasy-foozball/');
+      return;
+    }
+    if (enteredCode === 'fif') {
+      window.location.assign('games/fish-is-fish/');
       return;
     }
     if (enteredCode !== 'moregames') {

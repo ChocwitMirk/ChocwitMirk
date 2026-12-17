@@ -1,3 +1,10 @@
+## 2026-12-17 · Claude · Spinfield replaces Fish Is Fish on the bookshelf
+
+- New game at `games/spinfield/`: steer a spinning wand from dot to dot past enemy wands. 16 levels plus the endless Overload mode, with touch controls for phones held upright or sideways.
+- The fourth book on the shelf now opens Spinfield, with its own cover. The direct link is `#spinfield`; `#fish` no longer opens a book.
+- Fish Is Fish is off the shelf but still playable: type `fif` in the orange book. Its files stay at `games/fish-is-fish/`.
+- Rollback revision: `969fe02`
+
 ## 2026-12-17 08:05 ET · Claude · Looting Legends v0.7.324: new strike looks
 
 - Brutal Strike: a big dark-red gash rips across the target, with red sparks.
