@@ -23502,7 +23502,8 @@ class SpellFx {
   // a glowing magic weapon spinning flat inside a little whirlwind (Knight's Whirlwind Throw).
   // v0.7.325: kind follows the weapon you hold: 'sword', 'axe' or 'club' (anything else throws a sword)
   swordObj(kind = 'sword') {
-    const g = new THREE.Group(), spin = new THREE.Group(); spin.name = 'spin'; g.add(spin);
+    // tipped like a thrown disc so you see the weapon's face, not its edge (the missile points g along its path)
+    const g = new THREE.Group(), tip = new THREE.Group(), spin = new THREE.Group(); spin.name = 'spin'; tip.rotation.set(0.55, 0, 0.6); g.add(tip); tip.add(spin);
     const s = new THREE.Group(); s.rotation.x = Math.PI / 2; spin.add(s);   // blade lies flat, spinning round the middle
     const add = (geo, color, op, y, normal) => { const m = new THREE.Mesh(own(geo), this._dmat(color, op, normal)); m.position.y = y; s.add(m); return m; };
     if (kind === 'axe') {
@@ -44691,7 +44692,7 @@ function strikeLook(id, sp, kit, target, opts) {
   if (id === 'whirlwindThrow' && target) {
     const w = inv.equipped('weapon'), kind = w && ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType : 'sword';   // v0.7.325: throw your weapon's type
     const to = hitPos(target, 0.3), dmg = rollSpell(sp, kit), obj = spellFx.swordObj(kind);
-    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', arc: 0.12, burst: false });
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', align: true, arc: 0.12, burst: false });
     return true;
   }
   if (id === 'divineMissile') {
