@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.88</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.89</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28672,6 +28672,8 @@ const roadTune={
   digger:{power:1.3,brakes:1.6,turn:.85,grip:1.7,top:.22},             // v1.0.85: the excavator
   firetruck:{power:.85,brakes:.9,turn:.72,grip:.95,top:.8},            // v1.0.85: the fire truck
   forklift:{power:.9,brakes:1.4,turn:1.55,grip:1.4,top:.42},           // v1.0.86: the forklift (slow, turns on the spot)
+  monster:{power:1.15,brakes:1.05,turn:.92,grip:1.3,top:.9},          // v1.0.89: the Blue Flame monster trucks (grip on grass and dirt too)
+  tank:{power:1.5,brakes:1.6,turn:1.1,grip:1.8,top:.42},               // v1.0.89: the battle tank (slow, strong, turns on its tracks)
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
 class Vehicles {
@@ -28720,7 +28722,7 @@ class Vehicles {
     const { hero, ctrl, hud } = this.ctx;
     if(c.ambient && this.ctx.startTakeover){this.ctx.startTakeover(c);return;}
     if(!c.ambient && this.ctx.startTakeover && this.ctx.copInside && this.ctx.copInside(c)){this.ctx.startTakeover(c,true);return;}   // GCA v1.0.68: an officer sits in every police car
-    this.ctx.audio?.play('372469',.35);if(/utility|bus/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
+    this.ctx.audio?.play('372469',.35);if(/utility|bus|monster|tank/.test(c.family||''))this.ctx.audio?.play('490819',.2);else this.ctx.audio?.play('99317',c.family==='sport'?.14:.08);   // v1.0.55: the diesel start only for trucks and buses
     this.driving = c;
     if(c.ambient){c.ambient=false;c.traffic=false;}
     if(!c.coasting){c.vx=Math.sin(c.heading)*c.speed;c.vz=Math.cos(c.heading)*c.speed;}
@@ -28803,7 +28805,7 @@ class Vehicles {
     const tune=roadTune[c.family]||roadTune.sedan,fam=c.family||'sedan';
     const gas=clamp(f.carGas ?? f.moveY ?? 0,-1,1),steer=clamp(f.moveX||0,-1,1);
     const hb=!!(f.carHandbrake??f.jumpHeld),boost=!!f.carBoost&&gas>.1&&!hb;c.boosting=boost;c.hbOn=hb;
-    const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'?4:fam==='forklift'?2.2:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
+    const heavy=fam==='bus'||fam==='firetruck'?3.2:fam==='dozer'||fam==='digger'||fam==='tank'?4:fam==='monster'?2:fam==='forklift'?2.2:fam==='utility'?1.45:1;   // v1.0.85: the work trucks
     // v1.0.82 (owner: "pulling back while driving should ride a wheelie"): on a motorcycle or dirt bike, pull the left stick back
     // (or hold C on the keyboard) while rolling and the front comes up; more throttle lifts it faster, and it settles at a balance
     // point with a little wobble. Let go and the front drops back down. The steering goes light while the front wheel is up.
@@ -28815,7 +28817,7 @@ class Vehicles {
     let onRoad=true;try{onRoad=!!cityTraffic.roadAt(c.x,c.z);}catch(_){}
     // v1.0.61 (owner: "the driving still needs a lot of work, it feels really sketchy"): grip changes smoothly between road and
     // grass/kerbs instead of snapping (a sudden grip drop was one source of surprise slides)
-    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
+    c.muK=Number.isFinite(c.muK)?c.muK+((onRoad||fam==='dirt'||fam==='monster'||fam==='tank'?1:.82)-c.muK)*Math.min(1,dt*4):(onRoad?1:.82);
     const mu=(1.16*tune.grip)*c.muK,top=TUNE.maxSpeed*tune.top*(boost?1.18:1);
     // steering: quick to turn in, quicker back to centre; the lock narrows with speed
     const sRate=Math.abs(steer)>Math.abs(c.steerNow)&&Math.sign(steer||1)===Math.sign(c.steerNow||steer||1)?5.5:11;
@@ -33600,7 +33602,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.88';   // v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)
+const VERSION = '1.0.89';   // v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37479,7 +37481,7 @@ const streetSound=(()=>{
     const speed=Math.hypot(c.vx,c.vz),gear=Math.min(5,1+Math.floor(speed/9));
     // v1.0.55 (owner: engines way too loud, normal cars sounding like diesel trucks): the rumbly muscle idle is for sports cars and trucks only,
     // everyday cars idle on the smoother engine loop pitched up; each kind of car gets its own pitch, and everything is about half as loud
-    const fam=c.family||'sedan',heavy=fam==='utility'||fam==='bus',sport=fam==='sport';
+    const fam=c.family||'sedan',heavy=fam==='utility'||fam==='bus'||fam==='monster'||fam==='tank',sport=fam==='sport';
     const key=speed<2?(sport||heavy?'437781':'321224'):rig.mode==='first'?'7087':'372477';
     const pitch=heavy?.78:sport?1:fam==='compact'?1.22:1.12;
     if(engineKey!==key){if(engine)engine.pause();engine=new Audio(path(key));engineKey=key;engine.loop=true;engine.volume=0;try{engine.preservesPitch=false;}catch(_){}engine.play().catch(()=>{});}
@@ -43936,7 +43938,7 @@ const cityPedestrians = (() => {
   }
   // v1.0.21 (owner): at (near) top speed a hit can burst someone into a cartoony mess: about 25% at top speed, never below 80% of it.
   // Chunky red low-poly bits (and a couple in their shirt colour) fly with the car, bounce and settle; a big splat on the road.
-  const CAR_TOP={compact:.9,sedan:1,sport:1.13,utility:.86,bus:.68,moto:1.05,dirt:.84};
+  const CAR_TOP={compact:.9,sedan:1,sport:1.13,utility:.86,bus:.68,moto:1.05,dirt:.84,monster:.9,tank:.42};
   function topSpeed(c){let T=null;try{T=__M["app/game/vehicles.js"].TUNE;}catch(_){}return ((T&&T.maxSpeed)||48)*(CAR_TOP[c.family]||1);}
   const gore=[];let goreGeo=null;
   const GORE_RED=[0xc8141c,0x9a0d13,0xe2323a,0x7a0a0f];
@@ -51008,7 +51010,9 @@ const gcaPlanes=(()=>{
   const RUNWAY={x:1790,z0:-868,z1:-640,w:22};
   const TYPES={
     skylark:{name:'Skylark',thrust:10,vmax:58,stall:19,rotate:23,turn:1,path:2.6,color:0xf8f9fa,trim:0xd6336c,len:8.4,span:11},
-    dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.9,path:1.9,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4}};
+    dart:{name:'Dart',thrust:16,vmax:92,stall:31,rotate:37,turn:.9,path:1.9,color:0xadb5bd,trim:0x1c7ed6,len:10.5,span:8.4,jet:true},
+    // v1.0.89: the owner's Prismatic Jet (Meshy model, assets/vehicles/jet.glb): a bit quicker than the Dart and turns harder
+    prism:{name:'Prismatic',thrust:18,vmax:100,stall:32,rotate:38,turn:1.05,path:2,color:0xadb5bd,trim:0xf08c00,len:11,span:10,jet:true,glb:'jet'}};
   const P={list:[],cur:null,built:false,hud:null,camDist:null,told:{}};
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{}));
@@ -51051,6 +51055,12 @@ const gcaPlanes=(()=>{
     box(g,.08,.4,7,r,.6,1.4,0);box(g,.08,.4,7,r,-.6,1.4,0);
     for(const [x,z] of [[-1.3,-.6],[1.3,-.6],[0,3.6]]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.16,12).rotateZ(Math.PI/2),dark);wh.position.set(x,.28,z);g.add(wh);box(g,.08,.9,.08,dark,x,.75,z);}
     return {g,glow,fire,flames:[outer,mid,core],shock,light};}
+  // v1.0.89: a plane drawn by a model file: the Dart's exhaust flame and light, its shapes hidden, the model in their place
+  function glbMesh(T){
+    const m=dartMesh(T),keep=new Set([m.fire,m.glow,m.light]);for(const o of m.g.children)if(!keep.has(o))o.visible=false;
+    gcaMeshy.model(T.glb,T.len).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));const tail=-M.len/2,y=M.h*.32;
+      m.fire.position.set(0,y,tail+.15);m.glow.position.set(0,y,tail+.05);m.light.position.set(0,y,tail-.9);});
+    return m;}
   // ---------- the runway ----------
   function runway(g){const Y=world.terrainHeight(RUNWAY.x,(RUNWAY.z0+RUNWAY.z1)/2),L=RUNWAY.z1-RUNWAY.z0;
     const cv=document.createElement('canvas');cv.width=64;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#343a40';c.fillRect(0,0,64,512);c.fillStyle='#f1f3f5';
@@ -51060,8 +51070,8 @@ const gcaPlanes=(()=>{
     for(let z=RUNWAY.z0;z<=RUNWAY.z1;z+=19)for(const s of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:z===RUNWAY.z0||z>RUNWAY.z1-19?0xff6b6b:0x8ce99a}));l.position.set(RUNWAY.x+s*(RUNWAY.w/2+.4),Y+.25,z);g.add(l);}}
   function build(){
     const g=new THREE.Group();g.name='GCA airport planes';scene.add(g);P.g=g;runway(g);
-    const spots=[['skylark',RUNWAY.x-20,RUNWAY.z1+8],['dart',RUNWAY.x+20,RUNWAY.z1+8]];
-    for(const [k,x,z] of spots){const T=TYPES[k],mm=k==='dart'?dartMesh(T):skylarkMesh(T);scene.add(mm.g);
+    const spots=[['skylark',RUNWAY.x-20,RUNWAY.z1+8],['dart',RUNWAY.x+20,RUNWAY.z1+8],['prism',RUNWAY.x+36,RUNWAY.z1+8]];
+    for(const [k,x,z] of spots){const T=TYPES[k],mm=T.glb?glbMesh(T):k==='dart'?dartMesh(T):skylarkMesh(T);scene.add(mm.g);
       const p={k,T,M:mm,home:{x,z,yaw:Math.PI},x,z,y:0,yaw:Math.PI,pitch:0,roll:0,speed:0,vy:0,thr:0,ground:true,wreckT:0,awayT:0,flying:false};park(p);P.list.push(p);}
     P.built=true;}
   function groundAt(x,z,y){const s=world.surfaceAt(x,z,y+1.5);return s;}
@@ -51073,7 +51083,7 @@ const gcaPlanes=(()=>{
     const c=P.cur;if(c)return c.ground&&c.speed<3?{label:'Get out of the '+c.T.name,run:()=>exit(false)}:{label:'Bail out',run:()=>exit(false)};
     if(!P.built||vehicles.driving||health.dead||(window.gcaChopper&&gcaChopper.flying))return null;
     for(const p of P.list){if(p.wreckT>0||!p.ground)continue;const d=Math.hypot(ctrl.pos.x-p.x,ctrl.pos.z-p.z);if(d>4.6||Math.abs(ctrl.pos.y-p.y)>2.5)continue;
-      return {label:(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3?'Steal the ':'Fly the ')+p.T.name+(p.k==='dart'?' jet':' plane'),run:()=>enter(p)};}
+      return {label:(Math.hypot(p.x-p.home.x,p.z-p.home.z)<3?'Steal the ':'Fly the ')+p.T.name+(p.T.jet?' jet':' plane'),run:()=>enter(p)};}
     return null;}
   function enter(p){
     if(P.cur||p.wreckT>0)return;
@@ -51269,14 +51279,14 @@ const gcaMoto=(()=>{
   function build(){
     if(B.tries++>8){B.built=true;return;}
     B.spot=B.spot||findSpot();if(!B.spot)return;
-    B.list=[spawn('moto',0),spawn('dirt',1)];B.built=true;}
+    B.list.push(spawn('moto',0),spawn('dirt',1));B.built=true;}
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined')return;
     if(!B.built){try{build();}catch(e){console.warn('GCA moto build:',e);B.built=true;}return;}
     for(const e of B.list){const c=e.c,P=c.moto;
       const lost=!vehicles.list.includes(c)||c.wrecked;
-      if(lost){e.gone+=dt;const far=Math.hypot(ctrl.pos.x-e.home.x,ctrl.pos.z-e.home.z)>40;
+      if(lost){if(e.ext)continue;e.gone+=dt;const far=Math.hypot(ctrl.pos.x-e.home.x,ctrl.pos.z-e.home.z)>40;   // v1.0.89: gcaMeshy brings back its own
         if(e.gone>45&&far&&vehicles.driving!==c){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}
           const n=spawn(e.k,B.list.indexOf(e));Object.assign(e,n);}continue;}
       e.gone=0;
@@ -51286,7 +51296,7 @@ const gcaMoto=(()=>{
       const rid=vehicles.driving===c,tgt=rid?cl(-Math.atan((c.yawRate||0)*v/9.8)*1.1,-.62,.62):(Math.abs(v)<.5?P.kick:0);
       c.lean+=(tgt-c.lean)*Math.min(1,dt*(rid?6:3));P.L.rotation.z=c.lean;
       // v1.0.82: a wheelie pitches the bike up about the back tyre's contact patch (the rider goes with it)
-      const w=c.wh||0,zr=P.wheels[1].position.z;P.L.rotation.x=-w;P.L.position.set(0,-zr*Math.sin(w),zr*(1-Math.cos(w)));
+      const w=c.wh||0,zr=P.wheels[1]?P.wheels[1].position.z:(P.rearZ||-.7);   // v1.0.89: a Meshy bike is one mesh, no wheels to turnP.L.rotation.x=-w;P.L.position.set(0,-zr*Math.sin(w),zr*(1-Math.cos(w)));
       if(w>.3){e.whTime=(e.whTime||0)+dt;e.whPeak=Math.max(e.whPeak||0,w);}
       else if(w<.06&&e.whPeak>.3){   // the front comes down: a thump, and a long wheelie pays a little
         if(rid){try{rig.kick&&rig.kick(.25);}catch(_){}const t=e.whTime||0;
@@ -51318,10 +51328,139 @@ const gcaMoto=(()=>{
     const up=new THREE.Vector3(0,1,0).applyQuaternion(_q);
     hero.root.position.copy(_v).addScaledVector(up,-B.hipH+.06);
   }
-  function places(){return B.list.map(e=>({n:KINDS[e.k].name,x:e.c.x,z:e.c.z}));}
-  return {tick,pose,places,B,KINDS,get riding(){return !!riding();}};
+  function places(){return B.list.filter(e=>!e.ext).map(e=>({n:KINDS[e.k].name,x:e.c.x,z:e.c.z}));}
+  // v1.0.89: a bike made somewhere else (gcaMeshy's models): o.P is {g, L (the lean group), wheels, R, seat, bars, kick, rearZ}
+  function addBike(o){
+    areaGroup.add(o.obj);
+    const c=vehicles.add({obj:o.obj,x:o.x,y:o.y,z:o.z,yaw:o.yaw,name:o.name,family:o.family,len:o.len,wid:o.wid,axisYaw:0,carId:o.carId,ambient:false,traffic:false,noTraffic:true,path:null});
+    c.heading=o.yaw;c.speed=0;c.moto=o.P;c.motoKind=o.family;c._hgt=1.2;c.lean=0;vehicles._place(c);
+    try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
+    B.list.push({k:null,c,home:{x:o.x,z:o.z},gone:0,ext:true});return c;}
+  function dropBike(c){const i=B.list.findIndex(e=>e.c===c);if(i>=0)B.list.splice(i,1);}
+  return {tick,pose,places,addBike,dropBike,B,KINDS,get riding(){return !!riding();}};
 })();
 window.gcaMoto=gcaMoto;
+
+// ===================== v1.0.89: the owner's Meshy vehicles =====================
+// (owner uploaded their Meshy AI vehicle models): every one of them drives. Neon Motors, a car lot near the safe house, has the
+// five neon sports cars, the Bisabo (the cyan supercar with the flower on its roof), the Neon Samurai Ride and the four new
+// bikes (two sport bikes, the purple cruiser and a Roblox-style dirt bike). Big Wheels, a yard next to it, has the two Blue Flame
+// monster trucks, the Red Trailblazer, the Ironhide pickup, the green pickup, the cement mixer and the battle tank. The Prismatic
+// jet waits at the airport next to the Dart. Monster trucks and the tank keep their grip on grass and dirt; the tank is slow
+// and takes a beating. Each model loads only when you get near its lot (about 1 MB each: the 20 uploads were 1.4 GB, cut to
+// about 30k triangles and 1024 px textures for the web, in assets/vehicles). None of them join street traffic. A wrecked or
+// lost one is back on its lot a little later, like the bikes. (The water gun and the bat that came with them aren't vehicles.)
+const gcaMeshy=(()=>{
+  const DIR='assets/vehicles/';
+  // f: the file in assets/vehicles (Meshy exports nose toward -x; turned to +z here), len: metres nose to tail
+  const LOTS={
+    neon:{sign:'NEON MOTORS',sub:'drive one off the lot',bg:'#2b0a3d',fg:'#ff6ec7',hx:17,hz:6.5,near:0,list:[
+      {f:'sunset_racer',name:'Neon Sunset Racer',family:'sport',len:3.9},
+      {f:'turbo_sunset',name:'Neon Turbo Sunset',family:'sport',len:4.1},
+      {f:'neon_drift',name:'Neon Drift Sunset',family:'sport',len:4.0},
+      {f:'vaporwave',name:'Vaporwave Velocity',family:'sport',len:4.1},
+      {f:'bisabo',name:'Bisabo',family:'sport',len:4.2},
+      {f:'samurai',name:'Neon Samurai Ride',family:'compact',len:3.9},
+      {f:'golden_sentinel',name:'Golden Sentinel',family:'moto',len:2.1,bike:{seat:[.82,-.22],bars:[1.0,.48]}},
+      {f:'track_beast',name:'Blue Track Beast',family:'moto',len:2.1,bike:{seat:[.82,-.22],bars:[1.0,.48]}},
+      {f:'unicron',name:'Unicron cruiser',family:'moto',len:2.35,bike:{seat:[.7,-.3],bars:[1.12,.42]}},
+      {f:'dirt_bike',name:'Dirt bike',family:'dirt',len:2.1,bike:{seat:[.95,-.25],bars:[1.12,.5]}}]},
+    big:{sign:'BIG WHEELS',sub:'monster trucks · work trucks · one tank',bg:'#10243f',fg:'#ffa94d',hx:19,hz:5.5,near:1,list:[
+      {f:'monster_a',name:'Blue Flame Monster Truck',family:'monster',len:5.0,vclass:'monster'},
+      {f:'monster_b',name:'Blue Flame Monster Truck',family:'monster',len:4.8,vclass:'monster'},
+      {f:'trailblazer',name:'Red Trailblazer',family:'utility',len:4.1},
+      {f:'ironhide',name:'Ironhide Pickup',family:'utility',len:4.3},
+      {f:'green_pickup',name:'Pickup truck',family:'utility',len:4.7},
+      {f:'cement_mixer',name:'Cement mixer',family:'bus',len:6.8,vclass:'truck'},
+      {f:'tank',name:'Battle tank',family:'tank',len:6.2,vclass:'tank'}]}};
+  // width / length of each model as it comes from Meshy (for laying out the bays before the models load)
+  const RATIO={sunset_racer:.65,turbo_sunset:.58,neon_drift:.6,vaporwave:.58,bisabo:.55,samurai:.6,monster_a:.68,monster_b:.75,trailblazer:.56,ironhide:.59,green_pickup:.48,cement_mixer:.48,tank:.54};
+  const S={lots:{},tries:0,next:0,done:false,list:[]};
+  const cache=new Map();
+  // one model, turned nose-to-+z, scaled to len, its wheels on y 0 and centred; shared by every copy
+  function model(f,len){
+    const key=f+'@'+len;if(cache.has(key))return cache.get(key);
+    const p=fetch(DIR+f+'.glb').then(r=>{if(!r.ok)throw new Error(r.status+' '+f);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,''))
+      .then(g=>{const o=g.scene;o.rotation.y=Math.PI/2;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);
+        let bb=new THREE.Box3().setFromObject(w);o.scale.multiplyScalar(len/Math.max(.01,bb.max.z-bb.min.z));w.updateMatrixWorld(true);
+        bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+        o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=4;}});
+        return {obj:w,len:bb.max.z-bb.min.z,wid:bb.max.x-bb.min.x,h:bb.max.y-bb.min.y};})
+      .catch(e=>{console.warn('GCA Meshy vehicle:',e);cache.delete(key);return null;});
+    cache.set(key,p);return p;}
+  // ---------- the lots ----------
+  function sign(a,b,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);
+    c.strokeStyle=fg;c.lineWidth=8;c.strokeRect(6,6,500,148);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(a,256,62,480);
+    c.font='bold 26px sans-serif';c.fillText(b,256,122,480);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.6});}
+  function safeHouse(){const m=(world.rook||world.home)&&(world.rook||world.home).meta,lib=(m&&m.libraryObjects)||[];
+    const sh=lib.find(o=>o.name==='Safe House'&&o.position);return sh?{x:sh.position[0],z:sh.position[2]}:{x:ctrl.pos.x,z:ctrl.pos.z};}
+  // what is already built nearby (Public Works, the sewer ramps, the bikes, the paint shop...) and the map's solid boxes
+  function taken(x,z,y,R){
+    const q=f=>{try{return f()||[];}catch(_){return [];}};
+    for(const p of [...q(()=>window.gca85Places&&gca85Places()),...q(()=>gcaMoto.places())])if(Math.hypot(p.x-x,p.z-z)<R+(p.n==='Manhole'?4:26))return true;
+    for(const b of world.boxes||[]){if(!b.min||b.max[1]<y+.3||b.min[1]>y+4)continue;if(b.max[0]>x-R&&b.min[0]<x+R&&b.max[2]>z-R&&b.min[2]<z+R)return true;}
+    return false;}
+  function place(key){
+    const L=LOTS[key],at=safeHouse(),other=Object.values(S.lots);let lot=null;
+    for(let r0=L.near?40:12;r0<=420&&!lot;r0+=24){let l=null;try{l=gcaTown.findLot(at.x,at.z,L.hx,L.hz,r0,r0+24);}catch(_){}
+      if(l&&!other.some(o=>Math.hypot(o.x-l.x,o.z-l.z)<o.hx+L.hx+8)&&!taken(l.x,l.z,l.y,L.hx+1))lot=l;}
+    if(!lot)return null;
+    // face the nearest road, so the cars drive straight off the lot
+    let face=0,bd=99;for(let k=0;k<4;k++){const a=k*Math.PI/2;for(let q=L.hz+1;q<L.hz+40;q+=2)if(cityTraffic.roadAt(lot.x+Math.sin(a)*q,lot.z+Math.cos(a)*q)){if(q<bd){bd=q;face=a;}break;}}
+    const swap=Math.abs(Math.sin(face))>.5,ex=swap?L.hz:L.hx,ez=swap?L.hx:L.hz;
+    const o={key,L,x:lot.x,y:lot.y,z:lot.z,face,hx:L.hx,slots:[],g:new THREE.Group()};o.g.name='GCA '+L.sign;scene.add(o.g);
+    try{const SP=window.__gcaSpots;if(SP&&SP.reserve)SP.reserve.push({x0:lot.x-ex,x1:lot.x+ex,z0:lot.z-ez,z1:lot.z+ez});}catch(_){}
+    const W=(u,v)=>({x:o.x+u*Math.cos(face)+v*Math.sin(face),z:o.z-u*Math.sin(face)+v*Math.cos(face)});
+    // the lot: dark paving with painted bays, the sign on two posts at the back
+    const pave=new THREE.Mesh(new THREE.PlaneGeometry(L.hx*2,L.hz*2),new THREE.MeshStandardMaterial({color:0x2f3136,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+    pave.rotation.set(-Math.PI/2,0,face);pave.position.set(o.x,o.y+.03,o.z);pave.receiveShadow=true;o.g.add(pave);
+    const sm=sign(L.sign,L.sub,L.bg,L.fg),post=new THREE.MeshStandardMaterial({color:0x495057,metalness:.5,roughness:.4});
+    {const c=W(0,-L.hz+.3),s=new THREE.Mesh(new THREE.PlaneGeometry(9,2.8),sm);s.position.set(c.x,o.y+4.6,c.z);s.rotation.y=face;o.g.add(s);
+      const back=new THREE.Mesh(new THREE.BoxGeometry(9.2,3,.15),post);back.position.set(c.x,o.y+4.6,c.z);back.rotation.y=face;back.translateZ(-.09);o.g.add(back);
+      for(const u of [-4,4]){const q=W(u,-L.hz+.1),p=new THREE.Mesh(new THREE.BoxGeometry(.25,3.2,.25),post);p.position.set(q.x,o.y+1.6,q.z);p.rotation.y=face;o.g.add(p);}}
+    // the bays: each vehicle gets its width plus a gap, the whole row centred, noses toward the road
+    const gap=k=>k.bike?1.15:1.5,est=k=>k.bike?1:k.len*(RATIO[k.f]||.6);
+    let total=0;for(const k of L.list)total+=est(k)+gap(k);let u=-total/2;
+    const line=new THREE.MeshBasicMaterial({color:0xe9ecef});
+    for(const k of L.list){const w=est(k)+gap(k),uc=u+w/2;u+=w;const c=W(uc,0);o.slots.push({k,u:uc,x:c.x,z:c.z,veh:null,gone:0,loading:false});
+      const q=W(u,0),ln=new THREE.Mesh(new THREE.PlaneGeometry(.12,L.hz*1.4),line);ln.rotation.set(-Math.PI/2,0,face);ln.position.set(q.x,o.y+.05,q.z);o.g.add(ln);}
+    S.lots[key]=o;return o;}
+  // ---------- the vehicles ----------
+  function spawn(o,s){
+    if(s.loading)return;s.loading=true;const k=s.k;
+    model(k.f,k.len).then(M=>{s.loading=false;if(!M)return;
+      const y0=world.surfaceAt(s.x,s.z,o.y+2).h,y=Number.isFinite(y0)?y0:o.y;
+      if(k.bike){
+        const g=new THREE.Group(),Lg=new THREE.Group();g.add(Lg);Lg.add(M.obj.clone(true));
+        const P={g,L:Lg,wheels:[],R:.34,seat:new THREE.Vector3(0,k.bike.seat[0],k.bike.seat[1]),bars:new THREE.Vector3(0,k.bike.bars[0],k.bike.bars[1]),kick:.1,rearZ:-k.len*.34};
+        s.veh=gcaMoto.addBike({obj:g,P,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:Math.max(2,M.len),wid:Math.max(.85,Math.min(1.1,M.wid)),carId:'gca-meshy-'+k.f});
+      }else{
+        const obj=M.obj.clone(true);areaGroup.add(obj);
+        const c=vehicles.add({obj,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
+        c.heading=o.face;c.speed=0;c._hgt=M.h;c.meshy=k.f;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
+        try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
+        s.veh=c;}
+      s.gone=0;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined'||!window.gcaTown)return;
+    S.next-=dt;S.t=(S.t||0)+dt;
+    // wait for Public Works and the other yards near the start to pick their spots first
+    if(!S.done){if(S.next>0||(S.t<40&&!(window.gcaWork&&gcaWork.places().length)))return;S.next=2;
+      try{for(const key of Object.keys(LOTS))if(!S.lots[key])place(key);}catch(e){console.warn('GCA Meshy lots:',e);}
+      if(Object.keys(S.lots).length===Object.keys(LOTS).length||++S.tries>6)S.done=true;return;}
+    for(const o of Object.values(S.lots)){
+      const near=Math.hypot(ctrl.pos.x-o.x,ctrl.pos.z-o.z)<260;
+      for(const s of o.slots){const c=s.veh;
+        if(!c){if(near)spawn(o,s);continue;}
+        const lost=!vehicles.list.includes(c)||c.wrecked;if(!lost){s.gone=0;continue;}
+        s.gone+=dt;const far=Math.hypot(ctrl.pos.x-s.x,ctrl.pos.z-s.z)>40;
+        if(s.gone>45&&far&&vehicles.driving!==c){try{if(c.moto)gcaMoto.dropBike(c);if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}s.veh=null;}}}
+  }
+  function places(){return Object.values(S.lots).map(o=>({n:o.L.sign==='NEON MOTORS'?'Neon Motors (cars and bikes)':'Big Wheels (monster trucks, tank)',x:o.x,z:o.z}));}
+  return {tick,places,model,S,LOTS};
+})();
+window.gcaMeshy=gcaMeshy;
 
 // ===================== v1.0.85: the sewers =====================
 // (owner: "there needs to be large sewers you can drive into like gta", "Needs sewer systems under the cities. Some are big enough
@@ -52339,6 +52478,7 @@ const gcaMap=(()=>{
     const ph=q(()=>gcaChopper.home);if(ph)add(P('Police helicopter (roof)',ph.x+3,ph.z+3,'law','🚁'));   // v1.0.71
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
+    for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
     for(const s of q(()=>window.gca85Places&&gca85Places())||[])add(P(s.n,s.x,s.z,s.cat||'work',s.icon||'●'));   // v1.0.85: sewers, work trucks, the paint shop   // v1.0.81   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
@@ -53626,6 +53766,7 @@ function renderFrame(dt) {
   try{gcaChopper.tick(dt);}catch(e){console.warn('GCA helicopter:',e);}   // v1.0.71
   try{gcaPlanes.tick(dt);}catch(e){console.warn('GCA planes:',e);}   // v1.0.72
   try{gcaMoto.tick(dt);}catch(e){console.warn('GCA moto:',e);}   // v1.0.81
+  try{gcaMeshy.tick(dt);}catch(e){console.warn('GCA Meshy vehicles:',e);}   // v1.0.89
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
@@ -53919,7 +54060,8 @@ const CFG = {
   // per-vehicle-class overrides (any vehicle: set c.vclass, or it is guessed from c.family / size). hp = max HP, burn = fuel use x, tank: fuel-gauge
   // label; bikes are lighter, burn less and catch fire sooner. A later driving / motorcycle release can add classes here or call gcaCars.setClass(c, name).
   // v1.0.25 (owner: "cars need to last longer"): about 2.5x the HP of v1.0.23, and crashes / bullets do a bit less
-  classes: { car: { hp: 250, burn: 1 }, sports: { hp: 220, burn: 1.25 }, truck: { hp: 400, burn: 1.5 }, bus: { hp: 450, burn: 1.6 }, bike: { hp: 120, burn: .55 }, dirtbike: { hp: 110, burn: .6 }, police: { hp: 320, burn: 1.1 } },
+  classes: { car: { hp: 250, burn: 1 }, sports: { hp: 220, burn: 1.25 }, truck: { hp: 400, burn: 1.5 }, bus: { hp: 450, burn: 1.6 }, bike: { hp: 120, burn: .55 }, dirtbike: { hp: 110, burn: .6 }, police: { hp: 320, burn: 1.1 },
+    monster: { hp: 600, burn: 1.8 }, tank: { hp: 1600, burn: 2.2 } },   // v1.0.89: the Meshy monster trucks and the battle tank
   blast: { radius: 9, carGap: 6.5, carDmg: 160, pedDmg: 150, playerMax: .85, push: 9, maxWrecks: 8, wreckFar: 150 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

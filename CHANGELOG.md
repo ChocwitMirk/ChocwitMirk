@@ -1,3 +1,12 @@
+## 2026-12-17 · Claude · GCA V1 v1.0.89: your Meshy vehicles are in the game
+
+- Neon Motors, a new car lot near the safe house: the Neon Sunset Racer, Neon Turbo Sunset, Neon Drift Sunset, Vaporwave Velocity, the Bisabo and the Neon Samurai Ride, plus four new bikes (Golden Sentinel, Blue Track Beast, the Unicron cruiser and a dirt bike). The bikes lean, wheelie and seat the rider like the old ones.
+- Big Wheels, a yard nearby: both Blue Flame monster trucks, the Red Trailblazer, the Ironhide pickup, a green pickup, the cement mixer and a battle tank. Monster trucks and the tank keep their grip off the road; the tank is slow and very tough.
+- The Prismatic jet is parked at the airport next to the Dart. It flies like the Dart, a little faster.
+- Every one is drivable, none join street traffic, and a wrecked or lost one comes back to its lot later. Both lots are on the map.
+- The uploads (1.4 GB) were cut to about 1 MB each (30k triangles, 1024 px textures) in `games/gca-v1/assets/vehicles/`, with `assets-js` copies for the offline build. Each loads only when you get near its lot.
+- The Blue Neon Blaster (a water gun) and Sd (a baseball bat) aren't vehicles and were left out.
+- Rollback revision: `0c83fd2`
 ## 2026-12-17 17:00 ET · Claude · Looting Legends v0.7.326: skill trainers
 
 - A training yard with a trainer in all 7 towns: the dwarven city, Carlin, Svargrond, Venore and Darashia on Lootalulu, and the coastal city and the pyramid bazaar on Kyra.
