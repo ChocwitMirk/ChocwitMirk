@@ -1,3 +1,8 @@
+## 2026-12-17 · Claude · Spinfield: right-click reverses
+
+- `games/spinfield/`: right-clicking the board reverses the wand's spin, same as C or Shift. Left click or tap still swings. The button labels now mention the mouse.
+- Rollback revision: `ab767f6`
+
 ## 2026-12-17 · Claude · Spinfield replaces Fish Is Fish on the bookshelf
 
 - New game at `games/spinfield/`: steer a spinning wand from dot to dot past enemy wands. 16 levels plus the endless Overload mode, with touch controls for phones held upright or sideways.
