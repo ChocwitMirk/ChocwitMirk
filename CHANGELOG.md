@@ -1,3 +1,10 @@
+## 2026-12-17 01:52 ET · Claude · War of Warlords: choose the map size, slower mana
+
+- The setup screen, solo and online, has a Map size choice: Automatic, Small, Medium or Large. Medium is new, with a bit over twice the land of Small and 17 gold mines. Automatic is Large for four warlords and Small for fewer.
+- Mana comes back more slowly: 0.8 a second, from 1.8. Deep Roots and Arcane Focus now speed it up by half instead of doubling it. In Slayer and Capture the Flag, Sorcerers and Druids start and come back with 60 mana instead of 150.
+- Fixed the results screen sometimes not appearing at the end of an online match.
+- Rollback revision: `7d59a8a`
+
 ## 2026-12-17 01:20 ET · Claude · Looting Legends v0.7.323: energy fields are little balls of arcing electricity
 
 - Energy fields (energy field, energy bomb and energy wall runes) no longer look like glowing white blobs. Each tile now has three small white-hot balls with a purple glow floating just above the ground. Jagged electric arcs jump between the balls and down into the ground, changing shape and blinking every few hundredths of a second, and little sparks fly off.
