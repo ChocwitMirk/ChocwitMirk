@@ -1,3 +1,12 @@
+## 2026-12-17 00:55 ET · Claude · War of Warlords: choose your squad, abilities on screen, number keys, and a mouse fix
+
+- Slayer and Capture the Flag open with a squad screen: each player picks who they want in every place, repeats allowed. Nobody can be hurt until everyone is ready or 30 seconds are up. When somebody falls, bring them back or choose another class with the Build button. Your squad is remembered.
+- Whoever you are playing, a panel in the bottom right shows each attack, spell and ability with its picture, its control, its mana cost, its cooldown, and where to learn it.
+- The list of your people, the hold-Tab wheel and the other side panels show the number to press for each row. Past ten rows, the numbers follow the row you are on.
+- Fixed the view spinning by itself when the browser would not catch the mouse again, most often just after Escape. Any click or key press now catches it again.
+- The food count at the top has a little person instead of a circle.
+- Rollback revision: `be1d596`
+
 ## 2026-12-17 00:55 ET · Claude · Looting Legends v0.7.322: Grizzly Adams moves to Kyra's Rolling Hills
 
 - Grizzly Adams (the Killing in the Name of hunt tasks) now stands on top of the Rolling Hills on Kyra island, placed by the Kyra map. He no longer stands by the old temple.
