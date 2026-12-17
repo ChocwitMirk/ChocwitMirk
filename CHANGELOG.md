@@ -1,3 +1,9 @@
+## 2026-12-17 00:55 ET · Claude · Looting Legends v0.7.322: Grizzly Adams moves to Kyra's Rolling Hills
+
+- Grizzly Adams (the Killing in the Name of hunt tasks) now stands on top of the Rolling Hills on Kyra island, placed by the Kyra map. He no longer stands by the old temple.
+- Files: `games/looting-legends-playtest/index.html` and `games/looting-legends-playtest/assets/areas/New_Island.cmworld`.
+- Rollback revision: `245433a` (main before this release).
+
 ## 2026-12-17 00:16 ET · Claude · War of Warlords: four-warlord matches on a map four times the size, and a new Druid Grove
 
 - Any match with four warlords, people or computers, is now played on a map twice as wide and twice as tall, with 25 gold mines, more ponds and roads, and a base in each corner. Smaller matches keep the usual map.
