@@ -61,7 +61,7 @@ footer a {
   touch-action: manipulation;
 }
 
-.book-cover[data-game="fish"] { --cover: #315a7d; }
+.book-cover[data-game="spinfield"] { --cover: #2a2f86; }
 .book-cover[data-game="color"] { --cover: #9c3d60; }
 .book-cover[data-game="museum"] { --cover: #843c35; }
 
