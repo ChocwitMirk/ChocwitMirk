@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.323 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.324 — 12/17/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23185,6 +23185,18 @@ const ZAP_BLUE = [0xa8e4ff, 0x3a8cff];
 const ZAP_VIOLET = [0xe2c8ff, 0x9a4cff];
 const TIP_GLOW = { energy: [0xe2c8ff, 0x9a4cff], fire: [0xfff0b0, 0xff6a18], ice: [0xeafcff, 0x4fc0ff], earth: [0xd8ffb0, 0x4fbf1f], death: [0xc8a0f0, 0x3a0a5a] };
 const shard = new THREE.OctahedronGeometry(1, 0);
+// v0.7.324: a crescent ribbon for slashes. Arc of radius R round +X, thickest in the middle, built so drawRange can sweep it in.
+function crescentGeo(R, w, sweep, seg = 28) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg, a = -sweep / 2 + sweep * t, th = w * Math.pow(Math.sin(Math.PI * t), 0.8), c = Math.cos(a), s = Math.sin(a);
+    pos.push(c * (R + th / 2), s * (R + th / 2), 0, c * (R - th / 2), s * (R - th / 2), 0);
+    if (i < seg) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.userData.own = true;
+  return g;
+}
+const own = (g) => { g.userData.own = true; return g; };
 const thorn = new THREE.ConeGeometry(0.35, 1, 5);
 // how a missile / impact looks: from the rune or spell (lmm, hmm) or its element
 //   dark: death and physical — black dark matter    fire: real flames
@@ -23220,6 +23232,7 @@ class SpellFx {
     this.parts = [];     // { mesh, vel, life, max, grow, fade, follow }
     this.missiles = [];  // { mesh, from, to, t, dur, onHit, trailT, color }
     this.texts = [];
+    this.anims = [];    // v0.7.324: scripted strike effects { obj, t, dur, tick }
   }
 
   _mat(color, opacity = 0.9, normal = false) {
@@ -23405,6 +23418,163 @@ class SpellFx {
     if (element === 'energy') this.zaps(tip, Math.round(4 * k), 0.16 * k, ZAP_VIOLET);
   }
 
+  // ---- v0.7.324: strike looks ----
+  _anim(obj, dur, tick) { this.scene.add(obj); this.anims.push({ obj, t: 0, dur, tick }); return obj; }
+  _drop(obj) { this.scene.remove(obj); obj.traverse((o) => { if (o.material) o.material.dispose(); if (o.geometry && o.geometry.userData.own) o.geometry.dispose(); }); }
+  _dmat(color, op = 1, normal = false) { const m = this._mat(color, op, normal); m.side = THREE.DoubleSide; return m; }
+  _glowS(parent, color, s, op, y = 0, z = 0) {
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex().glow, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }));
+    g.scale.set(s, s, 1); g.position.set(0, y, z); parent.add(g); return g;
+  }
+  // a crescent slash across pos, facing along yaw, tilted (radians) in its own plane; swept in fast, then fades
+  slash(pos, yaw, { color = 0xffffff, core = null, R = 0.45, w = 0.09, sweep = 2.0, tilt = 0.6, life = 0.32, delay = 0, flip = false } = {}) {
+    const g = new THREE.Group(); g.position.set(pos.x, pos.y, pos.z); g.rotation.order = 'YXZ'; g.rotation.y = yaw; g.rotation.z = tilt; if (flip) g.scale.x = -1;
+    const outer = new THREE.Mesh(crescentGeo(R, w, sweep), this._dmat(color, 1)); outer.position.x = -R; outer.renderOrder = 6; g.add(outer);
+    let inner = null;
+    if (core != null) { inner = new THREE.Mesh(crescentGeo(R, w * 0.42, sweep * 0.94), this._dmat(core, 1, true)); inner.position.set(-R, 0, 0.004); inner.renderOrder = 7; g.add(inner); }
+    g.visible = false;
+    this._anim(g, delay + life, (t) => {
+      if (t < delay) return;
+      g.visible = true;
+      const u = (t - delay) / life, draw = Math.min(1, u / 0.28), f = u < 0.35 ? 1 : 1 - (u - 0.35) / 0.65;
+      for (const m of inner ? [outer, inner] : [outer]) { const n = m.geometry.index.count; m.geometry.setDrawRange(0, Math.max(6, Math.floor(draw * n / 6) * 6)); }
+      outer.material.opacity = f; if (inner) inner.material.opacity = Math.min(1, f * 1.3);
+      const k = 1 + u * 0.12; g.scale.set(flip ? -k : k, k, k);
+    });
+  }
+  // sparks flung out across the slash plane
+  _slashSparks(pos, yaw, n, colors, { speed = 2, gravity = 2.5, size = 0.025, life = 0.4 } = {}) {
+    const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = speed * (0.5 + Math.random()), c = Math.cos(a) * s, u = Math.sin(a) * s, f = (Math.random() - 0.3) * speed * 0.5;
+      this.spark(pos, colors[i % colors.length], { size: size * (0.6 + Math.random() * 0.8), vel: [rx * c + fx * f, u + 0.4, rz * c + fz * f], life: life * (0.6 + Math.random() * 0.8), gravity, stretch: 1, op: 1 });
+    }
+  }
+  // Knight: one big red gash ripped across the target
+  brutalStrike(pos, yaw) {
+    this.slash(pos, yaw, { color: 0xff1a1a, core: 0x2a0000, R: 0.7, w: 0.24, sweep: 2.2, tilt: 0.8, life: 0.62 });
+    this.slash(pos, yaw, { color: 0xffb08a, R: 0.7, w: 0.05, sweep: 2.1, tilt: 0.8, life: 0.3 });
+    this.sprite(pos, 'glow', { size: 0.55, color: 0xff1010, life: 0.4, grow: 2.2, op: 0.9 });
+    this.sprite(pos, 'glow', { size: 0.25, color: 0xffd0c0, life: 0.15, grow: 1.4, op: 1 });
+    this._slashSparks(pos, yaw, 26, [0xff2a1a, 0xc00000, 0xff9070], { speed: 2.6, gravity: 4, size: 0.03, life: 0.55 });
+  }
+  // classic white sword slashes, three quick cuts in an X
+  physicalStrike(pos, yaw) {
+    const cuts = [[0.75, 0, false], [-0.75, 0.09, true], [0.1, 0.18, false]];
+    for (const [tilt, delay, flip] of cuts) {
+      this.slash(pos, yaw, { color: 0xeaf2ff, core: 0xffffff, R: 0.42, w: 0.09, sweep: 2.0, tilt, delay, flip, life: 0.3 });
+    }
+    this.sprite(pos, 'glow', { size: 0.4, color: 0xdfe8ff, life: 0.3, grow: 1.6, op: 0.8 });
+    this._slashSparks(pos, yaw, 18, [0xffffff, 0xcfe0ff], { speed: 2.2, gravity: 3, size: 0.022, life: 0.4 });
+  }
+  // a white crescent of cutting air that flies at the target (physical strike missile)
+  airSlashObj() {
+    const g = new THREE.Group(), tilt = new THREE.Group(); tilt.rotation.z = 0.55; g.add(tilt);
+    const m = new THREE.Mesh(crescentGeo(0.3, 0.08, 2.0), this._dmat(0xf2f6ff, 0.95)); m.rotation.y = -Math.PI / 2; m.position.z = -0.3; tilt.add(m);
+    this._glowS(g, 0xcfe0ff, 0.5, 0.45);
+    return g;
+  }
+  // a see-through blue spirit spear (Paladin). strong: bigger and brighter
+  spearObj(strong) {
+    const g = new THREE.Group(), k = strong ? 1.45 : 1;
+    const shaft = new THREE.Mesh(own(new THREE.CylinderGeometry(0.02, 0.016, 1.05, 8)), this._dmat(0x8fd4ff, 0.45)); shaft.rotation.x = Math.PI / 2; shaft.position.z = -0.38; g.add(shaft);
+    const core = new THREE.Mesh(own(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 5)), this._dmat(0xffffff, 0.8)); core.rotation.x = Math.PI / 2; core.position.z = -0.3; g.add(core);
+    const tip = new THREE.Mesh(own(new THREE.ConeGeometry(0.055, 0.3, 4)), this._dmat(0xd6f2ff, 0.7)); tip.rotation.x = Math.PI / 2; tip.position.z = 0.29; g.add(tip);
+    const wing = new THREE.Mesh(own(new THREE.ConeGeometry(0.075, 0.1, 4)), this._dmat(0x9ad8ff, 0.5)); wing.rotation.x = -Math.PI / 2; wing.position.z = 0.12; g.add(wing);
+    this._glowS(g, 0x4aa8ff, 0.55, 0.5, 0, 0.25); this._glowS(g, 0x4aa8ff, 0.45, 0.35, 0, -0.2); this._glowS(g, 0x4aa8ff, 0.35, 0.25, 0, -0.6);
+    this._glowS(g, 0xe8f8ff, 0.22, 0.9, 0, 0.3);
+    g.scale.setScalar(k);
+    return g;
+  }
+  spiritHit(pos, strong) {
+    const k = strong ? 1.5 : 1;
+    this.sprite(pos, 'glow', { size: 0.5 * k, color: 0x3a9cff, life: 0.45, grow: 2.2 * k, op: 0.85 });
+    this.sprite(pos, 'glow', { size: 0.2 * k, color: 0xe8f8ff, life: 0.2, grow: 1.2 * k, op: 1 });
+    for (let i = 0; i < 20 * k; i++) {
+      const a = Math.random() * Math.PI * 2, u = Math.random() * 2 - 1, q = Math.sqrt(1 - u * u), s = (1 + Math.random() * 1.6) * k;
+      this.spark(pos, i % 2 ? 0x8fd4ff : 0xffffff, { size: 0.025, vel: [Math.cos(a) * q * s, u * s + 0.3, Math.sin(a) * q * s], life: 0.4 + Math.random() * 0.3, op: 1 });
+    }
+    for (let i = 0; i < 6 * k; i++) this.sprite(pos, 'smoke', { size: 0.15 * k, color: 0x8fcfff, vel: [(Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6], life: 0.8, grow: 0.35, op: 0.3, swirl: 3 });
+  }
+  // a glowing magic sword spinning flat inside a little whirlwind (Knight's Whirlwind Throw)
+  swordObj() {
+    const g = new THREE.Group(), spin = new THREE.Group(); spin.name = 'spin'; g.add(spin);
+    const s = new THREE.Group(); s.rotation.x = Math.PI / 2; spin.add(s);   // blade lies flat, spinning round the middle
+    const add = (geo, color, op, y, normal) => { const m = new THREE.Mesh(own(geo), this._dmat(color, op, normal)); m.position.y = y; s.add(m); return m; };
+    add(new THREE.BoxGeometry(0.075, 0.72, 0.016), 0xcfeeff, 0.95, 0.12);
+    add(new THREE.BoxGeometry(0.12, 0.78, 0.01), 0x3a9cff, 0.35, 0.12);
+    add(new THREE.ConeGeometry(0.0375, 0.13, 4), 0xcfeeff, 0.95, 0.545);
+    add(new THREE.BoxGeometry(0.28, 0.045, 0.045), 0xffcf5a, 1, -0.26);
+    add(new THREE.BoxGeometry(0.04, 0.17, 0.04), 0x6a4a28, 1, -0.37, true);
+    add(new THREE.SphereGeometry(0.035, 8, 6), 0xffcf5a, 1, -0.47);
+    this._glowS(g, 0x4aa8ff, 1.1, 0.45);
+    const wind = new THREE.Group(); wind.name = 'wind'; g.add(wind);
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(own(new THREE.TorusGeometry(0.5 + i * 0.09, 0.012, 4, 26, 3.6)), this._dmat(i === 1 ? 0x9ad8ff : 0xeaf6ff, 0.55));
+      r.rotation.x = Math.PI / 2; r.rotation.z = i * 2.1; r.position.y = (i - 1) * 0.07; wind.add(r);
+    }
+    return g;
+  }
+  // the whirlwind where the sword hits: swirling rings rising round the target, with a cross of blue cuts
+  whirlwind(pos, yaw) {
+    const g = new THREE.Group(); g.position.set(pos.x, pos.y - 0.25, pos.z);
+    const rings = [];
+    for (let i = 0; i < 6; i++) {
+      const r = new THREE.Mesh(own(new THREE.TorusGeometry(0.22 + i * 0.09, 0.014, 4, 26, 3.8)), this._dmat(i % 2 ? 0x9ad8ff : 0xeaf6ff, 0.7));
+      r.rotation.x = Math.PI / 2; r.position.y = i * 0.2; r.userData.sp = (i % 2 ? -1 : 1) * (10 + i * 2); r.rotation.z = i; g.add(r); rings.push(r);
+    }
+    this._anim(g, 0.9, (t) => {
+      const u = t / 0.9;
+      for (const r of rings) { r.rotation.z += r.userData.sp * 0.016; r.material.opacity = 0.75 * (1 - u); }
+      g.position.y = pos.y - 0.25 + u * 0.35; const k = 0.8 + u * 0.5; g.scale.set(k, 1, k);
+    });
+    this.slash(pos, yaw, { color: 0x6ac0ff, core: 0xffffff, R: 0.45, w: 0.1, tilt: 0.75, life: 0.35 });
+    this.slash(pos, yaw, { color: 0x6ac0ff, core: 0xffffff, R: 0.45, w: 0.1, tilt: -0.75, flip: true, delay: 0.07, life: 0.35 });
+    this.sprite(pos, 'glow', { size: 0.5, color: 0x3a9cff, life: 0.4, grow: 2, op: 0.8 });
+    for (let i = 0; i < 14; i++) this.sprite({ x: pos.x + (Math.random() - 0.5) * 0.5, y: pos.y - 0.2 + Math.random() * 0.4, z: pos.z + (Math.random() - 0.5) * 0.5 }, 'smoke', { size: 0.12, color: 0xd8ecff, vel: [0, 0.8 + Math.random() * 0.6, 0], life: 0.7, grow: 0.25, op: 0.3, swirl: 9 });
+    this._slashSparks(pos, yaw, 16, [0xffffff, 0x9ad8ff], { speed: 2.2, gravity: 2.5, size: 0.022 });
+  }
+  // a golden orb of holy light (Divine Missile)
+  holyObj() {
+    const g = new THREE.Group();
+    const c = new THREE.Mesh(sphere, this._mat(0xffffff, 1)); c.scale.setScalar(0.06); g.add(c);
+    const h = new THREE.Mesh(sphere, this._mat(0xffd84a, 0.55)); h.scale.setScalar(0.1); g.add(h);
+    this._glowS(g, 0xffc83a, 0.75, 0.75); this._glowS(g, 0xfff6d0, 0.3, 1);
+    const rays = new THREE.Group(); rays.name = 'rays'; g.add(rays);
+    for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(own(new THREE.BoxGeometry(0.42, 0.012, 0.012)), this._dmat(0xfff0a0, 0.7)); r.rotation.z = i * Math.PI / 4; rays.add(r); }
+    return g;
+  }
+  // holy blast: a pillar of light falls on the spot, a golden ring spreads on the ground, sparkles rise
+  divineBlast(pos, gy) {
+    const g = new THREE.Group(); g.position.set(pos.x, gy, pos.z);
+    const pil = new THREE.Mesh(own(new THREE.CylinderGeometry(0.32, 0.32, 3.2, 18, 1, true)), this._dmat(0xffd84a, 0.6)); pil.position.y = 1.6; g.add(pil);
+    const core = new THREE.Mesh(own(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 12, 1, true)), this._dmat(0xffffff, 0.8)); core.position.y = 1.6; g.add(core);
+    const ringM = new THREE.Mesh(ring, this._dmat(0xffe070, 0.9)); ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.03; g.add(ringM);
+    const disc = new THREE.Mesh(own(new THREE.CircleGeometry(1, 24)), this._dmat(0xfff2a0, 0.5)); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.02; g.add(disc);
+    this._anim(g, 0.85, (t) => {
+      const u = t / 0.85, w = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
+      pil.scale.set(Math.max(0.01, w), 1, Math.max(0.01, w)); core.scale.set(Math.max(0.01, w * 1.1), 1, Math.max(0.01, w * 1.1));
+      pil.material.opacity = 0.6 * w; core.material.opacity = 0.85 * w;
+      const r = 0.25 + u * 0.95; ringM.scale.setScalar(r); ringM.material.opacity = 0.9 * (1 - u);
+      disc.scale.setScalar(0.45 * w + 0.05); disc.material.opacity = 0.5 * w;
+    });
+    const mid = { x: pos.x, y: gy + 0.5, z: pos.z };
+    this.sprite(mid, 'glow', { size: 0.8, color: 0xffc83a, life: 0.5, grow: 2.2, op: 0.85 });
+    this.sprite(mid, 'glow', { size: 0.35, color: 0xffffff, life: 0.25, grow: 1.5, op: 1 });
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 0.45;
+      this.spark({ x: pos.x + Math.cos(a) * r, y: gy + 0.05 + Math.random() * 0.4, z: pos.z + Math.sin(a) * r }, i % 3 ? 0xffe070 : 0xffffff, { size: 0.022 + Math.random() * 0.015, vel: [Math.cos(a) * 0.4, 1.2 + Math.random() * 1.4, Math.sin(a) * 0.4], life: 0.6 + Math.random() * 0.4, op: 1 });
+    }
+  }
+  // a bigger, clearer hit for the elemental strikes
+  strikeHit(pos, element, style) {
+    this.burst(pos, element, 30, 1.5, style);
+    const [c0, c1] = TIP_GLOW[element] || [0xffffff, ELEMENT_COLORS[element] || 0xffffff];
+    this.sprite(pos, 'glow', { size: 0.45, color: c1, life: 0.4, grow: 2, op: 0.85 });
+    this.sprite(pos, 'glow', { size: 0.2, color: c0, life: 0.2, grow: 1.2, op: 1 });
+    if (element === 'energy') this.zaps(pos, 6, 0.35, ZAP_VIOLET);
+  }
+
   // a glowing bolt from caster to target; onHit runs on arrival
   // opts.obj: fly this model instead of a ball (an arrow, a thrown rune stone);
   // opts.align points it along its path, opts.spin tumbles it, opts.arc lifts the path, opts.trail: false = no sparks
@@ -23484,6 +23654,26 @@ class SpellFx {
   // what a missile leaves behind as it flies
   _trail(m) {
     const p = m.mesh.position, j = () => (Math.random() - 0.5) * 0.4;
+    if (m.st === 'spear') {   // v0.7.324: ghostly blue wisps behind the spirit spear
+      const k = m.heavy ? 1.4 : 1;
+      this.sprite(p, 'smoke', { size: 0.12 * k, color: 0x7cc8ff, vel: [j() * 0.3, j() * 0.3 + 0.1, j() * 0.3], life: 0.45, grow: 0.25, op: 0.32, swirl: 3 });
+      if (Math.random() < 0.6) this.spark(p, Math.random() < 0.5 ? 0xffffff : 0x8fd4ff, { size: 0.016 * k, vel: [j(), j(), j()], life: 0.35, op: 1 });
+      return;
+    }
+    if (m.st === 'sword') {   // wind streaks and blue sparks
+      this.sprite(p, 'smoke', { size: 0.14, color: 0xdcefff, vel: [j() * 0.5, j() * 0.5, j() * 0.5], life: 0.4, grow: 0.3, op: 0.22, swirl: 9 });
+      if (Math.random() < 0.7) this.spark(p, Math.random() < 0.5 ? 0xffffff : 0x6ac0ff, { size: 0.018, vel: [j() * 3, j() * 2, j() * 3], life: 0.3, op: 1 });
+      return;
+    }
+    if (m.st === 'holy') {    // golden sparkles drifting off the orb
+      this.spark(p, Math.random() < 0.6 ? 0xffe070 : 0xffffff, { size: 0.02 + Math.random() * 0.015, vel: [j() * 0.6, j() * 0.6 + 0.2, j() * 0.6], life: 0.45, op: 1 });
+      if (Math.random() < 0.4) this.sprite(p, 'glow', { size: 0.18, color: 0xffc83a, life: 0.3, grow: -0.2, op: 0.5 });
+      return;
+    }
+    if (m.st === 'air') {     // white wisps behind the cutting air
+      this.sprite(p, 'smoke', { size: 0.1, color: 0xf0f4ff, vel: [j() * 0.3, j() * 0.3, j() * 0.3], life: 0.3, grow: 0.3, op: 0.25 });
+      return;
+    }
     if (m.st === 'sd') {
       this.spark(p, DARK[Math.floor(Math.random() * 3)], { size: 0.06 + Math.random() * 0.05, vel: [j(), j() + 0.15, j()], life: 0.4 + Math.random() * 0.25, grow: 0.22, dark: true, op: 0.9, swirl: 4 });
       if (Math.random() < 0.35) this.sprite(p, 'smoke', { size: 0.12, color: 0xb8a0e8, vel: [j() * 0.5, 0.35, j() * 0.5], life: 0.55, grow: 0.3, op: 0.22, swirl: 3 });
@@ -23561,6 +23751,10 @@ class SpellFx {
 
   update(dt) {
     if (dt <= 0) return;
+    for (let i = this.anims.length - 1; i >= 0; i--) {   // v0.7.324
+      const a = this.anims[i]; a.t += dt;
+      if (a.t >= a.dur) { this._drop(a.obj); this.anims.splice(i, 1); } else a.tick(a.t, dt);
+    }
     for (let i = this.missiles.length - 1; i >= 0; i--) {
       const m = this.missiles[i];
       m.t += dt;
@@ -23589,6 +23783,8 @@ class SpellFx {
           bolts.geometry.attributes.position.needsUpdate = true; bolts.material.opacity = Math.random() < 0.2 ? 0.25 : 1;
         }
       }
+      if (m.st === 'sword') { const s = m.mesh.getObjectByName('spin'); if (s) s.rotation.y += dt * 24; const w = m.mesh.getObjectByName('wind'); if (w) w.rotation.y -= dt * 15; }   // v0.7.324
+      if (m.st === 'holy') { const r = m.mesh.getObjectByName('rays'); if (r) r.rotation.z += dt * 8; }
       if (m.own && m.st === 'sd') { const sk = m.mesh.getObjectByName('skull'); if (sk) { sk.material.opacity = 0.7 + Math.random() * 0.3; const k = 2.8 + Math.sin(m.t * 18) * 0.15; sk.scale.set(k, k, 1); } }
       if (u >= 1) {
         this.scene.remove(m.mesh); if (m.own) m.mesh.traverse((o) => { if (o.material) o.material.dispose(); if (o.isLineSegments) o.geometry.dispose(); });
@@ -39194,7 +39390,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.323';   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const VERSION = '0.7.324';   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -44426,6 +44622,7 @@ function castSpell(slot) {
     hitStop = 0.06; rig.kick(0.35);
     return;
   }
+  if (strikeLook(id, sp, kit, target, opts)) { rig.kick(0.2); return; }   // v0.7.324
   if (sp.shape === 'melee') {
     spellFx.burst(new THREE.Vector3(target.x, target.y + (target.hitH || 0.25), target.z), sp.element, 26, 1.2);
     damageCreature(target, rollSpell(sp, kit), opts, 0.9);
@@ -44438,6 +44635,61 @@ function castSpell(slot) {
   const dmg = rollSpell(sp, kit);
   spellFx.missile(from, to, sp.element, target ? () => damageCreature(target, dmg, opts, 0.6) : null, sp.range > 4 ? 22 : 15);
   rig.kick(0.1);
+}
+// v0.7.324: strikes with their own look. Brutal Strike: a big red gash. Physical Strike: white sword slashes.
+// Ethereal Spear (and Strong): a see-through blue spirit spear. Whirlwind Throw: a spinning magic sword in a whirlwind.
+// Divine Missile: a holy blast on the target, or on the square right in front of you if nothing is targeted.
+// The other elemental strikes fly their wand bolt (bigger) with a clear flash at the hand and a bigger hit.
+const STRIKE_STYLE = { fire: 'fire', ice: 'w_ice', energy: 'w_energy', earth: 'w_earth', death: 'sd' };
+function strikeLook(id, sp, kit, target, opts) {
+  const f = ctrl.facing, fwd = new THREE.Vector3(Math.sin(f), 0, Math.cos(f));
+  const hitPos = (c, up) => new THREE.Vector3(c.x, c.y + (c.hitH || up), c.z);
+  const from = chestPos(1.05).addScaledVector(fwd, 0.35);
+  if (id === 'brutalStrike' && target) {
+    spellFx.brutalStrike(hitPos(target, 0.3), f);
+    damageCreature(target, rollSpell(sp, kit), opts, 0.9);
+    hitStop = 0.09;
+    return true;
+  }
+  if (id === 'physicalStrike') {
+    const to = target ? hitPos(target, 0.25) : from.clone().addScaledVector(fwd, sp.range).add(new THREE.Vector3(0, -0.4, 0)), dmg = rollSpell(sp, kit);
+    const obj = spellFx.airSlashObj();
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.physicalStrike(to, f); if (target) damageCreature(target, dmg, opts, 0.6); }, 18, { obj, style: 'air', align: true, arc: 0.03, burst: false });
+    return true;
+  }
+  if ((id === 'etherealSpear' || id === 'strongEtherealSpear') && target) {
+    const strong = id === 'strongEtherealSpear', to = hitPos(target, 0.25), dmg = rollSpell(sp, kit), obj = spellFx.spearObj(strong);
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.spiritHit(to, strong); damageCreature(target, dmg, opts, 0.6); }, strong ? 24 : 21, { obj, style: 'spear', align: true, arc: 0.06, burst: false, heavy: strong });
+    return true;
+  }
+  if (id === 'whirlwindThrow' && target) {
+    const to = hitPos(target, 0.3), dmg = rollSpell(sp, kit), obj = spellFx.swordObj();
+    spellFx.missile(from, to, 'physical', () => { spellFx._drop(obj); spellFx.whirlwind(to, f); damageCreature(target, dmg, opts, 0.7); }, 13, { obj, style: 'sword', arc: 0.12, burst: false });
+    return true;
+  }
+  if (id === 'divineMissile') {
+    let to, gy, hit;
+    if (target) { to = hitPos(target, 0.25); gy = groundY(target.x, target.z, target.y + 1); hit = [target]; }
+    else {   // the single square right in front of the caster
+      const x = ctrl.pos.x + fwd.x * 0.9, z = ctrl.pos.z + fwd.z * 0.9;
+      gy = groundY(x, z, ctrl.pos.y + 1); to = new THREE.Vector3(x, gy + 0.3, z); hit = null;
+    }
+    const dmg = rollSpell(sp, kit), obj = spellFx.holyObj();
+    spellFx.missile(from, to, 'holy', () => {
+      spellFx._drop(obj); spellFx.divineBlast(to, gy);
+      const list = hit || creatures.list.filter((c) => !c.dead && Math.hypot(c.x - to.x, c.z - to.z) - (c.radius || 0.2) < 0.5 && Math.abs(c.y - gy) < 1.5);
+      for (const c of list) if (!c.dead) damageCreature(c, dmg, opts, 0.6);
+    }, 17, { obj, style: 'holy', arc: 0.1, burst: false });
+    return true;
+  }
+  const st = STRIKE_STYLE[sp.element];
+  if (sp.shape === 'missile' && st && /Strike$/.test(id)) {
+    const to = target ? hitPos(target, 0.18) : from.clone().addScaledVector(fwd, sp.range).add(new THREE.Vector3(0, -0.6, 0)), dmg = rollSpell(sp, kit);
+    spellFx.castFlash(from, sp.element, true);
+    spellFx.missile(from, to, sp.element, () => { spellFx.strikeHit(to, sp.element, st); if (target) damageCreature(target, dmg, opts, 0.6); }, 15, { style: st, heavy: true, burst: false });
+    return true;
+  }
+  return false;
 }
 // support spells: haste, magic shield, protector (durations from spells.xml / the TFS scripts)
 function applyBuff(sp) {
