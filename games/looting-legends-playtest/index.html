@@ -23428,7 +23428,7 @@ class SpellFx {
   }
   // a crescent slash across pos, facing along yaw, tilted (radians) in its own plane; swept in fast, then fades
   slash(pos, yaw, { color = 0xffffff, core = null, R = 0.45, w = 0.09, sweep = 2.0, tilt = 0.6, life = 0.32, delay = 0, flip = false, solid = false, halo = null } = {}) {
-    const g = new THREE.Group(); g.position.set(pos.x, pos.y, pos.z); g.rotation.order = 'YXZ'; g.rotation.y = yaw; g.rotation.z = tilt; if (flip) g.scale.x = -1;
+    const g = new THREE.Group(); g.position.set(pos.x, pos.y, pos.z); g.rotation.order = 'YXZ'; g.rotation.y = yaw + (flip ? -0.35 : 0.35); g.rotation.z = tilt;   // turned a little so it also reads from the side if (flip) g.scale.x = -1;
     const outer = new THREE.Mesh(crescentGeo(R, w, sweep), this._dmat(color, 1, solid)); outer.position.x = -R; outer.renderOrder = 6; g.add(outer);
     let hal = null;
     if (halo != null) { hal = new THREE.Mesh(crescentGeo(R, w * 2.6, sweep * 1.06), this._dmat(halo, 0.6)); hal.position.set(-R, 0, -0.004); hal.renderOrder = 5; g.add(hal); }
