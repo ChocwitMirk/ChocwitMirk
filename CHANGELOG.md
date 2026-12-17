@@ -1,3 +1,9 @@
+## 2026-12-17 00:16 ET · Claude · War of Warlords: four-warlord matches on a map four times the size, and a new Druid Grove
+
+- Any match with four warlords, people or computers, is now played on a map twice as wide and twice as tall, with 25 gold mines, more ponds and roads, and a base in each corner. Smaller matches keep the usual map.
+- The Druid Grove is rebuilt around a great hollow tree made the same way as the trees of the forest, with young firs, standing stones and mushrooms around it.
+- Rollback revision: `1654fbf`
+
 ## GCA V1 v1.0.88: online, one player drives the crane pickup while a friend works the crane
 
 - Online the crane on the junkyard pickup is shared. When one player glitches the crane onto the pickup it glitches onto it for everyone in the game. A friend can then walk to the back and press E to work the crane from the bed while you drive. Everyone sees the crane swing and the car it is holding, and a car dropped or thrown flies off on everyone's screen.
