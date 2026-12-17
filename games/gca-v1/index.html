@@ -33602,7 +33602,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.89';   // v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))
+const VERSION = '1.0.89';   // v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -51347,7 +51347,7 @@ window.gcaMoto=gcaMoto;
 // bikes (two sport bikes, the purple cruiser and a Roblox-style dirt bike). Big Wheels, a yard next to it, has the two Blue Flame
 // monster trucks, the Red Trailblazer, the Ironhide pickup, the green pickup, the cement mixer and the battle tank. The Prismatic
 // jet waits at the airport next to the Dart. Monster trucks and the tank keep their grip on grass and dirt; the tank is slow
-// and takes a beating. Each model loads only when you get near its lot (about 1 MB each: the 20 uploads were 1.4 GB, cut to
+// and takes a beating, and its cannon fires explosive shells (v1.0.89, see below). Each model loads only when you get near its lot (about 1 MB each: the 20 uploads were 1.4 GB, cut to
 // about 30k triangles and 1024 px textures for the web, in assets/vehicles). None of them join street traffic. A wrecked or
 // lost one is back on its lot a little later, like the bikes. (The water gun and the bat that came with them aren't vehicles.)
 const gcaMeshy=(()=>{
@@ -51438,12 +51438,117 @@ const gcaMeshy=(()=>{
       }else{
         const obj=M.obj.clone(true);areaGroup.add(obj);
         const c=vehicles.add({obj,x:s.x,y,z:s.z,yaw:o.face,name:k.name,family:k.family,len:M.len,wid:M.wid,axisYaw:0,carId:'gca-meshy-'+k.f,ambient:false,traffic:false,noTraffic:true,path:null});
-        c.heading=o.face;c.speed=0;c._hgt=M.h;c.meshy=k.f;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
+        c.heading=o.face;c.speed=0;c._hgt=M.h;c.meshy=k.f;c.meshyM=M;if(k.vclass)c.vclass=k.vclass;vehicles._place(c);
         try{gcaCars&&gcaCars.ensure&&gcaCars.ensure(c);c.fuel=Math.max(c.fuel||0,40);}catch(_){}
         s.veh=c;}
       s.gone=0;}).catch(e=>{s.loading=false;console.warn('GCA Meshy spawn:',e);});}
+  // ---------- v1.0.89 (owner: "i want it to shoot missiles like the halo 3 tank"): the battle tank's cannon ----------
+  // Click / RT / the attack button while driving the tank fires an explosive shell where the camera looks (the shell leaves
+  // the barrel and flies straight, with a smoke trail). It blows up on the first thing it meets: the ground, a building, a car,
+  // a person, or after 240 m. The blast (7 m) wrecks cars, throws people, and is loud: the police hear it. Reloads in 1.5 s.
+  const TK={reload:0,told:false,held:false,R:7,DMG:240,RANGE:240,SPEED:70};
+  const _d=new THREE.Vector3(),_m=new THREE.Vector3();
+  function shellPath(from,dir){
+    let max=TK.RANGE;try{const h=window.gcaCars&&gcaCars.rayCars(from,dir,max);if(h)max=from.distanceTo(h.point);}catch(_){}
+    const people=(typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[],wl=world.waterLevel??-1e9;
+    for(let t=1;t<=max;t+=.8){const x=from.x+dir.x*t,y=from.y+dir.y*t,z=from.z+dir.z*t;
+      const g=world.surfaceAt(x,z,y+.4).h;if(Number.isFinite(g)&&y<=g+.05)return new THREE.Vector3(x,Math.max(y,g+.1),z);
+      if(y<wl)return new THREE.Vector3(x,wl,z);
+      for(const b of world.near(x,z))if(x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2]&&y>b.min[1]&&y<b.max[1]&&b.tag!=='ceiling')return new THREE.Vector3(x-dir.x*.4,y-dir.y*.4,z-dir.z*.4);
+      for(const q of people)if(!q.dead&&Math.hypot(q.x-x,q.y+.9-y,q.z-z)<1.1)return new THREE.Vector3(x,y,z);}
+    return from.clone().addScaledVector(dir,max);}
+  function blast(at,tank){
+    try{streetSound.play('6288',1,'blast',.25);}catch(_){}try{gcaAmbience.shot('fx_retro_explode',at,.6,140);}catch(_){}
+    try{gcaGun.explode(at,TK.R*.9);}catch(_){}try{window.gcaBlastLight&&window.gcaBlastLight(at,3200,.6);}catch(_){}
+    {const dP=Math.hypot(ctrl.pos.x-at.x,ctrl.pos.z-at.z);try{rig.kick(Math.max(.1,.6-dP/50));}catch(_){}}
+    try{window.gcaCars&&gcaCars.blastAt(at,TK.R,TK.DMG);}catch(e){console.warn('GCA tank blast:',e);}
+    try{gcaCritters.blast(at,TK.R*1.2);}catch(_){}
+    try{gcaPolice.crime('shots',{x:at.x,y:at.y,z:at.z},{loud:true,throttle:1.5});}catch(_){}
+    const people=(typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[],cl=(typeof creatures!=='undefined'&&creatures.list)||[];
+    for(const t of [...people,...cl]){if(t.dead||t.extracting)continue;
+      const d=Math.hypot(t.x-at.x,t.y+(t.height||1)*.5-at.y,t.z-at.z);if(d>=TK.R)continue;const k=1-d/TK.R,dmg=Math.ceil(TK.DMG*(.45+.55*k));
+      try{if(people.includes(t)){
+          if(cityPedestrians.startBody&&!t.rag){const nx=(t.x-at.x)/(d||1),nz=(t.z-at.z)/(d||1),lethal=dmg>=t.hp;t.blastHit=true;if(!lethal)cityPedestrians.hit(t,dmg,'gun');cityPedestrians.startBody(t,nx*11*k,nz*11*k,null,false,lethal);}
+          else cityPedestrians.hit(t,dmg,'gun');}
+        else damageCreature(t,dmg,{element:'physical'},.3);}catch(e){console.warn('GCA tank blast:',e);}}
+    // on foot near the blast you get hurt; inside the tank you're safe
+    if(vehicles.driving!==tank){const dP=Math.hypot(ctrl.pos.x-at.x,ctrl.pos.y+.9-at.y,ctrl.pos.z-at.z);if(dP<TK.R&&!health.dead){try{hurt(Math.max(1,health.max*.7*(1-dP/TK.R)),Math.atan2(at.x-ctrl.pos.x,at.z-ctrl.pos.z),{explosion:true});}catch(_){}}}
+  }
+  function fire(c){
+    const M=c.meshyM;if(!M)return;
+    c.obj.updateMatrixWorld(true);const from=c.obj.localToWorld(_m.set(0,M.h*.5,M.len*.5+.4)).clone();
+    // aim where the camera looks, kept within about 25 degrees of where the hull points (the barrel can't swing round), level;
+    // a car or a person close to that line (within about 8 degrees, 150 m) gets the shot, so it lands without a crosshair
+    camera.getWorldDirection(_d);let yw=Math.atan2(_d.x,_d.z);
+    {const rel=Math.atan2(Math.sin(yw-c.heading),Math.cos(yw-c.heading)),lim=.45;if(Math.abs(rel)>lim)yw=c.heading+Math.sign(rel)*lim;}
+    let best=null,bs=.14;
+    const look=(x,y,z)=>{const dx=x-from.x,dz=z-from.z,d=Math.hypot(dx,dz);if(d<3||d>150)return;const a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-yw),Math.cos(Math.atan2(dx,dz)-yw)));
+      const sc=a+d/3000;if(sc<bs){bs=sc;best=new THREE.Vector3(x,y,z);}};
+    for(const o of vehicles.list)if(o!==c&&!o.wrecked)look(o.x,o.y+Math.min(1.2,(o._hgt||1.5)*.5),o.z);
+    for(const q of (typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[])if(!q.dead)look(q.x,q.y+1,q.z);
+    const dir=best?best.clone().sub(from).normalize():new THREE.Vector3(Math.sin(yw),-.015,Math.cos(yw)).normalize();
+    const to=shellPath(from,dir);TK.last={from,to};
+    try{gcaGun.flash(from,1.6);}catch(_){}try{streetSound.play('6288',.55,'cannon',.05);}catch(_){}try{rig.kick(.35);}catch(_){}
+    c.shockPitch=(c.shockPitch||0)-.05;   // the hull rocks back
+    try{gcaGun.projectile('rocket',from,to,()=>blast(to,c));}catch(e){console.warn('GCA tank shell:',e);blast(to,c);}}
+  function cannon(dt){
+    TK.reload=Math.max(0,TK.reload-dt);const c=vehicles.driving;
+    if(!c||c.meshy!=='tank'||c.wrecked){TK.held=false;return;}
+    if(!TK.told){TK.told=true;try{hud.toast('💥 Battle tank: '+(input.device==='gamepad'?'RT':'click')+' fires the cannon where you look',3);}catch(_){}}
+    const on=!!(lastInput&&lastInput.attackRaw);
+    if(on&&TK.reload<=0){TK.reload=1.5;fire(c);}
+  }
+  // ---------- v1.0.89 (owner: "cement truck you should be able to dump cement on people which turns them into grey statues") ----------
+  // Hold click / RT / the attack button in the cement mixer: wet cement pours out of the chute at the back and puddles on the
+  // ground (the puddles set and fade after half a minute). Anyone it pours on turns into a grey stone statue in the pose they
+  // were in. That's assault, so the police care. The last 30 statues stay standing.
+  const CM={drops:[],puddles:[],statues:[],acc:0,told:false,geo:null,mat:null,stone:null,pud:null};
+  function cmInit(){if(CM.geo)return;CM.geo=new THREE.SphereGeometry(.11,7,5);CM.mat=new THREE.MeshStandardMaterial({color:0x9a9890,roughness:.85});
+    CM.stone=new THREE.MeshStandardMaterial({color:0x8f8d88,roughness:.95,metalness:0});CM.pud=new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2);}
+  function statue(p){
+    const people=(typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[];if(p.dead||p.statue||p.rag||!p.root||!p.root.parent||!people.includes(p))return false;
+    let st=null;try{st=cloneSkinned(p.root);}catch(e){console.warn('GCA statue:',e);return false;}
+    st.traverse(o=>{if(o.isMesh){o.material=CM.stone;o.castShadow=true;o.receiveShadow=true;}else if(o.isSprite||o.isPoints||o.isLine)o.visible=false;});
+    p.root.parent.add(st);p.statue=true;
+    const at={x:p.x,y:p.y,z:p.z};
+    if(p.cop){try{p.figure=true;gcaPolice.removeFigure(p);}catch(_){}p.dead=true;}
+    else{const i=people.indexOf(p);if(i>=0)people.splice(i,1);p.dead=true;
+      try{p.mixer.stopAllAction();p.mixer.uncacheRoot(p.model);}catch(_){}p.root.removeFromParent();}
+    CM.statues.push(st);if(CM.statues.length>30)CM.statues.shift().removeFromParent();
+    try{spellFx.text({x:at.x,y:at.y+2.1,z:at.z},'Set in stone!','#ced4da',{h:.22,life:1.6});}catch(_){}
+    try{gcaPolice.crime('assault',at);}catch(_){}
+    return true;}
+  function puddle(x,y,z){
+    let q=null;for(const u of CM.puddles)if(Math.hypot(u.x-x,u.z-z)<u.r*.8){q=u;break;}
+    if(q){q.r=Math.min(2.2,q.r+.025);q.age=0;q.m.scale.setScalar(q.r);return;}
+    const m=new THREE.Mesh(CM.pud,new THREE.MeshStandardMaterial({color:0x7c7a74,roughness:.6,transparent:true,opacity:.95,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+    m.position.set(x,y+.04,z);m.scale.setScalar(.35);m.receiveShadow=true;scene.add(m);CM.puddles.push({m,x,z,r:.35,age:0});
+    if(CM.puddles.length>40){const o=CM.puddles.shift();o.m.removeFromParent();o.m.material.dispose();}}
+  function cementTick(dt){
+    const c=vehicles.driving,mixer=c&&c.meshy==='cement_mixer'&&!c.wrecked?c:null;
+    if(mixer&&!CM.told){CM.told=true;try{hud.toast('🚧 Cement mixer: hold '+(input.device==='gamepad'?'RT':'click')+' to pour cement out the back. It sets people in stone.',3.5);}catch(_){}}
+    if(mixer&&lastInput&&lastInput.attackRaw&&mixer.meshyM){cmInit();CM.acc+=dt*45;
+      const M=mixer.meshyM;mixer.obj.updateMatrixWorld(true);
+      const bx=-Math.sin(mixer.heading),bz=-Math.cos(mixer.heading);
+      while(CM.acc>=1){CM.acc-=1;const o=mixer.obj.localToWorld(_m.set((Math.random()-.5)*.3,M.h*.32,-M.len/2+.1));
+        const m=new THREE.Mesh(CM.geo,CM.mat);m.position.copy(o);m.scale.setScalar(.7+Math.random()*.8);scene.add(m);
+        const sp=2+Math.random()*1.5;CM.drops.push({m,vx:bx*sp+(mixer.vx||0)+(Math.random()-.5)*.8,vy:.5+Math.random(),vz:bz*sp+(mixer.vz||0)+(Math.random()-.5)*.8});}
+      if(CM.drops.length>220){const d=CM.drops.shift();d.m.removeFromParent();}}
+    if(!CM.drops.length&&!CM.puddles.length)return;
+    const people=(typeof cityPedestrians!=='undefined'&&cityPedestrians.people)||[];
+    for(let i=CM.drops.length-1;i>=0;i--){const d=CM.drops[i],P=d.m.position;d.vy-=14*dt;P.x+=d.vx*dt;P.y+=d.vy*dt;P.z+=d.vz*dt;
+      // it lands on whoever is under it, or on the ground
+      let hit=false;for(const q of people){if(q.dead||q.statue)continue;const dy=P.y-q.y;if(dy<-.1||dy>(q.height||1.7)+.2)continue;if(Math.hypot(q.x-P.x,q.z-P.z)<.55){q.cementK=(q.cementK||0)+.2;if(q.cementK>=1)statue(q);hit=true;break;}}
+      const g=world.surfaceAt(P.x,P.z,P.y+.5).h;
+      if(hit||(Number.isFinite(g)&&P.y<=g)||P.y<-30){if(!hit&&Number.isFinite(g))puddle(P.x,g,P.z);d.m.removeFromParent();CM.drops.splice(i,1);
+        // anyone standing in a fresh puddle gets coated too
+        if(!hit)for(const q of people){if(q.dead||q.statue)continue;if(Math.abs(q.y-(g||0))<.6&&Math.hypot(q.x-P.x,q.z-P.z)<.9){q.cementK=(q.cementK||0)+.12;if(q.cementK>=1)statue(q);}}}}
+    for(let i=CM.puddles.length-1;i>=0;i--){const u=CM.puddles[i];u.age+=dt;if(u.age>30){u.m.material.opacity=Math.max(0,.95-(u.age-30)/5);if(u.age>35){u.m.removeFromParent();u.m.material.dispose();CM.puddles.splice(i,1);}}}
+  }
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined'||!window.gcaTown)return;
+    try{cannon(dt);}catch(e){console.warn('GCA tank cannon:',e);}
+    try{cementTick(dt);}catch(e){console.warn('GCA cement:',e);}
     S.next-=dt;S.t=(S.t||0)+dt;
     // wait for Public Works and the other yards near the start to pick their spots first
     if(!S.done){if(S.next>0||(S.t<40&&!(window.gcaWork&&gcaWork.places().length)))return;S.next=2;
@@ -51458,7 +51563,7 @@ const gcaMeshy=(()=>{
         if(s.gone>45&&far&&vehicles.driving!==c){try{if(c.moto)gcaMoto.dropBike(c);if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}s.veh=null;}}}
   }
   function places(){return Object.values(S.lots).map(o=>({n:o.L.sign==='NEON MOTORS'?'Neon Motors (cars and bikes)':'Big Wheels (monster trucks, tank)',x:o.x,z:o.z}));}
-  return {tick,places,model,S,LOTS};
+  return {tick,places,model,S,LOTS,TK,CM,statue,fireTank(){const c=vehicles.driving;if(c&&c.meshy==='tank')fire(c);}};
 })();
 window.gcaMeshy=gcaMeshy;
 
