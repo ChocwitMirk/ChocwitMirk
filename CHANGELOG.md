@@ -1,3 +1,13 @@
+## GCA V1 v1.0.88: online, one player drives the crane pickup while a friend works the crane
+
+- Online the crane on the junkyard pickup is shared. When one player glitches the crane onto the pickup it glitches onto it for everyone in the game. A friend can then walk to the back and press E to work the crane from the bed while you drive. Everyone sees the crane swing and the car it is holding, and a car dropped or thrown flies off on everyone's screen.
+- While a friend works the crane, the driver can't take it over with C (and the bed says "Your friend is working the crane").
+- The pickup now has the same name online on every player's machine, so driving it moves the same truck for everyone.
+- Fixed from v1.0.87: the junkyard's height check for its E actions was accidentally turned off.
+- Built on v1.0.87. Tested headless by feeding the game a friend's crane messages: the crane glitched onto the pickup, a friend's grab picked up a car, their release dropped it, and the bed was blocked while they worked it. A real two-browser game couldn't be run here (the online matchmaking server isn't reachable from this sandbox), so it is not tested with two real players.
+
+Rollback revision: `22b6f79` (v1.0.87)
+
 ## 2026-12-16 23:10 ET · Claude · Looting Legends v0.7.321: a magic shop and a bank in every town, plus Pickle and Fickle's dwarf shops
 
 Looting Legends goes from v0.7.319 to v0.7.321 (v0.7.320 and v0.7.321; the full notes are in the game's own changelog on the studio drive).
