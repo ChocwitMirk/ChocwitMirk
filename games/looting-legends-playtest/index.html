@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.319 — 12/15/2026</title>
+<title>Looting Legends Movement Lab — v0.7.321 — 12/16/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7291,6 +7291,52 @@ NPCS.Cipfried.keywords.unshift(
 );
 NPCS['Farmer John'].shopList = FARM_LIST();
 // the catalog by the Home Island campfire: a shop with no one behind it (main.js opens it straight on its shop page)
+// v0.7.320 (Freddy: "Pickle and Fickle will be two dwarf npc shop keepers in the dwarf city, one buys/sells gems and ore. One buys
+// and sells equipment like shovels ropes etc."): they stand either side of the depot in Lootalulu's dwarven city (main.js
+// spawnAreaNpcs; a map's NPC marker for them wins). Tim's dwarf model (Dwarf Miner) in two hair colours. sellList: what they buy
+// from you (the shop's Sell page). Prices are Tibia-like and PROVISIONAL.
+const DWARF_GEMS = [
+  // [item, we buy it from you, you buy it from us (0: not sold)]
+  [2147, 250, 500, 'small ruby'], [2149, 250, 500, 'small emerald'], [2146, 250, 500, 'small sapphire'],
+  [2150, 200, 400, 'small amethyst'], [9970, 200, 400, 'small topaz'], [2145, 300, 600, 'small diamond'],
+  [2143, 160, 320, 'white pearl'], [2144, 280, 560, 'black pearl'],
+  [2154, 1000, 0, 'yellow gem'], [2156, 1000, 0, 'red gem'], [2155, 5000, 0, 'green gem'], [2158, 5000, 0, 'blue gem'], [2153, 10000, 0, 'violet gem'],
+  [5880, 40, 100, 'iron ore'], [2157, 850, 0, 'gold nugget'], [5892, 2000, 0, 'huge chunk of crude iron'], [9971, 5000, 0, 'gold ingot'],
+];
+const DWARF_TOOLS = [
+  [2120, 15, 50, 'a rope'], [2554, 8, 50, 'a shovel'], [5710, 60, 300, 'a light shovel'], [2553, 15, 50, 'a pick'],
+  [40202, 30, 100, 'a copper pan'], [2005, 4, 20, 'a bucket'], [40200, 10, 40, 'an axe'], [40201, 10, 50, 'a scythe'],
+  [2580, 40, 0, 'a fishing rod'], [3976, 0, 1, 'a worm'],
+];
+const dwarfShop = (rows) => rows.filter((r) => r[2] > 0).map(([item, , price, what]) => ({ item, n: item === 3976 ? 10 : 1, price: item === 3976 ? 10 : price, what: item === 3976 ? 'ten worms' : what }));
+const dwarfBuys = (rows) => rows.filter((r) => r[1] > 0).map(([item, price]) => ({ item, price }));
+NPCS.Pickle = {
+  name: 'Pickle', model: 'Dwarf Miner', hair: 'ginger', muteSpeech: true,
+  greet: 'Hah, |PLAYERNAME|! Gems and ore, bought and sold. Got anything shiny from the mines?',
+  farewell: 'Mind your head in the tunnels!', walkaway: 'Oi! Come back with something shiny!',
+  shopHello: 'Pick what you like, or sell me what you dug up.',
+  keywords: [
+    { keywords: ['gems', 'gem', 'ore', 'jewels', 'trade'], action: 'shop', tab: 'buy', text: '', children: [] },
+    { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
+    { keywords: ['job', 'name'], action: 'say', text: "I'm Pickle. I buy and sell gems and ore. The tools are my brother Fickle's business, across the street.", children: [] },
+    { keywords: ['fickle', 'brother', 'tools'], action: 'say', text: 'Fickle sells shovels, ropes and picks. He changes his mind about everything else.', children: [] },
+    { keywords: ['mines', 'mine'], action: 'say', text: 'The mine entrance is up the top terrace. Bring a pick: the veins give iron ore and, if you are lucky, gems.', children: [] },
+  ],
+  shopList: dwarfShop(DWARF_GEMS), sellList: dwarfBuys(DWARF_GEMS),
+};
+NPCS.Fickle = {
+  name: 'Fickle', model: 'Dwarf Miner', hair: 'grey', muteSpeech: true,
+  greet: 'Welcome, |PLAYERNAME|. Ropes, shovels, picks: everything a digger needs. I buy used tools too.',
+  farewell: 'Dig deep!', walkaway: 'Changed your mind? So do I, often.',
+  shopHello: 'Good tools at fair prices. And I take old ones off your hands.',
+  keywords: [
+    { keywords: ['tools', 'equipment', 'rope', 'shovel', 'pick', 'trade'], action: 'shop', tab: 'buy', text: '', children: [] },
+    { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
+    { keywords: ['job', 'name'], action: 'say', text: "Fickle's the name. Tools and gear, bought and sold. Gems? That's Pickle, my brother.", children: [] },
+    { keywords: ['pickle', 'brother', 'gems'], action: 'say', text: 'Pickle buys gems and ore, across the street. Give him your shiny rocks, not me.', children: [] },
+  ],
+  shopList: dwarfShop(DWARF_TOOLS), sellList: dwarfBuys(DWARF_TOOLS),
+};
 NPCS["Farmer's Catalog"] = {
   name: "Farmer's Catalog", catalog: true, muteSpeech: true,
   greet: "FARMER JOHN'S CATALOG. Seeds, crops and tools, sent over from the Mainland the same day.",
@@ -7393,7 +7439,53 @@ NPCS['Grizzly Adams'].shopHello = 'Arrows and bolts. Every shot uses one up, so 
 NPCS.Naji = bankerDef('Naji', 'Yes? What may I do for you, |PLAYERNAME|? Bank business, perhaps? Your balance, a deposit, a withdrawal, or changing coins?');
 NPCS.Paulie = bankerDef('Paulie', 'Welcome to the bank, |PLAYERNAME|! Your balance, a deposit, a withdrawal, or changing coins: what can I do for you?');
 
-return { get NPCS() { return NPCS; } };
+// v0.7.321 (Freddy: "We need a magic shop and bank in each town"): one magic shop keeper (the Sorcerer in its own colours) and one
+// banker (three-piece suit, monocle) per town. The shop is Xodet's (runes, potions, wands and rods at his prices, no soul shards);
+// they buy wands and rods back for a fifth of the price (Tibia's rate). Bankers share the one account (BankTalk). Colours: main, trim
+// and a dark accent for each NPC (the Sorcerer's purple, gold and dark red). Names and colours are PROVISIONAL.
+const MAGIC_ROWS = XODET_OFFERS.filter((o) => o.group !== 'shards').map((o) => { const b = o.children[0]; return { item: b.item, n: b.n, price: b.price, what: b.what }; });
+const MAGIC_BUYS = XODET_WANDS.map(([, item, price]) => ({ item, price: Math.round(price / 5) }));
+const robe = (main, trim, dark) => ({ head: main, head2: trim, body: main, body2: trim, body3: dark, pants: main, pants2: trim, pants3: dark, cape: main, cape2: trim, cape3: dark, shoes: dark });
+function magicShopDef(name, town, banker, colors, greet) {
+  const group = (g) => XODET_OFFERS.filter((o) => o.group === g);
+  return {
+    name, town, outfit: 'sorcerer', colors, noHolidayHat: true, muteSpeech: true,
+    greet: greet || `Welcome to the magic shop of ${town}, |PLAYERNAME|. Runes, potions, wands and rods: ask me to trade.`,
+    farewell: 'May your mana never run dry, |PLAYERNAME|.', walkaway: 'Come back when you need more runes!',
+    shopHello: 'Runes, potions, wands and rods. Take your pick.', sellHello: 'I buy used wands and rods, for a fifth of what they cost new.',
+    keywords: [
+      { keywords: ['trade', 'shop', 'offer', 'wares'], action: 'shop', tab: 'buy', text: '', children: [] },
+      { keywords: ['sell'], action: 'shop', tab: 'sell', text: '', children: [] },
+      { keywords: ['runes'], action: 'say', onlyFocus: true, text: 'I sell these runes: ' + list('runes') + '. Say the name of one to buy it, or ask to trade. You need the level and magic level to use a rune.', children: group('runes') },
+      { keywords: ['potions', 'mana', 'health'], action: 'say', onlyFocus: true, text: 'Potions: ' + list('potions') + '.', children: group('potions') },
+      { keywords: ['wands', 'rods'], action: 'say', onlyFocus: true, text: 'Wands for sorcerers, rods for druids: ' + list('wands') + '. I buy old ones back, too.', children: group('wands') },
+      { keywords: ['job', 'name'], action: 'say', text: `I am ${name}, keeper of the magic shop of ${town}. Runes, potions, wands and rods.`, children: [] },
+      { keywords: ['bank', 'banker', 'gold', 'money'], action: 'say', text: `${banker} the banker is just over there. Your gold is safe with him.`, children: [] },
+      ...group('runes'), ...group('potions'), ...group('wands'),
+    ],
+    shopList: MAGIC_ROWS, sellList: MAGIC_BUYS,
+  };
+}
+function townBankerDef(name, town, mage, suit, greet) {
+  const d = bankerDef(name, greet || `Good day, |PLAYERNAME|, and welcome to the bank of ${town}. Your balance, a deposit, a withdrawal, or changing coins?`);
+  return Object.assign(d, { town, outfit: 'none', dress: 'banker', suit, mage });
+}
+// [area, town, magic shop keeper, colours, banker, suit, where they stand (x, z), the point they face, opts]
+const TOWN_SHOPS = [
+  ['lootalulu', 'the dwarven city', 'Emberly Cinderwick', robe('#7a3412', '#e8b04a', '#3a2410'), 'Barnaby Brassbuckle', { coat: '#4a3424', vest: '#b08a2a', tie: '#5a1a1a' }, [21.5, -78.5], [31.5, -78.5], [26.5, -78.5]],
+  ['lootalulu', 'Carlin', 'Azurine', robe('#1c3c9a', '#d8dce8', '#14204a'), 'Percival Pennypocket', { coat: '#1e2a48', vest: '#7a7f88', tie: '#7a1020' }, [-89, -221.5], [-79, -221.5], [-84, -214]],
+  ['lootalulu', 'Svargrond', 'Ylva Frostweave', robe('#d6e6ee', '#3f86c0', '#6c90a8'), 'Ignatius Ledger', { coat: '#2c3a30', vest: '#5a2a4a', tie: '#1a1a1a' }, [-280, -185.5], [-272, -184], [-276, -178]],
+  ['lootalulu', 'Venore', 'Viridia Moss', robe('#0f6a3c', '#e6c04a', '#0a3020'), 'Mortimer Moneybags', { coat: '#1a1a1e', vest: '#1f5a3a', tie: '#c8a23a' }, [-344, 8.5], [-344, -7.5], [-344, 0.5], { y: 2.5 }],
+  ['lootalulu', 'Darashia', 'Sahira', robe('#981222', '#f2c24a', '#3e0a12'), 'Silas Sterling', { coat: '#c8b48a', vest: '#6a3a1c', tie: '#8a1a20' }, [424, 103.5], [436.5, 101.5], [430, 104]],
+  ['newisland', 'the coastal city', 'Coralie Tidecaller', robe('#0e8a8c', '#ff8a64', '#0a3a40'), 'Horace Halfpenny', { coat: '#3a3d44', vest: '#7a1a24', tie: '#1a2440' }, [31.5, 179], [41.5, 183], [36, 178]],
+  ['newisland', 'the pyramid bazaar', 'Zafir the Saffron', robe('#c88a14', '#28348a', '#5a3208'), 'Edmund Abacus', { coat: '#3a2618', vest: '#1a5a5a', tie: '#c89a3a' }, [-236, -16], [-244.5, -18], [-240, -14.5]],
+];
+for (const [area, town, mage, colors, banker, suit] of TOWN_SHOPS) {
+  NPCS[mage] = magicShopDef(mage, town, banker, colors);
+  NPCS[banker] = townBankerDef(banker, town, mage, suit);
+}
+
+return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; } };
 })();
 
 // ===== app/sim/config.js
@@ -10612,6 +10704,8 @@ const DEFAULTS = {
   hour: 12,                // time of day when the cycle is off (0-24)
   renderCap: 0,            // 0 = uncapped, else fps
   timeScale: 1,
+  lootMode: 'all',         // v0.7.320 (Freddy): smart looting: 'all', 'gold' (coins only) or 'list' (coins + lootList)
+  lootList: [],            // v0.7.320: item ids you loot in 'list' mode
   bindings: JSON.parse(JSON.stringify(DEFAULT_BINDINGS)),
 };
 
@@ -18427,8 +18521,13 @@ class OutfitManager {
   }
 
   /** v0.7.214: the colour choices of the look being worn: 'key' or 'key:style' -> { head, body, pants, shoes } palette indexes */
-  colorKey(key) { const st = this.styleOf(key); return st ? key + ':' + st.id : key; }
-  colorsOf(key) { const C = (this.colorState && this.colorState()) || {}; return C[this.colorKey(key)] || {}; }
+  colorKey(key) { if (this._npcKey) return this._npcKey; const st = this.styleOf(key); return st ? key + ':' + st.id : key; }   // v0.7.321: _npcKey while an NPC is tinted
+  colorsOf(key) { if (this._npcColors) return this._npcColors; const C = (this.colorState && this.colorState()) || {}; return C[this.colorKey(key)] || {}; }
+  /** v0.7.321: an NPC's worn piece in its own colours (def.colors: head, head2, body, body2, body3, pants..., cape..., shoes), base look */
+  tintNpc(sm, part, key, colors) {
+    this._npcKey = key; this._npcColors = colors || {};
+    try { this.tint(sm, part, key, null); } finally { this._npcKey = null; this._npcColors = null; }
+  }
   /** v0.7.233: the up to 3 colours of a region of this piece (FAMS), or null */
   famOf(key, part, region) {
     if (region > 0 && !part.hat && part.addon === 1) return this.colorKey(key) === 'druid' ? { p: [[0, 0, 0.5, 3]], s: FAMS.druid.head.s } : null;   // v0.7.235: the deer hood's antlers are Color 3
@@ -18539,9 +18638,11 @@ class OutfitManager {
   }
   recolor() { for (const m of this.meshes || []) this.applyColors(m); }
 
-  load(key) {
-    const P = this.wornPieces(key), st = this.styleOf(key), h = P && this.hatOf();
-    const ck = (st ? key + ':' + st.id : key) + (h ? ':hat:' + h.id : '');   // v0.7.170: each style is cached on its own; v0.7.175: and each hat
+  load(key, plain) {
+    // v0.7.321: plain = the outfit's own first look with all its add-ons and no hat (NPCs), whatever the player wears
+    const o0 = plain && OUTFITS.find((x) => x.key === key);
+    const P = plain ? (o0 && o0.pieces) || null : this.wornPieces(key), st = plain ? null : this.styleOf(key), h = !plain && P && this.hatOf();
+    const ck = (plain ? 'plain:' : '') + (st ? key + ':' + st.id : key) + (h ? ':hat:' + h.id : '');   // v0.7.170: each style is cached on its own; v0.7.175: and each hat
     if (P && !this.cache[ck]) {
       // v0.7.165: an outfit made of pieces (base + add-ons), one file each
       this.cache[ck] = Promise.all(P.map((pc) => fetchBytes(`assets/outfits/${pc.file}.glb`)
@@ -19560,8 +19661,8 @@ function orBits(list) {
   return out;
 }
 // a template scene + clips for "Leafling in <outfit>"; clipMap: { idle: 'Combat_Stance', ... }
-function loadPuppet(key, clipMap) {
-  const id = key + JSON.stringify(clipMap);
+function loadPuppet(key, clipMap, plain) {
+  const id = (plain ? 'plain:' : '') + key + JSON.stringify(clipMap);   // v0.7.321: plain (NPCs in their own colours)
   if (!cache[id]) {
     cache[id] = (async () => {
       for (let i = 0; i < 300 && !src.pristine; i++) await new Promise((r) => setTimeout(r, 100));   // wait for the character
@@ -19574,10 +19675,10 @@ function loadPuppet(key, clipMap) {
       if (full) body.geometry.setIndex(full.clone());
       for (const a of ['tuck', 'under', 'under2']) { const at = body.geometry.attributes[a]; if (at) { at.array = at.array.slice(); at.array.fill(0); at.needsUpdate = true; } }
       if (key && key !== 'none') {
-        const data = await src.outfits.load(key);
+        const data = await src.outfits.load(key, plain);
         const bones = body.skeleton.bones;
         const map = data.joints.length ? data.joints.map((n) => bones.findIndex((b) => b.name === sanitize(n) || b.name === n)) : null;
-        for (const part of data.parts) {
+        for (const [pi, part] of data.parts.entries()) {
           const geo = part.geometry.clone();
           if (map) {
             const J = geo.attributes.skinIndex;
@@ -19585,6 +19686,7 @@ function loadPuppet(key, clipMap) {
           }
           const sm = new THREE.SkinnedMesh(geo, part.material);
           sm.castShadow = true; sm.frustumCulled = false;
+          sm.userData.npcPart = pi;   // v0.7.321: which piece (for an NPC's own colours)
           body.parent.add(sm);
           sm.bind(body.skeleton, body.bindMatrix);
         }
@@ -19610,7 +19712,8 @@ function loadPuppet(key, clipMap) {
 // v0.7.297: the hero's clips and rest pose, for creatures on the same rig (creature-models.js, heroClips)
 function heroClips() { return (src.hero && src.hero.clips) || null; }
 function heroRoot() { let y = null; if (src.pristine) src.pristine.traverse((o) => { if (y === null && o.isBone && (!o.parent || !o.parent.isBone)) y = o.position.length(); }); return y; }
-return { get setPuppetSource() { return setPuppetSource; }, get puppetReady() { return puppetReady; }, get loadPuppet() { return loadPuppet; }, get heroClips() { return heroClips; }, get heroRoot() { return heroRoot; } };
+const puppetOutfits = () => src.outfits;   // v0.7.321
+return { get puppetOutfits() { return puppetOutfits; }, get setPuppetSource() { return setPuppetSource; }, get puppetReady() { return puppetReady; }, get loadPuppet() { return loadPuppet; }, get heroClips() { return heroClips; }, get heroRoot() { return heroRoot; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -19622,7 +19725,7 @@ const { gunzipMaybe } = __M["app/sim/gz.js"];
 
 
 
-const { loadPuppet, heroClips, heroRoot } = __M["app/view/puppet.js"];
+const { loadPuppet, heroClips, heroRoot, puppetOutfits } = __M["app/view/puppet.js"];
 
 // size: the model is scaled so this measurement matches, in metres
 //   { h }  standing height   { w } widest span across x/z (legs for spiders)
@@ -19945,7 +20048,7 @@ function hairColour(model, hair) {
 function makeModelCreature(type) { return makeModelFromType(CREATURE_TYPES[type]); }
 // any model description (same fields as CREATURE_TYPES), e.g. for NPCs
 async function makeModelFromType(T) {
-  const tpl = T.puppet ? await loadPuppet(T.puppet, T.clips) : await loadCreatureModel(T.file);
+  const tpl = T.puppet ? await loadPuppet(T.puppet, T.clips, !!T.plain) : await loadCreatureModel(T.file);
   const mark = globalThis.__llMark || (() => {});
   mark('copying model ' + (T.file || T.puppet));
   const model = cloneSkinned(tpl.scene);
@@ -19957,6 +20060,13 @@ async function makeModelFromType(T) {
       for (const m of [].concat(o.material)) { if (T.tint) m.color.multiply(new THREE.Color(T.tint)); mats.push(m); }
     }
   });
+  // v0.7.321 (Freddy: the magic shop NPCs are the Sorcerer "in different colors"): this copy's own materials get its colours
+  if (T.puppet && T.colors && puppetOutfits()) {
+    try {
+      const OM = puppetOutfits(), data = await OM.load(T.puppet, !!T.plain);
+      model.traverse((o) => { if (o.isSkinnedMesh && o.userData.npcPart != null && data.parts[o.userData.npcPart]) OM.tintNpc(o, data.parts[o.userData.npcPart], T.puppet, T.colors); });
+    } catch (e) { console.warn('NPC colours', e); }
+  }
   mark('animations for ' + (T.file || T.puppet));
   const mixer = new THREE.AnimationMixer(model);
   const clips = { ...tpl.clips };
@@ -35777,7 +35887,7 @@ __M["app/ui/inventory-ui.js"] = (() => {
 const { LOOT_TOKEN } = __M["app/data/tokens.js"];
 const { SKILLS, SKILL_NAME, manaForMagicLevel, triesForSkill } = __M["app/data/vocations.js"];
 const { CONSTELLATION, CONSTELLATION_ORIGIN, STAR_BY_ID, questPointBalance, starBlock, starRank, MAX_RANK } = __M["app/data/constellation.js"];
-const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX } = __M["app/game/inventory.js"];
+const { SLOTS, LEGENDS, itemById, describe, expForLevel, FULL_MAX, isCoin, isHundreds } = __M["app/game/inventory.js"];   // v0.7.320: isCoin, isHundreds
 const { constellationTree, TREE_VIEWBOX } = __M["app/ui/constellation-tree.js"];
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35787,7 +35897,9 @@ if (typeof document !== 'undefined' && !document.getElementById('inv-ask-css')) 
   const st = document.createElement('style'); st.id = 'inv-ask-css';
   st.textContent = `.inv-ask{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,6,2,.55);z-index:5}
 .inv-ask>div{max-width:300px;padding:16px 18px;border:2px solid #8a6a32;border-radius:8px;background:#2a1d0e;color:#f3e3bd;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
+.inv-ask p{margin:0 0 12px;font-size:14px;line-height:1.4}.inv-ask .inv-opts{display:grid;gap:7px}.inv-ask .inv-opts button{margin:0}
+#npc-chat .npc-shop-tabs{display:flex;gap:6px;margin:4px 0 6px}#npc-chat .npc-shop-tabs button{flex:1;padding:6px 0;border-radius:5px;border:1px solid #8a6a32;background:#2a1d0e;color:#f3e3bd;font-weight:800;cursor:pointer}#npc-chat .npc-shop-tabs button.on{background:#8a6a32;color:#fff}
+#npc-chat .npc-shop .row .sellbtns{display:flex;gap:4px;white-space:nowrap}.inv-ask button{margin:0 6px;padding:7px 14px;border-radius:5px;border:1px solid #c9a556;background:#4a3415;color:#ffe9b8;font-weight:700;cursor:pointer}
 .pad-item-info{margin:2px 0 4px;padding:.35em .55em!important;border-radius:5px;background:rgba(20,12,4,.55);color:#ffe4b1;font-weight:700;font-size:13px;line-height:1.3}
 .inv-party{margin:6px 0}.inv-party .party-list{list-style:none;margin:4px 0;padding:0 6px;color:#f3e3bd;font-size:13px}.inv-party .party-list li{padding:2px 0}.inv-party .party-list button{margin-left:6px;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid #8a6a32;background:#3a2810;color:#ffe9b8;cursor:pointer}
 .ico-sm{transform:scale(.8)}
@@ -35856,6 +35968,7 @@ class InventoryUI {
     if (!this.open) return;
     // v0.7.156: the "drop your backpack?" box takes the controller while it's up (B = no)
     if (this.ask && p.back) { this.ask = null; this.render(); return; }
+    if (this.ask && this.ask.item != null && (p.alt || p.drop)) return;   // v0.7.320: the options box takes A only
     if (p.back) { this.show(false); if (this.onClose) this.onClose(); return; }
     const btns = this._btns();
     if (!btns.length) return;
@@ -35896,6 +36009,26 @@ class InventoryUI {
     this.highlight(!!p.scroll);
   }
   _btns() { return [...this.el.querySelectorAll(this.ask ? '.inv-ask [data-a]' : '[data-a]')]; }
+  // v0.7.320: what the options box offers for backpack slot i
+  itemOptions(i) {
+    const id = this.inv.L.bag[i], it = itemById(id); if (!it) return [];
+    const o = [[it.kind ? 'use' : 'equip', it.kind ? 'Use' : 'Equip']];
+    if (!isHundreds(id)) o.push(['safe', 'Move to safe pocket']);
+    if (this.lootList && !isCoin(id)) o.push(['loot', this.lootList.has(id) ? 'Remove from loot list' : 'Add to loot list']);
+    o.push(['drop', 'Drop'], ['no', 'Cancel']);
+    return o;
+  }
+  itemOption(v) {
+    const inv = this.inv, i = this.ask.item, id = inv.L.bag[i];
+    if (id !== this.ask.id || v === 'no') return null;   // the backpack changed under the box
+    const it = itemById(id);
+    if (v === 'use') return this.onUse ? this.onUse(i, it) : null;
+    if (v === 'equip') return inv.equipFromBag(i);
+    if (v === 'safe') { inv.toSafe(i); return null; }
+    if (v === 'drop') return this.onDrop(i);
+    if (v === 'loot' && this.lootList) return this.lootList.toggle(id);
+    return null;
+  }
   // v0.7.156 (owner): "you should be able to drop your whole backpack on the ground with all the inventory in it... If the
   // backpack is not empty, it should always ask you if youre sure". main.js does the dropping (onDropPack): it returns
   // { ask: text } when it wants a yes first, or a message.
@@ -35943,6 +36076,8 @@ class InventoryUI {
     e.preventDefault();
     const [a, v] = b.dataset.a.split(':'), i = +v, inv = this.inv;
     let msg = null;
+    // v0.7.320: the item options box (right-click / X on a backpack item)
+    if (a === 'ask' && this.ask && this.ask.item != null) { msg = this.itemOption(v); this.ask = null; if (msg) this.toast(msg); this.render(); return; }
     if (a === 'ask') { if (v === 'yes') this.dropPack(true); else { this.ask = null; this.render(); } return; }
     if (this.ask) return;
     if (a === 'party' && this.onParty) { this.onParty(b.dataset.a.slice(6)); this.render(); return; }   // v0.7.158: the party section
@@ -35963,7 +36098,8 @@ class InventoryUI {
       if (this.star && !msg) this.toast(`${STAR_BY_ID[this.star].name}: rank ${starRank(inv.data.constellation, this.star)} of ${MAX_RANK}.`);
     } else if (a === 'bag' && this.pickHook) msg = this.pickHook(i);      // e.g. choosing what to feed the grinder
     else if (a === 'bag') {
-      if (right) inv.toSafe(i);
+      // v0.7.320 (Freddy: "selecting that item and choosing the option 'add to loot list'"): right-click (X) opens its options
+      if (right) { const id = inv.L.bag[i]; if (itemById(id)) { this.ask = { item: i, id }; this.pi = 0; this.render(); return; } }
       else if (e.shiftKey) { msg=this.onDrop(i); }
       else if (this.chestOpen && !this.chestAccess()) inv.toChest(i);
       else {
@@ -36151,7 +36287,7 @@ class InventoryUI {
           <div class="bgrid cont-grid" data-drop="bag:0">${bag}</div>
           <p class="inv-hint">${packNote}</p>
         </div>
-        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for safe pocket · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click to protect · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
+        <p class="inv-hint inv-input-hint">${this.padMode ? "D-pad to browse · A to use · X for options (safe pocket, loot list) · Y to drop (on the backpack slot: drop the whole backpack)" : "Click to use or equip · Drag to wear · Right-click for options (safe pocket, loot list, drop) · Shift-click to drop (the backpack slot drops the whole backpack)"}</p>
         ${fullTxt(inv)}
         ${this.partyHtml ? this.partyHtml() : ''}
         ${this.chestOpen ? `<button class="inv-bar chestbar" data-a="chestToggle" title="Your chest, shared by all your legends"><span>🧰</span><b>Chest: ${chest.length} item${chest.length === 1 ? '' : 's'}</b><em>Close ▴</em></button>
@@ -36162,7 +36298,9 @@ class InventoryUI {
         <button class="inv-quest inv-outfit-btn" data-a="outfit" title="Your clothes, their colours and your skin colour"><span aria-hidden="true">👕</span> Outfit</button>
         ${this.cardHtml ? this.cardHtml() : ''}
     `}
-      </div>${this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
+      </div>${this.ask && this.ask.item != null ? `<div class="inv-ask" role="dialog" aria-label="Item options"><div><p><b>${esc((itemById(this.ask.id) || { name: '' }).name)}</b>${this.lootList && this.lootList.has(this.ask.id) ? '<br><small>On your loot list</small>' : ''}</p>
+        <div class="inv-opts">${this.itemOptions(this.ask.item).map(([k, l]) => `<button data-a="ask:${k}">${l}</button>`).join('')}</div></div></div>`
+      : this.ask ? `<div class="inv-ask" role="alertdialog" aria-label="Drop your backpack?"><div><p>${esc(this.ask.text)}</p>
         <button data-a="ask:yes">Drop it</button><button data-a="ask:no">Keep it</button></div></div>` : ''}`;
     this.drawMaps();
     if (this.outfitOpen && this.outfitBind) { const el = this.el.querySelector('.inv-outfit'); if (el) this.outfitBind(el); }
@@ -36190,7 +36328,7 @@ __M["app/game/npc.js"] = (() => {
 // NPCs: a character standing somewhere who talks Tibia-style.
 // Say "hi" to get their attention, then use their keywords (shown as buttons,
 // or type them), "bye" to leave. Dialogue comes from the server files (data/npcs.js).
-const { NPCS } = __M["app/data/npcs.js"];
+const { NPCS, TOWN_SHOPS } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS
 const { makeModelFromType } = __M["app/view/creature-models.js"];
 const HOL = __M["app/game/holidays.js"];
 
@@ -36355,6 +36493,93 @@ function dressFarmer(m, noHat = false) {
   m.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 }
 
+// v0.7.321 (Freddy: "A banker should look like basic human but wearing a suit that looks like an old school Banker suit with a
+// little monocle"): a three-piece suit drawn as a thin skinned layer over the body, like Farmer John's clothes (it bends with every
+// animation and nothing of the body pokes through), cut from the body's bind pose (T-pose, metres, y up: feet 0, the arms level at
+// 0.85 to 1.05, the hands past |x| 0.6, the neck at about 0.96, the head above). Jacket with satin lapels open over a waistcoat
+// (gold buttons, a watch chain to the pocket), white shirt, collar and cuffs, a cravat, pinstripe trousers, black shoes, a white
+// pocket square. suit: { coat, vest, tie } as '#rrggbb' (each banker has his own).
+const SUIT0 = { coat: '#2b2e35', vest: '#6b1f2a', tie: '#3a0f18' };
+const hexOf = (c) => (typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : c);
+function bankerLayer(body, suit) {
+  const S = { ...SUIT0, ...(suit || {}) }, coat = hexOf(S.coat), vest = hexOf(S.vest), tie = hexOf(S.tie);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+  mat.onBeforeCompile = (sh) => {
+    // the Leafling's leaf at the crotch is part of the body: over it the trousers take a smooth rounded front (the leaf stays under)
+    const LEAF = 'float lfW = (1.0 - smoothstep(0.1, 0.14, abs(position.x))) * smoothstep(0.36, 0.42, position.y) * (1.0 - smoothstep(0.64, 0.69, position.y)) * step(0.05, position.z);\n';
+    sh.vertexShader = 'varying vec3 vBind;\nvarying vec3 vNB;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vNB = objectNormal;\n {\n ' + LEAF + ' objectNormal = normalize(mix(objectNormal, normalize(vec3(position.x * 8.4, 0.0, 1.0)), lfW));\n }')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vBind = position;\n {\n ' + LEAF + ' float zt = 0.228 - 4.2 * position.x * position.x; transformed.z = mix(transformed.z, max(transformed.z, zt), lfW);\n }\n float lfU = (1.0 - smoothstep(0.1, 0.14, abs(position.x))) * smoothstep(0.26, 0.31, position.y) * (1.0 - smoothstep(0.46, 0.5, position.y)) * (1.0 - smoothstep(0.04, 0.1, position.z));\n transformed += normal * (0.008 + 0.024 * lfU);');
+    sh.fragmentShader = 'varying vec3 vBind;\nvarying vec3 vNB;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 coat = vec3(${hex(coat)}), vest = vec3(${hex(vest)}), tie = vec3(${hex(tie)});
+      vec3 shirt = vec3(0.95, 0.94, 0.9), shoe = vec3(0.05, 0.04, 0.035), gold = vec3(0.85, 0.66, 0.23);
+      vec3 lapel = coat * 0.62, stripe = mix(coat, vec3(0.85), 0.13);
+      float y = vBind.y, x = vBind.x, ax = abs(x), z = vBind.z;
+      bool arm = ax > 0.25 && y > 0.8 && y < 1.07;                          // T-pose arms (the head is narrower than this down there)
+      if (arm && ax > 0.6) discard;                                         // the hands
+      bool shoulder = !arm && y > 0.985 && y < 1.08 && ax > 0.12 && vNB.y > 0.2;   // the tops of the shoulders (not the head's underside)
+      bool neck = !arm && y > 0.985 && y < 1.02 && ax < 0.16 && vNB.y > -0.35;    // the neck, up to the head (the collar)
+      if (!arm && y > 0.985 && !shoulder && !neck) discard;                          // the head
+      vec3 c = coat;
+      if (arm) {
+        if (fract((y + z) / 0.024) < 0.07) c = stripe;                      // pinstripes along the sleeve
+        if (ax > 0.565) c = shirt;                                          // white cuffs at the wrist
+      } else if (y < 0.115) {
+        c = shoe;                                                           // polished black shoes
+      } else if (y < 0.6) {
+        if (fract(x / 0.024) < 0.07) c = stripe;                            // pinstripe trousers
+        if (y < 0.135) c = coat * 0.8;                                      // turned-up hems
+      } else {
+        // the jacket body, from the hips (0.6) to the collar; the waist is at about 0.68
+        if (fract(x / 0.024) < 0.07) c = stripe;
+        float t = clamp((y - 0.64) / 0.3, 0.0, 1.0), w = 0.04 + 0.07 * t;  // the opening at the front, wider at the chest
+        if (z > 0.0) {
+          if (ax < w && y > 0.64) {
+            c = vest;                                                       // the waistcoat
+            float w2 = clamp((y - 0.86) / 0.08, 0.0, 1.0) * 0.06;
+            if (ax < w2) c = shirt;                                         // the shirt's V
+            if (y > 0.85 && ax < 0.012 + (y > 0.925 ? 0.01 : 0.0)) c = tie; // the cravat, a wider knot at the top
+            for (int i = 0; i < 4; i++) { float by = 0.67 + float(i) * 0.04; if (y < 0.84 && length(vec2(x, y - by)) < 0.008) c = gold; }   // buttons
+            float u = x / 0.06, yc = 0.71 - 0.02 * u - 0.03 * u * (1.0 - u);   // the watch chain from a button to the left pocket
+            if (u > 0.0 && u < 1.0 && abs(y - yc) < 0.004 && fract(u * 8.0) < 0.75) c = gold;
+            if (length(vec2(x - 0.062, y - 0.69)) < 0.009) c = gold * 0.9;  // the watch's bow at the pocket
+          } else if (ax < w + 0.028 && y > 0.66) c = lapel;                 // satin lapels
+          if (y > 0.86 && y < 0.89 && x > 0.1 && x < 0.14 && fract((x - y) * 60.0) < 0.6) c = shirt;   // the pocket square
+          if (y < 0.64 && ax < 0.006) c = coat * 0.7;                       // the jacket's front edges below the opening
+        } else if (y < 0.7 && ax < 0.004) c = coat * 0.6;                   // the vent at the back
+        if (y > 0.94) c = (z > 0.0 && ax < 0.05) || ax < 0.16 ? shirt : coat;
+        if (shoulder) c = coat;   // the shirt collar above the jacket
+        if (y > 0.94 && z > 0.0 && ax < 0.02) c = tie;                       // the cravat's knot
+      }
+      diffuseColor.rgb = c;`);
+  };
+  mat.customProgramCacheKey = () => 'll-banker-suit-' + coat + '-' + vest + '-' + tie;
+  const sm = new THREE.SkinnedMesh(body.geometry, mat);
+  sm.castShadow = true; sm.frustumCulled = false;
+  body.parent.add(sm);
+  sm.bind(body.skeleton, body.bindMatrix);
+  return sm;
+}
+// a gold-rimmed monocle (and its fine chain) for the right eye
+function monocle() {
+  const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xd9a93a, roughness: 0.3, metalness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xcfe6ff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35, depthWrite: false });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.008, 8, 28), gold); g.add(rim);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.066, 28), glass); lens.position.z = -0.002; g.add(lens);
+  const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector3(-0.066 - 0.03 * t, -0.01 - 0.2 * t, -0.03 * t - 0.025 * Math.sin(t * Math.PI))); }
+  const chain = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0025, 5), gold); g.add(chain);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  return g;
+}
+const MONOCLE_AT = [-0.12, 1.3, 0.33], MONOCLE_TURN = -0.38;   // turned to follow the round face   // the right eye, in the character's own space (feet at 0, facing +z); measured on the head
+function dressBanker(m, suit) {
+  let body = null;
+  m.root.traverse((o) => { if (!body && o.isSkinnedMesh) body = o; });
+  if (body) bankerLayer(body, suit);
+  const H = (m.height || 1.72) / 1.7, mo = monocle(); mo.rotation.y = MONOCLE_TURN;
+  onBone(m, /spine\.005$|^spine005$/i, mo, MONOCLE_AT.map((v, i) => (i === 1 ? v * H : v)));
+}
+
 class Npcs {
   constructor(scene, { inv, playerName, toast, onOpen, onClose }) {
     this.scene = scene; this.inv = inv; this.playerName = playerName; this.toast = toast;
@@ -36378,15 +36603,16 @@ class Npcs {
     // v0.7.297: "creature:Dwarf Miner:black": a creature's model (and hair colour) instead of the Leafling in an outfit
     const cm = /^creature:([^:]+)(?::(.+))?$/.exec(String(outfit || '')), CT = __M["app/view/creature-models.js"].CREATURE_TYPES;
     const m = cm && CT[cm[1]] ? await makeModelFromType({ ...CT[cm[1]], hair: cm[2] || CT[cm[1]].hair, heroClips: { idle: 'Calm_Idle', talk: 'Call_Gesture', ...(CT[cm[1]].npcClips || {}) }, clips: { walk: 'Walking' } })
-      : await makeModelFromType({ puppet: outfit, size: { h: 1.72 }, clips: { idle: 'Calm_Idle', talk: 'Combat_Stance' } });
+      : await makeModelFromType({ puppet: outfit, plain: !!def.colors, colors: def.colors, size: { h: 1.72 }, clips: { idle: 'Calm_Idle', talk: 'Combat_Stance' } });   // v0.7.321: def.colors
     // opts.surface: stand on whatever is there (a deck, a dock), not just the terrain
     let y = Number.isFinite(opts.y) ? opts.y : world.terrainHeight(x, z);
     if (!Number.isFinite(opts.y) && opts.surface && world.surfaceAt) { const h = world.surfaceAt(x, z, opts.hint != null ? opts.hint : 4).h; if (h > -100) y = h; }
     const xmas = HOL.HOLIDAY === 'christmas';   // Christmas week: a Santa hat instead of their own
+    if (def.dress === 'banker') dressBanker(m, def.suit);   // v0.7.321
     if (def.hat === 'sailor') dressSailor(m, xmas);
     else if (def.hat === 'farmer') dressFarmer(m, xmas);
     else if (def.hat && !xmas) addHat(m);
-    if (xmas) { try { HOL.wearHat(m.root, 'santa'); } catch (e) { console.warn('holiday hat', e); } }
+    if (xmas && !def.noHolidayHat) { try { HOL.wearHat(m.root, 'santa'); } catch (e) { console.warn('holiday hat', e); } }   // v0.7.321: not over a wizard's hat
     // v0.7.123: the area changed while the model loaded (the stand-in island gives way to the map): this NPC belongs to the old area
     if ((this.gen || 0) !== gen) return null;
     m.root.position.set(x, y > -100 ? y : 0, z); m.root.rotation.y = facing;
@@ -36528,6 +36754,11 @@ class Npcs {
       this.npcSay(n, r.text, r.voice);
       if (r.note) this.toast && this.toast('Mission: ' + r.note);
       if (r.reward && this.onReward) this.onReward(r.reward);
+    } else if (k.action === 'shop') {
+      // v0.7.320: a topic that opens the shop (Pickle and Fickle: 'gems', 'sell'...)
+      n.node = null;
+      if (this.hasShop(n)) { this.openShop(k.tab); return; }
+      this.npcSay(n, n.def.greet);
     } else if (k.action === 'buy') {
       // v0.7.22: shops (Xodet): pay, then it goes into your backpack
       n.node = null;
@@ -36578,16 +36809,51 @@ class Npcs {
     walk(n.def.keywords);
     return rows;
   }
-  hasShop(n) { return !!n && n.focused && this.shopRows(n).length > 0; }
-  openShop() { const n = this.talking; if (!this.hasShop(n)) return; this.shopping = true; this.shopSel = 0; this.npcSay(n, n.def.shopHello || 'Have a look at my wares!'); }
+  hasShop(n) { return !!n && n.focused && (this.shopRows(n).length > 0 || this.sellRows(n).length > 0); }
+  // v0.7.320 (Freddy: Pickle and Fickle buy as well as sell): def.sellList ({ item, price }) is what the NPC buys from you
+  sellRows(n) { return (n && n.def.sellList) || []; }
+  openShop(tab) {
+    const n = this.talking; if (!this.hasShop(n)) return;
+    this.shopping = true; this.shopSel = 0;
+    this.shopTab = tab === 'sell' && this.sellRows(n).length ? 'sell' : this.shopRows(n).length ? 'buy' : 'sell';
+    this.npcSay(n, this.shopTab === 'sell' ? (n.def.sellHello || 'Let me see what you have.') : (n.def.shopHello || 'Have a look at my wares!'));
+  }
+  shopTabTo(t) { if (t === this.shopTab) return; this.shopTab = t; this.shopSel = 0; this.render(); }
+  // sell 1 (or all) of a sellList row from your backpack; countOf / takeFromBag come from main.js
+  sell(n, r, all) {
+    const have = this.countOf ? this.countOf(r.item) : 0;
+    const name = this.itemName ? this.itemName(r.item) : 'that';
+    if (!have) { this.npcSay(n, `You don't have any ${name} in your backpack.`); return false; }
+    const k = all ? have : 1, got = r.price * k;
+    if (!this.takeFromBag || !this.takeFromBag(r.item, k)) { this.npcSay(n, "Hm, I can't take that."); return false; }
+    this.inv.addGold(got);
+    const Nm = name.charAt(0).toUpperCase() + name.slice(1);
+    this.npcSay(n, `${k > 1 ? k + ' × ' + name : Nm}? Here's ${got.toLocaleString()} gold.`);
+    this.toast && this.toast(`Sold ${k > 1 ? k + ' × ' : ''}${name} (+${got.toLocaleString()} gold)`, 2);
+    this.onSell && this.onSell(got);
+    return true;
+  }
+  shopSell(i, all) { const n = this.talking, r = this.sellRows(n)[i]; if (n && r) { this.sell(n, r, all); this.render(); } }
   closeShop() { if (!this.shopping) return; this.shopping = false; this.render(); }
   renderShop(n) {
-    const rows = this.shopRows(n), gold = this.inv.gold;
+    const selling = this.shopTab === 'sell', both = this.shopRows(n).length > 0 && this.sellRows(n).length > 0;
+    const rows = selling ? this.sellRows(n) : this.shopRows(n), gold = this.inv.gold;
     this.shopSel = Math.max(0, Math.min(rows.length - 1, this.shopSel || 0));
     const pic = (r) => { const u = this.iconFor && this.iconFor(r.item); return u && /^data:|^blob:|\.png/.test(u) ? `<img src="${u}" alt="">` : `<span class="emo">${esc(u || '📦')}</span>`; };
+    // v0.7.320: Buy / Sell pages (controller: left / right)
+    const tabs = both ? `<div class="npc-shop-tabs">${[['buy', 'Buy'], ['sell', 'Sell']].map(([t, l]) => `<button data-t="${t}" class="${(selling ? 'sell' : 'buy') === t ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+    const sellHtml = () => rows.map((r, i) => {
+      const name = this.itemName ? this.itemName(r.item) : r.item, have = this.countOf ? this.countOf(r.item) : 0;
+      return `<div class="row${i === this.shopSel ? ' sel' : ''}${have ? '' : ' poor'}" data-i="${i}">
+          <span class="pic">${pic(r)}</span>
+          <span class="nm"><b>${esc(name)}</b><small>${have ? 'You have ' + have : 'None in your backpack'}</small></span>
+          <span class="pr">${r.price.toLocaleString()} <i class="coin" aria-label="gold"></i></span>
+          <span class="sellbtns"><button data-sl="${i}"${have ? '' : ' disabled'}>Sell 1</button><button data-sa="${i}"${have > 1 ? '' : ' disabled'}>All</button></span></div>`;
+    }).join('');
     this.el.innerHTML = `
-      <header><b>${esc(n.name)} · Shop</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
-      <div class="npc-shop">${rows.map((r, i) => {
+      <header><b>${esc(n.name)} · ${selling ? 'Sell' : 'Shop'}</b><span class="npc-gold" title="Your gold"><i class="coin" aria-hidden="true"></i> ${gold.toLocaleString()}</span><button data-s="__back" aria-label="Back to talking">↩</button></header>
+      ${tabs}
+      <div class="npc-shop">${selling ? sellHtml() : rows.map((r, i) => {
         const name = this.itemName ? this.itemName(r.item) : r.what;
         const poor = gold < r.price;
         return `<div class="row${i === this.shopSel ? ' sel' : ''}${poor ? ' poor' : ''}" data-i="${i}">
@@ -36599,6 +36865,9 @@ class Npcs {
       <div class="npc-log">${this.log.slice(-2).map((l) => `<p class="${l.who === 'You' ? 'me' : 'them'}"><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join('')}</div>`;
     this.el.querySelector('[data-s="__back"]').onclick = () => this.closeShop();
     this.el.querySelectorAll('[data-b]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopBuy(+b.dataset.b); }; });
+    this.el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopTabTo(b.dataset.t); }; });
+    this.el.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sl, false); }; });
+    this.el.querySelectorAll('[data-sa]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); this.shopSell(+b.dataset.sa, true); }; });
     // v0.7.141: keep the controller's row in view (a long catalog scrolls)
     this.el.querySelector('.npc-shop .row.sel')?.scrollIntoView({ block: 'nearest' });
     this.el.querySelectorAll('.row').forEach((r) => { r.onmouseenter = () => { this.shopSel = +r.dataset.i; this.el.querySelectorAll('.row').forEach((x) => x.classList.toggle('sel', x === r)); }; });
@@ -36648,10 +36917,14 @@ class Npcs {
     if (!this.talking) return;
     if (this.shopping) {
       // controller in the shop: left / right (or up / down) pick a row, A buys, B goes back to talking
-      const N = this.shopRows(this.talking).length;
+      // v0.7.320: with a Sell page, left / right switch Buy and Sell, up / down pick a row, A sells one, X (alt) sells all
+      const n = this.talking, both = this.shopRows(n).length > 0 && this.sellRows(n).length > 0, selling = this.shopTab === 'sell';
+      const N = Math.max(1, (selling ? this.sellRows(n) : this.shopRows(n)).length);
+      if (both && (e.left || e.right)) { this.shopTabTo(selling ? 'buy' : 'sell'); return; }
       if (e.left || e.up) { this.shopSel = (this.shopSel - 1 + N) % N; this.render(); }
       if (e.right || e.down) { this.shopSel = (this.shopSel + 1) % N; this.render(); }
-      if (e.accept) this.shopBuy(this.shopSel);
+      if (e.accept) { if (selling) this.shopSell(this.shopSel, false); else this.shopBuy(this.shopSel); }
+      if (e.alt && selling) this.shopSell(this.shopSel, true);
       if (e.back) this.closeShop();
       return;
     }
@@ -38832,8 +39105,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.319';   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/13/26';     // mm/dd/yy
+const VERSION = '0.7.321';   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const BUILD_DATE = '12/16/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -38942,9 +39215,9 @@ class Menu {
 
   // the tabs: a player's settings, or (after typing "developer") the developer window's
   tabList() {
-    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['help', 'Controls']];
+    if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['loot', 'Looting'], ['help', 'Controls']];
     // v0.7.141 (owner): Outfit and Skin moved to the inventory (its Outfit section, at the bottom)
-    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['help', 'Controls']];
+    const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['loot', 'Looting'], ['help', 'Controls']];   // v0.7.320: Looting
     if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
@@ -39241,6 +39514,28 @@ class Menu {
       ];
     }
 
+    // v0.7.320 (Freddy): smart looting: what you take from bodies, and your loot list
+    if (this.tab === 'loot') {
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const list = (S.lootList || (S.lootList = [])), info = this.ctx.lootItem || ((id) => ({ name: '#' + id, icon: '' }));
+      const changed = () => { save(); this.ctx.onLootChange && this.ctx.onLootChange(); this.render(); };
+      const rows = list.map((id) => { const it = info(id); return `<div class="row"><span>${it.icon ? `<span aria-hidden="true">${esc(it.icon)}</span> ` : ''}${esc(it.name)}</span><button class="btn" data-lrm="${id}">Remove</button></div>`; }).join('');
+      const mine = (this.ctx.backpackItems ? this.ctx.backpackItems() : []).filter((id) => !list.includes(id));
+      parts = [
+        this.group('Smart looting', [
+          this.select('l-mode', 'When I loot a body, take', [['all', 'Everything'], ['gold', 'Gold only'], ['list', 'Gold and my loot list']], () => S.lootMode || 'all', (v) => { S.lootMode = v; changed(); }),
+        ], 'Gold only takes just the coins (gold, platinum and crystal). Gold and my loot list also takes the items on your list. Anything you leave stays in the body: switch back to Everything to take it.'),
+        { html: `<div class="group" data-g="My loot list"><h4>My loot list (${list.length})</h4><p class="note">Add items from your inventory: right-click an item in your backpack (controller: X) and choose Add to loot list.</p>
+            ${rows || '<p class="note"><em>Your loot list is empty.</em></p>'}
+            ${mine.length ? `<label class="row" for="l-add"><span>Add from your backpack</span><select id="l-add"><option value="">Choose an item…</option>${mine.map((id) => `<option value="${id}">${esc(info(id).name)}</option>`).join('')}</select></label>` : ''}
+            ${list.length ? '<button class="btn" id="l-clear">Clear the loot list</button>' : ''}</div>`,
+          bind: () => {
+            this.root.querySelectorAll('[data-lrm]').forEach((b) => { b.onclick = () => { const id = +b.dataset.lrm, k = list.indexOf(id); if (k >= 0) list.splice(k, 1); changed(); }; });
+            const add = this.d.getElementById('l-add'); if (add) add.onchange = () => { const id = +add.value; if (id && !list.includes(id)) list.push(id); changed(); };
+            const cl = this.d.getElementById('l-clear'); if (cl) cl.onclick = () => { list.length = 0; changed(); };
+          } },
+      ];
+    }
     // the full list of controls (it used to sit bottom left all the time), for the keyboard or the controller in use
     // v0.7.75: clothes for the basic human (view/clothes.js): sew them from fiber on the Home Island, pick each part's colour
     if (this.tab === 'clothes' && this.ctx.clothes) {
@@ -43052,7 +43347,7 @@ return { get makeCatchNet() { return makeCatchNet; }, get SOUL_SHARD_FILE() { re
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
-const { NPCS } = __M["app/data/npcs.js"];
+const { NPCS, TOWN_SHOPS } = __M["app/data/npcs.js"];   // v0.7.321: TOWN_SHOPS
 // Looting Legends rebuild: the Default Character on the Home Island (+ the movement test course).
 // Boot, game loop (fixed-step simulation + interpolated rendering), wiring.
 
@@ -43114,7 +43409,7 @@ const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
+const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -45673,7 +45968,26 @@ const state = {
 };
 let skeletonHelper = null;
 
-const menu = new Menu(document, { settings, input, rig, hero, state, ctrl, classOpen: () => classOpen(), toast: (m, t) => hud.toast(m, t),
+// v0.7.320 (Freddy): smart looting. settings.data.lootMode: 'all', 'gold' (coins only) or 'list' (coins + settings.data.lootList)
+const lootListApi = {
+  has: (id) => (settings.data.lootList || []).includes(id),
+  toggle: (id) => {
+    const L = settings.data.lootList || (settings.data.lootList = []), k = L.indexOf(id), nm = (itemById(id) || { name: 'item' }).name;
+    if (k >= 0) L.splice(k, 1); else L.push(id);
+    settings.save();
+    const tip = k < 0 && (settings.data.lootMode || 'all') !== 'list' ? ' (Settings > Looting: choose "Gold and my loot list" to loot only these)' : '';
+    return (k >= 0 ? `Removed ${nm} from your loot list.` : `Added ${nm} to your loot list.`) + tip;
+  },
+};
+function lootWanted(id) {
+  const m = settings.data.lootMode || 'all';
+  if (m === 'gold') return isCoin(id);
+  if (m === 'list') return isCoin(id) || (settings.data.lootList || []).includes(id);
+  return true;
+}
+const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
+  lootItem: (id) => { const it = itemById(id); return it ? { name: it.name, icon: it.icon || '' } : { name: 'item #' + id, icon: '' }; },
+  backpackItems: () => [...new Set(inv.L.bag)].filter((id) => itemById(id) && !isCoin(id) && !isHundreds(id)), classOpen: () => classOpen(), toast: (m, t) => hud.toast(m, t),
   onSfxVolume: (v) => sfx.setVolume(v),
   onMusicVolume: (v) => ambience.setMusicVolume(v),
   onAmbienceVolume: (v) => ambience.setAmbienceVolume(v),
@@ -46756,6 +47070,21 @@ function spawnAreaNpcs(key) {
     npcs.spawn('Captain Seahorse', HUNT_DOCK.x, HUNT_DOCK.z, HUNT_DOCK.facing, areaGroup, world, 'none', { y: HUNT_PORT.boat.top }).catch((e) => console.error('NPC', e));
     const f = HUNT_DOCK.facing, wh = shipWheel(HUNT_DOCK.x + Math.sin(f) * 1.05, HUNT_PORT.boat.top, HUNT_DOCK.z + Math.cos(f) * 1.05); wh.rotation.y = f; areaGroup.add(wh);
   }
+  // v0.7.320 (Freddy): Pickle (gems and ore) and Fickle (tools), either side of the depot in Lootalulu's dwarven city, facing the street
+  if (key === 'lootalulu') for (const [nm, x, z, f] of [['Pickle', 21.5, -70, Math.PI / 2], ['Fickle', 31.5, -70, -Math.PI / 2]]) {
+    if (placed.has(nm)) continue;
+    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 }), d = NPCS[nm];
+    npcs.spawn(nm, sp.x, sp.z, f, areaGroup, world, 'creature:' + d.model + ':' + d.hair, { surface: true }).catch((e) => console.error('NPC', e));
+  }
+  // v0.7.321 (Freddy): a magic shop keeper and a banker in every town (TOWN_SHOPS in data/npcs.js; a map's NPC marker wins)
+  for (const [area, , mage, , banker, , mp, bp, look, o] of (TOWN_SHOPS || [])) {
+    if (area !== key) continue;
+    for (const [nm, at] of [[mage, mp], [banker, bp]]) {
+      if (placed.has(nm) || !NPCS[nm]) continue;
+      const sp = findStandSpot(world, at[0], at[1], { area: key, maxR: 4, ...(o && o.y != null ? { y: o.y, keepY: true } : {}) }), d = NPCS[nm];
+      npcs.spawn(nm, sp.x, sp.z, Math.atan2(look[0] - sp.x, look[1] - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y }).catch((e) => console.error('NPC', e));
+    }
+  }
   if (cap && !placed.has('Captain Seahorse')) {
     const placement = deck ? { y: deck.max[1] } : { surface: true };
     npcs.spawn('Captain Seahorse', cap.x, cap.z, cap.facing, areaGroup, world, 'none', placement).catch((e) => console.error('NPC', e));
@@ -46812,8 +47141,18 @@ npcs.info = (npc, k) => {
   return r;
 };
 // v0.7.105: the shop menu's pictures and names (the inventory's own icons)
+invUI.lootList = lootListApi;   // v0.7.320: the item options' Add to / Remove from loot list
 npcs.iconFor = (id) => { const it = itemById(id); if (!it) return null; return invUI.iconFor(it) || it.icon || null; };
 npcs.itemName = (id) => { const it = itemById(id); return it ? it.name : '?'; };
+// v0.7.320: selling to an NPC (Pickle and Fickle): how many you carry in the backpack (not worn, not the safe pocket), and taking them out
+npcs.countOf = (id) => { const it = itemById(id); if (!it || isHundreds(id)) return 0; const b = inv.L.bag; return it.stack ? (b.includes(id) ? inv.count(id) : 0) : b.filter((x) => x === id).length; };
+npcs.takeFromBag = (id, k) => {
+  const it = itemById(id), L = inv.L; if (!it || !(k > 0) || npcs.countOf(id) < k) return false;
+  if (it.stack) { const st = L.stack || (L.stack = {}), left = (st[id] || 1) - k; if (left > 0) st[id] = left; else { L.bag.splice(L.bag.indexOf(id), 1); delete st[id]; } }
+  else for (let j = 0; j < k; j++) L.bag.splice(L.bag.indexOf(id), 1);
+  inv.changed(); return true;
+};
+npcs.onSell = () => sfx.playCoins && sfx.playCoins(1);
 npcs.topicVisible = (npc, k) => {
   if (npc.name !== 'Captain Seahorse') return true;
   const outbound = starterShore(ctrl.pos.z);
@@ -51088,7 +51427,7 @@ function rollLoot(c) {
 function lootable() {
   const list = [];
   for (const c of creatures.list) {
-    if (!c.dead || !c.loot || !c.loot.length) continue;
+    if (!c.dead || !c.loot || !c.loot.some((l) => lootWanted(l.id))) continue;   // v0.7.320: smart looting: only what you'd take
     if (Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.3) < LOOT_RANGE && Math.abs(c.y - ctrl.pos.y) < 1.8) list.push(c);
   }
   return list;
@@ -51096,11 +51435,12 @@ function lootable() {
 function lootAll() {
   const bodies = lootable();
   if (!bodies.length) return false;
-  let gold = 0, full = false;
+  let gold = 0, full = false, skipped = 0;
   const got = new Map();
   for (const c of bodies) {
     const left = [];
     for (const l of c.loot) {
+      if (!lootWanted(l.id)) { left.push(l); skipped++; continue; }   // v0.7.320: smart looting leaves it in the body
       // v0.7.140: coins go in the backpack like any item (100 to a slot); the "+N gold" shows what they're worth
       if (inv.give(l.id, l.n)) { if (isCoin(l.id)) gold += l.n * COIN_VALUE[l.id]; got.set(l.id, (got.get(l.id) || 0) + l.n); }
       else { left.push(l); full = true; }
@@ -51110,7 +51450,8 @@ function lootAll() {
   }
   if (gold) { sfx.playCoins(gold); const c = bodies[0]; spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.5, z: c.z }, '+' + gold + ' gold', '#ffd34a', { h: 0.2, life: 1.8 }); }
   const names = [...got].map(([id, n]) => { const nm = itemById(id).name; return n > 1 ? n + ' ' + nm : (/^[aeiou]/.test(nm) ? 'an ' : 'a ') + nm; });
-  hud.toast(names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? 'Your backpack is full.' : 'Nothing worth taking.', 2.4);
+  const skip = skipped ? ` Left ${skipped} other item${skipped > 1 ? 's' : ''} (${settings.data.lootMode === 'gold' ? 'gold only' : 'not on your loot list'}).` : '';
+  hud.toast((names.length ? 'You loot ' + names.join(', ') + '.' + (full ? ' Your backpack is full — the rest is left.' : '') : full ? 'Your backpack is full.' : 'Nothing worth taking.') + skip, 2.4);
   return true;
 }
 // the "loot" prompt and a glint over bodies that still hold something
@@ -51123,7 +51464,7 @@ function updateLoot(dt) {
   if (glintT <= 0) regrowPlants();
   if (glintT <= 0) {
     glintT = 0.7;
-    for (const c of creatures.list) if (c.dead && c.loot && c.loot.length && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 25)
+    for (const c of creatures.list) if (c.dead && c.loot && c.loot.some((l) => lootWanted(l.id)) && Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) < 25)
       spellFx.spark({ x: c.x + (Math.random() - 0.5) * c.radius, y: c.y + 0.25, z: c.z + (Math.random() - 0.5) * c.radius }, 0xffd34a, { size: 0.035, vel: [0, 0.6, 0], life: 0.5 });
   }
   // the prompt over the context button: what pressing it does right now (NPCs show their own)
