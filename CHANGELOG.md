@@ -1,4 +1,13 @@
-## 2026-12-16 23:49 ET · Claude · War of Warlords: 2 vs 2 that is 2 vs 2, green team, orders that stick
+## GCA V1 v1.0.88: online, one player drives the crane pickup while a friend works the crane
+
+- Online the crane on the junkyard pickup is shared. When one player glitches the crane onto the pickup it glitches onto it for everyone in the game. A friend can then walk to the back and press E to work the crane from the bed while you drive. Everyone sees the crane swing and the car it is holding, and a car dropped or thrown flies off on everyone's screen.
+- While a friend works the crane, the driver can't take it over with C (and the bed says "Your friend is working the crane").
+- The pickup now has the same name online on every player's machine, so driving it moves the same truck for everyone.
+- Fixed from v1.0.87: the junkyard's height check for its E actions was accidentally turned off.
+- Built on v1.0.87. Tested headless by feeding the game a friend's crane messages: the crane glitched onto the pickup, a friend's grab picked up a car, their release dropped it, and the bed was blocked while they worked it. A real two-browser game couldn't be run here (the online matchmaking server isn't reachable from this sandbox), so it is not tested with two real players.
+
+Rollback revision: `22b6f79` (v1.0.87)
+=======
 
 - 2 vs 2 always has four warlords: the computer takes every open place. The lobby shows "Your side" and "Against you", the first friend joins your side, and the host can swap places with a friend. Teammates carry an arrow in the match.
 - The light blue team is now green. Rangers wear their team's colour.
@@ -6,7 +15,7 @@
 - Fixed: the game's own messages (under attack, flag taken, Town Hall lost, one minute left) never showed on screen.
 - Tested headless, including real peer-to-peer links on one machine. Not played by hand. Everyone has to be on this version.
 - Rollback revision: `24b28ac`
-
+>>>>>>> origin/main
 ## 2026-12-16 23:10 ET · Claude · Looting Legends v0.7.321: a magic shop and a bank in every town, plus Pickle and Fickle's dwarf shops
 
 Looting Legends goes from v0.7.319 to v0.7.321 (v0.7.320 and v0.7.321; the full notes are in the game's own changelog on the studio drive).
