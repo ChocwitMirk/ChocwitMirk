@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.327 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.328 — 12/17/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7520,6 +7520,44 @@ function trainerDef(name, town, colors) {
   };
 }
 for (const [, town, name, colors] of TRAINERS) NPCS[name] = trainerDef(name, town, colors);
+
+// v0.7.328 (Freddy, approved design "A Home of Your Own"): the main quest that unlocks Settler's Isle, the home island
+// (main.js answers the hq- topics). Chapter 1 and 2: the Land Registrar by the depot in Lootalulu's dwarven city. Chapter 3 and 4:
+// Captain Seahorse's old first mate in Kyra's harbour. After chapter 4 Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra sail you there.
+// Names are PROVISIONAL.
+const hqAsk = (topic, words, no) => ({ keywords: words, action: 'info', topic, text: '', children: [
+  { keywords: ['yes'], action: 'info', topic: topic + '-yes', text: '', children: [] },
+  { keywords: ['no'], action: 'say', reset: true, text: no, children: [] },
+] });
+NPCS['Registrar Quill'] = {
+  name: 'Registrar Quill', outfit: 'none', dress: 'banker', suit: { coat: '#2a2f3a', vest: '#6a5a2a', tie: '#1a3a6a' }, muteSpeech: true, noHolidayHat: false,
+  greet: 'Ah, |PLAYERNAME|. Registrar Quill, keeper of the crown\'s land rolls. Ask me about land, or about the island.',
+  farewell: 'Mind the paperwork, |PLAYERNAME|.', walkaway: 'Nobody ever reads the forms.',
+  keywords: [
+    hqAsk('hq-reg', ['island', 'land', 'deed', 'settler', 'home', 'quest', 'house'], 'As you wish. The island will wait. Land is patient.'),
+    { keywords: ['job', 'name'], action: 'say', text: 'I keep the land rolls of the crown: who owns what, and who may build where. Dull work, until someone wants an island.', children: [] },
+  ],
+};
+NPCS['First Mate Gully'] = {
+  name: 'First Mate Gully', hat: 'sailor', muteSpeech: true,
+  greet: 'Ahoy, |PLAYERNAME|. Gully, once first mate to Captain Seahorse himself. Ask me about the chart, or if you need to sail.',
+  farewell: 'Fair winds, |PLAYERNAME|.', walkaway: 'Landlubbers. Always in a hurry.',
+  keywords: [
+    hqAsk('hq-gully', ['chart', 'sea chart', 'map', 'quest', 'island', 'settler', 'deed', 'mission'], 'Then I\'ll keep my rum and my secrets.'),
+    hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'trip'], 'Suit yourself. The sea\'s not going anywhere.'),
+    { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. He went back to ferrying young ones from the islands. I stayed here with my rum.', children: [] },
+    { keywords: ['job', 'name'], action: 'say', text: 'First mate, retired. I know a way through the reefs to an island nobody else can find without my old chart.', children: [] },
+  ],
+};
+NPCS['Harbourmaster Tobias'] = {
+  name: 'Harbourmaster Tobias', hat: 'sailor', muteSpeech: true,
+  greet: 'Welcome to the harbour, |PLAYERNAME|. Need a boat? Ask me to sail.',
+  farewell: 'Mind the gangplank.', walkaway: 'Next!',
+  keywords: [
+    hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'island', 'settler', 'home'], 'Right you are. The big ship to Kyra is at the end of the pier.'),
+    { keywords: ['job', 'name'], action: 'say', text: 'Tobias, harbourmaster. I keep the boats in order and the gulls off the fish.', children: [] },
+  ],
+};
 
 return { get NPCS() { return NPCS; }, get TOWN_SHOPS() { return TOWN_SHOPS; }, get TRAINERS() { return TRAINERS; }, get TRAIN_ROUND() { return TRAIN_ROUND; } };
 })();
@@ -20989,7 +21027,7 @@ class Creatures {
     HOL.dressCreature(r);   // Santa hats at Christmas, pumpkins and witch hats at Halloween
     if (this.list.length >= MAX_CREATURES) {
       // make room: never a body that is kept as evidence, a raider or a stand-in adventurer
-      const i = this.list.findIndex((x) => !x.persistent && !x.raid && !x.adventurer && !x.pet);   // v0.7.104: never a pet
+      const i = this.list.findIndex((x) => !x.persistent && !x.raid && !x.adventurer && !x.pet && !x.hqBoss && !x.hqCamp);   // v0.7.104: never a pet; v0.7.328: nor the home island quest's guardian and camps
       if (i >= 0) this._remove(this.list.splice(i, 1)[0]);
     }
     // v0.7.21: shaders for a new model are prepared off the main thread first (no stall), then it appears
@@ -39453,7 +39491,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.327';   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
+const VERSION = '0.7.328';   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
+//   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
 
@@ -47419,6 +47458,7 @@ function questRows() {
   return [
     ['Voyage Supplies', supplies],
     ['Hunting Island', voyageQuest.completed ? 'Passage unlocked. Bring building materials back to the starter island.' : 'Talk to Captain Seahorse after killing three rats and looting five pieces of meat.'],
+    ...hqRows(),
     ['Choose a class', classOpen() ? 'Unlocked at level 8 on Home Island.' : `Reach level 8 as a Human. Current level ${inv.level}.`],
     ...(() => { const b = addonBook(inv.current), h = addonHunts(inv.current).find((x) => x.tag === b.on); return !h ? [] : [['Outfit add-on: ' + huntPiece(inv.current, h).name, b.n >= h.n ? 'Hunt done. Go back to the Oracle on your Home Island.' : `${h.many} hunted ${b.n}/${h.n}`]]; })(),
     ...(() => { const s = mirnState(inv.L); return s.quest === 'new' ? [] : [['Magic Isn\'t Real', s.quest === 'active' ? 'Bring Professor Nullius (Mainland, by the temple) 10 small stones, 5 wood and 3 meat.' : s.errand ? 'Recharge errand for Professor Nullius: ' + s.errand.map(([, n, w]) => n + ' ' + w).join(', ') + '.' : `MIRN ring: ${s.left > 0 ? 'about ' + mirnMinutes(inv.L) + ' minutes of wear left' : 'drained, ask Professor Nullius to recharge it'}.`]]; })(),
@@ -47512,6 +47552,12 @@ function spawnAreaNpcs(key) {
       const sp = findStandSpot(world, at[0], at[1], { area: key, maxR: 4, ...(o && o.y != null ? { y: o.y, keepY: true } : {}) }), d = NPCS[nm];
       npcs.spawn(nm, sp.x, sp.z, Math.atan2(look[0] - sp.x, look[1] - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y }).catch((e) => console.error('NPC', e));
     }
+  }
+  // v0.7.328: the home island quest's people (HQ_NPCS below; a map's NPC marker wins)
+  for (const [area, nm, x, z, lx, lz] of (HQ_NPCS || [])) {   // (undefined until main.js has run that far: the first area)
+    if (area !== key || placed.has(nm) || !NPCS[nm]) continue;
+    const sp = findStandSpot(world, x, z, { area: key, maxR: 5 }), d = NPCS[nm];
+    npcs.spawn(nm, sp.x, sp.z, Math.atan2(lx - sp.x, lz - sp.z), areaGroup, world, d.outfit || 'none', { y: sp.y }).catch((e) => console.error('NPC', e));
   }
   // v0.7.326 (Freddy): a training yard and its trainer in every town (TRAINERS in data/npcs.js)
   training.yards = training.yards.filter((Y) => Y.area !== key); training.on = null;
@@ -48572,6 +48618,192 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
   inv.changed(); return r;
 }; }
 
+// ---- v0.7.328 (Freddy: "After you get to the main island areas, the main quest line is to unlock your new home island which is
+// about 2x the size of the tutorial home island"; approved design "A Home of Your Own", 12/17/2026). Chapters 1 to 4:
+//   1 The Land Registrar (Lootalulu, level 10): hears of an uncharted island, 1 quest point.
+//   2 Proof of Settler (level 15): 2 of Grizzly Adams' missions and the trainers' trial, then 5,000 gold for the deed.
+//   3 A Captain Who Knows the Way (Kyra, level 20): First Mate Gully's sea chart is in a chest on the bottom floor of the
+//     Rolling Hills caves, guarded by a giant spider.
+//   4 Clearing the Island (level 25): Gully sails you over; clear the smugglers' camp, the bear den and the troll den, then light
+//     the old lighthouse. After that Harbourmaster Tobias (Lootalulu) and Gully (Kyra) sail you to Settler's Isle any time.
+// Chapter 5 (house, bed, crops, first trophy) comes next. State per character in L.homeQuest; step = chapters finished.
+// [area, name, x, z, faces x, faces z]: PROVISIONAL spots
+var HQ_NPCS = [
+  ['lootalulu', 'Registrar Quill', 26.5, -64, 26.5, -70],
+  ['lootalulu', 'Harbourmaster Tobias', -84, 266, -88, 276],
+  ['newisland', 'First Mate Gully', 61, 236, 71.4, 250],
+];
+var HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
+// the sea chart's chest and its guardian: the far south chamber of the Rolling Hills caves' bottom floor (Kyra)
+var HQ_CHART = { x: 41, z: -168, y: -51.2, boss: 'Giant Spider', bx: 37, bz: -162 };
+// the island's camps: [id, name, [[creature, n]...], x, z]
+var HQ_CAMPS = [
+  ['smugglers', "the smugglers' camp", [['Pirate Marauder', 2], ['Pirate Cutthroat', 1]], 38, 28],
+  ['bears', 'the bear den', [['Bear', 2]], -27, -27],
+  ['trolls', 'the troll den', [['Troll', 2], ['Swamp Troll', 1]], 14, -20],
+];
+var HQ_LIGHT = { x: 30, z: -35 };   // the old lighthouse on Settler's Isle (Settlers_Isle.cmworld)
+var hqHere = { chest: null, light: null, boss: null };
+function hqState() {
+  const L = inv.L; const s = L.homeQuest || (L.homeQuest = { step: 0, boss: false, chart: false, camps: {}, lit: false });
+  s.camps = s.camps || {}; return s;
+}
+function hqPoints() { try { return hqState().step >= 1 ? 1 : 0; } catch (_) { return 0; } }
+function hqCampTotal(c) { return c[2].reduce((a, [, n]) => a + n, 0); }
+function hqCampsLeft() { const s = hqState(); return HQ_CAMPS.filter((c) => (s.camps[c[0]] || 0) < hqCampTotal(c)); }
+function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
+function hqRows() {
+  if (!HQ) return [];
+  const s = hqState(), lv = inv.level;
+  if (s.step === 0) return lv >= HQ.lvl[0] && inv.data.leftTutorial ? [['A Home of Your Own', 'Talk to Registrar Quill by the depot in Lootalulu\'s dwarven city. Ask about the island.']] : [];
+  if (s.step === 1) {
+    const need = [];
+    if (lv < HQ.lvl[1]) need.push(`reach level ${HQ.lvl[1]} (now ${lv})`);
+    if (hqMissions() < HQ.missions) need.push(`finish ${HQ.missions} of Grizzly Adams' missions (${hqMissions()}/${HQ.missions})`);
+    if (trainState().q !== 'done') need.push('finish the trainers\' trial');
+    return [['A Home of Your Own: Proof of Settler', need.length ? 'To earn the deed: ' + need.join(', ') + '. Then pay Registrar Quill ' + HQ.deed.toLocaleString() + ' gold.' : `Ready: bring Registrar Quill ${HQ.deed.toLocaleString()} gold for the deed.`]];
+  }
+  if (s.step === 2) return [['A Home of Your Own: A Captain Who Knows the Way', lv < HQ.lvl[2] ? `Reach level ${HQ.lvl[2]} (now ${lv}), then find First Mate Gully in Kyra's harbour.` : 'Find First Mate Gully in Kyra\'s harbour and ask about the chart.']];
+  if (s.step === 3) return [['A Home of Your Own: The Sea Chart', s.chart ? 'You have the sea chart. Bring it to First Mate Gully in Kyra\'s harbour.' : `Find Gully's chart in a chest on the bottom floor of the Rolling Hills caves (Kyra), far to the south. ${s.boss ? 'Its guardian is dead.' : 'A giant spider guards it.'}`]];
+  if (s.step === 4) {
+    const left = hqCampsLeft();
+    if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
+    return [['A Home of Your Own: Clearing the Island', left.length ? `Ask First Mate Gully to sail you to Settler's Isle. Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
+  }
+  return [['A Home of Your Own', 'Settler\'s Isle is open: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra sail you there. Chapter 5 is coming soon.']];
+}
+function hqTalk(npc, topic) {
+  const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
+  if (topic.startsWith('hq-sail')) {
+    const gully = npc.name === 'First Mate Gully';
+    const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
+    if (!ok) return { text: gully ? 'Sail where? Only my old chart knows the way to the island, and I lost it. Ask me about the chart.' : 'Settler\'s Isle? Nobody can find it. They say only an old first mate in Kyra knows the way.' };
+    if (!yes) return { ask: true, text: s.step >= 5 ? 'To Settler\'s Isle? Your own island, your own shore. Shall we?' : 'You\'re ready. The island\'s crawling with smugglers, bears and trolls, mind. Sail now?' };
+    setTimeout(() => { npcs.end(); startSail({ area: 'homestead' }); }, 1400);
+    return { text: 'Hoist the sails!' };
+  }
+  if (topic.startsWith('hq-reg')) {
+    if (s.step === 0) {
+      if (lv < HQ.lvl[0]) return { text: `Come back when you are level ${HQ.lvl[0]}. The crown doesn't deed land to children.` };
+      if (!yes) return { ask: true, text: 'Land, you say? Every hill here has an owner. But there is one island west of here, uncharted, that the crown will deed to a settler who proves themselves. Will you hear what it takes?' };
+      s.step = 1; done();
+      spellFx.text(chestPos(2.1), '+1 quest point', '#ffe27a', { h: 0.18 });
+      return { text: `Splendid. Prove yourself a settler: reach level ${HQ.lvl[1]}, finish ${HQ.missions} of Grizzly Adams' hunting missions on Kyra, and finish the trainers' trial. Then bring me ${HQ.deed.toLocaleString()} gold and the deed is yours. (Quest point earned.)` };
+    }
+    if (s.step === 1) {
+      const need = [];
+      if (lv < HQ.lvl[1]) need.push(`reach level ${HQ.lvl[1]}`);
+      if (hqMissions() < HQ.missions) need.push(`finish ${HQ.missions - hqMissions()} more of Grizzly Adams' missions`);
+      if (trainState().q !== 'done') need.push('finish the trainers\' trial');
+      if (need.length) return { text: 'Not yet. You still need to ' + need.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' };
+      if (!yes) return { ask: true, text: `Your record is in order. The deed costs ${HQ.deed.toLocaleString()} gold. Pay now?` };
+      if (inv.gold < HQ.deed) return { text: `${HQ.deed.toLocaleString()} gold, please. You have ${inv.gold.toLocaleString()}.` };
+      inv.spendGold(HQ.deed); s.step = 2; done();
+      spellFx.text(chestPos(2.1), 'Deed to Settler\'s Isle', '#ffe27a', { h: 0.18 });
+      return { text: 'Signed and sealed: the deed to Settler\'s Isle. Now, nobody knows the way through its reefs. Except, they say, Captain Seahorse\'s old first mate, Gully, who drinks in Kyra\'s harbour.' };
+    }
+    return { text: s.step >= 5 ? 'Settler\'s Isle is yours on paper and in fact. Harbourmaster Tobias at the harbour, or First Mate Gully in Kyra, will sail you there.' : 'You hold the deed. Now find First Mate Gully in Kyra\'s harbour.' };
+  }
+  // First Mate Gully: the chart (chapter 3) and the trip over (chapter 4)
+  if (s.step < 2) return { text: 'An island? There\'s an island, sure. But the crown would want a deed before I sail anyone there. Ask the registrar in Lootalulu.' };
+  if (s.step === 2) {
+    if (lv < HQ.lvl[2]) return { text: `You've got a deed, I see. But the caves where my chart lies would eat you alive. Come back at level ${HQ.lvl[2]}.` };
+    if (!yes) return { ask: true, text: 'A deed to Settler\'s Isle! Only my old sea chart shows the way through its reefs, and I lost it running from a giant spider, down on the bottom floor of the Rolling Hills caves, far to the south. Fetch it?' };
+    s.step = 3; done();
+    if (areaKey === 'newisland') hqOnArea('newisland');   // the chest and its guardian, now
+    return { text: 'Take the ladders down to the third floor of the Rolling Hills caves and head far south. The chart\'s in a chest, and the spider\'s still sitting on it, I\'d wager.' };
+  }
+  if (s.step === 3) {
+    if (!s.chart) return { text: s.boss ? 'The spider\'s dead? Then grab the chart from the chest!' : 'Bottom floor of the Rolling Hills caves, far south. Mind the spider.' };
+    s.step = 4; done();
+    return { text: `My chart! Every reef marked in my own hand. ${lv >= HQ.lvl[3] ? 'Ask me to sail and I\'ll take you over.' : `When you're level ${HQ.lvl[3]}, ask me to sail. The island's overrun, and I won't land a weakling there.`}` };
+  }
+  if (s.step === 4) return { text: hqCampsLeft().length ? 'Clear the smugglers, the bears and the trolls, then light the old lighthouse so ships can find you. Ask me to sail.' : 'Light the old lighthouse on the hill, and ships will find your island.' };
+  return { text: 'The lighthouse burns again! Ask me to sail any time, or Harbourmaster Tobias in Lootalulu.' };
+}
+{ const info5 = npcs.info; npcs.info = (npc, k) => {
+  if (!String(k.topic || '').startsWith('hq-')) return info5(npc, k);
+  const r = hqTalk(npc, k.topic); inv.changed(); return r;
+}; }
+function hqKill(c) {
+  const s = hqState();
+  if (c.hqBoss && areaKey === 'newisland') { s.boss = true; inv.save(); setTimeout(() => hud.toast('The chart\'s guardian is dead. Open the chest!', 2.8), 900); return; }
+  if (c.hqCamp && areaKey === 'homestead' && s.step === 4) {
+    const camp = HQ_CAMPS.find((q) => q[0] === c.hqCamp); if (!camp) return;
+    s.camps[camp[0]] = Math.min(hqCampTotal(camp), (s.camps[camp[0]] || 0) + 1); inv.save();
+    const left = hqCampsLeft();
+    setTimeout(() => hud.toast(left.length ? `${camp[1][0].toUpperCase() + camp[1].slice(1)}: ${s.camps[camp[0]]}/${hqCampTotal(camp)}` : 'The island is clear! Light the old lighthouse on the hill.', 2.4), 1000);
+  }
+}
+function hqLightUp() {
+  if (hqHere.light || !world) return;
+  const y = world.terrainHeight(HQ_LIGHT.x, HQ_LIGHT.z) + 9.3, g = new THREE.Group();
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc060, emissiveIntensity: 2.2 }));
+  g.add(lamp); const pl = new THREE.PointLight(0xffc870, 3, 60, 1.5); g.add(pl);
+  g.position.set(HQ_LIGHT.x, y, HQ_LIGHT.z); g.name = 'lighthouse light'; areaGroup.add(g); hqHere.light = g;
+}
+function hqOnArea(key) {
+  if (!hqHere) return;   // the first area loads before this part of main.js has run
+  hqHere.chest = null; hqHere.light = null; hqHere.boss = null;
+  if (!inv || !inv.L) return;
+  const s = hqState();
+  if (key === 'newisland' && s.step === 3 && !s.chart) {
+    const sp = findStandSpot(world, HQ_CHART.x, HQ_CHART.z, { y: HQ_CHART.y + 0.3, area: key, keepY: true, inCave: true, allowRoof: true, maxR: 6 });
+    const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = Math.atan2(HQ_CHART.bx - sp.x, HQ_CHART.bz - sp.z); m.userData.keep = true; areaGroup.add(m);
+    world.addBox(sp.x - 0.42, sp.y, sp.z - 0.42, sp.x + 0.42, sp.y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
+    hqHere.chest = { x: sp.x, y: sp.y, z: sp.z, model: m };
+    hqHere.boss = null;   // the guardian wakes when you come near (hqContext): a creature far off would be culled
+  }
+  if (key === 'homestead') {
+    if (s.step >= 5) hqLightUp();
+    if (s.step === 4) for (const c of HQ_CAMPS) {
+      let left = hqCampTotal(c) - (s.camps[c[0]] || 0), k = 0;
+      for (const [type, n] of c[2]) for (let i = 0; i < n && left > 0; i++, left--, k++) {
+        const a = k * 2.1, sp = findStandSpot(world, c[3] + Math.cos(a) * 3, c[4] + Math.sin(a) * 3, { area: key, maxR: 6 });
+        creatures.spawn(type, sp.x, sp.z, a + Math.PI, sp.y).then((r) => { if (r) r.hqCamp = c[0]; }).catch((e) => console.warn('camp', e));
+      }
+    }
+  }
+}
+function hqGuardian(c, s) {
+  if (s.boss || s.chart || Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) > 40 || Math.abs(c.y - ctrl.pos.y) > 6) return;
+  if (hqHere.boss && (hqHere.boss === 'coming' || (!hqHere.boss.dead && creatures.list.includes(hqHere.boss)))) return;
+  hqHere.boss = 'coming';
+  const bs = findStandSpot(world, HQ_CHART.bx, HQ_CHART.bz, { y: HQ_CHART.y + 0.3, area: 'newisland', keepY: true, inCave: true, allowRoof: true, maxR: 6 });
+  creatures.spawn(HQ_CHART.boss, bs.x, bs.z, 0, bs.y).then((r) => { if (r) { r.hqBoss = true; r.aggro = true; } hqHere.boss = r || null; }).catch((e) => { hqHere.boss = null; console.warn('chart guardian', e); });
+}
+function hqContext(P) {
+  if (areaKey === 'newisland' && hqHere.chest) {
+    const c = hqHere.chest, s = hqState();
+    hqGuardian(c, s);
+    if (Math.hypot(c.x - P.x, c.z - P.z) < 2 && Math.abs(c.y - P.y) < 1.8 && !s.chart) return { label: 'Open the chest', run: () => {
+      if (!s.boss) { hud.toast('The giant spider won\'t let you near the chest. Kill it first.', 2.4); return; }
+      s.chart = true; inv.save(); itemSound();
+      spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
+      spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, "+ Gully's sea chart", ['#ffffff', '#ffd27a'], { h: 0.2, life: 1.8, rise: 0.5 });
+      hud.toast('You found Gully\'s old sea chart! Bring it back to him in Kyra\'s harbour.', 3.2);
+    } };
+  }
+  if (areaKey === 'homestead') {
+    const s = hqState();
+    if (s.step === 4 && Math.hypot(HQ_LIGHT.x - P.x, HQ_LIGHT.z - P.z) < 5.5) return { label: 'Light the lighthouse', run: () => {
+      const left = hqCampsLeft();
+      if (left.length) { hud.toast(`Clear the island first: ${left.map((c) => c[1]).join(', ')}.`, 2.6); return; }
+      s.lit = true; s.step = 5; inv.save(); questSound(); hqLightUp();
+      hud.toast('The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle.', 4);
+    } };
+  }
+  return null;
+}
+// dev menu: one chapter on (testing)
+function hqSkip() {
+  const s = hqState();
+  if (s.step === 3) { s.boss = true; s.chart = true; }
+  if (s.step === 4) { for (const c of HQ_CAMPS) s.camps[c[0]] = hqCampTotal(c); s.lit = true; }
+  s.step = Math.min(5, s.step + 1); inv.save();
+  hud.toast(`Home island quest: ${s.step} of 4 chapters done.`, 1.8);
+}
+
 // v0.7.301 (Tim): Necromancer Mortis brings back a fallen pet from its soul shard (v0.7.300), at its level and skill, for gold
 const NECRO = { base: 1000, perLevel: 200 };   // PROVISIONAL price: 1000 gold + 200 a level
 function necroPrice(rec) { return NECRO.base + NECRO.perLevel * petLevel(rec); }
@@ -49434,6 +49666,7 @@ function attachWorldSystems(key) {
   if (HOL.HOLIDAY === 'thanksgiving' && (key === 'island' || key === 'rookgaard')) spawnTurkeys(key);
   creatures.extraBlock = key === 'arena' ? (x, z) => zmatch.boardBlocks(x, z) : null;
   boardMeshes = []; if (key === 'arena') makeBoards();
+  try { hqOnArea(key); } catch (e) { console.warn('home island quest', e); }   // v0.7.328
 }
 
 // ---- the stand-in players and your record
@@ -49494,7 +49727,7 @@ const CARD_DESIGNS = [
 function cardData() { const c = inv.data.card || (inv.data.card = { k: 0, p: 0, d: 'driftwood', seen: ['driftwood'], stats: [] }); c.seen = c.seen || ['driftwood']; c.stats = c.stats || []; return c; }
 function questsDone() {
   const L = inv.L, mirn = mirnState(L), net = L.quests && L.quests.net;
-  return (voyageQuest.completed ? 1 : 0) + Math.min(kitno.s.m, kitno.missionCount) + (mirn.quest === 'done' ? 1 : 0) + (net && net.s === 'done' ? 1 : 0);
+  return (voyageQuest.completed ? 1 : 0) + Math.min(kitno.s.m, kitno.missionCount) + (mirn.quest === 'done' ? 1 : 0) + (net && net.s === 'done' ? 1 : 0) + hqPoints();   // v0.7.328: hqPoints
 }
 function cardStats() { const c = cardData(); return { q: questsDone(), k: c.k || 0, p: c.p || 0, lv: inv.level }; }
 // anything newly unlocked: remembered for good, with a toast
@@ -50069,6 +50302,7 @@ function interaction() {
   const aimed = caveWayContext(P);
   if (aimed?.label === 'Dig' && !carry.held && !corpses.dragging) return aimed;
   { const tr = training.context && training.context(P); if (tr) return tr; }   // v0.7.326: a training station (ahead of the trainer)
+  { const hq = hqContext(P); if (hq) return hq; }   // v0.7.328: the sea chart's chest, the lighthouse
   const npc = npcs.nearest(P.x, P.z, P.y);
   if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
   if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
@@ -50980,6 +51214,7 @@ menu.ctx.worldTools = () => [
     ['w-lvl', 'Gain one level', () => { inv.addExp(Math.max(1, expForLevel(inv.level + 1) - inv.L.exp)); levelNotices(); hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
     ['w-lvl8', 'Jump to level 8', () => { if (inv.level < 8) { inv.addExp(expForLevel(8) - inv.L.exp); levelNotices(); } hud.toast(`${syncKit().cls}: level ${inv.level}.`, 1.4); return true; }],
     ['w-ml', 'Gain one magic level', () => { const L = inv.L; L.mlvl = (L.mlvl || 0) + 1; L.manaSpent = 0; inv.changed(); hud.toast(`Magic level ${L.mlvl}.`, 1.4); return true; }],
+    ['w-hq', 'Home island quest: skip to the next chapter', () => { hqSkip(); return true; }],   // v0.7.328
     ['w-train', 'Fill training time (1 hour)', () => { trainState().bank = TRAIN_CAP; inv.save(); hud.toast('Training time: ' + trainWords(trainLeft()) + '.', 1.4); return true; }],   // v0.7.326
     ['w-sk', 'Gain 5 in every fighting skill', () => { const L = inv.L; for (const k of Object.keys(L.skills)) L.skills[k] += 5; inv.changed(); hud.toast('Skills +5.', 1.4); return true; }],
   ], note: (() => { const L = inv.L, sk = L.skills || {}; return `${syncKit().cls}: level ${inv.level} · magic level ${L.mlvl || 0} · fist ${sk.fist} · club ${sk.club} · sword ${sk.sword} · axe ${sk.axe} · distance ${sk.distance} · shielding ${sk.shielding}. Every class keeps its own; change class on your Home Island.`; })() },
@@ -52066,6 +52301,7 @@ function gainExp(c) {
   if (c.adventurer) { rollLoot(c); return; }      // a player's death has its own messages (creatures.onDeath)
   if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
+  if (c.def && !c.friend) hqKill(c);   // v0.7.328: the home island quest's guardian and camps
   if (c.def && !c.friend) { const a = addonKill(c.def.name); if (a) setTimeout(() => hud.toast(a, 2.2), 1400); }   // v0.7.220: the Oracle's outfit hunts
   setTimeout(() => levelNotices(), 400);
   let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
@@ -54127,6 +54363,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+try { window.__lab.hq = { hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
