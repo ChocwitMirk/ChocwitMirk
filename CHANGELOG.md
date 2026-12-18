@@ -1,3 +1,15 @@
+## 2026-12-17 22:15 ET · Claude · Looting Legends v0.7.328: the home island quest, chapters 1 to 4
+
+- **A Home of Your Own**, the main quest that unlocks Settler's Isle, now runs through chapter 4. It shows in the Quest Log (M).
+  1. Registrar Quill, by the dwarven city depot in Lootalulu, tells you about an uncharted island from level 10. Worth 1 quest point.
+  2. The deed needs level 15, 2 of Grizzly Adams' missions and the trainers' trial, then 5,000 gold paid to the registrar.
+  3. First Mate Gully in Kyra's harbour (level 20) lost his sea chart on the bottom floor of the Rolling Hills caves. A giant spider guards the chest.
+  4. At level 25 Gully sails you to Settler's Isle. Clear the smugglers' camp (pirates), the bear den and the troll den, then light the old lighthouse.
+- After chapter 4, Gully and Harbourmaster Tobias (Lootalulu harbour) sail you to Settler's Isle any time. Chapter 5 (house, bed, crops, first trophy) comes next.
+- Dev menu: "Home island quest: skip to the next chapter".
+- Tested headless in Chrome: the whole chain from the registrar to the lit lighthouse, with no page errors. Talks were simulated and kills were set directly. Not played by hand.
+- Rollback revision: `6560e8a`
+
 ## 2026-12-17 · Claude · GCA V1 v1.0.91: guns lie around town, and people you kill can drop theirs
 
 - Guns turn up in random spots around town: on sidewalks, in parks and plazas, floating a little off the ground and turning, with an orange ring under them so you can spot them down the street. There are always a few within a couple of hundred metres of you; take one and another turns up somewhere else later. Pistols are common, rifles and shotguns less so, a sniper rifle or grenades now and then.
