@@ -12,6 +12,12 @@ Licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) — optim
 - "Cake" by charalamboscharalambous8 — https://sketchfab.com/3d-models/cake-2a7fb109c3654e28860b8ca99c6f1fbd
 - "Candy" by charalamboscharalambous8 — https://sketchfab.com/3d-models/candy-34bbb16e80dd4b768089b9b31d291aea
 - "Cookies" by charalamboscharalambous8 — https://sketchfab.com/3d-models/cookies-8b3696b48ff5404e88b60f127ffc7f22
+- "Low Poly Furnitures Full Bundle" by Taha Kaya (tkaya.ist) — https://sketchfab.com/3d-models/low-poly-furnitures-full-bundle-05d29572fef94794803365bdbfd7afa9
+  (sofas, armchairs, beds, wardrobes, fireplaces, vanities, TV stands and lamps; split into single pieces)
+- "Groceries Pack! Low poly assets for your games" by tulex_art — https://sketchfab.com/3d-models/groceries-pack-low-poly-assets-for-your-games-46d7eb7049ac4becae4258518f86818d
+  (kitchen decor, throwable groceries and Hide & Seek disguises)
+- "Music Band Low Poly" by Kagelok — https://sketchfab.com/3d-models/music-band-low-poly-907847ce13a54415a4647a5adeeb5842
+  (the band corner; the instrument sounds are synthesised by the game)
 (The branded Subaru, Lancer and Lolita car models were removed; the game uses the studio minivan.)
 
 Sounds (from the studio asset folder): gunshot.mp3 (pistol), reload.mp3 ("reload shoot" — shotgun + weapon found),
