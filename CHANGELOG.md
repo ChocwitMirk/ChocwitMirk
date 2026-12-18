@@ -1,3 +1,12 @@
+## 2026-12-18 08:55 ET · Claude · Looting Legends v0.7.331: rats in the Home Island sewer
+
+- The sewer under the sewer grate on the small start island has 21 rats, 2 to 4 in each of its 8 hallways. A dead rat comes back after 45 seconds.
+- They only appear while you're underground or within 30 m of their spot, and they have their own limit (24), so the creatures up top don't crowd them out.
+- Two sewer bends run under the sea: creatures on a cave floor there no longer count as standing in deep water, so rats appear and walk there.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless in Chrome (all 21 rats appeared and moved). Not played by hand.
+- Rollback revision: `ecb64d6` (main before this release).
+
 ## 2026-12-17 23:20 ET · Claude · Looting Legends v0.7.330: decorating your home
 
 - Build mode has a Decor tab: press L (D-pad down on a controller, or tap 🖼️ Decor). Trophies and paintings go on walls you built, furniture and display stands on floors. Q / E turn them in 45° steps; tap G picks one back up whole.
