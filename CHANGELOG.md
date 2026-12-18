@@ -1,3 +1,12 @@
+## 2026-12-18 · Claude · GCA V1 v1.0.92: Glitch Dogs hot dog carts
+
+- Hot dog carts stand on the pavement by the Safe House and by the bank (and by the beach surfboards when there's room). A giant hot dog and corn dog spin on each roof, and the carts are on the map (🌭).
+- Walk up to the left end of the counter to buy a hot dog ($5, +35 health) or the right end for a corn dog ($4, +25 health). You eat it on the spot in three bites, holding it up to your mouth, and the health comes back bite by bite.
+- The models are the hot_dog.glb and corn_dog.glb you sent (Sketchfab, CC BY 4.0, credited in `games/gca-v1/CITY_PACKS_CREDITS.md`), shrunk from 5.9 MB and 2.5 MB to 0.3 MB and 0.24 MB.
+- Files: `games/gca-v1/index.html` (module `gcaFood`), `games/gca-v1/assets/food/*.glb` (+ `assets-js` copies).
+- Tested headless in Chrome: carts appear, buying takes the money, eating restores the health. Not played by hand.
+- Rollback revision: `6560e8a` (main before this release).
+
 ## 2026-12-17 · Claude · GCA V1 v1.0.91: guns lie around town, and people you kill can drop theirs
 
 - Guns turn up in random spots around town: on sidewalks, in parks and plazas, floating a little off the ground and turning, with an orange ring under them so you can spot them down the street. There are always a few within a couple of hundred metres of you; take one and another turns up somewhere else later. Pistols are common, rifles and shotguns less so, a sniper rifle or grenades now and then.

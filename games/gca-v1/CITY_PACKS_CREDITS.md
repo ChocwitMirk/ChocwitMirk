@@ -69,3 +69,12 @@ Made by Claude on 12/06/2026 from `G:\Game Design\Slices Pizza Game` for the Wor
 ## Left out (owner: skip what is not city related or does not fit the art style)
 
 Poppy Playtime concretes and duct pipes, sunglasses pack, Christmas pack, temple ruins, platformer kit, wood logs, snowy medieval church (not city related); Australian bus pack, propane tanks, coffee cart, factory, desert mud houses, forest tree pack, rustic lowpoly buildings, photo-textured street stalls, photo-textured modular roads, plain white 100-buildings pack (style does not match); exact duplicate files "(1)", "(2)", "(3)".
+
+## GCA V1 food (v1.0.92)
+
+Sent by the owner for the Glitch Dogs hot dog carts; optimized with gltf-transform (quantized, textures webp 512 px) into `assets/food/`.
+
+| File | Title | Author | Licence |
+|---|---|---|---|
+| assets/food/hot_dog.glb | Hot Dog (https://sketchfab.com/3d-models/hot-dog-f6049d197e3a42abaf446cedffbff778) | Leon Da Kimchi (https://sketchfab.com/dakimchi) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| assets/food/corn_dog.glb | Corn Dog (https://sketchfab.com/3d-models/corn-dog-f8adf147d5a94cecb6022d65c7638f9f) | kropaman (https://sketchfab.com/kropaman) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |

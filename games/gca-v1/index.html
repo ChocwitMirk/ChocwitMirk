@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.91</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.92</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33608,7 +33608,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.91';   // v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))
+const VERSION = '1.0.92';   // v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -41643,6 +41643,7 @@ function interaction() {
   { const il = gcaIsland.interaction(); if (il) return il; }
   { const bk = gcaBike.interaction(); if (bk) return bk; }   // v1.0.64: your parked bike
   { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
+  { const fd = window.gcaFood && gcaFood.interaction(); if (fd) return fd; }   // v1.0.92: hot dog carts
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
@@ -52629,6 +52630,7 @@ const gcaMap=(()=>{
     for(const s of q(()=>gcaPlanes.spots())||[])add(P(s.n+' (plane)',s.x,s.z,'place','✈'));
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
     for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
+    for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
     for(const s of q(()=>window.gca85Places&&gca85Places())||[])add(P(s.n,s.x,s.z,s.cat||'work',s.icon||'●'));   // v1.0.85: sewers, work trucks, the paint shop   // v1.0.81   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
@@ -53403,6 +53405,148 @@ const gcaLoot=(()=>{
 })();
 window.gcaLoot=gcaLoot;
 
+// ===================== v1.0.92: Glitch Dogs (hot dog carts) =====================
+// (owner sent hot_dog.glb and corn_dog.glb): a few hot dog carts on the pavement around town (by the Safe House, the bank and the
+// beach). Walk up to the hot dog end of the counter to buy a hot dog ($5, +35 health) or the corn dog end for a corn dog ($4,
+// +25 health); you eat it on the spot in three bites, the health coming back bite by bite. A giant hot dog and corn dog spin on
+// the roof so you can spot a cart from down the street, and each cart is on the map (🌭).
+// Models (CC BY 4.0, credited in CITY_PACKS_CREDITS.md): "Hot Dog" by Leon Da Kimchi, "Corn Dog" by kropaman (Sketchfab),
+// optimized with gltf-transform (quantize, webp 512): assets/food/*.glb (+ assets-js copies for the G drive).
+const gcaFood=(()=>{
+  const MENU={hot:{f:'hot_dog',name:'hot dog',cost:5,heal:35,len:.2,u:-.62},corn:{f:'corn_dog',name:'corn dog',cost:4,heal:25,len:.24,u:.62}};
+  const S={carts:[],builtFor:null,tries:0,next:0,eat:null,hint:0,crumbs:[]};
+  const cache=new Map();
+  // one model, its longest side along x, scaled to len metres, sitting on y 0 and centred
+  function model(f,len){
+    const key=f+'@'+len;if(cache.has(key))return cache.get(key);
+    const p=fetch('assets/food/'+f+'.glb').then(r=>{if(!r.ok)throw new Error(r.status+' '+f);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,''))
+      .then(g=>{const o=g.scene,w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);
+        let bb=new THREE.Box3().setFromObject(w);const d=bb.getSize(new THREE.Vector3());
+        if(d.z>d.x&&d.z>=d.y)o.rotation.y=Math.PI/2;else if(d.y>d.x&&d.y>d.z)o.rotation.z=Math.PI/2;
+        w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.scale.multiplyScalar(len/Math.max(.001,bb.max.x-bb.min.x));
+        w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+        o.traverse(m=>{if(m.isMesh){m.castShadow=true;}});return w;})
+      .catch(e=>{console.warn('GCA food model:',e);cache.delete(key);return null;});
+    cache.set(key,p);return p;}
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
+  function signTex(){
+    const cv=document.createElement('canvas');cv.width=512;cv.height=192;const c=cv.getContext('2d');
+    c.fillStyle='#c92a2a';c.fillRect(0,0,512,192);c.fillStyle='#ffd43b';c.fillRect(0,0,512,14);c.fillRect(0,178,512,14);
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd43b';c.font='bold 70px sans-serif';c.fillText('GLITCH DOGS',256,66,490);
+    c.fillStyle='#fff';c.font='bold 30px sans-serif';c.fillText('🌭 HOT DOG $'+MENU.hot.cost+'   ·   CORN DOG $'+MENU.corn.cost,256,138,490);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;}
+  // the cart in its own space: x along the counter (hot dogs at -x, corn dogs at +x), +z the side you buy from
+  function cartMesh(){
+    const g=new THREE.Group(),box=(w,h,d,x,y,z,m)=>{const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;g.add(me);return me;};
+    const steel=M(0xced4da,{metalness:.7,roughness:.3}),red=M(0xc92a2a),yellow=M(0xffd43b),dark=M(0x212529);
+    box(2.2,.85,1.0,0,.75,0,steel);                       // the body
+    box(2.24,.08,1.04,0,1.2,0,red);                       // the counter top
+    box(2.3,.1,.3,0,1.17,.62,steel);                      // the ledge you're served on
+    for(const x of [-.75,.75]){const wh=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.08,18).rotateX(Math.PI/2),dark);wh.position.set(x,.3,.52);g.add(wh);
+      const w2=wh.clone();w2.position.z=-.52;g.add(w2);}
+    box(.06,1.3,.06,-1.0,1.85,-.4,steel);box(.06,1.3,.06,1.0,1.85,-.4,steel);box(.06,1.3,.06,-1.0,1.85,.4,steel);box(.06,1.3,.06,1.0,1.85,.4,steel);
+    // the striped canopy
+    for(let i=0;i<6;i++)box(2.5/6,.07,1.3,-1.25+2.5/12+i*2.5/6,2.52,0,i%2?yellow:red);
+    const sm=new THREE.MeshStandardMaterial({map:signTex(),emissive:0xffffff,emissiveIntensity:.35,roughness:.7});sm.emissiveMap=sm.map;
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.82),sm);sg.position.set(0,.75,.505);g.add(sg);
+    const sg2=sg.clone();sg2.rotation.y=Math.PI;sg2.position.z=-.505;g.add(sg2);
+    // plates on the counter, the roof spinner
+    for(const k of ['hot','corn']){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.02,18),M(0xffffff));pl.position.set(MENU[k].u,1.25,.25);g.add(pl);}
+    const spin=new THREE.Group();spin.position.set(0,2.62,0);g.add(spin);g.userData.spin=spin;
+    return g;}
+  function dressCart(c){
+    for(const k of ['hot','corn']){const it=MENU[k];model(it.f,it.len*2.2);   // the one you eat, ready before you buy
+      model(it.f,it.len).then(m=>{if(!m||!c.g.parent)return;const a=m.clone(true);a.position.set(it.u,1.26,.25);a.rotation.y=k==='corn'?.5:-.3;c.g.add(a);});
+      model(it.f,it.len*7).then(m=>{if(!m||!c.g.parent)return;const a=m.clone(true);a.position.set(k==='hot'?-.55:.55,0,0);c.g.userData.spin.add(a);});}}
+  // ---------- where the carts go ----------
+  function anchors(){
+    const out=[],q=f=>{try{return f();}catch(_){return null;}};
+    const lib=q(()=>{const m=(world.rook||world.home).meta;return (m&&m.libraryObjects)||[];})||[];
+    const sh=lib.find(o=>o&&o.name==='Safe House'&&o.position);if(sh)out.push({n:'Safe House',x:sh.position[0],z:sh.position[2]});
+    const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)out.push({n:'bank',x:bank.x,z:bank.z});
+    const I=q(()=>gcaIsland.I);if(I&&I.rack)out.push({n:'beach',x:I.rack.x,z:I.rack.z});
+    if(!out.length){const s=AREAS[areaKey]&&AREAS[areaKey].spawn;out.push({n:'town',x:s?s.x:ctrl.pos.x,z:s?s.z:ctrl.pos.z});}
+    return out;}
+  const road=(x,z)=>{try{return !!cityTraffic.roadAt(x,z);}catch(_){return false;}};
+  // the pavement: not on a road, a road a few metres away, nothing solid where the cart and the customer stand
+  function clear(x,z,face,y){
+    const c=Math.cos(face),s=Math.sin(face);
+    for(const [u,v] of [[0,0],[-1.3,0],[1.3,0],[0,1.6],[-1,1.6],[1,1.6],[0,-.7]]){const px=x+u*c+v*s,pz=z-u*s+v*c;if(road(px,pz))return false;
+      for(const b of world.nearRect(px-.4,pz-.4,px+.4,pz+.4)){if(b.max[0]<px-.4||b.min[0]>px+.4||b.max[2]<pz-.4||b.min[2]>pz+.4)continue;if(b.max[1]>y+.1&&b.min[1]<y+2.6)return false;}}
+    return true;}
+  // keep clear of what's already there (the bikes, the car lots, the work trucks, the paint shop...)
+  let busy=[];
+  function others(){const q=f=>{try{return f()||[];}catch(_){return [];}};
+    busy=[...q(()=>gcaMoto.places()),...q(()=>window.gca85Places&&gca85Places()),...q(()=>gcaMeshy.places()).map(o=>Object.assign({r:26},o))].filter(o=>Number.isFinite(o.x)&&Number.isFinite(o.z));
+    try{for(const c of vehicles.list)if(c&&Number.isFinite(c.x))busy.push({x:c.x,z:c.z,r:6});}catch(_){}}
+  function findSpot(a){
+    for(let r=6;r<=70;r+=2.5)for(let k=0;k<20;k++){
+      const ang=k/20*Math.PI*2+r*.37,x=a.x+Math.sin(ang)*r,z=a.z+Math.cos(ang)*r;
+      if(S.carts.some(o=>Math.hypot(o.x-x,o.z-z)<40)||busy.some(o=>Math.hypot(o.x-x,o.z-z)<(o.r||12)))continue;if(road(x,z))continue;
+      // the nearest road: the cart's back is to it, you buy from the pavement side
+      let face=null,bd=99;for(let j=0;j<4;j++){const aa=j*Math.PI/2;for(let q=1.5;q<=7;q+=.5)if(road(x+Math.sin(aa)*q,z+Math.cos(aa)*q)){if(q<bd){bd=q;face=aa+Math.PI;}break;}}
+      if(face===null||bd<2.2||bd>3.6)continue;   // on the pavement, its back to the kerb
+      let y=null;try{y=cityPedestrians.safe(x,z);}catch(_){}if(y==null||!Number.isFinite(y))continue;
+      if(!clear(x,z,face,y))continue;
+      return {x,y,z,face};}
+    return null;}
+  function removeAll(){for(const c of S.carts){c.g.removeFromParent();if(c.box){const i=world.boxes.indexOf(c.box);if(i>=0)world.boxes.splice(i,1);}}S.carts=[];world._grid=null;}
+  function build(){
+    removeAll();others();
+    for(const a of anchors()){const p=findSpot(a);if(!p)continue;
+      const g=cartMesh();g.name='GCA Glitch Dogs';g.position.set(p.x,p.y,p.z);g.rotation.y=p.face;scene.add(g);
+      const c={x:p.x,y:p.y,z:p.z,face:p.face,g,near:a.n};
+      const ex=Math.abs(Math.cos(p.face))*1.15+Math.abs(Math.sin(p.face))*.55,ez=Math.abs(Math.sin(p.face))*1.15+Math.abs(Math.cos(p.face))*.55;
+      try{c.box=world.addBox(p.x-ex,p.y,p.z-ez,p.x+ex,p.y+1.25,p.z+ez,{color:'none',tag:'hotdogcart'});}catch(_){}
+      S.carts.push(c);dressCart(c);}
+    world._grid=null;return S.carts.length>0;}
+  // ---------- buying and eating ----------
+  // where you stand: which end of which cart's counter is nearest
+  function at(P){
+    for(const c of S.carts){const dx=P.x-c.x,dz=P.z-c.z,co=Math.cos(c.face),si=Math.sin(c.face),u=dx*co-dz*si,v=dx*si+dz*co;
+      if(v>.3&&v<2.8&&Math.abs(u)<1.9&&Math.abs(P.y-c.y)<1.6)return {c,k:u<0?'hot':'corn'};}
+    return null;}
+  function buy(k){
+    const it=MENU[k];if(S.eat){hud.toast('Finish the one you\'ve got first!',1.4);return;}
+    if(!inv.spendGold(it.cost)){hud.toast('A '+it.name+' is $'+it.cost+'. Come back with cash.',2);return;}
+    S.eat={k,t:0,bites:0,obj:null};
+    model(it.f,it.len*2.2).then(m=>{if(!m||!S.eat||S.eat.k!==k||S.eat.obj)return;S.eat.obj=m.clone(true);scene.add(S.eat.obj);});
+    try{streetSound.play('475276',.15);}catch(_){}
+    hud.toast((k==='hot'?'🌭 ':'🌽 ')+'One '+it.name+', coming up! (-$'+it.cost+')',1.8);}
+  function interaction(){
+    if(!S.carts.length||vehicles.driving||health.dead)return null;const a=at(ctrl.pos);if(!a)return null;const it=MENU[a.k];
+    return {label:'Buy a '+it.name+' ($'+it.cost+', +'+it.heal+' health)',run:()=>buy(a.k)};}
+  function crumb(p){const m=new THREE.Mesh(new THREE.BoxGeometry(.025,.025,.025),M(Math.random()<.5?0xd9a35f:0xb5651d));m.position.copy(p);scene.add(m);
+    S.crumbs.push({m,vx:(Math.random()-.5)*1.2,vy:Math.random()*1.2,vz:(Math.random()-.5)*1.2,t:0});}
+  function tickEat(dt){
+    for(let i=S.crumbs.length-1;i>=0;i--){const q=S.crumbs[i];q.t+=dt;q.vy-=9.8*dt;q.m.position.x+=q.vx*dt;q.m.position.y+=q.vy*dt;q.m.position.z+=q.vz*dt;
+      if(q.t>.8){q.m.removeFromParent();q.m.geometry.dispose();S.crumbs.splice(i,1);}}
+    const E=S.eat;if(!E)return;
+    if(vehicles.driving||health.dead){if(E.obj)E.obj.removeFromParent();S.eat=null;return;}
+    E.t+=dt;const it=MENU[E.k],f=ctrl.facing||0,h=(look&&look.values&&look.values.height)||1.8;
+    // held up in front of your face, end on, shrinking bite by bite
+    if(E.obj){E.obj.position.set(ctrl.pos.x+Math.sin(f)*.36,ctrl.pos.y+h*1.12,ctrl.pos.z+Math.cos(f)*.36);E.obj.rotation.set(0,f,E.k==='corn'?.9:.15);
+      const left=1-E.bites/3;E.obj.scale.set(Math.max(.05,left),1,1);}
+    const due=Math.min(3,Math.floor((E.t-.5)/.8)+1);
+    while(E.bites<due&&E.t>.5){E.bites++;try{healPlayer(Math.round(it.heal/3));}catch(_){}
+      try{spellFx.text(chestPos(2.15),E.bites<3?'Munch.':'Mmm!','#ffb43a',{life:1,rise:.2,h:.17});}catch(_){}
+      if(E.obj)for(let j=0;j<6;j++)crumb(E.obj.position);}
+    if(E.bites>=3&&E.t>2.9){if(E.obj)E.obj.removeFromParent();S.eat=null;}}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'){if(S.carts.length&&S.builtFor!==world){S.carts=[];}return;}
+    if(S.builtFor!==world){const t=performance.now()/1000;if(t<S.next||S.tries>8)return;S.next=t+6;S.tries++;
+      try{if(build()||S.tries>8)S.builtFor=world;}catch(e){console.warn('GCA hot dog carts:',e);}return;}
+    const now=performance.now()/1000;
+    for(const c of S.carts){const d=Math.hypot(c.x-ctrl.pos.x,c.z-ctrl.pos.z);c.g.visible=d<350;if(d<120)c.g.userData.spin.rotation.y=now*.8;}
+    tickEat(dt);
+    // the first time you walk up to one, say how it works
+    if(!S.hint&&!vehicles.driving){const a=at(ctrl.pos);if(a){S.hint=1;hud.toast('🌭 Glitch Dogs: hot dogs on the left end, corn dogs on the right. They fill your health back up.',3.2);}}}
+  function places(){return S.carts.map(c=>({n:'Glitch Dogs hot dog cart (by the '+c.near+')',x:c.x,z:c.z}));}
+  return {tick,interaction,places,buy,at,S,MENU};
+})();
+window.gcaFood=gcaFood;
+
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
 // Owner (Levi): "there needs to be random dogs and cats walking around. check looting legends for a dog / cat model ... make it so
@@ -54027,6 +54171,7 @@ function renderFrame(dt) {
   try{gcaGear.tick(dt);}catch(e){console.warn('GCA gear:',e);}   // v1.0.50
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   try{gcaLoot.tick(dt);}catch(e){console.warn('GCA gun pickups:',e);}   // v1.0.91
+  try{gcaFood.tick(dt);}catch(e){console.warn('GCA hot dog carts:',e);}   // v1.0.92
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
