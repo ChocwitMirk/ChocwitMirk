@@ -14,6 +14,26 @@
   - Screenshots were checked for every changed room.
   - Not played by hand.
 - Rollback revision: `ecb64d6` (main before this release).
+## 2026-12-17 23:20 ET · Claude · Looting Legends v0.7.330: decorating your home
+
+- Build mode has a Decor tab: press L (D-pad down on a controller, or tap 🖼️ Decor). Trophies and paintings go on walls you built, furniture and display stands on floors. Q / E turn them in 45° steps; tap G picks one back up whole.
+- 10 trophies, made from the real creature models with only the head kept: Grizzly Adams missions 1-6 unlock rat, poison spider, wolf, goblin, orc, troll, minotaur, cyclops and demon heads; slaying the giant spider in A Home of Your Own unlocks a gold giant spider trophy.
+- Wall art from the home island quest (Settler's Isle painting, framed sea chart, Settler's banner) and furniture after Old Hester's chapter (table, chair, bookshelf, rug, standing lantern, potted plant).
+- Display stands show a weapon, shield or piece of armour from your bag; picking the stand up gives the item back.
+- The Decor Book (📖 in the Decor tab) lists every decoration, what you have and how to unlock the rest.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless in Chrome (decor placed by script). Not played by hand.
+- Rollback revision: `78312fa` (main before this release).
+
+## 2026-12-17 22:45 ET · Claude · Looting Legends v0.7.329: home island quest chapter 5, Putting Down Roots
+
+- After you light the lighthouse on Settler's Isle, Old Hester by the campfire asks you to build a foundation, 3 walls, a door and a bed (or sleeping bag), and plant 4 crops. The quest log shows the count for each.
+- When it's all done she gives 2 quest points and a house chest beside the campfire that opens your depot.
+- Settler's Isle is a building zone everywhere, and nothing built there decays.
+- The first trophy comes with decorating in v0.7.330.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless in Chrome (whole chapter, hut and crops placed by script). Not played by hand.
+- Rollback revision: `ce73df0` (main before this release).
 
 ## 2026-12-18 · Claude · GCA V1 v1.0.92: Glitch Dogs hot dog carts
 
