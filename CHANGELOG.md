@@ -1,3 +1,12 @@
+## 2026-12-17 · Claude · GCA V1 v1.0.91: guns lie around town, and people you kill can drop theirs
+
+- Guns turn up in random spots around town: on sidewalks, in parks and plazas, floating a little off the ground and turning, with an orange ring under them so you can spot them down the street. There are always a few within a couple of hundred metres of you; take one and another turns up somewhere else later. Pistols are common, rifles and shotguns less so, a sniper rifle or grenades now and then.
+- Anyone you kill can drop a gun. Gang members and cops always drop theirs (a pistol, sometimes a cop's shotgun); other people were carrying one about a third of the time. Dropped guns vanish after 3 minutes once you're away from them.
+- Walk over a gun to pick it up. A new gun is yours with a full magazine and one spare; a gun you already own gives you its ammo instead. If you only had the bat out, you draw the new gun straight away. The gun shop's "out of ammo" and "you don't have one" messages now mention this.
+- Fixed: people killed by the player now play their death animation again (a comment had swallowed that line, so bodies could stay standing).
+- Files: `games/gca-v1/index.html` (module `gcaLoot`, `gcaArms.give`).
+- Rollback revision: `fde93c2` (main before this release).
+
 ## 2026-12-17 20:40 ET · Claude · Looting Legends v0.7.327: Settler's Isle, the home island the main quest unlocks
 
 - First step of the approved home island plan. Settler's Isle has 10,100 m² of land, twice the tutorial Home Island's 5,000 m².
@@ -26,7 +35,6 @@
 - A new Spells option for both modes: All unlocked, or Starting spells (healing, elementals, Fire Field and Far Sight only). Attack, armour, speed and mana upgrades are never in these modes. Arcane Focus, which used to be, is gone from them.
 - In both modes Sorcerers and Druids keep the mana they had saved when they fall, with at least 60 to come back with.
 - Computer Sorcerers and Druids, in every mode, now save up for their bigger spells instead of spending everything on fire fields.
-- Rollback revision: `ee0bbc5`
 
 ## 2026-12-17 · Claude · GCA V1 v1.0.89: your Meshy vehicles are in the game
 
