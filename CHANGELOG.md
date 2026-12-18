@@ -14,6 +14,7 @@
   - Screenshots were checked for every changed room.
   - Not played by hand.
 - Rollback revision: `ecb64d6` (main before this release).
+
 ## 2026-12-17 23:20 ET · Claude · Looting Legends v0.7.330: decorating your home
 
 - Build mode has a Decor tab: press L (D-pad down on a controller, or tap 🖼️ Decor). Trophies and paintings go on walls you built, furniture and display stands on floors. Q / E turn them in 45° steps; tap G picks one back up whole.
