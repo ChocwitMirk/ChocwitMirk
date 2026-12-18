@@ -1,3 +1,12 @@
+## 2026-12-17 20:40 ET · Claude · Looting Legends v0.7.327: Settler's Isle, the home island the main quest unlocks
+
+- First step of the approved home island plan. Settler's Isle has 10,100 m² of land, twice the tutorial Home Island's 5,000 m².
+- It has a harbour with ships to Lootalulu and Kyra, a flat house plateau with a gravel path up from the dock, soil fields (scarecrow, well, hay), a fenced pasture, woods to chop, a quarry, a pond, a swimming beach and an old lighthouse. It is No PvP.
+- Players can't reach it yet: only the dev menu's Quick teleport goes there, until the quest that unlocks it is in (v0.7.328 onwards).
+- Files changed: `games/looting-legends-playtest/index.html` and the new map `games/looting-legends-playtest/assets/areas/Settlers_Isle.cmworld`.
+- Tested headless in Chrome (teleport there, all zones rendered, no page errors). Not played by hand.
+- Rollback revision: `8df6c77`
+
 ## 2026-12-17 · Claude · GCA V1 v1.0.90: solid buildings, bikes out of the Safe House, faster start
 
 - Buildings are solid at street level. Many of the city pack's buildings, the Safe House among them, had no wall box between the ground and 2.6 m up (or a sliver of one), so you, people, cars and bikes went straight through their bottom floor. Their walls now run down to the ground. Near the start that's 25 more buildings with walls at street level.
