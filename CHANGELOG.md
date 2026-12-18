@@ -1,3 +1,13 @@
+## 2026-12-17 22:45 ET · Claude · Looting Legends v0.7.329: home island quest chapter 5, Putting Down Roots
+
+- After you light the lighthouse on Settler's Isle, Old Hester by the campfire asks you to build a foundation, 3 walls, a door and a bed (or sleeping bag), and plant 4 crops. The quest log shows the count for each.
+- When it's all done she gives 2 quest points and a house chest beside the campfire that opens your depot.
+- Settler's Isle is a building zone everywhere, and nothing built there decays.
+- The first trophy comes with decorating in v0.7.330.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless in Chrome (whole chapter, hut and crops placed by script). Not played by hand.
+- Rollback revision: `ce73df0` (main before this release).
+
 ## 2026-12-18 · Claude · GCA V1 v1.0.92: Glitch Dogs hot dog carts
 
 - Hot dog carts stand on the pavement by the Safe House and by the bank (and by the beach surfboards when there's room). A giant hot dog and corn dog spin on each roof, and the carts are on the map (🌭).
