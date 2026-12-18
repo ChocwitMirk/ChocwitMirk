@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.328 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.329 — 12/18/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7547,6 +7547,18 @@ NPCS['First Mate Gully'] = {
     hqAsk('hq-sail', ['sail', 'passage', 'travel', 'boat', 'trip'], 'Suit yourself. The sea\'s not going anywhere.'),
     { keywords: ['seahorse', 'captain'], action: 'say', text: 'The captain and I sailed every sea there is. He went back to ferrying young ones from the islands. I stayed here with my rum.', children: [] },
     { keywords: ['job', 'name'], action: 'say', text: 'First mate, retired. I know a way through the reefs to an island nobody else can find without my old chart.', children: [] },
+  ],
+};
+// v0.7.329: chapter 5, Putting Down Roots: the island's old caretaker teaches you to settle in (main.js: hq-care)
+NPCS['Old Hester'] = {
+  name: 'Old Hester', hat: 'farmer', muteSpeech: true,
+  greet: 'Well now, |PLAYERNAME|. Hester, I am. I kept this island while it waited for a settler. Ask me about your home.',
+  farewell: 'Mind the crops, dear.', walkaway: 'Young ones. Always running.',
+  keywords: [
+    { keywords: ['home', 'house', 'settle', 'island', 'quest', 'task', 'tasks', 'roots', 'help'], action: 'info', topic: 'hq-care', text: '', children: [] },
+    { keywords: ['job', 'name'], action: 'say', text: 'I kept the lighthouse and the fields for the last settler, long ago. Now I keep them for you.', children: [] },
+    { keywords: ['build', 'building'], action: 'say', text: 'Press B to build. A foundation first, then walls on its edges, a doorframe and a door. Nothing ever wears down on this island, and nothing out here will smash it.', children: [] },
+    { keywords: ['farm', 'crops', 'seeds', 'plant'], action: 'say', text: 'Dig a plot with a hoe, plant seeds, and water them with a watering can. The soil east of the path is the best on the island. Farmer John sells seeds on the Mainland.', children: [] },
   ],
 };
 NPCS['Harbourmaster Tobias'] = {
@@ -38495,11 +38507,13 @@ class Build {
   /** v0.7.125: a building zone (see ZONES): the starter island on the Home Island, a marked plot in the main world */
   inZone(x, z, key = this.key) {
     if (key === 'island') return this.homeBuildAllowed ? !!this.homeBuildAllowed(z) : true;
+    if (key === 'homestead') return true;   // v0.7.329: Settler's Isle, your own island, is a building zone everywhere
     return !!plotAt(key, x, z);
   }
   /** v0.7.125: wear since the piece was last repaired (or placed); returns true if it collapsed */
   decay(p, now = Date.now()) {
     if (this.noDecay) return;   // v0.7.131: in someone else's game their copy wears the pieces down
+    if (this.key === 'homestead') return false;   // v0.7.329: nothing wears down on Settler's Isle
     if (p.rep == null) { p.rep = now; return false; }
     const want = p.maxHp * (1 - (now - p.rep) / DECAY_MS) - (p.hurt || 0);
     if (want >= p.hp - 0.5) return false;
@@ -39491,7 +39505,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.328';   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
+const VERSION = '0.7.329';   // v0.7.329: chapter 5 of the home island quest (Old Hester, house chest), no decay on Settler's Isle
+//   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
@@ -48626,13 +48641,18 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
 //     Rolling Hills caves, guarded by a giant spider.
 //   4 Clearing the Island (level 25): Gully sails you over; clear the smugglers' camp, the bear den and the troll den, then light
 //     the old lighthouse. After that Harbourmaster Tobias (Lootalulu) and Gully (Kyra) sail you to Settler's Isle any time.
-// Chapter 5 (house, bed, crops, first trophy) comes next. State per character in L.homeQuest; step = chapters finished.
+// v0.7.329: chapter 5, Putting Down Roots: Old Hester by the campfire; build a foundation, 3 walls, a door and a bed, and plant 4 crops;
+// reward: a house chest that opens your depot, 2 quest points. Settler's Isle is a building zone everywhere and nothing decays there.
+// The first trophy comes with decorating (v0.7.330). State per character in L.homeQuest; step = chapters finished (+1 after the lighthouse: 5).
 // [area, name, x, z, faces x, faces z]: PROVISIONAL spots
 var HQ_NPCS = [
   ['lootalulu', 'Registrar Quill', 26.5, -64, 26.5, -70],
   ['lootalulu', 'Harbourmaster Tobias', -84, 266, -88, 276],
   ['newisland', 'First Mate Gully', 61, 236, 71.4, 250],
+  ['homestead', 'Old Hester', -3.5, 11, 0, 30],   // v0.7.329: by the campfire, facing the harbour
 ];
+var HQ_HOUSE_CHEST = { x: -7.5, z: 12 };   // v0.7.329: chapter 5's reward, your house chest (it opens your depot)
+var HQ_TASKS = [['foundation', 'a foundation', 1, (k) => k === 'foundation' || k === 'tri'], ['walls', 'walls', 3, (k) => k === 'wall' || k === 'window' || k === 'doorframe'], ['door', 'a door', 1, (k) => k === 'door'], ['bed', 'a bed or sleeping bag', 1, (k) => k === 'bed' || k === 'sleepbag'], ['crops', 'crops planted', 4, null]];
 var HQ = { lvl: [10, 15, 20, 25], deed: 5000, missions: 2 };
 // the sea chart's chest and its guardian: the far south chamber of the Rolling Hills caves' bottom floor (Kyra)
 var HQ_CHART = { x: 41, z: -168, y: -51.2, boss: 'Giant Spider', bx: 37, bz: -162 };
@@ -48648,7 +48668,18 @@ function hqState() {
   const L = inv.L; const s = L.homeQuest || (L.homeQuest = { step: 0, boss: false, chart: false, camps: {}, lit: false });
   s.camps = s.camps || {}; return s;
 }
-function hqPoints() { try { return hqState().step >= 1 ? 1 : 0; } catch (_) { return 0; } }
+function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) + (st >= 6 ? 2 : 0); } catch (_) { return 0; } }   // v0.7.329: chapter 5 is worth 2
+// chapter 5's tasks, counted from what stands on the island (build mode's pieces, the farm's plots)
+function hqTaskCounts() {
+  const s = hqState(), out = s.tasks || (s.tasks = {});
+  if (areaKey === 'homestead') {
+    for (const [id, , , test] of HQ_TASKS) if (test) out[id] = build.pieces.filter((q) => test(q.kind)).length;
+    try { out.crops = crops.world.list('homestead', Date.now()).filter((q) => q.crop).length; } catch (_) { /* no farm yet */ }
+  }
+  return out;
+}
+function hqTasksLeft() { const c = hqTaskCounts(); return HQ_TASKS.filter(([id, , n]) => (c[id] || 0) < n); }
+function hqTaskList() { const c = hqTaskCounts(); return HQ_TASKS.map(([id, what, n]) => `${what} ${Math.min(n, c[id] || 0)}/${n}`).join(', '); }
 function hqCampTotal(c) { return c[2].reduce((a, [, n]) => a + n, 0); }
 function hqCampsLeft() { const s = hqState(); return HQ_CAMPS.filter((c) => (s.camps[c[0]] || 0) < hqCampTotal(c)); }
 function hqMissions() { return Math.min(kitno.s.m, kitno.missionCount); }
@@ -48670,10 +48701,20 @@ function hqRows() {
     if (lv < HQ.lvl[3]) return [['A Home of Your Own: Clearing the Island', `Reach level ${HQ.lvl[3]} (now ${lv}), then ask First Mate Gully to sail you to the island.`]];
     return [['A Home of Your Own: Clearing the Island', left.length ? `Ask First Mate Gully to sail you to Settler's Isle. Clear ${left.map((c) => `${c[1]} (${Math.min(hqCampTotal(c), s.camps[c[0]] || 0)}/${hqCampTotal(c)})`).join(', ')}.` : 'The island is clear. Light the old lighthouse on the hill.']];
   }
-  return [['A Home of Your Own', 'Settler\'s Isle is open: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra sail you there. Chapter 5 is coming soon.']];
+  if (s.step === 5) return [['A Home of Your Own: Putting Down Roots', `Talk to Old Hester on Settler's Isle. Build and farm on the island: ${hqTaskList()}.${hqTasksLeft().length ? '' : ' All done: tell Hester!'}`]];
+  return [['A Home of Your Own', 'Done. Settler\'s Isle is your home: build, farm, and your house chest by Hester opens your depot. Tobias (Lootalulu) and Gully (Kyra) sail you there.']];
 }
 function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
+  if (topic === 'hq-care') {   // v0.7.329: chapter 5
+    if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot, so your loot can come home.' };
+    const left = hqTasksLeft();
+    if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
+    s.step = 6; done(); hqHouseChest();
+    spellFx.text(chestPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
+    return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. (2 quest points earned.)' };
+  }
   if (topic.startsWith('hq-sail')) {
     const gully = npc.name === 'First Mate Gully';
     const ok = s.step >= 5 || (gully && s.step === 4 && lv >= HQ.lvl[3]);
@@ -48719,7 +48760,7 @@ function hqTalk(npc, topic) {
     return { text: `My chart! Every reef marked in my own hand. ${lv >= HQ.lvl[3] ? 'Ask me to sail and I\'ll take you over.' : `When you're level ${HQ.lvl[3]}, ask me to sail. The island's overrun, and I won't land a weakling there.`}` };
   }
   if (s.step === 4) return { text: hqCampsLeft().length ? 'Clear the smugglers, the bears and the trolls, then light the old lighthouse so ships can find you. Ask me to sail.' : 'Light the old lighthouse on the hill, and ships will find your island.' };
-  return { text: 'The lighthouse burns again! Ask me to sail any time, or Harbourmaster Tobias in Lootalulu.' };
+  return { text: 'The lighthouse burns again! Ask me to sail any time, or Harbourmaster Tobias in Lootalulu. Old Hester on the island will help you settle in.' };
 }
 { const info5 = npcs.info; npcs.info = (npc, k) => {
   if (!String(k.topic || '').startsWith('hq-')) return info5(npc, k);
@@ -48742,9 +48783,17 @@ function hqLightUp() {
   g.add(lamp); const pl = new THREE.PointLight(0xffc870, 3, 60, 1.5); g.add(pl);
   g.position.set(HQ_LIGHT.x, y, HQ_LIGHT.z); g.name = 'lighthouse light'; areaGroup.add(g); hqHere.light = g;
 }
+function hqHouseChest() {
+  if (areaKey !== 'homestead' || hqHere.house) return;
+  const sp = spotNear(HQ_HOUSE_CHEST.x, HQ_HOUSE_CHEST.z, 4), y = world.terrainHeight(sp.x, sp.z);
+  const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, y, sp.z); m.rotation.y = Math.atan2(0 - sp.x, 30 - sp.z); areaGroup.add(m);
+  world.addBox(sp.x - 0.42, y, sp.z - 0.42, sp.x + 0.42, y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' }); world._grid = null;
+  depotsOf(world).push({ x: sp.x, z: sp.z });
+  hqHere.house = { x: sp.x, z: sp.z, model: m };
+}
 function hqOnArea(key) {
   if (!hqHere) return;   // the first area loads before this part of main.js has run
-  hqHere.chest = null; hqHere.light = null; hqHere.boss = null;
+  hqHere.chest = null; hqHere.light = null; hqHere.boss = null; hqHere.house = null;
   if (!inv || !inv.L) return;
   const s = hqState();
   if (key === 'newisland' && s.step === 3 && !s.chart) {
@@ -48756,6 +48805,7 @@ function hqOnArea(key) {
   }
   if (key === 'homestead') {
     if (s.step >= 5) hqLightUp();
+    if (s.step >= 6) hqHouseChest();
     if (s.step === 4) for (const c of HQ_CAMPS) {
       let left = hqCampTotal(c) - (s.camps[c[0]] || 0), k = 0;
       for (const [type, n] of c[2]) for (let i = 0; i < n && left > 0; i++, left--, k++) {
@@ -48790,7 +48840,7 @@ function hqContext(P) {
       const left = hqCampsLeft();
       if (left.length) { hud.toast(`Clear the island first: ${left.map((c) => c[1]).join(', ')}.`, 2.6); return; }
       s.lit = true; s.step = 5; inv.save(); questSound(); hqLightUp();
-      hud.toast('The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle.', 4);
+      hud.toast('The old lighthouse burns again! Chapter 4 done: Harbourmaster Tobias in Lootalulu and First Mate Gully in Kyra now sail you to Settler\'s Isle. Talk to Old Hester by the campfire.', 4.5);
     } };
   }
   return null;
@@ -48800,8 +48850,9 @@ function hqSkip() {
   const s = hqState();
   if (s.step === 3) { s.boss = true; s.chart = true; }
   if (s.step === 4) { for (const c of HQ_CAMPS) s.camps[c[0]] = hqCampTotal(c); s.lit = true; }
-  s.step = Math.min(5, s.step + 1); inv.save();
-  hud.toast(`Home island quest: ${s.step} of 4 chapters done.`, 1.8);
+  s.step = Math.min(6, s.step + 1); inv.save();
+  if (s.step === 6) hqHouseChest();
+  hud.toast(`Home island quest: ${s.step - (s.step > 4 ? 1 : 0)} of 5 chapters done.`, 1.8);
 }
 
 // v0.7.301 (Tim): Necromancer Mortis brings back a fallen pet from its soul shard (v0.7.300), at its level and skill, for gold
@@ -54363,7 +54414,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
-try { window.__lab.hq = { hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
+try { window.__lab.hq = { hqTaskCounts, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
