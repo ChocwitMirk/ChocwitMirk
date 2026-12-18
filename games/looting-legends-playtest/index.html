@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.329 — 12/18/2026</title>
+<title>Looting Legends Movement Lab — v0.7.330 — 12/18/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22251,7 +22251,7 @@ class Creatures {
   }
 }
 
-return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; } };
+return { get RAT_HP() { return RAT_HP; }, get meleeDamage() { return meleeDamage; }, get Creatures() { return Creatures; }, get makeRat() { return makeRat; } };   // v0.7.330: makeRat for the rat trophy
 })();
 
 // ===== app/ui/anims.js
@@ -37636,6 +37636,11 @@ const PIECES = [
 ];
 const SLEEP_KINDS = new Set(['bed', 'sleepbag']);
 const BY_K = Object.fromEntries(PIECES.map((p) => [p.k, p]));
+// v0.7.330: decorations (the Decor tab, L in build mode): trophies, wall art, furniture and display stands. main.js supplies the
+// catalogue (what each one is, costs, how it's unlocked and its model) through setDecorApi.
+let DECOR_API = null;
+const decorDef = (id) => (DECOR_API && id ? DECOR_API.def(id) : null);
+BY_K.decor = { k: 'decor', name: 'Decoration', cost: { thatch: {}, wood: {}, stone: {} } };
 const WALLISH = new Set(['wall', 'doorframe', 'window', 'fence', 'gate']);
 const FENCES = new Set(['fence', 'gate']);
 const FOUND = new Set(['foundation', 'tri']);
@@ -37673,7 +37678,8 @@ const SMASH = [
   { thatch: 2, wood: 1.2, stone: 0.3 },
   { thatch: 3, wood: 2, stone: 0.7 },
 ];
-const WEAK = new Set(['fence', 'gate', 'door', 'window', 'bed', 'sleepbag']);
+const WEAK = new Set(['fence', 'gate', 'door', 'window', 'bed', 'sleepbag', 'decor']);
+KIND_HP.decor = 0.5;   // v0.7.330
 const uid = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const near = (a, b, e = 0.06) => Math.abs(a - b) < e;
@@ -37754,6 +37760,11 @@ function parts(p) {
       const st = 0.5;
       for (let z = -TRI_IN + st / 2; z < TRI_OUT; z += st) for (let x = -CELL / 2 + st / 2; x < CELL / 2; x += st)
         if (inTri(x, z, 0.12)) P.solid.push([st, 2.2, st, x, -1.1, z]);
+      break;
+    }
+    case 'decor': {   // v0.7.330: floor decorations block like furniture; wall ones don't
+      const D = decorDef(p.d);
+      P.solid = D && !D.wall && D.box ? [[D.box[0], D.box[1], D.box[2], 0, D.box[1] / 2, 0]] : [];
       break;
     }
     case 'wall': add(CELL, WALL_H, 0.25, 0, WALL_H / 2, 0); break;
@@ -37849,7 +37860,7 @@ class Build {
   }
   save() {
     if (!this.key) return;
-    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt, rep, hurt }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined,
+    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt, rep, hurt, d, it }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined, d, it,
       hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined }));
     this.data.__free = this.free || undefined;
     if (!this.noStore) try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
@@ -37998,6 +38009,11 @@ class Build {
     return p;
   }
   meshFor(p, mat) {
+    if (p.kind === 'decor') {   // v0.7.330
+      const dg = (DECOR_API && DECOR_API.mesh(p, mat && mat.transparent ? mat : null)) || new THREE.Group();
+      dg.position.set(p.x, p.y, p.z); dg.rotation.y = p.a || 0;
+      return dg;
+    }
     const g = new THREE.Group();
     const P = parts(p);
     // v0.7.141: a bed (a frame of the tier's material, a straw mattress, a pillow and a blanket) and a sleeping bag (rolled-out
@@ -38181,6 +38197,7 @@ class Build {
   }
   // where the piece would go: the snap spot nearest the aim point, else (foundations, pillars, fences, stairs) free on the ground
   plan_(aim) {
+    if (this.decorOn) return this.planDecor(aim);   // v0.7.330
     const pc = PIECES[this.sel], k = pc.k, free = this.rot * Math.PI / 2;
     let best = null, bd = 2.6;
     for (const s of this.sockets(k, aim)) {
@@ -38226,6 +38243,11 @@ class Build {
         return has(walls, p.x + sx, p.y - WALL_H, p.z + sz) || has(walls, p.x - sx, p.y - WALL_H, p.z - sz);
       }
       case 'door': return has('doorframe', p.x, p.y, p.z);
+      case 'decor': {   // v0.7.330: a wall decoration needs its wall; the rest stand on their own
+        const D = decorDef(p.d);
+        if (!D || !D.wall) return true;
+        return this.pieces.some((q) => live(q) && WALLISH.has(q.kind) && !FENCES.has(q.kind) && Math.hypot(q.x - p.x, q.z - p.z) < CELL / 2 + 0.25 && p.y > q.y && p.y < q.y + WALL_H);
+      }
     }
     return false;
   }
@@ -38263,6 +38285,7 @@ class Build {
   // can it go here? null = yes, else the reason
   check(p, pos) {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
+    if (p.kind === 'decor') return this.checkDecor(p);   // v0.7.330
     if (p.needSnap) return p.kind === 'door' ? 'Doors go in a doorframe' : p.kind === 'roof' ? 'Roofs go on top of walls or a ceiling' : CEILS.has(p.kind) ? 'Ceilings need walls or pillars to rest on' : 'Snap it to a foundation or ceiling';
     if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven';
     if (FOUND.has(p.kind) && p.snapped) { const [y] = this.foundationY(p.x, p.z, p.a, p.kind); if (y - 0.3 > p.y + 0.4) return 'The ground is in the way'; if (p.y - (y - 0.3) > 2.1) return 'Too far above the ground'; }
@@ -38284,10 +38307,53 @@ class Build {
     if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
     return null;
   }
-  cost(k, tier) { return BY_K[k].cost[TIERS[tier]]; }
+  cost(k, tier, p) {
+    if (k === 'decor') { const D = decorDef(p ? p.d : this.decorSel() && this.decorSel().id); return (D && D.cost) || {}; }   // v0.7.330
+    return BY_K[k].cost[TIERS[tier]];
+  }
+  // ---------------------------------------------------------------- v0.7.330: decorations
+  setDecorApi(api) {
+    DECOR_API = api;
+    // anything placed before the catalogue was ready (the first area loads early) gets its real model and collision now
+    for (const p of this.pieces) if (p.kind === 'decor' && this.root) {
+      this.root.remove(p.mesh); p.mesh = this.meshFor(p, null); this.root.add(p.mesh); this.collide(p);
+    }
+    if (this.active) this.render();
+  }
+  decorList() { return DECOR_API ? DECOR_API.list().filter((D) => !D.locked) : []; }
+  decorSel() { const L = this.decorList(); return L.length ? L[((this.dsel || 0) % L.length + L.length) % L.length] : null; }
+  planDecor(aim) {
+    const D = this.decorSel(), a = (this.drot || 0) * Math.PI / 4;
+    const base = { kind: 'decor', d: D ? D.id : undefined, it: D && D.it ? D.it : undefined, tier: 'wood' };
+    if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Nothing to place yet: see the Decor Book' };
+    if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
+      let best = null, bd = 0.6;
+      for (const q of this.pieces) {
+        if (!WALLISH.has(q.kind) || FENCES.has(q.kind)) continue;
+        const [nx, nz] = rot(0, 1, q.a), [tx, tz] = rot(1, 0, q.a), dx = aim.x - q.x, dz = aim.z - q.z, dn = dx * nx + dz * nz, dt = dx * tx + dz * tz;
+        if (Math.abs(dn) > bd || Math.abs(dt) > CELL / 2 - 0.25 || aim.y < q.y + 0.2 || aim.y > q.y + WALL_H - 0.1) continue;
+        bd = Math.abs(dn); best = { q, nx, nz, tx, tz, dt };
+      }
+      if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Aim at a wall you built' };
+      const { q, nx, nz, tx, tz, dt } = best, cam = this.camera.getWorldPosition(new THREE.Vector3());
+      const sd = (cam.x - q.x) * nx + (cam.z - q.z) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
+      const y = Math.min(q.y + WALL_H - hh - 0.05, Math.max(q.y + hh + 0.2, aim.y));
+      return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
+    }
+    // on the floor: the top of a foundation or ceiling under the aim, else the ground
+    let y = this.world.terrainHeight(aim.x, aim.z);
+    for (const q of this.pieces) if (this.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < RIN(q.kind) + 0.1 && this.top(q) <= aim.y + 0.4 && this.top(q) > y) y = this.top(q);
+    return { ...base, x: aim.x, y, z: aim.z, a };
+  }
+  checkDecor(p) {
+    if (p.needSnap) return p.needSnap;
+    if (p.it && this.inv.L.bag.indexOf(p.it) < 0) return 'That item is no longer in your bag';
+    if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
+    return null;
+  }
   have(m) { const id = MAT[m]; return this.inv.bagIndex(id) >= 0 ? this.inv.count(id) : 0; }
   missing(p) {
-    const c = this.cost(p.kind, p.tier != null ? TIERS.indexOf(p.tier) : this.tier), out = [];
+    const c = this.cost(p.kind, p.tier != null ? TIERS.indexOf(p.tier) : this.tier, p), out = [];
     for (const [m, n] of Object.entries(c)) if (this.have(m) < n) out.push((n - this.have(m)) + ' more ' + MAT_NAME[m].toLowerCase());
     return out.join(', ');
   }
@@ -38327,7 +38393,16 @@ class Build {
     if (is('build')) { this.setActive(!this.active); e.stopImmediatePropagation(); e.preventDefault(); return; }
     if (!this.active) return;
     let used = true;
-    if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); this.sel = n === 0 ? 9 : n - 1; this.render(); }
+    if (e.code === 'KeyL') { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330: the Decor tab
+    else if (this.decorOn && (/^Digit[0-9]$/.test(e.code) || e.code === 'BracketLeft' || e.code === 'BracketRight' || is('buildRotL') || is('buildRotR'))) {
+      const n = Math.max(1, this.decorList().length);
+      if (/^Digit/.test(e.code)) { const d = +e.code.slice(5); this.dsel = d === 0 ? 9 : d - 1; }
+      else if (e.code === 'BracketLeft') this.dsel = ((this.dsel || 0) + n - 1) % n;
+      else if (e.code === 'BracketRight') this.dsel = ((this.dsel || 0) + 1) % n;
+      else this.drot = ((this.drot || 0) + (is('buildRotL') ? 7 : 1)) % 8;   // 45° steps
+      this.render();
+    }
+    else if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); this.sel = n === 0 ? 9 : n - 1; this.render(); }
     else if (e.code === 'BracketLeft' || e.code === 'BracketRight') { this.sel = (this.sel + (e.code === 'BracketRight' ? 1 : PIECES.length - 1)) % PIECES.length; this.render(); }   // v0.7.141: [ ] for the pieces past =
     else if (e.code === 'Minus') { this.sel = 10; this.render(); }
     else if (e.code === 'Equal') { this.sel = 11; this.render(); }
@@ -38349,11 +38424,13 @@ class Build {
     if (pad) {
       input.takeUiEdge('attack');
       if (e('RT')) this.place();
-      if (e('RIGHT')) { this.sel = (this.sel + 1) % PIECES.length; this.render(); }
-      if (e('LEFT')) { this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
+      if (e('DOWN')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); }   // v0.7.330
+      const dn = Math.max(1, this.decorList().length);
+      if (e('RIGHT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + 1) % dn; else this.sel = (this.sel + 1) % PIECES.length; this.render(); }
+      if (e('LEFT')) { if (this.decorOn) this.dsel = ((this.dsel || 0) + dn - 1) % dn; else this.sel = (this.sel + PIECES.length - 1) % PIECES.length; this.render(); }
       if (e('UP')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
-      if (e('LB')) this.rot = (this.rot + 3) % 4;
-      if (e('RB')) this.rot = (this.rot + 1) % 4;
+      if (e('LB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 7) % 8; else this.rot = (this.rot + 3) % 4; }
+      if (e('RB')) { if (this.decorOn) this.drot = ((this.drot || 0) + 1) % 8; else this.rot = (this.rot + 1) % 4; }
       if (e('X')) this.gDown();
       if (e('Y')) this.repair();   // v0.7.125
       const yHeld = input.padNow && input.padNow.has('X');
@@ -38385,7 +38462,7 @@ class Build {
     for (let t = 0.3; t < 14; t += 0.1) {
       p.copy(o).addScaledVector(d, t);
       for (const q of this.pieces) {
-        const bs = this.aabbs(q).length ? this.aabbs(q) : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]];
+        const bs = this.aabbs(q).length ? this.aabbs(q) : q.kind === 'decor' ? [[[q.x - 0.45, q.y - 0.45, q.z - 0.45], [q.x + 0.45, q.y + 0.6, q.z + 0.45]]] : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]];
         for (const [a, b] of bs) if (p.x > a[0] - 0.05 && p.x < b[0] + 0.05 && p.y > a[1] - 0.05 && p.y < b[1] + 0.05 && p.z > a[2] - 0.05 && p.z < b[2] + 0.05) return q;
         if (q.kind === 'roof' && Math.abs(p.x - q.x) < 1.5 && Math.abs(p.z - q.z) < 1.5 && p.y > q.y - 0.1 && p.y < q.y + 1.7) return q;
       }
@@ -38427,7 +38504,7 @@ class Build {
     p.tier = TIERS[this.tier];
     const why = this.check(p, pos);
     this.plan = { p, why };
-    const key = [p.kind, p.tier, why ? 1 : 0].join();
+    const key = [p.kind, p.tier, p.d, p.it, why ? 1 : 0].join();
     if (!this.ghost || this.ghostKey !== key) {
       this.clearGhost();
       const M = mats();
@@ -38448,9 +38525,12 @@ class Build {
     if (!this.plan) return;
     const { p, why } = this.plan;
     if (why) { this.toast(why); return; }
-    if (!this.free) this.take(this.cost(p.kind, this.tier));
-    this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a });
-    this.save(); this.renderCost();
+    if (!this.free) this.take(this.cost(p.kind, this.tier, p));
+    if (p.kind === 'decor' && p.it) {   // v0.7.330: the item goes from your bag onto the stand (you get it back when you pick the stand up)
+      const L = this.inv.L, i = L.bag.indexOf(p.it); if (i >= 0) { L.bag.splice(i, 1); this.inv.changed(); }
+    }
+    this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it });
+    this.save(); if (p.kind === 'decor') { this.clearGhost(); this.render(); } else this.renderCost();
   }
   gDown() {
     const q = this.aimed();
@@ -38462,8 +38542,9 @@ class Build {
   gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.status('Hold G to demolish'); } }
   demolish(q, k, picked) {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
-    const c = this.cost(q.kind, TIERS.indexOf(q.tier));
+    const c = this.cost(q.kind, TIERS.indexOf(q.tier), q);
     this.removePiece(q);
+    if (q.kind === 'decor') { k = 1; if (q.it) this.inv.give(q.it, 1); }   // v0.7.330: decorations come back whole, with what was on show
     const back = this.free ? '' : this.refund(c, k);
     // anything left without support falls down (no refund, as in ARK)
     let fell = 0;
@@ -38472,7 +38553,7 @@ class Build {
       for (const p of [...this.pieces]) if (!this.supported(p)) { this.removePiece(p); fell++; changed = true; }
     }
     this.save();
-    this.toast((picked ? 'Picked up ' : 'Demolished ') + BY_K[q.kind].name.toLowerCase() + (back ? ': ' + back : '') + (fell ? ' · ' + fell + ' piece' + (fell > 1 ? 's' : '') + ' collapsed' : ''));
+    this.toast((picked || q.kind === 'decor' ? 'Picked up ' : 'Demolished ') + (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase() + (back ? ': ' + back : '') + (fell ? ' · ' + fell + ' piece' + (fell > 1 ? 's' : '') + ' collapsed' : ''));
   }
   nearDoor(pos) {
     let best = null, bd = 2.2;
@@ -38663,6 +38744,7 @@ class Build {
 #build-bar .pc { padding: 3px 7px; font-size: 12px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
 #build-bar .pc b { color: #c9f0a8; margin-right: 4px; }
 #build-bar .pc.on { background: #8fd06a; color: #1d2a12; border-color: #c9f0a8; } #build-bar .pc.on b { color: #1d2a12; }
+#build-bar .pc.dtab { background: #e9b44c; color: #3a2410; border-color: #f6d58a; } #build-bar .pc.dtab b { color: #3a2410; } #build-bar .pc.dbook { background: rgba(233,180,76,.2); border-color: #e9b44c; }
 #build-bar .mid { display: flex; gap: 14px; justify-content: center; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; }
 #build-bar .tier { padding: 3px 10px; border-radius: 999px; background: #e9b44c; color: #3a2410; }
 #build-bar .cost span { margin-right: 10px; } #build-bar .cost .no { color: #ff8a7a; } #build-bar .cost .ok { color: #b8f09a; }
@@ -38690,7 +38772,10 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const cross = document.createElement('div'); cross.id = 'build-cross'; cross.hidden = true; document.body.appendChild(cross); this.cross = cross;
     // tap a piece or the tier to pick it (touch and mouse alike); on touch, the buttons do what the keys do
     el.addEventListener('click', (e) => {
-      const pc = e.target.closest('.pc'); if (pc) { this.sel = +pc.dataset.i; this.render(); return; }
+      if (e.target.closest('.dtab')) { this.decorOn = !this.decorOn; this.clearGhost(); this.render(); return; }   // v0.7.330
+      if (e.target.closest('.dbook')) { if (DECOR_API) DECOR_API.book(); return; }
+      const pc = e.target.closest('.pc'); if (pc && pc.dataset.d != null) { this.dsel = +pc.dataset.d; this.render(); return; }
+      if (pc) { this.sel = +pc.dataset.i; this.render(); return; }
       if (e.target.closest('.tier')) { this.tier = (this.tier + 1) % TIERS.length; this.render(); }
     });
     el.querySelectorAll('.tbtns button').forEach((b) => {
@@ -38712,13 +38797,24 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     const pr = document.createElement('div'); pr.id = 'build-prompt'; pr.hidden = true; document.body.appendChild(pr); this.prompt = pr;
   }
   render() {
-    this.el.querySelector('.pcs').innerHTML = PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
+    const tab = `<span class="pc dtab">${this.decorOn ? '🔨 Build' : '🖼️ Decor'} <b style="margin:0 0 0 4px">L</b></span>`;   // v0.7.330
+    if (this.decorOn) {
+      const L = this.decorList(), cur = this.decorSel();
+      this.el.querySelector('.pcs').innerHTML = tab + L.map((D, i) => `<span class="pc${D === cur ? ' on' : ''}" data-d="${i}"${D.src ? ` title="${D.src}"` : ''}>${i < 10 ? `<b>${(i + 1) % 10}</b>` : ''}${D.name}</span>`).join('')
+        + `<span class="pc dbook">📖 Decor Book</span>`;
+      this.el.querySelector('.tier').textContent = 'Decorate · Q / E turn 45°';
+      this.el.querySelector('.help').textContent = 'Left click place · Q / E turn · 1–0, [ ] = decoration · tap G pick up · L back to building · B done';
+      this.lastCost = ''; this.renderCost();
+      return;
+    }
+    this.el.querySelector('.help').textContent = 'Left click place · Q / E rotate · 1–0, - = piece · Tab tier · tap G pick up (30 s) · hold G demolish · R repair · L decorate · B done';
+    this.el.querySelector('.pcs').innerHTML = tab + PIECES.map((p, i) => `<span class="pc${i === this.sel ? ' on' : ''}" data-i="${i}"><b>${i < 9 ? i + 1 : ['0', '-', '='][i - 9] || ']'}</b>${p.short || p.name}</span>`).join('');
     this.el.querySelector('.tier').textContent = TIER_NAME[TIERS[this.tier]] + ' (Tab)';
     this.lastCost = ''; this.renderCost();
   }
   renderCost() {
-    const c = this.cost(PIECES[this.sel].k, this.tier);
-    const html = this.free ? '<span class="ok">Free building</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
+    const c = this.decorOn ? this.cost('decor', 0, { d: this.decorSel() && this.decorSel().id }) : this.cost(PIECES[this.sel].k, this.tier);   // v0.7.330
+    const html = this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
     if (html !== this.lastCost) { this.el.querySelector('.cost').innerHTML = html; this.lastCost = html; }
   }
   status(t, bad) { const s = this.el.querySelector('.st'); if (s.textContent !== t) s.textContent = t; s.classList.toggle('bad', !!bad); }
@@ -38733,6 +38829,7 @@ const BUILD_GUIDE = `
 <li><b>Pick a piece</b> with <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd> and <kbd>=</kbd> (or tap it), and a tier with <kbd>Tab</kbd> (or tap the tier): thatch is cheap, wood is sturdier, stone is best.</li>
 <li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with <kbd>Q</kbd> / <kbd>E</kbd> (⟲ ⟳ on touch).</li>
 <li><b>Place</b> it with left click (Place on touch). The materials come out of your bag.</li>
+<li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with <kbd>Q</kbd> / <kbd>E</kbd>. A display stand shows off a weapon, shield or armour from your bag. The 📖 Decor Book lists every decoration and how to unlock it.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars, then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
 <p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
@@ -39505,7 +39602,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.329';   // v0.7.329: chapter 5 of the home island quest (Old Hester, house chest), no decay on Settler's Isle
+const VERSION = '0.7.330';   // v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -48643,7 +48740,7 @@ const mirnCtx = { has: (id, n) => countOf(id) >= n, take: takeItems, hasRing: ()
 //     the old lighthouse. After that Harbourmaster Tobias (Lootalulu) and Gully (Kyra) sail you to Settler's Isle any time.
 // v0.7.329: chapter 5, Putting Down Roots: Old Hester by the campfire; build a foundation, 3 walls, a door and a bed, and plant 4 crops;
 // reward: a house chest that opens your depot, 2 quest points. Settler's Isle is a building zone everywhere and nothing decays there.
-// The first trophy comes with decorating (v0.7.330). State per character in L.homeQuest; step = chapters finished (+1 after the lighthouse: 5).
+// Decorating and the trophies came in v0.7.330 (below the quest). State per character in L.homeQuest; step = chapters finished (+1 after the lighthouse: 5).
 // [area, name, x, z, faces x, faces z]: PROVISIONAL spots
 var HQ_NPCS = [
   ['lootalulu', 'Registrar Quill', 26.5, -64, 26.5, -70],
@@ -48670,6 +48767,187 @@ function hqState() {
 }
 function hqPoints() { try { const st = hqState().step; return (st >= 1 ? 1 : 0) + (st >= 6 ? 2 : 0); } catch (_) { return 0; } }   // v0.7.329: chapter 5 is worth 2
 // chapter 5's tasks, counted from what stands on the island (build mode's pieces, the farm's plots)
+// ===== v0.7.330: decorating (Grounded-style): the catalogue behind build mode's Decor tab, the models and the Decor Book.
+// Trophies are the real creature models with only the head kept: the body's top bone is shrunk to nothing and the head
+// grown back, so the skin around the head stays and the rest disappears.
+var DECOR_TROPHIES = [   // [id, creature, name, Grizzly Adams mission that unlocks it]
+  ['rat', 'Rat', 'Rat trophy', 1], ['spider', 'Poison Spider', 'Poison spider trophy', 1], ['wolf', 'Wolf', 'Wolf trophy', 2],
+  ['goblin', 'Goblin', 'Goblin trophy', 2], ['orc', 'Orc', 'Orc trophy', 3], ['troll', 'Troll', 'Troll trophy', 4],
+  ['minotaur', 'Minotaur', 'Minotaur trophy', 5], ['cyclops', 'Cyclops', 'Cyclops trophy', 5], ['demon', 'Demon', 'Demon trophy', 6],
+];
+var DECOR_DEFS = null;
+var DECOR_SPIDER_TILT = 1.1;
+function decorDefs() {
+  if (DECOR_DEFS) return DECOR_DEFS;
+  const st = () => hqState(), m = () => Math.min(kitno.s.m, kitno.missionCount), home = () => st().step >= 6;
+  const D = [];
+  for (const [id, cr, name, mi] of DECOR_TROPHIES) D.push({ id: 't_' + id, cat: 'Trophies', name, wall: true, h: 0.9, cost: { wood: 10 }, creature: cr, tilt: id === 'spider' ? DECOR_SPIDER_TILT : 0, ok: () => m() >= mi, src: 'Finish Grizzly Adams mission ' + mi });
+  D.push({ id: 't_giantspider', cat: 'Trophies', name: 'Giant spider trophy (gold)', wall: true, h: 1.2, gold: true, cost: { wood: 10 }, creature: 'Giant Spider', tilt: DECOR_SPIDER_TILT, ok: () => !!st().boss, src: 'Slay the giant spider guarding the sea chart (A Home of Your Own)' });
+  D.push({ id: 'a_isle', cat: 'Wall art', name: "Painting: Settler's Isle", wall: true, h: 0.9, cost: { wood: 5, fiber: 5 }, art: 'isle', ok: () => st().step >= 5, src: 'Light the lighthouse on Settler\'s Isle' });
+  D.push({ id: 'a_chart', cat: 'Wall art', name: 'Framed sea chart', wall: true, h: 0.8, cost: { wood: 5, fiber: 5 }, art: 'chart', ok: () => !!st().chart, src: 'Find First Mate Gully\'s sea chart' });
+  D.push({ id: 'a_banner', cat: 'Wall art', name: 'Settler\'s banner', wall: true, h: 1.3, cost: { fiber: 10 }, art: 'banner', ok: () => st().step >= 2, src: 'Buy the deed to Settler\'s Isle' });
+  const F = (id, name, box, cost, extra) => D.push({ id: 'f_' + id, cat: 'Furniture', name, box, cost, ok: home, src: 'Put down roots on Settler\'s Isle (Old Hester)', ...extra });
+  F('table', 'Table', [1.4, 0.8, 0.9], { wood: 20 });
+  F('chair', 'Chair', [0.5, 0.95, 0.5], { wood: 8 });
+  F('shelf', 'Bookshelf', [1.2, 1.9, 0.4], { wood: 25 });
+  F('rug', 'Rug', null, { fiber: 15 }, { flat: true });
+  F('lamp', 'Standing lantern', [0.3, 1.6, 0.3], { wood: 6, fiber: 2 });
+  F('plant', 'Potted plant', [0.5, 0.9, 0.5], { stone: 4, fiber: 6 });
+  D.push({ id: 'stand', cat: 'Display', name: 'Display stand', box: [0.7, 1.0, 0.7], cost: { wood: 8, stone: 6 }, ok: home, src: 'Put down roots on Settler\'s Isle (Old Hester); shows a weapon, shield or armour from your bag' });
+  DECOR_DEFS = D;
+  return D;
+}
+function decorDef(id) { return decorDefs().find((D) => D.id === id) || null; }
+// what the Decor tab offers: everything unlocked, with one display stand entry for each piece of gear in your bag
+function decorList() {
+  const out = [];
+  for (const D of decorDefs()) {
+    if (D.id === 'stand') {
+      const ok = D.ok(), seen = new Set();
+      if (ok) for (const id of inv.L.bag) {
+        const it = itemById(id); if (!it || seen.has(id) || !(it.weaponType || it.slotType) || (inv.L.stack && inv.L.stack[id] > 1)) continue;
+        seen.add(id); if (seen.size > 12) break;
+        out.push({ ...D, it: id, name: 'Stand: ' + it.name });
+      }
+      if (!seen.size) out.push({ ...D, locked: true, src: ok ? 'Carry a weapon, shield or piece of armour in your bag to put it on show' : D.src });
+      continue;
+    }
+    out.push(D.ok() ? D : { ...D, locked: true });
+  }
+  return out;
+}
+var DECOR_MATS = null;
+function decorMats() {
+  if (DECOR_MATS) return DECOR_MATS;
+  const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o });
+  DECOR_MATS = { wood: S(0x7a4e2a), dark: S(0x4a2e18), light: S(0xb5865a), gold: S(0xd8a83a, { metalness: 0.75, roughness: 0.3 }), stone: S(0x9a958c), cloth: S(0x8a2a2a), leaf: S(0x3f8a3a), pot: S(0xb0603a), lamp: S(0xffd27a, { emissive: 0xffb84a, emissiveIntensity: 1.2 }), iron: S(0x3a3a3e, { metalness: 0.6, roughness: 0.45 }) };
+  return DECOR_MATS;
+}
+function decorBox(g, w, h, d, x, y, z, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; }
+function decorCanvas(kind) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = kind === 'banner' ? 384 : 192; const g = c.getContext('2d'), W = c.width, H = c.height;
+  if (kind === 'isle') {
+    let gr = g.createLinearGradient(0, 0, 0, H * 0.6); gr.addColorStop(0, '#f6a35a'); gr.addColorStop(1, '#ffd9a0'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#2f6f9a'; g.fillRect(0, H * 0.6, W, H * 0.4);
+    g.fillStyle = '#4f8a3a'; g.beginPath(); g.ellipse(W * 0.5, H * 0.62, W * 0.34, H * 0.13, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#ddd2be'; g.fillRect(W * 0.66, H * 0.3, 12, H * 0.25); g.fillStyle = '#b03a2a'; g.fillRect(W * 0.66 - 3, H * 0.27, 18, 8);
+    g.fillStyle = 'rgba(255,240,150,.85)'; g.beginPath(); g.arc(W * 0.66 + 6, H * 0.3, 9, 0, 7); g.fill();
+    g.fillStyle = '#6b4a2a'; g.fillRect(W * 0.4, H * 0.47, 30, 14); g.fillStyle = '#8a2a2a'; g.beginPath(); g.moveTo(W * 0.4 - 4, H * 0.47); g.lineTo(W * 0.4 + 15, H * 0.4); g.lineTo(W * 0.4 + 34, H * 0.47); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 8; i++) { g.beginPath(); const y = H * 0.68 + i * 7; g.moveTo(10 + i * 23, y); g.lineTo(40 + i * 23, y); g.stroke(); }
+  } else if (kind === 'chart') {
+    g.fillStyle = '#e8d6a8'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,80,30,.15)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * W, Math.random() * H, 10, 3);
+    g.fillStyle = '#b5a070'; g.beginPath(); g.ellipse(60, 70, 40, 25, 0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(200, 140, 30, 20, -0.2, 0, 7); g.fill();
+    g.strokeStyle = '#7a2a1a'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(70, 80); g.quadraticCurveTo(140, 40, 195, 135); g.stroke(); g.setLineDash([]);
+    g.font = 'bold 28px serif'; g.fillStyle = '#9a1a1a'; g.fillText('X', 188, 148);
+    g.strokeStyle = '#5a4020'; g.lineWidth = 2; g.beginPath(); g.arc(225, 35, 18, 0, 7); g.moveTo(225, 12); g.lineTo(225, 58); g.moveTo(202, 35); g.lineTo(248, 35); g.stroke();
+  } else {
+    g.fillStyle = '#7a1f2a'; g.fillRect(0, 0, W, H); g.fillStyle = '#d8a83a'; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
+    g.beginPath(); g.moveTo(W / 2, 90); g.lineTo(W / 2 + 60, 200); g.lineTo(W / 2, 300); g.lineTo(W / 2 - 60, 200); g.closePath(); g.fill();
+    g.fillStyle = '#7a1f2a'; g.font = 'bold 64px serif'; g.textAlign = 'center'; g.fillText('S', W / 2, 222);
+  }
+  const t = new THREE.CanvasTexture(c); if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+var decorArtTex = {};
+function decorTrophyHead(holder, D) {
+  const CTs = __M["app/view/creature-models.js"].CREATURE_TYPES, T = CTs[D.creature]; if (!T) return;
+  const size = D.gold ? 0.8 : 0.55;
+  const fit = (root, extra = 0) => {
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3(); root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (o.isSkinnedMesh) { o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } } });
+    if (box.isEmpty()) return;
+    const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), s = size / Math.max(sz.x, sz.y, 0.01);
+    root.position.sub(c); root.position.z += sz.z / 2;
+    const g = new THREE.Group(); g.scale.setScalar(s); g.position.z = 0.06 + extra; g.add(root); holder.add(g);
+  };
+  if (T.proc === 'rat') {   // a whole rat, sat up on the plaque
+    try { const r = __M["app/view/creatures.js"].makeRat(); r.root.rotation.x = -0.5; fit(r.root, 0.02); } catch (_) { /* no rat */ }
+    return;
+  }
+  __M["app/view/creature-models.js"].makeModelFromType(T).then((m) => {
+    const root = m.root; root.updateMatrixWorld(true);
+    const bones = []; root.traverse((o) => { if (o.isBone) bones.push(o); });
+    let hb = bones.find((b) => /^head$/i.test(b.name)) || bones.find((b) => /head/i.test(b.name) && !/head/i.test((b.parent && b.parent.name) || ''));
+    if (hb && /front|end/i.test(hb.name) && hb.parent && hb.parent.isBone) hb = hb.parent;
+    if (!hb) {   // no bone called head: the highest bone near the middle that still has bones under it
+      const bb = new THREE.Box3().setFromObject(root), cx = (bb.min.x + bb.max.x) / 2, w = bb.max.x - bb.min.x; let best = -1e9;
+      for (const b of bones) { const v = b.getWorldPosition(new THREE.Vector3()); if (Math.abs(v.x - cx) < w * 0.12 && v.y > best && b.children.some((c) => c.isBone)) { best = v.y; hb = b; } }
+    }
+    if (hb) { let top = hb; while (top.parent && top.parent.isBone) top = top.parent; if (top !== hb) { top.scale.multiplyScalar(1e-3); hb.scale.multiplyScalar(1e3); } }
+    if (D.tilt) { const pv = new THREE.Group(); pv.rotation.x = D.tilt; pv.add(root); fit(pv); } else fit(root);   // spiders: lift the face, the body into the wall
+  }).catch(() => { /* the model didn't load: the plaque stays bare */ });
+}
+// the model of a decoration: origin at the back centre for wall ones (facing +z), at the bottom centre for floor ones
+function decorMesh(p, ghostMat) {
+  const D = decorDef(p.d), g = new THREE.Group(); if (!D) return g;
+  const M = decorMats();
+  if (ghostMat) {   // the placing ghost: a box the size of the thing
+    if (D.wall) decorBox(g, D.h * 0.8, D.h, 0.2, 0, 0, 0.1, ghostMat);
+    else if (D.box) decorBox(g, D.box[0], D.box[1], D.box[2], 0, D.box[1] / 2, 0, ghostMat);
+    else decorBox(g, 1.8, 0.04, 1.2, 0, 0.02, 0, ghostMat);
+    return g;
+  }
+  if (D.creature) {
+    const pl = new THREE.Mesh(new THREE.CylinderGeometry(D.h * 0.42, D.h * 0.45, 0.06, 24), D.gold ? M.gold : M.wood); pl.rotation.x = Math.PI / 2; pl.position.z = 0.03; g.add(pl);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(D.h * 0.43, 0.025, 6, 28), D.gold ? M.dark : M.gold); rim.position.z = 0.06; g.add(rim);
+    if (D.gold) { const pq = decorBox(g, 0.4, 0.1, 0.02, 0, -D.h * 0.36, 0.07, M.dark); pq.material = M.gold; }
+    decorTrophyHead(g, D);
+    return g;
+  }
+  if (D.art) {
+    const w = D.art === 'banner' ? 0.8 : 1.1, h = D.art === 'banner' ? 1.2 : 0.8;
+    const t = decorArtTex[D.art] || (decorArtTex[D.art] = decorCanvas(D.art));
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); pic.position.z = 0.035; g.add(pic);
+    if (D.art === 'banner') { decorBox(g, w + 0.15, 0.05, 0.05, 0, h / 2 + 0.03, 0.04, M.dark); for (const sx of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), M.gold); k.position.set(sx * (w / 2 + 0.08), h / 2 + 0.03, 0.04); g.add(k); } }
+    else { for (const [fw, fh, x, y] of [[w + 0.1, 0.06, 0, h / 2 + 0.02], [w + 0.1, 0.06, 0, -h / 2 - 0.02], [0.06, h, -w / 2 - 0.02, 0], [0.06, h, w / 2 + 0.02, 0]]) decorBox(g, fw, fh, 0.06, x, y, 0.03, D.art === 'chart' ? M.dark : M.gold); }
+    return g;
+  }
+  switch (D.id) {
+    case 'f_table': decorBox(g, 1.4, 0.07, 0.9, 0, 0.77, 0, M.light); for (const [x, z] of [[-0.62, -0.37], [0.62, -0.37], [-0.62, 0.37], [0.62, 0.37]]) decorBox(g, 0.08, 0.74, 0.08, x, 0.37, z, M.wood); break;
+    case 'f_chair': decorBox(g, 0.48, 0.06, 0.48, 0, 0.46, 0, M.light); decorBox(g, 0.48, 0.5, 0.05, 0, 0.72, -0.22, M.wood); for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) decorBox(g, 0.05, 0.44, 0.05, x, 0.22, z, M.wood); break;
+    case 'f_shelf': {
+      decorBox(g, 1.2, 1.9, 0.05, 0, 0.95, -0.18, M.dark); for (const x of [-0.58, 0.58]) decorBox(g, 0.05, 1.9, 0.4, x, 0.95, 0, M.wood);
+      const cols = [0x8a2a2a, 0x2a4a8a, 0x3a7a3a, 0xc9a23a, 0x5a3a7a];
+      for (let r = 0; r < 4; r++) { decorBox(g, 1.12, 0.04, 0.38, 0, 0.05 + r * 0.47, 0, M.wood); let x = -0.52; for (let k = 0; x < 0.45; k++) { const bw = 0.06 + ((r * 7 + k * 3) % 4) * 0.015, bh = 0.26 + ((r + k) % 3) * 0.05; decorBox(g, bw, bh, 0.26, x + bw / 2, 0.07 + r * 0.47 + bh / 2, 0.02, new THREE.MeshStandardMaterial({ color: cols[(r + k) % 5], roughness: 0.85 })); x += bw + 0.012; } }
+      decorBox(g, 1.2, 0.05, 0.4, 0, 1.88, 0, M.wood);
+      break;
+    }
+    case 'f_rug': { const r = decorBox(g, 1.8, 0.02, 1.2, 0, 0.012, 0, M.cloth); r.castShadow = false; const b = decorBox(g, 1.5, 0.022, 0.9, 0, 0.014, 0, M.gold); b.castShadow = false; const c = decorBox(g, 1.3, 0.024, 0.7, 0, 0.016, 0, M.cloth); c.castShadow = false; break; }
+    case 'f_lamp': decorBox(g, 0.3, 0.05, 0.3, 0, 0.025, 0, M.iron); decorBox(g, 0.05, 1.3, 0.05, 0, 0.67, 0, M.iron); decorBox(g, 0.2, 0.24, 0.2, 0, 1.42, 0, M.lamp); decorBox(g, 0.26, 0.04, 0.26, 0, 1.56, 0, M.iron); break;
+    case 'f_plant': { const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 12), M.pot); pot.position.y = 0.16; g.add(pot); for (const [x, y, z, r] of [[0, 0.55, 0, 0.22], [0.12, 0.68, 0.05, 0.15], [-0.1, 0.66, -0.06, 0.16], [0.02, 0.8, 0, 0.12]]) { const l = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), M.leaf); l.position.set(x, y, z); l.castShadow = true; g.add(l); } break; }
+    case 'stand': {
+      decorBox(g, 0.7, 0.12, 0.7, 0, 0.06, 0, M.stone); decorBox(g, 0.4, 0.75, 0.4, 0, 0.49, 0, M.stone); decorBox(g, 0.6, 0.08, 0.6, 0, 0.9, 0, M.wood);
+      const it = p.it && itemById(p.it);
+      if (it) (async () => {
+        for (let k = 0; k < 8; k++) {
+          const m = itemModel(it, 1);
+          if (m) { const b = new THREE.Box3().setFromObject(m), sz = b.getSize(new THREE.Vector3()), s = Math.min(3, 0.7 / Math.max(sz.x, sz.y, sz.z, 0.05)); m.scale.multiplyScalar(s); m.position.y = 0.94 - b.min.y * s; g.add(m); return; }
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      })();
+      break;
+    }
+  }
+  return g;
+}
+// the Decor Book: everything there is, what you have and where the rest comes from
+function decorBook() {
+  let el = document.getElementById('decor-book');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'decor-book';
+    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(560px,calc(100vw - 24px));max-height:80vh;overflow:auto;padding:14px 18px;border-radius:18px;background:rgba(24,20,38,.95);border:2px solid #e9b44c;color:#f3f0e6;font:600 14px var(--f-body,sans-serif);box-shadow:0 10px 30px rgba(0,0,0,.5)';
+    el.addEventListener('click', (e) => { if (e.target.closest('.x')) el.hidden = true; });
+    window.addEventListener('keydown', (e) => { if (!el.hidden && e.code === 'Escape') { el.hidden = true; e.stopImmediatePropagation(); } }, true);
+    document.body.appendChild(el);
+  }
+  const all = decorDefs(), have = all.filter((D) => D.ok()).length, cats = [...new Set(all.map((D) => D.cat))];
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#f6d58a">📖 Decor Book</b><button class="x" style="border:0;border-radius:10px;padding:4px 10px;background:#e9b44c;color:#3a2410;font-weight:800;cursor:pointer">Close</button></div>`
+    + `<p style="opacity:.75;margin:6px 0 10px">${have} of ${all.length} unlocked. In build mode press L (or tap 🖼️ Decor) to place them.</p>`
+    + cats.map((c) => `<h4 style="margin:10px 0 4px;color:#c9f0a8">${c}</h4>` + all.filter((D) => D.cat === c).map((D) => `<div style="display:flex;gap:8px;padding:3px 0;${D.ok() ? '' : 'opacity:.6'}"><span>${D.ok() ? '✅' : '🔒'}</span><span><b>${D.name}</b><br><small style="opacity:.8">${D.src}</small></span></div>`).join('')).join('');
+  el.hidden = false;
+}
+var DECOR_API = { def: decorDef, list: decorList, mesh: decorMesh, book: decorBook };
+try { build.setDecorApi(DECOR_API); } catch (_) { /* build mode not ready */ }
+
 function hqTaskCounts() {
   const s = hqState(), out = s.tasks || (s.tasks = {});
   if (areaKey === 'homestead') {
@@ -48708,12 +48986,12 @@ function hqTalk(npc, topic) {
   const s = hqState(), lv = inv.level, yes = topic.endsWith('-yes'), done = () => { inv.save(); questSound(); };
   if (topic === 'hq-care') {   // v0.7.329: chapter 5
     if (s.step < 5) return { text: 'This island waits for whoever lights the old lighthouse. Clear the island and light it, dear.' };
-    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot, so your loot can come home.' };
+    if (s.step > 5) return { text: 'Your home is coming along nicely. Your house chest is by the campfire: it opens your depot. Decorate it in build mode with L: every Grizzly Adams mission earns you a new trophy, and the Decor Book shows the rest.' };
     const left = hqTasksLeft();
     if (left.length) return { text: `Welcome home! Let's make it one. Press B to build: a foundation, at least 3 walls, a door and a bed. Then dig and plant 4 crops in the soil east of the path. So far: ${hqTaskList()}.` };
     s.step = 6; done(); hqHouseChest();
     spellFx.text(chestPos(2.1), '+2 quest points', '#ffe27a', { h: 0.18 });
-    return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. (2 quest points earned.)' };
+    return { text: 'A house, a bed and a field. You\'ve put down roots! I set a house chest by the campfire for you: it opens your depot, so everything you own can come home. And make it yours: in build mode press L to decorate with furniture, paintings, your trophies and your best loot. (2 quest points earned.)' };
   }
   if (topic.startsWith('hq-sail')) {
     const gully = npc.name === 'First Mate Gully';
@@ -54414,7 +54692,7 @@ function laneTimer(x, z) {
 
 requestAnimationFrame(frame);
 window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
-try { window.__lab.hq = { hqTaskCounts, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
+try { window.__lab.hq = { hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
