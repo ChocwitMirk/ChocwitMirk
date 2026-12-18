@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.326 — 12/17/2026</title>
+<title>Looting Legends Movement Lab — v0.7.327 — 12/17/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39453,7 +39453,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.326';   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
+const VERSION = '0.7.327';   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
+//   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
 const BUILD_DATE = '12/17/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
@@ -43842,6 +43843,11 @@ const AREAS = {
     cmworld: ['assets/areas/Lootalulu.cmworld', 'Map/Lootalulu.cmworld'] },
   newisland: { name: 'Kyra', async: true,   // v0.7.303 (Tim): the New Island is called Kyra
     cmworld: ['assets/areas/New_Island.cmworld', 'Map/New_Island.cmworld'] },
+  // v0.7.327 (Freddy: "the main quest line is to unlock your new home island which is about 2x the size of the tutorial home
+  // island"): Settler's Isle, your own island for a house, a farm and decorating. Only the dev menu's Quick teleport reaches
+  // it until the quest that unlocks it is in. Its ships sail to Lootalulu and Kyra.
+  homestead: { name: "Settler's Isle", async: true,
+    cmworld: ['assets/areas/Settlers_Isle.cmworld', 'Map/Settlers_Isle.cmworld'] },
   rookgaard: { name: 'Rookgaard (old mainland)', async: true },          // the newest Rookgaard map from the map editor
   course: { name: 'Test course', build: buildLab, spawn: LAB_SPAWN },
   underwater: { name: 'Under the sea', build: buildUnderwater, spawn: UNDERWATER_SPAWN },   // v0.7.87: dive there with the helmet of the deep (game/diving.js)
