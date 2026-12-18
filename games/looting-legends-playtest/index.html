@@ -88,6 +88,8 @@ body { margin: 0; background: var(--plum); color: var(--cream); font: 600 14px/1
   background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8;
   box-shadow: 0 0 0 3px #6b3d12, 0 0 18px rgba(255, 180, 60, .55), inset 0 -3px 0 rgba(120, 60, 0, .35); text-shadow: 0 1px 0 rgba(255, 240, 190, .6); cursor: pointer; }
 #menu #m-resume:hover { filter: brightness(1.08); }
+#menu #m-logout { position: absolute; right: 168px; top: 50%; transform: translateY(-50%); font: 700 15px Georgia, serif; padding: 8px 14px; }
+@media (max-width: 640px) { #menu #m-logout { top: auto; bottom: 8px; right: 12px; transform: none; font-size: 13px; padding: 6px 10px; } }
 #menu #m-devoff { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
 #menu .tabs { justify-content: safe center; gap: 6px; padding: 8px 12px; margin: 2px 4px 0; border-bottom: 0; background: rgba(0, 0, 0, .28); border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
 #menu .tabs button { font: 600 14.5px Georgia, serif; color: #e9d6ad; padding: 7px 13px; border-radius: 6px; border: 1.5px solid #6b4a26;
@@ -15025,7 +15027,7 @@ class Net {
     c.on('open', () => {
       this.conns.set(c.peer, c);
       c.on('data', (m) => this._recv(c.peer, m));
-      c.on('close', () => { this.conns.delete(c.peer); this.party.hostGone(c.peer); const rp = this.remotes.get(c.peer); this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
+      c.on('close', () => { this.conns.delete(c.peer); this.party.hostGone(c.peer); const rp = this.remotes.get(c.peer); if (rp && rp.carry && !rp.slept && this.ctx.onSleep) { try { this.ctx.onSleep(c.peer, rp.carry, rp, true); } catch (e) { console.warn('net sleep', e); } } this._dropRemote(c.peer); this._relay(c.peer, { t: 'bye', id: c.peer }); if (rp) this._chatLine(null, `${rp.name} left.`); this._renderUi(); });
       // welcome: who's here, the buildings of every area, the host's area
       const players = [{ id: 'h', ...this._me() }, ...[...this.remotes.values()].map((r) => ({ id: r.id, ...r.info }))];
       this.ctx.build.save();
@@ -15054,6 +15056,7 @@ class Net {
         rp.info = { name: String(m.name || 'Adventurer').slice(0, 24), look: m.look, worn: m.worn, wear: m.wear, gear: m.gear, hair: cleanHair(m.hair) };
         rp.name = rp.info.name; rp.applyLook = true;
         if (this.isHost) { this._relay(from, m); this._chatLine(null, `${rp.name} joined.`); }
+        if (this.isHost && this.ctx.onHello) { rp.uid = typeof m.uid === 'string' ? m.uid.slice(0, 40) : null; try { this.ctx.onHello(from, rp); } catch (e) { console.warn('net hello', e); } }   // v0.7.333: wake their sleeping body
         this._renderUi();
         break;
       }
@@ -15088,6 +15091,10 @@ class Net {
         break;
       }
       case 'bye': this._dropRemote(m.id); this._renderUi(); break;
+      // v0.7.333: what a player carries and where (host keeps it, so their body can stay asleep if they go); logging out; waking up
+      case 'carry': if (this.isHost) { const rp = this.remotes.get(from); if (rp) rp.carry = m; } break;
+      case 'sleep': if (this.isHost) { const rp = this.remotes.get(from); if (rp) { rp.carry = m; rp.slept = true; } try { this.ctx.onSleep && this.ctx.onSleep(from, m, rp); } catch (e) { console.warn('net sleep', e); } } break;
+      case 'wake': if (!this.isHost) try { this.ctx.onWake && this.ctx.onWake(m); } catch (e) { console.warn('net wake', e); } break;
       case 'cs': if (!this.isHost) this._applyCreatures(m); break;
       case 'hit': if (this.isHost) this._hostHit(from, m); break;
       case 'hitres': if (!this.isHost) this._clientHitResult(m); break;
@@ -15127,7 +15134,7 @@ class Net {
   // ------------------------------------------------------------------ players
   _me() {
     const c = this.ctx;
-    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, hair: this._myHair() };
+    return { name: c.playerName(), look: c.look(), worn: c.worn(), wear: c.wearClothes(), gear: c.gear ? c.gear() : null, hair: this._myHair(), uid: c.uid ? c.uid() : undefined };
   }
   /** 2026-12-08 (Atlas): our hair ({ style, color }). main.js can hand it over as ctx.hair(); until then it's read from the
    *  saved settings (settings.data.hair, the same place the Lab › Hair menu saves it). */
@@ -15335,7 +15342,7 @@ class Net {
     for (const r of C.list) {
       if (r.friend || r.pet || r.ghost) continue;
       if (!r.nid) r.nid = this.nid++;
-      list.push([r.nid, r.kind, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), Math.round(r.hp), r.maxHp, r.dead ? 1 : 0, r2(r.speed || 0), r.onceN || 0, r.onceName || '', r2(r.onceDur || 0), r2(r.bite || 0)]);
+      list.push([r.nid, r.kind, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), Math.round(r.hp), r.maxHp, r.dead ? 1 : 0, r2(r.speed || 0), r.onceN || 0, r.onceName || '', r2(r.onceDur || 0), r2(r.bite || 0), r.asleep ? r.asleep.name : '']);
     }
     this._broadcast({ t: 'cs', a: this.ctx.areaKey(), c: list });
   }
@@ -15346,7 +15353,9 @@ class Net {
     const opts = { ...(m.o || {}), remote: from };
     const lost = C.hit(r, Math.max(0, Math.min(100000, +m.dmg || 0)), +m.fx || r.x, +m.fz || r.z, opts);
     this.ctx.showHit(r, lost, m.p || 0.5, { x: +m.fx || r.x, z: +m.fz || r.z });
-    this._to(from, { t: 'hitres', nid: m.nid, lost, blocked: !!r.blocked, dead: r.dead ? 1 : 0, p: m.p || 0.5 });
+    const res = { t: 'hitres', nid: m.nid, lost, blocked: !!r.blocked, dead: r.dead ? 1 : 0, p: m.p || 0.5 };
+    if (r.dead && r.asleep) { res.loot = r.loot || []; r.loot = []; res.sleeper = r.asleep.name; }   // v0.7.333: a sleeping player's things go to whoever killed them
+    this._to(from, res);
   }
 
   // client side
@@ -15376,7 +15385,7 @@ class Net {
     if (!this.mirroring) return;
     const C = this.ctx.creatures, seen = new Set();
     for (const s of m.c) {
-      const [nid, kind, x, y, z, yaw, hp, maxHp, dead, speed, onceN, onceName, onceDur, bite] = s;
+      const [nid, kind, x, y, z, yaw, hp, maxHp, dead, speed, onceN, onceName, onceDur, bite, sleeper] = s;
       seen.add(nid);
       let r = this.mirrors.get(nid);
       if (!r) {
@@ -15388,6 +15397,7 @@ class Net {
           nr.mirror = nid; nr.net = { x, y, z, yaw, speed: 0 }; nr.netOnce = onceN;
           nr.x = x; nr.y = y; nr.z = z; nr.yaw = yaw;
           this.mirrors.set(nid, nr);
+          if (sleeper && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(nr, String(sleeper).slice(0, 24));   // v0.7.333
         }).catch((e) => { this.pendingMirror.delete(nid); console.warn('net mirror', kind, e); });
         continue;
       }
@@ -15428,7 +15438,7 @@ class Net {
       r.netKilled = true;
       this.ctx.creatures.hit(r, 1e9, P.x, P.z, { by: 'net', blockArmor: false });
     }
-    if (m.dead) this.ctx.gainExp(r);       // our kill: the experience and the body's loot are ours
+    if (m.dead) { if (Array.isArray(m.loot)) r.loot = m.loot.slice(0, 200); this.ctx.gainExp(r); }       // our kill: the experience and the body's loot are ours
   }
   _clientHurt(m) {
     const r = this.mirrors.get(m.nid);
@@ -21572,6 +21582,20 @@ class Creatures {
       if (r.fall && !r.dead) this._fall(r, dt);
       r.flinch = Math.max(0, r.flinch - dt * 5);
       if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (r.stunStars) this._stunFx(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
+      // v0.7.333 (Freddy: "fall asleep when they log out, just like on ark"): a player asleep in the wild lies where they logged
+      // out. No thinking, no walking; a blow doesn't wake it (the sleep pose comes back after the flinch).
+      if (r.asleep) {
+        r.speed = 0; r.want = 0; r.goal = r.pending = null; r.aggro = false;
+        if (r.mirror && r.net) { r.x = r.net.x; r.y = r.net.y; r.z = r.net.z; r.yaw = r.net.yaw; }
+        r.root.visible = !r.compiling;
+        if (r.model) {
+          if (r.onceT > 0) r.onceT -= dt; else if (r.cur !== 'sleep' && r.actions.sleep) this._play(r, 'sleep', 0.4);
+          r.mixer.update(dt);
+        }
+        if (r.bar) this._drawBar(r);
+        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
+        continue;
+      }
       // v0.7.131 (multiplayer test): a creature the host runs, shown here: it moves where the host says
       const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
       if (r.mirror && this.net) {
@@ -39602,11 +39626,11 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.330';   // v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.333';   // v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/17/26';     // mm/dd/yy
+const BUILD_DATE = '12/18/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -39739,6 +39763,7 @@ class Menu {
           <div><p class="eyebrow">${this.dev ? 'Chocwit Mirk Studios · developer window' : 'Looting Legends'} · v${VERSION} · ${BUILD_DATE}</p><h2>${this.dev ? 'Developer' : 'Settings'}</h2></div>
           ${this.dev ? '<button class="btn" id="m-devoff">Close developer window</button>' : ''}
           <button class="btn primary" id="m-resume">Resume</button>
+          ${this.dev ? '' : '<button class="btn" id="m-logout" title="Fall asleep and log out">\u{1F4A4} Log out</button>'}
         </header>
         <nav class="tabs" role="tablist">
           ${!this.dev && this.ctx.input.touch ? '<button type="button" id="m-dev">🛠 Dev menu</button>' : ''}
@@ -39747,6 +39772,7 @@ class Menu {
         <section class="menu-body" id="m-body"></section>
       </div>`;
     this.root.querySelector('#m-resume').onclick = () => this.show(false);
+    const lo = this.root.querySelector('#m-logout'); if (lo) lo.onclick = () => { if (this.ctx.onLogout) this.ctx.onLogout(); };   // v0.7.333
     const off = this.root.querySelector('#m-devoff'); if (off) off.onclick = () => this.setDev(false);
     const devOn = this.root.querySelector('#m-dev'); if (devOn) devOn.onclick = () => this.setDev(true);   // v0.7.221: phones have no keyboard to type "developer" on
     this.root.querySelectorAll('.tabs [data-tab]').forEach((b) => { b.onclick = () => { this.tab = b.dataset.tab; this.render(); }; });
@@ -40217,6 +40243,7 @@ class Menu {
           this.button('l-buildkit', 'Give a pile of building materials', () => this.ctx.build && this.ctx.build.giveKit()),
           this.button('l-buildclear', 'Remove everything built in this area', () => this.ctx.build && this.ctx.build.clearArea()),
         ], 'Press B to build, ARK style: foundations, walls, doorframes and doors, windows, ceilings, pillars, stairs, roofs and fences in thatch, wood or stone. You can build anywhere on the Home Island and outside Rookgaard town. Hit trees, rocks and bushes for materials.'),
+        ...(this.ctx.sleepDev ? [this.group('Sleep and stamina', this.ctx.sleepDev().map(([id, l, fn]) => this.button(id, l, () => { fn(); this.render(); })), this.ctx.sleepDevNote ? this.ctx.sleepDevNote() : '')] : []),   // v0.7.333
         this.group('Frame rate test', [
           this.select('l-cap', 'Render cap', [[0, 'Uncapped'], [144, '144 fps'], [60, '60 fps'], [30, '30 fps'], [20, '20 fps']], () => S.renderCap, (v) => { S.renderCap = +v; save(); }),
           this.select('l-ts', 'Slow motion', [[1, 'Off'], [0.5, '½ speed'], [0.25, '¼ speed'], [0.1, '1/10 speed']], () => S.timeScale, (v) => { S.timeScale = +v; }),
@@ -44082,6 +44109,7 @@ creatures.world = world;
 creatures.playerRunSpeed = MOVE.runSpeed;
 // A rat's bite: the server rolls 0 for a miss, so only real damage hurts.
 creatures.onBite = (r, dmg, special) => {
+  if (r && !r.adventurer) staminaHunt();   // v0.7.333: a fight counts as hunting (stamina)
   if (lev && r && creatures._under(r, { hover: true, y: ctrl.pos.y })) return;   // v0.7.243: hovering out of reach (also when another player's game runs the creature)
   // v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
   if (r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
@@ -44746,6 +44774,8 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (runes.stealthLeft > 0 && !(opts && opts.dot)) endStealth();     // attacking breaks invisibility
   if (c.friend) return 0;                      // your summons shrug off your own attacks
   if (c.netPlayer) return hitNetPlayer(c, dmg, opts, power);   // v0.7.158: another player
+  if (c.asleep && sleeperLocked(true)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
+  if (!c.asleep && c.def && c.def.experience > 0) staminaHunt();   // v0.7.333: you're hunting
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
   if (zmatch.on) dmg = Math.round(dmg * zmatch.m.dmgMul);
   if (power >= 0.7) opts = { ...opts, special: true };
@@ -49634,8 +49664,8 @@ function onSocial(m) {
     else if (res.bounty) { inv.addGold(res.bounty); sfx.playCoins(res.bounty); hud.toast(`${m.name} was wanted. You claim the ${res.bounty} gold bounty!`, 3.5); }
     else hud.toast(`${m.name} is dead (justified: they attacked you first).`, 2.5);
   } else if (m.t === 'pxp') {
-    const n = Math.max(0, Math.round(+m.amount || 0)); if (!n || !inParty(from)) return;
-    inv.addExp(n);
+    const n = staminaExp(Math.max(0, Math.round(+m.amount || 0))); if (!n || !inParty(from)) return;
+    inv.addExp(n); staminaHunt();
     spellFx.text(chestPos(2.1), `+${n} exp (party)`, ['#ffffff', '#8fc8ff'], { h: 0.2, life: 1.8, rise: 0.5 });
   } else if (m.t === 'ping') {
     if (m.area !== areaKey || !inParty(from)) return;
@@ -52625,8 +52655,363 @@ function trainBar(T) {
 }; }
 // v0.7.326: a blow or a shot while you train lands on the station, not on whatever is around
 { const hit0 = combat.onHit; combat.onHit = (move) => { if (training.on && training.hit(move)) return; hit0(move); }; }
+// ================================================================ v0.7.333: sleeping on log out, and hunting stamina
+// Freddy (Dec 18): "eventually these games will run like ark servers so i want the player to 'fall asleep' when they log out,
+// just like on ark, you need to make sure you fall asleep somewhere safe. If you fall asleep in a safe area your body poofs
+// and disappears while youre logged out. If you log out while in the wilderness and another person finds you they can kill
+// you and take your stuff. If you have a bed it helps regenerate hunting stamina (there needs to be a hunting stamina system
+// like tibia where the first little bit you hunt you get bonus xp) if you dont sleep in a bed the stamina regenerates at 1/4
+// the speed".
+//  · Stamina, Tibia's numbers: 42 hours. The top 2 hours give +50% experience, under 14 hours only half, at 0 none. It goes
+//    down a minute for every minute you hunt (a fight or a kill in the last minute), and comes back only while you're logged
+//    out, from 10 minutes after you go: 1 minute for every 3 offline up to 40 hours, then 1 for every 6 (Tibia). Asleep by a
+//    bed or sleeping bag (3 m) it comes back at that speed; anywhere else at a quarter of it.
+//  · Logging out (Menu → Log out, or just closing the game) is falling asleep where you stand. In a town's protection zone,
+//    a map's safe zone, a no-PvP zone, on your own island (Home Island, Settler's Isle), or below level 10 your body vanishes.
+//    Anywhere else it stays asleep in the host's world (multiplayer): any player of level 10 or more can kill it there, even
+//    where PvP is off, and loot everything you carried (backpack, gold and worn gear; the safe pockets keep theirs). You
+//    find out when you join that host's game again: you wake up in the temple and lose what the body held, and the usual
+//    death's experience (blessings soften it). Killing a sleeper gives no PvP mark (ARK).
+//  · MULTIPLAYER NOTE: in this peer-to-peer test the host's game is the server, so sleeping bodies live in the host's browser
+//    and show while they host. A dedicated server (the Steam plan) keeps them for good.
+const STAM = { max: 42 * 60, green: 40 * 60, low: 14 * 60, bonus: 1.5, tired: 0.5, delay: 10, rate: 1 / 3, greenRate: 1 / 6, noBed: 0.25, hunt: 60, fight: 10 };
+const SLEEP_HOME = new Set(['island', 'homestead', 'course', 'arena']);   // your own islands (and the test modes): always safe
+const SEEN_KEY = 'll-seen-v1', SLEEPERS_KEY = 'll-sleepers-v1';
+const sleepState = { on: false };
+const stamT = { hunt: -1e9, fight: -1e9, dirty: false, saveT: 0, applied: false, el: null };
+function stamina() { const d = inv.data; if (!d.stamina || !(d.stamina.m >= 0)) d.stamina = { m: STAM.max }; return d.stamina; }
+function staminaHunt() { stamT.hunt = stamT.fight = performance.now() / 1000; }
+function staminaMul() { const m = stamina().m; return m <= 0 ? 0 : m >= STAM.green ? STAM.bonus : m < STAM.low ? STAM.tired : 1; }
+function staminaExp(xp) { return xp > 0 ? Math.round(xp * staminaMul()) : xp; }
+const hm = (min) => { const m = Math.max(0, Math.floor(min)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+const hWords = (min) => { const m = Math.round(min), h = Math.floor(m / 60), r = m % 60; return [h ? h + ' h' : '', r || !h ? r + ' min' : ''].filter(Boolean).join(' '); };
+/** minutes of stamina back after `offline` minutes logged out (bed: full speed, else a quarter) */
+function staminaRegen(offline, bed, peek) {
+  const S = stamina(), k = bed ? 1 : STAM.noBed;
+  let t = offline - STAM.delay, m = S.m;
+  if (t > 0 && m < STAM.green) { const use = Math.min(t, (STAM.green - m) / (STAM.rate * k)); m += use * STAM.rate * k; t -= use; }
+  if (t > 0 && m < STAM.max) m = Math.min(STAM.max, m + t * STAM.greenRate * k);
+  const got = m - S.m;
+  if (!peek && got > 0) { S.m = m; inv.save(); }
+  return got;
+}
+function myUid() { try { let u = localStorage.getItem('ll.uid'); if (!u) { u = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('ll.uid', u); } return u; } catch (_) { return 'anon'; } }
+/** a bed or sleeping bag within 3 m (yours, or the host's while you play in their world) */
+function nearBed() {
+  const P = ctrl.pos;
+  return (build.pieces || []).find((q) => (q.kind === 'bed' || q.kind === 'sleepbag') && !q.dead && Math.hypot(q.x - P.x, q.z - P.z) < 3 && Math.abs((q.y || 0) - P.y) < 2.5) || null;
+}
+/** is where you stand safe to log out (your body vanishes), and why */
+function sleepSpot() {
+  const P = ctrl.pos;
+  if (inv.level < PROTECT_LEVEL) return { safe: true, why: `Below level ${PROTECT_LEVEL} nobody can hurt you, so your body vanishes while you're away.` };
+  if (SLEEP_HOME.has(areaKey)) return { safe: true, why: `${(AREAS[areaKey] || {}).name || 'This island'} is safe: your body vanishes while you're away.` };
+  try { calmZones(); } catch (_) { /* no map zones */ }
+  const z = inSafeZone(areaKey, P.x, P.z);
+  if (z) return { safe: true, why: `${z.name[0].toUpperCase() + z.name.slice(1)} is a protection zone: your body vanishes while you're away.` };
+  if (inNoPvpZone(areaKey, P.x, P.z)) return { safe: true, why: 'This is a safe zone: your body vanishes while you\'re away.' };
+  return { safe: false, why: 'You are in the wilderness: your body stays here asleep. Another player who finds it can kill it and take everything you carry.' };
+}
+function writeSeen(extra) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify({ seen: Date.now(), bed: !!nearBed(), area: areaKey, ...(extra || {}) })); } catch (_) { /* storage off */ }
+}
+function readSeen() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch (_) { return null; } }
+/** once you're playing: the time you were away gives stamina back (closing the game = falling asleep where you stood) */
+function applyOffline() {
+  stamT.applied = true;
+  const r = readSeen(); if (!r || !(r.seen > 0)) return;
+  const away = (Date.now() - r.seen) / 60000;
+  const got = staminaRegen(away, r.bed);
+  if (got >= 1) setTimeout(() => hud.toast(`You slept ${hWords(away)} ${r.bed ? 'in a bed' : 'without a bed (a quarter of the rest)'}: +${hWords(got)} stamina (${hm(stamina().m)} of 42:00).`, 5), 2500);
+}
+// what you carry: the backpack (gold is coins in it), the gear you wear. The safe pockets stay with you.
+function carriedNow() {
+  const L = inv.L, items = [];
+  L.bag.forEach((id, i) => { const n = inv.slotCount(i); if (n > 0) items.push({ id, n }); });
+  for (const [slot, id] of Object.entries(L.equip || {})) if (id && slot !== 'safe' && slot !== 'safe2') items.push({ id, n: 1, slot });
+  if (L.gold > 0) items.push({ id: 2148, n: L.gold, purse: true });
+  return items.slice(0, 200);
+}
+const SLEEP_VOC = ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'];
+function carrySnap() {
+  const sp = sleepSpot(), P = ctrl.pos;
+  return { uid: myUid(), name: playerName(), voc: SLEEP_VOC.includes(state.outfit) ? state.outfit : 'knight', level: inv.level, area: areaKey,
+    x: Math.round(P.x * 100) / 100, y: Math.round(P.y * 100) / 100, z: Math.round(P.z * 100) / 100, facing: Math.round((ctrl.facing || 0) * 100) / 100, safe: sp.safe, items: carriedNow() };
+}
+// ---- sleeping bodies: creature records on the hero's rig in the class outfit, lying in the "Sleep Normally" pose
+{ const CT = __M["app/view/creature-models.js"].CREATURE_TYPES;
+  for (const k of SLEEP_VOC) {
+    CT['Sleeping ' + k] = { puppet: k, size: { h: 1.75 }, radius: 0.4, hitY: 0.12, clips: { idle: 'Combat_Stance', walk: 'Walking', sleep: 'Sleep_Normally', die: 'Dead' } };   // measured standing, then lies down
+    MONSTERS['Sleeping ' + k] = { name: 'Sleeping adventurer', description: 'a sleeping adventurer', race: 'blood', experience: 0, speed: 0, health: 200,
+      flags: { summonable: 0, attackable: 1, hostile: 0, illusionable: 0, convinceable: 0, pushable: 0, canpushitems: 0, canpushcreatures: 0, targetdistance: 1, staticattack: 100, runonhealth: 0 },
+      attacks: [], armor: 4, defense: 0, defenses: [], elements: {}, immunities: [], voices: null, summons: [], loot: [] };
+  } }
+const sleepers = { list: [], fates: {}, live: new Map() };
+try { const d = JSON.parse(localStorage.getItem(SLEEPERS_KEY) || 'null'); if (d) { sleepers.list = Array.isArray(d.list) ? d.list : []; sleepers.fates = d.fates || {}; } } catch (_) { /* fresh */ }
+function saveSleepers() { try { localStorage.setItem(SLEEPERS_KEY, JSON.stringify({ list: sleepers.list.map(({ spawning, ...s }) => s), fates: sleepers.fates })); } catch (_) { /* storage off */ } }
+const sleeperHp = (lv) => Math.round(185 + 5 * Math.max(8, lv || 10));   // a plain human's hit points at that level (Tibia: 185 + 5 a level)
+function cleanItems(list) {
+  const out = [];
+  for (const it of Array.isArray(list) ? list.slice(0, 200) : []) {
+    const id = Math.round(+it.id), n = Math.max(1, Math.min(100000, Math.round(+it.n || 1)));
+    if (!(id > 0) || !(id === 2148 || itemById(id))) continue;
+    const o = { id, n }; if (typeof it.slot === 'string') o.slot = it.slot.slice(0, 12); if (it.purse) o.purse = true; out.push(o);
+  }
+  return out;
+}
+/** the host (or a test): someone fell asleep. dropped = their game closed without logging out */
+function addSleeper(m, test) {
+  if (!m || typeof m !== 'object' || m.safe || !(m.level >= PROTECT_LEVEL) || !AREAS[m.area]) return null;
+  if (SLEEP_HOME.has(m.area) || inSafeZone(m.area, +m.x || 0, +m.z || 0) || (m.area === areaKey && inNoPvpZone(m.area, +m.x || 0, +m.z || 0))) return null;   // the host checks too
+  const uid = String(m.uid || '').slice(0, 40); if (!uid) return null;
+  const s = { uid, name: String(m.name || 'Adventurer').slice(0, 24), voc: SLEEP_VOC.includes(m.voc) ? m.voc : 'knight', level: Math.round(+m.level) || PROTECT_LEVEL,
+    area: m.area, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, facing: +m.facing || 0, items: cleanItems(m.items), t: Date.now(), test: !!test };
+  removeSleeper(uid);
+  sleepers.list.push(s); saveSleepers(); syncSleepers();
+  return s;
+}
+function removeSleeper(uid) {
+  const r = sleepers.live.get(uid); sleepers.live.delete(uid);
+  if (r && !r.dead && creatures.list.includes(r)) { creatures.poof(r.x, r.y + 0.3, r.z, 0.9); creatures.despawn(r); }
+  const n = sleepers.list.length; sleepers.list = sleepers.list.filter((s) => s.uid !== uid);
+  if (n !== sleepers.list.length) saveSleepers();
+}
+function decorateSleeper(r, name) {
+  r.asleep = r.asleep || { name };
+  const c = document.createElement('canvas'); c.width = 512; c.height = 112;
+  const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '800 40px Nunito, sans-serif'; g.lineWidth = 7; g.strokeStyle = 'rgba(10,6,0,.85)'; g.strokeText(name, 256, 34); g.fillStyle = '#c9d6ff'; g.fillText(name, 256, 34);
+  g.font = '800 30px Nunito, sans-serif'; g.strokeText('asleep  z z Z', 256, 84); g.fillStyle = '#9fb4ff'; g.fillText('asleep  z z Z', 256, 84);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, depthTest: false }));
+  sp.renderOrder = 18; sp.scale.set(1.5, 0.33, 1); sp.position.y = 1.05;
+  const s = r.root.scale.y || 1; sp.scale.multiplyScalar(1 / s); sp.position.y /= s;
+  r.root.add(sp); r.asleepTag = sp;
+  if (r.actions && r.actions.sleep) creatures._play(r, 'sleep', 0);
+}
+async function spawnSleeper(s) {
+  s.spawning = true;
+  try {
+    await (globalThis.__llHeroLibs || Promise.resolve());
+    const r = await creatures.spawn('Sleeping ' + s.voc, s.x, s.z, s.facing, s.y);
+    if (!sleepers.list.includes(s) || s.area !== areaKey) { creatures.despawn(r); return; }
+    r.asleep = { uid: s.uid, name: s.name, test: s.test }; r.hp = r.maxHp = sleeperHp(s.level);
+    r.y = s.y; decorateSleeper(r, s.name);
+    sleepers.live.set(s.uid, r);
+  } catch (e) { console.warn('sleeper', e); } finally { s.spawning = false; }
+}
+/** bodies in this area: the host's world (multiplayer) or a dev test */
+function syncSleepers() {
+  const hosting = !!(net && net.isHost);
+  for (const s of sleepers.list) {
+    const r = sleepers.live.get(s.uid), here = s.area === areaKey && (hosting || s.test) && !(net && net.mirroring);
+    if (!here) { if (r && creatures.list.includes(r) && !r.dead) creatures.despawn(r); sleepers.live.delete(s.uid); continue; }
+    if ((r && creatures.list.includes(r)) || s.spawning) continue;
+    spawnSleeper(s);
+  }
+}
+// a few z's drift up off every sleeping body near you
+function sleeperZs() {
+  for (const r of creatures.list) {
+    if (!r.asleep || r.dead || Math.hypot(r.x - ctrl.pos.x, r.z - ctrl.pos.z) > 30) continue;
+    r.zT = (r.zT || 0) + 1; if (r.zT % 2) continue;
+    spellFx.text({ x: r.x + Math.sin(r.yaw) * 0.6, y: r.y + 0.55, z: r.z + Math.cos(r.yaw) * 0.6 }, r.zT % 4 ? 'z' : 'Z', '#b8c8ff', { h: r.zT % 4 ? 0.14 : 0.2, life: 2.2, rise: 0.6 });
+  }
+}
+function sleeperLocked(say) {
+  const P = ctrl.pos, warn = (t) => { if (say && !(sleeperLocked.t > performance.now())) { sleeperLocked.t = performance.now() + 3000; hud.toast(t, 2.4); } return true; };
+  if (inv.level < PROTECT_LEVEL) return warn(`You can't attack sleeping players until level ${PROTECT_LEVEL}.`);
+  if (inSafeZone(areaKey, P.x, P.z)) return warn('You can\'t attack from inside a protection zone.');
+  return false;
+}
+// the body dies (here: the host's game, or a test): what it held goes into it, and the sleeper finds out when they come back
+creatures.onDeath = ((orig) => (r, opts) => {
+  if (orig) orig(r, opts);
+  if (!r.asleep || r.mirror || (opts && opts.by === 'net')) return;
+  const s = sleepers.list.find((q) => q.uid === r.asleep.uid);
+  const killer = opts && opts.remote ? ((net && net.remotes.get(opts.remote)) || {}).name || 'another player' : playerName();
+  r.loot = s ? s.items.map((it) => ({ id: it.id, n: it.n })) : [];
+  if (s) { if (!s.test) sleepers.fates[s.uid] = { by: killer, lost: s.items, t: Date.now() }; sleepers.list = sleepers.list.filter((q) => q !== s); saveSleepers(); }
+  sleepers.live.delete(r.asleep.uid);
+  if (r.asleepTag) { r.root.remove(r.asleepTag); r.asleepTag = null; }
+  if (net && net.isHost && opts && opts.remote) net._chatLine(null, `${killer} killed ${r.asleep.name} in their sleep.`);
+})(creatures.onDeath);
+function sleeperSlain(c) {
+  if (c.asleepTag) { c.root.remove(c.asleepTag); c.asleepTag = null; }
+  const n = (c.loot || []).length;
+  hud.toast(`You killed ${c.asleep.name} in their sleep.${n ? ' Their body holds everything they carried: walk over and loot it.' : ''}`, 3);
+}
+// a client: someone else's sleeping body in the host's world
+function onSleeperMirror(r, name) { decorateSleeper(r, name); }
+// ---- logging out
+function logOut() {
+  if (sleepState.on) return;
+  if (health.dead) { hud.toast('You can\'t log out while you\'re dead.', 2); return; }
+  if (performance.now() / 1000 - stamT.fight < STAM.fight) { hud.toast(`You can't log out during a fight. Wait ${STAM.fight} seconds after your last blow.`, 2.6); return; }
+  const spot = sleepSpot(), bed = nearBed();
+  // by a bed: you lie down in it, head on the pillow (and that's where your body stays, if it stays)
+  if (bed) { ctrl.reset({ x: bed.x, y: (bed.y || 0) + 0.36, z: bed.z }, (bed.a || 0) + Math.PI); prev = ctrl.snapshot(); }
+  const snap = carrySnap();
+  sleepState.on = true; sleepState.at = Date.now(); sleepState.bed = !!bed; sleepState.spot = spot; sleepState.room = net && net.on ? net.code : '';
+  sleepState.host = !!(net && net.isHost);
+  writeSeen({ seen: sleepState.at, bed: !!bed, asleep: true });
+  if (net && net.isClient) { net._broadcast({ t: 'sleep', ...snap }); setTimeout(() => { try { net.leave(); } catch (_) { /* gone */ } }, 800); }
+  else if (net && net.isHost) setTimeout(() => { try { net.leave(); } catch (_) { /* gone */ } }, 300);
+  if (menu.open) menu.show(false);
+  try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { /* no lock */ }
+  if (hero.clips && hero.clips.Sleep_Normally) hero.playPreview('Sleep_Normally', false, true, true, { fade: 2 });
+  sleepScreen(true);
+}
+function wakeUp() {
+  if (!sleepState.on) return;
+  const away = (Date.now() - sleepState.at) / 60000, got = staminaRegen(away, sleepState.bed);
+  sleepState.on = false; sleepScreen(false);
+  try { hero.stopPreview(); } catch (_) { /* fine */ }
+  writeSeen();
+  const room = sleepState.room && !sleepState.host ? ` To go back to that game, join room ${sleepState.room} again (Menu → Multiplayer).` : '';
+  hud.toast(`You wake up.${got >= 1 ? ` Stamina +${hWords(got)} (${hm(stamina().m)}).` : ''}${room}`, room ? 6 : 3);
+  if (!TOUCH && hud.started) input.requestLock();
+}
+let sleepEl = null;
+function sleepScreen(on) {
+  if (!sleepEl) {
+    const st = document.createElement('style');
+    st.textContent = `#sleep-screen { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(14, 18, 44, .82), rgba(2, 3, 10, .96)); color: #e8ecff; font-family: var(--f-body, system-ui); opacity: 0; transition: opacity 1.6s; }
+#sleep-screen.on { opacity: 1; } #sleep-screen[hidden] { display: none; }
+#sleep-screen .card { width: min(560px, 90vw); text-align: center; display: grid; gap: 12px; }
+#sleep-screen h2 { font: 700 44px Georgia, serif; margin: 0; color: #c9d6ff; letter-spacing: .04em; text-shadow: 0 0 24px rgba(120, 150, 255, .5); }
+#sleep-screen p { margin: 0; font-size: 16px; line-height: 1.45; }
+#sleep-screen .safe { color: #8fe07a; } #sleep-screen .wild { color: #ff9a7a; }
+#sleep-screen .stam { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); }
+#sleep-screen .bar { height: 12px; border-radius: 6px; background: rgba(0, 0, 0, .5); overflow: hidden; } #sleep-screen .bar i { display: block; height: 100%; }
+#sleep-screen .small { font-size: 13.5px; opacity: .78; } #sleep-screen .zz { font: 700 22px Georgia, serif; color: #9fb4ff; opacity: .8; }
+#sleep-screen button { justify-self: center; font: 700 19px Georgia, serif; color: #3a1d05; padding: 9px 26px; border-radius: 10px; background: linear-gradient(180deg, #fff0a0, #f7bf3c 45%, #d9861a 100%); border: 2px solid #fff3b8; box-shadow: 0 0 0 3px #6b3d12; cursor: pointer; }`;
+    document.head.appendChild(st);
+    sleepEl = document.createElement('div'); sleepEl.id = 'sleep-screen'; sleepEl.hidden = true;
+    sleepEl.innerHTML = '<div class="card"><div class="zz">z z Z</div><h2>Asleep</h2><p class="where"></p><div class="stam"><p class="sline"></p><div class="bar"><i></i></div><p class="small rline"></p></div><p class="small">You can close the game now. Next time you play, you wake up right here.</p><button type="button">Wake up</button></div>';
+    sleepEl.querySelector('button').onclick = () => wakeUp();
+    document.body.appendChild(sleepEl);
+  }
+  if (!on) { sleepEl.classList.remove('on'); setTimeout(() => { if (!sleepState.on) sleepEl.hidden = true; }, 600); return; }
+  const sp = sleepState.spot;
+  const where = sleepEl.querySelector('.where');
+  where.className = 'where ' + (sp.safe ? 'safe' : 'wild');
+  where.textContent = sp.safe ? sp.why : sp.why + (sleepState.room && !sleepState.host ? '' : ' (Only in multiplayer: on your own there\'s nobody to find you.)');
+  sleepEl.hidden = false; requestAnimationFrame(() => sleepEl.classList.add('on'));
+  sleepTick();
+}
+function sleepTick() {
+  if (!sleepEl || !sleepState.on) return;
+  const away = (Date.now() - sleepState.at) / 60000, S = stamina(), got = staminaRegen(away, sleepState.bed, true), m = Math.min(STAM.max, S.m + got);
+  sleepEl.querySelector('.sline').textContent = `Hunting stamina ${hm(m)} of 42:00${m >= STAM.green ? ' (bonus experience)' : m < STAM.low ? ' (tired: half experience)' : ''}`;
+  const bar = sleepEl.querySelector('.bar i'); bar.style.width = (100 * m / STAM.max) + '%'; bar.style.background = stamColour(m);
+  sleepEl.querySelector('.rline').textContent = (sleepState.bed ? 'You sleep in a bed: stamina comes back at full speed' : 'No bed here: stamina comes back at a quarter of the speed') +
+    ` (from 10 minutes after you log out). Asleep for ${hWords(away)}.`;
+}
+// ---- the stamina bar under your mana
+const stamColour = (m) => m >= STAM.green ? 'linear-gradient(90deg, #2f9f45, #6fe07a)' : m < STAM.low ? 'linear-gradient(90deg, #a8401a, #e8742a)' : 'linear-gradient(90deg, #8a6a12, #d8b23a)';
+function stamBar() {
+  const vit = document.getElementById('vitals'); if (!vit) return;
+  if (!stamT.el) {
+    const st = document.createElement('style');
+    st.textContent = '.vbar.st { height: 13px; } .vbar.st .vl, .vbar.st b { font-size: 10px; } .vbar.st.green { box-shadow: 0 0 0 1.5px rgba(111, 224, 122, .65), 0 2px 8px rgba(0, 0, 0, .35); }';
+    document.head.appendChild(st);
+    const el = document.createElement('div'); el.className = 'vbar st'; el.id = 'v-st';
+    el.innerHTML = '<i></i><span class="vl">Stamina</span><b></b>';
+    stamT.el = el; stamT.i = el.querySelector('i'); stamT.b = el.querySelector('b'); stamT.l = el.querySelector('.vl');
+  }
+  const mp = document.getElementById('v-mp');
+  if (stamT.el.parentNode !== vit) { if (mp && mp.nextSibling) vit.insertBefore(stamT.el, mp.nextSibling); else vit.appendChild(stamT.el); }
+  const m = stamina().m, txt = hm(m) + ' / 42:00', lab = m >= STAM.green ? 'Stamina · +50% exp' : m <= 0 ? 'Stamina · no exp' : m < STAM.low ? 'Stamina · tired, ½ exp' : 'Stamina';
+  if (stamT.b.textContent !== txt) { stamT.b.textContent = txt; stamT.i.style.width = (100 * m / STAM.max) + '%'; stamT.i.style.background = stamColour(m); }
+  if (stamT.l.textContent !== lab) stamT.l.textContent = lab;
+  stamT.el.classList.toggle('green', m >= STAM.green);
+}
+// ---- every second: hunting drains stamina, the "last seen" mark (for closing the game), multiplayer, bodies
+let carryT = 0;
+setInterval(() => {
+  try {
+    if (!hud.started) return;
+    if (!stamT.applied) applyOffline();
+    if (sleepState.on) { sleepTick(); return; }
+    const now = performance.now() / 1000, S = stamina();
+    if (now - stamT.hunt < STAM.hunt && !health.dead && S.m > 0) {
+      const was = staminaMul(); S.m = Math.max(0, S.m - 1 / 60); stamT.dirty = true;
+      if (staminaMul() !== was) hud.toast(S.m <= 0 ? 'You are exhausted: no more experience until you rest (log out, best in a bed).' : S.m < STAM.low ? 'You are getting tired: half experience from now on. Log out and rest, best in a bed.' : 'Your stamina bonus is used up: normal experience from now on.', 4);
+    }
+    if (stamT.dirty && now - stamT.saveT > 20) { stamT.saveT = now; stamT.dirty = false; inv.save(); }
+    stamBar();
+    writeSeen();
+    if (net && net.isClient && net.welcomed && (carryT -= 1) <= 0) { carryT = 5; net._broadcast({ t: 'carry', ...carrySnap() }); }
+    syncSleepers(); sleeperZs();
+  } catch (e) { console.warn('sleep/stamina', e); }
+}, 1000);
+window.addEventListener('beforeunload', () => { if (hud.started && !sleepState.on) writeSeen(); if (stamT.dirty) inv.save(); });
+// ---- multiplayer hooks (net/p2p.js)
+function netSleepHooks() {
+  if (!net || net.ctx.onSleep) return;
+  net.ctx.uid = () => myUid();
+  net.ctx.onSleeperMirror = (r, name) => onSleeperMirror(r, name);
+  // host: a player logged out (or their game closed): their body stays asleep unless they were somewhere safe
+  net.ctx.onSleep = (from, m, rp, dropped) => {
+    const s = addSleeper({ ...m, uid: (rp && rp.uid) || m.uid });
+    if (s) net._chatLine(null, `${s.name} fell asleep in the wild${dropped ? ' (their game closed)' : ''}.`);
+  };
+  // host: a player joined: wake their body, or tell them it was killed
+  net.ctx.onHello = (from, rp) => {
+    if (!rp.uid) return;
+    rp.slept = false;
+    const fate = sleepers.fates[rp.uid];
+    if (fate) { delete sleepers.fates[rp.uid]; saveSleepers(); net._to(from, { t: 'wake', fate: 'killed', by: fate.by, lost: fate.lost, at: fate.t }); return; }
+    const s = sleepers.list.find((q) => q.uid === rp.uid);
+    if (s) { removeSleeper(rp.uid); net._to(from, { t: 'wake', fate: 'ok', area: s.area }); }
+  };
+  net.ctx.onWake = (m) => wokeUp(m);
+}
+/** you joined a game again: your body was fine, or it was killed while you slept */
+function wokeUp(m) {
+  if (!m || m.fate !== 'killed') { hud.toast('You wake up where you fell asleep. Nobody found you.', 3); return; }
+  const lost = cleanItems(m.lost), L = inv.L, st = L.stack || (L.stack = {});
+  for (const it of lost) {
+    if (it.purse) { L.gold = 0; continue; }
+    if (it.slot) { if (L.equip[it.slot] === it.id) delete L.equip[it.slot]; continue; }
+    if (isCoin(it.id)) { inv.takeCoins(it.id, Math.min(it.n, inv.coins(it.id))); continue; }
+    const i = L.bag.indexOf(it.id); if (i < 0) continue;
+    if (st[it.id] != null) { st[it.id] -= it.n; if (st[it.id] <= 0) { delete st[it.id]; L.bag.splice(i, 1); } } else L.bag.splice(i, 1);
+  }
+  const bless = (L.bless || []).length, pen = deathPenalty({ level: inv.level, exp: L.exp, blessings: bless, wanted: false });
+  if (!pen.protectedLevel && pen.exp) L.exp = Math.max(0, L.exp - pen.exp);
+  if (bless) L.bless = [];
+  inv.changed(); updateGear();
+  const S = safeSpawn(SPAWN); ctrl.reset(S, S.facing); prev = ctrl.snapshot(); rig.yaw = S.facing; rig.pivotInit = false;
+  const by = String(m.by || 'someone').slice(0, 24);
+  hud.toast(`While you slept, ${by} found you and killed you. They took everything you carried (${lost.length} thing${lost.length === 1 ? '' : 's'}).${pen.exp ? ` You lost ${pen.exp} experience.` : ''} You wake up in the temple. Next time, log out somewhere safe.`, 10);
+}
+// ---- menu: Log out, and the developer tools
+menu.ctx.onLogout = () => logOut();
+menu.ctx.sleepDevNote = () => `Stamina ${hm(stamina().m)} of 42:00 (x${staminaMul()} experience). Here: ${sleepSpot().safe ? 'safe' : 'wilderness'}${nearBed() ? ', by a bed' : ''}. Sleeping bodies kept by this game: ${sleepers.list.length}.`;
+menu.ctx.sleepDev = () => [
+  ['l-st-full', 'Stamina: full (42:00, bonus)', () => { stamina().m = STAM.max; inv.save(); stamBar(); }],
+  ['l-st-norm', 'Stamina: 30:00 (normal)', () => { stamina().m = 30 * 60; inv.save(); stamBar(); }],
+  ['l-st-low', 'Stamina: 13:00 (tired)', () => { stamina().m = 13 * 60; inv.save(); stamBar(); }],
+  ['l-st-zero', 'Stamina: empty', () => { stamina().m = 0; inv.save(); stamBar(); }],
+  ['l-st-bed', 'Pretend I slept 8 hours in a bed', () => { const g = staminaRegen(480, true); hud.toast(`+${hWords(g)} stamina (${hm(stamina().m)}).`, 3); stamBar(); }],
+  ['l-st-nobed', 'Pretend I slept 8 hours without a bed', () => { const g = staminaRegen(480, false); hud.toast(`+${hWords(g)} stamina (${hm(stamina().m)}).`, 3); stamBar(); }],
+  ['l-sl-body', 'Test: a sleeping body of me, 2 m ahead', () => {
+    const f = ctrl.facing || 0, x = ctrl.pos.x + Math.sin(f) * 2, z = ctrl.pos.z + Math.cos(f) * 2;
+    const s = addSleeper({ ...carrySnap(), uid: 'test-' + Date.now().toString(36), name: playerName() + ' (test)', safe: false, level: Math.max(PROTECT_LEVEL, inv.level), x, z, y: groundY(x, z, ctrl.pos.y + 1), facing: f + Math.PI }, true);
+    hud.toast(s ? 'A test sleeping body with a copy of what you carry. Kill it and loot it (the copy is real loot: dev only).' : 'Could not make one here.', 3);
+  }],
+  ['l-sl-clear', 'Remove all sleeping bodies', () => { for (const s of [...sleepers.list]) removeSleeper(s.uid); sleepers.fates = {}; saveSleepers(); }],
+  ['l-sl-killed', 'Test: wake up killed in my sleep (loses what I carry)', () => wokeUp({ fate: 'killed', by: 'Test Player', lost: carriedNow() })],
+];
+{ const iv = setInterval(() => { if (net) { netSleepHooks(); clearInterval(iv); } }, 500); }
+// for testing in the browser console (like window.__lab)
+globalThis.__llSleep = { stamina, staminaMul, staminaRegen, sleepSpot, nearBed, logOut, wakeUp, wokeUp, addSleeper, sleepers, carrySnap, syncSleepers,
+  get inv() { return inv; }, get ctrl() { return ctrl; }, get areaKey() { return areaKey; }, get creatures() { return creatures; }, get net() { return net; }, get rig() { return rig; }, get hero() { return hero; }, get menu() { return menu; }, get build() { return build; }, get hud() { return hud; },
+  setOutfit: (k) => setOutfit(k), damage: (c, n) => damageCreature(c, n), lootAll: () => lootAll(), gainExp: (c) => gainExp(c), sw: (k) => switchArea(k), tp: (v) => teleportTo(v), places: () => placeGroups() };
 // experience from the monster file; levels give attack-skill points
 function gainExp(c) {
+  if (c.asleep) { sleeperSlain(c); return; }   // v0.7.333: a sleeping player: their things are in the body
   if (c.adventurer) { rollLoot(c); return; }      // a player's death has its own messages (creatures.onDeath)
   if (c.def && !c.friend) { const k = kitno.onKill(c.def.name); if (k) setTimeout(() => hud.toast('Mission: ' + k, 1.6), 900); }
   if (c.def && !c.friend) { const q = questKill(inv.L, c.def.name); inv.save(); if (q) setTimeout(() => hud.toast(q, 2.4), 1000); }   // v0.7.105: the captain's rat job
@@ -52635,6 +53020,7 @@ function gainExp(c) {
   setTimeout(() => levelNotices(), 400);
   let xp = Math.round(c.def?.experience || 0);   // v0.7.284: Hunter's Eye's old +6% XP is gone (L's new ranks)
   const solo = xp; xp = partyExpSplit(xp, c);   // v0.7.158: shared with your party (+20% per extra member)
+  const stamXp = xp; xp = staminaExp(xp);   // v0.7.333: hunting stamina (Tibia): bonus at the start, half when tired, none when empty
   if (solo > 0 && c.def && !c.friend) training.earn(c);   // v0.7.326: every kill worth experience earns training time
   // the experience floats up out of the body and fades: white fading to blue, with a soft blue glow
   if (xp > 0) spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.35, z: c.z }, xp + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
@@ -52647,7 +53033,7 @@ function gainExp(c) {
     else c.loot.push({ id: MEAT, n: 2 });
     inv.save();
   }
-  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp${xp !== solo ? ', party' : ''})${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
+  hud.toast(`${c.def ? c.def.name : 'Creature'} slain (+${xp} exp${stamXp !== solo ? ', party' : ''}${xp > stamXp ? ', stamina bonus' : xp < stamXp ? ', tired' : ''})${c.loot && c.loot.length ? ' — walk over and loot it' : ''}`, 1.4);
   inv.addExp(xp);
 }
 // ---------------------------------------------------------------- looting
@@ -53301,7 +53687,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !invUI.open && !npcs.talking && !voyage && reportEl.hidden) menu.show(true);
+  if (!locked && !menu.open && hud.started && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on) menu.show(true);   // asleep: no menu
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -53420,7 +53806,8 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
   hero.loadLibrary('assets/characters/leafling/leafling_moves.glb').catch((e) => console.warn('sneak clips not loaded', e)),   // v0.7.151: 81 KB, the sneak walks
   hero.loadLibrary('assets/characters/leafling/leafling_swim.glb').catch((e) => console.warn('swim clips not loaded', e)),
   hero.loadLibrary('assets/characters/leafling/leafling_weapons.glb').catch((e) => console.warn('weapon clips not loaded', e)),
-  hero.loadLibrary('assets/characters/leafling/leafling_sit.glb').catch((e) => console.warn('sit clips not loaded', e))]);   // v0.7.299: beach chairs   // v0.7.283: sword, axe and club swings (1H and 2H) and bow clips from L's 690-animation model   // v0.7.280: 250 KB, Swim Idle / Swim Forward from L's 690-animation model
+  hero.loadLibrary('assets/characters/leafling/leafling_sit.glb').catch((e) => console.warn('sit clips not loaded', e)),
+  hero.loadLibrary('assets/characters/leafling/leafling_sleep.glb').catch((e) => console.warn('sleep clips not loaded', e))]);   // v0.7.333: sleeping bodies   // v0.7.299: beach chairs   // v0.7.283: sword, axe and club swings (1H and 2H) and bow clips from L's 690-animation model   // v0.7.280: 250 KB, Swim Idle / Swim Forward from L's 690-animation model
 }).catch((err) => {
   console.error(err);
   hero.error = String(err && err.message || err);
@@ -53517,6 +53904,7 @@ function frameBody(now) {
 
   // UI-level presses
   const menuPressed = input.takeUiEdge('menu');
+  if (sleepState.on) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(dt); return; }   // v0.7.333: logged out (asleep)
   if (!reportEl.hidden && reportEl.dataset.kind === 'quest') {
     if (menuPressed) reportEl.hidden = true;
     input.takeEdges();
