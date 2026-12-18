@@ -5,6 +5,12 @@
 - Bike parking and the new car lots wait for the city's walls to finish loading before picking their spots.
 - Anyone near you who ends up inside a building is moved out to the nearest clear spot.
 - Faster start: the Meshy vehicles are lighter (about 12k triangles, 11 MB in all, was 18 MB). They load one at a time, starting 20 s in and only within 170 m. The Prismatic jet loads once you're near the airport.
+## 2026-12-17 18:52 ET · Claude · War of Warlords: the gold of a fallen Town Hall
+
+- A destroyed Town Hall leaves its gold in the ruins: 3,000 from its strongroom and half of what its owner had saved. If that puts the owner out of the war, the rest of their gold is added. Anybody can carry it home: walk up to it for a load of 450, or send troops, 300 each trip.
+- Computers collect it too. Once every gold mine on the map is empty, they go for the nearest enemy Town Hall with everyone they have, so a war no longer stalls when the gold runs out.
+- Rollback revision: `eb61c45`
+
 ## 2026-12-17 18:21 ET · Claude · War of Warlords: one of each character, and a spells option
 
 - Slayer and Capture the Flag have a new squad choice, One of each: all five characters at once, switch between them at will, and choose who you start as.
