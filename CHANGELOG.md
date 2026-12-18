@@ -1,3 +1,12 @@
+## 2026-12-18 · Claude · GCA V1 v1.0.92: Glitch Dogs hot dog carts
+
+- Hot dog carts stand on the pavement by the Safe House and by the bank (and by the beach surfboards when there's room). A giant hot dog and corn dog spin on each roof, and the carts are on the map (🌭).
+- Walk up to the left end of the counter to buy a hot dog ($5, +35 health) or the right end for a corn dog ($4, +25 health). You eat it on the spot in three bites, holding it up to your mouth, and the health comes back bite by bite.
+- The models are the hot_dog.glb and corn_dog.glb you sent (Sketchfab, CC BY 4.0, credited in `games/gca-v1/CITY_PACKS_CREDITS.md`), shrunk from 5.9 MB and 2.5 MB to 0.3 MB and 0.24 MB.
+- Files: `games/gca-v1/index.html` (module `gcaFood`), `games/gca-v1/assets/food/*.glb` (+ `assets-js` copies).
+- Tested headless in Chrome: carts appear, buying takes the money, eating restores the health. Not played by hand.
+- Rollback revision: `b64f769` (main before this release).
+
 ## 2026-12-17 22:15 ET · Claude · Looting Legends v0.7.328: the home island quest, chapters 1 to 4
 
 - **A Home of Your Own**, the main quest that unlocks Settler's Isle, now runs through chapter 4. It shows in the Quest Log (M).
