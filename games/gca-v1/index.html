@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.89</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.90</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28542,6 +28542,12 @@ function addEditorCollision(world, o, def, parts, M) {
         else { if (x < ux0) ux0 = x; if (x > ux1) ux1 = x; if (z < uz0) uz0 = z; if (z > uz1) uz1 = z; }
       }
       if (y1 > y0) {
+        // v1.0.90 (owner: "people still walk right through buildings"): many pack buildings (the Safe House among them) have no
+        // corners between half a metre and 2.6 m up, so their street level box came out missing or a sliver (the Safe House's
+        // was 6 cm wide): people, cars and bikes went straight through their bottom 2.6 m. When the street level box is missing
+        // or much smaller than the walls above it, the walls above now go down to the ground.
+        const la = lx1 > lx0 && lz1 > lz0 ? (lx1 - lx0) * (lz1 - lz0) : 0, ua = ux1 > ux0 && uz1 > uz0 ? (ux1 - ux0) * (uz1 - uz0) : 0;
+        if (ua > 4 && la < ua * 0.3) { lx0 = ux0; lx1 = ux1; lz0 = uz0; lz1 = uz1; }
         if (lx1 > lx0 && lz1 > lz0) { world.addBox(lx0, y0, lz0, lx1, Math.min(y1, band), lz1, { color: 'none', tag: 'editor' }); added++; }
         if (ux1 > ux0 && uz1 > uz0 && y1 > band) { world.addBox(ux0, band, uz0, ux1, y1, uz1, { color: 'none', tag: 'editor' }); added++; }
         continue;
@@ -33602,7 +33608,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.89';   // v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))
+const VERSION = '1.0.90';   // v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37525,7 +37531,7 @@ const fileModels = new Set();
 const bundledModelRequests = new Map();
 let refreshMapItem = attachMapItems(world, areaGroup, requestBundledItem);
 attachEditorObjects(world, areaGroup);
-attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e));   // v0.7.127
+attachLibraryObjects(world, areaGroup).catch((e) => console.warn('World Editor pack models', e)).finally(() => { window.__gcaLibDone = performance.now(); });   // v0.7.127 (v1.0.90: and say when the buildings' walls are in)
 buildGcaHighways(world, areaGroup);   // v1.0.16
 // day and night (menu → Lab → Day & night)
 const sky = new Sky(scene, renderer);
@@ -51058,7 +51064,10 @@ const gcaPlanes=(()=>{
   // v1.0.89: a plane drawn by a model file: the Dart's exhaust flame and light, its shapes hidden, the model in their place
   function glbMesh(T){
     const m=dartMesh(T),keep=new Set([m.fire,m.glow,m.light]);for(const o of m.g.children)if(!keep.has(o))o.visible=false;
-    gcaMeshy.model(T.glb,T.len).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));const tail=-M.len/2,y=M.h*.32;
+    // v1.0.90: the model loads once you're near the airport (or after a minute), not while the game is starting up
+    const near=()=>{try{return Math.hypot(ctrl.pos.x-RUNWAY.x,ctrl.pos.z-(RUNWAY.z0+RUNWAY.z1)/2)<400;}catch(_){return true;}};
+    let waited=0;const go=()=>new Promise(r=>{const t=()=>{waited+=2;if(near()||waited>60)r();else setTimeout(t,2000);};setTimeout(t,2000);});
+    go().then(()=>gcaMeshy.model(T.glb,T.len)).then(M=>{if(!M)return;m.g.add(M.obj.clone(true));const tail=-M.len/2,y=M.h*.32;
       m.fire.position.set(0,y,tail+.15);m.glow.position.set(0,y,tail+.05);m.light.position.set(0,y,tail-.9);});
     return m;}
   // ---------- the runway ----------
@@ -51208,8 +51217,12 @@ window.gcaPlanes=gcaPlanes;
 // from gcaCars by name: 'bike' / 'dirtbike'), parked side by side near the safe house. They lean into turns, the wheels turn, and
 // you sit on them: the rider stays visible, knees bent, hands on the bars. The motorcycle is quick and nimble on the road; the dirt
 // bike is slower on top but keeps its grip on grass, sand and dirt. A wrecked or lost one is back at its spot a little later.
+// v1.0.90 (owner: "motorcycles parked half in and half out of a building right when you join"): the buildings' walls come in with
+// the city's model packs, a few seconds after the game starts. Anything that picks a parking spot waits for them (or 90 s at most).
+function gcaWallsReady(){const t=window.__gcaLibDone;if(t&&performance.now()-t>1500)return true;window.__gcaWallsWait=window.__gcaWallsWait||performance.now();return performance.now()-window.__gcaWallsWait>90000;}
+window.gcaWallsReady=gcaWallsReady;
 const gcaMoto=(()=>{
-  const B={list:[],spot:null,built:false,tries:0,hipH:null,guard:new Map()};
+  const B={list:[],spot:null,built:false,tries:0,hipH:null,guard:new Map(),check:3};
   const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.2},o||{}));
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   function wheel(R,tube,knobby,dark,chrome){const w=new THREE.Group();
@@ -51267,8 +51280,10 @@ const gcaMoto=(()=>{
         if(!road(x+dx*3,z+dz*3)||road(x-dx*1.5,z-dz*1.5))continue;
         const sx=-dz*1.4,sz=dx*1.4;   // two bikes side by side along the kerb
         if(road(x+sx,z+sz)||road(x-sx,z-sz)||solid(x+sx,z+sz,s.h)||solid(x-sx,z-sz,s.h)||solid(x,z,s.h))continue;
+        if([[1.2,0],[-1.2,0]].some(([f])=>solid(x+sx*.5+dx*f,z+sz*.5+dz*f,s.h)||solid(x-sx*.5+dx*f,z-sz*.5+dz*f,s.h)))continue;   // v1.0.90: nose and tail clear too
         return {x,z,y:s.h,yaw:b,side:[sx,sz]};}}
     return null;}
+  function inWall(x,z,y){return world.near(x,z).some(b=>b.max[1]-b.min[1]>1.5&&b.tag!=='sewer'&&b.tag!=='ceiling'&&x>b.min[0]-.5&&x<b.max[0]+.5&&z>b.min[2]-.5&&z<b.max[2]+.5&&b.max[1]>y+.3&&b.min[1]<y+2);}
   function spawn(k,i){
     const K=KINDS[k],P=K.mk(),sp=B.spot,o=i?1:-1,x=sp.x+sp.side[0]*o*.5,z=sp.z+sp.side[1]*o*.5,y=world.surfaceAt(x,z,sp.y+2).h;
     areaGroup.add(P.g);
@@ -51283,7 +51298,12 @@ const gcaMoto=(()=>{
   // ---------- each frame ----------
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'||typeof areaGroup==='undefined')return;
-    if(!B.built){try{build();}catch(e){console.warn('GCA moto build:',e);B.built=true;}return;}
+    if(!B.built){if(!gcaWallsReady())return;try{build();}catch(e){console.warn('GCA moto build:',e);B.built=true;}return;}
+    // v1.0.90: if a wall turns up where the two bikes stand (still parked where they were left), park them somewhere clear
+    if((B.check-=dt)<=0){B.check=3;try{const own=B.list.filter(e=>!e.ext);
+      if(own.some(e=>vehicles.list.includes(e.c)&&vehicles.driving!==e.c&&Math.hypot(e.c.x-e.home.x,e.c.z-e.home.z)<.5&&inWall(e.c.x,e.c.z,e.c.y))){
+        const sp=findSpot();if(sp){B.spot=sp;own.forEach((e,i)=>{if(vehicles.driving===e.c)return;const o=i?1:-1,x=sp.x+sp.side[0]*o*.5,z=sp.z+sp.side[1]*o*.5,y=world.surfaceAt(x,z,sp.y+2).h;
+          e.c.x=x;e.c.z=z;e.c.y=Number.isFinite(y)?y:sp.y;e.c.heading=sp.yaw;e.c.vx=e.c.vz=0;e.c.speed=0;e.home={x,z};vehicles._place(e.c);});}}}catch(e){console.warn('GCA moto spot:',e);}}
     for(const e of B.list){const c=e.c,P=c.moto;
       const lost=!vehicles.list.includes(c)||c.wrecked;
       if(lost){if(e.ext)continue;e.gone+=dt;const far=Math.hypot(ctrl.pos.x-e.home.x,ctrl.pos.z-e.home.z)>40;   // v1.0.89: gcaMeshy brings back its own
@@ -51380,14 +51400,15 @@ const gcaMeshy=(()=>{
   // one model, turned nose-to-+z, scaled to len, its wheels on y 0 and centred; shared by every copy
   function model(f,len){
     const key=f+'@'+len;if(cache.has(key))return cache.get(key);
-    const p=fetch(DIR+f+'.glb').then(r=>{if(!r.ok)throw new Error(r.status+' '+f);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,''))
+    // v1.0.90 (owner: "the game runs a little slow and glitchy when you log in"): one model at a time, a short breather between them
+    const p=(S.q||Promise.resolve()).then(()=>new Promise(r=>setTimeout(r,350))).then(()=>fetch(DIR+f+'.glb')).then(r=>{if(!r.ok)throw new Error(r.status+' '+f);return r.arrayBuffer();}).then(b=>new GLTFLoader().parseAsync(b,''))
       .then(g=>{const o=g.scene;o.rotation.y=Math.PI/2;const w=new THREE.Group();w.add(o);w.updateMatrixWorld(true);
         let bb=new THREE.Box3().setFromObject(w);o.scale.multiplyScalar(len/Math.max(.01,bb.max.z-bb.min.z));w.updateMatrixWorld(true);
         bb=new THREE.Box3().setFromObject(w);o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
         o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.anisotropy=4;}});
         return {obj:w,len:bb.max.z-bb.min.z,wid:bb.max.x-bb.min.x,h:bb.max.y-bb.min.y};})
       .catch(e=>{console.warn('GCA Meshy vehicle:',e);cache.delete(key);return null;});
-    cache.set(key,p);return p;}
+    cache.set(key,p);S.q=p;return p;}
   // ---------- the lots ----------
   function sign(a,b,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);
     c.strokeStyle=fg;c.lineWidth=8;c.strokeRect(6,6,500,148);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(a,256,62,480);
@@ -51551,11 +51572,11 @@ const gcaMeshy=(()=>{
     try{cementTick(dt);}catch(e){console.warn('GCA cement:',e);}
     S.next-=dt;S.t=(S.t||0)+dt;
     // wait for Public Works and the other yards near the start to pick their spots first
-    if(!S.done){if(S.next>0||(S.t<40&&!(window.gcaWork&&gcaWork.places().length)))return;S.next=2;
+    if(!S.done){if(S.next>0||!gcaWallsReady()||(S.t<40&&!(window.gcaWork&&gcaWork.places().length)))return;S.next=2;
       try{for(const key of Object.keys(LOTS))if(!S.lots[key])place(key);}catch(e){console.warn('GCA Meshy lots:',e);}
       if(Object.keys(S.lots).length===Object.keys(LOTS).length||++S.tries>6)S.done=true;return;}
     for(const o of Object.values(S.lots)){
-      const near=Math.hypot(ctrl.pos.x-o.x,ctrl.pos.z-o.z)<260;
+      const near=Math.hypot(ctrl.pos.x-o.x,ctrl.pos.z-o.z)<170&&S.t>20;   // v1.0.90: not in the first seconds, and only close by
       for(const s of o.slots){const c=s.veh;
         if(!c){if(near)spawn(o,s);continue;}
         const lost=!vehicles.list.includes(c)||c.wrecked;if(!lost){s.gone=0;continue;}
@@ -52369,6 +52390,29 @@ const gcaUnstick=(()=>{
   return {tick,U,inside};
 })();
 window.gcaUnstick=gcaUnstick;
+// ===================== v1.0.90: nobody inside a building's walls =====================
+// (owner: "people still walk right through buildings like they arent solid objects"): people only step where there's no wall,
+// but the city's walls come in a few seconds after the game starts, so anyone placed before that could be standing inside a
+// building and stay in it. Every second, anyone near you standing inside a solid box is moved out to the nearest clear spot.
+const gcaPedUnstick=(()=>{
+  const U={t:1,moved:0};
+  const tall=b=>b.max[1]-b.min[1]>1.6&&b.tag!=='sewer'&&b.tag!=='ceiling'&&b.tag!=='trunk';
+  function inside(x,z,y){for(const b of world.near(x,z))if(tall(b)&&x>b.min[0]+.05&&x<b.max[0]-.05&&z>b.min[2]+.05&&z<b.max[2]-.05&&b.max[1]>y+.3&&b.min[1]<y+1.6)return b;return null;}
+  function tick(dt){U.t-=dt;if(U.t>0)return;U.t=1;
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
+    const P=ctrl.pos;
+    for(const p of cityPedestrians.people){
+      if(p.dead||p.rag||p.statue||p.riding||p.cuffed||!p.root||Math.hypot(p.x-P.x,p.z-P.z)>140)continue;
+      if(!inside(p.x,p.z,p.y))continue;
+      let to=null;
+      for(let r=.6;r<=14&&!to;r+=.6)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
+        const y=cityPedestrians.safe(x,z,p.y+.6);if(y!==null&&Math.abs(y-p.y)<1.2&&!inside(x,z,y)){to={x,y,z};break;}}
+      if(!to)continue;
+      p.x=to.x;p.y=to.y;p.z=to.z;p.root.position.set(to.x,to.y,to.z);U.moved++;}
+  }
+  return {tick,U,inside};
+})();
+window.gcaPedUnstick=gcaPedUnstick;
 window.gca85Places=()=>{const out=[];const q=f=>{try{return f()||[];}catch(_){return [];}};
   for(const p of q(()=>gcaSewer.places()))out.push({...p,cat:'place',icon:p.n==='Manhole'?'○':'⛛'});
   for(const p of q(()=>gcaWork.places()))out.push({...p,cat:'work',icon:/Fire/.test(p.n)?'🚒':'🚜'});
@@ -53832,6 +53876,7 @@ function renderFrame(dt) {
   M('updateRunes'); updateRunes(wdt);
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('city pedestrians'); cityPedestrians.tick(dt, vis.x, vis.z);
+  try{gcaPedUnstick.tick(dt);}catch(e){console.warn('GCA people unstick:',e);}   // v1.0.90
   M('city traffic'); cityTraffic.tick(dt,vis.x,vis.z);
   M('police'); gcaPolice.tick(dt,vis.x,vis.z);   // v1.0.22
   try{gcaJail.tick(dt);}catch(e){console.warn('GCA jail:',e);}   // v1.0.33

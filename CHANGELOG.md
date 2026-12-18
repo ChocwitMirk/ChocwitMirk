@@ -1,3 +1,10 @@
+## 2026-12-17 · Claude · GCA V1 v1.0.90: solid buildings, bikes out of the Safe House, faster start
+
+- Buildings are solid at street level. Many of the city pack's buildings, the Safe House among them, had no wall box between the ground and 2.6 m up (or a sliver of one), so you, people, cars and bikes went straight through their bottom floor. Their walls now run down to the ground. Near the start that's 25 more buildings with walls at street level.
+- The motorcycle and dirt bike by the Safe House were parked about 1 m inside it. They now park clear of it, and they move if a wall turns up where they stand.
+- Bike parking and the new car lots wait for the city's walls to finish loading before picking their spots.
+- Anyone near you who ends up inside a building is moved out to the nearest clear spot.
+- Faster start: the Meshy vehicles are lighter (about 12k triangles, 11 MB in all, was 18 MB). They load one at a time, starting 20 s in and only within 170 m. The Prismatic jet loads once you're near the airport.
 ## 2026-12-17 18:52 ET · Claude · War of Warlords: the gold of a fallen Town Hall
 
 - A destroyed Town Hall leaves its gold in the ruins: 3,000 from its strongroom and half of what its owner had saved. If that puts the owner out of the war, the rest of their gold is added. Anybody can carry it home: walk up to it for a load of 450, or send troops, 300 each trip.
