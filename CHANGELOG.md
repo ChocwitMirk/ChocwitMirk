@@ -1,3 +1,15 @@
+## 2026-12-19 18:40 ET · Claude · Looting Legends v0.7.344: mounts (tame and ride wolves, bears and sheep)
+
+- **Taming (ARK style):** wear a wild wolf or bear (also winter wolves and polar bears) down to red health and it gives up for a few seconds (dazed stars). Feed it its favourite food while it's worn out: wolves 3 meat or ham, bears 4 fish or blueberries. Sheep aren't wild: feed one 2 wheat, carrots or apples any time (the black sheep takes 3). The net still only catches small creatures.
+- A tamed mount is one of your pets (levels, orders, saved, in the Mounts group) and counts toward your 3 followers.
+- **Riding:** look at your mount and tap E / Y, or pick Ride on its hold-E / Y wheel. Speed: wolf +55%, winter wolf +60%, bear +35%, polar bear +40%, sheep +25%, black sheep +50%. You can still run, sprint and jump. E / Y again, Dodge (Q / B), attacking, swimming, ladders or holes, or changing area gets you off.
+- **Sheep:** new creatures (simple stand-in models until there's real art): a flock of 4 beside the pigs on the Hunting Island and 4 in Settler's Isle's fenced pasture. Each flock has a 15% chance per try (every 10 minutes) of a rare black sheep.
+- Horses: the horse is set up to be tamed (carrots, apples or wheat) and ridden at +90%, but no horse lives in the world yet.
+- The rider uses the chair-sitting pose (legs forward), not a real riding animation.
+- Versions 0.7.340 to 0.7.343 are kept for other work, so this ships as 0.7.344.
+- Tested headless in Chrome: taming a wolf, sheep, black sheep and bear, E to ride and get off, the Ride wheel entry, riding speed (7.1 m/s on a wolf vs 4.6 on foot), getting off with Dodge and in water, and both sheep flocks appearing. Not played by hand or on a controller, and other players don't see you riding yet.
+- Rollback revision: `81422e0` (main before this release).
+
 ## 2026-12-18 23:50 ET · Claude · Looting Legends v0.7.339: the lighthouse cave on Settler's Isle
 
 - Stairs on the hill below the old lighthouse lead down into a cave: an entry chamber, a tunnel, a big gallery and a side pocket, lit by glowing mushrooms, moss and plants. Take the stairs back up to leave.
