@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.333 — 12/18/2026</title>
+<title>Looting Legends Movement Lab — v0.7.334 — 12/19/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -9968,7 +9968,7 @@ const ACTION_LABELS = {
   inventory: 'Inventory',
   spendPoint: 'Spend skill point',
   god: 'God mode',
-  talk: 'Interact (talk, loot, pick up / drop, use, doors)',
+  talk: 'Interact (talk, loot, pick up / drop, use, doors) · hold for pet commands',
   heavy: 'Heavy attack',
   wheel: 'Spell, rune and callout wheel (hold)',
   ping: 'Ping / tag what you aim at', emote: 'Callouts (hold for the wheel)',
@@ -20270,6 +20270,11 @@ function noticeRange(r, player) {
 }
 const LEASH = 13 * TILE;     // past this it gives up the chase
 const PET_PREY = { bump: 0.18, bumpHit: 0.5, near: 0.12 };   // v0.7.300: chances a second that it goes for your pet (PROVISIONAL)
+// v0.7.334 (Freddy: pets controlled like ARK): how a pet keeps its orders. dist: the five following distances (m, before its size);
+// floorGap / floorWait: you went up or down a floor (ladder, hole, stairs, rope) and it comes after you; pursuit: how far from
+// where it belongs it will chase; aggroR: how near a hostile creature must be for an Aggressive pet to go for it. PROVISIONAL.
+const PET_AI = { dist: [0.9, 1.6, 2.6, 4, 6], catchUp: 22, floorGap: 1.9, floorWait: 0.6, pursuit: 16, sicRange: 30, aggroR: 8, defendR: 12, assistR: 14, memory: 6,
+  def: { move: 'follow', combat: 'neutral', dist: 1, wander: 10 } };
 const ROAM = 28 * TILE;      // and never follows you this far from where it spawned
 
 let ratGeo = null, ratMat = null;
@@ -21375,9 +21380,11 @@ class Creatures {
     const lost = this.hit(p, dmg, cr.x, cr.z, { by: cr, element: el || 'physical', special: !!special });
     p.hurtT = this.clock;
     if (this.onPetHurt) this.onPetHurt(p, cr, lost);
-    if (!p.dead && !p.petTarget) p.petTarget = cr;      // it fights back
+    p.lastAttacker = cr; p.lastAttackT = this.clock;   // v0.7.334: its combat behaviour decides what it does about it
+    if (!p.petRec && !p.dead && !p.petTarget) p.petTarget = cr;      // it fights back
   }
   _friendThink(r, dt, player) {
+    if (r.pet && r.petRec) return this._petThink(r, dt, player);   // v0.7.334: a caught pet follows its orders
     // fight whatever hostile creature is nearest (around you), else keep close to you
     let tgt = null, best = 1e9;
     // v0.7.104: a pet only follows (it never fights); left far behind, it catches up in a puff
@@ -21431,6 +21438,172 @@ class Creatures {
       r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
     }
     this._steer(r, dt, !!tgt);
+  }
+
+  // ---- v0.7.334 (Freddy: "The pets should be controlled similar to ark", and "the pets should follow you down and up
+  // holes/ladders/stairs"): a caught pet obeys the orders kept on its record (r.petRec.cmd, set by the pet command wheel):
+  //   move:   follow (its place around you) · stay (where it was told) · wander (round that spot) · goto (a spot you picked)
+  //   combat: passive · flee (passive, runs when hurt) · neutral (defends itself, you and its pack) · assist (also what you
+  //           attack) · aggressive (any hostile creature near it)
+  // The two are kept apart: a fight never changes where it belongs, and afterwards it goes back there.
+  // r.petTarget + r.petSic: a creature you sent it at (it goes even if passive). r.recallUntil: Return / Recall (no fighting).
+  _petThink(r, dt, player) {
+    const C = r.petRec.cmd || PET_AI.def, now = this.clock;
+    if (!player) { r.want = 0; this._steer(r, dt, false); return; }
+    const P = player, py = P.y || 0;
+    const dP = Math.hypot(P.x - r.x, P.z - r.z), dy = Math.abs(py - r.y);
+    const recall = r.recallUntil > now;
+    const along = C.move === 'follow' || recall;
+    // it keeps up: left far behind, or you went up or down a floor, it comes after you in a puff
+    if (along) {
+      r.floorT = dy > PET_AI.floorGap && dP < 40 ? (r.floorT || 0) + dt : 0;
+      if (dP > PET_AI.catchUp || r.floorT > PET_AI.floorWait) { this.petHop(r, P); r.floorT = 0; }
+    }
+    const home = this._petHome(r, C, P);
+    let tgt = null;
+    if (recall) { r.petTarget = null; r.petSic = false; r.fleeFrom = null; }
+    else tgt = this._petPick(r, C, P, home, now);
+    r.want = 0; r.face = null;
+    if (r.fpending) {
+      r.fpending.t -= dt;
+      if (r.fpending.t <= 0) {
+        const p = r.fpending; r.fpending = null;
+        if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
+          const lost = this.hit(p.tgt, p.dmg, r.x, r.z, { by: r });
+          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
+        }
+      }
+    }
+    if (tgt) {
+      const gap = Math.hypot(tgt.x - r.x, tgt.z - r.z) - r.radius - tgt.radius;
+      if (gap > 0.5) { r.goal = { x: tgt.x, z: tgt.z }; r.run = true; }
+      else {
+        r.goal = null; r.face = tgt; r.atkT -= dt;
+        const m = r.def.attacks.find((x) => x.name === 'melee');
+        if (r.atkT <= 0) {
+          r.atkT = m ? m.interval / 1000 : 2;
+          const dmg = Math.max(0, Math.round((m ? meleeDamage(m) : 5) * (r.petMul || 1)));
+          if (r.model && this._play(r, 'attack', 0.15, true, 0.85)) r.fpending = { t: 0.38, dmg, tgt };
+          else r.fpending = { t: 0.15, dmg, tgt };
+          r.bite = 1;
+        }
+      }
+    } else if (r.fleeFrom && r.fleeUntil > now && !r.fleeFrom.dead) {
+      // Passive Flee: away from whatever hurt it (toward you if it follows you), until it's safe
+      const f = r.fleeFrom, d = Math.hypot(r.x - f.x, r.z - f.z) || 1;
+      if (d > 9) r.fleeFrom = null;
+      else {
+        let ax = (r.x - f.x) / d, az = (r.z - f.z) / d;
+        if (along) { const ox = P.x - r.x, oz = P.z - r.z, od = Math.hypot(ox, oz) || 1; ax += (ox / od) * 0.6; az += (oz / od) * 0.6; }
+        const k = Math.hypot(ax, az) || 1;
+        r.goal = { x: r.x + (ax / k) * 4, z: r.z + (az / k) * 4 }; r.run = true;
+      }
+    } else if (along) {
+      const S = this._petSlot(r, C, P), dS = Math.hypot(S.x - r.x, S.z - r.z), moving = this._ownerSpeed > 0.6;
+      if (recall && dP < S.d + 1.2) { r.recallUntil = 0; r.calmUntil = now + 5; if (this.onPetHome) this.onPetHome(r); }   // back with you: it keeps out of fights a moment
+      if (moving || recall || dP > S.d + 1.1 || dP < S.d * 0.5 + 0.15 || dy > 1) { r.goal = { x: S.x, z: S.z }; r.run = recall || dS > 2.5 || this._ownerSpeed > 2.6; }
+      else if (r.goal && dS < 0.45) r.goal = null;
+      if (!r.goal && dP < 7) r.face = P;
+    } else if (C.move === 'goto' && C.go) {
+      const d = Math.hypot(C.go.x - r.x, C.go.z - r.z);
+      r.goStuck = (r.goLast != null && Math.abs(r.goLast - d) < 0.02 * Math.max(dt * 60, 1)) ? (r.goStuck || 0) + dt : 0; r.goLast = d;
+      if (d < 0.7 || r.goStuck > 2.5) {
+        C.move = 'stay'; C.stay = { x: r.x, y: r.y, z: r.z, area: C.go.area }; C.go = null; r.goal = null; r.goLast = null;
+        if (this.onPetArrived) this.onPetArrived(r, d < 0.7);
+      } else { r.goal = { x: C.go.x, z: C.go.z }; r.run = d > 4; }
+    } else {
+      // stay / wander: its spot (if it has none, where it is now)
+      if (!C.stay) C.stay = { x: r.x, y: r.y, z: r.z };
+      const d = Math.hypot(C.stay.x - r.x, C.stay.z - r.z), R = C.move === 'wander' ? (C.wander || 10) : 0;
+      if (d > R + 1.1) { r.goal = { x: C.stay.x, z: C.stay.z }; r.run = d > 5; r.wanderT = 2; }
+      else if (R) {
+        r.wanderT = (r.wanderT || 0) - dt;
+        if (!r.goal && r.wanderT <= 0) {
+          r.wanderT = 3 + Math.random() * 6;
+          const a = Math.random() * Math.PI * 2, k = Math.sqrt(Math.random()) * R;
+          r.goal = { x: C.stay.x + Math.sin(a) * k, z: C.stay.z + Math.cos(a) * k }; r.run = false;
+        }
+      } else if (r.goal && d < 0.5) r.goal = null;
+    }
+    if (r.face) {
+      const target = Math.atan2(r.face.x - r.x, r.face.z - r.z);
+      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (tgt ? 9 : 3));
+    }
+    this._steer(r, dt, !!tgt);
+  }
+  // where it belongs: you (following), its stay / wander spot, or the spot it was sent to. Fights are measured from here.
+  _petHome(r, C, P) {
+    if (C.move === 'follow' || r.recallUntil > this.clock) return P;
+    if (C.move === 'goto' && C.go) return C.go;
+    return C.stay || r;
+  }
+  // a creature it may fight on its own: alive, here, not a friend, a pet, an NPC or something that can't be attacked
+  _petFoe(r, c) {
+    return !!c && c !== r && !c.dead && !c.removeMe && this.list.includes(c) && !c.friend && !c.pet && !c.ghost && !c.npc && !c.carried
+      && !(c.def && c.def.flags && c.def.flags.attackable === 0) && Math.abs(c.y - r.y) < 3;
+  }
+  _petPick(r, C, P, home, now) {
+    let t = r.petTarget;
+    if (t && (!this._petFoe(r, t) || Math.hypot(t.x - home.x, t.z - home.z) > (r.petSic ? PET_AI.sicRange : PET_AI.pursuit))) {
+      if (t && !t.dead && !r.petSic) { r.petIgnore = t; r.petIgnoreT = now + 6; }   // too far from where it belongs: it lets it go
+      t = r.petTarget = null; r.petSic = false;
+    }
+    if (t) return t;
+    const mode = C.combat || 'neutral';
+    if (mode === 'passive' || r.calmUntil > now) return null;   // (just called back: it stays out of it for a few seconds)
+    const mem = PET_AI.memory, by = r.lastAttacker && now - r.lastAttackT < mem ? r.lastAttacker : null;
+    if (mode === 'flee') { if (by && !by.dead) { r.fleeFrom = by; r.fleeUntil = now + 4; } return null; }
+    const ok = (c) => this._petFoe(r, c) && !(c === r.petIgnore && now < r.petIgnoreT) && Math.hypot(c.x - home.x, c.z - home.z) < PET_AI.pursuit;
+    const near = (c, R, q) => ok(c) && Math.hypot(c.x - q.x, c.z - q.z) < R;
+    let pick = null;
+    if (by && near(by, PET_AI.defendR, r)) pick = by;                                         // it defends itself
+    const oh = this.ownerHurt;
+    if (!pick && oh && now - oh.t < mem && near(oh.by, PET_AI.defendR, P)) pick = oh.by;        // ... you
+    if (!pick) for (const q of this.pets) if (q !== r && q.lastAttacker && now - q.lastAttackT < mem && near(q.lastAttacker, PET_AI.defendR, r)) { pick = q.lastAttacker; break; }   // ... its pack
+    if (!pick && (mode === 'assist' || mode === 'aggressive')) {
+      let bd = 1e9;
+      for (const c of this.list) {
+        if (!(c.ownerHitT > now - 8) || !near(c, PET_AI.assistR, P)) continue;                  // what you are fighting
+        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
+      }
+    }
+    if (!pick && mode === 'aggressive') {
+      let bd = PET_AI.aggroR;
+      for (const c of this.list) {
+        if (c.adventurer || !ok(c)) continue;
+        const F = (c.def && c.def.flags) || {};
+        if (!(F.hostile || c.aggro || c.provoked)) continue;                                    // only hostile creatures
+        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
+      }
+    }
+    if (pick) { r.petTarget = pick; r.petSic = false; r.fleeFrom = null; }
+    return pick;
+  }
+  // its place around you: behind you, the pack spread out side by side (never all on one spot), further out for big ones
+  _petSlot(r, C, P) {
+    const F = this.pets.filter((q) => q.petRec && q.petRec.cmd && (q.petRec.cmd.move === 'follow' || q.recallUntil > this.clock)).sort((a, b) => (a.petRec.id < b.petRec.id ? -1 : 1));
+    const n = F.length, k = Math.max(0, F.indexOf(r));
+    const d = PET_AI.dist[C.dist == null ? 1 : C.dist] + Math.max(0, (r.radius || 0.3) - 0.3) * 2.2 + 0.25;
+    const a = (this.ownerFacing || 0) + Math.PI + (n > 1 ? (k - (n - 1) / 2) * Math.min(0.85, 2.2 / Math.max(1, d)) : 0);
+    return { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d, d };
+  }
+  // put it beside you (behind first, then round about) on your floor: after a ladder, hole, stairs or rope, or left far behind
+  petHop(r, P, quiet) {
+    const py = P.y || 0, rad = r.radius || 0.3;
+    let at = null;
+    for (let k = 0; k < 12 && !at; k++) {
+      const a = (this.ownerFacing || 0) + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.55, d = (k < 8 ? 1.1 : 0.6) + rad;
+      const x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, h = this.ground(x, z, py + 0.3);
+      if (h == null || Math.abs(h - py) > 0.6 || this.solidAt(x, z, h) || this._deep(x, z, h)) continue;
+      at = { x, y: h, z };
+    }
+    if (!at) { const h = this.ground(P.x, P.z, py + 0.3); if (h == null || Math.abs(h - py) > 0.6) return false; at = { x: P.x, y: h, z: P.z }; }   // you're in the air or the water: not yet
+    if (!quiet) this.poof(r.x, r.y + 0.2, r.z, 0.5);
+    r.x = at.x; r.z = at.z; r.y = at.y; r.goal = null; r.speed = 0; r.petTarget = null; r.petSic = false; r.fleeFrom = null; r.fpending = null;
+    if (r.root) r.root.position.set(r.x, r.y, r.z);
+    if (!quiet) this.poof(at.x, at.y + 0.2, at.z, 0.6);
+    return true;
   }
   // follow r.goal: turn, pick a speed, step (shared by summons; hostile creatures do the same inline)
   _steer(r, dt, hunting) {
@@ -21557,6 +21730,7 @@ class Creatures {
   // v0.7.243: you hover (Levitate) higher than it can bite
   _under(r, p) { return !!(p && p.hover && p.y - r.y > (r.height || 0.3) + 0.35); }
   update(dt, player) {
+    if (player && dt > 0) { const o = this._ownerLast; this._ownerSpeed = o ? Math.min(20, Math.hypot(player.x - o.x, player.z - o.z) / dt) : 0; this._ownerLast = { x: player.x, z: player.z }; }   // v0.7.334
     if (!(dt > 0)) return;
     this.clock += dt;
     this._player = player;
@@ -39630,7 +39804,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.333';   // v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.334';   // v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -40140,9 +40314,16 @@ class Menu {
     if (this.tab === 'help') {
       const dev = input.device === 'gamepad' ? 'gamepad' : 'keyboard';
       const row = ([a, l]) => { const g = glyphFor(a, dev, S.bindings); return g ? `<div class="hint"><span class="glyphs">${g}</span><span>${l}</span></div>` : ''; };
+      const tb = dev === 'gamepad' ? (padLayout().talk || 'Y') : keyName((S.bindings.talk || ['KeyE'])[0]), pb = dev === 'gamepad' ? 'B' : 'Esc';
       parts = [
         { html: `<div class="group"><h4>${dev === 'gamepad' ? 'Controller' : 'Keyboard & mouse'}</h4><div class="help-grid">${defaultRows(rig.mode, dev).map(row).join('')}</div>
           <p class="note">Change keys under Keys, the controller under Controller. What you can do right now (talk, loot, climb a ladder…) shows above the health bar when it's possible.</p></div>` },
+        // v0.7.334: pet commands
+        { html: `<div class="group"><h4>Pets</h4><p class="note"><b>Look at your pet</b> (within 6 m) to see its name, level, health and orders.<br>
+          <b>Hold ${tb} on it</b>: its command wheel. ${dev === 'gamepad' ? 'Point with the right stick' : 'Point with the mouse'}, let go of ${tb} to pick; ${dev === 'gamepad' ? 'A' : 'a click'} opens a ▸ page; ${pb} cancels. Follow / stop following, Movement (stay, wander, return, move to), Behaviour (passive, passive flee, neutral, assist owner, aggressive), Distance (very close to very far), Rename, Pet info, Group.<br>
+          <b>Hold ${tb} anywhere else</b>: the group wheel (follow or stay one / all, attack target, move to, all passive / neutral / assist / aggressive, recall all, which group hears you).<br>
+          <b>Tap ${tb}</b> still talks, loots and opens doors. Lock on to a creature and tap ${dev === 'gamepad' ? 'D-pad ▲' : keyName((S.bindings.ping || ['KeyP'])[0])} to send your pets at it; tap it with no lock-on and they come back.<br>
+          Following pets come with you up and down ladders, holes, stairs and ropes.</p></div>` },
       ];
     }
 
@@ -45085,6 +45266,7 @@ function openWheel(start) {
   wheel.open(wheelEntries(), start < 0 ? 0 : start, pad ? 'Stick or D-pad to pick · let go to equip (attack spells → RB, heals → Y, runes → X) · B cancels' : 'Move the mouse to pick · let go of Tab to equip');
 }
 function closeWheel(equip = true) {
+  if (petUi.st) { petUi.cancel(true); return; }   // v0.7.334: the pet wheel
   const i = wheel.close();
   if (paged) { if (equip && i >= 0) pagedSelect(i); paged = null; return; }   // v0.7.158: the paged wheels
   if (equip && i >= 0) equipHotkey(i);
@@ -45115,7 +45297,7 @@ function updateMagic(dt) {
   { const s = padSlotsOn() && bumper('x');   // v0.7.269: a spell or rune on X shows on the X card
     if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.support = s.id; magic.cdH = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
     if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'healing', sub: 'rune ×' + runeCharges(r) } }; magic.support = 'rune:' + r.id; magic.cdH = runes[ck]; } }
-  if (wheel.isOpen) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());
+  if (wheel.isOpen && !wheel.pet) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());   // v0.7.334: not the pet wheel
   const b = settings.data.bindings, kn = (a, d) => keyName((b[a] || [d])[0]);
   // the small button emblem beside each spell (Xbox button on a controller, the key on a keyboard)
   magic.keys = input.device === 'touch' ? '|' : input.device === 'gamepad' ? glyphFor('spell', 'gamepad', b) + '|' + glyphFor('heal', 'gamepad', b) : `<kbd>${kn('spell', 'KeyR')}</kbd>|<kbd>${kn('heal', 'KeyF')}</kbd>`;
@@ -46279,6 +46461,7 @@ const deathScreen = (() => {
   };
 })();
 function hurt(amount, fromAngle = null, opts = {}) {
+  if (opts.by && opts.by.def && !opts.by.netPlayer && !opts.by.friend) creatures.ownerHurt = { by: opts.by, t: creatures.clock };   // v0.7.334: your pets defend you
   if (health.dead || !hero.loaded || state.god) return;      // god mode: nothing hurts
   // v0.7.134 (owner: "If you get attacked anytime in build mode you automatically go out of build mode")
   if (build.active) { build.setActive(false); hud.toast('You were attacked: build mode off'); }
@@ -48392,7 +48575,7 @@ function netTouch(c) {
   if (catchNet.item === TRAINING_NET && !starterShore(ctrl.pos.z)) { say('training', 'The training net is too worn for these critters. It only works on the Home Island.', 2.2); return; }
   // full followers and no empty shard: nowhere for it to go
   const shardAt = inv.bagIndex(SOUL_SHARD);
-  if (shardAt < 0 && creatures.pets.length >= MAX_FOLLOWERS) { say('full', `You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  if (shardAt < 0 && Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { say('full', `You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
   caught(c, chk.kind, shardAt);
 }
 function caught(c, kind, shardAt) {
@@ -48454,7 +48637,7 @@ function petLevel(rec) { return Math.min(PET.maxLevel, levelFor(rec.exp || 0)); 
 function petTriesFor(skill) { return Math.round(PET.triesBase * Math.pow(PET.triesMul, skill - PET.skill0)); }
 // the record's level and skill on the creature: more health, harder bites, the level on its health bar
 function applyPetStats(c, rec, heal) {
-  c.petRec = rec;
+  c.petRec = rec; petCmd(rec);   // v0.7.334: its orders
   const L = petLevel(rec), base = c.def.health || c.maxHp || 20;
   c.petLevel = L;
   c.maxHp = base + (L - 1) * PET.hpPerLevel;
@@ -48501,6 +48684,7 @@ function petTick(dt) {
     if (!p.petRec) continue;
     if (p.hp < p.maxHp && !(creatures.clock - (p.hurtT || -99) < 8)) { p.hp = Math.min(p.maxHp, p.hp + Math.max(1, Math.round(p.maxHp * PET.regen))); creatures._drawBar(p); }
     if (p.petRec.hp !== p.hp) { p.petRec.hp = p.hp; changed = true; }
+    { const C = p.petRec.cmd; if (C && C.stay && !C.stay.area) { C.stay.area = areaKey; changed = true; } }   // v0.7.334
   }
   for (const c of creatures.list) if (c.dead && c.petCorpse && !c.removeMe && performance.now() - c.petCorpse.at > PET.bodySecs * 1000) { c.removeMe = true; hud.toast(`Your ${c.petCorpse.rec.kind.toLowerCase()}'s body crumbles away. Its soul is gone.`, 2.4); }
   if (changed && (petSaveT -= 2) <= 0) { petSaveT = 10; inv.changed(); }
@@ -48511,24 +48695,23 @@ let petCheckT = 0;
 function checkPets(dt) {
   if ((petCheckT -= dt) > 0) return; petCheckT = 4;
   if (petsSpawning || !hud.started || health.dead || areaLoading || !creatures.world) return;
-  if (creatures.pets.length < Math.min(MAX_FOLLOWERS, petList().length) && !creatures.list.some((c) => c.pet && !c.dead && !c.petRec)) spawnPets();
+  const want = petList().filter(petHere).length;   // v0.7.334: pets told to wait in another area stay there
+  if (creatures.pets.length < Math.min(MAX_FOLLOWERS, want) && !creatures.list.some((c) => c.pet && !c.dead && !c.petRec)) spawnPets();
 }
 // v0.7.292 (Tim, L: "there also needs to be a way to have it attack something for you similar to ark (im thinking up on the
 // dpad while zoomed in at a creature but open for suggestions)"): hold LT (right mouse) to lock on to a creature, then tap
 // D-pad up (or the ping key, G) and your pets go for it. Tapped with no lock-on, it calls them back to you.
+// v0.7.334: the same as the group wheel's Attack target / Recall all (pets set to ignore group orders don't answer)
 function petAttack() {
   const P = creatures.pets; if (!P.length) return false;
-  const t = lock && !lock.dead && !lock.friend ? lock : null;
+  const t = lock && !lock.dead && !lock.friend && !lock.pet ? lock : null;
+  const G = petsForGroup();
   if (!t) {
-    if (!P.some((p) => p.petTarget)) return false;
-    for (const p of P) p.petTarget = null;
-    hud.toast(P.length > 1 ? 'Your pets come back to you.' : `Your ${P[0].def.name.toLowerCase()} comes back to you.`, 1.6); return true;
+    if (!G.some((p) => p.petTarget)) return false;
+    petOrder(G.filter((p) => p.petTarget), 'return', null, true); return true;
   }
-  for (const p of P) { p.petTarget = t; p.aggro = false; }
-  t.aggro = true;
-  const who = P.length > 1 ? 'Your pets go' : `Your ${P[0].def.name.toLowerCase()} goes`;
-  hud.toast(`${who} for the ${t.def.name.toLowerCase()}!`, 1.6);
-  spellFx.text({ x: t.x, y: t.y + (t.height || 0.4) + 0.5, z: t.z }, 'Sic!', ['#ffffff', '#ffcf4a'], { h: 0.2, life: 1 });
+  if (!G.length) return false;
+  petOrder(G, 'attack', t, true);
   return true;
 }
 function refreshPets() { for (const c of creatures.pets) creatures.despawn(c); if (catchNet.out) putNetAway(); setTimeout(() => spawnPets(), 300); }
@@ -48536,21 +48719,493 @@ async function spawnPets() {
   if (petsSpawning || !hud.started || areaKey === 'underwater' || areaKey === 'arena') return;
   petsSpawning = true;
   try {
-    const have = new Set(creatures.pets.map((c) => c.petRec)), want = petList().filter((r) => !have.has(r));
+    const have = new Set(creatures.pets.map((c) => c.petRec)), want = petList().filter((r) => !have.has(r) && petHere(r));   // v0.7.334: not pets waiting elsewhere
     for (const [n, rec] of want.entries()) {
-      const a = ctrl.facing + Math.PI + (n - 1) * 0.6, x = ctrl.pos.x + Math.sin(a) * 1.5, z = ctrl.pos.z + Math.cos(a) * 1.5;
-      try { const c = await creatures.spawn(rec.kind, x, z, ctrl.facing); creatures.makePet(c); applyPetStats(c, rec, false); creatures.poof(c.x, c.y + 0.2, c.z, 0.6); }
+      const a = ctrl.facing + Math.PI + (n - 1) * 0.6, sp = petSpot(rec);
+      let x = ctrl.pos.x + Math.sin(a) * 1.5, z = ctrl.pos.z + Math.cos(a) * 1.5, y = null;
+      if (sp && sp.area === areaKey) { x = sp.x; z = sp.z; y = sp.y; }   // v0.7.334: one told to stay is still where you left it
+      try { const c = await creatures.spawn(rec.kind, x, z, ctrl.facing, y); creatures.makePet(c); applyPetStats(c, rec, false); creatures.poof(c.x, c.y + 0.2, c.z, 0.6); }
       catch (e) { console.warn('pet', rec.kind, e); }
     }
   } finally { petsSpawning = false; }
 }
+// ---- v0.7.334 (Freddy: "The pets should be controlled similar to ark ... The current buttons i would recommend is one of the
+// d-pad buttons or the Y button", plus ChatGPT's plan of ARK's tame management). Every pet keeps its own orders on its record
+// (rec.cmd, saved with your character): movement (follow / stay / wander / move to) and combat (passive / passive flee /
+// neutral / assist owner / aggressive) are separate, plus a following distance, a command group and "ignore group commands".
+// The AI that follows them is creatures._petThink. Controls (nothing else moved):
+//   look at your pet (within 6 m): its name, level, health and orders show beside the crosshair
+//   hold Y / E on it: its command wheel (right stick / mouse to point, let go to pick; B / Esc cancels; A / click opens a ▸ page)
+//   hold Y / E anywhere else: the group wheel (Follow / Stay one or all, attack, move to, all-behaviour, recall, which group)
+//   a tap of Y / E still talks, loots, opens doors... (it acts when you let go while you own a pet out here)
+// Lootlings (the home island's raised companions) are a separate system and don't use this.
+const PETCMD = { range: 6, groupRange: 40, hold: 0.3, wanderSizes: [6, 10, 16], recallSecs: 15 };   // PROVISIONAL
+const PET_MOVES = { follow: ['Following', '🐾'], stay: ['Staying', '✋'], wander: ['Wandering', '🌿'], goto: ['Moving to a spot', '📍'] };
+const PET_COMBAT = {
+  passive: ['Passive', '🕊', 'Never fights, not even when bitten.'],
+  flee: ['Passive flee', '💨', 'Never fights. Runs away when hurt, then goes back.'],
+  neutral: ['Neutral', '🛡', 'Fights back, and defends you and your other pets.'],
+  assist: ['Assist owner', '🤝', 'Also attacks whatever you attack. Protects you.'],
+  aggressive: ['Aggressive', '⚔', 'Attacks hostile creatures near it. Never you, NPCs or pets.'] };
+const PET_DISTS = ['Very close', 'Close', 'Medium', 'Far', 'Very far'];
+const PET_GROUPS = { '': 'No group', combat: 'Combat pets', mounts: 'Mounts', farm: 'Farm animals', gather: 'Gathering pets', guards: 'Base guards', companions: 'Companion pets' };
+const PET_NAMES = ['Nibbles', 'Biscuit', 'Shadow', 'Pip', 'Fang', 'Pebble', 'Scout', 'Mossy', 'Ember', 'Tibbs', 'Rascal', 'Clover'];
+// what each kind can do (not every creature needs every command). Everything not listed can do all of it.
+const PET_CAPS = { };
+function petCaps(kind) { return { fight: true, wander: true, ...(PET_CAPS[kind] || {}) }; }
+// the record's orders, filled in for older saves (they followed you and fought back when bitten: Follow + Neutral)
+function petCmd(rec) {
+  const C = rec.cmd || (rec.cmd = {});
+  if (!PET_MOVES[C.move]) C.move = 'follow';
+  if (!PET_COMBAT[C.combat]) C.combat = 'neutral';
+  if (!(C.dist >= 0 && C.dist <= 4)) C.dist = 1;
+  if (!(C.wander > 0)) C.wander = 10;
+  if (!(C.group in PET_GROUPS)) C.group = '';
+  C.ignore = !!C.ignore;
+  if (C.move === 'goto' && !C.go) C.move = 'stay';
+  return C;
+}
+function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.kind || (c.def && c.def.name) || 'pet').toLowerCase()); }
+// where a pet waits (staying, wandering or sent somewhere): pets told to wait in another area stay there until you come back
+function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
+function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
+const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && !c.mirror);
+// ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
+const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
+function lookedPet(far = PETCMD.range, loose = false) {
+  const P = ctrl.pos, L = myPets();
+  if (!L.length) return null;
+  if (lock && lock.pet && lock.petRec && !lock.dead && Math.hypot(lock.x - P.x, lock.z - P.z) < far) return lock;
+  const o = camera.getWorldPosition(_pv1), d = camera.getWorldDirection(_pv2);
+  let best = null, bs = 1e9;
+  for (const c of L) {
+    if (Math.hypot(c.x - P.x, c.z - P.z) > far || Math.abs(c.y - P.y) > 2.5) continue;
+    const cy = c.y + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    if (t < 0.3) continue;
+    const miss = Math.hypot(o.x + d.x * t - c.x, o.y + d.y * t - cy, o.z + d.z * t - c.z), r = (c.radius || 0.3) + 0.45;
+    // under the crosshair; with loose, whichever is nearest the crosshair's line (for "Follow one" from the group wheel)
+    const score = miss <= r ? miss - 10 : loose ? miss / t : 1e9;
+    if (score < bs) { bs = score; best = c; }
+  }
+  if (best || loose) return best;
+  // nothing under the crosshair: a pet right in front of you counts too
+  for (const c of L) {
+    const dx = c.x - P.x, dz = c.z - P.z, dd = Math.hypot(dx, dz);
+    if (dd > 2.4 || Math.abs(c.y - P.y) > 1.5) continue;
+    let a = Math.atan2(dx, dz) - ctrl.facing; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (Math.abs(a) < 0.7 && dd < bs) { bs = dd; best = c; }
+  }
+  return best;
+}
+// a creature (not a friend) under the crosshair, for "Attack target"
+function aimedFoe() {
+  if (lock && !lock.dead && !lock.friend && !lock.pet) return lock;
+  const o = camera.getWorldPosition(_pv1), d = camera.getWorldDirection(_pv2);
+  let best = null, bt = 1e9;
+  for (const c of creatures.list) {
+    if (c.dead || c.friend || c.pet || c.npc || c.ghost || (c.def && c.def.flags && c.def.flags.attackable === 0)) continue;
+    const cy = c.y + (c.height || 0.4) * 0.5, vx = c.x - o.x, vy = cy - o.y, vz = c.z - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+    if (t < 0.5 || t > 60) continue;
+    if (Math.hypot(o.x + d.x * t - c.x, o.y + d.y * t - cy, o.z + d.z * t - c.z) <= (c.radius || 0.3) + 0.4 && t < bt) { bt = t; best = c; }
+  }
+  return best;
+}
+function aimedGround() {
+  const o = camera.getWorldPosition(_pv1), d = camera.getWorldDirection(_pv2);
+  // third person: start past you, so the spot is the ground beyond you under the middle of the screen
+  const t0 = Math.max(1, Math.hypot(ctrl.pos.x - o.x, ctrl.pos.y + 1 - o.y, ctrl.pos.z - o.z) * 0.8);
+  for (let t = t0; t < 60; t += 0.4) {
+    const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, h = world.surfaceAt(x, z, y + 0.5).h;
+    if (h > -1e3 && y <= h + 0.05) return { x, y: h, z };
+  }
+  return null;
+}
+// ---- orders
+function petWhistle(group) {
+  const C = sfx.ctx; if (!C || sfx.volume <= 0) return;
+  try {
+    const t0 = C.currentTime, v = sfx.master ? 0.22 : 0.11 * (sfx.volume == null ? 1 : sfx.volume);
+    const notes = group ? [[1500, 2300, 0], [1500, 2500, 0.16]] : [[1700, 2400, 0]];
+    for (const [a, b, at] of notes) {
+      const o = C.createOscillator(), g = C.createGain(), t = t0 + at;
+      o.type = 'sine'; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + 0.11);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(g); g.connect(sfx.master || C.destination); o.start(t); o.stop(t + 0.16);
+    }
+  } catch (e) { /* no sound */ }
+}
+// list: the pets; what: follow | stay | wander | return | goto | combat | dist | attack | group | ignore; group: told to a group
+function petOrder(list, what, val, group = false) {
+  list = list.filter((c) => c && c.petRec && !c.dead);
+  if (!list.length) { hud.toast(group ? 'No pets of yours near enough to hear you.' : 'That pet can\'t hear you.', 1.6); return 0; }
+  const now = creatures.clock, P = ctrl.pos;
+  let label = '';
+  list.forEach((c, i) => {
+    const C = petCmd(c.petRec), here = { x: c.x, y: c.y, z: c.z, area: areaKey };
+    if (what === 'follow') { C.move = 'follow'; C.go = null; c.recallUntil = 0; label = 'Following'; }
+    else if (what === 'stay') { C.move = 'stay'; C.stay = here; C.go = null; c.goal = null; c.recallUntil = 0; label = 'Staying'; }
+    else if (what === 'wander') { C.move = 'wander'; C.stay = here; C.go = null; c.recallUntil = 0; label = `Wandering (${C.wander} m)`; }
+    else if (what === 'return') { C.move = 'follow'; C.go = null; c.recallUntil = now + PETCMD.recallSecs; c.petTarget = null; c.petSic = false; c.fleeFrom = null; label = 'Coming back'; }
+    else if (what === 'goto') {
+      // a group spreads round the spot instead of all standing on it
+      const a = i * 2.4, k = list.length > 1 ? 0.9 + (c.radius || 0.3) : 0;
+      C.move = 'goto'; C.go = { x: val.x + Math.sin(a) * k, y: val.y, z: val.z + Math.cos(a) * k, area: areaKey }; c.recallUntil = 0; c.goStuck = 0; c.goLast = null; label = 'Moving there';
+    }
+    else if (what === 'combat') { C.combat = val; if (val === 'passive' || val === 'flee') { if (!c.petSic) c.petTarget = null; } label = PET_COMBAT[val][0]; }
+    else if (what === 'dist') { C.dist = val; label = 'Distance: ' + PET_DISTS[val].toLowerCase(); }
+    else if (what === 'wanderSize') { C.wander = val; label = `Wander area ${val} m`; }
+    else if (what === 'attack') { c.petTarget = val; c.petSic = true; c.recallUntil = 0; c.aggro = false; label = 'Attack!'; }
+    else if (what === 'group') { C.group = val; label = PET_GROUPS[val]; }
+    else if (what === 'ignore') { C.ignore = !C.ignore; label = C.ignore ? 'Ignores group commands' : 'Hears group commands'; }
+    // a word over each pet that heard it: gold for a group order, white for one pet
+    spellFx.text({ x: c.x, y: c.y + (c.height || 0.4) + 0.45, z: c.z }, (group ? '★ ' : '') + label, group ? ['#ffffff', '#ffcf4a'] : ['#ffffff', '#cfe8ff'], { h: 0.15, life: 1.6, rise: 0.4 });
+    if (what === 'attack' && i === 0) spellFx.text({ x: val.x, y: val.y + (val.height || 0.4) + 0.5, z: val.z }, 'Sic!', ['#ffffff', '#ffcf4a'], { h: 0.2, life: 1 });
+  });
+  if (what === 'attack') val.aggro = true;
+  petWhistle(group);
+  const who = group ? `${list.length > 1 ? 'All pets (' + list.length + ')' : petTitle(list[0])}${petUi.filter ? ' · ' + PET_GROUPS[petUi.filter] : ''}` : petTitle(list[0]);
+  hud.toast(`${who} — ${what === 'attack' ? 'attacking the ' + (val.def ? val.def.name.toLowerCase() : 'target') : label}`, 1.6);
+  inv.changed();
+  return list.length;
+}
+// the pets a group order reaches: near you, in the chosen group, and not set to ignore group orders
+function petsForGroup() {
+  const P = ctrl.pos;
+  return myPets().filter((c) => { const C = petCmd(c.petRec); return !C.ignore && (!petUi.filter || C.group === petUi.filter) && Math.hypot(c.x - P.x, c.z - P.z) < PETCMD.groupRange; });
+}
+function petIntoShard(c) {
+  const i = inv.bagIndex(SOUL_SHARD); if (i < 0) { hud.toast('You need an empty soul shard.', 1.6); return; }
+  const k = c.def.name;
+  spellFx.heal({ x: c.x, y: c.y, z: c.z }, { color: 0x6ad8ff }); creatures.poof(c.x, c.y + 0.2, c.z, 0.7);
+  creatures.despawn(c);
+  if (c.petRec) { c.petRec.hp = c.hp; dropPet(c.petRec); (inv.L.shardPets || (inv.L.shardPets = [])).push(c.petRec); }
+  inv.takeOne(i);
+  if (!inv.give(filledShardOf(k), 1)) { inv.data.chest.push(filledShardOf(k)); }
+  inv.changed();
+  hud.toast(`${petTitle(c)} goes into the soul shard.`, 1.8);
+}
+// ---- the look-at card, the info card and the aiming hint (beside the crosshair)
+const petCard = (() => {
+  const st = document.createElement('style');
+  st.textContent = `#petcard { position: fixed; left: calc(50% + 46px); top: calc(50% - 22px); z-index: 13; min-width: 190px; max-width: 270px; pointer-events: none;
+    padding: 8px 11px 8px; border-radius: 10px; font: 600 12px/1.3 'Palatino Linotype', Palatino, Georgia, serif; color: #3a2610;
+    background: radial-gradient(circle at 40% 30%, #f3e6c6, #d9c190); border: 2px solid #7a5a28; box-shadow: 0 0 0 1.5px #3a2810, 0 6px 18px rgba(0,0,0,.45); }
+  #petcard[hidden] { display: none; }
+  #petcard h4 { margin: 0; font-size: 15px; color: #2c1c08; } #petcard h4 small { font-size: 11.5px; color: #7a4f12; margin-left: 6px; }
+  #petcard .hp { height: 7px; margin: 4px 0 5px; border-radius: 4px; background: rgba(60,30,10,.35); overflow: hidden; } #petcard .hp i { display: block; height: 100%; border-radius: 4px; }
+  #petcard p { margin: 1px 0; } #petcard .k { color: #7a4f12; } #petcard .hint { margin-top: 5px; font-weight: 800; color: #5a3d18; }
+  #petcard.aim { left: 50%; top: auto; bottom: 96px; transform: translateX(-50%); text-align: center; }
+  #swheel.many .slot { width: 74px; height: 74px; margin: -37px 0 0 -37px; } #swheel.many .slot b { font-size: 22px; } #swheel.many .slot span { font-size: 9.5px; max-width: 66px; }
+  #petcard.info { min-width: 230px; }
+  @media (max-width: 560px) { #petcard { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); } }`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'petcard'; el.hidden = true; document.body.appendChild(el);
+  let last = '';
+  const esc = (t) => String(t).replace(/[<>&"]/g, (m) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[m]);
+  return {
+    hide() { if (!el.hidden) { el.hidden = true; last = ''; } },
+    // c: the pet; mode: 'look' | 'info'
+    show(c, mode) {
+      const rec = c.petRec, C = petCmd(rec), f = Math.max(0, Math.min(1, c.hp / (c.maxHp || 1)));
+      const col = f > 0.6 ? '#3fae3a' : f > 0.3 ? '#d9b21c' : '#c8361c', btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+      const sp = petSpot(rec);
+      let h = `<h4>${esc(petTitle(c))}<small>Lv ${petLevel(rec)}${rec.name ? ' ' + esc(cap1(rec.kind.toLowerCase())) : ''}</small></h4><div class="hp"><i style="width:${(f * 100).toFixed(0)}%;background:${col}"></i></div>`
+        + `<p><span class="k">Moves:</span> ${PET_MOVES[C.move][1]} ${C.move === 'wander' ? `Wandering (${C.wander} m)` : PET_MOVES[C.move][0]}${c.recallUntil > creatures.clock ? ' · coming back' : ''}</p>`
+        + `<p><span class="k">Fights:</span> ${PET_COMBAT[C.combat][1]} ${PET_COMBAT[C.combat][0]}${c.petTarget && !c.petTarget.dead ? ' · fighting a ' + esc(c.petTarget.def.name.toLowerCase()) : ''}</p>`;
+      if (mode === 'info') {
+        const lv = petLevel(rec), next = lv < PET.maxLevel ? expForLevel(lv + 1) - (rec.exp || 0) : 0;
+        h += `<p><span class="k">Health:</span> ${Math.round(c.hp)} / ${c.maxHp}</p><p><span class="k">Experience:</span> ${rec.exp || 0}${next > 0 ? ` (${next} to level ${lv + 1})` : ' (highest level)'}</p>`
+          + `<p><span class="k">Melee fighting:</span> ${rec.skill || PET.skill0}</p><p><span class="k">Follow distance:</span> ${PET_DISTS[C.dist]}</p>`
+          + `<p><span class="k">Group:</span> ${PET_GROUPS[C.group]}${C.ignore ? ' · ignores group commands' : ''}</p>`
+          + (sp ? `<p><span class="k">Waits at:</span> ${Math.round(sp.x)}, ${Math.round(sp.z)}${sp.area && sp.area !== areaKey ? ' (another area)' : ''}</p>` : '');
+      } else h += `<p class="hint">Hold ${esc(btn)}: commands</p>`;
+      if (h !== last) { el.innerHTML = h; last = h; }
+      el.className = mode === 'info' ? 'info' : ''; el.hidden = false;
+    },
+    hint(text) { const h = `<p class="hint">${esc(text)}</p>`; if (h !== last) { el.innerHTML = h; last = h; } el.className = 'aim'; el.hidden = false; },
+  };
+})();
+// the gold ring under the pet you look at glows and pulses
+function petGlow(c, on) {
+  const ring = c && c.root && c.root.getObjectByName('friendRing'); if (!ring) return;
+  if (on) { const k = 1 + Math.sin(performance.now() / 160) * 0.12; ring.scale.set(k * 1.15, k * 1.15, 1); ring.material.opacity = 1; ring.material.color.setHex(0xfff0a0); }
+  else { ring.scale.set(1, 1, 1); ring.material.opacity = 0.8; ring.material.color.setHex(0xffcf4a); }
+}
+// ---- the wheels: entries for the SpellWheel (8-12 slots), each with id; ids that start with @ open a page
+function petMenuEntries(menuId, c) {
+  const E = (id, icon, name, sub, info, opts = {}) => ({ id, icon, name, sub: sub || '', info: info || '', cost: opts.cost || '', equipped: !!opts.on, lock: !!opts.lock, block: opts.block || '' });
+  const back = E('@main', '↩', 'Back', '', 'Back to the first page');
+  if (menuId === 'group') {
+    const one = petUi.st && petUi.st.pet, oneName = one ? petTitle(one) : 'no pet in sight';
+    const G = petsForGroup().length, f = petUi.filter ? PET_GROUPS[petUi.filter] : 'All pets';
+    return [
+      E('g:follow1', '🐾', 'Follow one', oneName, 'The pet you look at follows you.', { lock: !one, block: 'Look toward a pet' }),
+      E('g:follow', '🐾', 'Follow all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range follows you.', { lock: !G, block: 'No pets in range' }),
+      E('g:stay1', '✋', 'Stay one', oneName, 'The pet you look at stays where it is.', { lock: !one, block: 'Look toward a pet' }),
+      E('g:stay', '✋', 'Stay all', `${G} pet${G === 1 ? '' : 's'}`, 'Every pet in range stays where it is.', { lock: !G, block: 'No pets in range' }),
+      E('g:attack', '🎯', 'Attack target', lock && !lock.friend && !lock.dead ? lock.def.name : 'aim at it', 'Your pets go for the creature you lock on to or aim at.'),
+      E('g:goto', '📍', 'Move to', 'aim at a spot', 'Your pets go to the spot you aim at, then stay there.'),
+      E('g:passive', '🕊', 'All passive', '', PET_COMBAT.passive[2]),
+      E('g:neutral', '🛡', 'All neutral', '', PET_COMBAT.neutral[2]),
+      E('g:assist', '🤝', 'All assist', '', PET_COMBAT.assist[2]),
+      E('g:aggressive', '⚔', 'All aggressive', '', PET_COMBAT.aggressive[2]),
+      E('g:recall', '📣', 'Recall all', '', 'Every pet drops what it is doing and comes back to you (pets waiting in other areas too).'),
+      E('@gfilter', '⚑', 'Which group ▸', f, 'Group orders go to this group only.'),
+    ];
+  }
+  if (menuId === 'gfilter') return [...Object.entries(PET_GROUPS).map(([k, n]) => E('f:' + k, k ? '⚑' : '★', k ? n : 'All pets', '', k ? `Group orders go only to your ${n.toLowerCase()}.` : 'Group orders go to every pet.', { on: (petUi.filter || '') === k })), E('@group', '↩', 'Back', '', 'Back to the group wheel')];
+  const C = petCmd(c.petRec), caps = petCaps(c.petRec.kind), fol = C.move === 'follow';
+  if (menuId === 'main') {
+    const extra = inv.bagIndex(SOUL_SHARD) >= 0 ? E('shard', '💠', 'Soul shard', 'put it in', 'Seal it in an empty soul shard you carry (it keeps its level).') : E('pat', '♥', 'Pat', '', `Give ${petTitle(c)} a pat.`);
+    return [
+      E(fol ? 'stay' : 'follow', fol ? '✋' : '🐾', fol ? 'Stop following' : 'Follow', fol ? 'stay here' : 'come with me', fol ? 'It stops and waits here. It still fights as its behaviour says.' : 'It follows you, keeping its distance.'),
+      E('@move', '🧭', 'Movement ▸', PET_MOVES[C.move][0], 'Stay, wander, return to you, or go to a spot.'),
+      E('@combat', '⚔', 'Behaviour ▸', PET_COMBAT[C.combat][0], 'When it fights.'),
+      E('@dist', '↔', 'Distance ▸', PET_DISTS[C.dist], 'How far behind you it follows.'),
+      E('rename', '✎', 'Rename', '', 'Give it a name.'),
+      E('info', 'ℹ', 'Pet info', '', 'Level, health, experience and its orders.'),
+      E('@group', '⚑', 'Group ▸', PET_GROUPS[C.group], 'Its command group, and whether it hears group orders.'),
+      extra,
+    ];
+  }
+  if (menuId === 'move') {
+    const next = PETCMD.wanderSizes[(PETCMD.wanderSizes.indexOf(C.wander) + 1) % PETCMD.wanderSizes.length];
+    return [
+      E('follow', '🐾', 'Follow me', '', 'It follows you.', { on: fol }),
+      E('stay', '✋', 'Stay here', '', 'It waits where it is now.', { on: C.move === 'stay' }),
+      E('wander', '🌿', 'Wander', `${C.wander} m round here`, 'It roams about this spot.', { on: C.move === 'wander', lock: !caps.wander, block: 'It can\'t wander' }),
+      E('return', '📣', 'Return', 'drop everything', 'It stops fighting and comes straight back, then follows you.'),
+      E('goto', '📍', 'Move to…', 'aim at a spot', 'Aim where it should go and press again. It waits there.', { on: C.move === 'goto' }),
+      E('wsize', '◎', 'Wander area', `${C.wander} m → ${next} m`, 'How far it may roam when wandering.', { cost: next + ' m' }),
+      back,
+    ];
+  }
+  if (menuId === 'combat') return [...Object.entries(PET_COMBAT).map(([k, [n, ic, info]]) => E('c:' + k, ic, n, '', info, { on: C.combat === k, lock: !caps.fight && k !== 'passive' && k !== 'flee', block: 'It can\'t fight' })), back];
+  if (menuId === 'dist') return [...PET_DISTS.map((n, i) => E('d:' + i, ['·', '∙', '•', '●', '⬤'][i], n, (PET_AI_DIST[i] + Math.max(0, (c.radius || 0.3) - 0.3) * 2.2 + 0.25).toFixed(1) + ' m', 'Bigger creatures keep a little further away.', { on: C.dist === i })), back];
+  if (menuId === 'group') return [...Object.entries(PET_GROUPS).map(([k, n]) => E('grp:' + k, k ? '⚑' : '·', n, '', k ? `Put it in your ${n.toLowerCase()}.` : 'In no group.', { on: C.group === k })), E('ignore', C.ignore ? '🔇' : '🔊', C.ignore ? 'Hear group orders' : 'Ignore group orders', '', C.ignore ? 'It obeys the group wheel again.' : 'Only orders given to it alone reach it.', { on: C.ignore }), back];
+  return [back];
+}
+const PET_AI_DIST = [0.9, 1.6, 2.6, 4, 6];   // the same as PET_AI.dist in game/creatures (shown on the Distance page)
+const petUi = {
+  st: null,          // { phase: 'hold' | 'wheel' | 'aim', ... }
+  filter: '',        // the group the group wheel talks to ('' = all)
+  infoPet: null, infoUntil: 0, hl: null, escAt: 0, renaming: null,
+  busy() { return !!this.st || !!this.renaming; },
+  talkHeld(f) { return input.held('talk') || !!(f && f.padDown && f.padDown.has(padLayout().talk)); },
+  open(menuId, sticky) {
+    const st = this.st, pad = input.device === 'gamepad';
+    st.phase = 'wheel'; st.menu = menuId; st.sticky = !!sticky; st.picked = false;
+    st.entries = petMenuEntries(menuId, st.pet);
+    const title = st.group ? (menuId === 'gfilter' ? 'Group orders go to…' : `Pet orders · ${this.filter ? PET_GROUPS[this.filter] : 'All pets'}`) : `${petTitle(st.pet)} · Lv ${petLevel(st.pet.petRec)}`;
+    const btn = pad ? (padLayout().talk || 'Y') : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+    const hint = st.sticky ? (pad ? `Stick to point · ${btn} or A picks · B cancels` : `Mouse to point · ${btn} or click picks · Esc cancels`)
+      : (pad ? `Stick to point · let go of ${btn} to pick · A opens a ▸ page · B cancels` : `Mouse to point · let go of ${btn} to pick · click opens a ▸ page · Esc cancels`);
+    if (wheel.isOpen) wheel.isOpen = false;
+    wheel.emptyName = st.group ? 'Pet orders' : petTitle(st.pet); wheel.emptyInfo = 'Point at a command';
+    wheel.open(st.entries, 0, hint, title); wheel.pet = true; wheel.el.classList.toggle('many', st.entries.length > 9);
+    wheel.sel = -1; wheel.refresh(st.entries);
+  },
+  cancel(silent) {
+    const st = this.st; this.st = null; wheel.pet = false; if (wheel.el) wheel.el.classList.remove('many');
+    if (wheel.isOpen && st && st.phase === 'wheel') wheel.close();
+    if (st && st.phase === 'aim') petMarker.visible = false;
+    if (!silent && st && st.phase !== 'hold') hud.toast('Cancelled.', 0.8);
+  },
+  // something picked on the wheel (i: the slot); returns true if the wheel stays open (a page)
+  pick(i, released) {
+    const st = this.st, e = st && st.entries[i];
+    if (!e) { this.cancel(); return false; }
+    if (e.lock) { hud.toast(e.block || 'Not now.', 1.2); if (released) this.cancel(true); return !released; }
+    if (e.id[0] === '@') { this.open(e.id.slice(1), true); return true; }
+    const c = st.pet, id = e.id;
+    this.cancel(true);
+    if (id.startsWith('g:')) {
+      const g = id.slice(2);
+      if (g === 'follow1' || g === 'stay1') petOrder([c], g === 'follow1' ? 'follow' : 'stay');
+      else if (g === 'follow' || g === 'stay') petOrder(petsForGroup(), g, null, true);
+      else if (g === 'recall') {
+        // pets waiting in another area come too
+        let away = 0;
+        for (const rec of petList()) { const C = petCmd(rec); if (!C.ignore && (!this.filter || C.group === this.filter) && !petHere(rec)) { C.move = 'follow'; C.go = null; away++; } }
+        if (away) setTimeout(() => spawnPets(), 200);
+        const n = petOrder(petsForGroup(), 'return', null, true);
+        if (!n && away) hud.toast(`${away} pet${away > 1 ? 's' : ''} from far away come${away > 1 ? '' : 's'} to you.`, 1.8);
+      }
+      else if (g === 'attack') { const t = aimedFoe(); if (t) petOrder(petsForGroup(), 'attack', t, true); else this.aim('attack', null, true); }
+      else if (g === 'goto') this.aim('goto', null, true);
+      else petOrder(petsForGroup(), 'combat', g, true);
+      return false;
+    }
+    if (id.startsWith('f:')) { this.filter = id.slice(2); petWhistle(true); hud.toast(`Group orders now go to: ${this.filter ? PET_GROUPS[this.filter] : 'all pets'}.`, 1.6); return false; }
+    if (!c || c.dead) return false;
+    if (id === 'follow' || id === 'stay' || id === 'wander' || id === 'return') petOrder([c], id);
+    else if (id === 'goto') this.aim('goto', c, false);
+    else if (id === 'wsize') { const W = PETCMD.wanderSizes, C = petCmd(c.petRec); petOrder([c], 'wanderSize', W[(W.indexOf(C.wander) + 1) % W.length]); }
+    else if (id.startsWith('c:')) petOrder([c], 'combat', id.slice(2));
+    else if (id.startsWith('d:')) petOrder([c], 'dist', +id.slice(2));
+    else if (id.startsWith('grp:')) petOrder([c], 'group', id.slice(4));
+    else if (id === 'ignore') petOrder([c], 'ignore');
+    else if (id === 'rename') petRename(c);
+    else if (id === 'info') { this.infoPet = c; this.infoUntil = performance.now() + 7000; }
+    else if (id === 'pat') {
+      for (let k = 0; k < 3; k++) setTimeout(() => { if (!c.dead) spellFx.text({ x: c.x + (Math.random() - 0.5) * 0.3, y: c.y + (c.height || 0.4) + 0.2, z: c.z + (Math.random() - 0.5) * 0.3 }, '♥', ['#ffd0e0', '#ff5a8a'], { h: 0.2, life: 1.2, rise: 0.6 }); }, k * 180);
+      c.yaw = Math.atan2(ctrl.pos.x - c.x, ctrl.pos.z - c.z); c.goal = null;
+      hud.toast(`You pat ${petTitle(c)}.`, 1.2);
+    }
+    else if (id === 'shard') petIntoShard(c);
+    return false;
+  },
+  // aiming for Move to / Attack target: a marker on the ground, press again to send
+  aim(kind, pet, group) {
+    this.st = { phase: 'aim', kind, pet, group, t: 0 };
+    hud.toast(kind === 'goto' ? 'Aim where to go.' : 'Aim at the creature to attack.', 1.4);
+  },
+  // every frame, before the interact button is read. Returns true while the pet controls have the buttons.
+  frame(f, real) {
+    if (this.renaming) { petRenameFrame(); input.takeEdges(); f.moveX = f.moveY = f.lookX = f.lookY = 0; f.attackHeld = f.heavyHeld = f.blockHeld = false; return true; }
+    const now = performance.now();
+    if (!this.st && (build.active || !hero.loaded || health.dead || carry.held || corpses.dragging)) { this._look(null); return false; }
+    // a press of the interact button while you own a pet out here: a tap still does what it always did, a hold opens a wheel
+    if (!this.st && input.peekEdge('talk') && myPets().length) {
+      const pet = lookedPet();
+      input.swallow('talk');
+      this.st = { phase: 'hold', t: 0, pet, act: interaction(), group: !pet };
+    }
+    const st = this.st;
+    if (!st) { this._look(lookedPet()); return false; }
+    if (st.phase === 'hold') {
+      st.t += real;
+      if (!this.talkHeld(f)) {                 // a tap
+        this.st = null;
+        if (st.act) st.act.run();
+        else if (st.pet) { this.infoPet = st.pet; this.infoUntil = now + 4000; }
+        return false;
+      }
+      if (st.t >= PETCMD.hold && !wheel.isOpen) {
+        if (st.group) st.pet = lookedPet(PETCMD.groupRange, true);
+        this.open(st.group ? 'group' : 'main', false);
+      } else { this._look(st.pet); return false; }
+    }
+    if (st.phase === 'wheel') {
+      const pad = input.device === 'gamepad';
+      if (st.pet && st.pet.dead) { this.cancel(); return true; }
+      petCard.hide();
+      if (this.hl && this.hl !== st.pet) { petGlow(this.hl, false); this.hl = null; }
+      if (st.pet) { petGlow(st.pet, true); this.hl = st.pet; }
+      const rs = Math.hypot(f.rStickX, f.rStickY), ls = pad ? Math.hypot(f.moveX, f.moveY) : 0;
+      if (rs > 0.3) { wheel.steer(f.rStickX, f.rStickY); st.picked = rs > 0.42; }
+      else if (ls > 0.3) { wheel.steer(f.moveX, f.moveY); st.picked = ls > 0.42; }
+      else if (!pad) { wheel.mouse(f.mouseRawX, f.mouseRawY); st.picked = Math.hypot(wheel.vx, wheel.vy) > 0.42; }
+      const E = input.takeEdges(), A = E['pad:A'] || E.jump, click = !pad && E.attack, B = E['pad:B'] || E.dodge;
+      f.moveX = f.moveY = f.lookX = f.lookY = 0; f.zoom = 0; f.attackHeld = f.heavyHeld = f.blockHeld = false; f.jumpHeld = false;
+      if (B) { this.cancel(); return true; }
+      if (st.sticky) {
+        // a page opened with a click / A, or after you let go: pick with the button again (or A / click)
+        if ((E.talk || A || click) && st.picked) this.pick(wheel.sel);
+        else if (E.talk || A || click) hud.toast('Point at a command first.', 0.9);
+        return true;
+      }
+      if ((A || click) && st.picked) { const e = st.entries[wheel.sel]; if (e && e.id[0] === '@') { this.pick(wheel.sel); return true; } }
+      if (!this.talkHeld(f)) {
+        // let go: what's highlighted (nothing highlighted = cancelled)
+        if (st.picked) this.pick(wheel.sel, true); else this.cancel();
+      }
+      return true;
+    }
+    if (st.phase === 'aim') {
+      const pad = input.device === 'gamepad', btn = pad ? (padLayout().talk || 'Y') : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+      const at = st.kind === 'goto' ? aimedGround() : null, foe = st.kind === 'attack' ? aimedFoe() : null;
+      const spot = at || foe;
+      petMarker.visible = !!spot;
+      if (spot) { petMarker.position.set(spot.x, (spot.y || 0) + 0.06, spot.z); const k = st.kind === 'attack' ? Math.max(0.6, (foe.radius || 0.3) * 2.2) : 0.7; petMarker.scale.set(k, k, k); petMarker.material.color.setHex(st.kind === 'attack' ? 0xff5a3a : 0xffcf4a); petMarker.userData.beam.material.color.setHex(st.kind === 'attack' ? 0xff9a7a : 0xffe9a0); }
+      petCard.hint(st.kind === 'goto' ? `Aim at the ground · ${btn} sends ${st.group ? 'your pets' : petTitle(st.pet)} · ${pad ? 'B' : 'Esc'} cancels` : `Aim at a creature · ${btn} sends your pets · ${pad ? 'B' : 'Esc'} cancels`);
+      const go = input.takeUiEdge('talk') || input.takeUiEdge('pad:A'), B = input.takeUiEdge('pad:B') || input.takeUiEdge('dodge');
+      if (B) { this.cancel(); return true; }
+      if (go) {
+        if (!spot) { hud.toast(st.kind === 'goto' ? 'Aim at the ground.' : 'Aim at a creature.', 1); return true; }
+        this.st = null; petMarker.visible = false;
+        if (st.kind === 'goto') petOrder(st.group ? petsForGroup() : [st.pet], 'goto', at, st.group);
+        else petOrder(petsForGroup(), 'attack', foe, true);
+      }
+      return true;
+    }
+    return false;
+  },
+  // the look-at card (or the info card, or nothing) and the glowing ring
+  _look(c, keep) {
+    const now = performance.now();
+    if (this.infoPet && (now > this.infoUntil || this.infoPet.dead || !creatures.list.includes(this.infoPet))) this.infoPet = null;
+    const show = this.infoPet || c;
+    if (this.hl && this.hl !== show) { petGlow(this.hl, false); this.hl = null; }
+    if (!show) { petCard.hide(); return; }
+    petGlow(show, true); this.hl = show;
+    petCard.show(show, this.infoPet ? 'info' : 'look');
+  },
+};
+// the marker under the spot / creature you aim at for Move to / Attack target
+const petMarker = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 36), new THREE.MeshBasicMaterial({ color: 0xffcf4a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+petMarker.rotation.x = -Math.PI / 2; petMarker.renderOrder = 14; petMarker.visible = false; scene.add(petMarker);
+{ const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.75, depthWrite: false }));
+  beam.rotation.x = Math.PI / 2; beam.position.z = 0.8; petMarker.add(beam); petMarker.userData.beam = beam; }   // (the ring lies flat: its +z is up)
+// Esc cancels the pet wheel or aiming (and doesn't open the settings)
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape' || !petUi.st || petUi.renaming) return;
+  petUi.cancel(); petUi.escAt = performance.now();
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+// ---- rename: type a name (keyboard), or pick one of the suggestions with the D-pad (controller)
+function petRename(c) {
+  let box = document.getElementById('petname');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'petname';
+    box.style.cssText = 'position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:rgba(10,6,2,.45)';
+    box.innerHTML = `<div style="min-width:300px;max-width:92vw;padding:16px 18px;border-radius:12px;font:600 14px 'Palatino Linotype',Palatino,Georgia,serif;color:#3a2610;background:radial-gradient(circle at 40% 30%,#f3e6c6,#d9c190);border:3px solid #7a5a28;box-shadow:0 0 0 2px #3a2810,0 12px 40px rgba(0,0,0,.6)">
+      <h3 style="margin:0 0 8px;font-size:19px" data-t></h3>
+      <input data-i maxlength="16" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;font:700 16px Georgia,serif;padding:7px 9px;border-radius:7px;border:2px solid #7a5a28;background:#fffaf0;color:#2c1c08">
+      <div data-s style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0"></div>
+      <p data-h style="margin:4px 0 10px;font-size:12px;color:#6b4c22"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button data-x style="font:700 14px Georgia,serif;padding:6px 14px;border-radius:7px;border:2px solid #7a5a28;background:#e8d6ad;color:#3a2610;cursor:pointer">Cancel</button><button data-o style="font:700 14px Georgia,serif;padding:6px 14px;border-radius:7px;border:2px solid #3a2810;background:#f0c45a;color:#2c1c08;cursor:pointer">OK</button></div></div>`;
+    document.body.appendChild(box);
+  }
+  const inp = box.querySelector('[data-i]'), sug = box.querySelector('[data-s]');
+  box.querySelector('[data-t]').textContent = `Name your ${(c.petRec.kind || 'pet').toLowerCase()}`;
+  inp.value = c.petRec.name || '';
+  sug.innerHTML = '';
+  for (const n of PET_NAMES) { const b = document.createElement('button'); b.textContent = n; b.style.cssText = "font:700 12px Georgia,serif;padding:3px 8px;border-radius:12px;border:1.5px solid #7a5a28;background:#f6ead0;color:#3a2610;cursor:pointer"; b.onclick = () => { inp.value = n; inp.focus(); }; sug.appendChild(b); }
+  const pad = input.device === 'gamepad';
+  box.querySelector('[data-h]').textContent = pad ? 'D-pad ◀ ▶ picks a name · A OK · B cancel · Y clears' : 'Type a name (up to 16 letters) · Enter OK · Esc cancel';
+  box.hidden = false;
+  petUi.renaming = { c, box, inp, k: -1 };
+  const done = (ok) => {
+    const R = petUi.renaming; if (!R) return; petUi.renaming = null; box.hidden = true; inp.blur();
+    if (!ok) { hud.toast('Not renamed.', 0.9); return; }
+    const v = inp.value.replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    R.c.petRec.name = v || undefined; if (!v) delete R.c.petRec.name;
+    inv.changed(); petWhistle(false);
+    spellFx.text({ x: R.c.x, y: R.c.y + (R.c.height || 0.4) + 0.45, z: R.c.z }, v || cap1(R.c.petRec.kind.toLowerCase()), ['#ffffff', '#ffcf4a'], { h: 0.18, life: 1.6, rise: 0.4 });
+    hud.toast(v ? `Your ${R.c.petRec.kind.toLowerCase()} is called ${v} now.` : 'Its name is cleared.', 1.8);
+  };
+  petUi.renameDone = done;
+  box.querySelector('[data-o]').onclick = () => done(true);
+  box.querySelector('[data-x]').onclick = () => done(false);
+  inp.onkeydown = (e) => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); done(true); } else if (e.code === 'Escape') { e.preventDefault(); done(false); } };
+  if (!pad) { input.releaseLock(); setTimeout(() => inp.focus(), 30); }
+}
+function petRenameFrame() {
+  const R = petUi.renaming; if (!R || input.device !== 'gamepad') return;
+  const l = input.takeUiEdge('padLeft'), r = input.takeUiEdge('padRight'), a = input.takeUiEdge('pad:A'), b = input.takeUiEdge('pad:B'), y = input.takeUiEdge('pad:Y');
+  if (l || r) { R.k = (R.k + (r ? 1 : -1) + PET_NAMES.length) % PET_NAMES.length; R.inp.value = PET_NAMES[R.k]; }
+  if (y) R.inp.value = '';
+  if (a) petUi.renameDone(true); else if (b) petUi.renameDone(false);
+}
+
 // ---- soul shards
 function useShard(i, it) {
   if (it.id === DEAD_SHARD) { const d = (inv.L.deadShards || [])[0]; return `This shard holds the soul of your fallen ${d ? d.kind.toLowerCase() + ' (level ' + petLevel(d) + ')' : 'pet'}. Only a necromancer can bring it back to life.`; }
   const kind = it.holds || kindInShard(it.id);
   if (kind) {
     // let it out: it follows you, the empty shard comes back
-    if (creatures.pets.length >= MAX_FOLLOWERS) return `You already have ${MAX_FOLLOWERS} creatures following you.`;
+    if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) return `You already have ${MAX_FOLLOWERS} pets (some may be waiting where you told them to stay).`;
     if (areaKey === 'underwater') return 'Not under the sea: it would drown.';
     inv.takeOne(i);
     if (!inv.give(SOUL_SHARD, 1)) { inv.data.chest.push(SOUL_SHARD); inv.changed(); }
@@ -49200,7 +49855,7 @@ function necroTalk(step) {
   inv.takeOne(at); D.shift();
   rec.hp = null;
   spellFx.heal({ x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z }, { color: 0x9a7cff });
-  if (creatures.pets.length >= MAX_FOLLOWERS) {
+  if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) {
     (inv.L.shardPets || (inv.L.shardPets = [])).push(rec);
     const full = filledShardOf(rec.kind);
     if (!inv.give(full, 1)) inv.data.chest.push(full);
@@ -50055,6 +50710,7 @@ function attachWorldSystems(key) {
 creatures.onHitBy = (r, opts) => {
   if (opts && opts.by) { if (opts.by.pet) (r.petHits || (r.petHits = new Set())).add(opts.by); return; }   // v0.7.300: your pet bit it
   r.youHit = true;                                               // v0.7.300: you hit it (it's likelier to go for your pet)
+  r.ownerHitT = creatures.clock;                                 // v0.7.334: Assist owner pets go for it
   if (r.adventurer) {
     const kind = adventurers.hitByPlayer(r);
     if (kind === 'unjust' && pvp.eyes('me') === 'white' && !pvpWarned) { pvpWarned = true; hud.toast('You attacked an innocent adventurer: your eyes glow WHITE. Anyone may now attack you, and you can\'t enter a town.', 4); }
@@ -51087,6 +51743,7 @@ function hintContext(act) {
   if (npcs.talking) return { title: 'Talking', rows: [['padMove', 'Choose a topic'], ['padAccept', 'Say it'], ['padBack', 'Goodbye']] };
   if (invUI.open) return { title: invUI.pickHook ? (invUI.pickTitle || ['Grinder: pick an item'])[0] : 'Inventory', rows: [['padMove', 'Move'], ['padAccept', invUI.pickHook ? (invUI.pickTitle || ['', 'Feed it to the grinder'])[1] : 'Wear / use'], ['padBack', 'Close'], ['inventory', 'Close']] };
   if (build.active) return { title: 'Building', rows: [['move', 'Move'], ['look', 'Look'], ['buildPlace', 'Place'], ['buildPick', 'Choose a piece'], ['buildRotL', 'Turn left'], ['buildRotR', 'Turn right'], ['buildTier', 'Material'], ['buildDemolish', 'Pick up / demolish'], ['buildExit', 'Leave build mode']] };
+  if (wheel.isOpen && wheel.pet) return { title: 'Pet orders', rows: [['look', 'Point at a command'], ['talk', 'Let go / press to pick'], ['dodge', 'Cancel']] };   // v0.7.334
   if (wheel.isOpen) return { title: 'Wheel', rows: [['look', 'Point at a slot'], ['wheel', 'Let go to pick'], ['dodge', 'Cancel']] };
   if (carry.held) return { title: 'Carrying ' + carry.held.name, rows: [['talk', act ? act.label : 'Put down'], ['throwIt', 'Throw'], ['move', 'Move'], ['look', 'Look'], ['jump', 'Jump'], ['sprint', 'Run'], ['menu', 'Menu']] };
   if (corpses.dragging) return { title: 'Dragging a body', rows: [['talk', act ? act.label : 'Let go'], ['move', 'Move (slowly)'], ['look', 'Look'], ['menu', 'Menu']] };
@@ -53710,7 +54367,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on) menu.show(true);   // asleep: no menu
+  if (!locked && !menu.open && hud.started && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -53981,11 +54638,13 @@ function frameBody(now) {
   }
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
   // when it does something, every other action on the same button is dropped for that press
+  // v0.7.334: pet commands (hold Y / E) come first: while you own a pet out here a tap still interacts, on release
+  const petBusy = petUi.frame(f, real);
   if (input.takeUiEdge('buildToggle')) build.toggle();   // v0.7.130: hold View on a controller
   if (build.active) { build.handleInput(input); curAct = null; }
   else {
     curAct = interaction();
-    if (curAct && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
+    if (curAct && !petBusy && input.peekEdge('talk')) { input.swallow('talk'); curAct.run(); }
   }
   M('updateLoot'); updateLoot(real);
   if (input.takeUiEdge('camera')) {
@@ -55051,6 +55710,7 @@ function renderFrame(dt) {
   M('sky.update'); sky.update(dt, settings.data, camera.position);
   diving.frame(scene, areaGroup, sky);   // v0.7.87: the buoy, the underwater look over the sky, air
   M('net.update'); if (net) net.update(dt);
+  creatures.ownerFacing = ctrl.facing;   // v0.7.334: pets line up behind you
   M('creatures.update'); creatures.update(wdt, { x: vis.x, y: vis.y, z: vis.z, alive: !health.dead && hero.loaded && !(runes.stealthLeft > 0), sneak: sneak.on, hover: !!lev });
   // v0.7.108: uncover the map round you; the inventory's map follows you while it is open
   if (hud.started) {
@@ -55102,7 +55762,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
