@@ -1,3 +1,11 @@
+## 2026-12-18 21:45 ET · Claude · Looting Legends v0.7.336: double, then x1.5 hunting stamina
+
+- Hunting stamina now gives 2x experience for the first 30 minutes of hunting (blue bar), x1.5 for the next 1 h 30 min (green), then normal experience. Creature experience is unchanged.
+- The old Tibia penalties are gone (half experience under 14 h, none at 0).
+- Stamina comes back while you sleep (logged out: full speed in a bed, a quarter without) and now also while you train at a training yard (bed speed).
+- Tested headless in Chrome (multipliers and bar). Training refill not played by hand.
+- Rollback revision: `f32a475` (main before this release). v0.7.335 left for the sand island creatures.
+
 ## 2026-12-18 21:00 ET · Claude · Looting Legends v0.7.334: ARK-style pet commands
 
 - **Pets come with you up and down floors:** a following pet appears beside you (in a puff) a moment after you climb a ladder or rope, drop down a hole or sewer grate, or take stairs (Tibia mainland floors and the World Editor's cave entrances). It also still catches up if left more than 22 m behind.
