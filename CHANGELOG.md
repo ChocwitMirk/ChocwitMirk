@@ -1,4 +1,4 @@
-## 2026-12-18 · Claude · Baby Battle Central: new furniture, groceries and a band corner
+## 2026-12-18 19:25 ET · Claude · Baby Battle Central: new furniture, groceries and a band corner
 
 - **Furniture:** 10 old pieces now use the new low-poly models: both sofas, both armchairs, the fireplace, the white toilet, the bathroom sink (now a wood vanity), the double bed and both wardrobes. They change in every house and in saved maps. Each house also gets new decor: sofas, loveseats, armchairs, a tub chair, single beds, TV stands, cabinets, vanities, floor lamps and a stone fireplace.
 - **Band corner** (drums, bass, piano, guitar, mic, sax, DJ deck, trumpet): in the default house office, the Grand House living room and the Garden House yard. Punch an instrument to play it loudly, or walk into it to play it softly. Each hit plays the next note of a little tune. The game makes the sounds itself, other players hear them, and the volume drops with distance.
@@ -18,7 +18,15 @@
   - Every instrument can be punched in every house, and a thrown grocery hits.
   - Screenshots were checked for every changed room.
   - Not played by hand.
-- Rollback revision: `ecb64d6` (main before this release).
+
+## 2026-12-18 08:55 ET · Claude · Looting Legends v0.7.331: rats in the Home Island sewer
+
+- The sewer under the sewer grate on the small start island has 21 rats, 2 to 4 in each of its 8 hallways. A dead rat comes back after 45 seconds.
+- They only appear while you're underground or within 30 m of their spot, and they have their own limit (24), so the creatures up top don't crowd them out.
+- Two sewer bends run under the sea: creatures on a cave floor there no longer count as standing in deep water, so rats appear and walk there.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless in Chrome (all 21 rats appeared and moved). Not played by hand.
+- Rollback revision: `61698d1` (main before this release).
 
 ## 2026-12-17 23:20 ET · Claude · Looting Legends v0.7.330: decorating your home
 
