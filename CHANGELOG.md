@@ -1,3 +1,12 @@
+## 2026-12-18 23:50 ET · Claude · Looting Legends v0.7.339: the lighthouse cave on Settler's Isle
+
+- Stairs on the hill below the old lighthouse lead down into a cave: an entry chamber, a tunnel, a big gallery and a side pocket, lit by glowing mushrooms, moss and plants. Take the stairs back up to leave.
+- The old keeper's chest waits at the back of the gallery (after the lighthouse is lit), guarded by 3 cave rats and 2 poison spiders that wake when you come near.
+- Opening it unlocks two rare decorations in the Decor tab and Decor Book: the old lighthouse lens (it glows) and a ship in a bottle.
+- Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/assets/areas/Settlers_Isle.cmworld` (the cave and its plants are added at the end; the rest of the island is unchanged).
+- Tested headless in Chrome (in and out of the cave, guards, chest). Not played by hand.
+- Rollback revision: `d568b33` (main before this release).
+
 ## 2026-12-18 23:40 ET · Claude · Looting Legends v0.7.338: level progress bar, stamina in the Skills tab
 
 - A thin gold bar under the class and level in the top-left square fills up as you get closer to the next level.
