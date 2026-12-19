@@ -1246,6 +1246,48 @@ const AREAS = {
     [0, 1, 0],
     [0, 3, 0],
   ],
+  // spell areas (data/spells/lib/spells.lua; which spell uses which: data/spells/scripts/attack/*.lua)
+  AREA_WAVE4: [
+    [1, 1, 1, 1, 1],
+    [0, 1, 1, 1, 0],
+    [0, 1, 1, 1, 0],
+    [0, 0, 3, 0, 0],
+  ],
+  AREA_BEAM5: [[1], [1], [1], [1], [3]],
+  AREA_BEAM8: [[1], [1], [1], [1], [1], [1], [1], [3]],
+  // Front Sweep: the three tiles in front of you (front-left, front, front-right)
+  AREA_FRONTSWEEP: [
+    [1, 1, 1],
+    [0, 3, 0],
+  ],
+  AREA_CIRCLE5X5: [
+    [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+    [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0],
+    [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
+  ],
+  AREA_CIRCLE6X6: [
+    [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+    [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0],
+    [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0],
+    [0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+    [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+  ],
   SINGLE: [[3]],
 };
 
@@ -22886,40 +22928,40 @@ const SPELLS = {
     element: 'earth', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   fireWave: {
-    name: 'Fire Wave', words: 'exevo flam hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 4,
-    element: 'fire', shape: 'wave', formula: (s) => lm(1.2, 7, 2, 12)(s.level, s.magic),
+    name: 'Fire Wave', words: 'exevo flam hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 3,
+    element: 'fire', area: 'AREA_WAVE4', shape: 'wave', formula: (s) => lm(1.2, 7, 2, 12)(s.level, s.magic),
   },
   iceWave: {
-    name: 'Ice Wave', words: 'exevo frigo hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 4,
-    element: 'ice', shape: 'wave', formula: (s) => lm(0.8, 5, 2, 12)(s.level, s.magic),
+    name: 'Ice Wave', words: 'exevo frigo hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 3,
+    element: 'ice', area: 'AREA_WAVE4', shape: 'wave', formula: (s) => lm(0.8, 5, 2, 12)(s.level, s.magic),
   },
   energyBeam: {
-    name: 'Energy Beam', words: 'exevo vis lux', group: 'attack', lvl: 23, mana: 40, cooldown: 4, range: 5,
-    element: 'energy', shape: 'beam', formula: (s) => lm(1.8, 11, 3, 19)(s.level, s.magic),
+    name: 'Energy Beam', words: 'exevo vis lux', group: 'attack', lvl: 23, mana: 40, cooldown: 4, range: 4,
+    element: 'energy', area: 'AREA_BEAM5', shape: 'beam', formula: (s) => lm(1.8, 11, 3, 19)(s.level, s.magic),
   },
   energyWave: {
-    name: 'Energy Wave', words: 'exevo vis hur', group: 'attack', lvl: 38, mana: 170, cooldown: 8, range: 5,
-    element: 'energy', shape: 'wave', formula: (s) => lm(4.5, 20, 7.6, 48)(s.level, s.magic),
+    name: 'Energy Wave', words: 'exevo vis hur', group: 'attack', lvl: 38, mana: 170, cooldown: 8, range: 4,
+    element: 'energy', area: 'AREA_SQUAREWAVE5', shape: 'wave', formula: (s) => lm(4.5, 20, 7.6, 48)(s.level, s.magic),
   },
   terraWave: {
-    name: 'Terra Wave', words: 'exevo tera hur', group: 'attack', lvl: 38, mana: 210, cooldown: 4, range: 5,
-    element: 'earth', shape: 'wave', formula: (s) => lm(3.5, 20, 7, 40)(s.level, s.magic),
+    name: 'Terra Wave', words: 'exevo tera hur', group: 'attack', lvl: 38, mana: 210, cooldown: 4, range: 4,
+    element: 'earth', area: 'AREA_SQUAREWAVE5', shape: 'wave', formula: (s) => lm(3.5, 20, 7, 40)(s.level, s.magic),
   },
   rageOfTheSkies: {
-    name: 'Rage of the Skies', words: 'exevo gran mas vis', group: 'attack', lvl: 55, mana: 600, cooldown: 40, range: 3.5,
-    element: 'energy', shape: 'area', formula: (s) => lm(4, 75, 10, 150)(s.level, s.magic),
+    name: 'Rage of the Skies', words: 'exevo gran mas vis', group: 'attack', lvl: 55, mana: 600, cooldown: 40, range: 6,
+    element: 'energy', area: 'AREA_CIRCLE6X6', shape: 'area', formula: (s) => lm(4, 75, 10, 150)(s.level, s.magic),
   },
   eternalWinter: {
-    name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 60, mana: 1050, cooldown: 40, range: 3.5,
-    element: 'ice', shape: 'area', formula: (s) => lm(5.5, 25, 11, 50)(s.level, s.magic),
+    name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 60, mana: 1050, cooldown: 40, range: 5,
+    element: 'ice', area: 'AREA_CIRCLE5X5', shape: 'area', formula: (s) => lm(5.5, 25, 11, 50)(s.level, s.magic),
   },
   divineMissile: {
     name: 'Divine Missile', words: 'exori san', group: 'attack', lvl: 40, mana: 20, cooldown: 2, range: 4,
     element: 'holy', shape: 'missile', formula: (s) => lm(1.79, 11.75, 3, 18.5)(s.level, s.magic),
   },
   divineCaldera: {
-    name: 'Divine Caldera', words: 'exevo mas san', group: 'attack', lvl: 50, mana: 160, cooldown: 4, range: 2.5,
-    element: 'holy', shape: 'area', formula: (s) => lm(4, 18, 7.5, 33)(s.level, s.magic),
+    name: 'Divine Caldera', words: 'exevo mas san', group: 'attack', lvl: 50, mana: 160, cooldown: 4, range: 3,
+    element: 'holy', area: 'AREA_CIRCLE3X3', shape: 'area', formula: (s) => lm(4, 18, 7.5, 33)(s.level, s.magic),
   },
   strongEtherealSpear: {
     name: 'Strong Ethereal Spear', words: 'exori gran con', group: 'attack', lvl: 90, mana: 55, cooldown: 8, range: 7,
@@ -22932,18 +22974,18 @@ const SPELLS = {
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.01 + 1 + l, t * 0.03 + 6 + l]; },
   },
   berserk: {
-    name: 'Berserk', words: 'exori', group: 'attack', lvl: 35, mana: 115, cooldown: 4, range: 1.6,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area',
+    name: 'Berserk', words: 'exori', group: 'attack', lvl: 35, mana: 115, cooldown: 4, range: 1.5,
+    needWeapon: true, element: 'physical', blockArmor: true, area: 'AREA_SQUARE1X1', shape: 'area',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.03 + 7 + l, t * 0.05 + 11 + l]; },
   },
   groundshaker: {
-    name: 'Groundshaker', words: 'exori mas', group: 'attack', lvl: 33, mana: 160, cooldown: 8, range: 2.6,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'area', launch: true,
+    name: 'Groundshaker', words: 'exori mas', group: 'attack', lvl: 33, mana: 160, cooldown: 8, range: 3,
+    needWeapon: true, element: 'physical', blockArmor: true, area: 'AREA_CIRCLE3X3', shape: 'area', launch: true,
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.02 + 4 + l, t * 0.03 + 6 + l]; },
   },
   frontSweep: {
-    name: 'Front Sweep', words: 'exori min', group: 'attack', lvl: 70, mana: 200, cooldown: 6, range: 1.8,
-    needWeapon: true, element: 'physical', blockArmor: true, shape: 'wave',
+    name: 'Front Sweep', words: 'exori min', group: 'attack', lvl: 70, mana: 200, cooldown: 6, range: 1.5,
+    needWeapon: true, element: 'physical', blockArmor: true, area: 'AREA_FRONTSWEEP', shape: 'wave',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.04 + 5 + l, t * 0.07 + 13 + l]; },
   },
   // ---------- support ----------
@@ -45043,6 +45085,23 @@ function castSpell(slot) {
   if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
   else if (rig.mode === 'third') ctrl.facing = intendedYaw();
   const opts = { element: sp.element, blockArmor: !!sp.blockArmor };
+  if (typeof sp.area === 'string') {
+    // v0.7.3xx (Freddy: "follow the same spell effect areas as the tibia spell files"): the server's own area grid,
+    // one tile = 1 metre. Waves and beams turn to face where you face; circles sit round you.
+    const dir = sp.shape !== 'area', f = dir ? ctrl.facing : 0, cs = Math.cos(f), sn = Math.sin(f);
+    const grid = areaTiles(sp.area), R = Math.max(...grid.map(([a, b]) => Math.hypot(a, b)));
+    const tiles = placeTiles({ area: sp.area }, ctrl.pos.x, ctrl.pos.z, f);
+    if (tiles.length) runeFx.blast(tiles, sp.element, (x, z) => groundY(x, z, ctrl.pos.y + 1));
+    if (sp.shape === 'beam') spellFx.missile(chestPos(1.0), chestPos(1.0).add(new THREE.Vector3(Math.sin(f) * R, 0, Math.cos(f) * R)), sp.element, null, 40);
+    for (const c of creatures.list) {
+      if (c.dead || Math.abs(c.y - ctrl.pos.y) > 2) continue;
+      const dx = c.x - ctrl.pos.x, dz = c.z - ctrl.pos.z, rt = dx * cs - dz * sn, fw = dx * sn + dz * cs, pad = 0.5 + (c.radius || 0.2) * 0.6;
+      if (!grid.some(([a, b]) => Math.abs(rt - a) <= pad && Math.abs(fw - b) <= pad)) continue;
+      setTimeout(() => damageCreature(c, rollSpell(sp, kit), { ...opts, blast: !dir && (!!sp.launch || R >= 3) }, dir ? 0.45 : 0.7), Math.hypot(dx, dz) * 45);
+    }
+    if (dir) rig.kick(0.15); else { hitStop = 0.06; rig.kick(0.35); }
+    return;
+  }
   if (sp.shape === 'wave' || sp.shape === 'beam') {
     const f = ctrl.facing, beam = sp.shape === 'beam';
     spellFx.wave(chestPos(0.1), f, sp.range, sp.element);
