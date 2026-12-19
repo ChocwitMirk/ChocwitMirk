@@ -1,3 +1,24 @@
+## 2026-12-18 19:25 ET · Claude · Baby Battle Central: new furniture, groceries and a band corner
+
+- **Furniture:** 10 old pieces now use the new low-poly models: both sofas, both armchairs, the fireplace, the white toilet, the bathroom sink (now a wood vanity), the double bed and both wardrobes. They change in every house and in saved maps. Each house also gets new decor: sofas, loveseats, armchairs, a tub chair, single beds, TV stands, cabinets, vanities, floor lamps and a stone fireplace.
+- **Band corner** (drums, bass, piano, guitar, mic, sax, DJ deck, trumpet): in the default house office, the Grand House living room and the Garden House yard. Punch an instrument to play it loudly, or walk into it to play it softly. Each hit plays the next note of a little tune. The game makes the sounds itself, other players hear them, and the volume drops with distance.
+- **Groceries:**
+  - Bread, ketchup, mustard, cereal, eggs, veggies, jelly, butter, chips, cola and beer sit on the kitchen counters and tables. Toilet paper and detergent sit on the garage or kitchen cabinets, and the default garage has a beer six-pack.
+  - 5 throwable groceries (tomato, banana, ketchup, soda and others) turn up in the kitchen each match. They do 8 damage as a bonk and 28 as a throw.
+  - In Hide & Seek, about 2 in 5 disguises are now baby-sized giant groceries.
+- **First person:** the little fists are hidden until you punch. Then the punching fist comes up from the bottom of the screen and drops back down.
+- **Nerf War bots:**
+  - They now fire about once every 1–2 seconds instead of about 3 times a second.
+  - They wait a moment after spotting you before firing, aim at your body instead of your head, and miss a lot more.
+  - In a test against a player 3 m away, the bot landed about 0.2 darts a second (down from about 1.7) and hit 38% of its shots (down from 100%).
+- **Beds:** bed colliders are now a headboard plus one flat mattress. With the new shapes, bots got stuck dangling from the footboard in Lava.
+- Credits added in-game and in `CREDITS.txt`, all CC BY 4.0: "Low Poly Furnitures Full Bundle" by Taha Kaya, "Groceries Pack!" by tulex_art, "Music Band Low Poly" by Kagelok. 49 new model files (4.5 MB in total).
+- **Tests:**
+  - Self-tests passed in all 4 houses, along with the 40-combination smoke test, the Nerf War and Lava bot sims (no stuck bots) and the two-player sync check.
+  - Every instrument can be punched in every house, and a thrown grocery hits.
+  - Screenshots were checked for every changed room.
+  - Not played by hand.
+
 ## 2026-12-18 08:55 ET · Claude · Looting Legends v0.7.331: rats in the Home Island sewer
 
 - The sewer under the sewer grate on the small start island has 21 rats, 2 to 4 in each of its 8 hallways. A dead rat comes back after 45 seconds.
@@ -5,7 +26,7 @@
 - Two sewer bends run under the sea: creatures on a cave floor there no longer count as standing in deep water, so rats appear and walk there.
 - Files: `games/looting-legends-playtest/index.html`.
 - Tested headless in Chrome (all 21 rats appeared and moved). Not played by hand.
-- Rollback revision: `ecb64d6` (main before this release).
+- Rollback revision: `61698d1` (main before this release).
 
 ## 2026-12-17 23:20 ET · Claude · Looting Legends v0.7.330: decorating your home
 
