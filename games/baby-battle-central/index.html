@@ -4234,11 +4234,16 @@ function botThinkRaw(f, dt) {
     const sees = canSee(f, tgt);
     if ((h === 'pistol' && sees && d < 14) || (h === 'shotgun' && sees && d < COMBAT.shotgun.range * 0.85) || (h === 'nerf' && sees && d < 9)) {
       face(); b.aim = (b.aim || 0) + dt;
-      if (h === 'nerf') { const w = COMBAT.nerf, tt = d / w.speed; f.pitch += Math.atan2(0.5 * w.drop * tt * tt - 0.25 * tt, d); }   // lob a little to beat the drop
-      if (b.aim > b.style.aim * b.tempo * (h === 'nerf' ? 0.6 : 1) && f.held.ammo > 0 && f.cd <= 0) {
-        const err = h === 'pistol' ? Math.min(0.08, d * 0.006) : h === 'nerf' ? 0.05 + d * 0.004 : 0.04;     // bots aren't perfect
-        f.yaw += (Math.random() - 0.5) * err; f.pitch += (Math.random() - 0.5) * err;
-        act(f, 'primary'); b.aim = 0;
+      if (h === 'nerf') {
+        const w = COMBAT.nerf, tt = d / w.speed; f.pitch += Math.atan2(0.5 * w.drop * tt * tt - 0.25 * tt, d);   // lob a little to beat the drop
+        f.pitch -= Math.atan2(0.2, Math.max(0.5, d));              // aim at the tummy, not the head: bots rarely land headshots
+      }
+      // Nerf bots fire about once a second (a person clicking), not as fast as the blaster allows, and wait a moment after spotting you
+      const wait = h === 'nerf' ? (b.nerfWait || (b.nerfWait = (0.85 + b.style.aim * 0.8) * b.tempo + Math.random() * 0.45)) : b.style.aim * b.tempo;
+      if (b.aim > wait && f.held.ammo > 0 && f.cd <= 0) {
+        const err = h === 'pistol' ? Math.min(0.08, d * 0.006) : h === 'nerf' ? 0.2 + d * 0.012 : 0.04;     // bots aren't perfect (Nerf bots miss a lot)
+        f.yaw += (Math.random() - 0.5) * err; f.pitch += (Math.random() - 0.5) * err * (h === 'nerf' ? 0.7 : 1);
+        act(f, 'primary'); b.aim = 0; b.nerfWait = 0;
       }
       if (f.held && f.held.ammo <= 0 && h !== 'nerf') dropHeld(f);       // a nerf blaster reloads by itself
       if ((h === 'shotgun' && d > 1.2) || (h === 'nerf' && d > 6)) goTo(tgt.s.x, tgt.s.z, false);
@@ -10292,9 +10297,10 @@ const FPFists = {
     const moving = Math.min(1, (speed || 0) / 1.2);
     this.phase += dt * (3 + moving * 7);
     const holding = !!f.held, kick = f.act === 'kick' && f.actT < 0.5 ? Math.sin(Math.min(1, f.actT / 0.5) * Math.PI) : 0;
+    const punching = f.act === 'punch' && f.actT < 0.32;
     this.hands.forEach((hand, i) => {
       const sx = hand.userData.side;
-      hand.visible = !(holding && sx > 0);                     // the right hand is busy holding the item
+      hand.visible = punching && i === this.side && !(holding && sx > 0);   // the fists only come up when you punch
       let x = sx * 0.078, y = -0.082, z = -0.19, rx = 0.32, ry = sx * 0.2, rz = sx * -0.3;
       y += Math.sin(this.phase + i * Math.PI) * (0.003 + moving * 0.006);   // walk sway
       x += Math.cos(this.phase * 0.5 + i) * moving * 0.003;
@@ -10303,6 +10309,7 @@ const FPFists = {
         const p = f.actT / 0.32, out = p < 0.35 ? p / 0.35 : 1 - (p - 0.35) / 0.65;   // fast jab, slower pull back
         const e = out * out * (3 - 2 * out);
         x -= sx * 0.05 * e; y += 0.035 * e; z -= 0.12 * e; rx -= 0.2 * e; rz += sx * 0.25 * e;
+        y -= 0.09 * (1 - Math.min(1, p / 0.18, (1 - p) / 0.3));   // rises from below the screen and drops back down
       }
       _v.set(x, y, z).applyQuaternion(camera.quaternion).add(camera.position);
       hand.position.copy(_v);

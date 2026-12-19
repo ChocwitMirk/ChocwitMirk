@@ -6,6 +6,11 @@
   - Bread, ketchup, mustard, cereal, eggs, veggies, jelly, butter, chips, cola and beer sit on the kitchen counters and tables. Toilet paper and detergent sit on the garage or kitchen cabinets, and the default garage has a beer six-pack.
   - 5 throwable groceries (tomato, banana, ketchup, soda and others) turn up in the kitchen each match. They do 8 damage as a bonk and 28 as a throw.
   - In Hide & Seek, about 2 in 5 disguises are now baby-sized giant groceries.
+- **First person:** the little fists are hidden until you punch. Then the punching fist comes up from the bottom of the screen and drops back down.
+- **Nerf War bots:**
+  - They now fire about once every 1–2 seconds instead of about 3 times a second.
+  - They wait a moment after spotting you before firing, aim at your body instead of your head, and miss a lot more.
+  - In a test against a player 3 m away, the bot landed about 0.2 darts a second (down from about 1.7) and hit 38% of its shots (down from 100%).
 - **Beds:** bed colliders are now a headboard plus one flat mattress. With the new shapes, bots got stuck dangling from the footboard in Lava.
 - Credits added in-game and in `CREDITS.txt`, all CC BY 4.0: "Low Poly Furnitures Full Bundle" by Taha Kaya, "Groceries Pack!" by tulex_art, "Music Band Low Poly" by Kagelok. 49 new model files (4.5 MB in total).
 - **Tests:**
