@@ -1,3 +1,11 @@
+## 2026-12-18 22:20 ET · Claude · Looting Legends v0.7.337: cave rats in the sea tunnel, Minotaurs on the sand island
+
+- **Cave rats in the tunnel to the sand island** (the hole on the Hunting Island's east shore, down the long tunnel under the sea, up the rope spot to the sand island): 18 one-rat spots spread along the whole tunnel (west end, middle, south loop, east end and the north loop), each back 45 seconds after it dies. Like the sewer rats they have their own underground limit, so the creatures up top never keep them out, and they only appear while you're underground or within 30 m of their spot.
+- **Minotaur camps on the sand island:** 7 camps of 2 regular Minotaurs (no Guards, Archers or Mages), spread from the north tip to the south tip of the island, each back 90 seconds after it dies.
+- Code: `SEA_TUNNEL_RAT_SPOTS` and `SAND_ISLAND_MINOTAURS` in `attachMapSpawns`. No map file changed. (Version 0.7.335 was kept for this, but 0.7.336 went live first, so this ships as 0.7.337.)
+- Tested headless in Chrome: 17 cave rats filled the tunnel standing on the tunnel floor, 12 Minotaurs appeared on the sand island on dry sand. Pictures: project files `sand_island/cave_rats_minotaurs_v0.7.335.jpg`.
+- Rollback revision: `e250d86` (main before this release).
+
 ## 2026-12-18 21:45 ET · Claude · Looting Legends v0.7.336: double, then x1.5 hunting stamina
 
 - Hunting stamina now gives 2x experience for the first 30 minutes of hunting (blue bar), x1.5 for the next 1 h 30 min (green), then normal experience. Creature experience is unchanged.

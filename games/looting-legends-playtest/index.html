@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.336 — 12/19/2026</title>
+<title>Looting Legends Movement Lab — v0.7.337 — 12/19/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39804,7 +39804,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.336';   // v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.337';   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -48266,6 +48266,21 @@ const SEWER_RAT_SPOTS = [
   ['northeast bend', 16, -10.4, -277.5], ['northeast bend', 23.5, -10.4, -278.2],
   ['east hall', 23.5, -7.65, -297], ['east hall', 24.3, -7.36, -310], ['east hall', 23.6, -7.65, -346], ['east hall', 23.4, -7.65, -352],
 ];
+// v0.7.337 (Freddy: "the cave that goes out to the sand island on the tutorial hunting island needs to have cave rats inside
+// of it"): [part of the tunnel, x, floor y, z] for one cave rat each, along the whole tunnel (cave burrow 0 of
+// tutorial_home_island.cmworld: the hole at x 103, z 58 on the Hunting Island's east shore, under the sea, up the rope
+// spot to the sand island at x 280, z 49), the north loop included. Floors measured with world.caves.floorBelow.
+const SEA_TUNNEL_RAT_SPOTS = [
+  ['west end', 115.9, -15.34, 63], ['west end', 132.2, -17.38, 67], ['west end', 148.9, -17.65, 69.3],
+  ['middle', 165.6, -17.03, 70], ['middle', 182.4, -17.17, 68.8],
+  ['south loop', 188.1, -17.14, 54.3], ['south loop', 199.3, -17.6, 44.2], ['south loop', 211.9, -17.29, 54.6],
+  ['east end', 222.3, -17.56, 67.7], ['east end', 238.7, -17.65, 67.4], ['east end', 254.7, -17.89, 62.8], ['east end', 270.3, -16.45, 56.7],
+  ['north loop', 221.1, -17.2, 80.6], ['north loop', 207.5, -17.39, 94], ['north loop', 187.5, -17.58, 88.2],
+  ['north loop', 166.1, -17.71, 95.5], ['north loop', 166.7, -17.35, 115.9], ['north loop', 158.2, -17.37, 80.5],
+];
+// v0.7.337 (Freddy: "the sand island needs to have a several minotaur spawns (only regular minotaurs not any of the
+// others)"): [x, z] of the Minotaur camps spread along the sand island east of the Hunting Island, 2 Minotaurs each.
+const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
 function attachMapSpawns() {
   for (const s of mapSpawns) for (const r of s.alive) if (!r.dead && !r.pet) creatures.despawn(r);   // v0.7.292 (Tim): never your pet
   const list = [...((world.home && world.home.meta.spawns) || (world.rook && world.rook.meta.spawns) || [])];
@@ -48285,6 +48300,14 @@ function attachMapSpawns() {
   // (the cave's own path in tutorial_home_island.cmworld), so every hallway has 2-4.
   if (areaKey === 'island' && world.home) for (const [hall, x, y, z] of SEWER_RAT_SPOTS)
     list.push({ name: 'Sewer rats: ' + hall, creature: 'Rat', pos: [x, y, z], r: 1.5, count: 1, respawn: 45, cave: true, sewer: true });
+  // v0.7.337: cave rats in the sea tunnel to the sand island (they share the sewer rats' own underground cap and, like
+  // them, only fill while you're underground or within 30 m), and the sand island's Minotaur camps
+  if (areaKey === 'island' && world.home) {
+    for (const [part, x, y, z] of SEA_TUNNEL_RAT_SPOTS)
+      list.push({ name: 'Sea tunnel cave rats: ' + part, creature: 'Cave Rat', pos: [x, y, z], r: 2, count: 1, respawn: 45, cave: true, sewer: true });
+    SAND_ISLAND_MINOTAURS.forEach(([x, z], i) =>
+      list.push({ name: 'Sand island Minotaurs ' + (i + 1), creature: 'Minotaur', pos: [x, 1.5, z], r: 8, count: 2, respawn: 90 }));
+  }
   // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
   // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
   const caveSpawn = (s) => !!(s.pos && world.caves && (s.cave || world.caves.under(s.pos[0], (s.pos[1] || 0) + 0.6, s.pos[2])));
