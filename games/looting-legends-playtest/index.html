@@ -8734,7 +8734,7 @@ function makeCaveVolume(data, heightAt) {
       const x = lo[0] + i * v, z = lo[2] + k * v;
       const list = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
       if (!list) { for (let j = 0; j < ny; j++) F[at(i, j, k)] = 99; continue; }
-      const cap = open ? 0 : H(x, z) - roof;   // v0.7.342: carve() for a whole column, the ground looked up once
+      const cap = open ? 0 : H(x, z) - roof;   // v0.7.343: carve() for a whole column, the ground looked up once
       for (let j = 0; j < ny; j++) { const y = lo[1] + j * v, d = tubes(x, y, z); F[at(i, j, k)] = open || d >= 99 ? d : Math.max(d, y - cap); }
     }
     const { pos, nrm, col, idx } = out;
@@ -8745,7 +8745,7 @@ function makeCaveVolume(data, heightAt) {
     const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((c) => c ** 2.2);
     const ROCK = rgb(0x7a6e60), ROCK2 = rgb(0x5e554b), FLOOR = rgb(0x6b5a44), FLOOR2 = rgb(0x8a7a62), ROOF = rgb(0x4e463e), WET = rgb(0x3e3a36);
     const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    const val = new Float64Array(8), sxy = nx * ny;   // v0.7.342: no new arrays per cell (Lootalulu's caves took 1.6 s)
+    const val = new Float64Array(8), sxy = nx * ny;   // v0.7.343: no new arrays per cell (Lootalulu's caves took 1.6 s)
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const o = (k * ny + j) * nx + i;
       val[0] = F[o]; val[1] = F[o + 1]; val[2] = F[o + nx]; val[3] = F[o + nx + 1];
@@ -39811,7 +39811,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.342';   // v0.7.342: faster trips to Lootalulu and Kyra (maps gzipped 32 MB -> 6 MB, downloaded early from level 10, quicker cave build). v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.343';   // v0.7.343: faster trips to Lootalulu and Kyra (maps gzipped 32 MB -> 6 MB, downloaded early from level 10, quicker cave build). v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -46950,7 +46950,7 @@ async function teleportTo(v) {
 }
 // an area that loads its map file (Rookgaard) does it once; the boat trip starts this while you're at sea
 const areaLoads = {};
-// v0.7.342: download a World Editor map's file (gzipped or plain) without reading it yet: no hitch while you play
+// v0.7.343: download a World Editor map's file (gzipped or plain) without reading it yet: no hitch while you play
 function prefetchMap(key) {
   const A = AREAS[key];
   if (!A || !A.cmworld || A.build) return Promise.resolve(null);
@@ -46962,7 +46962,7 @@ function prefetchMap(key) {
   })().then((b) => { if (!b) A.bytes = null; return b; }, () => { A.bytes = null; return null; });
   return A.bytes;
 }
-// v0.7.342: once you could sail on (level 10 on the starting island, or standing in a port town), the next maps
+// v0.7.343: once you could sail on (level 10 on the starting island, or standing in a port town), the next maps
 // download in the background, so the ship docks soon after the trip and the game doesn't sit waiting on 30 MB
 let prefetchCheck = 0;
 function prefetchMaps() {
@@ -46987,7 +46987,7 @@ function prepareArea(key) {
   if (A && A.cmworld && !A.build) {
     // v0.7.296: a World Editor map (.cmworld), read like an imported one
     if (!areaLoads[key]) areaLoads[key] = (async () => {
-      // v0.7.342 (Freddy: Lootalulu took a very long time to load): the site's maps are gzipped (32 MB -> 6 MB) and the
+      // v0.7.343 (Freddy: Lootalulu took a very long time to load): the site's maps are gzipped (32 MB -> 6 MB) and the
       // download starts early (prefetchMaps), so this mostly just reads what is already here
       const buf = await prefetchMap(key);
       A.bytes = null;
@@ -48100,7 +48100,7 @@ function updateVoyage() {
   if (html !== voyageHtml) { voyageEl.innerHTML = html; voyageHtml = html; }      // only touch the page when it changes
   if (left <= 0 && !v.docking && !v.failed && (v.ready || !AREAS[v.key].async)) {
     v.docking = true;
-    // v0.7.342: say so before the new island is built (a few seconds on a big map), so the screen doesn't look stuck
+    // v0.7.343: say so before the new island is built (a few seconds on a big map), so the screen doesn't look stuck
     const p = !AREAS[v.key].build || v.route !== 'ferry' ? voyageEl.querySelector('p') : null;
     if (p && v.route !== 'ferry' && v.route !== 'hunt') p.textContent = 'Coming ashore…';
     new Promise((ok) => setTimeout(ok, p ? 60 : 0)).then(() => {
@@ -54741,7 +54741,7 @@ function frameBody(now) {
   if (menu.open || invUI.open || npcs.talking || !reportEl.hidden) { if (wheel.isOpen) closeWheel(false); wheelHold = -1; }
   if (diving.trip) { diving.frame(scene, areaGroup, sky); input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }   // v0.7.87
   if (voyage && !menu.open) updateVoyage();
-  prefetchMaps();   // v0.7.342
+  prefetchMaps();   // v0.7.343
   if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); renderFrame(0); return; }
   if (voyage) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }
   const npcStick = { t: 0, first: true };
