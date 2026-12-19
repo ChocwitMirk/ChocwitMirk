@@ -1,3 +1,14 @@
+## 2026-12-18 20:40 ET · Claude · Looting Legends v0.7.333: sleeping on log out and hunting stamina
+
+- **Log out** (new button in the Esc menu, or closing the game) means falling asleep where you stand, ARK-style. By a bed or sleeping bag you lie down in it.
+- **Safe spots** (a town protection zone, a map safe zone, a no-PvP zone, the Home Island, Settler's Isle, or below level 10): the body vanishes.
+- **Wilderness:** the body stays asleep in the host's world (multiplayer) with an "asleep z z Z" tag. Players of level 10+ can kill it even where PvP is off, with no PvP mark, and loot the backpack, gold and worn gear (not the safe pockets). The sleeper finds out on rejoining: they wake in the temple without those things and take the normal death experience loss. You can't log out within 10 seconds of a fight.
+- **Hunting stamina** (Tibia's numbers): 42 hours, shown under MP. The top 2 hours give +50% experience, under 14 hours half, at 0 none. It drains only while hunting and comes back while logged out, from 10 minutes after: 1 minute per 3 offline (1 per 6 above 40 h) in a bed, a quarter of that without one.
+- Developer window, Lab tools: a "Sleep and stamina" group (set stamina, pretend you slept, test sleeping body, test being killed asleep). Console: `window.__llSleep`.
+- New file: `assets/characters/leafling/leafling_sleep.glb` (Sleep Normally clip from the 690-animation model, 0.3 MB).
+- Tested headless in Chrome: sleeping bodies, killing and looting one, both log out screens, offline stamina, and the host/joining-player messages with a faked connection. Not tested with two real players.
+- Rollback revision: `4d09513` (main before this release). v0.7.332 is reserved for the lighthouse cave.
+
 ## 2026-12-18 19:25 ET · Claude · Baby Battle Central: new furniture, groceries and a band corner
 
 - **Furniture:** 10 old pieces now use the new low-poly models: both sofas, both armchairs, the fireplace, the white toilet, the bathroom sink (now a wood vanity), the double bed and both wardrobes. They change in every house and in saved maps. Each house also gets new decor: sofas, loveseats, armchairs, a tub chair, single beds, TV stands, cabinets, vanities, floor lamps and a stone fireplace.
