@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.336 — 12/19/2026</title>
+<title>Looting Legends Movement Lab — v0.7.338 — 12/19/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36737,6 +36737,7 @@ class InventoryUI {
     const ml = L.mlvl || 0;
     return `<section aria-label="Character skills">
       ${progress('Experience', 'Level ' + inv.level + ' · ' + L.exp.toLocaleString() + ' total XP', L.exp - lo, hi - lo, 'XP')}
+      ${this.staminaHtml ? this.staminaHtml() : ''}
       ${progress('Magic Level', ml, L.manaSpent || 0, manaForMagicLevel(inv.current, ml), 'mana spent')}
       ${SKILLS.map((key) => {
         const level = L.skills[key] || 10;
@@ -39804,7 +39805,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.336';   // v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.338';   // v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -53593,6 +53594,9 @@ function sleepTick() {
 // ---- the stamina bar under your mana
 const stamColour = (m) => m > STAM.top ? 'linear-gradient(90deg, #1f8fd0, #6fd8ff)' : m > STAM.green ? 'linear-gradient(90deg, #2f9f45, #6fe07a)' : m < STAM.low ? 'linear-gradient(90deg, #a8401a, #e8742a)' : 'linear-gradient(90deg, #8a6a12, #d8b23a)';
 function stamBar() {
+  levelBar();   // v0.7.338 (Freddy: "the stamina bar should be inside the skills menu area right under level / experience and not a bar at the bottom")
+  if (stamT.el && stamT.el.parentNode) stamT.el.remove();
+  return;
   const vit = document.getElementById('vitals'); if (!vit) return;
   if (!stamT.el) {
     const st = document.createElement('style');
@@ -53609,6 +53613,30 @@ function stamBar() {
   if (stamT.l.textContent !== lab) stamT.l.textContent = lab;
   stamT.el.classList.toggle('green', m > STAM.green);
 }
+// v0.7.338 (Freddy: "the top left area that shows which class youre on and what level youre on should have a tiny progress bar that
+// fills up the closer you get to the next level"): a thin gold bar under the class and level
+let lvlBarEl = null;
+function levelBar() {
+  const head = document.getElementById('mp-head'); if (!head) return;
+  if (!lvlBarEl) {
+    const st = document.createElement('style');
+    st.textContent = '#mp #mp-xp { height: 4px; margin: 3px 0 5px; border-radius: 2px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); overflow: hidden; } #mp #mp-xp > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c98a1a, #ffd75a); transition: width .4s; }';
+    document.head.appendChild(st);
+    lvlBarEl = document.createElement('div'); lvlBarEl.id = 'mp-xp'; lvlBarEl.innerHTML = '<i></i>';
+  }
+  if (lvlBarEl.previousSibling !== head) head.after(lvlBarEl);
+  const lv = inv.level, lo = expForLevel(lv), hi = expForLevel(lv + 1), f = Math.max(0, Math.min(1, (inv.L.exp - lo) / Math.max(1, hi - lo)));
+  const w = (100 * f).toFixed(1) + '%'; if (lvlBarEl.firstChild.style.width !== w) lvlBarEl.firstChild.style.width = w;
+}
+setInterval(() => { try { if (hud.started) levelBar(); } catch (_) { /* not ready */ } }, 300);
+// the Skills tab's stamina card (inventory-ui.js skillsHtml), under Experience
+invUI.staminaHtml = () => {
+  const m = stamina().m, mul = staminaMul(), pct = 100 * m / STAM.max;
+  const left = mul >= STAM.double ? `2x experience for ${hm(m - STAM.top)} more of hunting, then x1.5 for ${hm(STAM.top - STAM.green)}` : mul > 1 ? `x1.5 experience for ${hm(m - STAM.green)} more of hunting, then normal` : 'Normal experience. Sleep (best in a bed) or train at a training yard to get the bonus back';
+  return `<div class="skill-progress"><div><strong>Hunting stamina</strong><span>${hm(m)} / 42:00${mul > 1 ? ' · ' + (mul >= STAM.double ? '2x' : 'x1.5') + ' exp' : ''}</span></div>
+        <progress aria-label="Hunting stamina" max="100" value="${pct.toFixed(1)}"></progress>
+        <small>${left}.</small></div>`;
+};
 // ---- every second: hunting drains stamina, the "last seen" mark (for closing the game), multiplayer, bodies
 let carryT = 0;
 setInterval(() => {
