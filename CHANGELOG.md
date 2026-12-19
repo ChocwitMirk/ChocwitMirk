@@ -1,3 +1,9 @@
+## 2026-12-18 23:40 ET · Claude · Looting Legends v0.7.338: level progress bar, stamina in the Skills tab
+
+- A thin gold bar under the class and level in the top-left square fills up as you get closer to the next level.
+- Hunting stamina moved from a bar at the bottom of the screen into the Skills tab, right under Experience: time left, the current bonus, and how long until it changes.
+- Tested headless in Chrome. Rollback revision: `66f8741` (main before this release).
+
 ## 2026-12-18 22:20 ET · Claude · Looting Legends v0.7.337: cave rats in the sea tunnel, Minotaurs on the sand island
 
 - **Cave rats in the tunnel to the sand island** (the hole on the Hunting Island's east shore, down the long tunnel under the sea, up the rope spot to the sand island): 18 one-rat spots spread along the whole tunnel (west end, middle, south loop, east end and the north loop), each back 45 seconds after it dies. Like the sewer rats they have their own underground limit, so the creatures up top never keep them out, and they only appear while you're underground or within 30 m of their spot.
