@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.345 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.346 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10928,6 +10928,7 @@ const DEFAULTS = {
   padDeadInner: 0.14,
   padDeadOuter: 0.95,
   padTurnBoost: 0.6,
+  rtCastsSpells: false,    // v0.7.346: Sorcerers and Druids: the attack button (RT) casts the attack spell instead of punching
   southpaw: false,
   padLayout: 'standard',    // 'standard' (X light, Y heavy, D-pad hotkeys) or 'classic' (the original)
   layoutV: 5,
@@ -14084,6 +14085,15 @@ const MOVES = {
   // v0.7.145: a small stone, flicked overarm: quick, light, any class
   stoneThrow:{ name: 'stone throw', from: [35, 40], to: [0, 8], twist: [-25, 20], power: 0.2, t: [0.12, 0.06, 0.2], shot: 'throw', stone: true, trail: false },
   spearThrow:{ name: 'spear throw', from: [30, 50], to: [0, 5], twist: [-35, 25], power: 0.7, t: [0.2, 0.09, 0.3], shot: 'throw', heavy: true, trail: false },
+  // v0.7.346 (CM: "there also need to be animations for the spells so it looks like the player is actually casting them"): casting
+  // a spell plays a cut of one of the character's own spell-cast clips. spell: true = no blow and no swipe; the spell itself
+  // leaves the hands at the clip's strike frame (main.js castSpell). Strike frames measured from the clips (hands furthest out).
+  //   castPush:  both hands thrust forward (missiles, strikes, waves, beams)
+  //   castRaise: the right hand goes up (heals, support and utility spells)
+  //   castSlam:  the right hand goes up, then the blast (area spells round you)
+  castPush:  { name: 'cast', clip: { name: 'mage_soell_cast_3', from: 0.45, to: 1.5, hit: 0.95, speed: 1.6 }, limb: 'hand.R', power: 0.3, spell: true, trail: false },
+  castRaise: { name: 'cast', clip: { name: 'mage_soell_cast', from: 0.3, to: 1.35, hit: 0.68, speed: 1.5 }, limb: 'hand.R', power: 0.3, spell: true, trail: false },
+  castSlam:  { name: 'cast', clip: { name: 'mage_soell_cast_2', from: 0.3, to: 1.45, hit: 0.75, speed: 1.35 }, limb: 'hand.R', power: 0.5, spell: true, trail: false },
 };
 
 // Combo grammar: the string of presses so far (L = light, H = heavy) picks the move.
@@ -14602,6 +14612,7 @@ class Combat {
     this._reach('L', hd.getWorldPosition(new THREE.Vector3()).addScaledVector(dir, -0.11), mq, w);
   }
   swipe(s, c) {
+    if (s.spell) return;      // v0.7.346: a spell cast leaves no swipe (the spell has its own effects)
     const [TW, TS] = s.t;
     const rig = this.hero.rig, bn = rig && rig.bone(s.limb || 'hand.R');
     if (!bn) return;
@@ -23267,8 +23278,8 @@ const CLASS_WHEEL = {
   none:        ['practiseHealing', 'practiseLight'],      // v0.7.49 (owner): a Human knows only these two
   knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'charge', 'protector'],
   paladin:     ['etherealSpear', 'divineMissile', 'divineCaldera', 'strongEtherealSpear', 'lightHealing', 'intenseHealing', 'divineHealing', 'salvation', 'haste', 'swiftFoot'],   // Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Paladin spells, lvl 8 / 20)
-  sorcerer:    ['apprenticesStrike', 'flameStrike', 'energyStrike', 'fireWave', 'energyBeam', 'energyWave', 'rageOfTheSkies', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'magicShield'],   // Fred's Claude, M133: + Apprentice's Strike, Light / Intense Healing (9.86 reference)
-  druid:       ['apprenticesStrike', 'iceStrike', 'terraStrike', 'iceWave', 'terraWave', 'eternalWinter', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'massHealing', 'magicShield'],   // Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Druid spells, lvl 8 / 20)
+  sorcerer:    ['apprenticesStrike', 'flameStrike', 'energyStrike', 'fireWave', 'energyBeam', 'energyWave', 'rageOfTheSkies', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346 (CM: "im not seeing the haste spells under the support spells on my sorcerer"): + Haste, Strong Haste (Tibia: Sorcerer and Druid spells); Fred's Claude, M133: + Apprentice's Strike, Light / Intense Healing (9.86 reference)
+  druid:       ['apprenticesStrike', 'iceStrike', 'terraStrike', 'iceWave', 'terraWave', 'eternalWinter', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'massHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346: + Haste, Strong Haste, as for the Sorcerer; Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Druid spells, lvl 8 / 20)
   monk:        ['physicalStrike', 'berserk', 'groundshaker', 'lightHealing', 'intenseHealing', 'recovery', 'strongHaste', 'protector'],
   necromancer: ['deathStrike', 'terraStrike', 'energyBeam', 'terraWave', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste'],
 };
@@ -23425,7 +23436,7 @@ class CombatController {
   // attack held down: keep the light chain rolling once the current cut is past its strike
   hold(held) {
     const c = this.combat;
-    if (!held || !c.cur || !c.canQueue || c.cur.move.shot) return;
+    if (!held || !c.cur || !c.canQueue || c.cur.move.shot || c.cur.move.spell) return;   // v0.7.346: nor off a spell cast
     if (c.progress < 0.5) return;
     const T = this.table();
     if (T.L) this.press('L');          // past the end of the table it simply starts a new chain
@@ -39985,7 +39996,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.345';   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.346';   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -40388,6 +40399,7 @@ class Menu {
         this.group('Mouse', [
           this.slider('s-ms', 'Look sensitivity', 0.2, 3, 0.05, () => S.mouseSens, (v) => { S.mouseSens = v; save(); }),
           this.toggle('s-inv', 'Invert vertical look', () => S.invertY, (v) => { S.invertY = v; save(); }),
+          this.toggle('s-rtc', 'Sorcerers and Druids: the attack button (left click) casts your attack spell instead of punching', () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
         ]),
         this.group('Touch screen', [
           this.slider('s-ts', 'Look sensitivity (drag)', 0.3, 3, 0.05, () => S.touchSens || 1, (v) => { S.touchSens = v; save(); }),
@@ -40525,6 +40537,7 @@ class Menu {
         this.group('Layout', [
           this.select('p-lay', 'Button layout', [['standard', 'Standard (RT attack, hold for heavy · Y rune · X heal and interact)'], ['classic', 'Classic (RT attack, Y test gear)']], () => S.padLayout || 'standard', (v) => { S.padLayout = v; setPadLayout(v); save(); this.render(); }),
           this.toggle('p-sp', 'Southpaw (swap sticks)', () => S.southpaw, (v) => { S.southpaw = v; save(); }),
+          this.toggle('p-rtc', 'Sorcerers and Druids: RT casts your attack spell instead of punching', () => !!S.rtCastsSpells, (v) => { S.rtCastsSpells = v; save(); }),
           { html: `<table class="layout">${layout}</table>` },
         ]),
       ];
@@ -44648,6 +44661,7 @@ function attackPress(key) {
 }
 combat.onSwing = (move) => {
   if (!wasBusy) combatYaw = ctrl.facing;
+  if (move.spell) { combatTarget = pendingCast && pendingCast.target || null; return ctrl.facing; }   // v0.7.346: castSpell has already turned you
   const want = intendedYaw();
   // shots look for a target at range; blows only close by
   const best = move.shot ? (lockTarget() || spellTarget(shotRange(move))) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
@@ -44682,6 +44696,7 @@ function smokePuff(c, dir, power = 0.4) {
 // Fred's Claude (M121): the charge gathering at the tip of a wand or rod while the cast winds up
 combat.onCastCharge = (tip, k, heavy, el) => spellFx.castCharge(tip, el, k, heavy);
 combat.onHit = (move) => {
+  if (move.spell) { firePendingCast(); return; }   // v0.7.346: the cast animation's strike frame
   if (move.shot) { fireShot(move); return; }
   let any = false, killed = false;
   const w = inv.equipped('weapon'), kit = currentKit();
@@ -45194,6 +45209,8 @@ function castSpell(slot) {
   }
   magic.mana -= sp.mana; magic.cd[id] = now + sp.cooldown; magic.group[sp.group] = now + (GROUP_CD[sp.group] || 1);
   { const up = inv.addManaSpent(sp.mana); if (up) skillAdvanced(`You advanced to magic level ${up}.`, 2.2, 'magic_up'); }   // v0.7.49
+  // v0.7.346: the mana is spent now; the spell itself goes off when the hands reach the strike frame of the cast animation
+  const fire = () => {
   spellFx.text(chestPos(2.0), sp.name, '#ffb43a', { life: 1.6, rise: 0.25, h: 0.2 });   // the spell's name over the caster (players don't say the Tibia words)
   if (!sp.silent) {
     if (sp.healingSound) sfx.playHealing(sp.healingSound);
@@ -45268,6 +45285,60 @@ function castSpell(slot) {
   const dmg = rollSpell(sp, kit);
   spellFx.missile(from, to, sp.element, target ? () => damageCreature(target, dmg, opts, 0.6) : null, sp.range > 4 ? 22 : 15);
   rig.kick(0.1);
+  };
+  if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
+  else if (sp.group === 'attack' && rig.mode === 'third') ctrl.facing = intendedYaw();
+  if (!startCastAnim(sp, target, fire)) fire();
+}
+// v0.7.346: the option "Sorcerers and Druids: RT casts your attack spell" (Settings > Controller, and Settings > General for the mouse)
+let rtCastNext = 0;
+function attackCastsSpell() { return !!settings.data.rtCastsSpells && ['sorcerer', 'druid'].includes(classKey()); }
+// held down: try again only when the spell would go off (no "you are exhausted" toast every quarter second)
+function castSpellQuiet(held) {
+  if (held) { const id = equippedSpell(), sp = SPELLS[id]; if (!sp || spellBlock(id, syncKit(), spellState())) return; }
+  castSpell('attack');
+}
+// v0.7.346 (CM, cast animations): every
+// spell you cast plays a cast animation (attacks.js castPush / castRaise / castSlam) and goes off at its strike frame, with a
+// flash of the spell's colour at the hand. No animation (and the spell goes off at once) on a mount, swimming, flying, or
+// before the character has loaded.
+let pendingCast = null;   // { fire, target } waiting for the cast animation's strike frame
+function castMoveFor(sp) {
+  if (sp.group !== 'attack') return MOVES.castRaise;
+  return sp.shape === 'area' ? MOVES.castSlam : MOVES.castPush;
+}
+function startCastAnim(sp, target, fire) {
+  if (!hero.loaded || mount || ctrl.swimming || state.flying || lev) return false;
+  const mv = castMoveFor(sp);
+  if (!mv || !(hero.clips && hero.clips[mv.clip.name])) return false;
+  firePendingCast();                                   // a cast still winding up goes off now
+  if (combat.cur) combat.cancel();                     // a punch or swing in progress gives way to the spell
+  if (chargeShot) { chargeShot = null; chargeMeter(-1); }
+  pendingCast = { fire, target, el: sp.element || (sp.group === 'healing' ? 'heal' : ''), hand: sp.group === 'attack' && sp.shape !== 'area' ? 'both' : 'hand.R' };
+  if (!combat.play(mv, '')) { pendingCast = null; return false; }
+  return true;
+}
+function firePendingCast() {
+  const p = pendingCast; if (!p) return;
+  pendingCast = null;
+  if (health.dead) return;
+  castHandFlash(p);
+  p.fire();
+}
+// a small flash of the spell's colour at the casting hand(s) as it leaves
+function castHandFlash(p) {
+  const rig = hero.rig; if (!rig || !spellFx.castFlash) return;
+  const el = p.el === 'heal' ? 'earth' : p.el || 'energy';
+  for (const b of p.hand === 'both' ? ['hand.R', 'hand.L'] : [p.hand]) {
+    const bn = rig.bone(b); if (!bn) continue;
+    try { spellFx.castFlash(bn.getWorldPosition(new THREE.Vector3()), el, false); } catch (_) { /* an element without a flash */ }
+  }
+}
+// each frame: the spell goes off at the strike frame, or at once if the cast was cut short (a dodge, a hit, a new move)
+function updatePendingCast() {
+  if (!pendingCast) return;
+  const c = combat.cur;
+  if (!c || !c.move.spell || c.hit) firePendingCast();
 }
 // v0.7.324: strikes with their own look. Brutal Strike: a big red gash. Physical Strike: white sword slashes.
 // Ethereal Spear (and Strong): a see-through blue spirit spear. Whirlwind Throw: a spinning magic sword in a whirlwind.
@@ -55524,6 +55595,14 @@ function frameBody(now) {
     if (chargeShot) { chargeShot = null; chargeMeter(-1); }
     if (input.takeUiEdge('attack') && carry.held) carry.throw_(ctrl.pos, ctrl.facing);
     input.takeUiEdge('heavy'); atkHold = -1;
+  } else if (!wheel.isOpen && attackCastsSpell()) {
+    // v0.7.346 (CM: "sorcerers and druids should have an option to assign spells to the right trigger instead of punches"):
+    // with the option on, RT (or the attack key) casts the spell on your attack-spell button instead of punching or swinging.
+    // Heavy does the same. Hold it to keep casting each time the spell is ready.
+    atkHold = -1;
+    const press = input.takeUiEdge('attack') | input.takeUiEdge('heavy');
+    const now = performance.now() / 1000;
+    if (press || (f.attackHeld && now >= rtCastNext && !(combat.cur && combat.cur.move.spell))) { rtCastNext = now + 0.25; castSpellQuiet(!press); }
   } else if (input.device === 'gamepad' && padLayout().holdHeavy) {
     M('input.takeUiEdge'); input.takeUiEdge('attack');
     if (f.attackHeld && !wheel.isOpen) {
@@ -55583,7 +55662,7 @@ function frameBody(now) {
   // swinging: keep turning toward the target (or where you steer), quickly but never in a snap
   if (aimBusy) {
     if (!wasBusy) combatYaw = ctrl.facing;
-    const far = drawingBow || (combat.cur && combat.cur.move.shot) ? shotRange({ shot: 'bow' }) + 1 : 3.5;   // a shot turns you to its target however far
+    const far = drawingBow || (combat.cur && (combat.cur.move.shot || combat.cur.move.spell)) ? shotRange({ shot: 'bow' }) + 1 : 3.5;   // v0.7.346: a spell too   // a shot turns you to its target however far
     const ct = drawingBow ? bowTarget() : combatTarget;
     const t = ct && !ct.dead && Math.hypot(ct.x - ctrl.pos.x, ct.z - ctrl.pos.z) < far ? ct : null;
     const want = t ? Math.atan2(t.x - ctrl.pos.x, t.z - ctrl.pos.z) : intendedYaw();
@@ -56416,6 +56495,7 @@ function renderFrame(dt) {
     block: blockState.on ? (blockState.kind === 'weapon' ? 2 : 1) : 0,   // v0.7.179: other players see the guard
   });
   M('combat.update'); combat.update(dt);
+  updatePendingCast();   // v0.7.346: a spell goes off at its cast animation's strike frame
   const wdt = dt * worldSlowNow;
   M('blood.update'); blood.update(wdt);
   M('spellFx.update'); spellFx.update(wdt);
@@ -56514,6 +56594,7 @@ window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof 
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, SHEEP_SPAWNS, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
+try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
