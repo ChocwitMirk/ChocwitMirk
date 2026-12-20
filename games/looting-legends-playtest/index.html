@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.344 — 12/19/2026</title>
+<title>Looting Legends Movement Lab — v0.7.345 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1041,7 +1041,51 @@ body #intro .skp-head small{font-size:11px}
 body #intro .skp-pal canvas{height:clamp(22px,3.2vh,34px)}
 body #intro .skp-now{grid-column:1 / -1;margin-top:2px}
 body #intro .skp-sw{width:30px;height:30px}
-</style></head>
+</style>
+<style>
+/* v0.7.345 (CM: "a login screen / home screen that shows up similar to the tibia client", "be looting legends models and art
+   style"): the home screen. A torch-lit cave with the four classes (Knight, Ranger, Sorcerer, Druid) on the Default Character,
+   drawn live in 3D behind the title, and a stone menu panel: Enter Game, Access Account, Options, Info, Exit Game. */
+#home{position:fixed;inset:0;z-index:25;overflow:hidden;background:#07080d;color:#efe4c8;font-family:"Cormorant Garamond",Georgia,serif;user-select:none}
+#home canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#home .h-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 55% 48%,transparent 55%,rgba(0,0,0,.6) 100%)}
+#home .h-title{position:absolute;right:4.5vw;top:5vh;text-align:center;pointer-events:none;transform:rotate(-2deg)}
+#home .h-title h1{margin:0;font:400 clamp(44px,9vh,104px)/.92 "Lilita One",Nunito,sans-serif;letter-spacing:.02em;color:#ffd257;
+  background:linear-gradient(180deg,#fff3b0 0%,#ffd04a 38%,#f09a16 62%,#b55a0a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:clamp(2px,.45vh,5px) #3a1a05;paint-order:stroke fill;filter:drop-shadow(0 .5vh 0 #2a1204) drop-shadow(0 0 2.4vh rgba(255,150,40,.45))}
+#home .h-title h1 span{display:block}
+#home .h-title h1 span + span{font-size:1.18em;margin-top:-.08em}
+#home .h-title p{margin:1.2vh 0 0;font:700 clamp(11px,1.9vh,18px) Cinzel,Georgia,serif;letter-spacing:.28em;color:#f3dca0;text-shadow:0 2px 3px #000,0 0 8px #000}
+#home .h-panel{position:absolute;left:max(4vw,16px);bottom:max(9vh,20px);width:clamp(190px,23vh,250px);padding:clamp(12px,2vh,20px) clamp(14px,2vh,22px);display:flex;flex-direction:column;gap:clamp(7px,1.3vh,12px);
+  border-radius:6px;background:linear-gradient(180deg,rgba(78,84,96,.78),rgba(40,43,52,.84)),url(assets/tex/stone.jpg) center/180px;
+  border:2px solid #15171c;box-shadow:inset 0 0 0 2px #8d929c66,inset 0 0 0 4px #1d2027,inset 0 2px 14px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.75)}
+#home .h-panel::before,#home .h-panel::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;top:7px;left:7px;background:radial-gradient(circle at 35% 30%,#d9c79a,#6b5326 70%);box-shadow:0 1px 2px #000}
+#home .h-panel::after{left:auto;right:7px}
+#home .h-panel button{position:relative;font:700 clamp(13px,2vh,17px) Cinzel,Georgia,serif;letter-spacing:.06em;color:#f1e6cc;padding:clamp(6px,1.1vh,10px) 8px;cursor:pointer;
+  border-radius:3px;border:1px solid #0d0e12;background:linear-gradient(180deg,#6c717c,#4a4e58 48%,#3b3e47 52%,#2d3038);
+  box-shadow:inset 0 1px 0 #a7acb6,inset 0 -2px 0 #1e2026,0 2px 3px rgba(0,0,0,.6);text-shadow:0 1px 0 #000,0 0 4px #000}
+#home .h-panel button:hover,#home .h-panel button.sel{color:#ffe08a;background:linear-gradient(180deg,#7d8390,#585d69 48%,#474b56 52%,#363a44);box-shadow:inset 0 1px 0 #c3c8d1,inset 0 -2px 0 #1e2026,0 0 0 2px #e6a83c,0 0 14px rgba(255,170,60,.45)}
+#home .h-panel button:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #0008}
+#home .h-panel button.go{color:#ffe7a6}
+#home .h-ver{position:absolute;right:14px;bottom:10px;font:600 12px "JetBrains Mono",monospace;color:#c9bfa4aa;text-shadow:0 1px 2px #000}
+#home .h-load{position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);font:italic 600 15px "Cormorant Garamond",Georgia,serif;color:#e8d6a8;text-shadow:0 1px 3px #000;transition:opacity .6s}
+#home .h-dlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,4,8,.55)}
+#home .h-dlg > div{width:min(460px,92vw);max-height:86vh;overflow:auto;padding:18px 22px 16px;border-radius:6px;color:#f1e6cc;
+  background:linear-gradient(180deg,rgba(70,75,86,.94),rgba(34,37,45,.96)),url(assets/tex/stone.jpg) center/200px;
+  border:2px solid #15171c;box-shadow:inset 0 0 0 2px #8d929c66,inset 0 0 0 4px #1d2027,0 14px 40px #000}
+#home .h-dlg h2{margin:0 0 10px;text-align:center;font:700 22px Cinzel,Georgia,serif;letter-spacing:.08em;color:#ffd46e;text-shadow:0 2px 0 #000}
+#home .h-dlg p{margin:0 0 10px;font-size:17px;line-height:1.4}
+#home .h-dlg .who{padding:8px 12px;border-radius:4px;background:#0006;box-shadow:inset 0 0 0 1px #8d929c44;font-size:18px}
+#home .h-dlg .who b{color:#ffe08a}
+#home .h-dlg .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#home .h-dlg .row button{font:700 14px Cinzel,Georgia,serif;color:#f1e6cc;padding:7px 16px;border-radius:3px;border:1px solid #0d0e12;cursor:pointer;
+  background:linear-gradient(180deg,#6c717c,#4a4e58 48%,#3b3e47 52%,#2d3038);box-shadow:inset 0 1px 0 #a7acb6,0 2px 3px #0009;text-shadow:0 1px 0 #000}
+#home .h-dlg .row button:hover,#home .h-dlg .row button.sel{color:#ffe08a;box-shadow:inset 0 1px 0 #c3c8d1,0 0 0 2px #e6a83c}
+#home .h-dlg .row button.danger{background:linear-gradient(180deg,#8a3434,#5e1f1f 50%,#481515)}
+#home .h-dlg .motto{text-align:center;font:700 14px Cinzel,Georgia,serif;letter-spacing:.16em;color:#f0c870}
+@media (max-width:640px){#home .h-title{left:0;right:0;top:3vh;transform:none}#home .h-panel{left:50%;transform:translateX(-50%);bottom:4vh}}
+</style>
+</head>
 <body>
 <canvas id="game" tabindex="0" aria-label="Movement Lab 3D view"></canvas>
 
@@ -1121,6 +1165,22 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIntro);fitI
   <button class="tb" id="t-jump" aria-label="Jump">Jump</button>
 </div>
 <div id="menu" hidden></div>
+<!-- v0.7.345: the home screen (Enter Game opens the start screen above it) -->
+<div id="home">
+  <canvas id="home-3d" aria-label="Looting Legends title scene"></canvas>
+  <div class="h-vig"></div>
+  <div class="h-title"><h1><span>Looting</span><span>Legends</span></h1><p>Fight · Loot · Build · Farm · Grow</p></div>
+  <nav class="h-panel" aria-label="Main menu">
+    <button type="button" class="go" data-act="enter">Enter Game</button>
+    <button type="button" data-act="account">Access Account</button>
+    <button type="button" data-act="options">Options</button>
+    <button type="button" data-act="info">Info</button>
+    <button type="button" data-act="exit">Exit Game</button>
+  </nav>
+  <div class="h-load" id="home-load">Lighting the torches…</div>
+  <div class="h-ver" id="home-ver"></div>
+  <div class="h-dlg" id="home-dlg" hidden><div></div></div>
+</div>
 
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script>
@@ -39925,11 +39985,11 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.344';   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.345';   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/19/26';     // mm/dd/yy
+const BUILD_DATE = '12/20/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -54864,6 +54924,7 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
     if (intro.hidden) return;
     const pad = input.readPad && input.readPad(); if (!pad) return;
     const now = pad.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), e = (i) => now[i] && !prev[i];
+    if (window.__homeOpen) { prev = now; return; }   // v0.7.345: the home screen is up over this one
     const ax = pad.axes || [], sx = ax[0] || 0, sy = ax[1] || 0, push = Math.max(Math.abs(sx), Math.abs(sy)) > 0.6;
     const stickEdge = push && !stickHeld; stickHeld = push;
     const L = items();
@@ -54885,6 +54946,263 @@ document.getElementById('play-btn').addEventListener('click', () => { if (!nameR
   };
   requestAnimationFrame(tick);
 }
+
+// ================================================================ v0.7.345: THE HOME SCREEN
+// (CM: "I also want to have a login screen / home screen that shows up similar to the tibia client" ... "be looting legends
+// models and art style"). The first thing you see: a torch-lit cave where the four classes stand on the Default Character
+// (Knight with sword and shield, Ranger with a bow, Sorcerer with a wand and a torch, Druid with a rod) by a chest of loot,
+// drawn live in its own small 3D view, the title, and a stone menu panel. Enter Game opens the start screen (name, and the
+// character maker the first time). Options opens the settings. Access Account says where your character is kept (this
+// browser, until the online server comes). Info shows the version. Exit Game closes the window where the browser lets it.
+// Mouse, keyboard (arrows, Enter, Esc) and controller (d-pad or stick, A, B) all work. The 3D view is thrown away on Enter Game.
+const homeUi = (() => {
+  const root = document.getElementById('home');
+  if (!root) return { open: false };
+  const ui = { open: true };
+  window.__homeOpen = true;
+  const dlg = document.getElementById('home-dlg'), dlgBox = dlg.firstElementChild, loadEl = document.getElementById('home-load');
+  { const v = document.getElementById('home-ver'); if (v) v.textContent = 'v' + VERSION + ' · ' + BUILD_DATE; }
+  // the settings window closing would grab the mouse for the game: not while the home screen is up
+  { const rl = input.requestLock.bind(input); input.requestLock = (...a) => (window.__homeOpen ? undefined : rl(...a)); }
+
+  // ---------- the 3D scene
+  const cv = document.getElementById('home-3d');
+  let R = null, alive = true, raf = 0;
+  try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'low-power' }); } catch (e) { console.warn('home screen 3D', e); }
+  const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.1, 80), clock = new THREE.Clock();
+  const mixers = [], flickers = [], embers = [], RG0 = __M['app/view/rig.js'];
+  if (R) {
+    R.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
+    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    S.background = new THREE.Color(0x07080d); S.fog = new THREE.FogExp2(0x0a0d16, 0.055);
+    try { const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (_) { /* no env: metals look darker */ }
+    cam.position.set(-0.1, 1.2, 5.7);
+  }
+  const look = new THREE.Vector3(0.85, 1.05, 0.2);
+  // a seeded random, so the cave is the same every time
+  let seed = 345; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // smooth lumpy noise from the vertex's own position (shared corners move together, so rocks never crack open)
+  const lump = (x, y, z, f) => Math.sin(x * f + 1.3) * Math.sin(y * f * 1.21 + 0.7) * Math.sin(z * f * 0.93 + 2.1) + 0.5 * Math.sin(x * f * 2.3 + y * f * 1.7 + 0.4) * Math.sin(z * f * 2.1 - 1.1);
+  const texL = new THREE.TextureLoader();
+  const tex = (f, rep) => { const t = texL.load('assets/tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const stoneMat = new THREE.MeshStandardMaterial({ map: tex('stone.jpg', 2), color: 0x7c8598, roughness: 0.95, flatShading: true, envMapIntensity: 0.4 });
+  const wallMat = new THREE.MeshStandardMaterial({ map: tex('stone.jpg', 6), color: 0x5c6478, roughness: 1, flatShading: true, side: THREE.BackSide, envMapIntensity: 0.3 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: tex('dirt.jpg', 7), color: 0x8a7f74, roughness: 1, envMapIntensity: 0.3 });
+  function rock(r, x, y, z, sx = 1, sy = 1, sz = 1, f = 1.6, amt = 0.28, mat = stoneMat) {
+    const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, v = new THREE.Vector3(), o = rnd() * 50;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); v.addScaledVector(n, r * amt * lump(n.x + o, n.y, n.z - o, f)); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+    m.castShadow = m.receiveShadow = true; S.add(m); return m;
+  }
+  if (R) {
+    // the cave: a lumpy dome, a floor, boulders framing the view, hanging rocks, a dim blue tunnel at the back
+    const dome = new THREE.IcosahedronGeometry(1, 5), dp = dome.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < dp.count; i++) { v.fromBufferAttribute(dp, i); const k = 1 + 0.12 * lump(v.x * 3, v.y * 3, v.z * 3, 2.2) + 0.05 * lump(v.x * 9, v.y * 9, v.z * 9, 1); dp.setXYZ(i, v.x * 11 * k, v.y * 6 * k, v.z * 10 * k); }
+    dome.computeVertexNormals();
+    const shell = new THREE.Mesh(dome, wallMat); shell.position.set(0.5, 1.2, -2); shell.receiveShadow = true; S.add(shell);
+    const fg = new THREE.PlaneGeometry(30, 30, 90, 90), fp = fg.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), y = fp.getY(i), d = Math.hypot(x - 0.6, y + 0.5); fp.setZ(i, 0.06 * lump(x, y, x * y * 0.1, 1.8) + Math.max(0, d - 3.4) * 0.22 * (1 + 0.5 * lump(x * 2, y * 2, 0, 1))); }
+    fg.computeVertexNormals();
+    const floor = new THREE.Mesh(fg, floorMat); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; S.add(floor);
+    // frame: big rocks left and right, a ledge in front, the back wall's broken columns
+    rock(1.9, -4.6, 0.6, 1.2, 1, 1.5, 1.1); rock(1.4, -3.4, 2.6, -1.4, 0.9, 1.6, 0.9); rock(1.1, -3.6, 0.1, 3.4, 1.4, 0.6, 1);
+    rock(2.2, 5.6, 1.4, 0.2, 0.8, 1.6, 1); rock(1.2, 4.3, 0.2, 2.6, 1.2, 0.55, 1); rock(0.7, 3.4, 0.1, 3.6, 1.1, 0.5, 1);
+    rock(1.6, -1.6, 3.8, -4.5, 1, 1.8, 0.8); rock(1.7, 3.3, 3.6, -4.2, 1, 1.6, 0.8); rock(0.55, -1.9, 0.1, 2.9, 1.3, 0.6, 1.1);
+    for (let i = 0; i < 9; i++) rock(0.15 + rnd() * 0.25, -2.5 + rnd() * 7, 0.03, 0.8 + rnd() * 2.6, 1, 0.6, 1, 2.4, 0.35);
+    // stalactites from the roof
+    for (let i = 0; i < 14; i++) {
+      const h = 0.8 + rnd() * 1.8, g = new THREE.ConeGeometry(0.12 + rnd() * 0.22, h, 7, 3), p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j); p.setX(j, x * (1 + 0.3 * lump(x * 5, y * 5, z * 5, 1))); p.setZ(j, z * (1 + 0.3 * lump(z * 5, y * 4, x * 5, 1))); }
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, stoneMat); m.rotation.x = Math.PI; m.position.set(-4 + rnd() * 9.5, 5.3 - h * 0.3 + rnd() * 0.4, -3.5 + rnd() * 5); m.castShadow = true; S.add(m);
+    }
+    // the tunnel at the back: a soft blue glow and a cool light, so the classes stand out against it
+    const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const sprite = (color, size, op = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.scale.setScalar(size); S.add(s); return s; };
+    sprite(0x3a7cc8, 7, 0.32).position.set(1.1, 1.8, -6.5);
+    const back = new THREE.PointLight(0x5c8ee0, 18, 14, 1.6); back.position.set(1.2, 2.4, -4.5); S.add(back);
+    S.add(new THREE.HemisphereLight(0x46587e, 0x1b140e, 0.55));
+    const rim = new THREE.DirectionalLight(0x8fb4ff, 0.9); rim.position.set(2, 5, -6); S.add(rim);
+    // two torches on the walls either side of the tunnel
+    if (RG0.GEAR.heldLight) for (const [x, y, z, ph] of [[-2.5, 1.9, -1.1, 0], [3.5, 1.8, -1.9, 2.4]]) {
+      const g = RG0.GEAR.heldLight('torch', true); g.position.set(x, y, z); g.rotation.set(-Math.PI / 2 - 0.35, 0, 0); g.scale.setScalar(1.6); S.add(g);
+      const tl = new THREE.PointLight(0xff9a40, 7, 7, 1.6); tl.position.set(x, y + 0.85, z + 0.3); S.add(tl); flickers.push({ l: tl, base: 7, ph });
+      sprite(0xff8a30, 1.3, 0.5).position.copy(tl.position);
+    }
+    // glowing crystals in the left wall (the Tibia screen's green gem, in this game's colours)
+    const crysMat = new THREE.MeshStandardMaterial({ color: 0x48e0b0, emissive: 0x1fb889, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.1, flatShading: true });
+    for (const [x, y, z, s, rx, rz] of [[-3.2, 0.9, 0.4, 1, 0.3, 0.6], [-3.0, 0.6, 0.7, 0.7, -0.2, 0.9], [-3.35, 0.55, 0.1, 0.6, 0.5, 0.2], [4.4, 1.9, -0.3, 0.8, 0.2, -0.7], [4.2, 1.6, 0.1, 0.55, -0.3, -1]]) {
+      const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), crysMat); c.scale.set(s * 0.7, s * 2.2, s * 0.7); c.position.set(x, y, z); c.rotation.set(rx, 0, rz); S.add(c);
+    }
+    const crysL = new THREE.PointLight(0x40e0a8, 5, 4, 1.8); crysL.position.set(-2.7, 0.9, 0.8); S.add(crysL); sprite(0x40e0a8, 1.6, 0.35).position.set(-3.0, 0.8, 0.6);
+    // the loot: an open chest spilling gold, right of the group (this is Looting Legends)
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6a3d1c, roughness: 0.8 }), band = new THREE.MeshStandardMaterial({ color: 0x3a3a40, roughness: 0.4, metalness: 0.8 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc23a, roughness: 0.28, metalness: 1, emissive: 0x5a3500, emissiveIntensity: 0.5, envMapIntensity: 1.2 });
+    const chest = new THREE.Group(); chest.position.set(3.05, 0, 1.25); chest.rotation.y = -0.7; S.add(chest);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.56), wood); box.position.y = 0.25; chest.add(box);
+    for (const x of [-0.36, 0.36]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 0.58), band); b.position.set(x, 0.25, 0); chest.add(b); }
+    const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.28); lid.rotation.x = -1.85; chest.add(lid);   // open, leaning back
+    const lidM = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.07, 0.56), wood); lidM.position.z = 0.28; lid.add(lidM);
+    for (const x of [-0.36, 0.36]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.58), band); b.position.set(x, 0, 0.28); lid.add(b); }
+    const heap = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold); heap.scale.set(1, 0.32, 0.6); heap.position.y = 0.47; chest.add(heap);
+    const coinG = new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14), coins = new THREE.InstancedMesh(coinG, gold, 70), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < 70; i++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * 0.75, x = 3.05 + Math.cos(a) * d - 0.35, z = 1.25 + Math.sin(a) * d + 0.45;
+      e.set((rnd() - 0.5) * 0.8, rnd() * 3, (rnd() - 0.5) * 0.8); q.setFromEuler(e); M4.compose(new THREE.Vector3(x, 0.01 + rnd() * 0.05 * (1 - d), z), q, new THREE.Vector3(1, 1, 1)); coins.setMatrixAt(i, M4); }
+    coins.castShadow = true; S.add(coins);
+    const goldL = new THREE.PointLight(0xffb840, 2.5, 2.5, 2); goldL.position.set(3.0, 0.8, 1.5); S.add(goldL);
+    // a campfire in front of the group, its embers drifting up
+    const fire = new THREE.Group(); fire.position.set(-0.3, 0, 2.45); S.add(fire);
+    const logM = new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 1 });
+    for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.6, 7), logM); l.rotation.set(Math.PI / 2 - 0.35, i * Math.PI / 2 + 0.4, 0); l.position.y = 0.1; l.castShadow = true; fire.add(l); }
+    for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), stoneMat); const a = i / 8 * 6.28; st.position.set(Math.cos(a) * 0.38, 0.04, Math.sin(a) * 0.38); st.scale.y = 0.7; fire.add(st); }
+    const flameS = [sprite(0xff7a1a, 0.9), sprite(0xffc04a, 0.5), sprite(0xff4a10, 1.6, 0.35)];
+    flameS.forEach((s, i) => { fire.add(s); s.position.y = 0.25 + i * 0.05; });
+    const fireL = new THREE.PointLight(0xff8a30, 14, 9, 1.5); fireL.position.set(0, 0.6, 0); fireL.castShadow = true; fireL.shadow.mapSize.set(512, 512); fireL.shadow.bias = -0.004; fire.add(fireL);
+    flickers.push({ l: fireL, base: 14, s: flameS, ph: 0 });
+    const eg = new THREE.BufferGeometry(), N = 60, ep = new Float32Array(N * 3); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
+    for (let i = 0; i < N; i++) embers.push({ y: rnd() * 2.5, x: (rnd() - 0.5) * 0.3, z: (rnd() - 0.5) * 0.3, s: 0.35 + rnd() * 0.5, w: rnd() * 6 });
+    const pts = new THREE.Points(eg, new THREE.PointsMaterial({ color: 0xffa040, size: 0.045, map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); fire.add(pts); embers.geo = eg;
+  }
+
+  // ---------- the four classes, on the Default Character with their outfits and gear (the same models NPCs use)
+  const CM = __M['app/view/creature-models.js'], RG = __M['app/view/rig.js'];
+  const CAST = [
+    { puppet: 'knight', at: [-0.55, 0.75], yaw: 0.6, idle: 'Combat_Stance', gear: [['main_hand', 'sword'], ['off_hand', 'shield']] },
+    { puppet: 'sorcerer', at: [0.5, 0.2], yaw: 0.1, idle: 'mage_soell_cast_3', gear: [['main_hand', 'wand']] },
+    { puppet: 'druid', at: [1.5, 0.5], yaw: -0.15, idle: 'Calm_Idle', gear: [['main_hand', 'rod']] },
+    { puppet: 'paladin', at: [2.55, -0.15], yaw: -0.35, idle: 'Calm_Idle', gear: [['main_hand', 'bow']] },
+  ];
+  let ready = 0;
+  async function addOne(C, i) {
+    const T = { puppet: C.puppet, plain: true, size: { h: 1.75 }, clips: {}, heroClips: { idle: C.idle, alt: 'Combat_Stance' }, gear: C.gear, gearScale: 1.35 };
+    const m = await CM.makeModelFromType(T);
+    if (!alive) return;
+    m.root.position.set(C.at[0], 0, C.at[1]); m.root.rotation.y = C.yaw; S.add(m.root);
+    m.model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const a = m.actions.idle || m.actions.alt;
+    if (a) { a.play(); a.time = i * 0.9; }
+    mixers.push(m.mixer);
+    if (++ready === CAST.length) loadEl.style.opacity = '0';
+  }
+  if (R) CAST.forEach((C, i) => addOne(C, i).catch((e) => console.warn('home screen class', C.puppet, e)));
+  else loadEl.hidden = true;
+
+  // ---------- drawing (only while the home screen is up)
+  function size() { if (!R) return; const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < 1.1 ? 58 : 42; cam.updateProjectionMatrix(); }
+  addEventListener('resize', size); size();
+  function frame() {
+    if (!alive) return;
+    raf = requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+    for (const mx of mixers) mx.update(dt);
+    for (const f of flickers) { const k = 0.82 + 0.1 * Math.sin(t * 11 + f.ph) + 0.08 * Math.sin(t * 23.7 + f.ph * 3); f.l.intensity = f.base * k; if (f.s) f.s.forEach((s, i) => { { const k = [0.9, 0.5, 1.6][i] * (0.9 + 0.15 * Math.sin(t * (13 + i * 4) + i)); s.scale.set(k * 0.8, k * (i < 2 ? 1.5 : 1), 1); } }); }
+    if (embers.geo) { const p = embers.geo.attributes.position; embers.forEach((E, i) => { E.y += dt * E.s; if (E.y > 2.6) E.y = 0.2; p.setXYZ(i, E.x + Math.sin(t * 1.3 + E.w) * 0.12 * E.y, E.y, E.z + Math.cos(t + E.w) * 0.1 * E.y); }); p.needsUpdate = true; }
+    // the camera drifts a little, like breathing
+    cam.position.set(-0.1 + Math.sin(t * 0.13) * 0.25, 1.2 + Math.sin(t * 0.21) * 0.06, 5.7 + Math.sin(t * 0.09) * 0.15);
+    cam.lookAt(look);
+    R.render(S, cam);
+  }
+  if (R) frame();
+  function dispose() {
+    alive = false; cancelAnimationFrame(raf); removeEventListener('resize', size);
+    if (!R) return;
+    S.traverse((o) => { if (o.geometry && !o.isSkinnedMesh) o.geometry.dispose(); });
+    R.dispose(); try { R.forceContextLoss(); } catch (_) { /* gone already */ }
+    R = null;
+  }
+
+  // ---------- the menu
+  const btns = [...root.querySelectorAll('.h-panel button')];
+  let sel = 0;
+  const mark = (i) => { sel = (i + btns.length) % btns.length; btns.forEach((b, k) => b.classList.toggle('sel', k === sel)); };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let dlgBtns = [], dsel = 0;
+  function dialog(html, buttons) {
+    dlgBox.innerHTML = html + '<div class="row">' + buttons.map((b, i) => `<button type="button" data-i="${i}" class="${b.cls || ''}">${esc(b.label)}</button>`).join('') + '</div>';
+    dlgBtns = [...dlgBox.querySelectorAll('.row button')];
+    dlgBtns.forEach((b, i) => { b.onclick = () => buttons[i].act(); });
+    dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0));
+    dlg.hidden = false;
+  }
+  const closeDlg = () => { dlg.hidden = true; dlgBtns = []; };
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+  function enter() {
+    if (!ui.open) return;
+    ui.open = false; window.__homeOpen = false; closeDlg();
+    root.style.transition = 'opacity .45s'; root.style.opacity = '0';
+    setTimeout(() => { root.hidden = true; dispose(); }, 470);
+    const nm = document.getElementById('pname'); if (nm && !TOUCH) setTimeout(() => nm.focus(), 50);
+    if (window.__fitIntro) window.__fitIntro();
+  }
+  const ACTS = {
+    enter,
+    options: () => { menu.show(true); const lo = document.getElementById('m-logout'); if (lo) lo.hidden = true; },
+    account: () => {
+      let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ }
+      dialog(`<h2>Your Account</h2>
+        <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
+        <p>Your character, level, items and buildings are saved in this browser on this computer. Accounts with a name and password,
+        so you can play the same character anywhere, come with the online Looting Legends server.</p>`,
+      [{ label: name ? 'Play ' + name : 'Make a character', act: enter }, { label: 'Back', act: closeDlg }]);
+    },
+    info: () => dialog(`<h2>Looting Legends</h2>
+        <p class="motto">Fight. Loot. Build. Farm. Grow.</p>
+        <p>You awaken on the shores of a small island with nothing, not even your memories. Rediscover who you are, then choose a
+        class at level 8: Knight, Ranger, Sorcerer or Druid.</p>
+        <p class="who">Version <b>v${esc(VERSION)}</b> · ${esc(BUILD_DATE)}</p>`,
+      [{ label: 'Back', act: closeDlg }]),
+    exit: () => {
+      try { window.close(); } catch (_) { /* not allowed */ }
+      setTimeout(() => { if (!window.closed) dialog('<h2>Exit Game</h2><p>Your game is saved. You can close this tab or window now.</p>', [{ label: 'Back', act: closeDlg }]); }, 150);
+    },
+  };
+  btns.forEach((b, i) => { b.addEventListener('click', () => { mark(i); ACTS[b.dataset.act](); }); b.addEventListener('mouseenter', () => mark(i)); });
+  mark(0);
+  const menuUp = () => menu.open;
+  addEventListener('keydown', (e) => {
+    if (!ui.open || menuUp() || document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    const k = e.key;
+    if (!dlg.hidden) {
+      if (k === 'Escape') { closeDlg(); e.preventDefault(); }
+      else if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Tab') { dsel = (dsel + (k === 'ArrowLeft' || e.shiftKey ? -1 : 1) + dlgBtns.length) % dlgBtns.length; dlgBtns.forEach((b, j) => b.classList.toggle('sel', j === dsel)); e.preventDefault(); }
+      else if (k === 'Enter' || k === ' ') { dlgBtns[dsel] && dlgBtns[dsel].click(); e.preventDefault(); }
+      e.stopPropagation(); return;
+    }
+    if (k === 'ArrowDown' || k === 's') { mark(sel + 1); e.preventDefault(); }
+    else if (k === 'ArrowUp' || k === 'w') { mark(sel - 1); e.preventDefault(); }
+    else if (k === 'Enter' || k === ' ') { btns[sel].click(); e.preventDefault(); }
+    else return;
+    e.stopPropagation();
+  }, true);
+  // controller: d-pad or left stick moves, A presses, B goes back, Start enters the game
+  let prev = [], held = false;
+  (function pad() {
+    if (!ui.open) return;
+    requestAnimationFrame(pad);
+    const p = input.readPad && input.readPad(); if (!p) return;
+    const now = p.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5))), ed = (i) => now[i] && !prev[i];
+    prev = now;
+    if (menuUp()) return;
+    const sy = (p.axes || [])[1] || 0, sx = (p.axes || [])[0] || 0, push = Math.max(Math.abs(sy), Math.abs(sx)) > 0.6, edge = push && !held; held = push;
+    const up = ed(12) || ed(14) || (edge && (sy < -0.6 || sx < -0.6)), down = ed(13) || ed(15) || (edge && (sy > 0.6 || sx > 0.6));
+    if (!dlg.hidden) {
+      if (up || down) { dsel = (dsel + (up ? -1 : 1) + dlgBtns.length) % dlgBtns.length; dlgBtns.forEach((b, j) => b.classList.toggle('sel', j === dsel)); }
+      if (ed(0) && dlgBtns[dsel]) dlgBtns[dsel].click();
+      if (ed(1)) closeDlg();
+    } else {
+      if (up) mark(sel - 1); if (down) mark(sel + 1);
+      if (ed(0)) btns[sel].click();
+      if (ed(9)) enter();
+    }
+    input.prevPad = now;   // the A that pressed Enter Game doesn't also press a button on the start screen
+  })();
+  return ui;
+})();
 
 // ---------- load the shared-rig character
 hud.loading('Loading the Default Character…');
@@ -56167,7 +56485,7 @@ function renderFrame(dt) {
   try { gfx.tick(now); } catch (_) { /* counter */ }
   try { updatePlotMarks(); } catch (e) { /* v0.7.141: the hoe's gold squares */ }
   M('springs'); try { springs.update(scene, camera, dt); } catch (e) { console.warn('springs', e); } // v0.7.133: jiggle bones from the editor
-  M('drawing the frame'); renderer.render(scene, camera);
+  M('drawing the frame'); if (!window.__homeOpen) renderer.render(scene, camera);   // v0.7.345: the home screen covers the world: don't draw it twice
   try { outfitWin.draw(); } catch (e) { console.warn('outfit preview', e); }   // v0.7.191
 }
 
