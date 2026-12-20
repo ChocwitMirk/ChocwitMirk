@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.347 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.350 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40009,7 +40009,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.347';   // v0.7.347: bows shoot 3x farther, crossbows 20% bigger, a bolt for every arrow effect (venom, blast, hawkeye, storm, rime, ember, thorn);   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.350';   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -55249,10 +55249,12 @@ const homeUi = (() => {
   // ---------- the four classes, on the Default Character with their outfits and gear (the same models NPCs use)
   const CM = __M['app/view/creature-models.js'], RG = __M['app/view/rig.js'];
   const CAST = [
-    { puppet: 'knight', at: [-0.55, 0.75], yaw: 0.6, idle: 'Combat_Stance', gear: [['main_hand', 'sword'], ['off_hand', 'shield']] },
+    // v0.7.350 (CM: "the knights shield is clipping through his helmet", "the druid and ranger are just standing their all oddly"):
+    // the Knight stands at ease, sword up and shield at his side; the Druid takes the battle stance; the Ranger stands with the bow in his left hand
+    { puppet: 'knight', at: [-0.55, 0.75], yaw: 0.2, idle: 'Idle_02', gear: [['main_hand', 'sword'], ['off_hand', 'shield']] },
     { puppet: 'sorcerer', at: [0.5, 0.2], yaw: 0.1, idle: 'mage_soell_cast_3', gear: [['main_hand', 'wand']] },
-    { puppet: 'druid', at: [1.5, 0.5], yaw: -0.15, idle: 'Calm_Idle', gear: [['main_hand', 'rod']] },
-    { puppet: 'paladin', at: [2.55, -0.15], yaw: -0.35, idle: 'Calm_Idle', gear: [['main_hand', 'bow']] },
+    { puppet: 'druid', at: [1.5, 0.5], yaw: 0.45, idle: 'Combat_Stance', gear: [['main_hand', 'rod']] },
+    { puppet: 'paladin', at: [2.55, -0.15], yaw: -0.2, idle: 'Idle_02', gear: [['off_hand', 'bow']] },
   ];
   let ready = 0;
   async function addOne(C, i) {

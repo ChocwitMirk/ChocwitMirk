@@ -5,7 +5,7 @@
 - **Shoot at anything:** bows and crossbows fire even with no creature around: the arrow flies where you look (in first person, at the crosshair) and comes down where it meets the ground or at the end of its range.
 - **Arrows stick and can be picked up (like Skyrim):** an arrow or bolt stays where it lands, stuck point first in the ground at the angle it came in, or in the creature it hit (it moves with the creature and drops by the body when it dies). Walk up and press E (Take arrow) to put it back in your backpack. 1 in 5 snap and blast ammo bursts, so those are gone. Only the ground and creatures catch arrows so far, not walls or trees.
 - **Bolts:** a bolt for every arrow effect, so crossbows can shoot all of them: venom, blast, hawkeye, storm, rime, ember and thorn bolts, a little stronger than the matching arrows. Grizzly Adams sells them.
-- Version 0.7.346 is the spells release, so this ships as 0.7.347.
+- Version 0.7.346 is the spells release, so this ships as 0.7.347. It was merged after 0.7.350 (home screen poses), so the game still shows 0.7.350.
 - Tested headless in Chrome: a bow hits a creature 18 m away, a crossbow at 18 m still says out of range, and every bolt type loads and fires from a crossbow (elemental bolts deal their element). A shot at nothing landed 21 m away stuck in the ground, an arrow stuck in a rat and dropped by its body when it died, and taking one put it back in the backpack (screenshot of arrows stuck in the sand with the Take arrow prompt). Not played by hand.
 
 ## 2026-12-19 20:15 ET · Claude · GCA V1 v1.0.95: surfing reworked, Skate 3 style pushing and ollies
@@ -32,7 +32,7 @@
 - Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
 - Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
 - Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
-- Rollback revision: `64c966b` (main before this release).
+- Rollback revision: `257e5f2` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
