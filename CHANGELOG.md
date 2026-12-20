@@ -4,9 +4,9 @@
 - Casting cuts a punch or swing short. If a cast is interrupted (a dodge, a hit), the spell still goes off; the mana was already spent.
 - **New option:** Settings > Controller > Layout (and Settings > General > Mouse): "Sorcerers and Druids: RT casts your attack spell instead of punching". Off by default. When on, RT (or left click) casts the spell on your RB / attack-spell button, heavy does the same, and holding it casts again as soon as the spell is ready. Bows, stones, the net, tools and fishing still use RT as before. With the option on, a wand or rod no longer shoots bolts on RT.
 - **Fix:** Sorcerers and Druids can now pick Haste and Strong Haste from the support spells (they were missing from those classes' spell lists).
-- Version 0.7.345 is left free for the login screen work.
+- 0.7.345 is the home screen (merged just before this).
 - Tested headless in Chrome: the three cast animations (screenshots), the spell firing at the strike frame, RT casting with the option on (and punching with it off), knights not affected, Haste on a Sorcerer. Not played by hand or on a real controller.
-- Rollback revision: `342afe4` (main before this release).
+- Rollback revision: `70b1397` (main before this release).
 
 ## 2026-12-19 18:40 ET · Claude · Looting Legends v0.7.344: mounts (tame and ride wolves, bears and sheep)
 
