@@ -1,3 +1,16 @@
+## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
+
+CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need to either make something that keeps players from going down these slopes or need to make all shorelines swimable".
+
+- **Climb out of the water.** Standing or swimming in the water, push into a bank that's too steep to walk up and you climb out onto the land at its top, like a quick scramble (a jump up and a soft landing). It works for banks up to 15 m high and up to 6 m ahead. If a rock, a wall or a building sits right at the top, it tries a little to the left and right. The low ledges just above the water count as the shore too.
+- **Help out where nothing can be climbed.** In a cove under a mountain that's steep all the way up, after about 2.5 s of pushing against the land you're helped out onto the nearest dry land you can stand on (up to 40 m away, preferring low ground over climbing up the mountain).
+- **Deep holes under cliff-top buildings.** A building, arch or bridge high above the sea used to make the sea under it count as shallow, so you could walk down into a deep hole in the seabed there and never get back up. Now only something you could be standing on (a dock, a boat) does that. Docks and boats walk exactly as before.
+- **Before and after.** Every bit of water edge on the four islands, every 3 m, was tested with the game's own movement code (16 directions, running and jumping, 10 s each). Before: 29 stuck spots on the Home and Hunting Islands, 64 on Lootalulu, 265 on Kyra (about half its water edge), 0 on Settler's Isle. After: 0 on all four.
+- Files: `games/looting-legends-playtest/index.html` (controller: `CLIMB_OUT`, `climbBlocked`, `climbOutTarget`, `nearestDryLand`, `stepClimbOut`; world: `isDeepWater` takes your height; hero: the climb's jump and landing pose).
+- Also played in the running game (headless Chrome, keyboard): fell into the river channel on Lootalulu (about 4.5 m deep with steep sides), pushed into the bank and climbed out onto the grass. No errors. Not played by hand.
+- Ships as 0.7.355: supply drops (0.7.352), more creatures (0.7.353) and the town houses (0.7.354) were merged just before it. The version line's note for 0.7.352 had dropped out in the town houses merge and is back.
+- Rollback revision: `3c0a5b9` (main before this release).
+
 ## 2026-12-20 17:20 ET · Claude · Looting Legends v0.7.354: walk into the town houses, the plain cottage is gone
 
 - **Town houses you can go inside.** Every house in the towns was a solid block with a door painted on it. Now you walk in through the door: Carlin's houses and town hall, Venore's houses, Darashia's houses (flat and domed) and Svargrond's huts and longhouse on Lootalulu, and the town houses of Kyra's coastal city. The outside looks the same as before; the door stands open.
