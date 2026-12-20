@@ -1,3 +1,15 @@
+## 2026-12-20 16:55 ET · Claude · Looting Legends v0.7.352: ARK-style supply drops
+
+- **Supply drops fall from the sky.** A crate comes down slowly under a parachute (about 45 s from 150 m up), and a column of light in its tier's colour stands over the landing spot from the moment it starts falling, so you can see it from across the map and race for it. When one starts falling on your map you get a message with how far away it is and which way ("A blue supply drop is falling 240 m to the north-east").
+- **All over the map.** Up to 4 crates per map at a time, each in its own part of the map, on open dry ground outside towns and safe zones. A new one falls somewhere every 5 minutes; a crate stays until someone opens it or the next one in its part of the map falls. Never on the tutorial's Home Island side (like the phoenix). Not in the test course, under the sea or in Zombie Survival.
+- **Tiers, like ARK:** white, green, blue, purple, yellow and red. Better tiers are rarer, hold more and better gear, and need a higher level to open (1, 8, 20, 35, 50, 75), so you can see a red beam before you can open it.
+- **Loot:** walk up and press E ("Open the blue supply drop"). Gold and platinum, potions, arrows and bolts, building materials (wood, thatch, fiber, stone) and gear from the tier's list (now and then a piece from the tier above). What doesn't fit in your backpack lands by the crate.
+- **On the map:** a diamond in the tier's colour on each crate.
+- **Multiplayer:** the timing, spots, tiers and loot are seeded from the real time, so everyone in a shared game sees the same crates. The first to open one gets it, and it disappears for everyone else.
+- Every number (timing, tiers, level gates, loot) is provisional and sits in `SUPPLY` / `SUPPLY_LOOT`.
+- Files: `games/looting-legends-playtest/index.html` (new supply drop section after the phoenix chest, `interaction`, the main loop, `netPack`, automap pins).
+- Tested headless in Chrome on the islands: a drop starts falling with the message, four crates and beams on the map with map pins, the crate under its parachute, landing, the level gate prompt, and opening a yellow crate (7 kinds of loot into the backpack, the crate and beam gone). Not played by hand or over a real multiplayer connection.
+- Rollback revision: `e369807` (main before this release).
 ## 2026-12-20 17:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
 
 - **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.
