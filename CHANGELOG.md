@@ -1,3 +1,11 @@
+## 2026-12-20 · Claude · GCA V1 v1.0.102: hot dog carts no longer stand inside buildings
+
+- Fixed (owner: "the hotdog stand is glitched inside of a building"): a Glitch Dogs cart could be put inside a building. The carts picked their spots as soon as you landed in town, sometimes before the city's buildings had finished loading, and the buildings are hollow at street level, so the cart's "is anything solid here?" check couldn't see them.
+- The carts now wait until the buildings are in, and a spot is only used if nothing is overhead: no roof, wall, awning or tree over the cart or over where you stand to buy.
+- Files: `games/gca-v1/index.html` (module `gcaFood`).
+- Tested headless in Chrome: the check finds every shop it was tried on, open pavement passes, and both carts (Safe House, bank) stand on open pavement after a rebuild. Not played by hand.
+- Rollback revision: `0d742e6` (main before this release).
+
 ## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
 
 - **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.
