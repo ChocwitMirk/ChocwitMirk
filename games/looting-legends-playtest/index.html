@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.351 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.354 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7831,6 +7831,15 @@ const SWIM = { float: 0.95, speed: 1.7, sprint: 2.6 };
 // It starts with a small push (like Apex's slide boost), then gravity along the ground speeds you up on a steep slope and
 // friction slows you (2.6 m/s² plus air drag: a little more than Apex): on the flat it carries you about 8-10 m; from about\n// 18 degrees down it keeps its speed; steeper slopes speed you up (to about 12 m/s on 30 degrees, at most 16). You can steer a bit, jump out of it keeping
 // your speed, or tap B again to stand up. It ends when you slow to a walk, hit a wall or are in the air for a moment.
+// v0.7.354 (CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need
+// to either make something that keeps players from going down these slopes or need to make all shorelines swimable"): in
+// the water, pushing into a bank too steep to walk up, you climb out onto the land at its top. rise: the highest bank you
+// can climb (m above your feet); reach: how far ahead (m) the top may be; push: seconds of pushing into the bank first;
+// shore: how high above the water your feet may be (the low ledges along a shore count as being at the water).
+// rescue: where no bank can be climbed (a cove under a mountain that's steep all the way up), after this many seconds of
+// pushing against the land in the water you're helped out onto the nearest dry land you can stand on, up to far m away
+// (perFar: extra seconds per m of that climb).
+const CLIMB_OUT = { shore: 1.25, rise: 15, reach: 6, push: 0.18, base: 0.35, perM: 0.17, rescue: 2.5, far: 40, perFar: 0.04 };
 const SLIDE = { minDeg: 4, minSpeed: 0.72, boost: 1.4, boostCap: 1.55, friction: 2.6, drag: 0.012, g: 9.8, max: 16, stop: 1.9, steer: 1.5, air: 0.35, cd: 0.35 };
 
 class Controller {
@@ -7865,6 +7874,9 @@ class Controller {
     this.slide = null;          // v0.7.295: { t, air }
     this.slideCd = 0;
     this.groundKind = 'terrain';
+    this.climbOut = null;       // v0.7.354: { from, to, t, dur } while climbing out of the water
+    this.climbPush = 0;
+    this.trapT = 0;             // v0.7.354: seconds spent pushing against land in the water without getting out
   }
 
   // v0.7.295: the slope of the land here: [dh/dx, dh/dz] (0 when not on open land)
@@ -7911,6 +7923,9 @@ class Controller {
     this.slideCd = Math.max(0, this.slideCd - dt);
     this.landSlowT = Math.max(0, this.landSlowT - dt);
     if (!input.jumpHeld) this.jumpReleased = true;
+
+    // ---- v0.7.354: climbing out of the water onto a steep bank (see CLIMB_OUT): up first, then over the top
+    if (this.climbOut) { this.stepClimbOut(dt); return; }
 
     // ---- v0.7.295 slide: B again stands up; B while running downhill starts one (instead of a roll)
     let bEdge = !!input.dodgePressed;
@@ -8149,6 +8164,27 @@ class Controller {
       if (wasGrounded && !this.jumping) { this.apexY = this.pos.y; this.events.push({ type: 'leave' }); }
     }
 
+    // v0.7.354: standing or swimming in the water and pushing into a bank you can't walk up: climb out (CLIMB_OUT)
+    if (mag > 0.5 && !this.dodge && this.grounded && this.climbBlocked(mx / mag, mz / mag, sx0, sz0, dt)) {
+      // straight ahead first, then a little to either side (a rock or a wall may sit right at the top)
+      let to = null;
+      for (const da of [0, 0.35, -0.35, 0.7, -0.7]) {
+        const a = Math.atan2(mx, mz) + da;
+        if ((to = this.climbOutTarget(Math.sin(a), Math.cos(a)))) break;
+      }
+      if (!to && this.trapT >= CLIMB_OUT.rescue) to = this.nearestDryLand();   // nothing to climb here: the nearest dry land
+      if (to) {
+        const rise = to.y - this.pos.y, far = Math.hypot(to.x - this.pos.x, to.z - this.pos.z);
+        this.climbOut = { from: { ...this.pos }, to, t: 0, dur: CLIMB_OUT.base + Math.max(0, rise) * CLIMB_OUT.perM + far * CLIMB_OUT.perFar };
+        this.trapT = 0;
+        this.facing = Math.atan2(to.x - this.pos.x, to.z - this.pos.z);
+        this.vel.x = this.vel.z = 0;
+        this.climbPush = 0;
+        if (this.slide) this.endSlide();
+        this.events.push({ type: 'climbOut', rise });
+      }
+    }
+
     // v0.7.292 (Tim, from L: "when climbing on the little mountain on the island, you can glitch through the wall and end up in
     // the cave below. I want to have something to prevent players from glitching through the walls or ground like this"):
     // pressed into a steep hillside, the feet could end up a few cm under the land (the wall test lets you a hair higher than
@@ -8201,6 +8237,107 @@ class Controller {
     if (!tooHigh(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
     if (!tooHigh(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
     this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
+  }
+
+  // v0.7.354: in the water or just above it (feet no higher than CLIMB_OUT.shore above it, not in a cave or under the ground) and pushing into land that
+  // stops you: true once you've pushed for CLIMB_OUT.push seconds
+  climbBlocked(ux, uz, sx0, sz0, dt) {
+    const w = this.world;
+    const wl = this.waterHere();
+    const inWater = w.terrain && w.terrain.heights && wl !== undefined && this.pos.y < wl + CLIMB_OUT.shore && !this.below() &&
+      !(w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z));
+    const along = (this.pos.x - sx0) * ux + (this.pos.z - sz0) * uz;   // how far you got the way you're pushing
+    if (!inWater) this.trapT = 0;
+    if (!inWater || along > this.t.walkSpeed * 0.35 * dt) { this.climbPush = 0; return false; }
+    this.climbPush += dt;
+    this.trapT += dt;
+    return this.climbPush >= CLIMB_OUT.push;
+  }
+
+  // v0.7.354: where you'd climb out to, going (ux, uz): the first place on the bank ahead where you can stand (flat enough
+  // there and a step further on), higher than a step and no more than CLIMB_OUT.rise above you, with no wall, rock or
+  // building in the way or on top. null if there's none.
+  climbOutTarget(ux, uz) {
+    const w = this.world, t = this.t, y0 = this.pos.y, maxS = Math.tan((t.maxSlopeDeg * Math.PI) / 180);
+    let rose = false;
+    for (let d = t.radius + 0.1; d <= CLIMB_OUT.reach; d += 0.15) {
+      const x = this.pos.x + ux * d, z = this.pos.z + uz * d;
+      const h = w.terrainHeight(x, z), sl = Math.tan(w._tSlope || 0);
+      if (!Number.isFinite(h) || h - y0 > CLIMB_OUT.rise) return null;     // a hole, a cave mouth, or a cliff too high
+      for (const b of (w.near ? w.near(x, z) : w.boxes)) {                    // something solid in the way
+        if (b.tag === 'ground' || b.tag === 'ceiling') continue;
+        if (x < b.min[0] - t.radius || x > b.max[0] + t.radius || z < b.min[2] - t.radius || z > b.max[2] + t.radius) continue;
+        if (b.max[1] > Math.max(y0, h) + t.stepHeight && b.min[1] < Math.max(y0, h) + t.height) return null;
+      }
+      if (h <= y0 + t.stepHeight) { if (rose) return null; continue; }       // not up the bank yet (or back down: no top)
+      if (!rose && d > t.radius + 1.3) return null;                          // the bank must be right in front of you
+      rose = true;
+      if (sl > maxS) continue;                                               // still the steep face
+      const h2 = w.terrainHeight(x + ux * 0.45, z + uz * 0.45);
+      if (!(Math.tan(w._tSlope || 0) <= maxS) || !(Math.abs(h2 - h) < 0.45)) continue;
+      if (w.isDeepWater(x, z) || (w.waterAt(x, z) ?? -Infinity) > h - 0.2) continue;   // the top must be dry land
+      return { x, y: h, z };
+    }
+    return null;
+  }
+
+  // v0.7.354: the nearest dry land you can stand on (flat enough, out of the water, nothing solid there), within
+  // CLIMB_OUT.far m, searched in rings out from you; null if there's none
+  nearestDryLand() {
+    const w = this.world, t = this.t, maxS = Math.tan((t.maxSlopeDeg * Math.PI) / 180), P = this.pos;
+    const ok = (x, z) => {
+      const h = w.terrainHeight(x, z);
+      if (!Number.isFinite(h) || Math.tan(w._tSlope || 0) > maxS) return null;
+      const wl = w.waterAt(x, z);
+      if (wl !== undefined && h < wl + 0.3) return null;
+      for (const [ox, oz] of [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]]) {
+        const h2 = w.terrainHeight(x + ox, z + oz);
+        if (!(Math.abs(h2 - h) < 0.4) || Math.tan(w._tSlope || 0) > maxS) return null;
+      }
+      if (w.caves && w.caves.inBox && w.caves.inBox(x, z) && w.caves.carve && w.caves.carve(x, h + 1, z) < 0) return null;
+      for (const b of (w.near ? w.near(x, z) : w.boxes)) {
+        if (b.tag === 'ground' || b.tag === 'ceiling') continue;
+        if (x < b.min[0] - t.radius || x > b.max[0] + t.radius || z < b.min[2] - t.radius || z > b.max[2] + t.radius) continue;
+        if (b.max[1] > h + t.stepHeight && b.min[1] < h + t.height) return null;
+      }
+      return { x, y: h, z };
+    };
+    // the closest, counting each m of height as 2 m of distance (so not straight up a mountain when a beach is nearby)
+    let best = null, bestCost = Infinity;
+    for (let r = 1; r <= CLIMB_OUT.far && r < bestCost; r += 1) {
+      const n = Math.max(8, Math.ceil((2 * Math.PI * r) / 1.0));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, got = ok(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r);
+        if (!got) continue;
+        const cost = r + 2 * Math.max(0, got.y - P.y);
+        if (cost < bestCost) { best = got; bestCost = cost; }
+      }
+    }
+    return best;
+  }
+
+  // v0.7.354: the climb itself: up the bank first, then over onto the top, then you're standing there
+  stepClimbOut(dt) {
+    const c = this.climbOut, f = c.from, to = c.to;
+    c.t += dt;
+    const u = Math.min(1, c.t / c.dur), ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const up = ease(u / 0.8), over = ease((u - 0.4) / 0.6);
+    const py = this.pos.y;
+    this.pos.x = f.x + (to.x - f.x) * over;
+    this.pos.z = f.z + (to.z - f.z) * over;
+    this.pos.y = f.y + (to.y + 0.02 - f.y) * up;
+    this.vel.x = this.vel.z = 0;
+    this.vel.y = dt > 0 ? (this.pos.y - py) / dt : 0;
+    this.grounded = false; this.swimming = false; this.sliding = false;
+    if (u >= 1) {
+      this.climbOut = null;
+      this.pos.y = to.y;
+      this.vel.y = 0;
+      this.grounded = true; this.jumping = false;
+      this.sinceGrounded = 0; this.airTime = 0; this.apexY = to.y;
+      this.groundKind = 'terrain';
+      this.events.push({ type: 'climbOutEnd' });
+    }
   }
 
   // v0.7.280: the buoy ropes are the edge of a swim zone: swimming, you can't cross them into deep water
@@ -8264,7 +8401,7 @@ class Controller {
         }
       }
       // deep water: push back toward the shore (v0.7.280: except in a swim zone, where you swim)
-      if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z) && !(w.inSwimZone && w.inSwimZone(this.pos.x, this.pos.z))) {
+      if (w.terrain && !this.below() && w.isDeepWater(this.pos.x, this.pos.z, this.pos.y) && !(w.inSwimZone && w.inSwimZone(this.pos.x, this.pos.z))) {
         const e = 0.25, x = this.pos.x, z = this.pos.z;
         let gx = w.shoreDistance(x + e, z) - w.shoreDistance(x - e, z);
         let gz = w.shoreDistance(x, z + e) - w.shoreDistance(x, z - e);
@@ -8442,11 +8579,15 @@ class World {
 
   // Deep water is off limits (no swimming yet), except where something to
   // stand on (a dock, a boat) is built over it.
-  isDeepWater(x, z) {
+  // v0.7.354: given your feet's height y, only something you could be standing on counts (its top no more than a step above
+  // your feet). A bridge, an arch or a building on the cliff high above the sea used to make the whole sea under it shallow,
+  // so you could walk down into a deep hole in the seabed there and never get back up.
+  isDeepWater(x, z, y) {
     const t = this.terrain;
     if (!t || this.shoreDistance(x, z) >= t.seaLimit) return false;
     for (const b of this.near(x, z)) {
       if (b.tag === 'ground') continue;
+      if (y != null && b.max[1] > y + 0.45) continue;
       if (x >= b.min[0] - 0.05 && x <= b.max[0] + 0.05 && z >= b.min[2] - 0.05 && z <= b.max[2] + 0.05 && b.max[1] > t.waterLevel) return false;
     }
     return true;
@@ -12532,6 +12673,9 @@ class CharacterView {
     }
     if (e.type === 'jump') { this.air = Math.max(this.air, 0.5); this.fallMix = 0; this.airKind = 'jump'; }
     if (e.type === 'leave') this.airKind = 'fall';
+    // v0.7.354: climbing out of the water looks like a jump up the bank and a soft landing on top
+    if (e.type === 'climbOut') { this.air = Math.max(this.air, 0.5); this.fallMix = 0; this.airKind = 'jump'; }
+    if (e.type === 'climbOutEnd') this.land = { t: 0, w: 0.35 };
   }
 
   // Play any clip on the character from the Animations menu. Uses its own copy
@@ -40170,7 +40314,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.351';   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.354';   // v0.7.354: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (0.7.352 and 0.7.353 are kept for other work);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
