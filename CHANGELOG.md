@@ -30,7 +30,7 @@
 - Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
 - Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
 - Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
-- Rollback revision: `17373d6` (main before this release).
+- Rollback revision: `64c966b` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
