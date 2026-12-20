@@ -7,6 +7,7 @@
 - The disguise timer now shows on the rune card even when you have no runes.
 - Versions 0.7.340 to 0.7.343 stay with Fred's weapons work.
 - Tested headless in Chrome: the dev menu button (a wolf), walking, running and standing animations, Stop, Shapeshift on a Sorcerer turning into a nearby bear (the 30 s timer shows), and another player's game drawing the wolf from the message and removing it afterwards. Not played by hand, on a controller, or over a real multiplayer connection.
+- Rollback revision: `3128fad` (main before this release).
 
 ## 2026-12-19 18:58 ET · Claude · GCA V1 v1.0.94: Glitch Peak, a snowboard mountain with a ski lift
 
