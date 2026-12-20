@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.95</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.98</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33613,7 +33613,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.95';   // v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))
+const VERSION = '1.0.98';   // v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -50111,17 +50111,24 @@ const gcaRace=(()=>{
 })();
 window.gcaRace=gcaRace;
 // ===== GCA V1 1.0.49 (owner: "bowling"): Glitch Lanes, a bowling alley on the Kokomo Beach strip. $5 a game of ten
-//  frames with real scoring (strikes, spares, the tenth frame). At the line: move left and right to line up, then Jump or
-//  attack to bowl. Hold left or right as it rolls to hook it. The pins knock each other down. Pays $1 for every 10 points.
+//  frames with real scoring (strikes, spares, the tenth frame). Pays $1 for every 10 points.
+// v1.0.98 (owner: "bowling needs cleaned up to be more like wii bowling"): rebuilt to play like a living-room
+//  motion bowling game. Line up: left/right steps along the approach, up/down (or hold aim + left/right) turns the
+//  arrow. Throw: HOLD attack (or Jump) to walk up and swing the ball back, let go to throw: the longer the
+//  backswing the faster it rolls. Left/right while you hold twists your wrist for spin; it bites in the last third of
+//  the lane and hooks into the pocket. Let go too soon and it slips out behind you (a free retry). The camera rides
+//  behind the ball, then watches the pins; pins wobble, tip, fly, knock each other down and bounce off the kickbacks.
+//  A sweep bar clears the deadwood. Scorecard with a pin diagram, STRIKE / Double / Turkey / Spare / Split calls.
 const gcaBowl=(()=>{
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a);
-  const LEN=18.29,HALF=.53,BR=.109,PR=.06,DOOR={x:458.6,z:-98};
-  const B={built:null,g:null,boxes:[],O:null,lane:null,pins:[],ball:null,active:false,state:'idle',aimX:0,rolls:[],frame:0,t:0,from:null,hud:null,ext:null,hook:0};
+  const LEN=18.29,HALF=.53,BR=.109,PH=.38,PRAD=.056,DOOR={x:458.6,z:-98},CRIT=.13,START=3.7,LINE=.55,SPOT=.3048;
+  const B={built:null,g:null,boxes:[],O:null,lane:null,pins:[],ball:null,active:false,state:'idle',posX:0,aim:0,rolls:[],t:0,from:null,hud:null,ext:null,
+    sw:null,cam:{p:new THREE.Vector3(),l:new THREE.Vector3(),init:false},streak:0,held:null,swing:null,arm:0,lastHit:0,best:+(localStorage.getItem('gca_bowl_best')||0)};
   function O(){const s=AREAS[areaKey].spawn||{x:0,z:0};return {x:Math.round(s.x)+150,y:420,z:Math.round(s.z)+150};}
   const geo=new THREE.BoxGeometry(1,1,1),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
   function sign(a,b,bg,fg){const cv=document.createElement('canvas');cv.width=512;cv.height=160;const c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,512,160);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 64px sans-serif';c.fillText(a,256,62,500);c.font='bold 26px sans-serif';c.fillText(b,256,124,500);
     const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.9});}
-  // the building on the beach strip, and the alley up in the sky
+  // ---------- the building on the beach strip, and the alley up in the sky ----------
   function build(){
     if(B.g)B.g.removeFromParent();for(const b of B.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}B.boxes=[];
     const g=B.g=new THREE.Group();g.name='GCA Glitch Lanes';scene.add(g);
@@ -50136,26 +50143,47 @@ const gcaBowl=(()=>{
     bx(o.x-4,o.y-.4,o.z-8,o.x+4,o.y,o.z+LEN+4,M(0x2b2b33),true);bx(o.x-4,o.y+5,o.z-8,o.x+4,o.y+5.4,o.z+LEN+4,M(0x111118),false);
     for(const sx of [-4,4])bx(o.x+sx-(sx>0?0:.4),o.y,o.z-8,o.x+sx+(sx>0?.4:0),o.y+5,o.z+LEN+4,M(0x3b2a5a),true);
     bx(o.x-4,o.y,o.z-8.4,o.x+4,o.y+5,o.z-8,M(0x3b2a5a),true);bx(o.x-4,o.y,o.z+LEN+4,o.x+4,o.y+5,o.z+LEN+4.4,M(0x111111),true);
-    for(const lx of [-1.6,1.6]){bx(o.x+lx-HALF,o.y,o.z,o.x+lx+HALF,o.y+.02,o.z+LEN+1.2,M(0xd8a65a,{roughness:.25}),false);
-      for(const s2 of [-1,1])bx(o.x+lx+s2*(HALF+.12)-.12,o.y-.06,o.z,o.x+lx+s2*(HALF+.12)+.12,o.y-.04,o.z+LEN+1.2,M(0x555566),false);
-      for(let k=0;k<7;k++){const a=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,3),M(0x7048e8));a.rotation.x=-Math.PI/2;a.position.set(o.x+lx+(k-3)*.13,o.y+.025,o.z+4.6);g.add(a);}}
-    bx(o.x-4,o.y,o.z-.02,o.x+4,o.y+.025,o.z+.02,M(0xe03131),false);   // the foul line
-    // v1.0.54: two lights, on only while you're inside (14 always-on lights slowed the whole city down); neon strips do the rest
-    B.lights=[];for(let i=0;i<2;i++){const l=new THREE.PointLight(i?0xff4fd8:0x29e0ff,2.2,22);l.position.set(o.x+(i?2:-2),o.y+4.5,o.z+3+i*8);l.visible=false;l.userData.keep=true;g.add(l);B.lights.push(l);}
+    bx(o.x-4,o.y,o.z-8,o.x+4,o.y+.015,o.z,M(0xc9965a,{roughness:.35}),false);   // the approach
+    for(const lx of [-1.6,1.6]){const X=o.x+lx;
+      bx(X-HALF,o.y,o.z,X+HALF,o.y+.02,o.z+LEN+1,M(0xd8a65a,{roughness:.18,metalness:.05}),false);
+      for(let k=1;k<12;k++)bx(X-HALF+k*(2*HALF/12)-.002,o.y+.0201,o.z,X-HALF+k*(2*HALF/12)+.002,o.y+.0205,o.z+LEN+1,M(0xb0803f),false);   // the boards
+      for(const s2 of [-1,1])bx(X+s2*(HALF+.12)-.12,o.y-.07,o.z,X+s2*(HALF+.12)+.12,o.y-.05,o.z+LEN+1,M(0x555566,{metalness:.4}),false);   // gutters
+      for(const s2 of [-1,1])bx(X+s2*(HALF+.3),o.y,o.z+LEN-.45,X+s2*(HALF+.34),o.y+.75,o.z+LEN+1.6,M(0x1d1b2e),false);   // kickbacks
+      bx(X-HALF-.3,o.y-.6,o.z+LEN+1,X+HALF+.3,o.y-.58,o.z+LEN+1.7,M(0x050508),false);   // the pit
+      bx(X-HALF-.3,o.y,o.z+LEN+1.7,X+HALF+.3,o.y+1.2,o.z+LEN+1.74,M(0x0b0b10),false);   // pit curtain
+      const mask=new THREE.Mesh(new THREE.PlaneGeometry(2*HALF+.68,.62),sign('GLITCH LANES',lx<0?'LANE 1':'LANE 2','#12001f',lx<0?'#29e0ff':'#ff4fd8'));mask.position.set(X,o.y+1.35,o.z+LEN-.46);mask.rotation.y=Math.PI;g.add(mask);
+      bx(X-HALF-.34,o.y+1.04,o.z+LEN-.45,X+HALF+.34,o.y+1.66,o.z+LEN+1.6,M(0x15122a),false);   // the pinsetter hood
+      for(let k=0;k<7;k++){const a=new THREE.Mesh(new THREE.ConeGeometry(.045,.14,3),M(0x7048e8,{emissive:0x7048e8,emissiveIntensity:.4}));a.rotation.x=-Math.PI/2;a.position.set(X+(k-3)*.13,o.y+.025,o.z+4.6+Math.abs(k-3)*.3);g.add(a);}   // aiming arrows
+      for(const dz of [-2,-3.7])for(let k=-2;k<=2;k++){const d=new THREE.Mesh(new THREE.CircleGeometry(.025,8),M(0x222222));d.rotation.x=-Math.PI/2;d.position.set(X+k*.2,o.y+.017,o.z+dz);g.add(d);}}
+    bx(o.x-4,o.y,o.z-.02,o.x+4,o.y+.025,o.z+.02,M(0xe03131,{emissive:0xe03131,emissiveIntensity:.5}),false);   // the foul line
+    // v1.0.54: lights on only while you're inside; v1.0.98: a third one over the pin deck for the pin camera
+    B.lights=[];for(let i=0;i<3;i++){const l=new THREE.PointLight([0x29e0ff,0xff4fd8,0xfff3d6][i],[2.2,2.2,2.6][i],22);l.position.set(i===2?o.x-1.6:o.x+(i?2:-2),i===2?o.y+2.4:o.y+4.5,i===2?o.z+LEN-1.5:o.z+3+i*8);l.visible=false;l.userData.keep=true;g.add(l);B.lights.push(l);}
     for(const sx of [-3.6,3.6]){const n=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:sx<0?0x29e0ff:0xff4fd8}));n.scale.set(.08,.08,LEN+10);n.position.set(o.x+sx,o.y+4.8,o.z+LEN/2-3);g.add(n);}
-    const sc=new THREE.Mesh(new THREE.PlaneGeometry(6,1.4),sign('GLITCH LANES','Strike it rich','#12001f','#29e0ff'));sc.position.set(o.x,o.y+4,o.z+LEN+3.9);sc.rotation.y=Math.PI;g.add(sc);
     const ex=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.5),sign('EXIT','','#2f9e44','#fff'));ex.position.set(o.x+2.6,o.y+2.6,o.z-7.95);g.add(ex);
     B.lane={x:o.x-1.6,y:o.y+.02,z:o.z};
-    // decoration pins on the other lane
-    for(const p of rack(o.x+1.6,o.z))g.add(pinMesh(p.x,o.y+.02,p.z));
+    // the sweep bar, the aim arrow, the ball rack
+    B.sw=bx(-HALF-.28,0,-.03,HALF+.28,.2,.03,M(0x2a2a35,{metalness:.6}),false);B.sw.visible=false;
+    const ag=new THREE.Group();for(let k=0;k<14;k++){const d=new THREE.Mesh(new THREE.ConeGeometry(.05,.12,3),new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true,opacity:.85,depthWrite:false}));d.rotation.x=Math.PI/2;d.position.set(0,.03,.6+k*.55);ag.add(d);}
+    ag.visible=false;g.add(ag);B.arrow=ag;
+    bx(o.x-.2,o.y,o.z-2.6,o.x+.2,o.y+.6,o.z-1.2,M(0x3b2a5a),false);for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(BR,14,10),M([0x7048e8,0xe03131,0x2f9e44][k],{roughness:.2,metalness:.3}));m.position.set(o.x,o.y+.6+BR,o.z-2.4+k*.25);g.add(m);}
+    for(const p of rack(o.x+1.6,o.z))g.add(pinMesh(p.x,o.y+.02,p.z));   // decoration pins on the other lane
+    B.ballM=new THREE.Mesh(new THREE.SphereGeometry(BR,18,14),M(0x7048e8,{roughness:.15,metalness:.35}));
+    {const sw=new THREE.Mesh(new THREE.SphereGeometry(BR*1.003,18,14,0,.5,0,.5),M(0xffd43b,{roughness:.2}));B.ballM.add(sw);}   // a swirl so you can see it spin
+    B.ballM.visible=false;g.add(B.ballM);
     world._grid=null;B.built=world;
   }
-  function rack(x,z){const out=[];const S=.3048;let n=0;for(let row=0;row<4;row++)for(let k=0;k<=row;k++){out.push({x:x+(k-row/2)*S,z:z+LEN+row*S*.866,n:n++});}return out;}
-  function pinMesh(x,y,z){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.03,.06,.38,10),M(0xffffff,{roughness:.3}));b.position.y=.19;g.add(b);
-    const n=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),M(0xffffff,{roughness:.3}));n.position.y=.34;g.add(n);const st=new THREE.Mesh(new THREE.CylinderGeometry(.034,.036,.03,10),M(0xe03131));st.position.y=.27;g.add(st);g.position.set(x,y,z);return g;}
+  function rack(x,z){const out=[];let n=0;for(let row=0;row<4;row++)for(let k=0;k<=row;k++){out.push({x:x+(k-row/2)*SPOT,z:z+LEN+row*SPOT*.866,n:n++});}return out;}
+  function pinMesh(x,y,z){const g=new THREE.Group();const W=M(0xffffff,{roughness:.25});
+    const prof=[[0,0],[.026,0],[.045,.04],[.06,.11],[.058,.16],[.04,.23],[.028,.27],[.03,.31],[.034,.34],[.028,.37],[0,.38]].map(p=>new THREE.Vector2(p[0],p[1]));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(prof,14),W));
+    for(const h of [.255,.275]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.0305,.0315,.011,14),M(0xe03131));st.position.y=h;g.add(st);}
+    g.position.set(x,y,z);return g;}
+  // a pin: base (x,y,z), velocity, wobble tilt vector (tx,tz)+rate (wx,wz) while upright; once past CRIT it falls along fa
+  function newPin(p,m){return {n:p.n,hx:p.x,hz:p.z,x:p.x,z:p.z,y:0,vx:0,vz:0,vy:0,tx:0,tz:0,wx:0,wz:0,fall:false,th:0,om:0,fa:0,spin:0,pit:false,gut:false,m};}
   function setPins(all){const L=B.lane;for(const p of B.pins)if(p.m)p.m.removeFromParent();
-    const keep=all?null:B.pins.filter(p=>!p.down).map(p=>p.n);B.pins=[];
-    for(const p of rack(L.x,L.z)){if(keep&&!keep.includes(p.n))continue;const m=pinMesh(p.x,L.y,p.z);B.g.add(m);B.pins.push({n:p.n,x:p.x,z:p.z,vx:0,vz:0,down:false,tilt:0,m,ax:0});}}
+    const keep=all?null:B.pins.filter(p=>!isDown(p)).map(p=>p.n);B.pins=[];
+    for(const p of rack(L.x,L.z)){if(keep&&!keep.includes(p.n))continue;const m=pinMesh(p.x,L.y,p.z);B.g.add(m);B.pins.push(newPin(p,m));}}
+  const isDown=p=>p.pit||p.gut||p.fall||Math.hypot(p.tx,p.tz)>.35||p.y>.25;
   // ---------- scoring ----------
   function score(r){let s=0,i=0;const out=[];for(let f=0;f<10;f++){if(r[i]==null)break;
       if(r[i]===10){if(r[i+1]==null||r[i+2]==null){out.push(null);break;}s+=10+r[i+1]+r[i+2];i++;}
@@ -50163,65 +50191,225 @@ const gcaBowl=(()=>{
       out.push(s);}return out;}
   function frameOf(r){let i=0,f=0;while(f<9&&i<r.length){if(r[i]===10)i++;else{if(r[i+1]==null)return {f,second:true};i+=2;}f++;}return {f,tenth:r.slice(i),second:false};}
   function over(r){const fo=frameOf(r);if(fo.f<9)return false;const t=fo.tenth||[];if(t.length<2)return false;if(t.length===3)return true;return t[0]+t[1]<10;}
-  // ---------- play ----------
-  function hudEl(){if(B.hud)return B.hud;const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:150px;transform:translateX(-50%);z-index:26;padding:6px 12px;border-radius:10px;background:rgba(10,12,20,.78);color:#fff;font:700 14px ui-monospace,monospace;pointer-events:none;white-space:pre;text-align:center';d.hidden=true;document.body.append(d);return B.hud=d;}
-  function showScore(){const r=B.rolls,sc=score(r);let top='',bot='',i=0;
-    for(let f=0;f<10;f++){let cell='';if(f<9){if(r[i]===10){cell=' X';i++;}else if(r[i]!=null){cell=(r[i]||'-')+''+(r[i+1]==null?' ':r[i]+r[i+1]===10?'/':(r[i+1]||'-'));i+=2;}}
-      else{const t=r.slice(i);cell=t.map((v,k)=>v===10?'X':k>0&&t[k-1]!==10&&t[k-1]+v===10?'/':(v||'-')).join('');}
-      top+='|'+(cell+'   ').slice(0,3);bot+='|'+((sc[f]!=null?sc[f]:'')+'   ').slice(0,3);}
-    hudEl().textContent=top+'|\n'+bot+'|';hudEl().hidden=false;}
+  function marks(r){const cells=[];let i=0;for(let f=0;f<10;f++){const c=[];
+      if(f<9){if(r[i]===10){c.push('','X');i++;}else if(r[i]!=null){c.push(r[i]?''+r[i]:'-');if(r[i+1]!=null)c.push(r[i]+r[i+1]===10?'/':r[i+1]?''+r[i+1]:'-');i+=2;}}
+      else{const t=r.slice(i);t.forEach((v,k)=>{const prev=k>0?t[k-1]:null,fresh=k===0||prev===10||k===2&&t[0]+t[1]===10&&t[0]!==10;c.push(v===10&&fresh?'X':!fresh&&prev+v===10?'/':v?''+v:'-');});}
+      cells.push(c);}return cells;}
+  // ---------- the HUD: a scorecard across the top, a pin diagram, the power / spin meters, the big call ----------
+  function hudEl(){if(B.hud)return B.hud;const d=document.createElement('div');d.id='gca-bowl-hud';
+    d.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:26;pointer-events:none;font:700 13px system-ui,sans-serif;color:#1b1e2e;display:flex;gap:8px;align-items:stretch';
+    const st=document.createElement('style');st.textContent='#gca-bowl-hud .card{display:flex;background:#fff;border-radius:10px;padding:4px;box-shadow:0 3px 12px rgba(0,0,0,.35);border:3px solid #29e0ff}'+
+      '#gca-bowl-hud .fr{width:42px;border-right:1px solid #c9cde0;display:flex;flex-direction:column}#gca-bowl-hud .fr:last-child{border-right:0;width:58px}'+
+      '#gca-bowl-hud .fr.on{background:#fff6c4}#gca-bowl-hud .fn{font-size:9px;color:#8a8fa8;text-align:center}#gca-bowl-hud .rb{display:flex;justify-content:flex-end}'+
+      '#gca-bowl-hud .rb span{width:17px;height:17px;border-left:1px solid #c9cde0;border-bottom:1px solid #c9cde0;text-align:center;line-height:17px;font-size:12px}'+
+      '#gca-bowl-hud .rb span.x{background:#1b1e2e;color:#ffd43b}#gca-bowl-hud .rb span.s{color:#e03131}#gca-bowl-hud .tot{text-align:center;font-size:15px;height:20px;line-height:20px}'+
+      '#gca-bowl-hud .pd{background:rgba(10,12,20,.8);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}'+
+      '#gca-bowl-hud .pd div{display:flex;gap:4px}#gca-bowl-hud .pd i{width:9px;height:9px;border-radius:50%;background:#3b3f55;display:block}#gca-bowl-hud .pd i.up{background:#fff;box-shadow:0 0 4px #29e0ff}'+
+      '#gca-bowl-call{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%) scale(.4);z-index:27;pointer-events:none;font:900 64px system-ui,sans-serif;color:#ffd43b;-webkit-text-stroke:3px #12001f;text-shadow:0 0 18px #ff4fd8,0 4px 0 #12001f;opacity:0;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .25s;white-space:nowrap;text-align:center}'+
+      '#gca-bowl-call.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#gca-bowl-call small{display:block;font-size:22px;-webkit-text-stroke:0;color:#fff;text-shadow:0 2px 4px #000}'+
+      '#gca-bowl-meter{position:fixed;right:22%;top:50%;transform:translateY(-50%);z-index:26;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000}'+
+      '#gca-bowl-meter .pw{width:22px;height:150px;border-radius:11px;background:rgba(10,12,20,.7);border:2px solid #fff;position:relative;overflow:hidden}#gca-bowl-meter .pw b{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ff4fd8,#ffd43b,#2f9e44)}'+
+      '#gca-bowl-meter .sp{width:120px;height:14px;border-radius:7px;background:rgba(10,12,20,.7);border:2px solid #fff;position:relative}#gca-bowl-meter .sp b{position:absolute;top:1px;width:10px;height:8px;border-radius:4px;background:#29e0ff;margin-left:-5px}'+
+      '#gca-bowl-tip{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:26;pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(10,12,20,.75);color:#fff;font:600 14px system-ui,sans-serif;white-space:nowrap}';
+    document.head.append(st);document.body.append(d);
+    const call=document.createElement('div');call.id='gca-bowl-call';document.body.append(call);B.call=call;
+    const mt=document.createElement('div');mt.id='gca-bowl-meter';mt.innerHTML='<span>POWER</span><div class="pw"><b></b></div><span>SPIN</span><div class="sp"><b></b></div>';mt.hidden=true;document.body.append(mt);B.meter=mt;
+    const tip=document.createElement('div');tip.id='gca-bowl-tip';tip.hidden=true;document.body.append(tip);B.tip=tip;
+    d.hidden=true;return B.hud=d;}
+  function showScore(){const r=B.rolls,sc=score(r),mk=marks(r),cur=over(r)?-1:frameOf(r).f;const d=hudEl();
+    let h='<div class="card">';for(let f=0;f<10;f++){const c=mk[f];const n=f<9?2:3;let rb='';
+      for(let k=0;k<n;k++){const v=c[k]||'';rb+='<span class="'+(v==='X'?'x':v==='/'?'s':'')+'">'+v+'</span>';}
+      h+='<div class="fr'+(f===cur?' on':'')+'"><div class="fn">'+(f+1)+'</div><div class="rb">'+rb+'</div><div class="tot">'+(sc[f]!=null?sc[f]:'')+'</div></div>';}
+    h+='</div><div class="pd">';const up=new Set(B.pins.filter(p=>!isDown(p)).map(p=>p.n));
+    for(const row of [[9,8,7,6],[5,4,3],[2,1],[0]])h+='<div>'+row.map(n=>'<i class="'+(up.has(n)?'up':'')+'"></i>').join('')+'</div>';
+    d.innerHTML=h+'</div>';d.hidden=false;}
+  let callT=0;
+  function bigCall(a,b){hudEl();const c=B.call;c.innerHTML=a+(b?'<small>'+b+'</small>':'');c.classList.remove('on');void c.offsetWidth;c.classList.add('on');callT=1.6;}
+  function tip(s){hudEl();B.tip.textContent=s||'';B.tip.hidden=!s;}
+  // ---------- sounds: a rolling rumble and pin crashes, made on the fly ----------
+  let noiseBuf=null,rumble=null;
+  function ac(){try{sfx.unlock();}catch(_){}const c=sfx.ctx;if(!c)return null;if(!noiseBuf){noiseBuf=c.createBuffer(1,c.sampleRate,c.sampleRate);const a=noiseBuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}return c;}
+  function rumbleOn(){const c=ac();if(!c||rumble)return;const s=c.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=160;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(sfx.master);s.start();rumble={s,g};}
+  function rumbleSet(v){if(rumble)rumble.g.gain.setTargetAtTime(v,sfx.ctx.currentTime,.05);}
+  function rumbleOff(){if(!rumble)return;const r=rumble;rumble=null;try{r.g.gain.setTargetAtTime(0,sfx.ctx.currentTime,.08);setTimeout(()=>{try{r.s.stop();}catch(_){}},400);}catch(_){}}
+  function clack(v,ball){const now=performance.now();if(now-B.lastHit<22)return;B.lastHit=now;const c=ac();if(!c)return;const t=c.currentTime,vol=cl(v,.05,1);
+    const s=c.createBufferSource();s.buffer=noiseBuf;s.playbackRate.value=rnd(.8,1.2);const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=ball?900:rnd(1800,2800);f.Q.value=1.2;
+    const g=c.createGain();g.gain.setValueAtTime(vol*.9,t);g.gain.exponentialRampToValueAtTime(.001,t+(ball?.25:.12));s.connect(f);f.connect(g);g.connect(sfx.master);s.start(t,rnd(0,.5));s.stop(t+.3);
+    const o=c.createOscillator();o.type='triangle';o.frequency.setValueAtTime(ball?220:rnd(950,1500),t);o.frequency.exponentialRampToValueAtTime(ball?120:700,t+.08);const g2=c.createGain();g2.gain.setValueAtTime(vol*.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2);g2.connect(sfx.master);o.start(t);o.stop(t+.12);}
+  function jingle(notes){const c=ac();if(!c)return;const t=c.currentTime;notes.forEach((n,i)=>{const o=c.createOscillator();o.type='square';o.frequency.value=440*Math.pow(2,(n-9)/12);const g=c.createGain();g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(.12,t+i*.09+.01);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.25);o.connect(g);g.connect(sfx.master);o.start(t+i*.09);o.stop(t+i*.09+.3);});}
+  // ---------- entering, leaving, a game ----------
   function teleport(P,f){try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}ctrl.reset({x:P.x,y:P.y+.05,z:P.z},f||0);prev=ctrl.snapshot();rig.yaw=f||0;rig.pivotInit=false;}
   function enter(){B.from={x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z,f:ctrl.facing+Math.PI};B.inside=true;const o=B.O;teleport({x:o.x+2.6,y:o.y,z:o.z-6.5},0);hud.toast('Glitch Lanes. Walk up to the left lane and press E to bowl ($5).',2.6);}
   function leave(){quit(true);B.inside=false;const f=B.from||B.ext;teleport(f,f.f||-Math.PI/2);}
-  function startGame(){if(!inv.spendGold(5)){hud.toast('A game is $5.',1.4);return;}B.active=true;B.rolls=[];B.aimX=0;B.state='aim';setPins(true);B.standing=10;placeBowler();showScore();
-    hud.toast('Move left/right to line up, Jump or attack to bowl. Hold left/right while it rolls to hook it. E to quit.',4);}
-  function quit(silent){B.active=false;B.state='idle';if(B.ball){B.ball.m.removeFromParent();B.ball=null;}if(B.hud)B.hud.hidden=true;if(!silent)hud.toast('Game over',1);}
-  function placeBowler(){const L=B.lane;ctrl.reset({x:L.x+B.aimX,y:L.y,z:L.z-1.2},0);prev=ctrl.snapshot();rig.yaw=0;rig.pivotInit=false;}
-  function roll(){if(!B.active||B.state!=='aim')return;const L=B.lane;
-    const m=new THREE.Mesh(new THREE.SphereGeometry(BR,16,12),M(0x7048e8,{roughness:.2,metalness:.3}));B.g.add(m);
-    B.ball={x:L.x+B.aimX,z:L.z+.2,vx:rnd(-.06,.06),vz:rnd(7.6,8.4),gutter:false,m,spin:0};B.state='roll';B.t=0;B.hook=0;}
-  function step(wx,wz,f,e,dt){   // runs in place of walking while you bowl
-    const L=B.lane;if(B.state==='aim'){B.aimX=cl(B.aimX+wx*1.2*dt,-HALF+.12,HALF-.12);ctrl.pos.x=L.x+B.aimX;ctrl.pos.z=L.z-1.2;ctrl.pos.y=L.y;ctrl.facing=0;if(e.jump)roll();}
-    else{B.hook=cl(wx,-1,1);ctrl.pos.x=L.x+B.aimX;ctrl.pos.z=L.z-1.2;ctrl.pos.y=L.y;ctrl.facing=0;}
-    ctrl.vel.x=ctrl.vel.z=ctrl.vel.y=0;ctrl.grounded=true;ctrl.airTime=0;
+  function startGame(){if(!inv.spendGold(5)){hud.toast('A game is $5.',1.4);return;}B.active=true;B.rolls=[];B.streak=0;B.posX=.2;B.aim=0;setPins(true);toAim();showScore();
+    hud.toast('Hold attack (or Jump) to swing back, let go to bowl. Left/right while holding = spin.',4.5);}
+  function quit(silent){B.active=false;B.state='idle';rumbleOff();if(B.ballM)B.ballM.visible=false;B.ball=null;B.held=null;if(B.arrow)B.arrow.visible=false;if(B.sw)B.sw.visible=false;
+    if(B.hud)B.hud.hidden=true;if(B.meter)B.meter.hidden=true;tip('');B.cam.init=false;if(!silent)hud.toast('Game over',1);}
+  function toAim(){B.state='aim';B.t=0;B.swing=null;B.ball=null;B.cam.init=false;placeBowler(START,true);if(B.ballM)B.ballM.visible=true;
+    const fo=frameOf(B.rolls);tip('Frame '+(fo.f+1)+' · ←/→ move · ↑/↓ turn · hold attack to bowl');}
+  function placeBowler(back,hard){const L=B.lane;const x=L.x+B.posX-Math.tan(B.aim)*back;if(hard){ctrl.reset({x,y:L.y,z:L.z-back},B.aim);prev=ctrl.snapshot();rig.yaw=B.aim;rig.pivotInit=false;}ctrl.pos.x=x;ctrl.pos.z=L.z-back;ctrl.pos.y=L.y;}
+  // attack / jump pressed (attackPress calls this as roll())
+  function press(){if(!B.active||B.state!=='aim')return;B.state='swing';B.t=0;B.swing={power:0,spin:0,back:0};tip('');if(B.meter)B.meter.hidden=false;}
+  function throwBall(){const S=B.swing,L=B.lane;if(B.meter)B.meter.hidden=true;
+    if(B.t<.2){   // let go before the swing even started: it slips out the back
+      B.state='oops';B.t=0;const z=ctrl.pos.z-.3;B.ball={x:ctrl.pos.x,z,y:BR,vx:rnd(-.3,.3),vz:-2.6,spin:0,rot:0,gutter:false,hit:false,pit:false,oops:true};bigCall('Whoops!','it slipped · go again');return;}
+    const p=cl(S.power,0,1),sp=5.6+p*3.6+rnd(-.12,.12),a=B.aim+rnd(-.004,.004)*(1.2-p);
+    B.ball={x:ctrl.pos.x-.2,z:Math.max(L.z+.05,ctrl.pos.z+.35),y:BR,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp,spin:S.spin,rot:0,gutter:false,hit:false,pit:false,oops:false};
+    B.state='roll';B.t=0;B.follow=0;B.arrow.visible=false;rumbleOn();}
+  // runs in place of walking while you bowl
+  function step(wx,wz,f,e,dt){
+    const L=B.lane,mx=f?f.moveX||0:0,my=f?f.moveY||0:0,held=!!(lastInput&&(lastInput.attackRaw||lastInput.jumpHeld));
+    ctrl.vel.x=ctrl.vel.z=ctrl.vel.y=0;
+    if(B.state==='aim'){
+      if(f&&f.aim){B.aim=cl(B.aim-mx*.12*dt,-.07,.07);}else B.posX=cl(B.posX-mx*.9*dt,-HALF+.1,HALF-.1);
+      if(Math.abs(my)>.3&&!(f&&f.aim))B.aim=cl(B.aim-my*.09*dt,-.07,.07);
+      placeBowler(START);if(e&&e.jump)press();}
+    else if(B.state==='swing'){const S=B.swing;B.t+=dt;
+      const u=cl(B.t/1.35,0,1),ez=u*u*(3-2*u),back=START-(START-LINE)*ez;placeBowler(back);ctrl.vel.z=(START-LINE)*6*u*(1-u)/1.35;   // walk-up so the legs step
+      S.back=cl(B.t/.85,0,1);S.power=S.back;S.spin=cl(S.spin+mx*dt*2.4,-1,1);
+      if(B.meter){B.meter.querySelector('.pw b').style.height=(S.power*100)+'%';B.meter.querySelector('.sp b').style.left=(50+S.spin*46)+'%';}
+      if(!held&&B.t>.05||B.t>1.6)throwBall();}
+    else{const back=B.state==='roll'||B.state==='settle'?LINE:START;if(B.state!=='oops')placeBowler(back);}
+    ctrl.pos.y=L.y;ctrl.grounded=true;ctrl.airTime=0;ctrl.facing=B.aim;
   }
-  function physics(dt){const b=B.ball,L=B.lane;
-    if(b){if(!b.gutter){b.vx+=B.hook*.55*dt*(b.z-L.z>6?1:.3);b.x+=b.vx*dt;if(Math.abs(b.x-L.x)>HALF){b.gutter=true;b.x=L.x+Math.sign(b.x-L.x)*(HALF+.12);b.vx=0;}}
-      b.z+=b.vz*dt;b.spin+=b.vz/BR*dt;b.m.position.set(b.x,L.y+(b.gutter?-.04:BR),b.z);b.m.rotation.x=b.spin;
-      if(!b.gutter)for(const p of B.pins){const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz);if(d<BR+PR&&d>1e-4){const nx=dx/d,nz=dz/d,rel=(b.vx-p.vx)*nx+(b.vz-p.vz)*nz;if(rel>0){const j=rel*1.6;p.vx+=nx*j*.9;p.vz+=nz*j*.9;b.vx-=nx*j*.12;b.vz-=nz*j*.12;p.down=true;}
-        const push=BR+PR-d;p.x+=nx*push;p.z+=nz*push;}}
-      if(b.z>L.z+LEN+2){b.m.removeFromParent();B.ball=null;}}
-    for(const p of B.pins){p.x+=p.vx*dt;p.z+=p.vz*dt;const sp=Math.hypot(p.vx,p.vz);p.vx*=1-dt*2.2;p.vz*=1-dt*2.2;
-      if(sp>.3)for(const q of B.pins){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<(p.down?.2:PR*2.2)&&d>1e-4){const nx=dx/d,nz=dz/d,rel=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;if(rel>0){q.vx+=nx*rel*.62;q.vz+=nz*rel*.62;p.vx-=nx*rel*.35;p.vz-=nz*rel*.35;if(rel>.25)q.down=true;}}}
-      if(Math.abs(p.x-L.x)>HALF+.1||p.z>L.z+LEN+1.3)p.down=true;
-      if(p.down&&p.tilt<1){p.tilt=Math.min(1,p.tilt+dt*5);if(!p.ax)p.ax=Math.atan2(p.vx||rnd(-1,1),p.vz||1);}
-      p.m.position.set(p.x,L.y,p.z);p.m.rotation.set(p.tilt*Math.PI/2*Math.cos(p.ax),0,-p.tilt*Math.PI/2*Math.sin(p.ax));}
+  // ---------- physics ----------
+  function pinPts(p,out){const sx=Math.sin(p.fa),sz=Math.cos(p.fa);let ux,uy,uz;
+    if(p.fall){ux=Math.sin(p.th)*sx;uz=Math.sin(p.th)*sz;uy=Math.cos(p.th);}else{const t=Math.hypot(p.tx,p.tz);ux=t?Math.sin(t)*p.tx/t:0;uz=t?Math.sin(t)*p.tz/t:0;uy=Math.cos(t);}
+    const lift=p.fall?Math.sin(p.th)*.05:0;for(let k=0;k<3;k++){const h=[.07,.17,.31][k];const q=out[k];q.x=p.x+ux*h;q.y=p.y+lift+uy*h;q.z=p.z+uz*h;
+      const tv=p.fall?p.om*h*Math.cos(p.th):0;q.vx=p.vx+tv*sx+(p.fall?0:p.wx*h);q.vz=p.vz+tv*sz+(p.fall?0:p.wz*h);q.r=k===2?.034:.056;}}
+  const PA=[{},{},{}],PB=[{},{},{}],K={ballJ:1.45,ballDefl:.15,standLin:1,fallLin:.85,wob:34,fallKick:10,ppJ:1.15,ppBack:.4,fric:3.2,hook:.6,kb:.8};   // tuned on simulated throws: pocket hits strike ~3 in 4, head-on leaves splits
+  function kick(p,nx,nz,j,h){   // an impulse j (m/s) pushing pin p along n at height h
+    if(p.pit||p.gut)return;const stand=!p.fall;p.vx+=nx*j*(stand?K.standLin:K.fallLin);p.vz+=nz*j*(stand?K.standLin:K.fallLin);
+    if(stand){p.wx+=nx*j*h*K.wob;p.wz+=nz*j*h*K.wob;}else{const along=nx*Math.sin(p.fa)+nz*Math.cos(p.fa);p.om+=along*j*h*K.fallKick;}}
+  function physics(dt){const L=B.lane,b=B.ball;
+    if(b){
+      if(b.oops){b.x+=b.vx*dt;b.z+=b.vz*dt;b.vz*=1-dt*.15;b.rot+=b.vz/BR*dt;if(b.z<B.O.z-7.7){b.z=B.O.z-7.7;b.vz=Math.abs(b.vz)*.3;}}
+      else{
+        if(!b.gutter&&!b.pit){const zr=b.z-L.z,oil=zr<7?.06:zr<12.5?.06+.94*(zr-7)/5.5:1;b.vx+=-b.spin*(b.hit?.4:K.hook)*oil*dt;b.vz-=.07*dt;
+          if(Math.abs(b.x-L.x)>HALF){b.gutter=true;b.x=L.x+Math.sign(b.x-L.x)*(HALF+.12);b.vx=0;clack(.3,true);}}
+        b.x+=b.vx*dt;b.z+=b.vz*dt;b.rot+=b.vz/BR*dt;
+        if(b.gutter)b.y=BR-.07;
+        if(b.z>L.z+LEN+1&&!b.pit){b.pit=true;}
+        if(b.pit){b.y-=dt*3;if(Math.abs(b.x-L.x)>HALF+.28){b.x=L.x+Math.sign(b.x-L.x)*(HALF+.28);b.vx*=-.4;}}
+        if(b.z>L.z+LEN+1.6){b.done=true;}
+        if(!b.gutter&&!b.pit)for(const p of B.pins){if(p.pit||p.gut||p.y>.35)continue;pinPts(p,PA);
+          for(const q of PA){const dx=q.x-b.x,dz=q.z-b.z,dy=q.y-BR,d=Math.hypot(dx,dz,dy*.5);if(d<BR+q.r&&d>1e-4){const nx=dx/Math.hypot(dx,dz),nz=dz/Math.hypot(dx,dz),rel=(b.vx-q.vx)*nx+(b.vz-q.vz)*nz;
+            if(rel>0){const jp=rel*K.ballJ,jb=rel*K.ballDefl;kick(p,nx,nz,jp,.11);p.vy+=rel*rnd(0,.12);b.vx-=nx*jb;b.vz-=nz*jb;b.hit=true;clack(rel/6,false);}
+            const push=BR+q.r-d;p.x+=nx*push;p.z+=nz*push;break;}}}}
+      if(B.ballM){B.ballM.position.set(b.x,L.y+b.y,b.z);B.ballM.rotation.set(b.rot,0,b.spin*.6);}}
+    const P=B.pins;
+    for(const p of P){
+      if(p.pit){p.y=Math.max(-.7,p.y-dt*2.5);continue;}if(p.gut){p.y=Math.max(-.07,p.y-dt*1.2);p.x+=p.vx*dt*.3;p.z+=p.vz*dt;p.vz*=1-dt*1.5;continue;}
+      p.x+=p.vx*dt;p.z+=p.vz*dt;
+      if(p.y>0||p.vy>0){p.vy-=9.8*dt;p.y+=p.vy*dt;if(p.y<0){p.y=0;p.vy=Math.abs(p.vy)>.8?-p.vy*.25:0;if(Math.abs(p.vy)>.2)clack(.15,false);}}
+      if(p.y<=0){const fr=p.fall&&p.th>1.4?K.fric*.75:K.fric;p.vx*=1-dt*fr;p.vz*=1-dt*fr;}
+      if(!p.fall){p.wx+=-60*p.tx*dt;p.wz+=-60*p.tz*dt;p.wx*=1-dt*3.5;p.wz*=1-dt*3.5;p.tx+=p.wx*dt;p.tz+=p.wz*dt;const t=Math.hypot(p.tx,p.tz);
+        if(t>CRIT){p.fall=true;p.th=t;p.fa=Math.atan2(p.tx,p.tz);p.om=Math.max(.5,(p.wx*p.tx+p.wz*p.tz)/t);}}
+      else if(p.th<Math.PI/2){p.om+=16*Math.sin(p.th)*dt;p.th+=p.om*dt;if(p.th>=Math.PI/2){p.th=Math.PI/2;if(p.om>3)clack(.2,false);p.vx+=Math.sin(p.fa)*p.om*.04;p.vz+=Math.cos(p.fa)*p.om*.04;p.spin=rnd(-6,6)*Math.min(1,Math.hypot(p.vx,p.vz));p.om=0;}}
+      else{p.fa+=p.spin*dt;p.spin*=1-dt*2;}
+      const dx=p.x-L.x,deck=p.z>L.z+LEN-.45;
+      if(deck&&Math.abs(dx)>HALF+.26){p.x=L.x+Math.sign(dx)*(HALF+.26);p.vx=-p.vx*K.kb;p.vz+=Math.abs(p.vx)*rnd(-.3,.3);clack(Math.abs(p.vx)/3,false);}   // off the kickback
+      else if(!deck&&Math.abs(dx)>HALF+.05){p.gut=true;}
+      if(p.z>L.z+LEN+1)p.pit=true;
+      if(p.z<L.z+LEN-1.5&&p.vz<0)p.vz*=1-dt*4;}
+    // pin on pin
+    for(let i=0;i<P.length;i++){const p=P[i];if(p.pit||p.gut)continue;pinPts(p,PA);
+      for(let j=i+1;j<P.length;j++){const q=P[j];if(q.pit||q.gut)continue;if(Math.abs(p.x-q.x)>.8||Math.abs(p.z-q.z)>.8)continue;pinPts(q,PB);
+        let hit=false;for(const a of PA){for(const c of PB){const dx=c.x-a.x,dz=c.z-a.z,dy=c.y-a.y,d=Math.hypot(dx,dz,dy);if(d<a.r+c.r&&d>1e-4){const hd=Math.hypot(dx,dz)||1e-4,nx=dx/hd,nz=dz/hd,rel=(a.vx-c.vx)*nx+(a.vz-c.vz)*nz;
+          if(rel>.02){const jj=rel*K.ppJ;kick(q,nx,nz,jj,c.y-q.y);kick(p,-nx,-nz,jj*K.ppBack,a.y-p.y);if(rel>.25)clack(rel/3,false);}
+          const push=(a.r+c.r-d)*.5;if(p.fall&&q.fall){p.x-=nx*push;p.z-=nz*push;q.x+=nx*push;q.z+=nz*push;}else if(p.fall){q.x+=nx*push*.6;q.z+=nz*push*.6;}else if(q.fall){p.x-=nx*push*.6;p.z-=nz*push*.6;}
+          hit=true;break;}}if(hit)break;}}}
+    for(const p of P)drawPin(p);
   }
+  const _ax=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0);
+  function drawPin(p){const L=B.lane;if(!p.m)return;let th,fa;if(p.fall){th=p.th;fa=p.fa;}else{th=Math.hypot(p.tx,p.tz);fa=Math.atan2(p.tx,p.tz);}
+    _ax.set(Math.cos(fa),0,-Math.sin(fa));p.m.quaternion.setFromAxisAngle(_ax,th);
+    p.m.position.set(p.x,L.y+p.y+(p.fall?Math.sin(p.th)*.05:0),p.z);}
+  function quiet(){const b=B.ball;if(b&&!b.done)return false;for(const p of B.pins){if(p.pit||p.gut)continue;if(Math.hypot(p.vx,p.vz)>.06||Math.abs(p.vy)>.05||p.y>.01)return false;if(p.fall&&p.th<Math.PI/2)return false;if(!p.fall&&(Math.hypot(p.wx,p.wz)>.15||Math.hypot(p.tx,p.tz)>.03))return false;}return true;}
+  function isSplit(){const head=B.pins.find(p=>p.n===0);if(head&&!isDown(head))return false;
+    const up=B.pins.filter(p=>!isDown(p));if(up.length<2)return false;const pos=rack(0,0);const seen=new Set([up[0].n]),st=[up[0].n];
+    while(st.length){const a=pos[st.pop()];for(const q of up){if(seen.has(q.n))continue;const c=pos[q.n];if(Math.hypot(a.x-c.x,a.z-c.z)<SPOT*1.05){seen.add(q.n);st.push(q.n);}}}return seen.size<up.length;}
+  // ---------- after a roll ----------
+  let full=false;
+  function nextFull(r){const fo=frameOf(r);if(fo.f<9)return !fo.second;const t=fo.tenth||[];
+    return t.length===0||t.length===1&&t[0]===10||t.length===2&&(t[0]===10&&t[1]===10||t[0]!==10&&t[0]+t[1]===10);}
   function settle(){
-    const r=B.rolls,before=B.standing||10,up=B.pins.filter(p=>!p.down).length,n=cl(before-up,0,10);r.push(n);
-    const strike=n===10&&before===10,spare=!strike&&up===0;
-    hud.toast(strike?'STRIKE!':spare?'Spare!':n===0?'Gutter...':n+(n===1?' pin':' pins'),1.4);
+    rumbleOff();const r=B.rolls,before=B.pins.length,up=B.pins.filter(p=>!isDown(p)).length,n=cl(before-up,0,10),first=before===10;
+    r.push(n);const strike=n===10&&first,spare=!strike&&up===0,split=first&&up>1&&isSplit();
+    if(strike){B.streak++;const nm=['','STRIKE!','DOUBLE!','TURKEY!','4-BAGGER!','5-BAGGER!','HAMBONE!'][B.streak]||B.streak+'-BAGGER!';bigCall(nm,B.streak>=12?'PERFECT GAME!':'');jingle(B.streak>2?[0,4,7,12,16,19,24]:[0,4,7,12]);}
+    else{B.streak=0;
+      if(spare){bigCall('SPARE!');jingle([7,12,16]);}else if(split)bigCall('SPLIT!',n+' down');else if(n===0)bigCall(B.ball&&B.ball.gutter?'Gutter ball':'Miss');else bigCall(''+n,n===1?'pin':'pins');}
     try{if(strike||spare)spellFx.text({x:B.lane.x,y:B.lane.y+1.4,z:B.lane.z+LEN},strike?'STRIKE!':'SPARE!','#ffd43b',{h:.35,life:1.6});}catch(_){}
     showScore();
-    if(over(r)){const tot=score(r)[9]||0,cash=Math.floor(tot/10);inv.addGold(cash);hud.toast('Final score '+tot+'! +$'+cash,3.5);B.active=false;B.state='idle';setTimeout(()=>{if(!B.active&&B.hud)B.hud.hidden=true;},4000);return;}
-    const fo=frameOf(r),full=up===0||(fo.f<9?!fo.second:(fo.tenth||[]).length===0);
-    setPins(full);B.standing=full?10:up;B.state='aim';}
+    if(over(r)){const tot=score(r)[9]||0,cash=Math.floor(tot/10);inv.addGold(cash);const hi=tot>B.best;if(hi){B.best=tot;try{localStorage.setItem('gca_bowl_best',''+tot);}catch(_){}}
+      setTimeout(()=>{bigCall(tot+(hi?' · NEW BEST':''),'Final score · +$'+cash);},1400);hud.toast('Final score '+tot+'! +$'+cash,3.5);B.state='end';B.t=0;return;}
+    full=up===0||nextFull(r);B.state='sweep';B.t=-.9;}
+  // the pinsetter: lift the standing pins, sweep the deadwood into the pit, set them back down
+  function sweep(dt){const L=B.lane,t=B.t,sw=B.sw;B.t+=dt;if(t<0)return;
+    sw.visible=true;const zf=L.z+LEN-.4,zb=L.z+LEN+1.5;
+    const keepUp=!full;const lift=t<.35?t/.35:t<1.25?1:t<1.6?1-(t-1.25)/.35:0;
+    for(const p of B.pins){if(keepUp&&!isDown(p)&&t<1.25){p.m.position.y=L.y+lift*.55;p.m.position.x+= (p.hx-p.m.position.x)*Math.min(1,dt*8);p.m.position.z+=(p.hz-p.m.position.z)*Math.min(1,dt*8);p.m.quaternion.slerp(_q2.identity(),Math.min(1,dt*8));}}
+    let y=.35,z=zf;if(t<.35)y=.35-.3*t/.35;else if(t<.95){y=.05;z=zf+(zb-zf)*(t-.35)/.6;}else{y=.05+.4*Math.min(1,(t-.95)/.3);z=zb;}
+    sw.position.set(L.x,L.y+y,z);
+    if(t>=.35&&t<.95)for(const p of B.pins){if(keepUp&&!isDown(p))continue;if(p.m&&p.m.position.z<z+.12&&p.m.position.z>z-.6){p.m.position.z=z+.12;}}
+    if(t>=1.25&&!B.reset){B.reset=true;setPins(full);for(const p of B.pins){p.m.position.y=L.y+.55;}showScore();}
+    if(t>=1.25){const k=Math.max(0,1-(t-1.25)/.4);for(const p of B.pins)p.m.position.y=L.y+k*.55;}
+    if(t>1.7){sw.visible=false;B.reset=false;for(const p of B.pins)drawPin(p);toAim();}}
+  // ---------- the bowler: ball in hand, the walk-up, the swing, the follow-through ----------
+  let bonesFor=null,BN={};const guard=new Map(),_wp=new THREE.Vector3();
+  function bones(){const m=hero.model;if(!m)return null;if(bonesFor!==m){BN={};m.traverse(o=>{if(o.isBone)BN[o.name]=o;});bonesFor=m;guard.clear();}return BN;}
+  function pose(dt){
+    if(!B.active||!hero.loaded||!hero.root)return;const N=bones();if(!N)return;const st=B.state;
+    const list=['upper_armR','forearmR','upper_armL','forearmL','spine001','thighL','shinL','thighR'].map(n=>N[n]).filter(Boolean);
+    for(const b of list){const g=guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of list){let g=guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};guard.set(b,g);}g.b.copy(b.quaternion);}
+    const rot=(n,x,z=0)=>{const b=N[n];if(b){if(x)b.rotateX(x);if(z)b.rotateZ(z);}};
+    // arm angle: + = forward/up, - = back. Holding at the chest while lining up; swing back; through; follow up high
+    let a=0,cradle=0,lunge=0;
+    if(st==='aim'){cradle=1;}
+    else if(st==='swing'){const S=B.swing,u=cl(B.t/.35,0,1);cradle=1-u;a=-S.back*1.25*(B.t>.2?1:0);lunge=cl((B.t-.7)/.6,0,1)*.6;}
+    else if(st==='roll'||st==='settle'){B.follow=(B.follow||0)+dt;const u=cl(B.follow/.25,0,1);a=-1.25+u*3.1;lunge=Math.max(0,1-B.follow/2.5);}
+    B.arm+=(a-B.arm)*Math.min(1,dt*(st==='roll'?30:14));
+    if(cradle>0){rot('upper_armR',.9*cradle,.25*cradle);rot('forearmR',1.4*cradle);rot('upper_armL',.9*cradle,-.3*cradle);rot('forearmL',1.4*cradle);}
+    rot('upper_armR',B.arm*(1-cradle));
+    if(lunge>0){rot('spine001',.45*lunge);rot('thighL',.9*lunge);rot('shinL',-1.0*lunge);rot('thighR',-.5*lunge,.25*lunge);rot('upper_armL',.2,-.9*lunge);}
+    for(const b of list){const g=guard.get(b);if(g)g.w.copy(b.quaternion);}
+    // the ball rides in the right hand until it's thrown
+    if((st==='aim'||st==='swing')&&B.ballM&&N.handR){hero.root.updateMatrixWorld(true);N.handR.getWorldPosition(_wp);B.ballM.visible=true;B.ballM.position.set(_wp.x,Math.max(B.lane.y+BR,_wp.y-.06),_wp.z);}
+  }
+  // ---------- the camera: over the bowler's shoulder, riding behind the ball, then the pins ----------
+  function cam(camera,dt){if(!B.active)return;const L=B.lane,C=B.cam,st=B.state,b=B.ball;let P,Lk,k=6;
+    if(st==='aim'||st==='swing'||st==='oops'){const bx=L.x+B.posX,back=st==='swing'?START:START;P=new THREE.Vector3(bx-Math.sin(B.aim)*(back+2.4),L.y+1.75,L.z-back-2.4);Lk=new THREE.Vector3(L.x+B.posX*.4+Math.sin(B.aim)*LEN,L.y+.25,L.z+LEN*.75);k=8;}
+    else if(st==='roll'&&b&&!b.pit&&b.z<L.z+LEN-4.2){P=new THREE.Vector3(L.x+(b.x-L.x)*.6,L.y+.75,b.z-2.3);Lk=new THREE.Vector3(b.x*.5+L.x*.5,L.y+.12,b.z+5);k=7;}
+    else{P=new THREE.Vector3(L.x,L.y+.95,L.z+LEN-3.6);Lk=new THREE.Vector3(L.x,L.y+.2,L.z+LEN+.45);k=st==='roll'?3.5:4;}
+    if(!C.init){C.p.copy(P);C.l.copy(Lk);C.init=true;}else{const q=1-Math.exp(-k*dt);C.p.lerp(P,q);C.l.lerp(Lk,q);}
+    camera.position.copy(C.p);camera.lookAt(C.l);
+    if(B.arrow){const show=st==='aim';B.arrow.visible=show;if(show){B.arrow.position.set(L.x+B.posX,L.y,L.z);B.arrow.rotation.y=B.aim;const s=(performance.now()/1000*1.5)%1;B.arrow.children.forEach((d,i)=>{d.material.opacity=.25+.7*Math.max(0,1-Math.abs(((i/14)-s+1)%1-.0)*3);});}}}
   function tick(dt){
     if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length)return;
     if(B.built!==world){try{build();}catch(e){console.warn('GCA bowl build:',e);B.built=world;}}
     if(B.lights)for(const l of B.lights)l.visible=!!B.inside;
+    if(callT>0){callT-=dt;if(callT<=0&&B.call)B.call.classList.remove('on');}
     if(B.inside){const o=B.O,p=ctrl.pos;if(health.dead){quit(true);B.inside=false;return;}if(p.y<o.y-4||p.y>o.y+8||Math.abs(p.x-o.x)>5||p.z<o.z-9||p.z>o.z+LEN+5)teleport({x:o.x+2.6,y:o.y,z:o.z-6.5},0);}
-    if(B.active){for(let k=0;k<10;k++)physics(dt/10);if(B.state==='roll'){B.t+=dt;if(!B.ball&&B.t>1.2||B.t>7){if(B.ball){B.ball.m.removeFromParent();B.ball=null;}B.state='wait';B.t=0;}}else if(B.state==='wait'){for(let k=0;k<10;k++)physics(dt/10);B.t+=dt;if(B.t>1.2)settle();}}
+    if(!B.active)return;const st=B.state;
+    if(st==='roll'||st==='settle'||st==='oops'){const sub=10;for(let k=0;k<sub;k++)physics(dt/sub);}
+    if(st==='roll'){B.t+=dt;const b=B.ball;if(b&&!b.pit&&!b.gutter)rumbleSet(cl(Math.hypot(b.vx,b.vz)/9,0,1)*.5);else if(b&&b.gutter)rumbleSet(.25);else rumbleSet(0);
+      if(b&&b.done){B.ballM.visible=false;}
+      if(b&&b.done||B.t>9){B.state='settle';B.t=0;B.quietT=0;}}
+    else if(st==='settle'){B.t+=dt;B.quietT=quiet()?B.quietT+dt:0;if(B.quietT>.45||B.t>4.5)settle();}
+    else if(st==='sweep')sweep(dt);
+    else if(st==='oops'){B.t+=dt;if(B.t>1.8){toAim();}}
+    else if(st==='end'){B.t+=dt;if(B.t>5){B.active=false;B.state='idle';quit(true);}}
   }
   function interaction(){
     if(B.inside){const o=B.O,p=ctrl.pos;if(B.active)return {label:'Quit the game',run:()=>quit(false)};
       if(Math.hypot(p.x-(o.x+2.6),p.z-(o.z-7.4))<1.6)return {label:'Leave Glitch Lanes',run:leave};
-      if(Math.abs(p.x-B.lane.x)<1.4&&p.z<o.z+1&&p.z>o.z-4)return {label:'Bowl a game ($5)',run:startGame};
+      if(Math.abs(p.x-B.lane.x)<1.4&&p.z<o.z+1&&p.z>o.z-5)return {label:'Bowl a game ($5)',run:startGame};
       return null;}
     if(!B.ext||vehicles.driving||health.dead)return null;
     if(Math.hypot(ctrl.pos.x-B.ext.x,ctrl.pos.z-B.ext.z)<2.2&&Math.abs(ctrl.pos.y-B.ext.y)<2)return {label:'Go into Glitch Lanes (bowling)',run:enter};
     return null;}
-  return {tick,interaction,step,roll,get active(){return B.active;},get inside(){return !!B.inside;},B,score};
+  return {tick,interaction,step,roll:press,cam,pose,get active(){return B.active;},get inside(){return !!B.inside;},B,score,marks,isSplit,_sim:{physics,setPins,isDown,K}};
 })();
 window.gcaBowl=gcaBowl;
 // ===== GCA V1 1.0.51 (owner: "golf"): Glitch Greens, a 9-hole golf course up in the sky, with a clubhouse on the
@@ -54848,6 +55036,7 @@ function renderFrame(dt) {
   });
   try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
+  try { gcaBowl.pose(dt); } catch (e) { console.warn('GCA bowl pose:', e); }   // v1.0.98: ball in hand, the swing
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
@@ -54942,6 +55131,7 @@ function renderFrame(dt) {
   M('rig.update'); rig.update(dt, vis, { aiming: !!(lastInput && lastInput.aim) && rig.mode === 'third', speed, grounded: ctrl.grounded, phase: hero.phase, eyeH: 1.4 * look.values.height, chestH: 1.36 * look.values.height });
   M('gun'); try { gcaGun.frame(dt); gcaMelee.frame(dt); } catch (e) { console.warn('GCA gun:', e); }   // v1.0.21: the gun in your hands, aiming, gunfire
   try { gcaGolf.cam(camera, dt); } catch (e) { console.warn('GCA golf cam:', e); }   // v1.0.51: the golf camera
+  try { gcaBowl.cam(camera, dt); } catch (e) { console.warn('GCA bowl cam:', e); }   // v1.0.98: the bowling camera (behind you, then riding the ball)
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
