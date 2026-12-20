@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.93</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.95</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10714,6 +10714,11 @@ if (uReady > 0.5) {
   vec4 w = vGwt / max(1e-3, vGwt.x + vGwt.y + vGwt.z + vGwt.w);
   vec3 c = gSample(uT0, a, b, m) * w.x + gSample(uT1, a, b, m) * w.y + gSample(uT2, a, b, m) * w.z + gSample(uT3, a, b, m) * w.w;
   diffuseColor.rgb = c;
+#ifdef USE_COLOR
+  // GCA v1.0.94: ground painted white is snow (Glitch Peak): bright, a little blue, with the stone photo's grain showing faintly
+  float snowK = smoothstep(0.86, 0.95, min(vColor.r, min(vColor.g, vColor.b)));
+  if (snowK > 0.0) { float sg = dot(gSample(uT3, a * 0.5, b, m), vec3(0.333)); diffuseColor.rgb = mix(c, vec3(0.84, 0.87, 0.93) * (0.78 + 0.34 * sg), snowK); }
+#endif
 }`);
   };
   mat.customProgramCacheKey = () => 'll-realistic-ground' + (holes ? '-holes' : '');
@@ -33608,7 +33613,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.93';   // v1.0.93: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))
+const VERSION = '1.0.95';   // v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37406,6 +37411,54 @@ function gcaRelayout(map){
   {const g=named('Foster Park gazebo');if(g)g.position=[GCA_FOSTER_AT[0],NaN,GCA_FOSTER_AT[1]];}
 }
 const GCA_FOSTER_AT=[1230,-20];
+// ===================== v1.0.94: Glitch Peak (the mountain on the big island) =====================
+// (owner: "ok on the larger island there needs to be a huge mountain that you can snowboard down, there should be a ski lift you can ride
+// to the top of it"): a snowy mountain about 280 m high and 1.2 km across in the middle of the big island, west of Kokomo Beach. It is
+// raised into the map's own ground (heights and painted colours) before the world is built, so walking, cars, the camera and the town
+// map all see it like any other hill. The snow is the painted colour white; the realistic ground draws white as snow (realisticGround).
+// The ski lift, the snowboards and the run are gcaSnow (further down). Its east face, toward town, is the main run.
+const GCA_PEAK={x:-620,z:-180,R:640,r0:36,H:280,
+  lift:{x0:-80,x1:-604,z:-180,gap:2.2},          // the lift's straight line: bottom station at x0, top station at x1
+  base:{x:-80,z:-180,pad:16},                      // the flat pad round the bottom station
+  run:{z:-228,start:-566,finish:-118}};            // the Glitch Run: down the east face, south of the lift
+function gcaPeakNoise(x,z){
+  const h=(i,j)=>{let n=(i*374761393+j*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+  const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);
+  return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;}
+// the mountain's own height (added to the ground) at x, z; 0 outside it
+function gcaPeakRaw(x,z){
+  const P=GCA_PEAK,dx=x-P.x,dz=z-P.z,r=Math.hypot(dx,dz);if(r>=P.R)return 0;
+  const th=Math.atan2(dz,dx),s=.5+.5*(.6*Math.sin(3*th+1.3)+.4*Math.sin(5*th+.4));
+  const Re=P.R*(.84+.16*s);if(r>=Re)return 0;
+  const u=Math.max(0,Math.min(1,(r-P.r0)/(Re-P.r0)));
+  let h=P.H*Math.pow(1-u,1.6);
+  if(r<P.r0)h=P.H+.6*(1-r/P.r0);                                   // the flat top where the lift arrives
+  // ridges and bumps on the flanks, smoothed away under the lift line (the cable stays clear of the snow)
+  const L=P.lift,off=Math.abs(z-L.z),inLift=x>L.x1-20&&x<L.x0+20?Math.max(0,Math.min(1,(off-8)/30)):1;
+  const bump=((gcaPeakNoise(x*.011,z*.011)-.5)*34+(gcaPeakNoise(x*.035+7,z*.035+3)-.5)*7)*4*u*(1-u)*inLift;
+  return Math.max(0,h+bump);}
+function gcaPeakAt(x,z){
+  const B=GCA_PEAK.base,d=Math.hypot(x-B.x,z-B.z);let h=gcaPeakRaw(x,z);
+  if(d<B.pad+12){const k=d<B.pad?1:1-(d-B.pad)/12,s=k*k*(3-2*k),hb=gcaPeakRaw(B.x,B.z);h=h*(1-s)+hb*s;}   // the bottom station's pad
+  return h;}
+function gcaPeakShape(data){
+  const P=GCA_PEAK,M=data.meta,n=M.n,cs=M.cs,o=-M.half,H=data.heights,C=data.colors;
+  const i0=Math.max(0,Math.floor((P.x-P.R-o)/cs)),i1=Math.min(n-1,Math.ceil((P.x+P.R-o)/cs));
+  const j0=Math.max(0,Math.floor((P.z-P.R-o)/cs)),j1=Math.min(n-1,Math.ceil((P.z+P.R-o)/cs));
+  let raised=0;
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+    const x=o+i*cs,z=o+j*cs,h=gcaPeakAt(x,z);if(h<=0)continue;
+    const k=j*n+i;H[k]+=h;raised++;
+    if(!C)continue;
+    // steepness, for rock showing through the snow
+    const gx=(gcaPeakAt(x+2,z)-gcaPeakAt(x-2,z))/4,gz=(gcaPeakAt(x,z+2)-gcaPeakAt(x,z-2))/4,sl=Math.hypot(gx,gz);
+    const q=gcaPeakNoise(x*.05,z*.05),snowLine=5+q*9;
+    let c;
+    if(h>snowLine){c=(sl>.78&&q>.5&&h>40)||(q>.86&&h>25&&h<P.H-20)?[118+q*30|0,116+q*30|0,112+q*30|0]:[246,248,253];}   // snow, rock outcrops
+    else{const t=h/snowLine;c=t>.55?[226,230,234]:[C[k*3],C[k*3+1],C[k*3+2]];}                                       // thin snow at the foot
+    C[k*3]=c[0];C[k*3+1]=c[1];C[k*3+2]=c[2];}
+  window.gcaPeakInfo={raised};
+  return raised;}
 async function loadCityOnly() {
   // Explicit city paths first; the original asset alias is accepted only if city contents pass validation.
   for (const url of ['assets/areas/glitch_city.cmworld','assets/areas/gca_city.cmworld','assets/areas/tutorial_home_island.cmworld']) {
@@ -37429,6 +37482,7 @@ async function loadCityOnly() {
   });
 }
 const cityData = await loadCityOnly();
+try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 cityMapStatus.remove();
 gcaPlayButton.disabled=false;
 const AREAS = { island: { name: 'Glitch City', build: () => buildCityWorld(cityData), spawn: citySpawn(cityData), mapReady:true } };
@@ -41644,6 +41698,7 @@ function interaction() {
   { const bk = gcaBike.interaction(); if (bk) return bk; }   // v1.0.64: your parked bike
   { const gr = gcaGear.interaction(); if (gr) return gr; }   // v1.0.50: Shred Shack, boards and bikes to take
   { const fd = window.gcaFood && gcaFood.interaction(); if (fd) return fd; }   // v1.0.92: hot dog carts
+  { const sn = window.gcaSnow && gcaSnow.interaction(); if (sn) return sn; }   // v1.0.94: Glitch Peak ski lift and snowboards
   { const gs = gcaArms.interaction(); if (gs) return gs; }   // v1.0.50: Glitch Guns & Ammo   // v1.0.44: jet skis, surfboards (and hopping off)
   { const tw = gcaTown.interaction(); if (tw) return tw; }   // v1.0.41: school, playground, the Hip Hugger
   { const bl = gcaBalls.pickInteraction(); if (bl) return bl; }   // v1.0.44: basketballs, footballs
@@ -43206,6 +43261,12 @@ function frameBody(now) {
     }
     if (window.gcaChopper && gcaChopper.flying) {   // v1.0.71: flying the police helicopter
       try { gcaChopper.step(wx, wz, f, e, SIM_DT); } catch (er) { console.warn('GCA helicopter:', er); gcaChopper.bail(); }
+      acc -= SIM_DT; steps++; simTicks++;
+      if (steps > 8) { acc = 0; break; }
+      continue;
+    }
+    if (window.gcaSnow && gcaSnow.lifting) {   // v1.0.94: sitting on the Glitch Peak ski lift
+      try { gcaSnow.liftStep(f, e, SIM_DT); } catch (er) { console.warn('GCA ski lift:', er); gcaSnow.bail(); }
       acc -= SIM_DT; steps++; simTicks++;
       if (steps > 8) { acc = 0; break; }
       continue;
@@ -47646,6 +47707,7 @@ const gcaSkate=(()=>{
     if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';
     if(state.flying)return 'Land first';
     if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';
+    if(window.gcaSnow&&gcaSnow.busy)return 'Take off your snowboard first';   // v1.0.95
     return null;
   }
   function on(){
@@ -52632,6 +52694,7 @@ const gcaFall=(()=>{
     if(!ev||health.dead||vehicles.driving||state.flying||state.god)return;
     try{if(gcaSwim.on||ctrl.medium)return;const wl=ctrl.waterHere();if(wl!==undefined&&wl>ctrl.pos.y+.5)return;}catch(_){}
     try{if(gcaSkyDrop.D.on&&gcaSkyDrop.D.glide)return;}catch(_){}
+    try{if(gcaSnow.on&&(ev.height||0)<60)return;}catch(_){}   // v1.0.94: snowboard landings on the slope (only huge drops still hurt)
     const h=ev.height||0,v=ev.speed||0;
     if(h>=15&&v>=17){splat();return;}
     if(h>=6&&v>=12){const k=Math.min(1,(h-6)/9);try{hurt(health.max*(.1+.7*k),null,{noShield:true});}catch(_){}
@@ -52929,6 +52992,7 @@ const gcaMap=(()=>{
     for(const s of q(()=>gcaMoto.places())||[])add(P(s.n,s.x,s.z,'place','🏍'));
     for(const s of q(()=>gcaMeshy.places())||[])add(P(s.n,s.x,s.z,'place','🚗'));   // v1.0.89
     for(const s of q(()=>gcaFood.places())||[])add(P(s.n,s.x,s.z,'shop','🌭'));   // v1.0.92
+    for(const s of q(()=>gcaSnow.places())||[])add(P(s.n,s.x,s.z,s.cat,s.icon));   // v1.0.94: Glitch Peak
     for(const s of q(()=>window.gca85Places&&gca85Places())||[])add(P(s.n,s.x,s.z,s.cat||'work',s.icon||'●'));   // v1.0.85: sewers, work trucks, the paint shop   // v1.0.81   // v1.0.72
     for(const t of q(()=>gcaGangs.turfs())||[])add(P(t.name+' turf',t.x,t.z,'gang','✖'));   // v1.0.63
     const bank=q(()=>[].concat(gcaBucks.places()||[]).find(p=>p.kind==='bank'));if(bank)add(P('Bank',bank.x,bank.z,'law','$'));
@@ -53845,6 +53909,373 @@ const gcaFood=(()=>{
 })();
 window.gcaFood=gcaFood;
 
+// ===================== v1.0.94: Glitch Peak ski lift, snowboards and the Glitch Run =====================
+// (owner: "ok on the larger island there needs to be a huge mountain that you can snowboard down, there should be a ski lift you can ride
+// to the top of it"). The mountain itself is GCA_PEAK / gcaPeakShape (raised into the map before the world is built). Here:
+//  · The Glitch Peak Express: a chairlift up the east face, from a station at the foot (about 550 m west of Kokomo Beach) to the summit.
+//    Stand on the boarding spot and press E to sit in a chair; the ride up takes about 45 s. Jump to hop off on the way (it's a long way
+//    down). At the top a second boarding spot rides you back down.
+//  · Snowboards: free rentals from the racks at both stations. On a board the slope pulls you downhill; steer with the move keys (the
+//    board carves where you point it), pull back to dig the edge in and slow down, jump to ollie. In the air, steer to spin: land a
+//    180 / 360 / 540... straight for cash, land it sideways and you wipe out. E when you've stopped takes the board off, and it comes
+//    off by itself when you leave the snow.
+//  · The Glitch Run: a start gate under the summit, five snow kickers down the east face and a finish gate at the bottom. Your time
+//    and your best are shown at the finish, with cash for a finish and more for a new best.
+//  · From town the mountain shows on the skyline (a far stand-in drawn past the fog); close to it the fog draws back so you can see
+//    down the run.
+const gcaSnow=(()=>{
+  const P=GCA_PEAK,L=P.lift,RUN=P.run;
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
+  const LIFT_V=12,DROP=2.6,SPACING=30,TOP_V=32;
+  const S={builtFor:null,tries:0,next:0,g:null,path:null,chairs:null,rider:null,lift:null,on:false,speed:0,dir:0,spin:0,airT:0,wasGround:true,
+    lean:0,grade:0,gvy:0,lastY:null,prevGround:true,braking:false,wipe:0,board:null,boardDesign:0,run:null,best:0,hint:{},spray:null,imp:null,
+    fogUp:false,kickers:[],boxes:[],ramps:[],guard:new Map(),hipH:null,clock:0,racks:[],spots:{}};
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o||{}));
+  const gy=(x,z)=>{const h=world.terrainHeight(x,z);return Number.isFinite(h)?h:0;};
+  const lineZ=up=>L.z+(up?-L.gap:L.gap);
+  // ---------- the cable line: the same towers carry the up side and the down side ----------
+  function buildPath(){
+    // towers evenly up the slope, the last one on the lip of the summit so the cable never cuts the edge of the top
+    const xe=P.x+P.r0-4,len=L.x0-xe,N=Math.max(2,Math.round(len/38)),pts=[];
+    const base=gy(L.x0,L.z),top=gy(L.x1,L.z);
+    pts.push({x:L.x0,y:base+DROP+.55,tower:false});
+    for(let i=1;i<=N;i++){const x=L.x0-len*i/N;pts.push({x,y:gy(x,L.z)+(i===N?DROP+3:10.5),tower:true});}
+    pts.push({x:L.x1,y:top+DROP+.55,tower:false});
+    // the chairs must clear the snow by 2 m everywhere between towers
+    for(let pass=0;pass<4;pass++)for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];
+      for(let t=.05;t<1;t+=.05){const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,need=Math.max(gy(x,lineZ(true)),gy(x,lineZ(false)))+DROP+2;
+        if(y<need){const d=need-y;if(b.tower&&(t>.5||!a.tower))b.y+=d;else if(a.tower)a.y+=d;}}}
+    const s=[0];for(let i=1;i<pts.length;i++)s.push(s[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+    return {pts,s,T:s[s.length-1]};}
+  // a point s metres along the cable (up: from the bottom station; down: from the top station)
+  function cableAt(s,up,out){
+    const C=S.path,T=C.T;let d=cl(up?s:T-s,0,T),i=1;while(i<C.s.length-1&&C.s[i]<d)i++;
+    const a=C.pts[i-1],b=C.pts[i],t=(d-C.s[i-1])/Math.max(1e-6,C.s[i]-C.s[i-1]);
+    out=out||{};out.x=a.x+(b.x-a.x)*t;out.y=a.y+(b.y-a.y)*t;out.z=lineZ(up);out.yaw=up?-Math.PI/2:Math.PI/2;return out;}
+  // ---------- building it ----------
+  function chairGeo(){
+    // in the chair's own space: it faces +z (the way it travels), the seat's top at y 0, the grip on the cable at y DROP
+    const parts=[],add=(g,x,y,z)=>{g.translate(x,y,z);parts.push(g);};
+    add(new THREE.BoxGeometry(1.5,.09,.55),0,-.045,.05);                          // seat
+    add(new THREE.BoxGeometry(1.5,.6,.07),0,.3,-.25);                             // back
+    add(new THREE.CylinderGeometry(.035,.035,DROP-.6,6),0,.6+(DROP-.6)/2,-.25);   // hanger
+    add(new THREE.BoxGeometry(.06,.06,.75),.74,.55,.12);add(new THREE.BoxGeometry(.06,.06,.75),-.74,.55,.12);   // arm rails
+    add(new THREE.BoxGeometry(1.3,.05,.05),0,.55,.48);                            // the safety bar
+    return parts;}
+  function instanced(geos,mat,n){return geos.map(g=>{const m=new THREE.InstancedMesh(g,mat,n);m.frustumCulled=false;m.castShadow=true;S.g.add(m);return m;});}
+  function signTex(lines,bg,fg){
+    const cv=document.createElement('canvas');cv.width=512;cv.height=192;const c=cv.getContext('2d');
+    c.fillStyle=bg;c.fillRect(0,0,512,192);c.fillStyle=fg;c.fillRect(0,0,512,10);c.fillRect(0,182,512,10);
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle=fg;
+    c.font='bold 62px sans-serif';c.fillText(lines[0],256,lines[1]?70:96,490);if(lines[1]){c.font='bold 30px sans-serif';c.fillStyle='#fff';c.fillText(lines[1],256,140,490);}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;}
+  function sign(lines,x,y,z,yaw,w,bg,fg){
+    const m=new THREE.MeshStandardMaterial({map:signTex(lines,bg||'#1c7ed6',fg||'#ffe066'),emissive:0xffffff,emissiveIntensity:.25,roughness:.7,side:THREE.DoubleSide});m.emissiveMap=m.map;
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(w,w*192/512),m);p.position.set(x,y,z);p.rotation.y=yaw;S.g.add(p);return p;}
+  function box(w,h,d,x,y,z,mat,solid){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;S.g.add(m);
+    if(solid){try{S.boxes.push(world.addBox(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2,{color:'none',tag:'peak'}));}catch(_){}}return m;}
+  function station(top){
+    const x=top?L.x1:L.x0,z=L.z,y=gy(x,z),out=top?-1:1;   // out: the side away from the slope (the hut stands there)
+    const conc=M(0x9aa0a6,{roughness:.9}),wood=M(0x8a5a32),red=M(0xc92a2a),dark=M(0x343a40,{metalness:.5,roughness:.4});
+    box(14,.3,11,x+out*1,y-.15,z,conc,true);                                     // the platform
+    box(5,3.2,5,x+out*7.5,y+.15,z,wood,true);box(5.8,.35,5.8,x+out*7.5,y+3.35,z,red);   // the operator's hut
+    const cy=S.path.pts[top?S.path.pts.length-1:0].y;
+    // the bullwheel the cable turns round, on its post
+    const wheel=new THREE.Mesh(new THREE.CylinderGeometry(L.gap+.2,L.gap+.2,.25,28),dark);wheel.position.set(x+out*.4,cy+.15,z);S.g.add(wheel);
+    box(.5,cy-y,.5,x+out*2.2,y,z,dark,true);box(3,.3,.5,x+out*1.2,cy,z,dark);
+    if(top){sign(['GLITCH PEAK','summit · 280 m'],x+out*7.5,y+4.6,z-3.05,Math.PI,5);sign(['RIDE DOWN','E on the blue spot'],x+out*1,y+2.2,z+L.gap+2.4,Math.PI,2.6,'#1864ab','#fff');}
+    else{sign(['GLITCH PEAK EXPRESS','stand on the blue spot · E to ride up'],x+out*7.5,y+4.6,z-3.05,Math.PI,6);}
+    // the boarding spot (up at the bottom, down at the top): a blue square on the platform
+    const by=top?lineZ(false):lineZ(true),bx=x-out*2.5;
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x339af0,emissive:0x1c7ed6,emissiveIntensity:.4}));
+    pad.position.set(bx,y+.165,by);S.g.add(pad);
+    S.spots[top?'down':'up']={x:bx,y:y+.15,z:by};
+    if(top)S.spots.unload={x:x-out*6,z:lineZ(true)-2.5};else S.spots.unloadDown={x:x+out*1,z:lineZ(false)+3};
+    rack(x-out*1,y,z-(top?9:9),top);}
+  function boardMesh(design){
+    const D=[[0x1c7ed6,0xffe066],[0xe03131,0xffffff],[0x2f9e44,0x212529],[0x7048e8,0x63e6be],[0xf76707,0x212529]][design%5];
+    const g=new THREE.Group();
+    const sh=new THREE.Shape(),w=.15,l=.62,r=.15;sh.moveTo(-w,-l);sh.lineTo(-w,l);sh.absarc(0,l,w,Math.PI,0,true);sh.lineTo(w,-l);sh.absarc(0,-l,w,0,Math.PI,true);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.03,bevelEnabled:false,curveSegments:10}).rotateX(Math.PI/2).translate(0,.03,0);
+    const deck=new THREE.Mesh(geo,M(D[0],{roughness:.35,metalness:.1}));deck.castShadow=true;g.add(deck);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(.302,.032,.1),M(D[1],{roughness:.4}));stripe.position.y=.016;g.add(stripe);
+    for(const z of [-.26,.26]){const b=new THREE.Mesh(new THREE.BoxGeometry(.26,.09,.16),M(0x212529));b.position.set(0,.075,z);g.add(b);}
+    return g;}
+  function rack(x,y,z,top){
+    const wood=M(0x6f4a26);box(3.2,.12,.5,x,y+1.05,z,wood);box(.15,1.1,.5,x-1.5,y,z,wood,true);box(.15,1.1,.5,x+1.5,y,z,wood,true);
+    for(let i=0;i<4;i++){const b=boardMesh(i);b.rotation.set(-1.32,0,0);b.position.set(x-1.1+i*.73,y+.82,z+.28);S.g.add(b);}
+    sign(['SNOWBOARDS','free · E to grab one'],x,y+1.9,z-.1,0,2.4,'#e8590c','#fff');
+    S.racks.push({x,y,z:z+.9,top});}
+  // a snow kicker on the run: a wedge that throws you up off the slope (its surface is one of the world's ramps)
+  function kicker(x,z){
+    const len=9,W=8,lip=1.7,x0=x-len/2,x1=x+len/2,g0=gy(x0,z),g1=gy(x1,z);
+    const hA=g0+.04,hB=g1+lip,base=hA,rise=hB-hA;   // the world's ramps rise one way: low end first
+    try{S.ramps.push(hB>=hA?world.addRamp({x0,x1,z0:z-W/2,z1:z+W/2,base:hA,rise:hB-hA,axis:'x',dir:1,color:'none',tag:'kicker'}):world.addRamp({x0,x1,z0:z-W/2,z1:z+W/2,base:hB,rise:hA-hB,axis:'x',dir:-1,color:'none',tag:'kicker'}));}catch(e){console.warn('GCA kicker:',e);return;}
+    const pos=[],q=(a,b,c,d)=>pos.push(...a,...b,...c,...a,...c,...d),zl=z-W/2,zr=z+W/2,t0=base,t1=base+rise,b0=g0-.4,b1=g1-.4;
+    q([x0,t0,zr],[x1,t1,zr],[x1,t1,zl],[x0,t0,zl]);       // the top
+    q([x1,t1,zl],[x1,t1,zr],[x1,b1,zr],[x1,b1,zl]);       // the lip face
+    q([x0,b0,zl],[x1,b1,zl],[x1,t1,zl],[x0,t0,zl]);       // the sides
+    q([x0,t0,zr],[x1,t1,zr],[x1,b1,zr],[x0,b0,zr].map((v,i)=>v));
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,M(0xf1f5fb,{roughness:.9,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;S.g.add(m);
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.25,.06,W),M(0xf76707,{emissive:0x7a2a00,emissiveIntensity:.4}));edge.position.set(x1-.12,t1+.02,z);S.g.add(edge);
+    S.kickers.push({x,z});}
+  function gate(x,label){
+    const pole=M(0xf76707),yA=gy(x,RUN.z-16),yB=gy(x,RUN.z+16);
+    for(const [zz,yy] of [[RUN.z-16,yA],[RUN.z+16,yB]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,6,10),pole);p.position.set(x,yy+3,zz);p.castShadow=true;S.g.add(p);}
+    const y=Math.max(yA,yB)+5.2;sign([label,label==='FINISH'?'Glitch Run':'Glitch Run · go!'],x,y,RUN.z,Math.PI/2,12,'#e8590c','#fff');}
+  function flags(){
+    const n=Math.floor((RUN.finish-RUN.start)/36),geo=new THREE.CylinderGeometry(.06,.06,1.6,6).translate(0,.8,0),flagG=new THREE.PlaneGeometry(.6,.4).translate(.3,1.35,0);
+    const pm=new THREE.InstancedMesh(geo,M(0x212529),n*2),fm=new THREE.InstancedMesh(flagG,new THREE.MeshStandardMaterial({color:0xffffff,side:THREE.DoubleSide,roughness:.8}),n*2);
+    const o=new THREE.Object3D(),c=new THREE.Color();let k=0;
+    for(let i=1;i<=n;i++){const x=RUN.start+i*36;for(const s of [-1,1]){const z=RUN.z+s*19;o.position.set(x,gy(x,z),z);o.rotation.set(0,0,0);o.updateMatrix();pm.setMatrixAt(k,o.matrix);fm.setMatrixAt(k,o.matrix);fm.setColorAt(k,c.setHex(i%2?0xe03131:0x1c7ed6));k++;}}
+    pm.instanceMatrix.needsUpdate=fm.instanceMatrix.needsUpdate=true;if(fm.instanceColor)fm.instanceColor.needsUpdate=true;S.g.add(pm,fm);}
+  function build(){
+    S.g=new THREE.Group();S.g.name='GCA Glitch Peak';scene.add(S.g);
+    S.path=buildPath();
+    // towers: a steel post under each tower point and a crossarm carrying both sides
+    const steel=M(0x868e96,{metalness:.6,roughness:.35}),dark=M(0x212529,{metalness:.5,roughness:.5});
+    for(const p of S.path.pts){if(!p.tower)continue;const g=gy(p.x,L.z),h=p.y-g+.4;
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,h,10),steel);post.position.set(p.x,g+h/2-.4,L.z);post.castShadow=true;S.g.add(post);
+      box(.4,.35,L.gap*2+1.4,p.x,p.y+.15,L.z,steel);
+      for(const up of [true,false]){const sh=new THREE.Mesh(new THREE.BoxGeometry(2.2,.25,.25),dark);sh.position.set(p.x,p.y+.05,lineZ(up));S.g.add(sh);}
+      try{S.boxes.push(world.addBox(p.x-.4,g-.5,L.z-.4,p.x+.4,p.y,L.z+.4,{color:'none',tag:'peak'}));}catch(_){}}
+    // the cables
+    const cm=new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.5,metalness:.4});
+    for(const up of [true,false])for(let i=1;i<S.path.pts.length;i++){const a=S.path.pts[i-1],b=S.path.pts[i],A=V(a.x,a.y+.2,lineZ(up)),B=V(b.x,b.y+.2,lineZ(up)),d=B.clone().sub(A);
+      const c=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,d.length(),5),cm);c.position.copy(A).add(B).multiplyScalar(.5);c.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());S.g.add(c);}
+    station(false);station(true);
+    // the chairs going round, and your own
+    const n=Math.floor(S.path.T*2/SPACING),cmat=M(0x1864ab,{roughness:.5});
+    S.chairs={n,meshes:instanced(chairGeo(),cmat,n)};
+    S.rider=new THREE.Group();for(const g of chairGeo()){const m=new THREE.Mesh(g,cmat);m.castShadow=true;S.rider.add(m);}S.rider.visible=false;S.g.add(S.rider);
+    // the Glitch Run
+    gate(RUN.start,'START');gate(RUN.finish,'FINISH');flags();
+    [[-505,-2],[-432,2.5],[-356,-2.5],[-280,2],[-200,0]].forEach(([x,dz])=>kicker(x,RUN.z+dz));
+    // snow spray off the board
+    const N=90,sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3).fill(-9999),3));
+    S.spray={pts:new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.22,transparent:true,opacity:.85,depthWrite:false})),p:[],N,i:0};
+    for(let i=0;i<N;i++)S.spray.p.push({x:0,y:-9999,z:0,vx:0,vy:0,vz:0,t:9});S.spray.pts.frustumCulled=false;S.g.add(S.spray.pts);
+    buildFar();
+    world._grid=null;S.built=true;}
+  function clearAll(){
+    try{if(S.g)S.g.removeFromParent();}catch(_){}
+    for(const b of S.boxes){const i=world.boxes.indexOf(b);if(i>=0)world.boxes.splice(i,1);}
+    for(const r of S.ramps){const i=world.ramps.indexOf(r);if(i>=0)world.ramps.splice(i,1);}
+    S.boxes=[];S.ramps=[];S.kickers=[];S.racks=[];S.g=null;S.path=null;S.chairs=null;S.lift=null;if(S.on)off(null);world._grid=null;}
+  // ---------- the far mountain: drawn from town, past the fog ----------
+  // A 16 m grid of the mountain, coloured and lit once. Its depth is squeezed into 220-390 m in front of the camera, so it always sits
+  // behind everything you can see (the fog ends at 210 m) but stays in front of the sky, wherever you are on the map.
+  function buildFar(){
+    const step=16,n=Math.ceil(P.R*2/step)+1,pos=new Float32Array(n*n*3),col=new Float32Array(n*n*3),x0=P.x-P.R,z0=P.z-P.R;
+    const sun=V(.55,.75,.35).normalize();
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=x0+i*step,z=z0+j*step,m=gcaPeakAt(x,z),h=Math.max(-2,gy(x,z));
+      pos[k*3]=x;pos[k*3+1]=m>0?h:-6;pos[k*3+2]=z;
+      const hx=gy(x+step,z)-gy(x-step,z),hz=gy(x,z+step)-gy(x,z-step),nr=V(-hx,step*2,-hz).normalize(),lit=.38+.72*Math.max(0,nr.dot(sun));
+      const c=m>12?[.93,.95,1]:m>3?[.78,.8,.8]:[.36,.5,.27];col[k*3]=c[0]*lit;col[k*3+1]=c[1]*lit;col[k*3+2]=c[2]*lit;}
+    const idx=[];for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);
+    const mat=new THREE.ShaderMaterial({uniforms:{uFog:{value:new THREE.Color()},uHaze:{value:.4},uLit:{value:1},uD0:{value:0},uD1:{value:1}},vertexColors:true,fog:false,
+      vertexShader:`varying vec3 vC;uniform float uD0,uD1;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.0);vec4 cp=projectionMatrix*mv;
+        float d=-mv.z,d2=mix(220.0,390.0,clamp((d-uD0)/max(1.0,uD1-uD0),0.0,1.0));float nd=(projectionMatrix[2][2]*(-d2)+projectionMatrix[3][2])/d2;cp.z=nd*cp.w;gl_Position=cp;}`,
+      fragmentShader:`varying vec3 vC;uniform vec3 uFog;uniform float uHaze,uLit;void main(){gl_FragColor=vec4(mix(vC*uLit,uFog,uHaze),1.0);
+        #include <colorspace_fragment>
+      }`});
+    const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.visible=false;m.name='GCA Glitch Peak (far)';S.g.add(m);S.imp=m;}
+  const _c=new THREE.Vector3();
+  function cam(camera,dt){
+    if(!S.g||!hud.started)return;
+    camera.getWorldPosition(_c);const D=Math.hypot(_c.x-P.x,_c.z-P.z);
+    const away=areaKey!=='island'||(window.gcaGolf&&gcaGolf.inside)||(window.gcaBowl&&gcaBowl.inside)||(window.gcaBank&&gcaBank.inside)||(window.gcaJail&&gcaJail.inside);
+    const near=!away&&D<P.R+300;
+    if(near&&scene.fog){scene.fog.near=Math.max(scene.fog.near,150);scene.fog.far=Math.max(scene.fog.far,680);if(camera.far<950){camera.far=950;camera.updateProjectionMatrix();}S.fogUp=true;}
+    else if(S.fogUp){S.fogUp=false;if(camera.far===950&&!(window.gcaGolf&&gcaGolf.inside)){camera.far=400;camera.updateProjectionMatrix();}}
+    // riding fast, the camera swings round behind the board by itself (you can still look round with the mouse or stick)
+    if(S.on&&ctrl.grounded&&S.speed>6&&!S.lift){const d=wrap(S.dir-rig.yaw);rig.yaw=wrap(rig.yaw+d*Math.min(1,dt*Math.min(2.2,S.speed*.08)));}
+    const I=S.imp;if(!I)return;I.visible=!away&&!near;
+    if(I.visible){const U=I.material.uniforms;U.uD0.value=Math.max(1,D-P.R-60);U.uD1.value=D+P.R+60;
+      if(scene.fog)U.uFog.value.copy(scene.fog.color);const f=scene.fog?scene.fog.color:new THREE.Color(1,1,1),lum=.3*f.r+.59*f.g+.11*f.b;
+      U.uLit.value=cl(lum*1.35,.12,1.05);U.uHaze.value=cl(.18+(D-900)/6000,.18,.5);}}
+  // ---------- the chairlift ----------
+  const _o=new THREE.Object3D(),_p={};
+  function tickChairs(dt){
+    const C=S.chairs;if(!C)return;const T=S.path.T,loop=T*2;S.clock=(S.clock+dt*LIFT_V)%loop;
+    const near=Math.hypot(ctrl.pos.x-(L.x0+L.x1)/2,ctrl.pos.z-L.z)<P.R+350;for(const m of C.meshes)m.visible=near;if(!near)return;
+    for(let i=0;i<C.n;i++){const q=(S.clock+i*loop/C.n)%loop,up=q<T,s=up?q:q-T;cableAt(s,up,_p);
+      // hide the one that would sit where your own chair is
+      if(S.lift&&S.lift.up===up&&Math.abs(s-S.lift.s)<SPACING*.45){_o.position.set(0,-9999,0);}
+      else _o.position.set(_p.x,_p.y-DROP,_p.z);
+      _o.rotation.set(0,_p.yaw,0);_o.updateMatrix();for(const m of C.meshes)m.setMatrixAt(i,_o.matrix);}
+    for(const m of C.meshes)m.instanceMatrix.needsUpdate=true;}
+  function startLift(up){
+    if(vehicles.driving||health.dead)return;
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}try{if(window.gcaBalls)gcaBalls.drop();}catch(_){}
+    S.lift={up,s:2.5,t:0};if(S.board)S.board.visible=false;
+    ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;liftPlace();prev=ctrl.snapshot();
+    if(!S.hint.lift){S.hint.lift=1;hud.toast(up?'🚡 Up you go! About 45 seconds to the top. Jump to hop off (a long way down).':'🚡 Riding down. Jump to hop off.',3.2);}
+    else hud.toast(up?'🚡 Up to the summit':'🚡 Down to the bottom',1.2);}
+  function liftPlace(){const R=S.lift;cableAt(R.s,R.up,_p);ctrl.pos.x=_p.x;ctrl.pos.y=_p.y-DROP+.04;ctrl.pos.z=_p.z;ctrl.facing=_p.yaw;ctrl.grounded=true;
+    S.rider.visible=true;S.rider.position.set(_p.x,_p.y-DROP,_p.z);S.rider.rotation.set(0,_p.yaw,0);}
+  // in the main loop in place of walking
+  function liftStep(f,e,dt){
+    const R=S.lift;if(!R)return;R.t+=dt;R.s+=LIFT_V*dt;
+    if(e&&e.jump&&R.t>.6){   // hop off: you keep the chair's speed and fall
+      const sp=LIFT_V*(R.up?-1:1);S.lift=null;S.rider.visible=false;ctrl.vel.x=sp;ctrl.vel.z=0;ctrl.vel.y=2;ctrl.grounded=false;ctrl.apexY=ctrl.pos.y;ctrl.jumping=false;
+      ctrl.pos.z+=R.up?-1.2:1.2;if(S.on&&S.board)S.board.visible=true;hud.toast('Geronimo!',1);return;}
+    if(R.s>=S.path.T-2.2){arrive();return;}
+    liftPlace();}
+  function arrive(){
+    const R=S.lift;S.lift=null;S.rider.visible=false;
+    const sp=R.up?S.spots.unload:S.spots.unloadDown,y=world.surfaceAt(sp.x,sp.z,gy(sp.x,sp.z)+3).h;
+    const f=R.up?Math.PI/2:Math.PI/2;   // facing east: down the run at the top, toward Kokomo at the bottom
+    ctrl.reset({x:sp.x,y:(Number.isFinite(y)?y:gy(sp.x,sp.z))+.05,z:sp.z},f);prev=ctrl.snapshot();rig.yaw=f;rig.pivotInit=false;
+    if(S.on&&S.board)S.board.visible=true;
+    if(R.up)hud.toast(S.on?'🏔 Glitch Peak summit! The Glitch Run starts down the slope east of here.':'🏔 Glitch Peak summit! Grab a snowboard from the rack and ride down.',3);
+    else hud.toast('Back at the bottom.',1.4);}
+  function bail(){S.lift=null;if(S.rider)S.rider.visible=false;}
+  // ---------- the snowboard ----------
+  function blocked(){
+    if(vehicles.driving)return 'Get out of the car first';if(health.dead)return 'Not right now';
+    if(ctrl.wadeDepth>.2||ctrl.medium)return 'Not in the water';if(state.flying)return 'Land first';
+    if(window.gcaIsland&&gcaIsland.riding)return 'Not on the water';return null;}
+  function onSnow(x,z){return gcaPeakAt(x,z)>3;}
+  function on(){
+    const why=blocked();if(why){hud.toast(why,1.2);return;}
+    try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
+    S.boardDesign=(S.boardDesign+1)%5;if(S.board)S.board.removeFromParent();S.board=boardMesh(S.boardDesign);scene.add(S.board);
+    S.on=true;S.speed=0;S.dir=ctrl.facing;S.spin=0;S.wipe=0;S.lastY=null;S.prevGround=true;ctrl.skateStep=step;
+    if(!S.hint.board){S.hint.board=1;hud.toast('🏂 Snowboard: point downhill and go. Steer with the move keys, pull back to slow down, jump to ollie. Spin in the air for cash, land straight! E takes it off when you stop.',7);}
+    else hud.toast('🏂 Snowboarding',1);}
+  function off(msg){S.on=false;if(ctrl.skateStep===step)ctrl.skateStep=null;if(S.board)S.board.visible=false;S.run=null;S.speed=0;if(msg)hud.toast(msg,1.4);}
+  // runs inside Controller.step in place of walking
+  function step(input,mx,mz,mag,dt){
+    const c=ctrl;c.dodge=null;S.braking=false;
+    if(S.wipe>0){S.speed=Math.max(0,S.speed-14*dt);c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
+    // leaving the ground (off a kicker or over a bump): keep the slope's up / down speed, so a kicker throws you up
+    if(!c.grounded&&S.prevGround&&S.lastY!=null){if(c.jumping)c.vel.y+=Math.max(0,S.gvy);else c.vel.y=S.gvy;
+      if(S.onKicker){c.vel.y=S.gvy*.5+2+S.speed*.08;c.apexY=c.pos.y;}}   // off a kicker's lip: pop (the slope falls away under you)
+    S.prevGround=c.grounded;
+    if(c.grounded){
+      if(S.lastY!=null)S.gvy=cl((c.pos.y-S.lastY)/dt,-40,25);S.lastY=c.pos.y;
+      const fx=Math.sin(S.dir),fz=Math.cos(S.dir),p=c.pos;
+      const hf=world.surfaceAt(p.x+fx*.8,p.z+fz*.8,p.y+2).h,hb=world.surfaceAt(p.x-fx*.8,p.z-fz*.8,p.y+2).h;
+      const gr=Number.isFinite(hf)&&Number.isFinite(hb)?cl((hf-hb)/1.6,-1.6,1.6):0;S.grade=gr;
+      {const u=world.surfaceAt(p.x,p.z,p.y+.3);S.onKicker=!!(u.src&&u.src.tag==='kicker');}
+      S.speed-=9.8*gr/Math.sqrt(1+gr*gr)*dt;                           // the slope pulls you along the board
+      if(mag>.1){const want=Math.atan2(mx,mz),along=(mx*fx+mz*fz)/mag,d=wrap(want-c.facing);
+        if(along<-.6&&S.speed>.8){S.braking=true;S.speed=Math.max(0,S.speed-12*dt);}
+        else{const rate=S.speed<2?3.2:2.6-Math.min(.9,S.speed*.025);c.facing=wrap(c.facing+cl(d*4.5*dt,-rate*dt,rate*dt));
+          if(along>.3&&S.speed<4.5&&gr>-.1)S.speed+=3*dt*along;}}      // skate along on the flat
+      const fr=onSnow(p.x,p.z)?.3:2.2;                                   // off the snow the board grinds to a stop
+      S.speed=Math.sign(S.speed)*Math.max(0,Math.abs(S.speed)-(fr+.0021*S.speed*S.speed)*dt);
+      // the board carves where you point it; hard turns scrub speed and throw snow
+      const dd=wrap(c.facing-S.dir);S.dir=wrap(S.dir+dd*Math.min(1,5.5*dt));S.speed-=Math.abs(dd)*Math.abs(S.speed)*.3*dt;
+      S.lean+=(cl(-dd*1.6,-.55,.55)-S.lean)*Math.min(1,8*dt);
+      S.carve=Math.abs(dd);
+      if(S.speed<0){S.speed=Math.min(2,-S.speed);S.dir=wrap(S.dir+Math.PI);c.facing=S.dir;}   // rolled back: turn round
+      S.speed=Math.min(S.speed,TOP_V);
+    }else{S.lastY=null;S.lean*=Math.exp(-3*dt);
+      if(mag>.1){const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*8*dt,-7.5*dt,7.5*dt);c.facing=wrap(c.facing+turn);S.spin+=turn;}}
+    c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;}
+  function spray(x,y,z,n,sp){const Q=S.spray;if(!Q)return;for(let k=0;k<n;k++){const p=Q.p[Q.i=(Q.i+1)%Q.N];p.x=x+(Math.random()-.5)*.5;p.y=y+.05;p.z=z+(Math.random()-.5)*.5;
+    const a=Math.random()*Math.PI*2;p.vx=Math.cos(a)*sp*.5+(Math.random()-.5);p.vy=1+Math.random()*sp*.4;p.vz=Math.sin(a)*sp*.5;p.t=0;}}
+  function tickSpray(dt){const Q=S.spray;if(!Q)return;const a=Q.pts.geometry.attributes.position;let live=false;
+    for(let k=0;k<Q.N;k++){const p=Q.p[k];if(p.t>.9){if(a.getY(k)>-9000)a.setXYZ(k,0,-9999,0);continue;}live=true;p.t+=dt;p.vy-=7*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;a.setXYZ(k,p.x,p.y,p.z);}
+    a.needsUpdate=true;Q.live=live;}
+  function land(vis){
+    const air=S.airT,spin=S.spin;S.spin=0;S.airT=0;
+    if(Math.abs(spin)>.8)ctrl.facing=S.dir;   // a spin lands riding on (the board is the same both ways round)
+    if(air<.35)return;
+    const half=Math.round(Math.abs(spin)/Math.PI),off=Math.abs(Math.abs(spin)-half*Math.PI);
+    if(Math.abs(spin)>1.2&&off>.8){wipeout('Wipeout! Land your spins straight.');return;}
+    let cash=0,txt='';
+    if(half>=1){const deg=half*180;cash+=Math.min(40,half*4);txt=deg+'!';}
+    if(air>1.1){cash+=Math.min(20,Math.round(air*3));txt=(txt?txt+' ':'')+'Big air '+air.toFixed(1)+'s';}
+    if(cash>0){try{inv.addGold(cash);spellFx.text({x:vis.x,y:vis.y+2.2,z:vis.z},txt+' +$'+cash,'#74c0fc',{h:.22,life:1.4});}catch(_){}}
+    spray(vis.x,vis.y,vis.z,14,4);}
+  function wipeout(msg){S.wipe=1.3;S.speed*=.35;spray(ctrl.pos.x,ctrl.pos.y,ctrl.pos.z,30,6);hud.toast(msg,1.6);
+    try{gcaScrapes.fall(.5,ctrl.facing);}catch(_){}try{hero.playPreview('Shot_and_Blown_Back',false,false,true);}catch(_){}if(S.run){S.run=null;hud.toast('Run over: you wiped out.',1.6);}}
+  // the Glitch Run: start gate to finish gate
+  function tickRun(dt,vis){
+    const inLane=Math.abs(vis.z-RUN.z)<20;
+    if(!S.run&&inLane&&S.lastX!=null&&S.lastX<RUN.start&&vis.x>=RUN.start&&S.speed>1){S.run={t:0};hud.toast('🏁 Glitch Run: GO!',1.2);}
+    if(S.run){S.run.t+=dt;
+      if(S.lastX!=null&&S.lastX<RUN.finish&&vis.x>=RUN.finish){const t=S.run.t;S.run=null;
+        if(!inLane){hud.toast('Missed the finish gate!',1.6);}
+        else{const best=+(settings.data.gcaPeakBest||0),nb=!best||t<best;let cash=25+(nb&&best?50:0);
+          if(nb){settings.data.gcaPeakBest=+t.toFixed(2);try{settings.save();}catch(_){}}
+          try{inv.addGold(cash);}catch(_){}hud.toast('🏁 Glitch Run: '+t.toFixed(1)+' s'+(nb?(best?' · NEW BEST!':' · first run!'):' · best '+best.toFixed(1)+' s')+' +$'+cash,3.4);}}
+      else if(S.run.t>150)S.run=null;}
+    S.lastX=vis.x;}
+  // each frame, after the step
+  function frame(dt,vis,facing){
+    tickSpray(dt);
+    if(!S.on)return;
+    if(ctrl.skateStep!==step){off(null);return;}   // something else took over (the skateboard, the bike)
+    if(blocked()||(window.gcaSwim&&gcaSwim.on)){off(null);return;}
+    const p=ctrl.pos;
+    if(Math.hypot(p.x-P.x,p.z-P.z)>P.R+40&&!S.lift){off('🏂 No snow here: board off');return;}
+    if(S.wipe>0)S.wipe-=dt;
+    if(!ctrl.grounded&&!S.lift){S.airT+=dt;}
+    else if(!S.wasGround&&ctrl.grounded)land(vis);
+    S.wasGround=ctrl.grounded||!!S.lift;
+    // slammed into something (a tower, a hut): wipe out
+    const real=Math.hypot(ctrl.vel.x,ctrl.vel.z);if(ctrl.grounded&&S.speed>9&&real<S.speed*.35&&S.wipe<=0){wipeout('Wipeout!');}
+    if(ctrl.grounded&&S.speed>6&&(S.carve>.25||S.braking))spray(vis.x-Math.sin(S.dir)*.4,vis.y,vis.z-Math.cos(S.dir)*.4,S.braking?3:2,Math.min(6,S.speed*.25));
+    tickRun(dt,vis);}
+  // ---------- the rider: after hero.update ----------
+  let bonesFor=null,BN={};
+  function bones(){const m=hero.model;if(!m)return null;if(bonesFor!==m){BN={};m.traverse(o=>{if(o.isBone)BN[o.name]=o;});bonesFor=m;S.guard.clear();S.hipH=null;}return BN;}
+  const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_m=new THREE.Matrix4(),_e=new THREE.Euler(),_f=new THREE.Vector3(),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_wp=new THREE.Vector3();
+  function pose(dt){
+    if(!(S.on||S.lift)||!hero.root||!hero.loaded)return;
+    const N=bones();if(!N)return;
+    if(S.hipH==null){const h=N.thighL||N['thigh.L']||N.spine;if(h){hero.root.updateMatrixWorld(true);h.getWorldPosition(_wp);S.hipH=Math.max(.3,_wp.y-hero.root.position.y);}else S.hipH=.6;}
+    const list=['thighL','thighR','shinL','shinR','upper_armL','upper_armR','forearmL','forearmR','spine001','spine'].map(n=>N[n]).filter(Boolean);
+    for(const b of list){const g=S.guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
+    for(const b of list){let g=S.guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};S.guard.set(b,g);}g.b.copy(b.quaternion);}
+    const rot=(n,x,z=0)=>{const b=N[n];if(b){b.rotateX(x);if(z)b.rotateZ(z);}};
+    const v=lastHeroState||{x:ctrl.pos.x,y:ctrl.pos.y,z:ctrl.pos.z};
+    if(S.lift){   // sitting in the chair
+      rot('thighL',1.45,-.1);rot('thighR',1.45,.1);rot('shinL',-1.45);rot('shinR',-1.45);rot('upper_armL',.35,.15);rot('upper_armR',.35,-.15);
+      for(const b of list){const g=S.guard.get(b);if(g)g.w.copy(b.quaternion);}
+      hero.root.position.set(v.x,v.y-S.hipH+.12,v.z);hero.root.quaternion.setFromAxisAngle(_u.set(0,1,0),ctrl.facing);hero.root.visible=true;return;}
+    // on the board: knees bent, arms out for balance, sideways, tipped with the slope and leaning into turns
+    const k=S.wipe>0?0:1,crouch=.45+Math.min(.25,S.speed*.008)+(ctrl.grounded?0:.2);
+    if(k){rot('thighL',crouch*1.1,.12);rot('thighR',crouch*1.1,-.12);rot('shinL',-crouch*1.7);rot('shinR',-crouch*1.7);rot('spine001',.18);
+      rot('upper_armL',.2,-.9);rot('upper_armR',.2,.9);rot('forearmL',.25);rot('forearmR',.25);}
+    for(const b of list){const g=S.guard.get(b);if(g)g.w.copy(b.quaternion);}
+    const yaw=S.wipe>0?S.dir:ctrl.facing;
+    _f.set(Math.sin(yaw),ctrl.grounded?S.grade:0,Math.cos(yaw)).normalize();
+    _u.set(0,1,0).applyAxisAngle(_f,S.lean);_s.crossVectors(_u,_f).normalize();_u.crossVectors(_f,_s).normalize();
+    _m.makeBasis(_s,_u,_f);_q.setFromRotationMatrix(_m);
+    if(S.board){S.board.visible=true;S.board.position.set(v.x,v.y+.02,v.z);S.board.quaternion.copy(_q);}
+    _q2.setFromAxisAngle(_s.set(0,1,0),-Math.PI/2);
+    hero.root.quaternion.copy(_q).multiply(_q2);
+    hero.root.position.set(v.x,v.y+.09-.1*crouch,v.z);}
+  // ---------- E: ride the lift, grab or take off a board ----------
+  function near(sp,r){return sp&&Math.hypot(ctrl.pos.x-sp.x,ctrl.pos.z-sp.z)<r&&Math.abs(ctrl.pos.y-(sp.y!=null?sp.y:ctrl.pos.y))<2.2;}
+  function interaction(){
+    if(!S.g||S.lift||vehicles.driving||health.dead)return null;
+    if(near(S.spots.up,2.2))return {label:'Ride the ski lift to the top',run:()=>startLift(true)};
+    if(near(S.spots.down,2.2))return {label:'Ride the ski lift down',run:()=>startLift(false)};
+    if(!S.on){for(const r of S.racks)if(near(r,2.6))return {label:'Grab a snowboard (free)',run:on};}
+    if(S.on&&ctrl.grounded&&S.speed<3)return {label:'Take off your snowboard',run:()=>off('Board off')};
+    return null;}
+  function places(){if(!S.g)return [];return [{n:'Glitch Peak ski lift',x:L.x0,z:L.z,cat:'fun',icon:'🚡'},{n:'Glitch Peak summit',x:P.x,z:P.z,cat:'fun',icon:'🏔'}];}
+  // ---------- each frame ----------
+  function tick(dt){
+    if(!hud.started||!world||!world.gcaRoads||!world.gcaRoads.length||areaKey!=='island'){if(S.builtFor&&S.builtFor!==world){S.builtFor=null;S.g=null;}return;}
+    if(S.builtFor!==world){const t=performance.now()/1000;if(t<S.next||S.tries>5)return;S.next=t+5;S.tries++;
+      try{build();S.builtFor=world;}catch(e){console.warn('GCA Glitch Peak:',e);try{clearAll();}catch(_){}}return;}
+    tickChairs(dt);
+    if(!S.hint.near&&Math.hypot(ctrl.pos.x-L.x0,ctrl.pos.z-L.z)<60){S.hint.near=1;hud.toast('🚡 Glitch Peak Express: stand on the blue spot and press E to ride to the summit. Snowboards are free at the rack.',4.5);}}
+  return {tick,frame,pose,cam,interaction,places,liftStep,bail,start:on,stop:off,S,cableAt,
+    get on(){return S.on;},get lifting(){return !!S.lift;},get busy(){return S.on||!!S.lift;}};
+})();
+window.gcaSnow=gcaSnow;
+
 
 // ===== GCA V1 1.0.22 (Atlas): town dogs and cats, and their poop (you can throw it)
 // Owner (Levi): "there needs to be random dogs and cats walking around. check looting legends for a dog / cat model ... make it so
@@ -54402,7 +54833,7 @@ function renderFrame(dt) {
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   const chatting = !!npcs.talking;
-  const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking;   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
+  const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking || !!(window.gcaSnow && gcaSnow.busy);   // v1.0.94: or a snowboard / the ski lift (gcaSnow.pose)   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
   const motoRide = !!(window.gcaMoto && gcaMoto.riding);   // v1.0.81: sitting on a motorcycle: no walk cycle
   const paddle = riding && gcaIsland.paddling;   // v1.0.93: lying on the surfboard paddling: the swim stroke
   const speed = paddle ? Math.max(1.3, ctrl.horizSpeed) : chatting || skating || motoRide ? 0 : ctrl.horizSpeed;
@@ -54419,6 +54850,7 @@ function renderFrame(dt) {
   try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
+  try { gcaSnow.frame(dt, vis, facing); gcaSnow.pose(dt); } catch (e) { console.warn('GCA snowboard:', e); }   // v1.0.94
   M('combat.update'); combat.update(dt);
   const wdt = dt * worldSlowNow;
   M('blood.update'); blood.update(wdt);
@@ -54472,6 +54904,7 @@ function renderFrame(dt) {
   try{gcaArms.tick(dt);}catch(e){console.warn('GCA gun shop:',e);}   // v1.0.50
   try{gcaLoot.tick(dt);}catch(e){console.warn('GCA gun pickups:',e);}   // v1.0.91
   try{gcaFood.tick(dt);}catch(e){console.warn('GCA hot dog carts:',e);}   // v1.0.92
+  try{gcaSnow.tick(dt);}catch(e){console.warn('GCA Glitch Peak:',e);}   // v1.0.94
   M('animals'); gcaCritters.tick(dt,vis.x,vis.z);   // v1.0.22: dogs, cats, poop
   try { gcaLob.tick(dt); } catch (e) { console.warn('GCA grenades:', e); }   // v1.0.25
   try { gcaGhouls.tick(dt); } catch (e) { console.warn('GCA ghouls:', e); }   // v1.0.30
@@ -54512,6 +54945,7 @@ function renderFrame(dt) {
   try { gcaJunk.cam(camera, dt); } catch (e) { console.warn('GCA crane cam:', e); }   // v1.0.52: the crane camera
   try { gcaHoodCam.cam(camera, dt); } catch (e) { console.warn('GCA hood cam:', e); }   // v1.0.77: first person in a car = the hood camera
   try { gcaDriveFx.cam(camera, dt); } catch (e) { console.warn('GCA drive cam:', e); }   // v1.0.58: speed feel
+  try { gcaSnow.cam(camera, dt); } catch (e) { console.warn('GCA Glitch Peak view:', e); }   // v1.0.94: the far mountain, the fog drawn back near it
   if (window.__gcaCamHook) window.__gcaCamHook(camera);   // test renders only (unset in play)
 
   M('capsuleDbg.position.set'); capsuleDbg.position.set(x, y, z);

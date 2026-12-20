@@ -1,4 +1,4 @@
-## 2026-12-19 19:30 ET · Claude · GCA V1 v1.0.93: surfing reworked, Skate 3 style pushing and ollies
+## 2026-12-19 20:15 ET · Claude · GCA V1 v1.0.95: surfing reworked, Skate 3 style pushing and ollies
 
 - **Surfing.** Before, a swell set you to 8.5 m/s while it rolled in at 5.2 m/s, so you shot off the front of every wave in a second. Now:
   - You lie on the board and paddle (the swim stroke). Point at the beach as a swell comes up behind you and you pop up onto your feet (or press Jump on any wave).
@@ -8,8 +8,31 @@
   - Points add up through the ride and pay out when the wave runs out or you hop off, with your best ride saved. The rider stands on the board with knees bent, arms out, leaning into turns.
 - **Skateboard pushing.** Holding forward (or pressing A on a controller) now plays real push strokes: your hips and front foot turn toward the nose, you drop onto your front knee, and your back foot steps down beside the board, kicks back past the tail and comes back up. The speed comes in on the kick. Both feet stay on the deck the rest of the time (new leg IK), and you lean into carves.
 - **Ollies like Skate 3.** On a controller, pull the right stick down and hold it as long as you like (you crouch), then flick up and you pop that instant. Before, it waited for the stick to come back to the middle and a long hold did nothing. A quick snap pops higher. The flick tricks are the same (up-left Kickflip, up-right Heelflip, sideways Shove-It, round the side for a 360 Flip or Varial, up then down for a Nollie). On a keyboard, hold Jump to crouch and let go to ollie. You can ollie off a grind too. The tail snaps down and the nose comes up, your knees tuck in the air, and you absorb the landing. Ollies are about 0.7 to 1.4 m high, down from about 2 m.
-- Files: `games/gca-v1/index.html` (new `gcaLegIK`; `gcaSkate` push strokes, flick reader, rider pose; `gcaIsland` waves and surfing). The snowboard mountain is a separate thread and isn't in this release.
-- Tested headless in Chrome: push strokes, crouch and pop on keyboard, every right-stick flick trick, paddling, pop-up, riding a wave, a lip air with a clean landing and re-entry, a wipeout, and the jet ski still works. Not played by hand.
+- Files: `games/gca-v1/index.html` (new `gcaLegIK`; `gcaSkate` push strokes, flick reader, rider pose; `gcaIsland` waves and surfing). Built as 1.0.93 alongside Glitch Peak; 1.0.94 (Glitch Peak) went live first, so this ships as 1.0.95.
+- Tested headless in Chrome: push strokes, crouch and pop on keyboard, every right-stick flick trick, paddling, pop-up, riding a wave, a lip air with a clean landing and re-entry, a wipeout, the jet ski still works, and (after merging Glitch Peak) the chairlift and a snowboard run still work next to the new skate and surf code. Not played by hand.
+- Rollback revision: `3128fad` (main before this release).
+
+## 2026-12-19 18:58 ET · Claude · GCA V1 v1.0.94: Glitch Peak, a snowboard mountain with a ski lift
+
+- **Glitch Peak:** a snowy mountain about 280 m high and 1.2 km across in the middle of the big island, about 550 m west of Kokomo Beach. It is raised into the map's own ground, so you can walk, drive and fall on it like any hill. You can see it from town on the skyline, and near it the fog draws back so you can see down the slopes.
+- **Glitch Peak Express:** a chairlift up the east face. Stand on the blue spot at the bottom station and press E to sit in a chair; it takes about 45 seconds to reach the summit. Jump to hop off on the way up (it's a long way down). A second blue spot at the top rides you back down.
+- **Snowboards:** free from the racks at both stations (E). The slope pulls you downhill; steer with the move keys, pull back to slow down, jump to ollie. Steer in the air to spin, and land a 180, 360 and so on straight for cash; land sideways and you wipe out. Press E once you've stopped to take the board off. It comes off by itself when you leave the snow. The camera swings round behind you at speed.
+- **The Glitch Run:** a start gate under the summit, five snow kickers down the east face (about 1 s of air and cash for big air), and a finish gate at the bottom with your time, your best, $25 for a finish and $50 more for a new best.
+- Both stations are on the town map (M) under Fun.
+- Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
+- Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
+- Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
+- Rollback revision: `17373d6` (main before this release).
+
+## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
+
+- **Cast animations:** every spell now plays a casting animation from the character's own spell-cast clips, and the spell leaves the hands at the strike frame with a flash of its colour. Missiles, strikes, waves and beams: both hands thrust forward. Area spells round you: the hand goes up, then the blast. Heals, Haste and other support spells: the hand goes up. Other players see the animation too. On a mount, swimming, flying or levitating, spells still go off at once with no animation.
+- Casting cuts a punch or swing short. If a cast is interrupted (a dodge, a hit), the spell still goes off; the mana was already spent.
+- **New option:** Settings > Controller > Layout (and Settings > General > Mouse): "Sorcerers and Druids: RT casts your attack spell instead of punching". Off by default. When on, RT (or left click) casts the spell on your RB / attack-spell button, heavy does the same, and holding it casts again as soon as the spell is ready. Bows, stones, the net, tools and fishing still use RT as before. With the option on, a wand or rod no longer shoots bolts on RT.
+- **Fix:** Sorcerers and Druids can now pick Haste and Strong Haste from the support spells (they were missing from those classes' spell lists).
+- 0.7.345 is the home screen (merged just before this).
+- Tested headless in Chrome: the three cast animations (screenshots), the spell firing at the strike frame, RT casting with the option on (and punching with it off), knights not affected, Haste on a Sorcerer. Not played by hand or on a real controller.
+- Rollback revision: `70b1397` (main before this release).
 
 ## 2026-12-19 18:40 ET · Claude · Looting Legends v0.7.344: mounts (tame and ride wolves, bears and sheep)
 
