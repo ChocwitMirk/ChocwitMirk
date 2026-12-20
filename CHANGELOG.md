@@ -6,8 +6,9 @@
 - **Sheep:** new creatures (simple stand-in models until there's real art): a flock of 4 beside the pigs on the Hunting Island and 4 in Settler's Isle's fenced pasture. Each flock has a 15% chance per try (every 10 minutes) of a rare black sheep.
 - Horses: the horse is set up to be tamed (carrots, apples or wheat) and ridden at +90%, but no horse lives in the world yet.
 - The rider uses the chair-sitting pose (legs forward), not a real riding animation.
+- **Multiplayer:** other players see you sitting on your mount, and the mount moves right under you on their screen (it no longer trails behind on its own 5-a-second pet updates). Your pets were already shown to other players; that's unchanged.
 - Versions 0.7.340 to 0.7.343 are kept for other work, so this ships as 0.7.344.
-- Tested headless in Chrome: taming a wolf, sheep, black sheep and bear, E to ride and get off, the Ride wheel entry, riding speed (7.1 m/s on a wolf vs 4.6 on foot), getting off with Dodge and in water, and both sheep flocks appearing. Not played by hand or on a controller, and other players don't see you riding yet.
+- Tested headless in Chrome: taming a wolf, sheep, black sheep and bear, E to ride and get off, the Ride wheel entry, riding speed (7.1 m/s on a wolf vs 4.6 on foot), getting off with Dodge and in water, and both sheep flocks appearing. Multiplayer tested with two headless browsers (the host tames and rides a sheep, the other player sees the pet, the rider sitting on it, and getting off). Not played by hand, on a controller, or over a real PeerJS connection.
 - Rollback revision: `81422e0` (main before this release).
 
 ## 2026-12-18 23:50 ET · Claude · Looting Legends v0.7.339: the lighthouse cave on Settler's Isle
