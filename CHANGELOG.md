@@ -1,3 +1,16 @@
+## 2026-12-19 23:00 ET · Claude · GCA V1 v1.0.98: bowling plays like Wii-style motion bowling
+
+- **Line up:** at Glitch Lanes, left/right steps along the approach and up/down (or hold aim + left/right) turns a yellow aiming arrow on the lane. The camera sits behind you looking down the lane.
+- **Throw:** hold attack (or Jump) and your bowler walks up and swings the ball back. Let go to bowl. The longer the backswing, the faster it rolls (power meter on the right). Left/right while you hold twists your wrist for spin (spin meter); spin bites in the last third of the lane and hooks the ball. A quick tap lets the ball slip out behind you ("Whoops!") and you go again; it doesn't count.
+- **Camera:** rides behind the ball down the lane, then watches the pins up close.
+- **Pins:** real pin action. Pins wobble, tip, fly, knock each other over and bounce back off the kickbacks. Tuned on simulated throws: a pocket hit strikes about 3 times in 4, a head-on hit usually leaves a split. Ball and pin sounds are made in the browser.
+- **Pinsetter:** a sweep bar lifts the standing pins, sweeps the fallen ones into the pit and sets the rest back down.
+- **Scorecard:** a 10-frame card with roll boxes (X and /), the running total, the current frame highlighted and a pin diagram of what is still standing. Big calls for STRIKE!, DOUBLE!, TURKEY!, 4-BAGGER! and up, SPARE!, SPLIT! and gutter balls. Your best score is saved on this device. Still $5 a game and $1 back per 10 points.
+- New lane details: board lines, approach dots, kickbacks, the pit, a lit pinsetter hood and a ball rack.
+- Versions 1.0.96 and 1.0.97 are in open PRs for other work, so this is 1.0.98.
+- Tested headless in Chrome: entering the alley, starting a game, the Whoops slip, held throws with and without spin, scoring across two frames, the sweep and the scorecard (screenshots). Not played by hand, on a controller or on a phone.
+- Rollback revision: `37b0fbe` (main before this release).
+
 ## 2026-12-19 20:30 ET · Claude · Looting Legends v0.7.348: disguise as any creature (dev menu) and the Shapeshift spell
 
 - **Dev menu:** Lab > Creatures has a new button, "Disguise yourself as …", for the creature picked with ◀ ▶ (any of the 91). You become that creature until you press "Stop being a …" in the same place. It walks, runs and stands with its own animations as you move.
