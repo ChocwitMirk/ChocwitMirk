@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.95</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.97</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33613,7 +33613,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.95';   // v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))
+const VERSION = '1.0.97';   // v1.0.97: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -37459,6 +37459,110 @@ function gcaPeakShape(data){
     C[k*3]=c[0];C[k*3+1]=c[1];C[k*3+2]=c[2];}
   window.gcaPeakInfo={raised};
   return raised;}
+// ===================== v1.0.97: hills on the big island, and a city round Glitch Peak =====================
+// v1.0.97 (owner: "fill in the city around the mountain but before doing so make some hills etc on the terrain")
+// (owner: "fill in the city around the mountain but before doing so make some hills etc on the terrain"). Done on the map's own data
+// before the world is built, like the mountain (gcaPeakShape), so collision, traffic, people, the town map and the far culling all see it:
+//  · Hills: rolling hills over the big island, a few big named ones in the west and north, fading out at the shore, the lakes, Kokomo
+//    Beach, the mountain's foot and the new city.
+//  · Peak City: blocks of the downtown grid laid round the mountain (60 m blocks, 12 m streets, on the same lattice as downtown). Each
+//    block is a copy of one of downtown's ordinary blocks (its houses, shops, trees, street lights and pavements, never a landmark or a
+//    parked car), with fresh road tiles, crossings, traffic lights, kerbs and walkways round it. Cars drive its streets and people walk
+//    its pavements like downtown, because they read the same road tiles and walkways.
+const GCA_WEST={ox:1306,oz:-706,U:60,rMin:690,rMax:790,xMax:400,
+  bigHills:[{x:-1700,z:-350,r:260,h:46},{x:-1350,z:-950,r:200,h:34},{x:-1650,z:380,r:220,h:38},{x:-900,z:850,r:170,h:26},{x:-300,z:900,r:150,h:22}]};
+function gcaWestCity(data){
+  const P=GCA_PEAK,W=GCA_WEST,M=data.meta,G=data.gca,L=M.libraryObjects,n=M.n,cs=M.cs,o=-M.half,H=data.heights,C=data.colors,U=W.U;
+  if(!G||!L||!H)return null;
+  const wl=M.water||0,idx=(i,j)=>j*n+i,vi=x=>Math.round((x-o)/cs);
+  const hAt=(x,z)=>{const i=Math.max(0,Math.min(n-1,vi(x))),j=Math.max(0,Math.min(n-1,vi(z)));return H[idx(i,j)];};
+  // ---------- the blocks: which lattice squares round the mountain are dry land ----------
+  const units=new Map(),key=(a,b)=>a+','+b;
+  for(let a=-60;a<=-10;a++)for(let b=-30;b<=30;b++){
+    const x0=W.ox+U*a,z0=W.oz+U*b,r=Math.hypot(x0+U/2-P.x,z0+U/2-P.z);
+    if(r<W.rMin||r>W.rMax||x0+U+12>W.xMax)continue;
+    let dry=true;for(let x=x0-16;x<=x0+U+28&&dry;x+=8)for(let z=z0-16;z<=z0+U+28;z+=8)if(!(hAt(x,z)>wl+.7)){dry=false;break;}
+    if(dry)units.set(key(a,b),{a,b,x0,z0});}
+  // keep blocks that join up with others (no lone block off on its own)
+  for(const [k,u] of [...units])if(![[1,0],[-1,0],[0,1],[0,-1]].some(([da,db])=>units.has(key(u.a+da,u.b+db))))units.delete(k);
+  if(!units.size)return null;
+  // ---------- downtown's ordinary blocks, to copy ----------
+  const GENERIC=/^(Pavement|Street light|Shop|House|Tree|Downtown building|Parking lot)$/;
+  const inR=(q,x0,z0,x1,z1)=>q.position&&q.position[0]>=x0&&q.position[0]<x1&&q.position[2]>=z0&&q.position[2]<z1;
+  const tpl=[];
+  for(let i=0;i<10;i++)for(let j=0;j<13;j++){
+    const x0=W.ox+U*i,z0=W.oz+U*j,all=L.filter(q=>inR(q,x0+12,z0+12,x0+U,z0+U));
+    if(!all.length||all.some(q=>!q.vehicle&&!GENERIC.test(q.name||'')))continue;
+    const keep=all.filter(q=>!q.vehicle&&!(q.lib==='builtin_city-cartocity-buildings'&&q.part===14));   // not the BANK building (only downtown's bank is robbable)
+    if(keep.filter(q=>/^(Shop|House|Downtown building)$/.test(q.name)).length<3)continue;
+    // and the block is a real grid block: road tiles on its west and north sides
+    if(L.filter(q=>/^Road/.test(q.name||'')&&(inR(q,x0,z0+12,x0+12,z0+U)||inR(q,x0+12,z0,x0+U,z0+12))).length<6)continue;
+    tpl.push({x0,z0,keep});}
+  if(!tpl.length)return null;
+  // ---------- the ground: the city is flat at downtown's heights, its colours copied from the block it copies ----------
+  const tx=tpl[0].x0,tz=tpl[0].z0,hRoad=hAt(tx+6,tz+30),hBlock=hAt(tx+36,tz+36);
+  const ORIG=Float32Array.from(H);
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const add=(lib,part,name,x,y,z,yaw,s,col)=>L.push({lib,part,name,position:[x,y,z],rotation:[0,yaw||0,0],scale:s||[1,1,1],collision:col||'none',vehicle:false});
+  const ST='builtin_city-citypack-streets',TS=[.924,1,.924];
+  const nodes=new Map(),ns=new Set(),ew=new Set();
+  let objs=0;
+  for(const u of units.values()){
+    const t=tpl[Math.floor(rnd()*tpl.length)],dx=u.x0-t.x0,dz=u.z0-t.z0;
+    for(const q of t.keep){L.push(Object.assign({},q,{position:[q.position[0]+dx,q.position[1],q.position[2]+dz],rotation:q.rotation.slice(),scale:q.scale.slice()}));objs++;}
+    // ground: copy the template block's heights and colours (the shift is a whole number of 4 m cells)
+    for(let x=u.x0+2;x<u.x0+U+12;x+=cs)for(let z=u.z0+2;z<u.z0+U+12;z+=cs){const i=vi(x),j=vi(z),k=idx(i,j),inner=x>u.x0+12&&x<u.x0+U&&z>u.z0+12&&z<u.z0+U;
+      if(inner){const kt=idx(vi(x-dx),vi(z-dz));H[k]=H[kt];if(C){C[k*3]=C[kt*3];C[k*3+1]=C[kt*3+1];C[k*3+2]=C[kt*3+2];}}
+      else{H[k]=hRoad;const kt=idx(vi(t.x0+6),vi(t.z0+30));if(C){C[k*3]=C[kt*3];C[k*3+1]=C[kt*3+1];C[k*3+2]=C[kt*3+2];}}}
+    // the streets round it: its four corners are crossings, its four sides street lengths
+    for(const [cx,cz] of [[u.x0,u.z0],[u.x0+U,u.z0],[u.x0,u.z0+U],[u.x0+U,u.z0+U]])nodes.set(key(cx,cz),{x:cx+6,z:cz+6});
+    ns.add(key(u.x0,u.z0));ns.add(key(u.x0+U,u.z0));ew.add(key(u.x0,u.z0));ew.add(key(u.x0,u.z0+U));
+    G.walk.push([u.x0+12,u.z0+12,u.x0+U,u.z0+U]);}
+  // road tiles, kerbs (the raised pavement edges) and walkways
+  const K=+(G.kerbY||2.31)+.025;
+  for(const k of ns){const [x,z]=k.split(',').map(Number),xc=x+6;for(let t=1;t<=4;t++){add(ST,2,'Road (north-south)',xc,2,z+6+12*t,0,TS);objs++;}
+    G.kerbs.push([xc-6,z+10,xc-4,z+U+2,K],[xc+4,z+10,xc+6,z+U+2,K]);G.walk.push([xc-6,z+10,xc-4,z+U+2],[xc+4,z+10,xc+6,z+U+2]);}
+  for(const k of ew){const [x,z]=k.split(',').map(Number),zc=z+6;for(let t=1;t<=4;t++){add(ST,0,'Road (east-west)',x+6+12*t,2,zc,0,TS);objs++;}
+    G.kerbs.push([x+12,zc-6,x+U,zc-4,K],[x+12,zc+4,x+U,zc+6,K]);G.walk.push([x+12,zc-6,x+U,zc-4],[x+12,zc+4,x+U,zc+6]);}
+  for(const nd of nodes.values()){add(ST,1,'Crossing',nd.x,2,nd.z,0,TS);objs++;
+    // where three or four streets meet: traffic lights on two corners, crosswalks on every side
+    const arms=[ns.has(key(nd.x-6,nd.z-6)),ns.has(key(nd.x-6,nd.z-6-U)),ew.has(key(nd.x-6,nd.z-6)),ew.has(key(nd.x-6-U,nd.z-6))].filter(Boolean).length;
+    if(arms>=3){add('builtin_city-citypack-props',5,'Traffic light',nd.x+5.2,2.3,nd.z+5.2,Math.PI,[1,1,1],'cylinder');add('builtin_city-citypack-props',5,'Traffic light',nd.x-5.2,2.3,nd.z-5.2,0,[1,1,1],'cylinder');objs+=2;}
+    G.xwalk.push([nd.x-4,nd.z-4,nd.x+4,nd.z+4]);}
+  // ---------- hills, round the city ----------
+  // distance (m) from every point of the west island to the city, and to water: two chamfer passes over the island's box
+  const i0=vi(-2100),i1=vi(900),j0=vi(-1400),j1=vi(1350),w=i1-i0+1,h=j1-j0+1;
+  function dist(seedFn){const D=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)D[j*w+i]=seedFn(i0+i,j0+j)?0:1e9;
+    const s=cs,d2=cs*1.4142;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){let v=D[j*w+i];if(!v)continue;if(i>0)v=Math.min(v,D[j*w+i-1]+s);if(j>0){v=Math.min(v,D[(j-1)*w+i]+s);if(i>0)v=Math.min(v,D[(j-1)*w+i-1]+d2);if(i<w-1)v=Math.min(v,D[(j-1)*w+i+1]+d2);}D[j*w+i]=v;}
+    for(let j=h-1;j>=0;j--)for(let i=w-1;i>=0;i--){let v=D[j*w+i];if(!v)continue;if(i<w-1)v=Math.min(v,D[j*w+i+1]+s);if(j<h-1){v=Math.min(v,D[(j+1)*w+i]+s);if(i<w-1)v=Math.min(v,D[(j+1)*w+i+1]+d2);if(i>0)v=Math.min(v,D[(j+1)*w+i-1]+d2);}D[j*w+i]=v;}
+    return D;}
+  const inCity=(i,j)=>{const x=o+i*cs,z=o+j*cs;for(const u of [units.get(key(Math.floor((x-W.ox)/U),Math.floor((z-W.oz)/U)))])if(u)return true;
+    // the closing streets along the east and south sides
+    const a=Math.floor((x-W.ox-12)/U),b=Math.floor((z-W.oz)/U),a2=Math.floor((x-W.ox)/U),b2=Math.floor((z-W.oz-12)/U);
+    return (units.has(key(a,b))&&x-W.ox-U*(a+1)<12)||(units.has(key(a2,b2))&&z-W.oz-U*(b2+1)<12)||(units.has(key(a,b2))&&x-W.ox-U*(a+1)<12&&z-W.oz-U*(b2+1)<12);};
+  const DC=dist(inCity),DW=dist((i,j)=>ORIG[idx(i,j)]<=wl+.4);
+  const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+  const N=gcaPeakNoise;
+  let raised=0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const k=idx(i0+i,j0+j),x=o+(i0+i)*cs,z=o+(j0+j)*cs;if(ORIG[k]<=wl+.4)continue;
+    const dc=DC[j*w+i];if(dc===0)continue;
+    const fade=sm(0,90,dc)*sm(6,70,DW[j*w+i])*sm(P.R+20,P.R+110,Math.hypot(x-P.x,z-P.z))*(1-sm(280,420,x));
+    if(fade<=0)continue;
+    // rolling hills: smooth noise at two sizes, only ever raising the ground
+    let hh=Math.max(0,N(x*.0042+11,z*.0042+5)-.26)*36+Math.max(0,N(x*.011+3,z*.011+17)-.38)*10;
+    for(const b of W.bigHills){const d=Math.hypot(x-b.x,z-b.z)/b.r;if(d<1){const t=1-d;hh+=b.h*t*t*(3-2*t);}}
+    if(hh<=0)continue;
+    H[k]=ORIG[k]+hh*fade;raised++;
+    // a little darker green up the hills, so they read from a distance
+    if(C){const t=Math.min(.22,hh*fade/120);C[k*3]*=1-t;C[k*3+1]*=1-t*.6;C[k*3+2]*=1-t;}}
+  // the city's edge: blend from the city's ground out into the land round it
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dc=DC[j*w+i];if(dc===0||dc>40)continue;const k=idx(i0+i,j0+j);if(ORIG[k]<=wl+.4)continue;
+    const t=sm(0,40,dc);H[k]=hBlock*(1-t)+H[k]*t;}
+  const info={blocks:units.size,objects:objs,templates:tpl.length,raised,hRoad,hBlock};window.gcaWestInfo=info;
+  W.units=[...units.values()];
+  return info;}
 async function loadCityOnly() {
   // Explicit city paths first; the original asset alias is accepted only if city contents pass validation.
   for (const url of ['assets/areas/glitch_city.cmworld','assets/areas/gca_city.cmworld','assets/areas/tutorial_home_island.cmworld']) {
@@ -37482,6 +37586,7 @@ async function loadCityOnly() {
   });
 }
 const cityData = await loadCityOnly();
+try { gcaWestCity(cityData); } catch (e) { console.warn('GCA west city:', e); }   // v1.0.97: hills and Peak City (before the mountain)
 try { gcaPeakShape(cityData); } catch (e) { console.warn('GCA mountain:', e); }   // v1.0.94: Glitch Peak
 cityMapStatus.remove();
 gcaPlayButton.disabled=false;
@@ -51989,7 +52094,7 @@ const gcaSewer=(()=>{
   function nearestBig(i,j){let best=null,bd=1e9;for(const c of S.cells.values()){if(c.t!=='b')continue;const d=Math.abs(c.i-i)+Math.abs(c.j-j);if(d<bd){bd=d;best=c;}}return best;}
   // ---------- the layout ----------
   function plan(){
-    const R=world.gcaRoads;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of R){x0=Math.min(x0,r.x0);x1=Math.max(x1,r.x1);z0=Math.min(z0,r.z0);z1=Math.max(z1,r.z1);}
+    const R=world.gcaRoads.filter(r=>r.x0>GCA_WEST.xMax);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of R){x0=Math.min(x0,r.x0);x1=Math.max(x1,r.x1);z0=Math.min(z0,r.z0);z1=Math.max(z1,r.z1);}   // v1.0.97: downtown streets only, so the sewers stay where they were
     const t=world.terrain;S.X0=t.x0;S.Z0=t.z0;
     // the hub: a 9 x 9 cell basin as close to the middle of town as fits
     const mx=(x0+x1)/2,mz=(z0+z1)/2;let hub=null;
@@ -52045,7 +52150,7 @@ const gcaSewer=(()=>{
   // ---------- manholes and the small pipes ----------
   function manholes(){
     const m=(world.rook||world.home)&&(world.rook||world.home).meta,lib=(m&&m.libraryObjects)||[];
-    const pav=lib.filter(o=>/^Pavement/i.test(o.name||'')&&o.position);
+    const pav=lib.filter(o=>/^Pavement/i.test(o.name||'')&&o.position&&o.position[0]>GCA_WEST.xMax);   // v1.0.97: downtown's pavements (Peak City's would move the manholes)
     const picked=[];
     for(let n=0;n<pav.length&&picked.length<10;n++){const o=pav[(n*37)%pav.length];const x=o.position[0],z=o.position[2];
       if(picked.some(p=>Math.hypot(p.x-x,p.z-z)<110))continue;
@@ -53316,7 +53421,7 @@ const gcaGangs=(()=>{
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
   function makeTurfs(){
     if(turfFor===world&&turfs)return turfs;
-    const R=world&&world.gcaRoads;if(!R||R.length<8)return null;
+    const R=world&&world.gcaRoads&&world.gcaRoads.filter(r=>r.x0>GCA_WEST.xMax);if(!R||R.length<8)return null;   // v1.0.97: downtown's streets only, not Peak City's
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const r of R){x0=Math.min(x0,r.x0);x1=Math.max(x1,r.x1);z0=Math.min(z0,r.z0);z1=Math.max(z1,r.z1);}
     const w=x1-x0,h=z1-z0;if(!(w>60&&h>60))return null;
     const c=[[x0+w*.25,z0+h*.25],[x0+w*.75,z0+h*.25],[x0+w*.25,z0+h*.75],[x0+w*.75,z0+h*.75]];
