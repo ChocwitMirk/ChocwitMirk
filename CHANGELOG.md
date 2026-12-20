@@ -1,3 +1,12 @@
+## 2026-12-19 20:30 ET · Claude · Looting Legends v0.7.349: bushes that match the trees
+
+- The plain green bushes were three flat, faceted icosahedrons, so they looked nothing like the trees next to them. They are now built by the trees' own code (`app/view/tree-models.js` and its World Editor copy): leaf cards over a wide middle clump and a low ring of smaller clumps, with the same leaf shape, lighting and dark-to-light shading as the round trees. It is Tibia's plain bush (2767), kept apart from the tree list so it is never chopped, felled or listed as a tree.
+- Where it shows: every placed **Bush** (`nature.bush`) on Settler's Isle, Kyra, Lootalulu and the other World Editor maps (and the biomes that scatter them), the bushes of converted maps such as the Home Island (they were instanced icosahedrons too), and Tibia bush 2767 on the Tibia map layer. Blueberry bushes, dry bushes and the other bush kinds are unchanged. Bushes still give fiber as before.
+- Versions 0.7.347 and 0.7.348 are kept for other work (bows, disguises), so this ships as 0.7.349.
+- Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/assets/map/tibia-map.js`.
+- Tested headless in Chrome: the game loads with no errors and Settler's Isle shows the new bushes beside its trees. Not played by hand.
+- Rollback revision: `17373d6` (main before this release).
+
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
 - **Cast animations:** every spell now plays a casting animation from the character's own spell-cast clips, and the spell leaves the hands at the strike frame with a flash of its colour. Missiles, strikes, waves and beams: both hands thrust forward. Area spells round you: the hand goes up, then the blast. Heals, Haste and other support spells: the hand goes up. Other players see the animation too. On a mount, swimming, flying or levitating, spells still go off at once with no animation.

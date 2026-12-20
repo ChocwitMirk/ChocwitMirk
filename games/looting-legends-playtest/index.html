@@ -15870,6 +15870,12 @@ Object.assign(ALIAS, { 8798: 8797, 8799: 8797, 6181: 6180, 5096: 2726 });   // v
 /** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
 const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
 const TREE_VARIANTS = 2;
+/** v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"): Tibia's plain
+ *  bush (2767), drawn like the trees: leaf cards over a few soft clumps close to the ground, on short hidden stems. Kept
+ *  apart from TREE_SPECIES so it isn't listed, chopped or felled as a tree. */
+const BUSH_SPECIES = {
+  2767: { name: 'bush', crown: 'bush', h: 1.1, r: 0.8, trunkR: 0.05, leaf: [0x24480c, 0x3f7a18, 0x7ab034], bark: [0x4a3020, 0x6e4a30] },
+};
 
 /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
 function treeLook(id) { return TREE_SPECIES[id] ? id : ALIAS[id] || null; }
@@ -15881,8 +15887,8 @@ function treeIdAt(kind, x, z) {
 
 /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
 function treeArrays(id, variant, lite) {
-  const S = TREE_SPECIES[treeLook(id) || 2701];
-  let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
+  const S = BUSH_SPECIES[id] || TREE_SPECIES[treeLook(id) || 2701];
+  let s = ((BUSH_SPECIES[id] ? id : treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
   const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
   const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);   // sRGB -> linear
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -15934,7 +15940,7 @@ function treeArrays(id, variant, lite) {
 
   // the trunk: tapering, leaning a little, bent (twisted ones more)
   const lean = S.lean || 0.08, la = r() * Math.PI * 2, twist = S.twist ? 0.35 : 0.1;
-  const trunkTop = S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
+  const trunkTop = S.crown === 'bush' ? H * 0.32 : S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
   const trunk = [];
   for (let i = 0, n = 7; i <= n; i++) {
     const t = i / n, bendT = S.crown === 'palm' ? t * t : t;
@@ -15944,7 +15950,7 @@ function treeArrays(id, variant, lite) {
   tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
   const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
   // root flares
-  for (let i = 0; i < (lite ? 3 : 5); i++) {
+  for (let i = 0; i < (S.crown === 'bush' ? 0 : lite ? 3 : 5); i++) {
     const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
     branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
   }
@@ -16076,6 +16082,19 @@ function treeArrays(id, variant, lite) {
     }
     core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
     if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
+  } else if (S.crown === 'bush') {
+    // v0.7.349: a bush: one wide clump in the middle and a ring of smaller ones sitting low, all on the ground, with the
+    // same leaf cards (smaller and closer together) as the round trees, so it reads as part of the same forest
+    const R = S.r, yc = H * 0.5;
+    crownC = [0, yc * 0.9, 0];
+    const blobs = [[[0, yc, 0], R * 0.6, R * 0.5]];
+    const n = 5 + Math.floor(r() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.7, d = R * (0.5 + r() * 0.2), rad = R * (0.4 + r() * 0.12);
+      blobs.push([[Math.cos(a) * d, rad * 0.75 + r() * 0.08, Math.sin(a) * d], rad, rad * 0.78]);
+    }
+    for (const [c] of blobs.slice(1)) branch([0, 0.05, 0], [c[0] * 0.8, c[1], c[2] * 0.8], S.trunkR * 0.8, S.trunkR * 0.35, 0.05);
+    for (const [c, rx, ry] of blobs) clump(c, rx, ry, Math.max(12, Math.round(125 * rx * ry)), 0.38, crownC);
   } else if (S.crown === 'bare') {
     // dead tree: forked bare branches, two levels
     for (let i = 0; i < 7; i++) {
@@ -16194,7 +16213,39 @@ function addTreeInstances(group, list) {
   return out;
 }
 
-return { get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
+/** v0.7.349: the shared geometry of a bush look (Tibia 2767), leaves only (its stems never show). */
+function bushGeometry(id, variant) {
+  const key = 'bush:' + id + ':' + variant;
+  if (!geos.has(key)) { const A = treeArrays(BUSH_SPECIES[id] ? id : 2767, variant); geos.set(key, { bark: geometry(A.bark), leaf: geometry(A.leaf), height: A.height }); }
+  return geos.get(key);
+}
+/**
+ * v0.7.349: many bushes, instanced like the trees (one InstancedMesh per variant and part), named 'bush:<id>:...' so
+ * nothing takes them for trees. list: [{ x, y, z, s, a, id? }] (s = size, about 1 m tall at 1).
+ */
+function addBushInstances(group, list) {
+  const buckets = new Map();
+  for (const b of list) {
+    const id = BUSH_SPECIES[b.id] ? b.id : 2767, v = Math.abs(Math.floor(b.x * 3.7 + b.z * 5.3)) % TREE_VARIANTS, k = id + ':' + v;
+    if (!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(b);
+  }
+  const out = [], o = new THREE.Object3D();
+  for (const [k, L] of buckets) {
+    const [id, v] = k.split(':').map(Number), G = bushGeometry(id, v);
+    for (const [geo, mat, part] of [[G.bark, BARK_MAT, 'stems'], [G.leaf, LEAF_MAT, 'leaves']]) {
+      const m = new THREE.InstancedMesh(geo, mat, L.length);
+      L.forEach((b, i) => { o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.a || 0, 0); o.scale.setScalar(b.s || 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+      m.instanceMatrix.needsUpdate = true;
+      m.name = 'bush:' + id + ':' + part;
+      m.castShadow = part === 'leaves'; m.receiveShadow = true; m.frustumCulled = false;
+      group.add(m); out.push(m);
+    }
+  }
+  return out;
+}
+
+return { get BUSH_SPECIES() { return BUSH_SPECIES; }, get bushGeometry() { return bushGeometry; }, get addBushInstances() { return addBushInstances; }, get TREE_SPECIES() { return TREE_SPECIES; }, get TREE_MIX() { return TREE_MIX; }, get TREE_VARIANTS() { return TREE_VARIANTS; }, get treeLook() { return treeLook; }, get treeIdAt() { return treeIdAt; }, get treeArrays() { return treeArrays; }, get treeGeometry() { return treeGeometry; }, get treeMaterials() { return treeMaterials; }, get makeTibiaTree() { return makeTibiaTree; }, get addTreeInstances() { return addTreeInstances; } };
 })();
 
 // ===== app/sim/underwater.js
@@ -17979,7 +18030,7 @@ return { get depthMap() { return depthMap; }, get waterMaterial() { return water
 __M["app/view/scene.js"] = (() => {
 // Builds the visible Movement Lab from the collision world data.
 
-const { makeTibiaTree, addTreeInstances, treeIdAt } = __M["app/view/tree-models.js"];
+const { makeTibiaTree, addTreeInstances, addBushInstances, treeIdAt } = __M["app/view/tree-models.js"];
 const { buildUnderwaterView } = __M["app/view/underwater-view.js"];
 const { realisticGround, resetGroundSound } = __M["app/view/ground-tex.js"];
 const { buildLevels, holeMask } = __M["app/view/levels-view.js"];
@@ -18253,11 +18304,9 @@ function addMapScenery(group, world, M) {
   const pushTrees = (list, kind) => { for (const p of list) treeList.push({ id: p[4] || treeIdAt(kind, p[0], p[1]), x: p[0], y: p[2], z: p[1], s: p[3] || 1, a: rnd(p[0] * 7 + p[1], 9) * 6.283 }); };
   pushTrees(M.trees, 'tree'); pushTrees(M.firs, 'fir'); pushTrees(M.dead, 'dead');
   addTreeInstances(group, treeList);
-  // bushes, rocks
-  instanced(group, new THREE.IcosahedronGeometry(1, 1), white, M.bushes, (p, o, i) => {
-    o.position.set(p[0], p[2] + 0.4 * p[3], p[1]); o.scale.set(0.6 * p[3], 0.5 * p[3], 0.6 * p[3]); o.rotation.y = rnd(i) * 6;
-    return rnd(i, 4) < 0.3 ? 0x4a8a3a : 0x5c9a3e;
-  });
+  // bushes, rocks. v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"):
+  // the bushes were flat green icosahedrons; now they are leaf-card bushes made the same way as the trees above
+  addBushInstances(group, M.bushes.map((p, i) => ({ x: p[0], y: p[2] - 0.05, z: p[1], s: p[3] || 1, a: rnd(i) * 6.283 })));
   instanced(group, new THREE.DodecahedronGeometry(1, 0), white, M.rocks, (p, o, i) => {
     o.position.set(p[0], p[2] + 0.2 * p[3], p[1]); o.scale.set(0.75 * p[3], 0.6 * p[3], 0.7 * p[3]); o.rotation.set(rnd(i) * 3, rnd(i, 5) * 6, rnd(i, 6) * 3);
     return rnd(i, 7) < 0.5 ? 0x8a867e : 0x9a958c;
@@ -26270,11 +26319,14 @@ return {holeScore,alignHole,sandFind};})();
   });
   A.define({
     id: 'nature.bush', name: 'Bush', category: 'Nature', tags: ['shrub', 'hedge', 'foliage'], profiles: BOTH, randomize: vegetation, collision: 'none', groundOffset: -0.1,
-    build: () => S.group('Bush', [
+    // v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"): the bush is
+    // built like the Tibia trees (leaf cards over soft clumps, CM.Biomes.tibiaTreeSized with Tibia's bush 2767), not three
+    // flat icosahedrons; the old shapes stay as the fallback before the trees' code has loaded
+    build: () => (CM.Biomes && CM.Biomes.tibiaTreeSized ? CM.Biomes.tibiaTreeSized(2767, 0, 1.05) : S.group('Bush', [
       S.ico(0.6, 0, C.leaf, [0, 0.45, 0]),
       S.ico(0.45, 0, C.leafDark, [0.45, 0.35, 0.15]),
       S.ico(0.4, 0, C.leaf, [-0.4, 0.32, -0.15]),
-    ]),
+    ])),
   });
   A.define({
     id: 'nature.flowers', name: 'Flower Patch', category: 'Nature', tags: ['flower', 'decor', 'garden'], profiles: BOTH, randomize: vegetation, collision: 'none',
@@ -31607,6 +31659,12 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
     /** v0.7.268: the leaves of the great trees, lying on the floor above the trunk: the trunk's model has them already. */
     const CANOPY = new Set(); for (let id = 8800; id <= 8818; id++) CANOPY.add(id);
     const TREE_VARIANTS = 2;
+/** v0.7.349 (owner: "the random super low poly bushes need replaced with bushes that match the trees"): Tibia's plain
+ *  bush (2767), drawn like the trees: leaf cards over a few soft clumps close to the ground, on short hidden stems. Kept
+ *  apart from TREE_SPECIES so it isn't listed, chopped or felled as a tree. */
+const BUSH_SPECIES = {
+  2767: { name: 'bush', crown: 'bush', h: 1.1, r: 0.8, trunkR: 0.05, leaf: [0x24480c, 0x3f7a18, 0x7ab034], bark: [0x4a3020, 0x6e4a30] },
+};
 
     /** The look used for a Tibia id (itself, an alias, or null when it isn't a tree we draw). */
     function treeLook(id) { return TREE_SPECIES[id] ? id : ALIAS[id] || null; }
@@ -31618,8 +31676,8 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
 
     /** One tree as plain arrays: { bark, leaf } each { pos, nrm, col, idx } (metres, y up), plus its height. */
     function treeArrays(id, variant, lite) {
-      const S = TREE_SPECIES[treeLook(id) || 2701];
-      let s = ((treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
+      const S = BUSH_SPECIES[id] || TREE_SPECIES[treeLook(id) || 2701];
+      let s = ((BUSH_SPECIES[id] ? id : treeLook(id) || 2701) * 131 + variant * 7919) % 2147483647 || 1;
       const r = () => ((s = s * 16807 % 2147483647) / 2147483647);
       const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);   // sRGB -> linear
       const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -31671,7 +31729,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
 
       // the trunk: tapering, leaning a little, bent (twisted ones more)
       const lean = S.lean || 0.08, la = r() * Math.PI * 2, twist = S.twist ? 0.35 : 0.1;
-      const trunkTop = S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
+      const trunkTop = S.crown === 'bush' ? H * 0.32 : S.crown === 'palm' ? H * 0.94 : S.crown === 'cone' || S.crown === 'column' ? H * 0.9 : S.crown === 'bare' ? H * 0.8 : S.crown === 'clumps' ? H * 0.62 : H * (S.low ? 0.26 : 0.36);
       const trunk = [];
       for (let i = 0, n = 7; i <= n; i++) {
         const t = i / n, bendT = S.crown === 'palm' ? t * t : t;
@@ -31681,7 +31739,7 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       tube(trunk, lite ? 6 : S.trunkR > 0.25 ? 10 : 8);
       const at = (t) => { const f = t * (trunk.length - 1), i = Math.min(trunk.length - 2, Math.floor(f)), u = f - i; return trunk[i].map((v, k) => v + (trunk[i + 1][k] - v) * u); };
       // root flares
-      for (let i = 0; i < (lite ? 3 : 5); i++) {
+      for (let i = 0; i < (S.crown === 'bush' ? 0 : lite ? 3 : 5); i++) {
         const a = (i / 5) * Math.PI * 2 + r() * 0.6, R0 = S.trunkR * 0.9;
         branch([Math.cos(a) * R0 * 0.3, 0.32 * (S.trunkR / 0.24), Math.sin(a) * R0 * 0.3], [Math.cos(a) * R0 * 2.6, -0.04, Math.sin(a) * R0 * 2.6], S.trunkR * 0.45, S.trunkR * 0.12, -0.05);
       }
@@ -31813,6 +31871,19 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
         }
         core([top[0], top[1] - 0.05, top[2]], 0.32, 0.22);
         if (S.nuts) for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; cores.push([[top[0] + Math.cos(a) * 0.2, top[1] - 0.18, top[2] + Math.sin(a) * 0.2], 0.13, 0.14, rgb(0x5a3a1a)]); }   // coconuts
+      } else if (S.crown === 'bush') {
+        // v0.7.349: a bush: one wide clump in the middle and a ring of smaller ones sitting low, all on the ground, with the
+        // same leaf cards (smaller and closer together) as the round trees, so it reads as part of the same forest
+        const R = S.r, yc = H * 0.5;
+        crownC = [0, yc * 0.9, 0];
+        const blobs = [[[0, yc, 0], R * 0.6, R * 0.5]];
+        const n = 5 + Math.floor(r() * 2);
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + r() * 0.7, d = R * (0.5 + r() * 0.2), rad = R * (0.4 + r() * 0.12);
+          blobs.push([[Math.cos(a) * d, rad * 0.75 + r() * 0.08, Math.sin(a) * d], rad, rad * 0.78]);
+        }
+        for (const [c] of blobs.slice(1)) branch([0, 0.05, 0], [c[0] * 0.8, c[1], c[2] * 0.8], S.trunkR * 0.8, S.trunkR * 0.35, 0.05);
+        for (const [c, rx, ry] of blobs) clump(c, rx, ry, Math.max(12, Math.round(125 * rx * ry)), 0.38, crownC);
       } else if (S.crown === 'bare') {
         // dead tree: forked bare branches, two levels
         for (let i = 0; i < 7; i++) {
@@ -31867,12 +31938,13 @@ return function(seed,picked){let state=seed*16807%2147483647||1;return makeBerry
       }
       return { bark, leaf, height: H };
     }
-    return { TREE_SPECIES, treeArrays, treeLook, CANOPY };
+    return { TREE_SPECIES, BUSH_SPECIES, treeArrays, treeLook, CANOPY };
   })();
   const treeMeshCache = new Map();
   // v0.72.0 (game v0.7.268): the Tibia map layer draws every tree with a Tibia look as these (the lighter build), like the
   // Looting Legends island; the great trees' leaves on the floor above (CANOPY) are left out, their trunk carries them
   B.treeLook = (id) => TibiaTrees.treeLook(id);
+  B.bushLook = (id) => (TibiaTrees.BUSH_SPECIES[id] ? id : null);   // v0.7.349: Tibia's plain bush (2767), drawn like the trees
   B.CANOPY = TibiaTrees.CANOPY;
   /** One tree as a single mesh in CM.Remaster's form { pos, nor, col, idx } (metres), lite: the lighter build. */
   B.tibiaTreeArrays = function (id, variant, lite) {
@@ -39996,7 +40068,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.346';   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.349';   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons (0.7.347 and 0.7.348 are kept for other work);   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
