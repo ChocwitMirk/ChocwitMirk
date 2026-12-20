@@ -1,4 +1,4 @@
-## 2026-12-20 18:00 ET · Claude · Looting Legends v0.7.354: no more getting stuck in the water
+## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
 
 CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need to either make something that keeps players from going down these slopes or need to make all shorelines swimable".
 
@@ -8,9 +8,42 @@ CM: "there are several random spots in the map that if you fall down into the wa
 - **Before and after.** Every bit of water edge on the four islands, every 3 m, was tested with the game's own movement code (16 directions, running and jumping, 10 s each). Before: 29 stuck spots on the Home and Hunting Islands, 64 on Lootalulu, 265 on Kyra (about half its water edge), 0 on Settler's Isle. After: 0 on all four.
 - Files: `games/looting-legends-playtest/index.html` (controller: `CLIMB_OUT`, `climbBlocked`, `climbOutTarget`, `nearestDryLand`, `stepClimbOut`; world: `isDeepWater` takes your height; hero: the climb's jump and landing pose).
 - Also played in the running game (headless Chrome, keyboard): fell into the river channel on Lootalulu (about 4.5 m deep with steep sides), pushed into the bank and climbed out onto the grass. No errors. Not played by hand.
-- Built as 0.7.354 because 0.7.352 (supply drops) and 0.7.353 (more creatures) are open.
-- Rollback revision: `fba8b6f` (main before this release).
+- Ships as 0.7.355: supply drops (0.7.352), more creatures (0.7.353) and the town houses (0.7.354) were merged just before it. The version line's note for 0.7.352 had dropped out in the town houses merge and is back.
+- Rollback revision: `3c0a5b9` (main before this release).
 
+## 2026-12-20 17:20 ET · Claude · Looting Legends v0.7.354: walk into the town houses, the plain cottage is gone
+
+- **Town houses you can go inside.** Every house in the towns was a solid block with a door painted on it. Now you walk in through the door: Carlin's houses and town hall, Venore's houses, Darashia's houses (flat and domed) and Svargrond's huts and longhouse on Lootalulu, and the town houses of Kyra's coastal city. The outside looks the same as before; the door stands open.
+- **Inside:** a floor, walls and a ceiling in the house's own style, a bed, a table with two stools and a candle, a chest, a barrel, a rug and a lantern on the back wall, placed clear of the way in. Low doors (Darashia) are made 2.1 m high so you fit.
+- Houses whose door was too high to step up to (Carlin's front step, Svargrond's stone base) get a couple of steps, and Venore's houses on stilts get a plank landing from the door to the boardwalk.
+- **The plain cottage is gone.** The generic white house with the red roof (the World Editor's "Cottage") is taken off both maps: Bear's Cottage at the Lootalulu arrival point, the Summit Cabin, Fisher's Hut (Folda) and the Mine Shaft House on Lootalulu, and the Farmhouse on Kyra. The fences, barrels and the mine ladder round them stay.
+- Done in the game when the map is drawn (the maps' own house models are unchanged), so a re-exported map still gets the insides. Only the cottages were removed from the map files.
+- Files: `games/looting-legends-playtest/index.html` (new `app/view/house-interiors.js`, hooked into `editor-objects.js` and `library-objects.js`), `games/looting-legends-playtest/assets/areas/Lootalulu.cmworld` and `New_Island.cmworld` (cottages removed).
+- Tested headless in Chrome: for every house type on Lootalulu and Kyra's town house, walking at the door from the street ends up inside, and walking at the wall beside the door stops outside (screenshots inside and out). Not played by hand, on a controller or on a phone.
+- Versions 0.7.352 and 0.7.353 are kept for the supply drops and the new creatures, so this is 0.7.354.
+- Rollback revision: `fba8b6f` (main before this release).
+## 2026-12-20 16:45 ET · Claude · Looting Legends v0.7.353: more creatures on the maps
+
+- **Wildlife in the open land.** The empty stretches between the map's own spawn areas now get small wildlife spawns, worked out from the island's dry land when you arrive (the same spots every visit and for every player). Each one holds animals or small monsters that already live nearby on that map, so snowfields get bears and winter creatures, deserts get scorpions, lions and hyaenas, and so on. Bosses, people and cave creatures are never copied out. About 3 in 10 spots are calm animals (rabbits, deer, fawns, turkeys) so it isn't all fights. Spots stay clear of spawn areas, towns, harbours, NPCs and the arrival point, and off beaches and water.
+  - Lootalulu: 85 new spots (about 200 creatures). Kyra: 100 spots (about 240). Home and Hunting Island: 8 spots (21). Settler's Isle, which had only the sheep: 9 spots of calm animals only (rabbits, deer, frogs).
+- **Fuller spawn areas.** The map's own spawn areas for animals and small monsters hold half as many again (2 becomes 3, 3 becomes 5). Bosses, people, rare spawns and the sewer and tunnel rats are unchanged.
+- **More at once.** Up to 32 map creatures around you at a time (was 20).
+- Files: `games/looting-legends-playtest/index.html` (`WILDLIFE`, `wildlifeSpawns`, `attachMapSpawns`, `updateMapSpawns` cap).
+- Tested headless in Chrome on the Home Island, Settler's Isle, Lootalulu and Kyra: the spots are made, and creatures fill in around them as you walk up (rabbits and frogs on Settler's Isle, deer on Lootalulu). Not played by hand; on a slow PC the extra creatures may cost some frame rate, and the cap of 32 is the number to turn down if so.
+- Built as 0.7.353 because 0.7.352 is the supply drops update.
+- Rollback revision: `e369807` (main before this release).
+## 2026-12-20 16:55 ET · Claude · Looting Legends v0.7.352: ARK-style supply drops
+
+- **Supply drops fall from the sky.** A crate comes down slowly under a parachute (about 45 s from 150 m up), and a column of light in its tier's colour stands over the landing spot from the moment it starts falling, so you can see it from across the map and race for it. When one starts falling on your map you get a message with how far away it is and which way ("A blue supply drop is falling 240 m to the north-east").
+- **All over the map.** Up to 4 crates per map at a time, each in its own part of the map, on open dry ground outside towns and safe zones. A new one falls somewhere every 5 minutes; a crate stays until someone opens it or the next one in its part of the map falls. Never on the tutorial's Home Island side (like the phoenix). Not in the test course, under the sea or in Zombie Survival.
+- **Tiers, like ARK:** white, green, blue, purple, yellow and red. Better tiers are rarer, hold more and better gear, and need a higher level to open (1, 8, 20, 35, 50, 75), so you can see a red beam before you can open it.
+- **Loot:** walk up and press E ("Open the blue supply drop"). Gold and platinum, potions, arrows and bolts, building materials (wood, thatch, fiber, stone) and gear from the tier's list (now and then a piece from the tier above). What doesn't fit in your backpack lands by the crate.
+- **On the map:** a diamond in the tier's colour on each crate.
+- **Multiplayer:** the timing, spots, tiers and loot are seeded from the real time, so everyone in a shared game sees the same crates. The first to open one gets it, and it disappears for everyone else.
+- Every number (timing, tiers, level gates, loot) is provisional and sits in `SUPPLY` / `SUPPLY_LOOT`.
+- Files: `games/looting-legends-playtest/index.html` (new supply drop section after the phoenix chest, `interaction`, the main loop, `netPack`, automap pins).
+- Tested headless in Chrome on the islands: a drop starts falling with the message, four crates and beams on the map with map pins, the crate under its parachute, landing, the level gate prompt, and opening a yellow crate (7 kinds of loot into the backpack, the crate and beam gone). Not played by hand or over a real multiplayer connection.
+- Rollback revision: `e369807` (main before this release).
 ## 2026-12-20 17:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
 
 - **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.

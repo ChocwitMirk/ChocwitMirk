@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.354 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.355 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34815,6 +34815,359 @@ for(const s of specs){const sid=s[0],name={"2008":"vase","2011":"blue amphora","
 return { get EDITOR_LIBRARY_VERSION() { return EDITOR_LIBRARY_VERSION; }, get EDITOR_LIBRARY_FILE() { return EDITOR_LIBRARY_FILE; }, get installEditorLibrary() { return installEditorLibrary; } };
 })();
 
+// ===== app/view/house-interiors.js
+__M["app/view/house-interiors.js"] = (() => {
+// v0.7.354 (owner: "the houses that are in the towns all need to be houses you can go inside of"): the town houses of the
+// sail-to maps (Carlin, Venore, Darashia and Svargrond on Lootalulu, the coastal city's town houses on Kyra) were solid
+// blocks: one closed box for the walls, a door painted on the front. Here each one is opened up when the map is drawn:
+// the wall block becomes four walls, a floor and a ceiling (same material, same texture placement, so the outside looks
+// exactly as before), the doorway is cut where the model's door is (at least 2.1 m high), the door swings open inwards,
+// and a few pieces of furniture go inside. Collision follows the new walls, so you walk in through the door.
+// Works on the model's parts (view/editor-objects.js and view/library-objects.js), so the map files don't change.
+
+// the models that get an inside (World Editor asset id, or the map's packed model id)
+const ENTERABLE = new Set([
+  'struct.house_city',
+  'lootalulu_carlin_house', 'lootalulu_carlin_hall',
+  'lootalulu_venore_house', 'lootalulu_venore_tall',
+  'lootalulu_dara_house', 'lootalulu_dara_dome',
+  'lootalulu_svarg_hut', 'lootalulu_svarg_longhouse',
+]);
+const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#\d+$/, ''));
+
+const T = 0.22;          // wall thickness
+const DOOR_H = 2.1;      // doorway height at least (the hero is 1.7 m)
+const EPS = 0.02;
+const cache = new Map(); // asset id -> { parts, collide } (the same for every copy of a model)
+globalThis.__llHouses = cache;   // for tests and the console
+
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
+
+function partBox(p) {
+  if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+  return p.geo.boundingBox.clone().applyMatrix4(p.rel);
+}
+const size = (b) => b.getSize(new THREE.Vector3());
+
+/** True when every corner of the part (in model space) sits on its bounding box: a plain, unrotated box. */
+function boxLike(p, b) {
+  const pos = p.geo.attributes.position;
+  if (!pos || pos.count > 200) return false;
+  for (let i = 0; i < pos.count; i++) {
+    _v.fromBufferAttribute(pos, i).applyMatrix4(p.rel);
+    for (const a of ['x', 'y', 'z']) if (Math.abs(_v[a] - b.min[a]) > 0.01 && Math.abs(_v[a] - b.max[a]) > 0.01) return false;
+  }
+  return true;
+}
+
+/** How the wall block's texture is laid on each face: uv as a straight function of the position on that face. */
+function uvFits(p) {
+  const g = p.geo, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+  if (!uv || !nor) return null;
+  _nm.getNormalMatrix(p.rel);
+  const groups = {};
+  for (let i = 0; i < pos.count; i++) {
+    _v.fromBufferAttribute(pos, i).applyMatrix4(p.rel);
+    _n.fromBufferAttribute(nor, i).applyMatrix3(_nm);
+    const ax = Math.abs(_n.x) > 0.7 ? 0 : Math.abs(_n.y) > 0.7 ? 1 : Math.abs(_n.z) > 0.7 ? 2 : -1;
+    if (ax < 0) continue;
+    const key = ax + (_n.getComponent(ax) > 0 ? '+' : '-');
+    (groups[key] = groups[key] || []).push([_v.x, _v.y, _v.z, uv.getX(i), uv.getY(i)]);
+  }
+  const fits = {};
+  for (const key in groups) {
+    const ax = +key[0], [pa, qa] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1], pts = groups[key];
+    // least squares: u = a*p + b*q + c (and the same for v)
+    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], ru = [0, 0, 0], rv = [0, 0, 0];
+    for (const r of pts) { const row = [r[pa], r[qa], 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i][j] += row[i] * row[j]; ru[i] += row[i] * r[3]; rv[i] += row[i] * r[4]; } }
+    const solve = (A, y) => {
+      const m = A.map((r, i) => [...r, y[i]]);
+      for (let c = 0; c < 3; c++) {
+        let piv = c; for (let r = c + 1; r < 3; r++) if (Math.abs(m[r][c]) > Math.abs(m[piv][c])) piv = r;
+        [m[c], m[piv]] = [m[piv], m[c]];
+        if (Math.abs(m[c][c]) < 1e-9) return null;
+        for (let r = 0; r < 3; r++) if (r !== c) { const f = m[r][c] / m[c][c]; for (let k = c; k < 4; k++) m[r][k] -= f * m[c][k]; }
+      }
+      return [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]];
+    };
+    const fu = solve(M, ru), fv = solve(M, rv);
+    if (fu && fv) fits[key] = { pa, qa, fu, fv };
+  }
+  return fits;
+}
+
+/** One geometry of axis-aligned boxes (model space), textured like the wall block when fits are given. */
+function boxesGeometry(boxes, fits) {
+  const P = [], N = [], U = [], I = [];
+  const FACES = [
+    [0, 1, [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [0, -1, [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]],
+    [1, 1, [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]], [1, -1, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+    [2, 1, [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [2, -1, [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
+  ];
+  for (const b of boxes) {
+    const lo = [b[0], b[1], b[2]], hi = [b[3], b[4], b[5]];
+    for (const [ax, sg, cs] of FACES) {
+      const base = P.length / 3, key = ax + (sg > 0 ? '+' : '-');
+      const f = fits && (fits[key] || fits[ax + (sg > 0 ? '-' : '+')]);
+      for (const c of cs) {
+        const q = [c[0] ? hi[0] : lo[0], c[1] ? hi[1] : lo[1], c[2] ? hi[2] : lo[2]];
+        P.push(q[0], q[1], q[2]);
+        N.push(ax === 0 ? sg : 0, ax === 1 ? sg : 0, ax === 2 ? sg : 0);
+        if (f) U.push(f.fu[0] * q[f.pa] + f.fu[1] * q[f.qa] + f.fu[2], f.fv[0] * q[f.pa] + f.fv[1] * q[f.qa] + f.fv[2]);
+        else { const [pa, qa] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1]; U.push(q[pa] * 0.5, q[qa] * 0.5); }
+      }
+      I.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  // the winding above is set per face from its corners; make sure every face looks outwards
+  const pos = g.attributes.position, nor = g.attributes.normal, idx = g.index.array;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let t = 0; t < idx.length; t += 3) {
+    a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
+    n.subVectors(b, a).cross(c.clone().sub(a));
+    _n.fromBufferAttribute(nor, idx[t]);
+    if (n.dot(_n) < 0) { const s = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = s; }
+  }
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+
+// furniture: shared materials, one geometry per model with vertex colours
+let FURN_MAT = null;
+const furnMat = () => FURN_MAT || (FURN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+let GLOW_MAT = null;
+const glowMat = () => GLOW_MAT || (GLOW_MAT = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.4, roughness: 0.6 }));
+function colouredBoxes(list) {
+  const g = boxesGeometry(list.map((r) => r.b), null), col = [];
+  for (const r of list) { const c = new THREE.Color(r.c); for (let i = 0; i < 24; i++) col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+
+/**
+ * The parts of a town house model, opened up. parts: [{ geo, mat, rel, ... }] in model space (as the drawers build them).
+ * Returns { parts, collide } (collide: the parts to take collision from) or null when the model can't be opened.
+ */
+function openHouse(id, parts) {
+  const key = String(id || '');
+  if (!isEnterable(key)) return null;
+  if (cache.has(key)) return cache.get(key);
+  let out = null;
+  try { out = build(key, parts); } catch (e) { console.warn('House interior for ' + key + ' could not be made', e); }
+  cache.set(key, out);
+  return out;
+}
+
+function build(key, parts) {
+  const info = parts.map((p) => ({ p, b: partBox(p) }));
+  // the wall block: the lowest big plain box (walls of a storey, at least 3 x 3 m and 2 m high)
+  const bodies = info.filter(({ p, b }) => { const s = size(b); return s.x >= 3 && s.z >= 3 && s.y >= 2 && boxLike(p, b); })
+    .sort((a, c) => (a.b.min.y - c.b.min.y) || (size(c.b).x * size(c.b).z - size(a.b).x * size(a.b).z));
+  if (!bodies.length) return null;
+  const body = bodies[0], B = body.b;
+  // the door: a thin panel, about a door's size, standing on (or near) the wall block's floor, on one of its faces
+  let door = null, best = Infinity;
+  for (const it of info) {
+    if (it === body) continue;
+    const s = size(it.b);
+    for (const ax of [0, 2]) {
+      const tx = ax === 0 ? 'z' : 'x', na = ax === 0 ? 'x' : 'z';
+      if (!(s[na] <= 0.4 && s[tx] >= 0.6 && s[tx] <= 1.9 && s.y >= 1.0 && s.y <= 2.9)) continue;
+      const dy = Math.abs(it.b.min.y - B.min.y);
+      if (dy > 0.7) continue;
+      const mid = (it.b.min[na] + it.b.max[na]) / 2;
+      for (const side of [-1, 1]) {
+        const face = side > 0 ? B.max[na] : B.min[na];
+        if (Math.abs(mid - face) > 0.4) continue;
+        if (it.b.min[tx] < B.min[tx] - EPS || it.b.max[tx] > B.max[tx] + EPS) continue;
+        const score = dy * 10 + (s[tx] > 1.45 ? 1 : 0) + Math.abs(s.y - 2) * 0.1;
+        if (score < best) { best = score; door = { it, ax, na, tx, side, face }; }
+      }
+    }
+  }
+  if (!door) return null;
+  const { na, tx, side, face } = door, D = door.it.b;
+  const floor = B.min.y, top = B.max.y;
+  const h0 = D.min[tx], h1 = D.max[tx];
+  const doorTop = D.max.y, holeTop = Math.min(top - 0.3, Math.max(doorTop, floor + DOOR_H));
+  const lift = holeTop - doorTop;
+  // the doorway's slot through the wall (and a little in front of it, for steps of logs and trims)
+  const inner = face - side * (T + 0.05), outer = face + side * 0.6;
+  const dLo = Math.min(inner, outer), dHi = Math.max(inner, outer);
+  const inSlot = (b) => b.max[tx] > h0 + 0.05 && b.min[tx] < h1 - 0.05 && b.max[na] > dLo && b.min[na] < dHi;
+
+  const kept = [], collide = [];
+  const NA0 = na === 'x' ? 0 : 2;
+  const doorGroup = new THREE.Box3().copy(D).expandByScalar(0.12);
+  // hinge on the door's left edge (seen from inside), swung 95 degrees into the room
+  const hinge = new THREE.Vector3(); hinge[tx] = h0; hinge[na] = (D.min[na] + D.max[na]) / 2;
+  const turn = new THREE.Matrix4().makeTranslation(hinge.x, 0, hinge.z)
+    .multiply(new THREE.Matrix4().makeRotationY((na === 'z' ? 1 : -1) * side * 1.66))
+    .multiply(new THREE.Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
+  for (const it of info) {
+    if (it === body) continue;
+    const b = it.b;
+    if (it === door.it || (doorGroup.containsBox(b) && size(b).y < 2.9)) {   // the door and what's on it (knob, little window): swung open
+      kept.push({ ...it.p, rel: new THREE.Matrix4().multiplyMatrices(turn, it.p.rel) });
+      continue;
+    }
+    if (inSlot(b) && b.max.y > floor + 0.25 && b.min.y < holeTop - 0.05) {
+      const s = size(b);
+      if (b.min[tx] < h0 - 0.2 && b.max[tx] > h1 + 0.2 && s[tx] > (h1 - h0) + 0.6) {
+        // a log or a beam right across the doorway: cut in two, one piece each side of the door
+        for (const [a, c] of [[b.min[tx], h0], [h1, b.max[tx]]]) {
+          const k = (c - a) / s[tx], from = b.min[tx], move = new THREE.Matrix4();
+          const sc = new THREE.Vector3(1, 1, 1); sc[tx] = k;
+          const t0 = new THREE.Vector3(), t1 = new THREE.Vector3(); t0[tx] = -from; t1[tx] = a;
+          move.makeTranslation(t1.x, t1.y, t1.z).multiply(new THREE.Matrix4().makeScale(sc.x, sc.y, sc.z)).multiply(new THREE.Matrix4().makeTranslation(t0.x, t0.y, t0.z));
+          const q = { ...it.p, rel: new THREE.Matrix4().multiplyMatrices(move, it.p.rel) };
+          kept.push(q); collide.push(q);
+        }
+        continue;
+      }
+      if (lift > 0.01 && b.min.y >= doorTop - 0.15) {   // an arch or a sign over a low door: up with the doorway
+        const q = { ...it.p, rel: new THREE.Matrix4().makeTranslation(0, lift, 0).multiply(it.p.rel) };
+        kept.push(q); collide.push(q);
+        continue;
+      }
+      continue;   // something else in the doorway: left out
+    }
+    kept.push(it.p); collide.push(it.p);
+  }
+
+  // steps up to the doorway when its sill is higher than one stride above the ground the house stands on
+  { let base = Infinity; for (const it of info) base = Math.min(base, it.b.min.y);
+    let sill = floor, front = face;
+    for (const it of info) {
+      const b = it.b;
+      if (it === body || !(b.max[tx] > h0 && b.min[tx] < h1) || b.max.y > floor + 0.3 || b.max.y < floor - 0.6) continue;
+      const out = side > 0 ? b.max[na] : -b.min[na];
+      if (out < side * face - 0.05 || out > side * face + 1.5) continue;
+      sill = Math.max(sill, b.max.y); front = side > 0 ? Math.max(front, b.max[na]) : Math.min(front, b.min[na]);
+    }
+    const rise = sill - base;
+    if (rise > 0.4 && rise < 1.3 && floor - base < 1.3) {
+      const n = Math.ceil(rise / 0.28) - 1, steps = [];
+      for (let k = 1; k <= n; k++) {
+        const a = [0, base, 0], c = [0, base + rise * k / (n + 1), 0];
+        a[tx === 'x' ? 0 : 2] = h0 - 0.2; c[tx === 'x' ? 0 : 2] = h1 + 0.2;
+        const d0 = front, d1 = front + side * 0.35 * (n + 1 - k);
+        a[NA0] = Math.min(d0, d1); c[NA0] = Math.max(d0, d1);
+        steps.push([a[0], a[1], a[2], c[0], c[1], c[2]]);
+      }
+      const stepMat = (info.find((it) => it !== body && it.b.max.y <= floor + 0.3 && it.b.max.y > floor - 0.6 && it.b.max[tx] > h0 && it.b.min[tx] < h1) || body).p.mat;
+      kept.push({ geo: boxesGeometry(steps, null), mat: stepMat, rel: new THREE.Matrix4(), cast: true, house: true });
+      for (const s of steps) collide.push({ geo: boxesGeometry([s], null), rel: new THREE.Matrix4() });
+    } else if (floor - base >= 1.3) {
+      // a house up on stilts (Venore): a landing of planks out from the door, over to the boardwalk
+      const a = [0, floor - 0.2, 0], c = [0, floor, 0];
+      a[tx === 'x' ? 0 : 2] = h0 - 0.4; c[tx === 'x' ? 0 : 2] = h1 + 0.4;
+      a[NA0] = Math.min(face, face + side * 2.2); c[NA0] = Math.max(face, face + side * 2.2);
+      const deck = [a[0], a[1], a[2], c[0], c[1], c[2]];
+      const plank = (info.find((it) => it !== body && size(it.b).y < 0.4 && Math.abs(it.b.max.y - floor) < 0.05 && size(it.b).x > 3) || body).p.mat;
+      kept.push({ geo: boxesGeometry([deck], null), mat: plank, rel: new THREE.Matrix4(), cast: true, house: true });
+      collide.push({ geo: boxesGeometry([deck], null), rel: new THREE.Matrix4() });
+    }
+  }
+
+  // the walls: four walls of the block's own size, a floor and a ceiling; the door wall in three pieces round the doorway
+  const lo = [B.min.x, B.min.y, B.min.z], hi = [B.max.x, B.max.y, B.max.z];
+  const NA = na === 'x' ? 0 : 2, TA = tx === 'x' ? 0 : 2;
+  const box = (a, c) => [a[0], a[1], a[2], c[0], c[1], c[2]];
+  const slab = (axis, from, to, extra) => { const a = lo.slice(), c = hi.slice(); a[axis] = from; c[axis] = to; if (extra) extra(a, c); return box(a, c); };
+  const walls = [];
+  const doorSide = side > 0 ? [hi[NA] - T, hi[NA]] : [lo[NA], lo[NA] + T];
+  const backSide = side > 0 ? [lo[NA], lo[NA] + T] : [hi[NA] - T, hi[NA]];
+  walls.push(slab(NA, backSide[0], backSide[1]));
+  walls.push(slab(TA, lo[TA], lo[TA] + T), slab(TA, hi[TA] - T, hi[TA]));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { c[TA] = h0; }));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { a[TA] = h1; }));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { a[TA] = h0; c[TA] = h1; a[1] = holeTop; }));
+  walls.push(slab(1, hi[1] - T, hi[1]));                       // ceiling
+  walls.push(slab(1, lo[1], lo[1] + 0.04));                   // floor
+  const fits = uvFits(body.p);
+  kept.push({ geo: boxesGeometry(walls, fits), mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
+  for (const w of walls) collide.push({ geo: boxesGeometry([w], null), rel: new THREE.Matrix4() });
+
+  // inside: the floor is the highest thin slab near the bottom, the ceiling the lowest one above head height
+  const cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
+  let fy = floor + 0.04, cy = top - T;
+  for (const it of info) {
+    const b = it.b, s = size(b);
+    if (it === body || s.y > 0.4 || b.min.x > cx || b.max.x < cx || b.min.z > cz || b.max.z < cz) continue;
+    if (b.max.y <= floor + 0.5 && b.max.y > fy) fy = b.max.y;
+    else if (b.min.y >= floor + 1.9 && b.min.y < cy) cy = b.min.y;
+  }
+  kept.push(...furnish(key, { lo, hi, NA, TA, side, h0, h1, fy, cy }, collide));
+  return { parts: kept, collide, doorway: { na, tx, side, face, h0, h1, floor, holeTop } };
+}
+
+/** A bed, a table with stools, a chest, a rug, a barrel and a lantern, placed clear of the way in. */
+function furnish(key, R, collide) {
+  const { lo, hi, NA, TA, side, h0, h1, fy, cy } = R;
+  const iLo = [lo[0] + T, 0, lo[2] + T], iHi = [hi[0] - T, 0, hi[2] - T];
+  const W = iHi[TA] - iLo[TA], Dp = iHi[NA] - iLo[NA];
+  if (W < 2.2 || Dp < 2.2) return [];
+  // local frame: t across the room, d from the back wall (0) towards the door (Dp)
+  const at = (t0, t1, d0, d1, y0, y1) => {
+    const a = [0, y0, 0], c = [0, y1, 0];
+    a[TA] = iLo[TA] + t0; c[TA] = iLo[TA] + t1;
+    if (side > 0) { a[NA] = iLo[NA] + d0; c[NA] = iLo[NA] + d1; } else { a[NA] = iHi[NA] - d1; c[NA] = iHi[NA] - d0; }
+    return [a[0], a[1], a[2], c[0], c[1], c[2]];
+  };
+  const doorMid = (h0 + h1) / 2 - iLo[TA];
+  const bedLeft = doorMid > W / 2;                            // the bed goes in the back corner away from the door
+  const tB = (w) => bedLeft ? [0.05, 0.05 + w] : [W - 0.05 - w, W - 0.05];
+  const tO = (w) => bedLeft ? [W - 0.05 - w, W - 0.05] : [0.05, 0.05 + w];
+  const r = hash(key), wood = r < 0.5 ? 0x8a5a2e : 0x6e4526, woodL = 0xa8743e;
+  const cover = [0x3b6fd9, 0xa83a3a, 0x4f8a3a, 0x7a4aa8][Math.floor(r * 4)];
+  const items = [], solid = [];
+  const add = (b, c, hard) => { items.push({ b, c }); if (hard) solid.push(b); };
+  const room = cy - fy;
+  // bed against the back wall, along the side wall
+  const bl = Math.min(2.0, Dp - 1.2);
+  if (bl >= 1.6) {
+    const [a, c] = tB(1.0);
+    add(at(a, c, 0.05, 0.05 + bl, fy, fy + 0.3), wood, true);
+    add(at(a + 0.05, c - 0.05, 0.08, 0.05 + bl - 0.03, fy + 0.3, fy + 0.45), 0xf0ead8);
+    add(at(a + 0.04, c - 0.04, 0.55, 0.05 + bl - 0.02, fy + 0.45, fy + 0.52), cover);
+    add(at(a + 0.15, c - 0.15, 0.12, 0.45, fy + 0.45, fy + 0.58), 0xffffff);
+    add(at(a, c, 0.02, 0.1, fy, fy + Math.min(0.95, room - 0.2)), wood, true);   // headboard
+  }
+  // chest in the other back corner
+  { const [a, c] = tO(0.9); add(at(a, c, 0.05, 0.6, fy, fy + 0.5), woodL, true); add(at(a - 0.02, c + 0.02, 0.03, 0.62, fy + 0.5, fy + 0.6), wood); add(at((a + c) / 2 - 0.08, (a + c) / 2 + 0.08, 0.6, 0.64, fy + 0.3, fy + 0.45), 0xd8b23a); }
+  // table and two stools, half way in, on the chest's side
+  if (Dp >= 3.4 && W >= 3) {
+    const d0 = Math.min(Dp - 2.2, Math.max(1.2, Dp * 0.4)), [a, c] = tO(1.0), m = (a + c) / 2;
+    const tA = Math.max(0.35, a - 0.1), tC = tA + 1.0;
+    add(at(tA, tC, d0, d0 + 0.8, fy + 0.7, fy + 0.78), woodL, false);
+    for (const [x, z] of [[tA + 0.06, d0 + 0.06], [tC - 0.14, d0 + 0.06], [tA + 0.06, d0 + 0.66], [tC - 0.14, d0 + 0.66]]) add(at(x, x + 0.08, z, z + 0.08, fy, fy + 0.7), wood);
+    solid.push(at(tA, tC, d0, d0 + 0.8, fy, fy + 0.78));
+    for (const z of [d0 - 0.45, d0 + 0.85]) { add(at(m - 0.2, m + 0.2, z, z + 0.4, fy + 0.4, fy + 0.46), woodL); add(at(m - 0.04, m + 0.04, z + 0.16, z + 0.24, fy, fy + 0.4), wood); }
+    // a candle on the table
+    items.push({ b: at(m - 0.03, m + 0.03, d0 + 0.37, d0 + 0.43, fy + 0.78, fy + 0.92), c: 0xfff2cc });
+  }
+  // a barrel by the door wall, on the bed's side
+  if (Dp >= 3) { const [a, c] = tB(0.6); add(at(a, c, Dp - 0.65, Dp - 0.05, fy, fy + 0.85), 0x7a5230, true); add(at(a - 0.02, c + 0.02, Dp - 0.67, Dp - 0.03, fy + 0.62, fy + 0.68), 0x4a4a50); }
+  // a rug in the middle (walk over it)
+  add(at(W / 2 - Math.min(1.1, W * 0.3), W / 2 + Math.min(1.1, W * 0.3), Dp * 0.3, Dp * 0.75, fy, fy + 0.015), [0x9a3b2e, 0x3a5a9a, 0x6a8a3a][Math.floor(r * 3)]);
+  const out = [{ geo: colouredBoxes(items), mat: furnMat(), rel: new THREE.Matrix4(), cast: false, house: true }];
+  // a lantern on the back wall, lit
+  const ly = Math.min(cy - 0.35, fy + 2.0);
+  out.push({ geo: boxesGeometry([at(W / 2 - 0.1, W / 2 + 0.1, 0.0, 0.18, ly - 0.15, ly + 0.15)], null), mat: glowMat(), rel: new THREE.Matrix4(), cast: false, house: true, glow: false });
+  for (const b of solid) collide.push({ geo: boxesGeometry([b], null), rel: new THREE.Matrix4() });
+  return out;
+}
+
+return { get ENTERABLE() { return ENTERABLE; }, get isEnterable() { return isEnterable; }, get openHouse() { return openHouse; }, get houses() { return cache; } };
+})();
+
 // ===== app/view/editor-objects.js
 __M["app/view/editor-objects.js"] = (() => {
 // Objects placed in the World Editor (trees, rocks, cliffs, plants, castle and bridge kit, waterfalls...), drawn with
@@ -34824,6 +35177,7 @@ __M["app/view/editor-objects.js"] = (() => {
 // (box, mesh, cylinder or none); trees get a trunk-sized box so you can still walk under their branches.
 
 const { installEditorLibrary, EDITOR_LIBRARY_VERSION } = __M["app/view/editor-library.js"];
+const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354: town houses you can go inside
 
 let CM = null;
 const failed = [];
@@ -34972,12 +35326,14 @@ function attachEditorObjects(world, group) {
       if (!tpl) throw new Error('no model');
       tpl.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert();
-      const parts = [];
+      let parts = [];
       let odd = false;
       tpl.traverse((n) => {
         if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true;
         else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), glow: !!(n.material && n.material.userData && n.material.userData.noShadow), cast: n.castShadow !== false });
       });
+      const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
+      if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
       if (odd || !parts.length) {
         // unusual models (animated, points, lines): one copy per object
@@ -35000,7 +35356,7 @@ function attachEditorObjects(world, group) {
           holder.add(im);
         }
       }
-      for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, parts, mats[i]);
+      for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, house ? house.collide : parts, mats[i]);
       // v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): models with a bounce (the toadstool) are bounce
       // pads: main.js throws you up when you land on the cap, and squashes and wobbles it (updateBouncers)
       const bn = def && def.metadata && def.metadata.bounce;
@@ -35048,6 +35404,7 @@ __M["app/view/library-objects.js"] = (() => {
 
 
 const { addEditorCollision, inCave } = __M["app/view/editor-objects.js"];
+const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354
 
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
 const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
@@ -35134,8 +35491,10 @@ async function attachLibraryObjects(world, group) {
         result.missing[id] = (result.missing[id] || 0) + os.length;
         const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
       }
-      const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts = []; let odd = false;
-      tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
+      const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
+      tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
+      const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
+      const parts = house ? house.parts : parts0;
       if (odd || !parts.length) {
         for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
       } else {
@@ -35147,7 +35506,7 @@ async function attachLibraryObjects(world, group) {
         }
       }
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, parts, mats[i]);
+      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : parts, mats[i]);
       result.drawn += os.length;
     }
   }));
@@ -40314,7 +40673,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.354';   // v0.7.354: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (0.7.352 and 0.7.353 are kept for other work);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.355';   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -41620,6 +41979,7 @@ class Automap {
       let qx = (pin.x - cx) * scale + W / 2, qz = (pin.z - cz) * scale + Hh / 2;
       const edge = qx < 9 || qz < 9 || qx > W - 9 || qz > Hh - 9;
       qx = Math.max(9, Math.min(W - 9, qx)); qz = Math.max(9, Math.min(Hh - 9, qz));
+      if (pin.kind === 'supply') { drawDrop(ctx, Math.round(qx), Math.round(qz), pin.color, edge ? 0.8 : 1); continue; }   // v0.7.352: a supply drop
       drawSkull(ctx, Math.round(qx), Math.round(qz), edge ? 0.8 : 1);
     }
     // you: Tibia's white cross
@@ -41630,6 +41990,14 @@ class Automap {
       ctx.lineTo(px + Math.sin(opts.facing) * s * 2.6, pz + Math.cos(opts.facing) * s * 2.6); ctx.stroke();
     }
   }
+}
+// v0.7.352: a supply drop: a diamond in its tier's colour with a dark outline, about 14 px
+function drawDrop(ctx, x, y, color, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath();
+  ctx.fillStyle = color || '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-1, -4, 2, 8);
+  ctx.restore();
 }
 // a small skull and crossbones, about 16 px, centred on (x, y)
 function drawSkull(ctx, x, y, k = 1) {
@@ -48911,6 +49279,77 @@ const SEA_TUNNEL_RAT_SPOTS = [
 const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
 // v0.7.344: [x, y, z, radius, sheep] of the sheep flocks: the Home Island beside the pigs, Settler's Isle's fenced pasture (west)
 const SHEEP_SPAWNS = { island: [[56, 1.6, -24, 8, 4]], homestead: [[-28, 3, 12, 6, 4]] };
+// v0.7.353 (CM: "there needs to be more creatures on the maps"): wildlife in the empty stretches between the map's own
+// spawn areas. A grid over the island's dry land (a point every WILDLIFE.step m) gets a small spawn wherever no spawn area,
+// town, harbour, person or the arrival spot is close. It holds an animal from the nearest spawns of the map itself (so a
+// snowfield gets winter wolves and polar bears, a desert scorpions and hyaenas), never a boss, a person or a cave creature;
+// with none near, the area's own list. Seeded by the area, so the same spots every visit and for every player.
+const WILDLIFE = {
+  step: 36, keepOff: 30, townOff: 45, near: 220,
+  // creatures that may roam the open land (by the game's own names); the rest stay where the map puts them
+  roam: new Set(['Rabbit', 'Silver Rabbit', 'Deer', 'Fawn', 'Wolf', 'Winter Wolf', 'Bear', 'Polar Bear', 'Snake', 'Scorpion', 'Hyaena',
+    'Lion', 'Bug', 'Tarantula', 'Centipede', 'Poison Spider', 'Kongra', 'Tortoise', 'Thornback Tortoise', 'Toad', 'Frog', 'Seagull', 'Parrot',
+    'Wasp', 'Scarab', 'Troll', 'Swamp Troll', 'Frost Troll', 'Goblin', 'Orc', 'Skeleton', 'Chicken', 'Turkey']),
+  herd: { Deer: 3, Rabbit: 3, 'Silver Rabbit': 3, Chicken: 3, Turkey: 3, Seagull: 3, Bug: 3, Toad: 2, Frog: 2 },
+  // each area's fallback list (no map spawn near), and the gentle animals mixed in everywhere so it isn't all fights
+  areas: {
+    island: { pool: ['Rabbit', 'Deer', 'Wolf', 'Snake', 'Bear', 'Poison Spider', 'Turkey'], calm: ['Rabbit', 'Deer', 'Fawn', 'Turkey'] },
+    homestead: { step: 18, keepOff: 16, townOff: 14, pool: ['Rabbit', 'Deer', 'Fawn', 'Turkey', 'Frog', 'Toad', 'Seagull', 'Tortoise', 'Chicken'], calm: ['Rabbit', 'Deer', 'Fawn', 'Frog', 'Seagull'], calmOnly: true },
+    lootalulu: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Hyaena'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    newisland: { pool: ['Deer', 'Rabbit', 'Tortoise', 'Scarab', 'Hyaena', 'Bug', 'Toad'], calm: ['Rabbit', 'Deer', 'Tortoise', 'Seagull'] },
+    mainland: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Troll'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    rookgaard: { pool: ['Deer', 'Rabbit', 'Wolf', 'Snake', 'Bug', 'Troll', 'Spider'], calm: ['Rabbit', 'Deer'] },
+  },
+};
+// structures that make a spot "town" (a house, a wall, a dock); trees, rocks and bushes don't count
+const TOWN_TAGS = new Set(['wall', 'stairs', 'ceiling', 'landing', 'dock', 'editor', 'npc', 'machine', 'build', 'pillar', 'ledge', 'crate', 'prop', 'landmark']);
+function wildlifeSpawns(list, meta) {
+  const A = WILDLIFE.areas[areaKey], t = world.terrain;
+  if (!A || !t) return [];
+  let x0, z0, x1, z1;
+  if (t.heights) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + (t.n - 1) * t.cs; z1 = t.z0 + (t.n - 1) * t.cs; }
+  else if (t.sdf) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + t.nx * t.cs; z1 = t.z0 + t.nz * t.cs; }
+  else return [];
+  let seed = [...areaKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 977) >>> 0 || 1;
+  const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
+  const sea = t.waterLevel != null ? t.waterLevel : world.waterLevel != null ? world.waterLevel : 0;
+  const centres = list.map((s) => (s.pos ? { x: s.pos[0], z: s.pos[2], s } : { x: s.x, z: s.z, s }));
+  const roamers = centres.filter((c) => !c.s.cave && !c.s.sewer).map((c) => ({ ...c, type: mapCreatureType(c.s.creature || c.s.name) }))
+    .filter((c) => c.type && WILDLIFE.roam.has(c.type) && !(world.caves && world.caves.under(c.x, ((c.s.pos && c.s.pos[1]) || world.terrainHeight(c.x, c.z)) + 0.6, c.z)));
+  const people = [...(meta && meta.npcSpawns || []), ...(meta && meta.harbors || []), ...(meta && meta.sails || []), ...(meta && meta.ferries || []), ...(SPAWN ? [SPAWN] : [])];
+  const ok = (type) => CREATURE_TYPES[type] && MONSTERS[type];
+  const out = [];
+  // a small island (Settler's Isle is about 100 m across) gets a finer grid of its own
+  const STEP = A.step || WILDLIFE.step, KEEP = A.keepOff || WILDLIFE.keepOff, TOWN = A.townOff || WILDLIFE.townOff;
+  for (let z = z0 + STEP / 2; z < z1; z += STEP) for (let x = x0 + STEP / 2; x < x1; x += STEP) {
+    // jitter each grid point so the spots don't line up
+    const px = x + (rnd() - 0.5) * STEP * 0.6, pz = z + (rnd() - 0.5) * STEP * 0.6, pick = rnd(), pick2 = rnd();
+    const h = world.terrainHeight(px, pz);
+    if (!Number.isFinite(h) || h < sea + 0.4 || world.isDeepWater(px, pz) || world.shoreDistance(px, pz) < 1.5) continue;
+    if (world.waterAt && world.waterAt(px, pz) > h) continue;   // a pond
+    if (world.caves && world.caves.under(px, h + 0.6, pz)) continue;
+    if (centres.some((c) => Math.hypot(c.x - px, c.z - pz) < KEEP)) continue;
+    if (people.some((p) => p && Number.isFinite(p.x) && Math.hypot(p.x - px, p.z - pz) < TOWN)) continue;
+    let town = 0;
+    for (const b of world.nearRect ? world.nearRect(px - 22, pz - 22, px + 22, pz + 22) : world.near(px, pz)) {
+      if (!TOWN_TAGS.has(b.tag) || b.max[0] < px - 22 || b.min[0] > px + 22 || b.max[2] < pz - 22 || b.min[2] > pz + 22) continue;
+      if (++town >= 6) break;
+    }
+    if (town >= 6) continue;
+    // the animal: a calm one now and then (always on your own island), else one of the nearest roaming kinds of this map
+    let type = null;
+    if (A.calmOnly || pick < 0.3) type = A.calm[Math.floor(pick2 * A.calm.length)];
+    else {
+      const near = roamers.map((c) => ({ c, d: Math.hypot(c.x - px, c.z - pz) })).filter((o) => o.d < WILDLIFE.near).sort((a, b) => a.d - b.d).slice(0, 3);
+      type = near.length ? near[Math.floor(pick2 * near.length)].c.type : A.pool[Math.floor(pick2 * A.pool.length)];
+    }
+    if (!ok(type)) type = A.calm.find(ok);
+    if (!type) continue;
+    const count = WILDLIFE.herd[type] || 2;
+    out.push({ name: 'Wildlife: ' + type, creature: type, pos: [+px.toFixed(1), +h.toFixed(2), +pz.toFixed(1)], r: Math.min(14, STEP * 0.4), count, respawn: 120, wild: true });
+  }
+  return out;
+}
 function attachMapSpawns() {
   for (const s of mapSpawns) for (const r of s.alive) if (!r.dead && !r.pet) creatures.despawn(r);   // v0.7.292 (Tim): never your pet
   const list = [...((world.home && world.home.meta.spawns) || (world.rook && world.rook.meta.spawns) || [])];
@@ -48943,10 +49382,15 @@ function attachMapSpawns() {
     list.push({ name: 'Sheep flock', creature: 'Sheep', pos: [x, y, z], r, count, respawn: 120 });
     list.push({ name: 'Black sheep (rare)', creature: 'Black Sheep', pos: [x, y, z], r, count: 1, respawn: 600, chance: 15 });
   }
+  // v0.7.353: wildlife in the open land between the spawn areas (wildlifeSpawns)
+  try { list.push(...wildlifeSpawns(list, (world.home && world.home.meta) || (world.rook && world.rook.meta) || null)); } catch (e) { console.warn('wildlife spawns', e); }
   // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
   // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
   const caveSpawn = (s) => !!(s.pos && world.caves && (s.cave || world.caves.under(s.pos[0], (s.pos[1] || 0) + 0.6, s.pos[2])));
-  mapSpawns = list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 })).map((s) => ({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), alive: [], dueAt: [], loading: 0 })).filter((s) => {
+  // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
+  // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
+  const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
+  mapSpawns = list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 })).map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), alive: [], dueAt: [], loading: 0 })).filter((s) => {
     if (!s.type) console.warn('Map spawn: no game creature for "' + s.creature + '" (' + s.name + ')');
     return !!s.type;
   });
@@ -48981,7 +49425,7 @@ function updateMapSpawns(dt) {
   mapSpawnT -= dt; if (mapSpawnT > 0 || !mapSpawns.length) return;
   mapSpawnT = 0.75;   // v0.7.24: twice as often (was 1.5 s)
   if (mapSpawns.some((s) => s.loading > 0)) return;   // one creature model loading at a time
-  const now = performance.now() / 1000, P = ctrl.pos, CAP = 20;   // at most this many map creatures at once, the nearest spawns first
+  const now = performance.now() / 1000, P = ctrl.pos, CAP = 32;   // at most this many map creatures at once, the nearest spawns first (v0.7.353: was 20)
   let total = mapSpawns.reduce((n, s) => n + (s.sewer ? 0 : s.alive.filter((r) => !r.dead).length + s.loading), 0);
   // v0.7.331: the sewer rats have their own cap, so the creatures up top never keep them out (and the other way round);
   // they only fill while you're underground or within 30 m of their spot
@@ -50900,6 +51344,7 @@ function netPack(m) {
     if (m.area === areaKey) { const o = carry.objs.find((x) => x.id === m.id); if (o) carry.remove(o); }
     else if (carry.data[m.area]) { carry.data[m.area] = carry.data[m.area].filter((s) => s.id !== m.id); try { localStorage.setItem('ll-props-v1', JSON.stringify(carry.data)); } catch (_) { /* storage off */ } }
   } else if (m.op === 'phoenix') phoenixOpened.mark(m.area, m.k);
+  else if (m.op === 'supply' && typeof m.id === 'string') { supplyOpened.mark(m.id); const L = sup.live.get(m.id); if (L) { dropSupplyMesh(L); sup.live.delete(m.id); } }   // v0.7.352: someone else opened a supply drop
 }
 
 // ---- your body on the map: a skull and crossbones where you died, until the body has rotted away
@@ -51039,6 +51484,285 @@ function openPhoenixChest() {
   scene.remove(c); phx.chest = null;
   hud.toast('The phoenix chest bursts into flame as you open it: ' + got.join(', ') + '.', 3.5);
 }
+
+// ======================================================================================================
+// v0.7.352 (CM: "There needs to be drops similar to ark where they fall from the sky with loot you can gather in different areas
+// of the map"): supply drops, the way ARK does them. A crate comes down slowly under a parachute, and a column of light in its
+// tier's colour stands over the spot from the moment it starts falling until someone opens it, so you can see it from across
+// the map and race for it. Walk up and press (E) to open it: the loot goes in your backpack (what doesn't fit lands by the crate).
+//
+//   Tiers (ARK's colours): white, green, blue, purple, yellow, red. Better tiers are rarer, hold more and better things, and need
+//   a higher level to open (ARK's level gates), so a low-level player can see a red beam but can't open it yet.
+//   Where: SUPPLY.slots drops per map at a time, each in its own part of the map (the map is cut into slices round its middle,
+//   turned a little for every new drop), on open dry ground outside towns. Never on the tutorial Home Island's home spot.
+//   When: each slot drops a new crate every SUPPLY.every; the slots are staggered, so a new one falls somewhere every
+//   SUPPLY.every / SUPPLY.slots. A crate stays until it's opened or its slot's next one falls.
+//   Shared: like the phoenix, the timing, the spots, the tiers and the loot come from the real time (Date.now) and a seed, so
+//   every player in a shared game sees the same crates. Opening one tells the others (net.packOp), and it's gone for them too.
+// Every number is PROVISIONAL.
+const SUPPLY = {
+  every: 20 * 60e3,        // each slot drops a crate every 20 minutes (with 4 slots: a new crate somewhere every 5 minutes)
+  slots: 4,                // crates on a map at once, each in its own part of the map
+  jitter: 60e3,            // ...at a seeded moment in the first minute of its turn
+  alt: 150,                // metres above the ground it starts falling from
+  fall: 45,                // seconds under the parachute (ARK's drops come down slowly)
+  reach: 3,                // how close you need to be to open it (m)
+  noAreas: ['course', 'underwater', 'arena'],
+  tiers: [
+    { key: 'white',  name: 'White',  color: 0xf4f4f4, level: 1,  weight: 34, rolls: [2, 3], gear: 0.35, coins: [40, 120] },
+    { key: 'green',  name: 'Green',  color: 0x5cff5c, level: 8,  weight: 26, rolls: [3, 4], gear: 0.5,  coins: [100, 250] },
+    { key: 'blue',   name: 'Blue',   color: 0x4aa8ff, level: 20, weight: 18, rolls: [3, 5], gear: 0.65, coins: [200, 450] },
+    { key: 'purple', name: 'Purple', color: 0xc05cff, level: 35, weight: 11, rolls: [4, 5], gear: 0.8,  coins: [350, 700] },
+    { key: 'yellow', name: 'Yellow', color: 0xffd23a, level: 50, weight: 7,  rolls: [4, 6], gear: 0.9,  coins: [600, 1200] },
+    { key: 'red',    name: 'Red',    color: 0xff3a3a, level: 75, weight: 4,  rolls: [5, 6], gear: 1.0,  coins: [1000, 2000] },
+  ],
+};
+// what each tier can hold besides coins: supplies (potions, ammo, building materials) and one or more pieces of gear.
+// Ids are the server's (data/items.js, data/goods.js, data/ammo.js); anything the game doesn't know is skipped.
+const SUPPLY_LOOT = {
+  supplies: [
+    // [id, min, max, from tier]
+    [8704, 3, 6, 0], [7618, 2, 5, 0], [7620, 2, 5, 0], [2544, 20, 50, 0], [2543, 15, 40, 1],
+    [5901, 15, 40, 0], [90011, 10, 30, 0], [90012, 10, 30, 0], [90010, 10, 25, 0],
+    [2545, 10, 25, 1], [2546, 5, 15, 2], [7364, 10, 25, 2], [7588, 2, 4, 3], [7589, 2, 4, 3],
+  ],
+  gear: [
+    /* white  */ [2461, 2467, 2649, 2643, 2482, 2512, 2380, 2385, 2382, 2389, 2456],
+    /* green  */ [2458, 2464, 2484, 2460, 2478, 2530, 2412, 2394, 2388, 2455, 2397, 2509],
+    /* blue   */ [2457, 2465, 2463, 2647, 2513, 2525, 2645, 2383, 2429, 2423, 2392, 8855],
+    /* purple */ [2476, 2477, 2475, 2491, 2487, 2488, 2519, 2515, 2430, 2434, 2407, 2396, 7438, 2195],
+    /* yellow */ [2492, 2470, 2498, 2516, 2520, 2400, 7389, 2421, 8851, 8854, 2646],
+    /* red    */ [2472, 2466, 2471, 2494, 2495, 2493, 2522, 2523, 2390, 2431, 8852],
+  ],
+};
+const SUPPLY_KEY = 'll-supply-v1';
+const supplyOpened = {
+  data: (() => { try { return JSON.parse(localStorage.getItem(SUPPLY_KEY) || '{}') || {}; } catch (_) { return {}; } })(),
+  has(id) { return !!this.data[id]; },
+  mark(id) {
+    this.data[id] = true;
+    const keys = Object.keys(this.data); if (keys.length > 80) for (const old of keys.slice(0, keys.length - 80)) delete this.data[old];
+    try { localStorage.setItem(SUPPLY_KEY, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
+  },
+};
+const supplyId = (area, s, k) => area + ':' + s + ':' + k;
+// slot s's drop number k: its moment (ms), and the drop that's current for that slot at `now`
+const supplyTime = (s, k) => k * SUPPLY.every + Math.floor(s * SUPPLY.every / SUPPLY.slots) + Math.floor(seededRng(k * 7919 + s * 104723 + 17)() * SUPPLY.jitter);
+function supplyCurrent(s, now) {
+  let k = Math.floor((now - Math.floor(s * SUPPLY.every / SUPPLY.slots)) / SUPPLY.every);
+  if (supplyTime(s, k) > now) k--;
+  return k;
+}
+function seededRng(n) { return __M["app/game/phoenix.js"].seeded(n); }
+function supplyRandom(area, s, k, what) {
+  let h = 2166136261; for (const c of area + ':' + what) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return seededRng((k * 2654435761) ^ (s * 40503) ^ (h >>> 0));
+}
+function supplyTier(r) {
+  let x = r() * SUPPLY.tiers.reduce((a, t) => a + t.weight, 0);
+  for (let i = 0; i < SUPPLY.tiers.length; i++) { if ((x -= SUPPLY.tiers[i].weight) <= 0) return i; }
+  return 0;
+}
+/** what's in a crate of tier ti (seeded, so everyone's crate holds the same) */
+function supplyLoot(ti, r) {
+  const T = SUPPLY.tiers[ti], out = [], add = (id, n) => { if (!itemById(id) || n < 1) return; const e = out.find((o) => o.id === id); if (e) e.n += n; else out.push({ id, n }); };
+  const between = (a, b) => a + Math.floor(r() * (b - a + 1));
+  // coins: gold, with platinum on top in the better crates
+  const coins = between(T.coins[0], T.coins[1]);
+  add(2148, coins % 100 || (coins < 100 ? coins : 0)); add(2152, Math.floor(coins / 100));
+  // supplies
+  const pool = SUPPLY_LOOT.supplies.filter((e) => e[3] <= ti && itemById(e[0]));
+  const rolls = between(T.rolls[0], T.rolls[1]);
+  for (let i = 0; i < rolls && pool.length; i++) {
+    const [id, a, b] = pool[Math.floor(r() * pool.length)];
+    add(id, Math.round(between(a, b) * (1 + ti * 0.25)));
+  }
+  // gear: from this tier's list, now and then one from the tier above
+  const gear = (t) => (SUPPLY_LOOT.gear[t] || []).filter((id) => itemById(id));
+  const pieces = 1 + (ti >= 3 ? 1 : 0) + (ti >= 5 ? 1 : 0);
+  for (let i = 0; i < pieces; i++) {
+    if (r() > T.gear) continue;
+    const up = ti + 1 < SUPPLY.tiers.length && r() < 0.12, list = gear(up ? ti + 1 : ti);
+    if (list.length) add(list[Math.floor(r() * list.length)], 1);
+  }
+  return out;
+}
+
+const sup = { area: null, drops: new Map(), live: new Map(), told: new Set() };
+// a spot in slice s of the map (the slices turn a little with every drop), on open dry ground outside towns
+function supplySpot(area, s, k) {
+  const T = world.terrain; if (!T) return null;
+  const n = T.n || T.nx, nz = T.n || T.nz, x0 = T.x0, z0 = T.z0, x1 = x0 + T.cs * n, z1 = z0 + T.cs * nz;
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const r = supplyRandom(area, s, k, 'spot'), sea = world.waterLevel != null ? world.waterLevel : 0;
+  const turn = r() * Math.PI * 2, slice = (Math.PI * 2) / SUPPLY.slots;
+  const ok = (x, z) => {
+    if (area === 'island' && (!world.home || z < CROSSING_Z + 8)) return false;   // the tutorial's home spot: never (like the phoenix)
+    if (world.terrainHeight(x, z) < sea + 0.6) return false;
+    if (inSafeZone(area, x, z)) return false;
+    try { if (typeof calmAt === 'function' && calmAt(x, z)) return false; } catch (_) { /* no calm zones here */ }
+    return true;
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < 400; i++) {
+      const x = x0 + 8 + r() * (x1 - x0 - 16), z = z0 + 8 + r() * (z1 - z0 - 16);
+      if (pass === 0) { const a = ((Math.atan2(z - cz, x - cx) - turn) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); if (Math.floor(a / slice) !== s) continue; }
+      if (!ok(x, z)) continue;
+      const y = standAtSpot(x, z); if (y == null) continue;
+      return { x, y, z, yaw: r() * Math.PI * 2 };
+    }
+  }
+  return null;
+}
+function supplyDrop(s, k) {
+  const id = supplyId(areaKey, s, k);
+  if (sup.drops.has(id)) return sup.drops.get(id);
+  let d = null;
+  const at = supplySpot(areaKey, s, k);
+  if (at) { const tier = supplyTier(supplyRandom(areaKey, s, k, 'tier')); d = { id, s, k, t: supplyTime(s, k), tier, ...at }; }
+  sup.drops.set(id, d);
+  if (sup.drops.size > SUPPLY.slots * 3) sup.drops.delete(sup.drops.keys().next().value);
+  return d;
+}
+// where the crate is at `now`: falling (with the parachute open) or landed
+function supplyAt(d, now) {
+  const dt = (now - d.t) / 1000;
+  if (dt < 0) return null;
+  if (dt >= SUPPLY.fall) return { y: d.y, landed: true, since: dt - SUPPLY.fall };
+  return { y: d.y + SUPPLY.alt * (1 - dt / SUPPLY.fall), landed: false, left: SUPPLY.fall - dt, sway: dt };
+}
+
+// ---- the crate, its parachute and its beam
+function makeSupplyCrate(tier) {
+  const T = SUPPLY.tiers[tier], g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a2e, roughness: 0.85 });
+  const band = new THREE.MeshStandardMaterial({ color: T.color, roughness: 0.4, metalness: 0.5, emissive: T.color, emissiveIntensity: 0.35 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.6, metalness: 0.6 });
+  const W = 1.4, H = 1.15;
+  const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, W), wood); box.position.y = H / 2; g.add(box);
+  // tier-coloured bands round it and a dark metal frame on the edges
+  for (const y of [0.18, H - 0.18]) { const b = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.1, W + 0.04), band); b.position.y = y; g.add(b); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.08, H + 0.02, 0.08), dark); e.position.set(sx * W / 2, H / 2, sz * W / 2); g.add(e); }
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, 0.08, W + 0.06), dark); lid.position.y = H + 0.04; g.add(lid);
+  // a glowing tier light on top
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: T.color })); lamp.position.y = H + 0.16; g.add(lamp);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // the parachute: a striped dome on lines, hung over the crate
+  const chute = new THREE.Group(); chute.position.y = H;
+  const cloth = [new THREE.MeshStandardMaterial({ color: T.color, roughness: 0.9, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.9, side: THREE.DoubleSide })];
+  const panels = 8, R = 3.2, top = 6;
+  for (let i = 0; i < panels; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(R, 8, 6, (i / panels) * Math.PI * 2, Math.PI * 2 / panels, 0, Math.PI * 0.42), cloth[i % 2]);
+    p.scale.y = 0.55; p.position.y = top - 0.4; chute.add(p);
+  }
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xdddddd });
+  const pts = [];
+  const rim = R * Math.sin(Math.PI * 0.42), rimY = top - 0.4 + R * 0.55 * Math.cos(Math.PI * 0.42);
+  for (let i = 0; i < panels; i++) { const a = (i / panels) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * rim, rimY, Math.sin(a) * rim), new THREE.Vector3(Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4)); }
+  chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+  chute.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  g.add(chute); g.userData.chute = chute;
+  const glow = glowSprite(T.color, 2.4); glow.position.y = H + 0.2; g.add(glow); g.userData.glow = glow;
+  return g;
+}
+function dropSupplyMesh(L) {
+  if (L.crate) { scene.remove(L.crate); L.crate.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+  if (L.beam) scene.remove(L.beam);
+}
+function clearSupply() { for (const L of sup.live.values()) dropSupplyMesh(L); sup.live.clear(); sup.drops.clear(); sup.area = areaKey; }
+function supplyHere() { return !!world.terrain && hud.started && !SUPPLY.noAreas.includes(areaKey); }
+function compass(dx, dz) {
+  const a = Math.atan2(dx, -dz);   // 0 = north (-z on the map), clockwise
+  return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+}
+function supplyNow() { return Date.now() + (settings.data.supplyShift || 0); }
+function updateSupply(dt) {
+  if (sup.area !== areaKey) clearSupply();
+  if (!supplyHere()) { for (const L of sup.live.values()) { if (L.crate) L.crate.visible = false; if (L.beam) L.beam.visible = false; } return; }
+  const now = supplyNow(), t = performance.now() / 1000, want = new Set();
+  for (let s = 0; s < SUPPLY.slots; s++) {
+    const k = supplyCurrent(s, now), d = supplyDrop(s, k);
+    if (!d || supplyOpened.has(d.id)) continue;
+    const c = supplyAt(d, now); if (!c) continue;
+    want.add(d.id);
+    let L = sup.live.get(d.id);
+    if (!L) {
+      L = { d, crate: makeSupplyCrate(d.tier), beam: makeBeam(SUPPLY.tiers[d.tier].color) };
+      L.crate.rotation.y = d.yaw; scene.add(L.crate); scene.add(L.beam); sup.live.set(d.id, L);
+      // it's just started falling: tell whoever is on this map where to look
+      if (!c.landed && (now - d.t) < 8000 && !sup.told.has(d.id)) {
+        sup.told.add(d.id);
+        const T = SUPPLY.tiers[d.tier], dx = d.x - ctrl.pos.x, dz = d.z - ctrl.pos.z;
+        hud.toast(`A ${T.name.toLowerCase()} supply drop is falling ${Math.round(Math.hypot(dx, dz))} m to the ${compass(dx, dz)}. Follow the ${T.name.toLowerCase()} beam of light!` + (inv.level < T.level ? ` (You need level ${T.level} to open it.)` : ''), 4.5);
+      }
+    }
+    const T = SUPPLY.tiers[d.tier];
+    L.crate.visible = true; L.beam.visible = true;
+    const swayX = c.landed ? 0 : Math.sin(c.sway * 0.9) * 0.6, swayZ = c.landed ? 0 : Math.cos(c.sway * 0.7) * 0.5;
+    L.crate.position.set(d.x + swayX, c.y, d.z + swayZ);
+    L.crate.rotation.z = c.landed ? 0 : Math.sin(c.sway * 0.9) * 0.06;
+    L.landed = c.landed;
+    // the parachute folds down and fades away once the crate is on the ground
+    const ch = L.crate.userData.chute;
+    if (c.landed) { const f = Math.max(0, 1 - c.since / 2.5); ch.visible = f > 0; ch.scale.set(1 + (1 - f) * 0.4, Math.max(0.05, f), 1 + (1 - f) * 0.4); if (!L.thud) { L.thud = true; sfxAt('punch_final', d.x, d.z, 0.7); spellFx.burst(new THREE.Vector3(d.x, d.y + 0.2, d.z), 'earth', 18, 1.0); } }
+    else { ch.visible = true; ch.scale.set(1, 1, 1); }
+    const near = Math.max(0, Math.min(1, (25 - Math.hypot(d.x - ctrl.pos.x, d.z - ctrl.pos.z)) / 12));
+    L.crate.userData.glow.material.opacity = (c.landed ? 0.35 + near * 0.35 : 0.6) * flicker(t, d.s);
+    // the beam stands where it will land from the moment it starts falling
+    L.beam.userData.update(t, 0.6);   // a little dimmer than the Beacon spell's, so its colour still shows against the sky
+    keepInView(L.beam, d.x, d.y, d.z, 1);
+    if (c.landed && near > 0.2 && Math.random() < dt * 3) spellFx.spark({ x: d.x + (Math.random() - 0.5) * 1.0, y: d.y + 1.1, z: d.z + (Math.random() - 0.5) * 1.0 }, T.color, { size: 0.04, vel: [0, 0.6, 0], life: 1.1 });
+  }
+  for (const [id, L] of sup.live) if (!want.has(id)) { dropSupplyMesh(L); sup.live.delete(id); }
+}
+function nearSupply() {
+  const P = ctrl.pos;
+  let best = null, bd = SUPPLY.reach;
+  for (const L of sup.live.values()) {
+    if (!L.landed || !L.crate.visible || supplyOpened.has(L.d.id)) continue;
+    const dd = Math.hypot(L.d.x - P.x, L.d.z - P.z);
+    if (dd < bd && Math.abs(L.d.y - P.y) < 2) { bd = dd; best = L; }
+  }
+  return best;
+}
+function supplyContext(P) {
+  const L = nearSupply(); if (!L) return null;
+  const T = SUPPLY.tiers[L.d.tier];
+  if (inv.level < T.level) return { label: `${T.name} supply drop: needs level ${T.level}`, run: () => hud.toast(`This ${T.name.toLowerCase()} supply drop needs level ${T.level} to open. You're level ${inv.level}.`, 2.4) };
+  return { label: `Open the ${T.name.toLowerCase()} supply drop`, run: () => openSupply(L) };
+}
+function openSupply(L) {
+  const d = L.d, T = SUPPLY.tiers[d.tier];
+  if (supplyOpened.has(d.id) || inv.level < T.level) return;
+  const loot = supplyLoot(d.tier, supplyRandom(areaKey, d.s, d.k, 'loot')), got = [];
+  let spilled = 0;
+  for (const e of loot) {
+    const it = itemById(e.id); if (!it) continue;
+    const nm = e.n > 1 ? e.n + ' ' + it.name + (/s$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name;
+    if (inv.give(e.id, e.n)) got.push(nm);
+    else { const o = carry.addItem(e.id, e.n, d.x + (Math.random() - 0.5) * 1.6, d.z + (Math.random() - 0.5) * 1.6, {}); if (o) { got.push(nm); spilled++; } }
+  }
+  supplyOpened.mark(d.id);
+  if (net && net.on) net.packOp({ op: 'supply', id: d.id });
+  spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2);
+  sfx.play('item_received');
+  dropSupplyMesh(L); sup.live.delete(d.id);
+  hud.toast(`${T.name} supply drop: ${got.join(', ')}.` + (spilled ? ` Your backpack is full: ${spilled === 1 ? 'one thing is' : spilled + ' things are'} on the ground.` : ''), 4);
+}
+// the map: a diamond in the tier's colour on every crate you could go for
+const graveSkullPins = automap.pins;
+automap.pins = () => {
+  const out = graveSkullPins ? graveSkullPins() : [];
+  if (supplyHere()) for (const L of sup.live.values()) out.push({ x: L.d.x, z: L.d.z, kind: 'supply', color: '#' + SUPPLY.tiers[L.d.tier].color.toString(16).padStart(6, '0') });
+  return out;
+};
+// for testing (like the dev menu's teleport): stand at (x, z), facing `facing`
+function supplyGoTo(x, z, facing = 0) {
+  const y = world.surfaceAt(x, z, world.terrainHeight(x, z) + 3).h;
+  ctrl.reset({ x, y: y + 0.05, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0;
+  prev = ctrl.snapshot(); rig.yaw = facing; rig.pivotInit = false; teleported = true;   // like the dev menu's teleport
+}
+window.__supply = { supplyGoTo, SUPPLY, SUPPLY_LOOT, sup, supplyOpened, supplyTime, supplyCurrent, supplyDrop, supplySpot, supplyAt, supplyLoot, supplyRandom, supplyTier, updateSupply, nearSupply, supplyContext, openSupply, clearSupply, compass, supplyNow };
 
 // ======================================================================================================
 // v0.7.158: callouts, pings, parties (friendly fire, shared exp), player-vs-player hits in multiplayer, and the paged wheels
@@ -52271,6 +52995,7 @@ function interaction() {
   if (aimed) return aimed;
   if (way) return way;   // v0.7.113: the World Editor's cave entrances and exits
   if (nearPhoenixChest()) return { label: 'Open the phoenix chest', run: () => openPhoenixChest() };   // v0.7.156
+  { const sd = supplyContext(P); if (sd) return sd; }   // v0.7.352: ARK-style supply drops
   // in a fight (hurt, or something hostile is after you) the button stays your heal: no picking up chickens mid-battle
   if (health.hp < health.max * 0.5 || creatures.list.some((r) => !r.dead && r.aggro && !r.friend && Math.hypot(r.x - P.x, r.z - P.z) < 9)) return null;
   if (grinder.near(P) && !carry.nearest(P, ctrl.facing)) return { label: 'Grind something from your backpack', run: () => openGrindPicker() };
@@ -56998,6 +57723,7 @@ function renderFrame(dt) {
   hair.sync(); beard.sync(); headPieces();   // v0.7.164
   try { updateCallouts(dt); updatePings(); } catch (e) { if (!updatePings.warned) { updatePings.warned = true; console.warn('v0.7.158 social', e); } }
   M('loot-hunt'); try { updatePacks(dt); updateBeacon(); updatePhoenix(dt); } catch (e) { if (!updatePhoenix.warned) { updatePhoenix.warned = true; console.warn('v0.7.156 loot', e); } }
+  M('supply-drops'); try { updateSupply(dt); } catch (e) { if (!updateSupply.warned) { updateSupply.warned = true; console.warn('v0.7.352 supply drops', e); } }
   // v0.7.142: ripples, splashes and wet footprints (view/water-fx.js)
   M('waterfx');
   try {
