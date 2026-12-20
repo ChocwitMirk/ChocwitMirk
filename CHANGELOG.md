@@ -1,4 +1,4 @@
-## 2026-12-20 09:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
+## 2026-12-20 17:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
 
 - **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.
 - The song follows the Music slider in settings and goes quiet when the tab is hidden. It stops when you leave the club or die inside.
@@ -15,7 +15,7 @@
 - **Foundations over stumps.** Cut a tree down and you can put a foundation over its stump. The stump is hidden and doesn't grow back while the foundation is there. Demolish or pick up the foundation and the stump comes back and carries on regrowing. Standing trees still block foundations.
 - Files: `games/looting-legends-playtest/index.html` (Automap `_repaint` / `buildAutomap`, Build `check` / `place` / `demolish` / `covers` / `stumpBoxes`, Trees `recover`).
 - Tested headless in Chrome on the Home Island: the map step after a placement went from 1.3 s to 0.07 s; a foundation under the player passes the check and leaves them standing on it; a felled tree's stump goes from "Obstructed" to allowed, hides and stops regrowing, then comes back after a demolish. Not played by hand.
-- Rollback revision: `0d742e6` (main before this release).
+- Rollback revision: `e369807` (main before this release).
 
 ## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
 
