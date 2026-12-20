@@ -1053,6 +1053,7 @@ window.__llTibiaLayer = function (CM, THREE) {
           model = rmModel(kind, row ? row[8] : '', row ? row[1] : 0, row);
           const look = /^nature\/(tree|pine|palm|dead_tree)$/.test(kind) && CM.Biomes && CM.Biomes.treeLook ? CM.Biomes.treeLook(sid) : null;
           if (look) model = ['tt' + look, 2];   // v0.72.0: the Looting Legends island's tree for this id (metres, at 1 m squares)
+          else if (kind === 'nature/bush' && CM.Biomes && CM.Biomes.bushLook && CM.Biomes.bushLook(sid)) model = ['tt' + sid, 2];   // game v0.7.349: Tibia's bush in the trees' style
           else if (kind === 'nature/boulder' && CM.style.rockGeo && row && /^(stone|stones|mossy stone|stone pile|rock|jagged stones)$/i.test(row[8] || '')) model = ['ts' + (/mossy/i.test(row[8]) ? 'm' : /pile|stones/i.test(row[8]) ? 'p' : ''), 1];   // v0.72.0: a weathered stone
           key += '|' + v + (wood ? 'w' : '') + (model ? '|' + model[0] + model[1] : '');
         }
