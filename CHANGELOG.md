@@ -1,3 +1,13 @@
+## 2026-12-20 16:45 ET · Claude · Looting Legends v0.7.353: more creatures on the maps
+
+- **Wildlife in the open land.** The empty stretches between the map's own spawn areas now get small wildlife spawns, worked out from the island's dry land when you arrive (the same spots every visit and for every player). Each one holds animals or small monsters that already live nearby on that map, so snowfields get bears and winter creatures, deserts get scorpions, lions and hyaenas, and so on. Bosses, people and cave creatures are never copied out. About 3 in 10 spots are calm animals (rabbits, deer, fawns, turkeys) so it isn't all fights. Spots stay clear of spawn areas, towns, harbours, NPCs and the arrival point, and off beaches and water.
+  - Lootalulu: 85 new spots (about 200 creatures). Kyra: 100 spots (about 240). Home and Hunting Island: 8 spots (21). Settler's Isle, which had only the sheep: 9 spots of calm animals only (rabbits, deer, frogs).
+- **Fuller spawn areas.** The map's own spawn areas for animals and small monsters hold half as many again (2 becomes 3, 3 becomes 5). Bosses, people, rare spawns and the sewer and tunnel rats are unchanged.
+- **More at once.** Up to 32 map creatures around you at a time (was 20).
+- Files: `games/looting-legends-playtest/index.html` (`WILDLIFE`, `wildlifeSpawns`, `attachMapSpawns`, `updateMapSpawns` cap).
+- Tested headless in Chrome on the Home Island, Settler's Isle, Lootalulu and Kyra: the spots are made, and creatures fill in around them as you walk up (rabbits and frogs on Settler's Isle, deer on Lootalulu). Not played by hand; on a slow PC the extra creatures may cost some frame rate, and the cap of 32 is the number to turn down if so.
+- Built as 0.7.353 because 0.7.352 is the supply drops update.
+- Rollback revision: `e369807` (main before this release).
 ## 2026-12-20 16:55 ET · Claude · Looting Legends v0.7.352: ARK-style supply drops
 
 - **Supply drops fall from the sky.** A crate comes down slowly under a parachute (about 45 s from 150 m up), and a column of light in its tier's colour stands over the landing spot from the moment it starts falling, so you can see it from across the map and race for it. When one starts falling on your map you get a message with how far away it is and which way ("A blue supply drop is falling 240 m to the north-east").
