@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.345 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.347 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5901,6 +5901,16 @@ const AMMO = [
   { id: 6529, name: 'hellfire bolt', ammo: 'bolt', atk: 72, level: 110, weight: 0.9, desc: 'Forged in a furnace: the hardest-hitting bolt there is.' },
   { id: 7363, name: 'bodkin bolt', ammo: 'bolt', atk: 33, fx: 'pierce', level: 30, weight: 0.8, desc: 'A narrow point that slips through armour.' },
   { id: 2547, name: 'heavy bolt', ammo: 'bolt', atk: 40, fx: 'heavy', level: 55, weight: 0.8, desc: 'Hits like a hammer and knocks the target back.' },
+  // v0.7.347 (CM: "crossbows need to be able to shoot all the different types of bolts"): a bolt for every arrow effect
+  // (venom, blast, sharp-eyed, storm, rime, ember, thorn), a little stronger than the arrow like the plain bolt. Our own ids
+  // (the reference has none of these); numbers PROVISIONAL.
+  { id: 90801, name: 'venom bolt', ammo: 'bolt', atk: 28, fx: 'venom', weight: 0.85, desc: 'Its point is dipped in venom: what it hits is poisoned.' },
+  { id: 90802, name: 'blast bolt', ammo: 'bolt', atk: 32, fx: 'blast', hit: 100, weight: 0.95, desc: 'Bursts where it lands and hurts everything around the target. It never misses.' },
+  { id: 90803, name: 'hawkeye bolt', ammo: 'bolt', atk: 33, maxHit: 100, level: 20, weight: 0.8, desc: 'Fletched for accuracy: hits more often from far away.' },
+  { id: 90804, name: 'storm bolt', ammo: 'bolt', atk: 17, el: 'energy', elAtk: 17, fx: 'storm', level: 20, weight: 0.8, desc: 'Crackles with lightning that jumps to a second creature.' },
+  { id: 90805, name: 'rime bolt', ammo: 'bolt', atk: 17, el: 'ice', elAtk: 17, fx: 'rime', level: 20, weight: 0.8, desc: 'Ice-tipped: what it hits is slowed for a while.' },
+  { id: 90806, name: 'ember bolt', ammo: 'bolt', atk: 17, el: 'fire', elAtk: 17, fx: 'ember', level: 20, weight: 0.8, desc: 'Its point smoulders: what it hits catches fire.' },
+  { id: 90807, name: 'thorn bolt', ammo: 'bolt', atk: 17, el: 'earth', elAtk: 17, level: 20, weight: 0.8, desc: 'Grown from thornwood: half of its hurt is earth.' },
 ];
 const AMMO_BY_ID = new Map(AMMO.map((a) => [a.id, a]));
 const isAmmo = (id) => AMMO_BY_ID.has(id);
@@ -7574,6 +7584,9 @@ const AMMO_OFFERS = [
   ['bonespur arrows', 15648, 50, 400, '50 bonespur arrows', 'arrows'], ['blight arrows', 18437, 50, 750, '50 blight arrows', 'arrows'], ['quartz arrows', 18304, 50, 1000, '50 quartz arrows', 'arrows'],
   ['bolts', 2543, 100, 400, '100 bolts', 'bolts'], ['glass bolts', 18303, 50, 300, '50 glass bolts', 'bolts'], ['bodkin bolts', 7363, 50, 300, '50 bodkin bolts', 'bolts'], ['whirl bolts', 15649, 50, 450, '50 whirl bolts', 'bolts'],
   ['heavy bolts', 2547, 50, 350, '50 heavy bolts', 'bolts'], ['auger bolts', 18436, 50, 750, '50 auger bolts', 'bolts'], ['spectrum bolts', 18435, 50, 1000, '50 spectrum bolts', 'bolts'], ['hellfire bolts', 6529, 50, 1250, '50 hellfire bolts', 'bolts'],
+  // v0.7.347: the new bolts, priced like their arrows plus a little
+  ['venom bolts', 90801, 50, 350, '50 venom bolts', 'bolts'], ['blast bolts', 90802, 50, 450, '50 blast bolts', 'bolts'], ['hawkeye bolts', 90803, 50, 300, '50 hawkeye bolts', 'bolts'],
+  ['storm bolts', 90804, 50, 350, '50 storm bolts', 'bolts'], ['rime bolts', 90805, 50, 350, '50 rime bolts', 'bolts'], ['ember bolts', 90806, 50, 350, '50 ember bolts', 'bolts'], ['thorn bolts', 90807, 50, 350, '50 thorn bolts', 'bolts'],
 ].map(([kw, item, n, price, what, group]) => offer(kw, item, n, price, what, group));
 NPCS['Grizzly Adams'].keywords.push(
   { keywords: ['arrows', 'ammo', 'ammunition', 'trade'], action: 'say', onlyFocus: true, text: 'Arrows for bows: ' + AMMO_OFFERS.filter((o) => o.group === 'arrows').map((o) => o.keywords[0]).join(', ') + '. Bolts for crossbows: ' + AMMO_OFFERS.filter((o) => o.group === 'bolts').map((o) => o.keywords[0]).join(', ') + '. Every shot uses one up, so buy plenty.', children: [] },
@@ -39985,7 +39998,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.345';   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.347';   // v0.7.347: bows shoot 3x farther, crossbows 20% bigger, a bolt for every arrow effect (venom, blast, hawkeye, storm, rime, ember, thorn);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -52869,7 +52882,7 @@ function updateGear() {
 // models are about 1.05 m long; our characters are small, so a bow is shown at BOW_SCALE (tip to tip about the
 // character's height, like a real longbow). The model's own string is found (a long thin mesh along Z) so a drawn string
 // can be drawn as a line through the fingers instead.
-const BOW_SCALE = 0.86, XBOW_SCALE = 0.9 * 0.85;   // v0.7.317 (Tim: "very slightly smaller"): the crossbow 15% smaller
+const BOW_SCALE = 0.86, XBOW_SCALE = 0.9 * 0.85 * 1.2;   // v0.7.317 (Tim: "very slightly smaller"): the crossbow 15% smaller; v0.7.347 (CM: "a little bit bigger"): 20% bigger again
 const XBOW_REST_YAW = 0.12, XBOW_REST_PITCH = -0.3;   // v0.7.317: radians: outward from your side, and its nose down to level (tested)
 function heldBow(m, xb) {
   const hb = new THREE.Group();
@@ -54291,7 +54304,7 @@ function bowNock() {
   const b = combat.bowObj;
   if (!b || !b.parent) return null;
   b.updateMatrixWorld(true);
-  const p = b.localToWorld(new THREE.Vector3(0, 0, b.userData.xbow ? 0.4 : 0));
+  const p = b.localToWorld(new THREE.Vector3(0, 0, b.userData.xbow ? 0.48 : 0));   // v0.7.347: the crossbow 20% bigger (was 0.4)
   return p.add(new THREE.Vector3(Math.sin(ctrl.facing) * 0.08, 0, Math.cos(ctrl.facing) * 0.08));
 }
 // v0.7.182: what a drawn bow (or the shot leaving it) is aimed at
@@ -54650,8 +54663,11 @@ function shotRange(move) {
   const w = inv.equipped('weapon');
   if (move.stone) return SHOTS.stone.range;   // v0.7.145
   if (move.shot === 'throw') return SHOTS.throw.range;
-  return ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
+  const r = ((w && w.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
+  return move.shot === 'bow' && ammoKindOf(w) === 'arrow' ? r * BOW_REACH : r;   // v0.7.347: bows reach much farther
 }
+// v0.7.347 (CM: "bows need to shoot much further"): a bow's range x3 (a plain bow 7 m -> 21 m); crossbows keep theirs
+const BOW_REACH = 3;
 function shotCooldown(move) {
   const w = inv.equipped('weapon'), xb = !!(w && /crossbow/.test(w.name));
   if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;

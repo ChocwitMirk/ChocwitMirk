@@ -1,3 +1,12 @@
+## 2026-12-20 01:10 ET · Claude · Looting Legends v0.7.347: bows shoot farther, bigger crossbows, more bolts
+
+- **Bows** reach 3x farther: a plain bow now targets creatures up to about 21 m away (was 7 m). Crossbows keep their range. The hit chance still drops off with distance the same way.
+- **Crossbows** in your hands are 20% bigger (the bolt leaves from the new front).
+- **Bolts:** a bolt for every arrow effect, so crossbows can shoot all of them: venom, blast, hawkeye, storm, rime, ember and thorn bolts, a little stronger than the matching arrows. Grizzly Adams sells them.
+- Version 0.7.346 is the spells release, so this ships as 0.7.347.
+- Tested headless in Chrome: a bow hits a creature 18 m away, a crossbow at 18 m still says out of range, and every bolt type loads and fires from a crossbow (elemental bolts deal their element). Not played by hand.
+- Rollback revision: `70b1397` (main before this release).
+
 ## 2026-12-19 18:40 ET · Claude · Looting Legends v0.7.344: mounts (tame and ride wolves, bears and sheep)
 
 - **Taming (ARK style):** wear a wild wolf or bear (also winter wolves and polar bears) down to red health and it gives up for a few seconds (dazed stars). Feed it its favourite food while it's worn out: wolves 3 meat or ham, bears 4 fish or blueberries. Sheep aren't wild: feed one 2 wheat, carrots or apples any time (the black sheep takes 3). The net still only catches small creatures.
