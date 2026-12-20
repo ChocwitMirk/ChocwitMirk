@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.351 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.353 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40170,7 +40170,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.351';   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.353';   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -48767,6 +48767,77 @@ const SEA_TUNNEL_RAT_SPOTS = [
 const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
 // v0.7.344: [x, y, z, radius, sheep] of the sheep flocks: the Home Island beside the pigs, Settler's Isle's fenced pasture (west)
 const SHEEP_SPAWNS = { island: [[56, 1.6, -24, 8, 4]], homestead: [[-28, 3, 12, 6, 4]] };
+// v0.7.353 (CM: "there needs to be more creatures on the maps"): wildlife in the empty stretches between the map's own
+// spawn areas. A grid over the island's dry land (a point every WILDLIFE.step m) gets a small spawn wherever no spawn area,
+// town, harbour, person or the arrival spot is close. It holds an animal from the nearest spawns of the map itself (so a
+// snowfield gets winter wolves and polar bears, a desert scorpions and hyaenas), never a boss, a person or a cave creature;
+// with none near, the area's own list. Seeded by the area, so the same spots every visit and for every player.
+const WILDLIFE = {
+  step: 36, keepOff: 30, townOff: 45, near: 220,
+  // creatures that may roam the open land (by the game's own names); the rest stay where the map puts them
+  roam: new Set(['Rabbit', 'Silver Rabbit', 'Deer', 'Fawn', 'Wolf', 'Winter Wolf', 'Bear', 'Polar Bear', 'Snake', 'Scorpion', 'Hyaena',
+    'Lion', 'Bug', 'Tarantula', 'Centipede', 'Poison Spider', 'Kongra', 'Tortoise', 'Thornback Tortoise', 'Toad', 'Frog', 'Seagull', 'Parrot',
+    'Wasp', 'Scarab', 'Troll', 'Swamp Troll', 'Frost Troll', 'Goblin', 'Orc', 'Skeleton', 'Chicken', 'Turkey']),
+  herd: { Deer: 3, Rabbit: 3, 'Silver Rabbit': 3, Chicken: 3, Turkey: 3, Seagull: 3, Bug: 3, Toad: 2, Frog: 2 },
+  // each area's fallback list (no map spawn near), and the gentle animals mixed in everywhere so it isn't all fights
+  areas: {
+    island: { pool: ['Rabbit', 'Deer', 'Wolf', 'Snake', 'Bear', 'Poison Spider', 'Turkey'], calm: ['Rabbit', 'Deer', 'Fawn', 'Turkey'] },
+    homestead: { step: 18, keepOff: 16, townOff: 14, pool: ['Rabbit', 'Deer', 'Fawn', 'Turkey', 'Frog', 'Toad', 'Seagull', 'Tortoise', 'Chicken'], calm: ['Rabbit', 'Deer', 'Fawn', 'Frog', 'Seagull'], calmOnly: true },
+    lootalulu: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Hyaena'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    newisland: { pool: ['Deer', 'Rabbit', 'Tortoise', 'Scarab', 'Hyaena', 'Bug', 'Toad'], calm: ['Rabbit', 'Deer', 'Tortoise', 'Seagull'] },
+    mainland: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Troll'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    rookgaard: { pool: ['Deer', 'Rabbit', 'Wolf', 'Snake', 'Bug', 'Troll', 'Spider'], calm: ['Rabbit', 'Deer'] },
+  },
+};
+// structures that make a spot "town" (a house, a wall, a dock); trees, rocks and bushes don't count
+const TOWN_TAGS = new Set(['wall', 'stairs', 'ceiling', 'landing', 'dock', 'editor', 'npc', 'machine', 'build', 'pillar', 'ledge', 'crate', 'prop', 'landmark']);
+function wildlifeSpawns(list, meta) {
+  const A = WILDLIFE.areas[areaKey], t = world.terrain;
+  if (!A || !t) return [];
+  let x0, z0, x1, z1;
+  if (t.heights) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + (t.n - 1) * t.cs; z1 = t.z0 + (t.n - 1) * t.cs; }
+  else if (t.sdf) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + t.nx * t.cs; z1 = t.z0 + t.nz * t.cs; }
+  else return [];
+  let seed = [...areaKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 977) >>> 0 || 1;
+  const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
+  const sea = t.waterLevel != null ? t.waterLevel : world.waterLevel != null ? world.waterLevel : 0;
+  const centres = list.map((s) => (s.pos ? { x: s.pos[0], z: s.pos[2], s } : { x: s.x, z: s.z, s }));
+  const roamers = centres.filter((c) => !c.s.cave && !c.s.sewer).map((c) => ({ ...c, type: mapCreatureType(c.s.creature || c.s.name) }))
+    .filter((c) => c.type && WILDLIFE.roam.has(c.type) && !(world.caves && world.caves.under(c.x, ((c.s.pos && c.s.pos[1]) || world.terrainHeight(c.x, c.z)) + 0.6, c.z)));
+  const people = [...(meta && meta.npcSpawns || []), ...(meta && meta.harbors || []), ...(meta && meta.sails || []), ...(meta && meta.ferries || []), ...(SPAWN ? [SPAWN] : [])];
+  const ok = (type) => CREATURE_TYPES[type] && MONSTERS[type];
+  const out = [];
+  // a small island (Settler's Isle is about 100 m across) gets a finer grid of its own
+  const STEP = A.step || WILDLIFE.step, KEEP = A.keepOff || WILDLIFE.keepOff, TOWN = A.townOff || WILDLIFE.townOff;
+  for (let z = z0 + STEP / 2; z < z1; z += STEP) for (let x = x0 + STEP / 2; x < x1; x += STEP) {
+    // jitter each grid point so the spots don't line up
+    const px = x + (rnd() - 0.5) * STEP * 0.6, pz = z + (rnd() - 0.5) * STEP * 0.6, pick = rnd(), pick2 = rnd();
+    const h = world.terrainHeight(px, pz);
+    if (!Number.isFinite(h) || h < sea + 0.4 || world.isDeepWater(px, pz) || world.shoreDistance(px, pz) < 1.5) continue;
+    if (world.waterAt && world.waterAt(px, pz) > h) continue;   // a pond
+    if (world.caves && world.caves.under(px, h + 0.6, pz)) continue;
+    if (centres.some((c) => Math.hypot(c.x - px, c.z - pz) < KEEP)) continue;
+    if (people.some((p) => p && Number.isFinite(p.x) && Math.hypot(p.x - px, p.z - pz) < TOWN)) continue;
+    let town = 0;
+    for (const b of world.nearRect ? world.nearRect(px - 22, pz - 22, px + 22, pz + 22) : world.near(px, pz)) {
+      if (!TOWN_TAGS.has(b.tag) || b.max[0] < px - 22 || b.min[0] > px + 22 || b.max[2] < pz - 22 || b.min[2] > pz + 22) continue;
+      if (++town >= 6) break;
+    }
+    if (town >= 6) continue;
+    // the animal: a calm one now and then (always on your own island), else one of the nearest roaming kinds of this map
+    let type = null;
+    if (A.calmOnly || pick < 0.3) type = A.calm[Math.floor(pick2 * A.calm.length)];
+    else {
+      const near = roamers.map((c) => ({ c, d: Math.hypot(c.x - px, c.z - pz) })).filter((o) => o.d < WILDLIFE.near).sort((a, b) => a.d - b.d).slice(0, 3);
+      type = near.length ? near[Math.floor(pick2 * near.length)].c.type : A.pool[Math.floor(pick2 * A.pool.length)];
+    }
+    if (!ok(type)) type = A.calm.find(ok);
+    if (!type) continue;
+    const count = WILDLIFE.herd[type] || 2;
+    out.push({ name: 'Wildlife: ' + type, creature: type, pos: [+px.toFixed(1), +h.toFixed(2), +pz.toFixed(1)], r: Math.min(14, STEP * 0.4), count, respawn: 120, wild: true });
+  }
+  return out;
+}
 function attachMapSpawns() {
   for (const s of mapSpawns) for (const r of s.alive) if (!r.dead && !r.pet) creatures.despawn(r);   // v0.7.292 (Tim): never your pet
   const list = [...((world.home && world.home.meta.spawns) || (world.rook && world.rook.meta.spawns) || [])];
@@ -48799,10 +48870,15 @@ function attachMapSpawns() {
     list.push({ name: 'Sheep flock', creature: 'Sheep', pos: [x, y, z], r, count, respawn: 120 });
     list.push({ name: 'Black sheep (rare)', creature: 'Black Sheep', pos: [x, y, z], r, count: 1, respawn: 600, chance: 15 });
   }
+  // v0.7.353: wildlife in the open land between the spawn areas (wildlifeSpawns)
+  try { list.push(...wildlifeSpawns(list, (world.home && world.home.meta) || (world.rook && world.rook.meta) || null)); } catch (e) { console.warn('wildlife spawns', e); }
   // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
   // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
   const caveSpawn = (s) => !!(s.pos && world.caves && (s.cave || world.caves.under(s.pos[0], (s.pos[1] || 0) + 0.6, s.pos[2])));
-  mapSpawns = list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 })).map((s) => ({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), alive: [], dueAt: [], loading: 0 })).filter((s) => {
+  // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
+  // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
+  const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
+  mapSpawns = list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 })).map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), alive: [], dueAt: [], loading: 0 })).filter((s) => {
     if (!s.type) console.warn('Map spawn: no game creature for "' + s.creature + '" (' + s.name + ')');
     return !!s.type;
   });
@@ -48837,7 +48913,7 @@ function updateMapSpawns(dt) {
   mapSpawnT -= dt; if (mapSpawnT > 0 || !mapSpawns.length) return;
   mapSpawnT = 0.75;   // v0.7.24: twice as often (was 1.5 s)
   if (mapSpawns.some((s) => s.loading > 0)) return;   // one creature model loading at a time
-  const now = performance.now() / 1000, P = ctrl.pos, CAP = 20;   // at most this many map creatures at once, the nearest spawns first
+  const now = performance.now() / 1000, P = ctrl.pos, CAP = 32;   // at most this many map creatures at once, the nearest spawns first (v0.7.353: was 20)
   let total = mapSpawns.reduce((n, s) => n + (s.sewer ? 0 : s.alive.filter((r) => !r.dead).length + s.loading), 0);
   // v0.7.331: the sewer rats have their own cap, so the creatures up top never keep them out (and the other way round);
   // they only fill while you're underground or within 30 m of their spot
