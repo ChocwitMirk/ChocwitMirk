@@ -1,3 +1,15 @@
+## 2026-12-19 18:58 ET · Claude · GCA V1 v1.0.94: Glitch Peak, a snowboard mountain with a ski lift
+
+- **Glitch Peak:** a snowy mountain about 280 m high and 1.2 km across in the middle of the big island, about 550 m west of Kokomo Beach. It is raised into the map's own ground, so you can walk, drive and fall on it like any hill. You can see it from town on the skyline, and near it the fog draws back so you can see down the slopes.
+- **Glitch Peak Express:** a chairlift up the east face. Stand on the blue spot at the bottom station and press E to sit in a chair; it takes about 45 seconds to reach the summit. Jump to hop off on the way up (it's a long way down). A second blue spot at the top rides you back down.
+- **Snowboards:** free from the racks at both stations (E). The slope pulls you downhill; steer with the move keys, pull back to slow down, jump to ollie. Steer in the air to spin, and land a 180, 360 and so on straight for cash; land sideways and you wipe out. Press E once you've stopped to take the board off. It comes off by itself when you leave the snow. The camera swings round behind you at speed.
+- **The Glitch Run:** a start gate under the summit, five snow kickers down the east face (about 1 s of air and cash for big air), and a finish gate at the bottom with your time, your best, $25 for a finish and $50 more for a new best.
+- Both stations are on the town map (M) under Fun.
+- Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
+- Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
+- Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
+- Rollback revision: `17373d6` (main before this release).
+
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
 - **Cast animations:** every spell now plays a casting animation from the character's own spell-cast clips, and the spell leaves the hands at the strike frame with a flash of its colour. Missiles, strikes, waves and beams: both hands thrust forward. Area spells round you: the hand goes up, then the blast. Heals, Haste and other support spells: the hand goes up. Other players see the animation too. On a mount, swimming, flying or levitating, spells still go off at once with no animation.
