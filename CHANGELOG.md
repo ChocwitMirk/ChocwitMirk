@@ -1,3 +1,12 @@
+## 2026-12-20 09:50 ET · Claude · Looting Legends v0.7.351: no freeze when you place a piece, foundations under you and over stumps
+
+- **No more freeze after placing.** Every piece you placed (or picked up) made the map redraw itself from scratch, caves included. Working out the cave level is the slow part: about 1.6 s on the Home Island on the test machine, and longer on a slower PC. The map now keeps its cave level and only redraws the surface, so a placement costs about 0.07 s there.
+- **Foundations under you.** A foundation (square or triangle) can go down where you stand, as in ARK. You're lifted onto its top. If there's no room to stand up there (a ceiling or a wall right above), it still says "You are standing in the way".
+- **Foundations over stumps.** Cut a tree down and you can put a foundation over its stump. The stump is hidden and doesn't grow back while the foundation is there. Demolish or pick up the foundation and the stump comes back and carries on regrowing. Standing trees still block foundations.
+- Files: `games/looting-legends-playtest/index.html` (Automap `_repaint` / `buildAutomap`, Build `check` / `place` / `demolish` / `covers` / `stumpBoxes`, Trees `recover`).
+- Tested headless in Chrome on the Home Island: the map step after a placement went from 1.3 s to 0.07 s; a foundation under the player passes the check and leaves them standing on it; a felled tree's stump goes from "Obstructed" to allowed, hides and stops regrowing, then comes back after a demolish. Not played by hand.
+- Rollback revision: `0d742e6` (main before this release).
+
 ## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
 
 - **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.
