@@ -1,3 +1,14 @@
+## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
+
+- **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.
+- **Peak City.** A ring of about 90 city blocks round Glitch Peak, between about 690 m and 790 m from the summit, on the dry land (it leaves gaps where the lakes are). Each block is a copy of a real downtown block (houses, shops, downtown buildings, parking lots, street lights, trees), picked at random, so it looks like the same city. The bank is never copied.
+- The streets are real streets: road tiles, crossings, kerbs, pavements, crosswalks and traffic lights where three or more roads meet. Traffic drives on them and people walk the pavements, like downtown. Buildings are solid.
+- Downtown is unchanged: the sewers (same entrances and manholes) and the gang turfs only use downtown's streets, as before.
+- Files: `games/gca-v1/index.html` (new `GCA_WEST` / `gcaWestCity`, run on the map data before Glitch Peak is raised; the sewer plan, manholes and gang turfs filtered to downtown's streets).
+- Tested headless in Chrome: 90 blocks and 3,276 objects built, a car and pedestrians on a Peak City street, hills from the ground and the summit, sewers and turfs identical to before, and a snowboard run from the start gate still works. Not played by hand. On a slow PC the extra blocks may cost some frame rate; the ring can be made smaller if so.
+- Built as 1.0.97; 1.0.98 (bowling) went live first, so this ships as 1.0.99.
+- Rollback revision: `275f0c4` (main before this release).
+
 ## 2026-12-19 23:00 ET · Claude · GCA V1 v1.0.98: bowling plays like Wii-style motion bowling
 
 - **Line up:** at Glitch Lanes, left/right steps along the approach and up/down (or hold aim + left/right) turns a yellow aiming arrow on the lane. The camera sits behind you looking down the lane.
