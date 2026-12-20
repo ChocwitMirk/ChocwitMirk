@@ -7,6 +7,17 @@
 - The disguise timer now shows on the rune card even when you have no runes.
 - Versions 0.7.340 to 0.7.343 stay with Fred's weapons work.
 - Tested headless in Chrome: the dev menu button (a wolf), walking, running and standing animations, Stop, Shapeshift on a Sorcerer turning into a nearby bear (the 30 s timer shows), and another player's game drawing the wolf from the message and removing it afterwards. Not played by hand, on a controller, or over a real multiplayer connection.
+
+## 2026-12-19 18:58 ET · Claude · GCA V1 v1.0.94: Glitch Peak, a snowboard mountain with a ski lift
+
+- **Glitch Peak:** a snowy mountain about 280 m high and 1.2 km across in the middle of the big island, about 550 m west of Kokomo Beach. It is raised into the map's own ground, so you can walk, drive and fall on it like any hill. You can see it from town on the skyline, and near it the fog draws back so you can see down the slopes.
+- **Glitch Peak Express:** a chairlift up the east face. Stand on the blue spot at the bottom station and press E to sit in a chair; it takes about 45 seconds to reach the summit. Jump to hop off on the way up (it's a long way down). A second blue spot at the top rides you back down.
+- **Snowboards:** free from the racks at both stations (E). The slope pulls you downhill; steer with the move keys, pull back to slow down, jump to ollie. Steer in the air to spin, and land a 180, 360 and so on straight for cash; land sideways and you wipe out. Press E once you've stopped to take the board off. It comes off by itself when you leave the snow. The camera swings round behind you at speed.
+- **The Glitch Run:** a start gate under the summit, five snow kickers down the east face (about 1 s of air and cash for big air), and a finish gate at the bottom with your time, your best, $25 for a finish and $50 more for a new best.
+- Both stations are on the town map (M) under Fun.
+- Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
+- Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
+- Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
 - Rollback revision: `17373d6` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
