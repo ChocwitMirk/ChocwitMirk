@@ -5,6 +5,31 @@
 - Versions 0.7.347 and 0.7.348 are kept for other work (bows, disguises), so this ships as 0.7.349.
 - Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/assets/map/tibia-map.js`.
 - Tested headless in Chrome: the game loads with no errors and Settler's Isle shows the new bushes beside its trees. Not played by hand.
+
+## 2026-12-19 20:15 ET · Claude · GCA V1 v1.0.95: surfing reworked, Skate 3 style pushing and ollies
+
+- **Surfing.** Before, a swell set you to 8.5 m/s while it rolled in at 5.2 m/s, so you shot off the front of every wave in a second. Now:
+  - You lie on the board and paddle (the swim stroke). Point at the beach as a swell comes up behind you and you pop up onto your feet (or press Jump on any wave).
+  - Swells are bigger (1.2 to 2.2 m), come every 4 to 6 seconds, and have a steep face toward the beach with a glassy blue colour and a white crest that spills into whitewater near the sand.
+  - The swell carries you while the board goes where it points: run down the line, carve up the face and back down for speed, push forward to pump. Hard turns score a Bottom Turn or a Cutback and throw spray.
+  - Carve up to the lip fast and you launch (Jump on the face for a smaller air). Steer in the air to spin: Air, 180, 360, 540, 720. Land facing the way you're going (or switch) or you wipe out and lose the ride. Land pointing up the face and you re-enter back down it.
+  - Points add up through the ride and pay out when the wave runs out or you hop off, with your best ride saved. The rider stands on the board with knees bent, arms out, leaning into turns.
+- **Skateboard pushing.** Holding forward (or pressing A on a controller) now plays real push strokes: your hips and front foot turn toward the nose, you drop onto your front knee, and your back foot steps down beside the board, kicks back past the tail and comes back up. The speed comes in on the kick. Both feet stay on the deck the rest of the time (new leg IK), and you lean into carves.
+- **Ollies like Skate 3.** On a controller, pull the right stick down and hold it as long as you like (you crouch), then flick up and you pop that instant. Before, it waited for the stick to come back to the middle and a long hold did nothing. A quick snap pops higher. The flick tricks are the same (up-left Kickflip, up-right Heelflip, sideways Shove-It, round the side for a 360 Flip or Varial, up then down for a Nollie). On a keyboard, hold Jump to crouch and let go to ollie. You can ollie off a grind too. The tail snaps down and the nose comes up, your knees tuck in the air, and you absorb the landing. Ollies are about 0.7 to 1.4 m high, down from about 2 m.
+- Files: `games/gca-v1/index.html` (new `gcaLegIK`; `gcaSkate` push strokes, flick reader, rider pose; `gcaIsland` waves and surfing). Built as 1.0.93 alongside Glitch Peak; 1.0.94 (Glitch Peak) went live first, so this ships as 1.0.95.
+- Tested headless in Chrome: push strokes, crouch and pop on keyboard, every right-stick flick trick, paddling, pop-up, riding a wave, a lip air with a clean landing and re-entry, a wipeout, the jet ski still works, and (after merging Glitch Peak) the chairlift and a snowboard run still work next to the new skate and surf code. Not played by hand.
+- Rollback revision: `3128fad` (main before this release).
+
+## 2026-12-19 18:58 ET · Claude · GCA V1 v1.0.94: Glitch Peak, a snowboard mountain with a ski lift
+
+- **Glitch Peak:** a snowy mountain about 280 m high and 1.2 km across in the middle of the big island, about 550 m west of Kokomo Beach. It is raised into the map's own ground, so you can walk, drive and fall on it like any hill. You can see it from town on the skyline, and near it the fog draws back so you can see down the slopes.
+- **Glitch Peak Express:** a chairlift up the east face. Stand on the blue spot at the bottom station and press E to sit in a chair; it takes about 45 seconds to reach the summit. Jump to hop off on the way up (it's a long way down). A second blue spot at the top rides you back down.
+- **Snowboards:** free from the racks at both stations (E). The slope pulls you downhill; steer with the move keys, pull back to slow down, jump to ollie. Steer in the air to spin, and land a 180, 360 and so on straight for cash; land sideways and you wipe out. Press E once you've stopped to take the board off. It comes off by itself when you leave the snow. The camera swings round behind you at speed.
+- **The Glitch Run:** a start gate under the summit, five snow kickers down the east face (about 1 s of air and cash for big air), and a finish gate at the bottom with your time, your best, $25 for a finish and $50 more for a new best.
+- Both stations are on the town map (M) under Fun.
+- Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
+- Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
+- Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
 - Rollback revision: `17373d6` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
@@ -28,7 +53,8 @@
 - **Multiplayer:** other players see you sitting on your mount, and the mount moves right under you on their screen (it no longer trails behind on its own 5-a-second pet updates). Your pets were already shown to other players; that's unchanged.
 - Versions 0.7.340 to 0.7.343 are kept for other work, so this ships as 0.7.344.
 - Tested headless in Chrome: taming a wolf, sheep, black sheep and bear, E to ride and get off, the Ride wheel entry, riding speed (7.1 m/s on a wolf vs 4.6 on foot), getting off with Dodge and in water, and both sheep flocks appearing. Multiplayer tested with two headless browsers (the host tames and rides a sheep, the other player sees the pet, the rider sitting on it, and getting off). Not played by hand, on a controller, or over a real PeerJS connection.
-- Rollback revision: `81422e0` (main before this release).
+
+- Rollback revision: `342afe4` (main before this release).
 
 ## 2026-12-18 23:50 ET · Claude · Looting Legends v0.7.339: the lighthouse cave on Settler's Isle
 
