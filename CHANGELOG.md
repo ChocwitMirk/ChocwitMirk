@@ -8,7 +8,17 @@
 - Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
 - Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
 - Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
-- Rollback revision: `342afe4` (main before this release).
+- Rollback revision: `17373d6` (main before this release).
+
+## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
+
+- **Cast animations:** every spell now plays a casting animation from the character's own spell-cast clips, and the spell leaves the hands at the strike frame with a flash of its colour. Missiles, strikes, waves and beams: both hands thrust forward. Area spells round you: the hand goes up, then the blast. Heals, Haste and other support spells: the hand goes up. Other players see the animation too. On a mount, swimming, flying or levitating, spells still go off at once with no animation.
+- Casting cuts a punch or swing short. If a cast is interrupted (a dodge, a hit), the spell still goes off; the mana was already spent.
+- **New option:** Settings > Controller > Layout (and Settings > General > Mouse): "Sorcerers and Druids: RT casts your attack spell instead of punching". Off by default. When on, RT (or left click) casts the spell on your RB / attack-spell button, heavy does the same, and holding it casts again as soon as the spell is ready. Bows, stones, the net, tools and fishing still use RT as before. With the option on, a wand or rod no longer shoots bolts on RT.
+- **Fix:** Sorcerers and Druids can now pick Haste and Strong Haste from the support spells (they were missing from those classes' spell lists).
+- 0.7.345 is the home screen (merged just before this).
+- Tested headless in Chrome: the three cast animations (screenshots), the spell firing at the strike frame, RT casting with the option on (and punching with it off), knights not affected, Haste on a Sorcerer. Not played by hand or on a real controller.
+- Rollback revision: `70b1397` (main before this release).
 
 ## 2026-12-19 18:40 ET · Claude · Looting Legends v0.7.344: mounts (tame and ride wolves, bears and sheep)
 
