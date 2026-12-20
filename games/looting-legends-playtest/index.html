@@ -54753,8 +54753,11 @@ function fireShot(move) {
   const range = shotRange(move), fp = rig.mode === 'first';
   const tr = fp ? traceRay(camera.getWorldPosition(new THREE.Vector3()), camera.getWorldDirection(new THREE.Vector3()), range + 2) : null;
   const target = fp ? tr.creature : (combatTarget && !combatTarget.dead ? combatTarget : spellTarget(range));
-  if (!target && !fp && !move.stone) { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing
-  const to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
+  if (!target && !fp && !move.stone && move.shot !== 'bow') { hud.toast('No creature in range of your ' + w.name + '.', 1.1); return; }   // v0.7.146: stones can be thrown at nothing (v0.7.347: and arrows shot at anything)
+  let to = target ? new THREE.Vector3(target.x, target.y + (target.hitH || 0.2), target.z) : tr ? tr.point : null;
+  // v0.7.347 (CM: "you should be able to shoot the bow at whatever you want not just creatures"): no creature, so the arrow
+  // flies where you look (first person: the crosshair) and comes down where it meets the ground, or at the end of its range
+  if (!target && move.shot === 'bow') { to = freeShotPoint(range, tr); ctrl.facing = Math.atan2(to.x - ctrl.pos.x, to.z - ctrl.pos.z); }
   if (target) ctrl.facing = Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z);
   const k = 1 + 0.05 * inv.L.attackSkill;
   if (move.shot === 'wand') {
@@ -54855,22 +54858,24 @@ function fireShot(move) {
   const chance = ammo && ammo.hit ? ammo.hit : hitChance(sk, dist, move.shot === 'throw' ? 75 : (ammo.maxHit || 90), (BOW_HIT[w.id] || 0) + ((ammo && ammo.hitBonus) || 0));
   const hits = !target || fp || Math.random() * 100 < chance;
   let aim = to;
-  if (!hits) { const a = Math.random() * 6.283, r = 0.7 + Math.random() * 0.6; aim = to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.2, Math.sin(a) * r)); }
+  if (!hits) { const a = Math.random() * 6.283, r = 0.7 + Math.random() * 0.6; aim = to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.2, Math.sin(a) * r)); if (ammo) aim.y = groundY(aim.x, aim.z, aim.y + 1); }   // v0.7.347: a missed arrow goes into the ground
   distLast = { ammo: ammo && ammo.id, chance, hits, phys, elem, under, dist: +dist.toFixed(2) };
   const proj = move.shot === 'throw' ? makeArt(weaponArt(w) || 'spear') : makeArt('arrow');
   if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
   const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
-  spellFx.missile((move.shot === 'bow' && bowNock()) || handPos(), aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move) : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
+  const launch = (move.shot === 'bow' && bowNock()) || handPos();
+  spellFx.missile(launch, aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move, launch) : ammo ? () => arrowLands(ammo, aim, aim.clone().sub(launch), 'stick') : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
     proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy || el !== 'physical', style: 'plain' } : { style: 'plain' });
   rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
 }
 let distWarned = '', distLast = null, distLanded = 0, wandLast = null;
 // the arrow, bolt or spear arrives: a miss, or damage and the ammo's effect. Distance tries: 2 when it lands, 1 otherwise.
-function shotLands(target, at, hits, ammo, phys, elem, move) {
+function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   const tryUp = (n) => { const up = inv.addSkillTry('distance', n); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); };
   distLanded++;
-  if (target.dead) return;
-  if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); return; }
+  const dir = from ? at.clone().sub(from) : new THREE.Vector3(Math.sin(ctrl.facing), -0.3, Math.cos(ctrl.facing));   // v0.7.347: which way the arrow flew
+  if (target.dead) { if (ammo) arrowLands(ammo, new THREE.Vector3(at.x, groundY(at.x, at.z, at.y + 1), at.z), dir, 'lie'); return; }
+  if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); if (ammo) arrowLands(ammo, at, dir, 'stick'); return; }
   const fx = ammo && ammo.fx, power = fx === 'heavy' ? DIST_FX.heavyPower : move.power;
   if (fx === 'blast') {
     // the blast: everything within about a tile of the target (the reference's 3x3), each its own roll
@@ -54898,6 +54903,92 @@ function shotLands(target, at, hits, ammo, phys, elem, move) {
     if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
   }
   tryUp(triesFor(lost + elLost > 0));
+  if (ammo) arrowInto(target, ammo, dir);   // v0.7.347: it stays in the creature (or drops by the body if that killed it)
+}
+// v0.7.347 (CM: "the arrows should stick into whatever they hit and you should be able to pick them up like in skyrim"):
+// an arrow or bolt that lands stays where it hit: stuck in the ground point first at the angle it came in, or in the creature
+// it hit (it moves with the creature and drops by the body when it dies, like thrown spears). Walk up and take it like any
+// item on the ground and it goes back in your backpack. Some snap (ARROW.keep), and blast ammo bursts, so those are gone.
+// The ground is all it sticks in: walls, trees and furniture aren't checked yet. Numbers PROVISIONAL.
+const ARROW = { keep: 0.8, bury: 0.3, inCreature: 10 };
+const _az = new THREE.Vector3(0, 0, 1);
+// the arrow (or bolt) model, point to +Z, its middle at the origin; userData.half = half its length
+function stuckArrowMesh(ammo) {
+  const art = makeArt('arrow'); if (!art) return null;
+  if (ammo.ammo === 'bolt') art.scale.setScalar(0.6);   // bolts are short arrows (as in flight)
+  const g = new THREE.Group(); g.add(art); g.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(art), c = b.getCenter(new THREE.Vector3());
+  art.position.sub(c); g.userData.half = Math.max(0.05, (b.max.z - b.min.z) / 2);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  return g;
+}
+const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
+// an arrow lands at p, flying along dir: 'stick' (point first, if it came down into the ground) or 'lie' (flat)
+function arrowLands(ammo, p, dir, how, kept = arrowKept(ammo)) {
+  if (!kept) return null;
+  let obj = null;
+  try { obj = carry.addItem(ammo.id, 1, p.x, p.z, { pickup: true, y: p.y }); } catch (e) { /* nowhere to put it */ }
+  if (!obj) return null;
+  const m = stuckArrowMesh(ammo); if (!m) return obj;
+  while (obj.mesh.children.length) obj.mesh.remove(obj.mesh.children[0]);
+  obj.mesh.rotation.set(0, 0, 0);
+  const d = dir.clone().normalize();
+  if (how === 'stick' && d.y < -0.03) {
+    if (d.y > -0.25) { d.y = -0.25; d.normalize(); }   // a flat shot still goes in at a slant
+    m.quaternion.setFromUnitVectors(_az, d); m.position.copy(d).multiplyScalar(-m.userData.half * (1 - 2 * ARROW.bury));
+  } else {
+    d.y = 0; if (d.lengthSq() < 1e-6) d.set(0, 0, 1); d.normalize();
+    m.quaternion.setFromUnitVectors(_az, d); m.position.y = 0.02;
+  }
+  obj.mesh.add(m);
+  return obj;
+}
+// a hit: the arrow stays in the creature, its point a little way into the body, at the angle it came in
+function arrowInto(c, ammo, dir) {
+  if (!arrowKept(ammo)) return;
+  const d = dir.clone().normalize();
+  const near = () => { const a = Math.random() * 6.28, r = (c.radius || 0.4) + 0.2, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; arrowLands(ammo, new THREE.Vector3(x, groundY(x, z, c.y + 1), z), d, 'lie', true); };
+  if (c.dead) { near(); return; }
+  if (c.netPlayer || c.friend || !c.root || (c.arrows && c.arrows.length >= ARROW.inCreature)) return;
+  const m = stuckArrowMesh(ammo); if (!m) return;
+  const hgt = c.height || 0.6;
+  const P = new THREE.Vector3(c.x, c.y + hgt * (0.35 + Math.random() * 0.4), c.z);
+  const out = new THREE.Vector3(-d.x, 0, -d.z); if (out.lengthSq() < 1e-6) out.set(1, 0, 0);
+  P.add(out.normalize().multiplyScalar((c.radius || 0.4) * 0.75));
+  P.addScaledVector(d, -(m.userData.half - 0.06));
+  c.root.updateMatrixWorld(true);
+  m.position.copy(P).applyMatrix4(c.root.matrixWorld.clone().invert());
+  m.quaternion.copy(c.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromUnitVectors(_az, d)));
+  const ws = c.root.getWorldScale(new THREE.Vector3()); m.scale.set(1 / (ws.x || 1), 1 / (ws.y || 1), 1 / (ws.z || 1));
+  m.name = 'stuckArrow';
+  c.root.add(m);
+  (c.arrows || (c.arrows = [])).push({ id: ammo.id, mesh: m });
+}
+function dropStuckArrows(r) {
+  if (!r || !r.arrows) return;
+  for (const s of r.arrows) {
+    if (s.mesh.parent) s.mesh.parent.remove(s.mesh);
+    const ammo = AMMO_BY_ID.get(s.id); if (!ammo) continue;
+    const a = Math.random() * 6.28, d = (r.radius || 0.4) + 0.2 + Math.random() * 0.3, x = r.x + Math.cos(a) * d, z = r.z + Math.sin(a) * d;
+    arrowLands(ammo, new THREE.Vector3(x, groundY(x, z, r.y + 1), z), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), 'lie', true);
+  }
+  r.arrows = null;
+}
+creatures.onDeath = ((orig) => (r, opts) => { if (orig) orig(r, opts); try { dropStuckArrows(r); } catch (e) { console.warn('stuck arrows', e); } })(creatures.onDeath);
+// where a shot at no creature goes: first person, what the crosshair is on; third person, where the camera looks (lifted a
+// little, like a thrown stone). It comes down where that line meets the ground, or below the end of the bow's range.
+function freeShotPoint(range, tr) {
+  if (tr && !tr.miss) return tr.point;
+  let p = tr && tr.point;
+  if (!p) {
+    const d = rig.forward(new THREE.Vector3()), yaw = Math.atan2(d.x, d.z);
+    const elev = Math.max(-0.45, Math.min(0.6, Math.asin(Math.max(-1, Math.min(1, d.y))) + 0.1));
+    const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev));
+    const hit = traceRay(bowNock() || handPos(), dir, range);
+    if (!hit.miss) return hit.point;
+    p = hit.point;
+  }
+  return new THREE.Vector3(p.x, groundY(p.x, p.z, p.y), p.z);
 }
 // which arrows / bolts a bow / crossbow shoots: the kind you last loaded (used from the backpack), else the first in the backpack.
 // v0.7.180: bows used to need nothing, so the first time a character finds none, they get 100 plain ones once.
@@ -54933,7 +55024,7 @@ function updateCreaturePoison(dt) {
     if (p.left <= 0) creaturePoison.delete(c);
   }
 }
-window.__distance = { fireShot, loadedAmmo, shotLands, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
+window.__distance = { fireShot, loadedAmmo, shotLands, arrowLands, arrowInto, freeShotPoint, ARROW, poisonCreature, creaturePoison, updateCreaturePoison, hitChance, rollDamage, get last() { return distLast; }, get landed() { return distLanded; }, get wand() { return wandLast; }, magic, currentKit };   // v0.7.183: wand
 
 input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast('Hold a mouse button and drag to turn the camera. The , and . keys turn it too (Page Up / Page Down tilt).', 5); } };
 let lockTipShown = false;

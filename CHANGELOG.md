@@ -1,10 +1,12 @@
-## 2026-12-20 01:10 ET · Claude · Looting Legends v0.7.347: bows shoot farther, bigger crossbows, more bolts
+## 2026-12-20 01:10 ET · Claude · Looting Legends v0.7.347: bows shoot farther and at anything, arrows stick and can be picked up, bigger crossbows, more bolts
 
 - **Bows** reach 3x farther: a plain bow now targets creatures up to about 21 m away (was 7 m). Crossbows keep their range. The hit chance still drops off with distance the same way.
 - **Crossbows** in your hands are 20% bigger (the bolt leaves from the new front).
+- **Shoot at anything:** bows and crossbows fire even with no creature around: the arrow flies where you look (in first person, at the crosshair) and comes down where it meets the ground or at the end of its range.
+- **Arrows stick and can be picked up (like Skyrim):** an arrow or bolt stays where it lands, stuck point first in the ground at the angle it came in, or in the creature it hit (it moves with the creature and drops by the body when it dies). Walk up and press E (Take arrow) to put it back in your backpack. 1 in 5 snap and blast ammo bursts, so those are gone. Only the ground and creatures catch arrows so far, not walls or trees.
 - **Bolts:** a bolt for every arrow effect, so crossbows can shoot all of them: venom, blast, hawkeye, storm, rime, ember and thorn bolts, a little stronger than the matching arrows. Grizzly Adams sells them.
 - Version 0.7.346 is the spells release, so this ships as 0.7.347.
-- Tested headless in Chrome: a bow hits a creature 18 m away, a crossbow at 18 m still says out of range, and every bolt type loads and fires from a crossbow (elemental bolts deal their element). Not played by hand.
+- Tested headless in Chrome: a bow hits a creature 18 m away, a crossbow at 18 m still says out of range, and every bolt type loads and fires from a crossbow (elemental bolts deal their element). A shot at nothing landed 21 m away stuck in the ground, an arrow stuck in a rat and dropped by its body when it died, and taking one put it back in the backpack (screenshot of arrows stuck in the sand with the Take arrow prompt). Not played by hand.
 - Rollback revision: `17373d6` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
