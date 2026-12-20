@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.346 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.348 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15400,7 +15400,7 @@ class Net {
         } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
         rp.riding = lift > 0; }
       // v0.7.179: their guard (older games send no [14]: never raised)
-      if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now);   // v0.7.241
+      if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now, dt, st[4]);   // v0.7.241 (v0.7.348: + how fast they move, for a creature disguise)
       if (!rp.guard) rp.guard = new Guard(v);
       try { rp.guard.update(dt, rp.dead ? '' : st[14] === 1 ? 'shield' : st[14] === 2 ? 'weapon' : ''); } catch (e) { if (!this._gw) { this._gw = 1; console.warn('net guard', e); } }
     }
@@ -21283,20 +21283,25 @@ class Creatures {
   async spawn(type, x, z, facing = 0, atY = null) {
     const T = CREATURE_TYPES[type];
     if (!T || !MONSTERS[type]) throw new Error('unknown creature ' + type);
-    if (T.proc && PROC_BUILD[T.proc]) return this._common(makeProc(T), type, x, z, facing, atY);   // v0.7.307: stand-ins of simple shapes
+    return this._common(await this._build(type), type, x, z, facing, atY);
+  }
+  // v0.7.348: a creature's body, posed and ready to animate, not yet in the world (spawn and puppet share it)
+  async _build(type) {
+    const T = CREATURE_TYPES[type];
+    if (T.proc && PROC_BUILD[T.proc]) return makeProc(T);   // v0.7.307: stand-ins of simple shapes
     if (T.proc === 'chicken') {
       const r = makeChicken();
       if (T.turkey) HOL.turkeyLook(r);
       if (T.scale) r.root.scale.setScalar(T.scale);
       r.height = 0.5 * (T.scale || 1); r.hitH = 0.25 * (T.scale || 1);
-      return this._common(r, type, x, z, facing, atY);
+      return r;
     }
     if (T.proc === 'rat') {
       const r = makeRat();
       if (T.scale) r.root.scale.setScalar(T.scale);
       if (T.tint) { r.mat.color = new THREE.Color(T.tint); }
       r.height = 0.3 * (T.scale || 1); r.hitH = 0.14 * (T.scale || 1);
-      return this._common(r, type, x, z, facing, atY);
+      return r;
     }
     this.loading++;
     let m;
@@ -21311,7 +21316,37 @@ class Creatures {
     }
     this._play(r, r.actions.idle ? 'idle' : 'walk', 0);
     if (!r.actions.idle && r.actions.walk) r.actions.walk.timeScale = 0;
-    return this._common(r, type, x, z, facing, atY);
+    return r;
+  }
+  // v0.7.348 (CM: "an option to disguise yourself as a creature", "a mage spell that they can turn into creatures for 30 seconds"):
+  // a creature's body that is not in the creature list: nothing hunts it, hits it or saves it. The player it belongs to carries
+  // it (the disguise) and animatePuppet walks it at the player's speed. null for a creature this game doesn't know.
+  async puppet(type) {
+    const T = CREATURE_TYPES[type]; if (!T) return null;
+    const r = await this._build(type);
+    Object.assign(r, { kind: type, type: T, def: MONSTERS[type] || { name: type }, puppet: true, friend: true, aggro: false, bite: 0, flinch: 0, onceT: 0,
+      speed: 0, phase: 0, t: 0, radius: T.radius || 0.25 });
+    if (r.mound) { r.root.remove(r.mound); r.mound = null; }   // a rotworm walks with you, out of its hole
+    r.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    return r;
+  }
+  animatePuppet(r, dt, speed) {
+    if (!r || dt <= 0) return;
+    r.t += dt; r.speed = Math.max(0, speed || 0);
+    const T = r.type;
+    if (T.slither && r.uniforms) {   // the snake's wave, as a live one moves it
+      const S = T.slither, mv = Math.min(1, r.speed / 1.2);
+      r.slP = (r.slP || 0) + dt * (S.rate || 2) * (0.6 + mv * 3.2);
+      r.slA = (r.slA ?? S.idle) + ((S.idle + (S.amp - S.idle) * mv) - (r.slA ?? S.idle)) * Math.min(1, dt * 4);
+      for (const un of r.uniforms) if (un.uSlP) { un.uSlP.value = r.slP; un.uSlA.value = r.slA; }
+    }
+    if (T.worm && r.uniforms) { r.wT = (r.wT || 0) + dt * (1 + r.speed * 0.8); const mv = Math.min(1, r.speed); for (const un of r.uniforms) if (un.uWT) { un.uWT.value = r.wT; un.uWMove.value += (mv - un.uWMove.value) * Math.min(1, dt * 3); } }
+    if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+  }
+  dropPuppet(r) {
+    if (!r) return;
+    if (r.model) r.mixer.stopAllAction();
+    if (r.bones && r.bones.mixer) r.bones.mixer.stopAllAction();
   }
 
   // cross-fade a model creature to a clip
@@ -22886,13 +22921,15 @@ class Hud {
       this.rnEl = el; this.rnName = el.querySelector('#rn-name'); this.rnInfo = el.querySelector('#rn-info'); this.rnKeys = el.querySelector('#rn-keys');
       this.rnDis = el.querySelector('#rn-dis'); this.rnGem = el.querySelector('.rn-gem'); this.rnCd = el.querySelector('.cd'); this.rnBtn = el.querySelector('#rn-btn');
     }
+    // v0.7.348: the disguise timer shows whatever is on the card (the Shapeshift spell needs no runes); the dev menu's has no end
+    const dis = st.disguise ? `Disguised as a ${st.disguiseName}` + (st.shapeDev ? '' : `: ${Math.ceil(st.disguiseLeft)} s`) : '';
+    if (this.rnDis.textContent !== dis) this.rnDis.textContent = dis;
     // v0.7.159: a spell on LB (controller): the card shows the spell
     if (st.spell) {
       const S = st.spell, k = 'spell' + S.id + keys + btn;
       if (this._rnKey !== k) { this._rnKey = k; this.rnGem.style.background = S.color; this.rnGem.classList.remove('stone'); this.rnName.textContent = S.name; this.rnInfo.textContent = S.info; this.rnEl.classList.remove('locked'); this.rnKeys.textContent = keys; this.rnBtn.innerHTML = btn; }
       this.rnCd.style.height = (Math.max(0, Math.min(1, S.cd)) * 100).toFixed(1) + '%';
       this.rnEl.classList.toggle('nomana', !!S.nomana);
-      if (this.rnDis.textContent) this.rnDis.textContent = '';
       return;
     }
     const r = list[st.sel];
@@ -22924,8 +22961,6 @@ class Hud {
     const cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
     const total = r.kind === 'heal' ? cds.heal : r.kind === 'chameleon' ? 2 : cds.attack;
     this.rnCd.style.height = (Math.max(0, st[cdKey] - now) / total * 100).toFixed(1) + '%';
-    const dis = st.disguise ? `Disguised as a ${st.disguiseName}: ${Math.ceil(st.disguiseLeft)} s` : '';
-    if (this.rnDis.textContent !== dis) this.rnDis.textContent = dis;
   }
   hurtFlash(power) { if (this.vig) this.vigA = Math.max(this.vigA, 0.25 + power * 0.5); }
 
@@ -23240,6 +23275,12 @@ const SPELLS = {
   levitate: {
     name: 'Levitate', words: 'exani hur', group: 'support', lvl: 12, mana: 50, cooldown: 2, utility: 'levitate',
     vocs: ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'], sound: 'holy_light',
+  },
+  // v0.7.348 (CM: "a mage spell that they can turn into creatures for 30 seconds"): the server's creature illusion (utevo res ina,
+  // Sorcerers and Druids, level 23, 100 mana). You become the creature you aim at, or the nearest one, else an animal.
+  shapeshift: {
+    name: 'Shapeshift', words: 'utevo res ina', group: 'support', lvl: 23, mana: 100, cooldown: 2, utility: 'shapeshift',
+    vocs: ['sorcerer', 'druid'],
   },
   makeChameleon: {
     name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 27, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
@@ -39996,7 +40037,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.346';   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.348';   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -40806,8 +40847,13 @@ class Menu {
           } },
         this.button('cr-spawn', `Spawn ${(sel.n || 1) > 1 ? sel.n + ' × ' : ''}${name}`, () => this.ctx.onSpawn(name, sel.n || 1), 'primary'),
         this.button('cr-clear', `Remove all creatures (${n})`, () => { this.ctx.onClearRats(); this.render(); }),
+        // v0.7.348 (CM: "the developer menu needs an option to disguise yourself as a creature"): you become it, and others see it
+        ...(this.ctx.disguiseAs ? [
+          this.button('cr-disguise', `Disguise yourself as ${name}`, () => { this.show(false); this.ctx.disguiseAs(name); }),
+          ...(this.ctx.disguised() ? [this.button('cr-undisguise', `Stop being a ${this.ctx.disguised()}`, () => this.ctx.undisguise())] : []),
+        ] : []),
         this.button('cr-export', 'Download this area as .glb', () => this.ctx.onExportArea()),
-      ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time.'));
+      ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time. Disguise turns you into the creature until you stop it here; other players see it too, and you can\'t attack while disguised.'));
       if (this.ctx.worldTools) parts.unshift(...this.ctx.worldTools().filter((G) => G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)));   // v0.7.222: at the top, easy to reach on a phone
       if (this.ctx.places) parts.unshift(this.group('Quick teleport', [this.teleport(this.ctx.places(), (v) => this.ctx.onTeleport(v))], 'Pick a place and you are there. A map you import adds its own places.'));   // v0.7.266
     }
@@ -45221,6 +45267,7 @@ function castSpell(slot) {
   if (sp.utility === 'rope') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); ropeSpot.cool = 0; travelWay(ropeSpot, false, 'Exani tera! The magic rope pulls you up.'); return; }
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
+  if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
   if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
@@ -45647,9 +45694,12 @@ function disguiseAt(o, d, max) {
   }
   return null;
 }
+// v0.7.348: the creature a disguise is made of, if it is one (it walks and stands as you do)
+function disguisePuppet(wrap) { return wrap && wrap.children[0] && wrap.children[0].userData.puppet || null; }
 function endDisguise(quiet) {
   if (!runes.disguise) return;
-  hero.root.remove(runes.disguise); runes.disguise = null; runes.disguiseD = null;
+  creatures.dropPuppet(disguisePuppet(runes.disguise));
+  hero.root.remove(runes.disguise); runes.disguise = null; runes.disguiseD = null; runes.shapeDev = false;
   if (!quiet) tellDisguise();
   hero.body.visible = true;
   spellFx.burst(chestPos(0.5), 'holy', 14, 0.6);
@@ -45764,6 +45814,12 @@ async function buildLook(d) {
     const g = new THREE.Group(); g.add(m); return g;
   }
   if (d.k === 'c') return creatures.bodyLook(d);
+  if (d.k === 'l') {   // v0.7.348: a living creature that walks as you walk (dev menu disguise, Shapeshift spell)
+    const r = await creatures.puppet(String(d.n || ''));
+    if (!r) return null;
+    r.root.userData.puppet = r;
+    return r.root;
+  }
   if (d.k === 'm') {
     const x = +d.x, z = +d.z, hit = (px, pz) => Math.hypot(px - x, pz - z) < 0.3;
     const g = (world.gatherables || []).find((p) => hit(p.x, p.z));
@@ -45782,13 +45838,13 @@ async function buildLook(d) {
 }
 function wrapLook(o, d) {
   const wrap = new THREE.Group(); wrap.name = 'disguise'; wrap.add(o);
-  if (d.k !== 'c' && d.k !== 'i') {   // an item lies exactly as a dropped one does
+  if (d.k !== 'c' && d.k !== 'i' && d.k !== 'l') {   // an item lies exactly as a dropped one does (v0.7.348: a creature stands on its feet already)
     o.position.set(0, 0, 0); o.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(o);
     o.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   }
   o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
-  try { addDisguiseEyes(wrap, +d.e || 1); } catch (e) { console.warn('disguise eyes', e); }
+  if (d.k !== 'l') try { addDisguiseEyes(wrap, +d.e || 1); } catch (e) { console.warn('disguise eyes', e); }   // v0.7.348: a creature has its own face
   return wrap;
 }
 // v0.7.242 (Freddy: "the object always has little eyes like the players default face. have the eyes somewhere random so you cant
@@ -45869,12 +45925,39 @@ function startDisguise(o, d, name, secs) {
   hero.body.visible = false;
   runes.disguise = wrap; runes.disguiseLeft = secs; runes.disguiseName = name; runes.disguiseD = d; runes.disguiseTell = 4;
   spellFx.burst(chestPos(0.5), 'holy', 22, 0.8);
-  hud.toast('You look like a ' + name + ' (' + secs + ' s)', 2);
+  hud.toast('You look like a ' + name + (secs < 1000 ? ' (' + secs + ' s)' : ''), 2);   // v0.7.348: the dev menu's lasts until you take it off
   tellDisguise();
+}
+// v0.7.348 (CM: "the developer menu needs an option to disguise yourself as a creature, there also needs to be a mage spell that
+// they can turn into creatures for 30 seconds"): you become that creature, walking, running and standing as it does, and the
+// other players see it too (the same 'dis' message as the chameleon rune, with { k: 'l', n: its name }). Attacks wait until it
+// ends, as with any disguise. dev: lasts until you take it off in the dev menu.
+const SHAPE_SECS = 30;
+const SHAPE_ANIMALS = ['Wolf', 'Bear', 'Deer', 'Rabbit', 'Lion', 'Dog', 'Pig', 'Sheep', 'Chicken', 'Frog', 'Snake', 'Spider', 'Horse', 'Cow'];
+function shapeshift(type, secs, dev) {
+  if (!CREATURE_TYPES[type] || health.dead) return Promise.resolve(false);
+  const d = { k: 'l', n: type };
+  hud.toast('Turning into a ' + type.toLowerCase() + '…', 1.2);   // a model's first load takes a moment
+  return buildLook(d).catch((e) => { console.warn('shapeshift', e); return null; }).then((o) => {
+    if (!o || health.dead) { if (!health.dead) hud.toast("Couldn't turn into a " + type + '.', 1.6); return false; }
+    startDisguise(o, d, type.toLowerCase(), secs);
+    runes.shapeDev = !!dev;
+    return true;
+  });
+}
+// the Shapeshift spell: the creature you aim at (or the nearest one in sight), else an animal of the woods
+function castShapeshift() {
+  const near = (c) => c && !c.dead && c.kind && CREATURE_TYPES[c.kind] && !c.adventurer && !c.asleep;
+  let c = spellTarget(10); if (!near(c)) c = null;
+  if (!c) { let bd = 12; for (const q of creatures.list) { if (!near(q)) continue; const d = Math.hypot(q.x - ctrl.pos.x, q.z - ctrl.pos.z); if (d < bd && Math.abs(q.y - ctrl.pos.y) < 3) { bd = d; c = q; } } }
+  const list = SHAPE_ANIMALS.filter((n) => CREATURE_TYPES[n]);
+  const type = c ? c.kind : list[Math.floor(Math.random() * list.length)];
+  spellFx.heal(chestPos(0), { color: 0xc89cff });
+  shapeshift(type, SHAPE_SECS, false);
 }
 // the other players' games draw it too; told again every few seconds, for anyone who joins
 function tellDisguise() { if (net && net.on) net._broadcast({ t: 'dis', id: net.myId, d: runes.disguise ? runes.disguiseD : null, l: Math.ceil(runes.disguiseLeft) }); }
-function clearRemoteDisguise(rp) { if (rp.disObj) { rp.view.root.remove(rp.disObj); rp.disObj = null; } rp.view.body.visible = true; if (rp.tag) rp.tag.visible = true; }
+function clearRemoteDisguise(rp) { if (rp.disObj) { creatures.dropPuppet(disguisePuppet(rp.disObj)); rp.view.root.remove(rp.disObj); rp.disObj = null; } rp.view.body.visible = true; if (rp.tag) rp.tag.visible = true; }
 function remoteDisguise(rp, d, left) {
   const key = d ? JSON.stringify(d) : '', until = performance.now() / 1000 + Math.max(0, Math.min(120, left));
   if (key.length > 12000) return;
@@ -45891,9 +45974,10 @@ function remoteDisguise(rp, d, left) {
     rp.view.root.add(wrap); rp.disObj = wrap; tickDisguise(rp, performance.now() / 1000);
   });
 }
-function tickDisguise(rp, now) {
+function tickDisguise(rp, now, dt, speed) {
   if (now > rp.disUntil || rp.dead) { rp.disKey = ''; clearRemoteDisguise(rp); return; }
   rp.view.body.visible = false; if (rp.tag) rp.tag.visible = false; if (rp.spk) rp.spk.visible = false;       // no name floating over it either
+  const pp = disguisePuppet(rp.disObj); if (pp && dt > 0) creatures.animatePuppet(pp, Math.min(dt, 0.1), speed || 0);   // v0.7.348: their creature walks as they walk
 }
 // the rune stone in your hand for a moment as you use it: a glint, then it goes off or flies
 function runeFlash(rune) {
@@ -46575,7 +46659,13 @@ function updateRunes(dt) {
   updatePoison(dt);
   updateCreaturePoison(dt);   // v0.7.180: venom arrows
   if (runes.stealthLeft > 0) { runes.stealthLeft -= dt; if (runes.stealthLeft <= 0 || health.dead) endStealth(); }
-  if (runes.disguise) { runes.disguiseLeft -= dt; if ((runes.disguiseTell -= dt) <= 0) { runes.disguiseTell = 4; tellDisguise(); } if (runes.disguiseLeft <= 0 || health.dead) endDisguise(); }
+  if (runes.disguise) {
+    if (!runes.shapeDev) runes.disguiseLeft -= dt;   // v0.7.348: the dev menu's creature lasts until you take it off
+    if ((runes.disguiseTell -= dt) <= 0) { runes.disguiseTell = 4; tellDisguise(); }
+    if (runes.disguiseLeft <= 0 || health.dead) endDisguise();
+    const pp = runes.disguise && disguisePuppet(runes.disguise);
+    if (pp) { creatures.animatePuppet(pp, dt, lastHeroState ? lastHeroState.speed : 0); pp.root.visible = rig.mode !== 'first'; }   // v0.7.348: not in your own eyes in first person
+  }
   playerFieldCd -= dt;
   for (const f of runeFx.fields) {
     for (const c of creatures.list) {
@@ -47116,6 +47206,10 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
   onHeal: () => healFull(),
   onSpawnRat: () => { menu.show(false); spawnRat(); },
   onClearRats: () => creatures.clear(),
+  // v0.7.348: the dev menu's creature disguise (lasts until you take it off)
+  disguiseAs: (type) => shapeshift(type, 3600, true).then(() => menu.render()),
+  disguised: () => (runes.disguise && runes.disguiseD && runes.disguiseD.k === 'l' ? runes.disguiseD.n : ''),
+  undisguise: () => { endDisguise(); menu.render(); },
   ratCount: () => creatures.list.length,
   spawnList: SPAWN_LIST,
   monsters: MONSTERS,
@@ -52736,7 +52830,7 @@ net = new Net({
   dressGear: (rig, g) => dressGear(rig, g),
   onPack: (m) => netPack(m),   // v0.7.156: backpacks put down / taken, phoenix chests opened
   blockFx: (view, kind, toward, parry) => blockSparks(toward, parry, view.rig, kind, view.root.position),   // v0.7.179
-  onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now) => tickDisguise(rp, now),   // v0.7.241
+  onDisguise: (rp, d, left) => remoteDisguise(rp, d, left), tickDisguise: (rp, now, dt, speed) => tickDisguise(rp, now, dt, speed),   // v0.7.241
   onSocial: (m) => onSocial(m),   // v0.7.158: player hits, shared exp, pings
   toast: (m, t) => hud.toast(m, t),
   groundY: (x, z) => groundY(x, z, ctrl.pos.y + 1),
@@ -56590,7 +56684,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, SHEEP_SPAWNS, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344

@@ -1,3 +1,14 @@
+## 2026-12-19 20:30 ET · Claude · Looting Legends v0.7.348: disguise as any creature (dev menu) and the Shapeshift spell
+
+- **Dev menu:** Lab > Creatures has a new button, "Disguise yourself as …", for the creature picked with ◀ ▶ (any of the 91). You become that creature until you press "Stop being a …" in the same place. It walks, runs and stands with its own animations as you move.
+- **Shapeshift spell (new):** for Sorcerers and Druids, level 23, 100 mana. It is a support spell, based on the server's creature illusion (utevo res ina). You turn into the creature you're aiming at, or the nearest one within 12 m. With no creature near, you become a random animal (wolf, bear, deer, rabbit, lion and others). It lasts 30 seconds.
+- **Other players see it:** the creature moves where you move, with its walk and run animations, and your name tag is hidden. This uses the same message as the chameleon rune's disguise, so it reaches players who join late too.
+- As with the chameleon rune, you can't attack with weapons while disguised, and creatures still notice you. Spells still work. In first person the creature is hidden from your own view.
+- The disguise timer now shows on the rune card even when you have no runes.
+- Versions 0.7.340 to 0.7.343 stay with Fred's weapons work.
+- Tested headless in Chrome: the dev menu button (a wolf), walking, running and standing animations, Stop, Shapeshift on a Sorcerer turning into a nearby bear (the 30 s timer shows), and another player's game drawing the wolf from the message and removing it afterwards. Not played by hand, on a controller, or over a real multiplayer connection.
+- Rollback revision: `17373d6` (main before this release).
+
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
 - **Cast animations:** every spell now plays a casting animation from the character's own spell-cast clips, and the spell leaves the hands at the strike frame with a flash of its colour. Missiles, strikes, waves and beams: both hands thrust forward. Area spells round you: the hand goes up, then the blast. Heals, Haste and other support spells: the hand goes up. Other players see the animation too. On a mount, swimming, flying or levitating, spells still go off at once with no animation.
