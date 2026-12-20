@@ -6315,8 +6315,14 @@ function maxHpFor(key, level) {
   const lv = Math.max(1, level), base = 95 + 5 * Math.min(lv, CLASS_START_LEVEL);
   return base + Math.max(0, lv - CLASS_START_LEVEL) * (HP_GAIN[key] || 5);
 }
-const manaForMagicLevel = (key, ml) => Math.round(1600 * Math.pow(voc(key).magic, ml));
-const triesForSkill = (key, skill, lv) => Math.round(SKILL_BASE[skill] * Math.pow(skill === 'fishing' ? 1.1 : voc(key).skills[skill] || 2, lv - 10));
+// Dec 19 (Freddy: "it seems all skills need to go up faster (sorcs and druids should have fast magic level, ranger should have
+// fast distance fighting, knight should have fast sword club and axe fighting"): like a Tibia server's skill rate. Every skill
+// and magic level needs a third of the old amount (x3); a class's own skills need an eighth (x8).
+const SKILL_RATE = 3, MAIN_RATE = 8;
+const MAIN_SKILLS = { knight: ['sword', 'club', 'axe'], paladin: ['distance'], sorcerer: ['magic'], druid: ['magic'], necromancer: ['magic'], monk: ['fist'] };
+const skillRate = (key, skill) => ((MAIN_SKILLS[key] || []).includes(skill) ? MAIN_RATE : SKILL_RATE);
+const manaForMagicLevel = (key, ml) => Math.max(1, Math.round(1600 * Math.pow(voc(key).magic, ml) / skillRate(key, 'magic')));
+const triesForSkill = (key, skill, lv) => Math.max(1, Math.round(SKILL_BASE[skill] * Math.pow(skill === 'fishing' ? 1.1 : voc(key).skills[skill] || 2, lv - 10) / skillRate(key, skill)));
 // the skill a class's spells and blows lean on (spell formulas use kit.skill)
 function mainSkill(key, skills) {
   if (key === 'knight') return Math.max(skills.sword, skills.axe, skills.club);
@@ -6325,7 +6331,7 @@ function mainSkill(key, skills) {
   return 10;
 }
 
-return { get CLASS_START_LEVEL() { return CLASS_START_LEVEL; }, get SKILLS() { return SKILLS; }, get SKILL_NAME() { return SKILL_NAME; }, get SKILL_BASE() { return SKILL_BASE; }, get VOCATIONS() { return VOCATIONS; }, get voc() { return voc; }, get maxManaFor() { return maxManaFor; }, get maxHpFor() { return maxHpFor; }, get manaForMagicLevel() { return manaForMagicLevel; }, get triesForSkill() { return triesForSkill; }, get mainSkill() { return mainSkill; } };
+return { get CLASS_START_LEVEL() { return CLASS_START_LEVEL; }, get SKILLS() { return SKILLS; }, get SKILL_NAME() { return SKILL_NAME; }, get SKILL_BASE() { return SKILL_BASE; }, get VOCATIONS() { return VOCATIONS; }, get voc() { return voc; }, get maxManaFor() { return maxManaFor; }, get maxHpFor() { return maxHpFor; }, get manaForMagicLevel() { return manaForMagicLevel; }, get triesForSkill() { return triesForSkill; }, get skillRate() { return skillRate; }, get mainSkill() { return mainSkill; } };
 })();
 
 // ===== app/data/wands.js
@@ -23408,11 +23414,18 @@ const isLock = (why) => /^Needs/.test(why);
 const GROUP_CD = { attack: 2, healing: 1, support: 2 };
 
 // how hard a spell rolls: TFS uses a bell-shaped roll between min and max
+// Dec 19 (Freddy: "Their spells need to cause more damage as well (currently its easier to just punch creatures down instead of
+// hitting them with spells)"): attack spells that run on magic level hit 2.5x harder. Spells that run on a weapon skill
+// (Brutal Strike, Ethereal Spear, Berserk ...) are unchanged.
+const MAGIC_SPELL_MUL = 2.5;
+const SKILL_SPELLS = new Set(['brutalStrike', 'etherealSpear', 'strongEtherealSpear', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep']);
 function rollSpell(spell, kit) {
   if (!spell.formula) return 0;
   const [a, b] = spell.formula(kit);
   const t = (Math.random() + Math.random() + Math.random()) / 3;
-  return Math.round(a + (b - a) * t);
+  const id = Object.keys(SPELLS).find((k) => SPELLS[k] === spell);
+  const mul = spell.group === 'attack' && !SKILL_SPELLS.has(id) ? MAGIC_SPELL_MUL : 1;
+  return Math.round((a + (b - a) * t) * mul);
 }
 
 const SPELL_ICON = { attack: '✶', healing: '✚', support: '◆' };
@@ -44826,6 +44839,11 @@ function smokePuff(c, dir, power = 0.4) {
 }
 // Fred's Claude (M121): the charge gathering at the tip of a wand or rod while the cast winds up
 combat.onCastCharge = (tip, k, heavy, el) => spellFx.castCharge(tip, el, k, heavy);
+// Dec 19 (Freddy): big or ghostly creatures your bare fists and kicks can't hurt until fist fighting 20 (by monster name)
+const FIST_PROOF = new Set(['Cyclops', 'Frost Giant', 'Behemoth', 'Nightstalker', 'Demon', 'Dragon', 'Dragon Lord', 'Wyrm', 'Hydra',
+  'Giant Spider', 'Energy Elemental', 'Earth Elemental', 'Ancient Scarab']);
+const FIST_PROOF_LEVEL = 20;
+let fistProofWarned = false;
 combat.onHit = (move) => {
   if (move.spell) { firePendingCast(); return; }   // v0.7.346: the cast animation's strike frame
   if (move.shot) { fireShot(move); return; }
@@ -44844,6 +44862,13 @@ combat.onHit = (move) => {
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
   for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
+    // Dec 19 (Freddy): "certain creatures shouldnt be affected by fist fighting like cyclops, behemoths, night stalkers etc
+    // unless you have fist fighting 20 or higher"
+    if (fist && FIST_PROOF.has(c.def?.name) && skillLv < FIST_PROOF_LEVEL) {
+      spellFx.text({ x: c.x, y: c.y + (c.height || 0.3) + 0.2, z: c.z }, 'immune', '#cfd6e6', { h: 0.16 });
+      if (!fistProofWarned) { fistProofWarned = true; hud.toast(`Your fists can't hurt the ${c.def.name.toLowerCase()} yet (fist fighting ${FIST_PROOF_LEVEL} needed).`, 2.2); }
+      continue;
+    }
     const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
     // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
