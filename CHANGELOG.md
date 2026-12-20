@@ -17,7 +17,7 @@
 - The old built-in synth beat is kept only as a fallback if the song can't load.
 - Files: `games/gca-v1/index.html` (gcaTown club music, gcaRadio fades the theme in the club).
 - Tested headless in Chrome: entering the club plays the song on a loop at the Music slider's level, the theme fades out, leaving stops the song and the theme comes back. Not played by hand.
-- Rollback revision: `fba8b6f` (main before this release).
+- Rollback revision: `e369807` (main before this release).
 - Version 1.0.100 is in an open PR for other work, so this is 1.0.101.
 
 ## 2026-12-20 09:50 ET · Claude · Looting Legends v0.7.351: no freeze when you place a piece, foundations under you and over stumps
