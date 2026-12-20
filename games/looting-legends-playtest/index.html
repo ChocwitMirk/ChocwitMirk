@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.353 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.354 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34671,6 +34671,359 @@ for(const s of specs){const sid=s[0],name={"2008":"vase","2011":"blue amphora","
 return { get EDITOR_LIBRARY_VERSION() { return EDITOR_LIBRARY_VERSION; }, get EDITOR_LIBRARY_FILE() { return EDITOR_LIBRARY_FILE; }, get installEditorLibrary() { return installEditorLibrary; } };
 })();
 
+// ===== app/view/house-interiors.js
+__M["app/view/house-interiors.js"] = (() => {
+// v0.7.354 (owner: "the houses that are in the towns all need to be houses you can go inside of"): the town houses of the
+// sail-to maps (Carlin, Venore, Darashia and Svargrond on Lootalulu, the coastal city's town houses on Kyra) were solid
+// blocks: one closed box for the walls, a door painted on the front. Here each one is opened up when the map is drawn:
+// the wall block becomes four walls, a floor and a ceiling (same material, same texture placement, so the outside looks
+// exactly as before), the doorway is cut where the model's door is (at least 2.1 m high), the door swings open inwards,
+// and a few pieces of furniture go inside. Collision follows the new walls, so you walk in through the door.
+// Works on the model's parts (view/editor-objects.js and view/library-objects.js), so the map files don't change.
+
+// the models that get an inside (World Editor asset id, or the map's packed model id)
+const ENTERABLE = new Set([
+  'struct.house_city',
+  'lootalulu_carlin_house', 'lootalulu_carlin_hall',
+  'lootalulu_venore_house', 'lootalulu_venore_tall',
+  'lootalulu_dara_house', 'lootalulu_dara_dome',
+  'lootalulu_svarg_hut', 'lootalulu_svarg_longhouse',
+]);
+const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#\d+$/, ''));
+
+const T = 0.22;          // wall thickness
+const DOOR_H = 2.1;      // doorway height at least (the hero is 1.7 m)
+const EPS = 0.02;
+const cache = new Map(); // asset id -> { parts, collide } (the same for every copy of a model)
+globalThis.__llHouses = cache;   // for tests and the console
+
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
+
+function partBox(p) {
+  if (!p.geo.boundingBox) p.geo.computeBoundingBox();
+  return p.geo.boundingBox.clone().applyMatrix4(p.rel);
+}
+const size = (b) => b.getSize(new THREE.Vector3());
+
+/** True when every corner of the part (in model space) sits on its bounding box: a plain, unrotated box. */
+function boxLike(p, b) {
+  const pos = p.geo.attributes.position;
+  if (!pos || pos.count > 200) return false;
+  for (let i = 0; i < pos.count; i++) {
+    _v.fromBufferAttribute(pos, i).applyMatrix4(p.rel);
+    for (const a of ['x', 'y', 'z']) if (Math.abs(_v[a] - b.min[a]) > 0.01 && Math.abs(_v[a] - b.max[a]) > 0.01) return false;
+  }
+  return true;
+}
+
+/** How the wall block's texture is laid on each face: uv as a straight function of the position on that face. */
+function uvFits(p) {
+  const g = p.geo, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+  if (!uv || !nor) return null;
+  _nm.getNormalMatrix(p.rel);
+  const groups = {};
+  for (let i = 0; i < pos.count; i++) {
+    _v.fromBufferAttribute(pos, i).applyMatrix4(p.rel);
+    _n.fromBufferAttribute(nor, i).applyMatrix3(_nm);
+    const ax = Math.abs(_n.x) > 0.7 ? 0 : Math.abs(_n.y) > 0.7 ? 1 : Math.abs(_n.z) > 0.7 ? 2 : -1;
+    if (ax < 0) continue;
+    const key = ax + (_n.getComponent(ax) > 0 ? '+' : '-');
+    (groups[key] = groups[key] || []).push([_v.x, _v.y, _v.z, uv.getX(i), uv.getY(i)]);
+  }
+  const fits = {};
+  for (const key in groups) {
+    const ax = +key[0], [pa, qa] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1], pts = groups[key];
+    // least squares: u = a*p + b*q + c (and the same for v)
+    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], ru = [0, 0, 0], rv = [0, 0, 0];
+    for (const r of pts) { const row = [r[pa], r[qa], 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i][j] += row[i] * row[j]; ru[i] += row[i] * r[3]; rv[i] += row[i] * r[4]; } }
+    const solve = (A, y) => {
+      const m = A.map((r, i) => [...r, y[i]]);
+      for (let c = 0; c < 3; c++) {
+        let piv = c; for (let r = c + 1; r < 3; r++) if (Math.abs(m[r][c]) > Math.abs(m[piv][c])) piv = r;
+        [m[c], m[piv]] = [m[piv], m[c]];
+        if (Math.abs(m[c][c]) < 1e-9) return null;
+        for (let r = 0; r < 3; r++) if (r !== c) { const f = m[r][c] / m[c][c]; for (let k = c; k < 4; k++) m[r][k] -= f * m[c][k]; }
+      }
+      return [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]];
+    };
+    const fu = solve(M, ru), fv = solve(M, rv);
+    if (fu && fv) fits[key] = { pa, qa, fu, fv };
+  }
+  return fits;
+}
+
+/** One geometry of axis-aligned boxes (model space), textured like the wall block when fits are given. */
+function boxesGeometry(boxes, fits) {
+  const P = [], N = [], U = [], I = [];
+  const FACES = [
+    [0, 1, [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]], [0, -1, [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]]],
+    [1, 1, [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]], [1, -1, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+    [2, 1, [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [2, -1, [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
+  ];
+  for (const b of boxes) {
+    const lo = [b[0], b[1], b[2]], hi = [b[3], b[4], b[5]];
+    for (const [ax, sg, cs] of FACES) {
+      const base = P.length / 3, key = ax + (sg > 0 ? '+' : '-');
+      const f = fits && (fits[key] || fits[ax + (sg > 0 ? '-' : '+')]);
+      for (const c of cs) {
+        const q = [c[0] ? hi[0] : lo[0], c[1] ? hi[1] : lo[1], c[2] ? hi[2] : lo[2]];
+        P.push(q[0], q[1], q[2]);
+        N.push(ax === 0 ? sg : 0, ax === 1 ? sg : 0, ax === 2 ? sg : 0);
+        if (f) U.push(f.fu[0] * q[f.pa] + f.fu[1] * q[f.qa] + f.fu[2], f.fv[0] * q[f.pa] + f.fv[1] * q[f.qa] + f.fv[2]);
+        else { const [pa, qa] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1]; U.push(q[pa] * 0.5, q[qa] * 0.5); }
+      }
+      I.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  // the winding above is set per face from its corners; make sure every face looks outwards
+  const pos = g.attributes.position, nor = g.attributes.normal, idx = g.index.array;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let t = 0; t < idx.length; t += 3) {
+    a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
+    n.subVectors(b, a).cross(c.clone().sub(a));
+    _n.fromBufferAttribute(nor, idx[t]);
+    if (n.dot(_n) < 0) { const s = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = s; }
+  }
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+
+// furniture: shared materials, one geometry per model with vertex colours
+let FURN_MAT = null;
+const furnMat = () => FURN_MAT || (FURN_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+let GLOW_MAT = null;
+const glowMat = () => GLOW_MAT || (GLOW_MAT = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb347, emissiveIntensity: 1.4, roughness: 0.6 }));
+function colouredBoxes(list) {
+  const g = boxesGeometry(list.map((r) => r.b), null), col = [];
+  for (const r of list) { const c = new THREE.Color(r.c); for (let i = 0; i < 24; i++) col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+
+/**
+ * The parts of a town house model, opened up. parts: [{ geo, mat, rel, ... }] in model space (as the drawers build them).
+ * Returns { parts, collide } (collide: the parts to take collision from) or null when the model can't be opened.
+ */
+function openHouse(id, parts) {
+  const key = String(id || '');
+  if (!isEnterable(key)) return null;
+  if (cache.has(key)) return cache.get(key);
+  let out = null;
+  try { out = build(key, parts); } catch (e) { console.warn('House interior for ' + key + ' could not be made', e); }
+  cache.set(key, out);
+  return out;
+}
+
+function build(key, parts) {
+  const info = parts.map((p) => ({ p, b: partBox(p) }));
+  // the wall block: the lowest big plain box (walls of a storey, at least 3 x 3 m and 2 m high)
+  const bodies = info.filter(({ p, b }) => { const s = size(b); return s.x >= 3 && s.z >= 3 && s.y >= 2 && boxLike(p, b); })
+    .sort((a, c) => (a.b.min.y - c.b.min.y) || (size(c.b).x * size(c.b).z - size(a.b).x * size(a.b).z));
+  if (!bodies.length) return null;
+  const body = bodies[0], B = body.b;
+  // the door: a thin panel, about a door's size, standing on (or near) the wall block's floor, on one of its faces
+  let door = null, best = Infinity;
+  for (const it of info) {
+    if (it === body) continue;
+    const s = size(it.b);
+    for (const ax of [0, 2]) {
+      const tx = ax === 0 ? 'z' : 'x', na = ax === 0 ? 'x' : 'z';
+      if (!(s[na] <= 0.4 && s[tx] >= 0.6 && s[tx] <= 1.9 && s.y >= 1.0 && s.y <= 2.9)) continue;
+      const dy = Math.abs(it.b.min.y - B.min.y);
+      if (dy > 0.7) continue;
+      const mid = (it.b.min[na] + it.b.max[na]) / 2;
+      for (const side of [-1, 1]) {
+        const face = side > 0 ? B.max[na] : B.min[na];
+        if (Math.abs(mid - face) > 0.4) continue;
+        if (it.b.min[tx] < B.min[tx] - EPS || it.b.max[tx] > B.max[tx] + EPS) continue;
+        const score = dy * 10 + (s[tx] > 1.45 ? 1 : 0) + Math.abs(s.y - 2) * 0.1;
+        if (score < best) { best = score; door = { it, ax, na, tx, side, face }; }
+      }
+    }
+  }
+  if (!door) return null;
+  const { na, tx, side, face } = door, D = door.it.b;
+  const floor = B.min.y, top = B.max.y;
+  const h0 = D.min[tx], h1 = D.max[tx];
+  const doorTop = D.max.y, holeTop = Math.min(top - 0.3, Math.max(doorTop, floor + DOOR_H));
+  const lift = holeTop - doorTop;
+  // the doorway's slot through the wall (and a little in front of it, for steps of logs and trims)
+  const inner = face - side * (T + 0.05), outer = face + side * 0.6;
+  const dLo = Math.min(inner, outer), dHi = Math.max(inner, outer);
+  const inSlot = (b) => b.max[tx] > h0 + 0.05 && b.min[tx] < h1 - 0.05 && b.max[na] > dLo && b.min[na] < dHi;
+
+  const kept = [], collide = [];
+  const NA0 = na === 'x' ? 0 : 2;
+  const doorGroup = new THREE.Box3().copy(D).expandByScalar(0.12);
+  // hinge on the door's left edge (seen from inside), swung 95 degrees into the room
+  const hinge = new THREE.Vector3(); hinge[tx] = h0; hinge[na] = (D.min[na] + D.max[na]) / 2;
+  const turn = new THREE.Matrix4().makeTranslation(hinge.x, 0, hinge.z)
+    .multiply(new THREE.Matrix4().makeRotationY((na === 'z' ? 1 : -1) * side * 1.66))
+    .multiply(new THREE.Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
+  for (const it of info) {
+    if (it === body) continue;
+    const b = it.b;
+    if (it === door.it || (doorGroup.containsBox(b) && size(b).y < 2.9)) {   // the door and what's on it (knob, little window): swung open
+      kept.push({ ...it.p, rel: new THREE.Matrix4().multiplyMatrices(turn, it.p.rel) });
+      continue;
+    }
+    if (inSlot(b) && b.max.y > floor + 0.25 && b.min.y < holeTop - 0.05) {
+      const s = size(b);
+      if (b.min[tx] < h0 - 0.2 && b.max[tx] > h1 + 0.2 && s[tx] > (h1 - h0) + 0.6) {
+        // a log or a beam right across the doorway: cut in two, one piece each side of the door
+        for (const [a, c] of [[b.min[tx], h0], [h1, b.max[tx]]]) {
+          const k = (c - a) / s[tx], from = b.min[tx], move = new THREE.Matrix4();
+          const sc = new THREE.Vector3(1, 1, 1); sc[tx] = k;
+          const t0 = new THREE.Vector3(), t1 = new THREE.Vector3(); t0[tx] = -from; t1[tx] = a;
+          move.makeTranslation(t1.x, t1.y, t1.z).multiply(new THREE.Matrix4().makeScale(sc.x, sc.y, sc.z)).multiply(new THREE.Matrix4().makeTranslation(t0.x, t0.y, t0.z));
+          const q = { ...it.p, rel: new THREE.Matrix4().multiplyMatrices(move, it.p.rel) };
+          kept.push(q); collide.push(q);
+        }
+        continue;
+      }
+      if (lift > 0.01 && b.min.y >= doorTop - 0.15) {   // an arch or a sign over a low door: up with the doorway
+        const q = { ...it.p, rel: new THREE.Matrix4().makeTranslation(0, lift, 0).multiply(it.p.rel) };
+        kept.push(q); collide.push(q);
+        continue;
+      }
+      continue;   // something else in the doorway: left out
+    }
+    kept.push(it.p); collide.push(it.p);
+  }
+
+  // steps up to the doorway when its sill is higher than one stride above the ground the house stands on
+  { let base = Infinity; for (const it of info) base = Math.min(base, it.b.min.y);
+    let sill = floor, front = face;
+    for (const it of info) {
+      const b = it.b;
+      if (it === body || !(b.max[tx] > h0 && b.min[tx] < h1) || b.max.y > floor + 0.3 || b.max.y < floor - 0.6) continue;
+      const out = side > 0 ? b.max[na] : -b.min[na];
+      if (out < side * face - 0.05 || out > side * face + 1.5) continue;
+      sill = Math.max(sill, b.max.y); front = side > 0 ? Math.max(front, b.max[na]) : Math.min(front, b.min[na]);
+    }
+    const rise = sill - base;
+    if (rise > 0.4 && rise < 1.3 && floor - base < 1.3) {
+      const n = Math.ceil(rise / 0.28) - 1, steps = [];
+      for (let k = 1; k <= n; k++) {
+        const a = [0, base, 0], c = [0, base + rise * k / (n + 1), 0];
+        a[tx === 'x' ? 0 : 2] = h0 - 0.2; c[tx === 'x' ? 0 : 2] = h1 + 0.2;
+        const d0 = front, d1 = front + side * 0.35 * (n + 1 - k);
+        a[NA0] = Math.min(d0, d1); c[NA0] = Math.max(d0, d1);
+        steps.push([a[0], a[1], a[2], c[0], c[1], c[2]]);
+      }
+      const stepMat = (info.find((it) => it !== body && it.b.max.y <= floor + 0.3 && it.b.max.y > floor - 0.6 && it.b.max[tx] > h0 && it.b.min[tx] < h1) || body).p.mat;
+      kept.push({ geo: boxesGeometry(steps, null), mat: stepMat, rel: new THREE.Matrix4(), cast: true, house: true });
+      for (const s of steps) collide.push({ geo: boxesGeometry([s], null), rel: new THREE.Matrix4() });
+    } else if (floor - base >= 1.3) {
+      // a house up on stilts (Venore): a landing of planks out from the door, over to the boardwalk
+      const a = [0, floor - 0.2, 0], c = [0, floor, 0];
+      a[tx === 'x' ? 0 : 2] = h0 - 0.4; c[tx === 'x' ? 0 : 2] = h1 + 0.4;
+      a[NA0] = Math.min(face, face + side * 2.2); c[NA0] = Math.max(face, face + side * 2.2);
+      const deck = [a[0], a[1], a[2], c[0], c[1], c[2]];
+      const plank = (info.find((it) => it !== body && size(it.b).y < 0.4 && Math.abs(it.b.max.y - floor) < 0.05 && size(it.b).x > 3) || body).p.mat;
+      kept.push({ geo: boxesGeometry([deck], null), mat: plank, rel: new THREE.Matrix4(), cast: true, house: true });
+      collide.push({ geo: boxesGeometry([deck], null), rel: new THREE.Matrix4() });
+    }
+  }
+
+  // the walls: four walls of the block's own size, a floor and a ceiling; the door wall in three pieces round the doorway
+  const lo = [B.min.x, B.min.y, B.min.z], hi = [B.max.x, B.max.y, B.max.z];
+  const NA = na === 'x' ? 0 : 2, TA = tx === 'x' ? 0 : 2;
+  const box = (a, c) => [a[0], a[1], a[2], c[0], c[1], c[2]];
+  const slab = (axis, from, to, extra) => { const a = lo.slice(), c = hi.slice(); a[axis] = from; c[axis] = to; if (extra) extra(a, c); return box(a, c); };
+  const walls = [];
+  const doorSide = side > 0 ? [hi[NA] - T, hi[NA]] : [lo[NA], lo[NA] + T];
+  const backSide = side > 0 ? [lo[NA], lo[NA] + T] : [hi[NA] - T, hi[NA]];
+  walls.push(slab(NA, backSide[0], backSide[1]));
+  walls.push(slab(TA, lo[TA], lo[TA] + T), slab(TA, hi[TA] - T, hi[TA]));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { c[TA] = h0; }));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { a[TA] = h1; }));
+  walls.push(slab(NA, doorSide[0], doorSide[1], (a, c) => { a[TA] = h0; c[TA] = h1; a[1] = holeTop; }));
+  walls.push(slab(1, hi[1] - T, hi[1]));                       // ceiling
+  walls.push(slab(1, lo[1], lo[1] + 0.04));                   // floor
+  const fits = uvFits(body.p);
+  kept.push({ geo: boxesGeometry(walls, fits), mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
+  for (const w of walls) collide.push({ geo: boxesGeometry([w], null), rel: new THREE.Matrix4() });
+
+  // inside: the floor is the highest thin slab near the bottom, the ceiling the lowest one above head height
+  const cx = (lo[0] + hi[0]) / 2, cz = (lo[2] + hi[2]) / 2;
+  let fy = floor + 0.04, cy = top - T;
+  for (const it of info) {
+    const b = it.b, s = size(b);
+    if (it === body || s.y > 0.4 || b.min.x > cx || b.max.x < cx || b.min.z > cz || b.max.z < cz) continue;
+    if (b.max.y <= floor + 0.5 && b.max.y > fy) fy = b.max.y;
+    else if (b.min.y >= floor + 1.9 && b.min.y < cy) cy = b.min.y;
+  }
+  kept.push(...furnish(key, { lo, hi, NA, TA, side, h0, h1, fy, cy }, collide));
+  return { parts: kept, collide, doorway: { na, tx, side, face, h0, h1, floor, holeTop } };
+}
+
+/** A bed, a table with stools, a chest, a rug, a barrel and a lantern, placed clear of the way in. */
+function furnish(key, R, collide) {
+  const { lo, hi, NA, TA, side, h0, h1, fy, cy } = R;
+  const iLo = [lo[0] + T, 0, lo[2] + T], iHi = [hi[0] - T, 0, hi[2] - T];
+  const W = iHi[TA] - iLo[TA], Dp = iHi[NA] - iLo[NA];
+  if (W < 2.2 || Dp < 2.2) return [];
+  // local frame: t across the room, d from the back wall (0) towards the door (Dp)
+  const at = (t0, t1, d0, d1, y0, y1) => {
+    const a = [0, y0, 0], c = [0, y1, 0];
+    a[TA] = iLo[TA] + t0; c[TA] = iLo[TA] + t1;
+    if (side > 0) { a[NA] = iLo[NA] + d0; c[NA] = iLo[NA] + d1; } else { a[NA] = iHi[NA] - d1; c[NA] = iHi[NA] - d0; }
+    return [a[0], a[1], a[2], c[0], c[1], c[2]];
+  };
+  const doorMid = (h0 + h1) / 2 - iLo[TA];
+  const bedLeft = doorMid > W / 2;                            // the bed goes in the back corner away from the door
+  const tB = (w) => bedLeft ? [0.05, 0.05 + w] : [W - 0.05 - w, W - 0.05];
+  const tO = (w) => bedLeft ? [W - 0.05 - w, W - 0.05] : [0.05, 0.05 + w];
+  const r = hash(key), wood = r < 0.5 ? 0x8a5a2e : 0x6e4526, woodL = 0xa8743e;
+  const cover = [0x3b6fd9, 0xa83a3a, 0x4f8a3a, 0x7a4aa8][Math.floor(r * 4)];
+  const items = [], solid = [];
+  const add = (b, c, hard) => { items.push({ b, c }); if (hard) solid.push(b); };
+  const room = cy - fy;
+  // bed against the back wall, along the side wall
+  const bl = Math.min(2.0, Dp - 1.2);
+  if (bl >= 1.6) {
+    const [a, c] = tB(1.0);
+    add(at(a, c, 0.05, 0.05 + bl, fy, fy + 0.3), wood, true);
+    add(at(a + 0.05, c - 0.05, 0.08, 0.05 + bl - 0.03, fy + 0.3, fy + 0.45), 0xf0ead8);
+    add(at(a + 0.04, c - 0.04, 0.55, 0.05 + bl - 0.02, fy + 0.45, fy + 0.52), cover);
+    add(at(a + 0.15, c - 0.15, 0.12, 0.45, fy + 0.45, fy + 0.58), 0xffffff);
+    add(at(a, c, 0.02, 0.1, fy, fy + Math.min(0.95, room - 0.2)), wood, true);   // headboard
+  }
+  // chest in the other back corner
+  { const [a, c] = tO(0.9); add(at(a, c, 0.05, 0.6, fy, fy + 0.5), woodL, true); add(at(a - 0.02, c + 0.02, 0.03, 0.62, fy + 0.5, fy + 0.6), wood); add(at((a + c) / 2 - 0.08, (a + c) / 2 + 0.08, 0.6, 0.64, fy + 0.3, fy + 0.45), 0xd8b23a); }
+  // table and two stools, half way in, on the chest's side
+  if (Dp >= 3.4 && W >= 3) {
+    const d0 = Math.min(Dp - 2.2, Math.max(1.2, Dp * 0.4)), [a, c] = tO(1.0), m = (a + c) / 2;
+    const tA = Math.max(0.35, a - 0.1), tC = tA + 1.0;
+    add(at(tA, tC, d0, d0 + 0.8, fy + 0.7, fy + 0.78), woodL, false);
+    for (const [x, z] of [[tA + 0.06, d0 + 0.06], [tC - 0.14, d0 + 0.06], [tA + 0.06, d0 + 0.66], [tC - 0.14, d0 + 0.66]]) add(at(x, x + 0.08, z, z + 0.08, fy, fy + 0.7), wood);
+    solid.push(at(tA, tC, d0, d0 + 0.8, fy, fy + 0.78));
+    for (const z of [d0 - 0.45, d0 + 0.85]) { add(at(m - 0.2, m + 0.2, z, z + 0.4, fy + 0.4, fy + 0.46), woodL); add(at(m - 0.04, m + 0.04, z + 0.16, z + 0.24, fy, fy + 0.4), wood); }
+    // a candle on the table
+    items.push({ b: at(m - 0.03, m + 0.03, d0 + 0.37, d0 + 0.43, fy + 0.78, fy + 0.92), c: 0xfff2cc });
+  }
+  // a barrel by the door wall, on the bed's side
+  if (Dp >= 3) { const [a, c] = tB(0.6); add(at(a, c, Dp - 0.65, Dp - 0.05, fy, fy + 0.85), 0x7a5230, true); add(at(a - 0.02, c + 0.02, Dp - 0.67, Dp - 0.03, fy + 0.62, fy + 0.68), 0x4a4a50); }
+  // a rug in the middle (walk over it)
+  add(at(W / 2 - Math.min(1.1, W * 0.3), W / 2 + Math.min(1.1, W * 0.3), Dp * 0.3, Dp * 0.75, fy, fy + 0.015), [0x9a3b2e, 0x3a5a9a, 0x6a8a3a][Math.floor(r * 3)]);
+  const out = [{ geo: colouredBoxes(items), mat: furnMat(), rel: new THREE.Matrix4(), cast: false, house: true }];
+  // a lantern on the back wall, lit
+  const ly = Math.min(cy - 0.35, fy + 2.0);
+  out.push({ geo: boxesGeometry([at(W / 2 - 0.1, W / 2 + 0.1, 0.0, 0.18, ly - 0.15, ly + 0.15)], null), mat: glowMat(), rel: new THREE.Matrix4(), cast: false, house: true, glow: false });
+  for (const b of solid) collide.push({ geo: boxesGeometry([b], null), rel: new THREE.Matrix4() });
+  return out;
+}
+
+return { get ENTERABLE() { return ENTERABLE; }, get isEnterable() { return isEnterable; }, get openHouse() { return openHouse; }, get houses() { return cache; } };
+})();
+
 // ===== app/view/editor-objects.js
 __M["app/view/editor-objects.js"] = (() => {
 // Objects placed in the World Editor (trees, rocks, cliffs, plants, castle and bridge kit, waterfalls...), drawn with
@@ -34680,6 +35033,7 @@ __M["app/view/editor-objects.js"] = (() => {
 // (box, mesh, cylinder or none); trees get a trunk-sized box so you can still walk under their branches.
 
 const { installEditorLibrary, EDITOR_LIBRARY_VERSION } = __M["app/view/editor-library.js"];
+const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354: town houses you can go inside
 
 let CM = null;
 const failed = [];
@@ -34828,12 +35182,14 @@ function attachEditorObjects(world, group) {
       if (!tpl) throw new Error('no model');
       tpl.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert();
-      const parts = [];
+      let parts = [];
       let odd = false;
       tpl.traverse((n) => {
         if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true;
         else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), glow: !!(n.material && n.material.userData && n.material.userData.noShadow), cast: n.castShadow !== false });
       });
+      const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
+      if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
       if (odd || !parts.length) {
         // unusual models (animated, points, lines): one copy per object
@@ -34856,7 +35212,7 @@ function attachEditorObjects(world, group) {
           holder.add(im);
         }
       }
-      for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, parts, mats[i]);
+      for (let i = 0; i < objs.length; i++) boxes += addEditorCollision(world, objs[i], def, house ? house.collide : parts, mats[i]);
       // v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): models with a bounce (the toadstool) are bounce
       // pads: main.js throws you up when you land on the cap, and squashes and wobbles it (updateBouncers)
       const bn = def && def.metadata && def.metadata.bounce;
@@ -34904,6 +35260,7 @@ __M["app/view/library-objects.js"] = (() => {
 
 
 const { addEditorCollision, inCave } = __M["app/view/editor-objects.js"];
+const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354
 
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
 const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
@@ -34990,8 +35347,10 @@ async function attachLibraryObjects(world, group) {
         result.missing[id] = (result.missing[id] || 0) + os.length;
         const im = new THREE.InstancedMesh(STAND_IN, STAND_IN_MAT, os.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); holder.add(im); continue;
       }
-      const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts = []; let odd = false;
-      tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
+      const inv = new THREE.Matrix4().copy(tpl.matrixWorld).invert(), parts0 = []; let odd = false;
+      tpl.traverse((n) => { if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true; else if (n.isMesh && n.visible !== false) parts0.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), cast: true }); });
+      const house = !odd && parts0.length && part < 0 ? openHouse(lib, parts0) : null;   // v0.7.354: town houses you can go inside
+      const parts = house ? house.parts : parts0;
       if (odd || !parts.length) {
         for (const m of mats) { const c = template(info, part); c.matrixAutoUpdate = false; c.matrix.copy(m); holder.add(c); }
       } else {
@@ -35003,7 +35362,7 @@ async function attachLibraryObjects(world, group) {
         }
       }
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, parts, mats[i]);
+      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : parts, mats[i]);
       result.drawn += os.length;
     }
   }));
@@ -40170,7 +40529,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.353';   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.354';   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)

@@ -1,3 +1,14 @@
+## 2026-12-20 17:20 ET · Claude · Looting Legends v0.7.354: walk into the town houses, the plain cottage is gone
+
+- **Town houses you can go inside.** Every house in the towns was a solid block with a door painted on it. Now you walk in through the door: Carlin's houses and town hall, Venore's houses, Darashia's houses (flat and domed) and Svargrond's huts and longhouse on Lootalulu, and the town houses of Kyra's coastal city. The outside looks the same as before; the door stands open.
+- **Inside:** a floor, walls and a ceiling in the house's own style, a bed, a table with two stools and a candle, a chest, a barrel, a rug and a lantern on the back wall, placed clear of the way in. Low doors (Darashia) are made 2.1 m high so you fit.
+- Houses whose door was too high to step up to (Carlin's front step, Svargrond's stone base) get a couple of steps, and Venore's houses on stilts get a plank landing from the door to the boardwalk.
+- **The plain cottage is gone.** The generic white house with the red roof (the World Editor's "Cottage") is taken off both maps: Bear's Cottage at the Lootalulu arrival point, the Summit Cabin, Fisher's Hut (Folda) and the Mine Shaft House on Lootalulu, and the Farmhouse on Kyra. The fences, barrels and the mine ladder round them stay.
+- Done in the game when the map is drawn (the maps' own house models are unchanged), so a re-exported map still gets the insides. Only the cottages were removed from the map files.
+- Files: `games/looting-legends-playtest/index.html` (new `app/view/house-interiors.js`, hooked into `editor-objects.js` and `library-objects.js`), `games/looting-legends-playtest/assets/areas/Lootalulu.cmworld` and `New_Island.cmworld` (cottages removed).
+- Tested headless in Chrome: for every house type on Lootalulu and Kyra's town house, walking at the door from the street ends up inside, and walking at the wall beside the door stops outside (screenshots inside and out). Not played by hand, on a controller or on a phone.
+- Versions 0.7.352 and 0.7.353 are kept for the supply drops and the new creatures, so this is 0.7.354.
+- Rollback revision: `fba8b6f` (main before this release).
 ## 2026-12-20 16:45 ET · Claude · Looting Legends v0.7.353: more creatures on the maps
 
 - **Wildlife in the open land.** The empty stretches between the map's own spawn areas now get small wildlife spawns, worked out from the island's dry land when you arrive (the same spots every visit and for every player). Each one holds animals or small monsters that already live nearby on that map, so snowfields get bears and winter creatures, deserts get scorpions, lions and hyaenas, and so on. Bosses, people and cave creatures are never copied out. About 3 in 10 spots are calm animals (rabbits, deer, fawns, turkeys) so it isn't all fights. Spots stay clear of spawn areas, towns, harbours, NPCs and the arrival point, and off beaches and water.
