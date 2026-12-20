@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.350 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.351 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36034,6 +36034,20 @@ class Trees {
       if (n) this._setFelled(n, f.left);
     }
     this.data[key] = felled.filter((f) => this.nodes.some((q) => q.felled && Math.hypot(q.x - f.x, q.z - f.z) < 0.6));
+    this.recover();
+  }
+  // v0.7.351 (owner: "if you cut down a tree you should be able to build a foundation in its spot without it growing back
+  // similar to ark survival"): a stump with a foundation over it is hidden, has no collision and doesn't grow back. Demolish
+  // the foundation and the stump is there again and carries on regrowing. coverTest(x, z) is set by main.js (build.covers).
+  recover() {
+    if (!this.coverTest) return;
+    for (const n of this.nodes) {
+      const c = !!(n.felled && this.coverTest(n.x, n.z));
+      if (c === !!n.covered) continue;
+      n.covered = c;
+      if (n.stump) n.stump.visible = !c;
+      if (n.box) n.box.max[1] = c ? n.box.min[1] + 0.01 : Math.max(n.box.min[1] + 0.01, n.y + 0.5);
+    }
   }
   // where every drawn tree stands: grouped into 2 m cells for the node lookup
   _index() {
@@ -36111,6 +36125,7 @@ class Trees {
     n.felled = false; n.hits = 0; n.regrow = 0;
     if (n.stump) { n.stump.removeFromParent(); n.stump = null; }
     if (n.box && n.boxTop) { n.box.max[1] = n.boxTop; n.boxTop = 0; }
+    n.covered = false;
     const L = this.data[this.key] || [];
     this.data[this.key] = L.filter((q) => Math.hypot(q.x - n.x, q.z - n.z) >= 0.6);
     this.save();
@@ -36122,7 +36137,8 @@ class Trees {
   update(dt, playDt) {
     // regrowing stumps (the clock runs only while playing)
     if (playDt > 0) {
-      for (const n of this.nodes) if (n.felled && !this.anims.some((a) => a.n === n)) {
+      if ((this.coverT = (this.coverT || 0) - playDt) <= 0) { this.coverT = 1; this.recover(); }   // v0.7.351: pieces from other players too
+      for (const n of this.nodes) if (n.felled && !n.covered && !this.anims.some((a) => a.n === n)) {
         n.regrowLeft -= playDt;
         if (n.regrowLeft <= 0) this._regrow(n);
       }
@@ -38657,6 +38673,21 @@ class Build {
   isOnCell(q) { return this.pieces.some((c) => this.isCell(c) && near(this.top(c), q.y) && this.edges(c).some((e) => near(e.x, q.x) && near(e.z, q.z))); }
   /** v0.7.141: the bed or sleeping bag next to you, if any */
   nearBed(pos) { let best = null, bd = 1.8; for (const q of this.pieces) if (SLEEP_KINDS.has(q.kind) && Math.abs(pos.y - q.y) < 1.4) { const d = Math.hypot(q.x - pos.x, q.z - pos.z); if (d < bd) { bd = d; best = q; } } return best; }
+  /** v0.7.351: is (x, z) under one of the foundations (square or triangle, at any turn)? A tree stump there stays hidden. */
+  covers(x, z, pad = 0.2) {
+    for (const q of this.pieces) {
+      if (!FOUND.has(q.kind)) continue;
+      const [lx, lz] = rot(x - q.x, z - q.z, -(q.a || 0));
+      if (q.kind === 'tri' ? inTri(lx, lz, pad) : Math.abs(lx) < CELL / 2 + pad && Math.abs(lz) < CELL / 2 + pad) return true;
+    }
+    return false;
+  }
+  /** v0.7.351: collision boxes of the stumps of felled trees: a foundation can go over them (as in ARK) */
+  stumpBoxes() {
+    const out = new Set();
+    for (const n of this.nodes || []) if (n.kind === 'tree' && n.felled && n.box) out.add(n.box);
+    return out;
+  }
   /** v0.7.141: is there a building floor (foundation) here? Creatures don't spawn on them. */
   onFoundation(x, z, pad = 1) { return this.pieces.some((q) => FOUND.has(q.kind) && Math.abs(q.x - x) < CELL / 2 + pad && Math.abs(q.z - z) < CELL / 2 + pad); }
   at(kind, x, y, z, filter) { return this.pieces.find((q) => (typeof kind === 'string' ? q.kind === kind : kind.has(q.kind)) && near(q.x, x) && near(q.y, y) && near(q.z, z) && (!filter || filter(q))); }
@@ -38815,13 +38846,26 @@ class Build {
     const boxes = this.aabbs(p);
     const me = [[pos.x - 0.3, pos.y + 0.05, pos.z - 0.3], [pos.x + 0.3, pos.y + 1.7, pos.z + 0.3]];
     const hit = (a, b) => a[0][0] < b[1][0] && a[1][0] > b[0][0] && a[0][1] < b[1][1] && a[1][1] > b[0][1] && a[0][2] < b[1][2] && a[1][2] > b[0][2];
+    // v0.7.351 (owner: "you should be able to place them under you"): a foundation can go down where you stand, as in ARK.
+    // You're lifted onto its top when it's placed, as long as there's room to stand up there.
+    p.lift = false;
+    const liftOk = () => {
+      if (p.y - pos.y > 2.2) return false;
+      const up = [[pos.x - 0.3, p.y + 0.05, pos.z - 0.3], [pos.x + 0.3, p.y + 1.7, pos.z + 0.3]];
+      for (const o of this.world.nearRect(up[0][0], up[0][2], up[1][0], up[1][2])) if (o.tag !== 'ground' && hit(up, [o.min, o.max])) return false;
+      return true;
+    };
+    const stumps = FOUND.has(p.kind) ? this.stumpBoxes() : null;
     for (const b of boxes) {
       const bb = FOUND.has(p.kind) ? [[b[0][0], p.y - SLAB, b[0][2]], b[1]] : b;
-      if (hit(bb, me)) return 'You are standing in the way';
+      if (hit(bb, me)) {
+        if (!FOUND.has(p.kind) || !liftOk()) return 'You are standing in the way';
+        p.lift = true;
+      }
       if (FOUND.has(p.kind) || p.kind === 'pillar' || p.kind === 'stairs') {
         const shrink = [[bb[0][0] + 0.15, bb[0][1] + 0.1, bb[0][2] + 0.15], [bb[1][0] - 0.15, bb[1][1] + 2, bb[1][2] - 0.15]];
         for (const o of this.world.nearRect(shrink[0][0], shrink[0][2], shrink[1][0], shrink[1][2]))
-          if (o.tag !== 'build' && o.tag !== 'ground' && hit(shrink, [o.min, o.max])) return 'Obstructed';
+          if (o.tag !== 'build' && o.tag !== 'ground' && !(stumps && stumps.has(o)) && hit(shrink, [o.min, o.max])) return 'Obstructed';
       }
     }
     if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
@@ -39019,6 +39063,7 @@ class Build {
       if (q !== this.target) { this.gHold = -1; this.status('Demolish cancelled'); }
       else { this.gHold += dt; this.status('Demolishing ' + BY_K[q.kind].name.toLowerCase() + '… ' + Math.min(100, Math.round(this.gHold / 1.2 * 100)) + '%'); if (this.gHold >= 1.2) { this.gHold = -1; this.demolish(q, 0.5); } }
     }
+    this.pos = pos;   // v0.7.351: place() lifts you onto a foundation built under you
     const aim = this.aimPoint(pos);
     const p = this.plan_(aim);
     p.tier = TIERS[this.tier];
@@ -39050,6 +39095,8 @@ class Build {
       const L = this.inv.L, i = L.bag.indexOf(p.it); if (i >= 0) { L.bag.splice(i, 1); this.inv.changed(); }
     }
     this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it });
+    if (p.lift && this.pos) { this.pos.y = Math.max(this.pos.y, +p.y.toFixed(3) + 0.02); }   // v0.7.351: up onto the new foundation
+    if (FOUND.has(p.kind) && this.trees) this.trees.recover();   // v0.7.351: a stump under it goes, and won't grow back
     this.save(); if (p.kind === 'decor') { this.clearGhost(); this.render(); } else this.renderCost();
   }
   gDown() {
@@ -39072,6 +39119,7 @@ class Build {
       changed = false;
       for (const p of [...this.pieces]) if (!this.supported(p)) { this.removePiece(p); fell++; changed = true; }
     }
+    if (this.trees) this.trees.recover();   // v0.7.351: a stump that was under a foundation comes back
     this.save();
     this.toast((picked || q.kind === 'decor' ? 'Picked up ' : 'Demolished ') + (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase() + (back ? ': ' + back : '') + (fell ? ' · ' + fell + ' piece' + (fell > 1 ? 's' : '') + ' collapsed' : ''));
   }
@@ -40122,7 +40170,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.350';   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.351';   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -41171,7 +41219,7 @@ const WOOD_TAGS = /dock|boat|bridge|pier|plank|raft/i;
  * Paint an area's map. world: a sim World with heightfield terrain. extra: { colors (n*n*3 ground paint), detail (scenery) }.
  * Returns { n, x0, z0, cs, rgb (Uint8Array n*n*3), cave: null | { x0, z0, w, h, rgb, floor (Uint8Array, 1 = cave floor) } }.
  */
-function buildAutomap(world, extra = {}) {
+function buildAutomap(world, extra = {}, cave = null) {
   const t = world && world.terrain;
   if (!t || !t.heights) return null;
   const n = t.n, cs = t.cs, x0 = t.x0, z0 = t.z0, H = t.heights, wl = t.waterLevel ?? 0, colors = extra.colors;
@@ -41239,7 +41287,9 @@ function buildAutomap(world, extra = {}) {
     if (tall > 1.2 && foot < 400 && foot > 0.3) rect(b.min[0], b.min[2], b.max[0], b.max[2], 'wall');
   }
   for (const tr of world.trees || []) disc(tr.x, tr.z, 2.2 * (tr.s || 1), 'tree');
-  return { n, x0, z0, cs, rgb, cave: world.caves ? buildCaveLevel(world.caves, cs) : null };
+  // v0.7.351: a repaint for something new on the surface (a piece you built) passes the cave level it already has:
+  // working the caves out again took seconds on the Home Island and froze the game after every piece you placed
+  return { n, x0, z0, cs, rgb, cave: world.caves ? cave || buildCaveLevel(world.caves, cs) : null };
 }
 
 // the cave level: every metre inside the caves' box: floor where a body could stand in the cave, rock next to it
@@ -41303,7 +41353,7 @@ class Automap {
     const map = buildAutomap(world, extra);
     if (!map) { this.cur = { key: areaKey, world, map: null }; return; }
     const sw = Math.ceil(map.n * map.cs / SEEN_CELL), cw = map.cave ? Math.ceil(map.cave.w / SEEN_CELL) : 0, ch = map.cave ? Math.ceil(map.cave.h / SEEN_CELL) : 0;
-    const A = { key: areaKey, world, map, extra, nBoxes: (world.boxes || []).length, builtAt: Date.now(), surf: { w: sw, h: sw, seen: new Uint8Array(sw * sw) }, cave: map.cave ? { w: cw, h: ch, seen: new Uint8Array(cw * ch) } : null, img: null, caveImg: null };
+    const A = { key: areaKey, world, caves: world.caves, map, extra, nBoxes: (world.boxes || []).length, builtAt: Date.now(), surf: { w: sw, h: sw, seen: new Uint8Array(sw * sw) }, cave: map.cave ? { w: cw, h: ch, seen: new Uint8Array(cw * ch) } : null, img: null, caveImg: null };
     try {
       const s = JSON.parse(localStorage.getItem(KEY + areaKey) || 'null');
       if (s && s.sw === sw) A.surf.seen = unpack(unb64(s.surf), sw * sw);
@@ -41312,7 +41362,10 @@ class Automap {
     this.cur = A;
   }
   _repaint(A, extra) {
-    const map = buildAutomap(A.world, extra || A.extra);
+    // v0.7.351: the caves don't change when the surface does (a placed piece, a landmark): keep their level
+    const oldCave = A.map && A.map.cave && A.caves === A.world.caves ? A.map.cave : null;
+    const map = buildAutomap(A.world, extra || A.extra, oldCave);
+    A.caves = A.world.caves;
     A.nBoxes = (A.world.boxes || []).length; A.builtAt = Date.now();
     if (!map) return;
     A.map = map; A.img = null; A.caveImg = null; A.land = null;
@@ -51363,7 +51416,7 @@ function attachWorldSystems(key) {
   try { diving.attach(world, areaGroup, key); } catch (e) { console.warn('diving', e); }
   fishing.attach(world, areaGroup); syncRod();
   try { crops.attach(world, areaGroup, key); } catch (e) { console.warn('crops', e); }
-  build.trees = trees;
+  build.trees = trees; trees.coverTest = (x, z) => build.covers(x, z);   // v0.7.351
   try { trees.attach(world, areaGroup, key, build.nodes); } catch (e) { console.warn('trees', e); }
   corpses.world = world; corpses.attach(key, world).then(() => {
     // v0.7.248: the game was closed while you lay dead: your body, with what you dropped
