@@ -1,3 +1,14 @@
+## 2026-12-20 09:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
+
+- **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.
+- The song follows the Music slider in settings and goes quiet when the tab is hidden. It stops when you leave the club or die inside.
+- The DJ's option is now "Ask the DJ to run it back", which restarts the song from the top. The dancers and floor lights keep time with the song.
+- The old built-in synth beat is kept only as a fallback if the song can't load.
+- Files: `games/gca-v1/index.html` (gcaTown club music, gcaRadio fades the theme in the club).
+- Tested headless in Chrome: entering the club plays the song on a loop at the Music slider's level, the theme fades out, leaving stops the song and the theme comes back. Not played by hand.
+- Version 1.0.100 is in an open PR for other work, so this is 1.0.101.
+- Rollback revision: `0d742e6` (main before this release).
+
 ## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
 
 - **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.
