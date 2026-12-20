@@ -1,4 +1,4 @@
-## 2026-12-19 21:55 ET · Claude · GCA V1 v1.0.96: wheels that turn, monster trucks that crush cars, no sinking into steep hills, a tilting excavator bucket
+## 2026-12-20 08:25 ET · Claude · GCA V1 v1.0.100: wheels that turn, monster trucks that crush cars, no sinking into steep hills, a tilting excavator bucket
 
 - **Wheels turn.** Every car's wheels now roll with the car, forwards and backwards, and the front wheels turn when you steer. This covers the city traffic and parked cars, police cruisers, all the Meshy cars and trucks at Neon Motors and Big Wheels (monster trucks, the cement mixer's six wheels included) and the Meshy bikes. Most of these models are a single piece with the wheels built in, so the game finds each wheel when the car first moves and cuts it out as its own part. The tank, bulldozer and excavator are on tracks, so they are left as they were. The motorcycle and dirt bike already had turning wheels.
 - **Monster trucks crush cars.** Drive a Blue Flame monster truck into a car and it flattens it and rolls up over it instead of bouncing off. The flattened car stops for good and smokes. Other monster trucks, the tank, buses and the work trucks don't get crushed.
@@ -6,6 +6,28 @@
 - **Excavator bucket.** In arm mode (stop, then C or D-pad down), R and F (or the right stick up and down) tilt the bucket on its own: curl it in to scoop, tip it out to dump. Getting into the excavator now tells you how to work the arm.
 - Files: `games/gca-v1/index.html` (new `gcaWheels` in the vehicles module; `Vehicles._place`, `advance` and new `crush`; `gcaWork` arm).
 - Tested headless in Chrome: every Meshy model and the city cars had their wheels found and cut (checked in renders), wheels turning on moving traffic and on a monster truck you drive, a monster truck flattening a police cruiser and riding over it, the bucket tilting both ways. Hill test on Glitch Peak's steepest face (about 48 degrees) at 12, 20 and 30 m/s: the old build sank up to 95 m into the mountain, the new one stays on the ground the whole way up. Not played by hand. Touch controls have no bucket tilt yet.
+## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
+
+- **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.
+- **Peak City.** A ring of about 90 city blocks round Glitch Peak, between about 690 m and 790 m from the summit, on the dry land (it leaves gaps where the lakes are). Each block is a copy of a real downtown block (houses, shops, downtown buildings, parking lots, street lights, trees), picked at random, so it looks like the same city. The bank is never copied.
+- The streets are real streets: road tiles, crossings, kerbs, pavements, crosswalks and traffic lights where three or more roads meet. Traffic drives on them and people walk the pavements, like downtown. Buildings are solid.
+- Downtown is unchanged: the sewers (same entrances and manholes) and the gang turfs only use downtown's streets, as before.
+- Files: `games/gca-v1/index.html` (new `GCA_WEST` / `gcaWestCity`, run on the map data before Glitch Peak is raised; the sewer plan, manholes and gang turfs filtered to downtown's streets).
+- Tested headless in Chrome: 90 blocks and 3,276 objects built, a car and pedestrians on a Peak City street, hills from the ground and the summit, sewers and turfs identical to before, and a snowboard run from the start gate still works. Not played by hand. On a slow PC the extra blocks may cost some frame rate; the ring can be made smaller if so.
+- Built as 1.0.97; 1.0.98 (bowling) went live first, so this ships as 1.0.99.
+- Rollback revision: `275f0c4` (main before this release).
+
+## 2026-12-19 23:00 ET · Claude · GCA V1 v1.0.98: bowling plays like Wii-style motion bowling
+
+- **Line up:** at Glitch Lanes, left/right steps along the approach and up/down (or hold aim + left/right) turns a yellow aiming arrow on the lane. The camera sits behind you looking down the lane.
+- **Throw:** hold attack (or Jump) and your bowler walks up and swings the ball back. Let go to bowl. The longer the backswing, the faster it rolls (power meter on the right). Left/right while you hold twists your wrist for spin (spin meter); spin bites in the last third of the lane and hooks the ball. A quick tap lets the ball slip out behind you ("Whoops!") and you go again; it doesn't count.
+- **Camera:** rides behind the ball down the lane, then watches the pins up close.
+- **Pins:** real pin action. Pins wobble, tip, fly, knock each other over and bounce back off the kickbacks. Tuned on simulated throws: a pocket hit strikes about 3 times in 4, a head-on hit usually leaves a split. Ball and pin sounds are made in the browser.
+- **Pinsetter:** a sweep bar lifts the standing pins, sweeps the fallen ones into the pit and sets the rest back down.
+- **Scorecard:** a 10-frame card with roll boxes (X and /), the running total, the current frame highlighted and a pin diagram of what is still standing. Big calls for STRIKE!, DOUBLE!, TURKEY!, 4-BAGGER! and up, SPARE!, SPLIT! and gutter balls. Your best score is saved on this device. Still $5 a game and $1 back per 10 points.
+- New lane details: board lines, approach dots, kickbacks, the pit, a lit pinsetter hood and a ball rack.
+- Versions 1.0.96 and 1.0.97 are in open PRs for other work, so this is 1.0.98.
+- Tested headless in Chrome: entering the alley, starting a game, the Whoops slip, held throws with and without spin, scoring across two frames, the sweep and the scorecard (screenshots). Not played by hand, on a controller or on a phone.
 - Rollback revision: `37b0fbe` (main before this release).
 
 ## 2026-12-19 20:30 ET · Claude · Looting Legends v0.7.348: disguise as any creature (dev menu) and the Shapeshift spell
