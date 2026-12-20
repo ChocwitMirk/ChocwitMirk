@@ -1,3 +1,11 @@
+## 2026-12-19 20:30 ET · Claude · Looting Legends v0.7.349: bushes that match the trees
+
+- The plain green bushes were three flat, faceted icosahedrons, so they looked nothing like the trees next to them. They are now built by the trees' own code (`app/view/tree-models.js` and its World Editor copy): leaf cards over a wide middle clump and a low ring of smaller clumps, with the same leaf shape, lighting and dark-to-light shading as the round trees. It is Tibia's plain bush (2767), kept apart from the tree list so it is never chopped, felled or listed as a tree.
+- Where it shows: every placed **Bush** (`nature.bush`) on Settler's Isle, Kyra, Lootalulu and the other World Editor maps (and the biomes that scatter them), the bushes of converted maps such as the Home Island (they were instanced icosahedrons too), and Tibia bush 2767 on the Tibia map layer. Blueberry bushes, dry bushes and the other bush kinds are unchanged. Bushes still give fiber as before.
+- Versions 0.7.347 and 0.7.348 are kept for other work (bows, disguises), so this is 0.7.349. v0.7.350 (home screen poses) reached main first, so the game still shows 0.7.350.
+- Files: `games/looting-legends-playtest/index.html`, `games/looting-legends-playtest/assets/map/tibia-map.js`.
+- Tested headless in Chrome: the game loads with no errors and Settler's Isle shows the new bushes beside its trees. Not played by hand.
+
 ## 2026-12-19 20:15 ET · Claude · GCA V1 v1.0.95: surfing reworked, Skate 3 style pushing and ollies
 
 - **Surfing.** Before, a swell set you to 8.5 m/s while it rolled in at 5.2 m/s, so you shot off the front of every wave in a second. Now:
@@ -22,7 +30,7 @@
 - Files: `games/gca-v1/index.html` (GCA_PEAK / gcaPeakShape for the mountain, gcaSnow for the lift, boards and run; white ground is drawn as snow). Surfing and skateboarding code is unchanged.
 - Tested headless in Chrome: lift ride up and arrival at the summit, grabbing a board, a run from the start gate through the kickers to the finish (time and cash paid), and the far view from town and Kokomo Beach. Not played by hand.
 - Version 1.0.93 is left for the surfing and skateboarding update that is being made at the same time.
-- Rollback revision: `17373d6` (main before this release).
+- Rollback revision: `257e5f2` (main before this release).
 
 ## 2026-12-19 19:55 ET · Claude · Looting Legends v0.7.346: spell cast animations, RT casting for Sorcerers and Druids, Haste for mages
 
