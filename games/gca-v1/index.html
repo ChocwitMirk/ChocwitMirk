@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.92</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.93</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33608,7 +33608,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.92';   // v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))
+const VERSION = '1.0.93';   // v1.0.93: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -43223,7 +43223,7 @@ function frameBody(now) {
       continue;
     }
     try { gcaSwim.pre(); } catch (er) { console.warn('GCA swim:', er); }   // v1.0.66
-    const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
+    const skPre = gcaSkate.on ? gcaSkate.pre(e, wx, wz, f) : gcaBike.on ? { dodge: false } : null;   // v1.0.38: skateboard tricks (v1.0.47: no dodge-roll on the bike)
     ctrl.step({
       moveX: stunned || vehicles.bailT>0 ? 0 : wx * (combat.busy ? 0.75 : 1), moveZ: stunned || vehicles.bailT>0 ? 0 : wz * (combat.busy ? 0.75 : 1), analog: f.analog, gait, strafe, aimFacing: combat.busy ? combatYaw : rig.yaw,
       jumpPressed: !stunned && !lowHp && !!e.jump && !(skPre && skPre.noJump), jumpHeld: !stunned && f.jumpHeld && !(skPre && skPre.noJump), dodgePressed: !skPre && !stunned && !lowHp && !!e.dodge,   // v1.0.78: A pushes the board
@@ -47594,13 +47594,42 @@ return {SkateboardModel,BOARD_DESIGNS,SKATE_DIMS};
 // and you ride it round the city. Hold forward to kick-push (run key = push harder), steer with the stick, pull back to
 // brake. Jump = ollie; in the air jump again = kickflip (steer left while you do it = heelflip), dodge = pop shove-it, and
 // steering spins you (180 / 360 / 540). Land with the board caught and straight or you bail. Hit a wall fast and you bail.
+// v1.0.93: two-bone leg IK for riders (skateboard, surfboard): puts an ankle on a world point with the knee bent toward a pole,
+// and can set the foot's world turn so it lies flat on the board. Bones are the Leafling's thigh / shin / foot.
+const gcaLegIK=(()=>{
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),d=new THREE.Vector3(),p=new THREE.Vector3(),k=new THREE.Vector3(),u=new THREE.Vector3(),w=new THREE.Vector3(),t=new THREE.Vector3();
+  const q=new THREE.Quaternion(),qp=new THREE.Quaternion(),qw=new THREE.Quaternion();
+  function rotWorld(bone,dq){bone.parent.getWorldQuaternion(qp);bone.getWorldQuaternion(qw);qw.premultiply(dq);bone.quaternion.copy(qp.invert().multiply(qw));bone.updateMatrixWorld(true);}
+  function setWorldQ(bone,wq){bone.parent.getWorldQuaternion(qp);bone.quaternion.copy(qp.invert().multiply(qw.copy(wq)));bone.updateMatrixWorld(true);}
+  function leg(thigh,shin,foot,target,pole,footQ){
+    thigh.getWorldPosition(a);shin.getWorldPosition(b);foot.getWorldPosition(c);
+    const l1=a.distanceTo(b),l2=b.distanceTo(c);if(l1<1e-4||l2<1e-4)return;
+    d.subVectors(target,a);let dist=d.length();if(dist<1e-5)return;d.divideScalar(dist);
+    dist=Math.max(Math.abs(l1-l2)+1e-3,Math.min(dist,(l1+l2)*.998));
+    const cosA=Math.max(-1,Math.min(1,(l1*l1+dist*dist-l2*l2)/(2*l1*dist))),sinA=Math.sqrt(1-cosA*cosA);
+    p.copy(pole).addScaledVector(d,-pole.dot(d));if(p.lengthSq()<1e-8)p.set(0,1,0);p.normalize();
+    k.copy(a).addScaledVector(d,l1*cosA).addScaledVector(p,l1*sinA);
+    u.subVectors(b,a).normalize();w.subVectors(k,a).normalize();q.setFromUnitVectors(u,w);rotWorld(thigh,q);
+    shin.getWorldPosition(b);foot.getWorldPosition(c);t.copy(a).addScaledVector(d,dist);
+    u.subVectors(c,b).normalize();w.subVectors(t,b).normalize();q.setFromUnitVectors(u,w);rotWorld(shin,q);
+    if(footQ)setWorldQ(foot,footQ);
+  }
+  // turn a bone about a world axis
+  function turn(bone,axis,ang){if(!bone||!ang)return;q.setFromAxisAngle(axis,ang);rotWorld(bone,q);}
+  // the Leafling's leg and body bones (found once per model)
+  let mdl=null,B=null;
+  function bones(model){if(model===mdl&&B)return B;mdl=model;B={};model.traverse(o=>{if(o.isBone)B[o.name]=o;});
+    B.ok=!!(B.thighL&&B.shinL&&B.footL&&B.thighR&&B.shinR&&B.footR);return B;}
+  return {leg,turn,bones,setWorldQ};
+})();
+window.gcaLegIK=gcaLegIK;
 const gcaSkate=(()=>{
   const SC=1.9, DESIGNS=['classic','graffiti','neon','skull','shepherd','donut','dizzy'];
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), wrap=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI;};
   const TR={kickflip:{name:'Kickflip',pts:100,dur:.3,flip:1},heelflip:{name:'Heelflip',pts:100,dur:.3,flip:-1},shove:{name:'Pop Shove-It',pts:75,dur:.28,shove:1},
     fsshove:{name:'Frontside Shove-It',pts:75,dur:.28,shove:-1},varial:{name:'Varial Kickflip',pts:150,dur:.36,flip:1,shove:1},
     tre:{name:'360 Flip',pts:200,dur:.42,flip:1,shove:2},hardflip:{name:'Hardflip',pts:175,dur:.38,flip:-1,shove:-1}};
-  const S={grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
+  const S={crouch:0,crouchWant:0,popT:9,landT:9,stroke:null,turnRate:0,lean:0,grinds:[],grind:null,auto:0,lipT:0,lipTop:0,on:false,speed:0,dir:0,air:false,airT:0,spin:0,trick:null,flip:0,shove:0,done:[],pop:0,grp:null,model:null,design:null,best:0,lastBail:0,snd:null};
   const deckH=()=>(S.model?S.model.deckHeight:.074)*SC+.02;
   function build(){
     const d=settings.data.gcaBoard||'classic';
@@ -47624,7 +47653,7 @@ const gcaSkate=(()=>{
     const why=blocked();if(why){hud.toast(why,1.2);return;}
     try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}build();S.on=true;S.speed=Math.min(4,ctrl.horizSpeed);S.dir=ctrl.facing;S.air=!ctrl.grounded;S.trick=null;S.flip=S.shove=0;
     ctrl.skateStep=step;S.grp.visible=true;
-    if(!settings.data.gcaSkateHelp||(input.device==='gamepad'&&!settings.data.gcaStickHelp)){settings.data.gcaSkateHelp=1;if(input.device==='gamepad')settings.data.gcaStickHelp=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: push with the left stick. Right stick: pull down then flick up = Ollie, flick up-left = Kickflip, up-right = Heelflip, sweep sideways = Shove-It':'Skateboard: hold forward to push, Shift to push harder, back to brake. Jump = ollie, jump again in the air = kickflip, Q = shove-it',6);}
+    if(!settings.data.gcaSkateHelp2||(input.device==='gamepad'&&!settings.data.gcaStickHelp)){settings.data.gcaSkateHelp=1;settings.data.gcaSkateHelp2=1;if(input.device==='gamepad')settings.data.gcaStickHelp=1;try{settings.save();}catch(_){}hud.toast(input.device==='gamepad'?'Skateboard: A or the left stick pushes. Right stick: hold down to crouch, flick up to Ollie (up-left Kickflip, up-right Heelflip, sweep sideways Shove-It)':'Skateboard: hold forward to push, Shift to push harder, back to brake. Hold Jump to crouch, let go to ollie. Jump in the air = kickflip, Q = shove-it',6);}
     else hud.toast('🛹 Skating',.9);
   }
   function off(msg){
@@ -47639,13 +47668,19 @@ const gcaSkate=(()=>{
     if(S.grind){c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;return;}
     if(c.grounded){
       const fx=Math.sin(c.facing),fz=Math.cos(c.facing),along=mag>.1?(mx*fx+mz*fz)/mag:0;
-      S.braking=false;S.pushing=false;
-      if(mag>.1&&along<-.55&&S.speed>.3){S.speed=Math.max(0,S.speed-9*dt);S.braking=true;}
+      S.braking=false;S.pushing=false;const f0=c.facing;
+      if(mag>.1&&along<-.55&&S.speed>.3){S.speed=Math.max(0,S.speed-9*dt);S.braking=true;S.stroke=null;}
       else if(mag>.1){
         const d=wrap(Math.atan2(mx,mz)-c.facing),rate=S.speed<1.2?5:2.6-Math.min(1.2,S.speed*.08);
         c.facing=wrap(c.facing+cl(d*5*dt,-rate*dt,rate*dt));
-        if(along>.25){const hard=input.gait==='sprint',top=hard?11.5:8;if(S.speed<top)S.speed=Math.min(top,S.speed+(hard?4.4:2.9)*dt*along);S.pushing=true;}
+        // v1.0.93 (owner: "the pushing looks terrible"): holding forward kicks the board along in strokes, like Skate 3: the back
+        // foot steps off, plants beside the front truck, kicks back past the tail and comes back up. Speed comes in on the kick.
+        if(along>.25&&!S.stroke&&S.crouch<.2){const hard=input.gait==='sprint';if(S.speed<(hard?11.5:8.5)-.3)startStroke(hard);}
       }
+      S.turnRate=wrap(c.facing-f0)/Math.max(dt,1e-4);
+      if(S.stroke){const k=S.stroke;k.t+=dt;const u=k.t/k.dur;
+        if(u>.24&&u<.7&&S.speed<k.top)S.speed=Math.min(k.top,S.speed+k.add*dt/(.46*k.dur));
+        S.pushing=true;if(u>=1)S.stroke=null;}
       S.speed=Math.max(0,S.speed-(.16+.0035*S.speed*S.speed)*dt);
       // v1.0.70 (owner: "the driving physics and skate physics both still need a lot of work"): hills roll you. Downhill you pick up
       // speed without pushing, uphill you slow and, out of speed, roll back down (turning round, like a kick-turn). The skatepark's
@@ -47660,9 +47695,9 @@ const gcaSkate=(()=>{
       // carving: the board points where you steer and your roll follows it a beat later, scrubbing a little speed on hard turns
       {const dd=wrap(c.facing-S.dir),k=Math.min(1,(S.speed<2?20:7)*dt);S.dir=wrap(S.dir+dd*k);
         S.speed=Math.max(0,S.speed-Math.abs(dd)*S.speed*.5*dt);if(Math.abs(dd)>1.2)S.dir=c.facing;}
-    }else if(mag>.1){   // air: steering spins you
+    }else{S.stroke=null;S.turnRate=0;if(mag>.1){   // air: steering spins you
       const d=wrap(Math.atan2(mx,mz)-c.facing),turn=cl(d*7*dt,-8*dt,8*dt);c.facing=wrap(c.facing+turn);S.spin+=turn;
-    }
+    }}
     c.vel.x=Math.sin(S.dir)*S.speed;c.vel.z=Math.cos(S.dir)*S.speed;
   }
   // before each controller step: tricks from this frame's button edges
@@ -47673,15 +47708,46 @@ const gcaSkate=(()=>{
   // Hardflip (down, then up-right after passing the right side low). In the air (off a ramp or after an ollie), a flick on its own adds a
   // flip: up-left Kickflip, up-right Heelflip, left / right a Shove-It. While skating, the right stick doesn't move the camera; it
   // swings round behind you by itself.
-  const G={on:false,pts:[],t0:0,cool:0};
+  // v1.0.93 (owner: "the ollies dont work like skate 3"): the old reader waited for the stick to come back to the middle (or half a
+  // second) before it did anything, and a long hold on "down" timed out to nothing. Now it works like Skate 3's flick-it: pull the
+  // right stick down and HOLD it as long as you like (you crouch and load up), then flick it up and you pop that same instant. A
+  // quick snap pops higher than a slow push. Down then flick up-left / up-right = Kickflip / Heelflip; down then sweep to the left /
+  // right side = Pop / Frontside Shove-It; down, round the left side and up = 360 Flip; down, round the right side and up = Varial
+  // Kickflip (up-right at the end = Hardflip). Hold up and flick down = Nollie. In the air a flick adds a flip or a shove-it.
+  const G={mode:null,t0:0,rel:0,side:null,sideT:0,cool:0};
   function readFlick(){
-    const r=(input.device==='gamepad'&&input.rawRight)||null;if(!r)return null;
+    const r=(input.device==='gamepad'&&input.rawRight)||null;if(!r){G.mode=null;return null;}
     const [x,y]=r,m=Math.hypot(x,y),t=performance.now()/1000;
     if(t<G.cool)return null;
-    if(!G.on){if(m>.5){G.on=true;G.pts=[[x,y]];G.t0=t;}return null;}
-    if(m>.42)G.pts.push([x,y]);
-    if(m>.3&&t-G.t0<.5)return null;
-    G.on=false;G.cool=t+.12;const P=G.pts;G.pts=[];return classify(P);
+    const fin=(k,pow)=>{G.mode=null;G.cool=t+.15;S.crouchWant=0;return {k,pow};};
+    if(!G.mode){
+      if(ctrl.grounded||S.grind){
+        if(y>.55&&Math.abs(x)<.75){G.mode='down';G.t0=t;G.rel=0;G.side=null;}
+        else if(y<-.55&&Math.abs(x)<.6){G.mode='up';G.t0=t;G.rel=0;}
+      }else if(S.air&&m>.7)return fin({air:y<-.3&&x<-.4?'kickflip':y<-.3&&x>.4?'heelflip':x<-.55?'shove':x>.55?'fsshove':null},1);
+      return null;
+    }
+    if(!ctrl.grounded&&!S.grind){G.mode=null;S.crouchWant=0;return null;}
+    if(G.mode==='down'){
+      S.crouchWant=1;
+      if(y>.42&&Math.abs(x)<.6){G.rel=0;G.side=null;return null;}   // still held down: loaded
+      if(!G.rel)G.rel=t;
+      const snap=cl(1.22-(t-G.rel)*1.6,.86,1.22);
+      if(!G.side&&x<-.6&&Math.abs(y)<.6){G.side='L';G.sideT=t;}else if(!G.side&&x>.6&&Math.abs(y)<.6){G.side='R';G.sideT=t;}
+      if(y<-.42)return fin(G.side==='L'?'tre':G.side==='R'?(x>.4?'hardflip':'varial'):x<-.34?'kickflip':x>.34?'heelflip':'ollie',snap);
+      if(G.side&&t-G.sideT>.11&&!(y<-.2))return fin(G.side==='L'?'shove':'fsshove',snap*.95);
+      if(m<.3&&t-G.rel>.12){G.mode=null;S.crouchWant=0;}   // let go without a flick: stand back up
+      return null;
+    }
+    if(G.mode==='up'){
+      S.crouchWant=1;
+      if(y<-.42){G.rel=0;return null;}
+      if(!G.rel)G.rel=t;
+      if(y>.42)return fin('nollie',cl(1.2-(t-G.rel)*1.6,.86,1.2));
+      if(m<.3&&t-G.rel>.12){G.mode=null;S.crouchWant=0;}
+      return null;
+    }
+    G.mode=null;return null;
   }
   function classify(P){
     if(!P||P.length<1)return null;
@@ -47700,37 +47766,58 @@ const gcaSkate=(()=>{
     if(up(f)&&l[1]>.55)return 'nollie';
     return {air:upL(f)||upL(l)?'kickflip':upR(f)||upR(l)?'heelflip':lf(f)||lf(l)?'shove':rt(f)||rt(l)?'fsshove':null};
   }
-  function popNow(name){
-    const js=(typeof MOVE!=='undefined'&&MOVE.jumpSpeed)||6;
-    ctrl.vel.y=js*1.3;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;pop();
+  function popNow(name,pow){
+    const js=(typeof MOVE!=='undefined'&&MOVE.jumpSpeed)||6;pow=pow||1;
+    if(S.grind){const g=S.grind;S.grinds.push({name:g.r.kind==='rail'?'50-50 Grind':'5-0 Ledge Grind',pts:Math.round((g.r.kind==='rail'?60:45)+g.t*70)});S.grind=null;}
+    ctrl.vel.y=Math.max(js*.85,6.5)*pow;ctrl.grounded=false;ctrl.jumping=false;S.pop=1;S.popName=name;S.air=true;S.airT=0;S.spin=0;S.done=[];S.trick=null;
+    S.popT=0;S.stroke=null;S.crouch=Math.max(S.crouch,.6);S.crouchWant=0;KB.held=false;pop();
   }
   // v1.0.78 (owner: "pushing the a button when on skateboard should make you push the skateboard"): on a controller, A on the ground is
   // a push stroke (a kick with the back foot: +2.6 m/s, up to 9, or 11.5 holding sprint), one every 0.45 s. Ollies are on the right
   // stick (down then flick up). In the air A still flips the board. The keyboard keeps Space = ollie (W pushes).
+  // v1.0.93: a push is a stroke (S.stroke) that step() plays out: the speed comes in while the foot is on the road.
   const PUSH={t:-1,cd:0};
+  function startStroke(hard){
+    const top=hard?11.5:9,add=S.speed<1?3.2:hard?2.9:2.5;
+    S.stroke={t:0,dur:hard?.5:.58,add,top,hard};S.pushSide=1;
+    setTimeout(()=>{try{if(S.on&&S.stroke)blip(150,.08,.05,'triangle');}catch(_){}},180);
+  }
   function pushNow(){
     const t=performance.now()/1000;if(t<PUSH.cd||!ctrl.grounded||S.grind)return false;
-    const hard=lastInput&&lastInput.gait==='sprint',top=hard?11.5:9;
-    if(S.speed<top)S.speed=Math.min(top,S.speed+(S.speed<1?3.2:2.6));
-    PUSH.t=0;PUSH.cd=t+.45;S.pushStroke=true;blip(220,.09,.05,'triangle');return true;
+    if(S.stroke&&S.stroke.t/S.stroke.dur<.75)return false;
+    startStroke(lastInput&&lastInput.gait==='sprint');PUSH.cd=t+.3;return true;
   }
-  function pre(e,wx,wz){
+  // keyboard / touch: hold Jump to crouch and load the pop, let go to ollie (a tap still ollies)
+  const KB={held:false,t:0};
+  function pre(e,wx,wz,f){
     if(!S.on)return {dodge:false};
-    if(input.device==='gamepad'&&ctrl.grounded&&!S.grind){if(e.jump)pushNow();return {dodge:false,noJump:true};}
-    {const g=S.testFlick!==undefined?S.testFlick:readFlick();S.testFlick=undefined;
-      if(g){const airOnly=typeof g==='object';
-        if(ctrl.grounded&&!airOnly){
-          if(g==='ollie'||g==='nollie')popNow(g==='nollie'?'Nollie':'Ollie');
-          else{popNow('Ollie');S.trick={k:g,t:0};flick();}
-        }else if(!ctrl.grounded&&S.air&&!S.trick){const k=airOnly?g.air:(g==='ollie'||g==='nollie'?null:g);if(k){S.trick={k,t:0};flick();}}
-      }}
+    const pad=input.device==='gamepad',dt=typeof SIM_DT!=='undefined'?SIM_DT:1/60;
+    if(pad&&ctrl.grounded&&!S.grind&&e.jump)pushNow();   // v1.0.78: A pushes
+    let g=S.testFlick!==undefined?S.testFlick:readFlick();S.testFlick=undefined;
+    if(typeof g==='string')g={k:g,pow:1};
+    if(g){const airOnly=typeof g.k==='object'&&g.k;
+      if((ctrl.grounded||S.grind)&&!airOnly){
+        if(g.k==='ollie'||g.k==='nollie')popNow(g.k==='nollie'?'Nollie':'Ollie',g.pow);
+        else{popNow('Ollie',g.pow);S.trick={k:g.k,t:0};flick();}
+      }else if(!ctrl.grounded&&S.air&&!S.trick){const k=airOnly?g.k.air:(g.k==='ollie'||g.k==='nollie'?null:g.k);if(k){S.trick={k,t:0};flick();}}
+    }
+    if(!pad){
+      const held=!!(f&&f.jumpHeld);
+      if(ctrl.grounded&&!S.grind){
+        if(held){if(!KB.held){KB.held=true;KB.t=0;}KB.t+=dt;S.crouchWant=1;}
+        else if(KB.held){KB.held=false;S.crouchWant=0;popNow('Ollie',.9+.32*Math.min(1,KB.t/.35));}
+      }else if(S.grind&&e.jump)popNow('Ollie',.95);
+      else if(!held)KB.held=false;
+    }
     if(!ctrl.grounded&&S.air&&!S.trick&&S.airT>.03){
       let k=null;
       if(e.jump){const side=-wx*Math.cos(ctrl.facing)+wz*Math.sin(ctrl.facing);k=side< -.3?'heelflip':'kickflip';}
       else if(e.dodge)k='shove';
       if(k){S.trick={k,t:0};flick();}
     }
-    return {dodge:false};
+    // crouch eases in while you load an ollie, out when you stand
+    S.crouch+=((S.crouchWant&&(ctrl.grounded||S.grind)?1:0)-S.crouch)*Math.min(1,dt*(S.crouchWant?7:9));
+    return {dodge:false,noJump:true};
   }
   function bail(msg){
     // v1.0.64 (owner: "the skate physics and falls need to work like the downhill delinquents in the sense as when you fall in scrapes
@@ -47744,6 +47831,7 @@ const gcaSkate=(()=>{
     hud.toast('BAIL! '+(msg||''),1.6);thud();
   }
   function land(){
+    S.landT=0;S.popT=9;
     if(S.trick){if(S.trick.t/TR[S.trick.k].dur<.75){bail('Landed mid-flip');return;}S.done.push(S.trick.k);S.trick=null;S.flip=S.shove=0;}   // nearly caught: sketchy but counts
     const off_=Math.abs(wrap(ctrl.facing-S.dir));
     if(off_>.9&&off_<Math.PI-.9){bail('Landed sideways');return;}
@@ -47839,9 +47927,8 @@ const gcaSkate=(()=>{
     if(S.on&&ctrl.grounded&&!wasGround&&!S.air)blip(160,.12,.15,'sine');
     wasGround=ctrl.grounded;
     if(!S.on||!S.grp)return;
-    S.grp.position.set(vis.x,vis.y+.02,vis.z);S.grp.rotation.set(0,facing,0);
-    const m=S.model;m.trick.rotation.set(S.air&&S.pop&&S.airT<.25?-.35*(1-S.airT/.25):0,S.shove,S.flip);
-    m.update(dt,S.speed/SC);
+    if(!S.placed)placeBoard(dt,vis,facing);S.placed=false;
+    S.model.update(dt,S.speed/SC);
   }
   // v1.0.78 (owner: "when punching on the skateboard the legs and hips should stay still"): on the board the lower body (hips, legs,
   // feet) is held in its riding stance while a punch or kick plays: the stance is copied each frame you aren't attacking and laid back
@@ -47853,29 +47940,91 @@ const gcaSkate=(()=>{
     const m=hero&&hero.model;if(!m)return null;if(lowModel===m&&lowBones)return lowBones;
     lowBones=[];m.traverse(o=>{if(o.isBone&&LOW.test(o.name))lowBones.push(o);});lowModel=m;stance.clear();guard.clear();return lowBones;
   }
-  const bone=(re)=>{const b=bones();return b&&b.find(o=>re.test(o.name));};
-  function pose(dt){
-    if(PUSH.t>=0){PUSH.t+=dt/.5;if(PUSH.t>=1){PUSH.t=-1;S.pushStroke=false;}}
-    if(!S.on||!hero.loaded)return;
+  // v1.0.93: the board's place and tilt each frame: the tail snaps down and the nose comes up on the pop, the front foot levels it
+  // out, the board rises up to your tucked feet at the top of the ollie, and it rolls a little as you carve.
+  const V3=()=>new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),tv=V3(),fF=V3(),fB=V3(),hip=V3(),ax=V3(),fwd=V3(),side=V3(),pole=V3(),gnd=V3();
+  const qF=new THREE.Quaternion(),qB=new THREE.Quaternion(),qR=new THREE.Quaternion(),qT=new THREE.Quaternion(),qY=new THREE.Quaternion(),eu=new THREE.Euler(0,0,0,'YXZ');
+  function placeBoard(dt,vis,facing){
+    S.popT+=dt;S.landT+=dt;
+    const tw=S.turnRate*Math.min(1,S.speed/6);S.lean+=(cl(-tw*.22,-.32,.32)*(ctrl.grounded&&!S.grind?1:0)-S.lean)*Math.min(1,dt*6);
+    // pitch: nose up for the pop (about the tail), level by a quarter second; a nose-down tap on landing
+    let pitch=0,lift=0;
+    if(S.air&&S.pop){const u=S.popT;pitch=u<.07?-.5*(u/.07):u<.26?-.5*(1-(u-.07)/.19):0;
+      const v=Math.min(1,Math.max(0,(S.airT-.05)/.5));lift=Math.sin(Math.PI*v)*.16*Math.min(1,S.airT/.1);}
+    else if(S.crouch>.05&&ctrl.grounded)pitch=0;
+    if(S.landT<.18)pitch+=.06*Math.sin(Math.PI*S.landT/.18);
+    S.tuck=lift;
+    const half=.42;   // half the board's length: the tail stays on the road while the nose lifts
+    S.grp.position.set(vis.x,vis.y+.02+lift+Math.abs(Math.sin(pitch))*half*(pitch<0?1:0),vis.z);
+    if(pitch<0){S.grp.position.x-=Math.sin(facing)*half*(1-Math.cos(pitch));S.grp.position.z-=Math.cos(facing)*half*(1-Math.cos(pitch));}
+    S.grp.rotation.set(pitch,facing,S.lean*.55,'YXZ');
+    S.model.trick.rotation.set(0,S.shove,S.flip);
+    S.placed=true;
+  }
+  // v1.0.93 (owner: "the pushing looks terrible"): the rider stands on the board with leg IK: both feet are put on the deck over the
+  // trucks (front foot on the nose side), knees bent. Loading an ollie crouches you; in the air your knees tuck up with the board.
+  // A push stroke turns your hips and front foot toward the nose, drops you onto the front knee, and the back foot steps down
+  // beside the board, kicks back past the tail and comes back up onto it. Carving leans you into the turn.
+  function pose(dt,vis,facing){
+    if(!S.on||!hero.loaded||!S.grp)return;
     const B=bones();if(!B||!B.length)return;
+    if(vis)placeBoard(dt,vis,facing);
     // bones the clip leaves alone keep last frame's write: put back what was there before we touched them, so nothing piles up
     for(const b of B){const g=guard.get(b);if(g&&b.quaternion.equals(g.w))b.quaternion.copy(g.b);}
     for(const b of B){let g=guard.get(b);if(!g){g={b:new THREE.Quaternion(),w:new THREE.Quaternion(1,1,1,1)};guard.set(b,g);}g.b.copy(b.quaternion);}
     const attacking=(typeof combat!=='undefined'&&combat.busy)||!!(hero.preview&&hero.preview.w>.02&&!hero.preview.loop)||!!hero.fadeAct;
     if(!attacking){for(const b of B){let s0=stance.get(b);if(!s0){s0={q:new THREE.Quaternion(),p:new THREE.Vector3()};stance.set(b,s0);}s0.q.copy(b.quaternion);s0.p.copy(b.position);}}
     else{for(const b of B){const s0=stance.get(b);if(s0){b.quaternion.copy(s0.q);b.position.copy(s0.p);}}}
-    // the push kick: the back (right) leg drops off the board to the road and sweeps back, the front knee bends
-    if(PUSH.t>=0&&!attacking){
-      const u=PUSH.t,k=Math.sin(Math.PI*Math.min(1,u*1.15));
-      const tR=bone(/^thigh[._]?R$/i),sR=bone(/^shin[._]?R$/i),tL=bone(/^thigh[._]?L$/i),sL=bone(/^shin[._]?L$/i);
-      // back foot steps forward off the deck, plants, and sweeps toward the tail; the front knee bends so the body drops onto it
-      const sw=Math.sin(Math.PI*u),sweep=.4-.9*u;
-      if(tR){tR.rotateX(.75*k);tR.rotateZ(sweep*sw*1.3);}
-      if(sR)sR.rotateX(-.25*k);
-      if(tL)tL.rotateX(.5*k);if(sL)sL.rotateX(-.95*k);
-      if(hero.root)hero.root.position.y-=.09*k;
-    }
+    try{rider(dt,facing,attacking);}catch(e){if(!S.ikErr){S.ikErr=1;console.warn('GCA skate rider:',e);}}
     for(const b of B){const g=guard.get(b);if(g)g.w.copy(b.quaternion);}
+  }
+  function rider(dt,facing,attacking){
+    const L=gcaLegIK.bones(hero.model),R=hero.root;if(!L.ok||!R)return;
+    const st=S.stroke,u=st?Math.min(1,st.t/st.dur):-1,sm=v=>v<=0?0:v>=1?1:v*v*(3-2*v),k=st?sm(u/.2)*(1-sm((u-.74)/.26)):0;   // held down through the kick
+    // body: crouch for the pop, tuck in the air, absorb on landing, drop onto the front knee while pushing
+    const absorb=S.landT<.3?Math.sin(Math.PI*S.landT/.3)*.08:0;
+    const drop=.035+S.crouch*.15+absorb+k*.17+(S.grind?.04:0);
+    R.position.y-=drop;
+    // hips turn toward the nose while pushing; lean into carves (toward your toes or heels)
+    R.rotation.order='YXZ';R.rotation.y+=.75*k;R.rotation.x=S.lean+.1*k;
+    R.updateMatrixWorld(true);
+    fwd.set(Math.sin(facing),0,Math.cos(facing));side.set(-Math.cos(facing),0,Math.sin(facing));   // board nose, toe side
+    // which foot is in front: the thigh nearer the nose
+    L.thighL.getWorldPosition(fF);L.thighR.getWorldPosition(fB);
+    const leftFront=fF.dot(fwd)>=fB.dot(fwd);
+    const tF=leftFront?L.thighL:L.thighR,sF=leftFront?L.shinL:L.shinR,ftF=leftFront?L.footL:L.footR;
+    const tB=leftFront?L.thighR:L.thighL,sB=leftFront?L.shinR:L.shinL,ftB=leftFront?L.footR:L.footL;
+    // ankle height over the sole and the feet's flat turn, from the clip's standing pose
+    ftF.getWorldPosition(tv);const ank=Math.max(.02,Math.min(.12,tv.y-(R.position.y)));
+    ftF.getWorldQuaternion(qF);ftB.getWorldQuaternion(qB);
+    S.grp.updateMatrixWorld(true);
+    const deckUp=S.model.attach.frontFoot.y;
+    const span=.62;   // feet a little inside the trucks (Leafling's legs are short)
+    fF.copy(S.model.attach.frontFoot).multiplyScalar(1);fF.z*=span;fF.y=deckUp;S.model.group.localToWorld(fF);fF.y+=ank;
+    fB.copy(S.model.attach.backFoot);fB.z*=span;fB.y=deckUp;S.model.group.localToWorld(fB);fB.y+=ank;
+    // board tilt for the feet (pitch and roll of the board, not its yaw)
+    eu.setFromQuaternion(S.grp.quaternion,'YXZ');qT.setFromEuler(new THREE.Euler(eu.x,0,eu.z,'YXZ'));qY.setFromAxisAngle(UP,eu.y);qR.copy(qY).multiply(qT).multiply(qY.clone().invert());
+    pole.copy(side).multiplyScalar(1).addScaledVector(UP,.25).addScaledVector(fwd,0).normalize();
+    // back foot while pushing: off the tail, down beside the front truck (toe side), kick back past the tail, back up
+    if(st&&!attacking){
+      gnd.set(R.position.x,0,R.position.z);const groundY=S.grp.position.y-.02-(S.tuck||0)+ank;
+      const plant=(dz)=>tv.copy(S.grp.position).addScaledVector(fwd,dz).addScaledVector(side,.17).setY(groundY);
+      if(u<.24){const v=u/.24,e=v*v*(3-2*v);const a=plant(.22);fB.lerp(a,e);fB.y+=Math.sin(Math.PI*v)*.07;}
+      else if(u<.7){const v=(u-.24)/.46;fB.copy(plant(.22-.62*v));}
+      else{const v=(u-.7)/.3,e=v*v*(3-2*v);const a=plant(-.4);a.y+=Math.sin(Math.PI*v)*.1;fB.copy(a.lerp(fB,e));}
+    }
+    const qFt=qR.clone().multiply(qF),qBt=st&&!attacking&&u>.2&&u<.75?qB:qR.clone().multiply(qB);
+    gcaLegIK.leg(tF,sF,ftF,fF,pole,qFt);
+    gcaLegIK.leg(tB,sB,ftB,fB,pole,qBt);
+    // upper body: lean over the front foot while pushing and when crouched; arms out a touch for balance
+    const sp=L.spine002||L.spine001;
+    if(sp){ax.crossVectors(UP,side).normalize();gcaLegIK.turn(sp,ax,-(.28*k+.22*S.crouch));
+      ax.crossVectors(UP,fwd).normalize();gcaLegIK.turn(sp,ax,-.15*k);}
+    if(!attacking&&!(typeof gcaGun!=='undefined'&&gcaGun.strafe&&gcaGun.strafe())){
+      const arm=.35+.4*Math.min(1,(S.tuck||0)*8)+.15*S.crouch;
+      if(L.upper_armL)gcaLegIK.turn(L.upper_armL,fwd,(leftFront?-1:1)*0);
+      for(const [b,sg] of [[L.upper_armL,1],[L.upper_armR,-1]])if(b){ax.copy(fwd);gcaLegIK.turn(b,ax,0);b.rotateZ(sg*arm*.6);}
+    }
   }
   // the 🛹 button
   function button(){if(document.getElementById('gca-skate-btn')||!document.body)return;const b=document.createElement('button');b.id='gca-skate-btn';b.textContent='🛹';b.title='Skateboard (Y) · right-click: change board';
@@ -49167,9 +49316,22 @@ const gcaIsland=(()=>{
     return g;}
   function skisMesh(){const g=new THREE.Group();for(const sx of [-.16,.16]){const k=new THREE.Mesh(geo,M(0xfab005,{roughness:.4}));k.scale.set(.13,.04,1.5);k.position.set(sx,0,0);g.add(k);}return g;}
   function mkRide(kind,x,z,yaw,col){const m=kind==='ski'?skiMesh(col):kind==='boat'?boatMesh(col):surfMesh(col);scene.add(m);const r={kind,m,x,z,yaw,home:{x,z,yaw},rented:false,y:WL(),away:0};place(r,0);return r;}
-  function waveAt(x,z){let h=0,s=0;for(const w of I.waves){const d=x-w.x;if(Math.abs(d)>14||z<w.z0||z>w.z1)continue;const e=Math.min(1,(z-w.z0)/12,(w.z1-z)/12);const v=w.a*e*Math.exp(-((d/5)**2));h+=v;s+=v*(-2*d/25);}return {h,s};}
+  // v1.0.93: a swell has a steep face toward the beach (in front, -x) and a long gentle back, so there's a slope to ride down
+  const WF=3.6,WB=8.5;
+  const waveProf=d=>Math.exp(-((d/(d<0?WF:WB))**2));
+  function waveAt(x,z){let h=0,s=0,best=null,bh=0;for(const w of I.waves){const d=x-w.x;if(d<-12||d>24||z<w.z0||z>w.z1)continue;const e=Math.min(1,(z-w.z0)/12,(w.z1-z)/12),wd=d<0?WF:WB;const v=w.a*e*Math.exp(-((d/wd)**2));h+=v;s+=v*(-2*d/(wd*wd));if(v>bh){bh=v;best=w;}}
+    return {h,s,w:best,d:best?x-best.x:99};}
   function place(r,t){const w=waveAt(r.x,r.z);r.y=WL()+w.h+Math.sin(t*2+r.x)*.04;r.m.position.set(r.x,r.y+(r.kind==='ski'?-.05:r.kind==='boat'?-.2:.03),r.z);r.m.rotation.set(r.kind!=='surf'?-w.s*(r.kind==='boat'?.3:.6):0,r.yaw,0,'YXZ');}
   const RIDE={ski:{max:21,acc:7,turn:2.1,deck:.38,cost:25,name:'jet ski'},surf:{max:3.4,acc:2.5,turn:2.6,deck:.07,cost:10,name:'surfboard'},boat:{max:25,acc:5.5,turn:1.25,deck:.55,cost:40,name:'speedboat'},wski:{max:13,acc:0,turn:0,deck:.06,cost:20,name:'water skis'}};
+  // v1.0.93: a swell's mesh: the same profile as waveAt, darker at the foot, light and glassy up the face, white along the crest
+  function waveMesh(len){
+    const nx=36,g=new THREE.PlaneGeometry(36,len,nx,1);g.rotateX(-Math.PI/2);
+    const P=g.attributes.position,C=[],c0=new THREE.Color(0x0b5394),c1=new THREE.Color(0x2fb6d0),c2=new THREE.Color(0xe9fbff),c=new THREE.Color();
+    for(let i=0;i<P.count;i++){const d=P.getX(i)+6;P.setX(i,d);const v=waveProf(d);P.setY(i,v);
+      c.copy(c0).lerp(c1,Math.min(1,v*1.25));if(v>.86)c.lerp(c2,(v-.86)/.14*(d<0?.9:.5));C.push(c.r,c.g,c.b);}
+    g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+    return new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.15,metalness:.05,transparent:true,opacity:.88}));
+  }
   function startRide(r){
     if(!r.rented&&r.kind==='surf'&&window.gcaGear&&gcaGear.owns('surf'))r.rented=true;   // v1.0.50: your own board
     if(!r.rented){if(!inv.spendGold(RIDE[r.kind].cost)){hud.toast('The '+RIDE[r.kind].name+' is $'+RIDE[r.kind].cost+'.',1.6);return;}r.rented=true;}
@@ -49210,7 +49372,7 @@ const gcaIsland=(()=>{
     try{const C=sfx.ctx,v=Math.max(0,Math.min(1,settings.data.sfxVolume??.8));if(C&&v>0){const t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.setValueAtTime(320+level*90,t);o.frequency.exponentialRampToValueAtTime(980+level*200,t+.12);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12*v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(C.destination);o.start(t);o.stop(t+.25);}}catch(_){}
     return w;
   }
-  function endRide(spot,quiet){const R=I.ride;if(!R)return;I.ride=null;R.r.m.visible=true;R.r.air=false;
+  function endRide(spot,quiet){const R0=I.ride;if(R0&&R0.r.kind==='surf'&&R0.mode==='ride')endWave(false);const R=I.ride;if(!R)return;I.ride=null;R.r.m.visible=true;R.r.air=false;
     if(R.r.kind==='wski'){endTow();if(R.pts>0){inv.addGold(R.pts);hud.toast('Ski run: +$'+R.pts,1.8);R.pts=0;}if(!spot)spot={x:DOCK.x1-1.2,y:DOCK.top,z:(DOCK.z0+DOCK.z1)/2};}
     if(spot){ctrl.reset({x:spot.x,y:spot.y+.05,z:spot.z},ctrl.facing);prev=ctrl.snapshot();rig.pivotInit=false;}
     if(R.pts>0){inv.addGold(R.pts);hud.toast('Wave ridden! +$'+R.pts,1.6);}
@@ -49222,6 +49384,7 @@ const gcaIsland=(()=>{
     return null;}
   function rideStep(wx,wz,f,e,dt){
     if(I.ride.r.kind==='wski')return towStep(wx,wz,f,e,dt);   // v1.0.46
+    if(I.ride.r.kind==='surf')return surfStep(wx,wz,f,e,dt);   // v1.0.93
     const R=I.ride,r=R.r,K=RIDE[r.kind],mag=Math.min(1,Math.hypot(wx,wz)),w=waveAt(r.x,r.z),shore=Math.atan2(-1,0);
     const onWave=w.h>.25&&Math.abs(wrap(r.yaw-shore))<1.25;
     let target=0;
@@ -49246,6 +49409,137 @@ const gcaIsland=(()=>{
     ctrl.pos.x=r.x;ctrl.pos.y=r.y;ctrl.pos.z=r.z;ctrl.vel.x=Math.sin(r.yaw)*R.speed;ctrl.vel.z=Math.cos(r.yaw)*R.speed;ctrl.vel.y=0;
     ctrl.facing=r.yaw+(r.kind==='surf'?R.spin:0);ctrl.grounded=true;ctrl.airTime=0;
   }
+  // ---------- v1.0.93: surfing ----------
+  // (owner: "surfing needs to work better and feel more fun"). Before, the board just paddled at 3.4 m/s and a swell set you to
+  // 8.5 m/s, which outran the 5.2 m/s swell, so you fell off the front of every wave in a second.
+  //  · Paddle: you lie on the board and paddle (Looting Legends' swim stroke). Point at the beach as a swell comes up behind you and
+  //    you pop up onto your feet by yourself (or press Jump on any wave).
+  //  · Ride: the board goes where it points (the fin) and gravity pulls you down the face, so you ride the slope; the swell carries you
+  //    along. Steer along the wave to run down the line, carve up the face and back down for speed, push forward to pump.
+  //    Turn hard up the face and back down = Bottom Turn / Cutback. Hit the lip going up with speed and you launch: steer to spin
+  //    (180 / 360 / 540 / 720), Jump on the face for a smaller air. Land facing the way you're going (or switch, backwards) or you
+  //    wipe out. Points add up through the ride and pay when the wave runs out or you hop off; a wipeout loses the ride.
+  const POPUP_HELP='Paddle toward the beach as a swell rolls in behind you and you\'ll pop up and ride it. Carve up and down the wave for speed, hit the lip to launch, steer in the air to spin. E by the beach or the dock to hop off.';
+  function rideTrick(name,p,lvl){const R=I.ride;R.ride.names.push(name);R.ride.pts+=p;try{spellFx.text({x:R.r.x,y:R.r.y+2.4,z:R.r.z},name+' +'+p,'#ffe066',{h:.22,life:1.4});}catch(_){}
+    if(lvl!=null)try{comicPop(lvl);}catch(_){}}
+  function popUp(){const R=I.ride,r=R.r;R.mode='ride';R.ride={t:0,pts:0,names:[],carve:0,carveDir:0,carveT:0,low:0};R.lean=0;
+    const w=waveAt(r.x,r.z),c=w.w?w.w.c:6.5;R.speed=Math.max(3,R.speed*.6);R.cx=-R.speed*.4;
+    splash(r.x,r.z,.5);try{blipS(520,.12);}catch(_){}hud.toast('🏄 Up! Ride the wave',.9);}
+  function endWave(wiped){const R=I.ride;if(!R||R.mode!=='ride')return;const W=R.ride;R.mode='paddle';R.speed=Math.min(R.speed,2);R.air=false;R.spin=0;
+    if(wiped){if(W.pts>0)hud.toast('Wipeout! Lost the ride ('+W.pts+')',1.6);else hud.toast('Wipeout!',1.2);R.wipeT=1.1;splash(R.r.x,R.r.z,1.6);return;}
+    if(W.t>1.5)W.pts+=Math.round(W.t*1.5);
+    if(W.pts>0){R.pts+=W.pts;const best=settings.data.gcaSurfBest||0;
+      hud.toast('Wave ridden · '+W.t.toFixed(1)+' s · '+W.pts+' pts'+(W.pts>best?'  NEW BEST!':''),2);
+      if(W.pts>best){settings.data.gcaSurfBest=W.pts;try{settings.save();}catch(_){}}
+      if(W.pts>=40)try{comicPop(W.pts>=90?2:1);}catch(_){}}}
+  function blipS(freq,len){const C=sfx&&sfx.ctx;if(!C)return;const v=settings.data.sfxVolume??.8,o=C.createOscillator(),g=C.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,C.currentTime);o.frequency.exponentialRampToValueAtTime(freq*1.6,C.currentTime+len);g.gain.setValueAtTime(.06*v,C.currentTime);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+len);o.connect(g);g.connect(C.destination);o.start();o.stop(C.currentTime+len+.02);}
+  function surfStep(wx,wz,f,e,dt){
+    const R=I.ride,r=R.r,mag=Math.min(1,Math.hypot(wx,wz)),shore=-Math.PI/2;
+    if(!R.mode){R.mode='paddle';R.vx=R.vz=0;R.lean=0;R.wipeT=0;
+      if(!settings.data.gcaSurfHelp2){settings.data.gcaSurfHelp2=1;try{settings.save();}catch(_){}hud.toast(POPUP_HELP,7);}}
+    const W=waveAt(r.x,r.z),wave=W.w,c=wave?wave.c:6.5;
+    if(R.wipeT>0)R.wipeT-=dt;
+    const steer=(rate)=>{if(mag>.1&&R.wipeT<=0){const want=Math.atan2(wx,wz),d=wrap(want-r.yaw),tr=cl(d*4,-rate,rate)*dt;r.yaw=wrap(r.yaw+tr);return tr/dt;}return 0;};
+    if(R.mode==='paddle'){
+      steer(2.4);
+      const d=mag>.1?wrap(Math.atan2(wx,wz)-r.yaw):0,target=R.wipeT>0?0:3.4*mag*(f.sprint||f.alwaysRun?1.2:1)*(Math.cos(d)>0?1:.3);
+      R.speed+=cl(target-R.speed,-2.5*dt,2.2*dt);
+      // a swell lifts you from behind while you're pointed at the beach: up you get
+      const facingIn=Math.abs(wrap(r.yaw-shore))<1.35;
+      if(R.wipeT<=0&&wave&&W.h>.32&&W.s>.05&&W.d<0&&facingIn&&(R.speed>1.1||mag>.2))popUp();
+      else if(R.wipeT<=0&&e.jump&&wave&&W.h>.2)popUp();
+      if(R.mode==='paddle'){
+        const nx=r.x+Math.sin(r.yaw)*R.speed*dt,nz=r.z+Math.cos(r.yaw)*R.speed*dt,bl=blockedAt(nx,nz,r.y);
+        if(bl){R.speed=0;if(bl==='land'&&(R.beached+=dt)>.4&&!R.told){R.told=1;hud.toast('Beached. Press E to hop off.',1.6);}}else{r.x=nx;r.z=nz;R.beached=0;R.told=0;}
+        // a swell that passes under you nudges you toward the beach
+        if(wave&&W.h>.15){r.x-=W.s*1.4*dt*W.h;}
+        r.y=WL()+waveAt(r.x,r.z).h+Math.sin(performance.now()/420+r.x)*.03;R.air=false;R.vx=Math.sin(r.yaw)*R.speed;R.vz=Math.cos(r.yaw)*R.speed;
+      }
+    }
+    if(R.mode==='ride'){
+      const Rd=R.ride;Rd.t+=dt;
+      // the swell holds you on its face and carries you toward the beach at its own speed; on top of that the board moves where
+      // it points (its own speed R.speed, from gravity down the face, pumping and carving). Over the back or out in front of it
+      // the hold fades and you're on your own.
+      const hold=wave&&W.d<1.8&&W.d>-7.5?Math.min(1,Math.max(0,(W.h-.15)/(wave.a*.35)))*(W.d>1?Math.max(0,(1.8-W.d)/.8):1):0;
+      R.hold=hold;
+      if(!R.air){
+        const tr=steer(R.speed>8?2.2:2.8);
+        const hx=Math.sin(r.yaw),hz=Math.cos(r.yaw);let along=R.speed;
+        // gravity down the face (the face itself moves with the swell, so this is in its frame)
+        const sl=W.s;along+=-9.8*sl/Math.sqrt(1+sl*sl)*hx*.95*dt;
+        // pumping: push the stick the way you're going while you're on the face
+        if(mag>.1&&hold>.3){const fw=(wx*hx+wz*hz)/mag;if(fw>.5)along+=1.3*fw*dt;}
+        along-=(.2+.012*along*along)*dt;if(hold<.2)along-=.8*dt;along=cl(along,0,13);
+        R.speed=along;
+        // board speed + the swell's carry (eased, so dropping off it or catching it isn't a jolt)
+        const cx=-c*hold;R.cx=(R.cx==null?cx:R.cx+(cx-R.cx)*Math.min(1,dt*3));
+        R.vx=hx*along+R.cx;R.vz=hz*along;
+        R.lean+=(cl(-tr*.16*Math.min(1,along/5),-.42,.42)-R.lean)*Math.min(1,dt*7);
+        // carves: a hard turn up the face (Bottom Turn) or back down toward the curl (Cutback)
+        if(along>3.5&&Math.abs(tr)>.9&&hold>.2){const sg=Math.sign(tr);if(Rd.carveDir!==sg){Rd.carveDir=sg;Rd.carve=0;}Rd.carve+=Math.abs(tr)*dt;Rd.carveT=0;
+          if(Math.random()<dt*20)foam(r.x-hx*.9+hz*sg*.6,r.z-hz*.9-hx*sg*.6,rnd(.5,1));}
+        else{Rd.carveT+=dt;if(Rd.carveT>.25){if(Rd.carve>1.4){const up=hx>0;rideTrick(up?'Bottom Turn':'Cutback',up?8:12,Rd.carve>2.6?1:null);}Rd.carve=0;Rd.carveDir=0;}}
+        if(hold>.3&&along>5&&Math.random()<dt*6)foam(r.x-hx*1.1,r.z-hz*1.1,rnd(.4,.8));
+        // the lip: carving up the face fast to the top, you fly; Jump on the face for a smaller air
+        const goingUp=hx>.35,atLip=wave&&W.d>-1.4&&W.d<.9&&W.h>wave.a*.7;
+        R.lipCd=Math.max(0,(R.lipCd||0)-dt);
+        if(R.lipCd<=0&&((goingUp&&atLip&&along>5)||(e.jump&&hold>.3&&along>3))){const big=goingUp&&atLip&&along>5;R.air=true;R.vy=big?cl(2.8+along*.5,4.5,8.5):4.2;R.airT=0;R.spin=0;if(big){R.vx=-c+hx*along*.2;R.vz=hz*along*.8;}   // off the lip you go up and the swell comes with you: you land back on its face
+          splash(r.x,r.z,.6);try{blipS(380,.1);}catch(_){}}
+        else if(hold<.25){R.dragT=(R.dragT||0);}
+      }else{
+        R.airT+=dt;R.vy-=16*dt;
+        if(mag>.1){const side=wx*Math.cos(r.yaw)-wz*Math.sin(r.yaw);R.spin+=cl(side*-1,-1,1)*7.5*dt;}   // steer to spin
+      }
+      // move
+      const nx=r.x+R.vx*dt,nz=r.z+R.vz*dt,bl=blockedAt(nx,nz,r.y);
+      if(bl){endWave(false);R.speed=0;R.vx=R.vz=0;if(bl==='land'&&!R.told){R.told=1;hud.toast('Beached. Press E to hop off.',1.6);}}
+      else{r.x=nx;r.z=nz;R.told=0;}
+      const surf=WL()+waveAt(r.x,r.z).h;
+      if(R.air){r.y+=R.vy*dt;
+        if(r.y<=surf){r.y=surf;R.air=false;splash(r.x,r.z,1);
+          const travel=r.yaw,face=wrap(r.yaw+R.spin),off=Math.abs(wrap(face-travel)),sp=Math.abs(R.spin);
+          const turns=Math.round(sp/Math.PI);
+          if(off<1.1||off>Math.PI-.9){
+            const nm=['Air','Air 180','Air 360','Air 540','Air 720','Air 900'][Math.min(5,turns)],p=[10,20,35,55,80,110][Math.min(5,turns)]+Math.round(R.airT*10);
+            rideTrick((off>Math.PI-.9?'Switch ':'')+nm,p,turns>=2?2:R.airT>.8||turns>=1?1:0);
+            if(off<=Math.PI-.9)r.yaw=wrap(face);R.spin=0;R.lipCd=.7;
+            if(Math.sin(r.yaw)>.2)r.yaw=Math.atan2(-Math.sin(r.yaw),Math.cos(r.yaw));   // landed pointing up the face: re-enter, back down it
+            R.speed*=off>Math.PI-.9?.7:.92;   // a switch landing spins you round on the board
+          }else{R.spin=0;endWave(true);}
+        }}
+      else r.y=surf;
+      // the wave runs out (or leaves you behind): sit back down and paddle
+      if(R.mode==='ride'&&!R.air){if((R.hold||0)<.15&&R.speed<3)Rd.low+=dt;else Rd.low=0;if(Rd.low>.8)endWave(false);}
+    }
+    ctrl.pos.x=r.x;ctrl.pos.y=r.y;ctrl.pos.z=r.z;ctrl.vel.x=R.vx||0;ctrl.vel.z=R.vz||0;ctrl.vel.y=0;
+    ctrl.facing=r.yaw+(R.spin||0);ctrl.grounded=true;ctrl.airTime=0;
+  }
+  // the board's tilt on the water: nose follows the slope under it, rolls into carves
+  function surfBoard(R){const r=R.r,w=waveAt(r.x,r.z),hx=Math.sin(r.yaw),py=-Math.atan(w.s*hx)*.85+(R.air?-.12:0);
+    r.m.position.set(r.x,r.y+.03,r.z);r.m.rotation.set(R.mode==='paddle'?py*.6:py,r.yaw+(R.spin||0),R.mode==='ride'?(R.lean||0)*1.1:0,'YXZ');}
+  // v1.0.93: the rider on the surfboard: feet on the deck (leg IK), knees bent, arms out, leaning into carves
+  const _v=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_p=new THREE.Vector3(),_qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);
+  function pose(dt){
+    const R=I.ride;if(!R||R.r.kind!=='surf'||!hero.loaded||!hero.root)return;
+    surfBoard(R);
+    if(R.mode!=='ride')return;
+    const L=gcaLegIK.bones(hero.model),H=hero.root;if(!L.ok)return;
+    const lean=R.lean||0,crouch=.06+.05*Math.abs(lean)*2+(R.air?.08:0);
+    H.position.y-=crouch;H.rotation.order='YXZ';H.rotation.x=-lean*.9;H.updateMatrixWorld(true);
+    const r=R.r;r.m.updateMatrixWorld(true);
+    const fwd=_p.set(Math.sin(r.yaw+(R.spin||0)),0,Math.cos(r.yaw+(R.spin||0)));
+    L.thighL.getWorldPosition(_a);L.thighR.getWorldPosition(_b);const leftFront=_a.dot(fwd)>=_b.dot(fwd);
+    const F=leftFront?['thighL','shinL','footL']:['thighR','shinR','footR'],Bk=leftFront?['thighR','shinR','footR']:['thighL','shinL','footL'];
+    L[F[2]].getWorldPosition(_v);const ank=Math.max(.02,Math.min(.12,_v.y-H.position.y-crouch));
+    L[F[2]].getWorldQuaternion(_qa);L[Bk[2]].getWorldQuaternion(_qb);
+    const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(r.m.rotation.x,0,r.m.rotation.z,'YXZ')),qy=new THREE.Quaternion().setFromAxisAngle(UPv,r.m.rotation.y),rel=qy.clone().multiply(tilt).multiply(qy.clone().invert());
+    const pole=new THREE.Vector3(-Math.cos(r.yaw+(R.spin||0)),.3,Math.sin(r.yaw+(R.spin||0))).normalize();
+    const tF=r.m.localToWorld(new THREE.Vector3(0,.045,.3));tF.y+=ank;const tB=r.m.localToWorld(new THREE.Vector3(0,.045,-.32));tB.y+=ank;
+    gcaLegIK.leg(L[F[0]],L[F[1]],L[F[2]],tF,pole,rel.clone().multiply(_qa));
+    gcaLegIK.leg(L[Bk[0]],L[Bk[1]],L[Bk[2]],tB,pole,rel.clone().multiply(_qb));
+    const arm=.9+(R.air?.35:0);for(const [b,sg] of [[L.upper_armL,1],[L.upper_armR,-1]])if(b)b.rotateZ(sg*arm);
+  }
   // ---------- foam and sound ----------
   const foamGeo=new THREE.CircleGeometry(.5,10);
   function splash(x,z,s){for(let i=0;i<6*s;i++)foam(x+rnd(-.8,.8),z+rnd(-.8,.8),rnd(.6,1.4)*s);snd('splash');}
@@ -49265,17 +49559,19 @@ const gcaIsland=(()=>{
     if(R&&(health.dead||vehicles.driving||Math.hypot(ctrl.pos.x-R.r.x,ctrl.pos.z-R.r.z)>4))endRide(null,true);
     if(I.tow)try{towFrame(dt);}catch(e){console.warn('GCA tow:',e);}
     // swells roll in toward the beach
-    I.waveT-=dt;if(I.waveT<=0){I.waveT=rnd(5,8);const z0=rnd(BEACH.z0,BEACH.z0+40),z1=rnd(BEACH.z1-40,BEACH.z1);
-      const cg=new THREE.CylinderGeometry(1,1,z1-z0,12,1,true,Math.PI/2,Math.PI);cg.rotateX(Math.PI/2);
-      const m=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({color:0x1c7ed6,roughness:.2,transparent:true,opacity:.6,side:THREE.DoubleSide}));
-      const cap=new THREE.Mesh(new THREE.BoxGeometry(.6,.12,z1-z0-6),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.65}));
-      const grp=new THREE.Group();grp.add(m);grp.add(cap);scene.add(grp);I.waves.push({x:BEACH.x1,z0,z1,a:0,top:rnd(.8,1.3),g:grp,m,cap});}
-    for(const w of [...I.waves]){w.x-=5.2*dt;const life=cl((BEACH.x1-w.x)/25,0,1)*cl((w.x-BEACH.x0)/30,0,1);w.a=w.top*life;
-      w.g.position.set(w.x,WL()-.05,(w.z0+w.z1)/2);w.m.scale.set(2.4,Math.max(.01,w.a),1);w.cap.position.set(-.5,w.a*.95,0);w.cap.visible=w.a>.3;
+    // v1.0.93 (owner: "surfing needs to work better and feel more fun"): bigger swells (1.2-2.2 m), one every 4-6 s, rolling in at
+    // 6.5 m/s with a steep face, and whitewater spilling off the crest as they break near the sand
+    I.waveT-=dt;if(I.waveT<=0){I.waveT=rnd(4,6);const z0=rnd(BEACH.z0,BEACH.z0+30),z1=rnd(BEACH.z1-30,BEACH.z1);
+      const m=waveMesh(z1-z0);
+      const cap=new THREE.Mesh(new THREE.BoxGeometry(.9,.14,z1-z0-8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));
+      const grp=new THREE.Group();grp.add(m);grp.add(cap);scene.add(grp);I.waves.push({x:BEACH.x1,z0,z1,a:0,top:rnd(1.2,2.2),c:6.5,g:grp,m,cap});}
+    for(const w of [...I.waves]){w.x-=w.c*dt;const life=cl((BEACH.x1-w.x)/22,0,1)*cl((w.x-BEACH.x0)/26,0,1);w.a=w.top*life;
+      w.g.position.set(w.x,WL()-.06,(w.z0+w.z1)/2);w.m.scale.set(1,Math.max(.01,w.a),1);w.cap.position.set(-.4,w.a*.97,0);w.cap.visible=w.a>.5;
+      if(w.a>.9&&w.x<BEACH.x0+55&&Math.random()<dt*10)foam(w.x-rnd(0,1.6),rnd(w.z0+8,w.z1-8),rnd(.8,1.6));
       if(w.x<BEACH.x0){w.g.removeFromParent();w.m.geometry.dispose();I.waves.splice(I.waves.indexOf(w),1);}}
     // rentals bob; a rented one left far away drifts home
     for(const r of [...I.ski,...I.surf,...I.boat]){
-      if(R&&R.r===r){r.m.position.set(r.x,r.y+(r.kind==='ski'?-.05:r.kind==='boat'?-.2:.03),r.z);r.m.rotation.set(R.air&&r.kind!=='surf'?-.25:0,r.yaw+(r.kind==='surf'?R.spin:0),0,'YXZ');
+      if(R&&R.r===r){if(r.kind==='surf')surfBoard(R);else{r.m.position.set(r.x,r.y+(r.kind==='ski'?-.05:r.kind==='boat'?-.2:.03),r.z);r.m.rotation.set(R.air?-.25:0,r.yaw,0,'YXZ');}
         const back=r.kind==='boat'?3:1.4;if(R.speed>4&&Math.random()<dt*(r.kind!=='surf'?14:5))foam(r.x-Math.sin(r.yaw)*back+rnd(-.3,.3),r.z-Math.cos(r.yaw)*back+rnd(-.3,.3),r.kind!=='surf'?rnd(.8,1.5)*(r.kind==='boat'?1.5:1):.6);continue;}
       if(r.rented&&Math.hypot(ctrl.pos.x-r.x,ctrl.pos.z-r.z)>150){r.rented=false;r.x=r.home.x;r.z=r.home.z;r.yaw=r.home.yaw;}
       place(r,t);}
@@ -49343,8 +49639,10 @@ const gcaIsland=(()=>{
   return {comicPop,tick,interaction,rideStep,
     get riding(){return !!I.ride;},
     clubSpot(){return I.builtFor===world&&I.club?I.club:null;},
-    deckH(){return I.ride?RIDE[I.ride.r.kind].deck:0;},
-    yawOff(){return I.ride&&I.ride.r.kind==='surf'?-Math.PI/2:0;},
+    deckH(){return I.ride?(this.paddling?-.22:RIDE[I.ride.r.kind].deck):0;},
+    yawOff(){return I.ride&&I.ride.r.kind==='surf'&&!this.paddling?-Math.PI/2:0;},
+    get paddling(){return !!(I.ride&&I.ride.r.kind==='surf'&&I.ride.mode!=='ride');},
+    pose,
     stop(){endRide(null,true);},I,waveAt,towAt,
     paddle(x,z,yaw){const r=I.surf[0];if(!r||I.ride)return;r.x=x;r.z=z;r.yaw=yaw;r.rented=true;startRide(r);}};
 })();
@@ -54106,7 +54404,8 @@ function renderFrame(dt) {
   const chatting = !!npcs.talking;
   const riding = gcaIsland.riding, biking = gcaBike.on, skating = gcaSkate.on || riding || biking;   // v1.0.38: stand sideways on the board (v1.0.44: or the jet ski / surfboard)
   const motoRide = !!(window.gcaMoto && gcaMoto.riding);   // v1.0.81: sitting on a motorcycle: no walk cycle
-  const speed = chatting || skating || motoRide ? 0 : ctrl.horizSpeed;
+  const paddle = riding && gcaIsland.paddling;   // v1.0.93: lying on the surfboard paddling: the swim stroke
+  const speed = paddle ? Math.max(1.3, ctrl.horizSpeed) : chatting || skating || motoRide ? 0 : ctrl.horizSpeed;
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || gcaGun.strafe();
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y + (riding ? gcaIsland.deckH() : biking ? gcaBike.seatH() : skating ? gcaSkate.deckH() : 0), z: vis.z, facing: riding ? facing + gcaIsland.yawOff() : biking ? facing : skating ? facing - Math.PI / 2 : facing, speed, vx: chatting || skating || motoRide ? 0 : ctrl.vel.x, vz: chatting || skating || motoRide ? 0 : ctrl.vel.z, vy: chatting || skating || motoRide ? 0 : ctrl.vel.y,
@@ -54114,9 +54413,10 @@ function renderFrame(dt) {
     dodging: !!ctrl.dodge, dodgeU: ctrl.dodge ? Math.min(1, ctrl.dodge.t / MOVE.dodgeDuration) : 0,
     hideHead: rig.blend > 0.55,
     lowHp: !health.dead && health.hp / health.max < 0.1 ? 1 : 0,
-    swim: !!(window.gcaSwim && gcaSwim.on) && !vehicles.driving,   // v1.0.85: the swim clips
+    swim: (!!(window.gcaSwim && gcaSwim.on) || paddle) && !vehicles.driving,   // v1.0.85: the swim clips
   });
-  try { gcaSkate.pose(dt); } catch (e) { console.warn('GCA skate pose:', e); }
+  try { gcaIsland.pose(dt); } catch (e) { console.warn('GCA surf pose:', e); }   // v1.0.93
+  try { gcaSkate.pose(dt, vis, facing); } catch (e) { console.warn('GCA skate pose:', e); }
   try { gcaMoto.pose(dt); } catch (e) { console.warn('GCA moto pose:', e); }   // v1.0.81: sit on the motorcycle / dirt bike   // v1.0.78: planted legs while punching, the push kick
   try { gcaSwim.frame(dt); } catch (e) { console.warn('GCA swim:', e); }   // v1.0.66
   M('combat.update'); combat.update(dt);
