@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.339 — 12/19/2026</title>
+<title>Looting Legends Movement Lab — v0.7.344 — 12/19/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4771,6 +4771,92 @@ const MONSTERS = {
     "id": 2671,
     "countmax": 2,
     "chance": 40000
+   }
+  ]
+ },
+ "Sheep": {
+  "name": "Sheep",
+  "description": "a sheep",
+  "race": "blood",
+  "experience": 0,
+  "speed": 116,
+  "health": 20,
+  "flags": {
+   "summonable": 1,
+   "attackable": 1,
+   "hostile": 0,
+   "illusionable": 1,
+   "convinceable": 1,
+   "pushable": 1,
+   "canpushitems": 0,
+   "canpushcreatures": 0,
+   "targetdistance": 1,
+   "staticattack": 90,
+   "runonhealth": 20
+  },
+  "attacks": [],
+  "armor": 1,
+  "defense": 1,
+  "defenses": [],
+  "elements": {},
+  "immunities": [],
+  "voices": {
+   "interval": 5000,
+   "chance": 10,
+   "lines": [
+    "Maeh!",
+    "Maaaeh!"
+   ]
+  },
+  "summons": [],
+  "loot": [
+   {
+    "id": 2666,
+    "countmax": 4,
+    "chance": 80000
+   }
+  ]
+ },
+ "Black Sheep": {
+  "name": "Black Sheep",
+  "description": "a black sheep",
+  "race": "blood",
+  "experience": 0,
+  "speed": 116,
+  "health": 20,
+  "flags": {
+   "summonable": 1,
+   "attackable": 1,
+   "hostile": 0,
+   "illusionable": 1,
+   "convinceable": 1,
+   "pushable": 1,
+   "canpushitems": 0,
+   "canpushcreatures": 0,
+   "targetdistance": 1,
+   "staticattack": 90,
+   "runonhealth": 20
+  },
+  "attacks": [],
+  "armor": 1,
+  "defense": 1,
+  "defenses": [],
+  "elements": {},
+  "immunities": [],
+  "voices": {
+   "interval": 5000,
+   "chance": 10,
+   "lines": [
+    "Maeh!",
+    "Maaaeh!"
+   ]
+  },
+  "summons": [],
+  "loot": [
+   {
+    "id": 2666,
+    "countmax": 4,
+    "chance": 80000
    }
   ]
  },
@@ -15204,7 +15290,7 @@ class Net {
       this.sendT = 1 / STATE_HZ;
       const s = c.heroState();
       this._broadcast({ t: 'st', id: this.myId, a: c.areaKey(), d: c.dead() ? 1 : 0,
-        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0] });   // v0.7.280: [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
+        s: [r2(s.x), r2(s.y), r2(s.z), r2(s.facing), r2(s.speed), r2(s.vx), r2(s.vz), r2(s.vy), s.grounded ? 1 : 0, r2(s.airTime), s.strafe ? 1 : 0, s.dodging ? 1 : 0, r2(s.dodgeU), s.lowHp ? 1 : 0, s.block || 0, r2(c.lightLeft ? c.lightLeft() : 0), s.sneak ? 1 : 0, s.swim ? 1 : 0, ...(c.ride && c.ride() ? [r2(c.ride()[0]), c.ride()[1]] : [0, 0])] });   // v0.7.280 (v0.7.344: [18] how high you sit on a mount, [19] its pet id): [17] swimming.   // v0.7.224: [16] sneaking.   // v0.7.223: [15] the light spell's time left, 1 to 0.   // v0.7.179: [14] guard up: 1 shield, 2 two-hander
     }
     // 2026-12-08 (Atlas): our hair changed (Lab › Hair saves without telling us): tell everyone, checked once a second
     if (!(now < this.hairT)) { this.hairT = now + 1; const k = JSON.stringify(this._myHair()); if (this._hairKey !== undefined && k !== this._hairKey) this.sendLook(); this._hairKey = k; }
@@ -15233,6 +15319,15 @@ class Net {
       rp.spk.position.set(0, rp.tag.position.y + 0.3, 0); rp.spk.visible = this.voice.speaking(rp.id) && !rp.bubble;
       if (rp.bubble && now > rp.bubbleUntil) { rp.view.root.remove(rp.bubble); rp.bubble = null; }
       v.update(dt, { x: st[0], y: st[1], z: st[2], facing: st[3], speed: st[4], vx: st[5], vz: st[6], vy: st[7], grounded: !!st[8], airTime: st[9], strafe: !!st[10] || !!st[14], dodging: !!st[11], dodgeU: st[12], hideHead: false, lowHp: st[13], swim: !!st[17] });
+      // v0.7.344 (CM: "other players need to be able to see you riding and your pets just like ark"): they sit on their mount,
+      // and their mount (their pet, shown here) stays right under them every frame instead of trailing its own 5-a-second updates
+      { const lift = st[18] || 0, lid = st[19] || 0, G = this.ghosts && this.ghosts.get(rp.id), g = lid && G ? G.get(lid) : null, SIT = c.rideSit;
+        if (rp.rideGhost && rp.rideGhost !== g) { rp.rideGhost.ridden = null; if (rp.rideGhost.bar) rp.rideGhost.bar.sp.visible = true; rp.rideGhost = null; }
+        if (lift > 0) {
+          if (SIT && (!v.preview || v.preview.name !== SIT || v.preview.stopping)) { this._shareClip(rp, SIT); v.playPreview(SIT, true, false, true, { fade: 8 }); }
+          if (g && g !== 'loading' && !g.dead && c.placeMount) { c.placeMount(g, st[0], st[1] - lift, st[2], st[3], Math.hypot(st[5], st[6])); rp.rideGhost = g; }
+        } else if (rp.riding && v.preview && v.preview.name === SIT) v.stopPreview();
+        rp.riding = lift > 0; }
       // v0.7.179: their guard (older games send no [14]: never raised)
       if (rp.disObj && this.ctx.tickDisguise) this.ctx.tickDisguise(rp, now);   // v0.7.241
       if (!rp.guard) rp.guard = new Guard(v);
@@ -19957,6 +20052,9 @@ const CREATURE_TYPES = {
   'Nightstalker':  { file: 'stalker', size: { h: 2.0 }, radius: 0.38, hitY: 0.6, bleach: true, recolor: [0x040208, 0x3c2a58], standIn: true },
   // v0.7.307 (Tim: "there should be nomads (another tibia creature) wandering the desert areas"): on the people's body in the alt druid clothes
   'Nomad':         { puppet: 'evildruid_base', standIn: true, size: { h: 1.75 }, radius: 0.34, hitY: 0.6, special: 'attack2', clips: { idle: 'Combat_Stance', walk: 'Walking', run: 'Running', attack: 'Spartan_Kick', attack2: 'Spartan_Kick', die: 'Dead', flyup: 'Shot_and_Blown_Back', hit: 'Mummy_Stagger' } },
+  // v0.7.344 (CM: "maybe even a sheep or more rare black sheep mount"): STAND-IN sheep of simple shapes until real sheep art
+  'Sheep':         { proc: 'sheep', radius: 0.42, standIn: true },
+  'Black Sheep':   { proc: 'sheep', look: 'black', radius: 0.42, standIn: true },
   'Tortoise':      { proc: 'tortoise', radius: 0.55, standIn: true },
   'Thornback Tortoise': { proc: 'tortoise', look: 'thorn', radius: 0.62, scale: 1.15, standIn: true },
   'Toad':          { proc: 'frog', look: 'toad', radius: 0.3, scale: 1.5, standIn: true },
@@ -20456,6 +20554,18 @@ const PK = (() => {
   return { merge, S, ball, cyl, cone, box };
 })();
 const PROC_BUILD = {
+  // v0.7.344: sheep, and the rare black sheep (look: 'black'): a fat body of wool puffs, a dark face, four thin legs
+  sheep(T) {
+    const { merge, S, ball, cyl } = PK, black = T.look === 'black';
+    const wool = black ? 0x2e2a28 : 0xeeeae0, wool2 = black ? 0x3d3835 : 0xdcd5c6, face = black ? 0x161311 : 0x3b322e, hoof = 0x1a1612;
+    const L = [S(ball(0.36, 1), wool, 0, 0.66, -0.02, 1, 0.82, 1.5)];
+    for (let k = 0; k < 16; k++) { const a = k * 2.399, t = (k + 0.5) / 16, z = -0.44 + t * 0.86, rr = 0.24 + 0.05 * Math.sin(k * 1.7); L.push(S(ball(0.15 + (k % 3) * 0.03, 0), k % 2 ? wool : wool2, Math.sin(a) * rr, 0.7 + Math.abs(Math.cos(a)) * rr * 0.55, z)); }
+    L.push(S(ball(0.16, 1), wool, 0, 0.88, 0.47, 1, 0.85, 0.9), S(ball(0.13, 1), face, 0, 0.8, 0.6, 0.82, 0.92, 1.35), S(ball(0.035, 0), 0x2a1c18, 0, 0.74, 0.77));
+    for (const s of [-1, 1]) L.push(S(ball(0.05, 0), face, s * 0.15, 0.86, 0.55, 1.9, 0.5, 0.8), S(ball(0.022, 0), black ? 0xd8b040 : 0x111111, s * 0.072, 0.84, 0.7));
+    const leg = merge([S(cyl(0.045, 0.04, 0.36), face, 0, -0.18, 0), S(cyl(0.05, 0.05, 0.06), hoof, 0, -0.37, 0)]);
+    const tail = S(ball(0.08, 0), wool, 0, 0, -0.04, 1, 1, 1.3);
+    return { kind: 'walk', h: 1.0, body: merge(L), parts: [['aL', leg, -0.16, 0.4, 0.32], ['aR', leg, 0.16, 0.4, 0.32], ['lL', leg, -0.16, 0.4, -0.32], ['lR', leg, 0.16, 0.4, -0.32], ['tail', tail, 0, 0.7, -0.6]] };
+  },
   // tortoise, and the thornback tortoise (look: 'thorn'): a domed shell with plates, a head on a neck, four stubby legs
   tortoise(T) {
     const { merge, S, ball, cyl, cone } = PK, thorn = T.look === 'thorn';
@@ -21288,10 +21398,10 @@ class Creatures {
     for (let it = 0; it < 3; it++) {
       for (let i = 0; i < L.length; i++) {
         const a = L[i];
-        if (a.dead || a.carried) continue;
+        if (a.dead || a.carried || a.ridden) continue;
         for (let j = i + 1; j < L.length; j++) {
           const b = L[j];
-          if (b.dead || b.carried || Math.abs(a.y - b.y) > 1.5) continue;
+          if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
           const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
           if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
           const d = Math.hypot(dx, dz);
@@ -21771,6 +21881,16 @@ class Creatures {
           r.mixer.update(dt);
         }
         if (r.bar) this._drawBar(r);
+        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
+        continue;
+      }
+      // v0.7.344: a mount you ride: it goes where you go (the game puts it under you each frame, mountFrame), no thinking of its own
+      if (r.ridden) {
+        const R = r.ridden; r.x = R.x; r.y = R.y; r.z = R.z; r.yaw = R.yaw; r.speed = R.speed; r.want = R.speed; r.goal = r.pending = null; r.aggro = false;
+        r.root.visible = !r.compiling;
+        if (r.bar) r.bar.sp.visible = false;   // its health bar would be in your face
+        if (r.stunStars || r.stunUntil) { r.stunUntil = 0; this._stunFx(r); }
+        if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
         r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
         continue;
       }
@@ -39805,11 +39925,11 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.339';   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.344';   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/18/26';     // mm/dd/yy
+const BUILD_DATE = '12/19/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -48282,6 +48402,8 @@ const SEA_TUNNEL_RAT_SPOTS = [
 // v0.7.337 (Freddy: "the sand island needs to have a several minotaur spawns (only regular minotaurs not any of the
 // others)"): [x, z] of the Minotaur camps spread along the sand island east of the Hunting Island, 2 Minotaurs each.
 const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
+// v0.7.344: [x, y, z, radius, sheep] of the sheep flocks: the Home Island beside the pigs, Settler's Isle's fenced pasture (west)
+const SHEEP_SPAWNS = { island: [[56, 1.6, -24, 8, 4]], homestead: [[-28, 3, 12, 6, 4]] };
 function attachMapSpawns() {
   for (const s of mapSpawns) for (const r of s.alive) if (!r.dead && !r.pet) creatures.despawn(r);   // v0.7.292 (Tim): never your pet
   const list = [...((world.home && world.home.meta.spawns) || (world.rook && world.rook.meta.spawns) || [])];
@@ -48308,6 +48430,11 @@ function attachMapSpawns() {
       list.push({ name: 'Sea tunnel cave rats: ' + part, creature: 'Cave Rat', pos: [x, y, z], r: 2, count: 1, respawn: 45, cave: true, sewer: true });
     SAND_ISLAND_MINOTAURS.forEach(([x, z], i) =>
       list.push({ name: 'Sand island Minotaurs ' + (i + 1), creature: 'Minotaur', pos: [x, 1.5, z], r: 8, count: 2, respawn: 90 }));
+  }
+  // v0.7.344: sheep on the farms (to tame and ride), and now and then a rare black sheep among them
+  for (const [x, y, z, r, count] of SHEEP_SPAWNS[areaKey] || []) {
+    list.push({ name: 'Sheep flock', creature: 'Sheep', pos: [x, y, z], r, count, respawn: 120 });
+    list.push({ name: 'Black sheep (rare)', creature: 'Black Sheep', pos: [x, y, z], r, count: 1, respawn: 600, chance: 15 });
   }
   // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
   // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
@@ -48793,13 +48920,13 @@ function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.k
 // where a pet waits (staying, wandering or sent somewhere): pets told to wait in another area stay there until you come back
 function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
 function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
-const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && !c.mirror);
+const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && !c.mirror && !c.ridden);   // v0.7.344: not the mount you sit on
 // ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
 const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
 function lookedPet(far = PETCMD.range, loose = false) {
   const P = ctrl.pos, L = myPets();
   if (!L.length) return null;
-  if (lock && lock.pet && lock.petRec && !lock.dead && Math.hypot(lock.x - P.x, lock.z - P.z) < far) return lock;
+  if (lock && lock.pet && lock.petRec && !lock.dead && !lock.ridden && Math.hypot(lock.x - P.x, lock.z - P.z) < far) return lock;
   const o = camera.getWorldPosition(_pv1), d = camera.getWorldDirection(_pv2);
   let best = null, bs = 1e9;
   for (const c of L) {
@@ -48908,6 +49035,190 @@ function petIntoShard(c) {
   inv.changed();
   hud.toast(`${petTitle(c)} goes into the soul shard.`, 1.8);
 }
+// ================================================================ v0.7.344: MOUNTS
+// CM: "a 'Mounts' system where you can tame certain creatures to ride them to get places faster. Im thinking wolfs, bears,
+// horses (we will add them eventually), maybe even a sheep or more rare black sheep mount".
+// Taming (ARK style, the net stays for small creatures): wear a wild wolf or bear down to red health (30% or less) and it
+// gives up for a moment (dazed stars); feed it its favourite food while it is worn out, a few times. Sheep aren't wild:
+// feed them any time. Once tamed it is one of your pets (the same record: level, orders, saved; the Mounts group), counted
+// in your 3 followers.
+// Riding: look at your mount and tap Interact (E / Y), or Ride on its hold-E wheel. You go faster (its speed below), jump
+// with it, and keep every other control. Interact again, Dodge (Q / B), attacking, swimming, dying or leaving the area gets
+// you off. Horses: the horse model is in the game but no horse lives in the world yet; one would be tamed and ridden the
+// same way as soon as there is one.
+// PROVISIONAL numbers. speed: times your own (walk, run and sprint); food: item ids it eats, best first; feeds: how many.
+const MOUNTS = {
+  'Wolf':        { speed: 1.55, food: [2666, 2671], feeds: 3, wild: true },
+  'Winter Wolf': { speed: 1.6, food: [2666, 2671], feeds: 3, wild: true },
+  'Bear':        { speed: 1.35, food: [2677, 2667, 2669, 7158, 7159], feeds: 4, wild: true },
+  'Polar Bear':  { speed: 1.4, food: [2667, 2669, 7158, 7159], feeds: 4, wild: true },
+  'Sheep':       { speed: 1.25, food: [2694, 2684, 2674], feeds: 2 },
+  'Black Sheep': { speed: 1.5, food: [2694, 2684, 2674], feeds: 3 },
+  'Horse':       { speed: 1.9, food: [2684, 2674, 2694], feeds: 3 },
+};
+// red: worn out below this share of health · calm: seconds a worn-out one keeps still (each feed starts it again) ·
+// again: seconds before a worn-out one gives up again · reach: metres to feed it, ride: to climb on ·
+// sitH: the sitting pose's seat height above the hero's feet · seatBack: how far its hips sit behind the hero's feet · forget: seconds a half-tamed creature remembers your feeding
+const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, sitH: 0.46, seatBack: 0.22, seatSide: 0.1, sitClip: 'Chair_Sit_Idle_M', forget: 180 };
+let mount = null;   // { c, rec, lift, back, area, last }
+const mountDef = (c) => (c && c.def && MOUNTS[c.def.name]) || null;
+const lowName = (c) => c.def.name.toLowerCase();
+const anOf = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+function mountFoodIn(M) { for (const id of M.food) { const i = inv.bagIndex(id); if (i >= 0) return { id, i }; } return null; }
+function mountFoodNames(M) { const n = [...new Set(M.food.map((id) => itemById(id).name))]; return n.length > 1 ? n.slice(0, -1).join(', ') + ' or ' + n[n.length - 1] : n[0]; }
+function wornOut(c) { return c.stunUntil > creatures.clock && c.tame && c.tame.calm; }
+function followerFull() { return Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS; }
+// every frame: wild mounts that drop into red health give up for a moment; checks for getting off
+let mountTickT = 0;
+function mountTick(dt) {
+  if (mount) mountCheck();
+  if ((mountTickT -= dt) > 0) return; mountTickT = 0.2;
+  if (!hud.started || health.dead) return;
+  const P = ctrl.pos, now = creatures.clock;
+  for (const c of creatures.list) {
+    const M = mountDef(c);
+    if (!M || c.dead || c.pet || c.friend || c.mirror || c.npc) continue;
+    if (c.tame && now - c.tame.t > MOUNT.forget) c.tame = null;
+    if (!M.wild || Math.hypot(c.x - P.x, c.z - P.z) > 16) continue;
+    const f = c.hp / (c.maxHp || (c.def && c.def.health) || 1);
+    if (f > MOUNT.red || c.stunUntil > now || (c.tame && c.tame.again > now)) continue;
+    const T = c.tame || (c.tame = { n: 0, t: now });
+    T.calm = true; T.again = now + MOUNT.calm + MOUNT.again; T.t = now;
+    creatures.stun(c, MOUNT.calm); c.aggro = false; c.pending = null; c.flee = 0;
+    if (combatTarget === c) combatTarget = null;
+    if (!T.told || now - T.told > 30) {
+      T.told = now;
+      const food = mountFoodIn(M);
+      hud.toast(`The ${lowName(c)} is worn out. ${food ? `Feed it ${itemById(food.id).name} now to tame it (${T.n}/${M.feeds}).` : `Feed it ${mountFoodNames(M)} to tame it. You have none with you.`}`, 3);
+    }
+  }
+}
+// what Interact does near a creature you could tame, or with your mount (interaction())
+function mountContext(P) {
+  if (mount) return { label: 'Get off ' + petTitle(mount.c), run: () => mountEnd() };
+  if (tride || seat || cartRide || carry.held || corpses.dragging) return null;
+  const pet = lookedPet(MOUNT.ride);
+  if (pet && mountDef(pet) && !pet.dead) return { label: 'Ride ' + petTitle(pet), run: () => mountStart(pet) };
+  let best = null, bd = MOUNT.reach;
+  for (const c of creatures.list) {
+    const M = mountDef(c);
+    if (!M || c.dead || c.pet || c.friend || c.mirror || c.npc || Math.abs(c.y - P.y) > 1.6) continue;
+    if (M.wild && !wornOut(c)) continue;
+    const d = Math.hypot(c.x - P.x, c.z - P.z) - (c.radius || 0.3);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) return null;
+  const M = mountDef(best), T = best.tame, n = T ? T.n : 0, food = mountFoodIn(M), name = lowName(best);
+  if (followerFull()) return { label: `Tame the ${name}`, run: () => hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4) };
+  if (!food) return { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
+  return { label: `Feed the ${name} ${itemById(food.id).name} (${n}/${M.feeds})`, run: () => mountFeed(best) };
+}
+function mountFeed(c) {
+  const M = mountDef(c); if (!M || c.dead || c.pet) return;
+  const food = mountFoodIn(M); if (!food) return;
+  if (followerFull()) { hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  inv.takeOne(food.i); inv.changed();
+  const now = creatures.clock, T = c.tame || (c.tame = { n: 0, t: now });
+  T.n++; T.t = now;
+  // it keeps still while it eats (a worn-out one stays worn out a while longer)
+  if (M.wild) { creatures.stun(c, MOUNT.calm); T.again = now + MOUNT.calm + MOUNT.again; }
+  c.goal = null; c.speed = 0; c.wait = Math.max(c.wait || 0, 2.5); c.aggro = false; c.pending = null; c.flee = 0;
+  c.yaw = Math.atan2(ctrl.pos.x - c.x, ctrl.pos.z - c.z);
+  const top = { x: c.x, y: c.y + (c.height || 0.6) + 0.3, z: c.z };
+  spellFx.text(top, '♥', ['#ffe0ea', '#ff6a96'], { h: 0.22, life: 1.2, rise: 0.6 });
+  if (T.n < M.feeds) { hud.toast(`The ${lowName(c)} eats the ${itemById(food.id).name} (${T.n}/${M.feeds}).`, 1.6); return; }
+  mountTame(c);
+}
+function mountTame(c) {
+  const kind = c.def.name, M = mountDef(c);
+  for (const s of mapSpawns) { const k = s.alive.indexOf(c); if (k >= 0) { s.alive.splice(k, 1); s.dueAt.push(performance.now() / 1000 + (s.respawn || 60)); } }
+  c.mapSpawn = null; c.tame = null; c.stunUntil = 0; c.aggro = false;
+  if (combatTarget === c) combatTarget = null;
+  if (lock === c) lock = null;
+  creatures.makePet(c);
+  const rec = addPet(kind); petCmd(rec).group = 'mounts';
+  applyPetStats(c, rec, true);
+  const y = c.y + (c.height || 0.6) * 0.6;
+  creatures.poof(c.x, y, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
+  spellFx.text({ x: c.x, y: c.y + (c.height || 0.6) + 0.4, z: c.z }, 'Tamed!', ['#ffffff', '#ffd94a'], { h: 0.26, life: 1.6, rise: 0.5, glow: 'rgba(255,200,60,.8)' });
+  sfx.play('skill_up', { vol: 0.7, exact: true });
+  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
+}
+// where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
+function mountSaddle(c) {
+  const root = c.root; root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), top = box.max.y - root.position.y;
+  let h = null;
+  try {
+    const ray = new THREE.Raycaster(new THREE.Vector3(c.x, box.max.y + 1, c.z), new THREE.Vector3(0, -1, 0));
+    ray.camera = camera;
+    const hit = ray.intersectObject(root, true).find((q) => q.object.isMesh && !q.object.isSprite && q.object.name !== 'friendRing' && q.point.y > root.position.y + 0.15);
+    if (hit) h = hit.point.y - root.position.y;
+  } catch (e) { /* skinned meshes that can't be ray-cast: the box */ }
+  if (!(h > 0.2) || h > top) h = top * 0.82;
+  return { lift: Math.max(0, h - MOUNT.sitH), back: -MOUNT.seatBack };
+}
+function mountStart(c) {
+  if (mount || !c || c.dead || !c.pet || !c.petRec || !mountDef(c) || health.dead) return;
+  if (ctrl.swimming) { hud.toast('Not in the water.', 1.4); return; }
+  if (!hero.clips || !hero.clips[MOUNT.sitClip]) { hud.toast('One moment, the saddle isn\'t ready yet.', 1.4); return; }
+  const S = mountSaddle(c);
+  if (sneak.on) sneak.on = false;
+  if (catchNet.out) putNetAway();
+  mount = { c, rec: c.petRec, lift: 0, liftTo: S.lift, back: S.back, area: areaKey, last: { x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z } };
+  // you climb on: you move to its back, it stays where it is
+  ctrl.reset({ x: c.x, y: Math.max(ctrl.pos.y, c.y), z: c.z }, c.yaw); prev = ctrl.snapshot();
+  c.ridden = { x: c.x, y: c.y, z: c.z, yaw: c.yaw, speed: 0 }; c.goal = null; c.petTarget = null;
+  hero.playPreview(MOUNT.sitClip, true, false, true, { fade: 8 });
+  creatures.poof(c.x, c.y + 0.3, c.z, 0.7);
+  sfx.play('rod_whoosh', { vol: 0.5, rate: 0.8 });
+  if (!seenTip('mount')) hud.toast(`You climb on ${petTitle(c)}. ${Math.round(mountDef(c).speed * 100 - 100)}% faster. Dodge or Interact to get off; attacking gets you off too.`, 3);
+}
+function mountEnd(quiet) {
+  const R = mount; if (!R) return; mount = null;
+  const c = R.c;
+  if (c) { c.ridden = null; if (c.bar) c.bar.sp.visible = true; }
+  if (hero.preview && hero.preview.name === MOUNT.sitClip) hero.stopPreview();
+  if (!c || c.dead || quiet || !creatures.list.includes(c)) return;
+  // you step down beside it (whichever side is open)
+  const sx = Math.cos(ctrl.facing), sz = -Math.sin(ctrl.facing), off = (c.radius || 0.4) + 0.45;
+  for (const s of [-1, 1, 0]) {
+    const x = c.x + sx * off * s, z = c.z + sz * off * s;
+    if (s === 0 || !creatures.blocked(x, z, c.y + 0.1)) { ctrl.reset({ x, y: c.y + 0.05, z }, ctrl.facing); prev = ctrl.snapshot(); break; }
+  }
+  c.goal = null; c.speed = 0;
+}
+// things that get you off
+function mountCheck() {
+  const R = mount, c = R.c;
+  if (!c || c.dead || !creatures.list.includes(c) || areaKey !== R.area || health.dead) { mountEnd(true); return; }
+  if (ctrl.swimming) { mountEnd(false); hud.toast(`${petTitle(c)} won't swim with you on its back.`, 1.6); return; }
+  if (tride || seat || cartRide || voyage || carry.held || corpses.dragging) { mountEnd(true); return; }
+  if (combat.busy || (typeof chargeShot !== 'undefined' && chargeShot) || blockState.on) { mountEnd(false); return; }
+  // a jump to somewhere else (a ladder, a hole, stairs, a teleport): it doesn't come along on its back; it follows as a pet
+  if (Math.hypot(ctrl.pos.x - R.last.x, ctrl.pos.z - R.last.z) > 6 || Math.abs(ctrl.pos.y - R.last.y) > 2.5) { mountEnd(true); return; }
+}
+// each frame (before drawing you): you sit up on its back; it stands under you and walks or runs as fast as you go
+function mountFrame(dt, vis, facing) {
+  const R = mount; if (!R) return;
+  const c = R.c;
+  R.lift += (R.liftTo - R.lift) * Math.min(1, dt * 10);
+  placeMount(c, vis.x, ctrl.grounded ? vis.y : ctrl.pos.y, vis.z, facing, ctrl.horizSpeed);
+  R.last = { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z };
+  vis.y += R.lift;
+  // the sitting pose stays on (a spell or a hit can play over it for a moment)
+  if (!hero.preview || (hero.preview.name !== MOUNT.sitClip && (hero.preview.stopping || (!hero.preview.loop && hero.preview.t >= hero.preview.dur)))) hero.playPreview(MOUNT.sitClip, true, false, true, { fade: 8 });
+}
+// a mount under its rider (you, or another player whose pet it is: net/p2p.js): rider's feet at x, y, z, facing, moving at speed
+function placeMount(c, x, y, z, facing, speed) {
+  const fx = Math.sin(facing), fz = Math.cos(facing), b = -MOUNT.seatBack;
+  const sx = Math.cos(facing) * MOUNT.seatSide, sz = -Math.sin(facing) * MOUNT.seatSide;   // (the pose sits a little to one side)
+  c.ridden = { x: x + fx * b + sx, y, z: z + fz * b + sz, yaw: facing, speed: speed / ((mountDef(c) || { speed: 1 }).speed * 0.9) };
+  c.x = c.ridden.x; c.y = c.ridden.y; c.z = c.ridden.z; c.yaw = facing;
+  if (c.root) { c.root.position.set(c.x, c.y, c.z); c.root.rotation.y = facing; }
+}
+const mountSpeedMul = () => (mount ? (mountDef(mount.c) || { speed: 1 }).speed : 1);
 // ---- the look-at card, the info card and the aiming hint (beside the crosshair)
 const petCard = (() => {
   const st = document.createElement('style');
@@ -48942,7 +49253,7 @@ const petCard = (() => {
           + `<p><span class="k">Melee fighting:</span> ${rec.skill || PET.skill0}</p><p><span class="k">Follow distance:</span> ${PET_DISTS[C.dist]}</p>`
           + `<p><span class="k">Group:</span> ${PET_GROUPS[C.group]}${C.ignore ? ' · ignores group commands' : ''}</p>`
           + (sp ? `<p><span class="k">Waits at:</span> ${Math.round(sp.x)}, ${Math.round(sp.z)}${sp.area && sp.area !== areaKey ? ' (another area)' : ''}</p>` : '');
-      } else h += `<p class="hint">Hold ${esc(btn)}: commands</p>`;
+      } else h += `<p class="hint">${mountDef(c) ? `Tap ${esc(btn)}: ride · ` : ''}Hold ${esc(btn)}: commands</p>`;   // v0.7.344
       if (h !== last) { el.innerHTML = h; last = h; }
       el.className = mode === 'info' ? 'info' : ''; el.hidden = false;
     },
@@ -48980,7 +49291,7 @@ function petMenuEntries(menuId, c) {
   if (menuId === 'gfilter') return [...Object.entries(PET_GROUPS).map(([k, n]) => E('f:' + k, k ? '⚑' : '★', k ? n : 'All pets', '', k ? `Group orders go only to your ${n.toLowerCase()}.` : 'Group orders go to every pet.', { on: (petUi.filter || '') === k })), E('@group', '↩', 'Back', '', 'Back to the group wheel')];
   const C = petCmd(c.petRec), caps = petCaps(c.petRec.kind), fol = C.move === 'follow';
   if (menuId === 'main') {
-    const extra = inv.bagIndex(SOUL_SHARD) >= 0 ? E('shard', '💠', 'Soul shard', 'put it in', 'Seal it in an empty soul shard you carry (it keeps its level).') : E('pat', '♥', 'Pat', '', `Give ${petTitle(c)} a pat.`);
+    const extra = inv.bagIndex(SOUL_SHARD) >= 0 && filledShardOf(c.def.name) ? E('shard', '💠', 'Soul shard', 'put it in', 'Seal it in an empty soul shard you carry (it keeps its level).') : E('pat', '♥', 'Pat', '', `Give ${petTitle(c)} a pat.`);
     return [
       E(fol ? 'stay' : 'follow', fol ? '✋' : '🐾', fol ? 'Stop following' : 'Follow', fol ? 'stay here' : 'come with me', fol ? 'It stops and waits here. It still fights as its behaviour says.' : 'It follows you, keeping its distance.'),
       E('@move', '🧭', 'Movement ▸', PET_MOVES[C.move][0], 'Stay, wander, return to you, or go to a spot.'),
@@ -48990,6 +49301,7 @@ function petMenuEntries(menuId, c) {
       E('info', 'ℹ', 'Pet info', '', 'Level, health, experience and its orders.'),
       E('@group', '⚑', 'Group ▸', PET_GROUPS[C.group], 'Its command group, and whether it hears group orders.'),
       extra,
+      ...(mountDef(c) ? [E('ride', '🐎', 'Ride', Math.round(mountDef(c).speed * 100 - 100) + '% faster', 'Climb on its back and ride it.', { lock: !!mount || ctrl.swimming, block: ctrl.swimming ? 'Not in the water' : 'You are riding' })] : []),   // v0.7.344
     ];
   }
   if (menuId === 'move') {
@@ -49077,6 +49389,7 @@ const petUi = {
       hud.toast(`You pat ${petTitle(c)}.`, 1.2);
     }
     else if (id === 'shard') petIntoShard(c);
+    else if (id === 'ride') mountStart(c);   // v0.7.344
     return false;
   },
   // aiming for Move to / Attack target: a marker on the ground, press again to send
@@ -51435,6 +51748,7 @@ function interaction() {
     } };
     return { label: 'Let go of the body', run: () => corpses.release() };
   }
+  { const mc = mountContext(P); if (mc) return mc; }   // v0.7.344: ride your mount, get off it, or feed a creature to tame it
   const bodies = lootable();
   if (bodies.length) return { loot:true, label: 'Loot ' + (bodies.length > 1 ? bodies.length + ' bodies' : (corpses.ofCreature(bodies[0]) ? corpses.ofCreature(bodies[0]).rec.victim + '\'s body' : bodies[0].def.name.toLowerCase())), run: () => lootAll() };
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
@@ -52265,6 +52579,8 @@ net = new Net({
   worn: () => { const W = wardrobe(), out = {}; for (const p of Object.keys(CLOTH_PARTS)) if (W.owned[p]) out[p] = CLOTH_COLORS.includes(W.colors[p]) ? W.colors[p] : CLOTH_PARTS[p].color; return out; },
   wearClothes: () => wardrobe().wear !== false && state.outfit === 'none',
   lightLeft: () => lightLeft(),   // v0.7.223: other players see our orb
+  ride: () => (mount ? [mount.lift, mount.c.lid || 0] : null),   // v0.7.344: [how high you sit, your mount's pet id] while riding
+  rideSit: MOUNT.sitClip, placeMount: (g, x, y, z, facing, speed) => placeMount(g, x, y, z, facing, speed),
   heroState: () => lastHeroState || { x: ctrl.pos.x, y: ctrl.pos.y, z: ctrl.pos.z, facing: ctrl.facing, speed: 0, vx: 0, vz: 0, vy: 0, grounded: true, airTime: 0 },
   dead: () => !!health.dead,
   myPos: () => ctrl.pos,
@@ -54928,6 +55244,7 @@ function frameBody(now) {
   if (godTurbo) { if (!state.god) godTurbo = false; else if (Math.hypot(f.moveX, f.moveY) < 0.1) { const t = performance.now() / 1000; if (!godStill) godStill = t; else if (t - godStill > 0.6) godTurbo = false; } else godStill = 0; }
   if (godTurbo) f.sprint = true;
   ctrl.speedMul = (godTurbo ? 2 : 1) * (blockState.on ? BLOCK.speed : 1) * (1 + (inv.perks.stride || 0)) * (buff('speed') || { mul: 1 }).mul * (buff('paralyze') || { mul: 1 }).mul * (buff('huntEye') || { mul: 1 }).mul * (corpses.dragging ? 0.62 : carry.held && carry.held.weightNow ? Math.max(0.55, 1 - carry.held.weightNow() / 70) : carry.held ? Math.max(0.6, 1 - (carry.held.weight || 0) / 70) : 1)
+    * mountSpeedMul()                        // v0.7.344: riding a mount
     * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
     * (() => { const h = updateHazards(1 / 60); updateBridges(1 / 60); updateRides(1 / 60); updateCalm(); return h && h.kind === 'tar' ? 0.4 : h && h.kind === 'swamp' ? 0.55 : 1; })();   // v0.7.296: tar and swamp water slow you
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
@@ -54972,6 +55289,7 @@ function frameBody(now) {
   while (acc >= SIM_DT) {
     const e = steps === 0 ? input.takeEdges() : {};
     if (invFrozen) { e.jump = false; e.dodge = false; }
+    if (mount && e.dodge) { mountEnd(); e.dodge = false; }   // v0.7.344: Dodge gets you off your mount
     // v0.7.151 (owner): B in the air while still rising does a front flip; B standing still crouches into sneaking (B again, jump
     // or sprint stands back up); B while moving still rolls (and ends sneaking)
     let bUsed = false;
@@ -55714,6 +56032,7 @@ function updateWorldSystems(dt, wdt, vis, facing) {
   M('crops.update'); crops.update(Math.max(dt, wdt));
   M('farm.update'); farm.update(wdt);
   checkPets(dt);   // v0.7.292 (Tim)
+  mountTick(dt);   // v0.7.344
   petTick(dt);     // v0.7.300
   M('raids.update'); raids.update(dt);
   M('zmatch.update'); zmatch.update(wdt);
@@ -55757,12 +56076,14 @@ function renderFrame(dt) {
   if (Math.abs(stepOffset) < 1e-4) stepOffset = 0;
   stepOffset = Math.max(-0.6, Math.min(0.6, stepOffset));
   const vis = { x, y: y + stepOffset, z };
+  if (mount) mountFrame(dt, vis, facing);   // v0.7.344: up on your mount's back, and it under you
 
   // talking to an NPC: stand still in the idle pose (no running in place)
   // v0.7.149 (owner: "anytime a menu is brought up or the inventory is brought up the character run/walk animation needs to stop"):
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
   const chatting = !!npcs.talking || menu.open || invUI.open;
-  const speed = chatting || cartRide || seat || tride ? 0 : ctrl.horizSpeed;   // (v0.7.304: on a turtle's back)   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
+  const speed = chatting || cartRide || seat || tride || mount ? 0 : ctrl.horizSpeed;   // (v0.7.344: sitting on a mount)
+  //   // (v0.7.304: on a turtle's back)   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
@@ -55873,6 +56194,8 @@ function laneTimer(x, z) {
 requestAnimationFrame(frame);
 window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
+try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, SHEEP_SPAWNS, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
+  goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
