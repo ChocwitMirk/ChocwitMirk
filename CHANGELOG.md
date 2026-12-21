@@ -7,6 +7,65 @@ CM: "the firesword needs to have flames coming off of it".
 - The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
 - Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
 - Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `c78dff6`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
+
+CM: "here is for the missle launch and a couple of explosions".
+
+- The missile clip plays when a Bottle Rocket is fired, and a quicker, quieter version plays when a Seeker Drone launches.
+- The shorter explosion plays when a rocket or drone hits. The big distant explosion plays when a car is wrecked or blows up in the river.
+- All of them get quieter with distance from the camera and pan left/right.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `8ba60a5`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': bystanders scream and run, more hit sounds
+
+CM: "use this sound if other people are around that are close to someone you hit and have all the people running around from you", "this one can be cut up to have alterations of the sounds of when people get hit by a car".
+
+- When a car hits someone, other people nearby panic: they run away from the car for a few seconds, zig-zagging, and CM's scream clip plays (at most every 1.6 s).
+- CM's straining clip is cut into 4 short grunts, which take turns with the groan when someone gets knocked down and stunned.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c7ae202`.
+
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': pedestrian squish and groan sounds
+
+CM: "use this sound for when someone gets ran over and they get squished", "use this sound for when a person gets hit by a car but just gets stunned not dead".
+
+- CM's two clips are embedded in the game: the squish clip plays when a pedestrian gets squished, and the groan plays when one is knocked down and stunned. Both get quieter with distance and pan left/right, and the pitch varies a little each time.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `6ee4b0b`.
+
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': ramp drawbridges until they're 2/3 up
+
+CM: "cars should be able to ramp the bridges until theyre 2/3 of the way up before it stops them".
+
+- A rising drawbridge can now be jumped until it is 2/3 of the way up (was under half). Past that, the raised deck stops the car.
+- Also fixes the jump not triggering: a car driving fast onto a rising deck was being pushed back off it before it could launch.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `d237966`.
+
+## 2026-12-21 18:05 ET · Claude · Rippin' Racin': Bayline FM radio station
+
+CM: "this is several songs in 1, can you have them play like a radio station?"
+
+- CM's mix is split into its 9 songs (`games/rippin-racin/music/radio/1-9.mp3`, found by the quiet gaps between songs) and plays as an in-game radio station, Bayline FM 97.3, in shuffled order, one song after another.
+- The radio plays while driving around the city. In races it plays if the new menu option "Race music" is set to Radio (Techno keeps the race loop).
+- A banner shows the song number when it changes. N skips to the next song (tap the banner on phones).
+- Files: `games/rippin-racin/index.html`, `games/rippin-racin/music/radio/*.mp3` (new).
+- Rollback revision: `06b3b15`.
+
+## 2026-12-21 15:55 ET · Claude · Rippin' Racin': desert half, Ring Run, car damage, repair shops, betting, day job
+
+CM: "the map needs to be about 2x bigger than it is currently. Clicking on the small map should bring up the full map ... The southern side of the map should be kind of like sand / desert with larger roads. There needs to be 1 big loop that goes all the way around the map. cars need to show damage ... There needs to be a money system ...", plus crash sounds ("one of the sounds needs the tire screech cut so it only plays when braking hard").
+
+- **Map about 2x bigger:** a new desert in the south (11 rows of wide 4-lane highways, sand, cacti, boulders), the river and drawbridges continue through it, and the beach is now at the far south. New races: **Dune Run** (desert) and **Ring Run** (one lap of the yellow-lined ring road around the whole map, unlocks after 2 day street wins). Harbor Run moved to the new coast.
+- **Full map:** click the minimap, press M, or the controller View button.
+- **Damage:** cars dent, crack and smoke as they get hit, and get slower. A wrecked car, or one that falls in the river, is rebuilt for $300. Wrenches on the road are saved (up to 5) and used with F/Q, the right stick click, or FIX. Four gas/repair stations near the corners fully repair you if you stop on the pad for 5 seconds.
+- **Drawbridges:** cars on a rising deck slide back off it; if the bridge is too far up they drop in the river and blow up.
+- **Money:** Watch & bet (bet on a computer race, to win or top 3, no car needed), Day job (60-second math shifts, 4 levels, faster and harder pays more), and online cash bets or pink slips (on the Claude version, where online works).
+- **Crash sounds:** CM's 4 crash clips on impacts by force; the screech from one of them plays only on hard braking.
+- Files: `games/rippin-racin/index.html`.
 - Rollback revision: `f98311a`.
 
 ## 2026-12-21 14:20 ET · Claude · Rippin' Racin': real car sounds, music, police siren, Space fires items
