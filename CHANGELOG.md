@@ -7,6 +7,14 @@ CM: "the knight helmest are deleting the heads of the characters when you put th
 - v0.7.370 is left for the fire sword (PR 344).
 - Files: `games/looting-legends-playtest/index.html`.
 - Tested headless: both helmets from several sides and in 9 animation poses, dark skin and heavy build, helmet off and on again, first and third person, the home screen. Not tested: real play by hand.
+- Rollback revision: `c7ae202`.
+
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': pedestrian squish and groan sounds
+
+CM: "use this sound for when someone gets ran over and they get squished", "use this sound for when a person gets hit by a car but just gets stunned not dead".
+
+- CM's two clips are embedded in the game: the squish clip plays when a pedestrian gets squished, and the groan plays when one is knocked down and stunned. Both get quieter with distance and pan left/right, and the pitch varies a little each time.
+- Files: `games/rippin-racin/index.html`.
 - Rollback revision: `6ee4b0b`.
 
 ## 2026-12-21 18:15 ET · Claude · Rippin' Racin': ramp drawbridges until they're 2/3 up
