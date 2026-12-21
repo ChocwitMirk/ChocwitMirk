@@ -374,3 +374,34 @@ body.touch #mw-addon-hud .kills { top: auto; right: auto; left: 50%; transform: 
   body.touch #mw-addon-hud .chips { top: calc(176px + env(safe-area-inset-top, 0px)); }
   #touch .t-cluster { transform: scale(0.85); transform-origin: right bottom; }
 }
+
+/* ---------- race overlay: countdown, position, results (js/race/rivals.js) ---------- */
+#race-ui { position: fixed; inset: 0; pointer-events: none; z-index: 7; }
+#race-ui .ru-count {
+  position: absolute; left: 0; right: 0; top: 26%; text-align: center;
+  font: italic 400 clamp(90px, 22vw, 200px)/1 var(--display); color: var(--amber);
+  text-shadow: 0 0 30px rgba(255, 180, 60, 0.9), 6px 6px 0 #2a0b4f; animation: ru-pop 0.9s ease-out both;
+}
+#race-ui .ru-count.go { color: var(--green); text-shadow: 0 0 34px rgba(69, 255, 138, 0.9), 6px 6px 0 #2a0b4f; }
+@keyframes ru-pop { 0% { transform: scale(1.8); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(0.85); opacity: 0; } }
+#race-ui .ru-pos {
+  position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); top: calc(46px + env(safe-area-inset-top, 0px));
+  display: flex; align-items: baseline; gap: 2px; padding: 2px 14px 4px; background: var(--panel); border-right: 3px solid var(--pink);
+  font: italic 400 20px var(--display); color: var(--dim);
+}
+#race-ui .ru-pos b { font: italic 400 58px/1 var(--display); color: var(--ink); text-shadow: 0 0 16px rgba(255, 61, 242, 0.7), 3px 3px 0 #2a0b4f; }
+#race-ui .ru-pos small { font: italic 400 24px var(--display); color: var(--pink); margin-right: 8px; }
+#race-ui .ru-pos[data-p='1'] b { color: var(--amber); text-shadow: 0 0 18px rgba(255, 180, 60, 0.9), 3px 3px 0 #2a0b4f; }
+#race-ui .ru-results { pointer-events: auto; z-index: 25; text-align: center; }
+#race-ui .ru-results ol { list-style: none; counter-reset: pos; margin: 0 0 16px; padding: 0; text-align: left; }
+#race-ui .ru-results li { counter-increment: pos; display: grid; grid-template-columns: 34px 14px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px; border-top: 1px solid rgba(130, 236, 255, 0.12); font: 700 15px var(--ui); letter-spacing: 0.06em; }
+#race-ui .ru-results li::before { content: counter(pos); font: italic 400 24px var(--display); color: var(--dim); }
+#race-ui .ru-results li i { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+#race-ui .ru-results li em { font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+#race-ui .ru-results li.me { background: rgba(69, 255, 138, 0.12); color: var(--green); }
+#race-ui .ru-results li.me::before { color: var(--green); }
+#start:not([hidden]) ~ #race-ui { display: none; }
+body.touch #race-ui .ru-pos { right: auto; left: 50%; transform: translateX(-50%); top: calc(64px + env(safe-area-inset-top, 0px)); padding: 0 10px 2px; }
+body.touch #race-ui .ru-pos b { font-size: 36px; }
+body.touch #race-ui .ru-pos small { font-size: 16px; }
+@media (max-width: 640px) { #race-ui .ru-pos b { font-size: 40px; } }

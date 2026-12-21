@@ -372,7 +372,7 @@ export class AddonHud {
         #mw-addon-hud .warn{position:absolute;top:50%;font-size:clamp(20px,3vw,36px);color:#9ff;text-shadow:0 0 10px #4ff,0 0 24px #4ff;opacity:0;transform:translateY(-50%)}
         #mw-addon-hud .warn.l{left:4%} #mw-addon-hud .warn.r{right:4%}
         #mw-addon-hud .warn.show{opacity:1;animation:mwblink .25s steps(2) infinite}
-        #mw-addon-hud .kills{position:absolute;right:18px;top:52px;font-size:14px;letter-spacing:.1em;color:#27f7ff;text-shadow:0 0 8px #27f7ff}
+        #mw-addon-hud .kills{position:absolute;right:18px;top:132px;font-size:14px;letter-spacing:.1em;color:#27f7ff;text-shadow:0 0 8px #27f7ff}
         @keyframes mwblink{50%{opacity:.35}}
       </style>
       <div class="callout"></div><div class="chips"></div><div class="emp"></div>

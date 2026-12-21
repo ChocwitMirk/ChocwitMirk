@@ -1,3 +1,17 @@
+## 2026-12-20 21:50 ET · Claude · Rave Wave - Hydro Havoc: river circuit and Hydro Thunder-style racing
+
+CM: "when playing 1 player mode the track needs to have no shapes coming after you and the game needs to feel more like \"hydro thunder\" mixed with \"Powerboat racing\"" and "The track needs to be like rivers etc like powerboat racing or hydro thunder".
+
+- **River track:** the open lagoon is now a 1.4 km jungle river that winds through all 12 gates. It changes width (52–128 m across: wide fast reaches, tight bends, a basin at the start line), about a quarter of it runs between canyon walls, and jungle hills rise to ridges at the edge of the map. The temple, ramp, dock, gates and buoys keep their places.
+- **1 Player is a clean race:** no Geometry Wars shapes, snakes or synth bombs chase you. 2 Players keeps them. Ghost orcas (now leaping from closer in, to suit the river) and power-ups stay on in both.
+- **5 rival boats** (Neon Nomad, Tide Ripper, Aqua Volt, Razor Reef, Glow Gator) in their own colours, same physics as you, each on its own line, boosting on straights, bumping you and each other. Light catch-up keeps the pack close; they don't wreck on the scenery. Turret hits slow a rival for a moment.
+- **Grid start** with 3-2-1-GO lights, **your place** (1st–6th) top right, rivals on the minimap, **results board** at the finish with Race again (or Enter).
+- **Boost canisters** like Hydro Thunder: blue on the racing line, bigger red ones off it. Boost hardly refills by itself any more.
+- **Faster:** top speed 40 → 47, boost 58 → 72, acceleration 22 → 27.
+- Files: `games/rave-wave-hydro-havoc/` (new `js/race/rivals.js`, `js/race/boostCanisters.js`; `js/world/terrainShape.js`, `js/world/props.js`, `js/main.js`, `js/config.js`, `js/race/course.js`, `js/ui/hud.js`, `css/style.css`, `index.html`, `js/addons/*`). Same build as the game's claude.ai artifact (version 1797821190-c3fe).
+- Rollback: revision 3965b8d.
+- Tested headless in Chrome: every gate, the start grid and the ramp sit on deep water; the river builds in about 0.3 s; screenshots of the river, canyon walls and the pack; rivals and player all reached gate 4 together; 0 shapes / snakes / bombs in 1 Player; finish gives the place and the results board; Race again resets to the grid. Not played by hand.
+
 ## 2026-12-20 20:45 ET · Claude · Rave Wave - Hydro Havoc on the site (orange book code "rave")
 
 CM: "add it under the orange book with the code \"rave\"".

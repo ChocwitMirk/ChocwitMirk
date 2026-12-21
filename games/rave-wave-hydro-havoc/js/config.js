@@ -51,9 +51,9 @@ export const CONFIG = {
     waterDampY: 6.5,
     restRide: 0.32,      // origin height above surface target at rest (before buoyant sag)
     planeRide: 0.24,     // extra ride height when planing
-    topSpeed: 40,        // asymptote; real top ≈ 33 m/s
-    boostSpeed: 58,
-    accel: 22,
+    topSpeed: 47,        // asymptote; real top ≈ 39 m/s (Hydro Thunder pace; was 40)
+    boostSpeed: 72,      // was 58
+    accel: 27,           // was 22
     brake: 26,
     reverseAccel: 9,
     reverseSpeed: 9,
@@ -69,12 +69,41 @@ export const CONFIG = {
     pitchK: 38, pitchD: 8.5,
     rollK: 30, rollD: 7,
     boostDrain: 0.3,
-    boostRegen: 0.09,
+    boostRegen: 0.025,   // slow trickle: boost mostly comes from canisters on the course (was 0.09)
     radius: 1.9,
     maxHealth: 100,
   },
 
   spawn: { x: 0, z: 250, yaw: Math.PI },
+
+  // AI rival boats (js/race/rivals.js)
+  rivals: {
+    boats: [
+      { name: 'NEON NOMAD',  css: '#ff3df2', skill: 1.0,  colors: { main: 0xff3df2, dark: 0xb3129f, trim: 0x1a1a2e, deep: 0x2a0b2f } },
+      { name: 'TIDE RIPPER', css: '#ffb43c', skill: 0.98, colors: { main: 0xffb43c, dark: 0xc4720f, trim: 0x7a1010, deep: 0x2a1205 } },
+      { name: 'AQUA VOLT',   css: '#3cf2ff', skill: 0.97, colors: { main: 0x3cf2ff, dark: 0x1497b3, trim: 0x0b2a6f, deep: 0x05122a } },
+      { name: 'RAZOR REEF',  css: '#ff3d5a', skill: 0.99, colors: { main: 0xff3d5a, dark: 0xa3122a, trim: 0x222222, deep: 0x140508 } },
+      { name: 'GLOW GATOR',  css: '#fff23a', skill: 0.95, colors: { main: 0xfff23a, dark: 0xb3a812, trim: 0x2a6f0b, deep: 0x0f2a05 } },
+    ],
+    grid: [[-7, 14], [7, 14], [-7, 25], [7, 25], [-7, 36], [7, 36]], // [side, metres behind gate 0]
+    playerSlot: 3,           // the player starts mid-pack, right side
+    lanes: [-5, 4, -2, 6, -4], // each rival's offset from the racing line (m)
+    rubberBand: 0.0011,      // speed change per metre of gap to the player
+    rubberMin: 0.86, rubberMax: 1.16,
+    hitSlow: 0.72, hitSlowTime: 0.9, // turret hits slow a rival to 72 % for 0.9 s
+    hullRadius: 2.3,
+    startBoost: 0.35,
+    countdown: 3,
+  },
+
+  // Hydro Thunder-style boost canisters (js/race/boostCanisters.js)
+  boostCanisters: {
+    blueAt: [0.3, 0.7],      // positions along each leg, on the racing line
+    blueAmount: 0.3,
+    redEvery: 2, redOffset: 10, redAmount: 0.75,
+    radius: 4.5,
+    respawn: 7,
+  },
 
   // Race course: gate centres in driving order. Gate 0 is the start/finish line under the dock gantry.
   course: {
@@ -100,7 +129,7 @@ export const CONFIG = {
     aimSensitivity: 0.0024, // mouse rad/px
     touchAimSensitivity: 0.0042, // touch-drag rad/px
     padAimRate: [2.8, 1.7], // right stick rad/s (yaw, pitch)
-    cruiseSpeed: 26,        // autopilot throttle target while gunning (m/s)
+    cruiseSpeed: 32,        // autopilot throttle target while gunning (m/s)
   },
 
   // Synth ball bombs: homing neon mines that must be shot down.

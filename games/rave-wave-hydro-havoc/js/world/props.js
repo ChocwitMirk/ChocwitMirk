@@ -274,7 +274,7 @@ export function createProps({ toon, terrain, waves }) {
 
     const spots = [];
     const tries = 9000;
-    for (let i = 0; i < tries && spots.length < 950; i++) {
+    for (let i = 0; i < tries && spots.length < 1500; i++) {
       const x = (R() - 0.5) * 1500, z = (R() - 0.5) * 1500;
       const h = terrain.heightAt(x, z);
       if (h < 1.3 || h > 30) continue;
@@ -305,7 +305,7 @@ export function createProps({ toon, terrain, waves }) {
     // canopy mass on the hills
     const blob = new THREE.IcosahedronGeometry(1, 1);
     const cs = [];
-    for (let i = 0; i < 9000 && cs.length < 650; i++) {
+    for (let i = 0; i < 9000 && cs.length < 1100; i++) {
       const x = (R() - 0.5) * 1580, z = (R() - 0.5) * 1580;
       const h = terrain.heightAt(x, z);
       if (h < 6) continue;

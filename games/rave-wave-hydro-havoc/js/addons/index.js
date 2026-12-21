@@ -76,6 +76,7 @@ export function installAddons(game, opts = {}) {
       if (!addon.enabled) return;
       dt = Math.min(dt, 0.1);
       ctx.aim = aim || null;
+      if (game.shapesEnabled && !game.shapesEnabled() && (ctx.swarm.shapes.length || ctx.snakes.list.some((x) => x.alive))) { ctx.swarm.clear(); ctx.snakes.clear(); }
       ctx.swarm.update(dt, time);
       ctx.snakes.update(dt, time);
       ctx.powerups.update(dt, time);

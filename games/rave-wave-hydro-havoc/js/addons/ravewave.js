@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { installAddons } from './index.js';
 import { VENICE_GLB } from './veniceData.js';
 
-export function installRaveWaveAddons({ scene, camera, boat, turret, course, waves, terrain, audio, chase, summonDolphins, getTime, isGunView }) {
+export function installRaveWaveAddons({ scene, camera, boat, turret, course, waves, terrain, audio, chase, summonDolphins, getTime, isGunView, shapesEnabled }) {
   const ph = () => boat.physics;
   const game = {
     THREE, scene, camera,
@@ -22,6 +22,7 @@ export function installRaveWaveAddons({ scene, camera, boat, turret, course, wav
     getBeat: () => audio.beat || 0,
     isFirstPerson: () => !!isGunView(),
     boatRadius: 2.2,
+    shapesEnabled: shapesEnabled || (() => true),
   };
   const addon = installAddons(game, {
     venice: {
@@ -39,7 +40,6 @@ export function installRaveWaveAddons({ scene, camera, boat, turret, course, wav
   addon.hitXYZ = (x0, y0, z0, x1, y1, z1, dmg) => !!addon.ctx.hits.hitSegment(a.set(x0, y0, z0), b.set(x1, y1, z1), dmg, 'mg', 0.5);
   /** Once per rendered frame, after boat / turret / bombs have updated. */
   addon.frame = (dt, time) => {
-    if (!wasStarted && course.started) addon.reset();   // fresh race → clean slate
     wasStarted = course.started;
     origin.copy(turret.pivot).addScaledVector(turret.aimDir, 1.5);
     aim.firing = turret.firing;

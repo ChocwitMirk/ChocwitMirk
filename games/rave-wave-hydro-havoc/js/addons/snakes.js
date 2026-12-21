@@ -98,7 +98,7 @@ export class Snakes {
   _hide(sn) { sn.headObj.visible = false; sn.dying = -1; for (const sg of sn.segs) sg.obj.visible = false; }
 
   update(dt, time) {
-    const g = this.ctx.game, racing = g.isRacing ? g.isRacing() : true;
+    const g = this.ctx.game, racing = (g.isRacing ? g.isRacing() : true) && (g.shapesEnabled ? g.shapesEnabled() : true);
     if (racing && (this.timer -= dt) <= 0) { this.spawn(); this.timer = rand(...SNAKE.every); }
     const bp = g.getBoatPosition(this._bp), bv = g.getBoatVelocity(this._bv);
     const bR = g.boatRadius ?? 2.6;

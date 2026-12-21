@@ -254,6 +254,14 @@ export class HUD {
         g.stroke();
       }
     });
+    for (const d of s.dots || []) {
+      if (d.dead) continue;
+      const [x, y] = this.toMap(d.x, d.z);
+      g.fillStyle = d.color;
+      g.beginPath();
+      g.arc(x, y, d.color.startsWith('#3cb8') || d.color.startsWith('#ff6a') ? 2 : 4.2, 0, Math.PI * 2);
+      g.fill();
+    }
     for (const b of s.bombs.active) {
       const [x, y] = this.toMap(b.x, b.z);
       g.fillStyle = '#ff3d5a';

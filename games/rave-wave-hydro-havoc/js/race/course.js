@@ -146,6 +146,22 @@ export class Course {
     return ev;
   }
 
+  /**
+   * Distance raced, for ranking boats: laps done × course length + how far along this lap.
+   * `lap` 0 = still behind the start line (negative = distance to it).
+   */
+  progressOf(ph, next, lap) {
+    const n = this.gates.length;
+    if (lap <= 0) return -Math.hypot(ph.x - this.gates[0].x, ph.z - this.gates[0].z);
+    if (!this._cum) { this._cum = []; let c = 0; for (const s of this.segs) { this._cum.push(c); c += s.len; } }
+    const si = (next - 1 + n) % n, seg = this.segs[si];
+    const t = clamp((ph.x - seg.a.x) * seg.ux + (ph.z - seg.a.z) * seg.uz, 0, seg.len);
+    return (lap - 1) * this.length + this._cum[si] + t;
+  }
+
+  /** The player's progress (see progressOf). */
+  progress(ph) { return this.progressOf(ph, this.next, this.finished ? this.cfg.laps + 1 : this.lap); }
+
   lapTime(time) { return this.lap > 0 && !this.finished ? time - this.lapStart : 0; }
   raceTime(time) { return this.finished ? this.finishTime : this.lap > 0 ? time - this.raceStart : 0; }
 
@@ -153,20 +169,25 @@ export class Course {
    * Assisted steering: steer toward a point further along the racing line, and away from
    * shallows. Returns a steer value in the boat's input convention.
    */
-  autopilot(ph, terrain) {
-    const look = this.cfg.autopilotLookahead;
+  autopilot(ph, terrain) { return this.steerToward(ph, terrain, this.next, 0); }
+
+  /**
+   * Steering toward the racing line for any boat: `next` is the gate that boat must pass next,
+   * `lane` shifts its line sideways (metres, + = right of travel) so a pack of boats spreads out.
+   */
+  steerToward(ph, terrain, next, lane = 0, look = this.cfg.autopilotLookahead) {
     // project onto the leg that ends at the next gate
     const n = this.gates.length;
-    const seg = this.segs[(this.next - 1 + n) % n];
+    const seg = this.segs[(next - 1 + n) % n];
     let t = (ph.x - seg.a.x) * seg.ux + (ph.z - seg.a.z) * seg.uz;
     t = clamp(t, 0, seg.len);
-    let remaining = look, si = (this.next - 1 + n) % n, pos = t;
+    let remaining = look, si = (next - 1 + n) % n, pos = t;
     let tx = seg.a.x + seg.ux * t, tz = seg.a.z + seg.uz * t;
     for (let k = 0; k < 3 && remaining > 0; k++) {
       const s = this.segs[si];
       const step = Math.min(remaining, s.len - pos);
-      tx = s.a.x + s.ux * (pos + step);
-      tz = s.a.z + s.uz * (pos + step);
+      tx = s.a.x + s.ux * (pos + step) - s.uz * lane;
+      tz = s.a.z + s.uz * (pos + step) + s.ux * lane;
       remaining -= step;
       si = (si + 1) % n; pos = 0;
     }

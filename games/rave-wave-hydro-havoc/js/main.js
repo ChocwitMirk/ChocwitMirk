@@ -16,6 +16,8 @@ import { InputHub } from './core/input.js';
 import { Controls } from './core/controls.js';
 import { TouchControls } from './ui/touchControls.js';
 import { Course } from './race/course.js';
+import { Rivals } from './race/rivals.js';
+import { BoostCanisters } from './race/boostCanisters.js';
 import { Tracers } from './combat/tracers.js';
 import { TurretController } from './combat/turret.js';
 import { SynthBombs } from './combat/bombs.js';
@@ -100,6 +102,10 @@ const hud = new HUD(terrain);
 say('Lighting the gates…');
 const course = new Course({ toon, waves });
 scene.add(course.group);
+say('Fuelling the rivals…');
+const rivals = new Rivals({ toon, world, wakeBuffer, course, terrain, scene, audio });
+const canisters = new BoostCanisters({ course, terrain, waves });
+scene.add(canisters.group);
 const tracers = new Tracers();
 scene.add(tracers.mesh);
 const turret = new TurretController({ boat, tracers, audio });
@@ -179,11 +185,52 @@ function start() {
   chase.mode = 0;
   chase.first = true;
   chase.orbitYaw = 0;
-  boat.reset(CONFIG.spawn, simTime);
-  course.reset();
-  bombs.reset();
   controls.markStarted();
-  hud.toast(mode === 'coop' ? 'P1 DRIVE · P2 AIM & SHOOT' : 'FOLLOW THE GATES · Y TO SHOOT', 3);
+  startRace();
+}
+
+// ---- race: grid start, 3-2-1-GO, positions, results
+let countdownT = 0;      // > 0 while the start lights count down
+let goTime = 0;          // simTime when the lights went green (race clock for the results)
+let playerFinish = 0;    // race time when the player crossed the line (0 = still racing)
+let resultsT = 0;        // delay before the results board appears
+function startRace() {
+  const slot = rivals.reset(simTime);
+  boat.reset(slot, simTime);
+  boat.physics.boost = CONFIG.rivals.startBoost;
+  course.reset();
+  course.resync();
+  bombs.reset();
+  bombs.setEnabled(false);
+  canisters.reset();
+  addons?.reset();
+  countdownT = CONFIG.rivals.countdown + 1;
+  playerFinish = 0; resultsT = 0;
+  rivals.ui.hideResults();
+  chase.first = true;
+  hud.toast(mode === 'coop' ? 'P1 DRIVE · P2 AIM & SHOOT' : 'BEAT THE PACK · GRAB THE BOOST CANISTERS', 3);
+}
+rivals.ui.again.addEventListener('click', () => startRace());
+addEventListener('keydown', (e) => { if (e.code === 'Enter' && !rivals.ui.results.hidden) startRace(); });
+
+function tickCountdown(dt) {
+  if (countdownT <= 0) return;
+  const before = countdownT;
+  countdownT -= dt;
+  if (countdownT > 1) {
+    const n = Math.ceil(countdownT - 1);
+    if (Math.ceil(before - 1) !== n) audio.checkpoint(false);
+    rivals.ui.countdown(String(n));
+  } else if (before > 1) {
+    // lights out
+    rivals.hold = false;
+    goTime = simTime;
+    rivals.raceStart = simTime;
+    audio.checkpoint(true);
+    audio.turbo();
+    rivals.ui.countdown('GO!');
+  }
+  if (countdownT <= 0) rivals.ui.countdown(null);
 }
 document.getElementById('start-btn').addEventListener('click', start);
 document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setQuality(+b.dataset.q); }));
@@ -218,7 +265,7 @@ function handleActions() {
 /** Seat 1 input: the player's own, or assisted steering while a solo player is gunning. */
 function driveInput() {
   const d = controls.driver, e = driverSeat.driver, ph = boat.physics;
-  if (!started) { e.throttle = 0; e.steer = 0; e.drift = false; e.boost = false; e.airPitch = 0; return; }
+  if (!started || countdownT > 1) { e.throttle = 0; e.steer = 0; e.drift = false; e.boost = false; e.airPitch = 0; return; }
   if (gunView && mode === 'solo') {
     e.steer = d.steerHeld ? d.steer : course.autopilot(ph, terrain);
     e.throttle = d.throttleHeld ? d.throttle : ph.speedF < CONFIG.weapons.cruiseSpeed ? 1 : 0.35;
@@ -231,6 +278,9 @@ function driveInput() {
 /** What a tracer segment hits this frame: bombs first, then the water and the land. */
 function tracerHit(x0, y0, z0, x1, y1, z1, r) {
   if (bombs.hitSegment(x0, y0, z0, x1, y1, z1, r.damage)) return true;
+  if (rivals.hitSegment(x0, y0, z0, x1, y1, z1, (x, y, z) => {
+    for (let i = 0; i < 4; i++) spray.emit(x, y, z, (Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6, 0.12, 0.3, 1, [3.2, 1.6, 0.3], 0.5, 2);
+  })) return true;
   if (addons && addons.hitXYZ(x0, y0, z0, x1, y1, z1, r.damage * 1.5)) return true;
   const surf = waves.heightAt(x1, z1, simTime);
   if (y1 < surf) {
@@ -255,10 +305,9 @@ function handleRaceEvents(events) {
   const laps = CONFIG.course.laps;
   for (const e of events) {
     if (e.type === 'start') {
-      hud.toast(`GO! · LAP 1/${laps}`, 1.8);
-      audio.checkpoint(true);
+      hud.toast(`LAP 1/${laps}`, 1.8);
       bombs.level = 0;
-      bombs.setEnabled(true);
+      bombs.setEnabled(mode !== 'solo');   // 1 player = a clean race, no synth bombs chasing you
     } else if (e.type === 'gate') {
       audio.checkpoint(false);
     } else if (e.type === 'lap') {
@@ -266,7 +315,11 @@ function handleRaceEvents(events) {
       audio.checkpoint(true);
       bombs.level = e.lap - 1;
     } else if (e.type === 'finish') {
-      hud.toast(`FINISH! ${fmtTime(e.total)} · ${bombs.popped} BOMBS POPPED`, 5);
+      playerFinish = simTime - goTime;
+      const rows = rivals.standings(course.progress(boat.physics), { finished: true, time: playerFinish });
+      const place = rows.findIndex((r) => r.isPlayer) + 1;
+      hud.toast(`FINISH! ${['1ST', '2ND', '3RD'][place - 1] || place + 'TH'} PLACE · ${fmtTime(playerFinish)}`, 5);
+      resultsT = 2.5;
       audio.checkpoint(true);
       bombs.setEnabled(false);
       bombs.reset();
@@ -292,11 +345,14 @@ function frame(now) {
   driveInput();
 
   // fixed-step physics
+  tickCountdown(dt);
+  const playerProgress = course.progress(boat.physics);
   acc += dt;
   let n = 0;
   while (acc >= STEP && n < 12) {
     simTime += STEP;
     boat.step(STEP, simTime);
+    if (started) rivals.step(STEP, simTime, playerProgress);
     acc -= STEP;
     n++;
   }
@@ -317,6 +373,18 @@ function frame(now) {
 
   boat.update(dt, simTime);
   boat.model.root.updateMatrixWorld(true);
+  rivals.update(dt, simTime);
+  rivals.collide(boat, (imp) => { chase.addShake(Math.min(0.6, imp * 0.05)); audio.crash(Math.min(1, imp / 12)); hub.pads.forEach((p) => p.rumble(0.5, 0.4, 150)); });
+  canisters.update(dt, simTime, [{ physics: boat.physics, isPlayer: true }, ...rivals.list.map((r) => ({ physics: r.boat.physics }))], (it, b) => {
+    if (!b.isPlayer) return;
+    hud.toast(it.kind === 'red' ? 'MEGA BOOST!' : 'BOOST +', 0.8);
+    audio.turbo();
+  });
+  if (started) {
+    const rows = rivals.standings(playerProgress, { finished: !!playerFinish, time: playerFinish });
+    rivals.ui.position(countdownT > 1 ? 0 : rows.findIndex((r) => r.isPlayer) + 1, rows.length);
+    if (resultsT > 0 && (resultsT -= dt) <= 0) rivals.ui.showResults(rows, fmtTime);
+  }
   turret.update(dt, controls, mode, chase, camera, (ray) => bombs.rayDistance(ray));
   chase.update(dt, boat, controls.look, waves, terrain, simTime,
     { active: gunView && mode === 'solo' && !boat.physics.dead, pivot: turret.pivot, dir: turret.aimDir });
@@ -358,6 +426,7 @@ function frame(now) {
   audio.update(ph);
   hud.update(dt, {
     ph, course, time: simTime, camera, turret, mode, gunView: gunView && mode === 'solo', bombs,
+    dots: [...canisters.dots(), ...rivals.dots()],
     camMode: chase.modeName, quality: CONFIG.quality[qIndex].name,
     cursor: { x: controls.gunner.cursorX, y: controls.gunner.cursorY },
   });
@@ -382,9 +451,10 @@ var addons = installRaveWaveAddons({
   scene, camera, boat, turret, course, waves, terrain, audio, chase,
   summonDolphins: () => dolphins.summon(boat.physics, simTime),
   getTime: () => simTime, isGunView: () => gunView,
+  shapesEnabled: () => mode !== 'solo',   // 1 player: no Geometry Wars shapes or snakes chasing you
 });
 
 requestAnimationFrame(frame);
 
 // expose for console debugging
-window.MW = { addon: addons, audio, course, bombs, turret, controls, hub, setMode, setGunView, get gunView() { return gunView; }, spawnBomb: (d) => bombs.spawn(boat.physics, simTime, { dist: d }), dolphins, summonDolphins: () => dolphins.summon(boat.physics, simTime), boat, waves, terrain, water, chase, wakeBuffer, renderer, setQuality, CONFIG, get time() { return simTime; } };
+window.MW = { addon: addons, rivals, canisters, startRace, audio, course, bombs, turret, controls, hub, setMode, setGunView, get gunView() { return gunView; }, spawnBomb: (d) => bombs.spawn(boat.physics, simTime, { dist: d }), dolphins, summonDolphins: () => dolphins.summon(boat.physics, simTime), boat, waves, terrain, water, chase, wakeBuffer, renderer, setQuality, CONFIG, get time() { return simTime; } };

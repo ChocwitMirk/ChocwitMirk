@@ -4,7 +4,7 @@ import { COLORS, rand } from './common.js';
 
 const ORCA = {
   firstDelay: 20, every: [13, 21], length: 15,
-  telegraph: 1.7, leapTime: 1.35, apex: 13, lateral: [30, 42],
+  telegraph: 1.7, leapTime: 1.35, apex: 13, lateral: [17, 25],   // close in: the river is narrow
   biteRadius: 7.5, biteDamage: 45, hp: 24,
 };
 

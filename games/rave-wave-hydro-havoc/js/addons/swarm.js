@@ -133,7 +133,7 @@ export class Swarm {
 
   update(dt, time) {
     const g = this.ctx.game, A = this.ctx.addon;
-    const racing = g.isRacing ? g.isRacing() : true;
+    const racing = (g.isRacing ? g.isRacing() : true) && (g.shapesEnabled ? g.shapesEnabled() : true);
     const bp = g.getBoatPosition(this._bp), bv = g.getBoatVelocity(this._bv);
     if (racing) {
       this.elapsed += dt;
