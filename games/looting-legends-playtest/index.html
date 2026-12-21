@@ -38698,6 +38698,7 @@ const ZONES = {
   rookgaard: { ok: (x, z) => (!plotAt('rookgaard', x, z) && Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : null) },
 };
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
+const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
 // it cost. PROVISIONAL: the owner asked for "within a day or two of playing".
@@ -39532,11 +39533,12 @@ class Build {
     return hit;
   }
   // the piece you're looking at (for picking up / demolishing)
-  aimed() {
+  aimed(list) {
+    const pieces = list || this.pieces;
     const cam = this.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = cam.getWorldDirection(new THREE.Vector3()), p = new THREE.Vector3();
     for (let t = 0.3; t < 14; t += 0.1) {
       p.copy(o).addScaledVector(d, t);
-      for (const q of this.pieces) {
+      for (const q of pieces) {
         const bs = this.aabbs(q).length ? this.aabbs(q) : q.kind === 'decor' ? [[[q.x - 0.45, q.y - 0.45, q.z - 0.45], [q.x + 0.45, q.y + 0.6, q.z + 0.45]]] : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]];
         for (const [a, b] of bs) if (p.x > a[0] - 0.05 && p.x < b[0] + 0.05 && p.y > a[1] - 0.05 && p.y < b[1] + 0.05 && p.z > a[2] - 0.05 && p.z < b[2] + 0.05) return q;
         if (q.kind === 'roof' && Math.abs(p.x - q.x) < 1.5 && Math.abs(p.z - q.z) < 1.5 && p.y > q.y - 0.1 && p.y < q.y + 1.7) return q;
@@ -39565,8 +39567,15 @@ class Build {
     for (const n of this.nodes) if (n.berryBack && n.berryBack < now) { n.berryBack = 0; n.id = BLUEBERRY_BUSH; if (n.mesh) setBerryBushPicked(n.mesh, false); }
     // a door you can reach
     const door = this.nearDoor(pos);
-    this.prompt.hidden = !door || this.active;
-    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('talk')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('talk'); this.prompt.innerHTML = this.glyph('talk') + ' ' + (door.open ? 'Close door' : 'Open door'); }
+    // v0.7.356: the piece of yours you're looking at outside build mode (hold the interact key to demolish it)
+    if (this.active || !this.world || (this.ready && !this.ready())) this.look = null;
+    else if (this.demo) this.look = this.demo.q;
+    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
+    const look = this.look, g = this.glyph('talk');
+    const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
+      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
+    this.prompt.hidden = !ptxt;
+    if (ptxt && this.prompt.dataset.o !== ptxt) { this.prompt.dataset.o = ptxt; this.prompt.innerHTML = ptxt; }
     if (!this.active || !this.world) return;
     // demolish: hold G
     if (this.gHold >= 0) {
@@ -39618,6 +39627,46 @@ class Build {
     this.target = q; this.gHold = 0;
   }
   gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.status('Hold G to demolish'); } }
+  pieceName(q) { return (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase(); }
+  // v0.7.356 (owner: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or
+  // foundations you build and get the materials back"): outside build mode, aim at one of your own pieces close by
+  aimedOwn(pos) {
+    if (!pos || !this.pieces.length || !this.world) return null;
+    const near = this.pieces.filter((q) => Math.hypot(q.x - pos.x, q.z - pos.z) < DEMO_REACH + 3 && Math.abs(q.y - pos.y) < 8);
+    if (!near.length) return null;
+    const q = this.aimed(near);
+    if (!q || (q.owner && q.owner !== this.owner)) return null;
+    if (Math.hypot(q.x - pos.x, q.z - pos.z) > DEMO_REACH || Math.abs(q.y - pos.y) > 5) return null;
+    return q;
+  }
+  // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
+  // key always does (open the door, talk...). Same refunds as G in build mode: everything within 30 s of placing it, half after.
+  // Called every frame before the pet controls; returns true while it has the key.
+  demoFrame(input, held, pos, act) {
+    if (this.active || !this.world || (this.ready && !this.ready())) { this.demo = null; return false; }
+    if (!this.demo) {
+      if (!input.peekEdge('talk')) return false;
+      const q = this.aimedOwn(pos);
+      if (!q) return false;
+      input.swallow('talk');
+      this.demo = { q, t: 0, at: performance.now(), act: act ? act() : null };
+    }
+    const d = this.demo;
+    d.t = (performance.now() - d.at) / 1000;   // wall-clock time, so a slow frame rate doesn't make the hold longer
+    if (!held()) {
+      this.demo = null;
+      if (d.act) d.act.run(); else this.toast('Hold ' + this.glyph('talk').replace(/<[^>]+>/g, '') + ' to demolish ' + this.pieceName(d.q));
+      return false;
+    }
+    if (!this.pieces.includes(d.q)) { this.demo = null; return false; }
+    if (this.aimedOwn(pos) !== d.q) { this.demo = null; this.toast('Demolish cancelled'); return false; }
+    if (d.t >= DEMO_HOLD) {
+      this.demo = null; this.look = null;
+      const fresh = d.q.t && performance.now() / 1000 - d.q.t < 30;
+      this.demolish(d.q, fresh ? 1 : 0.5, fresh);
+    }
+    return true;
+  }
   demolish(q, k, picked) {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
     const c = this.cost(q.kind, TIERS.indexOf(q.tier), q);
@@ -39911,7 +39960,7 @@ const BUILD_GUIDE = `
 <li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with <kbd>Q</kbd> / <kbd>E</kbd>. A display stand shows off a weapon, shield or armour from your bag. The 📖 Decor Book lists every decoration and how to unlock it.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Out of build mode, aim at one of your pieces and hold <kbd>E</kbd> (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
 </div>`;
 
 
@@ -56718,7 +56767,10 @@ function frameBody(now) {
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
   // when it does something, every other action on the same button is dropped for that press
   // v0.7.334: pet commands (hold Y / E) come first: while you own a pet out here a tap still interacts, on release
-  const petBusy = petUi.frame(f, real);
+  // v0.7.356: aim at one of your pieces and hold the interact key to demolish it (a tap still interacts)
+  const demoBusy = !petUi.busy() && hero.loaded && !health.dead && !carry.held && !corpses.dragging
+    && build.demoFrame(input, () => petUi.talkHeld(f), ctrl.pos, interaction);
+  const petBusy = demoBusy || petUi.frame(f, real);
   if (input.takeUiEdge('buildToggle')) build.toggle();   // v0.7.130: hold View on a controller
   if (build.active) { build.handleInput(input); curAct = null; }
   else {

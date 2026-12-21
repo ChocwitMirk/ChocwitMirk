@@ -1,3 +1,14 @@
+## 2026-12-20 20:15 ET · Claude · Looting Legends v0.7.356: demolish your buildings without build mode
+
+CM: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or foundations you build and get the materials back for them".
+
+- **Hold E to demolish.** Out of build mode, look at one of your own pieces (a foundation, wall, door, roof, decoration...) from up to about 6 m away and a prompt shows "Hold to demolish foundation". Hold E (Y on a controller) for about a second and it comes down, with a progress percentage on the prompt. Look away before it finishes and it's cancelled.
+- **Same refunds as G in build mode:** everything it cost if you placed it in the last 30 seconds, half after that (like ARK). Anything it was holding up collapses, as before. Decorations come back whole with whatever was on show.
+- **A tap still does what E always did:** open a door, talk, loot. Holding E on a door demolishes it, tapping opens it. Pieces that belong to someone else can't be demolished. Looking at a piece takes the hold ahead of the pet order wheel.
+- Build mode is unchanged (tap G to pick up within 30 s, hold G to demolish, X / Remove on a controller and touch).
+- Files: `games/looting-legends-playtest/index.html` (Build: `aimedOwn`, `demoFrame`, `pieceName`, the prompt in `update`; the game loop calls `demoFrame` before the pet controls; build help text).
+- Tested headless in Chrome on the Home Island: held E on a wood foundation placed earlier (prompt shown, demolished, +20 wood), held E on one just placed (+40 wood), tapped E (piece stays, "Hold E to demolish"). Not played by hand, on a controller or on a phone.
+
 ## 2026-12-20 20:15 ET · Claude · Looting Legends v0.7.359: ceilings on the side of foundations
 
 CM: "should be able to build ceilings on the side of foundations like on ark survival".
