@@ -1,3 +1,14 @@
+## 2026-12-20 21:55 ET · Claude · Looting Legends v0.7.361: an invisible wall at the top of cliffs over the water
+
+CM: "the fix for falling down in the water didnt work that great. if the cliff is too steep it should have a forcefield or something at the top of it keeping you from falling down it".
+
+- **Cliff edges hold you.** Along the top of every slope too steep to walk down (over 50°) that would drop you into the water, or onto the shore at its foot (ground less than 3 m above the water), there's now an invisible wall. Walking, running, sprinting, rolling, sliding and jumping all stop at the edge; you slide along it instead. Slopes you can walk down, beaches, docks, boats, bridges and floors are unchanged, and inland cliffs (not over the water) are unchanged.
+- **Climbing out stays.** If you still end up in the water (off a high pier, from a boat), climbing out of the water from 0.7.354 still works.
+- **Before and after.** From every bit of dry land near the water on the four islands (every 4 m), the game's own movement code tried 16 directions each running, sprint-jumping and rolling for 6 s. Runs that went down a too-steep slope into the water: 11,905 before, 342 after (Settler's Isle 15 to 3, Home and Hunting Islands 2,153 to 2, Lootalulu 8,690 to 336, Kyra 1,047 to 1). Most of what's left on Lootalulu is walking off the end of a high pier, which is a box, not a cliff. Runs that walk gently into the water on beaches stay about the same (69,000 before, 67,000 after).
+- Files: `games/looting-legends-playtest/index.html` (controller: `guardCliff`, `onLand`, `cliffToWater`, called from the move's sub-steps).
+- Also tried in the running game (headless Chrome, keyboard): holding forward at the top of the Lootalulu river channel stops you at the edge, 3.4 m above the water. No errors. Not played by hand.
+- Rollback revision: `ceccad5` (main before this release).
+
 ## 2026-12-20 21:50 ET · Claude · Rave Wave - Hydro Havoc: river circuit and Hydro Thunder-style racing
 
 CM: "when playing 1 player mode the track needs to have no shapes coming after you and the game needs to feel more like \"hydro thunder\" mixed with \"Powerboat racing\"" and "The track needs to be like rivers etc like powerboat racing or hydro thunder".
@@ -11,7 +22,6 @@ CM: "when playing 1 player mode the track needs to have no shapes coming after y
 - Files: `games/rave-wave-hydro-havoc/` (new `js/race/rivals.js`, `js/race/boostCanisters.js`; `js/world/terrainShape.js`, `js/world/props.js`, `js/main.js`, `js/config.js`, `js/race/course.js`, `js/ui/hud.js`, `css/style.css`, `index.html`, `js/addons/*`). Same build as the game's claude.ai artifact (version 1797821190-c3fe).
 - Rollback: revision 3965b8d.
 - Tested headless in Chrome: every gate, the start grid and the ramp sit on deep water; the river builds in about 0.3 s; screenshots of the river, canyon walls and the pack; rivals and player all reached gate 4 together; 0 shapes / snakes / bombs in 1 Player; finish gives the place and the results board; Race again resets to the grid. Not played by hand.
-
 ## 2026-12-20 20:45 ET · Claude · Rave Wave - Hydro Havoc on the site (orange book code "rave")
 
 CM: "add it under the orange book with the code \"rave\"".

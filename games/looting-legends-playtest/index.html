@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.360 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.361 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -8087,6 +8087,7 @@ class Controller {
       this.pos.z += dz / n;
       this.resolveWalls();
       this.blockTerrain(px, pz);
+      this.guardCliff(px, pz);
       if (this.swimming) this.keepInSwimZone(px, pz);
     }
     if (this.slide && Math.hypot(dx, dz) > 0.02) {   // v0.7.295: ran into something: the slide stops there
@@ -8338,6 +8339,57 @@ class Controller {
       this.groundKind = 'terrain';
       this.events.push({ type: 'climbOutEnd' });
     }
+  }
+
+  // v0.7.361 (CM: "the fix for falling down in the water didnt work that great. if the cliff is too steep it should have a
+  // forcefield or something at the top of it keeping you from falling down it"): an invisible wall along the top of every
+  // slope too steep to stand on that would carry you down into the water. On the land you can't step (walk, run, roll,
+  // slide or jump) onto such a slope; you slide along its top edge instead. Bridges, floors and stairs over it don't count,
+  // and nothing is guarded once you're at the water already (climbing out still works, see CLIMB_OUT).
+  guardCliff(px, pz) {
+    const w = this.world;
+    if (!w.terrain || !w.terrain.heights || this.swimming || this.climbOut || this.below()) return;
+    const wl = this.waterHere();
+    if (wl === undefined || this.pos.y < wl + CLIMB_OUT.shore) return;
+    if (w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return;
+    const bad = (x, z) => this.cliffToWater(x, z) && this.onLand(x, z);
+    if (!bad(this.pos.x, this.pos.z) || bad(px, pz)) return;     // fine there, or you were already on it (let you off)
+    if (!bad(this.pos.x, pz)) { this.pos.z = pz; this.vel.z = 0; return; }
+    if (!bad(px, this.pos.z)) { this.pos.x = px; this.vel.x = 0; return; }
+    this.pos.x = px; this.pos.z = pz; this.vel.x = 0; this.vel.z = 0;
+  }
+
+  // v0.7.361: would you be standing on the open land at (x, z) (not on a bridge, a floor or stairs above it)?
+  onLand(x, z) {
+    const g = this.world.groundUnder(x, z, this.t.radius * 0.5, this.pos.y + this.t.stepHeight);
+    return !!(g.src && g.src.kind === 'terrain');
+  }
+
+  // v0.7.361: is the land at (x, z) too steep to stand on, with the way down from it ending in the water or on the shore at
+  // its foot (ground you could stand on, but less than 3 m above the water)? Worked out by following the slope down in 0.5 m
+  // steps (up to 80 m); kept per half-metre square for each map.
+  cliffToWater(x, z) {
+    const w = this.world, maxS = Math.tan((this.t.maxSlopeDeg * Math.PI) / 180);
+    let h = w.terrainHeight(x, z);
+    if (!Number.isFinite(h) || Math.tan(w._tSlope || 0) <= maxS) return false;
+    const C = w._cliffGuard || (w._cliffGuard = new Map());
+    const key = Math.round(x * 2) * 100003 + Math.round(z * 2);
+    const got = C.get(key);
+    if (got !== undefined) return got;
+    if (C.size > 400000) C.clear();
+    let cx = x, cz = z, res = false;
+    for (let i = 0; i < 160; i++) {
+      const wl = w.waterAt(cx, cz);
+      if (wl !== undefined && h < wl + 0.8) { res = true; break; }              // in the water, or on its wet edge
+      if (i > 0 && Math.tan(w._tSlope || 0) <= maxS) { res = wl !== undefined && h < wl + 3; break; }   // you'd stop here: on the shore?
+      const d = w._tDown;
+      if (!d || (!d[0] && !d[1])) break;
+      cx += d[0] * 0.5; cz += d[1] * 0.5;
+      h = w.terrainHeight(cx, cz);
+      if (!Number.isFinite(h)) break;
+    }
+    C.set(key, res);
+    return res;
   }
 
   // v0.7.280: the buoy ropes are the edge of a swim zone: swimming, you can't cross them into deep water
@@ -40730,7 +40782,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.360';   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.361';   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
