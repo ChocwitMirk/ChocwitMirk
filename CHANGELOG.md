@@ -1,3 +1,12 @@
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': ramp drawbridges until they're 2/3 up
+
+CM: "cars should be able to ramp the bridges until theyre 2/3 of the way up before it stops them".
+
+- A rising drawbridge can now be jumped until it is 2/3 of the way up (was under half). Past that, the raised deck stops the car.
+- Also fixes the jump not triggering: a car driving fast onto a rising deck was being pushed back off it before it could launch.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `d237966`.
+
 ## 2026-12-21 18:05 ET · Claude · Rippin' Racin': Bayline FM radio station
 
 CM: "this is several songs in 1, can you have them play like a radio station?"
