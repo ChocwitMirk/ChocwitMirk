@@ -1,3 +1,12 @@
+## 2026-12-20 19:25 ET · Claude · Looting Legends v0.7.356: Haste at level 8 for every class, change vocation only at the Oracle
+
+CM: "all the classes should unlock some sort of haste spell at lvl 8. You should also not be able to change classes unless you are at your home island. or at a temple in one of the towns".
+
+- **Haste at level 8 for every class.** Haste (utani hur, 30% faster for 33 s, 60 mana) now opens at level 8 instead of 14, the level classes open. The Knight and the Monk have it on their spell wheel too (the Ranger, Sorcerer, Druid and Necromancer already did). Charge, Strong Haste and Swift Foot are unchanged. It isn't put on anyone's hotkeys by itself: add it in Menu → Hotkeys.
+- **Change vocation only at the Oracle.** The class could already only be changed by speaking to the Oracle statue on the Home Island. Now she also has a shrine (the same statue, the same talk) in every town: in Lootalulu's dwarven city (west of the depot square), Carlin (the lawn west of the fountain), Svargrond (inside the stockade, behind the longhouse), Venore (where the boardwalk meets the land road) and Darashia (the market square), in Kyra's coastal city (the avenue below the respawn point) and pyramid bazaar (its east end), and on Settler's Isle beside the path up from the harbour. Anywhere else the game says: "Speak to the Oracle on your Home Island or at the temple in any town to change vocation."
+- Files: `games/looting-legends-playtest/index.html` (data/spells.js: `haste`, `CLASS_WHEEL`; main.js: `TEMPLE_ORACLES`, `placeTempleOracles`, `nearOracle`, `setOutfit`'s message).
+- Tested headless in Chrome: every shrine stands where listed on open level ground (screenshots of each); on Lootalulu, changing class away from a shrine is refused with that message, and at Carlin's shrine the Oracle's talk turns you into a Sorcerer. Haste checked for all six classes: castable at level 8, "Needs level 8" at 7. Not played by hand, on a controller or on a phone.
+
 ## 2026-12-20 19:30 ET · Claude · Looting Legends v0.7.356: no callouts from the D-pad in build mode
 
 CM: "while in build mode the emojis should not work with the dpad".
