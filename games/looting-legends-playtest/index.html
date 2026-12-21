@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.362 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.363 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6024,6 +6024,22 @@ const GOODS = [
   // v0.7.362 (CM: "a golden falcon like on noxious ot that will teleport you to your home island or your last made bed"):
   // every character carries one; use it and it flies you to the last bed or sleeping bag you built or slept in, or home
   { id: 40300, name: 'golden falcon', kind: 'tool', icon: '🦅', use: 'falcon', weight: 2, desc: 'Use it and the falcon flies you to the last bed or sleeping bag you built or slept in, or to your home island if you have none. Not with an enemy close by. It rests 60 seconds between flights.' },
+  // v0.7.363 (CM: "a glider that can glide you off a mountain"): made at a crafting bench. Carry it, jump off something high
+  // and press jump again in the air to open it; jump again (or land) to fold it away
+  { id: 40301, name: 'glider', kind: 'tool', icon: '🪂', use: 'glider', weight: 12, desc: 'Carry it in your backpack. Jump off a cliff, a roof or a mountain and press jump again in the air to open it: you sail down slowly and steer where you go. Hold sprint to dive faster. Jump again to fold it away.' },
+  // v0.7.363: kits from the crafting bench: place them in build mode (B, then L for the Decor tab); you get the kit back when you pick it up
+  { id: 40310, name: 'table kit', kind: 'kit', icon: '🪵', weight: 8, desc: 'A table, ready to put together. Place it in build mode (B, then L).' },
+  { id: 40311, name: 'chair kit', kind: 'kit', icon: '🪑', weight: 4, desc: 'A chair, ready to put together. Place it in build mode (B, then L).' },
+  { id: 40312, name: 'bookshelf kit', kind: 'kit', icon: '📚', weight: 10, desc: 'A bookshelf, ready to put together. Place it in build mode (B, then L).' },
+  { id: 40313, name: 'rug kit', kind: 'kit', icon: '🟥', weight: 3, desc: 'A rolled-up rug. Place it in build mode (B, then L).' },
+  { id: 40314, name: 'lantern kit', kind: 'kit', icon: '🏮', weight: 3, desc: 'A standing lantern. Place it in build mode (B, then L).' },
+  { id: 40315, name: 'potted plant kit', kind: 'kit', icon: '🪴', weight: 3, desc: 'A potted plant. Place it in build mode (B, then L).' },
+  { id: 40316, name: 'stool kit', kind: 'kit', icon: '🪑', weight: 2, desc: 'A three-legged stool. Place it in build mode (B, then L).' },
+  { id: 40317, name: 'barrel kit', kind: 'kit', icon: '🛢️', weight: 6, desc: 'An oak barrel. Place it in build mode (B, then L).' },
+  { id: 40318, name: 'wardrobe kit', kind: 'kit', icon: '🚪', weight: 14, desc: 'A tall wardrobe. Place it in build mode (B, then L).' },
+  { id: 40319, name: 'long bench kit', kind: 'kit', icon: '🪵', weight: 5, desc: 'A long wooden bench. Place it in build mode (B, then L).' },
+  { id: 40320, name: 'wooden loot chest kit', kind: 'kit', icon: '🧰', weight: 8, desc: 'A loot chest. Place it in build mode (B, then L); open it to reach your chest storage wherever you set it down.' },
+  { id: 40321, name: 'iron-bound loot chest kit', kind: 'kit', icon: '🧰', weight: 12, desc: 'A sturdy iron-bound loot chest. Place it in build mode (B, then L); open it to reach your chest storage wherever you set it down.' },
   { id: 7734, name: 'watering can', kind: 'tool', icon: '🚿', use: 'water', weight: 15, desc: 'Use it at your farm plots: crops only grow while wet, and a watering lasts about 6 hours. Use it facing water to fill it (40 waterings).' },
   // ---- materials and finds (stack)
   { id: 5880, name: 'iron ore', kind: 'material', art: 'tg_iron_ore', weight: 2 },
@@ -6532,6 +6548,28 @@ function iconOf(it) {
 }
 // v0.7.135: the game can add a line in front (a farm tool's tier and blessing, main.js)
 const describeHook = { fn: null };
+// v0.7.363: upgrades made at a crafting bench (main.js sets fn: how many levels this item has, 0-3). Worn or held, an upgraded
+// item hits or guards harder: weapons +2 attack a level, shields +2 defence, helmets, armour, legs and boots +1 armour.
+const upgradeHook = { fn: null };
+const UPG_CACHE = new Map();
+function upgradeBonus(it, n) {
+  if (!it || !n) return null;
+  if (['sword', 'axe', 'club', 'distance'].includes(it.weaponType)) return { attack: 2 * n };
+  if (it.weaponType === 'shield') return { defense: 2 * n };
+  if (['head', 'body', 'legs', 'feet'].includes(it.slot)) return { armor: n };
+  return null;
+}
+function boosted(it) {
+  const n = it && upgradeHook.fn ? upgradeHook.fn(it) || 0 : 0, b = upgradeBonus(it, n);
+  if (!b) return it;
+  const key = it.id + ':' + n; let o = UPG_CACHE.get(key);
+  if (!o || o.__base !== it) {
+    o = { ...it, upg: n, __base: it };
+    for (const [k, v] of Object.entries(b)) o[k] = (it[k] || 0) + v;
+    UPG_CACHE.set(key, o);
+  }
+  return o;
+}
 function describe(it) {
   const p = [];
   { const x = describeHook.fn && it && describeHook.fn(it); if (x) p.push(x); }
@@ -6663,7 +6701,7 @@ class Inventory {
     const id = this.L.equip[slot];
     // v0.7.145: small stones in hand are only a mark: the stones stay in the backpack, and the mark goes when they run out
     if (id && HUNDREDS.has(id) && !this.coins(id)) { delete this.L.equip[slot]; return null; }
-    return id ? itemById(id) : null;
+    return id ? boosted(itemById(id)) : null;   // v0.7.363: with its crafting bench upgrade
   }
 
   // adds to the backpack; returns false when it is full. Stackables join their stack.
@@ -6954,7 +6992,7 @@ class Inventory {
 
   // ---- what the equipment adds up to
   stats() {
-    const e = this.L.equip, get = (s) => (e[s] ? itemById(e[s]) : null);
+    const e = this.L.equip, get = (s) => (e[s] ? boosted(itemById(e[s])) : null);   // v0.7.363: with upgrades
     let armor = 0, defense = 0;
     for (const s of ['head', 'body', 'legs', 'feet', 'ring', 'neck']) { const it = get(s); if (it) armor += it.armor; }
     const w = get('weapon'), sh = get('shield');
@@ -6964,7 +7002,7 @@ class Inventory {
   }
 }
 
-return { get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -7843,6 +7881,11 @@ const SWIM = { float: 0.95, speed: 1.7, sprint: 2.6 };
 // pushing against the land in the water you're helped out onto the nearest dry land you can stand on, up to far m away
 // (perFar: extra seconds per m of that climb).
 const CLIMB_OUT = { shore: 1.25, rise: 15, reach: 6, push: 0.18, base: 0.35, perM: 0.17, rescue: 2.5, far: 40, perFar: 0.04 };
+// v0.7.363 (CM: "a glider that can glide you off a mountain"): with a glider in your bag (gliderOk, set by the game), press jump
+// in the air (at least minH m above what's under you) to open it. You sink at `sink` m/s and fly at `speed` m/s the way you
+// face, turning toward where you push at up to `turn` rad/s; hold sprint to dive (`dive` m/s, sinking `diveSink`). Your fall
+// is caught at `brake` per second. Jump again to fold it away; landing or the water folds it too. PROVISIONAL feel values.
+const GLIDE = { sink: 2.2, diveSink: 7, speed: 9.5, dive: 15, accel: 5, turn: 1.8, minH: 1.4, brake: 4 };
 const SLIDE = { minDeg: 4, minSpeed: 0.72, boost: 1.4, boostCap: 1.55, friction: 2.6, drag: 0.012, g: 9.8, max: 16, stop: 1.9, steer: 1.5, air: 0.35, cd: 0.35 };
 
 class Controller {
@@ -7880,6 +7923,34 @@ class Controller {
     this.climbOut = null;       // v0.7.354: { from, to, t, dur } while climbing out of the water
     this.climbPush = 0;
     this.trapT = 0;             // v0.7.354: seconds spent pushing against land in the water without getting out
+    this.glide = null;          // v0.7.363: { t, bank, dive } while the glider is open
+  }
+  // v0.7.363: open the glider (in the air, high enough). Returns why not, or null
+  openGlide() {
+    if (this.glide) return null;
+    if (!this.gliderOk) return 'You need a glider in your backpack';
+    if (this.grounded || this.swimming || this.medium || this.dodge || this.climbOut) return 'Jump off something high first, then open the glider in the air';
+    const g = this.world.groundUnder(this.pos.x, this.pos.z, this.t.radius, this.pos.y + 0.05);
+    if (g.h > -Infinity && this.pos.y - g.h < GLIDE.minH) return 'Too close to the ground to open the glider';
+    this.glide = { t: 0, bank: 0, dive: false };
+    if (this.slide) this.endSlide();
+    this.jumpBufferT = 999;
+    this.events.push({ type: 'glideOpen' });
+    return null;
+  }
+  closeGlide() { if (!this.glide) return; this.glide = null; this.events.push({ type: 'glideEnd' }); }
+  glideMove(input, mx, mz, mag, dt) {
+    const G = GLIDE, gl = this.glide; gl.t += dt;
+    let turn = 0;
+    if (mag > 0.2) {
+      const d = wrapAngle(Math.atan2(mx, mz) - this.facing), cap = G.turn * dt * Math.min(1, mag);
+      turn = Math.max(-cap, Math.min(cap, d)); this.facing = wrapAngle(this.facing + turn);
+    }
+    gl.bank += ((turn / dt) / G.turn - gl.bank) * Math.min(1, 5 * dt);   // for the look: leans into the turn
+    gl.dive = input.gait === 'sprint';
+    const want = gl.dive ? G.dive : G.speed, tx = Math.sin(this.facing) * want, tz = Math.cos(this.facing) * want;
+    const dvx = tx - this.vel.x, dvz = tz - this.vel.z, dl = Math.hypot(dvx, dvz);
+    if (dl > 1e-6) { const k = Math.min(1, (G.accel * (gl.dive ? 1.6 : 1) * dt) / dl); this.vel.x += dvx * k; this.vel.z += dvz * k; }
   }
 
   // v0.7.295: the slope of the land here: [dh/dx, dh/dz] (0 when not on open land)
@@ -7928,7 +7999,14 @@ class Controller {
     if (!input.jumpHeld) this.jumpReleased = true;
 
     // ---- v0.7.354: climbing out of the water onto a steep bank (see CLIMB_OUT): up first, then over the top
-    if (this.climbOut) { this.stepClimbOut(dt); return; }
+    if (this.climbOut) { this.glide = null; this.stepClimbOut(dt); return; }
+
+    // ---- v0.7.363: jump in the air opens the glider (with one in your bag), and folds it away again
+    if (input.jumpPressed && !this.grounded) {
+      if (this.glide) { this.closeGlide(); this.jumpBufferT = 999; }
+      else if (this.gliderOk && this.airTime > (this.jumping ? 0.05 : t.coyoteTime)) this.openGlide();   // (walked off a ledge: after the coyote jump window)
+    }
+    if (this.glide && (!this.gliderOk || this.swimming || this.medium)) this.closeGlide();
 
     // ---- v0.7.295 slide: B again stands up; B while running downhill starts one (instead of a roll)
     let bEdge = !!input.dodgePressed;
@@ -7956,7 +8034,8 @@ class Controller {
     }
 
     // ---- horizontal velocity
-    if (this.slide) {
+    if (this.glide) this.glideMove(input, mx, mz, mag, dt);   // v0.7.363
+    else if (this.slide) {
       // v0.7.295: sliding: gravity along the ground, friction, a little steering
       const sl = this.slide; sl.t += dt;
       let vx = this.vel.x, vz = this.vel.z;
@@ -8032,8 +8111,8 @@ class Controller {
     }
 
     // ---- facing
-    if (this.dodge) {
-      // locked to roll direction
+    if (this.dodge || this.glide) {
+      // locked to roll direction (v0.7.363: or the glider steers)
     } else if (input.strafe) {
       this.facing = input.aimFacing;
     } else {
@@ -8063,7 +8142,10 @@ class Controller {
     }
 
     // ---- gravity
-    if (!this.grounded) {
+    if (!this.grounded && this.glide) {   // v0.7.363: the wing holds you up: ease to its sink rate
+      const want = -(this.glide.dive ? GLIDE.diveSink : GLIDE.sink);
+      this.vel.y += (want - this.vel.y) * Math.min(1, GLIDE.brake * dt);
+    } else if (!this.grounded) {
       let g = this.vel.y > 0 ? (this.jumping && this.jumpReleased ? t.jumpCutGravity : t.gravityUp) : t.gravityDown;
       // v0.7.94 (owner: "underwater levels need to feel like underwater physics so almost like low gravity"):
       // a medium (water) scales gravity and caps how fast you sink
@@ -8151,6 +8233,7 @@ class Controller {
       this.vel.y = 0;
       this.grounded = true;
       this.jumping = false;
+      if (this.glide) this.closeGlide();   // v0.7.363: touched down
       this.groundSlope = g.slope;
       this.groundKind = g.src && g.src.kind ? g.src.kind : 'terrain';   // v0.7.295
       this.sliding = steep;
@@ -8352,6 +8435,7 @@ class Controller {
   guardCliff(px, pz) {
     const w = this.world;
     if (!w.terrain || !w.terrain.heights || this.swimming || this.climbOut || this.below()) return;
+    if (this.glide || (this.gliderOk && !this.grounded)) return;   // v0.7.363: with a glider you may jump off and fly
     const wl = this.waterHere();
     if (wl === undefined || this.pos.y < wl + CLIMB_OUT.shore) return;
     if (w.caves && w.caves.under && w.caves.under(this.pos.x, this.pos.y + 0.9, this.pos.z)) return;
@@ -38955,7 +39039,7 @@ class Build {
   }
   save() {
     if (!this.key) return;
-    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt, rep, hurt, d, it }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined, d, it,
+    this.data[this.key] = this.pieces.map(({ id, owner, kind, tier, x, y, z, a, open, hp, maxHp, fire, burnt, rep, hurt, d, it, kit }) => ({ id, owner, kind, tier, x, y, z, a: +normA(a).toFixed(5), open: open || undefined, d, it, kit,
       hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined }));
     this.data.__free = this.free || undefined;
     if (!this.noStore) try { localStorage.setItem(STORE, JSON.stringify(this.data)); } catch (_) { /* storage off */ }
@@ -39439,7 +39523,10 @@ class Build {
     return null;
   }
   cost(k, tier, p) {
-    if (k === 'decor') { const D = decorDef(p ? p.d : this.decorSel() && this.decorSel().id); return (D && D.cost) || {}; }   // v0.7.330
+    if (k === 'decor') {   // v0.7.330
+      if (p ? p.kit : this.decorSel() && this.decorSel().useKit) return {};   // v0.7.363: a kit from the crafting bench is already paid for
+      const D = decorDef(p ? p.d : this.decorSel() && this.decorSel().id); return (D && D.cost) || {};
+    }
     return BY_K[k].cost[TIERS[tier]];
   }
   // ---------------------------------------------------------------- v0.7.330: decorations
@@ -39455,7 +39542,7 @@ class Build {
   decorSel() { const L = this.decorList(); return L.length ? L[((this.dsel || 0) % L.length + L.length) % L.length] : null; }
   planDecor(aim) {
     const D = this.decorSel(), a = (this.drot || 0) * Math.PI / 4;
-    const base = { kind: 'decor', d: D ? D.id : undefined, it: D && D.it ? D.it : undefined, tier: 'wood' };
+    const base = { kind: 'decor', d: D ? D.id : undefined, it: D && D.it ? D.it : undefined, kit: D && D.useKit ? D.useKit : undefined, tier: 'wood' };   // v0.7.363: kit
     if (!D) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Nothing to place yet: see the Decor Book' };
     if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
       let best = null, bd = 0.6;
@@ -39479,6 +39566,7 @@ class Build {
   checkDecor(p) {
     if (p.needSnap) return p.needSnap;
     if (p.it && this.inv.L.bag.indexOf(p.it) < 0) return 'That item is no longer in your bag';
+    if (p.kit && this.inv.L.bag.indexOf(p.kit) < 0) return 'No kit left: craft one at a crafting bench';   // v0.7.363
     if (!this.free) { const miss = this.missing(p); if (miss) return 'Needs ' + miss; }
     return null;
   }
@@ -39669,7 +39757,8 @@ class Build {
     if (p.kind === 'decor' && p.it) {   // v0.7.330: the item goes from your bag onto the stand (you get it back when you pick the stand up)
       const L = this.inv.L, i = L.bag.indexOf(p.it); if (i >= 0) { L.bag.splice(i, 1); this.inv.changed(); }
     }
-    const made = this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it });
+    if (p.kind === 'decor' && p.kit) { const i = this.inv.L.bag.indexOf(p.kit); if (i >= 0) this.inv.takeOne(i); }   // v0.7.363: the kit is used up (back when you pick it up)
+    const made = this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it, kit: p.kit });
     if ((p.kind === 'bed' || p.kind === 'sleepbag') && this.onBed) this.onBed(made);   // v0.7.362: your newest bed is your home
     if (p.lift && this.pos) { this.pos.y = Math.max(this.pos.y, +p.y.toFixed(3) + 0.02); }   // v0.7.351: up onto the new foundation
     if (FOUND.has(p.kind) && this.trees) this.trees.recover();   // v0.7.351: a stump under it goes, and won't grow back
@@ -39727,7 +39816,8 @@ class Build {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
     const c = this.cost(q.kind, TIERS.indexOf(q.tier), q);
     this.removePiece(q);
-    if (q.kind === 'decor') { k = 1; if (q.it) this.inv.give(q.it, 1); }   // v0.7.330: decorations come back whole, with what was on show
+    if (q.kind === 'decor') { k = 1; if (q.it) this.inv.give(q.it, 1); }
+    if (q.kind === 'decor' && q.kit && !this.inv.give(q.kit, 1)) { const C = this.inv.data; if (C.chest.includes(q.kit)) { C.chestStack = C.chestStack || {}; C.chestStack[q.kit] = (C.chestStack[q.kit] || 1) + 1; } else C.chest.push(q.kit); this.inv.changed(); this.toast('Your backpack is full: the kit went to your chest'); }   // v0.7.363   // v0.7.330: decorations come back whole, with what was on show
     const back = this.free ? '' : this.refund(c, k);
     // anything left without support falls down (no refund, as in ARK)
     let fell = 0;
@@ -39997,7 +40087,7 @@ body.building #t-attack, body.building #t-spell, body.building #t-heal, body.bui
     this.lastCost = ''; this.renderCost();
   }
   renderCost() {
-    const c = this.decorOn ? this.cost('decor', 0, { d: this.decorSel() && this.decorSel().id }) : this.cost(PIECES[this.sel].k, this.tier);   // v0.7.330
+    const c = this.decorOn ? this.cost('decor', 0, { d: this.decorSel() && this.decorSel().id, kit: this.decorSel() && this.decorSel().useKit }) : this.cost(PIECES[this.sel].k, this.tier);   // v0.7.330
     const html = this.free ? '<span class="ok">Free building</span>' : this.decorOn && !Object.keys(c).length ? '<span class="ok">Free</span>' : Object.entries(c).map(([m, n]) => `<span class="${this.have(m) >= n ? 'ok' : 'no'}">${MAT_NAME[m]} ${this.have(m)}/${n}</span>`).join('');
     if (html !== this.lastCost) { this.el.querySelector('.cost').innerHTML = html; this.lastCost = html; }
   }
@@ -40014,6 +40104,7 @@ const BUILD_GUIDE = `
 <li><b>Aim</b> where you want it. The ghost is green where it fits, red where it can't go, with the reason under the bar. Turn it with <kbd>Q</kbd> / <kbd>E</kbd> (⟲ ⟳ on touch).</li>
 <li><b>Place</b> it with left click (Place on touch). The materials come out of your bag.</li>
 <li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with <kbd>Q</kbd> / <kbd>E</kbd>. A display stand shows off a weapon, shield or armour from your bag. The 📖 Decor Book lists every decoration and how to unlock it.</li>
+<li><b>Crafting bench</b> (in the Decor tab under Workshop): build one, walk up to it and press <kbd>E</kbd> to craft furniture kits, loot chests, gear upgrades and a glider. A kit in your bag shows up in the Decor tab, free to place.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
 <p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Out of build mode, aim at one of your pieces and hold <kbd>E</kbd> (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
@@ -40786,7 +40877,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.362';   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.363';   // v0.7.363: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -45145,7 +45236,7 @@ const { Graphics, PRESETS, presetOf } = __M["app/view/graphics.js"];
 const { Trees } = __M["app/view/trees.js"];
 const { SharedLink } = __M["app/game/shared-link.js"];
 const { RuneFx } = __M["app/view/runefx.js"];
-const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
+const { Inventory, findItem, itemById, CATALOG, describe, itemDbInfo, loadItemDbFile, resetItemDb, levelFor, expForLevel, describeHook, upgradeHook, upgradeBonus, isCoin, isHundreds, COIN_VALUE } = __M["app/game/inventory.js"];   // v0.7.320: isHundreds
 const { CLASS_START_LEVEL, SKILL_NAME, maxManaFor, maxHpFor, mainSkill } = __M["app/data/vocations.js"];
 const { AMMO_BY_ID, ammoKindOf, BOW_HIT, BOW_LEVEL, hitChance, rollDamage, triesFor, poisonTotal, poisonTick, FX: DIST_FX } = __M["app/data/ammo.js"];   // v0.7.180
 const { WANDS, WAND_CLASSES, wandCheck, rollWand } = __M["app/data/wands.js"];   // v0.7.183
@@ -47234,6 +47325,7 @@ function useItem(i, it) {
     toolReady = now + 0.9;
     return useTool(it);
   }
+  if (it.kind === 'kit') return 'Place it in build mode: press B, then L for the Decor tab.';   // v0.7.363
   if (it.kind === 'shard') {
     if (now < toolReady) return null;
     toolReady = now + 0.6;
@@ -47280,6 +47372,10 @@ function findLoot(table) {
 }
 function useTool(it) {
   if (it.use === 'falcon') return useFalcon();   // v0.7.362
+  if (it.use === 'glider') {   // v0.7.363: open it from the bag or a hotkey too (in the air), or fold it away
+    if (ctrl.glide) { ctrl.closeGlide(); return null; }
+    ctrl.gliderOk = !mount; return ctrl.openGlide() || null;
+  }
   if (it.use === 'fish') {
     // v0.7.72 (owner): Stardew-style fishing. Using the rod takes it out (or puts it away); the Attack button then
     // winds up and casts, hooks the bite and plays the reeling game (view/fishing.js).
@@ -51033,13 +51129,25 @@ function decorDefs() {
   D.push({ id: 'a_isle', cat: 'Wall art', name: "Painting: Settler's Isle", wall: true, h: 0.9, cost: { wood: 5, fiber: 5 }, art: 'isle', ok: () => st().step >= 5, src: 'Light the lighthouse on Settler\'s Isle' });
   D.push({ id: 'a_chart', cat: 'Wall art', name: 'Framed sea chart', wall: true, h: 0.8, cost: { wood: 5, fiber: 5 }, art: 'chart', ok: () => !!st().chart, src: 'Find First Mate Gully\'s sea chart' });
   D.push({ id: 'a_banner', cat: 'Wall art', name: 'Settler\'s banner', wall: true, h: 1.3, cost: { fiber: 10 }, art: 'banner', ok: () => st().step >= 2, src: 'Buy the deed to Settler\'s Isle' });
-  const F = (id, name, box, cost, extra) => D.push({ id: 'f_' + id, cat: 'Furniture', name, box, cost, ok: home, src: 'Put down roots on Settler\'s Isle (Old Hester)', ...extra });
-  F('table', 'Table', [1.4, 0.8, 0.9], { wood: 20 });
-  F('chair', 'Chair', [0.5, 0.95, 0.5], { wood: 8 });
-  F('shelf', 'Bookshelf', [1.2, 1.9, 0.4], { wood: 25 });
-  F('rug', 'Rug', null, { fiber: 15 }, { flat: true });
-  F('lamp', 'Standing lantern', [0.3, 1.6, 0.3], { wood: 6, fiber: 2 });
-  F('plant', 'Potted plant', [0.5, 0.9, 0.5], { stone: 4, fiber: 6 });
+  const F = (id, name, box, cost, extra) => D.push({ id: 'f_' + id, cat: 'Furniture', name, box, cost, ok: home, src: 'Put down roots on Settler\'s Isle (Old Hester), or craft a kit at a crafting bench', ...extra });
+  // v0.7.363: each piece of furniture also comes as a kit from the crafting bench (CRAFT below), placed for free anywhere you build
+  F('table', 'Table', [1.4, 0.8, 0.9], { wood: 20 }, { kit: 40310 });
+  F('chair', 'Chair', [0.5, 0.95, 0.5], { wood: 8 }, { kit: 40311 });
+  F('shelf', 'Bookshelf', [1.2, 1.9, 0.4], { wood: 25 }, { kit: 40312 });
+  F('rug', 'Rug', null, { fiber: 15 }, { flat: true, kit: 40313 });
+  F('lamp', 'Standing lantern', [0.3, 1.6, 0.3], { wood: 6, fiber: 2 }, { kit: 40314 });
+  F('plant', 'Potted plant', [0.5, 0.9, 0.5], { stone: 4, fiber: 6 }, { kit: 40315 });
+  // v0.7.363 (CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment
+  // upgrades and a glider"): the bench itself (built with materials like the rest), and what only the bench makes (kits)
+  const kitOk = (kit) => () => !!(inv.L && inv.L.bag.includes(kit)), benchSrc = 'Craft a kit at a crafting bench';
+  const K = (id, cat, name, box, kit) => D.push({ id, cat, name, box, cost: {}, kit, kitOnly: true, ok: kitOk(kit), src: benchSrc });
+  K('f_stool', 'Furniture', 'Stool', [0.42, 0.5, 0.42], 40316);
+  K('f_barrel', 'Furniture', 'Barrel', [0.6, 0.85, 0.6], 40317);
+  K('f_wardrobe', 'Furniture', 'Wardrobe', [1.2, 2.0, 0.6], 40318);
+  K('f_bench', 'Furniture', 'Long bench', [1.6, 0.48, 0.4], 40319);
+  K('c_wood', 'Loot chests', 'Wooden loot chest', [0.95, 0.75, 0.6], 40320);
+  K('c_iron', 'Loot chests', 'Iron-bound loot chest', [1.05, 0.8, 0.65], 40321);
+  D.push({ id: 'w_bench', cat: 'Workshop', name: 'Crafting bench', box: [1.9, 1.05, 0.95], cost: { wood: 25, stone: 10, fiber: 5 }, ok: () => true, src: 'Ready from the start: walk up to it and press E to craft furniture, loot chests, gear upgrades and a glider' });
   const cave = () => !!st().cave, caveSrc = 'Open the old keeper\'s chest in the lighthouse cave on Settler\'s Isle';   // v0.7.332
   D.push({ id: 'r_lens', cat: 'Rare finds', name: 'Old lighthouse lens', box: [0.8, 1.4, 0.8], cost: { stone: 6, wood: 4 }, ok: cave, src: caveSrc });
   D.push({ id: 'r_ship', cat: 'Rare finds', name: 'Ship in a bottle', box: [0.7, 0.4, 0.35], cost: { wood: 3 }, ok: cave, src: caveSrc });
@@ -51062,7 +51170,10 @@ function decorList() {
       if (!seen.size) out.push({ ...D, locked: true, src: ok ? 'Carry a weapon, shield or piece of armour in your bag to put it on show' : D.src });
       continue;
     }
-    out.push(D.ok() ? D : { ...D, locked: true });
+    // v0.7.363: a kit in your bag is free to place (it's used up); without one, the old way (materials, once unlocked)
+    const nk = D.kit && inv.L.bag.includes(D.kit) ? inv.count(D.kit) : 0;
+    if (nk) { out.push({ ...D, useKit: D.kit, cost: {}, name: D.name + ' (kit ×' + nk + ')' }); continue; }
+    out.push(D.ok() && !D.kitOnly ? D : { ...D, locked: true });
   }
   return out;
 }
@@ -51182,6 +51293,44 @@ function decorMesh(p, ghostMat) {
       for (const [x, h] of [[-0.05, 0.12], [0.07, 0.09]]) { const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.09, h), sail); sm.rotation.y = Math.PI / 2; sm.position.set(x, 0.24, 0.005); g.add(sm); }
       break;
     }
+    // ---- v0.7.363: from the crafting bench
+    case 'f_stool': { const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.06, 14), M.light); seat.position.y = 0.47; g.add(seat); for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, l = decorBox(g, 0.045, 0.46, 0.045, Math.sin(a) * 0.14, 0.23, Math.cos(a) * 0.14, M.wood); l.rotation.set(Math.cos(a) * 0.12, 0, -Math.sin(a) * 0.12); } break; }
+    case 'f_barrel': {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.84, 16), M.wood); body.position.y = 0.42; body.scale.set(1, 1, 1); g.add(body);
+      const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.42, 16), M.wood); mid.position.y = 0.42; g.add(mid);
+      for (const y of [0.1, 0.32, 0.52, 0.74]) { const h = new THREE.Mesh(new THREE.TorusGeometry(y > 0.2 && y < 0.6 ? 0.302 : 0.275, 0.018, 6, 20), M.iron); h.rotation.x = Math.PI / 2; h.position.y = y; g.add(h); }
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.02, 16), M.dark); lid.position.y = 0.845; g.add(lid);
+      break;
+    }
+    case 'f_wardrobe':
+      decorBox(g, 1.2, 1.9, 0.58, 0, 0.97, 0, M.wood); decorBox(g, 1.26, 0.08, 0.62, 0, 1.96, 0, M.dark); decorBox(g, 1.24, 0.06, 0.6, 0, 0.03, 0, M.dark);
+      for (const x of [-0.29, 0.29]) { decorBox(g, 0.55, 1.62, 0.03, x, 1.05, 0.3, M.light); const k = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), M.gold); k.position.set(x > 0 ? 0.06 : -0.06, 1.05, 0.33); g.add(k); }
+      decorBox(g, 1.1, 0.16, 0.03, 0, 0.14, 0.3, M.light);
+      break;
+    case 'f_bench': decorBox(g, 1.6, 0.07, 0.38, 0, 0.45, 0, M.light); for (const x of [-0.65, 0.65]) decorBox(g, 0.08, 0.42, 0.32, x, 0.21, 0, M.wood); decorBox(g, 1.3, 0.06, 0.06, 0, 0.14, 0, M.wood); break;
+    case 'c_wood': case 'c_iron': {   // a chest with a curved lid, bands and a lock
+      const iron = D.id === 'c_iron', w = iron ? 1.0 : 0.9, d = iron ? 0.62 : 0.56;
+      decorBox(g, w, 0.48, d, 0, 0.24, 0, iron ? M.dark : M.wood);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(d / 2, d / 2, w, 16, 1, false, 0, Math.PI), iron ? M.dark : M.wood); lid.rotation.z = Math.PI / 2; lid.position.y = 0.48; g.add(lid);
+      const bands = iron ? [-w * 0.38, -w * 0.13, w * 0.13, w * 0.38] : [-w * 0.32, w * 0.32];
+      for (const x of bands) { decorBox(g, 0.05, 0.5, d + 0.02, x, 0.25, 0, iron ? M.iron : M.dark); const b = new THREE.Mesh(new THREE.TorusGeometry(d / 2 + 0.01, 0.022, 6, 16, Math.PI), iron ? M.iron : M.dark); b.rotation.y = Math.PI / 2; b.position.set(x, 0.48, 0); g.add(b); }
+      decorBox(g, 0.12, 0.16, 0.03, 0, 0.42, d / 2 + 0.015, M.gold);
+      if (iron) for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) decorBox(g, 0.08, 0.5, 0.08, x * 0.97, 0.25, z * 0.97, M.iron);
+      break;
+    }
+    case 'w_bench': {   // a sturdy workbench: thick top, legs, a shelf, a vice, tools and a pegboard
+      decorBox(g, 1.9, 0.1, 0.9, 0, 0.9, 0, M.light);
+      for (const [x, z] of [[-0.86, -0.38], [0.86, -0.38], [-0.86, 0.38], [0.86, 0.38]]) decorBox(g, 0.12, 0.86, 0.12, x, 0.43, z, M.dark);
+      decorBox(g, 1.76, 0.05, 0.76, 0, 0.22, 0, M.wood);
+      for (let k = 0; k < 4; k++) decorBox(g, 0.36, 0.1, 0.24, -0.6 + k * 0.4, 0.3, 0.05, k % 2 ? M.stone : M.wood);   // stock on the shelf
+      decorBox(g, 1.9, 0.9, 0.05, 0, 1.38, -0.43, M.wood);   // pegboard
+      decorBox(g, 0.05, 0.42, 0.04, -0.55, 1.42, -0.39, M.iron); decorBox(g, 0.2, 0.08, 0.06, -0.55, 1.62, -0.38, M.iron);   // hammer
+      const saw = decorBox(g, 0.5, 0.14, 0.01, 0.15, 1.45, -0.395, M.iron); saw.rotation.z = 0.15; decorBox(g, 0.12, 0.1, 0.04, -0.13, 1.41, -0.39, M.dark);
+      decorBox(g, 0.06, 0.06, 0.32, 0.62, 1.48, -0.3, M.dark); decorBox(g, 0.03, 0.3, 0.03, 0.62, 1.3, -0.15, M.iron);   // a hung chisel
+      decorBox(g, 0.22, 0.16, 0.22, 0.75, 1.03, 0.3, M.iron); decorBox(g, 0.3, 0.04, 0.05, 0.75, 1.0, 0.44, M.iron);   // the vice
+      decorBox(g, 0.5, 0.03, 0.3, -0.35, 0.965, 0.1, M.wood); const pl = decorBox(g, 0.32, 0.06, 0.08, 0.15, 0.98, 0.18, M.dark); pl.rotation.y = 0.5;   // a plank and a plane
+      break;
+    }
     case 'stand': {
       decorBox(g, 0.7, 0.12, 0.7, 0, 0.06, 0, M.stone); decorBox(g, 0.4, 0.75, 0.4, 0, 0.49, 0, M.stone); decorBox(g, 0.6, 0.08, 0.6, 0, 0.9, 0, M.wood);
       const it = p.it && itemById(p.it);
@@ -51198,6 +51347,7 @@ function decorMesh(p, ghostMat) {
   return g;
 }
 // the Decor Book: everything there is, what you have and where the rest comes from
+const decorHave = (D) => D.ok() || !!(D.kit && inv.L.bag.includes(D.kit));   // v0.7.363: or a kit in your bag
 function decorBook() {
   let el = document.getElementById('decor-book');
   if (!el) {
@@ -51207,14 +51357,215 @@ function decorBook() {
     window.addEventListener('keydown', (e) => { if (!el.hidden && e.code === 'Escape') { el.hidden = true; e.stopImmediatePropagation(); } }, true);
     document.body.appendChild(el);
   }
-  const all = decorDefs(), have = all.filter((D) => D.ok()).length, cats = [...new Set(all.map((D) => D.cat))];
+  const all = decorDefs(), have = all.filter(decorHave).length, cats = [...new Set(all.map((D) => D.cat))];
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#f6d58a">📖 Decor Book</b><button class="x" style="border:0;border-radius:10px;padding:4px 10px;background:#e9b44c;color:#3a2410;font-weight:800;cursor:pointer">Close</button></div>`
     + `<p style="opacity:.75;margin:6px 0 10px">${have} of ${all.length} unlocked. In build mode press L (or tap 🖼️ Decor) to place them.</p>`
-    + cats.map((c) => `<h4 style="margin:10px 0 4px;color:#c9f0a8">${c}</h4>` + all.filter((D) => D.cat === c).map((D) => `<div style="display:flex;gap:8px;padding:3px 0;${D.ok() ? '' : 'opacity:.6'}"><span>${D.ok() ? '✅' : '🔒'}</span><span><b>${D.name}</b><br><small style="opacity:.8">${D.src}</small></span></div>`).join('')).join('');
+    + cats.map((c) => `<h4 style="margin:10px 0 4px;color:#c9f0a8">${c}</h4>` + all.filter((D) => D.cat === c).map((D) => `<div style="display:flex;gap:8px;padding:3px 0;${decorHave(D) ? '' : 'opacity:.6'}"><span>${decorHave(D) ? '✅' : '🔒'}</span><span><b>${D.name}</b><br><small style="opacity:.8">${D.src}</small></span></div>`).join('')).join('');
   el.hidden = false;
 }
 var DECOR_API = { def: decorDef, list: decorList, mesh: decorMesh, book: decorBook };
 try { build.setDecorApi(DECOR_API); } catch (_) { /* build mode not ready */ }
+
+// ===== v0.7.363 (CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment
+// upgrades and a glider that can glide you off a mountain"). The bench is a decoration (Decor tab → Workshop, built with
+// materials). Use it (E) to open the crafting panel: furniture and loot chest kits (they go in your bag; build mode's Decor tab
+// places them for free, and picking one up gives the kit back), upgrades for what you're wearing and holding (+1 to +3, kept per
+// kind of item for this character: inventory.js upgradeBonus), and the glider (controller.js GLIDE). A loot chest opens your
+// chest storage wherever you set it down. Costs are PROVISIONAL.
+const CRAFT_MAT = { wood: 5901, thatch: 90010, fiber: 90011, stone: 90012, iron: 5880, gold: 2157 };
+const CRAFT_MAT_NAME = { wood: 'wood', thatch: 'thatch', fiber: 'fiber', stone: 'stone', iron: 'iron ore', gold: 'gold nugget' };
+const GLIDER_ID = 40301;
+const CRAFT_TABS = ['Furniture', 'Loot chests', 'Upgrades', 'Gear'];
+const CRAFT = [
+  { tab: 'Furniture', id: 40310, cost: { wood: 20 } },
+  { tab: 'Furniture', id: 40311, cost: { wood: 8 } },
+  { tab: 'Furniture', id: 40316, cost: { wood: 6 } },
+  { tab: 'Furniture', id: 40319, cost: { wood: 14 } },
+  { tab: 'Furniture', id: 40312, cost: { wood: 25 } },
+  { tab: 'Furniture', id: 40318, cost: { wood: 30, fiber: 6 } },
+  { tab: 'Furniture', id: 40317, cost: { wood: 12, fiber: 4 } },
+  { tab: 'Furniture', id: 40313, cost: { fiber: 15 } },
+  { tab: 'Furniture', id: 40314, cost: { wood: 6, fiber: 2 } },
+  { tab: 'Furniture', id: 40315, cost: { stone: 4, fiber: 6 } },
+  { tab: 'Loot chests', id: 40320, cost: { wood: 20, fiber: 6 } },
+  { tab: 'Loot chests', id: 40321, cost: { wood: 20, stone: 10, iron: 4 } },
+  { tab: 'Gear', id: GLIDER_ID, cost: { wood: 15, fiber: 25, thatch: 10 }, one: true },
+];
+const UPGRADE = { max: 3, cost: [{ iron: 2, stone: 10 }, { iron: 4, stone: 15, wood: 10 }, { iron: 8, stone: 20, gold: 1 }], slots: ['weapon', 'shield', 'head', 'body', 'legs', 'feet'] };
+upgradeHook.fn = (it) => (inv.L && inv.L.upg && inv.L.upg[it.id]) || 0;
+{ const d0 = describeHook.fn; describeHook.fn = (it) => {
+  const a = d0 ? d0(it) : null, n = it ? upgradeHook.fn(it) : 0, b = n && upgradeBonus(it, n);
+  const up = b ? 'Upgraded +' + n + ' (' + Object.entries(b).map(([k, v]) => ({ attack: 'Atk', defense: 'Def', armor: 'Arm' })[k] + ' +' + v).join(', ') + ')' : null;
+  return [a, up].filter(Boolean).join(' · ') || null;
+}; }
+function craftHave(m) { const id = CRAFT_MAT[m]; return inv.L.bag.includes(id) ? inv.count(id) : 0; }
+function craftMissing(cost) { return Object.entries(cost).filter(([m, n]) => craftHave(m) < n).map(([m, n]) => (n - craftHave(m)) + ' more ' + CRAFT_MAT_NAME[m]).join(', '); }
+function craftPay(cost) {
+  const L = inv.L;
+  for (const [m, n] of Object.entries(cost)) {
+    const id = CRAFT_MAT[m], i = L.bag.indexOf(id); if (i < 0) continue;
+    const left = inv.count(id) - n;
+    if (left > 0) L.stack[id] = left; else { L.bag.splice(i, 1); if (L.stack) delete L.stack[id]; }
+  }
+  inv.changed();
+}
+// your own decorations of these kinds within reach
+function decorNear(P, ids, r) {
+  let best = null, bd = r;
+  for (const q of build.pieces) if (q.kind === 'decor' && ids.includes(q.d) && (!q.owner || q.owner === build.owner) && Math.abs(P.y - q.y) < 1.5) { const d = Math.hypot(q.x - P.x, q.z - P.z); if (d < bd) { bd = d; best = q; } }
+  return best;
+}
+const benchNear = (P) => decorNear(P, ['w_bench'], 2.3);
+const lootChestNear = (P) => decorNear(P, ['c_wood', 'c_iron'], 2.0);
+function craftItem(r) {
+  if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+  const it = itemById(r.id);
+  if (r.one && (inv.L.bag.includes(r.id) || inv.data.chest.includes(r.id))) return 'You already have a ' + it.name + '.';
+  const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
+  if (!inv.roomFor([[r.id, 1]])) return 'Your backpack is full.';
+  craftPay(r.cost);
+  inv.give(r.id, 1);
+  spellFx.text(chestPos(2.1), '+1 ' + it.name, '#ffd27a', { h: 0.16 });
+  try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+  return null;
+}
+function upgradeInfo(slot) {
+  const id = inv.L.equip[slot], it = id && itemById(id);
+  if (!it) return { slot, none: true };
+  const lv = upgradeHook.fn(it), can = !!upgradeBonus(it, 1);
+  return { slot, it, lv, can, max: lv >= UPGRADE.max, cost: UPGRADE.cost[lv] || null, next: can && lv < UPGRADE.max ? upgradeBonus(it, lv + 1) : null };
+}
+function upgradeItem(slot) {
+  if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
+  const u = upgradeInfo(slot);
+  if (u.none) return 'Nothing in that slot.';
+  if (!u.can) return 'The ' + u.it.name + ' can\'t be upgraded at a bench.';
+  if (u.max) return 'The ' + u.it.name + ' is fully upgraded.';
+  const miss = craftMissing(u.cost); if (miss) return 'Needs ' + miss;
+  craftPay(u.cost);
+  (inv.L.upg || (inv.L.upg = {}))[u.it.id] = u.lv + 1; inv.changed();
+  spellFx.heal(chestPos(0), { color: 0xffc94a });
+  spellFx.text(chestPos(2.1), u.it.name + ' +' + (u.lv + 1), '#ffd27a', { h: 0.16 });
+  return null;
+}
+// ---- the panel
+const craftUI = { open: false, tab: 0, sel: 0, el: null, msg: '' };
+function craftRows() {
+  const tab = CRAFT_TABS[craftUI.tab];
+  if (tab === 'Upgrades') return UPGRADE.slots.map((s) => ({ up: upgradeInfo(s) }));
+  return CRAFT.filter((r) => r.tab === tab).map((r) => ({ r }));
+}
+const craftEsc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function craftCostHtml(cost) { return Object.entries(cost).map(([m, n]) => `<span style="color:${craftHave(m) >= n ? '#a8f0a0' : '#ff9a8a'}">${CRAFT_MAT_NAME[m]} ${craftHave(m)}/${n}</span>`).join(' · '); }
+function renderCraft() {
+  let el = craftUI.el;
+  if (!el) {
+    el = craftUI.el = document.createElement('div'); el.id = 'craft-bench';
+    el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(600px,calc(100vw - 24px));max-height:82vh;overflow:auto;padding:14px 18px;border-radius:18px;background:rgba(30,22,14,.96);border:2px solid #c98a3c;color:#f3ead6;font:600 14px var(--f-body,sans-serif);box-shadow:0 12px 40px rgba(0,0,0,.5)';
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a, v = +b.dataset.v;
+      if (a === 'x') { closeCraft(); return; }
+      if (a === 'tab') { craftUI.tab = v; craftUI.sel = 0; craftUI.msg = ''; renderCraft(); return; }
+      craftUI.sel = v; craftDo(); renderCraft();
+    });
+    window.addEventListener('keydown', (e) => { if (craftUI.open && (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyT')) { closeCraft(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    document.body.appendChild(el);
+  }
+  const rows = craftRows(); craftUI.sel = Math.max(0, Math.min(rows.length - 1, craftUI.sel));
+  const btn = 'border:0;border-radius:10px;padding:5px 12px;font-weight:800;cursor:pointer;';
+  const tabs = CRAFT_TABS.map((t, i) => `<button data-a="tab" data-v="${i}" style="${btn}margin:0 6px 6px 0;background:${i === craftUI.tab ? '#e9b44c' : '#4a3826'};color:${i === craftUI.tab ? '#3a2410' : '#f3ead6'}">${t}</button>`).join('');
+  const line = (i, icon, name, sub, cost, label, ok) => `<div style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;margin:3px 0;background:${i === craftUI.sel ? 'rgba(233,180,76,.18)' : 'rgba(255,255,255,.04)'};outline:${i === craftUI.sel ? '2px solid #e9b44c' : 'none'}">
+    <span style="font-size:24px;width:30px;text-align:center">${icon}</span><span style="flex:1"><b>${craftEsc(name)}</b><br><small style="opacity:.85">${sub}</small>${cost ? '<br><small>' + cost + '</small>' : ''}</span>
+    ${label ? `<button data-a="do" data-v="${i}" style="${btn}background:${ok ? '#6fbf5a' : '#6a5a48'};color:${ok ? '#122a0c' : '#d8ccb8'}">${label}</button>` : ''}</div>`;
+  const body = rows.map((row, i) => {
+    if (row.r) {
+      const r = row.r, it = itemById(r.id), have = (inv.L.bag.includes(r.id) ? inv.count(r.id) : 0);
+      const owned = r.one && (have || inv.data.chest.includes(r.id));
+      const sub = r.id === GLIDER_ID ? 'Jump off something high, then jump again in the air to open it. Steer as you fall, hold sprint to dive.' : r.tab === 'Loot chests' ? 'Set it down anywhere you build: it opens your chest storage.' : 'A kit for build mode\'s Decor tab (B, then L).';
+      return line(i, it.icon, it.name.replace(/ kit$/, '').replace(/^./, (c) => c.toUpperCase()) + (have ? ` <span style="opacity:.7">(you have ${have})</span>` : ''), sub, owned ? 'You have one' : craftCostHtml(r.cost), owned ? '' : 'Craft', !owned && !craftMissing(r.cost));
+    }
+    const u = row.up, nm = { weapon: 'Weapon', shield: 'Shield', head: 'Helmet', body: 'Armour', legs: 'Legs', feet: 'Boots' }[u.slot];
+    if (u.none) return line(i, '▫️', nm + ': nothing worn', 'Wear or hold something to upgrade it.', '', '', false);
+    const bonus = (b) => Object.entries(b).map(([k, v]) => ({ attack: 'attack', defense: 'defence', armor: 'armour' })[k] + ' +' + v).join(', ');
+    const cur = u.lv ? ' +' + u.lv : '';
+    if (!u.can) return line(i, u.it.icon, nm + ': ' + u.it.name, 'Can\'t be upgraded at a bench.', '', '', false);
+    if (u.max) return line(i, u.it.icon, nm + ': ' + u.it.name + cur, 'Fully upgraded (' + bonus(upgradeBonus(u.it, u.lv)) + ').', '', '', false);
+    return line(i, u.it.icon, nm + ': ' + u.it.name + cur, 'To +' + (u.lv + 1) + ': ' + bonus(u.next) + ' in all.', craftCostHtml(u.cost), 'Upgrade', !craftMissing(u.cost));
+  }).join('');
+  const pad = input.device === 'gamepad';
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px;color:#f6d58a">🔨 Crafting bench</b><button data-a="x" style="${btn}background:#e9b44c;color:#3a2410">Close</button></div>`
+    + `<div>${tabs}</div>${body}`
+    + (CRAFT_TABS[craftUI.tab] === 'Upgrades' ? '<p style="opacity:.7;margin:8px 0 0;font-size:12px">An upgrade stays with that kind of item for this character. Iron ore comes from mining rock with a pick; gold nuggets from mining and loot.</p>' : '')
+    + `<p style="min-height:18px;margin:8px 0 0;color:${craftUI.msgBad ? '#ff9a8a' : '#a8f0a0'}">${craftEsc(craftUI.msg || '')}</p>`
+    + `<p style="opacity:.6;margin:4px 0 0;font-size:12px">${pad ? 'D-pad: choose · LB / RB: tab · A: craft · B: close' : 'Click Craft / Upgrade · E or Esc closes'}</p>`;
+  el.hidden = false;
+}
+function craftDo() {
+  const row = craftRows()[craftUI.sel]; if (!row) return;
+  let why = null, done = '';
+  if (row.r) { why = craftItem(row.r); done = 'Made: ' + itemById(row.r.id).name + '.' + (row.r.id === GLIDER_ID ? ' Jump off something high and press jump again to fly.' : ' It\'s in your backpack.'); }
+  else if (row.up && !row.up.none) { why = upgradeItem(row.up.slot); done = 'Upgraded.'; }
+  else return;
+  craftUI.msg = why || done; craftUI.msgBad = !!why;
+}
+function openCraft() {
+  if (craftUI.open) return;
+  craftUI.open = true; craftUI.msg = ''; renderCraft();
+  if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
+}
+function closeCraft() {
+  if (!craftUI.open) return;
+  craftUI.open = false; if (craftUI.el) craftUI.el.hidden = true;
+  if (!TOUCH && hud.started) try { input.requestLock(); } catch (_) { /* no lock */ }
+}
+// the game's frame while the panel is open: you stand at the bench; a controller picks with the D-pad
+function craftFrame() {
+  if (health.dead || !benchNear(ctrl.pos)) { closeCraft(); return; }
+  const E = (k) => input.takeUiEdge(k);
+  const up = E('padUp'), down = E('padDown'), lb = E('pad:LB') || E('padLeft'), rb = E('pad:RB') || E('padRight'), a = E('pad:A'), b = E('pad:B');
+  const t = E('talk'), iv = E('inventory');
+  input.takeEdges(); for (const k of ['attack', 'heavy', 'spell', 'heal', 'rune']) E(k);
+  if (b || t || iv) { closeCraft(); return; }
+  let ch = false;
+  if (up) { craftUI.sel--; ch = true; } if (down) { craftUI.sel++; ch = true; }
+  if (lb) { craftUI.tab = (craftUI.tab + CRAFT_TABS.length - 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (rb) { craftUI.tab = (craftUI.tab + 1) % CRAFT_TABS.length; craftUI.sel = 0; craftUI.msg = ''; ch = true; }
+  if (a) { craftDo(); ch = true; }
+  if (ch) renderCraft();
+}
+// ---- the glider in flight: a delta wing over your head, banking into turns
+let gliderObj = null;
+function makeGliderMesh() {
+  const g = new THREE.Group(), wing = new THREE.Group(); g.add(wing);
+  const sailA = new THREE.MeshStandardMaterial({ color: 0xe8562a, roughness: 0.8, side: THREE.DoubleSide });
+  const sailB = new THREE.MeshStandardMaterial({ color: 0xf2c94a, roughness: 0.8, side: THREE.DoubleSide });
+  const tube = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.5, metalness: 0.6 });
+  const nose = [0, 0.08, 1.15], L = [-2.3, 0.18, -0.75], R = [2.3, 0.18, -0.75], tail = [0, 0, -0.55];
+  const tri = (a, b, c, m) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c], 3)); geo.computeVertexNormals(); const o = new THREE.Mesh(geo, m); o.castShadow = true; wing.add(o); };
+  const mid = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  // stripes: outer panels orange, inner yellow
+  for (const T of [L, R]) { const m1 = mid(nose, T, 0.45), m2 = mid(tail, T, 0.45); tri(nose, m1, tail, sailB); tri(m1, m2, tail, sailB); tri(m1, T, m2, sailA); }
+  const rod = (a, b, r = 0.025) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), len = A.distanceTo(B); const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), tube); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); wing.add(o); };
+  rod(nose, L); rod(nose, R); rod(nose, tail); rod(mid(nose, L, 0.6), mid(nose, R, 0.6), 0.02);
+  const top = [0, 0, 0.25], bl = [-0.42, -0.78, 0.32], br = [0.42, -0.78, 0.32];
+  rod(top, bl); rod(top, br); rod(bl, br, 0.022);   // the A-frame and the bar you hold
+  g.visible = false; scene.add(g);
+  return { g, wing, k: 0 };
+}
+function gliderFrame(dt, vis, facing) {
+  const on = !!ctrl.glide && !health.dead;
+  if (!on && (!gliderObj || !gliderObj.g.visible)) return;
+  const G = gliderObj || (gliderObj = makeGliderMesh());
+  G.k = Math.max(0, Math.min(1, G.k + (on ? dt / 0.25 : -dt / 0.15)));
+  G.g.visible = G.k > 0.01;
+  if (!G.g.visible) return;
+  const s = 0.25 + 0.75 * G.k, gl = ctrl.glide || { bank: 0, dive: false };
+  G.g.position.set(vis.x, vis.y + 2.48, vis.z);
+  G.g.rotation.set(0, facing, 0);
+  G.wing.scale.set(s, 1, 0.6 + 0.4 * G.k);
+  G.wing.rotation.set(gl.dive ? 0.22 : -0.06, 0, -gl.bank * 0.45);
+}
 
 function hqTaskCounts() {
   const s = hqState(), out = s.tasks || (s.tasks = {});
@@ -53196,6 +53547,7 @@ function nearDepot() { return depotsOf(world).some((d) => Math.hypot(d.x - ctrl.
 function chestAccess() {
   if (nearDepot()) return '';
   if (nearStash()) return '';                                      // v0.7.102: the Home Island chest opens from the start
+  if (lootChestNear(ctrl.pos)) return '';                          // v0.7.363: a loot chest you crafted and set down
   return inv.data.mainlandReached ? 'Your chest opens at your house or at a depot.' : 'Your chest opens at your house once you have reached the Mainland, or at a depot.';
 }
 // v0.7.128: gather plants by hand (view/editor-objects.js GATHER): the plant goes, its fiber / thatch goes in your bag, and it
@@ -53248,6 +53600,8 @@ function interaction() {
   if (zmatch.on) { const g = zmatch.nearGap(P); if (g >= 0) return { label: `Repair the barricade (${ZOMBIE_CONFIG.shop.repair} points)`, run: () => zmatch.repair(g) }; }
   { const td = tibiaDoor(world, P, (s) => hud.toast(s, 1.2)) || tibiaWay(world, P, (to) => { if (!to) { hud.toast('It is blocked.', 1.2); return; } ctrl.reset(to, ctrl.facing); prev = ctrl.snapshot(); rig.pivotInit = false; }); if (td) return td; }   // v0.7.265
   if (build.nearDoor(P)) return { door: true, label: 'Open / close the ' + (build.nearDoor(P).kind === 'gate' ? 'gate' : 'door'), run: () => build.toggleDoor(P) };
+  { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
+  { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.chestOpen = true; invUI.render(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
@@ -57052,6 +57406,7 @@ function frameBody(now) {
   if (voyage && !menu.open) updateVoyage();
   if (menu.open) { if (voyage) updateVoyage(); input.takeEdges(); renderFrame(0); return; }
   if (voyage) { input.takeEdges(); for (const k of ['talk', 'attack', 'heavy', 'spell', 'heal', 'rune', 'inventory']) input.takeUiEdge(k); renderFrame(0); return; }
+  if (craftUI.open) { craftFrame(); acc = 0; renderFrame(dt); return; }   // v0.7.363: at the crafting bench
   const npcStick = { t: 0, first: true };
 // talking to an NPC: the controller picks keywords; the game waits
   if (npcs.talking) {
@@ -57289,6 +57644,7 @@ function frameBody(now) {
     * (wearingDivingHelmet() ? 0.5 : 1)     // v0.7.94 (owner): the helmet of the deep is heavy: half speed while worn
     * (() => { const h = updateHazards(1 / 60); updateBridges(1 / 60); updateRides(1 / 60); updateCalm(); return h && h.kind === 'tar' ? 0.4 : h && h.kind === 'swamp' ? 0.55 : 1; })();   // v0.7.296: tar and swamp water slow you
   ctrl.medium = areaKey === 'underwater' ? UNDERWATER_MEDIUM : null;   // v0.7.94: floaty, low-gravity movement under the sea
+  ctrl.gliderOk = !!(inv.L && inv.L.bag.includes(GLIDER_ID)) && !mount && !state.flying && !lev && !carry.held && !corpses.dragging;   // v0.7.363
   M('rig.zoom'); rig.zoom(f.zoom);
 
   // v0.7.191 (owner: "You also should not be able to walk around with the inventory pulled up"): with the inventory open
@@ -57505,6 +57861,11 @@ function handleEvent(ev) {
     M('hud.flashState'); hud.flashState('Landed ' + ev.speed.toFixed(1) + ' m/s');
   }
   if (ev.type === 'respawn') { prev = ctrl.snapshot(); hud.toast('Fell out of the lab. Respawned.'); }
+  if (ev.type === 'glideOpen') {   // v0.7.363
+    const n = inv.data.glideTips = (inv.data.glideTips || 0) + 1;
+    if (n <= 3) hud.toast('Glider open: steer where you push, hold sprint to dive, jump to fold it away.', 3);
+    try { sfx.play('rod_whoosh', { vol: 0.7 }); } catch (_) { /* no sound */ }
+  }
   M('hero.onEvent'); hero.onEvent(ev, { speed: ctrl.horizSpeed });
 }
 
@@ -58123,12 +58484,12 @@ function renderFrame(dt) {
   // v0.7.149 (owner: "anytime a menu is brought up or the inventory is brought up the character run/walk animation needs to stop"):
   // the same with the menu or the inventory open (the world doesn't move then, but the legs kept running)
   const chatting = !!npcs.talking || menu.open || invUI.open;
-  const speed = chatting || cartRide || seat || tride || mount ? 0 : ctrl.horizSpeed;   // (v0.7.344: sitting on a mount)
+  const speed = chatting || cartRide || seat || tride || mount || ctrl.glide ? 0 : ctrl.horizSpeed;   // (v0.7.363: hanging under the glider)   // (v0.7.344: sitting on a mount)
   //   // (v0.7.304: on a turtle's back)   // (v0.7.299: lying in a beach chair)   // (v0.7.295: sitting still in a mine cart)
   const strafe = rig.mode === 'first' || (lastInput && lastInput.aim) || combat.busy || blockState.on || !!(chargeShot && chargeShot.kind === 'bow' && combat.bowObj);   // v0.7.179 (v0.7.182: and while drawing a bow): the legs step sideways / back while blocking, as the body already did
   hero.update(dt, lastHeroState = {
     x: vis.x, y: vis.y, z: vis.z, facing, speed, vx: chatting ? 0 : ctrl.vel.x, vz: chatting ? 0 : ctrl.vel.z, vy: chatting ? 0 : ctrl.vel.y,
-    grounded: ctrl.grounded || state.flying || !!lev, airTime: state.flying || lev ? 0 : ctrl.airTime, strafe,
+    grounded: ctrl.grounded || state.flying || !!lev || !!ctrl.glide, airTime: state.flying || lev || ctrl.glide ? 0 : ctrl.airTime, strafe,   // v0.7.363: glide
     sneak: sneak.on || !!cartRide, flip: flip.on ? Math.min(1, flip.t / flip.dur) : 0,   // v0.7.151 (v0.7.295: crouched in a mine cart)
     slide: !!ctrl.slide,   // v0.7.295
     swim: !!ctrl.swimming && !state.flying && !lev,   // v0.7.280
@@ -58138,6 +58499,7 @@ function renderFrame(dt) {
     lowHp: isDazed() ? 1 : 0,   // v0.7.239: the stumbling
     block: blockState.on ? (blockState.kind === 'weapon' ? 2 : 1) : 0,   // v0.7.179: other players see the guard
   });
+  gliderFrame(dt, vis, facing);   // v0.7.363
   M('combat.update'); combat.update(dt);
   updatePendingCast();   // v0.7.346: a spell goes off at its cast animation's strike frame
   const wdt = dt * worldSlowNow;
@@ -58243,6 +58605,7 @@ try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNT
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
 try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntries, pagedSelect, openPaged, get paged() { return paged; }, set paged(v) { paged = v; }, hotkeys, setHotkey, equipHotkey, wheelEntries, inv, itemById, health, input, menu, magic, padSlotsOn }; } catch (e) { /* tests only */ }   // v0.7.357
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
+try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
 try { window.__lab.falconLab = { useFalcon, falconHome, bedStands, giveFalcon, build, inv, ctrl, health, get area() { return areaKey; }, get loading() { return areaLoading; } }; } catch (e) { /* tests only */ }   // v0.7.362
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
