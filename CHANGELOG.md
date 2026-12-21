@@ -7,6 +7,14 @@ CM: "the firesword needs to have flames coming off of it".
 - The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
 - Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
 - Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `c604640`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': new nitro boost sound
+
+CM: "use this for a boost sound or nos sound but make it somewhat quiet".
+
+- CM's nitro activation clip is now the boost/NOS sound (Turbo Cans, drift mini-turbos, drag-race nitrous), played fairly quietly with a slight pitch variation.
+- Files: `games/rippin-racin/index.html`.
 - Rollback revision: `c78dff6`.
 
 ## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
