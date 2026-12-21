@@ -56741,7 +56741,7 @@ function frameBody(now) {
     // v0.7.158 (owner's plan): hold RB = spells, hold LB = runes and items, hold the D-pad (or J) = callouts, Tab = all of them.
     // Taps: RB casts your spell, LB uses your rune, D-pad ▲ pings, ▶ ▼ ◀ say a favourite callout.
     const pad = input.device === 'gamepad', L = padLayout();
-    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');
+    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld && !build.active) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');   // v0.7.356: in build mode the D-pad is build's own (next / previous / tier / decor), so no callouts or pings
     if (src) {
       if (wheelHold === -2) { /* cancelled: wait until it's let go */ }
       else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; wheelDir = f.dpadHeld; }
@@ -56763,7 +56763,7 @@ function frameBody(now) {
       else if (wheelSrc === 'rb') tapBumper('rb');   // v0.7.159: whatever RB holds
       else if (wheelSrc === 'lb') tapBumper('lb');
       else if (wheelSrc === 'x') tapBumper('x');   // v0.7.269: whatever X holds (your heal unless you picked something)
-      else if (wheelSrc === 'dpad') { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
+      else if (wheelSrc === 'dpad' && !build.active) { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
       wheelHold = -1;
     }
     if (input.takeUiEdge('ping')) doPing();

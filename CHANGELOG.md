@@ -6,6 +6,15 @@ CM: "all the classes should unlock some sort of haste spell at lvl 8. You should
 - **Change vocation only at the Oracle.** The class could already only be changed by speaking to the Oracle statue on the Home Island. Now she also has a shrine (the same statue, the same talk) in every town: in Lootalulu's dwarven city (west of the depot square), Carlin (the lawn west of the fountain), Svargrond (inside the stockade, behind the longhouse), Venore (where the boardwalk meets the land road) and Darashia (the market square), in Kyra's coastal city (the avenue below the respawn point) and pyramid bazaar (its east end), and on Settler's Isle beside the path up from the harbour. Anywhere else the game says: "Speak to the Oracle on your Home Island or at the temple in any town to change vocation."
 - Files: `games/looting-legends-playtest/index.html` (data/spells.js: `haste`, `CLASS_WHEEL`; main.js: `TEMPLE_ORACLES`, `placeTempleOracles`, `nearOracle`, `setOutfit`'s message).
 - Tested headless in Chrome: every shrine stands where listed on open level ground (screenshots of each); on Lootalulu, changing class away from a shrine is refused with that message, and at Carlin's shrine the Oracle's talk turns you into a Sorcerer. Haste checked for all six classes: castable at level 8, "Needs level 8" at 7. Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 19:30 ET · Claude · Looting Legends v0.7.356: no callouts from the D-pad in build mode
+
+CM: "while in build mode the emojis should not work with the dpad".
+
+- **Build mode keeps the D-pad.** On a controller (standard layout), holding a D-pad direction in build mode no longer opens the callout wheel, and a tap no longer pings (▲) or says Yes / Come here / No (▶ ▼ ◀). The D-pad only does build mode's own things there (next / previous piece, tier, Decor). Outside build mode nothing changed.
+- The keyboard's J (callouts) and P (ping) and the classic controller layout are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (the paged wheel's source check and the D-pad tap skip build mode).
+- Tested in headless Chrome with a simulated controller: holding D-pad ▲ outside build mode opens the callout wheel; in build mode it doesn't, and the build bar stays up. No errors. Not played by hand on a real controller.
 - Rollback revision: `20ac02e` (main before this release).
 
 ## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
