@@ -27709,7 +27709,7 @@ function makeCaveVolume(data, heightAt) {
   const open = D.open === true, roof = Number.isFinite(+D.roof) ? Math.max(0.5, Math.min(6, +D.roof)) : 1.5;
   const segs = [];
   for (const b of D.burrows) {
-    // Looting Legends v0.7.368: a room burrow, box: [x0, floor, z0, x1, top, z1], is a hall with straight walls, a level
+    // Looting Legends v0.7.369: a room burrow, box: [x0, floor, z0, x1, top, z1], is a hall with straight walls, a level
     // floor and a flat ceiling, joined smoothly to the tubes it touches (the same as the game's sim/cave-volume.js)
     const B = Array.isArray(b.box) && b.box.length === 6 && b.box.every(Number.isFinite) ? b.box : null;
     if (B && !b.fill) {
