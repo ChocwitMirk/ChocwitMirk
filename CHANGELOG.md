@@ -1,3 +1,12 @@
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': bystanders scream and run, more hit sounds
+
+CM: "use this sound if other people are around that are close to someone you hit and have all the people running around from you", "this one can be cut up to have alterations of the sounds of when people get hit by a car".
+
+- When a car hits someone, other people nearby panic: they run away from the car for a few seconds, zig-zagging, and CM's scream clip plays (at most every 1.6 s).
+- CM's straining clip is cut into 4 short grunts, which take turns with the groan when someone gets knocked down and stunned.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c7ae202`.
+
 ## 2026-12-21 18:15 ET · Claude · Rippin' Racin': pedestrian squish and groan sounds
 
 CM: "use this sound for when someone gets ran over and they get squished", "use this sound for when a person gets hit by a car but just gets stunned not dead".
