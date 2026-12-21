@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.368 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.369 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7539,6 +7539,50 @@ NPCS.Fickle = {
   ],
   shopList: dwarfShop(DWARF_TOOLS), sellList: dwarfBuys(DWARF_TOOLS),
 };
+// v0.7.369: the people of the dwarven halls inside Lootalulu's mountain (placed by main.js: KAZ_NPCS)
+const kazTalk = (name, model, hair, greet, farewell, rows) => ({ name, model, hair, muteSpeech: true, greet, farewell, walkaway: farewell,
+  keywords: rows.map(([keywords, text]) => ({ keywords, action: 'say', text, children: [] })) });
+NPCS['Gatewarden Olaf'] = kazTalk('Gatewarden Olaf', 'Dwarf Guard', null,
+  'Halt! Oh, it is you, |PLAYERNAME|. Welcome to the halls under the mountain. Ask me about the way if you are lost.',
+  'Mind the steps, and mind the deep.', [
+    [['way', 'halls', 'directions', 'map', 'where'], "King's Street runs east to west just past this hall. West is the Throne Hall and, at the very end, the Deep Way down to the glowing cave. East is the Forge Hall. Across the street: the Temple and the Market Hall, and between them the long ramp up to the crater."],
+    [['job', 'name'], "Olaf. I keep the gate. Nobody comes in from the city above without me seeing them."],
+    [['crater', 'valley', 'top'], 'The ramp between the Temple and the Market climbs to the Crater Gate. The stairs there come out in the snowy valley at the top of the mountain.'],
+    [['deep', 'cave', 'glowing'], 'The Deep Way spirals all the way down to the glowing cave. Old Brakka watches the top of it. Talk to her before you go.'],
+  ]);
+NPCS['King Brombur Stonehelm'] = kazTalk('King Brombur Stonehelm', 'Dwarf Guard', null,
+  'Kneel... no, no, stand up, |PLAYERNAME|. These halls have seen enough bowing. What brings you before the King under the Mountain?',
+  'Go with the strength of stone.', [
+    [['job', 'name', 'king'], 'I am Brombur Stonehelm, king of these halls, as my father was, and his mother before him.'],
+    [['halls', 'city', 'kingdom'], 'We cut these halls out of the living rock. Forge, temple, market, and the long roads up to the crater and down to the deep.'],
+    [['deep', 'cyclops', 'minotaur', 'danger', 'quest'], 'Below the glowing cave our miners broke into the hollows of the cyclopes, and under those lies a labyrinth where minotaurs roam. Whatever treasure you find down there, keep it. You will have earned it.'],
+  ]);
+NPCS['Hilda Hammerhand'] = kazTalk('Hilda Hammerhand', 'Dwarf Miner', 'ginger',
+  "Hah! Watch the sparks, |PLAYERNAME|. This forge has been burning for three hundred years and I don't mean to let it go out.",
+  'Keep your edge sharp!', [
+    [['job', 'name', 'forge', 'smith'], 'Hilda. Master smith of the Forge Hall. Iron goes in, axes and hammers come out.'],
+    [['ore', 'iron', 'mine', 'mines'], 'The mines are down the stairs by the hall at the top of the city. Bring me a story about the veins down there, and Pickle will buy what you dig.'],
+  ]);
+NPCS['Brother Gorm'] = kazTalk('Brother Gorm', 'Dwarf Geomancer', null,
+  'Peace on you, |PLAYERNAME|. The stone remembers everyone who walks on it.',
+  'May the deep stone keep you.', [
+    [['job', 'name', 'temple', 'priest'], 'I am Gorm, keeper of the Temple. We give thanks here to the mountain that shelters us.'],
+    [['deep', 'cave', 'glowing'], 'The glowing cave is beautiful and hungry. Rats, and dwarves who went down long ago and never came back up the same. Carry a rope, or you may not climb out again.'],
+  ]);
+NPCS['Old Brakka'] = kazTalk('Old Brakka', 'Dwarf Miner', 'grey',
+  'Going down, are you, |PLAYERNAME|? Then listen to old Brakka.',
+  'Come back up in one piece.', [
+    [['deep', 'way', 'down', 'cave', 'danger'], 'This road spirals down to the glowing cave. Cave rats and wild dwarves first. Go further, past the tunnel at the far south-east, and you reach the Cyclops Hollows. Under those is the Minotaur Labyrinth. Few come back from there.'],
+    [['chest', 'chests', 'treasure', 'loot'], 'Old chests turn up down there, left by miners or dragged off by the beasts. Different places each time. The deeper you find one, the more it holds.'],
+    [['rope', 'hole'], 'There is a hole in the snowy valley at the top that drops straight into the glowing cave. Easy way down. To climb back up you need a rope at the rope spot.'],
+    [['job', 'name'], 'Brakka. Forty years in the mines, now I sit here and warn young fools. Nobody listens.'],
+  ]);
+NPCS['Crater Warden Rurik'] = kazTalk('Crater Warden Rurik', 'Dwarf Guard', null,
+  'Cold up there, |PLAYERNAME|. The stairs behind me go up into the snowy valley in the crater.',
+  'Wrap up warm.', [
+    [['job', 'name'], 'Rurik. I watch the Crater Gate. Frost trolls wander the valley up there.'],
+    [['crater', 'valley', 'snow', 'stairs'], 'Take the stairs up and you come out in the valley at the very top of the mountain. Mind the hole in the middle of it: it drops right down into the glowing cave.'],
+  ]);
 NPCS["Farmer's Catalog"] = {
   name: "Farmer's Catalog", catalog: true, muteSpeech: true,
   greet: "FARMER JOHN'S CATALOG. Seeds, crops and tools, sent over from the Mainland the same day.",
@@ -8999,6 +9043,16 @@ function makeCaveVolume(data, heightAt) {
   const open = D.open === true, roof = Number.isFinite(+D.roof) ? Math.max(0.5, Math.min(6, +D.roof)) : 1.5;
   const segs = [];
   for (const b of D.burrows) {
+    // v0.7.369 (CM: "hallways of a city similar to kazordoon"): a room burrow, box: [x0, floor, z0, x1, top, z1], is a hall
+    // with straight walls, a level floor and a flat ceiling (still under its roof of rock), joined to the tubes it touches
+    const B = Array.isArray(b.box) && b.box.length === 6 && b.box.every(Number.isFinite) ? b.box : null;
+    if (B && !b.fill) {
+      const x0 = Math.min(B[0], B[3]), x1 = Math.max(B[0], B[3]), z0 = Math.min(B[2], B[5]), z1 = Math.max(B[2], B[5]), fl = Math.min(B[1], B[4]), top = Math.max(B[1], B[4]), pad = 3;   // pad: the mesh samples the field up to a few voxels out; cut short there, the floor was drawn ~0.3 m high
+      if (x1 - x0 > 0.5 && z1 - z0 > 0.5 && top - fl > 1) segs.push({ block: { x: x0, z: z0, w: x1 - x0, d: z1 - z0, floor: fl, top, edge: [true, true, true, true] },
+        ax: (x0 + x1) / 2, bx: (x0 + x1) / 2, az: (z0 + z1) / 2, bz: (z0 + z1) / 2, ay: (fl + top) / 2, by: (fl + top) / 2, ra: Math.min(x1 - x0, z1 - z0) / 2, rb: Math.min(x1 - x0, z1 - z0) / 2, room: true,
+        min: [x0 - pad, fl - pad, z0 - pad], max: [x1 + pad, top + pad, z1 + pad] });
+      continue;
+    }
     const P = (b.pts || []).filter((p) => p && p.length >= 4 && p.every(Number.isFinite));
     if (!P.length) continue;
     const rough = Math.max(0, Math.min(1, b.rough ?? 0.35)), flat = Math.max(0, Math.min(0.95, b.flat ?? 0.55)), fill = !!b.fill;
@@ -9057,9 +9111,10 @@ function makeCaveVolume(data, heightAt) {
       const s = segs[k];
       if (x < s.min[0] || x > s.max[0] || y < s.min[1] || y > s.max[1] || z < s.min[2] || z > s.max[2]) continue;
       if(s.block){
-        const b=s.block, inside=x>=b.x && x<=b.x+b.cs && z>=b.z && z<=b.z+b.cs;
-        const side=inside?Math.max(b.edge[0]?b.x-x:-99,b.edge[1]?x-b.x-b.cs:-99,b.edge[2]?b.z-z:-99,b.edge[3]?z-b.z-b.cs:-99):Math.max(b.x-x,x-b.x-b.cs,b.z-z,z-b.z-b.cs);
-        d=Math.min(d,Math.max(side,b.floor-y,y-b.top));continue;
+        const b=s.block, bw=b.w??b.cs, bd=b.d??b.cs, inside=x>=b.x && x<=b.x+bw && z>=b.z && z<=b.z+bd;
+        const side=inside?Math.max(b.edge[0]?b.x-x:-99,b.edge[1]?x-b.x-bw:-99,b.edge[2]?b.z-z:-99,b.edge[3]?z-b.z-bd:-99):Math.max(b.x-x,x-b.x-bw,b.z-z,z-b.z-bd);
+        const sd=Math.max(side,b.floor-y,y-b.top);
+        d=s.room ? (d===99 ? sd : smin(d,sd,0.6)) : Math.min(d,sd);continue;
       }
       const ex = s.bx - s.ax, ey = s.by - s.ay, ez = s.bz - s.az, L2 = ex * ex + ey * ey + ez * ez;
       const t = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x - s.ax) * ex + (y - s.ay) * ey + (z - s.az) * ez) / L2)) : 0;
@@ -9235,12 +9290,17 @@ function makeCaveVolume(data, heightAt) {
     const out = [];
     if (!box) return out;
     for (let tries = 0; tries < count * 30 && out.length < count; tries++) {
-      const s = segs[Math.floor(rnd() * segs.length)]; if (s.fill) continue;
+      const s = segs[Math.floor(rnd() * segs.length)]; if (s.fill || s.room) continue;   // v0.7.369: not in the dwarves' halls
       const t = rnd(), x = s.ax + (s.bx - s.ax) * t + (rnd() - 0.5) * s.ra, z = s.az + (s.bz - s.az) * t + (rnd() - 0.5) * s.ra;
       const y = floorBelow(x, z, s.ay + (s.by - s.ay) * t, s.ra * 2 + 2);
-      if (Number.isFinite(y) && y !== null && under(x, y + 0.6, z)) out.push([x, y, z]);
+      if (Number.isFinite(y) && y !== null && under(x, y + 0.6, z) && !inRoom(x, y, z)) out.push([x, y, z]);
     }
     return out;
+  }
+  // v0.7.369: near or in a hall (a tunnel that runs into one doesn't put stalactites or stalagmites in it)
+  function inRoom(x, y, z) {
+    for (const s of segs) if (s.room && x > s.min[0] - 2 && x < s.max[0] + 2 && z > s.min[2] - 2 && z < s.max[2] + 2 && y > s.min[1] - 2 && y < s.max[1] + 1) return true;
+    return false;
   }
   return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
 }
@@ -35626,6 +35686,86 @@ const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354
 // where the pack files are: the game's own folder, the website's World Editor, the editor's folder next to the game on G:
 const PACK_BASES = ['assets/packs/', '../../tools/world-editor/assets/packs/', '../CMWorldEditor/assets/packs/', '../../CMWorldEditor/assets/packs/'];
 const loaded = new Map();   // library id -> Promise<{ scene, roots }>
+// v0.7.369 (CM: "the kaz mines need to be cleaned up. The rocks with the minerals need to look much better"): the iron and gem
+// veins are drawn here instead of from their packed models (a dark blob with balls stuck on). A vein is a lumpy outcrop of the
+// mine's brown-grey rock, about as big as before (3 m across, 1.6 m high): iron shows as rusty, metallic nuggets in bands
+// across the stone; gems as clusters of glowing six-sided crystals (ruby, emerald, sapphire, amethyst, topaz) growing out of it.
+// Collision is one box round the rock's body, so nothing can stand on the crystals.
+const PROC_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem' };
+function mergeGeos(list) {   // non-indexed position / normal / color (and uv) of several geometries in one
+  const P = [], N = [], C = [];
+  for (const g0 of list) {
+    const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+    for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); if (c) C.push(c.getX(i), c.getY(i), c.getZ(i)); else C.push(1, 1, 1); }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  return out;
+}
+function makeOreVein(kind) {
+  let sd = kind === 'iron' ? 4111 : 7349; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const lump = (x, y, z) => Math.sin(x * 2.1 + 1.3) * Math.sin(y * 2.5 + 0.7) * Math.sin(z * 1.9 + 2.1) + 0.45 * Math.sin(x * 5.3 + y * 3.9 + 0.4) * Math.sin(z * 4.7 - 1.1);
+  const lin = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255].map((v) => v ** 2.2);
+  const ROCK = [lin(0x5c5248), lin(0x7a6d5e), lin(0x463e37)];
+  // the rock: a big lump and two smaller ones leaning on it, flat-shaded facets, darker in the hollows
+  const rocks = [], tops = [];
+  for (const [r, x, y, z, sx, sy, sz] of [[1, 0, 0.55, 0, 1.45, 0.82, 1.18], [0.62, 0.95, 0.32, -0.5, 1.1, 0.9, 1], [0.5, -1.05, 0.26, 0.45, 1.15, 0.85, 1.05]]) {
+    const g = new THREE.IcosahedronGeometry(r, 2), p = g.attributes.position, v = new THREE.Vector3(), col = [];
+    const o = rnd() * 9;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); const n = v.clone().normalize(), k = lump(n.x * 1.3 + o, n.y * 1.3, n.z * 1.3 - o);
+      v.addScaledVector(n, r * 0.2 * k); v.set(v.x * sx + x, Math.max(-0.1, v.y * sy + y), v.z * sz + z); p.setXYZ(i, v.x, v.y, v.z);
+      const t = Math.max(0, Math.min(1, 0.5 + k * 0.6)), c = k < -0.35 ? ROCK[2] : ROCK[0].map((a, q) => a + (ROCK[1][q] - a) * t);
+      col.push(c[0], c[1], c[2]);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const gn = g.toNonIndexed(); gn.computeVertexNormals();   // facets
+    rocks.push(gn);
+    // where ore can show: points on the upper and side faces of the lumps
+    const q = gn.attributes.position, nn = gn.attributes.normal;
+    for (let i = 0; i < q.count; i += 3) { const ny = nn.getY(i), py = q.getY(i); if (ny > -0.15 && py > 0.15) tops.push([q.getX(i), py, q.getZ(i), nn.getX(i), ny, nn.getZ(i)]); }
+  }
+  const group = new THREE.Group();
+  const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02, flatShading: true });
+  const rock = new THREE.Mesh(mergeGeos(rocks), rockMat); rock.castShadow = rock.receiveShadow = true; group.add(rock);
+  const pick = () => tops[Math.floor(rnd() * tops.length)];
+  if (kind === 'iron') {
+    // rusty iron in two or three bands across the stone: knobbly nuggets half sunk in the rock, and darker metal streaks
+    const nug = [], bands = [[0.35, 0.9, 0.2], [-0.5, 0.45, 0.85], [0.9, 0.6, -0.4]];
+    for (const [bx, by, bz] of bands) for (let k = 0; k < 9; k++) {
+      let best = null, bd = 1e9; for (let t = 0; t < 12; t++) { const s = pick(), d = Math.hypot(s[0] - bx - (rnd() - 0.5) * 1.2, s[1] - by, s[2] - bz - (rnd() - 0.5) * 1.2); if (d < bd) { bd = d; best = s; } }
+      const r = 0.07 + rnd() * 0.11, g = new THREE.IcosahedronGeometry(r, 0), p = g.attributes.position, col = [];
+      const shade = rnd(), c0 = lin(0x8a4a22), c1 = lin(0xc98a4a), c = c0.map((a, q) => a + (c1[q] - a) * shade);
+      for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) * (0.8 + rnd() * 0.5) + best[0] + best[3] * r * 0.3, p.getY(i) * (0.7 + rnd() * 0.4) + best[1] + best[4] * r * 0.3, p.getZ(i) * (0.8 + rnd() * 0.5) + best[2] + best[5] * r * 0.3); col.push(c[0], c[1], c[2]); }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const gn = g.toNonIndexed(); gn.computeVertexNormals(); nug.push(gn);
+    }
+    const ore = new THREE.Mesh(mergeGeos(nug), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.32, emissive: 0x2a1000, flatShading: true }));
+    ore.castShadow = true; group.add(ore);
+  } else {
+    // crystals: clusters of 3-6 hexagonal prisms with pointed tips, leaning out from the stone, one colour per cluster
+    const COLS = [0xff3355, 0x2fd36e, 0x3a86ff, 0xb45cff, 0xffbe2e, 0xff3355, 0x3a86ff];
+    const byCol = new Map(), up = new THREE.Vector3(0, 1, 0);
+    for (let k = 0; k < 7; k++) {
+      const s = pick(), col = COLS[k], n = 3 + Math.floor(rnd() * 4), base = new THREE.Vector3(s[0], s[1], s[2]), nrm = new THREE.Vector3(s[3], Math.max(0.35, s[4]), s[5]).normalize();
+      for (let i = 0; i < n; i++) {
+        const r = 0.045 + rnd() * 0.06, h = r * (3 + rnd() * 3.5), g = new THREE.CylinderGeometry(r, r * 1.08, h, 6, 1).translate(0, h / 2, 0);
+        const tip = new THREE.ConeGeometry(r, r * 2.2, 6, 1).translate(0, h + r * 1.1, 0);
+        const dir = nrm.clone().add(new THREE.Vector3(rnd() - 0.5, rnd() * 0.3, rnd() - 0.5).multiplyScalar(0.9)).normalize();
+        const m = new THREE.Matrix4().compose(base.clone().add(new THREE.Vector3((rnd() - 0.5) * 0.22, -r, (rnd() - 0.5) * 0.22)), new THREE.Quaternion().setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1));
+        for (const piece of [g, tip]) { piece.applyMatrix4(m); (byCol.get(col) || byCol.set(col, []).get(col)).push(piece); }
+      }
+    }
+    for (const [col, list] of byCol) {
+      const geo = mergeGeos(list.map((g) => { g.deleteAttribute('uv'); return g; }));
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, metalness: 0.05, roughness: 0.12, flatShading: true, transparent: true, opacity: 0.9 }));
+      mesh.castShadow = false; group.add(mesh);
+    }
+  }
+  return group;
+}
+// one box round the rock's body (model space, before the object's own scale): creatures and you stand beside it, not on it
+const VEIN_COLLIDE = (() => { const g = new THREE.BoxGeometry(2.7, 1.15, 2.2).translate(0, 0.575, 0); g.computeBoundingBox(); return [{ geo: g, rel: new THREE.Matrix4() }]; })();
 const STAND_IN = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const STAND_IN_MAT = new THREE.MeshStandardMaterial({ color: 0xb04ab0, roughness: 0.9 });
 
@@ -35656,6 +35796,7 @@ function candidateRoots(scene) {
 }
 function libraryInfo(rec) {
   if (loaded.has(rec.id)) return loaded.get(rec.id);
+  if (PROC_LIBS[rec.id]) { const g = makeOreVein(PROC_LIBS[rec.id]), p = Promise.resolve({ scene: g, roots: [g], collide: VEIN_COLLIDE }); loaded.set(rec.id, p); return p; }   // v0.7.369
   const p = (async () => {
     let buf = null;
     if (rec.data) buf = b64(rec.data);
@@ -35723,7 +35864,9 @@ async function attachLibraryObjects(world, group) {
         }
       }
       const def = { collision: 'box', tags: [String(os[0].name || '').toLowerCase()] };
-      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : parts, mats[i]);
+      // v0.7.369: a model drawn here (the ore veins) brings its own collision, moved the way template() moved the model
+      const own = info.collide && tpl.children[0] ? info.collide.map((q) => ({ geo: q.geo, rel: new THREE.Matrix4().multiplyMatrices(tpl.children[0].matrixWorld, q.rel) })) : null;
+      for (let i = 0; i < os.length; i++) boxes += addEditorCollision(world, Object.assign({ assetId: id }, os[i]), def, house ? house.collide : own || parts, mats[i]);
       result.drawn += os.length;
     }
   }));
@@ -40990,6 +41133,8 @@ function convertCmworld(d, opts = {}) {
   // and Zone markers set to lava, swamp water or tar
   { const OB = (d.objects || []).filter((o) => o.visible !== false && o.metadata), P3 = (o) => ({ x: o.position[0], y: o.position[1], z: o.position[2], facing: (o.rotation && o.rotation[1]) || 0 });
     out.ferries = OB.filter((o) => o.metadata.ferry && o.metadata.ferry.link).map((o) => ({ ...P3(o), link: o.metadata.ferry.link, label: o.metadata.ferry.label || 'Take the boat', place: o.metadata.ferry.place || o.name || '', ride: o.metadata.ferry.ride || null }));
+    // v0.7.369: doors you walk through to another place (metadata.doorway: { link, exit, label }, in pairs; exit: the way you face coming out)
+    out.doorways = OB.filter((o) => o.metadata.doorway && o.metadata.doorway.link).map((o) => ({ ...P3(o), link: String(o.metadata.doorway.link), exit: Number.isFinite(+o.metadata.doorway.exit) ? +o.metadata.doorway.exit : P3(o).facing, label: String(o.metadata.doorway.label || '') }));
     out.sails = OB.filter((o) => o.metadata.sailTo && o.metadata.sailTo.area).map((o) => ({ ...P3(o), area: o.metadata.sailTo.area, label: o.metadata.sailTo.label || 'Set sail' }));
     out.harbors = OB.filter((o) => o.metadata.harbor).map((o) => ({ ...P3(o), from: String(o.metadata.harbor) }));
     out.drawbridges = OB.filter((o) => o.metadata.drawbridge).map((o) => ({ ...P3(o), cost: +o.metadata.drawbridge.cost || 50, len: +o.metadata.drawbridge.len || 10, width: +o.metadata.drawbridge.width || 4, stay: +o.metadata.drawbridge.stay || 300 }));
@@ -41041,7 +41186,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.368';   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.369';   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -48375,6 +48520,7 @@ function placesOf(key) {
   if (key === areaKey && (key.startsWith('import') || AREAS[key].file)) {
     const tib = world.tibia && world.terrain && world.terrain.n === 1025;
     if (tib) out.push(...TIBIA_PLACES);
+    if (key === 'lootalulu') out.push(...KAZ_PLACES);   // v0.7.369
     caveWays.forEach((w, i) => { if (w.b) out.push(['w' + i, (tib && w.link === 'kaz1' ? 'Glowing cave under Kazordoon' : 'Cave ' + (i + 1)), { x: w.b.x, z: w.b.z, y: w.b.y, cave: true }]); out.push(['e' + i, 'Cave ' + (i + 1) + ' entrance', { x: w.a.x + 2, z: w.a.z + 2, y: w.a.y }]); });
   }
   return out;
@@ -49386,6 +49532,7 @@ function spawnAreaNpcs(key) {
     } catch (e) { console.error('training yard', e); }
   }
   placeTempleOracles(key);   // v0.7.356: the Oracle's shrine in every town's temple square
+  try { spawnKazNpcs(key, placed); } catch (e) { console.warn('dwarven halls NPCs', e); }   // v0.7.369: the people of the dwarven halls
   if (cap && !placed.has('Captain Seahorse')) {
     const placement = deck ? { y: deck.max[1] } : { surface: true };
     npcs.spawn('Captain Seahorse', cap.x, cap.z, cap.facing, areaGroup, world, 'none', placement).catch((e) => console.error('NPC', e));
@@ -49911,6 +50058,13 @@ function spreadSpot(s, P) {
   const fb = findStandSpot(world, s.pos[0], s.pos[2], { area: areaKey, maxR: 6, allowRoof: false });
   return fb && !build.onFoundation(fb.x, fb.z) && !creatures._wet(fb.x, fb.z) ? fb : null;
 }
+// v0.7.369 (CM: "the creatures are also spawning on top of them and getting stuck"): in a cave a creature appears on the
+// cave floor only: not on top of an ore vein, a crate or a rock (more than a step above the floor), and not right beside a vein
+function caveSpawnBlocked(spot) {
+  const C = world.caves;
+  if (C) { const f = C.floorBelow(spot.x, spot.z, spot.y + 0.2, 4); if (Number.isFinite(f) && spot.y - f > 0.3) return true; }
+  return veinsHere().some((v) => Math.abs(v.y - spot.y) < 3 && Math.hypot(v.x - spot.x, v.z - spot.z) < 2.2);
+}
 function updateMapSpawns(dt) {
   // v0.7.19: nothing spawns until you're in the game with your character loaded, then one at a time
   if (!hud.started || !(hero.loaded || hero.error)) return;
@@ -49942,6 +50096,7 @@ function updateMapSpawns(dt) {
       ? findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 4, allowRoof: true, y: s.pos[1], keepY: true, inCave: true })
       : findStandSpot(world, s.pos[0] + Math.cos(a) * rr, s.pos[2] + Math.sin(a) * rr, { area: areaKey, maxR: 6, allowRoof: false });
     if (!spot || spot.fallback || Math.hypot(spot.x - P.x, spot.z - P.z, s.inCave ? spot.y - P.y : 0) < 12) continue;
+    if (s.inCave && caveSpawnBlocked(spot)) continue;   // v0.7.369: not on the ore veins or anything else standing in a cave
     if (build.onFoundation(spot.x, spot.z)) continue;   // v0.7.141: never on your buildings
     if (!s.inCave && !(CREATURE_TYPES[s.type] && (CREATURE_TYPES[s.type].swims || CREATURE_TYPES[s.type].float)) && creatures._wet(spot.x, spot.z)) continue;   // v0.7.194: land animals never appear in the shallows
     s.loading++; if (s.sewer) sewerTotal++; else total++;
@@ -53074,6 +53229,7 @@ function attachWorldSystems(key) {
   oracle = null;
   caveWays = []; automap.marks = [];                             // v0.7.113: the cave entrances of the area before
   placeCaveWays();
+  try { placeDoorways(); placeKazChests(); } catch (e) { console.warn('doorways and chests', e); }   // v0.7.369
   farm.attach(world, areaGroup, key, home ? starterIsland : null).then(() => {
     // v0.7.124: a campfire saved while the stand-in island showed (before the map loaded) sits at the stand-in's coordinates,
     // which on the map are in the middle of the big island; it, the stash chest, the catalog and the Oracle went there with it.
@@ -53640,6 +53796,165 @@ function updateCaveWays() {
     }
   }
 }
+// ---- v0.7.369 (CM: "the stairs that go down to the glowing cave should be a hole and a rope spot instead, there needs to be a
+// couple loot chests randomly down ther as well as cave rats and dwarfs. deeper you go there are eventually cyclops and then
+// eventually minotaurs. The bulding at the top of the stiars need to have doors to be able to go inside, there should be
+// hallways of a city similar to kazordoon insdie that building that eventually connects to the crater area at the top of the
+// mountian as well as the underground cavern"). The halls themselves are in Lootalulu.cmworld (room burrows, see
+// sim/cave-volume.js; made by tools/lootalulu/kazordoon_plan.js). Here: doors you walk through, the treasure chests that turn
+// up in the deep levels, and the dwarves who live in the halls.
+//
+// Doorways: two door objects on the map with the same metadata.doorway.link are one doorway. Walk into either (or use it) and
+// you come out in front of the other, facing its exit.
+let doorways = [];
+const DOOR = { reach: 0.95, out: 1.5, rest: 1200, at: 0 };
+function placeDoorways() {
+  doorways = [];
+  const M = (world.home || world.rook)?.meta, by = new Map();
+  for (const d of (M && M.doorways) || []) { if (!by.has(d.link)) by.set(d.link, []); by.get(d.link).push(d); }
+  for (const ds of by.values()) if (ds.length === 2) for (const [a, b] of [[ds[0], ds[1]], [ds[1], ds[0]]]) doorways.push({ ...a, to: b });
+}
+// in front of the door (its exit side), close enough to touch it
+function doorAhead(P, reach = DOOR.reach) {
+  let best = null, bd = reach;
+  for (const d of doorways) {
+    if (Math.abs(P.y - d.y) > 1.4) continue;
+    const dx = P.x - d.x, dz = P.z - d.z, dist = Math.hypot(dx, dz);
+    if (dist < bd && dx * Math.sin(d.exit) + dz * Math.cos(d.exit) > -0.1) { bd = dist; best = d; }
+  }
+  return best;
+}
+function passDoor(d) {
+  const t = d.to, ex = Math.sin(t.exit), ez = Math.cos(t.exit), x = t.x + ex * DOOR.out, z = t.z + ez * DOOR.out;
+  const h = world.surfaceAt(x, z, t.y + 1.2).h, spot = { x, z, y: (h > -1e3 && Math.abs(h - t.y) < 1.3 ? h : t.y) + 0.05 };
+  DOOR.at = performance.now() + DOOR.rest;
+  ctrl.reset(spot, t.exit); prev = ctrl.snapshot(); rig.pivotInit = false;
+  hud.toast(t.label ? 'You go through the door: ' + t.label + '.' : 'You go through the door.', 1.6);
+}
+function updateDoorways() {
+  if (!doorways.length || health.dead || mount || seat || tride || performance.now() < DOOR.at) return;
+  const d = doorAhead(ctrl.pos, 0.8);
+  if (d) passDoor(d);
+}
+
+// Treasure chests in the deep levels: each level has a few at a time, in random places from its list. Opened, a chest is gone;
+// another turns up somewhere else on that level after a while. Deeper levels hold more (gold, and what their creatures carry).
+// Per character, so leaving and coming back doesn't fill them again. [key, level, tier, how many, minutes to refill, spots [x, z, floor]]
+const KAZ_CHESTS = [
+  ['glow', 'the glowing cave', 1, 2, 12, [[8, 98, -16], [40, 124, -16], [30, 74, -16], [-4, 128, -16], [60, 96, -16], [18, 142, -16], [66, 132, -16], [46, 84, -16], [-12, 106, -16]]],
+  ['cyclops', 'the Cyclops Hollows', 2, 2, 15, [[24, 86, -40], [52, 112, -40], [12, 130, -40], [36, 103, -40], [42, 116, -40], [8, 120, -40], [28, 98, -40]]],
+  ['minotaur', 'the Minotaur Labyrinth', 3, 2, 20, [[9, 85, -56], [49, 85, -56], [9, 125, -56], [49, 125, -56], [29, 85, -56], [49, 105, -56], [29, 125, -56], [19, 95, -56], [39, 115, -56]]],
+];
+const KAZ_TIERS = {
+  1: { gold: [25, 90], from: ['Cave Rat', 'Dwarf', 'Dwarf Soldier'], items: [1, 2] },
+  2: { gold: [90, 260], from: ['Cyclops', 'Dwarf Guard', 'Dwarf Geomancer'], items: [2, 3] },
+  3: { gold: [220, 520], from: ['Minotaur', 'Minotaur Guard', 'Minotaur Archer', 'Minotaur Mage'], items: [2, 4], plat: 0.35 },
+};
+let kazChests = [];
+const kazState = () => (inv.L.kazChests || (inv.L.kazChests = {}));
+function placeKazChests() {
+  for (const c of kazChests) { if (c.model.parent) c.model.parent.remove(c.model); const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); }
+  kazChests = [];
+  if (areaKey !== 'lootalulu' || !world.caves || !inv.L) return;
+  const now = Date.now(), S = kazState();
+  for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
+    const due = (S[key] = (S[key] || []).slice(0, n)); while (due.length < n) due.push(0);
+    const free = spots.slice().sort(() => Math.random() - 0.5);
+    due.forEach((t, slot) => { if (t <= now) kazChestAt(key, level, tier, slot, free.shift()); });
+  }
+  world._grid = null;
+}
+function kazChestAt(key, level, tier, slot, at) {
+  if (!at) return;
+  const sp = findStandSpot(world, at[0], at[1], { y: at[2] + 0.5, area: 'lootalulu', keepY: true, inCave: true, allowRoof: true, maxR: 5 });
+  if (sp.fallback || Math.abs(sp.y - at[2]) > 3) return;
+  const m = makeLandmark(QUEST_CHEST); m.position.set(sp.x, sp.y, sp.z); m.rotation.y = Math.random() * Math.PI * 2; m.userData.keep = true; areaGroup.add(m);
+  const box = world.addBox(sp.x - 0.42, sp.y, sp.z - 0.42, sp.x + 0.42, sp.y + LANDMARKS[QUEST_CHEST].h, sp.z + 0.42, { color: 'none', tag: 'landmark' });
+  kazChests.push({ key, level, tier, slot, x: sp.x, y: sp.y, z: sp.z, model: m, box });
+}
+function nearKazChest(P) { return kazChests.find((c) => Math.hypot(c.x - P.x, c.z - P.z) < 1.9 && Math.abs(c.y - P.y) < 1.6); }
+function kazLoot(tier) {
+  const T = KAZ_TIERS[tier], out = [], luck = inv.perks.lootLuck || 0;
+  const gold = T.gold[0] + Math.floor(Math.random() * (T.gold[1] - T.gold[0] + 1));
+  const pool = [];
+  for (const name of T.from) for (const l of (MONSTERS[name] && MONSTERS[name].loot) || []) if (l.id !== 2148 && itemById(l.id)) pool.push(l);
+  const want = T.items[0] + Math.floor(Math.random() * (T.items[1] - T.items[0] + 1));
+  for (let tries = 0; out.length < want && tries < 60 && pool.length; tries++) {
+    const l = pool[Math.floor(Math.random() * pool.length)];
+    if (Math.random() * 100000 >= Math.min(100000, (l.chance || 0) * 4 * (1 + luck)) || out.some((o) => o.id === l.id)) continue;
+    const it = itemById(l.id), rn = it.kind === 'rune' ? RUNES.find((r) => r.item === l.id) : null;
+    out.push({ id: l.id, n: rn ? Math.max(1, rn.charges) : 1 + Math.floor(Math.random() * (l.countmax || 1)) });
+  }
+  if (T.plat && Math.random() < T.plat) out.push({ id: 2152, n: 1 + Math.floor(Math.random() * 3) });   // platinum coins
+  return { gold, items: out };
+}
+function openKazChest(c) {
+  const L = kazLoot(c.tier);
+  if (!inv.roomFor(L.items.map((o) => [o.id, o.n]))) { hud.toast(QUEST_FULL, 2.4); return; }
+  inv.addGold(L.gold); sfx.playCoins(Math.min(5, Math.ceil(L.gold / 60)));
+  const got = [];
+  for (const o of L.items) { if (!inv.give(o.id, o.n)) inv.data.chest.push(o.id); const nm = itemById(o.id).name; got.push(o.n > 1 ? o.n + ' ' + nm : (/^[aeiou]/i.test(nm) ? 'an ' : 'a ') + nm); }
+  spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color: 0xffd27a });
+  spellFx.text({ x: c.x, y: c.y + 1.1, z: c.z }, '+' + L.gold + ' gold', ['#ffffff', '#ffd34a'], { h: 0.2, life: 1.8, rise: 0.5 });
+  itemSound();
+  hud.toast(`The chest holds ${L.gold} gold${got.length ? ', ' + got.join(', ') : ''}!`, 3);
+  // it's taken: another one turns up somewhere else on this level later
+  const def = KAZ_CHESTS.find((k) => k[0] === c.key), S = kazState();
+  S[c.key] = S[c.key] || []; S[c.key][c.slot] = Date.now() + def[4] * 60000; inv.changed();
+  if (c.model.parent) c.model.parent.remove(c.model);
+  const i = world.boxes.indexOf(c.box); if (i >= 0) world.boxes.splice(i, 1); world._grid = null;
+  kazChests.splice(kazChests.indexOf(c), 1);
+  runeFx.puff(c.x, c.y + 0.3, c.z, [0xd8b878, 0xa08a50, 0x7d6a40], 0, 0.6, 0.8);
+}
+// a chest whose time has come back turns up while you're on Lootalulu (somewhere you aren't standing)
+let kazChestT = 0;
+function updateKazChests(dt) {
+  if (areaKey !== 'lootalulu' || !inv.L || (kazChestT -= dt) > 0) return;
+  kazChestT = 5;
+  const now = Date.now(), S = kazState(), P = ctrl.pos;
+  for (const [key, level, tier, n, , spots] of KAZ_CHESTS) {
+    for (let slot = 0; slot < n; slot++) {
+      if (((S[key] || [])[slot] || 0) > now || kazChests.some((c) => c.key === key && c.slot === slot)) continue;
+      const free = spots.filter((s) => Math.hypot(s[0] - P.x, s[1] - P.z) > 25 && !kazChests.some((c) => Math.hypot(c.x - s[0], c.z - s[1]) < 4));
+      if (free.length) { kazChestAt(key, level, tier, slot, free[Math.floor(Math.random() * free.length)]); world._grid = null; }
+    }
+  }
+}
+function kazContext(P) {
+  const c = nearKazChest(P);
+  if (c) return { label: 'Open the treasure chest', run: () => openKazChest(c) };
+  const d = doorAhead(P, 1.8);
+  if (d) return { label: d.to.label ? 'Go through the door (' + d.to.label + ')' : 'Go through the door', run: () => passDoor(d) };
+  return null;
+}
+// the people of the halls [name, x, z, floor, looks at x, z]
+const KAZ_NPCS = [
+  ['Gatewarden Olaf', 27.5, 47, 35, 30, 50],
+  ['King Brombur Stonehelm', 3, 43.2, 35, 3, 50],
+  ['Hilda Hammerhand', 55, 46, 35, 52, 50],
+  ['Brother Gorm', 10, 68, 35, 10, 62],
+  ['Old Brakka', -7.5, 54.5, 35, -2, 56],
+  ['Crater Warden Rurik', 32, 109, 50, 36, 104],
+];
+function spawnKazNpcs(key, placed) {
+  if (key !== 'lootalulu') return;
+  for (const [nm, x, z, y, lx, lz] of KAZ_NPCS) {
+    if (placed.has(nm) || !NPCS[nm]) continue;
+    const d = NPCS[nm], sp = findStandSpot(world, x, z, { y: y + 0.5, area: key, keepY: true, inCave: true, allowRoof: true, maxR: 4 });
+    npcs.spawn(nm, sp.x, sp.z, Math.atan2(lx - sp.x, lz - sp.z), areaGroup, world, 'creature:' + d.model + (d.hair ? ':' + d.hair : ''), { y: sp.y }).catch((e) => console.error('NPC', e));
+  }
+}
+// places for the developer window's "Go to" list
+const KAZ_PLACES = [
+  ['kaz-hall', 'Dwarven halls: the hall at the top of the city stairs', { x: 29.9, z: 33, y: 35.1 }],
+  ['kaz-gate', 'Dwarven halls: the Gate Hall (inside the mountain)', { x: 30, z: 46, y: 35, cave: true }],
+  ['kaz-street', "Dwarven halls: King's Street", { x: 30, z: 56, y: 35, cave: true }],
+  ['kaz-crater', 'Dwarven halls: the Crater Gate', { x: 36, z: 104, y: 50, cave: true }],
+  ['kaz-deep', 'Dwarven halls: the top of the Deep Way', { x: -9, z: 56, y: 35, cave: true }],
+  ['kaz-glow', 'The glowing cave (under the rope spot)', { x: 24, z: 104, y: -16, cave: true }],
+  ['kaz-cyclops', 'Cyclops Hollows', { x: 46, z: 108, y: -40, cave: true }],
+  ['kaz-minotaur', 'Minotaur Labyrinth', { x: 9, z: 105, y: -56, cave: true }],
+];
 // v0.7.122 (handoff: "players must not become trapped underground because of broken exit links"): if you are inside a
 // World Editor cave and the map links no way back up at all (a broken or missing exit), you climb back to the surface
 // after a few seconds instead of being stuck. Caves with a working exit are left alone (Tibia rules: bring a rope).
@@ -53767,6 +54082,7 @@ function interaction() {
   { const cb = !build.active && benchNear(P); if (cb) return { label: 'Use the crafting bench', run: () => openCraft() }; }   // v0.7.363
   { const lc = !build.active && lootChestNear(P); if (lc) return { label: 'Open the loot chest', run: () => { toggleInventory(true); invUI.chestOpen = true; invUI.render(); } }; }   // v0.7.363: your chest storage
   { const bed = !build.active && build.nearBed(P); if (bed) return { label: bed.kind === 'bed' ? 'Sleep in the bed' : 'Sleep in the sleeping bag', run: () => sleepIn(bed) }; }   // v0.7.141
+  { const kc = kazContext(P); if (kc) return kc; }   // v0.7.369: the deep levels' treasure chests, doors you walk through
   { const mc = cartContext(P); if (mc) return mc; }   // v0.7.295: ride a mine cart
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
@@ -58675,7 +58991,7 @@ function renderFrame(dt) {
   M('npcs.update'); npcs.update(dt, vis.x, vis.z, vis.y);
   M('build.update'); build.update(dt, ctrl.pos);
   M('updateWorldSystems'); updateWorldSystems(dt, wdt, vis, facing);
-  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
+  M('updateLevels'); updateLevels(); updateGlowLights(dt); updateCaveWays(); updateDoorways(); updateKazChests(dt); guardCaveTrap(); updateMagicLight(dt); dayPhaseNotices();
   M('footsteps'); updateFootsteps(dt, speed);
   if (!zmatch.on) { M('map spawns'); updateMapSpawns(dt); }
   M('weather'); updateWeather(dt);
@@ -58771,6 +59087,24 @@ try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntr
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
 try { window.__lab.craftLab = { CRAFT, UPGRADE, craftItem, upgradeItem, upgradeInfo, openCraft, closeCraft, renderCraft, craftUI, benchNear, lootChestNear, craftHave, inv, build, ctrl, itemById, get glider() { return gliderObj; }, decorList, decorDefs }; } catch (e) { /* tests only */ }   // v0.7.363
 try { window.__lab.falconLab = { useFalcon, falconHome, bedStands, giveFalcon, build, inv, ctrl, health, get area() { return areaKey; }, get loading() { return areaLoading; } }; } catch (e) { /* tests only */ }   // v0.7.362
+try { window.__lab.kazLab = { get doorways() { return doorways; }, get chests() { return kazChests; }, passDoor, doorAhead, openKazChest, kazContext, placeKazChests, KAZ_PLACES, caveSpawnBlocked, get caveWays() { return caveWays; }, inv, ctrl, get npcs() { return npcs; } }; } catch (e) { /* tests only */ }   // v0.7.369
+// v0.7.369: tests only: render a still from any spot (R: leave out what's farther than R m, so software rendering keeps up)
+try { window.__lab.camLab = {
+  info: () => { let tri = 0, meshes = 0; scene.traverse((o) => { if (o.isMesh && o.visible && o.geometry) { const g = o.geometry; tri += (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0)) / 3 * (o.isInstancedMesh ? o.count : 1); meshes++; } }); return { tri: Math.round(tri), meshes, calls: renderer.info.render.calls }; },
+  snap: (pos, look, fov, R, cave) => {
+    const hid = [], v = new THREE.Vector3(), at = new THREE.Vector3(pos[0], pos[1], pos[2]), undo = [];
+    if (cave) {   // as it looks down there: dark, close fog, the sky's lights out, a torch at the camera
+      const bg = scene.background && scene.background.clone ? scene.background.clone() : scene.background, fg = scene.fog && { c: scene.fog.color.clone(), n: scene.fog.near, f: scene.fog.far };
+      if (scene.background && scene.background.set) scene.background.set(0x0c0a08); if (scene.fog) { scene.fog.color.set(0x0c0a08); scene.fog.near = 4; scene.fog.far = 34; }
+      scene.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight) { undo.push([o, o.intensity]); o.intensity *= o.isDirectionalLight ? 0.005 : 0.03; } });
+      const torch = new THREE.PointLight(0xffb070, 30, 16, 1.6); torch.position.copy(at); scene.add(torch);
+      undo.push(() => { scene.remove(torch); scene.background = bg; if (fg) { scene.fog.color.copy(fg.c); scene.fog.near = fg.n; scene.fog.far = fg.f; } });
+    }
+    if (R) scene.traverse((o) => { if (!o.isMesh || !o.visible || !o.geometry) return; let b = o.geometry; if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); b = o; } else if (!b.boundingSphere) b.computeBoundingSphere(); v.copy(b.boundingSphere.center).applyMatrix4(o.matrixWorld); if (v.distanceTo(at) - b.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() > R) { o.visible = false; hid.push(o); } });
+    try { const c = camera.clone(); c.position.copy(at); if (fov) c.fov = fov; c.far = 150; c.updateProjectionMatrix(); c.lookAt(look[0], look[1], look[2]); renderer.render(scene, c); return renderer.domElement.toDataURL('image/jpeg', 0.8); }
+    finally { for (const o of hid) o.visible = true; for (const u of undo) if (typeof u === 'function') u(); else u[0].intensity = u[1]; }
+  },
+}; } catch (e) { /* tests only */ }
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
