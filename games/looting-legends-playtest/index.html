@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.355 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.356 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23380,7 +23380,7 @@ const SPELLS = {
   },
   // ---------- support ----------
   haste: {
-    name: 'Haste', words: 'utani hur', group: 'support', lvl: 14, mana: 60, cooldown: 2,
+    name: 'Haste', words: 'utani hur', group: 'support', lvl: 8, mana: 60, cooldown: 2,   // v0.7.356 (CM: "all the classes should unlock some sort of haste spell at lvl 8"): level 8 (Tibia: 14), on every class's wheel
     buff: { kind: 'speed', mul: 1.3, duration: 33 },
   },
   strongHaste: {
@@ -23523,11 +23523,11 @@ const CLASS_KIT = {
 // Locked ones (level too low, a weapon needed) still show, dimmed, with the reason.
 const CLASS_WHEEL = {
   none:        ['practiseHealing', 'practiseLight'],      // v0.7.49 (owner): a Human knows only these two
-  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'charge', 'protector'],
+  knight:      ['brutalStrike', 'whirlwindThrow', 'berserk', 'groundshaker', 'frontSweep', 'woundCleansing', 'haste', 'charge', 'protector'],   // v0.7.356: + Haste (level 8)
   paladin:     ['etherealSpear', 'divineMissile', 'divineCaldera', 'strongEtherealSpear', 'lightHealing', 'intenseHealing', 'divineHealing', 'salvation', 'haste', 'swiftFoot'],   // Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Paladin spells, lvl 8 / 20)
   sorcerer:    ['apprenticesStrike', 'flameStrike', 'energyStrike', 'fireWave', 'energyBeam', 'energyWave', 'rageOfTheSkies', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346 (CM: "im not seeing the haste spells under the support spells on my sorcerer"): + Haste, Strong Haste (Tibia: Sorcerer and Druid spells); Fred's Claude, M133: + Apprentice's Strike, Light / Intense Healing (9.86 reference)
   druid:       ['apprenticesStrike', 'iceStrike', 'terraStrike', 'iceWave', 'terraWave', 'eternalWinter', 'lightHealing', 'intenseHealing', 'ultimateHealing', 'massHealing', 'magicShield', 'haste', 'strongHaste'],   // v0.7.346: + Haste, Strong Haste, as for the Sorcerer; Fred's Claude, M131: + Light / Intense Healing (Tibia 9.86: Druid spells, lvl 8 / 20)
-  monk:        ['physicalStrike', 'berserk', 'groundshaker', 'lightHealing', 'intenseHealing', 'recovery', 'strongHaste', 'protector'],
+  monk:        ['physicalStrike', 'berserk', 'groundshaker', 'lightHealing', 'intenseHealing', 'recovery', 'haste', 'strongHaste', 'protector'],   // v0.7.356: + Haste (level 8)
   necromancer: ['deathStrike', 'terraStrike', 'energyBeam', 'terraWave', 'intenseHealing', 'ultimateHealing', 'magicShield', 'haste'],
 };
 
@@ -40673,8 +40673,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.356';   // v0.7.356: the developer menu can give you any mount, already tamed (Lab tools › Mounts)
-//   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.356';   // v0.7.356: Haste (utani hur) at level 8 for every class (Knight and Monk get it too); you change vocation only at the Oracle: her Home Island statue, or her shrine in every town (Lootalulu's dwarven city, Carlin, Svargrond, Venore, Darashia; Kyra's coastal city and pyramid bazaar) and on Settler's Isle;   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -48843,6 +48842,38 @@ function spawnMapNpcs(meta, reservedName) {
   return placed;
 }
 
+// v0.7.356 (CM: "You should also not be able to change classes unless you are at your home island. or at a temple in one of
+// the towns"): you still change vocation only by speaking to the Oracle, and now she has a shrine in the temple square of every
+// town as well as her statue on the Home Island, and one by the harbour of Settler's Isle (your own home island). Same statue,
+// same talk (data/npcs.js 'The Oracle'). [area, town, where the shrine stands (x, z), the point she faces (x, z)]
+var TEMPLE_ORACLES = [
+  ['lootalulu', 'the dwarven city', 13, -77, 26, -75],          // west of the depot square
+  ['lootalulu', 'Carlin', -98, -214, -84, -216],                 // the lawn west of the fountain square
+  ['lootalulu', 'Svargrond', -276, -189, -297, -174],            // inside the stockade, behind the longhouse
+  ['lootalulu', 'Venore', -328.5, 17.5, -345, 17.5],             // where the boardwalk meets the land road
+  ['lootalulu', 'Darashia', 425.5, 94.5, 428, 101],              // the market square
+  ['newisland', 'the coastal city', 68.5, 153, 68.5, 140],       // the avenue below the respawn point, facing it
+  ['newisland', 'the pyramid bazaar', -227, -15, -240, -15],     // the east end of the bazaar
+  ['homestead', "Settler's Isle", 6, 30, 0, 30],                 // beside the path up from the harbour
+];
+var templeOracles = [];
+function placeTempleOracles(key) {
+  for (const t of templeOracles) if (t.m.parent) t.m.parent.remove(t.m);
+  templeOracles = [];
+  const half = 0.72, H = LANDMARKS[ORACLE_STATUE].h;
+  for (const [area, town, x, z, lx, lz] of TEMPLE_ORACLES) {
+    if (area !== key) continue;
+    try {
+      const sp = findStandSpot(world, x, z, { area: key, maxR: 4 }), m = makeLandmark(ORACLE_STATUE), face = Math.atan2(lx - sp.x, lz - sp.z);
+      m.position.set(sp.x, sp.y, sp.z); m.rotation.y = face; areaGroup.add(m);
+      world.addBox(sp.x - half, sp.y, sp.z - half, sp.x + half, sp.y + H, sp.z + half, { color: 'none', tag: 'landmark' }); world._grid = null;
+      const t = { x: sp.x, y: sp.y, z: sp.z, m, town };
+      t.npc = npcs.addCatalog('The Oracle', m, sp.x, sp.z, sp.y);
+      templeOracles.push(t);
+    } catch (e) { console.warn('temple oracle', town, e); }
+  }
+}
+
 function spawnAreaNpcs(key) {
   npcs.clear();
   const cap = captainSpot(key);
@@ -48899,6 +48930,7 @@ function spawnAreaNpcs(key) {
       if (!placed.has(name) && NPCS[name]) npcs.spawn(name, tp.x, tp.z, yaw, areaGroup, world, NPCS[name].outfit || 'none', { y: tp.y }).catch((e) => console.error('NPC', e));
     } catch (e) { console.error('training yard', e); }
   }
+  placeTempleOracles(key);   // v0.7.356: the Oracle's shrine in every town's temple square
   if (cap && !placed.has('Captain Seahorse')) {
     const placement = deck ? { y: deck.max[1] } : { surface: true };
     npcs.spawn('Captain Seahorse', cap.x, cap.z, cap.facing, areaGroup, world, 'none', placement).catch((e) => console.error('NPC', e));
@@ -52936,7 +52968,11 @@ function openQuestChest(c) {
   }
   hud.toast(r.text, 3);
 }
-function nearOracle() { return oracle && areaKey === RAID_CONFIG.home && Math.abs(oracle.y-ctrl.pos.y)<2.5 && Math.hypot(oracle.x - ctrl.pos.x, oracle.z - ctrl.pos.z) < 2.6; }
+function nearOracle() {   // v0.7.356: the Home Island statue, or the shrine in a town's temple (placeTempleOracles); returns the one you're at
+  const at = (o) => o && o.npc && Math.abs(o.y - ctrl.pos.y) < 2.5 && Math.hypot(o.x - ctrl.pos.x, o.z - ctrl.pos.z) < 2.6;
+  if (areaKey === RAID_CONFIG.home && at(oracle)) return oracle;
+  return templeOracles.find(at) || null;
+}
 
 // ---- the context button: one press does the right thing for what's in front of you
 function nearStash() { return stash && Math.hypot(stash.x - ctrl.pos.x, stash.z - ctrl.pos.z) < 2.2; }
@@ -53042,7 +53078,7 @@ function interaction() {
   if (c && !c.bones && !(c.r.loot && c.r.loot.length)) return { label: 'Drag the body', run: () => { corpses.grab(c); hud.toast('Dragging the body. Hide it somewhere, or feed it to a grinder.', 2); } };
   { const qc = nearQuestChest(); if (qc) return { label: 'Open the treasure chest', run: () => openQuestChest(qc) }; }
   // v0.7.191: the Oracle opens the talk panel like every NPC (it used to open the inventory's class list)
-  if (nearOracle() && oracle.npc) return { label: 'Speak to the Oracle', run: () => { npcs.open(oracle.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
+  { const or = nearOracle(); if (or) return { label: 'Speak to the Oracle', run: () => { npcs.open(or.npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } }; }
   if (nearStash() || nearDepot()) return { label: nearDepot() ? 'Open your depot' : 'Open your stash chest', run: () => { const why = chestAccess(); if (why) { hud.toast(why, 2.2); return; } toggleInventory(true); invUI.chestOpen = true; invUI.render(); } };
   return null;
 }
@@ -53972,7 +54008,7 @@ function setOutfit(key, quiet) {
   if (key && key !== 'none' && !classOpen() && !isDev()) { if (!quiet) hud.toast(`Classes unlock at level ${CLASS_LEVEL}.`, 1.6); return Promise.resolve(); }
   // v0.7.49 (owner): you change class only on your Home Island (loading a saved game may put your class back anywhere)
   if (!quiet && key !== state.outfit && !oracleChoosing && !isDev()) {   // v0.7.191: the developer window's outfit check can
-    hud.toast('Speak to the Oracle on your Home Island to change vocation.', 2); return Promise.resolve(); }
+    hud.toast('Speak to the Oracle on your Home Island or at the temple in any town to change vocation.', 2.4); return Promise.resolve(); }
   const o = OUTFITS.find((x) => x.key === key) || OUTFITS[0];
   state.outfitLoading = o.key;
   if (!quiet) hud.toast(o.key === 'none' ? 'Outfit off' : 'Putting on ' + o.name + '…', 1.2);
@@ -56728,7 +56764,7 @@ function frameBody(now) {
     // v0.7.158 (owner's plan): hold RB = spells, hold LB = runes and items, hold the D-pad (or J) = callouts, Tab = all of them.
     // Taps: RB casts your spell, LB uses your rune, D-pad ▲ pings, ▶ ▼ ◀ say a favourite callout.
     const pad = input.device === 'gamepad', L = padLayout();
-    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');
+    const src = pad ? (f.rbHeld ? 'rb' : f.xHeld && !build.active ? 'x' : f.wheelHeld ? 'lb' : (L.dpadSocial && f.dpadHeld && !build.active) ? 'dpad' : '') : (f.wheelHeld ? 'key' : f.emoteHeld ? 'emote' : '');   // v0.7.356: in build mode the D-pad is build's own (next / previous / tier / decor), so no callouts or pings
     if (src) {
       if (wheelHold === -2) { /* cancelled: wait until it's let go */ }
       else if (wheelHold < 0) { wheelHold = 0; wheelSrc = src; wheelDir = f.dpadHeld; }
@@ -56750,7 +56786,7 @@ function frameBody(now) {
       else if (wheelSrc === 'rb') tapBumper('rb');   // v0.7.159: whatever RB holds
       else if (wheelSrc === 'lb') tapBumper('lb');
       else if (wheelSrc === 'x') tapBumper('x');   // v0.7.269: whatever X holds (your heal unless you picked something)
-      else if (wheelSrc === 'dpad') { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
+      else if (wheelSrc === 'dpad' && !build.active) { if (wheelDir === 'up') doPing(); else if (DPAD_CALLOUT[wheelDir]) doCallout(DPAD_CALLOUT[wheelDir]); }
       wheelHold = -1;
     }
     if (input.takeUiEdge('ping')) doPing();
@@ -57812,7 +57848,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, SHEEP_SPAWNS, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
