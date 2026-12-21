@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.363 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.365 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1377,40 +1377,40 @@ const RUNES = [
 // tile = its stone in assets/runes.glb (Rune Tiles export: colour_number); spellid / lvl / script = its <rune> entry
 // in data/spells/spells.xml; shop = what the rune seller asks (data/npc/scripts/runes.lua: price for that many charges).
 const RUNE_REF = {
-  lmm: {"tile": "Green_03", "spellid": 7, "lvl": 15, "script": "data/spells/scripts/attack/light magic missile.lua", "xmlName": "Light Magic Missile", "shop": {"price": 40, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
-  hmm: {"tile": "Purple_03", "spellid": 8, "lvl": 25, "script": "data/spells/scripts/attack/heavy magic missile.lua", "xmlName": "Heavy Magic Missile", "shop": {"price": 120, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
-  stalagmite: {"tile": "Green_02", "spellid": 77, "lvl": 24, "script": "data/spells/scripts/attack/stalagmite.lua", "xmlName": "Stalagmite"},
-  icicle: {"tile": "Blue_03", "spellid": 114, "lvl": 28, "script": "data/spells/scripts/attack/icicle.lua", "xmlName": "Icicle"},
-  fireball: {"tile": "Red_03", "spellid": 15, "lvl": 27, "script": "data/spells/scripts/attack/fireball.lua", "xmlName": "Fireball"},
-  holy: {"tile": "Gold_03", "spellid": 130, "lvl": 27, "script": "data/spells/scripts/attack/holy missile.lua", "xmlName": "Holy Missile"},
-  sd: {"tile": "Silver_03", "spellid": 21, "lvl": 45, "script": "data/spells/scripts/attack/sudden death.lua", "xmlName": "Sudden Death", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  gfb: {"tile": "Red_01", "spellid": 16, "lvl": 30, "script": "data/spells/scripts/attack/great fireball.lua", "xmlName": "Great Fireball", "shop": {"price": 180, "charges": 4, "npc": "data/npc/scripts/runes.lua"}},
-  avalanche: {"tile": "Blue_01", "spellid": 115, "lvl": 30, "script": "data/spells/scripts/attack/avalanche.lua", "xmlName": "Avalanche"},
-  stoneshower: {"tile": "Green_01", "spellid": 116, "lvl": 28, "script": "data/spells/scripts/attack/stone shower.lua", "xmlName": "Stone Shower"},
-  thunderstorm: {"tile": "Purple_01", "spellid": 117, "lvl": 28, "script": "data/spells/scripts/attack/thunderstorm.lua", "xmlName": "Thunderstorm"},
-  explosion: {"tile": "Purple_02", "spellid": 18, "lvl": 31, "script": "data/spells/scripts/attack/explosion.lua", "xmlName": "Explosion", "shop": {"price": 250, "charges": 6, "npc": "data/npc/scripts/runes.lua"}},
-  firebomb: {"tile": "Red_05", "spellid": 17, "lvl": 27, "script": "data/spells/scripts/attack/fire bomb.lua", "xmlName": "Firebomb"},
-  poisonbomb: {"tile": "Green_05", "spellid": 91, "lvl": 25, "script": "data/spells/scripts/attack/poison bomb.lua", "xmlName": "Poisonbomb"},
-  energybomb: {"tile": "Silver_07", "spellid": 55, "lvl": 37, "script": "data/spells/scripts/attack/energy bomb.lua", "xmlName": "Energybomb"},
-  firewall: {"tile": "Red_08", "spellid": 28, "lvl": 33, "script": "data/spells/scripts/attack/fire wall.lua", "xmlName": "Fire Wall"},
-  firefield: {"tile": "Red_04", "spellid": 25, "lvl": 15, "script": "data/spells/scripts/attack/fire field.lua", "xmlName": "Fire Field"},
-  ih: {"tile": "Gold_02", "spellid": 4, "lvl": 15, "script": "data/spells/scripts/healing/intense healing rune.lua", "xmlName": "Intense Healing Rune", "shop": {"price": 95, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  uh: {"tile": "Gold_06", "spellid": 5, "lvl": 24, "script": "data/spells/scripts/healing/ultimate healing rune.lua", "xmlName": "Ultimate Healing Rune", "shop": {"price": 175, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 27, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 2100, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  energyfield: {"tile": "Cyan_06", "spellid": 27, "lvl": 18, "script": "data/spells/scripts/attack/energy field.lua", "xmlName": "Energy Field"},
-  energywall: {"tile": "Cyan_07", "spellid": 33, "lvl": 41, "script": "data/spells/scripts/attack/energy wall.lua", "xmlName": "Energy Wall"},
-  poisonfield: {"tile": "Green_06", "spellid": 26, "lvl": 14, "script": "data/spells/scripts/attack/poison field.lua", "xmlName": "Poison Field"},
-  poisonwall: {"tile": "Green_07", "spellid": 32, "lvl": 29, "script": "data/spells/scripts/attack/poison wall.lua", "xmlName": "Poison Wall"},
-  magicwall: {"tile": "Gold_01", "spellid": 86, "lvl": 32, "script": "data/spells/scripts/support/magic wall rune.lua", "xmlName": "Magic Wall", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  wildgrowth: {"tile": "Blue_08", "spellid": 94, "lvl": 27, "script": "data/spells/scripts/support/wild growth rune.lua", "xmlName": "Wild Growth"},
-  soulfire: {"tile": "Red_06", "spellid": 50, "lvl": 27, "script": "data/spells/scripts/attack/soul fire.lua", "xmlName": "Soulfire"},
-  paralyze: {"tile": "Cyan_05", "spellid": 54, "lvl": 54, "script": "data/spells/scripts/support/paralyze rune.lua", "xmlName": "Paralyze", "shop": {"price": 700, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  convince: {"tile": "Gold_07", "spellid": 12, "lvl": 16, "script": "built-in: convince", "xmlName": "Convince Creature", "shop": {"price": 80, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  animatedead: {"tile": "Purple_06", "spellid": 83, "lvl": 27, "script": "data/spells/scripts/summon/animate dead rune.lua", "xmlName": "Animate Dead", "shop": {"price": 375, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
-  destroyfield: {"tile": "Gold_05", "spellid": 30, "lvl": 17, "script": "data/spells/scripts/support/destroy field rune.lua", "xmlName": "Destroy Field", "shop": {"price": 45, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  lmm: {"tile": "Green_03", "spellid": 7, "lvl": 12, "script": "data/spells/scripts/attack/light magic missile.lua", "xmlName": "Light Magic Missile", "shop": {"price": 40, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
+  hmm: {"tile": "Purple_03", "spellid": 8, "lvl": 17, "script": "data/spells/scripts/attack/heavy magic missile.lua", "xmlName": "Heavy Magic Missile", "shop": {"price": 120, "charges": 10, "npc": "data/npc/scripts/runes.lua"}},
+  stalagmite: {"tile": "Green_02", "spellid": 77, "lvl": 16, "script": "data/spells/scripts/attack/stalagmite.lua", "xmlName": "Stalagmite"},
+  icicle: {"tile": "Blue_03", "spellid": 114, "lvl": 18, "script": "data/spells/scripts/attack/icicle.lua", "xmlName": "Icicle"},
+  fireball: {"tile": "Red_03", "spellid": 15, "lvl": 18, "script": "data/spells/scripts/attack/fireball.lua", "xmlName": "Fireball"},
+  holy: {"tile": "Gold_03", "spellid": 130, "lvl": 18, "script": "data/spells/scripts/attack/holy missile.lua", "xmlName": "Holy Missile"},
+  sd: {"tile": "Silver_03", "spellid": 21, "lvl": 27, "script": "data/spells/scripts/attack/sudden death.lua", "xmlName": "Sudden Death", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  gfb: {"tile": "Red_01", "spellid": 16, "lvl": 19, "script": "data/spells/scripts/attack/great fireball.lua", "xmlName": "Great Fireball", "shop": {"price": 180, "charges": 4, "npc": "data/npc/scripts/runes.lua"}},
+  avalanche: {"tile": "Blue_01", "spellid": 115, "lvl": 19, "script": "data/spells/scripts/attack/avalanche.lua", "xmlName": "Avalanche"},
+  stoneshower: {"tile": "Green_01", "spellid": 116, "lvl": 18, "script": "data/spells/scripts/attack/stone shower.lua", "xmlName": "Stone Shower"},
+  thunderstorm: {"tile": "Purple_01", "spellid": 117, "lvl": 18, "script": "data/spells/scripts/attack/thunderstorm.lua", "xmlName": "Thunderstorm"},
+  explosion: {"tile": "Purple_02", "spellid": 18, "lvl": 20, "script": "data/spells/scripts/attack/explosion.lua", "xmlName": "Explosion", "shop": {"price": 250, "charges": 6, "npc": "data/npc/scripts/runes.lua"}},
+  firebomb: {"tile": "Red_05", "spellid": 17, "lvl": 18, "script": "data/spells/scripts/attack/fire bomb.lua", "xmlName": "Firebomb"},
+  poisonbomb: {"tile": "Green_05", "spellid": 91, "lvl": 17, "script": "data/spells/scripts/attack/poison bomb.lua", "xmlName": "Poisonbomb"},
+  energybomb: {"tile": "Silver_07", "spellid": 55, "lvl": 23, "script": "data/spells/scripts/attack/energy bomb.lua", "xmlName": "Energybomb"},
+  firewall: {"tile": "Red_08", "spellid": 28, "lvl": 21, "script": "data/spells/scripts/attack/fire wall.lua", "xmlName": "Fire Wall"},
+  firefield: {"tile": "Red_04", "spellid": 25, "lvl": 12, "script": "data/spells/scripts/attack/fire field.lua", "xmlName": "Fire Field"},
+  ih: {"tile": "Gold_02", "spellid": 4, "lvl": 12, "script": "data/spells/scripts/healing/intense healing rune.lua", "xmlName": "Intense Healing Rune", "shop": {"price": 95, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  uh: {"tile": "Gold_06", "spellid": 5, "lvl": 16, "script": "data/spells/scripts/healing/ultimate healing rune.lua", "xmlName": "Ultimate Healing Rune", "shop": {"price": 175, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  chameleon: {"tile": "Green_08", "spellid": 14, "lvl": 18, "script": "built-in: chameleon", "xmlName": "Chameleon", "shop": {"price": 2100, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  energyfield: {"tile": "Cyan_06", "spellid": 27, "lvl": 13, "script": "data/spells/scripts/attack/energy field.lua", "xmlName": "Energy Field"},
+  energywall: {"tile": "Cyan_07", "spellid": 33, "lvl": 25, "script": "data/spells/scripts/attack/energy wall.lua", "xmlName": "Energy Wall"},
+  poisonfield: {"tile": "Green_06", "spellid": 26, "lvl": 11, "script": "data/spells/scripts/attack/poison field.lua", "xmlName": "Poison Field"},
+  poisonwall: {"tile": "Green_07", "spellid": 32, "lvl": 19, "script": "data/spells/scripts/attack/poison wall.lua", "xmlName": "Poison Wall"},
+  magicwall: {"tile": "Gold_01", "spellid": 86, "lvl": 20, "script": "data/spells/scripts/support/magic wall rune.lua", "xmlName": "Magic Wall", "shop": {"price": 350, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  wildgrowth: {"tile": "Blue_08", "spellid": 94, "lvl": 18, "script": "data/spells/scripts/support/wild growth rune.lua", "xmlName": "Wild Growth"},
+  soulfire: {"tile": "Red_06", "spellid": 50, "lvl": 18, "script": "data/spells/scripts/attack/soul fire.lua", "xmlName": "Soulfire"},
+  paralyze: {"tile": "Cyan_05", "spellid": 54, "lvl": 32, "script": "data/spells/scripts/support/paralyze rune.lua", "xmlName": "Paralyze", "shop": {"price": 700, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  convince: {"tile": "Gold_07", "spellid": 12, "lvl": 12, "script": "built-in: convince", "xmlName": "Convince Creature", "shop": {"price": 80, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  animatedead: {"tile": "Purple_06", "spellid": 83, "lvl": 18, "script": "data/spells/scripts/summon/animate dead rune.lua", "xmlName": "Animate Dead", "shop": {"price": 375, "charges": 1, "npc": "data/npc/scripts/runes.lua"}},
+  destroyfield: {"tile": "Gold_05", "spellid": 30, "lvl": 13, "script": "data/spells/scripts/support/destroy field rune.lua", "xmlName": "Destroy Field", "shop": {"price": 45, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
   destroywall: {"tile": "Gold_04"},
-  disintegrate: {"tile": "Gold_08", "spellid": 78, "lvl": 21, "script": "data/spells/scripts/support/desintegrate rune.lua", "xmlName": "Desintegrate", "shop": {"price": 80, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
-  antidote: {"tile": "Green_04", "spellid": 31, "lvl": 15, "script": "data/spells/scripts/healing/antidote rune.lua", "xmlName": "Antidote Rune"},
+  disintegrate: {"tile": "Gold_08", "spellid": 78, "lvl": 15, "script": "data/spells/scripts/support/desintegrate rune.lua", "xmlName": "Desintegrate", "shop": {"price": 80, "charges": 3, "npc": "data/npc/scripts/runes.lua"}},
+  antidote: {"tile": "Green_04", "spellid": 31, "lvl": 12, "script": "data/spells/scripts/healing/antidote rune.lua", "xmlName": "Antidote Rune"},
   combustion: {"tile": "Red_07", "script": "data/spells/scripts/custom/combustion.lua", "xmlName": "Combustion"},
   energyarrow: {"tile": "Cyan_03", "script": "data/spells/scripts/attack/energy wave.lua", "xmlName": "Energy Arrow"},
   magicprison: {"tile": "Purple_08", "script": "data/spells/scripts/custom/magic prison.lua", "xmlName": "Magic Prison"},
@@ -1421,8 +1421,11 @@ const RUNE_REF = {
 };
 
 // v0.7.22: every rune needs a level and a magic level, as on the server (spells.xml lvl / maglv).
-// Runes without a level there (the server's custom ones) need level 30.
-for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 30);
+// Runes without a level there (the server's custom ones) need level 19 (was 30).
+// v0.7.363 (CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly"):
+// every rune and spell level above 8 is squeezed onto 8..50 in the same order: new = round(8 + (old - 8) * 42 / 82),
+// so the old highest (Strong Ethereal Spear, 90) is now 50. Levels of 8 and under are unchanged.
+for (const r of RUNES) r.lvl = (RUNE_REF[r.id] && RUNE_REF[r.id].lvl) || (r.kind === 'blank' ? 0 : 19);
 // what the rune seller asks (data/npc/scripts/runes.lua): price for that many charges
 const RUNE_SHOP = RUNES.filter((r) => RUNE_REF[r.id] && RUNE_REF[r.id].shop).map((r) => ({ id: r.id, item: r.item, name: r.name, price: RUNE_REF[r.id].shop.price, charges: RUNE_REF[r.id].shop.charges }));
 
@@ -20886,17 +20889,36 @@ const PK = (() => {
   return { merge, S, ball, cyl, cone, box };
 })();
 const PROC_BUILD = {
-  // v0.7.344: sheep, and the rare black sheep (look: 'black'): a fat body of wool puffs, a dark face, four thin legs
+  // v0.7.344: sheep, and the rare black sheep (look: 'black'). v0.7.363 (CM: "the black sheep needs cleaned up a lot"): rebuilt
+  // tidy: smooth shading, a round body under neat rows of wool puffs (the same on both sides), a long face with a muzzle,
+  // floppy ears and a wool cap, woolly tops on short legs, and a charcoal fleece that still shows its shape in the light
   sheep(T) {
-    const { merge, S, ball, cyl } = PK, black = T.look === 'black';
-    const wool = black ? 0x2e2a28 : 0xeeeae0, wool2 = black ? 0x3d3835 : 0xdcd5c6, face = black ? 0x161311 : 0x3b322e, hoof = 0x1a1612;
-    const L = [S(ball(0.36, 1), wool, 0, 0.66, -0.02, 1, 0.82, 1.5)];
-    for (let k = 0; k < 16; k++) { const a = k * 2.399, t = (k + 0.5) / 16, z = -0.44 + t * 0.86, rr = 0.24 + 0.05 * Math.sin(k * 1.7); L.push(S(ball(0.15 + (k % 3) * 0.03, 0), k % 2 ? wool : wool2, Math.sin(a) * rr, 0.7 + Math.abs(Math.cos(a)) * rr * 0.55, z)); }
-    L.push(S(ball(0.16, 1), wool, 0, 0.88, 0.47, 1, 0.85, 0.9), S(ball(0.13, 1), face, 0, 0.8, 0.6, 0.82, 0.92, 1.35), S(ball(0.035, 0), 0x2a1c18, 0, 0.74, 0.77));
-    for (const s of [-1, 1]) L.push(S(ball(0.05, 0), face, s * 0.15, 0.86, 0.55, 1.9, 0.5, 0.8), S(ball(0.022, 0), black ? 0xd8b040 : 0x111111, s * 0.072, 0.84, 0.7));
-    const leg = merge([S(cyl(0.045, 0.04, 0.36), face, 0, -0.18, 0), S(cyl(0.05, 0.05, 0.06), hoof, 0, -0.37, 0)]);
-    const tail = S(ball(0.08, 0), wool, 0, 0, -0.04, 1, 1, 1.3);
-    return { kind: 'walk', h: 1.0, body: merge(L), parts: [['aL', leg, -0.16, 0.4, 0.32], ['aR', leg, 0.16, 0.4, 0.32], ['lL', leg, -0.16, 0.4, -0.32], ['lR', leg, 0.16, 0.4, -0.32], ['tail', tail, 0, 0.7, -0.6]] };
+    const { merge, S, cyl } = PK, black = T.look === 'black';
+    const ball = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
+    const wool = black ? 0x3b3533 : 0xf1ede4, wool2 = black ? 0x332e2c : 0xe6dfd2, face = black ? 0x1f1a19 : 0x3d3430,
+      muzzle = black ? 0x2a2422 : 0x4a3f3a, hoof = 0x141110, iris = black ? 0xd8a838 : 0x2a1c14;
+    const L = [S(ball(0.34, 20, 14), wool, 0, 0.68, -0.02, 1, 0.86, 1.38)];
+    // wool: four rings of puffs along the body, each running over the back from one side to the other
+    for (let i = 0; i < 4; i++) {
+      const z = -0.33 + i * 0.22, ring = 1 - Math.abs(z + 0.02) * 0.55;
+      for (let j = 0; j < 7; j++) {
+        const a = (j / 6 - 0.5) * 2.6 + (i % 2 ? 0.2 : 0) * (j < 6 ? 1 : 0), x = Math.sin(a) * 0.3 * ring, y = 0.68 + Math.cos(a) * 0.25 * ring;
+        L.push(S(ball(0.13 + (j % 2) * 0.015), (i + j) % 2 ? wool : wool2, x, y, z, 1, 0.9, 1.05));
+      }
+    }
+    L.push(S(ball(0.17), wool2, 0, 0.7, -0.44, 1.1, 1, 0.8), S(ball(0.16), wool, 0, 0.78, 0.38, 1.2, 1, 0.9));   // rump and chest
+    // head: a long face tipped down a little, a muzzle and nose, eyes, ears out to the sides, a wool cap on top
+    L.push(S(ball(0.12), face, 0, 0.84, 0.56, 0.82, 0.9, 1.3, 0.35), S(ball(0.075), muzzle, 0, 0.77, 0.69, 1, 0.85, 1.05),
+      S(ball(0.014, 8, 6), 0x0e0b0a, -0.026, 0.79, 0.752, 1, 0.7, 0.6), S(ball(0.014, 8, 6), 0x0e0b0a, 0.026, 0.79, 0.752, 1, 0.7, 0.6),
+      S(cyl(0.004, 0.004, 0.05, 4), 0x0e0b0a, 0, 0.745, 0.745, 1, 1, 1, 0, 0, Math.PI / 2),
+      S(ball(0.11), wool, 0, 0.94, 0.52, 1.15, 0.8, 1.05), S(ball(0.07), wool2, 0, 0.92, 0.6, 1.1, 0.75, 0.9));
+    for (const s of [-1, 1]) L.push(
+      S(ball(0.03, 10, 8), 0xf4efe6, s * 0.068, 0.87, 0.64), S(ball(0.019, 8, 6), iris, s * 0.078, 0.872, 0.658), S(ball(0.01, 6, 4), 0x050404, s * 0.082, 0.873, 0.672),
+      S(ball(0.06, 10, 8), face, s * 0.15, 0.88, 0.52, 1.6, 0.45, 0.8, 0, s * 0.35, -s * 0.45));
+    // legs: a woolly top that hides where the leg meets the body, a short shin, a hoof
+    const leg = merge([S(ball(0.078), wool2, 0, 0.0, 0, 1, 1.3, 1.05), S(cyl(0.05, 0.045, 0.28, 8), face, 0, -0.22, 0), S(cyl(0.056, 0.06, 0.07, 8), hoof, 0, -0.37, 0.005)]);
+    const tail = S(ball(0.085), wool, 0, 0, -0.04, 1, 1.1, 1.2);
+    return { kind: 'walk', h: 1.0, smooth: true, body: merge(L), parts: [['aL', leg, -0.16, 0.4, 0.3], ['aR', leg, 0.16, 0.4, 0.3], ['lL', leg, -0.16, 0.4, -0.3], ['lR', leg, 0.16, 0.4, -0.3], ['tail', tail, 0, 0.74, -0.58]] };
   },
   // tortoise, and the thornback tortoise (look: 'thorn'): a domed shell with plates, a head on a neck, four stubby legs
   tortoise(T) {
@@ -20974,7 +20996,8 @@ function makeProc(T) {
   const key = T.proc + ':' + (T.look || '');
   const A = PROC_CACHE[key] || (PROC_CACHE[key] = (() => {
     const a = PROC_BUILD[T.proc](T);
-    a.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: a.emissive ? 0.35 : 0.85, flatShading: true, ...(a.emissive ? { emissive: a.emissive, emissiveIntensity: 0.9 } : {}) });
+    a.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: a.emissive ? 0.35 : 0.85, flatShading: !a.smooth,   // v0.7.363: smooth: rounded shading (the sheep)
+      ...(a.emissive ? { emissive: a.emissive, emissiveIntensity: 0.9 } : {}) });
     return a;
   })());
   const mat = dissolvable(A.mat);
@@ -23317,6 +23340,8 @@ __M["app/data/spells.js"] = (() => {
 // Spells taken from the old server's data/spells/spells.xml and the matching
 // scripts in data/spells/scripts (TFS 1.1, Tibia 9.86). Words, mana, level,
 // range, cooldowns ("exhaustion") and damage/heal formulas are the server's.
+// v0.7.363 (CM): levels are no longer the server's. Every spell above level 8 is scaled onto 8..50
+// (new = round(8 + (old - 8) * 42 / 82); Strong Ethereal Spear 90 -> 50), so a level 50 character has them all.
 //
 // Each class gets one attack spell and one healing spell.
 // Monk and Necromancer aren't vocations in that server (it only has Knight,
@@ -23330,13 +23355,13 @@ const lm = (k1, a1, k2, a2) => (lv, ml) => [lv / 5 + ml * k1 + a1, lv / 5 + ml *
 const SPELLS = {
   // ---------- attack ----------
   brutalStrike: {
-    name: 'Brutal Strike', words: 'exori ico', group: 'attack', lvl: 16, mana: 30, cooldown: 6, range: 1,
+    name: 'Brutal Strike', words: 'exori ico', group: 'attack', lvl: 12, mana: 30, cooldown: 6, range: 1,
     needTarget: true, needWeapon: true, element: 'physical', blockArmor: true, shape: 'melee',
     // attack/brutal strike.lua: skill*attack based
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.02 + 4 + l, t * 0.04 + 9 + l]; },
   },
   etherealSpear: {
-    name: 'Ethereal Spear', words: 'exori con', group: 'attack', lvl: 23, mana: 25, cooldown: 2, range: 7,
+    name: 'Ethereal Spear', words: 'exori con', group: 'attack', lvl: 16, mana: 25, cooldown: 2, range: 7,
     needTarget: true, element: 'physical', blockArmor: true, shape: 'missile',
     // attack/ethereal spear.lua: distance-skill based
     formula: (s) => { const d = s.skill * 2, l = s.level / 5; return [d * 0.35 + l, d * 0.5 + l + 5]; },
@@ -23347,89 +23372,89 @@ const SPELLS = {
     element: 'fire', shape: 'missile', formula: () => [10, 20],
   },
   flameStrike: {
-    name: 'Flame Strike', words: 'exori flam', group: 'attack', lvl: 14, mana: 20, cooldown: 2, range: 3,
+    name: 'Flame Strike', words: 'exori flam', group: 'attack', lvl: 11, mana: 20, cooldown: 2, range: 3,
     element: 'fire', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   iceStrike: {
-    name: 'Ice Strike', words: 'exori frigo', group: 'attack', lvl: 15, mana: 20, cooldown: 2, range: 3,
+    name: 'Ice Strike', words: 'exori frigo', group: 'attack', lvl: 12, mana: 20, cooldown: 2, range: 3,
     element: 'ice', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   physicalStrike: {
-    name: 'Physical Strike', words: 'exori moe ico', group: 'attack', lvl: 16, mana: 20, cooldown: 2, range: 3,
+    name: 'Physical Strike', words: 'exori moe ico', group: 'attack', lvl: 12, mana: 20, cooldown: 2, range: 3,
     element: 'physical', shape: 'missile', formula: (s) => lm(1.6, 9, 2.4, 14)(s.level, s.magic),
   },
   deathStrike: {
-    name: 'Death Strike', words: 'exori mort', group: 'attack', lvl: 16, mana: 20, cooldown: 2, range: 3,
+    name: 'Death Strike', words: 'exori mort', group: 'attack', lvl: 12, mana: 20, cooldown: 2, range: 3,
     element: 'death', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   // ---------- more attack spells (spells.xml: words, level, mana, vocations; formulas PROVISIONAL
   // where the script wasn't in the upload, modelled on the TFS 1.1 scripts of the same family)
   energyStrike: {
-    name: 'Energy Strike', words: 'exori vis', group: 'attack', lvl: 12, mana: 20, cooldown: 2, range: 3,
+    name: 'Energy Strike', words: 'exori vis', group: 'attack', lvl: 10, mana: 20, cooldown: 2, range: 3,
     element: 'energy', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   terraStrike: {
-    name: 'Terra Strike', words: 'exori tera', group: 'attack', lvl: 13, mana: 20, cooldown: 2, range: 3,
+    name: 'Terra Strike', words: 'exori tera', group: 'attack', lvl: 11, mana: 20, cooldown: 2, range: 3,
     element: 'earth', shape: 'missile', formula: (s) => lm(1.4, 8, 2.2, 14)(s.level, s.magic),
   },
   fireWave: {
-    name: 'Fire Wave', words: 'exevo flam hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 4,
+    name: 'Fire Wave', words: 'exevo flam hur', group: 'attack', lvl: 13, mana: 25, cooldown: 4, range: 4,
     element: 'fire', shape: 'wave', formula: (s) => lm(1.2, 7, 2, 12)(s.level, s.magic),
   },
   iceWave: {
-    name: 'Ice Wave', words: 'exevo frigo hur', group: 'attack', lvl: 18, mana: 25, cooldown: 4, range: 4,
+    name: 'Ice Wave', words: 'exevo frigo hur', group: 'attack', lvl: 13, mana: 25, cooldown: 4, range: 4,
     element: 'ice', shape: 'wave', formula: (s) => lm(0.8, 5, 2, 12)(s.level, s.magic),
   },
   energyBeam: {
-    name: 'Energy Beam', words: 'exevo vis lux', group: 'attack', lvl: 23, mana: 40, cooldown: 4, range: 5,
+    name: 'Energy Beam', words: 'exevo vis lux', group: 'attack', lvl: 16, mana: 40, cooldown: 4, range: 5,
     element: 'energy', shape: 'beam', formula: (s) => lm(1.8, 11, 3, 19)(s.level, s.magic),
   },
   energyWave: {
-    name: 'Energy Wave', words: 'exevo vis hur', group: 'attack', lvl: 38, mana: 170, cooldown: 8, range: 5,
+    name: 'Energy Wave', words: 'exevo vis hur', group: 'attack', lvl: 23, mana: 170, cooldown: 8, range: 5,
     element: 'energy', shape: 'wave', formula: (s) => lm(4.5, 20, 7.6, 48)(s.level, s.magic),
   },
   terraWave: {
-    name: 'Terra Wave', words: 'exevo tera hur', group: 'attack', lvl: 38, mana: 210, cooldown: 4, range: 5,
+    name: 'Terra Wave', words: 'exevo tera hur', group: 'attack', lvl: 23, mana: 210, cooldown: 4, range: 5,
     element: 'earth', shape: 'wave', formula: (s) => lm(3.5, 20, 7, 40)(s.level, s.magic),
   },
   rageOfTheSkies: {
-    name: 'Rage of the Skies', words: 'exevo gran mas vis', group: 'attack', lvl: 55, mana: 600, cooldown: 40, range: 3.5,
+    name: 'Rage of the Skies', words: 'exevo gran mas vis', group: 'attack', lvl: 32, mana: 600, cooldown: 40, range: 3.5,
     element: 'energy', shape: 'area', formula: (s) => lm(4, 75, 10, 150)(s.level, s.magic),
   },
   eternalWinter: {
-    name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 60, mana: 1050, cooldown: 40, range: 3.5,
+    name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 35, mana: 1050, cooldown: 40, range: 3.5,
     element: 'ice', shape: 'area', formula: (s) => lm(5.5, 25, 11, 50)(s.level, s.magic),
   },
   divineMissile: {
-    name: 'Divine Missile', words: 'exori san', group: 'attack', lvl: 40, mana: 20, cooldown: 2, range: 4,
+    name: 'Divine Missile', words: 'exori san', group: 'attack', lvl: 24, mana: 20, cooldown: 2, range: 4,
     element: 'holy', shape: 'missile', formula: (s) => lm(1.79, 11.75, 3, 18.5)(s.level, s.magic),
   },
   divineCaldera: {
-    name: 'Divine Caldera', words: 'exevo mas san', group: 'attack', lvl: 50, mana: 160, cooldown: 4, range: 2.5,
+    name: 'Divine Caldera', words: 'exevo mas san', group: 'attack', lvl: 30, mana: 160, cooldown: 4, range: 2.5,
     element: 'holy', shape: 'area', formula: (s) => lm(4, 18, 7.5, 33)(s.level, s.magic),
   },
   strongEtherealSpear: {
-    name: 'Strong Ethereal Spear', words: 'exori gran con', group: 'attack', lvl: 90, mana: 55, cooldown: 8, range: 7,
+    name: 'Strong Ethereal Spear', words: 'exori gran con', group: 'attack', lvl: 50, mana: 55, cooldown: 8, range: 7,
     needTarget: true, element: 'physical', blockArmor: true, shape: 'missile',
     formula: (s) => { const d = s.skill * 2, l = s.level / 5; return [d * 0.7 + l + 5, d * 1.0 + l + 15]; },
   },
   whirlwindThrow: {
-    name: 'Whirlwind Throw', words: 'exori hur', group: 'attack', lvl: 28, mana: 40, cooldown: 6, range: 5,
+    name: 'Whirlwind Throw', words: 'exori hur', group: 'attack', lvl: 18, mana: 40, cooldown: 6, range: 5,
     needTarget: true, needWeapon: true, element: 'physical', blockArmor: true, shape: 'missile',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.01 + 1 + l, t * 0.03 + 6 + l]; },
   },
   berserk: {
-    name: 'Berserk', words: 'exori', group: 'attack', lvl: 35, mana: 115, cooldown: 4, range: 1.6,
+    name: 'Berserk', words: 'exori', group: 'attack', lvl: 22, mana: 115, cooldown: 4, range: 1.6,
     needWeapon: true, element: 'physical', blockArmor: true, shape: 'area',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.03 + 7 + l, t * 0.05 + 11 + l]; },
   },
   groundshaker: {
-    name: 'Groundshaker', words: 'exori mas', group: 'attack', lvl: 33, mana: 160, cooldown: 8, range: 2.6,
+    name: 'Groundshaker', words: 'exori mas', group: 'attack', lvl: 21, mana: 160, cooldown: 8, range: 2.6,
     needWeapon: true, element: 'physical', blockArmor: true, shape: 'area', launch: true,
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.02 + 4 + l, t * 0.03 + 6 + l]; },
   },
   frontSweep: {
-    name: 'Front Sweep', words: 'exori min', group: 'attack', lvl: 70, mana: 200, cooldown: 6, range: 1.8,
+    name: 'Front Sweep', words: 'exori min', group: 'attack', lvl: 40, mana: 200, cooldown: 6, range: 1.8,
     needWeapon: true, element: 'physical', blockArmor: true, shape: 'wave',
     formula: (s) => { const t = s.skill * s.weaponAttack, l = s.level / 5; return [t * 0.04 + 5 + l, t * 0.07 + 13 + l]; },
   },
@@ -23439,34 +23464,34 @@ const SPELLS = {
     buff: { kind: 'speed', mul: 1.3, duration: 33 },
   },
   strongHaste: {
-    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 20, mana: 100, cooldown: 2,
+    name: 'Strong Haste', words: 'utani gran hur', group: 'support', lvl: 14, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.7, duration: 22 },
   },
   charge: {
-    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 25, mana: 100, cooldown: 2,
+    name: 'Charge', words: 'utani tempo hur', group: 'support', lvl: 17, mana: 100, cooldown: 2,
     buff: { kind: 'speed', mul: 1.9, duration: 5 },
   },
   swiftFoot: {
-    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 55, mana: 400, cooldown: 2,
+    name: 'Swift Foot', words: 'utamo tempo san', group: 'support', lvl: 32, mana: 400, cooldown: 2,
     buff: { kind: 'speed', mul: 1.8, duration: 10 },
   },
   magicShield: {
-    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 14, mana: 50, cooldown: 2,
+    name: 'Magic Shield', words: 'utamo vita', group: 'support', lvl: 11, mana: 50, cooldown: 2,
     buff: { kind: 'manaShield', duration: 200 },
   },
   protector: {
-    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 55, mana: 200, cooldown: 2,
+    name: 'Protector', words: 'utamo tempo', group: 'support', lvl: 32, mana: 200, cooldown: 2,
     buff: { kind: 'guard', mul: 0.6, duration: 13 },
   },
   // ---------- healing ----------
   woundCleansing: {
     healingSound: 'light',
-    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 10, mana: 40, cooldown: 1,
+    name: 'Wound Cleansing', words: 'exura ico', group: 'healing', lvl: 9, mana: 40, cooldown: 1,
     formula: (s) => lm(4, 25, 8, 50)(s.level, s.magic),
   },
   divineHealing: {
     healingSound: 'greater',
-    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 35, mana: 160, cooldown: 1,
+    name: 'Divine Healing', words: 'exura san', group: 'healing', lvl: 22, mana: 160, cooldown: 1,
     formula: (s) => lm(6.9, 40, 13.2, 82)(s.level, s.magic),
   },
   lightHealing: {
@@ -23476,33 +23501,33 @@ const SPELLS = {
   },
   intenseHealing: {
     healingSound: 'strong',
-    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 20, mana: 70, cooldown: 1,
+    name: 'Intense Healing', words: 'exura gran', group: 'healing', lvl: 14, mana: 70, cooldown: 1,
     formula: (s) => lm(3.2, 20, 5.4, 40)(s.level, s.magic),
   },
   massHealing: {
     healingSound: 'greater',
-    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 36, mana: 150, cooldown: 2, area: 1.6,
+    name: 'Mass Healing', words: 'exura gran mas res', group: 'healing', lvl: 22, mana: 150, cooldown: 2, area: 1.6,
     formula: (s) => lm(4.6, 100, 9.6, 125)(s.level, s.magic),
   },
   recovery: {
     healingSound: 'strong',
-    name: 'Recovery', words: 'utura', group: 'healing', lvl: 50, mana: 75, cooldown: 60,
+    name: 'Recovery', words: 'utura', group: 'healing', lvl: 30, mana: 75, cooldown: 60,
     // healing/recovery.lua: regeneration, +20 HP every 3 s for 1 minute
     regen: { amount: 20, every: 3, duration: 60 },
   },
   ultimateHealing: {
     healingSound: 'ultimate',
-    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 30, mana: 160, cooldown: 1,
+    name: 'Ultimate Healing', words: 'exura vita', group: 'healing', lvl: 19, mana: 160, cooldown: 1,
     formula: (s) => lm(7.22, 44, 12.79, 79)(s.level, s.magic),
   },
   salvation: {
     healingSound: 'ultimate',
-    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 60, mana: 210, cooldown: 1,
+    name: 'Salvation', words: 'exura gran san', group: 'healing', lvl: 35, mana: 210, cooldown: 1,
     formula: (s) => lm(8, 50, 14, 95)(s.level, s.magic),
   },
   intenseWoundCleansing: {
     healingSound: 'ultimate',
-    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 80, mana: 200, cooldown: 600,
+    name: 'Intense Wound Cleansing', words: 'exura gran ico', group: 'healing', lvl: 45, mana: 200, cooldown: 600,
     formula: (s) => lm(16, 120, 24, 180)(s.level, s.magic),
   },
   // v0.7.25 (owner): no practice attack spell. Before level 8 you have Practice Healing and Practice Light,
@@ -23534,17 +23559,17 @@ const SPELLS = {
   // v0.7.243 (Freddy): the server's exani hur (level 12, 50 mana). A one-floor ledge in front: up or down it. Anywhere else: a
   // hover in place for a few seconds, out of reach of small creatures.
   levitate: {
-    name: 'Levitate', words: 'exani hur', group: 'support', lvl: 12, mana: 50, cooldown: 2, utility: 'levitate',
+    name: 'Levitate', words: 'exani hur', group: 'support', lvl: 10, mana: 50, cooldown: 2, utility: 'levitate',
     vocs: ['knight', 'paladin', 'sorcerer', 'druid', 'monk', 'necromancer'], sound: 'holy_light',
   },
   // v0.7.348 (CM: "a mage spell that they can turn into creatures for 30 seconds"): the server's creature illusion (utevo res ina,
   // Sorcerers and Druids, level 23, 100 mana). You become the creature you aim at, or the nearest one, else an animal.
   shapeshift: {
-    name: 'Shapeshift', words: 'utevo res ina', group: 'support', lvl: 23, mana: 100, cooldown: 2, utility: 'shapeshift',
+    name: 'Shapeshift', words: 'utevo res ina', group: 'support', lvl: 16, mana: 100, cooldown: 2, utility: 'shapeshift',
     vocs: ['sorcerer', 'druid'],
   },
   makeChameleon: {
-    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 27, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
+    name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
   practiseHealing: {
@@ -30801,7 +30826,7 @@ vec4 cmWallNrm;
       : (x, y, z) => { const gx = (x + 0.5) * 4, gz = (z + 0.5) * 4 + (Math.floor((x + 0.5) * 4) % 2) * 0.5, fx = gx % 1, fz = gz % 1;
         return Math.min(fx, 1 - fx, fz, 1 - fz) < 0.07 ? k.C.mortar : k.mix(k.C.stoneDark, k.C.stone, 0.45 + k.hash3(Math.floor(gx), Math.floor(gz), 9) * 0.5); };
     k.append(M, seg, k.T(), paint);
-    // v0.7.363 (CM: "the wood texture is super glitchy and flashing almost"): the slab under the painted planks had its own top
+    // v0.7.365 (CM: "the wood texture is super glitchy and flashing almost"): the slab under the painted planks had its own top
     // face at the same height as the planks, so the two fought over every pixel and flickered as the camera moved. The slab
     // keeps its sides and bottom; the planks are its top.
     const slab = k.boxPart(1, 0.04, 1);
@@ -35305,7 +35330,7 @@ function inCave(world, p) {
   return !!(C && C.under && (C.under(p[0], p[1] + 0.5, p[2]) || C.under(p[0], p[1] - 0.9, p[2]) || C.under(p[0], p[1] + 1.4, p[2])));
 }
 
-// v0.7.363 (CM: "the rocks on the snowy mountain on the island" aren't lining up): rocks placed on steep ground stood at the
+// v0.7.365 (CM: "the rocks on the snowy mountain on the island" aren't lining up): rocks placed on steep ground stood at the
 // height of the ground under their middle, so on a mountainside the downhill half hung in the air. Each rock is lowered until
 // the bottom part of its model (the lowest 40 %) is at or under the ground all the way round; at most three quarters of
 // its height, so it still shows. Rocks that already sit in the ground, and rocks in caves, are left where they are.
@@ -35438,7 +35463,7 @@ function attachEditorObjects(world, group) {
       const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
       if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
-      if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.363
+      if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.365
       if (odd || !parts.length) {
         // unusual models (animated, points, lines): one copy per object
         for (let i = 0; i < objs.length; i++) {
@@ -40835,7 +40860,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.363';   // v0.7.363: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs); rocks sit in steep mountain slopes instead of hanging off them; ships moored against their piers, pier posts down to the sea floor; fences lined up (Settler's Isle pasture, Kyra farm and causeway, Lootalulu garden);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.365';   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
