@@ -12,6 +12,15 @@ CM: "the stairs that go down to the glowing cave should be a hole and a rope spo
 - Files: `games/looting-legends-playtest/index.html` (`sim/cave-volume.js`: room burrows; `editor-objects` library: vein models; main.js: doorways, `KAZ_CHESTS`, `KAZ_NPCS`, `caveSpawnBlocked`; npcs: the halls' dwarves), `assets/areas/Lootalulu.cmworld`, `tools/world-editor/index.html`, `tools/lootalulu/` (the plan and the script that wrote it into the map).
 - Tested in the running game (headless Chrome): the Hall's back door and the Gate Hall door take you each way, chests open and come back later, the hole/rope spot and crater stairs link up, no spawns on veins, and stills of the Gate Hall, King's Street and the Forge. Walks along every new ramp and stair checked offline (steepest step 0.54 m, no rock roof thinner than 1.8 m). The dwarf NPC models didn't finish loading in the test browser (Pickle and Fickle didn't either), so they weren't seen.
 - Rollback: revision `05255d6`.
+## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
+
+CM: "put it on the website under the orange book with the code \"Rippin\"".
+
+- **New game.** Rippin' Racin', the top-down city racer (career, street/night/drag/dirt/oval races, garage, cops mode), is at `games/rippin-racin/`. Typing `Rippin` (any case) in the orange book opens it.
+- Online 2P only works when the game is opened on Claude, so on the website the menu button reads "Online 2P · not available here". Everything else plays the same.
+- Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
+- Rollback revision: `05255d6`.
+
 ## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
