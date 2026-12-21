@@ -1,4 +1,4 @@
-## 2026-12-20 23:45 ET · Claude · Looting Legends v0.7.367: Rage of the Skies is bigger, taller and full of lightning
+## 2026-12-21 07:55 ET · Claude · Looting Legends v0.7.367: Rage of the Skies is bigger, taller and full of lightning
 
 CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs of electricity throughout the cloud".
 
@@ -8,6 +8,17 @@ CM: "rage of the skies needs to be a couple more rows wide, it also needs to be 
 - Other players see the same cloud and arcs (the blast is sent as the new `skies` look). Eternal Winter and every other area spell are unchanged.
 - Files: `games/looting-legends-playtest/index.html` (`SPELLS.rageOfTheSkies` `look`/`rows`, the area branch of `castSpell`, `RuneFx._skies`, `_updateStorms`, `_haloOf`).
 - Tested in the running game (headless Chrome): the old and new blasts side by side; the new cloud is wider and taller with arcs through it, and after 3 s every puff, arc and glow is gone. No errors. Not played by hand.
+- Rollback revision: `848556e` (main before this release).
+
+## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
+
+CM: "put it on the website under the orange book with the code \"Rippin\"".
+
+- **New game.** Rippin' Racin', the top-down city racer (career, street/night/drag/dirt/oval races, garage, cops mode), is at `games/rippin-racin/`. Typing `Rippin` (any case) in the orange book opens it.
+- Online 2P only works when the game is opened on Claude, so on the website the menu button reads "Online 2P · not available here". Everything else plays the same.
+- Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
+- Rollback revision: `05255d6`.
+
 ## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
