@@ -1,3 +1,14 @@
+## 2026-12-20 23:15 ET · Claude · Looting Legends v0.7.363: every spell and rune is unlocked by level 50
+
+CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly".
+
+- **One scale for everything.** Every spell and rune level above 8 is squeezed onto levels 8 to 50, keeping the same order: new level = 8 + (old level − 8) × 42 / 82, rounded. The old highest, Strong Ethereal Spear (90), is now 50. Levels 1 and 8 (Practice spells, Light Healing, Haste, Beacon of the Fallen) don't move.
+- **Spells that were above 50:** Strong Ethereal Spear 90 → 50, Intense Wound Cleansing 80 → 45, Front Sweep 70 → 40, Eternal Winter and Salvation 60 → 35, Rage of the Skies, Swift Foot and Protector 55 → 32. The rest move down too, e.g. Divine Caldera and Recovery 50 → 30, Energy Wave and Terra Wave 38 → 23, Ultimate Healing 30 → 19, Brutal Strike 16 → 12, Flame Strike 14 → 11.
+- **Runes:** Paralyze 54 → 32, Sudden Death 45 → 27, Energy Wall 41 → 25, Great Fireball and Avalanche 30 → 19, Heavy Magic Missile 25 → 17, Ultimate Healing Rune 24 → 16; the custom runes without a server level (Combustion, Energy Arrow, Magic Prison, Polymorph, Drunkness, Stealth, Destroy Magic Wall) 30 → 19. Magic level requirements are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`lvl` in `SPELLS` in app/data/spells.js and in `RUNE_REF` in app/data/runes.js, the custom-rune default).
+- Tested by loading the spell and rune modules from the page in Node: the highest spell level is 50 and the highest rune level 32; at level 50 no spell on any class's wheel is locked by level, at 49 only Strong Ethereal Spear is. The full game was not started (its 3D library host is blocked here) and not played by hand.
+- Rollback revision: `f87eb34` (main before this release).
+
 ## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
 
 CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or your last made bed".
