@@ -1,3 +1,13 @@
+## 2026-12-20 19:45 ET · Claude · Looting Legends v0.7.356: give yourself mounts from the developer menu
+
+CM: "there also needs to be an option to give mounts under the developer menu".
+
+- **Lab tools › Mounts** (in the developer window, right under Creatures): one button for each mount: Wolf, Winter Wolf, Bear, Polar Bear, Sheep, Black Sheep and Horse, each with how much faster it is. Press one and the mount appears beside you already tamed, as one of your pets in the Mounts group, saved with your character. Look at it and press Interact to ride it.
+- It counts in your 3 followers like any tamed mount. With 3 already following you it says so instead. Not under the sea or in the arena.
+- The Horse can be had this way even though no wild horse lives in the world yet.
+- Files: `games/looting-legends-playtest/index.html` (`devGiveMount`, the menu's `mounts` / `giveMount`, the Mounts group in the Lab tab).
+- Tested headless in Chrome: the Mounts group shows under Creatures; gave a wolf and rode it; gave a horse and a black sheep; a fourth (polar bear) was refused at the 3-follower cap. No errors. Not played by hand, on a controller or on a phone.
+
 ## 2026-12-20 19:25 ET · Claude · Looting Legends v0.7.356: Haste at level 8 for every class, change vocation only at the Oracle
 
 CM: "all the classes should unlock some sort of haste spell at lvl 8. You should also not be able to change classes unless you are at your home island. or at a temple in one of the towns".

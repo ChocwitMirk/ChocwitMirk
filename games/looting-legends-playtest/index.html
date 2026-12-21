@@ -41490,6 +41490,10 @@ class Menu {
         ] : []),
         this.button('cr-export', 'Download this area as .glb', () => this.ctx.onExportArea()),
       ], 'Cycle with ◀ ▶. Hit points, speed, attacks, armour, resistances and voices come from the server\'s monster files. Bigger models take a moment to load the first time. Disguise turns you into the creature until you stop it here; other players see it too, and you can\'t attack while disguised.'));
+      // v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): right under Creatures
+      if (this.ctx.giveMount) parts.splice(1, 0, this.group('Mounts', this.ctx.mounts().map((m, i) =>
+        this.button('mt-give-' + i, `Give ${m.kind} (${Math.round(m.speed * 100 - 100)}% faster)`, () => this.ctx.giveMount(m.kind))),
+        'Gives you the mount already tamed. It appears beside you as one of your pets (counted in your 3 followers) and is saved with your character. Look at it and press Interact to ride it.'));
       if (this.ctx.worldTools) parts.unshift(...this.ctx.worldTools().filter((G) => G.top).map((G) => this.group(G.title, G.items.map(([id, label, fn]) => this.button(id, label, () => { const keep = fn(); this.render(); if (!keep) this.show(false); })), G.note)));   // v0.7.222: at the top, easy to reach on a phone
       if (this.ctx.places) parts.unshift(this.group('Quick teleport', [this.teleport(this.ctx.places(), (v) => this.ctx.onTeleport(v))], 'Pick a place and you are there. A map you import adds its own places.'));   // v0.7.266
     }
@@ -47865,6 +47869,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
   monsters: MONSTERS,
   spawnSel,
   onSpawn: (type, n = 1) => { menu.show(false); spawnCreatures(type, n); },
+  mounts: () => Object.keys(MOUNTS).map((k) => ({ kind: k, speed: MOUNTS[k].speed })), giveMount: (k) => { menu.show(false); devGiveMount(k); },   // v0.7.356
   items: CATALOG, describeItem: describe,
   itemIcon: (id) => { const it = itemById(id); return it ? invUI.iconFor(it) : null; },   // v0.7.270
   itemDb: { get link() { return sharedLink; }, info: itemDbInfo, load: async (f) => { const n = await loadItemDbFile(f); if (invUI.open) invUI.render(); updateGear(); hud.toast(`Item database loaded: ${n} items`); return n; }, reset: () => { resetItemDb(); location.reload(); } },
@@ -50128,6 +50133,24 @@ function mountTame(c) {
   sfx.play('skill_up', { vol: 0.7, exact: true });
   const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
   hud.toast(`You tamed ${anOf(lowName(c))}! It follows you now (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3.6);
+}
+// v0.7.356 (CM: "there also needs to be an option to give mounts under the developer menu"): the dev menu's Lab tools ›
+// Mounts gives you any mount, already tamed: it appears beside you as one of your pets (the Mounts group), ready to ride.
+async function devGiveMount(kind) {
+  const M = MOUNTS[kind]; if (!M) return;
+  if (areaKey === 'underwater' || areaKey === 'arena') { hud.toast('Not here: go back up on land first.', 2); return; }
+  if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { hud.toast(`You already have ${MAX_FOLLOWERS} creatures following you. Put one in a soul shard first.`, 2.4); return; }
+  const a = ctrl.facing, x = ctrl.pos.x + Math.sin(a) * 2, z = ctrl.pos.z + Math.cos(a) * 2;
+  let c;
+  try { c = await creatures.spawn(kind, x, z, a + Math.PI); }
+  catch (e) { console.warn('give mount', kind, e); hud.toast(`Couldn't make the ${kind.toLowerCase()}.`, 2); return; }
+  // saved only once it stands there (saved first, the pets' own top-up would make a second one while a big model loads)
+  if (Math.max(creatures.pets.length, petList().length) >= MAX_FOLLOWERS) { creatures.despawn(c); return; }
+  const rec = newPetRec(kind); petCmd(rec).group = 'mounts';
+  creatures.makePet(c); applyPetStats(c, addPet(rec), true); inv.changed();
+  creatures.poof(c.x, c.y + 0.3, c.z, Math.max(0.8, (c.radius || 0.3) * 2.4));
+  const btn = input.device === 'gamepad' ? padLayout().talk || 'Y' : keyName((settings.data.bindings.talk || ['KeyE'])[0]);
+  hud.toast(`You have ${anOf(kind.toLowerCase())} mount (${creatures.pets.length}/${MAX_FOLLOWERS}). Look at it and press ${btn} to ride it (${Math.round(M.speed * 100 - 100)}% faster).`, 3);
 }
 // where you sit on its back: a ray down onto its mesh at its middle, as a height above its feet (and a step back from its middle)
 function mountSaddle(c) {
