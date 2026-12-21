@@ -1,3 +1,16 @@
+## 2026-12-20 20:10 ET · Claude · Looting Legends v0.7.357: hotkey potions, food and tools
+
+CM: "you should also be able to hotkey potions and other disposable items similar to runes and potions to any of the keys just like you can".
+
+- **Potions, food and tools on RB, LB and X (controller).** Hold RB, LB or X, turn to the Items page and pick a potion, a piece of food or a tool: it now goes on that button, the same way a rune does ("Health potion on LB (tap LB to drink it)"). Tap the button to drink, eat or use it. Before, picking an item there only used it once.
+- **The cards show it.** The RB and X cards and the rune card (LB) show the item's name and how many you have left, with the 1 s potion wait as the cooldown sweep. Run out and it stays on the button, greyed out with "none", until you buy or find more (like a Tibia hotkey) or pick something else for the button.
+- **Food on the hotkeys.** Menu → Hotkeys now lists potions, food and tools for the 1–8 hotkeys (food couldn't be hotkeyed before; coins, Loot Tokens and rune items were in the list by mistake and are gone). The Items page of the wheel shows food too.
+- On the keyboard the 1–8 hotkeys already used potions and tools straight away; that is unchanged, and now works for food as well. Any of the 1–8 hotkeys can be moved to another key in Menu → Keys.
+- Files: `games/looting-legends-playtest/index.html` (`HOT_ITEM_KINDS`, `useHotItem`, `hotItemCard`, `bumper`, `tapBumper`, `pagedSelect`, `buildPages`, the HUD's spell and rune cards; test hook `window.__lab.hotLab`).
+- Tested headless in Chrome (with a pretend controller): put a health potion on LB, a brown mushroom on RB and a mana potion on X from their wheels, tapped each (health went from 1 to 100, mana refilled, each count went down by one), the hotkey menu lists potions, food and tools, and hotkey 1 with a health potion drinks one. Screenshot of the cards in the project files (`hotkeys/items_on_buttons_v0.7.357.png`). Not played by hand or on a real controller.
+- Built as 0.7.357 because three open updates are 0.7.356.
+- Rollback revision: `20ac02e` (main before this release).
+
 ## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
 
 CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need to either make something that keeps players from going down these slopes or need to make all shorelines swimable".
