@@ -1,3 +1,13 @@
+## 2026-12-20 19:30 ET · Claude · Looting Legends v0.7.356: no callouts from the D-pad in build mode
+
+CM: "while in build mode the emojis should not work with the dpad".
+
+- **Build mode keeps the D-pad.** On a controller (standard layout), holding a D-pad direction in build mode no longer opens the callout wheel, and a tap no longer pings (▲) or says Yes / Come here / No (▶ ▼ ◀). The D-pad only does build mode's own things there (next / previous piece, tier, Decor). Outside build mode nothing changed.
+- The keyboard's J (callouts) and P (ping) and the classic controller layout are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (the paged wheel's source check and the D-pad tap skip build mode).
+- Tested in headless Chrome with a simulated controller: holding D-pad ▲ outside build mode opens the callout wheel; in build mode it doesn't, and the build bar stays up. No errors. Not played by hand on a real controller.
+- Rollback revision: `20ac02e` (main before this release).
+
 ## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
 
 CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need to either make something that keeps players from going down these slopes or need to make all shorelines swimable".
