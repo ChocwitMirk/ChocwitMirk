@@ -23097,7 +23097,7 @@ class Hud {
     if (this._kitKey !== key) {
       this._kitKey = key;
       const fill = (el, sp, k) => {
-        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = sp.sub || sp.mana + ' MP';   // v0.7.159: a rune on RB shows its charges
+        const nm = el.querySelector('.sp-name'); nm.textContent = sp.name; nm.classList.toggle('long', !!sp.long || sp.name.split(' ').some((w) => w.length > 11)); el.querySelector('em').textContent = sp.sub || sp.mana + ' MP';   // v0.7.159: a rune on RB shows its charges
         el.querySelector('.sp-btn').innerHTML = k;
       };
       fill(this.slotA, spells[atk], (m.keys || '').split('|')[0] || '');
@@ -23133,7 +23133,7 @@ class Hud {
     // v0.7.159: a spell on LB (controller): the card shows the spell
     if (st.spell) {
       const S = st.spell, k = 'spell' + S.id + keys + btn;
-      if (this._rnKey !== k) { this._rnKey = k; this.rnGem.style.background = S.color; this.rnGem.classList.remove('stone'); this.rnName.textContent = S.name; this.rnInfo.textContent = S.info; this.rnEl.classList.remove('locked'); this.rnKeys.textContent = keys; this.rnBtn.innerHTML = btn; }
+      if (this._rnKey !== k) { this._rnKey = k; this.rnGem.style.background = S.img ? `center / 150% no-repeat url(${S.img})` : S.color; this.rnGem.classList.toggle('stone', !!S.img); this.rnName.textContent = S.name; this.rnInfo.textContent = S.info; this.rnEl.classList.remove('locked'); this.rnKeys.textContent = keys; this.rnBtn.innerHTML = btn; }
       this.rnCd.style.height = (Math.max(0, Math.min(1, S.cd)) * 100).toFixed(1) + '%';
       this.rnEl.classList.toggle('nomana', !!S.nomana);
       return;
@@ -41317,7 +41317,7 @@ class Menu {
       const H = this.ctx.hotkeys, cur = H.slots(), opts = H.options();
       parts = [
         this.group(H.cls() + ' hotkeys', cur.map((v, i) => this.select('hk-' + i, `${i + 1} · ${H.labels[i]}`, opts, () => v, (nv) => H.set(i, nv))),
-          'Controller: tap a D-pad direction to equip the Up / Right / Down / Left hotkey; hold LB or a D-pad direction to open the wheel and pick any of the 8 with a stick. Keyboard: 1–8, or hold Tab and move the mouse. Spells go on RB / R, runes on Y / G. Each class keeps its own set.'),
+          'Controller: tap a D-pad direction to equip the Up / Right / Down / Left hotkey; hold LB or a D-pad direction to open the wheel and pick any of the 8 with a stick. Keyboard: 1–8, or hold Tab and move the mouse. Spells go on RB / R and runes on Y / G; potions, food and tools are used at once. On a controller you can also hold RB, LB or X and pick a potion, food or a tool to put it on that button (tap it to use it). Each class keeps its own set.'),
         this.group('Reset', [this.button('hk-reset', 'Restore this class\'s default hotkeys', () => { H.reset(); this.render(); })]),
       ];
     }
@@ -46188,6 +46188,28 @@ function setHotkey(i, v) {
   saveHotkeys();
 }
 function resetHotkeys() { delete hotkeyStore[classKey()]; saveHotkeys(); }
+// v0.7.357 (CM: "you should also be able to hotkey potions and other disposable items similar to runes ... to any of the keys"):
+// potions, food and tools go on the 8 hotkeys and on RB / LB / X like a rune; using one takes it from your backpack
+const HOT_ITEM_KINDS = ['potion', 'food', 'tool'];
+const hotItemOk = (it) => !!it && HOT_ITEM_KINDS.includes(it.kind);
+function hotItemCount(it) { return inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0; }
+function hotItemWhat(it) {
+  if (it.kind === 'potion') return it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison';
+  if (it.kind === 'food') return 'Food' + (it.eat ? ': fills you for ' + it.eat + ' min' : '');
+  return 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick', fish: 'fishing', till: 'dig a farm plot', water: 'water crops' }[it.use] || 'use');
+}
+// the RB / X card for an item: its name, how many you have, and the potion (or tool) exhaust as the cooldown sweep
+function hotItemCard(it) {
+  const n = hotItemCount(it);
+  return { key: 'item:' + it.id, ready: it.kind === 'tool' ? toolReady : potionReady,
+    card: { name: cap1(it.name), long: it.name.length > 12, mana: n ? 0 : Infinity, cooldown: 1, group: 'healing', sub: it.kind + (it.stack ? ' ×' + n : n ? '' : ' · none') } };
+}
+function useHotItem(it) {
+  const bi = inv.bagIndex(it.id);
+  if (bi < 0 && !(it.use === 'fish' && inv.L.equip.weapon === it.id)) { hud.toast(`No ${it.name} in your backpack.`, 1.3); return; }
+  const msg = useItem(bi, it);
+  if (msg) hud.toast(msg, 1.6);
+}
 function equipHotkey(i) {
   const h = hotkeys()[i];
   if (!h) { hud.toast(`Hotkey ${i + 1} is empty (Menu → Hotkeys)`, 1.3); return; }
@@ -46200,12 +46222,9 @@ function equipHotkey(i) {
     const btn = pad ? (slot === 'attack' ? padLayout().spell : padLayout().heal || 'tap LB') : keyName((settings.data.bindings[slot === 'attack' ? 'spell' : 'heal'] || [slot === 'attack' ? 'KeyR' : 'KeyF'])[0]);
     hud.toast(`${sp.name} ready (${btn})`, 1.1);
   } else if (h.k === 'item') {
-    // potions and tools are used straight away, like Oblivion's hotkeyed potions
-    const id = +h.id, it = itemById(id), bi = inv.bagIndex(id);
-    if (!it) return;
-    if (bi < 0 && !(it.use === 'fish' && inv.L.equip.weapon === id)) { hud.toast(`No ${it.name} in your backpack.`, 1.3); return; }
-    const msg = useItem(bi, it);
-    if (msg) hud.toast(msg, 1.6);
+    // potions, food and tools are used straight away, like Oblivion's hotkeyed potions
+    const it = itemById(+h.id);
+    if (it) useHotItem(it);
   } else if (h.k === 'rune') {
     const ri = RUNES.findIndex((r) => r.id === h.id);
     if (ri < 0) return;
@@ -46234,9 +46253,9 @@ function wheelEntries() {
     }
     if (h.k === 'item') {
       const it = itemById(+h.id); if (!it) return null;
-      const n = inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0;
-      const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool: ' + ({ rope: 'climb a ledge', dig: 'dig', mine: 'mine rock', multi: 'rope, shovel and pick' })[it.use];
-      return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: invUI.iconFor(it),
+      const n = hotItemCount(it);
+      const what = hotItemWhat(it);
+      return { name: cap1(it.name), sub: it.kind, icon: it.icon, img: invUI.iconFor(it),
         cost: it.stack ? '×' + n : n ? 'in pack' : 'none', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
     }
     const r = RUNES.find((x) => x.id === h.id); if (!r) return null;
@@ -46303,10 +46322,12 @@ function updateMagic(dt) {
   let hudSpells = SPELLS;
   { const s = padSlotsOn() && bumper('rb');   // v0.7.159: a rune on RB shows on the RB card
     if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.equipped = s.id; magic.cdA = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
-    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'attack', sub: 'rune ×' + runeCharges(r) } }; magic.equipped = 'rune:' + r.id; magic.cdA = runes[ck]; } }
+    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'attack', sub: 'rune ×' + runeCharges(r) } }; magic.equipped = 'rune:' + r.id; magic.cdA = runes[ck]; }
+    if (s && s.k === 'item') { const c = hotItemCard(s.it); hudSpells = { ...hudSpells, [c.key]: c.card }; magic.equipped = c.key; magic.cdA = c.ready; } }
   { const s = padSlotsOn() && bumper('x');   // v0.7.269: a spell or rune on X shows on the X card
     if (s && s.k === 'spell') { const sp = SPELLS[s.id]; magic.support = s.id; magic.cdH = Math.max(magic.cd[s.id] || 0, magic.group[sp.group] || 0); }
-    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'healing', sub: 'rune ×' + runeCharges(r) } }; magic.support = 'rune:' + r.id; magic.cdH = runes[ck]; } }
+    if (s && s.k === 'rune') { const r = s.r, ck = runeCdKey(r); hudSpells = { ...hudSpells, ['rune:' + r.id]: { name: r.name, mana: 0, cooldown: r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack, group: 'healing', sub: 'rune ×' + runeCharges(r) } }; magic.support = 'rune:' + r.id; magic.cdH = runes[ck]; }
+    if (s && s.k === 'item') { const c = hotItemCard(s.it); hudSpells = { ...hudSpells, [c.key]: c.card }; magic.support = c.key; magic.cdH = c.ready; } }
   if (wheel.isOpen && !wheel.pet) wheel.refresh(paged ? pageEntries(paged.pages[paged.page]) : wheelEntries());   // v0.7.334: not the pet wheel
   const b = settings.data.bindings, kn = (a, d) => keyName((b[a] || [d])[0]);
   // the small button emblem beside each spell (Xbox button on a controller, the key on a keyboard)
@@ -47402,7 +47423,9 @@ function updateRunes(dt) {
   let spellOnLb = null;
   if (lbs && lbs.k === 'spell') { const sp = SPELLS[lbs.id], now = performance.now() / 1000, left = Math.max((magic.cd[lbs.id] || 0) - now, (magic.group[sp.group] || 0) - now, 0);
     spellOnLb = { id: lbs.id, name: sp.name, info: `${sp.mana} MP · ${{ attack: 'attack', healing: 'healing', support: 'support' }[sp.group]} spell`, color: sp.element ? hex(ELEMENT_COLORS[sp.element]) : sp.group === 'healing' ? '#5ff07a' : '#7fb8ff', cd: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1), nomana: magic.mana < sp.mana }; }
-  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell or rune for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
+  if (lbs && lbs.k === 'item') { const it = lbs.it, n = hotItemCount(it), ready = it.kind === 'tool' ? toolReady : potionReady, now = performance.now() / 1000;   // v0.7.357: an item on LB
+    spellOnLb = { id: 'item' + it.id + '/' + n, name: cap1(it.name), info: `${it.kind} · ${it.stack ? '×' + n : n ? 'in your backpack' : 'none in your backpack'}`, color: '#5a3d18', img: invUI.iconFor(it), cd: Math.max(0, ready - now), nomana: !n }; }
+  hud.runes && hud.runes(own, { ...runes, sel: cur ? own.indexOf(cur) : 0, charges: cur ? runeCharges(cur) : 0, spell: spellOnLb }, syncKit(), padSlotsOn() ? 'Hold LB, RB or X: choose a spell, rune or item for it' : keys, performance.now() / 1000, RUNE_COOLDOWN, cur ? runeIcon(cur.id) : null, runeBtn);
 }
 function cycleRune(k) {
   const own = ownedRunes(); if (!own.length) { hud.toast('You have no runes yet.', 1.2); return; }
@@ -47849,7 +47872,7 @@ const menu = new Menu(document, { settings, input, rig, hero, state, ctrl,
     options: () => [['', '— empty —'],
       ...[...new Set([...(CLASS_WHEEL[classKey()] || []), syncKit().heal, 'practiseHealing', 'practiseLight', 'beacon', ...((inv.perks.huntEye || 0) >= 3 ? ['huntersEye'] : []), ...Object.keys(SPELLS).filter((s) => SPELLS[s].vocs && SPELLS[s].vocs.includes(classKey()))])].map((id) => ['spell:' + id, SPELLS[id].name + ' (spell, ' + SPELLS[id].mana + ' MP)']),
       ...RUNES.map((r) => ['rune:' + r.id, r.name + ' (rune)']),
-      ...GOODS.filter((g) => g.kind !== 'material').map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')'])],
+      ...HOT_ITEM_KINDS.flatMap((k) => GOODS.filter((g) => g.kind === k).map((g) => ['item:' + g.id, cap1(g.name) + ' (' + g.kind + ')']))],   // v0.7.357: potions, food, tools
     set: (i, v) => setHotkey(i, v),
     reset: () => resetHotkeys(),
   },
@@ -52143,11 +52166,13 @@ let paged = null;   // { mode, pages: [{ title, items: [{ act, entry }] }], page
 const PADSLOT_KEY = 'll-padslots-v1';
 let padSlots = {}; try { padSlots = JSON.parse(localStorage.getItem(PADSLOT_KEY) || '{}') || {}; } catch (_) { padSlots = {}; }
 const padSlotsOn = () => input.device === 'gamepad' && !!padLayout().spellWheel;
-function bumper(b) { const s = padSlots[classKey()] && padSlots[classKey()][b]; if (!s) return null; if (s.k === 'rune') { const r = RUNES.find((x) => x.id === s.id); return r && runeCharges(r) ? { k: 'rune', r } : null; } return SPELLS[s.id] ? { k: 'spell', id: s.id } : null; }
+// v0.7.357: a bumper can hold an item too (a potion, food or a tool); it stays on the button when you run out, like a Tibia hotkey
+function bumper(b) { const s = padSlots[classKey()] && padSlots[classKey()][b]; if (!s) return null; if (s.k === 'item') { const it = itemById(+s.id); return hotItemOk(it) ? { k: 'item', it } : null; } if (s.k === 'rune') { const r = RUNES.find((x) => x.id === s.id); return r && runeCharges(r) ? { k: 'rune', r } : null; } return SPELLS[s.id] ? { k: 'spell', id: s.id } : null; }
 function setBumper(b, v) { const k = classKey(); (padSlots[k] = padSlots[k] || {})[b] = v; try { localStorage.setItem(PADSLOT_KEY, JSON.stringify(padSlots)); } catch (_) { /* storage off */ } }
 function useRuneNow(r) { const keep = runes.sel; runes.sel = RUNES.indexOf(r); useRune(); runes.sel = keep; }
 function tapBumper(b) {
   const s = bumper(b);
+  if (s && s.k === 'item') { useHotItem(s.it); return; }   // v0.7.357
   if (b === 'rb') { if (s && s.k === 'rune') useRuneNow(s.r); else if (s && s.k === 'spell') castSpell(s.id); else castSpell('attack'); }
   else if (b === 'x') { if (s && s.k === 'rune') useRuneNow(s.r); else if (s && s.k === 'spell') castSpell(s.id); else castSpell('heal'); }   // v0.7.269
   else if (s && s.k === 'spell') castSpell(s.id); else useRune();
@@ -52169,7 +52194,7 @@ function spellEntry(id) {
     cost: sp.mana + ' MP', info: `${cat} spell · ${sp.mana} MP · ${sp.cooldown}s${sp.utility ? ' · cast at once' : ''}`, block, lock: isLock(block), cdFrac: left / Math.max(sp.cooldown, GROUP_CD[sp.group] || 1),
     equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'spell', id) : id === equippedSpell() || id === supportSpell() };
 }
-function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : b === 'x' ? k === 'spell' && v === supportSpell() : k === 'rune' && v === RUNES[runes.sel]; }
+function bumperHas(b, k, v) { const s = bumper(b); if (s) return s.k === k && (k === 'spell' ? s.id === v : k === 'item' ? s.it === v : s.r === v); return b === 'rb' ? k === 'spell' && v === equippedSpell() : b === 'x' ? k === 'spell' && v === supportSpell() : k === 'rune' && v === RUNES[runes.sel]; }
 function runeEntry(r) {
   const kit = syncKit(), now = performance.now() / 1000, cdKey = r.kind === 'heal' ? 'cdH' : r.kind === 'chameleon' ? 'cdS' : 'cdA';
   const block = runeBlock(r, kit) || (now < runes[cdKey] ? 'Exhausted' : ''), left = Math.max(0, runes[cdKey] - now);
@@ -52177,9 +52202,8 @@ function runeEntry(r) {
     cost: '×' + runeCharges(r), info: `${KIND_NAME[r.kind] || 'Rune'} · level ${r.lvl || 0} · magic level ${r.maglv} · ${runeCharges(r)} charges`, block, lock: isLock(block), cdFrac: left / (r.kind === 'heal' ? RUNE_COOLDOWN.heal : RUNE_COOLDOWN.attack), equipped: paged && paged.bumper ? bumperHas(paged.bumper, 'rune', r) : RUNES[runes.sel] === r };
 }
 function itemEntry(it) {
-  const n = inv.bagIndex(it.id) >= 0 || (it.use === 'fish' && inv.L.equip.weapon === it.id) ? (it.stack ? inv.count(it.id) : 1) : 0;
-  const what = it.kind === 'potion' ? (it.heal && it.mana ? 'Health and mana' : it.heal ? 'Heals ' + it.heal[0] + '–' + it.heal[1] : it.mana ? 'Mana ' + it.mana[0] + '–' + it.mana[1] : 'Cures poison') : 'Tool';
-  return { name: cap1(it.name), sub: it.kind === 'potion' ? 'potion' : 'tool', icon: it.icon, img: invUI.iconFor(it), cost: it.stack ? '×' + n : '', info: what + ' · used at once', block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: false };
+  const n = hotItemCount(it), B = paged && paged.bumper;
+  return { name: cap1(it.name), sub: it.kind, icon: it.icon, img: invUI.iconFor(it), cost: it.stack ? '×' + n : '', info: hotItemWhat(it) + (B ? ' · put it on ' + B.toUpperCase() : ' · used at once'), block: n ? '' : 'None in your backpack', lock: !n, cdFrac: 0, equipped: B ? bumperHas(B, 'item', it) : false };
 }
 function calloutEntry(co) { return { name: co.text, sub: 'callout', icon: co.icon, color: '#5a3d18', cost: '', info: 'Say it and gesture (everyone near you sees it)', block: '', lock: false, cdFrac: 0, equipped: false }; }
 const chunk8 = (title, items) => { if (!items.length) return [{ title, items: [] }]; const out = []; for (let i = 0; i < items.length; i += 8) out.push({ title: items.length > 8 ? `${title} ${i / 8 + 1}/${Math.ceil(items.length / 8)}` : title, items: items.slice(i, i + 8) }); return out; };
@@ -52200,8 +52224,10 @@ function buildPages(mode) {
       if (list.length) { pages.push(...chunk8(t, list)); any = true; }
     }
     if (!any) pages.push({ title: 'Runes', items: [], emptyName: 'No runes', emptyInfo: 'Find runes on defeated creatures' });
-    const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter((it) => it && (it.kind === 'potion' || it.kind === 'tool')).map((it) => ({ act: { k: 'item', it } }));
-    for (const pg of chunk8('Items', items)) pages.push(items.length ? pg : { ...pg, emptyName: 'No potions or tools', emptyInfo: 'Potions and tools in your backpack show here' });
+    const items = [...new Set(inv.L.bag)].map((id) => itemById(id)).filter(hotItemOk).sort((a, b) => HOT_ITEM_KINDS.indexOf(a.kind) - HOT_ITEM_KINDS.indexOf(b.kind)).map((it) => ({ act: { k: 'item', it } }));
+    // v0.7.357: an item on a bumper you have run out of still shows, so you can see it and swap it off
+    for (const B of ['rb', 'lb', 'x']) { if (mode !== B) continue; const s = bumper(B); if (s && s.k === 'item' && !items.some((x) => x.act.it === s.it)) items.unshift({ act: { k: 'item', it: s.it } }); }
+    for (const pg of chunk8('Items', items)) pages.push(items.length ? pg : { ...pg, emptyName: 'No potions, food or tools', emptyInfo: 'Potions, food and tools in your backpack show here' });
   }
   if (mode === 'dpad' || mode === 'emote' || mode === 'key') pages.push({ title: 'Callouts', items: CALLOUTS.map((co) => ({ act: { k: 'callout', id: co.id } })) });
   return pages;
@@ -52214,7 +52240,7 @@ function showPage(start) {
   wheel.emptyName = pg.emptyName || 'Nothing here'; wheel.emptyInfo = pg.emptyInfo || '';
   const title = n > 1 ? `◀  ${pg.title}  ▶` : pg.title;
   const hint = paged.mode === 'dpad' || paged.mode === 'emote' ? (pad ? 'Stick to pick · let go to say it · B cancels' : 'Move the mouse to pick · let go of J to say it')
-    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to ${paged.mode === 'lb' || paged.mode === 'x' ? 'pick (items are used at once)' : 'equip'} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
+    : pad ? `Stick to pick · D-pad ◀ ▶ turns the page · let go to put it on ${paged.mode.toUpperCase()} · B cancels` : 'Mouse to pick · ← → or the mouse wheel turn the page · let go of Tab to choose';
   wheel.open(pageEntries(pg), start == null ? Math.max(0, pageEntries(pg).findIndex((e) => e && e.equipped)) : start, hint, title);
 }
 function openPaged(mode) {
@@ -52224,7 +52250,7 @@ function openPaged(mode) {
   let page = 0;
   if (mode === 'rb' || mode === 'lb' || mode === 'x') {
     const s = bumper(mode), cur = s ? s : mode === 'rb' ? { k: 'spell', id: equippedSpell() } : mode === 'x' ? { k: 'spell', id: supportSpell() } : { k: 'rune', r: RUNES[runes.sel] };
-    const i = pages.findIndex((p) => p.items.some((x) => (cur.k === 'spell' && x.act.k === 'spell' && x.act.id === cur.id) || (cur.k === 'rune' && x.act.k === 'rune' && x.act.r === cur.r)));
+    const i = pages.findIndex((p) => p.items.some((x) => (cur.k === 'spell' && x.act.k === 'spell' && x.act.id === cur.id) || (cur.k === 'rune' && x.act.k === 'rune' && x.act.r === cur.r) || (cur.k === 'item' && x.act.k === 'item' && x.act.it === cur.it)));
     if (i >= 0) page = i;
   }
   paged = { mode, pages, page, bumper: mode === 'rb' || mode === 'lb' || mode === 'x' ? mode : null };
@@ -52240,8 +52266,13 @@ function pagedSelect(i) {
   if (!it) return;
   const a = it.act, pad = input.device === 'gamepad';
   // a bumper's wheel: what you pick goes on that bumper (a spell or a rune)
-  if (B && (a.k === 'spell' || a.k === 'rune')) {
-    const name = a.k === 'spell' ? SPELLS[a.id].name : a.r.name;
+  if (B && (a.k === 'spell' || a.k === 'rune' || a.k === 'item')) {
+    const name = a.k === 'spell' ? SPELLS[a.id].name : a.k === 'item' ? cap1(a.it.name) : a.r.name;
+    if (a.k === 'item') {   // v0.7.357: a potion, food or a tool goes on the bumper like a rune; tap the bumper to use it
+      setBumper(B, { k: 'item', id: a.it.id });
+      hud.toast(`${name} on ${B.toUpperCase()} (tap ${B.toUpperCase()} to ${a.it.kind === 'potion' ? 'drink' : a.it.kind === 'food' ? 'eat' : 'use'} it)`, 1.4);
+      return;
+    }
     if (a.k === 'spell') {
       const sp = SPELLS[a.id], why = spellBlock(a.id, syncKit(), spellState());
       if (isLock(why)) { hud.toast(sp.name + ': ' + why.toLowerCase(), 1.4); return; }
@@ -57912,6 +57943,7 @@ window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof 
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, SHEEP_SPAWNS, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
+try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntries, pagedSelect, openPaged, get paged() { return paged; }, set paged(v) { paged = v; }, hotkeys, setHotkey, equipHotkey, wheelEntries, inv, itemById, health, input, menu, magic, padSlotsOn }; } catch (e) { /* tests only */ }   // v0.7.357
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
