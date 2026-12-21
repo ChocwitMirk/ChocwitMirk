@@ -1,3 +1,16 @@
+## 2026-12-21 15:55 ET · Claude · Rippin' Racin': desert half, Ring Run, car damage, repair shops, betting, day job
+
+CM: "the map needs to be about 2x bigger than it is currently. Clicking on the small map should bring up the full map ... The southern side of the map should be kind of like sand / desert with larger roads. There needs to be 1 big loop that goes all the way around the map. cars need to show damage ... There needs to be a money system ...", plus crash sounds ("one of the sounds needs the tire screech cut so it only plays when braking hard").
+
+- **Map about 2x bigger:** a new desert in the south (11 rows of wide 4-lane highways, sand, cacti, boulders), the river and drawbridges continue through it, and the beach is now at the far south. New races: **Dune Run** (desert) and **Ring Run** (one lap of the yellow-lined ring road around the whole map, unlocks after 2 day street wins). Harbor Run moved to the new coast.
+- **Full map:** click the minimap, press M, or the controller View button.
+- **Damage:** cars dent, crack and smoke as they get hit, and get slower. A wrecked car, or one that falls in the river, is rebuilt for $300. Wrenches on the road are saved (up to 5) and used with F/Q, the right stick click, or FIX. Four gas/repair stations near the corners fully repair you if you stop on the pad for 5 seconds.
+- **Drawbridges:** cars on a rising deck slide back off it; if the bridge is too far up they drop in the river and blow up.
+- **Money:** Watch & bet (bet on a computer race, to win or top 3, no car needed), Day job (60-second math shifts, 4 levels, faster and harder pays more), and online cash bets or pink slips (on the Claude version, where online works).
+- **Crash sounds:** CM's 4 crash clips on impacts by force; the screech from one of them plays only on hard braking.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `f98311a`.
+
 ## 2026-12-21 14:20 ET · Claude · Rippin' Racin': real car sounds, music, police siren, Space fires items
 
 CM: "use these sounds".
