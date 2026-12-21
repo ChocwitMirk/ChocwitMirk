@@ -1,3 +1,12 @@
+## 2026-12-20 23:20 ET · Claude · Looting Legends v0.7.364: the black sheep (and the white sheep) cleaned up
+
+CM: "the black sheep needs cleaned up a lot".
+
+- **Clean, rounded wool.** The sheep was a pile of jagged, flat-shaded lumps scattered at random, which on the black sheep read as a crumpled black blob. Both sheep now have smooth shading and a round body under four neat rows of wool puffs that match on both sides, with a rump and a chest.
+- **A proper face.** A long, slightly lowered face with a muzzle and nostrils, eyes with whites (gold irises on the black sheep, dark on the white), floppy ears out to the sides and a wool cap on top.
+- **Legs that aren't stilts.** Each leg has a woolly top tucked under the body, a shorter shin and a hoof, so it no longer stands on four bare poles.
+- **The black fleece shows its shape.** A charcoal wool with two shades and a darker face, so you can see the rows and the head in daylight instead of one black shape. Same size, speed, riding seat and walk as before.
+- Files: `games/looting-legends-playtest/index.html` (`PROC_BUILD.sheep`; `makeProc` now honours `smooth` for rounded shading, the other stand-ins stay faceted).
 ## 2026-12-20 23:15 ET · Claude · Looting Legends v0.7.363: every spell and rune is unlocked by level 50
 
 CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly".
