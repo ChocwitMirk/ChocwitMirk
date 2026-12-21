@@ -1,4 +1,4 @@
-// Looting Legends v0.7.367: the dwarven halls inside Lootalulu's mountain, the crater's hole and rope spot, the deep levels
+// Looting Legends v0.7.368: the dwarven halls inside Lootalulu's mountain, the crater's hole and rope spot, the deep levels
 // under the glowing cave (Cyclops Hollows, the Minotaur Labyrinth) and the Kaz mines' spawns.
 // node kazordoon_plan.js > plan.json   (apply_kazordoon.py then writes it into assets/areas/Lootalulu.cmworld)
 // Every hall is a room burrow (box: [x0, floor, z0, x1, top, z1]); ramps and caves are tube burrows ([x, y, z, r] points).
@@ -137,7 +137,7 @@ along('Cyclops Hollows: the way down', 16, 2.2);
 // ---------------------------------------------------------------- spawns (cave: true; y is the floor)
 const crs = new Map((map.creatures || []).map((c) => [c.name, c.id]));
 plan.creaturesAdd = [];
-const cid = (name) => { if (!crs.has(name)) { const id = 'cr_lootalulu_' + name.toLowerCase().replace(/ /g, '_'); crs.set(name, id); plan.creaturesAdd.push({ id, name, color: 9127187, assetId: '', notes: 'Lootalulu (v0.7.367): the game matches creatures by name.' }); } return crs.get(name); };
+const cid = (name) => { if (!crs.has(name)) { const id = 'cr_lootalulu_' + name.toLowerCase().replace(/ /g, '_'); crs.set(name, id); plan.creaturesAdd.push({ id, name, color: 9127187, assetId: '', notes: 'Lootalulu (v0.7.368): the game matches creatures by name.' }); } return crs.get(name); };
 let spn = 0;
 const spawn = (name, x, z, y, r, list) => plan.spawns.push({ uid: 'sp_kaz363_' + String(++spn).padStart(3, '0'), name, position: [R(x), R(fl(x, z, y)), R(z)], radius: r,
   entries: list.map(([c, n, t]) => ({ creatureId: cid(c), count: n, respawn: t || 90 })), visible: true, metadata: { cave: true } });

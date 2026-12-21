@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the Kazordoon plan (kazordoon_plan.js) into Lootalulu.cmworld (v0.7.367).
+"""Write the Kazordoon plan (kazordoon_plan.js) into Lootalulu.cmworld (v0.7.368).
 
 Usage: node kazordoon_plan.js > /tmp/plan.json && python3 apply_kazordoon.py /tmp/plan.json
 Refuses to run twice (looks for the plan's first burrow name)."""

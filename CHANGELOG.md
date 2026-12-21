@@ -1,4 +1,4 @@
-## 2026-12-21 03:50 ET · Claude · Looting Legends v0.7.367: the dwarven city inside Lootalulu's mountain, the deep levels, and tidier Kaz mines
+## 2026-12-21 03:50 ET · Claude · Looting Legends v0.7.368: the dwarven city inside Lootalulu's mountain, the deep levels, and tidier Kaz mines
 
 CM: "the stairs that go down to the glowing cave should be a hole and a rope spot instead, there needs to be a couple loot chests randomly down ther as well as cave rats and dwarfs. deeper you go there are eventually cyclops and then eventually minotaurs. The bulding at the top of the stiars need to have doors to be able to go inside, there should be hallways of a city similar to kazordoon insdie that building that eventually connects to the crater area at the top of the mountian as well as the underground cavern", "the kaz mines need to be cleaned up. The rocks with the minerals need to look much better, the creatures are also spawning on top of them and getting stuck. There also needs to be many more dwarfs down there".
 
@@ -11,7 +11,7 @@ CM: "the stairs that go down to the glowing cave should be a hole and a rope spo
 - World Editor: shows the new halls (room burrows) like the game.
 - Files: `games/looting-legends-playtest/index.html` (`sim/cave-volume.js`: room burrows; `editor-objects` library: vein models; main.js: doorways, `KAZ_CHESTS`, `KAZ_NPCS`, `caveSpawnBlocked`; npcs: the halls' dwarves), `assets/areas/Lootalulu.cmworld`, `tools/world-editor/index.html`, `tools/lootalulu/` (the plan and the script that wrote it into the map).
 - Tested in the running game (headless Chrome): the Hall's back door and the Gate Hall door take you each way, chests open and come back later, the hole/rope spot and crater stairs link up, no spawns on veins, and stills of the Gate Hall, King's Street and the Forge. Walks along every new ramp and stair checked offline (steepest step 0.54 m, no rock roof thinner than 1.8 m). The dwarf NPC models didn't finish loading in the test browser (Pickle and Fickle didn't either), so they weren't seen.
-- Rollback: revision `05255d6`.
+- Rollback: revision `5fcaf92`.
 ## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
 
 CM: "put it on the website under the orange book with the code \"Rippin\"".
@@ -21,6 +21,14 @@ CM: "put it on the website under the orange book with the code \"Rippin\"".
 - Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
 - Rollback revision: `05255d6`.
 
+## 2026-12-20 23:55 ET · Claude · Looting Legends v0.7.367: creatures no longer fly up and stick in the air; runes reach twice as far
+
+CM: "i tried shooting a giant spider with a rune and it went flying way up in the air and got stuck there. seems to have a glitch of some sort" and "the range of runes should be about 2x it is now".
+
+- **Stuck in the air.** A bomb or area rune throws the creatures it hits into the air for a moment. For creatures whose model has no "blown back" animation of its own (the giant spider, the poison spider, wolves, bears and most animals), the lift was added on top of the last frame's height every frame instead of starting from the ground, so it piled up: the giant spider rose about 7.5 m and stayed there. Their height now starts from the ground each frame, so they hop up about a metre and land again.
+- **Rune range ×2.** Runes now reach 15 m instead of 7.5 m (targeting, first-person aiming and the convince rune's search all use the same range).
+- Files: `games/looting-legends-playtest/index.html` (creatures.js `_animateModel`; data/runes.js `RUNE_RANGE`).
+- Tested in the running game (headless Chrome): a Giant Spider hit by a blast in v0.7.366 rose to 7.51 m and stayed there; in v0.7.367 it peaks at 1.3 m and is back on the ground within 2 seconds. No errors. Not played by hand.
 ## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
