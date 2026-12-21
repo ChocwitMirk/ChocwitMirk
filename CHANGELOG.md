@@ -7,6 +7,18 @@ CM: "the firesword needs to have flames coming off of it".
 - The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
 - Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
 - Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `f98311a`.
+
+## 2026-12-21 14:20 ET · Claude · Rippin' Racin': real car sounds, music, police siren, Space fires items
+
+CM: "use these sounds".
+
+- **Recorded sounds** from the clips CM supplied: a looping engine that rises in pitch with speed, tire screech while drifting, a handbrake chirp when a drift starts, a skid when braking hard at speed, an acceleration sound on GO (a pull-away for drag races), a turbo/nitrous sound, cars whooshing past, traffic horns when you bump them, a rev at the countdown and on garage purchases, and the logo track as menu music. New horn: H key, or click the left stick.
+- **Music:** "Think I'm Onto Something" is the title-screen music, the techno loop plays during races, and the logo track plays in the garage (`games/rippin-racin/music/`).
+- **Police siren:** CM's siren recording replaces the synth one. It is loud only when a cop is right on you, fades with distance and is barely audible just off screen.
+- **Controls:** Space now uses your item (shoots rockets etc.); drift moved to Shift. E and X still use items.
+- Also brings the site copy up to date with cops mode and the smaller headlight glare.
+- Files: `games/rippin-racin/index.html` (sound effects embedded), `games/rippin-racin/music/*.mp3` (new).
 - Rollback revision: `d1423e9`.
 
 ## 2026-12-21 03:50 ET · Claude · Looting Legends v0.7.369: the dwarven city inside Lootalulu's mountain, the deep levels, and tidier Kaz mines
