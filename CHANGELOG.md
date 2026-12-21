@@ -1,3 +1,15 @@
+## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
+
+CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or your last made bed".
+
+- **Golden falcon.** A new item (🦅, id 40300) that every character gets once, in the backpack (in the chest if the backpack is full). Use it from the backpack or put it on a hotkey (it's in the hotkey list with the other tools). A golden flash, "The golden falcon carries you to …", and you're there.
+- **Where it goes.** To the last bed or sleeping bag you built or slept in, if it's still standing, on whatever island it's on. With no bed: Settler's Isle once you've put down roots there, the Home Island if you haven't left it yet, otherwise the town you live in (Lootalulu or Kyra).
+- **Building a bed makes it home.** Placing a bed or sleeping bag now makes it your bed right away (before, only sleeping in it did), so it's also where you wake up if you die on that island.
+- **Limits.** Not with an enemy within 15 m, not while riding, sailing, sitting or loading an island, not in the arena or under the sea. It rests 60 seconds between flights.
+- Files: `games/looting-legends-playtest/index.html` (`useFalcon`, `falconHome`, `bedStands`, `giveFalcon`; `Build.place` calls `build.onBed`).
+- Tested in the running game (headless Chrome): the falcon is in a new character's backpack; with no bed it flies you to the Home Island and then rests 60 s; a bed built on Lootalulu and the falcon used on the Home Island lands you 1.1 m beside the bed on Lootalulu; with the bed picked up it goes home instead; with Settler's Isle earned it lands you on Settler's Isle. No errors. Not played by hand.
+- Rollback revision: `0367da7` (main before this release).
+
 ## 2026-12-20 21:55 ET · Claude · Looting Legends v0.7.361: an invisible wall at the top of cliffs over the water
 
 CM: "the fix for falling down in the water didnt work that great. if the cliff is too steep it should have a forcefield or something at the top of it keeping you from falling down it".
