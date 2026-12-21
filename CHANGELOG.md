@@ -7,6 +7,14 @@ CM: "put it on the website under the orange book with the code \"Rippin\"".
 - Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
 - Rollback revision: `05255d6`.
 
+## 2026-12-20 23:55 ET · Claude · Looting Legends v0.7.367: creatures no longer fly up and stick in the air; runes reach twice as far
+
+CM: "i tried shooting a giant spider with a rune and it went flying way up in the air and got stuck there. seems to have a glitch of some sort" and "the range of runes should be about 2x it is now".
+
+- **Stuck in the air.** A bomb or area rune throws the creatures it hits into the air for a moment. For creatures whose model has no "blown back" animation of its own (the giant spider, the poison spider, wolves, bears and most animals), the lift was added on top of the last frame's height every frame instead of starting from the ground, so it piled up: the giant spider rose about 7.5 m and stayed there. Their height now starts from the ground each frame, so they hop up about a metre and land again.
+- **Rune range ×2.** Runes now reach 15 m instead of 7.5 m (targeting, first-person aiming and the convince rune's search all use the same range).
+- Files: `games/looting-legends-playtest/index.html` (creatures.js `_animateModel`; data/runes.js `RUNE_RANGE`).
+- Tested in the running game (headless Chrome): a Giant Spider hit by a blast in v0.7.366 rose to 7.51 m and stayed there; in v0.7.367 it peaks at 1.3 m and is back on the ground within 2 seconds. No errors. Not played by hand.
 ## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
