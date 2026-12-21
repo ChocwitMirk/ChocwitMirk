@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.355 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.356 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38698,6 +38698,7 @@ const ZONES = {
   rookgaard: { ok: (x, z) => (!plotAt('rookgaard', x, z) && Math.hypot(x, z) < 48 ? 'No building inside the mainland town' : null) },
 };
 const OUTSIDE_ZONE_MUL = 3;             // PROVISIONAL: creature damage to buildings outside a building zone
+const DEMO_HOLD = 1.2, DEMO_REACH = 6;   // v0.7.356: hold the interact key this long to demolish one of your pieces outside build mode, from this close
 // decay: with no repairs a piece wears from full health to nothing in DECAY_HOURS of real time (also while you're away,
 // as in Rust), then collapses. Repair it (R, or Y on a controller, in build mode while aiming at it) for a share of what
 // it cost. PROVISIONAL: the owner asked for "within a day or two of playing".
@@ -39524,11 +39525,12 @@ class Build {
     return hit;
   }
   // the piece you're looking at (for picking up / demolishing)
-  aimed() {
+  aimed(list) {
+    const pieces = list || this.pieces;
     const cam = this.camera, o = cam.getWorldPosition(new THREE.Vector3()), d = cam.getWorldDirection(new THREE.Vector3()), p = new THREE.Vector3();
     for (let t = 0.3; t < 14; t += 0.1) {
       p.copy(o).addScaledVector(d, t);
-      for (const q of this.pieces) {
+      for (const q of pieces) {
         const bs = this.aabbs(q).length ? this.aabbs(q) : q.kind === 'decor' ? [[[q.x - 0.45, q.y - 0.45, q.z - 0.45], [q.x + 0.45, q.y + 0.6, q.z + 0.45]]] : [[[q.x - 0.6, q.y, q.z - 0.6], [q.x + 0.6, q.y + 2.3, q.z + 0.6]]];
         for (const [a, b] of bs) if (p.x > a[0] - 0.05 && p.x < b[0] + 0.05 && p.y > a[1] - 0.05 && p.y < b[1] + 0.05 && p.z > a[2] - 0.05 && p.z < b[2] + 0.05) return q;
         if (q.kind === 'roof' && Math.abs(p.x - q.x) < 1.5 && Math.abs(p.z - q.z) < 1.5 && p.y > q.y - 0.1 && p.y < q.y + 1.7) return q;
@@ -39557,8 +39559,15 @@ class Build {
     for (const n of this.nodes) if (n.berryBack && n.berryBack < now) { n.berryBack = 0; n.id = BLUEBERRY_BUSH; if (n.mesh) setBerryBushPicked(n.mesh, false); }
     // a door you can reach
     const door = this.nearDoor(pos);
-    this.prompt.hidden = !door || this.active;
-    if (door && this.prompt.dataset.o !== String(!!door.open) + this.glyph('talk')) { this.prompt.dataset.o = String(!!door.open) + this.glyph('talk'); this.prompt.innerHTML = this.glyph('talk') + ' ' + (door.open ? 'Close door' : 'Open door'); }
+    // v0.7.356: the piece of yours you're looking at outside build mode (hold the interact key to demolish it)
+    if (this.active || !this.world || (this.ready && !this.ready())) this.look = null;
+    else if (this.demo) this.look = this.demo.q;
+    else if (now > (this.lookAt || 0)) { this.lookAt = now + 0.2; this.look = this.aimedOwn(pos); }
+    const look = this.look, g = this.glyph('talk');
+    const ptxt = this.active ? '' : this.demo ? 'Demolishing ' + this.pieceName(this.demo.q) + '… ' + Math.min(100, Math.round(this.demo.t / DEMO_HOLD * 100)) + '%'
+      : [door ? g + ' ' + (door.open ? 'Close door' : 'Open door') : '', look ? (door ? 'hold to demolish ' : g + ' Hold to demolish ') + this.pieceName(look) : ''].filter(Boolean).join(' · ');
+    this.prompt.hidden = !ptxt;
+    if (ptxt && this.prompt.dataset.o !== ptxt) { this.prompt.dataset.o = ptxt; this.prompt.innerHTML = ptxt; }
     if (!this.active || !this.world) return;
     // demolish: hold G
     if (this.gHold >= 0) {
@@ -39610,6 +39619,46 @@ class Build {
     this.target = q; this.gHold = 0;
   }
   gUp() { if (this.gHold >= 0 && this.gHold < 1.2) { this.gHold = -1; this.status('Hold G to demolish'); } }
+  pieceName(q) { return (q.kind === 'decor' && decorDef(q.d) ? decorDef(q.d).name : BY_K[q.kind].name).toLowerCase(); }
+  // v0.7.356 (owner: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or
+  // foundations you build and get the materials back"): outside build mode, aim at one of your own pieces close by
+  aimedOwn(pos) {
+    if (!pos || !this.pieces.length || !this.world) return null;
+    const near = this.pieces.filter((q) => Math.hypot(q.x - pos.x, q.z - pos.z) < DEMO_REACH + 3 && Math.abs(q.y - pos.y) < 8);
+    if (!near.length) return null;
+    const q = this.aimed(near);
+    if (!q || (q.owner && q.owner !== this.owner)) return null;
+    if (Math.hypot(q.x - pos.x, q.z - pos.z) > DEMO_REACH || Math.abs(q.y - pos.y) > 5) return null;
+    return q;
+  }
+  // ...and hold the interact key (E, Y on a controller) to demolish it, like ARK's hold-E wheel. A tap still does what the
+  // key always does (open the door, talk...). Same refunds as G in build mode: everything within 30 s of placing it, half after.
+  // Called every frame before the pet controls; returns true while it has the key.
+  demoFrame(input, held, pos, act) {
+    if (this.active || !this.world || (this.ready && !this.ready())) { this.demo = null; return false; }
+    if (!this.demo) {
+      if (!input.peekEdge('talk')) return false;
+      const q = this.aimedOwn(pos);
+      if (!q) return false;
+      input.swallow('talk');
+      this.demo = { q, t: 0, at: performance.now(), act: act ? act() : null };
+    }
+    const d = this.demo;
+    d.t = (performance.now() - d.at) / 1000;   // wall-clock time, so a slow frame rate doesn't make the hold longer
+    if (!held()) {
+      this.demo = null;
+      if (d.act) d.act.run(); else this.toast('Hold ' + this.glyph('talk').replace(/<[^>]+>/g, '') + ' to demolish ' + this.pieceName(d.q));
+      return false;
+    }
+    if (!this.pieces.includes(d.q)) { this.demo = null; return false; }
+    if (this.aimedOwn(pos) !== d.q) { this.demo = null; this.toast('Demolish cancelled'); return false; }
+    if (d.t >= DEMO_HOLD) {
+      this.demo = null; this.look = null;
+      const fresh = d.q.t && performance.now() / 1000 - d.q.t < 30;
+      this.demolish(d.q, fresh ? 1 : 0.5, fresh);
+    }
+    return true;
+  }
   demolish(q, k, picked) {
     if (q.owner && q.owner !== this.owner) { this.toast('That belongs to someone else'); return; }
     const c = this.cost(q.kind, TIERS.indexOf(q.tier), q);
@@ -39903,7 +39952,7 @@ const BUILD_GUIDE = `
 <li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with <kbd>Q</kbd> / <kbd>E</kbd>. A display stand shows off a weapon, shield or armour from your bag. The 📖 Decor Book lists every decoration and how to unlock it.</li>
 </ol>
 <p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars, then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
-<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
+<p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Out of build mode, aim at one of your pieces and hold <kbd>E</kbd> (<kbd>Y</kbd> on a controller) to demolish it the same way. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
 </div>`;
 
 
@@ -40673,7 +40722,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.355';   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.356';   // v0.7.356: demolish your building pieces outside build mode: aim at one and hold E (Y on a controller), same refunds as G in build mode;   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -56650,7 +56699,10 @@ function frameBody(now) {
   // the context button (E / T, or Y on a controller): talk, loot, pick up / put down, feed the grinder, doors...
   // when it does something, every other action on the same button is dropped for that press
   // v0.7.334: pet commands (hold Y / E) come first: while you own a pet out here a tap still interacts, on release
-  const petBusy = petUi.frame(f, real);
+  // v0.7.356: aim at one of your pieces and hold the interact key to demolish it (a tap still interacts)
+  const demoBusy = !petUi.busy() && hero.loaded && !health.dead && !carry.held && !corpses.dragging
+    && build.demoFrame(input, () => petUi.talkHeld(f), ctrl.pos, interaction);
+  const petBusy = demoBusy || petUi.frame(f, real);
   if (input.takeUiEdge('buildToggle')) build.toggle();   // v0.7.130: hold View on a controller
   if (build.active) { build.handleInput(input); curAct = null; }
   else {
