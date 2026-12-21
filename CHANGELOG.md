@@ -1,3 +1,14 @@
+## 2026-12-21 14:40 ET · Claude · Looting Legends v0.7.370: the fire sword is on fire
+
+CM: "the firesword needs to have flames coming off of it".
+
+- **Flames.** While a fire sword is in your hand, flames lick up off the blade from about a third of the way up to the tip: white-yellow at the metal, then orange, burning out deep red. They rise in the world on their own, so they trail behind the blade when you move or swing.
+- **Embers and glow.** A few sparks drift up out of the flames, and the blade glows a little like hot metal.
+- The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
+- Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `c604640`.
+
 ## 2026-12-21 18:20 ET · Claude · Rippin' Racin': new nitro boost sound
 
 CM: "use this for a boost sound or nos sound but make it somewhat quiet".
