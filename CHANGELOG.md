@@ -1,3 +1,11 @@
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': new nitro boost sound
+
+CM: "use this for a boost sound or nos sound but make it somewhat quiet".
+
+- CM's nitro activation clip is now the boost/NOS sound (Turbo Cans, drift mini-turbos, drag-race nitrous), played fairly quietly with a slight pitch variation.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c78dff6`.
+
 ## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
 
 CM: "here is for the missle launch and a couple of explosions".
