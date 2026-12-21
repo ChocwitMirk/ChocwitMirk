@@ -1,3 +1,15 @@
+## 2026-12-20 23:45 ET · Claude · Looting Legends v0.7.364: Rage of the Skies is bigger, taller and full of lightning
+
+CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs of electricity throughout the cloud".
+
+- **Two more rows.** The cloud now reaches 5.3 m from you instead of 3.5 m (two more rings of tiles, 108 tiles instead of 44). Creatures in the new rings are hit too.
+- **Taller.** Every tile stacks two energy puffs, and the middle (two rings round you) stacks three, so the cloud stands about twice as high. It also lasts a little longer.
+- **Electricity arcs.** While the cloud is up, jagged white bolts with a purple glow keep jumping between puffs 0.6 to 2.4 m apart all through the cloud, and now and then down to the ground. The cloud flickers its own light and throws sparks.
+- Other players see the same cloud and arcs (the blast is sent as the new `skies` look). Eternal Winter and every other area spell are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`SPELLS.rageOfTheSkies` `look`/`rows`, the area branch of `castSpell`, `RuneFx._skies`, `_updateStorms`, `_haloOf`).
+- Tested in the running game (headless Chrome): the old and new blasts side by side; the new cloud is wider and taller with arcs through it, and after 3 s every puff, arc and glow is gone. No errors. Not played by hand.
+- Rollback revision: `f87eb34` (main before this release).
+
 ## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
 
 CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or your last made bed".
