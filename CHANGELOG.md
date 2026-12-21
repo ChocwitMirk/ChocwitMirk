@@ -1,3 +1,12 @@
+## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
+
+CM: "put it on the website under the orange book with the code \"Rippin\"".
+
+- **New game.** Rippin' Racin', the top-down city racer (career, street/night/drag/dirt/oval races, garage, cops mode), is at `games/rippin-racin/`. Typing `Rippin` (any case) in the orange book opens it.
+- Online 2P only works when the game is opened on Claude, so on the website the menu button reads "Online 2P · not available here". Everything else plays the same.
+- Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
+- Rollback revision: `05255d6`.
+
 ## 2026-12-20 23:55 ET · Claude · Looting Legends v0.7.367: creatures no longer fly up and stick in the air; runes reach twice as far
 
 CM: "i tried shooting a giant spider with a rune and it went flying way up in the air and got stuck there. seems to have a glitch of some sort" and "the range of runes should be about 2x it is now".
