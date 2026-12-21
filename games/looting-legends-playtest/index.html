@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.370 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.371 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19155,6 +19155,43 @@ function perVertex(body, t) {
   return out;
 }
 
+// v0.7.371 (CM: "the knight helmets are deleting the heads of the characters when you put them on"): the Knights' helmets are smaller
+// than the head, so the head under them was taken away and you looked into an empty helmet. Now a head that fits stands inside: a copy
+// of the character's own head (skin colour, eyes and all) made smaller, seen through the visor. The body's own head stays hidden.
+// HELMET_HEADS: how the head is fitted, per helmet file. at: the point it shrinks toward (metres, standing model), size: x, y, z.
+const HELMET_HEADS = {
+  knight_helmet: { at: [0, 0.98, 0.02], size: [0.7, 0.84, 0.7] },
+  evilknight_helmet: { at: [0, 0.62, 0.15], size: [0.58, 0.88, 0.58] },
+};
+/** The head for a helmet as a skinned mesh on the body's skeleton (the caller adds it next to the body), or null. */
+function helmetHead(body, file) {
+  const fit = HELMET_HEADS[file], G = body.geometry, full = body.userData.fullIndex || G.index;
+  if (!fit || !full) return null;
+  const isHead = body.skeleton.bones.map((b) => /^(spine005|spine006|spine006_end|headfront)$/i.test(b.name.replace(/[.:]/g, '')));
+  const J = G.attributes.skinIndex, W = G.attributes.skinWeight, a = full.array, at = new Map(), idx = [];
+  const head = (i) => { let w = 0; for (let k = 0; k < 4; k++) if (isHead[J.getComponent(i, k)]) w += W.getComponent(i, k); return w > 0.5; };
+  const put = (i) => { let j = at.get(i); if (j === undefined) at.set(i, j = at.size); return j; };
+  for (let t = 0; t < a.length; t += 3) if (head(a[t]) && head(a[t + 1]) && head(a[t + 2])) idx.push(put(a[t]), put(a[t + 1]), put(a[t + 2]));
+  if (!idx.length) return null;
+  const g = new THREE.BufferGeometry(), from = [...at.keys()];
+  for (const [name, A] of Object.entries(G.attributes)) {      // only the head's own points
+    const n = A.itemSize, out = new A.array.constructor(from.length * n), src = A.isInterleavedBufferAttribute ? null : A.array;
+    if (!src) return null;
+    from.forEach((i, j) => { for (let k = 0; k < n; k++) out[j * n + k] = /^(tuck|under|under2)$/.test(name) ? 0 : src[i * n + k]; });
+    g.setAttribute(name, new THREE.BufferAttribute(out, n, A.normalized));
+  }
+  g.setIndex(idx);
+  const P = g.attributes.position, N = g.attributes.normal, c = fit.at, s = fit.size, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    P.setXYZ(i, c[0] + (P.getX(i) - c[0]) * s[0], c[1] + (P.getY(i) - c[1]) * s[1], c[2] + (P.getZ(i) - c[2]) * s[2]);
+    if (N) { v.set(N.getX(i) / s[0], N.getY(i) / s[1], N.getZ(i) / s[2]).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
+  }
+  const m = new THREE.SkinnedMesh(g, body.material);
+  m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false;
+  m.bind(body.skeleton, body.bindMatrix);
+  return m;
+}
+
 class OutfitManager {
   constructor(hero) {
     this.hero = hero;
@@ -19398,6 +19435,11 @@ class OutfitManager {
         if (this.onWear) this.onWear(sm);
         try { this.tint(sm, part, key, data); } catch (e) { console.warn('outfit colours', e); }   // v0.7.214
         this.meshes.push(sm);
+        const hm = helmetHead(body, part.file);      // v0.7.371: the head inside a Knight's helmet
+        if (hm) {
+          hm.name = 'outfit'; hm.userData.outfit = key; hm.userData.piece = 'helmet-head'; hm.userData.hidesHair = true;   // shown and hidden together with the helmet
+          body.parent.add(hm); this.meshes.push(hm);
+        }
         if (QUIVERS[part.file]) {      // v0.7.216: the arrows standing in the quiver
           const am = new THREE.SkinnedMesh(quiverArrows(QUIVERS[part.file], bones), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
           am.name = 'outfit'; am.userData.outfit = key; am.userData.piece = 'arrows';
@@ -19450,7 +19492,7 @@ class OutfitManager {
   }
 }
 
-return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get OutfitManager() { return OutfitManager; } };
+return { get OUTFITS() { return OUTFITS; }, get HATS() { return HATS; }, get COLOR_PARTS() { return COLOR_PARTS; }, get OUTFIT_PALETTE() { return OUTFIT_PALETTE; }, get paletteCss() { return paletteCss; }, get refined() { return refined; }, get perVertex() { return perVertex; }, get HELMET_HEADS() { return HELMET_HEADS; }, get helmetHead() { return helmetHead; }, get OutfitManager() { return OutfitManager; } };
 })();
 
 // ===== app/view/diving-helmet.js
@@ -20305,7 +20347,7 @@ __M["app/view/puppet.js"] = (() => {
 // with its own copy of the skeleton, for creatures (Monk, Necromancer) and NPCs.
 
 
-const { refined, perVertex } = __M["app/view/outfits.js"];
+const { refined, perVertex, helmetHead } = __M["app/view/outfits.js"];
 
 const src = { hero: null, outfits: null, pristine: null, body: null };
 const sanitize = (n) => THREE.PropertyBinding.sanitizeNodeName(n);
@@ -20359,6 +20401,8 @@ function loadPuppet(key, clipMap, plain) {
           sm.userData.npcPart = pi;   // v0.7.321: which piece (for an NPC's own colours)
           body.parent.add(sm);
           sm.bind(body.skeleton, body.bindMatrix);
+          const hm = helmetHead(body, part.file);   // v0.7.371: the head inside a Knight's helmet
+          if (hm) body.parent.add(hm);
         }
         const tuck = body.geometry.attributes.tuck;
         if (data.tuck && tuck) { const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0))); for (let i = 0; i < Math.min(t.length, tuck.count); i++) tuck.array[i] = (t[i] / 255) * data.tuckDepth; }
@@ -41186,7 +41230,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.370';   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.371';   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
