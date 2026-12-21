@@ -1,3 +1,13 @@
+## 2026-12-20 20:45 ET · Claude · Rave Wave - Hydro Havoc on the site (orange book code "rave")
+
+CM: "add it under the orange book with the code \"rave\"".
+
+- **New game:** `games/rave-wave-hydro-havoc/`, the latest build of Rave Wave - Hydro Havoc from its claude.ai artifact (version 1794510645-b96c): arcade powerboat racing and turret combat with the Geometry Wars swarm and snakes, co-op power-ups (heavy MG / laser / EMP pickups, speed / shield / dolphin targets), ghost orcas, the Venice skyline, the slower main-gun overheat and the phone/tablet touch controls.
+- **Orange book:** typing `rave` in the orange book opens it (next to the other codes in `index.html`). It isn't on the shelf or the More Games list.
+- Files: `index.html` (one code), `games/rave-wave-hydro-havoc/**` (new: page, css, js modules, vendored Three.js r169 with its MIT licence, `audio/soundtrack.mp3`).
+- Rollback: revision 3d769e7 (main before this change), or revert this merge.
+- Tested headless in Chrome (desktop and an emulated iPhone in landscape) served from this folder: the orange-book code opens the game, it loads with no script errors, a race starts, the touch controls show on the phone. Not played by hand.
+
 ## 2026-12-20 20:30 ET · Claude · Looting Legends v0.7.360: first-person bows and crossbows, arrows that really fly
 
 - **First person:** your crossbow is out in front of you like a gun in a shooter, low on the right and pointing where you look. While you aim (right mouse / LT) it comes up to the middle of the screen, and it kicks up when you shoot. A bow is held upright on the left, and while you draw, the string comes back with an arrow on it. The weapon in your character's hands is hidden while the first-person one shows, and it's drawn over the world, so it never goes into a wall.
