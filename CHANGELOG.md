@@ -4,9 +4,46 @@ CM: "the knight helmest are deleting the heads of the characters when you put th
 
 - Both Knight helmets (plumed and horned) are smaller than the head, so since v0.7.198 / v0.7.211 the head was hidden while one was worn and you looked into an empty helmet. Now a copy of the character's own head, sized to fit, stands inside: face, eyes and skin colour show through the visor.
 - It goes on and off with the helmet, hides in first person and under the helmet of the deep, and also shows on the home screen's Knight and Knight NPCs. The fit per helmet is `HELMET_HEADS`.
-- v0.7.370 is left for the fire sword (PR 344).
 - Files: `games/looting-legends-playtest/index.html`.
 - Tested headless: both helmets from several sides and in 9 animation poses, dark skin and heavy build, helmet off and on again, first and third person, the home screen. Not tested: real play by hand.
+- Rollback revision: `8a90abd`.
+
+## 2026-12-21 14:40 ET · Claude · Looting Legends v0.7.370: the fire sword is on fire
+
+CM: "the firesword needs to have flames coming off of it".
+
+- **Flames.** While a fire sword is in your hand, flames lick up off the blade from about a third of the way up to the tip: white-yellow at the metal, then orange, burning out deep red. They rise in the world on their own, so they trail behind the blade when you move or swing.
+- **Embers and glow.** A few sparks drift up out of the flames, and the blade glows a little like hot metal.
+- The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
+- Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `c604640`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': new nitro boost sound
+
+CM: "use this for a boost sound or nos sound but make it somewhat quiet".
+
+- CM's nitro activation clip is now the boost/NOS sound (Turbo Cans, drift mini-turbos, drag-race nitrous), played fairly quietly with a slight pitch variation.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c78dff6`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
+
+CM: "here is for the missle launch and a couple of explosions".
+
+- The missile clip plays when a Bottle Rocket is fired, and a quicker, quieter version plays when a Seeker Drone launches.
+- The shorter explosion plays when a rocket or drone hits. The big distant explosion plays when a car is wrecked or blows up in the river.
+- All of them get quieter with distance from the camera and pan left/right.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `8ba60a5`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': bystanders scream and run, more hit sounds
+
+CM: "use this sound if other people are around that are close to someone you hit and have all the people running around from you", "this one can be cut up to have alterations of the sounds of when people get hit by a car".
+
+- When a car hits someone, other people nearby panic: they run away from the car for a few seconds, zig-zagging, and CM's scream clip plays (at most every 1.6 s).
+- CM's straining clip is cut into 4 short grunts, which take turns with the groan when someone gets knocked down and stunned.
+- Files: `games/rippin-racin/index.html`.
 - Rollback revision: `c7ae202`.
 
 ## 2026-12-21 18:15 ET · Claude · Rippin' Racin': pedestrian squish and groan sounds

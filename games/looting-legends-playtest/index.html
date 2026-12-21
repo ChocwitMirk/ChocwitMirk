@@ -41230,7 +41230,8 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.371';   // v0.7.371: the Knights' helmets have a head in them again (0.7.370 is the fire sword);   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.371';   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+//   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -55915,6 +55916,85 @@ function flipShield(m) {
   m.position.sub(c); turn.add(m); turn.position.copy(c); turn.rotation[axis] = Math.PI; out.add(turn);
   return out;
 }
+// v0.7.370 (CM: "the firesword needs to have flames coming off of it"): the fire sword burns. Flames lick up off the
+// blade and trail behind it when you swing (they're let go in the world and rise on their own), with embers drifting
+// up out of them, and the blade glows like hot metal. Everyone sees it, on you and on other players.
+const FLAMING = /fire sword/;
+const FIRE_PTS = {
+  vertexShader: `attribute float aA; attribute float aS; attribute float aK; attribute vec3 color; uniform float uH;
+    varying vec3 vC; varying float vA; varying float vK;
+    void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = aS * projectionMatrix[1][1] * uH * 0.5 / max(0.05, -mv.z); vC = color; vA = aA; vK = aK; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; varying float vK;
+    void main() { vec2 d = gl_PointCoord - 0.5; d.y *= 0.85; float r = length(d) * 2.0; if (r > 1.0) discard;
+      float a = (1.0 - r) * (1.0 - r) * vA; gl_FragColor = vec4(vC * a, a * vK); }`,
+};
+// ONE / ONE_MINUS_SRC_ALPHA: part glow (adds light), part paint (covers what's behind), so it shows on a bright sky too
+function fireBlade(model) {
+  const wrap = new THREE.Group(); wrap.add(model); wrap.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(wrap), s = b.getSize(new THREE.Vector3());
+  const ax = s.x >= s.y && s.x >= s.z ? 'x' : s.y >= s.z ? 'y' : 'z', len = s[ax];
+  // the grip is in the hand (the socket's middle), so the blade runs out to the end farther from it
+  const tipAtMax = Math.abs(b.max[ax]) >= Math.abs(b.min[ax]), tip = tipAtMax ? b.max[ax] : b.min[ax], dir = tipAtMax ? 1 : -1;
+  const from = new THREE.Vector3().addVectors(b.min, b.max).multiplyScalar(0.5), to = from.clone();
+  from[ax] = tip - dir * len * 0.66; to[ax] = tip - dir * len * 0.03;   // the blade: the last two thirds
+  const N = 110, NE = 22;   // flames, then embers
+  const geo = new THREE.BufferGeometry(), A = (k) => new THREE.BufferAttribute(new Float32Array(N * k), k);
+  geo.setAttribute('position', A(3)); geo.setAttribute('color', A(3)); geo.setAttribute('aA', A(1)); geo.setAttribute('aS', A(1)); geo.setAttribute('aK', A(1));
+  const mat = new THREE.ShaderMaterial({ ...FIRE_PTS, uniforms: { uH: { value: 800 } }, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 5;
+  const life = new Float32Array(N), max = new Float32Array(N), vel = new Float32Array(N * 3), _sc = new THREE.Vector3(), _v2 = new THREE.Vector2();
+  let last = 0, acc = 0, eacc = 0, wl = len;
+  const P = geo.attributes.position.array, C = geo.attributes.color.array, AA = geo.attributes.aA.array, AS = geo.attributes.aS.array, AK = geo.attributes.aK.array;
+  const spawn = (i, ember) => {
+    const k = ember ? 0.2 + Math.random() * 0.8 : Math.random() ** 0.8, j = wl * (ember ? 0.03 : 0.045);
+    P[i * 3] = fromW.x + (toW.x - fromW.x) * k + (Math.random() - 0.5) * j; P[i * 3 + 1] = fromW.y + (toW.y - fromW.y) * k + (Math.random() - 0.5) * j; P[i * 3 + 2] = fromW.z + (toW.z - fromW.z) * k + (Math.random() - 0.5) * j;
+    const up = wl * (ember ? 0.9 + Math.random() * 0.7 : 0.55 + Math.random() * 0.55), side = wl * (ember ? 0.35 : 0.12);
+    vel[i * 3] = (Math.random() - 0.5) * side; vel[i * 3 + 1] = up; vel[i * 3 + 2] = (Math.random() - 0.5) * side;
+    max[i] = life[i] = ember ? 0.7 + Math.random() * 0.7 : 0.28 + Math.random() * 0.3;
+  };
+  const fromW = new THREE.Vector3(), toW = new THREE.Vector3();
+  pts.onBeforeRender = (renderer) => {
+    const now = performance.now() / 1000, dt = Math.min(0.05, last ? now - last : 0.016);
+    pts.matrixWorld.identity();   // the flames live in the world, so they're left behind when the blade moves
+    if (dt < 0.001) return;       // drawn twice this frame (another view): the same flames
+    last = now;
+    mat.uniforms.uH.value = renderer.getDrawingBufferSize(_v2).y;
+    _sc.setFromMatrixScale(wrap.matrixWorld); wl = len * _sc.x;
+    fromW.copy(from).applyMatrix4(wrap.matrixWorld); toW.copy(to).applyMatrix4(wrap.matrixWorld);
+    acc += 190 * dt; eacc += 16 * dt;
+    for (let i = 0; i < N; i++) {
+      const ember = i >= N - NE;
+      if (life[i] <= 0) {
+        if (ember ? eacc >= 1 : acc >= 1) { if (ember) eacc -= 1; else acc -= 1; spawn(i, ember); }
+        else { AA[i] = 0; continue; }
+      }
+      life[i] -= dt;
+      const t = Math.min(1, 1 - life[i] / max[i]);   // 0 when lit, 1 when gone
+      P[i * 3] += vel[i * 3] * dt; P[i * 3 + 1] += vel[i * 3 + 1] * dt; P[i * 3 + 2] += vel[i * 3 + 2] * dt;
+      if (ember) {
+        vel[i * 3] += (Math.random() - 0.5) * wl * 3 * dt; vel[i * 3 + 2] += (Math.random() - 0.5) * wl * 3 * dt;
+        C[i * 3] = 1; C[i * 3 + 1] = 0.75 - 0.45 * t; C[i * 3 + 2] = 0.25 - 0.2 * t; AA[i] = (1 - t) * (0.7 + 0.3 * Math.sin(now * 30 + i)); AS[i] = wl * 0.03; AK[i] = 0.15;
+      } else {
+        // white-yellow at the blade, orange, then a deep red as it burns out; it swells, then shrinks to a tip
+        C[i * 3] = 1; C[i * 3 + 1] = Math.max(0.12, 0.92 - 1.25 * t); C[i * 3 + 2] = Math.max(0, 0.55 - 2.2 * t);
+        AA[i] = Math.min(1, t * 6) * (1 - t) ** 1.3; AS[i] = wl * (0.09 + 0.16 * Math.sin(Math.min(1, t * 1.15) * Math.PI) * (1 - 0.35 * t)); AK[i] = 0.55;
+      }
+    }
+    for (const k of ['position', 'color', 'aA', 'aS', 'aK']) geo.attributes[k].needsUpdate = true;
+    acc = Math.min(acc, 6); eacc = Math.min(eacc, 2);
+  };
+  wrap.add(pts);
+  // the blade itself glows a little, like hot metal (keeping its fire-red tone)
+  model.traverse((m) => {
+    if (!m.isMesh || !m.material || Array.isArray(m.material) || !m.material.emissive) return;
+    const o = m.material, c = o.clone(); c.onBeforeCompile = o.onBeforeCompile; c.customProgramCacheKey = o.customProgramCacheKey;
+    c.emissive.setHex(0xff3a08); c.emissiveIntensity = 0.35; m.material = c;
+  });
+  wrap.userData.fire = true;
+  return wrap;
+}
 function dressGear(rig, g) {
   rig.clear();
   const w = g.w && itemById(g.w), sh = g.s && itemById(g.s), pk = g.p && itemById(g.p);
@@ -55935,7 +56015,7 @@ function dressGear(rig, g) {
       rig.attach(xb ? 'main_hand' : 'off_hand', hb);
       combat.bowObj = hb;
       try { setFpWeapon(w); } catch (e) { console.warn('first-person bow', e); }   // v0.7.360
-    } else rig.attach('main_hand', m);
+    } else rig.attach('main_hand', m && FLAMING.test(w.name) ? fireBlade(m) : m);
     // Fred's Claude (M121): your own wand or rod: the combat view casts with it (its own pose, the charge at its tip)
     if (rig === hero.rig && t === 'wand') { combat.castObj = m; combat.castKind = /rod/.test(w.name) || (WANDS.get(w.id) || {}).kind === 'rod' ? 'rod' : 'wand'; combat.castEl = el; }
   }
