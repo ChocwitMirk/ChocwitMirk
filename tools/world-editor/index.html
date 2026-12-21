@@ -23209,7 +23209,13 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       : (x, y, z) => { const gx = (x + 0.5) * 4, gz = (z + 0.5) * 4 + (Math.floor((x + 0.5) * 4) % 2) * 0.5, fx = gx % 1, fz = gz % 1;
         return Math.min(fx, 1 - fx, fz, 1 - fz) < 0.07 ? k.C.mortar : k.mix(k.C.stoneDark, k.C.stone, 0.45 + k.hash3(Math.floor(gx), Math.floor(gz), 9) * 0.5); };
     k.append(M, seg, k.T(), paint);
-    k.append(M, k.boxPart(1, 0.04, 1), k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
+    // game v0.7.365 (CM: "the wood texture is super glitchy and flashing almost"): the slab under the painted planks had its own top
+    // face at the same height as the planks, so the two fought over every pixel and flickered as the camera moved. The slab
+    // keeps its sides and bottom; the planks are its top.
+    const slab = k.boxPart(1, 0.04, 1);
+    slab.pos.splice(4 * 12, 12); slab.idx.length = 0;
+    for (let q = 0; q < slab.pos.length / 12; q++) slab.idx.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3);
+    k.append(M, slab, k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
     return M;
   }
 

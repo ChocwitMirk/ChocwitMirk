@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.364 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.365 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30826,7 +30826,13 @@ vec4 cmWallNrm;
       : (x, y, z) => { const gx = (x + 0.5) * 4, gz = (z + 0.5) * 4 + (Math.floor((x + 0.5) * 4) % 2) * 0.5, fx = gx % 1, fz = gz % 1;
         return Math.min(fx, 1 - fx, fz, 1 - fz) < 0.07 ? k.C.mortar : k.mix(k.C.stoneDark, k.C.stone, 0.45 + k.hash3(Math.floor(gx), Math.floor(gz), 9) * 0.5); };
     k.append(M, seg, k.T(), paint);
-    k.append(M, k.boxPart(1, 0.04, 1), k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
+    // v0.7.365 (CM: "the wood texture is super glitchy and flashing almost"): the slab under the painted planks had its own top
+    // face at the same height as the planks, so the two fought over every pixel and flickered as the camera moved. The slab
+    // keeps its sides and bottom; the planks are its top.
+    const slab = k.boxPart(1, 0.04, 1);
+    slab.pos.splice(4 * 12, 12); slab.idx.length = 0;
+    for (let q = 0; q < slab.pos.length / 12; q++) slab.idx.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3);
+    k.append(M, slab, k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
     return M;
   }
 
@@ -35324,6 +35330,48 @@ function inCave(world, p) {
   return !!(C && C.under && (C.under(p[0], p[1] + 0.5, p[2]) || C.under(p[0], p[1] - 0.9, p[2]) || C.under(p[0], p[1] + 1.4, p[2])));
 }
 
+// v0.7.365 (CM: "the rocks on the snowy mountain on the island" aren't lining up): rocks placed on steep ground stood at the
+// height of the ground under their middle, so on a mountainside the downhill half hung in the air. Each rock is lowered until
+// the bottom part of its model (the lowest 40 %) is at or under the ground all the way round; at most three quarters of
+// its height, so it still shows. Rocks that already sit in the ground, and rocks in caves, are left where they are.
+const ROCKS = /^(rock\.|nature\.(boulder|rocks)$)/;
+const _v = new THREE.Vector3();
+function settleRocks(world, objs, mats, parts) {
+  if (typeof world.terrainHeight !== 'function') return 0;
+  // the model's lower band, in model space (at most ~240 points)
+  const pts = [];
+  let lo = Infinity, hi = -Infinity;
+  for (const { geo, rel } of parts) {
+    const a = geo.attributes && geo.attributes.position;
+    if (!a) continue;
+    const step = Math.max(1, Math.floor(a.count / 400));
+    for (let k = 0; k < a.count; k += step) { _v.fromBufferAttribute(a, k).applyMatrix4(rel); pts.push(_v.x, _v.y, _v.z); lo = Math.min(lo, _v.y); hi = Math.max(hi, _v.y); }
+  }
+  if (!pts.length || !(hi > lo)) return 0;
+  const band = lo + (hi - lo) * 0.4, low = [];
+  for (let k = 0; k < pts.length; k += 3) if (pts[k + 1] <= band) low.push(pts[k], pts[k + 1], pts[k + 2]);
+  const every = Math.max(1, Math.round(low.length / 3 / 240)) * 3;
+  let moved = 0;
+  for (let i = 0; i < objs.length; i++) {
+    const o = objs[i], M = mats[i];
+    if (inCave(world, o.position)) continue;
+    const g0 = world.terrainHeight(o.position[0], o.position[2]);
+    if (!Number.isFinite(g0) || o.position[1] - g0 > 4) continue;   // on a building, a bridge or a ledge of its own: not on the ground
+    let need = -Infinity;
+    for (let k = 0; k < low.length; k += every) {
+      _v.set(low[k], low[k + 1], low[k + 2]).applyMatrix4(M);
+      const g = world.terrainHeight(_v.x, _v.z);
+      if (Number.isFinite(g)) need = Math.max(need, _v.y - g);
+    }
+    if (!(need > 0.02)) continue;
+    const sy = Math.hypot(M.elements[4], M.elements[5], M.elements[6]);
+    const drop = Math.min(need + 0.05, (hi - lo) * sy * 0.75);
+    M.elements[13] -= drop;
+    moved++;
+  }
+  return moved;
+}
+
 /** Collision for one placed object, from the parts of its model (world-space boxes). */
 function addEditorCollision(world, o, def, parts, M) {
   const mode = o.collision || (def && def.collision) || 'box';
@@ -35415,6 +35463,7 @@ function attachEditorObjects(world, group) {
       const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
       if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
+      if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.365
       if (odd || !parts.length) {
         // unusual models (animated, points, lines): one copy per object
         for (let i = 0; i < objs.length; i++) {
@@ -40811,7 +40860,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.364';   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.365';   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
