@@ -1,3 +1,14 @@
+## 2026-12-21 18:35 ET · Claude · Looting Legends v0.7.371: heads back inside the Knights' helmets
+
+CM: "the knight helmest are deleting the heads of the characters when you put them on"
+
+- Both Knight helmets (plumed and horned) are smaller than the head, so since v0.7.198 / v0.7.211 the head was hidden while one was worn and you looked into an empty helmet. Now a copy of the character's own head, sized to fit, stands inside: face, eyes and skin colour show through the visor.
+- It goes on and off with the helmet, hides in first person and under the helmet of the deep, and also shows on the home screen's Knight and Knight NPCs. The fit per helmet is `HELMET_HEADS`.
+- v0.7.370 is left for the fire sword (PR 344).
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless: both helmets from several sides and in 9 animation poses, dark skin and heavy build, helmet off and on again, first and third person, the home screen. Not tested: real play by hand.
+- Rollback revision: `6ee4b0b`.
+
 ## 2026-12-21 18:15 ET · Claude · Rippin' Racin': ramp drawbridges until they're 2/3 up
 
 CM: "cars should be able to ramp the bridges until theyre 2/3 of the way up before it stops them".
