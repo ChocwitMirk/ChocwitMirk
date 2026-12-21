@@ -1,4 +1,4 @@
-## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.363: a crafting bench (furniture, loot chests, gear upgrades) and a glider
+## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
 
 CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
 
@@ -11,6 +11,34 @@ CM: "There needs to be a crafting bench that can craft some items like furniture
 - Files: `games/looting-legends-playtest/index.html` (main.js: `CRAFT`, `UPGRADE`, `craftItem`, `upgradeItem`, `openCraft`, `craftFrame`, `gliderFrame`, `benchNear`, `lootChestNear`; decor defs `w_bench`, `f_stool`, `f_barrel`, `f_wardrobe`, `f_bench`, `c_wood`, `c_iron`; goods 40301 and 40310–40321; controller.js `GLIDE`, `openGlide`, `glideMove`; inventory.js `upgradeHook`, `upgradeBonus`; build.js kit placing, saving and refunds).
 - Tested in the running game (headless Chrome): the bench places from the Decor tab and pays its materials, "Use the crafting bench" opens the panel, and every recipe crafts into the backpack (a second glider is refused). The kits appear in the Decor tab, an iron-bound chest placed from its kit costs no materials and saves with its kit, "Open the loot chest" gives chest access, and picking the chest up returns the kit. A sword went 14 → 20 attack over three upgrades, and a fourth is refused. The glider opened from a real Space key press in the air. Stepped by hand, it held a 2.2 m/s sink at 9.5 m/s (glide ratio 4.3), turned 90° in a second, dove at 14.2 m/s while sinking 7 m/s, folded and reopened on jump, and folded on landing. No errors. Not played by hand.
 - Not done: other players don't see the glider yet. To them you drift through the air standing up.
+## 2026-12-20 23:40 ET · Claude · Looting Legends v0.7.365: steady floors, rocks in the slopes, ships at their piers, fences lined up
+
+CM: "there are some things that arent lining up right like the rocks on the snowy mountain on the island, the docks for the boats, the wood texture is super glitchy and flashing almost", "the area thats upposed to look like banjo kazooi needs cleaned up a lot. a lot of the fences etc arent facing the right direction for them to be lined up right" and "the stiars and roofs of the dwarvish towns are all glithcy as well".
+
+- **Flickering wood and stone.** Every wooden and stone floor tile (piers, Venore's boardwalks, quays, the dwarf town's stairs, roofs and floors, the Temple roof) had a dark slab whose top sat at exactly the height of the painted planks, so the two fought over every pixel and flashed as the camera moved. The slab no longer has a top. Same fix in the World Editor's copy (`tools/world-editor/index.html`).
+- **Rocks on steep slopes.** Rocks stood at the ground height under their middle, so on the snowy mountain (and every other steep slope) their downhill half hung in the air. Each rock is now lowered until its bottom part is in the ground all the way round (at most three quarters of its height). Rocks that already sat in the ground, and rocks in caves, don't move.
+- **Docks.** All 11 ships and boats that moor at a pier stood 1.5 to 3 m away from it; they now lie alongside (Settler's Isle ×2, Lootalulu ×3, Kyra ×6). Kyra's three moored boats no longer poke into the harbour quay. The ice island pier on Lootalulu was built from bridge pieces turned crosswise (1 m gaps, railings across the walkway); they now run along the pier. The pier posts on Settler's Isle and Kyra (they were short logs that stopped 2 m below the planks) now go from the sea floor up to the planks.
+- **Fences.** Settler's Isle's round pasture fence stood like spokes of a wheel; it now runs around its circle. Kyra's farm fence and causeway railings were 2 m pieces 3 m apart; they're stretched to meet, with the farm's corners closed. Lootalulu's garden fence ran across its own line; it now runs along it. I couldn't tell which area is the Banjo-Kazooie one, so all three were fixed.
+- Files: `games/looting-legends-playtest/index.html` (editor library `floorTile`; `view/editor-objects.js`: `settleRocks`), `assets/areas/Lootalulu.cmworld`, `New_Island.cmworld`, `Settlers_Isle.cmworld` (only the objects above changed).
+- Tested in the running game (headless Chrome): screenshots of Venore's boardwalk and the dwarf town roofs (no more blotches), the Home Island's snowy mountain before and after, Settler's Isle's pier, ships and pasture. No errors. Not played by hand.
+## 2026-12-20 23:20 ET · Claude · Looting Legends v0.7.364: the black sheep (and the white sheep) cleaned up
+
+CM: "the black sheep needs cleaned up a lot".
+
+- **Clean, rounded wool.** The sheep was a pile of jagged, flat-shaded lumps scattered at random, which on the black sheep read as a crumpled black blob. Both sheep now have smooth shading and a round body under four neat rows of wool puffs that match on both sides, with a rump and a chest.
+- **A proper face.** A long, slightly lowered face with a muzzle and nostrils, eyes with whites (gold irises on the black sheep, dark on the white), floppy ears out to the sides and a wool cap on top.
+- **Legs that aren't stilts.** Each leg has a woolly top tucked under the body, a shorter shin and a hoof, so it no longer stands on four bare poles.
+- **The black fleece shows its shape.** A charcoal wool with two shades and a darker face, so you can see the rows and the head in daylight instead of one black shape. Same size, speed, riding seat and walk as before.
+- Files: `games/looting-legends-playtest/index.html` (`PROC_BUILD.sheep`; `makeProc` now honours `smooth` for rounded shading, the other stand-ins stay faceted).
+## 2026-12-20 23:15 ET · Claude · Looting Legends v0.7.363: every spell and rune is unlocked by level 50
+
+CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly".
+
+- **One scale for everything.** Every spell and rune level above 8 is squeezed onto levels 8 to 50, keeping the same order: new level = 8 + (old level − 8) × 42 / 82, rounded. The old highest, Strong Ethereal Spear (90), is now 50. Levels 1 and 8 (Practice spells, Light Healing, Haste, Beacon of the Fallen) don't move.
+- **Spells that were above 50:** Strong Ethereal Spear 90 → 50, Intense Wound Cleansing 80 → 45, Front Sweep 70 → 40, Eternal Winter and Salvation 60 → 35, Rage of the Skies, Swift Foot and Protector 55 → 32. The rest move down too, e.g. Divine Caldera and Recovery 50 → 30, Energy Wave and Terra Wave 38 → 23, Ultimate Healing 30 → 19, Brutal Strike 16 → 12, Flame Strike 14 → 11.
+- **Runes:** Paralyze 54 → 32, Sudden Death 45 → 27, Energy Wall 41 → 25, Great Fireball and Avalanche 30 → 19, Heavy Magic Missile 25 → 17, Ultimate Healing Rune 24 → 16; the custom runes without a server level (Combustion, Energy Arrow, Magic Prison, Polymorph, Drunkness, Stealth, Destroy Magic Wall) 30 → 19. Magic level requirements are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`lvl` in `SPELLS` in app/data/spells.js and in `RUNE_REF` in app/data/runes.js, the custom-rune default).
+- Tested by loading the spell and rune modules from the page in Node: the highest spell level is 50 and the highest rune level 32; at level 50 no spell on any class's wheel is locked by level, at 49 only Strong Ethereal Spear is. The full game was not started (its 3D library host is blocked here) and not played by hand.
 - Rollback revision: `f87eb34` (main before this release).
 
 ## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
