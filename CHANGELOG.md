@@ -1,3 +1,16 @@
+## 2026-12-20 20:15 ET · Claude · Looting Legends v0.7.359: ceilings on the side of foundations
+
+CM: "should be able to build ceilings on the side of foundations like on ark survival".
+
+- **Ceilings snap to foundation sides.** With a ceiling selected, aim beside any edge of a foundation (square or triangle) and the ceiling snaps out from it, its top flush with the foundation's top, the way ARK does it. Good for decks, porches and balconies off a raised foundation.
+- **Triangle ceilings too.** Triangle ceilings snap to the same foundation edges.
+- **Held up by the foundation.** A ceiling on a foundation's side counts as supported, and more ceilings can carry on from it for up to two cells further out (the same reach ceilings already had from a wall or pillar). Walls, pillars, stairs and beds snap onto it like any other ceiling. Take the foundation away and the ceilings hanging off it fall.
+- A side ceiling can't overlap a foundation next to it at the same height, and a foundation can't be put where one already is.
+- The "can't place" message and the build guide mention the new spot.
+- Files: `games/looting-legends-playtest/index.html` (build: `sockets`, `ceilingHeld`, `slotTaken`, the needSnap message, `BUILD_GUIDE`).
+- Tested in the running game (headless Chrome, free building on the Home Island): placed a foundation, two ceilings in a row off its side, a triangle ceiling off another side and a wall on the end of the deck; all snapped and were accepted. Also checked the support rules directly (removing the foundation drops the deck, overlapping the next foundation is refused). Not played by hand.
+- Versions 0.7.356 to 0.7.358 are kept for other work in progress, so this is 0.7.359.
+
 ## 2026-12-20 19:45 ET · Claude · Looting Legends v0.7.356: give yourself mounts from the developer menu
 
 CM: "there also needs to be an option to give mounts under the developer menu".

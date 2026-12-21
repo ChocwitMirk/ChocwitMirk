@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.356 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.359 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39220,12 +39220,16 @@ class Build {
         if (WALLISH.has(q.kind) || q.kind === 'pillar') for (const c of cellsAbove(q)) out.push(c);
         if (CEILS.has(q.kind)) for (const e of this.edges(q)) out.push({ x: e.x + e.nx * 1.5, y: q.y, z: e.z + e.nz * 1.5, a: e.a });
         if (q.kind === 'foundation') out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a });
+        // v0.7.359 (owner: "should be able to build ceilings on the side of foundations like on ark survival"): out from any
+        // foundation edge, flush with the foundation's top, for a deck or a balcony; more ceilings can carry on from it
+        if (FOUND.has(q.kind)) for (const e of this.edges(q)) out.push({ x: e.x + e.nx * 1.5, y: q.y - CEIL, z: e.z + e.nz * 1.5, a: e.a, cy: q.y });
       }
       if (k === 'triceil') {
         // beside a wall (either side), off any ceiling edge, or straight above a triangle foundation
         if (WALLISH.has(q.kind) && q.kind !== 'fence') for (const s of [1, -1]) { const [nx, nz] = rot(0, s, q.a); out.push({ x: q.x + nx * TRI_IN, y: q.y + WALL_H, z: q.z + nz * TRI_IN, a: Math.atan2(nx, nz) }); }
         if (CEILS.has(q.kind)) for (const e of this.edges(q)) out.push({ x: e.x + e.nx * TRI_IN, y: q.y, z: e.z + e.nz * TRI_IN, a: e.a });
         if (q.kind === 'tri') out.push({ x: q.x, y: q.y + WALL_H, z: q.z, a: q.a });
+        if (FOUND.has(q.kind)) for (const e of this.edges(q)) out.push({ x: e.x + e.nx * TRI_IN, y: q.y - CEIL, z: e.z + e.nz * TRI_IN, a: e.a, cy: q.y });   // v0.7.359
       }
       if (k === 'stairs' && (q.kind === 'foundation' || q.kind === 'ceiling')) out.push({ x: q.x, y: this.top(q), z: q.z, a: q.a + quarter, cy: this.top(q) + 1 });
       if (k === 'roof') {
@@ -39314,6 +39318,8 @@ class Build {
       if (!live(q)) continue;
       if (walls.has(q.kind) && near(q.y + WALL_H, base) && es.some((e) => near(e.x, q.x) && near(e.z, q.z))) return true;
       if (q.kind === 'pillar' && near(q.y + WALL_H, base) && cs.some((c) => near(c.x, q.x) && near(c.z, q.z))) return true;
+      // v0.7.359: or it hangs off the side of a foundation, flush with its top
+      if (FOUND.has(q.kind) && near(q.y, base + CEIL) && es.some((e) => this.edges(q).some((f) => near(e.x, f.x) && near(e.z, f.z)))) return true;
     }
     if (depth >= 2) return false;
     for (const q of this.pieces) {
@@ -39327,6 +39333,8 @@ class Build {
     if (WALLISH.has(p.kind)) return !!this.at(WALLISH, p.x, p.y, p.z);
     if (CEILS.has(p.kind) || p.kind === 'roof') {
       if (p.kind === 'ceiling' && this.at('foundation', p.x, p.y, p.z)) return true;
+      // v0.7.359: not over a foundation at the same height (a ceiling off a foundation's side can't overlap the one next to it)
+      if (this.pieces.some((q) => FOUND.has(q.kind) && Math.abs(q.y - (p.y + CEIL)) < 1 && Math.hypot(q.x - p.x, q.z - p.z) < RIN(q.kind) + RIN(p.kind) - 0.06)) return true;
       return this.pieces.some((q) => (CEILS.has(q.kind) || q.kind === 'roof') && near(q.y, p.y) && Math.hypot(q.x - p.x, q.z - p.z) < RIN(q.kind) + RIN(p.kind) - 0.06);
     }
     if (FOUND.has(p.kind)) {
@@ -39340,7 +39348,7 @@ class Build {
   check(p, pos) {
     const z = this.zoneMsg(p.x, p.z); if (z) return z;
     if (p.kind === 'decor') return this.checkDecor(p);   // v0.7.330
-    if (p.needSnap) return p.kind === 'door' ? 'Doors go in a doorframe' : p.kind === 'roof' ? 'Roofs go on top of walls or a ceiling' : CEILS.has(p.kind) ? 'Ceilings need walls or pillars to rest on' : 'Snap it to a foundation or ceiling';
+    if (p.needSnap) return p.kind === 'door' ? 'Doors go in a doorframe' : p.kind === 'roof' ? 'Roofs go on top of walls or a ceiling' : CEILS.has(p.kind) ? 'Ceilings need walls, pillars or a foundation side to rest on' : 'Snap it to a foundation or ceiling';
     if (FOUND.has(p.kind) && !p.snapped && p.groundOk === false) return 'The ground is too uneven';
     if (FOUND.has(p.kind) && p.snapped) { const [y] = this.foundationY(p.x, p.z, p.a, p.kind); if (y - 0.3 > p.y + 0.4) return 'The ground is in the way'; if (p.y - (y - 0.3) > 2.1) return 'Too far above the ground'; }
     if (this.slotTaken(p)) return 'Something is already built there';
@@ -39902,7 +39910,7 @@ const BUILD_GUIDE = `
 <li><b>Place</b> it with left click (Place on touch). The materials come out of your bag.</li>
 <li><b>Decorate</b> with <kbd>L</kbd> (or tap 🖼️ Decor): trophies and paintings go on your walls, furniture and display stands on the floor. Turn them in 45° steps with <kbd>Q</kbd> / <kbd>E</kbd>. A display stand shows off a weapon, shield or armour from your bag. The 📖 Decor Book lists every decoration and how to unlock it.</li>
 </ol>
-<p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars, then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
+<p class="note" style="margin-bottom:6px"><b>Start with a foundation</b>, then snap walls, doorframes and window walls onto its edges. Put a door in a doorframe, rest ceilings on top of walls or pillars or out from the side of a foundation (for a deck or a balcony), then add stairs and sloped roofs. More foundations snap edge to edge, and <b>triangle foundations</b> snap onto any foundation edge, or onto each other, for angled and round-ish bases; walls and pillars fit their edges and corners too. <b>Triangle ceilings</b> go on top of walls, next to other ceilings or above a triangle foundation, so upper floors can follow the same shape.</p>
 <p class="note" style="margin-bottom:6px"><b>Changed your mind?</b> Tap <kbd>G</kbd> (Remove on touch) within 30 seconds of placing a piece to pick it back up for everything it cost. Later, hold <kbd>G</kbd> to demolish it for half back. Buildings wear down and fall apart in about ${DECAY_HOURS} hours unless you repair them: aim at a piece and press <kbd>R</kbd> (<kbd>Y</kbd> on a controller). Outside a building zone (the starter island, or a plot with green flags) creatures hit your buildings ${OUTSIDE_ZONE_MUL}× harder. Anything left without support collapses. <kbd>T</kbd> opens and closes doors.</p>
 </div>`;
 
@@ -40673,7 +40681,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.356';   // v0.7.356: Haste (utani hur) at level 8 for every class (Knight and Monk get it too); you change vocation only at the Oracle: her Home Island statue, or her shrine in every town (Lootalulu's dwarven city, Carlin, Svargrond, Venore, Darashia; Kyra's coastal city and pyramid bazaar) and on Settler's Isle;   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.359';   // v0.7.359: ceilings snap out from the side of a foundation, flush with its top, as in ARK (decks and balconies) (0.7.356-0.7.358 are kept for other work);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
