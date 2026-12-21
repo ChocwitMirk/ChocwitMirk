@@ -1,3 +1,13 @@
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
+
+CM: "here is for the missle launch and a couple of explosions".
+
+- The missile clip plays when a Bottle Rocket is fired, and a quicker, quieter version plays when a Seeker Drone launches.
+- The shorter explosion plays when a rocket or drone hits. The big distant explosion plays when a car is wrecked or blows up in the river.
+- All of them get quieter with distance from the camera and pan left/right.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `8ba60a5`.
+
 ## 2026-12-21 18:20 ET · Claude · Rippin' Racin': bystanders scream and run, more hit sounds
 
 CM: "use this sound if other people are around that are close to someone you hit and have all the people running around from you", "this one can be cut up to have alterations of the sounds of when people get hit by a car".
