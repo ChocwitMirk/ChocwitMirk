@@ -285,7 +285,7 @@ for(const j of BRJ)BR.push({x:RIVX(Y[j]),y:Y[j],a:0});
 for(const b of BR){b.hs=RW+42;b.lift=0;b.st=0;b.t=0;b.lock=false;b.ca=Math.cos(b.a);b.sa=Math.sin(b.a);
   cellsIn({x:b.x-b.hs-10,y:b.y-HW-10,w:2*b.hs+20,h:2*HW+20},(i,x,y)=>{const u=(x-b.x)*b.ca+(y-b.y)*b.sa,v=-(x-b.x)*b.sa+(y-b.y)*b.ca;if(Math.abs(u)<b.hs&&Math.abs(v)<HW){mask[i]=0;bid[i]=BR.indexOf(b)+1}})}
 for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++)if(gx<2||gy<2||gx>GW-3||gy>GH-3)mask[gy*GW+gx]=3;
-const surf=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return 3;const i=(y>>3)*GW+(x>>3),m=mask[i];if(m===0&&bid[i]&&BR[bid[i]-1].lift>=.45)return 4;return m};
+const surf=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return 3;const i=(y>>3)*GW+(x>>3),m=mask[i];if(m===0&&bid[i]&&BR[bid[i]-1].lift>=.67)return 4;return m};
 const bridgeAt=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return null;const k=bid[(y>>3)*GW+(x>>3)];return k?BR[k-1]:null};
 const solid=(x,y)=>{const s=surf(x,y);return s>=3&&s<=4};
 
@@ -740,7 +740,7 @@ function pollPad(){const pads=navigator.getGamepads?navigator.getGamepads():[];l
 const SAMPLE=[];for(const[f,l]of[[23,-11],[23,0],[23,11],[0,-12],[0,12],[-23,-11],[-23,0],[-23,11],[12,-12],[12,12],[-12,-12],[-12,12]])SAMPLE.push([f,l]);
 function tire(al,C,mu){const x=Math.abs(al)*C;if(x<mu)return-al*C;const over=Math.min(1,(x-mu)/(mu*2.5));return-Math.sign(al)*mu*(1-.22*over)}
 function physics(c,dt){if(c.air>0){c.air-=dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.av*dt;c.av*=.97;if(c.boost>0)c.boost-=dt;if(c.air<=0){c.air=0;land(c)}return}
-  {const b=bridgeAt(c.x|0,c.y|0);if(b&&b.lift>.02&&b.lift<.45){const sp=Math.hypot(c.vx,c.vy),along=Math.abs(c.vx*b.ca+c.vy*b.sa);if(along>300){c.air0=c.air=clamp(along/620,.55,1.25)*(1+b.lift);c.av=clamp(c.av,-1.5,1.5);c.drift=0;c.pw=null;if(c.player){SFX.boost();shake=Math.max(shake,5);msg('Bridge jump!',1.2,'acc')}return}else if(!bridgeAt(c.safeX|0,c.safeY|0)){c.x=c.safeX;c.y=c.safeY;c.vx*=-.25;c.vy*=-.25}}}
+  {const b=bridgeAt(c.x|0,c.y|0);if(b&&b.lift>.02&&b.lift<.67){const sp=Math.hypot(c.vx,c.vy),along=Math.abs(c.vx*b.ca+c.vy*b.sa);if(along>300){c.air0=c.air=clamp(along/620,.55,1.25)*(1+b.lift);c.av=clamp(c.av,-1.5,1.5);c.drift=0;c.pw=null;if(c.player){SFX.boost();shake=Math.max(shake,5);msg('Bridge jump!',1.2,'acc')}return}else if(!bridgeAt(c.safeX|0,c.safeY|0)){c.x=c.safeX;c.y=c.safeY;c.vx*=-.25;c.vy*=-.25}}}
   const inp=c.in;const t=surf(c.x|0,c.y|0);const gm=t===2?.6:t===5?.62:t===6?.74:1;
   c.steerS=c.steerS||0;const ts=c.spin>0?0:inp.steer;c.steerS+=clamp(ts-c.steerS,-7*dt,7*dt);
   {const sp=Math.hypot(c.vx,c.vy);if(!c.drift&&inp.hb&&Math.abs(inp.steer)>.3&&sp>240&&c.spin<=0&&inp.thr>=0){c.drift=Math.sign(inp.steer)}
@@ -1045,7 +1045,7 @@ function updBridges(dt){for(const b of BR){
   else if(b.st===1){b.t-=dt;if(b.t<=0)b.st=2}
   else if(b.st===2){b.lift=Math.min(1,b.lift+dt/3.2);if(b.lift>=1&&!want)b.st=3}
   else if(b.st===3){if(want){b.st=2}else{b.lift=Math.max(0,b.lift-dt/3.2);if(b.lift<=0){b.st=0}}}}
-  for(const c of cars){if(c.air>0||c.net)continue;const b=bridgeAt(c.x|0,c.y|0);if(!b||b.lift<=.02)continue;if(b.lift>=.45){blowUp(c,'river');continue}const[u]=bLocal(b,c.x,c.y);const sg=u>=0?1:-1;c.x+=b.ca*sg*240*dt;c.y+=b.sa*sg*240*dt;const out=c.vx*b.ca*sg+c.vy*b.sa*sg;if(out<180){c.vx+=b.ca*sg*(180-out);c.vy+=b.sa*sg*(180-out)}c.safeX=c.x+b.ca*sg*40;c.safeY=c.y+b.sa*sg*40}
+  for(const c of cars){if(c.air>0||c.net)continue;const b=bridgeAt(c.x|0,c.y|0);if(!b||b.lift<=.02)continue;if(b.lift>=.67){blowUp(c,'river');continue}const[u]=bLocal(b,c.x,c.y);const sg=u>=0?1:-1;if(-(c.vx*b.ca+c.vy*b.sa)*sg>300)continue;c.x+=b.ca*sg*240*dt;c.y+=b.sa*sg*240*dt;const out=c.vx*b.ca*sg+c.vy*b.sa*sg;if(out<180){c.vx+=b.ca*sg*(180-out);c.vy+=b.sa*sg*(180-out)}c.safeX=c.x+b.ca*sg*40;c.safeY=c.y+b.sa*sg*40}
   if(bellT>0){bellT-=dt;if(Math.floor(bellT*3)!==Math.floor((bellT+dt)*3))tone(1250,.08,'square',.035)}}
 let bellT=0;
 function updRiverBoats(dt){for(const o of RBOATS){
