@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.361 — 12/20/2026</title>
+<title>Looting Legends Movement Lab — v0.7.362 — 12/20/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6021,6 +6021,9 @@ const GOODS = [
   { id: 10223, name: 'mechanical fishing rod', kind: 'tool', icon: '🎣', use: 'fish', weight: 10, rod: { bar: 0.07, cast: 1.3, bait: 2, reel: 1.25, skill: 35 }, desc: 'The best rod: the biggest green bar, the longest casts, worms twice as good and fish reel in faster. Needs fishing skill 35.' },
   // farming (v0.7.73): Tibia's hoe and watering can (game/crops.js)
   { id: 2552, name: 'hoe', kind: 'tool', icon: '⛏️', use: 'till', weight: 30, desc: 'Use it to dig a farm plot in front of you (on your island). Then plant a crop item in it.' },
+  // v0.7.362 (CM: "a golden falcon like on noxious ot that will teleport you to your home island or your last made bed"):
+  // every character carries one; use it and it flies you to the last bed or sleeping bag you built or slept in, or home
+  { id: 40300, name: 'golden falcon', kind: 'tool', icon: '🦅', use: 'falcon', weight: 2, desc: 'Use it and the falcon flies you to the last bed or sleeping bag you built or slept in, or to your home island if you have none. Not with an enemy close by. It rests 60 seconds between flights.' },
   { id: 7734, name: 'watering can', kind: 'tool', icon: '🚿', use: 'water', weight: 15, desc: 'Use it at your farm plots: crops only grow while wet, and a watering lasts about 6 hours. Use it facing water to fill it (40 waterings).' },
   // ---- materials and finds (stack)
   { id: 5880, name: 'iron ore', kind: 'material', art: 'tg_iron_ore', weight: 2 },
@@ -39666,7 +39669,8 @@ class Build {
     if (p.kind === 'decor' && p.it) {   // v0.7.330: the item goes from your bag onto the stand (you get it back when you pick the stand up)
       const L = this.inv.L, i = L.bag.indexOf(p.it); if (i >= 0) { L.bag.splice(i, 1); this.inv.changed(); }
     }
-    this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it });
+    const made = this.addPiece({ kind: p.kind, tier: p.tier, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), a: p.a, d: p.d, it: p.it });
+    if ((p.kind === 'bed' || p.kind === 'sleepbag') && this.onBed) this.onBed(made);   // v0.7.362: your newest bed is your home
     if (p.lift && this.pos) { this.pos.y = Math.max(this.pos.y, +p.y.toFixed(3) + 0.02); }   // v0.7.351: up onto the new foundation
     if (FOUND.has(p.kind) && this.trees) this.trees.recover();   // v0.7.351: a stump under it goes, and won't grow back
     this.save(); if (p.kind === 'decor') { this.clearGhost(); this.render(); } else this.renderCost();
@@ -40782,7 +40786,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.361';   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.362';   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -45713,7 +45717,7 @@ function sleepIn(bed) {
   if (foe) { hud.toast(`You can't sleep with ${aName ? aName(foe.def.name.toLowerCase()) : 'an enemy'} so close.`, 2.4); return; }
   inv.L.bed = { area: areaKey, x: bed.x, y: bed.y, z: bed.z, kind: bed.kind }; inv.changed();
   const h = sky.hour != null ? sky.hour : 12, night = h >= 19 || h < 5.5;
-  if (!night) { hud.toast(`You aren't tired yet. This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is now where you wake up if you die here.`, 3); return; }
+  if (!night) { hud.toast(`You aren't tired yet. This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is now where you wake up if you die here, and where your golden falcon flies you.`, 3); return; }
   // fade to black, skip to the morning, fade back
   let veil = document.getElementById('sleep-veil');
   if (!veil) { veil = document.createElement('div'); veil.id = 'sleep-veil'; veil.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#e9dcc0;font:600 22px Georgia,serif'; document.body.appendChild(veil); }
@@ -45725,6 +45729,63 @@ function sleepIn(bed) {
     healFull();
     setTimeout(() => { veil.style.opacity = '0'; hud.toast(`You wake up rested. Good morning! (This ${bed.kind === 'bed' ? 'bed' : 'sleeping bag'} is where you wake up if you die here.)`, 3.2); }, 900);
   }, 1300);
+}
+// ---- v0.7.362 (CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or
+// your last made bed"). The bed: inv.L.bed, set by building a bed or sleeping bag (build.onBed) and by sleeping in one; it
+// must still stand. No bed: your home island (Settler's Isle once you've put down roots there, the Home Island before you
+// leave it; in between, the town you live in). Not in a fight, not on a mount, a boat or a seat; 60 s between flights.
+const FALCON = { id: 40300, rest: 60, foe: 15 };
+function bedStands(b) {
+  if (!b || !b.area) return false;
+  const list = b.area === areaKey ? build.pieces : (build.data && build.data[b.area]) || [];
+  return list.some((q) => (q.kind === 'bed' || q.kind === 'sleepbag') && !q.dead && Math.hypot(q.x - b.x, q.z - b.z) < 0.3 && Math.abs((q.y || 0) - (b.y || 0)) < 0.5);
+}
+function falconHome() {
+  const b = inv.L.bed;
+  if (bedStands(b)) return { area: b.area, at: { x: b.x + 1.1, y: b.y + 0.1, z: b.z, facing: 0 }, bed: true, name: b.kind === 'sleepbag' ? 'your sleeping bag' : 'your bed' };
+  if (hqState().step >= 5) return { area: 'homestead', name: "Settler's Isle" };
+  if (!inv.data.leftTutorial) return { area: 'island', name: 'the Home Island' };
+  const k = homeArea(); return { area: k, name: AREAS[k].name };
+}
+function useFalcon() {
+  if (health.dead) return null;
+  if (areaLoading || voyage || (diving && diving.trip)) return 'The falcon can\'t find you right now.';
+  if (mount || tride || seat) return 'Get down first: the falcon carries only you.';
+  if (areaKey === 'arena' || areaKey === 'underwater') return 'The falcon can\'t reach you here.';
+  const P = ctrl.pos;
+  const foe = creatures.list.find((c) => !c.dead && !c.friend && !c.pet && (c.aggro || (c.def && c.def.flags && c.def.flags.hostile)) && Math.hypot(c.x - P.x, c.z - P.z) < FALCON.foe);
+  if (foe) return `The falcon won't come with ${aName ? aName(foe.def.name.toLowerCase()) : 'an enemy'} so close.`;
+  const left = Math.ceil(((inv.L.falconAt || 0) + FALCON.rest * 1000 - Date.now()) / 1000);
+  if (left > 0) return `Your golden falcon is resting (${left} s).`;
+  const H = falconHome();
+  inv.L.falconAt = Date.now(); inv.changed();
+  spellFx.heal(chestPos(0), { color: 0xffd23a });
+  spellFx.text(chestPos(2.15), 'Skreee!', '#ffd23a', { life: 1.2, rise: 0.3, h: 0.17 });
+  let veil = document.getElementById('falcon-veil');
+  if (!veil) { veil = document.createElement('div'); veil.id = 'falcon-veil'; veil.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#fff3c4 0%,#e8b23a 55%,#7a4e0c 100%);opacity:0;transition:opacity .7s;pointer-events:none;z-index:50;display:flex;align-items:center;justify-content:center;color:#3a2604;font:600 22px Georgia,serif;text-shadow:0 1px 0 #fff6d8'; document.body.appendChild(veil); }
+  veil.textContent = '🦅 The golden falcon carries you to ' + H.name + '…';
+  requestAnimationFrame(() => { veil.style.opacity = '1'; });
+  setTimeout(async () => {
+    try {
+      if (health.dead) return;
+      if (H.area !== areaKey && !(await switchArea(H.area)) && areaKey !== H.area) { hud.toast('The falcon lost its way. Try again.', 2.4); inv.L.falconAt = 0; inv.changed(); return; }
+      if (AREAS[H.area].map && !AREAS[H.area].mapReady) await switchArea(H.area, null, true);
+      const S = H.bed ? H.at : safeSpawn(SPAWN);
+      teleported = true;
+      ctrl.reset({ x: S.x, y: S.y + 0.05, z: S.z }, S.facing || 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0;
+      prev = ctrl.snapshot(); rig.yaw = S.facing || 0; rig.pivotInit = false;
+      hud.toast('Home: ' + H.name + '.', 2);
+    } catch (e) { console.warn('golden falcon', e); }
+    finally { setTimeout(() => { veil.style.opacity = '0'; }, 250); }
+  }, 750);
+  return null;
+}
+// every character gets one golden falcon, once (a full backpack sends it to the chest)
+function giveFalcon() {
+  const L = inv.L; if (!L || L.falcon) return;
+  L.falcon = true;
+  if (!inv.give(FALCON.id, 1)) inv.data.chest.push(FALCON.id);
+  inv.changed();
 }
 // ---- v0.7.141 (owner: "mushrooms ... should be 'springy' when hopping on them"): land on a toadstool's cap (falling onto it)
 // and it squashes and throws you up; it wobbles back with a spring. world.bouncers from view/editor-objects.js.
@@ -47218,6 +47279,7 @@ function findLoot(table) {
   return null;
 }
 function useTool(it) {
+  if (it.use === 'falcon') return useFalcon();   // v0.7.362
   if (it.use === 'fish') {
     // v0.7.72 (owner): Stardew-style fishing. Using the rod takes it out (or puts it away); the Attack button then
     // winds up and casts, hooks the bite and plays the reeling game (view/fishing.js).
@@ -48264,6 +48326,7 @@ function giveBeaconHotkey(say) {
   if (say) hud.toast(i >= 0 ? 'New spell: Beacon of the Fallen. It lights a beam over your body after you die. It\'s on your spell wheel.' : 'New spell: Beacon of the Fallen. Put it on your wheel in Menu → Hotkeys.', 4);
 }
 inv.setLegend(state.outfit);
+giveFalcon();   // v0.7.362
 // v0.7.140: gold used to be a plain number; now it's coins in the backpack. An old count goes to the bank (it may not fit)
 { const moved = inv.migrateGold(); if (moved) setTimeout(() => hud.toast(`Gold is now coins you carry. Your ${moved.toLocaleString()} gold is safe in your bank account: a banker on the Mainland pays it out.`, 6), 4000); }
 // v0.7.124: dropped items per area before the oldest crumbles; an item's age comes from its id (carry.newId: kind-<ms base36>-...)
@@ -54047,6 +54110,7 @@ invUI.partyHtml = () => partyHtml(); invUI.onParty = (a) => onPartyAction(a);   
 net.party.onChange = () => { if (invUI.open) invUI.render(); };
 creatures.net = net;
 build.onSaved = () => net.buildChanged();
+build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind: q.kind }; inv.changed(); hud.toast(`Your new ${q.kind === 'bed' ? 'bed' : 'sleeping bag'} is home now: you wake up here if you die on this island, and your golden falcon flies you here.`, 3.2); };   // v0.7.362
 // everyone else sees our moves, look and clothes
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
 menu.ctx.net = net;
@@ -54160,7 +54224,7 @@ function setOutfit(key, quiet) {
     // v0.7.49 (owner): each class is its own character. One you've never played starts at level 8 with fresh skills
     // and magic level 0; one you've played carries on from its own level, skills and magic level.
     const fresh = k !== 'none' && !inv.hasLegend(k);
-    inv.setLegend(k); inv.migrateGold();
+    inv.setLegend(k); inv.migrateGold(); giveFalcon();   // v0.7.362: a golden falcon for every character
     refreshPets();   // v0.7.104: each character has its own pets
     if (k !== 'none' && (inv.L.exp || 0) < expForLevel(CLASS_START_LEVEL)) { inv.L.exp = expForLevel(CLASS_START_LEVEL); inv.changed(); }
     if (fresh && !health.dead) { health.hp = health.max; syncKit(); magic.mana = magic.max; }   // v0.7.249: a new class starts full
@@ -58179,6 +58243,7 @@ try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNT
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
 try { window.__lab.hotLab = { bumper, setBumper, tapBumper, buildPages, pageEntries, pagedSelect, openPaged, get paged() { return paged; }, set paged(v) { paged = v; }, hotkeys, setHotkey, equipHotkey, wheelEntries, inv, itemById, health, input, menu, magic, padSlotsOn }; } catch (e) { /* tests only */ }   // v0.7.357
 try { window.__lab.castLab = { castSpell, attackCastsSpell, equippedSpell, castMoveFor, get pendingCast() { return pendingCast; }, combat, hero, magic, settings, state, inv, input, ctrl, creatures, classKey, MOVES }; } catch (e) { /* tests only */ }   // v0.7.346
+try { window.__lab.falconLab = { useFalcon, falconHome, bedStands, giveFalcon, build, inv, ctrl, health, get area() { return areaKey; }, get loading() { return areaLoading; } }; } catch (e) { /* tests only */ }   // v0.7.362
 try { window.__lab.snowLab = { shoot: () => fireShot(MOVES.stoneThrow), freeThrow: (p) => freeThrow(p ?? 0.8, true), poof: (x, y, z) => snowPoof(x, y, z), flying: () => flyingStones.length, crumbs: () => snowCrumbs.length, launch: (p, v) => { const mesh = snowballMesh(1.6); mesh.position.set(p.x, p.y, p.z); scene.add(mesh); flyingStones.push({ mesh, p: new THREE.Vector3(p.x, p.y, p.z), v: new THREE.Vector3(v.x, v.y, v.z), t: 0, skips: 0, spin: 20, snow: true }); } }; } catch (e) { /* tests only */ }   // v0.7.315
 
 // v0.7.306 (Tim: once you leave you can't go back): a player who has left starts on the Mainland islands, where they last were
