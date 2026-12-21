@@ -10,6 +10,34 @@ CM: "should be able to build ceilings on the side of foundations like on ark sur
 - Files: `games/looting-legends-playtest/index.html` (build: `sockets`, `ceilingHeld`, `slotTaken`, the needSnap message, `BUILD_GUIDE`).
 - Tested in the running game (headless Chrome, free building on the Home Island): placed a foundation, two ceilings in a row off its side, a triangle ceiling off another side and a wall on the end of the deck; all snapped and were accepted. Also checked the support rules directly (removing the foundation drops the deck, overlapping the next foundation is refused). Not played by hand.
 - Versions 0.7.356 to 0.7.358 are kept for other work in progress, so this is 0.7.359.
+
+## 2026-12-20 19:45 ET · Claude · Looting Legends v0.7.356: give yourself mounts from the developer menu
+
+CM: "there also needs to be an option to give mounts under the developer menu".
+
+- **Lab tools › Mounts** (in the developer window, right under Creatures): one button for each mount: Wolf, Winter Wolf, Bear, Polar Bear, Sheep, Black Sheep and Horse, each with how much faster it is. Press one and the mount appears beside you already tamed, as one of your pets in the Mounts group, saved with your character. Look at it and press Interact to ride it.
+- It counts in your 3 followers like any tamed mount. With 3 already following you it says so instead. Not under the sea or in the arena.
+- The Horse can be had this way even though no wild horse lives in the world yet.
+- Files: `games/looting-legends-playtest/index.html` (`devGiveMount`, the menu's `mounts` / `giveMount`, the Mounts group in the Lab tab).
+- Tested headless in Chrome: the Mounts group shows under Creatures; gave a wolf and rode it; gave a horse and a black sheep; a fourth (polar bear) was refused at the 3-follower cap. No errors. Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 19:25 ET · Claude · Looting Legends v0.7.356: Haste at level 8 for every class, change vocation only at the Oracle
+
+CM: "all the classes should unlock some sort of haste spell at lvl 8. You should also not be able to change classes unless you are at your home island. or at a temple in one of the towns".
+
+- **Haste at level 8 for every class.** Haste (utani hur, 30% faster for 33 s, 60 mana) now opens at level 8 instead of 14, the level classes open. The Knight and the Monk have it on their spell wheel too (the Ranger, Sorcerer, Druid and Necromancer already did). Charge, Strong Haste and Swift Foot are unchanged. It isn't put on anyone's hotkeys by itself: add it in Menu → Hotkeys.
+- **Change vocation only at the Oracle.** The class could already only be changed by speaking to the Oracle statue on the Home Island. Now she also has a shrine (the same statue, the same talk) in every town: in Lootalulu's dwarven city (west of the depot square), Carlin (the lawn west of the fountain), Svargrond (inside the stockade, behind the longhouse), Venore (where the boardwalk meets the land road) and Darashia (the market square), in Kyra's coastal city (the avenue below the respawn point) and pyramid bazaar (its east end), and on Settler's Isle beside the path up from the harbour. Anywhere else the game says: "Speak to the Oracle on your Home Island or at the temple in any town to change vocation."
+- Files: `games/looting-legends-playtest/index.html` (data/spells.js: `haste`, `CLASS_WHEEL`; main.js: `TEMPLE_ORACLES`, `placeTempleOracles`, `nearOracle`, `setOutfit`'s message).
+- Tested headless in Chrome: every shrine stands where listed on open level ground (screenshots of each); on Lootalulu, changing class away from a shrine is refused with that message, and at Carlin's shrine the Oracle's talk turns you into a Sorcerer. Haste checked for all six classes: castable at level 8, "Needs level 8" at 7. Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 19:30 ET · Claude · Looting Legends v0.7.356: no callouts from the D-pad in build mode
+
+CM: "while in build mode the emojis should not work with the dpad".
+
+- **Build mode keeps the D-pad.** On a controller (standard layout), holding a D-pad direction in build mode no longer opens the callout wheel, and a tap no longer pings (▲) or says Yes / Come here / No (▶ ▼ ◀). The D-pad only does build mode's own things there (next / previous piece, tier, Decor). Outside build mode nothing changed.
+- The keyboard's J (callouts) and P (ping) and the classic controller layout are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (the paged wheel's source check and the D-pad tap skip build mode).
+- Tested in headless Chrome with a simulated controller: holding D-pad ▲ outside build mode opens the callout wheel; in build mode it doesn't, and the build bar stays up. No errors. Not played by hand on a real controller.
 - Rollback revision: `20ac02e` (main before this release).
 
 ## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
