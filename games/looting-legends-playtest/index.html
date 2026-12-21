@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.367 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.368 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23507,7 +23507,7 @@ const SPELLS = {
   },
   rageOfTheSkies: {
     name: 'Rage of the Skies', words: 'exevo gran mas vis', group: 'attack', lvl: 32, mana: 600, cooldown: 40, range: 3.5,
-    element: 'energy', shape: 'area', formula: (s) => lm(4, 75, 10, 150)(s.level, s.magic),
+    element: 'energy', shape: 'area', look: 'skies', rows: 2, formula: (s) => lm(4, 75, 10, 150)(s.level, s.magic),   // v0.7.368 (CM): 2 more rows, a taller cloud, electricity arcing through it
   },
   eternalWinter: {
     name: 'Eternal Winter', words: 'exevo gran mas frigo', group: 'attack', lvl: 35, mana: 1050, cooldown: 40, range: 3.5,
@@ -37064,6 +37064,7 @@ const BLAST_COLORS = {
   ice:      [0xffffff, 0xbdf0ff, 0x4aa8ff],
   earth:    [0xf2ffb0, 0x9ad13a, 0x6b4a2a],
   energy:   [0xffffff, 0xdcc2ff, 0x8a4cff],
+  skies:    [0xffffff, 0xdcc2ff, 0x8a4cff],   // v0.7.368: Rage of the Skies (energy, taller, with arcs)
   death:    [0xe8d0ff, 0x6a2a8a, 0x1a0820],
   holy:     [0xffffff, 0xfff4b0, 0xffd04a],
   heal:     [0xffffff, 0xaef6ff, 0x3fc2ff],
@@ -37126,6 +37127,7 @@ class RuneFx {
     this.blobs = [];      // flame puffs
     this.marks = [];      // scorch marks
     this.fields = [];     // magic fields: { x, z, y, kind, left, meshes }
+    this.storms = [];     // v0.7.368: electricity arcing through a Rage of the Skies cloud
     this.scorchTex = scorchTexture();
     // one light reused for every flash, so the scene never changes its light count
     this.flash = new THREE.PointLight(0xffb050, 0, 9, 2);
@@ -37210,6 +37212,7 @@ class RuneFx {
       else this.lightFlash(cx, groundAt(cx, cz), cz, 0x5a1a9a, 0.4);
       return;
     }
+    if (element === 'skies') { this._skies(tiles, cols, groundAt, cx, cz); return; }
     const boom = element === 'explosion';
     for (const t of tiles) {
       const y = groundAt(t.x, t.z);
@@ -37228,6 +37231,87 @@ class RuneFx {
       this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, element === 'ice' ? 0x9fd6ff : element === 'earth' ? 0x3a2a14 : 0x140c08, delay);
     }
     this.lightFlash(cx, groundAt(cx, cz), cz, cols[1], Math.min(2.5, (boom ? 1.2 : 0.5) + tiles.length / 20));
+  }
+
+  // v0.7.368 (CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs
+  // of electricity throughout the cloud"): each tile pops a stack of energy puffs (two high, three near the middle), and
+  // while the cloud is up, jagged white-and-purple arcs keep jumping between nearby puffs and down to the ground.
+  _skies(tiles, cols, groundAt, cx, cz) {
+    const pts = [];
+    let maxRing = 0;
+    for (const t of tiles) {
+      const y = groundAt(t.x, t.z), delay = t.ring * 0.045;
+      maxRing = Math.max(maxRing, t.ring);
+      const tiers = t.ring <= 2 ? 3 : 2;
+      for (let k = 0; k < tiers; k++) {
+        const ox = (Math.random() - 0.5) * 0.3, oz = (Math.random() - 0.5) * 0.3;
+        this.puff(t.x + ox, y + k * 0.55, t.z + oz, cols, delay + k * 0.03, (t.ring === 0 ? 0.66 : 0.54) - k * 0.04, 0.75 + k * 0.05);
+        pts.push({ x: t.x + ox, y: y + 0.3 + k * 0.55, z: t.z + oz, g: y, at: delay + k * 0.03 + 0.06 });
+      }
+      if (Math.random() < 0.5) this.smoke(t.x, y + 0.6, t.z, delay + 0.3, 0x2a2440, 1.4, 0.35, 0.35);
+      this.scorch(t.x, y, t.z, 0.55 + Math.random() * 0.15, 0x140c1c, delay);
+    }
+    const lineMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true });
+    const arcs = [], meshes = [], n = Math.min(26, 8 + (tiles.length / 5 | 0));
+    for (let i = 0; i < n; i++) {
+      const halo = new THREE.Mesh(new THREE.BufferGeometry(), lineMat(cols[2], 0.7)), core = new THREE.Mesh(new THREE.BufferGeometry(), lineMat(0xffffff, 1));
+      for (const m of [halo, core]) { m.frustumCulled = false; m.visible = false; m.raycast = () => {}; this.scene.add(m); meshes.push(m); }
+      halo.renderOrder = 6; core.renderOrder = 7;
+      arcs.push({ halo, core, next: Math.random() * 0.06, on: false });
+    }
+    this.storms.push({ pts, arcs, meshes, t: 0, life: maxRing * 0.045 + 0.95, flashT: 0, cx, cz, y: groundAt(cx, cz), col: cols[1] });
+    this.lightFlash(cx, groundAt(cx, cz), cz, cols[1], Math.min(2.5, 0.6 + tiles.length / 20));
+  }
+
+  // one arc's purple glow: the core's jagged ribbons, each quad widened round its own centre line
+  _haloOf(core, halo, wide) {
+    const c = core.geometry.attributes.position.array, h = new Float32Array(c.length);
+    for (let i = 0; i < c.length; i += 18) {
+      const cx = (c[i] + c[i + 3]) / 2, cy = (c[i + 1] + c[i + 4]) / 2, cz = (c[i + 2] + c[i + 5]) / 2;
+      const sx = (c[i + 6] + c[i + 9]) / 2 - cx, sy = (c[i + 7] + c[i + 10]) / 2 - cy, sz = (c[i + 8] + c[i + 11]) / 2 - cz;
+      for (let v = 0; v < 6; v++) {
+        const ix = i + v * 3, e = v === 2 || v === 4 || v === 5 ? 1 : 0, mx = cx + sx * e, my = cy + sy * e, mz = cz + sz * e;
+        h[ix] = mx + (c[ix] - mx) * wide; h[ix + 1] = my + (c[ix + 1] - my) * wide; h[ix + 2] = mz + (c[ix + 2] - mz) * wide;
+      }
+    }
+    halo.geometry.setAttribute('position', new THREE.BufferAttribute(h, 3)); halo.geometry.computeBoundingSphere();
+  }
+
+  _updateStorms(dt) {
+    for (let i = this.storms.length - 1; i >= 0; i--) {
+      const s = this.storms[i];
+      s.t += dt;
+      const fade = Math.max(0, Math.min(1, (s.life - s.t) / 0.3));
+      const live = s.pts.filter((p) => p.at <= s.t);
+      for (const q of s.arcs) {
+        q.next -= dt;
+        if (q.next <= 0) {
+          q.next = 0.04 + Math.random() * 0.07; q.on = live.length > 1 && Math.random() < 0.8;
+          if (q.on) {
+            const a = live[Math.random() * live.length | 0];
+            let e = null, bow, w = 0.014;
+            if (Math.random() < 0.22) { e = [a.x + (Math.random() - 0.5) * 0.5, a.g + 0.03, a.z + (Math.random() - 0.5) * 0.5]; bow = 0.05; w = 0.014; }   // a bolt down to the ground
+            else {
+              for (let k = 0; k < 8 && !e; k++) {   // a nearby puff, 0.6 to 2.4 m away, so the arcs run all through the cloud
+                const b = live[Math.random() * live.length | 0], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+                if (b !== a && d > 0.6 && d < 2.4) e = [b.x, b.y, b.z];
+              }
+              if (!e) { const an = Math.random() * 6.283; e = [a.x + Math.cos(an) * 1.2, a.y + (Math.random() - 0.3) * 0.6, a.z + Math.sin(an) * 1.2]; }
+              bow = 0.08 + Math.random() * 0.2;
+            }
+            arcShape(q.core.geometry, [a.x, a.y, a.z], e, bow, w, 0.16);
+            this._haloOf(q.core, q.halo, 3.2);
+          }
+        }
+        q.core.visible = q.halo.visible = q.on && fade > 0.02;
+        q.core.material.opacity = fade; q.halo.material.opacity = 0.7 * fade;
+      }
+      // the cloud flickers with its own lightning
+      s.flashT -= dt;
+      if (s.flashT <= 0 && fade > 0.2) { s.flashT = 0.12 + Math.random() * 0.15; this.lightFlash(s.cx, s.y, s.cz, Math.random() < 0.5 ? 0xffffff : s.col, 0.5 + Math.random() * 0.6); }
+      if (this.fx && Math.random() < 0.5 && live.length) { const p = live[Math.random() * live.length | 0]; this.fx.sprite({ x: p.x, y: p.y, z: p.z }, 'glow', { size: 0.06, color: 0xe0d0ff, vel: [(Math.random() - 0.5) * 1.2, (Math.random() - 0.3) * 0.8, (Math.random() - 0.5) * 1.2], life: 0.3, op: 0.9 }); }
+      if (s.t >= s.life) { for (const m of s.meshes) { this.scene.remove(m); m.material.dispose(); m.geometry.dispose(); } this.storms.splice(i, 1); }
+    }
   }
 
   // magic field tiles: flickering flames / sparks / bubbles that stay a while
@@ -37304,12 +37388,14 @@ class RuneFx {
     for (const b of this.blobs) this.scene.remove(b.m);
     for (const m of this.marks) this.scene.remove(m.m);
     for (const f of this.fields) for (const m of f.meshes) this.scene.remove(m);
-    this.blobs = []; this.marks = []; this.fields = [];
+    for (const s of this.storms) for (const m of s.meshes) this.scene.remove(m);
+    this.blobs = []; this.marks = []; this.fields = []; this.storms = [];
   }
 
   update(dt) {
     if (dt <= 0) return;
     FLAME.tick(dt);
+    if (this.storms.length) this._updateStorms(dt);
     if (this.flashT > 0) { this.flashT -= dt; this.flash.intensity *= Math.exp(-9 * dt); if (this.flashT <= 0) this.flash.intensity = 0; }
     for (let i = this.blobs.length - 1; i >= 0; i--) {
       const b = this.blobs[i];
@@ -40955,7 +41041,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.367';   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
+const VERSION = '0.7.368';   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
@@ -46297,13 +46383,13 @@ function castSpell(slot) {
   }
   if (sp.shape === 'area') {
     // a ring of blasts round you, Bomberman style, using the rune blast effect
-    const tiles = [], R = sp.range, step = 0.9;
+    const step = 0.9, tiles = [], R = sp.range + (sp.rows || 0) * step;   // v0.7.368: rows = extra rings of tiles round you
     for (let gx = -Math.ceil(R / step); gx <= Math.ceil(R / step); gx++) for (let gz = -Math.ceil(R / step); gz <= Math.ceil(R / step); gz++) {
       const d = Math.hypot(gx, gz) * step;
       if (d > R + 0.01 || (gx === 0 && gz === 0 && R > 1.2)) continue;
       tiles.push({ x: ctrl.pos.x + gx * step, z: ctrl.pos.z + gz * step, ring: Math.round(d / step) });
     }
-    if (tiles.length) runeFx.blast(tiles, sp.element === 'holy' ? 'holy' : sp.element, (x, z) => groundY(x, z, ctrl.pos.y + 1));
+    if (tiles.length) runeFx.blast(tiles, sp.look || (sp.element === 'holy' ? 'holy' : sp.element), (x, z) => groundY(x, z, ctrl.pos.y + 1));
     for (const c of creatures.list) {
       if (c.dead) continue;
       const d = Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z);

@@ -1,3 +1,15 @@
+## 2026-12-21 07:55 ET · Claude · Looting Legends v0.7.368: Rage of the Skies is bigger, taller and full of lightning
+
+CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs of electricity throughout the cloud".
+
+- **Two more rows.** The cloud now reaches 5.3 m from you instead of 3.5 m (two more rings of tiles, 108 tiles instead of 44). Creatures in the new rings are hit too.
+- **Taller.** Every tile stacks two energy puffs, and the middle (two rings round you) stacks three, so the cloud stands about twice as high. It also lasts a little longer.
+- **Electricity arcs.** While the cloud is up, jagged white bolts with a purple glow keep jumping between puffs 0.6 to 2.4 m apart all through the cloud, and now and then down to the ground. The cloud flickers its own light and throws sparks.
+- Other players see the same cloud and arcs (the blast is sent as the new `skies` look). Eternal Winter and every other area spell are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`SPELLS.rageOfTheSkies` `look`/`rows`, the area branch of `castSpell`, `RuneFx._skies`, `_updateStorms`, `_haloOf`).
+- Tested in the running game (headless Chrome): the old and new blasts side by side; the new cloud is wider and taller with arcs through it, and after 3 s every puff, arc and glow is gone. No errors. Not played by hand.
+- Rollback revision: `5fcaf92` (main before this release).
+
 ## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
 
 CM: "put it on the website under the orange book with the code \"Rippin\"".
@@ -56,7 +68,7 @@ CM: "all the spells should be unlocked by the time you get lvl 50 so please scal
 - **Runes:** Paralyze 54 → 32, Sudden Death 45 → 27, Energy Wall 41 → 25, Great Fireball and Avalanche 30 → 19, Heavy Magic Missile 25 → 17, Ultimate Healing Rune 24 → 16; the custom runes without a server level (Combustion, Energy Arrow, Magic Prison, Polymorph, Drunkness, Stealth, Destroy Magic Wall) 30 → 19. Magic level requirements are unchanged.
 - Files: `games/looting-legends-playtest/index.html` (`lvl` in `SPELLS` in app/data/spells.js and in `RUNE_REF` in app/data/runes.js, the custom-rune default).
 - Tested by loading the spell and rune modules from the page in Node: the highest spell level is 50 and the highest rune level 32; at level 50 no spell on any class's wheel is locked by level, at 49 only Strong Ethereal Spear is. The full game was not started (its 3D library host is blocked here) and not played by hand.
-- Rollback revision: `f87eb34` (main before this release).
+- Rollback revision: `05255d6` (main before this release).
 
 ## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
 
