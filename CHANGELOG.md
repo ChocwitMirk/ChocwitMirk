@@ -1,3 +1,15 @@
+## 2026-12-20 23:40 ET · Claude · Looting Legends v0.7.363: steady floors, rocks in the slopes, ships at their piers, fences lined up
+
+CM: "there are some things that arent lining up right like the rocks on the snowy mountain on the island, the docks for the boats, the wood texture is super glitchy and flashing almost", "the area thats upposed to look like banjo kazooi needs cleaned up a lot. a lot of the fences etc arent facing the right direction for them to be lined up right" and "the stiars and roofs of the dwarvish towns are all glithcy as well".
+
+- **Flickering wood and stone.** Every wooden and stone floor tile (piers, Venore's boardwalks, quays, the dwarf town's stairs, roofs and floors, the Temple roof) had a dark slab whose top sat at exactly the height of the painted planks, so the two fought over every pixel and flashed as the camera moved. The slab no longer has a top. Same fix in the World Editor's copy (`tools/world-editor/index.html`).
+- **Rocks on steep slopes.** Rocks stood at the ground height under their middle, so on the snowy mountain (and every other steep slope) their downhill half hung in the air. Each rock is now lowered until its bottom part is in the ground all the way round (at most three quarters of its height). Rocks that already sat in the ground, and rocks in caves, don't move.
+- **Docks.** All 11 ships and boats that moor at a pier stood 1.5 to 3 m away from it; they now lie alongside (Settler's Isle ×2, Lootalulu ×3, Kyra ×6). Kyra's three moored boats no longer poke into the harbour quay. The ice island pier on Lootalulu was built from bridge pieces turned crosswise (1 m gaps, railings across the walkway); they now run along the pier. The pier posts on Settler's Isle and Kyra (they were short logs that stopped 2 m below the planks) now go from the sea floor up to the planks.
+- **Fences.** Settler's Isle's round pasture fence stood like spokes of a wheel; it now runs around its circle. Kyra's farm fence and causeway railings were 2 m pieces 3 m apart; they're stretched to meet, with the farm's corners closed. Lootalulu's garden fence ran across its own line; it now runs along it. I couldn't tell which area is the Banjo-Kazooie one, so all three were fixed.
+- Files: `games/looting-legends-playtest/index.html` (editor library `floorTile`; `view/editor-objects.js`: `settleRocks`), `assets/areas/Lootalulu.cmworld`, `New_Island.cmworld`, `Settlers_Isle.cmworld` (only the objects above changed).
+- Tested in the running game (headless Chrome): screenshots of Venore's boardwalk and the dwarf town roofs (no more blotches), the Home Island's snowy mountain before and after, Settler's Isle's pier, ships and pasture. No errors. Not played by hand.
+- Rollback revision: `f87eb34` (main before this release).
+
 ## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
 
 CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or your last made bed".
