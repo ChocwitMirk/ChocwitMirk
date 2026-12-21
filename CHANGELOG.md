@@ -1,3 +1,13 @@
+## 2026-12-21 18:05 ET · Claude · Rippin' Racin': Bayline FM radio station
+
+CM: "this is several songs in 1, can you have them play like a radio station?"
+
+- CM's mix is split into its 9 songs (`games/rippin-racin/music/radio/1-9.mp3`, found by the quiet gaps between songs) and plays as an in-game radio station, Bayline FM 97.3, in shuffled order, one song after another.
+- The radio plays while driving around the city. In races it plays if the new menu option "Race music" is set to Radio (Techno keeps the race loop).
+- A banner shows the song number when it changes. N skips to the next song (tap the banner on phones).
+- Files: `games/rippin-racin/index.html`, `games/rippin-racin/music/radio/*.mp3` (new).
+- Rollback revision: `06b3b15`.
+
 ## 2026-12-21 15:55 ET · Claude · Rippin' Racin': desert half, Ring Run, car damage, repair shops, betting, day job
 
 CM: "the map needs to be about 2x bigger than it is currently. Clicking on the small map should bring up the full map ... The southern side of the map should be kind of like sand / desert with larger roads. There needs to be 1 big loop that goes all the way around the map. cars need to show damage ... There needs to be a money system ...", plus crash sounds ("one of the sounds needs the tire screech cut so it only plays when braking hard").

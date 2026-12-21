@@ -104,6 +104,7 @@ kbd{background:#fff2;border-radius:5px;padding:1px 6px;font:13px Rubik,sans-seri
 #jobPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}#jobPad button{min-height:56px;border:0;border-radius:12px;background:#ffffff14;color:#fff;font:24px 'Russo One',sans-serif;cursor:pointer;touch-action:manipulation}#jobPad button:active{background:#ffcf3f55}
 #jobSum{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0}#jobSum b{font:48px 'Russo One',sans-serif;color:#7dffa1}
 #jobLv .gr span:first-child{flex:1}
+#radioT{position:absolute;left:50%;top:132px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;font:500 14px Rubik,sans-serif;white-space:nowrap;pointer-events:none;text-align:center}#radioT.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}#radioT small{display:block;opacity:.6;font-size:11px}
 </style>
 </head>
 <body>
@@ -111,7 +112,7 @@ kbd{background:#fff2;border-radius:5px;padding:1px 6px;font:13px Rubik,sans-seri
 <div id="load">Paving the streets…</div>
 <div id="hud">
   <div id="tl"><div id="pos" class="pill"><span id="pn">1</span><sup id="ps">st</sup><small id="pt">/6</small></div><div id="lapbox" class="pill"><div id="lap">Lap 1/3</div><div id="tm">0:00.00</div></div></div>
-  <div id="wbar" class="pill"></div><div id="dmgw"><b></b><span><i></i></span></div><div id="itemw"><canvas id="itemc" width="128" height="128"></canvas></div>
+  <div id="wbar" class="pill"></div><div id="radioT" class="pill"></div><div id="dmgw"><b></b><span><i></i></span></div><div id="itemw"><canvas id="itemc" width="128" height="128"></canvas></div>
   <div id="itemn"></div>
   <canvas id="mini" width="340" height="340"></canvas>
   <div id="spd">0<small>km/h</small></div>
@@ -133,10 +134,11 @@ kbd{background:#fff2;border-radius:5px;padding:1px 6px;font:13px Rubik,sans-seri
     <div class="half"><button class="big alt" id="betB">Watch &amp; bet</button><button class="big alt" id="jobB">Day job</button></div>
     <button class="big alt" id="garB">Garage · <span id="carN">Spark GT</span> · <span id="cashM">$0</span></button>
     <div class="row"><span class="lbl">Time of day</span><div class="seg" id="todS"><button data-t="0">Day</button><button data-t="1">Sunset</button><button data-t="2">Night</button></div></div>
+    <div class="row"><span class="lbl">Race music</span><div class="seg" id="rmS"><button data-r="0">Techno</button><button data-r="1">Radio</button></div></div>
     <div class="row"><span class="lbl">Cops</span><div class="seg" id="copS"><button data-c="0">Off</button><button data-c="1">On</button></div></div>
     <div class="row"><span class="lbl">Rivals</span><div class="seg" id="diff"><button data-d="0">Chill</button><button data-d="1">Street</button><button data-d="2">Pro</button></div></div>
     <div class="help" id="best"></div>
-    <div class="help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>WASD</kbd> drive · <kbd>Space</kbd> or <kbd>E</kbd> use item / shoot · <kbd>Shift</kbd> drift · <kbd>R</kbd> back on track · <kbd>H</kbd> horn · <kbd>F</kbd> use a wrench · <kbd>M</kbd> or click the minimap for the full map · <kbd>P</kbd> pause · Cops mode: cops ram you and fill your bust meter; get busted and you drive a cop until you bust a racer and take their spot<br>Hold drift through a corner and let go for a mini turbo.<br>Xbox controller: RT gas · LT brake · stick steer · A or RB drift · X or B item · Y back on track · left stick click horn · right stick click wrench · View button full map · Menu pause. Drive into a glowing marker and press Enter (Y on a controller) to start that race. Drag races: hold gas, tap drift to shift in the green, item for nitrous.</div>
+    <div class="help"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>WASD</kbd> drive · <kbd>Space</kbd> or <kbd>E</kbd> use item / shoot · <kbd>Shift</kbd> drift · <kbd>R</kbd> back on track · <kbd>H</kbd> horn · <kbd>N</kbd> next radio song · <kbd>F</kbd> use a wrench · <kbd>M</kbd> or click the minimap for the full map · <kbd>P</kbd> pause · Cops mode: cops ram you and fill your bust meter; get busted and you drive a cop until you bust a racer and take their spot<br>Hold drift through a corner and let go for a mini turbo.<br>Xbox controller: RT gas · LT brake · stick steer · A or RB drift · X or B item · Y back on track · left stick click horn · right stick click wrench · View button full map · Menu pause. Drive into a glowing marker and press Enter (Y on a controller) to start that race. Drag races: hold gas, tap drift to shift in the green, item for nitrous.</div>
   </div>
 </div>
 <div id="gar" class="ov"><div class="gwrap">
@@ -668,7 +670,7 @@ let state='loading',mode='race',cars=[],player=null,boxes=[],oils=[],proj=[],par
 let T=0,raceT=0,cd=0,paused=false,shake=0,finishT=0,selColor=0,diff=1;
 let cam={x:1300,y:850,z:1},msgT=0;
 let copsOn=false;try{const s=JSON.parse(localStorage.getItem('rr_prefs')||'{}');if(s.c!=null)selColor=s.c;if(s.d!=null)diff=s.d;copsOn=!!s.cops}catch(e){}
-function savePrefs(){try{localStorage.setItem('rr_prefs',JSON.stringify({c:selColor,d:diff,t:tod,cops:copsOn,nn:typeof netName==='string'?netName:''}))}catch(e){}}
+function savePrefs(){try{localStorage.setItem('rr_prefs',JSON.stringify({c:selColor,d:diff,t:tod,cops:copsOn,rr:typeof raceRadio!=='undefined'&&raceRadio,nn:typeof netName==='string'?netName:''}))}catch(e){}}
 function bestKey(){return routeKey==='downtown'?'rr_best':'rr_best_'+routeKey}
 function bestLap(){try{return+localStorage.getItem(bestKey())||0}catch(e){return 0}}
 function gridSlot(k){const row=k>>1,col=k&1;return{s:-70-row*85-col*40,off:col?-42:42}}
@@ -695,7 +697,7 @@ function setup(m){mode=m;cars=[];peds.length=0;oils=[];proj=[];parts=[];rings=[]
     if(m==='drag'){c.lane=k?-42:42;placeOnRoute(c,40,c.lane);c.dist=40}else if(m==='free'&&!isP){placeOnRoute(c,R(0,RL),R(-40,40));c.dist=c.ri*STEP}else{const sl=gridSlot(k);placeOnRoute(c,sl.s,sl.off);c.dist=sl.s}
     if(oval&&!isP){const ON=['Ace','Blaze','Cruz','Duke','Flint','Gus','Hank','Ivy','Jett','Kit','Lux','Moe'],OC=['#e8402e','#2f7de1','#f2b01e','#22b573','#a24bd8','#ff7a1a','#14b8c4','#f4f4f4','#ff4fa3','#8a1c1c','#7a8794','#1d1f24'];c.name=ON[k];c.col=OC[k];c.sprite=getSpec({col:c.col,model:'stock',num:k+11,stripe:k%2?'#f4f4f4':'#16171a',rim:'#1b1c1f',rimStyle:2,spoiler:1});c.maxV=620*.93}
     cars.push(c);if(isP)player=c}
-  if(m==='menu'){player=null;music('title')}else music(m==='free'?null:'race');
+  if(m==='menu'){player=null;music('title')}else music(m==='free'||raceRadio&&m==='race'?'radio':'race');
   copRace=m==='race'&&copsOn&&!venue&&(!curEv||curEv.type==='street'||curEv.type==='night');if(copRace)spawnCops();
   if(m!=='drag'&&m!=='free')for(const f of[.07,.27,.47,.66,.86])for(const off of[-54,-18,18,54]){const p=routePt(f*RL,off);boxes.push({x:p.x,y:p.y,t:0})}
   if(m==='free'){for(let k=0;k<240;k++){const e=edges[rnd()*edges.length|0];const i=rnd()*(e.pts.length-1)|0;const a=e.pts[i],b=e.pts[i+1],u=R(.3,.7);boxes.push({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,t:0})}}
@@ -1261,8 +1263,14 @@ function sndReady(k){if(k==='engine'){const s=AC.createBufferSource(),g=AC.creat
   if(k==='screech'){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SB.screech;s.loop=true;g.gain.value=0;s.connect(g);g.connect(master);s.start();scrS={s,g}}
   if(k==='siren'){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SB.siren;s.loop=true;g.gain.value=0;let n=g;let pn=null;if(AC.createStereoPanner){pn=AC.createStereoPanner();g.connect(pn);n=pn}s.connect(g);n.connect(master);s.start();sirS={s,g,pn}}}
 function play(k,v=.5,rate=1,pan=0){if(!AC||!SB[k])return null;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SB[k];s.playbackRate.value=rate;g.gain.value=v;let n=g;if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);n=p}s.connect(g);n.connect(master);s.start();return{s,g,stop(f=.15){try{const t=AC.currentTime;g.gain.setTargetAtTime(0,t,f/3);s.stop(t+f)}catch(e){}}}}
-const MUS={title:['music/title.mp3',.45],race:['music/race.mp3',.22],garage:['music/garage.mp3',.35]},musEl={};let curMus=null;
-function music(k){if(curMus===k){musKick();return}const old=curMus&&musEl[curMus];if(old){const o=old;let v=o.volume;const f=setInterval(()=>{v-=.05;if(v<=0){clearInterval(f);o.pause();o.volume=0}else o.volume=v},40)}curMus=k;if(!k)return;let el=musEl[k];if(!el){el=musEl[k]=new Audio(MUS[k][0]);el.loop=true;el.preload='auto'}if(k!=='title')el.currentTime=0;musVol();musKick()}
+const MUS={radio:[null,.34],title:['music/title.mp3',.45],race:['music/race.mp3',.22],garage:['music/garage.mp3',.35]},musEl={};let curMus=null;
+function music(k){if(curMus===k){musKick();return}const old=curMus&&musEl[curMus];if(old){const o=old;let v=o.volume;const f=setInterval(()=>{v-=.05;if(v<=0){clearInterval(f);o.pause();o.volume=0}else o.volume=v},40)}curMus=k;if(!k)return;if(k==='radio'){radioEl();musVol();musKick();radioToast();return}let el=musEl[k];if(!el){el=musEl[k]=new Audio(MUS[k][0]);el.loop=true;el.preload='auto'}if(k!=='title')el.currentTime=0;musVol();musKick()}
+const RADIO_N=9;let radioQ=[],radioCur=0;
+function radioPick(){if(!radioQ.length){radioQ=[...Array(RADIO_N).keys()].map(i=>i+1);for(let i=radioQ.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[radioQ[i],radioQ[j]]=[radioQ[j],radioQ[i]]}if(radioQ[0]===radioCur)radioQ.push(radioQ.shift())}radioCur=radioQ.shift();return 'music/radio/'+radioCur+'.mp3'}
+function radioEl(){let el=musEl.radio;if(!el){el=musEl.radio=new Audio();el.preload='auto';el.onended=()=>radioNext(true);el.src=radioPick();el.currentTime=0}return el}
+function radioNext(auto){const el=radioEl();el.src=radioPick();if(curMus==='radio'){musVol();const p=el.play();if(p&&p.catch)p.catch(()=>{});radioToast(true)}}
+function radioToast(nw){if(curMus!=='radio'||state==='menu')return;const t=document.getElementById('radioT');if(!t)return;t.innerHTML='📻 <b>Bayline FM 97.3</b> · '+(nw?'now playing ':'')+'song '+radioCur+' of '+RADIO_N+'<small>'+(isTouch?'tap here to skip':'N = next song')+'</small>';t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),4200)}
+let raceRadio=false;try{raceRadio=!!JSON.parse(localStorage.getItem('rr_prefs')||'{}').rr}catch(e){}
 function musVol(){const el=curMus&&musEl[curMus];if(el)el.volume=muted?0:MUS[curMus][1]*(paused?.4:1)}
 function musKick(){const el=curMus&&musEl[curMus];if(el&&el.paused){musVol();const p=el.play();if(p&&p.catch)p.catch(()=>{})}}
 function menuMusic(){music('title')}function menuMusicStop(){}
@@ -1275,7 +1283,7 @@ function sndUpd(t,on,s,thr){if(!sndLoaded)return;
   brkT-=1/60;if(p.in.thr<0&&s>380&&!brkH&&brkT<=0&&!p.drifting){const fw=p.vx*Math.cos(p.a)+p.vy*Math.sin(p.a);if(fw>520){brkH=play('brake',.38);brkT=3}else if(fw>300&&SB.skid2){play('skid2',.4);brkT=1.5}}
   if(brkH&&(p.in.thr>=0||s<70)){brkH.stop(.25);brkH=null}
   for(const c of cars){if(c===p||c.net&&false)continue;const dx=c.x-p.x,dy=c.y-p.y;if(Math.abs(dx)>170||Math.abs(dy)>170)continue;if(T-(c.pbT||-9)<4)continue;const rv=Math.hypot(c.vx-p.vx,c.vy-p.vy);if(rv<300||Math.hypot(dx,dy)>150)continue;c.pbT=T;const side=clamp(dx/150,-1,1),dir=c.vx-p.vx;play(dir<0?'passR':'passL',clamp(rv/1600,.12,.4),.95+rnd()*.15,side*.8)}}
-window.__shopsF=()=>shops;window.__snd={get SB(){return SB},get logoH(){return curMus},sir:()=>sirS?sirS.g.gain.value.toFixed(3):"none",get mus(){const e=curMus&&musEl[curMus];return e?{paused:e.paused,vol:e.volume,t:e.currentTime}:null},get engS(){return engS},get scrS(){return scrS}};
+window.__shopsF=()=>shops;window.__snd={get SB(){return SB},get logoH(){return curMus},sir:()=>sirS?sirS.g.gain.value.toFixed(3):"none",get mus(){const e=curMus&&musEl[curMus];return e?{paused:e.paused,vol:e.volume,t:e.currentTime}:null},get radio(){return musEl.radio},get engS(){return engS},get scrS(){return scrS}};
 function playerHorn(){if(T-hornT<.35)return;hornT=T;play(['horn1','horn2','horn3'][G.horn||0],.5);for(const c of cars)if(c.kind==='traffic'&&player&&Math.hypot(c.x-player.x,c.y-player.y)<260&&rnd()<.5)setTimeout(()=>honk(c,.35),300+rnd()*500)}
 addEventListener('pointerdown',()=>{audioInit();musKick()},{passive:true});addEventListener('keydown',()=>{audioInit();musKick()},{passive:true});
 
@@ -1419,7 +1427,7 @@ function hideOv(){if(typeof fmOpen!=='undefined'&&fmOpen)fullMap(false);for(cons
 function start(m){if(!start.w)watch=null;$('wbar').style.display='none';$('spd').style.visibility='';audioInit();hideOv();itemQ=false;paused=false;setup(m)}
 function toMenu(){watch=null;$('wbar').style.display='none';leaveEvent();hideOv();paused=false;$('menu').classList.add('show');setup('menu');refreshMenu()}
 function togglePause(){paused=!paused;setTimeout(musVol,0);itemQ=false;$('pause').classList.toggle('show',paused);showTouch(!paused);if(AC&&eng&&paused){eng.g.gain.value=0;skidG.gain.value=0}}
-function refreshMenu(){$('carN').textContent=MODELS[G.cur].name;$('cashM').textContent=fmtCash(G.cash);for(const b of $('todS').children)b.classList.toggle('sel',+b.dataset.t===tod);for(const b of $('diff').children)b.classList.toggle('sel',+b.dataset.d===diff);for(const b of $('copS').children)b.classList.toggle('sel',+b.dataset.c===+copsOn);const bl=bestLap();$('best').textContent=bl?'Your best lap: '+fmt(bl):''}
+function refreshMenu(){$('carN').textContent=MODELS[G.cur].name;$('cashM').textContent=fmtCash(G.cash);for(const b of $('todS').children)b.classList.toggle('sel',+b.dataset.t===tod);for(const b of $('diff').children)b.classList.toggle('sel',+b.dataset.d===diff);for(const b of $('copS').children)b.classList.toggle('sel',+b.dataset.c===+copsOn);for(const b of $('rmS').children)b.classList.toggle('sel',+b.dataset.r===+raceRadio);const bl=bestLap();$('best').textContent=bl?'Your best lap: '+fmt(bl):''}
 $('todS').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tod=+b.dataset.t;savePrefs();refreshMenu()}});
 $('diff').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){diff=+b.dataset.d;savePrefs();refreshMenu()}});
 $('copS').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){copsOn=!!+b.dataset.c;savePrefs();refreshMenu()}});$('evCop').onclick=()=>toggleCops();
@@ -1518,6 +1526,9 @@ function netSettle(win){const o=online;if(!o||o.settled||!o.stake)return '';o.se
     else{if(G.owned[my]){delete G.owned[my];delete G.cars[my]}if(!Object.keys(G.owned).length){G.owned.hatch=1;G.cars.hatch=newCarSave('hatch');t=` Pink slip lost: your ${MODELS[my].name} is gone. You got a basic Spark GT back.`}else t=` Pink slip lost: your ${MODELS[my].name} is gone.`;if(!G.owned[G.cur])G.cur=Object.keys(G.owned)[0]}}
   saveG();return t}
 
+$('rmS').onclick=e=>{const b=e.target.closest('button');if(!b)return;raceRadio=b.dataset.r==='1';savePrefs();refreshMenu()};
+$('radioT').onclick=()=>{if(curMus==='radio')radioNext()};
+addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat&&curMus==='radio'&&!$('job').classList.contains('show'))radioNext()});
 let last=0;
 function frame(now){if(navigator.getGamepads)pollPad();const dt=Math.min(.033,(now-last)/1000||0);last=now;if(!paused&&state!=='loading')update(dt);if(state!=='loading')render();requestAnimationFrame(frame)}
 function boot(){resize();setTimeout(()=>{buildMini();placeShops();$('load').style.display='none';setup('menu');refreshMenu();window.__rr={get boats(){return boats},get peds(){return peds},get cars(){return cars},get player(){return player},get state(){return state},keys,get RL(){return RL},get RT(){return RT},cam,start,BR,RBOATS,chunkMap,ROUTES,buildRoute,get G(){return G},EVENTS,startEvent,get nearEv(){return nearEv},get curEv(){return curEv},trees,buildings}},30);requestAnimationFrame(frame)}
