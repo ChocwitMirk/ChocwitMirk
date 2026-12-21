@@ -1,3 +1,13 @@
+## 2026-12-20 20:30 ET · Claude · Looting Legends v0.7.360: first-person bows and crossbows, arrows that really fly
+
+- **First person:** your crossbow is out in front of you like a gun in a shooter, low on the right and pointing where you look. While you aim (right mouse / LT) it comes up to the middle of the screen, and it kicks up when you shoot. A bow is held upright on the left, and while you draw, the string comes back with an arrow on it. The weapon in your character's hands is hidden while the first-person one shows, and it's drawn over the world, so it never goes into a wall.
+- **Arrows fly like Skyrim:** arrows and bolts are real projectiles now, not homing shots. They fly at a speed (a bow faster the further you drew it, a crossbow always fast), drop as they go (a crossbow less), and hit the first thing they meet: a creature (damage and its effect, and it sticks in), a wall or rock (sticks in it), the ground (sticks in it), or water (lost). Blast ammo bursts wherever it hits.
+- In first person, and in third person while aiming, shots go at the crosshair with no hit roll, so long shots need to be aimed a little high. In third person without aiming they're still lobbed at the creature you face, with the hit roll as before.
+- Arrows that stick in walls can be picked up like the ones in the ground.
+- Not done yet: you don't see your hands on the first-person weapon, and trees and furniture don't stop arrows.
+- Tested headless in Chrome: screenshots of the first-person crossbow and bow; a first-person bolt aimed at a rat 10 m away hit it and stuck in; bolts shot at the ground landed and stuck about 7 m out; four third-person shots at a rat hit twice (the hit roll). Not played by hand or on a controller.
+- Versions 0.7.356 to 0.7.359 are taken by other open pull requests, so this ships as 0.7.360.
+
 ## 2026-12-20 20:10 ET · Claude · Looting Legends v0.7.357: hotkey potions, food and tools
 
 CM: "you should also be able to hotkey potions and other disposable items similar to runes and potions to any of the keys just like you can".
