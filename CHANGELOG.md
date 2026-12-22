@@ -1,3 +1,20 @@
+## 2026-12-21 19:57 ET · Claude · Rippin' Racin': new boats, police look and rules, stands, ramps, safe houses, mph
+CM: "boats need to look better, especially the cargo boats that go down the river"
+CM: "police cars need to look more like this" (black-and-white patrol car photo)
+CM: "cops need to take your damage down at least 50% or to 0 to stop you. There should be little hotdog stands, fruit stands, little ramps around in random places. cops should only chase you down for runnin into them or another car very close to them"
+CM: "max speed right now is showing around 138-140 but it should be like 60-70mph"
+CM: "if you get the cops off your screen for more than 5 seconds you should lose them"
+CM: "there needs to be random little safe house garages you can go inside to lose the cops as well"
+CM: "the cop cars should be about the same speed as the player theyre chasing"
+- Boats redrawn as detailed pre-rendered sprites: container ships (2 on the river now), yacht, sailboat, harbor speedboats and jet skis with wakes.
+- Police cars: black-and-white paint, white roof, push bar, POLICE on the trunk.
+- Cops chase only if you hit them or hit a car close to them. They must get your damage to 50% (or wreck you) before they can bust you. Off screen for 5 s = lost. Chasing cops match your car's speed.
+- 70 hot dog / fruit stands on sidewalks (smashable, respawn), 40 ramps on city roads (free roam).
+- 12 green SAFE garages (on minimap); stop on the pad during a chase to lose the cops.
+- Speedometer now shows mph (top speed about 65).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `9dc8993`
+
 ## 2026-12-21 19:35 ET · Claude · Rippin' Racin': police patrols, police chase mode, music player
 CM: "increase the graphics of the civilians walking around. Make it so police cars are randomly driving around and will chase you if youre going over the speed limit or crash into something. There should also be a police chase mode you can play as a cop chasing cars that are racing trying to knock as many out as possible. This should also be one of the 2p modes"
 CM: "the civilians need to be slightly smaller to be scaled with the cars a little better"
