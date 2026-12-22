@@ -32,6 +32,7 @@ function message(ctx, me) {
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
     cast: () => ({ spell: word() }),
+    rune: () => ({ rune: one(['sd', 'lmm', 'uh', 'gfb', 'paralyze', word()]), ...(rnd() < 0.5 && { target: one([{ nid: one(nids) }, { player: one(ids) }]) }) }),
     inv: () => { const op = one(['move', 'equip', 'unequip', 'use', 'drop']), from = at(), bag = inventoryOf(ctx, me).L.bag; return { op, from, item: rnd() < 0.7 && from.startsWith('bag:') ? bag[from.slice(4)] ?? item : item, ...(op === 'move' && { to: at() }), ...(rnd() < 0.3 && { count: int(1, 200) }) }; },
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
