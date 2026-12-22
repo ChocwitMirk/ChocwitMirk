@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **Playing online as a new character (C31).** Small stones, plants and blueberries can be picked by hand, the last runes work
   (Stealth, Antidote, Destroy Field, Destroy Magic Wall, Disintegrate), left click attacks when the browser refuses the mouse
   lock, the "Online" line no longer covers menus, and a reload no longer counts as a freeze. Notes for whoever continues:
-  `handoff/C31.md`. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  `handoff/C31.md`. ([PR 456](https://github.com/ChocwitMirk/ChocwitMirk/pull/456))
 
 ## 0.0.78 (2026-12-22)
 
