@@ -1,0 +1,67 @@
+// S64: poison on players, with the game's numbers (main.js poisonPlayer, updatePoison, curePoison).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { bite } from '../src/poison.mjs';
+
+test('poison: the game\'s sums', () => {
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes('const d = Math.max(1, Math.min(poison.left, Math.ceil(poison.left / 6)));'));
+  assert.ok(page.includes('health.hp = Math.max(1, health.hp - d);   // poison alone never kills'));
+  assert.ok(page.includes("if (element === 'earth' && dmg > 0 && Math.random() < 0.5) poisonPlayer(Math.max(3, Math.round(dmg / 3)));"));
+  assert.ok(page.includes("if (f.kind === 'poison') poisonPlayer(8);"));
+  assert.deepEqual([30, 12, 5, 1].map(bite), [5, 2, 1, 1]);
+});
+
+test('poison: an earth spell poisons, it bites every 2 s, never kills, and the Antidote cures it', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-poison-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0;
+  config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  const random = Math.random;
+  t.after(async () => { Math.random = random; await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => {
+    const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
+    assert.equal(r.status, 200, url);
+    return r.json();
+  };
+  const until = async (what, fn, n = 1000) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  await post('/api/register', { account: 'spider', password: 'a long password' });
+  const { token } = await post('/api/login', { account: 'spider', password: 'a long password' });
+  const made = await post('/api/characters', { name: 'Venna', vocation: 'knight', look: {} }, token);
+  const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
+  ws.on('message', (d) => p.got.push(JSON.parse(d)));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  await until('welcome', () => p.of('welcome')[0]);
+  const { ctx } = server, session = [...ctx.players.values()][0], c = session.character;
+  // a fire spell doesn't poison; an earth one does, half the time
+  Math.random = () => 0.1;
+  ctx.emit('creature:hit', { session, dmg: 30, kind: 'fire', creature: { nid: 1 } });
+  assert.equal(ctx.poison.left(session), 0);
+  ctx.emit('creature:hit', { session, dmg: 30, kind: 'earth', creature: { nid: 1 } });
+  Math.random = random;
+  assert.equal(ctx.poison.left(session), 10, 'a third of the hit');
+  await until('told', () => p.of('buff').some((m) => m.kind === 'poison' && m.secs > 0));
+  assert.ok(p.of('sys').some((m) => /You are poisoned/.test(m.text)));
+  // bites: never below 1 health
+  c.hp = 3;
+  await until('a bite', () => p.of('hit').some((m) => m.kind === 'poison'), 300);
+  await until('worn down', () => ctx.poison.left(session) <= 7, 300);
+  assert.ok(c.hp >= 1);
+  ctx.poison.give(session, 40);
+  await until('more bites', () => ctx.poison.left(session) < 40, 300);
+  assert.equal(c.hp, 1, 'poison alone never kills');
+  // the cure
+  ctx.emit('player:cure', session);
+  assert.equal(ctx.poison.left(session), 0);
+  await until('cured', () => p.of('buff').some((m) => m.kind === 'poison' && m.secs === 0));
+  assert.ok(p.of('sys').some((m) => /You feel better/.test(m.text)));
+  ws.close();
+});

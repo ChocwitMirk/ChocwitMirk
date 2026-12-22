@@ -220,7 +220,7 @@ export function rune(session, msg, ctx) {
   const cy = creature ? creature.y : P.y;
 
   const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
-  if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (the server has none on players yet: the game's own goes)
+  if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (poison.mjs listens for player:cure)
     M.group[key] = now + RN.RUNE_COOLDOWN.heal;
     takeRune();
     ctx.emit('player:cure', session);

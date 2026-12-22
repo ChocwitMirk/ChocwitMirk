@@ -84,6 +84,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S61 | The milk pail, Lootalulu's graves and the ore and gem veins on the server | S48 | `server/src/tools.mjs`, `server/src/farm.mjs` (one line) | 0.25 | Claude | done (the game's online mode still has to send `farm {op: 'milk'}` and `farm {op: 'grave'}`) |
 | S62 | Snow piles and digging in sand on the server (`ground.mjs`: the painted ground) | S59, S61 | `server/src/ground.mjs`, `server/src/plants.mjs`, `server/src/tools.mjs`, `server/src/world/areas.mjs` (one line) | 0.25 | Claude | done (the page sends `farm {op: 'grave'}` for any shovel use) |
 | S63 | Fire on buildings on the server: fire creatures set wood and thatch alight, it spreads and burns, `douse` is the bucket | S32 | `server/src/build.mjs` | 0.25 | Claude | done (the page shows `fire` and sends `douse`) |
+| S64 | Poison on players on the server (earth spells, poison fields; Antidote cures it) | S23, S39 | `server/src/poison.mjs`, `server/src/fields.mjs` (one line) | 0.2 | Claude | done (the page shows the `poison` buff) |
 
 ## Open questions (ask CM)
 
