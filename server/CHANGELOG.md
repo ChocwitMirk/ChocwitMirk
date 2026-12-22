@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.77 (2026-12-22)
+
+- **S60** The last runes work on the server: Antidote, Stealth (creatures don't see you until you attack), Destroy Field,
+  Destroy Magic Wall and Disintegrate. A new `cleared` message tells everyone near when fields or walls are taken away.
+  ([PR TBD])
+
 ## 0.0.76 (2026-12-22)
 
 - **S59** Gathering by hand works on the server. That covers ferns, grass, reeds and dry bushes for fiber and thatch,
