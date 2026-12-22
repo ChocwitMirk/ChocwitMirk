@@ -144,10 +144,26 @@ number of backpack slots).
   isn't snapped stands on the ground at a quarter turn.
 - A refused `build`, `piece` or `gather` gets a `sys` line with the reason. A piece that worked arrives in `pieces`, and the
   materials in `invset`. An `id` you already have in `add` is that piece again: its health or its door changed.
-- Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece or use its door; anyone
+- Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece, and only the owner's party can use its door; anyone
   can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
 - Decorations (`decor`), fire and blueberry bushes aren't online yet.
+
+### Parties (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `party` | `op` (`invite`, `accept`, `decline`, `leave`, `kick`, `ff`), `id?`, `on?` | Do this in or with my party |
+| server → client | `pinv` | `from`, `name` | That player invites you. The invitation lasts a minute |
+| server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
+
+- `invite` and `kick` need the player's `id`. `accept` and `decline` may name who invited you. `ff` (friendly fire) needs `on`.
+- The rules are the game's (`app/net/party.js`): 6 members at most, and only the leader invites, removes and sets friendly fire.
+- `party` comes when you log in to a party you were in, and then at most once a second when something changed. The words to show ("Anna joined
+  ...") come as `sys`. Someone who loses the connection keeps their place for 2 minutes with `online: false`.
+- Everyone in the party who is in the same area shares a kill's experience: 20% more for each member past the first, split evenly.
+- Members may loot each other's kills at once, use each other's doors and build next to each other.
+- It all works in chat too: `/party`, `/party invite <name>`, `/party join`, `/party no`, `/party leave`, `/party remove <name>`, `/party ff on`.
 
 ### Chat and effects
 
@@ -165,4 +181,4 @@ number of backpack slots).
   you get a `sys` line saying it was sent, or that the player isn't online.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
-Later tasks add messages for parties, PvP, pets, farming and voice-chat setup. Add them here first.
+Later tasks add messages for PvP, pets, farming and voice-chat setup. Add them here first.

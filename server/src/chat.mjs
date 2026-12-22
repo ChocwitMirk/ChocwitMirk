@@ -35,6 +35,7 @@ function online(ctx) {
 function chat(session, msg, ctx) {
   if (!allowed(session, 'chat')) return tell(session, "You're talking too fast. Wait a moment.", 'warn');
   if (msg.ch !== 'pm' && ctx.admin?.chat(session, msg.text)) return;   // an admin's /command (admin.mjs)
+  if (msg.ch !== 'pm' && ctx.party?.command(session, msg.text)) return;   // /party (party.mjs)
   const { id, name } = session.character, out = { t: 'chat', ch: msg.ch, from: id, name, text: msg.text };
   if (msg.ch === 'pm') {
     const to = find(ctx, msg.to);
@@ -43,7 +44,7 @@ function chat(session, msg, ctx) {
     to.send(out);
     return tell(session, `Message sent to ${to.character.name}.`);
   }
-  if (msg.ch === 'party') return tell(session, "You're not in a party.", 'warn');        // parties are task S34
+  if (msg.ch === 'party') return ctx.party?.say(session, out) || tell(session, "You're not in a party.", 'warn');
   if (/^\/online$/i.test(msg.text)) return tell(session, online(ctx));
   if (msg.ch === 'yell' && !allowed(session, 'yell')) return tell(session, "You can't yell again so soon.", 'warn');
   session.send(out);

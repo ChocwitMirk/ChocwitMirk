@@ -143,7 +143,7 @@ function build(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
   if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away.');
   if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse('No building in a protection zone.');
-  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS)) throw new Refuse("That is too close to someone else's building.");
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse("That is too close to someone else's building.");
   if (A.b.pieces.length >= PER_AREA) throw new Refuse('There is no room for more buildings in this area.');
   if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
   const p = A.around(msg, 17, (b) => {
@@ -167,8 +167,8 @@ const tierIndex = (t) => ['thatch', 'wood', 'stone'].indexOf(t);
 function piece(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, q = A.b.pieces.find((x) => x.id === msg.id), inv = inventoryOf(ctx, session);
   if (!q) throw new Refuse('That is not there any more.');
-  if (q.owner !== session.character.id) throw new Refuse('That belongs to someone else.');
-  const door = msg.op === 'open' || msg.op === 'close';
+  const door = msg.op === 'open' || msg.op === 'close', me = session.character.id;
+  if (q.owner !== me && !(door && ctx.party?.same(q.owner, me))) throw new Refuse('That belongs to someone else.');
   if (flat(q, P) > (door ? DOOR_REACH : REACH) || Math.abs(q.y - P.y) > (door ? 2 : 12)) throw new Refuse('Go closer first.');
   if (door) return swing(ctx, A, q, msg.op === 'open');
   A.b.inv = inv;
