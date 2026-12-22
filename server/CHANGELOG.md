@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S66** Home raids work online, and only while the base's owner is signed in (CM's rule). Goblins, trolls, cyclops, frost
   giants, Emberfang fire-raiders and zombies come for your buildings and stash on the Home Island, run by the game's own
-  raid code. Signing off ends a raid or calls off its warning. ([PR TBD])
+  raid code. Signing off ends a raid or calls off its warning. ([PR 482](https://github.com/ChocwitMirk/ChocwitMirk/pull/482))
 
 ## 0.0.93 (2026-12-22)
 
