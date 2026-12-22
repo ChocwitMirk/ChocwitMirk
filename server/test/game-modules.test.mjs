@@ -8,7 +8,7 @@ const REQUIRED = [
   'app/data/items.js', 'app/data/monsters.js', 'app/data/vocations.js', 'app/data/spells.js', 'app/data/attacks.js',
   'app/sim/world.js', 'app/sim/levels.js', 'app/sim/rookgaard.js', 'app/sim/tibia-map.js', 'app/sim/caves.js',
   'app/game/inventory.js', 'app/game/bank.js', 'app/game/zones.js', 'app/game/combat-controller.js', 'app/game/npc.js',
-  'app/game/clock.js', 'app/game/pvp.js', 'app/game/corpses.js', 'app/net/party.js',
+  'app/game/clock.js', 'app/data/npcs.js', 'app/data/class-access.js', 'app/view/hair.js', 'app/view/clothes.js', 'app/ui/skin-palette.js', 'app/game/pvp.js', 'app/game/corpses.js', 'app/net/party.js',
 ];
 
 const r = loadGameModules();

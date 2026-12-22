@@ -1,0 +1,212 @@
+// Characters (S11): list, create, delete, load when a player enters, save while they play and when they leave.
+// HTTP shapes are in PROTOCOL.md, tables in DATABASE.md, wiring in WIRING.md.
+//
+// For S13 (players): loadForEnter, cleanLook, playerLook.
+// What a character owns and has learned is `character.data.inv`, the same shape as the game's own save, so the game's
+// Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
+
+import { accountForToken, confirmPassword, fail, requireAccount } from './accounts.mjs';
+
+export const MAX_CHARACTERS = 10;
+const badRequest = (message) => fail(400, 'bad_request', message);
+const isObject = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+
+// ---------- names
+const NAME = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
+const STAFF = /\b(admin|administrator|gm|gamemaster|game master|moderator|mod|god|server|system)\b/i;
+const reservedFor = new WeakMap();   // the game's creature and NPC names, so nobody can pass for one
+function reserved(ctx) {
+  let set = reservedFor.get(ctx.game);
+  if (!set) {
+    const names = [...Object.keys(ctx.game['app/data/monsters.js'].MONSTERS)];
+    for (const [key, n] of Object.entries(ctx.game['app/data/npcs.js'].NPCS)) names.push(key, n.name);
+    reservedFor.set(ctx.game, set = new Set(names.map((n) => n.toLowerCase())));
+  }
+  return set;
+}
+/** The name as it will be saved ("bob the brave" becomes "Bob the brave"), or throws. */
+export function cleanName(name, ctx) {
+  if (typeof name !== 'string' || name.length < 3 || name.length > 20 || !NAME.test(name)) {
+    throw badRequest('A character name is 3 to 20 letters, with single spaces between words.');
+  }
+  if (STAFF.test(name) || reserved(ctx).has(name.toLowerCase())) throw badRequest('That name can\'t be used. Pick another one.');
+  return name[0].toUpperCase() + name.slice(1);
+}
+
+// ---------- looks
+const HEX = /^#[0-9a-f]{6}$/i;
+const DEFAULT_SKIN = '#ffcc99';
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const palettes = new WeakMap();   // skin set -> its colours
+function paletteOf(set) {
+  let p = palettes.get(set);
+  if (!p) {
+    p = [];
+    for (let v = 0; v <= 24; v++) for (let u = 0; u <= 96; u++) p.push(rgb(set.color(u / 96, v / 24)));
+    palettes.set(set, p);
+  }
+  return p;
+}
+/** Is this skin colour on a palette the character has? The colourful ones are quest rewards. */
+function ownsSkin(color, character, ctx) {
+  if (color.toLowerCase() === DEFAULT_SKIN) return true;
+  const have = (character.data && character.data.skins) || {}, c = rgb(color);
+  return ctx.game['app/ui/skin-palette.js'].SKIN_SETS.some((s) => (s.id === 'real' || have[s.id] === true)
+    && paletteOf(s).some((p) => Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) + Math.abs(p[2] - c[2]) <= 18));
+}
+const between = (v, min, max, normal) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 1000) / 1000)) : normal);
+/** A look made only of things the game has and this character may wear. Anything else becomes the default. */
+export function cleanLook(look, character, ctx) {
+  const l = isObject(look) ? look : {}, hair = isObject(l.hair) ? l.hair : {}, worn = isObject(l.worn) ? l.worn : {};
+  const { HAIR_STYLES, BEARD_STYLES, STUDIO_HAIR_COLOR } = ctx.game['app/view/hair.js'];
+  const { CLOTH_PARTS, CLOTH_COLORS } = ctx.game['app/view/clothes.js'];
+  const one = (list, id) => (list.some((x) => x.id === id) ? id : null);
+  return {
+    height: between(l.height, 0.9, 1.1, 1),
+    build: between(l.build, -1, 1, 0),
+    skin: typeof l.skin === 'string' && HEX.test(l.skin) && ownsSkin(l.skin, character, ctx) ? l.skin.toLowerCase() : DEFAULT_SKIN,
+    hair: { style: one(HAIR_STYLES, hair.style), beard: one(BEARD_STYLES, hair.beard), color: typeof hair.color === 'string' && HEX.test(hair.color) ? hair.color.toLowerCase() : STUDIO_HAIR_COLOR },
+    worn: Object.fromEntries(Object.entries(CLOTH_PARTS).map(([part, p]) => [part, CLOTH_COLORS.includes(worn[part]) ? worn[part] : p.color])),
+    wear: l.wear !== false,
+    outfit: l.outfit === character.vocation ? character.vocation : 'none',
+  };
+}
+/** What other players need to draw this one (PlayerLook in PROTOCOL.md). */
+export function playerLook(session) {
+  const c = session.character, p = session.pos || c, L = c.data.inv?.legends?.[c.vocation], e = (L && L.equip) || {};
+  return {
+    id: c.id, name: c.name, vocation: c.vocation, level: c.level, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
+    look: { ...c.look, gear: { w: e.weapon ?? null, s: e.shield ?? null, p: e.pack ?? null } },
+  };
+}
+
+// ---------- a new character
+// Item names from the game's catalogue. What each class wears on its first day.
+const FIRST_GEAR = {
+  knight: ['sword', 'wooden shield', 'backpack', 'leather helmet', 'leather legs', 'leather boots'],
+  paladin: ['bow', 'backpack', 'leather helmet', 'leather legs', 'leather boots'],
+  sorcerer: ['wand of vortex', 'backpack', 'leather boots'],
+  druid: ['snakebite rod', 'backpack', 'leather boots'],
+};
+const ARROW = 2544;
+function newProgress(vocation, ctx) {
+  const { Inventory, expForLevel, findItem } = ctx.game['app/game/inventory.js'], { CLASS_START_LEVEL } = ctx.game['app/data/vocations.js'];
+  const inv = new Inventory();
+  inv.save = () => {};   // it must not write to (or have read) the modules' shared pretend browser storage
+  inv.data = { legends: {}, chest: [], constellation: [] };
+  inv.setLegend(vocation);
+  inv.L.exp = expForLevel(CLASS_START_LEVEL);
+  for (const name of FIRST_GEAR[vocation] || []) {
+    const it = findItem(name);
+    if (it && !inv.L.equip[it.slot]) inv.L.equip[it.slot] = it.id; else ctx.log.warn(`first gear: no place for "${name}"`);
+  }
+  if (vocation === 'paladin') inv.give(ARROW, 100);
+  return structuredClone(inv.data);
+}
+function readProgress(c, ctx) {
+  const L = c.data.inv?.legends?.[c.vocation];
+  if (!L || !Number.isFinite(L.exp)) return;
+  c.xp = L.exp; c.level = ctx.game['app/game/inventory.js'].levelFor(L.exp);
+}
+const maxHp = (c, ctx) => ctx.game['app/data/vocations.js'].maxHpFor(c.vocation, c.level);
+const maxMana = (c, ctx) => ctx.game['app/data/vocations.js'].maxManaFor(c.vocation, c.level);
+
+// ---------- routes
+const summary = ({ id, name, vocation, level, area, lastSeen }) => ({ id, name, vocation, level, area, lastSeen });
+
+function list(req, body, ctx) {
+  const account = requireAccount(req, ctx);
+  return { status: 200, json: { characters: ctx.db.characters.listForAccount(account.id).map(summary) } };
+}
+
+function create(req, body, ctx) {
+  const account = requireAccount(req, ctx);
+  if (!isObject(body)) throw badRequest('Send a name, a class and a look.');
+  const name = cleanName(body.name, ctx), { vocation } = body;
+  const { LEGENDS } = ctx.game['app/game/inventory.js'], { canUseClass } = ctx.game['app/data/class-access.js'];
+  if (!LEGENDS.some((l) => l.key === vocation) || !canUseClass(vocation, false)) throw badRequest('Pick one of the open classes.');
+  if (ctx.db.characters.countForAccount(account.id) >= MAX_CHARACTERS) throw fail(409, 'full', `An account can have ${MAX_CHARACTERS} characters.`);
+  const c = { accountId: account.id, name, vocation, data: { inv: newProgress(vocation, ctx) }, area: ctx.config.world.start_area };
+  readProgress(c, ctx);
+  c.look = cleanLook(body.look, c, ctx);
+  c.hp = maxHp(c, ctx); c.mana = maxMana(c, ctx);
+  const { x, y, z, yaw } = ctx.world.spawnPoint(c.area);
+  Object.assign(c, { x, y, z, yaw });
+  let made;
+  try { made = ctx.db.characters.create(c); } catch (e) { throw e.code === 'name_taken' ? fail(409, 'name_taken', 'That name is taken.') : e; }
+  ctx.db.audit.add('character_created', { accountId: account.id, characterId: made.id, detail: { name, vocation } });
+  return { status: 200, json: { character: summary(made) } };
+}
+
+async function remove(req, body, ctx) {
+  const account = requireAccount(req, ctx), id = /^\d{1,15}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  const mine = () => { const c = ctx.db.characters.byId(id); return c && c.accountId === account.id ? c : null; };
+  const missing = () => fail(404, 'bad_request', 'You have no such character.');
+  if (!mine()) throw missing();
+  await confirmPassword(account, isObject(body) ? body.password : null, ctx);
+  if (ctx.players.has(id)) throw fail(409, 'in_use', 'That character is in the world. Log it out first.');
+  const c = mine();
+  if (!c || !ctx.db.characters.remove(id)) throw missing();
+  unsavedOf(ctx).delete(id);
+  ctx.db.audit.add('character_deleted', { accountId: account.id, characterId: id, detail: { name: c.name, ip: req.ip } });
+  return { status: 200, json: { ok: true } };
+}
+
+export const routes = [
+  { method: 'GET', path: '/api/characters', handler: list },
+  { method: 'POST', path: '/api/characters', handler: create },
+  { method: 'DELETE', path: '/api/characters/:id', handler: remove },
+];
+
+// ---------- saving
+const unsaved = new WeakMap();   // ctx -> Map id -> a character that left but couldn't be saved yet (a full disk, say)
+const unsavedOf = (ctx) => { let m = unsaved.get(ctx); if (!m) unsaved.set(ctx, m = new Map()); return m; };
+
+function write(c, ctx) {
+  try {
+    readProgress(c, ctx);
+    if (ctx.db.characters.save(c)) return true;
+    ctx.log.error(`${c.name} (${c.id}) was not saved: a newer copy is in the database`);
+    return true;   // trying again can't help
+  } catch (e) { ctx.log.error(`${c.name} (${c.id}) could not be saved, will try again`, e); return false; }
+}
+/** Save the character of one player in the world. */
+export function saveSession(session, ctx) {
+  const c = session.character, p = session.pos;
+  if (!c) return true;
+  if (session.area) c.area = session.area;
+  if (p && [p.x, p.y, p.z].every(Number.isFinite)) { c.x = p.x; c.y = p.y; c.z = p.z; if (Number.isFinite(p.yaw)) c.yaw = p.yaw; }
+  return write(c, ctx);
+}
+function saveAll(ctx) {
+  for (const [id, c] of unsavedOf(ctx)) if (write(c, ctx)) unsavedOf(ctx).delete(id);
+  for (const s of ctx.players.values()) saveSession(s, ctx);
+}
+
+/** For `enter`: { ok: true, account, character } or { ok: false, code, message }. */
+export function loadForEnter(ctx, { token, characterId }) {
+  const { account, code, message } = accountForToken(token, ctx);
+  if (!account) return { ok: false, code, message };
+  const late = unsavedOf(ctx).get(characterId);
+  if (late) {
+    if (!write(late, ctx)) return { ok: false, code: 'server_error', message: 'Your character could not be saved yet. Try again in a minute.' };
+    unsavedOf(ctx).delete(characterId);
+  }
+  const c = Number.isSafeInteger(characterId) ? ctx.db.characters.byId(characterId) : null;
+  if (!c || c.accountId !== account.id) return { ok: false, code: 'bad_token', message: 'You have no such character.' };
+  for (const s of ctx.players.values()) {
+    if (s.account?.id === account.id) return { ok: false, code: 'in_use', message: `${s.character?.name || 'A character'} of this account is already in the world.` };
+  }
+  readProgress(c, ctx);
+  if (!(c.hp > 0)) { const { x, y, z, yaw } = ctx.world.spawnPoint(); Object.assign(c, { area: ctx.config.world.start_area, x, y, z, yaw, hp: maxHp(c, ctx) }); }
+  c.hp = Math.min(c.hp, maxHp(c, ctx)); c.mana = Math.max(0, Math.min(c.mana, maxMana(c, ctx)));
+  return { ok: true, account, character: c };
+}
+
+export function start(ctx) {
+  ctx.on('player:leave', (session) => {
+    if (session.character && !saveSession(session, ctx)) unsavedOf(ctx).set(session.character.id, session.character);
+  });
+  ctx.on('save', () => saveAll(ctx));   // main.mjs sends it every minute and when the server stops
+}
+export function stop(ctx) { saveAll(ctx); }
