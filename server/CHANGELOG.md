@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.6 (2026-12-22)
 
 - **S41** `npm run build` makes the folder you run: `LootingLegendsServer.exe` (or the Linux program), the game and the server's
-  code. `HOSTING.md` explains starting it, letting friends in and backing up. (PR_LINK)
+  code. `HOSTING.md` explains starting it, letting friends in and backing up. ([PR 365](https://github.com/ChocwitMirk/ChocwitMirk/pull/365))
 
 ## 0.0.5 (2026-12-22)
 
