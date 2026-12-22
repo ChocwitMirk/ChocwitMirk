@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **Playing online as a new character, part 3 (C31).** Blueberry bushes placed on a map and wild mushrooms can be picked, the Home
   Island's stash chest opens, and the game shows fire on buildings, the water bucket and poison from the server.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 469](https://github.com/ChocwitMirk/ChocwitMirk/pull/469))
 
 ## 0.0.87 (2026-12-22)
 
