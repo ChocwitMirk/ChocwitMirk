@@ -3,12 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.10 (2026-12-22)
+## 0.0.11 (2026-12-22)
 
 - **C10** The game can play on a server (game v0.7.373): it logs a character in, shows the other players walking, dressed in
   their class outfits and using moves, and does chat, yells, private messages, callouts and spell effects. A lost connection is
   tried again. It's only on when the page is opened from a server or with `?server=<address>`; the single-player save is never
   touched. The login box follows with C11. ([PR 360](https://github.com/ChocwitMirk/ChocwitMirk/pull/360))
+
+## 0.0.10 (2026-12-22)
+
+- **S42** `npm run bots` lets test players log in, walk and chat, and reports how the server copes. 50 players in one spot use
+  about 5% of the time the server has, and 9 Mbit a second of upload. ([PR 366](https://github.com/ChocwitMirk/ChocwitMirk/pull/366))
 
 ## 0.0.9 (2026-12-22)
 
