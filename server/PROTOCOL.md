@@ -188,7 +188,8 @@ number of backpack slots).
 | client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
 | client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
 | client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
-| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away |
+| client → server | `douse` | (nothing) | The water bucket: put out the burning building pieces within 4 m (anyone's). Refused in `sys` without a bucket or with nothing burning (S63) |
+| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine, fire, burnt], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away. `fire`: it's burning now; `burnt`: charred (S63) |
 | server → client | `bridge` | `i`, `down` | A drawbridge came down or went up, for everyone in the area. On arriving in an area you get one for each bridge that is down |
 | server → client | `airdrops` | `add: [[id, kind, tier, x, y, z, yaw, t], ...]`, `gone: [id, ...]`, `now` (the server's time in ms) | Phoenix chests and supply drops in your area, from 30 s before each one's moment `t` (ms of the real time, as the game's `dropTime` and `supplyTime`) until it's opened or replaced. `kind` is `phoenix` or `supply`; `tier` is the supply tier (0 white to 5 red; 0 for a phoenix); `yaw` is the phoenix's heading or the crate's turn. The game draws the bird and the fall from `t` as it does offline. `id` is the game's supply id (`area:slot:k`) or `phoenix:area:k` |
 | server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
@@ -205,7 +206,7 @@ number of backpack slots).
 - Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece, and only the owner's party can use its door; anyone
   can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
-- Fire isn't online yet. Blueberry bushes are picked with `pluck` (S59).
+- Fire (S63): creatures marked `igniter` in the game (Emberfang, Dragon Lord, Demon) set wooden and thatch pieces they bump into alight, as in single player. A burning piece loses health, can catch its neighbours and ends `burnt`; `douse` is the water bucket. Blueberry bushes are picked with `pluck` (S59).
 
 ### Farming (M4)
 

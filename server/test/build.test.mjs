@@ -232,6 +232,45 @@ test('the Home Island: rocks only on the hunting side, and home is a building zo
   assert.equal(s.ctx.buildings.damage('island', s.last().id, 10, { smasher: 3 }), 20, 'a giant does double to wood, and only outside a building zone three times that');
 });
 
+test('fire (S63): a fire creature sets wood alight, it spreads and burns, a bucket puts it out', async (t) => {
+  const s = await server(t), a = s.player('Anna'); a.give(LOTS);
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  assert.ok(page.includes('if (r.type.igniter) build.ignite(p);'), 'main.js updateCreatureStructures still ignites');
+  assert.ok(page.includes("const n = build.extinguishNear(ctrl.pos, 4, 1);"), 'the bucket: 4 m, all of it');
+  const h = hut(s, a);
+  // a creature that bumps into the wall: the game's own chewing, with an igniter
+  const r = { x: h.x, z: h.z + 2.2, y: h.top, aggro: true, bumped: { x: h.x, z: h.z + 1.6 }, def: { attacks: [] }, type: { igniter: true } };
+  s.ctx.creatures = { get: () => ({ sim: { list: [r] } }) };
+  s.look();
+  const burning = () => s.ctx.buildings.pieces('rookgaard').filter((p) => p.fire);
+  assert.equal(burning().length, 1, 'the piece it bumped is alight');
+  assert.ok(a.got.filter((m) => m.t === 'pieces').some((m) => m.add.some((row) => row[10] === true)), 'pieces say it burns');
+  const lit = burning()[0], hp = lit.hp;
+  for (let i = 0; i < 40; i++) { s.ctx.tick.n = 20 + i; build.tick(s.ctx); }
+  assert.ok(lit.hp < hp, 'it loses health while it burns');
+  // the bucket
+  assert.match(a.say({ t: 'douse' }), /need a bucket/);
+  a.give({ 2005: 1 });
+  a.pos = { x: h.x + 30, y: h.top, z: h.z, yaw: 0 };
+  assert.match(a.say({ t: 'douse' }), /Nothing burning close enough/);
+  a.pos = { x: h.x, y: h.top, z: h.z, yaw: 0 };
+  const n = burning().length;
+  assert.equal(a.say({ t: 'douse' }), undefined);
+  assert.match(a.got.find((m) => m.t === 'sys').text, n > 1 ? /put out \d+ fires/ : /put out the fire/);
+  assert.equal(burning().length, 0);
+  // saved: the hurt is kept; a fire left burning comes back after a restart
+  s.ctx.buildings.ignite('rookgaard', h.wall.id);
+  s.ctx.emit('save');
+  const row = s.rows().find((q) => q.id === h.wall.id);
+  assert.ok(row.data.fire && row.data.fire.left > 0, 'the fire is in the database');
+  // burning out leaves it charred
+  const w = s.ctx.buildings.pieces('rookgaard').find((p) => p.id === h.wall.id);
+  w.fire.left = 0.01; w.hp = w.maxHp;
+  for (let i = 0; i < 25; i++) { s.ctx.tick.n = 200 + i; build.tick(s.ctx); }
+  assert.equal(w.fire, null); assert.equal(w.burnt, true);
+  assert.equal(s.ctx.buildings.ignite('rookgaard', h.wall.id), false, 'a charred piece does not burn again');
+});
+
 test('fire burns thatch down and chars wood, however short the frames are', (t) => {
   t.mock.method(Math, 'random', () => 0.99);   // no spreading
   for (const dt of [1, 1 / 20, 1 / 60, 1 / 144]) {

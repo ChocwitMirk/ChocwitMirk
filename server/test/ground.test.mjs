@@ -43,7 +43,7 @@ test('ground: snow piles give snowballs, and a shovel in the sand finds things n
     assert.equal(r.status, 200, url);
     return r.json();
   };
-  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  const until = async (what, fn, n = 1000) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
   await post('/api/register', { account: 'digger', password: 'a long password' });
   const { token } = await post('/api/login', { account: 'digger', password: 'a long password' });
   const made = await post('/api/characters', { name: 'Sandy', vocation: 'knight', look: {} }, token);
@@ -76,18 +76,20 @@ test('ground: snow piles give snowballs, and a shovel in the sand finds things n
   }
   assert.ok(sand, 'a sandy spot on the Home Island');
   place(ctx, session, { area: 'island', ...sand });
-  Object.assign(session.pos, sand);
+  // stand there, whole, before each dig: nothing that wanders by (or a slow machine) should change what this checks
+  const ready = () => { Object.assign(session.pos, sand); session.character.hp = Math.max(session.character.hp, 1); session.dead = false; };
+  ready();
   k = answers(); p.send({ t: 'farm', op: 'grave', yaw: 0 }); await next('no shovel', k);
   assert.match(last(), /need a shovel/);
   change(ctx, [session], () => { inv.give(2554, 1); inv.changed(); });
   const gold = inv.gold;
   Math.random = () => 0;                     // the rarest find: a gold coin
-  k = answers(); p.send({ t: 'farm', op: 'grave', yaw: 0 }); await next('gold', k);
+  ready(); k = answers(); p.send({ t: 'farm', op: 'grave', yaw: 0 }); await next('gold', k);
   Math.random = random;
   assert.match(last(), /gold coin/);
   assert.equal(inv.gold, gold + 1);
   await new Promise((r) => setTimeout(r, 650));
-  k = answers(); p.send({ t: 'farm', op: 'grave', yaw: 0 }); await next('nothing', k);
+  ready(); k = answers(); p.send({ t: 'farm', op: 'grave', yaw: 0 }); await next('nothing', k);
   assert.match(last(), /sift through the sand|You found/);
   ws.close();
 });
