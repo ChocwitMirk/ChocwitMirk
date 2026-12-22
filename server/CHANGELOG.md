@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S53** Quest and treasure chests work on the server. That covers the soul shard chest on the Hunting Island, the rope
   and torch in the tunnel to the desert island, and the treasure chests in the deep levels under Lootalulu, which refill
-  after a while. A new `chest` message opens the one you stand at. ([PR TBD])
+  after a while. A new `chest` message opens the one you stand at. ([PR 441](https://github.com/ChocwitMirk/ChocwitMirk/pull/441))
 
 ## 0.0.66 (2026-12-22)
 
