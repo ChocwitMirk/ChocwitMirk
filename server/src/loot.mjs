@@ -1,7 +1,7 @@
 // Loot (S24): what a dead creature carries, who may take it and for how long, and taking it into the backpack.
 // The rolls are rollLoot() from the game's main script, which can't load without a screen: test/loot.test.mjs fails if it changes.
 //
-// The body belongs to whoever killed the creature for the first 10 seconds, as in Tibia, then to anyone. A body is known by the
+// The body belongs to whoever killed the creature, and their party, for the first 10 seconds, as in Tibia, then to anyone. A body is known by the
 // creature's nid. Bodies aren't saved: a restart brings the creatures back alive.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
@@ -45,7 +45,7 @@ function died(ctx, creature, killer) {
     owner: killer?.character.id ?? null, freeAt: killer ? now + OWN_MS : now, goneAt: now + LAST_MS,
   });
 }
-const mayTake = (body, session, now) => body.owner === session.character.id || now >= body.freeAt;
+const mayTake = (ctx, body, session, now) => body.owner === session.character.id || now >= body.freeAt || !!ctx.party?.same(body.owner, session.character.id);
 const away = (body, P) => Math.hypot(body.creature.x - P.x, body.creature.z - P.z);
 
 function loot(session, msg, ctx) {
@@ -53,7 +53,7 @@ function loot(session, msg, ctx) {
   if (c.hp <= 0) throw new Refuse('You are dead.');
   if (!body || now >= body.goneAt) throw new Refuse('There is nothing left to take.');
   if (away(body, P) - (body.creature.radius || 0.3) > RANGE || Math.abs(body.creature.y - P.y) > 2) throw new Refuse('Go closer to the body.');
-  if (!mayTake(body, session, now)) throw new Refuse(`That belongs to whoever killed it, for ${Math.ceil((body.freeAt - now) / 1000)} more seconds.`);
+  if (!mayTake(ctx, body, session, now)) throw new Refuse(`That belongs to whoever killed it, for ${Math.ceil((body.freeAt - now) / 1000)} more seconds.`);
   const want = msg.all ? body.items : body.items.filter((l) => l.slot === msg.slot);
   if (!want.length) throw new Refuse('Someone else was faster.');
   const inv = inventoryOf(ctx, session);
@@ -90,7 +90,7 @@ function show(ctx, session, now) {
     else if (here.get(b.nid) !== b || away(b, P) > UNSEE) { bodies.delete(b); tell(b, []); }
   }
   for (const b of here.values()) {
-    if (bodies.get(b) === b.v || !mayTake(b, session, now) || away(b, P) > (bodies.has(b) ? UNSEE : SEE)) continue;
+    if (bodies.get(b) === b.v || !mayTake(ctx, b, session, now) || away(b, P) > (bodies.has(b) ? UNSEE : SEE)) continue;
     bodies.set(b, b.v);
     tell(b, b.items);
   }

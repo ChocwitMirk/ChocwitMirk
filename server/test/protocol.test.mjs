@@ -17,6 +17,7 @@ const GOOD = {
   build: { t: 'build', kind: 'wall', tier: 'wood', x: 1.5, y: 0.301, z: 2, yaw: 1.5708 }, piece: { t: 'piece', op: 'open', id: 5 }, gather: { t: 'gather', yaw: 1 },
   loot: { t: 'loot', corpse: 12, all: true },
   npc: { t: 'npc', npc: 'Cipfried', say: 'hi' },
+  party: { t: 'party', op: 'invite', id: 4 },
   chat: { t: 'chat', ch: 'say', text: 'hello' },
   emote: { t: 'emote', id: 'wave' },
   fx: { t: 'fx', ar: 'rookgaard', o: 's', n: 'missile', a: [[1, 2, 3], [4, 5, 6], 'fire', 16, { arc: 1, trail: null }] },
@@ -36,6 +37,7 @@ const GOOD_SERVER = {
   body: { t: 'body', corpse: 9, x: 1, y: 0, z: 2, items: [[0, 2148, 12]] },
   pieces: { t: 'pieces', add: [[5, 'wall', 'wood', 1.5, 0.301, 2, 1.5708, 100, false, true]], gone: [4] }, nodes: { t: 'nodes', down: [[1.25, 2.125]], up: [] },
   npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.', choices: ['bye'] },
+  party: { t: 'party', leader: 4, ff: false, members: [{ id: 4, name: 'Bubble', vocation: 'knight', level: 8, hpPct: 90, area: 'rookgaard', x: 1, z: 2, online: true }] }, pinv: { t: 'pinv', from: 4, name: 'Bubble' },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
 };

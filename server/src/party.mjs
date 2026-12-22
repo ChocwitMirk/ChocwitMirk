@@ -1,0 +1,134 @@
+// Parties (S34): invite, join, leave, remove, friendly fire, party chat and shared experience. The game's own PartyNet
+// (app/net/party.js) keeps the parties and decides everything, as it does on the host in peer to peer play; here the host is the
+// server, and players are character ids. Parties aren't saved: a restart ends them.
+//
+// A kill's experience goes to the members in the same area: 20% more for each one past the first, split evenly. Combat asks
+// ctx.xpShares for that, and this replaces its answer.
+//
+// In chat, without any buttons: /party, /party invite <name>, /party join, /party no, /party leave, /party remove <name>, /party ff on|off
+//
+// For other pieces, ctx.party (all ids are character ids):
+//   same(a, b)              true when those two are in one party
+//   friendlyFire(a, b)      true when they are, and the leader lets members hurt each other (S35)
+//   command(session, text)  a chat line that starts with /party; returns false for anything else
+//   say(session, message)   party chat; returns false when they're in no party
+
+import { maxHp } from './characters.mjs';
+import { tell } from './chat.mjs';
+
+const BACK_MS = 120000;            // someone whose connection drops keeps their place this long
+const BURST = 6, EVERY_MS = 700;   // party actions a player can do
+const states = new WeakMap();      // ctx -> { P: PartyNet, net, seen: Map id -> last known member row, gone: Map id -> until }
+const rates = new WeakMap(), sent = new WeakMap();   // session -> { left, at }; session -> the last `party` message as text
+
+const idOf = (session) => session.character.id;
+
+/** the peer to peer network PartyNet expects, with the server in the host's place */
+function network(ctx, seen) {
+  return {
+    on: true, isHost: true, myId: 0, ctx: {},
+    remotes: { has: (id) => ctx.players.has(id), get: (id) => seen.get(id) },
+    sendTo(id, m) {
+      const s = ctx.players.get(id);
+      if (!s) return;
+      if (m.t === 'pmsg') tell(s, m.text);
+      else if (m.t === 'pinv') {
+        s.send({ t: 'pinv', from: m.from, name: m.name });
+        tell(s, `${m.name} invited you to their party. Say "/party join" to join.`);
+      }
+    },
+    _broadcast(m) { if (m.text) for (const id of new Set(m.who)) { const s = ctx.players.get(id); if (s) tell(s, m.text); } },
+  };
+}
+
+function act(ctx, session, msg) {
+  const { P } = states.get(ctx), me = idOf(session), now = Date.now(), rate = rates.get(session) ?? { left: BURST, at: now };
+  rate.left = Math.min(BURST, rate.left + Math.max(0, now - rate.at) / EVERY_MS); rate.at = now;
+  rates.set(session, rate);
+  if (rate.left < 1) return tell(session, "You're doing that too fast. Wait a moment.", 'warn');
+  rate.left--;
+  const { op, id } = msg;
+  if (op === 'invite') {
+    if (id === me) return tell(session, "You can't invite yourself.", 'warn');
+    if (!ctx.players.has(id)) return tell(session, 'That player is not online.', 'warn');
+    const open = P.invites.get(id);
+    if (open && open.from !== me && open.until > now) return tell(session, 'They are answering another invitation. Try again in a minute.', 'warn');
+  }
+  const was = P.mine(me);
+  if ((op === 'leave' || op === 'kick' || op === 'ff') && !was) return tell(session, "You're not in a party.", 'warn');
+  if ((op === 'kick' || op === 'ff') && was.leader !== me) return tell(session, 'Only the party leader can do that.', 'warn');
+  if (op === 'accept' && was) return tell(session, "You're already in a party.", 'warn');
+  P.hostOp(me, { op, to: id, id, inviter: id, on: msg.on });
+  if (op === 'leave') tell(session, 'You left the party.');
+  update(ctx);
+}
+
+const COMMANDS = 'Say "/party invite <name>", "/party join", "/party no", "/party leave", "/party remove <name>" or "/party ff on" (or off).';
+function command(ctx, session, text) {
+  const m = /^\/party(?:\s+(\S+)(?:\s+(.+))?)?\s*$/i.exec(text);
+  if (!m) return false;
+  const { P, seen } = states.get(ctx), op = { invite: 'invite', join: 'accept', no: 'decline', leave: 'leave', remove: 'kick', ff: 'ff' }[m[1]?.toLowerCase()], rest = m[2]?.trim();
+  const p = P.mine(idOf(session));
+  if (!m[1] && p) tell(session, `Your party: ${p.members.map((id) => seen.get(id).name + (id === p.leader ? ' (leader)' : '') + (ctx.players.has(id) ? '' : ' (away)')).join(', ')}.`);
+  if (!op || (['invite', 'kick'].includes(op) && !rest) || (op === 'ff' && !/^(on|off)$/i.test(rest ?? ''))) { tell(session, COMMANDS); return true; }
+  const named = (ids) => [...ids].find((id) => seen.get(id)?.name.toLowerCase() === rest.toLowerCase());
+  if (op === 'invite' || op === 'kick') {
+    const id = named(op === 'invite' ? ctx.players.keys() : p?.members ?? []);
+    if (id === undefined && (op === 'invite' || p)) tell(session, op === 'invite' ? `${rest} is not online.` : `${rest} is not in your party.`, 'warn');
+    else act(ctx, session, { op, id });
+  } else act(ctx, session, op === 'ff' ? { op, on: rest.toLowerCase() === 'on' } : { op });
+  return true;
+}
+
+/** tell every player how their party looks, if that changed */
+function update(ctx) {
+  const { P, seen } = states.get(ctx);
+  for (const s of ctx.players.values()) seen.set(idOf(s), row(ctx, s));
+  for (const s of ctx.players.values()) {
+    const p = P.mine(idOf(s));
+    const m = p ? { t: 'party', leader: p.leader, ff: p.ff, members: p.members.map((id) => ({ ...seen.get(id), online: ctx.players.has(id) })) } : { t: 'party', leader: 0, ff: false, members: [] };
+    const text = JSON.stringify(m);
+    if ((sent.get(s) ?? (p ? '' : text)) !== text) s.send(m);
+    sent.set(s, text);
+  }
+}
+const row = (ctx, s) => {
+  const c = s.character;
+  return { id: c.id, name: c.name, vocation: c.vocation, level: c.level, hpPct: Math.max(0, Math.min(100, Math.round(c.hp / maxHp(c, ctx) * 100))), area: s.area, x: s.pos.x, z: s.pos.z };
+};
+
+export const messages = { party: (session, msg, ctx) => act(ctx, session, msg) };
+
+export function start(ctx) {
+  const { PartyNet, partyShare } = ctx.game['app/net/party.js'], seen = new Map(), P = new PartyNet(network(ctx, seen)), gone = new Map();
+  states.set(ctx, { P, seen, gone });
+  ctx.party = {
+    same: (a, b) => P.same(a, b),
+    friendlyFire: (a, b) => P.friendlyFire(a, b),
+    command: (session, text) => command(ctx, session, text),
+    say(session, message) {
+      const p = P.mine(idOf(session));
+      for (const id of p?.members ?? []) ctx.players.get(id)?.send(message);
+      return !!p;
+    },
+  };
+  ctx.xpShares = (killer, xp) => {
+    const others = (P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && s.area === killer.area);
+    const each = partyShare(xp, others.length + 1);
+    return [killer, ...others].map((s) => [s, each]);
+  };
+  ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session)); update(ctx); });
+  ctx.on('player:leave', (session) => {
+    const id = idOf(session);
+    P.invites.delete(id);
+    for (const [to, inv] of P.invites) if (inv.from === id) P.invites.delete(to);
+    if (P.mine(id)) gone.set(id, Date.now() + BACK_MS); else seen.delete(id);
+  });
+}
+
+export function tick(ctx) {
+  if (ctx.tick.n % 20) return;   // once a second
+  const { P, seen, gone } = states.get(ctx), now = Date.now();
+  for (const [id, until] of gone) if (now >= until) { gone.delete(id); P._remove(id, `${seen.get(id).name} left the party.`); seen.delete(id); }
+  update(ctx);
+}
