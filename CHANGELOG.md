@@ -1,3 +1,9 @@
+## 2026-12-21 20:52 ET · Claude · Rippin' Racin': item roulette, lap chime, hit, zap, shield sounds
+CM: (picker ticks, UI chime, car-takes-out-car, electric zap, bubble clips) "the bubble fx for the bubble shield should be really quiet and not that sounds full volume"
+- CM's clips replace the synth sounds: picker ticks on the item roulette, chime for laps/finish/takedowns/lost cops/safe house, car-takes-out-car when hit by a rocket, zap on Shock Pulse, bubble on Bubble Shield (very quiet, trimmed to 1.6 s).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9b4286`
+
 ## 2026-12-21 20:44 ET · Claude · Rippin' Racin': item pickup sound
 CM: (take-item sound clip, sent after the list of built-in sounds to replace)
 - CM's clip now plays when you grab an item capsule and (slightly lower) when you pick up a wrench, replacing the synth chimes.
