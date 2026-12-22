@@ -169,11 +169,7 @@ const ok = (why) => { if (why) throw new Refuse(why); };   // the game's functio
 
 function equip(ctx, session, inv, i, slot) {
   const { isHundreds, itemById } = ctx.game['app/game/inventory.js'], id = inv.L.bag[i], it = itemById(id);
-  if (slot === 'safe' || slot === 'safe2') {
-    if (isHundreds(id)) throw new Refuse("Those don't go in the safe pocket.");
-    // the pocket forgets how many there were in a stack
-    if (it.stack && inv.count(id) > 1) throw new Refuse('Only a single item fits in the safe pocket.');
-  }
+  if ((slot === 'safe' || slot === 'safe2') && isHundreds(id)) throw new Refuse("Those don't go in the safe pocket.");
   // stones held for throwing never left the backpack; taking the mark away first keeps the game from adding one
   const held = it.slot && slot !== 'safe' && slot !== 'safe2' && inv.L.equip[it.slot];
   if (held && isHundreds(held)) delete inv.L.equip[it.slot];
