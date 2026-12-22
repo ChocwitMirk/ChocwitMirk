@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.24 (2026-12-22)
 
-- **S01** Pages load with half the requests: the server answers the file name the game tries first. (PR_LINK)
+- **S01** Pages load with half the requests: the server answers the file name the game tries first. ([PR 387](https://github.com/ChocwitMirk/ChocwitMirk/pull/387))
 
 ## 0.0.23 (2026-12-22)
 
