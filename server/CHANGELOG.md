@@ -3,11 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.10 (2026-12-22)
+## 0.0.11 (2026-12-22)
 
 - **S30** Added the inventory on the server: wear, take off, use potions, food and ammo, drop, pick up, and the depot chest. Items on
   the ground are seen by everyone and survive a restart. Every change is saved in one step, so a crash can't copy or lose an
   item. ([PR 370](https://github.com/ChocwitMirk/ChocwitMirk/pull/370))
+
+## 0.0.10 (2026-12-22)
+
+- **S42** `npm run bots` lets test players log in, walk and chat, and reports how the server copes. 50 players in one spot use
+  about 5% of the time the server has, and 9 Mbit a second of upload. ([PR 366](https://github.com/ChocwitMirk/ChocwitMirk/pull/366))
 
 ## 0.0.9 (2026-12-22)
 
@@ -16,6 +21,10 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.8 (2026-12-22)
 
+- **G20** Creatures' thinking (noticing you, chasing, fleeing, biting, pets and summons, stuns, knockback, falling, dying) now
+  lives in `app/sim/creature-ai.js` in the game page, with no 3D code, and their body data in `app/data/creature-types.js`.
+  The game draws them on top, exactly as before (game v0.7.372). The server can now run the same creatures with no screen:
+  `test/creature-ai.test.mjs` has a wolf chasing and biting a player in Node. ([PR 362](https://github.com/ChocwitMirk/ChocwitMirk/pull/362))
 - **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
   (`--no-models`) now keep the map files, which the server needs to start. ([PR 367](https://github.com/ChocwitMirk/ChocwitMirk/pull/367))
 

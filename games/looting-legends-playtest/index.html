@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.371 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.372 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20430,57 +20430,11 @@ const puppetOutfits = () => src.outfits;   // v0.7.321
 return { get puppetOutfits() { return puppetOutfits; }, get setPuppetSource() { return setPuppetSource; }, get puppetReady() { return puppetReady; }, get loadPuppet() { return loadPuppet; }, get heroClips() { return heroClips; }, get heroRoot() { return heroRoot; } };
 })();
 
-// ===== app/view/creature-models.js
-__M["app/view/creature-models.js"] = (() => {
-// Animated creature models (Meshy / Sketchfab GLBs in assets/creatures).
-// Each type says which file to use, how big it is in the world and which
-// clips to play. Stats and behaviour come from the server's monster files.
-const { gunzipMaybe } = __M["app/sim/gz.js"];
-
-
-
-const { loadPuppet, heroClips, heroRoot, puppetOutfits } = __M["app/view/puppet.js"];
-
-// size: the model is scaled so this measurement matches, in metres
-//   { h }  standing height   { w } widest span across x/z (legs for spiders)
-// radius: body radius for reach and hits. hitY: where blows land, as a share of height.
+// ===== app/data/creature-types.js
+__M["app/data/creature-types.js"] = (() => {
+// G20 (server plan): every creature kind's body data (size, radius, model file, how it moves: swims, flies, burrows ...), moved
+// unchanged out of app/view/creature-models.js so the dedicated server can read it with no 3D library. Plain data only.
 const LION_HUE = 0.35, SCORPION_HUE = 0.3;   // v0.7.293 (Tim): stand-in tints, picked from test pictures
-// v0.7.314 (Tim: Minotaur Guard, Archer and Mage): pieces for creature types' "dress" (creature-models.js), in the minotaur's file
-// units (it stands 1.86 tall in its file). tuft: a crest of red hair from brow to nape; pauldron: a blue steel shoulder plate with
-// a gold rim and a second lame below; quiver: a leather quiver of crossbow bolts with dark bands and a strap
-const DRESS = (() => {
-  const mat = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const HAIR = {}, B = mat(0x2c4a9c, 0.4, 0.55), G = mat(0xd9a83a, 0.3, 0.8), L = mat(0x6b4423), D = mat(0x3b2414), W = mat(0xa58055, 0.7), F = mat(0xe2dccb, 0.9), S = mat(0x8a8f96, 0.35, 0.8);
-  const msh = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
-  return {
-    tuft(col = 0xc23a1c) {
-      const g = new THREE.Group(), m = HAIR[col] || (HAIR[col] = mat(col, 0.9));
-      for (let i = 0; i < 9; i++) { const t = i / 8, h = 0.19 - 0.1 * Math.abs(t - 0.35), w = 0.05 - 0.016 * Math.abs(t - 0.35);
-        for (const sd of [-1, 1]) msh(g, new THREE.ConeGeometry(w, h, 6), m, sd * 0.02, h * 0.38, 0.1 - 0.25 * t, -0.3 - 1.05 * t, 0, sd * 0.2); }
-      return g;
-    },
-    pauldron() {
-      const g = new THREE.Group();
-      msh(g, new THREE.SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), B).scale.set(1.05, 0.75, 1.15);
-      msh(g, new THREE.TorusGeometry(0.15, 0.017, 6, 24), G, 0, 0.005, 0, Math.PI / 2).scale.set(1.05, 1.15, 1);
-      const l = msh(g, new THREE.CylinderGeometry(0.16, 0.175, 0.07, 18, 1, true), B, 0, -0.04, 0); l.scale.set(1.05, 1, 1.15); l.material = B.clone(); l.material.side = THREE.DoubleSide;
-      msh(g, new THREE.TorusGeometry(0.175, 0.012, 6, 24), G, 0, -0.075, 0, Math.PI / 2).scale.set(1.05, 1.15, 1);
-      for (const a of [-0.9, 0, 0.9]) msh(g, new THREE.SphereGeometry(0.014, 6, 4), G, Math.sin(a) * 0.12, 0.055, Math.cos(a) * 0.14);
-      return g;
-    },
-    quiver() {
-      const g = new THREE.Group(), c = msh(g, new THREE.CylinderGeometry(0.075, 0.06, 0.55, 14, 1, true), L); c.material = L.clone(); c.material.side = THREE.DoubleSide;
-      msh(g, new THREE.CircleGeometry(0.06, 14), D, 0, -0.275, 0, Math.PI / 2);
-      for (const y of [-0.22, 0.05, 0.25]) msh(g, new THREE.TorusGeometry(y > 0.2 ? 0.077 : 0.071, 0.012, 6, 18), D, 0, y, 0, Math.PI / 2);
-      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, x = Math.cos(a) * 0.035, z = Math.sin(a) * 0.035, h = 0.2 + (k % 3) * 0.025;
-        msh(g, new THREE.CylinderGeometry(0.007, 0.007, h, 5), W, x, 0.27 + h / 2, z);
-        for (const q of [0, Math.PI / 2]) msh(g, new THREE.BoxGeometry(0.04, 0.05, 0.003), F, x, 0.27 + h - 0.03, z, 0, q, 0);
-        msh(g, new THREE.ConeGeometry(0.011, 0.03, 4), S, x, 0.27 + h + 0.012, z); }
-      msh(g, new THREE.BoxGeometry(0.035, 0.6, 0.012), D, 0.07, 0.0, 0.05, 0, 0, 0.1);   // the strap down its side
-      return g;
-    },
-  };
-})();
 const CREATURE_TYPES = {
   'Rat':           { proc: 'rat', radius: 0.2 },
   'Cave Rat':      { proc: 'rat', radius: 0.2, tint: 0x5c4a3c, scale: 1.12 },
@@ -20635,6 +20589,62 @@ const CREATURE_TYPES = {
   'Cow':           { file: 'cow', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, bleach: true },                            // Moo Moo: dances when left alone
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
+
+return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+})();
+
+// ===== app/view/creature-models.js
+__M["app/view/creature-models.js"] = (() => {
+// Animated creature models (Meshy / Sketchfab GLBs in assets/creatures).
+// Each type says which file to use, how big it is in the world and which
+// clips to play. Stats and behaviour come from the server's monster files.
+const { gunzipMaybe } = __M["app/sim/gz.js"];
+
+
+
+const { loadPuppet, heroClips, heroRoot, puppetOutfits } = __M["app/view/puppet.js"];
+
+// size: the model is scaled so this measurement matches, in metres
+//   { h }  standing height   { w } widest span across x/z (legs for spiders)
+// radius: body radius for reach and hits. hitY: where blows land, as a share of height.
+const { LION_HUE, SCORPION_HUE } = __M["app/data/creature-types.js"];   // G20
+// v0.7.314 (Tim: Minotaur Guard, Archer and Mage): pieces for creature types' "dress" (creature-models.js), in the minotaur's file
+// units (it stands 1.86 tall in its file). tuft: a crest of red hair from brow to nape; pauldron: a blue steel shoulder plate with
+// a gold rim and a second lame below; quiver: a leather quiver of crossbow bolts with dark bands and a strap
+const DRESS = (() => {
+  const mat = (c, r = 0.85, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const HAIR = {}, B = mat(0x2c4a9c, 0.4, 0.55), G = mat(0xd9a83a, 0.3, 0.8), L = mat(0x6b4423), D = mat(0x3b2414), W = mat(0xa58055, 0.7), F = mat(0xe2dccb, 0.9), S = mat(0x8a8f96, 0.35, 0.8);
+  const msh = (g, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+  return {
+    tuft(col = 0xc23a1c) {
+      const g = new THREE.Group(), m = HAIR[col] || (HAIR[col] = mat(col, 0.9));
+      for (let i = 0; i < 9; i++) { const t = i / 8, h = 0.19 - 0.1 * Math.abs(t - 0.35), w = 0.05 - 0.016 * Math.abs(t - 0.35);
+        for (const sd of [-1, 1]) msh(g, new THREE.ConeGeometry(w, h, 6), m, sd * 0.02, h * 0.38, 0.1 - 0.25 * t, -0.3 - 1.05 * t, 0, sd * 0.2); }
+      return g;
+    },
+    pauldron() {
+      const g = new THREE.Group();
+      msh(g, new THREE.SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), B).scale.set(1.05, 0.75, 1.15);
+      msh(g, new THREE.TorusGeometry(0.15, 0.017, 6, 24), G, 0, 0.005, 0, Math.PI / 2).scale.set(1.05, 1.15, 1);
+      const l = msh(g, new THREE.CylinderGeometry(0.16, 0.175, 0.07, 18, 1, true), B, 0, -0.04, 0); l.scale.set(1.05, 1, 1.15); l.material = B.clone(); l.material.side = THREE.DoubleSide;
+      msh(g, new THREE.TorusGeometry(0.175, 0.012, 6, 24), G, 0, -0.075, 0, Math.PI / 2).scale.set(1.05, 1.15, 1);
+      for (const a of [-0.9, 0, 0.9]) msh(g, new THREE.SphereGeometry(0.014, 6, 4), G, Math.sin(a) * 0.12, 0.055, Math.cos(a) * 0.14);
+      return g;
+    },
+    quiver() {
+      const g = new THREE.Group(), c = msh(g, new THREE.CylinderGeometry(0.075, 0.06, 0.55, 14, 1, true), L); c.material = L.clone(); c.material.side = THREE.DoubleSide;
+      msh(g, new THREE.CircleGeometry(0.06, 14), D, 0, -0.275, 0, Math.PI / 2);
+      for (const y of [-0.22, 0.05, 0.25]) msh(g, new THREE.TorusGeometry(y > 0.2 ? 0.077 : 0.071, 0.012, 6, 18), D, 0, y, 0, Math.PI / 2);
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, x = Math.cos(a) * 0.035, z = Math.sin(a) * 0.035, h = 0.2 + (k % 3) * 0.025;
+        msh(g, new THREE.CylinderGeometry(0.007, 0.007, h, 5), W, x, 0.27 + h / 2, z);
+        for (const q of [0, Math.PI / 2]) msh(g, new THREE.BoxGeometry(0.04, 0.05, 0.003), F, x, 0.27 + h - 0.03, z, 0, q, 0);
+        msh(g, new THREE.ConeGeometry(0.011, 0.03, 4), S, x, 0.27 + h + 0.012, z); }
+      msh(g, new THREE.BoxGeometry(0.035, 0.6, 0.012), D, 0.07, 0.0, 0.05, 0, 0, 0.1);   // the strap down its side
+      return g;
+    },
+  };
+})();
+const { CREATURE_TYPES, SPAWN_LIST } = __M["app/data/creature-types.js"];   // G20: the data moved there
 
 async function fetchBytes(url) {
   const emb = typeof window !== 'undefined' && window.__EMBED && window.__EMBED[url];
@@ -20860,22 +20870,19 @@ async function makeModelFromType(T) {
 return { get hairColour() { return hairColour; }, cloneSkinned: cloneSkinned, get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get loadCreatureModel() { return loadCreatureModel; }, get makeModelCreature() { return makeModelCreature; }, get makeModelFromType() { return makeModelFromType; } };
 })();
 
-// ===== app/view/creatures.js
-__M["app/view/creatures.js"] = (() => {
-const HOL = __M["app/game/holidays.js"];   // holiday hats and turkeys
-// Creatures. The Rat is the first build's puppet rat; the others are animated
-// models (view/creature-models.js). All of them take their hit points, speed,
-// attacks, armour, resistances and voices from the server's monster files.
-
-const { RAT } = __M["app/view/rat-data.js"];
+// ===== app/sim/creature-ai.js
+__M["app/sim/creature-ai.js"] = (() => {
+// G20 (server plan, server/TASKS.md): how creatures think and move, with no drawing. Moved here unchanged from
+// app/view/creatures.js, whose Creatures class now extends CreatureSim and adds the 3D side (models, animation, health
+// bars, speech bubbles, puffs, bodies). The dedicated server runs this same class, so creature behaviour has one copy.
+// Rules for this module: no THREE, no document, no window. Anything to draw goes through the hooks at the top of the
+// class, which do nothing here and are filled in by the view.
 const { MONSTERS } = __M["app/data/monsters.js"];
-const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
+const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
+// how long a body lies (seconds): flesh dissolves until T_DISSOLVE, bones until T_BONES, then it goes poof at T_POOF
+const T_DISSOLVE = 18, T_BONES = 27, T_POOF = 30;
 const MAX_GRADE = 0.84;                           // ~40°: steeper ground is a cliff to animals (v0.7.37)
 const FLIERS = new Set(['wasp', 'hornwing']);         // model files of creatures that fly over water and slopes
-
-const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
-const MAX_CREATURES = 40;
-const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 const TILE = 1.0;            // one Tibia square ~ one metre here
 const SIGHT = 8 * TILE;      // how far a hostile creature notices you
 // v0.7.224 (Freddy: "if youre crouched down and behind a creature you should be able to get a lot closer to them ... similar to
@@ -20897,6 +20904,1065 @@ const PET_PREY = { bump: 0.18, bumpHit: 0.5, near: 0.12 };   // v0.7.300: chance
 const PET_AI = { dist: [0.9, 1.6, 2.6, 4, 6], catchUp: 22, floorGap: 1.9, floorWait: 0.6, pursuit: 16, sicRange: 30, aggroR: 8, defendR: 12, assistR: 14, memory: 6,
   def: { move: 'follow', combat: 'neutral', dist: 1, wander: 10 } };
 const ROAM = 28 * TILE;      // and never follows you this far from where it spawned
+const bell = () => (Math.random() + Math.random() + Math.random()) / 3;
+const rollRange = (a, b) => { const lo = Math.min(Math.abs(a), Math.abs(b)), hi = Math.max(Math.abs(a), Math.abs(b)); return Math.round(lo + (hi - lo) * bell()); };
+// damage of one melee swing from the monster file: skill/attack formula, or a min..max range
+function meleeDamage(m) {
+  if (m.skill != null && m.attack != null) return Math.round(bell() * Math.ceil(m.skill * (m.attack * 0.05) + m.attack * 0.5));
+  return rollRange(m.min || 0, m.max || 0);
+}
+const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'energy', ice: 'ice', death: 'death', holy: 'holy', lifedrain: 'lifedrain', physical: 'physical', manadrain: 'manadrain' };
+// v0.7.292 (Tim, L: "Trolls are falling too slow"): creatures and bodies fall with the same gravity as you (config.js gravityDown 32,
+// maxFallSpeed 28); they used 9.8 and 7 m/s², so a big troll drifted down off a ledge
+const CREATURE_FALL = { g: 32, max: 28 };
+const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
+
+class CreatureSim {
+  constructor() {
+    this.world = null;
+    this.list = [];
+    this.clock = 0;
+    this.blockers = [];     // magic walls and wild growth: { x, z, r } circles nothing walks through
+  }
+
+  // a new creature's numbers (hit points, where it lives, timers); returns the height it stands at
+  _initRecord(r, type, x, z, facing, atY) {
+    const def = MONSTERS[type], T = CREATURE_TYPES[type];
+    // v0.7.107: atY = the floor it should stand on (a cave floor under the hill); else the top of the ground
+    const y = (atY != null ? this.ground(x, z, atY + 0.3) : null) ?? this.ground(x, z, 50) ?? 0;
+    Object.assign(r, { kind: type, type: T, def, hp: def.health, maxHp: def.health, atkT: 0.6, spellT: 1 + Math.random(), defT: 2, voiceT: Math.random() * 5,
+      bite: 0, say: null, dead: false, flee: 0, kx: 0, kz: 0, flinch: 0, x, y, z, home: { x, z }, origin: { x, z }, yaw: facing, goal: null, wait: 0.4 + Math.random(),
+      speed: 0, phase: Math.random() * 6, t: Math.random() * 10, radius: T.radius || 0.25 });
+    return y;
+  }
+  /** a creature with no body to draw (the dedicated server): its numbers only, added to the list */
+  spawnData(type, x, z, facing = 0, atY = null) {
+    if (!CREATURE_TYPES[type] || !MONSTERS[type]) throw new Error('unknown creature ' + type);
+    const r = { actions: {} };
+    this._initRecord(r, type, x, z, facing, atY);
+    this.list.push(r);
+    return r;
+  }
+
+  // ---- drawing hooks: nothing to draw here; app/view/creatures.js fills these in
+  /** start an animation; returns true if it plays (with no models the move is only remembered, so its timing still works) */
+  _play(r, name, fade = 0.2, once = false, dur = 0) {
+    if (r.cur === name && !once) return true;
+    r.cur = name; r.onceT = once ? (dur || 0.8) : 0;
+    if (once) { r.onceN = (r.onceN || 0) + 1; r.onceName = name; r.onceDur = dur; }
+    return true;
+  }
+  say(r, text) {}                 // a speech bubble
+  poof(x, y, z, size = 1) {}       // a puff of smoke
+  _showBar(r) {}                   // the health bar over its head
+  _tickSay(r, dt) {}               // the speech bubble fading
+  _place(r) {}                     // move its model to r.x, r.y, r.z
+  _freeze(r) {}                    // stop its animation (it just died)
+  _airLift(r) { return 0; }        // how high its model is bouncing in the air right now
+
+
+  ground(x, z, y) {
+    const w = this.world;
+    if (!w) return 0;
+    const h = w.surfaceAt(x, z, y + 0.4).h;
+    return h === -Infinity ? null : h;
+  }
+  // something solid standing where a body would be (between knee and head height)
+  solidAt(x, z, y) {
+    const w = this.world; if (!w || !w.near) return null;
+    for (const b of w.near(x, z)) {
+      if (x < b.min[0] || x > b.max[0] || z < b.min[2] || z > b.max[2]) continue;
+      if (b.min[1] < y + 1.2 && b.max[1] > y + 0.35) return b;
+    }
+    return null;
+  }
+  blocked(x, z, y, r) {
+    for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
+    if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
+    const h = this.ground(x, z, y);
+    if (h == null || Math.abs(h - y) > 0.3) return true;          // a step, a drop or nothing there
+    if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
+    // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
+    const C = this.world.caves;
+    if (C && C.inBox(x, z, 0.5) && (C.solid(x, h + 0.45, z) || C.solid(x, h + Math.min(1.5, Math.max(0.5, (r && r.height) || 1)), z))) return true;
+    if (this._deep(x, z, h)) return true;
+    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && this.badFooting(r, x, z, h)) return true;
+    return false;
+  }
+  // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
+  // from the water a bit and run from it rather than getting stuck on the shoreline and running along the shorelines")
+  // v0.7.331: a cave floor under the sea (the Home Island sewer) is dry ground: y is the height to check at, if known
+  _inCave(x, z, y) { const C = this.world.caves; return !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
+  _deep(x, z, y) { const w = this.world; return !!(w && w.isDeepWater && w.isDeepWater(x, z)) && !this._inCave(x, z, y); }
+  _wet(x, z, y) {
+    const w = this.world;
+    if (this._inCave(x, z, y)) return false;
+    if (w.isDeepWater && w.isDeepWater(x, z)) return true;
+    const wl = w.waterAt ? w.waterAt(x, z) : undefined;
+    return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
+  }
+  /** where the water is around a land creature: { x, z } pointing inland, near 0..1 (bigger = closer/more water), or null */
+  _shore(r) {
+    if (!r.type || FLIERS.has(r.type.file) || r.type.float || r.type.swims || !this.world) return null;
+    if (r.shoreT != null && this.clock - r.shoreT < 0.3) return r.shoreV;
+    r.shoreT = this.clock;
+    let ax = 0, az = 0, n = 0;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
+      for (const [d, wt] of [[1.2, 1], [2.6, 0.55], [4, 0.3]]) if (this._wet(r.x + sx * d, r.z + sz * d, r.y)) { ax -= sx * wt; az -= sz * wt; n += wt; break; }
+    }
+    if (!n) return (r.shoreV = null);
+    const L = Math.hypot(ax, az);
+    const ux = L > 1e-4 ? ax / L : 0, uz = L > 1e-4 ? az / L : 0;
+    return (r.shoreV = { x: ux, z: uz, near: Math.min(1, n / 4) });
+  }
+  // v0.7.194 (owner: "deer are getting stuck in some spots around the shorelines"): a land animal standing in the shallows
+  // heads for the nearest dry ground it can walk to (rings out to 12 m), instead of freezing in place
+  _land(r) { return !!r.type && !FLIERS.has(r.type.file) && !r.type.float && !r.type.swims; }
+  _dryGoal(r) {
+    if (r.dryG && this.clock - r.dryG.t < 1.2) return r.dryG.g;
+    let g = null;
+    for (let d = 0.8; d <= 12 && !g; d += 0.8) {
+      let bs = -1e9;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
+        if (this._wet(x, z, r.y)) continue;
+        const h = this.ground(x, z, r.y + 2);
+        if (h == null || this.solidAt(x, z, h)) continue;
+        const score = (h - r.y) + Math.cos(a - r.yaw) * 0.1;   // the higher bank first, else straight ahead
+        if (score > bs) { bs = score; g = { x: r.x + Math.sin(a) * (d + 1.2), z: r.z + Math.cos(a) * (d + 1.2) }; }
+      }
+    }
+    r.dryG = { t: this.clock, g };
+    return g;
+  }
+  /** a goal a few metres inland, turned up to ±40° at random so they don't all run the same line */
+  // v0.7.194: only a goal it can actually walk to (no water, no cliff on the way). On a strip of beach under a cliff, inland
+  // is a wall: then it walks along the shore instead (keeping to one way so it doesn't pace), out to open ground.
+  _inland(r, sh, dist) {
+    if (!sh || (!sh.x && !sh.z)) return null;
+    const base = Math.atan2(sh.x, sh.z);
+    for (let k = 0; k < 6; k++) {
+      const a = base + (Math.random() - 0.5) * 1.4 * (1 - k / 6), d = dist * (1 - k * 0.12);
+      const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
+      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) return { x, z, ok: 1 };
+    }
+    if (!r.alongSide || this.clock - (r.alongT || 0) > 20) r.alongSide = Math.random() < 0.5 ? 1 : -1;
+    for (const sg of [r.alongSide, -r.alongSide]) for (const off of [1.57, 1.1, 2.0, 0.7, 2.4]) {
+      const a = base + off * sg, d = Math.max(3, dist);
+      const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
+      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) { r.alongSide = sg; r.alongT = this.clock; return { x, z, ok: 1, along: 1 }; }
+    }
+    return null;
+  }
+  // v0.7.194: can a land animal walk in a straight line from where it stands to (x, z)? Half-metre steps, no water (unless it
+  // is wading out), nothing solid, no step steeper than it can climb or go down.
+  _walkable(r, x, z) {
+    const dx = x - r.x, dz = z - r.z, D = Math.hypot(dx, dz);
+    if (D < 0.05) return true;
+    const n = Math.ceil(D / 0.5), st = D / n, wetStart = this._wet(r.x, r.z, r.y);
+    let hp = this.ground(r.x, r.z, r.y + 0.5) ?? r.y;
+    for (let i = 1; i <= n; i++) {
+      const px = r.x + (dx * i) / n, pz = r.z + (dz * i) / n;
+      const h = this.ground(px, pz, hp + 0.6);
+      if (h == null || this.solidAt(px, pz, h)) return false;
+      if (this._deep(px, pz, h)) return false;
+      if (!wetStart && this._wet(px, pz, h)) return false;
+      if (Math.abs(h - hp) / st > MAX_GRADE && !(wetStart && h > hp && (h - hp) / st < 1.3)) return false;
+      hp = h;
+    }
+    return true;
+  }
+
+  // v0.7.37 (owner): land animals stay out of the water and off very steep hills. A creature that is already
+  // in the water or on a steep slope may still move toward drier / flatter ground, so it never gets stuck.
+  badFooting(r, x, z, h) {
+    const w = this.world;
+    const hNow = this.ground(r.x, r.z, r.y) ?? r.y;
+    const wl = w.waterAt ? w.waterAt(x, z) : undefined;
+    // only open water on the land's surface counts (not cave floors far below the sea level)
+    const onTerrain = (hh, xx, zz) => !w.terrainHeight || Math.abs(w.terrainHeight(xx, zz) - hh) < 0.08;
+    if (wl !== undefined && h < wl - 0.02 && onTerrain(h, x, z)) {
+      const wlNow = w.waterAt(r.x, r.z);
+      if (!(hNow < wlNow - 0.02 && onTerrain(hNow, r.x, r.z) && h >= hNow - 0.03)) return true;   // in the water: only toward shallower ground
+    }
+    // v0.7.194: wading out of the shallows the bank may be steep (like the player's shore lip); never trapped in the water
+    const wetNow = wl !== undefined && hNow < w.waterAt(r.x, r.z) - 0.02 && onTerrain(hNow, r.x, r.z);
+    const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz);
+    if (d < 1e-5) return false;
+    const ux = dx / d, uz = dz / d, L = 0.6;
+    const hp = this.ground(x + ux * L, z + uz * L, h + 0.5);
+    if (hp == null || hNow-hp>Math.max(0.55,(L+d)*MAX_GRADE)) return true;
+    const grade = Math.abs(hp - hNow) / (L + d);
+    if (grade <= MAX_GRADE || (wetNow && hp >= hNow && grade < 1.3)) return false;
+    // already standing on a slope this steep: let it walk downhill off it
+    const hb = this.ground(r.x - ux * L, r.z - uz * L, hNow + 0.5);
+    const stuck = hb != null && Math.abs(hNow - hb) / L > MAX_GRADE;
+    return !(stuck && hp < hNow);
+  }
+
+  // a hit from the player: returns hit points actually lost
+  hit(r, dmg, fromX, fromZ, opts = {}) {
+    if (r.cur && /^dance/.test(r.cur)) r.onceT = 0;      // no more dancing once you're hit
+    if (r.dead) return 0;
+    // whoever was hit knows who did it (PvP marks, raiders turning on you, stand-in players fighting back)
+    if (this.onHitBy) this.onHitBy(r, opts);
+    // element resistances from the monster file (earth 25 = takes 25% less; ice -10 = 10% more)
+    const el = opts.element || 'physical';
+    // v0.7.129 (owner: "fire spells do 50% damage underwater")
+    if (el === 'fire' && this.underwater && this.underwater()) dmg = Math.round(dmg * 0.5);
+    if (r.def.immunities && r.def.immunities.includes(el)) dmg = 0;
+    const res = r.def && r.def.elements ? (r.def.elements[el] || 0) : 0;
+    if (res) dmg = Math.round(dmg * (1 - res / 100));
+    // armour (blows and physical spells only): now and then a hit is blocked outright — about one or two
+    // per kill, more often on well-armoured creatures — otherwise it only takes the edge off the blow.
+    // (PROVISIONAL: the server's flat armour rule ate most of our smaller numbers.)
+    const ar = r.def && opts.blockArmor !== false ? r.def.armor || 0 : 0;
+    r.blocked = false;
+    if (ar > 0 && dmg > 0) {
+      // aim for ~1 block a kill on soft creatures, ~2 on the toughest: spread over the hits a kill usually takes
+      const want = Math.min(2, 0.4 + ar / 18), hits = Math.max(3, (r.maxHp || 20) / 8);
+      if (Math.random() < Math.min(0.15, want / hits)) { dmg = 0; r.blocked = true; }
+      else dmg = Math.max(Math.ceil(dmg * 0.6), dmg - Math.floor(Math.random() * (ar * 0.25 + 1)));
+    }
+    dmg = Math.max(0, dmg);
+    if (dmg > 0 || r.blocked) this._showBar(r);
+    const lost = Math.min(r.hp, dmg);
+    r.hp -= lost;
+    // knockback, less for heavy creatures
+    // ordinary blows barely push; special moves (overhead chop, big spells, blasts) knock back and stagger
+    const heavy = Math.max(1, (r.height || 0.3) * (r.radius || 0.2) * 4);
+    const dx = r.x - fromX, dz = r.z - fromZ, d = Math.hypot(dx, dz) || 1;
+    const push = (opts.special ? 1.8 + dmg * 0.1 : 0.45) / heavy;
+    r.kx = (dx / d) * push; r.kz = (dz / d) * push;
+    r.flinch = opts.special ? 1 : 0.35; r.aggro = true;
+    // a mage's bomb (area or bomb rune) throws it into the air: BeHit_FlyUp, or a tumbling launch if the model has no such clip
+    if (opts.blast && lost > 0) {
+      r.pending = null;
+      if (r.model && r.actions.flyup) { this._play(r, 'flyup', 0.06, true); r.atkT = Math.max(r.atkT, r.onceT + 0.3); }
+      else { r.air = { t: 0, dur: 1.1, h: 0.45 + Math.min(0.9, dmg * 0.01), spin: (Math.random() < 0.5 ? -0.5 : 0.5) }; r.atkT = Math.max(r.atkT, 1.35); }   // v0.7.135: slower, half a turn
+    } else if (r.model && opts.special && !r.pending && lost > 0 && r.actions.hit && r.hp > 0) this._play(r, 'hit', 0.12, true, 0.5);
+    if (r.hp <= 0) {
+      r.dead = true; r.deadT = 0; r.rollDir = Math.random() < 0.5 ? 1 : -1; r.pending = null;
+      // the body carries the killing blow's push and slides to a stop (_settleBody)
+      // v0.7.135: a softer shove (about two thirds) and a smaller hop, so bodies don't fly about
+      { const k = (opts.blast ? 2.2 : opts.special ? 1.8 : 1.1) / Math.sqrt(heavy); r.rag = { vx: (dx / d) * k, vz: (dz / d) * k, vy: opts.blast ? 0 : 0.5 + k * 0.25 };
+        // v0.7.116: which way it topples, in its own frame (forward / sideways), from the blow's direction
+        const rel = Math.atan2(dx, dz) - r.yaw; r.rag.dir = [Math.cos(rel), Math.sin(rel)]; }
+      if (this.onDeath) this.onDeath(r, opts);
+      this._freeze(r);
+      r.procDie = true;
+      r.rag.vy = r.fall?.vy ?? (opts.blast ? 2.6 : r.rag.vy);
+      if (r.air) r.y += this._airLift(r);
+      r.kx = r.kz = 0; r.air = r.fall = r.down = null;
+    }
+    return lost;
+  }
+
+  // creatures shove each other (and you) apart instead of overlapping; big ones barely move
+  // creatures shove each other (and you) apart instead of overlapping; big ones barely move.
+  // A few soft passes a frame settle a crowd without the jitter of one hard shove.
+  _separate(player) {
+    const L = this.list;
+    for (let it = 0; it < 3; it++) {
+      for (let i = 0; i < L.length; i++) {
+        const a = L[i];
+        if (a.dead || a.carried || a.ridden) continue;
+        for (let j = i + 1; j < L.length; j++) {
+          const b = L[j];
+          if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
+          const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
+          if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+          const d = Math.hypot(dx, dz);
+          if (d >= min) continue;
+          let nx, nz;
+          if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
+          const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
+          let ka = mb / (ma + mb), kb = ma / (ma + mb);
+          // whoever can't move (wall, cliff) passes the whole shove to the other
+          const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
+          if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
+          this._nudge(a, -nx * push * ka, -nz * push * ka);
+          this._nudge(b, nx * push * kb, nz * push * kb);
+        }
+        if (player && player.alive && it === 0) {
+          const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
+          if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d));
+        }
+      }
+    }
+  }
+  _nudge(r, ox, oz) {
+    if (!ox && !oz) return;
+    const nx = r.x + ox, nz = r.z + oz;
+    if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
+  }
+  // a step that would walk into another creature slides round it instead
+  _avoid(r, nx, nz) {
+    for (const c of this.list) {
+      if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) continue;
+      const min = r.radius + c.radius;
+      const dx = nx - c.x, dz = nz - c.z;
+      if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+      const d = Math.hypot(dx, dz), before = Math.hypot(r.x - c.x, r.z - c.z);
+      if (d < min && d < before) {
+        // keep the distance it already had (never closer), keep the sideways part of the step
+        const keep = Math.min(min, Math.max(before, d)), ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0;
+        nx = c.x + ux * keep; nz = c.z + uz * keep;
+      }
+    }
+    return [nx, nz];
+  }
+  get friends() { return this.list.filter((c) => c.friend && !c.dead); }
+  // v0.7.104: summons (convinced, animated) and pets (caught with a net) are counted apart
+  get summons() { return this.list.filter((c) => c.friend && !c.pet && !c.dead); }
+  get pets() { return this.list.filter((c) => c.pet && !c.dead); }
+  // v0.7.300 (Tim: "Its less likey for a wild creature to attack your pet if you havent attacked the creature but if they run into
+  // your pet they have a chance of attacking it"): bumping into a pet: 18% a second (50% once you've hit it); once you've hit
+  // it, 12% a second while a pet is within 5 m. Then it fights the pet until the pet dies or gets away (LEASH).
+  _petPrey(r, dt) {
+    const F = (r.def && r.def.flags) || {};
+    if (!(F.hostile || r.provoked) || (F.runonhealth && r.hp <= F.runonhealth)) return null;
+    let p = r.huntPet;
+    if (p && (p.dead || !this.list.includes(p) || Math.hypot(p.x - r.x, p.z - r.z) > LEASH)) p = r.huntPet = null;
+    if (!p) {
+      for (const q of this.pets) {
+        if (q.ghost || q.mirror) continue;
+        const gap = Math.hypot(q.x - r.x, q.z - r.z) - (r.radius || 0.3) - (q.radius || 0.3);
+        const chance = gap < 0.6 ? (r.youHit ? PET_PREY.bumpHit : PET_PREY.bump) : r.youHit && gap < 5 ? PET_PREY.near : 0;
+        if (chance && Math.random() < chance * dt) { p = r.huntPet = q; r.aggro = true; r.goal = null; break; }
+      }
+    }
+    if (!p) return null;
+    const self = this;
+    return { x: p.x, y: p.y, z: p.z, alive: !p.dead, pet: p,
+      onHit(cr, dmg, special) { self._hurtPet(p, cr, dmg, 'physical', special); },
+      onSpellHit(cr, a, dmg, el) { self._hurtPet(p, cr, dmg, el); } };
+  }
+  _hurtPet(p, cr, dmg, el, special) {
+    if (p.dead) return;
+    const lost = this.hit(p, dmg, cr.x, cr.z, { by: cr, element: el || 'physical', special: !!special });
+    p.hurtT = this.clock;
+    if (this.onPetHurt) this.onPetHurt(p, cr, lost);
+    p.lastAttacker = cr; p.lastAttackT = this.clock;   // v0.7.334: its combat behaviour decides what it does about it
+    if (!p.petRec && !p.dead && !p.petTarget) p.petTarget = cr;      // it fights back
+  }
+  _friendThink(r, dt, player) {
+    if (r.pet && r.petRec) return this._petThink(r, dt, player);   // v0.7.334: a caught pet follows its orders
+    // fight whatever hostile creature is nearest (around you), else keep close to you
+    let tgt = null, best = 1e9;
+    // v0.7.104: a pet only follows (it never fights); left far behind, it catches up in a puff
+    if (r.pet && player && Math.hypot(player.x - r.x, player.z - r.z) > 22) {
+      const a = Math.random() * Math.PI * 2, x = player.x + Math.sin(a) * 1.6, z = player.z + Math.cos(a) * 1.6, h = this.ground(x, z, (player.y || 0) + 2);
+      if (h != null) { r.x = x; r.z = z; r.y = h; r.goal = null; this.poof(x, h + 0.2, z, 0.6); }
+    }
+    // v0.7.292 (Tim): a pet you sent at a creature (D-pad up while locked on) goes for it until it's dead or far from you
+    if (r.pet && r.petTarget && (r.petTarget.dead || !this.list.includes(r.petTarget) || (player && Math.hypot(r.petTarget.x - player.x, r.petTarget.z - player.z) > 20))) r.petTarget = null;
+    if (r.pet && r.petTarget) { tgt = r.petTarget; best = Math.hypot(tgt.x - r.x, tgt.z - r.z); }
+    for (const c of r.pet ? [] : this.list) {
+      if (c === r || c.dead || c.friend || (c.def.flags && c.def.flags.attackable === 0)) continue;
+      const d = Math.hypot(c.x - r.x, c.z - r.z);
+      if (d > 7 || (player && Math.hypot(c.x - player.x, c.z - player.z) > 10)) continue;
+      if (d < best) { best = d; tgt = c; }
+    }
+    r.want = 0; r.face = null;
+    if (r.fpending) {
+      r.fpending.t -= dt;
+      if (r.fpending.t <= 0) {
+        const p = r.fpending; r.fpending = null;
+        if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
+          const lost = this.hit(p.tgt, p.dmg, r.x, r.z, r.pet ? { by: r } : {});   // v0.7.300: a pet's bite is its own
+          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
+        }
+      }
+    }
+    if (tgt) {
+      const gap = best - r.radius - tgt.radius, reach = 0.5;
+      if (gap > reach) { r.goal = { x: tgt.x, z: tgt.z }; r.run = true; }
+      else {
+        r.goal = null; r.face = tgt;
+        r.atkT -= dt;
+        const m = r.def.attacks.find((x) => x.name === 'melee');
+        if (r.atkT <= 0) {
+          r.atkT = m ? m.interval / 1000 : 2;
+          const dmg = Math.max(0, Math.round((m ? meleeDamage(m) : 5) * (r.petMul || 1)));   // v0.7.300: a pet's level and skill
+          if (r.model && this._play(r, 'attack', 0.15, true, 0.85)) r.fpending = { t: 0.38, dmg, tgt };
+          else r.fpending = { t: 0.15, dmg, tgt };
+          r.bite = 1;
+        }
+      }
+    } else if (player) {
+      const pd = Math.hypot(player.x - r.x, player.z - r.z);
+      if (pd > 2.2) { const a = Math.atan2(r.x - player.x, r.z - player.z); r.goal = { x: player.x + Math.sin(a) * 1.4, z: player.z + Math.cos(a) * 1.4 }; r.run = pd > 4.5; }
+      else if (r.goal && pd < 1.6) r.goal = null;
+    }
+    if (r.face) {
+      const target = Math.atan2(r.face.x - r.x, r.face.z - r.z);
+      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
+    }
+    this._steer(r, dt, !!tgt);
+  }
+
+  // ---- v0.7.334 (Freddy: "The pets should be controlled similar to ark", and "the pets should follow you down and up
+  // holes/ladders/stairs"): a caught pet obeys the orders kept on its record (r.petRec.cmd, set by the pet command wheel):
+  //   move:   follow (its place around you) · stay (where it was told) · wander (round that spot) · goto (a spot you picked)
+  //   combat: passive · flee (passive, runs when hurt) · neutral (defends itself, you and its pack) · assist (also what you
+  //           attack) · aggressive (any hostile creature near it)
+  // The two are kept apart: a fight never changes where it belongs, and afterwards it goes back there.
+  // r.petTarget + r.petSic: a creature you sent it at (it goes even if passive). r.recallUntil: Return / Recall (no fighting).
+  _petThink(r, dt, player) {
+    const C = r.petRec.cmd || PET_AI.def, now = this.clock;
+    if (!player) { r.want = 0; this._steer(r, dt, false); return; }
+    const P = player, py = P.y || 0;
+    const dP = Math.hypot(P.x - r.x, P.z - r.z), dy = Math.abs(py - r.y);
+    const recall = r.recallUntil > now;
+    const along = C.move === 'follow' || recall;
+    // it keeps up: left far behind, or you went up or down a floor, it comes after you in a puff
+    if (along) {
+      r.floorT = dy > PET_AI.floorGap && dP < 40 ? (r.floorT || 0) + dt : 0;
+      if (dP > PET_AI.catchUp || r.floorT > PET_AI.floorWait) { this.petHop(r, P); r.floorT = 0; }
+    }
+    const home = this._petHome(r, C, P);
+    let tgt = null;
+    if (recall) { r.petTarget = null; r.petSic = false; r.fleeFrom = null; }
+    else tgt = this._petPick(r, C, P, home, now);
+    r.want = 0; r.face = null;
+    if (r.fpending) {
+      r.fpending.t -= dt;
+      if (r.fpending.t <= 0) {
+        const p = r.fpending; r.fpending = null;
+        if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
+          const lost = this.hit(p.tgt, p.dmg, r.x, r.z, { by: r });
+          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
+        }
+      }
+    }
+    if (tgt) {
+      const gap = Math.hypot(tgt.x - r.x, tgt.z - r.z) - r.radius - tgt.radius;
+      if (gap > 0.5) { r.goal = { x: tgt.x, z: tgt.z }; r.run = true; }
+      else {
+        r.goal = null; r.face = tgt; r.atkT -= dt;
+        const m = r.def.attacks.find((x) => x.name === 'melee');
+        if (r.atkT <= 0) {
+          r.atkT = m ? m.interval / 1000 : 2;
+          const dmg = Math.max(0, Math.round((m ? meleeDamage(m) : 5) * (r.petMul || 1)));
+          if (r.model && this._play(r, 'attack', 0.15, true, 0.85)) r.fpending = { t: 0.38, dmg, tgt };
+          else r.fpending = { t: 0.15, dmg, tgt };
+          r.bite = 1;
+        }
+      }
+    } else if (r.fleeFrom && r.fleeUntil > now && !r.fleeFrom.dead) {
+      // Passive Flee: away from whatever hurt it (toward you if it follows you), until it's safe
+      const f = r.fleeFrom, d = Math.hypot(r.x - f.x, r.z - f.z) || 1;
+      if (d > 9) r.fleeFrom = null;
+      else {
+        let ax = (r.x - f.x) / d, az = (r.z - f.z) / d;
+        if (along) { const ox = P.x - r.x, oz = P.z - r.z, od = Math.hypot(ox, oz) || 1; ax += (ox / od) * 0.6; az += (oz / od) * 0.6; }
+        const k = Math.hypot(ax, az) || 1;
+        r.goal = { x: r.x + (ax / k) * 4, z: r.z + (az / k) * 4 }; r.run = true;
+      }
+    } else if (along) {
+      const S = this._petSlot(r, C, P), dS = Math.hypot(S.x - r.x, S.z - r.z), moving = this._ownerSpeed > 0.6;
+      if (recall && dP < S.d + 1.2) { r.recallUntil = 0; r.calmUntil = now + 5; if (this.onPetHome) this.onPetHome(r); }   // back with you: it keeps out of fights a moment
+      if (moving || recall || dP > S.d + 1.1 || dP < S.d * 0.5 + 0.15 || dy > 1) { r.goal = { x: S.x, z: S.z }; r.run = recall || dS > 2.5 || this._ownerSpeed > 2.6; }
+      else if (r.goal && dS < 0.45) r.goal = null;
+      if (!r.goal && dP < 7) r.face = P;
+    } else if (C.move === 'goto' && C.go) {
+      const d = Math.hypot(C.go.x - r.x, C.go.z - r.z);
+      r.goStuck = (r.goLast != null && Math.abs(r.goLast - d) < 0.02 * Math.max(dt * 60, 1)) ? (r.goStuck || 0) + dt : 0; r.goLast = d;
+      if (d < 0.7 || r.goStuck > 2.5) {
+        C.move = 'stay'; C.stay = { x: r.x, y: r.y, z: r.z, area: C.go.area }; C.go = null; r.goal = null; r.goLast = null;
+        if (this.onPetArrived) this.onPetArrived(r, d < 0.7);
+      } else { r.goal = { x: C.go.x, z: C.go.z }; r.run = d > 4; }
+    } else {
+      // stay / wander: its spot (if it has none, where it is now)
+      if (!C.stay) C.stay = { x: r.x, y: r.y, z: r.z };
+      const d = Math.hypot(C.stay.x - r.x, C.stay.z - r.z), R = C.move === 'wander' ? (C.wander || 10) : 0;
+      if (d > R + 1.1) { r.goal = { x: C.stay.x, z: C.stay.z }; r.run = d > 5; r.wanderT = 2; }
+      else if (R) {
+        r.wanderT = (r.wanderT || 0) - dt;
+        if (!r.goal && r.wanderT <= 0) {
+          r.wanderT = 3 + Math.random() * 6;
+          const a = Math.random() * Math.PI * 2, k = Math.sqrt(Math.random()) * R;
+          r.goal = { x: C.stay.x + Math.sin(a) * k, z: C.stay.z + Math.cos(a) * k }; r.run = false;
+        }
+      } else if (r.goal && d < 0.5) r.goal = null;
+    }
+    if (r.face) {
+      const target = Math.atan2(r.face.x - r.x, r.face.z - r.z);
+      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (tgt ? 9 : 3));
+    }
+    this._steer(r, dt, !!tgt);
+  }
+  // where it belongs: you (following), its stay / wander spot, or the spot it was sent to. Fights are measured from here.
+  _petHome(r, C, P) {
+    if (C.move === 'follow' || r.recallUntil > this.clock) return P;
+    if (C.move === 'goto' && C.go) return C.go;
+    return C.stay || r;
+  }
+  // a creature it may fight on its own: alive, here, not a friend, a pet, an NPC or something that can't be attacked
+  _petFoe(r, c) {
+    return !!c && c !== r && !c.dead && !c.removeMe && this.list.includes(c) && !c.friend && !c.pet && !c.ghost && !c.npc && !c.carried
+      && !(c.def && c.def.flags && c.def.flags.attackable === 0) && Math.abs(c.y - r.y) < 3;
+  }
+  _petPick(r, C, P, home, now) {
+    let t = r.petTarget;
+    if (t && (!this._petFoe(r, t) || Math.hypot(t.x - home.x, t.z - home.z) > (r.petSic ? PET_AI.sicRange : PET_AI.pursuit))) {
+      if (t && !t.dead && !r.petSic) { r.petIgnore = t; r.petIgnoreT = now + 6; }   // too far from where it belongs: it lets it go
+      t = r.petTarget = null; r.petSic = false;
+    }
+    if (t) return t;
+    const mode = C.combat || 'neutral';
+    if (mode === 'passive' || r.calmUntil > now) return null;   // (just called back: it stays out of it for a few seconds)
+    const mem = PET_AI.memory, by = r.lastAttacker && now - r.lastAttackT < mem ? r.lastAttacker : null;
+    if (mode === 'flee') { if (by && !by.dead) { r.fleeFrom = by; r.fleeUntil = now + 4; } return null; }
+    const ok = (c) => this._petFoe(r, c) && !(c === r.petIgnore && now < r.petIgnoreT) && Math.hypot(c.x - home.x, c.z - home.z) < PET_AI.pursuit;
+    const near = (c, R, q) => ok(c) && Math.hypot(c.x - q.x, c.z - q.z) < R;
+    let pick = null;
+    if (by && near(by, PET_AI.defendR, r)) pick = by;                                         // it defends itself
+    const oh = this.ownerHurt;
+    if (!pick && oh && now - oh.t < mem && near(oh.by, PET_AI.defendR, P)) pick = oh.by;        // ... you
+    if (!pick) for (const q of this.pets) if (q !== r && q.lastAttacker && now - q.lastAttackT < mem && near(q.lastAttacker, PET_AI.defendR, r)) { pick = q.lastAttacker; break; }   // ... its pack
+    if (!pick && (mode === 'assist' || mode === 'aggressive')) {
+      let bd = 1e9;
+      for (const c of this.list) {
+        if (!(c.ownerHitT > now - 8) || !near(c, PET_AI.assistR, P)) continue;                  // what you are fighting
+        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
+      }
+    }
+    if (!pick && mode === 'aggressive') {
+      let bd = PET_AI.aggroR;
+      for (const c of this.list) {
+        if (c.adventurer || !ok(c)) continue;
+        const F = (c.def && c.def.flags) || {};
+        if (!(F.hostile || c.aggro || c.provoked)) continue;                                    // only hostile creatures
+        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
+      }
+    }
+    if (pick) { r.petTarget = pick; r.petSic = false; r.fleeFrom = null; }
+    return pick;
+  }
+  // its place around you: behind you, the pack spread out side by side (never all on one spot), further out for big ones
+  _petSlot(r, C, P) {
+    const F = this.pets.filter((q) => q.petRec && q.petRec.cmd && (q.petRec.cmd.move === 'follow' || q.recallUntil > this.clock)).sort((a, b) => (a.petRec.id < b.petRec.id ? -1 : 1));
+    const n = F.length, k = Math.max(0, F.indexOf(r));
+    const d = PET_AI.dist[C.dist == null ? 1 : C.dist] + Math.max(0, (r.radius || 0.3) - 0.3) * 2.2 + 0.25;
+    const a = (this.ownerFacing || 0) + Math.PI + (n > 1 ? (k - (n - 1) / 2) * Math.min(0.85, 2.2 / Math.max(1, d)) : 0);
+    return { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d, d };
+  }
+  // put it beside you (behind first, then round about) on your floor: after a ladder, hole, stairs or rope, or left far behind
+  petHop(r, P, quiet) {
+    const py = P.y || 0, rad = r.radius || 0.3;
+    let at = null;
+    for (let k = 0; k < 12 && !at; k++) {
+      const a = (this.ownerFacing || 0) + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.55, d = (k < 8 ? 1.1 : 0.6) + rad;
+      const x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, h = this.ground(x, z, py + 0.3);
+      if (h == null || Math.abs(h - py) > 0.6 || this.solidAt(x, z, h) || this._deep(x, z, h)) continue;
+      at = { x, y: h, z };
+    }
+    if (!at) { const h = this.ground(P.x, P.z, py + 0.3); if (h == null || Math.abs(h - py) > 0.6) return false; at = { x: P.x, y: h, z: P.z }; }   // you're in the air or the water: not yet
+    if (!quiet) this.poof(r.x, r.y + 0.2, r.z, 0.5);
+    r.x = at.x; r.z = at.z; r.y = at.y; r.goal = null; r.speed = 0; r.petTarget = null; r.petSic = false; r.fleeFrom = null; r.fpending = null;
+    this._place(r);
+    if (!quiet) this.poof(at.x, at.y + 0.2, at.z, 0.6);
+    return true;
+  }
+  // follow r.goal: turn, pick a speed, step (shared by summons; hostile creatures do the same inline)
+  _steer(r, dt, hunting) {
+    const runSpeed = (r.def.speed / 220) * (this.playerRunSpeed || 4.5);
+    const walkSp = 0.8 * Math.max(0.6, Math.min(1.6, (r.height || 0.3) / 1.2));
+    if (r.goal) {
+      const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.15 + r.radius * 0.5) r.goal = null;
+      else {
+        const target = Math.atan2(dx, dz);
+        let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
+        r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
+      }
+    }
+    if (r.model && r.onceT > 0 && (r.cur === 'attack' || r.cur === 'attack2' || r.cur === 'roar' || r.cur === 'flyup' || r.cur === 'hit' || /^dance/.test(r.cur))) r.want = 0;
+    if (r.air) r.want = 0;
+    r.want *= this.slowOf(r);
+    this._tickSay(r, dt);   // the speech bubble fades (drawing only)
+    r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
+    if (r.speed > 0.01) {
+      const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
+      if (this.blocked(nx, nz, r.y, r)) { r.goal = null; r.speed = 0; }
+      else { r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
+    }
+  }
+
+  // a corpse crumbles away now (animate dead, disintegrate)
+  crumble(r) { if (r.dead) r.deadT = Math.max(r.deadT, T_POOF); }
+  // paralyze: a fraction of its speed for a while
+  slow(r, mul, secs) { r.slowMul = mul; r.slowUntil = this.clock + secs; }
+  slowOf(r) { return r.slowUntil > this.clock ? r.slowMul : 1; }
+  // soulfire: burns for `total` damage, 10 every 2 s
+  burn(r, total) { r.burn = { left: total, t: 2 }; }
+  // drunk (Drunkness rune): staggers about at random and forgets to fight for a while
+  drunk(r, secs) { r.drunkUntil = this.clock + secs; r.aggro = false; }
+
+  // v0.7.243: you hover (Levitate) higher than it can bite
+  _under(r, p) { return !!(p && p.hover && p.y - r.y > (r.height || 0.3) + 0.35); }
+
+  // v0.7.116: open ground lower down (a ledge, a hole), not water and not a wall: something can fall there
+  _dropAt(x, z, y) {
+    const h = this.ground(x, z, y);
+    if (h == null || h > y - 0.3) return false;
+    if (this.solidAt(x, z, h)) return false;
+    if (this._deep(x, z, h)) return false;
+    return true;
+  }
+  // v0.7.116 (owner: "make sure creatures ragdoll when they die, or fall down"): falling with gravity. A long fall knocks
+  // it over: it tips the way it was going, lies there a moment, then gets back up.
+  _fall(r, dt) {
+    const F = r.fall, h = this.ground(r.x, r.z, r.y + 0.2);
+    F.vy = Math.max(-CREATURE_FALL.max, F.vy - CREATURE_FALL.g * dt); r.y += F.vy * dt;   // v0.7.292 (Tim): was 9.8 m/s², floaty next to you
+    if (h == null) { if (F.from - r.y > 40) r.fall = null; return; }
+    if (r.y <= h) {
+      r.y = h;
+      const drop = F.from - h;
+      r.fall = null;
+      if (drop > 1.2) {
+        const moving = Math.abs(r.kx) + Math.abs(r.kz) > 0.01, rel = (moving ? Math.atan2(r.kx, r.kz) : r.yaw) - r.yaw;
+        r.down = { t: 0, dur: 1.5 + Math.min(1.2, drop * 0.25), fx: Math.cos(rel), sx: Math.sin(rel) };
+        if (this.onFall) this.onFall(r, drop);
+      }
+    }
+  }
+
+  // ---- behaviour from the monster file
+  _behave(r, dt, player) {
+    if (r.down || r.fall) { r.want = 0; r.speed = 0; return; }        // v0.7.116: falling, or lying where it fell
+    const def = r.def, F = def.flags;
+    const pdC = player ? Math.hypot(player.x - r.x, player.z - r.z) : 1e9;
+    const pd = pdC - r.radius;                                  // distance from its body edge
+    const fleeing = F.runonhealth && r.hp <= F.runonhealth;
+    // v0.7.224: animals that run from you are sneaked up on too; once one has seen you, or been hit, it stays alert a while
+    const notice = noticeRange(r, player);
+    if (fleeing && player && (pd < notice || r.aggro || r.hp < r.hpSeen || (r.alertUntil > this.clock && pd < SIGHT))) r.alertUntil = this.clock + ALERT_SECS;
+    r.hpSeen = r.hp;
+    const scared = fleeing && !!player && pd < SIGHT && r.alertUntil > this.clock;
+    // notice you inside SIGHT; once hunting, keep at it until you're LEASH away or it has strayed ROAM from its spawn
+    const strayed = Math.hypot(r.x - r.origin.x, r.z - r.origin.z) > ROAM;
+    // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
+    const C = this.world && this.world.caves;
+    const apart = !!(C && player && player.y != null && Math.abs(player.y - r.y) > 3 && C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z));
+    r.calmT = Math.max(0, (r.calmT || 0) - dt);
+    // provoked: peaceful folk (stand-in players, farm animals' defenders) fight back once you hit them
+    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < notice || (r.aggro && pd < LEASH && !strayed) || !!player.always);
+    if (!hunting && r.aggro) {
+      // lost you: wander back toward its spawn and stay calm for a moment
+      r.aggro = false; r.calmT = 4;
+      r.home = { x: r.origin.x, z: r.origin.z };
+      r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
+    }
+    if (hunting && pd < notice) r.aggro = true;
+    const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
+    r.want = 0; let faceOnly = false;
+    // a swing that is under way lands part-way through
+    if (r.pending) {
+      r.pending.t -= dt;
+      if (r.pending.t <= 0) {
+        const p = r.pending; r.pending = null;
+        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
+      }
+    }
+    if (scared) {
+      const a0 = Math.atan2(r.x - player.x, r.z - player.z); let fx = Math.sin(a0), fz = Math.cos(a0);
+      const sh = this._shore(r); if (sh) { fx += sh.x * (0.8 + sh.near * 1.6); fz += sh.z * (0.8 + sh.near * 1.6); }   // v0.7.135: runs inland, not into the sea
+      const a = Math.atan2(fx, fz);
+      r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
+    } else if (hunting) {
+      r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
+      const reach = 0.55 * (F.targetdistance || 1);
+      // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
+      // instead of pacing back and forth along the wall or the water's edge
+      const G = r.giveUp;
+      if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
+      if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
+      else if (pd > reach) {
+        // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
+        const ang = Math.atan2(r.x - player.x, r.z - player.z), off = r.radius + 0.35;
+        r.goal = { x: player.x + Math.sin(ang) * off, z: player.z + Math.cos(ang) * off }; r.run = true;
+      }
+      else { r.goal = null; faceOnly = true; }
+      // melee: one swing per attack interval while next to you
+      r.atkT -= dt;
+      const m = def.attacks.find((x) => x.name === 'melee');
+      if (m && pd <= reach + 0.15 && r.atkT <= 0 && !this._under(r, player)) {
+        r.atkT = m.interval / 1000;
+        r.bite = 1;
+        const dmg = meleeDamage(m);
+        if (r.model) {
+          const name = r.actions.attack2 && Math.random() < 0.4 ? 'attack2' : 'attack';
+          const special = r.type.special === name;              // e.g. the minotaur's kick
+          if (this._play(r, name, 0.15, true, 0.85)) r.pending = { t: 0.38, dmg, reach, special };
+          else r.pending = { t: 0.15, dmg, reach };
+        } else if (player.onHit) player.onHit(r, dmg); else if (this.onBite) this.onBite(r, dmg);
+      }
+      // other attacks from the file (spells): each interval, a chance to cast if you're in range
+      r.spellT -= dt;
+      if (r.spellT <= 0) {
+        r.spellT = 2;
+        for (const a of def.attacks) {
+          if (a.name === 'melee' || !a.chance) continue;
+          if (Math.random() * 100 >= a.chance) continue;
+          const range = (a.range || 1) + 0.5;
+          if (pd > range) continue;
+          if ((a.range || 1) <= 1 && this._under(r, player)) continue;
+          if (a.min == null && a.max == null) continue;           // fields and such: not in yet
+          const dmg = rollRange(a.min || 0, a.max || 0);
+          r.mouthOpen = 0.6;
+          if (player && player.onHit) { if (player.onSpellHit) player.onSpellHit(r, a, dmg, ELEMENT_OF[a.name] || 'physical'); }
+          else if (this.onSpell) this.onSpell(r, a, dmg, ELEMENT_OF[a.name] || 'physical');
+          if (r.model && r.actions.cast) this._play(r, 'cast', 0.12, true, 0.9);   // v0.7.297: its own clip for spells and shots (the dwarf soldier's crossbow, the geomancer's spells)
+          else if (r.model && r.actions.roar && Math.random() < 0.5) this._play(r, 'roar', 0.15, true, 0.8);
+          break;
+        }
+      }
+    } else if (!r.goal) {
+      r.wait -= dt;
+      if (r.wait <= 0) {
+        const sh = this._shore(r);
+        if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
+        else if (sh) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
+        else {
+          for (let k = 0; k < 5; k++) {
+            const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
+            const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
+            if (!this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { r.goal = g; break; }   // v0.7.194: one it can reach
+          }
+          // v0.7.194: home is out of reach from here (over a cliff, across a cove): make this spot its home instead
+          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.home = { x: r.x, z: r.z }; r.homeMiss = 0; }
+          else if (r.goal) r.homeMiss = 0;
+          r.run = false;
+        }
+        if (!r.goal) r.wait = 0.5 + Math.random();
+      }
+    }
+    // defences from the file: some creatures heal themselves now and then
+    r.defT -= dt;
+    if (r.defT <= 0) {
+      r.defT = 2;
+      for (const d of def.defenses || []) {
+        if (d.name === 'healing' && Math.random() * 100 < (d.chance || 0) && r.hp < r.maxHp) {
+          const h = rollRange(d.min || 0, d.max || 0);
+          r.hp = Math.min(r.maxHp, r.hp + h);
+          if (this.onCreatureHeal) this.onCreatureHeal(r, h);
+        }
+      }
+    }
+    if (faceOnly && player) {
+      const target = Math.atan2(player.x - r.x, player.z - r.z);
+      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
+    }
+    // v0.7.135: at the water's edge (not hunting you) with a goal on the wet side: turn away and trot inland
+    if (!hunting && !scared && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z, r.y) && this._wet(r.goal.x, r.goal.z, r.y)) {
+      const g = this._dryGoal(r); if (g) { r.goal = g; r.detour = null; }   // v0.7.194: a goal in the water while standing in it: dry land instead
+    } else if (!hunting && !scared && r.goal && !r.friend) {
+      const sh = this._shore(r);
+      if (sh && sh.near > 0.35 && !r.goal.ok && ((r.goal.x - r.x) * sh.x + (r.goal.z - r.z) * sh.z) < 0.2) {
+        const g = this._inland(r, sh, 3 + Math.random() * 2.5);
+        if (g) { r.goal = g; r.run = true; r.detour = null; }
+      }
+    }
+    const walkSp = 0.8 * Math.max(0.6, Math.min(1.6, (r.height || 0.3) / 1.2));
+    // v0.7.116: a way round (_unstick) overrides the goal for a moment
+    if (r.detour) {
+      if (this.clock > r.detour.until || Math.hypot(r.detour.x - r.x, r.detour.z - r.z) < 0.3) r.detour = null;
+      else if (!scared) r.goal = { x: r.detour.x, z: r.detour.z };
+    }
+    if (r.goal) {
+      const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.15 + (hunting ? 0 : r.radius * 0.5)) { r.goal = null; r.wait = 0.8 + Math.random() * 2.5; }
+      else {
+        const target = Math.atan2(dx, dz);
+        let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
+        r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
+      }
+    }
+    // no walking while a swing plays
+    if (r.model && r.onceT > 0 && (r.cur === 'attack' || r.cur === 'attack2' || r.cur === 'roar' || r.cur === 'flyup' || r.cur === 'hit' || /^dance/.test(r.cur))) r.want = 0;
+    if (r.air) r.want = 0;
+    // talk now and then ("Meep!", "Grak brrretz!")
+    if (def.voices) {
+      r.voiceT -= dt;
+      if (r.voiceT <= 0) {
+        r.voiceT = def.voices.interval / 1000;
+        if (Math.random() * 100 < def.voices.chance) this.say(r, def.voices.lines[Math.floor(Math.random() * def.voices.lines.length)]);
+      }
+    }
+    this._tickSay(r, dt);   // the speech bubble fades (drawing only)
+    r.want *= this.slowOf(r);
+    r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
+    if (r.speed > 0.01) {
+      const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
+      const sh0 = !hunting && !r.friend && this._wet(nx, nz, r.y) && !this._wet(r.x, r.z, r.y) ? this._shore(r) : null;   // v0.7.194: not when already in it
+      const g0 = sh0 && this._inland(r, sh0, 3 + Math.random() * 3);
+      if (g0) { r.goal = g0; r.run = true; r.detour = null; r.slideSide = 0; r.speed *= 0.6; r.stuckT = 0; }   // v0.7.135: bumped the water: turn and run inland
+      else if (this.blocked(nx, nz, r.y, r)) {
+        // v0.7.116 (owner: "If they get stuck in a corner or near the water they shouldn't shake back and forth like they do
+        // currently"). They used to stop dead and (when not hunting) spin round at random at every bump, then turn back to
+        // their goal and bump again, many times a second. Now they slide along the wall or shore, always to the same side,
+        // and if that gets them nowhere they pick a way round and follow it for a moment.
+        r.bumped = { x: nx, z: nz, t: this.clock };
+        const step = r.speed * dt;
+        let slid = false;
+        if (!r.slideSide || this.clock - (r.slideT || 0) > 1.5) r.slideSide = this._freeSide(r, step);
+        for (const off of [0.7, 1.25, 1.75]) {
+          const a = r.yaw + off * r.slideSide, sx = r.x + Math.sin(a) * step * 0.85, sz = r.z + Math.cos(a) * step * 0.85;
+          if (!this.blocked(sx, sz, r.y, r)) { r.x = sx; r.z = sz; slid = true; break; }
+        }
+        r.slideT = this.clock;
+        // stuck: not moving at all, or sliding without getting any closer to where it wants to go
+        const gd = r.goal ? Math.hypot(r.goal.x - r.x, r.goal.z - r.z) : null;
+        if (!slid) r.stuckT = (r.stuckT || 0) + dt;
+        else if (gd != null && (r.bestD == null || gd < r.bestD - 0.03)) r.bestD = gd;
+        else r.stuckT = (r.stuckT || 0) + dt * 0.8;
+        if (!slid) r.speed *= 0.5;
+        if (r.stuckT > 0.45) this._unstick(r, hunting);
+        if (slid) { const h = this.ground(r.x, r.z, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
+      } else {
+        r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15);
+        r.stuckT = Math.max(0, (r.stuckT || 0) - dt * 0.5); r.bestD = null;
+        if (!r.detour && (r.freeT = (r.freeT || 0) + dt) > 1.5) { r.stuckN = 0; r.freeT = 0; }   // walking freely again
+      }
+    }
+  }
+  // which side of the way ahead is open: +1 left of its heading, -1 right (the side it keeps sliding to)
+  _freeSide(r, step) {
+    const s = Math.max(0.25, step * 4);
+    const free = (sg) => { let n = 0; for (const off of [0.8, 1.4]) { const a = r.yaw + off * sg; if (!this.blocked(r.x + Math.sin(a) * s, r.z + Math.cos(a) * s, r.y, r)) n++; } return n; };
+    const L = free(1), Rr = free(-1);
+    return L === Rr ? (r.slideSide || (Math.random() < 0.5 ? 1 : -1)) : (L > Rr ? 1 : -1);
+  }
+  // stuck against something: look round for open ground (nearest to where it wants to go) and walk there for a moment.
+  // With nowhere to go it stands still, facing the way it wanted, instead of twitching.
+  _unstick(r, hunting) {
+    r.stuckT = 0;
+    const want = r.goal ? Math.atan2(r.goal.x - r.x, r.goal.z - r.z) : r.yaw;
+    let best = null, bs = -1e9;
+    for (let k = 1; k < 12; k++) {
+      const a = want + (k / 12) * Math.PI * 2, d = 1.6 + Math.max(0, r.radius || 0.3);
+      let ok = true;
+      for (const f of [0.35, 0.7, 1]) if (this.blocked(r.x + Math.sin(a) * d * f, r.z + Math.cos(a) * d * f, r.y, r)) { ok = false; break; }
+      if (!ok) continue;
+      const score = Math.cos(a - want) + (r.lastDetour != null ? 0.4 * Math.cos(a - r.lastDetour) : 0);   // keep going round the same way
+      if (score > bs) { bs = score; best = { a, d }; }
+    }
+    r.stuckN = (r.stuckN || 0) + 1;
+    if (hunting && r.stuckN >= 2 && this._player) { r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
+    if (best) {
+      r.lastDetour = best.a;
+      r.detour = { x: r.x + Math.sin(best.a) * best.d, z: r.z + Math.cos(best.a) * best.d, until: this.clock + (hunting ? 1.2 : 2.5) };
+      if (!hunting) r.goal = null;
+    } else { r.goal = null; r.wait = 1 + Math.random(); r.speed = 0; r.want = 0; r.detour = null; }
+  }
+
+  // ---- G20: the rest of the drawing hooks update() calls (no-ops here; app/view/creatures.js draws)
+  _tickFx(dt) {}
+  _viewAsleep(r, dt) {}
+  _viewRidden(r) {}
+  _viewMirror(r, dt, far) {}
+  _viewShow(r, far) {}
+  _viewBar(r) {}
+  _viewDown(r, dt, wasDown) {}
+  _viewUp(r) {}
+  _viewCarried(r, dt) {}
+  _viewAnimate(r, dt) {}
+  _viewPose(r) {}
+  _dropBar(r) {}
+  _remove(r) {}
+
+  // ---- G20: the game-rule half of effects whose view versions (app/view/creatures.js) also draw them. Keep the two in step:
+  // a rule changed in the view's stun / polymorph / _knockedDown / _air / _updateDead must be changed here too.
+  stun(r, secs = 2) {
+    if (r.dead || r.mirror) return;
+    r.stunUntil = Math.max(r.stunUntil || 0, this.clock + secs);
+    r.atkT = Math.max(r.atkT || 0, secs);
+    if (!r.stunStars) r.stunStars = true;    // the view puts stars here; update() keeps the stun while this is set
+  }
+  _stunFx(r) { if (!(r.stunUntil > this.clock && !r.dead)) r.stunStars = null; }
+  polymorph(r, secs) {
+    if (r.dead) return;
+    r.polyUntil = this.clock + secs; r.aggro = false;
+    if (!r.poly) r.poly = true;
+  }
+  _unpoly(r) { r.poly = null; }
+  _knockedDown(r, dt) {
+    const D = r.down; if (!D) return false;
+    D.t += dt;
+    r.want = 0; r.speed = 0;
+    if (D.t >= D.dur) r.down = null;
+    return true;
+  }
+  _air(r, dt) {
+    const a = r.air;
+    if (!a) return;
+    a.t += dt;
+    if (Math.min(1, a.t / a.dur) >= 1) r.air = null;
+  }
+  // returns true once the body is gone
+  _updateDead(r, dt) {
+    r.deadT += dt;
+    if (r.persistent) return !!r.removeMe;
+    // a body that still holds loot waits up to a minute longer for you to come and take it
+    if (r.loot && r.loot.length && r.deadT > T_POOF - 0.5) { r.lootWait = (r.lootWait || 0) + dt; if (r.lootWait < 60) r.deadT = T_POOF - 0.5; }
+    if (r.say) r.say = null;
+    return r.deadT > T_POOF;
+  }
+
+  update(dt, player) {
+    if (player && dt > 0) { const o = this._ownerLast; this._ownerSpeed = o ? Math.min(20, Math.hypot(player.x - o.x, player.z - o.z) / dt) : 0; this._ownerLast = { x: player.x, z: player.z }; }   // v0.7.334
+    if (!(dt > 0)) return;
+    this.clock += dt;
+    this._player = player;
+    this._tickFx(dt);   // puffs of smoke (drawing only)
+    (globalThis.__llMark || (() => {}))('creatures: keeping apart');
+    this._separate(player);
+    const mark = globalThis.__llMark || (() => {});
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const r = this.list[i];
+      mark('creature: ' + r.kind);
+      r.t += dt;
+      if (Math.abs(r.kx) + Math.abs(r.kz) > 0.01) {
+        const nx = r.x + r.kx * dt, nz = r.z + r.kz * dt;
+        if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
+        else if (!r.dead && !r.fall && this._dropAt(nx, nz, r.y)) { r.x = nx; r.z = nz; r.fall = { vy: 0, from: r.y }; }   // v0.7.116: knocked off a ledge
+        r.kx *= Math.exp(-8 * dt); r.kz *= Math.exp(-8 * dt);
+      }
+      // v0.7.292 (Tim): nothing under it any more (the ground it stood on went, or it was put down above the ground): it falls
+      if (!r.fall && !r.dead && !r.carried && !r.mirror && !r.air && this._land(r)) { const h = this.ground(r.x, r.z, r.y); if (h != null && h < r.y - 0.35 && !this._deep(r.x, r.z, h)) r.fall = { vy: 0, from: r.y }; }
+      if (r.fall && !r.dead) this._fall(r, dt);
+      r.flinch = Math.max(0, r.flinch - dt * 5);
+      if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (r.stunStars) this._stunFx(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
+      // v0.7.333 (Freddy: "fall asleep when they log out, just like on ark"): a player asleep in the wild lies where they logged
+      // out. No thinking, no walking; a blow doesn't wake it (the sleep pose comes back after the flinch).
+      if (r.asleep) {
+        r.speed = 0; r.want = 0; r.goal = r.pending = null; r.aggro = false;
+        if (r.mirror && r.net) { r.x = r.net.x; r.y = r.net.y; r.z = r.net.z; r.yaw = r.net.yaw; }
+        this._viewAsleep(r, dt);
+        continue;
+      }
+      // v0.7.344: a mount you ride: it goes where you go (the game puts it under you each frame, mountFrame), no thinking of its own
+      if (r.ridden) {
+        const R = r.ridden; r.x = R.x; r.y = R.y; r.z = R.z; r.yaw = R.yaw; r.speed = R.speed; r.want = R.speed; r.goal = r.pending = null; r.aggro = false;
+        this._viewRidden(r);
+        if (r.stunStars || r.stunUntil) { r.stunUntil = 0; this._stunFx(r); }
+        this._viewAnimate(r, dt); this._viewPose(r);
+        continue;
+      }
+      // v0.7.131 (multiplayer test): a creature the host runs, shown here: it moves where the host says
+      const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
+      if (r.mirror && this.net) {
+        this.net.mirrorStep(this, r, dt);
+        const farM = !!player && Math.hypot(r.x - player.x, r.z - player.z) > cull;
+        this._viewMirror(r, dt, farM);
+        continue;
+      }
+      // v0.7.21 (owner's idea): creatures far from you aren't drawn or animated, and ordinary ones stand still
+      // v0.7.131: near any player in the game (multiplayer host) counts as near
+      const farFrom = (q) => Math.abs(r.x - q.x) + Math.abs(r.z - q.z) > cull && Math.hypot(r.x - q.x, r.z - q.z) > cull;
+      const far = !!player && farFrom(player) && !(this.others && this.others.some((q) => !farFrom(q)));
+      this._viewShow(r, far);
+      if (far && !r.objective && !r.friend && !r.raid && !r.adventurer && !r.carried) continue;
+      this._viewBar(r);
+      if (r.fall || r.down) {
+        r.goal = r.pending = null; r.speed = r.want = 0;
+        const wasDown = !!r.down;
+        if (wasDown) this._knockedDown(r,dt);
+        this._viewDown(r, dt, wasDown);
+        continue;
+      }
+      this._viewUp(r);
+      if (r.friend && this.clock > r.friendUntil) {
+        // the summon's time is up: it vanishes
+        this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, r.radius * 2));
+        this._remove(r); this.list.splice(i, 1); if (this.onFriendGone) this.onFriendGone(r); continue;
+      }
+      if (r.burn) {
+        r.burn.t -= dt;
+        if (r.burn.t <= 0) {
+          const d = Math.min(10, r.burn.left); r.burn.left -= d; r.burn.t = 2;
+          if (this.onBurn) this.onBurn(r, d);
+          if (r.burn && r.burn.left <= 0) r.burn = null;
+          if (r.dead) continue;
+        }
+      }
+      // held in someone's arms (game/carry.js): no walking about, the body just wriggles a little
+      if (r.carried) {
+        r.speed = 0; r.phase += dt * 3;
+        this._viewCarried(r, dt);
+        continue;
+      }
+      if (r.poly && (this.clock > r.polyUntil || r.dead)) this._unpoly(r);
+      const dazed = !r.friend && (r.drunkUntil > this.clock || r.polyUntil > this.clock);
+      if (r.stunUntil > this.clock && !r.friend) {
+        // v0.7.281: stunned by a punch: stands swaying on the spot, no walking and no biting
+        r.goal = r.pending = null; r.want = 0; r.speed = 0; r.aggro = true;
+        r.atkT = Math.max(r.atkT || 0, r.stunUntil - this.clock);
+        r.yaw += Math.sin(r.t * 6) * dt * 1.3;
+      } else if (dazed) {
+        // drunk or polymorphed: staggers to random spots nearby, never attacks
+        if (!r.goal || Math.random() < dt * 0.9) { r.goal = { x: r.x + (Math.random() - 0.5) * 4, z: r.z + (Math.random() - 0.5) * 4 }; r.run = Math.random() < 0.4; }
+        r.pending = null; r.aggro = false;
+        this._behave(r, dt, { x: r.x + 1e4, z: r.z, alive: false });
+        if (r.drunkUntil > this.clock) r.yaw += Math.sin(r.t * 7) * dt * 2.5;
+      } else if (r.friend) this._friendThink(r, dt, player);
+      else {
+        // a creature with a job (raid, hunting farm animals): its objective says what it is after this moment
+        // (an animal, a chest, a wall, or you); otherwise it deals with you as usual
+        let tgt = r.objective ? r.objective(r, player, dt) : this.net && this.net.isHost ? this.net.pickTarget(r, player) : player;   // v0.7.131: the nearest player
+        if (!r.objective && !r.adventurer && !r.npc) { const pp = this._petPrey(r, dt); if (pp) tgt = pp; }   // v0.7.300: it goes for your pet
+        // v0.7.299 (Tim: "wild creatures cant enter"): a safe zone (this.keepOut, set per map): it won't come for you while
+        // you're in one, it doesn't walk in, and one that is inside (knocked in, or there when the zone was set) walks out
+        const ko = this.keepOut, wild = !!ko && !r.adventurer && !r.npc && !r.pet;
+        if (wild && tgt && tgt.alive !== false && ko(tgt.x, tgt.z)) { tgt = null; r.aggro = false; r.pending = null; }
+        const ox = r.x, oz = r.z, wasIn = wild ? ko(ox, oz) : null;
+        this._behave(r, dt, tgt || { x: r.x + 1e4, z: r.z, alive: false });
+        if (wild) {
+          if (!wasIn && ko(r.x, r.z)) { r.x = ox; r.z = oz; r.goal = null; r.detour = null; r.wait = 0.5 + Math.random(); if (ko(r.home.x, r.home.z)) r.home = { x: ox, z: oz }; }
+          else if (wasIn && (!r.goal || ko(r.goal.x, r.goal.z) === wasIn && !r.goal.out)) {
+            const a = Math.atan2(r.x - wasIn.cx, r.z - wasIn.cz) || 0;
+            r.goal = { x: wasIn.cx + Math.sin(a) * (wasIn.R + 4), z: wasIn.cz + Math.cos(a) * (wasIn.R + 4), out: true }; r.run = false;
+            r.home = { x: r.goal.x, z: r.goal.z };
+          }
+        }
+      }
+      if (r.down || r.fall) { r.goal = null; r.pending = null; r.want = 0; r.speed = 0; }
+      this._viewAnimate(r, dt);
+      if (r.stunStars || r.stunUntil) { this._stunFx(r); if (!r.stunStars) r.stunUntil = 0; }
+      this._air(r, dt);
+      this._knockedDown(r, dt);
+      this._viewPose(r);
+    }
+  }
+}
+
+return { get CreatureSim() { return CreatureSim; }, get MAX_GRADE() { return MAX_GRADE; }, get FLIERS() { return FLIERS; }, get TILE() { return TILE; }, get SIGHT() { return SIGHT; }, get SNEAK_FRONT() { return SNEAK_FRONT; }, get SNEAK_BEHIND() { return SNEAK_BEHIND; }, get ALERT_SECS() { return ALERT_SECS; }, get noticeRange() { return noticeRange; }, get LEASH() { return LEASH; }, get PET_PREY() { return PET_PREY; }, get PET_AI() { return PET_AI; }, get ROAM() { return ROAM; }, get bell() { return bell; }, get rollRange() { return rollRange; }, get meleeDamage() { return meleeDamage; }, get ELEMENT_OF() { return ELEMENT_OF; }, get CREATURE_FALL() { return CREATURE_FALL; }, get CULL_DIST() { return CULL_DIST; }, get T_DISSOLVE() { return T_DISSOLVE; }, get T_BONES() { return T_BONES; }, get T_POOF() { return T_POOF; } };
+})();
+
+// ===== app/view/creatures.js
+__M["app/view/creatures.js"] = (() => {
+const HOL = __M["app/game/holidays.js"];   // holiday hats and turkeys
+const { CreatureSim, meleeDamage, CREATURE_FALL, T_DISSOLVE, T_BONES, T_POOF } = __M["app/sim/creature-ai.js"];   // G20: the thinking half lives there
+// Creatures. The Rat is the first build's puppet rat; the others are animated
+// models (view/creature-models.js). All of them take their hit points, speed,
+// attacks, armour, resistances and voices from the server's monster files.
+
+const { RAT } = __M["app/view/rat-data.js"];
+const { MONSTERS } = __M["app/data/monsters.js"];
+const { CREATURE_TYPES, makeModelCreature } = __M["app/view/creature-models.js"];
+
+const RAT_SCALE = 0.27;       // old-build units -> metres (about 0.6 m nose to rump, plus tail)
+const MAX_CREATURES = 40;
+const RAT_HP = MONSTERS.Rat.health;   // from the server file: 20
 
 let ratGeo = null, ratMat = null;
 function decode(p) {
@@ -20918,7 +21984,6 @@ function ratAssets() {
 }
 
 // ---- death: flesh dissolves away to a white skeleton, which then goes poof
-const T_DISSOLVE = 18, T_BONES = 27, T_POOF = 30;
 const BONE_MAT = new THREE.MeshStandardMaterial({ color: 0xefe8d8, roughness: 0.55, metalness: 0 });
 const SOCKET_MAT = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 0.9 });
 
@@ -21372,13 +22437,6 @@ vec3 faceMove(vec3 p) {
 `;
 }
 
-const bell = () => (Math.random() + Math.random() + Math.random()) / 3;
-const rollRange = (a, b) => { const lo = Math.min(Math.abs(a), Math.abs(b)), hi = Math.max(Math.abs(a), Math.abs(b)); return Math.round(lo + (hi - lo) * bell()); };
-// damage of one melee swing from the monster file: skill/attack formula, or a min..max range
-function meleeDamage(m) {
-  if (m.skill != null && m.attack != null) return Math.round(bell() * Math.ceil(m.skill * (m.attack * 0.05) + m.attack * 0.5));
-  return rollRange(m.min || 0, m.max || 0);
-}
 const _fe = new THREE.Euler(), _fq = new THREE.Quaternion();
 // Simulate each limb tip as a gravity-driven particle tethered to its animated joint.
 // v0.7.135 (owner: "the ragdoll physics need to be a little less chaotic... a little slower when falling down / flopping
@@ -21542,171 +22600,26 @@ function noodleStep(r, dt, ground) {
 const QUADRUPED = /deer|stag|bear|wolf|fox|dog|rabbit|hare|boar|pig|sheep|cow|horse|cat|lion|tiger|panther|badger|hyena|rat|chicken|elephant|rotworm|crocodile|lizard/i;
 const QUAD_LIFT = 0.45;   // on its side the body sits lower than an upright creature tipped over
 
-const ELEMENT_OF = { earth: 'earth', poison: 'earth', fire: 'fire', energy: 'energy', ice: 'ice', death: 'death', holy: 'holy', lifedrain: 'lifedrain', physical: 'physical', manadrain: 'manadrain' };
 
-// v0.7.292 (Tim, L: "Trolls are falling too slow"): creatures and bodies fall with the same gravity as you (config.js gravityDown 32,
-// maxFallSpeed 28); they used 9.8 and 7 m/s², so a big troll drifted down off a ledge
-const CREATURE_FALL = { g: 32, max: 28 };
-const CULL_DIST = 120;   // metres: creatures farther than this are hidden and paused (v0.7.21: 60; v0.7.24: 120, twice as far)
 
-class Creatures {
+class Creatures extends CreatureSim {   // G20: thinking and moving live in app/sim/creature-ai.js; this adds the 3D side
   constructor(scene) {
+    super();
     this.scene = scene;
-    this.world = null;
-    this.list = [];
     this.puffs = [];
     this.loading = 0;
-    this.clock = 0;
-    this.blockers = [];     // magic walls and wild growth: { x, z, r } circles nothing walks through
   }
+  // ---- drawing hooks CreatureSim calls (see app/sim/creature-ai.js)
+  _tickSay(r, dt) {
+    if (r.say) { r.say.t -= dt; r.say.sprite.material.opacity = Math.min(1, r.say.t * 2); if (r.say.t <= 0) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; } }
+  }
+  _place(r) { if (r.root) r.root.position.set(r.x, r.y, r.z); }
+  _freeze(r) { if (r.model) r.mixer.timeScale = 0; }
+  _airLift(r) { return Math.max(0,r.body.position.y); }
 
-  ground(x, z, y) {
-    const w = this.world;
-    if (!w) return 0;
-    const h = w.surfaceAt(x, z, y + 0.4).h;
-    return h === -Infinity ? null : h;
-  }
-  // something solid standing where a body would be (between knee and head height)
-  solidAt(x, z, y) {
-    const w = this.world; if (!w || !w.near) return null;
-    for (const b of w.near(x, z)) {
-      if (x < b.min[0] || x > b.max[0] || z < b.min[2] || z > b.max[2]) continue;
-      if (b.min[1] < y + 1.2 && b.max[1] > y + 0.35) return b;
-    }
-    return null;
-  }
-  blocked(x, z, y, r) {
-    for (const b of this.blockers) if (Math.hypot(x - b.x, z - b.z) < b.r) return true;
-    if (this.extraBlock && this.extraBlock(x, z, y)) return true;      // e.g. the zombie arena's barricades
-    const h = this.ground(x, z, y);
-    if (h == null || Math.abs(h - y) > 0.3) return true;          // a step, a drop or nothing there
-    if (this.solidAt(x, z, h)) return true;                        // a wall, a fence, a closed door
-    // v0.7.107: cave rock at body height (a wall that leans in, a low roof)
-    const C = this.world.caves;
-    if (C && C.inBox(x, z, 0.5) && (C.solid(x, h + 0.45, z) || C.solid(x, h + Math.min(1.5, Math.max(0.5, (r && r.height) || 1)), z))) return true;
-    if (this._deep(x, z, h)) return true;
-    if (r && r.type && !FLIERS.has(r.type.file) && !r.type.float && this.badFooting(r, x, z, h)) return true;
-    return false;
-  }
-  // v0.7.135 (owner: "creatures need to be smarter about water, if they get close to the shore area they need to turn away
-  // from the water a bit and run from it rather than getting stuck on the shoreline and running along the shorelines")
-  // v0.7.331: a cave floor under the sea (the Home Island sewer) is dry ground: y is the height to check at, if known
-  _inCave(x, z, y) { const C = this.world.caves; return !!(C && y != null && C.inBox(x, z, 0.5) && C.under(x, y + 0.6, z)); }
-  _deep(x, z, y) { const w = this.world; return !!(w && w.isDeepWater && w.isDeepWater(x, z)) && !this._inCave(x, z, y); }
-  _wet(x, z, y) {
-    const w = this.world;
-    if (this._inCave(x, z, y)) return false;
-    if (w.isDeepWater && w.isDeepWater(x, z)) return true;
-    const wl = w.waterAt ? w.waterAt(x, z) : undefined;
-    return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
-  }
-  /** where the water is around a land creature: { x, z } pointing inland, near 0..1 (bigger = closer/more water), or null */
-  _shore(r) {
-    if (!r.type || FLIERS.has(r.type.file) || r.type.float || r.type.swims || !this.world) return null;
-    if (r.shoreT != null && this.clock - r.shoreT < 0.3) return r.shoreV;
-    r.shoreT = this.clock;
-    let ax = 0, az = 0, n = 0;
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
-      for (const [d, wt] of [[1.2, 1], [2.6, 0.55], [4, 0.3]]) if (this._wet(r.x + sx * d, r.z + sz * d, r.y)) { ax -= sx * wt; az -= sz * wt; n += wt; break; }
-    }
-    if (!n) return (r.shoreV = null);
-    const L = Math.hypot(ax, az);
-    const ux = L > 1e-4 ? ax / L : 0, uz = L > 1e-4 ? az / L : 0;
-    return (r.shoreV = { x: ux, z: uz, near: Math.min(1, n / 4) });
-  }
-  // v0.7.194 (owner: "deer are getting stuck in some spots around the shorelines"): a land animal standing in the shallows
-  // heads for the nearest dry ground it can walk to (rings out to 12 m), instead of freezing in place
-  _land(r) { return !!r.type && !FLIERS.has(r.type.file) && !r.type.float && !r.type.swims; }
-  _dryGoal(r) {
-    if (r.dryG && this.clock - r.dryG.t < 1.2) return r.dryG.g;
-    let g = null;
-    for (let d = 0.8; d <= 12 && !g; d += 0.8) {
-      let bs = -1e9;
-      for (let k = 0; k < 16; k++) {
-        const a = (k / 16) * Math.PI * 2, x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-        if (this._wet(x, z, r.y)) continue;
-        const h = this.ground(x, z, r.y + 2);
-        if (h == null || this.solidAt(x, z, h)) continue;
-        const score = (h - r.y) + Math.cos(a - r.yaw) * 0.1;   // the higher bank first, else straight ahead
-        if (score > bs) { bs = score; g = { x: r.x + Math.sin(a) * (d + 1.2), z: r.z + Math.cos(a) * (d + 1.2) }; }
-      }
-    }
-    r.dryG = { t: this.clock, g };
-    return g;
-  }
-  /** a goal a few metres inland, turned up to ±40° at random so they don't all run the same line */
-  // v0.7.194: only a goal it can actually walk to (no water, no cliff on the way). On a strip of beach under a cliff, inland
-  // is a wall: then it walks along the shore instead (keeping to one way so it doesn't pace), out to open ground.
-  _inland(r, sh, dist) {
-    if (!sh || (!sh.x && !sh.z)) return null;
-    const base = Math.atan2(sh.x, sh.z);
-    for (let k = 0; k < 6; k++) {
-      const a = base + (Math.random() - 0.5) * 1.4 * (1 - k / 6), d = dist * (1 - k * 0.12);
-      const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) return { x, z, ok: 1 };
-    }
-    if (!r.alongSide || this.clock - (r.alongT || 0) > 20) r.alongSide = Math.random() < 0.5 ? 1 : -1;
-    for (const sg of [r.alongSide, -r.alongSide]) for (const off of [1.57, 1.1, 2.0, 0.7, 2.4]) {
-      const a = base + off * sg, d = Math.max(3, dist);
-      const x = r.x + Math.sin(a) * d, z = r.z + Math.cos(a) * d;
-      if (!this._wet(x, z, r.y) && this._walkable(r, x, z)) { r.alongSide = sg; r.alongT = this.clock; return { x, z, ok: 1, along: 1 }; }
-    }
-    return null;
-  }
-  // v0.7.194: can a land animal walk in a straight line from where it stands to (x, z)? Half-metre steps, no water (unless it
-  // is wading out), nothing solid, no step steeper than it can climb or go down.
-  _walkable(r, x, z) {
-    const dx = x - r.x, dz = z - r.z, D = Math.hypot(dx, dz);
-    if (D < 0.05) return true;
-    const n = Math.ceil(D / 0.5), st = D / n, wetStart = this._wet(r.x, r.z, r.y);
-    let hp = this.ground(r.x, r.z, r.y + 0.5) ?? r.y;
-    for (let i = 1; i <= n; i++) {
-      const px = r.x + (dx * i) / n, pz = r.z + (dz * i) / n;
-      const h = this.ground(px, pz, hp + 0.6);
-      if (h == null || this.solidAt(px, pz, h)) return false;
-      if (this._deep(px, pz, h)) return false;
-      if (!wetStart && this._wet(px, pz, h)) return false;
-      if (Math.abs(h - hp) / st > MAX_GRADE && !(wetStart && h > hp && (h - hp) / st < 1.3)) return false;
-      hp = h;
-    }
-    return true;
-  }
-
-  // v0.7.37 (owner): land animals stay out of the water and off very steep hills. A creature that is already
-  // in the water or on a steep slope may still move toward drier / flatter ground, so it never gets stuck.
-  badFooting(r, x, z, h) {
-    const w = this.world;
-    const hNow = this.ground(r.x, r.z, r.y) ?? r.y;
-    const wl = w.waterAt ? w.waterAt(x, z) : undefined;
-    // only open water on the land's surface counts (not cave floors far below the sea level)
-    const onTerrain = (hh, xx, zz) => !w.terrainHeight || Math.abs(w.terrainHeight(xx, zz) - hh) < 0.08;
-    if (wl !== undefined && h < wl - 0.02 && onTerrain(h, x, z)) {
-      const wlNow = w.waterAt(r.x, r.z);
-      if (!(hNow < wlNow - 0.02 && onTerrain(hNow, r.x, r.z) && h >= hNow - 0.03)) return true;   // in the water: only toward shallower ground
-    }
-    // v0.7.194: wading out of the shallows the bank may be steep (like the player's shore lip); never trapped in the water
-    const wetNow = wl !== undefined && hNow < w.waterAt(r.x, r.z) - 0.02 && onTerrain(hNow, r.x, r.z);
-    const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz);
-    if (d < 1e-5) return false;
-    const ux = dx / d, uz = dz / d, L = 0.6;
-    const hp = this.ground(x + ux * L, z + uz * L, h + 0.5);
-    if (hp == null || hNow-hp>Math.max(0.55,(L+d)*MAX_GRADE)) return true;
-    const grade = Math.abs(hp - hNow) / (L + d);
-    if (grade <= MAX_GRADE || (wetNow && hp >= hNow && grade < 1.3)) return false;
-    // already standing on a slope this steep: let it walk downhill off it
-    const hb = this.ground(r.x - ux * L, r.z - uz * L, hNow + 0.5);
-    const stuck = hb != null && Math.abs(hNow - hb) / L > MAX_GRADE;
-    return !(stuck && hp < hNow);
-  }
 
   _common(r, type, x, z, facing, atY) {
-    const def = MONSTERS[type], T = CREATURE_TYPES[type];
-    // v0.7.107: atY = the floor it should stand on (a cave floor under the hill); else the top of the ground
-    const y = (atY != null ? this.ground(x, z, atY + 0.3) : null) ?? this.ground(x, z, 50) ?? 0;
-    Object.assign(r, { kind: type, type: T, def, hp: def.health, maxHp: def.health, atkT: 0.6, spellT: 1 + Math.random(), defT: 2, voiceT: Math.random() * 5,
-      bite: 0, say: null, dead: false, flee: 0, kx: 0, kz: 0, flinch: 0, x, y, z, home: { x, z }, origin: { x, z }, yaw: facing, goal: null, wait: 0.4 + Math.random(),
-      speed: 0, phase: Math.random() * 6, t: Math.random() * 10, radius: T.radius || 0.25 });
+    const y = this._initRecord(r, type, x, z, facing, atY);   // G20: the creature's numbers (app/sim/creature-ai.js)
     r.root.position.set(x, y, z); r.root.rotation.y = facing;
     HOL.dressCreature(r);   // Santa hats at Christmas, pumpkins and witch hats at Halloween
     if (this.list.length >= MAX_CREATURES) {
@@ -21841,64 +22754,6 @@ class Creatures {
     return true;
   }
 
-  // a hit from the player: returns hit points actually lost
-  hit(r, dmg, fromX, fromZ, opts = {}) {
-    if (r.cur && /^dance/.test(r.cur)) r.onceT = 0;      // no more dancing once you're hit
-    if (r.dead) return 0;
-    // whoever was hit knows who did it (PvP marks, raiders turning on you, stand-in players fighting back)
-    if (this.onHitBy) this.onHitBy(r, opts);
-    // element resistances from the monster file (earth 25 = takes 25% less; ice -10 = 10% more)
-    const el = opts.element || 'physical';
-    // v0.7.129 (owner: "fire spells do 50% damage underwater")
-    if (el === 'fire' && this.underwater && this.underwater()) dmg = Math.round(dmg * 0.5);
-    if (r.def.immunities && r.def.immunities.includes(el)) dmg = 0;
-    const res = r.def && r.def.elements ? (r.def.elements[el] || 0) : 0;
-    if (res) dmg = Math.round(dmg * (1 - res / 100));
-    // armour (blows and physical spells only): now and then a hit is blocked outright — about one or two
-    // per kill, more often on well-armoured creatures — otherwise it only takes the edge off the blow.
-    // (PROVISIONAL: the server's flat armour rule ate most of our smaller numbers.)
-    const ar = r.def && opts.blockArmor !== false ? r.def.armor || 0 : 0;
-    r.blocked = false;
-    if (ar > 0 && dmg > 0) {
-      // aim for ~1 block a kill on soft creatures, ~2 on the toughest: spread over the hits a kill usually takes
-      const want = Math.min(2, 0.4 + ar / 18), hits = Math.max(3, (r.maxHp || 20) / 8);
-      if (Math.random() < Math.min(0.15, want / hits)) { dmg = 0; r.blocked = true; }
-      else dmg = Math.max(Math.ceil(dmg * 0.6), dmg - Math.floor(Math.random() * (ar * 0.25 + 1)));
-    }
-    dmg = Math.max(0, dmg);
-    if (dmg > 0 || r.blocked) this._showBar(r);
-    const lost = Math.min(r.hp, dmg);
-    r.hp -= lost;
-    // knockback, less for heavy creatures
-    // ordinary blows barely push; special moves (overhead chop, big spells, blasts) knock back and stagger
-    const heavy = Math.max(1, (r.height || 0.3) * (r.radius || 0.2) * 4);
-    const dx = r.x - fromX, dz = r.z - fromZ, d = Math.hypot(dx, dz) || 1;
-    const push = (opts.special ? 1.8 + dmg * 0.1 : 0.45) / heavy;
-    r.kx = (dx / d) * push; r.kz = (dz / d) * push;
-    r.flinch = opts.special ? 1 : 0.35; r.aggro = true;
-    // a mage's bomb (area or bomb rune) throws it into the air: BeHit_FlyUp, or a tumbling launch if the model has no such clip
-    if (opts.blast && lost > 0) {
-      r.pending = null;
-      if (r.model && r.actions.flyup) { this._play(r, 'flyup', 0.06, true); r.atkT = Math.max(r.atkT, r.onceT + 0.3); }
-      else { r.air = { t: 0, dur: 1.1, h: 0.45 + Math.min(0.9, dmg * 0.01), spin: (Math.random() < 0.5 ? -0.5 : 0.5) }; r.atkT = Math.max(r.atkT, 1.35); }   // v0.7.135: slower, half a turn
-    } else if (r.model && opts.special && !r.pending && lost > 0 && r.actions.hit && r.hp > 0) this._play(r, 'hit', 0.12, true, 0.5);
-    if (r.hp <= 0) {
-      r.dead = true; r.deadT = 0; r.rollDir = Math.random() < 0.5 ? 1 : -1; r.pending = null;
-      // the body carries the killing blow's push and slides to a stop (_settleBody)
-      // v0.7.135: a softer shove (about two thirds) and a smaller hop, so bodies don't fly about
-      { const k = (opts.blast ? 2.2 : opts.special ? 1.8 : 1.1) / Math.sqrt(heavy); r.rag = { vx: (dx / d) * k, vz: (dz / d) * k, vy: opts.blast ? 0 : 0.5 + k * 0.25 };
-        // v0.7.116: which way it topples, in its own frame (forward / sideways), from the blow's direction
-        const rel = Math.atan2(dx, dz) - r.yaw; r.rag.dir = [Math.cos(rel), Math.sin(rel)]; }
-      if (this.onDeath) this.onDeath(r, opts);
-      if (r.model) r.mixer.timeScale = 0;
-      r.procDie = true;
-      r.rag.vy = r.fall?.vy ?? (opts.blast ? 2.6 : r.rag.vy);
-      if (r.air) r.y += Math.max(0,r.body.position.y);
-      r.kx = r.kz = 0; r.air = r.fall = r.down = null;
-    }
-    return lost;
-  }
-
   // a line of speech floating above its head, Tibia style
   say(r, text) {
     if (r.say) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); }
@@ -21968,61 +22823,6 @@ class Creatures {
     } catch (e) { r.bonesFailed = true; /* no skeleton model: the body just bleaches instead */ }
   }
 
-  // creatures shove each other (and you) apart instead of overlapping; big ones barely move
-  // creatures shove each other (and you) apart instead of overlapping; big ones barely move.
-  // A few soft passes a frame settle a crowd without the jitter of one hard shove.
-  _separate(player) {
-    const L = this.list;
-    for (let it = 0; it < 3; it++) {
-      for (let i = 0; i < L.length; i++) {
-        const a = L[i];
-        if (a.dead || a.carried || a.ridden) continue;
-        for (let j = i + 1; j < L.length; j++) {
-          const b = L[j];
-          if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
-          const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
-          if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
-          const d = Math.hypot(dx, dz);
-          if (d >= min) continue;
-          let nx, nz;
-          if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
-          const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
-          let ka = mb / (ma + mb), kb = ma / (ma + mb);
-          // whoever can't move (wall, cliff) passes the whole shove to the other
-          const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
-          if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
-          this._nudge(a, -nx * push * ka, -nz * push * ka);
-          this._nudge(b, nx * push * kb, nz * push * kb);
-        }
-        if (player && player.alive && it === 0) {
-          const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
-          if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d));
-        }
-      }
-    }
-  }
-  _nudge(r, ox, oz) {
-    if (!ox && !oz) return;
-    const nx = r.x + ox, nz = r.z + oz;
-    if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
-  }
-  // a step that would walk into another creature slides round it instead
-  _avoid(r, nx, nz) {
-    for (const c of this.list) {
-      if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) continue;
-      const min = r.radius + c.radius;
-      const dx = nx - c.x, dz = nz - c.z;
-      if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
-      const d = Math.hypot(dx, dz), before = Math.hypot(r.x - c.x, r.z - c.z);
-      if (d < min && d < before) {
-        // keep the distance it already had (never closer), keep the sideways part of the step
-        const keep = Math.min(min, Math.max(before, d)), ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0;
-        nx = c.x + ux * keep; nz = c.z + uz * keep;
-      }
-    }
-    return [nx, nz];
-  }
-
   // ---- summons: a convinced creature or an animated skeleton fights for you, then goes
   makeFriend(r, secs, color = 0x6aff8a) {
     r.friend = true; r.friendUntil = this.clock + secs; r.aggro = false; r.pending = null; r.goal = null; r.atkT = 0.8;
@@ -22031,292 +22831,11 @@ class Creatures {
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.05; ring.name = 'friendRing';
     r.root.add(ring);
   }
-  get friends() { return this.list.filter((c) => c.friend && !c.dead); }
-  // v0.7.104: summons (convinced, animated) and pets (caught with a net) are counted apart
-  get summons() { return this.list.filter((c) => c.friend && !c.pet && !c.dead); }
-  get pets() { return this.list.filter((c) => c.pet && !c.dead); }
   // a caught creature: healed, never leaves, a gold ring, follows you and never fights
   makePet(r) {
     r.hp = r.maxHp; this._dropBar(r); r.burn = null; r.slowUntil = 0; r.flee = 0;
     if (r.root) { const old = r.root.getObjectByName('friendRing'); if (old) r.root.remove(old); }
     this.makeFriend(r, Infinity, 0xffcf4a); r.pet = true;
-  }
-  // v0.7.300 (Tim: "Its less likey for a wild creature to attack your pet if you havent attacked the creature but if they run into
-  // your pet they have a chance of attacking it"): bumping into a pet: 18% a second (50% once you've hit it); once you've hit
-  // it, 12% a second while a pet is within 5 m. Then it fights the pet until the pet dies or gets away (LEASH).
-  _petPrey(r, dt) {
-    const F = (r.def && r.def.flags) || {};
-    if (!(F.hostile || r.provoked) || (F.runonhealth && r.hp <= F.runonhealth)) return null;
-    let p = r.huntPet;
-    if (p && (p.dead || !this.list.includes(p) || Math.hypot(p.x - r.x, p.z - r.z) > LEASH)) p = r.huntPet = null;
-    if (!p) {
-      for (const q of this.pets) {
-        if (q.ghost || q.mirror) continue;
-        const gap = Math.hypot(q.x - r.x, q.z - r.z) - (r.radius || 0.3) - (q.radius || 0.3);
-        const chance = gap < 0.6 ? (r.youHit ? PET_PREY.bumpHit : PET_PREY.bump) : r.youHit && gap < 5 ? PET_PREY.near : 0;
-        if (chance && Math.random() < chance * dt) { p = r.huntPet = q; r.aggro = true; r.goal = null; break; }
-      }
-    }
-    if (!p) return null;
-    const self = this;
-    return { x: p.x, y: p.y, z: p.z, alive: !p.dead, pet: p,
-      onHit(cr, dmg, special) { self._hurtPet(p, cr, dmg, 'physical', special); },
-      onSpellHit(cr, a, dmg, el) { self._hurtPet(p, cr, dmg, el); } };
-  }
-  _hurtPet(p, cr, dmg, el, special) {
-    if (p.dead) return;
-    const lost = this.hit(p, dmg, cr.x, cr.z, { by: cr, element: el || 'physical', special: !!special });
-    p.hurtT = this.clock;
-    if (this.onPetHurt) this.onPetHurt(p, cr, lost);
-    p.lastAttacker = cr; p.lastAttackT = this.clock;   // v0.7.334: its combat behaviour decides what it does about it
-    if (!p.petRec && !p.dead && !p.petTarget) p.petTarget = cr;      // it fights back
-  }
-  _friendThink(r, dt, player) {
-    if (r.pet && r.petRec) return this._petThink(r, dt, player);   // v0.7.334: a caught pet follows its orders
-    // fight whatever hostile creature is nearest (around you), else keep close to you
-    let tgt = null, best = 1e9;
-    // v0.7.104: a pet only follows (it never fights); left far behind, it catches up in a puff
-    if (r.pet && player && Math.hypot(player.x - r.x, player.z - r.z) > 22) {
-      const a = Math.random() * Math.PI * 2, x = player.x + Math.sin(a) * 1.6, z = player.z + Math.cos(a) * 1.6, h = this.ground(x, z, (player.y || 0) + 2);
-      if (h != null) { r.x = x; r.z = z; r.y = h; r.goal = null; this.poof(x, h + 0.2, z, 0.6); }
-    }
-    // v0.7.292 (Tim): a pet you sent at a creature (D-pad up while locked on) goes for it until it's dead or far from you
-    if (r.pet && r.petTarget && (r.petTarget.dead || !this.list.includes(r.petTarget) || (player && Math.hypot(r.petTarget.x - player.x, r.petTarget.z - player.z) > 20))) r.petTarget = null;
-    if (r.pet && r.petTarget) { tgt = r.petTarget; best = Math.hypot(tgt.x - r.x, tgt.z - r.z); }
-    for (const c of r.pet ? [] : this.list) {
-      if (c === r || c.dead || c.friend || (c.def.flags && c.def.flags.attackable === 0)) continue;
-      const d = Math.hypot(c.x - r.x, c.z - r.z);
-      if (d > 7 || (player && Math.hypot(c.x - player.x, c.z - player.z) > 10)) continue;
-      if (d < best) { best = d; tgt = c; }
-    }
-    r.want = 0; r.face = null;
-    if (r.fpending) {
-      r.fpending.t -= dt;
-      if (r.fpending.t <= 0) {
-        const p = r.fpending; r.fpending = null;
-        if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
-          const lost = this.hit(p.tgt, p.dmg, r.x, r.z, r.pet ? { by: r } : {});   // v0.7.300: a pet's bite is its own
-          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
-        }
-      }
-    }
-    if (tgt) {
-      const gap = best - r.radius - tgt.radius, reach = 0.5;
-      if (gap > reach) { r.goal = { x: tgt.x, z: tgt.z }; r.run = true; }
-      else {
-        r.goal = null; r.face = tgt;
-        r.atkT -= dt;
-        const m = r.def.attacks.find((x) => x.name === 'melee');
-        if (r.atkT <= 0) {
-          r.atkT = m ? m.interval / 1000 : 2;
-          const dmg = Math.max(0, Math.round((m ? meleeDamage(m) : 5) * (r.petMul || 1)));   // v0.7.300: a pet's level and skill
-          if (r.model && this._play(r, 'attack', 0.15, true, 0.85)) r.fpending = { t: 0.38, dmg, tgt };
-          else r.fpending = { t: 0.15, dmg, tgt };
-          r.bite = 1;
-        }
-      }
-    } else if (player) {
-      const pd = Math.hypot(player.x - r.x, player.z - r.z);
-      if (pd > 2.2) { const a = Math.atan2(r.x - player.x, r.z - player.z); r.goal = { x: player.x + Math.sin(a) * 1.4, z: player.z + Math.cos(a) * 1.4 }; r.run = pd > 4.5; }
-      else if (r.goal && pd < 1.6) r.goal = null;
-    }
-    if (r.face) {
-      const target = Math.atan2(r.face.x - r.x, r.face.z - r.z);
-      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
-    }
-    this._steer(r, dt, !!tgt);
-  }
-
-  // ---- v0.7.334 (Freddy: "The pets should be controlled similar to ark", and "the pets should follow you down and up
-  // holes/ladders/stairs"): a caught pet obeys the orders kept on its record (r.petRec.cmd, set by the pet command wheel):
-  //   move:   follow (its place around you) · stay (where it was told) · wander (round that spot) · goto (a spot you picked)
-  //   combat: passive · flee (passive, runs when hurt) · neutral (defends itself, you and its pack) · assist (also what you
-  //           attack) · aggressive (any hostile creature near it)
-  // The two are kept apart: a fight never changes where it belongs, and afterwards it goes back there.
-  // r.petTarget + r.petSic: a creature you sent it at (it goes even if passive). r.recallUntil: Return / Recall (no fighting).
-  _petThink(r, dt, player) {
-    const C = r.petRec.cmd || PET_AI.def, now = this.clock;
-    if (!player) { r.want = 0; this._steer(r, dt, false); return; }
-    const P = player, py = P.y || 0;
-    const dP = Math.hypot(P.x - r.x, P.z - r.z), dy = Math.abs(py - r.y);
-    const recall = r.recallUntil > now;
-    const along = C.move === 'follow' || recall;
-    // it keeps up: left far behind, or you went up or down a floor, it comes after you in a puff
-    if (along) {
-      r.floorT = dy > PET_AI.floorGap && dP < 40 ? (r.floorT || 0) + dt : 0;
-      if (dP > PET_AI.catchUp || r.floorT > PET_AI.floorWait) { this.petHop(r, P); r.floorT = 0; }
-    }
-    const home = this._petHome(r, C, P);
-    let tgt = null;
-    if (recall) { r.petTarget = null; r.petSic = false; r.fleeFrom = null; }
-    else tgt = this._petPick(r, C, P, home, now);
-    r.want = 0; r.face = null;
-    if (r.fpending) {
-      r.fpending.t -= dt;
-      if (r.fpending.t <= 0) {
-        const p = r.fpending; r.fpending = null;
-        if (!p.tgt.dead && Math.hypot(p.tgt.x - r.x, p.tgt.z - r.z) - r.radius - p.tgt.radius < 1.1) {
-          const lost = this.hit(p.tgt, p.dmg, r.x, r.z, { by: r });
-          if (this.onFriendHit) this.onFriendHit(r, p.tgt, lost);
-        }
-      }
-    }
-    if (tgt) {
-      const gap = Math.hypot(tgt.x - r.x, tgt.z - r.z) - r.radius - tgt.radius;
-      if (gap > 0.5) { r.goal = { x: tgt.x, z: tgt.z }; r.run = true; }
-      else {
-        r.goal = null; r.face = tgt; r.atkT -= dt;
-        const m = r.def.attacks.find((x) => x.name === 'melee');
-        if (r.atkT <= 0) {
-          r.atkT = m ? m.interval / 1000 : 2;
-          const dmg = Math.max(0, Math.round((m ? meleeDamage(m) : 5) * (r.petMul || 1)));
-          if (r.model && this._play(r, 'attack', 0.15, true, 0.85)) r.fpending = { t: 0.38, dmg, tgt };
-          else r.fpending = { t: 0.15, dmg, tgt };
-          r.bite = 1;
-        }
-      }
-    } else if (r.fleeFrom && r.fleeUntil > now && !r.fleeFrom.dead) {
-      // Passive Flee: away from whatever hurt it (toward you if it follows you), until it's safe
-      const f = r.fleeFrom, d = Math.hypot(r.x - f.x, r.z - f.z) || 1;
-      if (d > 9) r.fleeFrom = null;
-      else {
-        let ax = (r.x - f.x) / d, az = (r.z - f.z) / d;
-        if (along) { const ox = P.x - r.x, oz = P.z - r.z, od = Math.hypot(ox, oz) || 1; ax += (ox / od) * 0.6; az += (oz / od) * 0.6; }
-        const k = Math.hypot(ax, az) || 1;
-        r.goal = { x: r.x + (ax / k) * 4, z: r.z + (az / k) * 4 }; r.run = true;
-      }
-    } else if (along) {
-      const S = this._petSlot(r, C, P), dS = Math.hypot(S.x - r.x, S.z - r.z), moving = this._ownerSpeed > 0.6;
-      if (recall && dP < S.d + 1.2) { r.recallUntil = 0; r.calmUntil = now + 5; if (this.onPetHome) this.onPetHome(r); }   // back with you: it keeps out of fights a moment
-      if (moving || recall || dP > S.d + 1.1 || dP < S.d * 0.5 + 0.15 || dy > 1) { r.goal = { x: S.x, z: S.z }; r.run = recall || dS > 2.5 || this._ownerSpeed > 2.6; }
-      else if (r.goal && dS < 0.45) r.goal = null;
-      if (!r.goal && dP < 7) r.face = P;
-    } else if (C.move === 'goto' && C.go) {
-      const d = Math.hypot(C.go.x - r.x, C.go.z - r.z);
-      r.goStuck = (r.goLast != null && Math.abs(r.goLast - d) < 0.02 * Math.max(dt * 60, 1)) ? (r.goStuck || 0) + dt : 0; r.goLast = d;
-      if (d < 0.7 || r.goStuck > 2.5) {
-        C.move = 'stay'; C.stay = { x: r.x, y: r.y, z: r.z, area: C.go.area }; C.go = null; r.goal = null; r.goLast = null;
-        if (this.onPetArrived) this.onPetArrived(r, d < 0.7);
-      } else { r.goal = { x: C.go.x, z: C.go.z }; r.run = d > 4; }
-    } else {
-      // stay / wander: its spot (if it has none, where it is now)
-      if (!C.stay) C.stay = { x: r.x, y: r.y, z: r.z };
-      const d = Math.hypot(C.stay.x - r.x, C.stay.z - r.z), R = C.move === 'wander' ? (C.wander || 10) : 0;
-      if (d > R + 1.1) { r.goal = { x: C.stay.x, z: C.stay.z }; r.run = d > 5; r.wanderT = 2; }
-      else if (R) {
-        r.wanderT = (r.wanderT || 0) - dt;
-        if (!r.goal && r.wanderT <= 0) {
-          r.wanderT = 3 + Math.random() * 6;
-          const a = Math.random() * Math.PI * 2, k = Math.sqrt(Math.random()) * R;
-          r.goal = { x: C.stay.x + Math.sin(a) * k, z: C.stay.z + Math.cos(a) * k }; r.run = false;
-        }
-      } else if (r.goal && d < 0.5) r.goal = null;
-    }
-    if (r.face) {
-      const target = Math.atan2(r.face.x - r.x, r.face.z - r.z);
-      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (tgt ? 9 : 3));
-    }
-    this._steer(r, dt, !!tgt);
-  }
-  // where it belongs: you (following), its stay / wander spot, or the spot it was sent to. Fights are measured from here.
-  _petHome(r, C, P) {
-    if (C.move === 'follow' || r.recallUntil > this.clock) return P;
-    if (C.move === 'goto' && C.go) return C.go;
-    return C.stay || r;
-  }
-  // a creature it may fight on its own: alive, here, not a friend, a pet, an NPC or something that can't be attacked
-  _petFoe(r, c) {
-    return !!c && c !== r && !c.dead && !c.removeMe && this.list.includes(c) && !c.friend && !c.pet && !c.ghost && !c.npc && !c.carried
-      && !(c.def && c.def.flags && c.def.flags.attackable === 0) && Math.abs(c.y - r.y) < 3;
-  }
-  _petPick(r, C, P, home, now) {
-    let t = r.petTarget;
-    if (t && (!this._petFoe(r, t) || Math.hypot(t.x - home.x, t.z - home.z) > (r.petSic ? PET_AI.sicRange : PET_AI.pursuit))) {
-      if (t && !t.dead && !r.petSic) { r.petIgnore = t; r.petIgnoreT = now + 6; }   // too far from where it belongs: it lets it go
-      t = r.petTarget = null; r.petSic = false;
-    }
-    if (t) return t;
-    const mode = C.combat || 'neutral';
-    if (mode === 'passive' || r.calmUntil > now) return null;   // (just called back: it stays out of it for a few seconds)
-    const mem = PET_AI.memory, by = r.lastAttacker && now - r.lastAttackT < mem ? r.lastAttacker : null;
-    if (mode === 'flee') { if (by && !by.dead) { r.fleeFrom = by; r.fleeUntil = now + 4; } return null; }
-    const ok = (c) => this._petFoe(r, c) && !(c === r.petIgnore && now < r.petIgnoreT) && Math.hypot(c.x - home.x, c.z - home.z) < PET_AI.pursuit;
-    const near = (c, R, q) => ok(c) && Math.hypot(c.x - q.x, c.z - q.z) < R;
-    let pick = null;
-    if (by && near(by, PET_AI.defendR, r)) pick = by;                                         // it defends itself
-    const oh = this.ownerHurt;
-    if (!pick && oh && now - oh.t < mem && near(oh.by, PET_AI.defendR, P)) pick = oh.by;        // ... you
-    if (!pick) for (const q of this.pets) if (q !== r && q.lastAttacker && now - q.lastAttackT < mem && near(q.lastAttacker, PET_AI.defendR, r)) { pick = q.lastAttacker; break; }   // ... its pack
-    if (!pick && (mode === 'assist' || mode === 'aggressive')) {
-      let bd = 1e9;
-      for (const c of this.list) {
-        if (!(c.ownerHitT > now - 8) || !near(c, PET_AI.assistR, P)) continue;                  // what you are fighting
-        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
-      }
-    }
-    if (!pick && mode === 'aggressive') {
-      let bd = PET_AI.aggroR;
-      for (const c of this.list) {
-        if (c.adventurer || !ok(c)) continue;
-        const F = (c.def && c.def.flags) || {};
-        if (!(F.hostile || c.aggro || c.provoked)) continue;                                    // only hostile creatures
-        const d = Math.hypot(c.x - r.x, c.z - r.z); if (d < bd) { bd = d; pick = c; }
-      }
-    }
-    if (pick) { r.petTarget = pick; r.petSic = false; r.fleeFrom = null; }
-    return pick;
-  }
-  // its place around you: behind you, the pack spread out side by side (never all on one spot), further out for big ones
-  _petSlot(r, C, P) {
-    const F = this.pets.filter((q) => q.petRec && q.petRec.cmd && (q.petRec.cmd.move === 'follow' || q.recallUntil > this.clock)).sort((a, b) => (a.petRec.id < b.petRec.id ? -1 : 1));
-    const n = F.length, k = Math.max(0, F.indexOf(r));
-    const d = PET_AI.dist[C.dist == null ? 1 : C.dist] + Math.max(0, (r.radius || 0.3) - 0.3) * 2.2 + 0.25;
-    const a = (this.ownerFacing || 0) + Math.PI + (n > 1 ? (k - (n - 1) / 2) * Math.min(0.85, 2.2 / Math.max(1, d)) : 0);
-    return { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d, d };
-  }
-  // put it beside you (behind first, then round about) on your floor: after a ladder, hole, stairs or rope, or left far behind
-  petHop(r, P, quiet) {
-    const py = P.y || 0, rad = r.radius || 0.3;
-    let at = null;
-    for (let k = 0; k < 12 && !at; k++) {
-      const a = (this.ownerFacing || 0) + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.55, d = (k < 8 ? 1.1 : 0.6) + rad;
-      const x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, h = this.ground(x, z, py + 0.3);
-      if (h == null || Math.abs(h - py) > 0.6 || this.solidAt(x, z, h) || this._deep(x, z, h)) continue;
-      at = { x, y: h, z };
-    }
-    if (!at) { const h = this.ground(P.x, P.z, py + 0.3); if (h == null || Math.abs(h - py) > 0.6) return false; at = { x: P.x, y: h, z: P.z }; }   // you're in the air or the water: not yet
-    if (!quiet) this.poof(r.x, r.y + 0.2, r.z, 0.5);
-    r.x = at.x; r.z = at.z; r.y = at.y; r.goal = null; r.speed = 0; r.petTarget = null; r.petSic = false; r.fleeFrom = null; r.fpending = null;
-    if (r.root) r.root.position.set(r.x, r.y, r.z);
-    if (!quiet) this.poof(at.x, at.y + 0.2, at.z, 0.6);
-    return true;
-  }
-  // follow r.goal: turn, pick a speed, step (shared by summons; hostile creatures do the same inline)
-  _steer(r, dt, hunting) {
-    const runSpeed = (r.def.speed / 220) * (this.playerRunSpeed || 4.5);
-    const walkSp = 0.8 * Math.max(0.6, Math.min(1.6, (r.height || 0.3) / 1.2));
-    if (r.goal) {
-      const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.15 + r.radius * 0.5) r.goal = null;
-      else {
-        const target = Math.atan2(dx, dz);
-        let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
-        r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
-      }
-    }
-    if (r.model && r.onceT > 0 && (r.cur === 'attack' || r.cur === 'attack2' || r.cur === 'roar' || r.cur === 'flyup' || r.cur === 'hit' || /^dance/.test(r.cur))) r.want = 0;
-    if (r.air) r.want = 0;
-    r.want *= this.slowOf(r);
-    if (r.say) { r.say.t -= dt; r.say.sprite.material.opacity = Math.min(1, r.say.t * 2); if (r.say.t <= 0) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; } }
-    r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
-    if (r.speed > 0.01) {
-      const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
-      if (this.blocked(nx, nz, r.y, r)) { r.goal = null; r.speed = 0; }
-      else { r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
-    }
   }
   // ---- health bar over its head, from the first time it's hurt (Tibia style: green → yellow → red)
   _showBar(r) {
@@ -22348,14 +22867,6 @@ class Creatures {
     b.tex.needsUpdate = true;
   }
   _dropBar(r) { if (!r.bar) return; r.root.remove(r.bar.sp); r.bar.tex.dispose(); r.bar.sp.material.dispose(); r.bar = null; }
-
-  // a corpse crumbles away now (animate dead, disintegrate)
-  crumble(r) { if (r.dead) r.deadT = Math.max(r.deadT, T_POOF); }
-  // paralyze: a fraction of its speed for a while
-  slow(r, mul, secs) { r.slowMul = mul; r.slowUntil = this.clock + secs; }
-  slowOf(r) { return r.slowUntil > this.clock ? r.slowMul : 1; }
-  // soulfire: burns for `total` damage, 10 every 2 s
-  burn(r, total) { r.burn = { left: total, t: 2 }; }
   // v0.7.281 (L): a stunning punch: it staggers on the spot with stars circling its head and can't move or bite for `secs`
   stun(r, secs = 2) {
     if (r.dead || r.mirror) return;
@@ -22391,8 +22902,6 @@ class Creatures {
     const left = r.stunUntil - this.clock, ease = Math.min(1, left / 0.35);   // straightens up as it comes round
     if (r.body && !r.down && !r.fall) { r.body.rotation.z = Math.sin(r.t * 5.5) * 0.16 * ease; r.body.rotation.x = Math.sin(r.t * 3.7) * 0.08 * ease; }
   }
-  // drunk (Drunkness rune): staggers about at random and forgets to fight for a while
-  drunk(r, secs) { r.drunkUntil = this.clock + secs; r.aggro = false; }
   // polymorph (Polymorph rune): looks like a chicken for a while and can't fight
   polymorph(r, secs) {
     if (r.dead) return;
@@ -22414,14 +22923,8 @@ class Creatures {
     r.poly = null;
     this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, (r.radius || 0.3) * 2));
   }
-
-  // v0.7.243: you hover (Levitate) higher than it can bite
-  _under(r, p) { return !!(p && p.hover && p.y - r.y > (r.height || 0.3) + 0.35); }
-  update(dt, player) {
-    if (player && dt > 0) { const o = this._ownerLast; this._ownerSpeed = o ? Math.min(20, Math.hypot(player.x - o.x, player.z - o.z) / dt) : 0; this._ownerLast = { x: player.x, z: player.z }; }   // v0.7.334
-    if (!(dt > 0)) return;
-    this.clock += dt;
-    this._player = player;
+  // ---- G20: the drawing half of update() (CreatureSim.update in app/sim/creature-ai.js calls these)
+  _tickFx(dt) {
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i];
       p.t += dt; p.vx *= Math.exp(-3 * dt); p.vz *= Math.exp(-3 * dt); p.vy *= Math.exp(-2 * dt);
@@ -22430,169 +22933,55 @@ class Creatures {
       p.m.material.opacity = Math.max(0, 0.85 * (1 - p.t / 0.7));
       if (p.t > 0.7) { this.scene.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); this.puffs.splice(i, 1); }
     }
-    (globalThis.__llMark || (() => {}))('creatures: keeping apart');
-    this._separate(player);
-    const mark = globalThis.__llMark || (() => {});
-    for (let i = this.list.length - 1; i >= 0; i--) {
-      const r = this.list[i];
-      mark('creature: ' + r.kind);
-      r.t += dt;
-      if (Math.abs(r.kx) + Math.abs(r.kz) > 0.01) {
-        const nx = r.x + r.kx * dt, nz = r.z + r.kz * dt;
-        if (!this.blocked(nx, nz, r.y)) { r.x = nx; r.z = nz; }
-        else if (!r.dead && !r.fall && this._dropAt(nx, nz, r.y)) { r.x = nx; r.z = nz; r.fall = { vy: 0, from: r.y }; }   // v0.7.116: knocked off a ledge
-        r.kx *= Math.exp(-8 * dt); r.kz *= Math.exp(-8 * dt);
-      }
-      // v0.7.292 (Tim): nothing under it any more (the ground it stood on went, or it was put down above the ground): it falls
-      if (!r.fall && !r.dead && !r.carried && !r.mirror && !r.air && this._land(r)) { const h = this.ground(r.x, r.z, r.y); if (h != null && h < r.y - 0.35 && !this._deep(r.x, r.z, h)) r.fall = { vy: 0, from: r.y }; }
-      if (r.fall && !r.dead) this._fall(r, dt);
-      r.flinch = Math.max(0, r.flinch - dt * 5);
-      if (r.dead) { if (r.bar) this._dropBar(r); if (r.poly) this._unpoly(r); if (r.stunStars) this._stunFx(r); if (this._updateDead(r, dt)) { this.list.splice(i, 1); } continue; }
-      // v0.7.333 (Freddy: "fall asleep when they log out, just like on ark"): a player asleep in the wild lies where they logged
-      // out. No thinking, no walking; a blow doesn't wake it (the sleep pose comes back after the flinch).
-      if (r.asleep) {
-        r.speed = 0; r.want = 0; r.goal = r.pending = null; r.aggro = false;
-        if (r.mirror && r.net) { r.x = r.net.x; r.y = r.net.y; r.z = r.net.z; r.yaw = r.net.yaw; }
-        r.root.visible = !r.compiling;
-        if (r.model) {
-          if (r.onceT > 0) r.onceT -= dt; else if (r.cur !== 'sleep' && r.actions.sleep) this._play(r, 'sleep', 0.4);
-          r.mixer.update(dt);
-        }
-        if (r.bar) this._drawBar(r);
-        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
-        continue;
-      }
-      // v0.7.344: a mount you ride: it goes where you go (the game puts it under you each frame, mountFrame), no thinking of its own
-      if (r.ridden) {
-        const R = r.ridden; r.x = R.x; r.y = R.y; r.z = R.z; r.yaw = R.yaw; r.speed = R.speed; r.want = R.speed; r.goal = r.pending = null; r.aggro = false;
-        r.root.visible = !r.compiling;
-        if (r.bar) r.bar.sp.visible = false;   // its health bar would be in your face
-        if (r.stunStars || r.stunUntil) { r.stunUntil = 0; this._stunFx(r); }
-        if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
-        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
-        continue;
-      }
-      // v0.7.131 (multiplayer test): a creature the host runs, shown here: it moves where the host says
-      const cull = this.cullDist || CULL_DIST;   // v0.7.138: Menu → Graphics → creature distance
-      if (r.mirror && this.net) {
-        this.net.mirrorStep(this, r, dt);
-        const farM = !!player && Math.hypot(r.x - player.x, r.z - player.z) > cull;
-        r.root.visible = !farM && !r.compiling;
-        if (r.bar) this._drawBar(r);
-        if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
-        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
-        continue;
-      }
-      // v0.7.21 (owner's idea): creatures far from you aren't drawn or animated, and ordinary ones stand still
-      // v0.7.131: near any player in the game (multiplayer host) counts as near
-      const farFrom = (q) => Math.abs(r.x - q.x) + Math.abs(r.z - q.z) > cull && Math.hypot(r.x - q.x, r.z - q.z) > cull;
-      const far = !!player && farFrom(player) && !(this.others && this.others.some((q) => !farFrom(q)));
-      r.root.visible = !far && !r.compiling;
-      if (far && !r.objective && !r.friend && !r.raid && !r.adventurer && !r.carried) continue;
-      if (r.bar) this._drawBar(r);
-      if (r.fall || r.down) {
-        r.goal = r.pending = null; r.speed = r.want = 0;
-        if (r.down) this._knockedDown(r,dt);
-        else {
-          r.body.rotation.z = Math.min(1.15,(r.fall.from-r.y)*0.5);
-          r.body.position.y = r.radius*0.4*Math.sin(r.body.rotation.z);
-        }
-        r.root.position.set(r.x,r.y,r.z);
-        if (r.down || r.fall) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
-        else releaseJoints(r);
-        continue;
-      }
-      if (r.joints) { releaseJoints(r); r.body.rotation.set(0,0,0); r.body.position.y=0; }
-      if (r.friend && this.clock > r.friendUntil) {
-        // the summon's time is up: it vanishes
-        this.poof(r.x, r.y + (r.height || 0.3) * 0.5, r.z, Math.max(0.6, r.radius * 2));
-        this._remove(r); this.list.splice(i, 1); if (this.onFriendGone) this.onFriendGone(r); continue;
-      }
-      if (r.burn) {
-        r.burn.t -= dt;
-        if (r.burn.t <= 0) {
-          const d = Math.min(10, r.burn.left); r.burn.left -= d; r.burn.t = 2;
-          if (this.onBurn) this.onBurn(r, d);
-          if (r.burn && r.burn.left <= 0) r.burn = null;
-          if (r.dead) continue;
-        }
-      }
-      // held in someone's arms (game/carry.js): no walking about, the body just wriggles a little
-      if (r.carried) {
-        r.speed = 0; r.phase += dt * 3;
-        if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
-        if (r.parts && r.parts.aL) { r.parts.aL.rotation.x = Math.sin(r.t * 14) * 0.5; r.parts.aR.rotation.x = -Math.sin(r.t * 14) * 0.5; }
-        r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
-        continue;
-      }
-      if (r.poly && (this.clock > r.polyUntil || r.dead)) this._unpoly(r);
-      const dazed = !r.friend && (r.drunkUntil > this.clock || r.polyUntil > this.clock);
-      if (r.stunUntil > this.clock && !r.friend) {
-        // v0.7.281: stunned by a punch: stands swaying on the spot, no walking and no biting
-        r.goal = r.pending = null; r.want = 0; r.speed = 0; r.aggro = true;
-        r.atkT = Math.max(r.atkT || 0, r.stunUntil - this.clock);
-        r.yaw += Math.sin(r.t * 6) * dt * 1.3;
-      } else if (dazed) {
-        // drunk or polymorphed: staggers to random spots nearby, never attacks
-        if (!r.goal || Math.random() < dt * 0.9) { r.goal = { x: r.x + (Math.random() - 0.5) * 4, z: r.z + (Math.random() - 0.5) * 4 }; r.run = Math.random() < 0.4; }
-        r.pending = null; r.aggro = false;
-        this._behave(r, dt, { x: r.x + 1e4, z: r.z, alive: false });
-        if (r.drunkUntil > this.clock) r.yaw += Math.sin(r.t * 7) * dt * 2.5;
-      } else if (r.friend) this._friendThink(r, dt, player);
-      else {
-        // a creature with a job (raid, hunting farm animals): its objective says what it is after this moment
-        // (an animal, a chest, a wall, or you); otherwise it deals with you as usual
-        let tgt = r.objective ? r.objective(r, player, dt) : this.net && this.net.isHost ? this.net.pickTarget(r, player) : player;   // v0.7.131: the nearest player
-        if (!r.objective && !r.adventurer && !r.npc) { const pp = this._petPrey(r, dt); if (pp) tgt = pp; }   // v0.7.300: it goes for your pet
-        // v0.7.299 (Tim: "wild creatures cant enter"): a safe zone (this.keepOut, set per map): it won't come for you while
-        // you're in one, it doesn't walk in, and one that is inside (knocked in, or there when the zone was set) walks out
-        const ko = this.keepOut, wild = !!ko && !r.adventurer && !r.npc && !r.pet;
-        if (wild && tgt && tgt.alive !== false && ko(tgt.x, tgt.z)) { tgt = null; r.aggro = false; r.pending = null; }
-        const ox = r.x, oz = r.z, wasIn = wild ? ko(ox, oz) : null;
-        this._behave(r, dt, tgt || { x: r.x + 1e4, z: r.z, alive: false });
-        if (wild) {
-          if (!wasIn && ko(r.x, r.z)) { r.x = ox; r.z = oz; r.goal = null; r.detour = null; r.wait = 0.5 + Math.random(); if (ko(r.home.x, r.home.z)) r.home = { x: ox, z: oz }; }
-          else if (wasIn && (!r.goal || ko(r.goal.x, r.goal.z) === wasIn && !r.goal.out)) {
-            const a = Math.atan2(r.x - wasIn.cx, r.z - wasIn.cz) || 0;
-            r.goal = { x: wasIn.cx + Math.sin(a) * (wasIn.R + 4), z: wasIn.cz + Math.cos(a) * (wasIn.R + 4), out: true }; r.run = false;
-            r.home = { x: r.goal.x, z: r.goal.z };
-          }
-        }
-      }
-      if (r.down || r.fall) { r.goal = null; r.pending = null; r.want = 0; r.speed = 0; }
-      if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
-      if (r.stunStars || r.stunUntil) { this._stunFx(r); if (!r.stunStars) r.stunUntil = 0; }
-      this._air(r, dt);
-      this._knockedDown(r, dt);
-      r.root.position.set(r.x, r.y, r.z);
-      r.root.rotation.y = r.yaw;
-    }
   }
-
-  // v0.7.116: open ground lower down (a ledge, a hole), not water and not a wall: something can fall there
-  _dropAt(x, z, y) {
-    const h = this.ground(x, z, y);
-    if (h == null || h > y - 0.3) return false;
-    if (this.solidAt(x, z, h)) return false;
-    if (this._deep(x, z, h)) return false;
-    return true;
-  }
-  // v0.7.116 (owner: "make sure creatures ragdoll when they die, or fall down"): falling with gravity. A long fall knocks
-  // it over: it tips the way it was going, lies there a moment, then gets back up.
-  _fall(r, dt) {
-    const F = r.fall, h = this.ground(r.x, r.z, r.y + 0.2);
-    F.vy = Math.max(-CREATURE_FALL.max, F.vy - CREATURE_FALL.g * dt); r.y += F.vy * dt;   // v0.7.292 (Tim): was 9.8 m/s², floaty next to you
-    if (h == null) { if (F.from - r.y > 40) r.fall = null; return; }
-    if (r.y <= h) {
-      r.y = h;
-      const drop = F.from - h;
-      r.fall = null;
-      if (drop > 1.2) {
-        const moving = Math.abs(r.kx) + Math.abs(r.kz) > 0.01, rel = (moving ? Math.atan2(r.kx, r.kz) : r.yaw) - r.yaw;
-        r.down = { t: 0, dur: 1.5 + Math.min(1.2, drop * 0.25), fx: Math.cos(rel), sx: Math.sin(rel) };
-        if (this.onFall) this.onFall(r, drop);
-      }
+  _viewAsleep(r, dt) {
+    r.root.visible = !r.compiling;
+    if (r.model) {
+      if (r.onceT > 0) r.onceT -= dt; else if (r.cur !== 'sleep' && r.actions.sleep) this._play(r, 'sleep', 0.4);
+      r.mixer.update(dt);
     }
+    if (r.bar) this._drawBar(r);
+    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
+  }
+  _viewRidden(r) {
+    r.root.visible = !r.compiling;
+    if (r.bar) r.bar.sp.visible = false;   // its health bar would be in your face
+  }
+  _viewMirror(r, dt, farM) {
+    r.root.visible = !farM && !r.compiling;
+    if (r.bar) this._drawBar(r);
+    if (!farM) { if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt); }
+    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
+  }
+  _viewShow(r, far) {
+    r.root.visible = !far && !r.compiling;
+  }
+  _viewBar(r) {
+    if (r.bar) this._drawBar(r);
+  }
+  _viewDown(r, dt, wasDown) {
+    if (!wasDown) {
+      r.body.rotation.z = Math.min(1.15,(r.fall.from-r.y)*0.5);
+      r.body.position.y = r.radius*0.4*Math.sin(r.body.rotation.z);
+    }
+    r.root.position.set(r.x,r.y,r.z);
+    if (r.down || r.fall) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
+    else releaseJoints(r);
+  }
+  _viewUp(r) {
+    if (r.joints) { releaseJoints(r); r.body.rotation.set(0,0,0); r.body.position.y=0; }
+  }
+  _viewCarried(r, dt) {
+    if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+    if (r.parts && r.parts.aL) { r.parts.aL.rotation.x = Math.sin(r.t * 14) * 0.5; r.parts.aR.rotation.x = -Math.sin(r.t * 14) * 0.5; }
+    r.root.position.set(r.x, r.y, r.z); r.root.rotation.y = r.yaw;
+  }
+  _viewAnimate(r, dt) {
+    if (r.model) this._animateModel(r, dt); else this._animateRat(r, dt);
+  }
+  _viewPose(r) {
+    r.root.position.set(r.x, r.y, r.z);
+    r.root.rotation.y = r.yaw;
   }
   // lying where it fell, then up again (on top of whatever the animation does with the body)
   _knockedDown(r, dt) {
@@ -22730,237 +23119,6 @@ class Creatures {
     // ended up folded onto its head and neck, held up off the ground), so they fall with the pose they died in
     if (r.model && r.procDie && r.deadT < 2.5 && !QUADRUPED.test(r.type.file || r.kind || '')) looseJoints(r,dt,(x,z,y)=>this.ground(x,z,y));
     return false;
-  }
-
-  // ---- behaviour from the monster file
-  _behave(r, dt, player) {
-    if (r.down || r.fall) { r.want = 0; r.speed = 0; return; }        // v0.7.116: falling, or lying where it fell
-    const def = r.def, F = def.flags;
-    const pdC = player ? Math.hypot(player.x - r.x, player.z - r.z) : 1e9;
-    const pd = pdC - r.radius;                                  // distance from its body edge
-    const fleeing = F.runonhealth && r.hp <= F.runonhealth;
-    // v0.7.224: animals that run from you are sneaked up on too; once one has seen you, or been hit, it stays alert a while
-    const notice = noticeRange(r, player);
-    if (fleeing && player && (pd < notice || r.aggro || r.hp < r.hpSeen || (r.alertUntil > this.clock && pd < SIGHT))) r.alertUntil = this.clock + ALERT_SECS;
-    r.hpSeen = r.hp;
-    const scared = fleeing && !!player && pd < SIGHT && r.alertUntil > this.clock;
-    // notice you inside SIGHT; once hunting, keep at it until you're LEASH away or it has strayed ROAM from its spawn
-    const strayed = Math.hypot(r.x - r.origin.x, r.z - r.origin.z) > ROAM;
-    // v0.7.107: one of you in a cave and the other on the ground above (or in another cave level): it can't see you
-    const C = this.world && this.world.caves;
-    const apart = !!(C && player && player.y != null && Math.abs(player.y - r.y) > 3 && C.under(r.x, r.y + 0.6, r.z) !== C.under(player.x, player.y + 0.6, player.z));
-    r.calmT = Math.max(0, (r.calmT || 0) - dt);
-    // provoked: peaceful folk (stand-in players, farm animals' defenders) fight back once you hit them
-    let hunting = (F.hostile || r.provoked || (player && player.always)) && player && player.alive && !fleeing && !apart && r.calmT <= 0 && (pd < notice || (r.aggro && pd < LEASH && !strayed) || !!player.always);
-    if (!hunting && r.aggro) {
-      // lost you: wander back toward its spawn and stay calm for a moment
-      r.aggro = false; r.calmT = 4;
-      r.home = { x: r.origin.x, z: r.origin.z };
-      r.goal = { x: r.origin.x + (Math.random() - 0.5) * 3, z: r.origin.z + (Math.random() - 0.5) * 3 }; r.run = false;
-    }
-    if (hunting && pd < notice) r.aggro = true;
-    const runSpeed = (def.speed / 220) * (this.playerRunSpeed || 4.5) * (r.speedMul || 1);   // the server's speed vs a new player's 220
-    r.want = 0; let faceOnly = false;
-    // a swing that is under way lands part-way through
-    if (r.pending) {
-      r.pending.t -= dt;
-      if (r.pending.t <= 0) {
-        const p = r.pending; r.pending = null;
-        if (player && player.alive && !this._under(r, player) && Math.hypot(player.x - r.x, player.z - r.z) - r.radius <= p.reach + 0.6) { if (player.onHit) player.onHit(r, p.dmg, p.special); else if (this.onBite) this.onBite(r, p.dmg, p.special); }
-      }
-    }
-    if (scared) {
-      const a0 = Math.atan2(r.x - player.x, r.z - player.z); let fx = Math.sin(a0), fz = Math.cos(a0);
-      const sh = this._shore(r); if (sh) { fx += sh.x * (0.8 + sh.near * 1.6); fz += sh.z * (0.8 + sh.near * 1.6); }   // v0.7.135: runs inland, not into the sea
-      const a = Math.atan2(fx, fz);
-      r.goal = { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }; r.run = true;
-    } else if (hunting) {
-      r.home = { x: r.x, z: r.z }; r.huntX = player.x; r.huntZ = player.z;
-      const reach = 0.55 * (F.targetdistance || 1);
-      // v0.7.116: it has tried to get round something a few times and you haven't moved: it waits where it is, facing you,
-      // instead of pacing back and forth along the wall or the water's edge
-      const G = r.giveUp;
-      if (G && (this.clock > G.until || Math.hypot(player.x - G.x, player.z - G.z) > 1.5)) { r.giveUp = null; r.stuckN = 0; }
-      if (r.giveUp) { r.goal = null; r.detour = null; faceOnly = true; }
-      else if (pd > reach) {
-        // head for the near side of you (each from its own direction) so a pack surrounds you instead of piling up
-        const ang = Math.atan2(r.x - player.x, r.z - player.z), off = r.radius + 0.35;
-        r.goal = { x: player.x + Math.sin(ang) * off, z: player.z + Math.cos(ang) * off }; r.run = true;
-      }
-      else { r.goal = null; faceOnly = true; }
-      // melee: one swing per attack interval while next to you
-      r.atkT -= dt;
-      const m = def.attacks.find((x) => x.name === 'melee');
-      if (m && pd <= reach + 0.15 && r.atkT <= 0 && !this._under(r, player)) {
-        r.atkT = m.interval / 1000;
-        r.bite = 1;
-        const dmg = meleeDamage(m);
-        if (r.model) {
-          const name = r.actions.attack2 && Math.random() < 0.4 ? 'attack2' : 'attack';
-          const special = r.type.special === name;              // e.g. the minotaur's kick
-          if (this._play(r, name, 0.15, true, 0.85)) r.pending = { t: 0.38, dmg, reach, special };
-          else r.pending = { t: 0.15, dmg, reach };
-        } else if (player.onHit) player.onHit(r, dmg); else if (this.onBite) this.onBite(r, dmg);
-      }
-      // other attacks from the file (spells): each interval, a chance to cast if you're in range
-      r.spellT -= dt;
-      if (r.spellT <= 0) {
-        r.spellT = 2;
-        for (const a of def.attacks) {
-          if (a.name === 'melee' || !a.chance) continue;
-          if (Math.random() * 100 >= a.chance) continue;
-          const range = (a.range || 1) + 0.5;
-          if (pd > range) continue;
-          if ((a.range || 1) <= 1 && this._under(r, player)) continue;
-          if (a.min == null && a.max == null) continue;           // fields and such: not in yet
-          const dmg = rollRange(a.min || 0, a.max || 0);
-          r.mouthOpen = 0.6;
-          if (player && player.onHit) { if (player.onSpellHit) player.onSpellHit(r, a, dmg, ELEMENT_OF[a.name] || 'physical'); }
-          else if (this.onSpell) this.onSpell(r, a, dmg, ELEMENT_OF[a.name] || 'physical');
-          if (r.model && r.actions.cast) this._play(r, 'cast', 0.12, true, 0.9);   // v0.7.297: its own clip for spells and shots (the dwarf soldier's crossbow, the geomancer's spells)
-          else if (r.model && r.actions.roar && Math.random() < 0.5) this._play(r, 'roar', 0.15, true, 0.8);
-          break;
-        }
-      }
-    } else if (!r.goal) {
-      r.wait -= dt;
-      if (r.wait <= 0) {
-        const sh = this._shore(r);
-        if (this._land(r) && this._wet(r.x, r.z, r.y)) { r.goal = this._dryGoal(r); r.run = false; }   // v0.7.194: in the shallows: out first
-        else if (sh) { r.goal = this._inland(r, sh, 2.5 + Math.random() * 3); r.run = sh.near > 0.6; }   // v0.7.135: near the water, wander inland
-        else {
-          for (let k = 0; k < 5; k++) {
-            const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 3 * Math.max(1, r.radius * 2);
-            const g = { x: r.home.x + Math.sin(a) * d, z: r.home.z + Math.cos(a) * d };
-            if (!this._wet(g.x, g.z, r.y) && this._walkable(r, g.x, g.z)) { r.goal = g; break; }   // v0.7.194: one it can reach
-          }
-          // v0.7.194: home is out of reach from here (over a cliff, across a cove): make this spot its home instead
-          if (!r.goal && this._land(r) && (r.homeMiss = (r.homeMiss || 0) + 1) >= 3) { r.home = { x: r.x, z: r.z }; r.homeMiss = 0; }
-          else if (r.goal) r.homeMiss = 0;
-          r.run = false;
-        }
-        if (!r.goal) r.wait = 0.5 + Math.random();
-      }
-    }
-    // defences from the file: some creatures heal themselves now and then
-    r.defT -= dt;
-    if (r.defT <= 0) {
-      r.defT = 2;
-      for (const d of def.defenses || []) {
-        if (d.name === 'healing' && Math.random() * 100 < (d.chance || 0) && r.hp < r.maxHp) {
-          const h = rollRange(d.min || 0, d.max || 0);
-          r.hp = Math.min(r.maxHp, r.hp + h);
-          if (this.onCreatureHeal) this.onCreatureHeal(r, h);
-        }
-      }
-    }
-    if (faceOnly && player) {
-      const target = Math.atan2(player.x - r.x, player.z - r.z);
-      let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 9);
-    }
-    // v0.7.135: at the water's edge (not hunting you) with a goal on the wet side: turn away and trot inland
-    if (!hunting && !scared && r.goal && !r.friend && this._land(r) && this._wet(r.x, r.z, r.y) && this._wet(r.goal.x, r.goal.z, r.y)) {
-      const g = this._dryGoal(r); if (g) { r.goal = g; r.detour = null; }   // v0.7.194: a goal in the water while standing in it: dry land instead
-    } else if (!hunting && !scared && r.goal && !r.friend) {
-      const sh = this._shore(r);
-      if (sh && sh.near > 0.35 && !r.goal.ok && ((r.goal.x - r.x) * sh.x + (r.goal.z - r.z) * sh.z) < 0.2) {
-        const g = this._inland(r, sh, 3 + Math.random() * 2.5);
-        if (g) { r.goal = g; r.run = true; r.detour = null; }
-      }
-    }
-    const walkSp = 0.8 * Math.max(0.6, Math.min(1.6, (r.height || 0.3) / 1.2));
-    // v0.7.116: a way round (_unstick) overrides the goal for a moment
-    if (r.detour) {
-      if (this.clock > r.detour.until || Math.hypot(r.detour.x - r.x, r.detour.z - r.z) < 0.3) r.detour = null;
-      else if (!scared) r.goal = { x: r.detour.x, z: r.detour.z };
-    }
-    if (r.goal) {
-      const dx = r.goal.x - r.x, dz = r.goal.z - r.z, dist = Math.hypot(dx, dz);
-      if (dist < 0.15 + (hunting ? 0 : r.radius * 0.5)) { r.goal = null; r.wait = 0.8 + Math.random() * 2.5; }
-      else {
-        const target = Math.atan2(dx, dz);
-        let d = target - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-        r.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * (r.radius > 1 ? 4 : 8));
-        r.want = Math.abs(d) < 1.2 ? (r.run ? runSpeed : walkSp) : 0.2;
-      }
-    }
-    // no walking while a swing plays
-    if (r.model && r.onceT > 0 && (r.cur === 'attack' || r.cur === 'attack2' || r.cur === 'roar' || r.cur === 'flyup' || r.cur === 'hit' || /^dance/.test(r.cur))) r.want = 0;
-    if (r.air) r.want = 0;
-    // talk now and then ("Meep!", "Grak brrretz!")
-    if (def.voices) {
-      r.voiceT -= dt;
-      if (r.voiceT <= 0) {
-        r.voiceT = def.voices.interval / 1000;
-        if (Math.random() * 100 < def.voices.chance) this.say(r, def.voices.lines[Math.floor(Math.random() * def.voices.lines.length)]);
-      }
-    }
-    if (r.say) { r.say.t -= dt; r.say.sprite.material.opacity = Math.min(1, r.say.t * 2); if (r.say.t <= 0) { r.root.remove(r.say.sprite); r.say.sprite.material.map.dispose(); r.say = null; } }
-    r.want *= this.slowOf(r);
-    r.speed += (r.want - r.speed) * Math.min(1, dt * 6);
-    if (r.speed > 0.01) {
-      const [nx, nz] = this._avoid(r, r.x + Math.sin(r.yaw) * r.speed * dt, r.z + Math.cos(r.yaw) * r.speed * dt);
-      const sh0 = !hunting && !r.friend && this._wet(nx, nz, r.y) && !this._wet(r.x, r.z, r.y) ? this._shore(r) : null;   // v0.7.194: not when already in it
-      const g0 = sh0 && this._inland(r, sh0, 3 + Math.random() * 3);
-      if (g0) { r.goal = g0; r.run = true; r.detour = null; r.slideSide = 0; r.speed *= 0.6; r.stuckT = 0; }   // v0.7.135: bumped the water: turn and run inland
-      else if (this.blocked(nx, nz, r.y, r)) {
-        // v0.7.116 (owner: "If they get stuck in a corner or near the water they shouldn't shake back and forth like they do
-        // currently"). They used to stop dead and (when not hunting) spin round at random at every bump, then turn back to
-        // their goal and bump again, many times a second. Now they slide along the wall or shore, always to the same side,
-        // and if that gets them nowhere they pick a way round and follow it for a moment.
-        r.bumped = { x: nx, z: nz, t: this.clock };
-        const step = r.speed * dt;
-        let slid = false;
-        if (!r.slideSide || this.clock - (r.slideT || 0) > 1.5) r.slideSide = this._freeSide(r, step);
-        for (const off of [0.7, 1.25, 1.75]) {
-          const a = r.yaw + off * r.slideSide, sx = r.x + Math.sin(a) * step * 0.85, sz = r.z + Math.cos(a) * step * 0.85;
-          if (!this.blocked(sx, sz, r.y, r)) { r.x = sx; r.z = sz; slid = true; break; }
-        }
-        r.slideT = this.clock;
-        // stuck: not moving at all, or sliding without getting any closer to where it wants to go
-        const gd = r.goal ? Math.hypot(r.goal.x - r.x, r.goal.z - r.z) : null;
-        if (!slid) r.stuckT = (r.stuckT || 0) + dt;
-        else if (gd != null && (r.bestD == null || gd < r.bestD - 0.03)) r.bestD = gd;
-        else r.stuckT = (r.stuckT || 0) + dt * 0.8;
-        if (!slid) r.speed *= 0.5;
-        if (r.stuckT > 0.45) this._unstick(r, hunting);
-        if (slid) { const h = this.ground(r.x, r.z, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15); }
-      } else {
-        r.x = nx; r.z = nz; const h = this.ground(nx, nz, r.y); if (h != null) r.y += (h - r.y) * Math.min(1, dt * 15);
-        r.stuckT = Math.max(0, (r.stuckT || 0) - dt * 0.5); r.bestD = null;
-        if (!r.detour && (r.freeT = (r.freeT || 0) + dt) > 1.5) { r.stuckN = 0; r.freeT = 0; }   // walking freely again
-      }
-    }
-  }
-  // which side of the way ahead is open: +1 left of its heading, -1 right (the side it keeps sliding to)
-  _freeSide(r, step) {
-    const s = Math.max(0.25, step * 4);
-    const free = (sg) => { let n = 0; for (const off of [0.8, 1.4]) { const a = r.yaw + off * sg; if (!this.blocked(r.x + Math.sin(a) * s, r.z + Math.cos(a) * s, r.y, r)) n++; } return n; };
-    const L = free(1), Rr = free(-1);
-    return L === Rr ? (r.slideSide || (Math.random() < 0.5 ? 1 : -1)) : (L > Rr ? 1 : -1);
-  }
-  // stuck against something: look round for open ground (nearest to where it wants to go) and walk there for a moment.
-  // With nowhere to go it stands still, facing the way it wanted, instead of twitching.
-  _unstick(r, hunting) {
-    r.stuckT = 0;
-    const want = r.goal ? Math.atan2(r.goal.x - r.x, r.goal.z - r.z) : r.yaw;
-    let best = null, bs = -1e9;
-    for (let k = 1; k < 12; k++) {
-      const a = want + (k / 12) * Math.PI * 2, d = 1.6 + Math.max(0, r.radius || 0.3);
-      let ok = true;
-      for (const f of [0.35, 0.7, 1]) if (this.blocked(r.x + Math.sin(a) * d * f, r.z + Math.cos(a) * d * f, r.y, r)) { ok = false; break; }
-      if (!ok) continue;
-      const score = Math.cos(a - want) + (r.lastDetour != null ? 0.4 * Math.cos(a - r.lastDetour) : 0);   // keep going round the same way
-      if (score > bs) { bs = score; best = { a, d }; }
-    }
-    r.stuckN = (r.stuckN || 0) + 1;
-    if (hunting && r.stuckN >= 2 && this._player) { r.giveUp = { until: this.clock + 4, x: r.huntX ?? r.x, z: r.huntZ ?? r.z }; r.detour = null; r.goal = null; r.speed = 0; return; }
-    if (best) {
-      r.lastDetour = best.a;
-      r.detour = { x: r.x + Math.sin(best.a) * best.d, z: r.z + Math.cos(best.a) * best.d, until: this.clock + (hunting ? 1.2 : 2.5) };
-      if (!hunting) r.goal = null;
-    } else { r.goal = null; r.wait = 1 + Math.random(); r.speed = 0; r.want = 0; r.detour = null; }
   }
 
   // models without any clips (the bonelord, the deer): moved by hand
@@ -41230,7 +41388,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.371';   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.372';   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
