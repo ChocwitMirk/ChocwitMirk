@@ -21503,11 +21503,8 @@ const CREATURE_TYPES = {
   'Cow':           { file: 'cow', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, bleach: true },                            // Moo Moo: dances when left alone
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
-// a map spawn whose name isn't a creature's own ("War Wolf") becomes the nearest one the game has; the server uses this list too
-const MAP_CREATURE = [[/\bgs\b|giant spider/i, 'Giant Spider'], [/troll/i, 'Troll'], [/wolf|wolves/i, 'Wolf'], [/minotaur/i, 'Minotaur'], [/deer/i, 'Deer'],
-  [/\borcs?\b/i, 'Orc'], [/rabbit/i, 'Rabbit'], [/wasp/i, 'Wasp'], [/goblin/i, 'Goblin'], [/rat/i, 'Rat'], [/spider/i, 'Poison Spider'], [/cyclops/i, 'Cyclops'], [/skeleton/i, 'Skeleton']];
 
-return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get MAP_CREATURE() { return MAP_CREATURE; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -40223,6 +40220,171 @@ function outsideZone(world, area, x, z, opts = {}) {
 return { get SAFE_ZONES() { return SAFE_ZONES; }, get BUILD_PLOTS() { return BUILD_PLOTS; }, get inNoPvpZone() { return inNoPvpZone; }, get setSwimZones() { return setSwimZones; }, get setCalmZones() { return setCalmZones; }, get SWIM_ZONES() { return SWIM_ZONES; }, get inSafeZone() { return inSafeZone; }, get plotAt() { return plotAt; }, get standAt() { return standAt; }, get findStandSpot() { return findStandSpot; }, get outsideZone() { return outsideZone; } };
 })();
 
+// ===== app/game/map-spawns.js
+__M["app/game/map-spawns.js"] = (() => {
+// Which creatures live where: the map's own spawn areas, the spots added by hand (sewer rats, sheep and so on) and the
+// wildlife between them. The page and the server (server/src/creatures.mjs) both use this, so online has the same creatures.
+const { CREATURE_TYPES } = __M["app/data/creature-types.js"];
+const { MONSTERS } = __M["app/data/monsters.js"];
+
+// a map spawn whose name isn't a creature's own ("War Wolf") becomes the nearest one the game has; the server uses this list too
+const MAP_CREATURE = [[/\bgs\b|giant spider/i, 'Giant Spider'], [/troll/i, 'Troll'], [/wolf|wolves/i, 'Wolf'], [/minotaur/i, 'Minotaur'], [/deer/i, 'Deer'],
+  [/\borcs?\b/i, 'Orc'], [/rabbit/i, 'Rabbit'], [/wasp/i, 'Wasp'], [/goblin/i, 'Goblin'], [/rat/i, 'Rat'], [/spider/i, 'Poison Spider'], [/cyclops/i, 'Cyclops'], [/skeleton/i, 'Skeleton']];
+let typeByLower = null;
+function mapCreatureType(name) {
+  if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
+  // v0.7.273: Tibia spawn names are lower case ("dragon lord", "swamp troll"): match the creature's own name first
+  if (!typeByLower) { typeByLower = {}; for (const k in CREATURE_TYPES) if (MONSTERS[k]) typeByLower[k.toLowerCase()] = k; }
+  const own = typeByLower[String(name || '').trim().toLowerCase()];
+  if (own) return own;
+  const hit = MAP_CREATURE.find(([re]) => re.test(name || ''));
+  return hit && CREATURE_TYPES[hit[1]] && MONSTERS[hit[1]] ? hit[1] : null;
+}
+// v0.7.331: [hallway, x, floor y, z] for the Home Island sewer rats (attachMapSpawns)
+const SEWER_RAT_SPOTS = [
+  ['west hall', -19.2, -7.65, -342], ['west hall', -20.1, -7.64, -321], ['west hall', -20.6, -7.5, -296],
+  ['north bend', -15, -10.4, -275.6], ['north bend', -7.5, -10.4, -276.1],
+  ['middle-west hall', -5.6, -7.65, -346], ['middle-west hall', -4.7, -7.17, -320], ['middle-west hall', -4.95, -7.6, -297],
+  ['south hall', -12.2, -7.54, -355.7], ['south hall', 0.5, -7.44, -354.6], ['south hall', 13, -7.65, -353.9], ['south hall', 19.5, -7.65, -354],
+  ['ladder hall', 10.2, -7.65, -346], ['ladder hall', 9.17, -7.5, -333], ['ladder hall', 8.8, -7.44, -299],
+  ['northeast bend', 16, -10.4, -277.5], ['northeast bend', 23.5, -10.4, -278.2],
+  ['east hall', 23.5, -7.65, -297], ['east hall', 24.3, -7.36, -310], ['east hall', 23.6, -7.65, -346], ['east hall', 23.4, -7.65, -352],
+];
+// v0.7.337 (Freddy: "the cave that goes out to the sand island on the tutorial hunting island needs to have cave rats inside
+// of it"): [part of the tunnel, x, floor y, z] for one cave rat each, along the whole tunnel (cave burrow 0 of
+// tutorial_home_island.cmworld: the hole at x 103, z 58 on the Hunting Island's east shore, under the sea, up the rope
+// spot to the sand island at x 280, z 49), the north loop included. Floors measured with world.caves.floorBelow.
+const SEA_TUNNEL_RAT_SPOTS = [
+  ['west end', 115.9, -15.34, 63], ['west end', 132.2, -17.38, 67], ['west end', 148.9, -17.65, 69.3],
+  ['middle', 165.6, -17.03, 70], ['middle', 182.4, -17.17, 68.8],
+  ['south loop', 188.1, -17.14, 54.3], ['south loop', 199.3, -17.6, 44.2], ['south loop', 211.9, -17.29, 54.6],
+  ['east end', 222.3, -17.56, 67.7], ['east end', 238.7, -17.65, 67.4], ['east end', 254.7, -17.89, 62.8], ['east end', 270.3, -16.45, 56.7],
+  ['north loop', 221.1, -17.2, 80.6], ['north loop', 207.5, -17.39, 94], ['north loop', 187.5, -17.58, 88.2],
+  ['north loop', 166.1, -17.71, 95.5], ['north loop', 166.7, -17.35, 115.9], ['north loop', 158.2, -17.37, 80.5],
+];
+// v0.7.337 (Freddy: "the sand island needs to have a several minotaur spawns (only regular minotaurs not any of the
+// others)"): [x, z] of the Minotaur camps spread along the sand island east of the Hunting Island, 2 Minotaurs each.
+const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
+// v0.7.344: [x, y, z, radius, sheep] of the sheep flocks: the Home Island beside the pigs, Settler's Isle's fenced pasture (west)
+const SHEEP_SPAWNS = { island: [[56, 1.6, -24, 8, 4]], homestead: [[-28, 3, 12, 6, 4]] };
+// v0.7.353 (CM: "there needs to be more creatures on the maps"): wildlife in the empty stretches between the map's own
+// spawn areas. A grid over the island's dry land (a point every WILDLIFE.step m) gets a small spawn wherever no spawn area,
+// town, harbour, person or the arrival spot is close. It holds an animal from the nearest spawns of the map itself (so a
+// snowfield gets winter wolves and polar bears, a desert scorpions and hyaenas), never a boss, a person or a cave creature;
+// with none near, the area's own list. Seeded by the area, so the same spots every visit and for every player.
+const WILDLIFE = {
+  step: 36, keepOff: 30, townOff: 45, near: 220,
+  // creatures that may roam the open land (by the game's own names); the rest stay where the map puts them
+  roam: new Set(['Rabbit', 'Silver Rabbit', 'Deer', 'Fawn', 'Wolf', 'Winter Wolf', 'Bear', 'Polar Bear', 'Snake', 'Scorpion', 'Hyaena',
+    'Lion', 'Bug', 'Tarantula', 'Centipede', 'Poison Spider', 'Kongra', 'Tortoise', 'Thornback Tortoise', 'Toad', 'Frog', 'Seagull', 'Parrot',
+    'Wasp', 'Scarab', 'Troll', 'Swamp Troll', 'Frost Troll', 'Goblin', 'Orc', 'Skeleton', 'Chicken', 'Turkey']),
+  herd: { Deer: 3, Rabbit: 3, 'Silver Rabbit': 3, Chicken: 3, Turkey: 3, Seagull: 3, Bug: 3, Toad: 2, Frog: 2 },
+  // each area's fallback list (no map spawn near), and the gentle animals mixed in everywhere so it isn't all fights
+  areas: {
+    island: { pool: ['Rabbit', 'Deer', 'Wolf', 'Snake', 'Bear', 'Poison Spider', 'Turkey'], calm: ['Rabbit', 'Deer', 'Fawn', 'Turkey'] },
+    homestead: { step: 18, keepOff: 16, townOff: 14, pool: ['Rabbit', 'Deer', 'Fawn', 'Turkey', 'Frog', 'Toad', 'Seagull', 'Tortoise', 'Chicken'], calm: ['Rabbit', 'Deer', 'Fawn', 'Frog', 'Seagull'], calmOnly: true },
+    lootalulu: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Hyaena'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    newisland: { pool: ['Deer', 'Rabbit', 'Tortoise', 'Scarab', 'Hyaena', 'Bug', 'Toad'], calm: ['Rabbit', 'Deer', 'Tortoise', 'Seagull'] },
+    mainland: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Troll'], calm: ['Rabbit', 'Deer', 'Fawn'] },
+    rookgaard: { pool: ['Deer', 'Rabbit', 'Wolf', 'Snake', 'Bug', 'Troll', 'Spider'], calm: ['Rabbit', 'Deer'] },
+  },
+};
+// structures that make a spot "town" (a house, a wall, a dock); trees, rocks and bushes don't count
+const TOWN_TAGS = new Set(['wall', 'stairs', 'ceiling', 'landing', 'dock', 'editor', 'npc', 'machine', 'build', 'pillar', 'ledge', 'crate', 'prop', 'landmark']);
+function wildlifeSpawns(list, { areaKey, world, meta, spawn }) {
+  const A = WILDLIFE.areas[areaKey], t = world.terrain;
+  if (!A || !t) return [];
+  let x0, z0, x1, z1;
+  if (t.heights) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + (t.n - 1) * t.cs; z1 = t.z0 + (t.n - 1) * t.cs; }
+  else if (t.sdf) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + t.nx * t.cs; z1 = t.z0 + t.nz * t.cs; }
+  else return [];
+  let seed = [...areaKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 977) >>> 0 || 1;
+  const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
+  const sea = t.waterLevel != null ? t.waterLevel : world.waterLevel != null ? world.waterLevel : 0;
+  const centres = list.map((s) => (s.pos ? { x: s.pos[0], z: s.pos[2], s } : { x: s.x, z: s.z, s }));
+  const roamers = centres.filter((c) => !c.s.cave && !c.s.sewer).map((c) => ({ ...c, type: mapCreatureType(c.s.creature || c.s.name) }))
+    .filter((c) => c.type && WILDLIFE.roam.has(c.type) && !(world.caves && world.caves.under(c.x, ((c.s.pos && c.s.pos[1]) || world.terrainHeight(c.x, c.z)) + 0.6, c.z)));
+  const people = [...(meta && meta.npcSpawns || []), ...(meta && meta.harbors || []), ...(meta && meta.sails || []), ...(meta && meta.ferries || []), ...(spawn ? [spawn] : [])];
+  const ok = (type) => CREATURE_TYPES[type] && MONSTERS[type];
+  const out = [];
+  // a small island (Settler's Isle is about 100 m across) gets a finer grid of its own
+  const STEP = A.step || WILDLIFE.step, KEEP = A.keepOff || WILDLIFE.keepOff, TOWN = A.townOff || WILDLIFE.townOff;
+  for (let z = z0 + STEP / 2; z < z1; z += STEP) for (let x = x0 + STEP / 2; x < x1; x += STEP) {
+    // jitter each grid point so the spots don't line up
+    const px = x + (rnd() - 0.5) * STEP * 0.6, pz = z + (rnd() - 0.5) * STEP * 0.6, pick = rnd(), pick2 = rnd();
+    const h = world.terrainHeight(px, pz);
+    if (!Number.isFinite(h) || h < sea + 0.4 || world.isDeepWater(px, pz) || world.shoreDistance(px, pz) < 1.5) continue;
+    if (world.waterAt && world.waterAt(px, pz) > h) continue;   // a pond
+    if (world.caves && world.caves.under(px, h + 0.6, pz)) continue;
+    if (centres.some((c) => Math.hypot(c.x - px, c.z - pz) < KEEP)) continue;
+    if (people.some((p) => p && Number.isFinite(p.x) && Math.hypot(p.x - px, p.z - pz) < TOWN)) continue;
+    let town = 0;
+    for (const b of world.nearRect ? world.nearRect(px - 22, pz - 22, px + 22, pz + 22) : world.near(px, pz)) {
+      if (!TOWN_TAGS.has(b.tag) || b.max[0] < px - 22 || b.min[0] > px + 22 || b.max[2] < pz - 22 || b.min[2] > pz + 22) continue;
+      if (++town >= 6) break;
+    }
+    if (town >= 6) continue;
+    // the animal: a calm one now and then (always on your own island), else one of the nearest roaming kinds of this map
+    let type = null;
+    if (A.calmOnly || pick < 0.3) type = A.calm[Math.floor(pick2 * A.calm.length)];
+    else {
+      const near = roamers.map((c) => ({ c, d: Math.hypot(c.x - px, c.z - pz) })).filter((o) => o.d < WILDLIFE.near).sort((a, b) => a.d - b.d).slice(0, 3);
+      type = near.length ? near[Math.floor(pick2 * near.length)].c.type : A.pool[Math.floor(pick2 * A.pool.length)];
+    }
+    if (!ok(type)) type = A.calm.find(ok);
+    if (!type) continue;
+    const count = WILDLIFE.herd[type] || 2;
+    out.push({ name: 'Wildlife: ' + type, creature: type, pos: [+px.toFixed(1), +h.toFixed(2), +pz.toFixed(1)], r: Math.min(14, STEP * 0.4), count, respawn: 120, wild: true });
+  }
+  return out;
+}
+/** every spawn area of one map: { name, type (null: the game has no such creature), pos: [x, y, z], r, count, respawn, inCave, chance?, sewer?, wild? } */
+function mapSpawnList({ areaKey, world, meta, spawn }) {
+  const list = [...((meta && meta.spawns) || [])];
+  // v0.7.297 (Tim: "here are quara for any of the underwater areas"): the Quara on the sea floor you dive to, scouts near
+  // the anchor line, the full-grown ones further out by the rock ring
+  if (areaKey === 'underwater') for (const [creature, x, z, r, count, respawn] of [
+    ['Quara Mantassin Scout', 10, 8, 6, 2, 90], ['Quara Pincher Scout', -11, 9, 6, 1, 120], ['Quara Constrictor Scout', 4, -13, 6, 2, 90],
+    ['Quara Predator Scout', -14, -10, 6, 1, 120], ['Quara Hydromancer Scout', 20, -14, 6, 1, 150],
+    ['Quara Mantassin', 24, 12, 6, 2, 120], ['Quara Constrictor', -24, 14, 6, 2, 120], ['Quara Pincher', 0, 26, 6, 1, 180],
+    ['Quara Hydromancer', -26, -12, 6, 1, 180], ['Quara Predator', 12, -26, 6, 1, 180]])
+    list.push({ name: 'Under the sea: ' + creature, creature, pos: [x, 0, z], r, count, respawn });
+  if (areaKey === 'island' && meta) list.push({
+    name: 'Hunting Island shore rats', creature: 'Rat', pos: [-191, 1.55, -119], r: 8, count: 5, respawn: 20,
+  });
+  // v0.7.331 (Freddy: "there needs to be rats down in the sewer cave on the small island, at least a couple per hallway"):
+  // the sewer under the sewer grate by the Home Island farm. One rat per spot, spread along each hallway of the tunnel
+  // (the cave's own path in tutorial_home_island.cmworld), so every hallway has 2-4.
+  if (areaKey === 'island' && meta) for (const [hall, x, y, z] of SEWER_RAT_SPOTS)
+    list.push({ name: 'Sewer rats: ' + hall, creature: 'Rat', pos: [x, y, z], r: 1.5, count: 1, respawn: 45, cave: true, sewer: true });
+  // v0.7.337: cave rats in the sea tunnel to the sand island (they share the sewer rats' own underground cap and, like
+  // them, only fill while you're underground or within 30 m), and the sand island's Minotaur camps
+  if (areaKey === 'island' && meta) {
+    for (const [part, x, y, z] of SEA_TUNNEL_RAT_SPOTS)
+      list.push({ name: 'Sea tunnel cave rats: ' + part, creature: 'Cave Rat', pos: [x, y, z], r: 2, count: 1, respawn: 45, cave: true, sewer: true });
+    SAND_ISLAND_MINOTAURS.forEach(([x, z], i) =>
+      list.push({ name: 'Sand island Minotaurs ' + (i + 1), creature: 'Minotaur', pos: [x, 1.5, z], r: 8, count: 2, respawn: 90 }));
+  }
+  // v0.7.344: sheep on the farms (to tame and ride), and now and then a rare black sheep among them
+  for (const [x, y, z, r, count] of SHEEP_SPAWNS[areaKey] || []) {
+    list.push({ name: 'Sheep flock', creature: 'Sheep', pos: [x, y, z], r, count, respawn: 120 });
+    list.push({ name: 'Black sheep (rare)', creature: 'Black Sheep', pos: [x, y, z], r, count: 1, respawn: 600, chance: 15 });
+  }
+  // v0.7.353: wildlife in the open land between the spawn areas (wildlifeSpawns)
+  try { list.push(...wildlifeSpawns(list, { areaKey, world, meta, spawn })); } catch (e) { console.warn('wildlife spawns', e); }
+  // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
+  // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
+  const caveSpawn = (s) => !!(s.pos && world.caves && (s.cave || world.caves.under(s.pos[0], (s.pos[1] || 0) + 0.6, s.pos[2])));
+  // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
+  // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
+  const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
+  return list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 }))
+    .map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s) }));
+}
+
+return { get mapCreatureType() { return mapCreatureType; }, get mapSpawnList() { return mapSpawnList; }, get WILDLIFE() { return WILDLIFE; } };
+})();
+
 // ===== app/game/build.js
 __M["app/game/build.js"] = (() => {
 
@@ -46934,6 +47096,7 @@ const { canUseClass } = __M["app/data/class-access.js"];
 const { Menu } = __M["app/ui/menu.js"];
 const { TouchControls, isTouchDevice } = __M["app/input/touch.js"];
 const { findStandSpot, inSafeZone, inNoPvpZone, outsideZone, SAFE_ZONES, plotAt, setSwimZones, setCalmZones } = __M["app/game/zones.js"];
+const { mapSpawnList } = __M["app/game/map-spawns.js"];
 const { Automap } = __M["app/game/automap.js"];
 const { clock, fmtTime, fmtAgo } = __M["app/game/clock.js"];
 const { rainAt, nextShower, RainView } = __M["app/game/weather.js"];
@@ -51247,159 +51410,14 @@ function starterFarm() {
 // ---- the map's creature spawns (v0.7.16): the spawn areas you place in the World Editor, kept full while you're
 // near them. Each holds `count` creatures; a dead one comes back after `respawn` seconds. Far away (over 140 m)
 // they're taken away again, so the game never runs more than the creatures around you.
-let typeByLower = null;
-function mapCreatureType(name) {
-  if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
-  // v0.7.273: Tibia spawn names are lower case ("dragon lord", "swamp troll"): match the creature's own name first
-  if (!typeByLower) { typeByLower = {}; for (const k in CREATURE_TYPES) if (MONSTERS[k]) typeByLower[k.toLowerCase()] = k; }
-  const own = typeByLower[String(name || '').trim().toLowerCase()];
-  if (own) return own;
-  const hit = __M["app/data/creature-types.js"].MAP_CREATURE.find(([re]) => re.test(name || ''));
-  return hit && CREATURE_TYPES[hit[1]] && MONSTERS[hit[1]] ? hit[1] : null;
-}
 let mapSpawns = [], mapSpawnT = 0;
-// v0.7.331: [hallway, x, floor y, z] for the Home Island sewer rats (attachMapSpawns)
-const SEWER_RAT_SPOTS = [
-  ['west hall', -19.2, -7.65, -342], ['west hall', -20.1, -7.64, -321], ['west hall', -20.6, -7.5, -296],
-  ['north bend', -15, -10.4, -275.6], ['north bend', -7.5, -10.4, -276.1],
-  ['middle-west hall', -5.6, -7.65, -346], ['middle-west hall', -4.7, -7.17, -320], ['middle-west hall', -4.95, -7.6, -297],
-  ['south hall', -12.2, -7.54, -355.7], ['south hall', 0.5, -7.44, -354.6], ['south hall', 13, -7.65, -353.9], ['south hall', 19.5, -7.65, -354],
-  ['ladder hall', 10.2, -7.65, -346], ['ladder hall', 9.17, -7.5, -333], ['ladder hall', 8.8, -7.44, -299],
-  ['northeast bend', 16, -10.4, -277.5], ['northeast bend', 23.5, -10.4, -278.2],
-  ['east hall', 23.5, -7.65, -297], ['east hall', 24.3, -7.36, -310], ['east hall', 23.6, -7.65, -346], ['east hall', 23.4, -7.65, -352],
-];
-// v0.7.337 (Freddy: "the cave that goes out to the sand island on the tutorial hunting island needs to have cave rats inside
-// of it"): [part of the tunnel, x, floor y, z] for one cave rat each, along the whole tunnel (cave burrow 0 of
-// tutorial_home_island.cmworld: the hole at x 103, z 58 on the Hunting Island's east shore, under the sea, up the rope
-// spot to the sand island at x 280, z 49), the north loop included. Floors measured with world.caves.floorBelow.
-const SEA_TUNNEL_RAT_SPOTS = [
-  ['west end', 115.9, -15.34, 63], ['west end', 132.2, -17.38, 67], ['west end', 148.9, -17.65, 69.3],
-  ['middle', 165.6, -17.03, 70], ['middle', 182.4, -17.17, 68.8],
-  ['south loop', 188.1, -17.14, 54.3], ['south loop', 199.3, -17.6, 44.2], ['south loop', 211.9, -17.29, 54.6],
-  ['east end', 222.3, -17.56, 67.7], ['east end', 238.7, -17.65, 67.4], ['east end', 254.7, -17.89, 62.8], ['east end', 270.3, -16.45, 56.7],
-  ['north loop', 221.1, -17.2, 80.6], ['north loop', 207.5, -17.39, 94], ['north loop', 187.5, -17.58, 88.2],
-  ['north loop', 166.1, -17.71, 95.5], ['north loop', 166.7, -17.35, 115.9], ['north loop', 158.2, -17.37, 80.5],
-];
-// v0.7.337 (Freddy: "the sand island needs to have a several minotaur spawns (only regular minotaurs not any of the
-// others)"): [x, z] of the Minotaur camps spread along the sand island east of the Hunting Island, 2 Minotaurs each.
-const SAND_ISLAND_MINOTAURS = [[301, -7], [331, 90], [288, 139], [337, 214], [242, 234], [280, 306], [200, 321]];
-// v0.7.344: [x, y, z, radius, sheep] of the sheep flocks: the Home Island beside the pigs, Settler's Isle's fenced pasture (west)
-const SHEEP_SPAWNS = { island: [[56, 1.6, -24, 8, 4]], homestead: [[-28, 3, 12, 6, 4]] };
-// v0.7.353 (CM: "there needs to be more creatures on the maps"): wildlife in the empty stretches between the map's own
-// spawn areas. A grid over the island's dry land (a point every WILDLIFE.step m) gets a small spawn wherever no spawn area,
-// town, harbour, person or the arrival spot is close. It holds an animal from the nearest spawns of the map itself (so a
-// snowfield gets winter wolves and polar bears, a desert scorpions and hyaenas), never a boss, a person or a cave creature;
-// with none near, the area's own list. Seeded by the area, so the same spots every visit and for every player.
-const WILDLIFE = {
-  step: 36, keepOff: 30, townOff: 45, near: 220,
-  // creatures that may roam the open land (by the game's own names); the rest stay where the map puts them
-  roam: new Set(['Rabbit', 'Silver Rabbit', 'Deer', 'Fawn', 'Wolf', 'Winter Wolf', 'Bear', 'Polar Bear', 'Snake', 'Scorpion', 'Hyaena',
-    'Lion', 'Bug', 'Tarantula', 'Centipede', 'Poison Spider', 'Kongra', 'Tortoise', 'Thornback Tortoise', 'Toad', 'Frog', 'Seagull', 'Parrot',
-    'Wasp', 'Scarab', 'Troll', 'Swamp Troll', 'Frost Troll', 'Goblin', 'Orc', 'Skeleton', 'Chicken', 'Turkey']),
-  herd: { Deer: 3, Rabbit: 3, 'Silver Rabbit': 3, Chicken: 3, Turkey: 3, Seagull: 3, Bug: 3, Toad: 2, Frog: 2 },
-  // each area's fallback list (no map spawn near), and the gentle animals mixed in everywhere so it isn't all fights
-  areas: {
-    island: { pool: ['Rabbit', 'Deer', 'Wolf', 'Snake', 'Bear', 'Poison Spider', 'Turkey'], calm: ['Rabbit', 'Deer', 'Fawn', 'Turkey'] },
-    homestead: { step: 18, keepOff: 16, townOff: 14, pool: ['Rabbit', 'Deer', 'Fawn', 'Turkey', 'Frog', 'Toad', 'Seagull', 'Tortoise', 'Chicken'], calm: ['Rabbit', 'Deer', 'Fawn', 'Frog', 'Seagull'], calmOnly: true },
-    lootalulu: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Hyaena'], calm: ['Rabbit', 'Deer', 'Fawn'] },
-    newisland: { pool: ['Deer', 'Rabbit', 'Tortoise', 'Scarab', 'Hyaena', 'Bug', 'Toad'], calm: ['Rabbit', 'Deer', 'Tortoise', 'Seagull'] },
-    mainland: { pool: ['Deer', 'Rabbit', 'Wolf', 'Bear', 'Snake', 'Bug', 'Troll'], calm: ['Rabbit', 'Deer', 'Fawn'] },
-    rookgaard: { pool: ['Deer', 'Rabbit', 'Wolf', 'Snake', 'Bug', 'Troll', 'Spider'], calm: ['Rabbit', 'Deer'] },
-  },
-};
-// structures that make a spot "town" (a house, a wall, a dock); trees, rocks and bushes don't count
-const TOWN_TAGS = new Set(['wall', 'stairs', 'ceiling', 'landing', 'dock', 'editor', 'npc', 'machine', 'build', 'pillar', 'ledge', 'crate', 'prop', 'landmark']);
-function wildlifeSpawns(list, meta) {
-  const A = WILDLIFE.areas[areaKey], t = world.terrain;
-  if (!A || !t) return [];
-  let x0, z0, x1, z1;
-  if (t.heights) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + (t.n - 1) * t.cs; z1 = t.z0 + (t.n - 1) * t.cs; }
-  else if (t.sdf) { x0 = t.x0; z0 = t.z0; x1 = t.x0 + t.nx * t.cs; z1 = t.z0 + t.nz * t.cs; }
-  else return [];
-  let seed = [...areaKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 977) >>> 0 || 1;
-  const rnd = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 4294967296; };
-  const sea = t.waterLevel != null ? t.waterLevel : world.waterLevel != null ? world.waterLevel : 0;
-  const centres = list.map((s) => (s.pos ? { x: s.pos[0], z: s.pos[2], s } : { x: s.x, z: s.z, s }));
-  const roamers = centres.filter((c) => !c.s.cave && !c.s.sewer).map((c) => ({ ...c, type: mapCreatureType(c.s.creature || c.s.name) }))
-    .filter((c) => c.type && WILDLIFE.roam.has(c.type) && !(world.caves && world.caves.under(c.x, ((c.s.pos && c.s.pos[1]) || world.terrainHeight(c.x, c.z)) + 0.6, c.z)));
-  const people = [...(meta && meta.npcSpawns || []), ...(meta && meta.harbors || []), ...(meta && meta.sails || []), ...(meta && meta.ferries || []), ...(SPAWN ? [SPAWN] : [])];
-  const ok = (type) => CREATURE_TYPES[type] && MONSTERS[type];
-  const out = [];
-  // a small island (Settler's Isle is about 100 m across) gets a finer grid of its own
-  const STEP = A.step || WILDLIFE.step, KEEP = A.keepOff || WILDLIFE.keepOff, TOWN = A.townOff || WILDLIFE.townOff;
-  for (let z = z0 + STEP / 2; z < z1; z += STEP) for (let x = x0 + STEP / 2; x < x1; x += STEP) {
-    // jitter each grid point so the spots don't line up
-    const px = x + (rnd() - 0.5) * STEP * 0.6, pz = z + (rnd() - 0.5) * STEP * 0.6, pick = rnd(), pick2 = rnd();
-    const h = world.terrainHeight(px, pz);
-    if (!Number.isFinite(h) || h < sea + 0.4 || world.isDeepWater(px, pz) || world.shoreDistance(px, pz) < 1.5) continue;
-    if (world.waterAt && world.waterAt(px, pz) > h) continue;   // a pond
-    if (world.caves && world.caves.under(px, h + 0.6, pz)) continue;
-    if (centres.some((c) => Math.hypot(c.x - px, c.z - pz) < KEEP)) continue;
-    if (people.some((p) => p && Number.isFinite(p.x) && Math.hypot(p.x - px, p.z - pz) < TOWN)) continue;
-    let town = 0;
-    for (const b of world.nearRect ? world.nearRect(px - 22, pz - 22, px + 22, pz + 22) : world.near(px, pz)) {
-      if (!TOWN_TAGS.has(b.tag) || b.max[0] < px - 22 || b.min[0] > px + 22 || b.max[2] < pz - 22 || b.min[2] > pz + 22) continue;
-      if (++town >= 6) break;
-    }
-    if (town >= 6) continue;
-    // the animal: a calm one now and then (always on your own island), else one of the nearest roaming kinds of this map
-    let type = null;
-    if (A.calmOnly || pick < 0.3) type = A.calm[Math.floor(pick2 * A.calm.length)];
-    else {
-      const near = roamers.map((c) => ({ c, d: Math.hypot(c.x - px, c.z - pz) })).filter((o) => o.d < WILDLIFE.near).sort((a, b) => a.d - b.d).slice(0, 3);
-      type = near.length ? near[Math.floor(pick2 * near.length)].c.type : A.pool[Math.floor(pick2 * A.pool.length)];
-    }
-    if (!ok(type)) type = A.calm.find(ok);
-    if (!type) continue;
-    const count = WILDLIFE.herd[type] || 2;
-    out.push({ name: 'Wildlife: ' + type, creature: type, pos: [+px.toFixed(1), +h.toFixed(2), +pz.toFixed(1)], r: Math.min(14, STEP * 0.4), count, respawn: 120, wild: true });
-  }
-  return out;
-}
 function attachMapSpawns() {
   for (const s of mapSpawns) for (const r of s.alive) if (!r.dead && !r.pet) creatures.despawn(r);   // v0.7.292 (Tim): never your pet
-  const list = [...((world.home && world.home.meta.spawns) || (world.rook && world.rook.meta.spawns) || [])];
-  // v0.7.297 (Tim: "here are quara for any of the underwater areas"): the Quara on the sea floor you dive to, scouts near
-  // the anchor line, the full-grown ones further out by the rock ring
-  if (areaKey === 'underwater') for (const [creature, x, z, r, count, respawn] of [
-    ['Quara Mantassin Scout', 10, 8, 6, 2, 90], ['Quara Pincher Scout', -11, 9, 6, 1, 120], ['Quara Constrictor Scout', 4, -13, 6, 2, 90],
-    ['Quara Predator Scout', -14, -10, 6, 1, 120], ['Quara Hydromancer Scout', 20, -14, 6, 1, 150],
-    ['Quara Mantassin', 24, 12, 6, 2, 120], ['Quara Constrictor', -24, 14, 6, 2, 120], ['Quara Pincher', 0, 26, 6, 1, 180],
-    ['Quara Hydromancer', -26, -12, 6, 1, 180], ['Quara Predator', 12, -26, 6, 1, 180]])
-    list.push({ name: 'Under the sea: ' + creature, creature, pos: [x, 0, z], r, count, respawn });
-  if (areaKey === 'island' && world.home) list.push({
-    name: 'Hunting Island shore rats', creature: 'Rat', pos: [-191, 1.55, -119], r: 8, count: 5, respawn: 20,
-  });
-  // v0.7.331 (Freddy: "there needs to be rats down in the sewer cave on the small island, at least a couple per hallway"):
-  // the sewer under the sewer grate by the Home Island farm. One rat per spot, spread along each hallway of the tunnel
-  // (the cave's own path in tutorial_home_island.cmworld), so every hallway has 2-4.
-  if (areaKey === 'island' && world.home) for (const [hall, x, y, z] of SEWER_RAT_SPOTS)
-    list.push({ name: 'Sewer rats: ' + hall, creature: 'Rat', pos: [x, y, z], r: 1.5, count: 1, respawn: 45, cave: true, sewer: true });
-  // v0.7.337: cave rats in the sea tunnel to the sand island (they share the sewer rats' own underground cap and, like
-  // them, only fill while you're underground or within 30 m), and the sand island's Minotaur camps
-  if (areaKey === 'island' && world.home) {
-    for (const [part, x, y, z] of SEA_TUNNEL_RAT_SPOTS)
-      list.push({ name: 'Sea tunnel cave rats: ' + part, creature: 'Cave Rat', pos: [x, y, z], r: 2, count: 1, respawn: 45, cave: true, sewer: true });
-    SAND_ISLAND_MINOTAURS.forEach(([x, z], i) =>
-      list.push({ name: 'Sand island Minotaurs ' + (i + 1), creature: 'Minotaur', pos: [x, 1.5, z], r: 8, count: 2, respawn: 90 }));
-  }
-  // v0.7.344: sheep on the farms (to tame and ride), and now and then a rare black sheep among them
-  for (const [x, y, z, r, count] of SHEEP_SPAWNS[areaKey] || []) {
-    list.push({ name: 'Sheep flock', creature: 'Sheep', pos: [x, y, z], r, count, respawn: 120 });
-    list.push({ name: 'Black sheep (rare)', creature: 'Black Sheep', pos: [x, y, z], r, count: 1, respawn: 600, chance: 15 });
-  }
-  // v0.7.353: wildlife in the open land between the spawn areas (wildlifeSpawns)
-  try { list.push(...wildlifeSpawns(list, (world.home && world.home.meta) || (world.rook && world.rook.meta) || null)); } catch (e) { console.warn('wildlife spawns', e); }
-  // the World Editor's spawn areas ({ name, pos, r, creature, count, respawn }), or Rookgaard's Tibia spawn points ({ name, x, z })
-  // v0.7.107: a spawn whose centre is in a cave (the editor marks it cave: true; or its height is a cave's air) fills on the cave floor
-  const caveSpawn = (s) => !!(s.pos && world.caves && (s.cave || world.caves.under(s.pos[0], (s.pos[1] || 0) + 0.6, s.pos[2])));
-  // v0.7.353 (CM: "there needs to be more creatures on the maps"): the map's own spawn areas of animals and small monsters
-  // (WILDLIFE.roam: no bosses, people or sewer rats) hold half as many again, rounded up (2 becomes 3, 3 becomes 5)
-  const denser = (s) => (!s.wild && !s.sewer && s.chance == null && WILDLIFE.roam.has(s.type) ? { ...s, count: Math.ceil((s.count || 1) * 1.5) } : s);
-  mapSpawns = list.map((s) => (s.pos ? s : { name: s.name, creature: s.name, pos: [s.x, 0, s.z], r: 3, count: 1, respawn: 90 })).map((s) => denser({ ...s, type: mapCreatureType(s.creature), inCave: caveSpawn(s), alive: [], dueAt: [], loading: 0 })).filter((s) => {
-    if (!s.type) console.warn('Map spawn: no game creature for "' + s.creature + '" (' + s.name + ')');
-    return !!s.type;
-  });
+  mapSpawns = mapSpawnList({ areaKey, world, meta: (world.home && world.home.meta) || (world.rook && world.rook.meta) || null, spawn: SPAWN })
+    .map((q) => ({ ...q, alive: [], dueAt: [], loading: 0 })).filter((q) => {
+      if (!q.type) console.warn('Map spawn: no game creature for "' + q.creature + '" (' + q.name + ')');
+      return !!q.type;
+    });
 }
 // v0.7.124 (owner: "Deer spawns need to be distributed more evenly throughout the island instead of being concentrated in
 // certain areas"): a deer from any deer spawn area appears anywhere on that spawn's island within SPREAD radius, at the

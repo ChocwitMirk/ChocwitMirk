@@ -111,3 +111,23 @@ test('creatures that start inside a safe zone walk out of it, round ones and dra
   for (const r of C.all) assert.ok([r.x, r.y, r.z, r.yaw].every(Number.isFinite), `${r.kind}: ${r.x} ${r.y} ${r.z} ${r.yaw}`);
   for (const r of at) assert.ok(r.goal === null || Number.isFinite(r.goal?.x ?? 0));
 });
+
+test('the server fills a map with the same spawn list as single player: wildlife, more animals, none standing in the sea', async () => {
+  const w = await createWorld({ game, startArea: 'island', keys: ['island', 'homestead'] });
+  const { ctx } = makeCtx();
+  ctx.world = { ...w };
+  const { plan } = creatures.spawnPlan(game, w.get('island'));
+  const near = (kind, x, z) => plan.find((s) => s.kind === kind && Math.hypot(s.x - x, s.z - z) < 1);
+  assert.ok(near('Rat', -19.2, -342)?.inCave, 'a sewer rat, in its cave');
+  assert.equal(near('Minotaur', 301, -7)?.count, 2, 'a sand island camp');
+  assert.ok(near('Sheep', 56, -24), 'the sheep flock');
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('island'), home = ctx.creatures.get('homestead');
+  assert.ok(home.count > 4, `${home.count} creatures on Settler's Isle`);
+  const rat = C.all.find((r) => r.slot.kind === 'Rat' && Math.hypot(r.x + 19.2, r.z + 342) < 6);
+  const floor = w.get('island').world.caves.floorBelow(rat.x, rat.z, rat.y + 0.5, 6);
+  assert.ok(Math.abs(rat.y - floor) < 0.3, `the sewer rat stands on the cave floor (${rat.y}, floor ${floor})`);
+  const T = game['app/data/creature-types.js'].CREATURE_TYPES;
+  const wet = C.all.filter((r) => !r.slot.inCave && !T[r.kind].swims && !T[r.kind].float && C.sim._wet(r.x, r.z, r.y));
+  assert.equal(wet.length, 0, 'land animals in water: ' + wet.map((r) => r.kind).join(', '));
+});
