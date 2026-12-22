@@ -40,6 +40,7 @@ class Area {
     const b = this.b = Object.create(Build.prototype);
     Object.assign(b, { world: this.world, key, pieces: [], nodes: [], rot: 0, free: false, fx: null, inv: null, said: null });
     b.toast = (text) => { b.said = text; };
+    b.root = { add() {} };         // where the Home Island's own rocks and bushes would be drawn
     b.save = b.restyle = b.renderCost = () => {};
     b.addPiece = (p) => {
       p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
