@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.47 (2026-12-22)
 
-- Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours (PR_LINK).
+- Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours ([PR 422](https://github.com/ChocwitMirk/ChocwitMirk/pull/422)).
 
 ## 0.0.46 (2026-12-22)
 
