@@ -145,7 +145,8 @@ test('bodies survive a restart, vanish when you come back, and are never left in
   assert.equal(w.body(anna.id), undefined);
   assert.equal(w.ctx.db.sleepers.get(anna.id), null);
   assert.equal(JSON.stringify(a.inv.L), things);
-  assert.ok(Math.abs(anna.saved().data.inv.stamina.m - 1040) < 0.01);
+  const { m } = anna.saved().data.inv.stamina;
+  assert.ok(m >= 1040 && m < 1040.1, `${m}`);   // a slow restart is more sleep: 0.1 is 72 seconds of it
 });
 
 test('hunting uses stamina up, and full stamina doubles the experience', { timeout: 60000 }, async (t) => {
