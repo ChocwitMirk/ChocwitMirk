@@ -30,6 +30,7 @@ function message(ctx, me) {
   const make = {
     move: () => ({ seq: me.seq + int(-1, 3), x: P.x + near(), y: P.y + near() / 4, z: P.z + near(), yaw, vx: 0, vz: 0, anim: word(), area: one([me.area, 'island', 'nowhere']) }),
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
+    shoot: () => ({ ...(rnd() < 0.5 && { move: word() }) }),
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
     decor: () => ({ d: one(['w_bench', 't_rat', 'stand', 'f_table', 'nope']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: rnd() * 6, ...(rnd() < 0.3 && { it: item }) }),
     craft: () => (rnd() < 0.5 ? { id: one([40310, 40301, 1, item]) } : { slot: one(['weapon', 'shield', 'head']) }),

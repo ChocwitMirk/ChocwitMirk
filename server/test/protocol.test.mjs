@@ -11,6 +11,7 @@ const GOOD = {
   look: { t: 'look', look: { outfit: 'knight', skin: '#ffcc99', hair: { style: 'short', color: '#112233' }, worn: { shirt: null } } },
   travel: { t: 'travel', to: 'lootalulu' },
   attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
+  shoot: { t: 'shoot', move: 'stoneThrow' },
   block: { t: 'block', on: true, held: false },
   star: { t: 'star', id: 'stride' },
   falcon: { t: 'falcon' },

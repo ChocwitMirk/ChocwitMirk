@@ -149,6 +149,7 @@ const CLIENT = {
   look: { look },
   travel: { to: areaKey },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
+  shoot: { move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   star: { id: word },
   falcon: {},
   hq: { act: oneOf('chart', 'light', 'cave') },
