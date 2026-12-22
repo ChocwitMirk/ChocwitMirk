@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **Other players look the way they dressed (C31).** Before, everyone else was drawn with every helmet and cape on, earned or not, and never
   with their style, hat or colours. New `look.dress`, checked by the server and saved with the character, so your outfit choices are also
   back after logging in again. The Santa hat shows on other players, and sleeping bodies wear the plain outfit. Two reports at the same
-  moment (two away raids) now show one after the other. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  moment (two away raids) now show one after the other. ([PR 489](https://github.com/ChocwitMirk/ChocwitMirk/pull/489))
 
 ## 0.0.95 (2026-12-22)
 
