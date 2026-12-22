@@ -80,9 +80,9 @@ test('two players register, meet, talk, leave and come back where they were', as
   assert.equal((await until('Anna sees it', () => back.of('pieces').flatMap((m) => m.add)[0]))[9], false);
 
   // a troll dies next to them: Bertil killed it, so he gets to loot it, and Anna can't
-  const { sim } = server.ctx.creatures.get('rookgaard'), troll = sim.spawnData('Troll', B.pos.x + 1, B.pos.z, 0, B.pos.y);
-  Object.assign(troll, { nid: 999999, def: { ...troll.def, loot: [{ id: 2148, chance: 100000, countmax: 1 }] } });
-  sim.hit(troll, 1e6, B.pos.x, B.pos.z);
+  const creatures = server.ctx.creatures.get('rookgaard'), troll = creatures.add('Troll', B.pos.x + 1, B.pos.z, 0, B.pos.y);
+  troll.def = { ...troll.def, loot: [{ id: 2148, chance: 100000, countmax: 1 }] };
+  creatures.sim.hit(troll, 1e6, B.pos.x, B.pos.z, { blockArmor: false });   // otherwise its armour stops about 1 blow in 8
   assert.equal(troll.dead, true);
   server.ctx.emit('creature:death', troll, B);
   const body = await until('Bertil sees the loot', () => b.of('body')[0]);
