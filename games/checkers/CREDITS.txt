@@ -1,0 +1,5 @@
+REALLY FUN CHECKERS - Chocwit Mirk Studios
+
+Reef fish, turtle, stingrays and coral: Meshy AI models from Fish is Fish, made smaller for this game.
+Model created with Meshy - CC BY 4.0.
+Engine: three.js (MIT). Online play: PeerJS (MIT).

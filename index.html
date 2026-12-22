@@ -132,6 +132,10 @@
       window.location.assign('games/rave-wave-hydro-havoc/');
       return;
     }
+    if (enteredCode === 'checkers') {
+      window.location.assign('games/checkers/');
+      return;
+    }
     if (enteredCode !== 'moregames') {
       error.textContent = 'That code didn’t open the book.';
       code.setAttribute('aria-invalid', 'true');

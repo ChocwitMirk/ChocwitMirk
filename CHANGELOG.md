@@ -1,3 +1,11 @@
+## 2026-12-21 22:17 ET · Claude · Checkers added under the orange book
+CM: "this needs to be posted to the website repo under the orange book as "Checkers""
+- New game Really Fun Checkers at games/checkers/. Orange book code: `checkers`.
+- Play the computer, a friend on the same screen, or a friend online with a five-character code (PeerJS, like the other test games).
+- Checked from the orange book at desktop and iPhone sizes, plus an online match between two browsers with reloads on both sides.
+- Files: index.html, games/checkers/
+- Rollback revision: `cfaa218`
+
 ## 2026-12-21 21:25 ET · Claude · Rippin' Racin': Spring Jump power-up
 CM: "there should be a spring jump power up that can launch you over the bridge if youre going fast enough and you time it right, if not you explode"
 - New item Spring Jump (coil-spring icon): a 0.85 s high jump that ignores collisions. Free-roam item boxes (and rarely in races; AI never gets it).
