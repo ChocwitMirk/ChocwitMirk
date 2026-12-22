@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+
+## 0.0.16 (2026-12-22)
+
+- **G22** (part) The game's formulas for how hard a melee blow lands (weapon, skill, skill tree, class) and how much armour
+  and a shield soak a creature's bite moved out of `app/main.js` into `app/sim/combat-rules.js` (game v0.7.374), so the server
+  uses the same numbers. Shots, spells, XP and death are still in `main.js`. ([PR TBD])
+
 ## 0.0.15 (2026-12-22)
 
 - **S21** Creatures live on the server. Every Rookgaard spawn point fills with its creature (470 at start), they think with
