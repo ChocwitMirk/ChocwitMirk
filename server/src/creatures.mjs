@@ -159,6 +159,7 @@ export function createAreaCreatures(ctx, areaKey) {
   function hitPlayer(r, session, dmg, kind, spell) {
     if (!(dmg > 0)) return;
     ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey });
+    if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
   }
 
