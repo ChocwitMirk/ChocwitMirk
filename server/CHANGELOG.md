@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.12 (2026-12-22)
 
 - **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
-  (PR_LINK)
+  ([PR 374](https://github.com/ChocwitMirk/ChocwitMirk/pull/374))
 
 ## 0.0.11 (2026-12-22)
 
