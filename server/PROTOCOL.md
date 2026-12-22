@@ -86,6 +86,26 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
 
+### Pets and mounts (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool) | This creature is that player's pet, and whether they're riding it. Comes after its `cspawn`, and again when something here changes |
+
+- `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
+  and that it is a small creature in red health.
+- `feed` (`nid`): give a sheep, or a worn-out wolf or bear, the next bite of its favourite food from the backpack. The last bite tames it.
+- `ride` (`nid`) and `off`: climb on my own pet within 3.4 m, and get off. While riding, keep sending `move` with where *you* are: the server
+  keeps the mount under you and allows its speed. A `pet` with `ride: false` means you're off, also when the server decided so (attacking,
+  deep water, a ladder, being moved, the mount dying). The mount's `cs` rows go on, for others too: draw it under its rider instead.
+- `order` (`order`, `nids`: up to 3 of my pets): `follow`, `stay`, `wander`, `return`, `goto` (`x`, `y`, `z`), `attack` (`foe`: a creature's
+  `nid`), and with `val`: `combat` (`passive`, `flee`, `neutral`, `assist`, `aggressive`), `dist` (0 to 4), `wanderSize` (6, 10, 16), `group`,
+  `ignore` (bool) and `name` (up to 16 letters, empty clears it). Orders are the game's own, kept in the pet's record.
+- `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
+- Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
+  other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
+
 ### Fighting (M2)
 
 | Direction | `t` | Fields | Meaning |

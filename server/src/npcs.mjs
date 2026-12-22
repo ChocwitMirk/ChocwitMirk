@@ -55,6 +55,8 @@ function conversation(ctx, session, name) {
     bank: new BankTalk(inv),
     playerName: () => session.character.name,
     render() {}, bubble() {},
+    // answers the game works out itself (quests and services); a piece that knows one puts it on ctx.npcInfo: (session, name, topic)
+    info: (who, k) => ctx.npcInfo?.(session, who.name, k.topic) ?? null,
     npcSay(_, text) { this.said.push(String(text || NOT_YET).replace(/\|PLAYERNAME\|/g, this.playerName())); },
     travelBlock: () => "The ships don't sail online yet.",
     itemOk: (id) => !!itemById(id),
