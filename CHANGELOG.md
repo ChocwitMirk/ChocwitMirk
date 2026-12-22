@@ -6,6 +6,9 @@
 - **Excavator bucket.** In arm mode (stop, then C or D-pad down), R and F (or the right stick up and down) tilt the bucket on its own: curl it in to scoop, tip it out to dump. Getting into the excavator now tells you how to work the arm.
 - Files: `games/gca-v1/index.html` (new `gcaWheels` in the vehicles module; `Vehicles._place`, `advance` and new `crush`; `gcaWork` arm).
 - Tested headless in Chrome: every Meshy model and the city cars had their wheels found and cut (checked in renders), wheels turning on moving traffic and on a monster truck you drive, a monster truck flattening a police cruiser and riding over it, the bucket tilting both ways. Hill test: 450 drives (150 steep spots on the big island, 10, 25 and 40 m/s, full throttle with steering) went through the ground in all 450 on the live build and in none on this one; 428 of them made it up the hill. Cars still drive down all four sewer ramps into the tunnels. Not played by hand. Touch controls have no bucket tilt yet.
+- Built as 1.0.96; 1.0.97 to 1.0.103 went live or were taken first, so this ships as 1.0.104.
+- Rollback revision: `fcef933` (main before this release).
+
 ## 2026-12-22 00:52 ET · Claude · Checkers: friend code option easier to find
 CM: "there needs to be a join friend option with a code to play against your friends online"
 - Online play was already there, but its buttons were below the bottom edge of the menu after the power-up settings were added. The option is now a full-width button, "Play a friend with a code", and Create a game / Join appear right under it.
