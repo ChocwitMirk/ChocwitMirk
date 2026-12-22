@@ -8,13 +8,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
-import { CLIENT_TYPES, PIECE_KINDS, check } from '../shared/protocol.mjs';
+import { CLIENT_TYPES, PET_ORDERS, PIECE_KINDS, check } from '../shared/protocol.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
 
-const FOR_MS = Number(process.env.FUZZ_MS) || 4000;
+const FOR_MS = Number(process.env.FUZZ_MS) || 7000;   // long enough for every kind of message to get past the checks a few times
 const seed = Number(process.env.FUZZ_SEED) || Date.now() % 1e9;
 let state = seed;
 const rnd = () => { state = (state + 0x6d2b79f5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };
@@ -37,6 +37,7 @@ function message(ctx, me) {
     inv: () => { const op = one(['move', 'equip', 'unequip', 'use', 'drop']), from = at(), bag = inventoryOf(ctx, me).L.bag; return { op, from, item: rnd() < 0.7 && from.startsWith('bag:') ? bag[from.slice(4)] ?? item : item, ...(op === 'move' && { to: at() }), ...(rnd() < 0.3 && { count: int(1, 200) }) }; },
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
+    pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
     npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: one(['hi', 'trade', 'deposit all', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
@@ -89,19 +90,22 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   await until('Sleepy falls asleep', () => ctx.db.sleepers.get(sleeper.me.character.id));
   const kinds = {}, { create } = ctx.db.worldObjects;
   ctx.db.worldObjects.create = (o) => { kinds[o.kind] = (kinds[o.kind] || 0) + 1; return create(o); };
+  // first a few things that must work, so the attack surely reaches a world with buildings and things on the ground
+  for (const { me, send } of crowd) {
+    const { x, y, z } = me.pos, bag = inventoryOf(ctx, me).L.bag;
+    send({ t: 'build', kind: 'foundation', tier: 'thatch', x, y, z: z + 4, yaw: 0 });
+    send({ t: 'inv', op: 'drop', from: 'bag:0', item: bag[0], count: 1 });
+  }
+  await until('building and dropping things', () => kinds.build >= 1 && kinds.item >= 1);
   let sent = 0, reached = 0, slowest = 0;
   const from = Date.now();
-  // run for FOR_MS, and on (up to 4 times as long) until some messages have got as far as building or dropping: with
-  // every message type picked at random, a short run sometimes has too few of those to prove anything
-  const deep = () => (kinds.build || 0) + (kinds.item || 0);
-  while (Date.now() - from < FOR_MS || (deep() < 3 && Date.now() - from < FOR_MS * 4)) {
+  while (Date.now() - from < FOR_MS) {
     for (const p of crowd) for (let i = 0; i < 2; i++) { const m = message(ctx, p.me); if (check(m).ok) { reached++; p.send(m); } sent++; }
     const asked = performance.now(); honest.got.length = 0; honest.send({ t: 'ping', n: 7 });
     await until('the answer to an honest player', () => honest.got.some((m) => m.t === 'pong')); slowest = Math.max(slowest, performance.now() - asked);
     await wait(20);
   }
   t.diagnostic(`${reached} of ${sent} messages reached the game; slowest answer ${Math.round(slowest)} ms; built or dropped: ${JSON.stringify(kinds)}`);
-  assert.ok((kinds.build || 0) + (kinds.item || 0) >= 3, 'the messages got as far as building and dropping things');
   assert.deepEqual(errors, [], `FUZZ_SEED=${seed}`);
   assert.ok(crowd.every((p) => !p.closed), 'nobody was thrown out for messages the checker allows');
   assert.ok(reached > sent / 2 && reached > 500, `${reached} of ${sent} reached the game`);

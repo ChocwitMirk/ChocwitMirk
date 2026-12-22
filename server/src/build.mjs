@@ -21,7 +21,7 @@ const OTHERS = 12;                 // metres to keep from someone else's buildin
 const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
-const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
+export const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
 const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
 const LIMITS = { build: 4, gather: 2 };   // a second. Each change of a wall or door makes the server sort its map again (7 ms)
 
@@ -219,6 +219,7 @@ function gather(session, msg, ctx) {
   const A = need(ctx, session), P = session.pos, inv = inventoryOf(ctx, session), b = A.b, before = [];
   b.nodes = A.nodes.filter((n) => flat(n, P) < 6 && Math.abs(n.y - P.y) < 3);
   for (const n of b.nodes) before.push([n, { hits: n.hits, regrow: n.regrow, felled: n.felled, back: n.back }]);
+  for (const n of b.nodes) if (n.felled) n.regrowLeft = n.back - performance.now() / 1000;   // the game says how long a stump still takes
   b.inv = inv; b.said = null;
   try {
     change(ctx, [session], () => { b.gather(P.x, P.z, msg.yaw, inv.equipped('weapon')); });

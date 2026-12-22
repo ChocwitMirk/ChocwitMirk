@@ -50,7 +50,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | done |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | done |
 | S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | done |
-| S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | waiting |
+| S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | done |
 | S38 | Farming, crops and the grinder (needs a G task first: `farm.js` and `crops.js` don't load with no screen yet) | S30 | `server/src/farm.mjs` | 2 | waiting |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
 | C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
@@ -63,12 +63,12 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | done |
 | S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | done |
 | S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | paused |
-| S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | waiting |
+| S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | dropped (CM, 2026-12-22: everyone starts fresh) |
 
 ## Open questions (ask CM)
 
 - Which computer runs the first test server, and does it need to be online 24/7 yet?
-- Should online characters start fresh, or can players bring their single-player character in once (S44)?
+- Should online characters start fresh, or can players bring their single-player character in once (S44)? **Answered by CM on 2026-12-22: everyone starts fresh.**
 - Server name and default rates (XP, loot, skills) for `server.ini`.
 
 ## `server.ini` (for S01)

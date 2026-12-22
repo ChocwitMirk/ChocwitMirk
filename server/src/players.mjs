@@ -64,10 +64,13 @@ export function checkMove(ctx, session, to, now) {
   if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); return accept(); }
 
   // speed: distance is earned with time, and a little can be saved up, so a hiccup in the connection doesn't count against you
-  const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, session.topSpeed) : session.topSpeed);
+  const mine = session.topSpeed * (session.swift && now < session.swift.until ? session.swift.mul : 1);   // faster on a mount (S37)
+  const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;
-  const why = far ? 'speed' : ctx.world.step(area, from, to);
+  let why = far ? 'speed' : ctx.world.step(area, from, to);
+  // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
+  if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
