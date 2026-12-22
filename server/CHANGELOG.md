@@ -3,11 +3,18 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.40 (2026-12-22)
+## 0.0.41 (2026-12-22)
 
 - **S35, S39 and S23, game side** Playing on a server, players can fight each other with blows, shots, spells and runes, and everyone sees the
   white and red eyes (game v0.7.381). Healing, missile, area, bomb, paralyse, polymorph and drunk runes work, and a raised shield blocks and
   parries. The other runes still wait for the server. ([PR 414](https://github.com/ChocwitMirk/ChocwitMirk/pull/414))
+
+## 0.0.40 (2026-12-22)
+
+- **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
+  Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
+  the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
+  softening it a little and training shielding. ([PR 415](https://github.com/ChocwitMirk/ChocwitMirk/pull/415))
 
 ## 0.0.39 (2026-12-22)
 
