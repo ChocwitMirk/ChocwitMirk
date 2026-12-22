@@ -1,3 +1,10 @@
+## 2026-12-21 23:17 ET · Claude · Library shelf: What the Deck?!
+CM: chose "Yes, title it What the Deck?!" for the "yet another card game" book
+- New game at games/what-the-deck/ (copied from artifact version 1797912896-9522) and its book, key 7. All seven books fit on one shelf; phones show four then three.
+- Checked: every book opens, layout on computer, phone, sideways phone and tablet sizes.
+- Files: games/what-the-deck/, index.html, app.js, bookshelf.css, assets/book-covers/what-the-deck.jpg
+- Rollback revision: `8940f4e`
+
 ## 2026-12-21 22:59 ET · Claude · Spinfield: scroll-wheel click drops a bomb
 CM: "you should be able to use the bombs by clicking in on the scroll wheel of the mouse"
 - Clicking the scroll wheel on the board uses a bomb, same as B. Before, it counted as a swing. It also works while another mouse button is held. The Bomb button label mentions it.

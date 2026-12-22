@@ -6,7 +6,8 @@ const catalog = Object.freeze({
   color:{title:'Color It Alive',url:(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'games/color-it-alive/play.html':'games/color-it-alive/index.html'},
   museum:{title:'The Museum',url:'games/the-museum/index.html'},
   rippin:{title:"Rippin' Racin'",url:'games/rippin-racin/index.html'},
-  checkers:{title:'Really Fun Checkers',url:'games/checkers/index.html'}
+  checkers:{title:'Really Fun Checkers',url:'games/checkers/index.html'},
+  deck:{title:'What the Deck?!',url:'games/what-the-deck/index.html'}
 });
 const $ = id=>document.getElementById(id);
 function prepareGame(gameId){
@@ -67,5 +68,5 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',updateF
 document.addEventListener('fullscreenchange',updateFullscreenSize);
 document.addEventListener('webkitfullscreenchange',updateFullscreenSize);
 updateFullscreenSize();
-// Direct-link selections: #moonies, #spinfield, #color, #museum, #rippin, #checkers
+// Direct-link selections: #moonies, #spinfield, #color, #museum, #rippin, #checkers, #deck
 launchBook(location.hash.slice(1).toLowerCase(), false);
