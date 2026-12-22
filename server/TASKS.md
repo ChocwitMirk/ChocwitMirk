@@ -32,9 +32,9 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
-| G20 ★ | Split creature brains from creature drawing: move spawning, targeting, chasing, fleeing and attack timing out of `app/view/creatures.js` into a new `app/sim/creature-ai.js` with no 3D code; `creatures.js` uses it. Single player must play exactly the same | – | **game page** | 3 | Claude (keep the same one on G20, G22, S21, S23) | ready |
+| G20 ★ | Split creature brains from creature drawing: move spawning, targeting, chasing, fleeing and attack timing out of `app/view/creatures.js` into a new `app/sim/creature-ai.js` with no 3D code; `creatures.js` uses it. Single player must play exactly the same | – | **game page** | 3 | Claude (keep the same one on G20, G22, S21, S23) | done |
 | G22 ★ | Split combat rules: damage, hit chance, armour, XP and skill gain, death penalty into `app/sim/combat-rules.js` (no 3D code), used by the game | G20 | **game page** | 2 | Claude | waiting |
-| S21 ★ | Creatures on the server: run `creature-ai.js` on the tick, spawns and respawn timers from the map data, send `cs` updates to nearby players | G20, S12, S13 | `server/src/creatures.mjs` | 2 | Claude | waiting |
+| S21 ★ | Creatures on the server: run `creature-ai.js` on the tick, spawns and respawn timers from the map data, send `cs` updates to nearby players | G20, S12, S13 | `server/src/creatures.mjs` | 2 | Claude | done |
 | S23 ★ | Combat on the server: `attack` and `cast` checked (range, cooldown, mana, line of sight), creatures attack players, death, XP, levels, skills | G22, S21 | `server/src/combat.mjs` | 2.5 | Claude | waiting |
 | S24 ★ | Loot and corpses: loot rolls, who owns a corpse and for how long, taking items into the inventory | S23, S30 | `server/src/loot.mjs` | 1 | Claude | waiting |
 | C20 | Game: in online mode, don't run creatures locally; draw the server's (the peer to peer "mirror" path already does most of this) and send attacks as `attack` / `cast` | C10, S21 | **game page** | 1.5 | Claude | waiting |
@@ -44,8 +44,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | ID | Task | Needs | Touches | Size | Status |
 |---|---|---|---|---|---|
 | S30 | Inventory and equipment on the server (move, equip, use, drop, stack, capacity) using `app/game/inventory.js` | S11 | `server/src/inventory.mjs` | 1.5 | done |
-| S31 | NPCs on the server: talk, shops, bank (`app/game/npc.js`, `bank.js`) | S30 | `server/src/npcs.mjs` | 1.5 | waiting |
-| S32 | Buildings: place, remove, doors, damage, build plots (`app/game/build.js`) | S30 | `server/src/build.mjs` | 1.5 | in progress |
+| S31 | NPCs on the server: talk, shops, bank (`app/game/npc.js`, `bank.js`) | S30 | `server/src/npcs.mjs` | 1.5 | done |
+| S32 | Buildings: place, remove, doors, damage, build plots (`app/game/build.js`) | S30 | `server/src/build.mjs` | 1.5 | done |
 | S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | waiting |
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | waiting |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | waiting |

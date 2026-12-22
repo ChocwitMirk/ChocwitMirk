@@ -31,7 +31,7 @@ const GOOD_SERVER = {
   skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
   invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3] },
   pieces: { t: 'pieces', add: [[5, 'wall', 'wood', 1.5, 0.301, 2, 1.5708, 100, false, true]], gone: [4] }, nodes: { t: 'nodes', down: [[1.25, 2.125]], up: [] },
-  npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.' },
+  npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.', choices: ['bye'] },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
 };
@@ -107,4 +107,14 @@ test('raw text: size limits, bad JSON, buffers', () => {
   assert.match(parse(' '.repeat(MAX_MESSAGE_BYTES) + '{"t":"bye"}').error, /too big/);
   assert.match(parse(' '.repeat(2000) + '{"t":"bye"}').error, /too big/);
   assert.equal(parse(JSON.stringify({ t: 'chat', ch: 'say', text: '世'.repeat(255) })).ok, true);
+});
+
+test('npc: exactly one of say, buy and sell', () => {
+  const ok = (m) => check({ t: 'npc', npc: 'Xodet', ...m }).ok;
+  assert.ok(ok({ buy: { item: 7618, n: 5 } }));
+  assert.ok(ok({ sell: { item: 7618, all: true } }));
+  assert.ok(!ok({}));
+  assert.ok(!ok({ say: 'hi', buy: { item: 7618 } }));
+  assert.ok(!ok({ buy: { item: 7618, n: 0 } }));
+  assert.ok(!ok({ buy: { item: 7618, price: 1 } }));
 });

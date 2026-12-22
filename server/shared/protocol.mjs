@@ -150,7 +150,7 @@ const CLIENT = {
   piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
   gather: { yaw },
   loot: { corpse: either(id, word), slot: opt(int(0, 999)), all: opt(bool) },
-  npc: { npc: word, say: speech(255) },
+  npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
   emote: { id: word },
   fx: { ar: areaKey, o: oneOf('s', 'r'), n: oneOf(...FX), a: (v) => (Array.isArray(v) ? json({ depth: 4, entries: 600, text: 40 })(v) : bad('not a list')) },
@@ -161,6 +161,7 @@ const CLIENT_ALSO = {
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
   inv: (m) => { if ((m.op === 'move') !== (m.to !== undefined)) bad('to: only move has one, and it needs one'); },
+  npc: (m) => { if ([m.say, m.buy, m.sell].filter((x) => x !== undefined).length !== 1) bad('needs one of say, buy and sell'); },
   loot: (m) => { if ((m.slot === undefined) === (m.all !== true)) bad('needs either slot or all'); },
 };
 
@@ -187,7 +188,7 @@ const SERVER = {
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },
   pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool), 1000), gone: list(id, 1000) },
   nodes: { down: spots, up: spots },
-  npcsay: { npc: word, text: line, trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
+  npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
   sys: { text: line, kind: oneOf('info', 'warn', 'loot') },
   emote: { from: id, id: word },

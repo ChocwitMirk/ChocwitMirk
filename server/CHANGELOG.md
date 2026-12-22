@@ -3,6 +3,26 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.16 (2026-12-22)
+
+- **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
+  the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
+  owner can change a building or use its door, and nobody can build right next to it.
+  ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
+
+## 0.0.15 (2026-12-22)
+
+- **S21** Creatures live on the server. Every Rookgaard spawn point fills with its creature (470 at start), they think with
+  the game's own code, hunt the nearest player, bite (sent as `hit` and passed to combat as `creature:hit`), die, and come
+  back after their respawn time when nobody stands on their spawn. Players within 90 m are sent `cspawn`, `cs` (10 a second)
+  and `cgone`. Only creatures within 140 m of a player think, and the crowd checks use a grid, so a tick with 10 players
+  and 440 awake creatures takes about 5 ms. Spawn names with no game creature yet: Orc Spearman, Cat, War Wolf, Bat.
+  ([PR 380](https://github.com/ChocwitMirk/ChocwitMirk/pull/380))
+## 0.0.14 (2026-12-22)
+
+- **S31** NPCs answer on the server: talk to them, buy and sell in their shops, use the bank, get blessings. The server checks every
+  price and coin. The game page does not use it yet (C30). ([PR 379](https://github.com/ChocwitMirk/ChocwitMirk/pull/379))
+
 ## 0.0.13 (2026-12-22)
 
 - **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
