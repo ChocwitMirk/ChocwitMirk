@@ -9,6 +9,7 @@
 //
 // Snow piles (S62, main.js scatterSnowPiles): little heaps on snowy ground that give 3 to 5 snowballs, gathered with the
 // same `pluck`. Where the snow is comes from the painted ground (ground.mjs), as in the game.
+// Wild mushrooms (view/wild-mushrooms.js) are gathered the same way.
 //
 // The stones are scattered from a seed made of the area's name, the same way the game does it, so both have the same ones.
 
@@ -91,13 +92,26 @@ export function snowPiles(ctx, key, world, seed = 1) {
   return n;
 }
 
+/** the wild mushrooms: view/wild-mushrooms.js itself, with nothing to draw */
+export function mushrooms(ctx, key, world) {
+  const M = ctx.game['app/view/wild-mushrooms.js'], { itemById } = ctx.game['app/game/inventory.js'];
+  if (!M || !ctx.ground) return 0;
+  const lib = { make: (id) => ({ name: itemById(id).name, updateMatrixWorld() {}, traverse() {} }) };
+  return M.scatterMushrooms(world, { add() {} }, [...key].reduce((a, c) => a * 37 + c.charCodeAt(0), 11), lib, (x, z) => ctx.ground.mix(key, x, z));
+}
+
 export function start(ctx) {
   // the stones: view/pebbles.js, with the game's seeds (main.js, where an area loads)
   const PB = ctx.game['app/view/pebbles.js'], group = { add() {}, remove() {} };
   for (const [key, a] of ctx.world.areas) {
     if (!PB || !a.world.terrain) continue;
+    // the game scatters all this before the pack models' boxes are there (world/areas.mjs `late`)
+    const boxes = a.world.boxes;
+    a.world.boxes = boxes.filter((b) => !b.late); a.world._grid = null;
     try { PB.scatterStones(a.world, group, seedA(key)); PB.scatterSmallStones(a.world, group, seedB(key)); } catch (e) { ctx.log.warn(`loose stones in ${key}: ${e.message}`); }
+    try { mushrooms(ctx, key, a.world); } catch (e) { ctx.log.warn(`wild mushrooms in ${key}: ${e.message}`); }
     try { snowPiles(ctx, key, a.world, seedA(key)); } catch (e) { ctx.log.warn(`snow piles in ${key}: ${e.message}`); }
+    a.world.boxes = boxes; a.world._grid = null;
   }
   const show = (session) => {
     const A = areaOf(ctx, session.area), down = [...A.down].map(spot);
