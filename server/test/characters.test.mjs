@@ -69,6 +69,15 @@ test('looks: only what the game has and the character has unlocked', (t) => {
   const ice = game['app/ui/skin-palette.js'].SKIN_SETS.find((s) => s.id === 'ice').color(0.3, 0.4);
   assert.equal(cleanLook({ skin: ice }, c, ctx).skin, '#ffcc99');
   assert.equal(cleanLook({ skin: ice }, { ...c, data: { skins: { ice: true } } }, ctx).skin, ice);
+  // how the outfit is worn: add-ons only once the Oracle gave them, for that style
+  const dress = { style: 'evil', hat: 'pirate', addons: ['helmet', 'cape', 'x'], colors: { head: 5, body2: '#102030', pants: 9999, shoes: 'red', nose: 3 } };
+  const worn = { style: 'evil', hat: 'pirate', addons: [], colors: { head: 5, body2: '#102030' } };
+  assert.deepEqual(cleanLook({ dress }, c, ctx).dress, worn);
+  const hunter = { ...c, data: { inv: { legends: { knight: { quests: { addons: { done: [':helmet', 'evil:cape'] } } } } } } };
+  assert.deepEqual(cleanLook({ dress }, hunter, ctx).dress.addons, ['cape']);
+  assert.deepEqual(cleanLook({ dress: { ...dress, style: '' } }, hunter, ctx).dress.addons, ['helmet']);
+  assert.deepEqual(cleanLook({ dress: { style: 'nope', hat: '__proto__', addons: 5, colors: [] } }, c, ctx).dress, { style: '', hat: '', addons: [], colors: {} });
+  assert.deepEqual(cleanLook({}, { ...c, look: { dress: worn } }, ctx).dress, worn);     // a look without it changes nothing
 });
 
 test('delete needs the password, your own character, and it logged out', async (t) => {

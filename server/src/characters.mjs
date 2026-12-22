@@ -55,11 +55,29 @@ function ownsSkin(color, character, ctx) {
     && paletteOf(s).some((p) => Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) + Math.abs(p[2] - c[2]) <= 18));
 }
 const between = (v, min, max, normal) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v * 1000) / 1000)) : normal);
+/** How the class outfit is worn: its style, a hat, the add-ons earned from the Oracle, and the colours of each part. */
+function cleanDress(dress, character, ctx) {
+  const { OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE } = ctx.game['app/view/outfits.js'];
+  const outfit = OUTFITS.find((o) => o.key === character.vocation), style = outfit?.styles?.find((s) => s.id === dress.style);
+  const earned = character.data?.inv?.legends?.[character.vocation]?.quests?.addons?.done, asked = Array.isArray(dress.addons) ? dress.addons : [];
+  const colors = {}, wanted = isObject(dress.colors) ? dress.colors : {};
+  for (const part of COLOR_PARTS) for (const n of ['', '2', '3']) {
+    const c = Object.hasOwn(wanted, part + n) ? wanted[part + n] : null;
+    if (typeof c === 'string' ? HEX.test(c) : Number.isInteger(c) && c > 0 && c < OUTFIT_PALETTE.length) colors[part + n] = c;
+  }
+  return {
+    style: style ? style.id : '',
+    hat: HATS.some((h) => h.id === dress.hat) ? dress.hat : '',
+    addons: ((style || outfit)?.pieces || []).filter((p) => p.addon && asked.includes(p.id) && Array.isArray(earned) && earned.includes(`${style ? style.id : ''}:${p.id}`)).map((p) => p.id),
+    colors,
+  };
+}
 /** A look made only of things the game has and this character may wear. Anything else becomes the default. */
 export function cleanLook(look, character, ctx) {
   const l = isObject(look) ? look : {}, hair = isObject(l.hair) ? l.hair : {}, worn = isObject(l.worn) ? l.worn : {};
   const { HAIR_STYLES, BEARD_STYLES, STUDIO_HAIR_COLOR } = ctx.game['app/view/hair.js'];
   const { CLOTH_PARTS, CLOTH_COLORS } = ctx.game['app/view/clothes.js'];
+  const dress = isObject(l.dress) ? cleanDress(l.dress, character, ctx) : character.look?.dress;   // left out: as it was
   const one = (list, id) => (list.some((x) => x.id === id) ? id : null);
   return {
     height: between(l.height, 0.9, 1.1, 1),
@@ -69,6 +87,7 @@ export function cleanLook(look, character, ctx) {
     worn: Object.fromEntries(Object.entries(CLOTH_PARTS).map(([part, p]) => [part, CLOTH_COLORS.includes(worn[part]) ? worn[part] : p.color])),
     wear: l.wear !== false,
     outfit: l.outfit === character.vocation ? character.vocation : 'none',
+    ...(dress && { dress }),
   };
 }
 /** What other players need to draw this one (PlayerLook in PROTOCOL.md). */

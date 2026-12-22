@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.403 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.404 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -15760,6 +15760,7 @@ class Net {
         rp.look = new Appearance();
         view.model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.outfit) rp.look.attachBody(o); });
         rp.clothes = new Clothes(view);
+        if (this.ctx.holidayHat) this.ctx.holidayHat(view);
         rp.applyLook = true;
       }).catch((e) => console.warn('net: remote player model', e));
     };
@@ -16533,7 +16534,7 @@ class ServerNet extends Net {
     clearTimeout(this.lookT);
     this.lookT = setTimeout(() => {
       if (!this.on) return;
-      const me = this._me(), look = { ...(me.look || {}), worn: me.worn, wear: this.ctx.wearPref(), outfit: this.ctx.outfit(), hair: me.hair, gear: me.gear }, s = JSON.stringify(look);
+      const me = this._me(), look = { ...(me.look || {}), worn: me.worn, wear: this.ctx.wearPref(), outfit: this.ctx.outfit(), dress: this.ctx.dress(), hair: me.hair, gear: me.gear }, s = JSON.stringify(look);
       if (s !== this.lookSent && this._out({ t: 'look', look })) this.lookSent = s;
     }, 400);
   }
@@ -16786,7 +16787,7 @@ class ServerNet extends Net {
   _join(p) {
     if (!p || p.id === undefined || p.id === this.myId) return;
     const k = p.look && typeof p.look === 'object' ? p.look : {}, fresh = !this.remotes.has(p.id), rp = this._remote(p.id);
-    rp.info = { look: { height: k.height, build: k.build, skin: k.skin }, worn: k.worn, wear: k.wear !== false && !(k.outfit && k.outfit !== 'none'), outfit: k.outfit, gear: k.gear, hair: cleanHair(k.hair) };
+    rp.info = { look: { height: k.height, build: k.build, skin: k.skin }, worn: k.worn, wear: k.wear !== false && !(k.outfit && k.outfit !== 'none'), outfit: k.outfit, dress: k.dress && typeof k.dress === 'object' ? k.dress : {}, gear: k.gear, hair: cleanHair(k.hair) };
     rp.eyes = p.eyes === 'white' || p.eyes === 'red' ? p.eyes : 'none';       // PvP marks
     rp.name = rp.info.name = String(p.name || 'Adventurer').slice(0, 24); rp.level = p.level; rp.vocation = p.vocation; rp.applyLook = true; rp.redress = true;
     if (fresh) { rp.area = this.ctx.areaKey(); this._state([p.id, p.x, p.y, p.z, p.yaw, '0,0,1']); }
@@ -16817,6 +16818,8 @@ class ServerNet extends Net {
     super.update(dt);
     if (!this.on) return;
     this._wildBodies();
+    // v0.7.404: my outfit's style, add-ons, hat or colours changed: tell everyone (checked once a second, like the hair)
+    { const now = performance.now() / 1000; if (!(now < this.dressT)) { this.dressT = now + 1; const k = JSON.stringify(this.ctx.dress()); if (k !== this.dressKey) { this.dressKey = k; this.sendLook(); } } }
     // the others' class outfits, put on after their body and clothes (again whenever their look changes)
     for (const rp of this.remotes.values()) if (rp.redress && !rp.applyLook && rp.view.root.visible) { rp.redress = false; this.ctx.dressClass(rp); }
     for (const rp of this.remotes.values()) this.ctx.showEyes(rp, dt);
@@ -20354,7 +20357,11 @@ class OutfitManager {
             J.setComponent(i, k, j >= 0 ? j : 0);
           }
         }
-        const mat = part.material;
+        let mat = part.material;
+        if (this.ownMaterials) {      // v0.7.404: another player: their own colours and build, though the model file is shared
+          if (!this.ownMaterials.has(part)) this.ownMaterials.set(part, mat.clone());
+          mat = this.ownMaterials.get(part);
+        }
         mat.envMapIntensity = 0.7;
         const sm = new THREE.SkinnedMesh(geo, mat);
         sm.name = 'outfit';
@@ -21306,8 +21313,8 @@ function orBits(list) {
   return out;
 }
 // a template scene + clips for "Leafling in <outfit>"; clipMap: { idle: 'Combat_Stance', ... }
-function loadPuppet(key, clipMap, plain) {
-  const id = (plain ? 'plain:' : '') + key + JSON.stringify(clipMap);   // v0.7.321: plain (NPCs in their own colours)
+function loadPuppet(key, clipMap, plain) {   // v0.7.404: plain = 'bare': without the add-ons (sleeping players)
+  const id = (plain ? (plain === 'bare' ? 'bare:' : 'plain:') : '') + key + JSON.stringify(clipMap);   // v0.7.321: plain (NPCs in their own colours)
   if (!cache[id]) {
     cache[id] = (async () => {
       for (let i = 0; i < 300 && !src.pristine; i++) await new Promise((r) => setTimeout(r, 100));   // wait for the character
@@ -21324,6 +21331,7 @@ function loadPuppet(key, clipMap, plain) {
         const bones = body.skeleton.bones;
         const map = data.joints.length ? data.joints.map((n) => bones.findIndex((b) => b.name === sanitize(n) || b.name === n)) : null;
         for (const [pi, part] of data.parts.entries()) {
+          if (plain === 'bare' && part.addon) continue;
           const geo = part.geometry.clone();
           if (map) {
             const J = geo.attributes.skinIndex;
@@ -21339,7 +21347,7 @@ function loadPuppet(key, clipMap, plain) {
         }
         const tuck = body.geometry.attributes.tuck;
         if (data.tuck && tuck) { const t = perVertex(body, Uint8Array.from(atob(data.tuck), (c) => c.charCodeAt(0))); for (let i = 0; i < Math.min(t.length, tuck.count); i++) tuck.array[i] = (t[i] / 255) * data.tuckDepth; }
-        const hides = [data.hide, ...data.parts.filter((p) => p.addon && p.hideBody).map((p) => p.hideBody)].filter(Boolean);   // v0.7.198: add-ons too
+        const hides = [data.hide, ...data.parts.filter((p) => p.addon && p.hideBody && plain !== 'bare').map((p) => p.hideBody)].filter(Boolean);   // v0.7.198: add-ons too
         if (hides.length) {
           const bits = orBits(hides);
           const f = full.array, keep = [], tp = refined(body).tri;   // v0.7.34: triangles cut at the joints keep their original's bit
@@ -21708,7 +21716,7 @@ function hairColour(model, hair) {
 function makeModelCreature(type) { return makeModelFromType(CREATURE_TYPES[type]); }
 // any model description (same fields as CREATURE_TYPES), e.g. for NPCs
 async function makeModelFromType(T) {
-  const tpl = T.puppet ? await loadPuppet(T.puppet, T.clips, !!T.plain) : await loadCreatureModel(T.file);
+  const tpl = T.puppet ? await loadPuppet(T.puppet, T.clips, T.bare ? 'bare' : !!T.plain) : await loadCreatureModel(T.file);
   const mark = globalThis.__llMark || (() => {});
   mark('copying model ' + (T.file || T.puppet));
   const model = cloneSkinned(tpl.scene);
@@ -42531,7 +42539,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.403';   // v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.404';   // v0.7.404: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55952,13 +55960,15 @@ function raidBanner(p, secs, home) {
     : `${T.name} approaching your farm!<small>Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
+const reportQueue = [];      // v0.7.404: reports that came while another was open: shown one after the other
 function showReport(title, rows, note) {
+  if (!reportEl.hidden && reportEl.dataset.kind !== 'quest' && title !== 'Quest Log') { reportQueue.push([title, rows, note]); return; }
   reportEl.dataset.kind = title === 'Quest Log' ? 'quest' : '';
   reportEl.hidden = false;
   // short values sit on the right; longer explanations get a line of their own under their heading
   reportEl.innerHTML = `<div class="card"><h3>${title}</h3><table>${rows.map(([a, b]) => String(b).length > 40 ? `<tr><td colspan="2" class="para"><b>${a}</b><br>${b}</td></tr>` : `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>${note ? `<p>${note}</p>` : ''}<button id="rep-ok">OK</button></div>`;
   if (!TOUCH && document.pointerLockElement) document.exitPointerLock();
-  reportEl.querySelector('#rep-ok').onclick = () => { reportEl.hidden = true; if (!TOUCH && hud.started) input.requestLock(); };
+  reportEl.querySelector('#rep-ok').onclick = () => { reportEl.hidden = true; if (reportQueue.length) { showReport(...reportQueue.shift()); return; } if (!TOUCH && hud.started) input.requestLock(); };
 }
 function raidReport(r, live) {
   const took = new Map();   // several raiders may have run off with the same thing
@@ -56385,17 +56395,33 @@ build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind
 // everyone else sees our moves, look and clothes
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
 menu.ctx.net = net;
+net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearHat(v.model, 'santa', { bone: v.headBone || undefined }); } catch (e) { console.warn('holiday hat', e); } } };   // v0.7.404: the others wear the Santa hat too
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
   for (const n of ['classes' + CLASS_LEVEL, 'pvpSoon' + PROTECT_LEVEL, 'pvpOn' + PROTECT_LEVEL]) notices[n] = 1;   // these tell about the single-player islands
   net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
+  net.ctx.dress = () => {
+    const key = state.outfit; if (!outfits.piecesOf(key)) return undefined;   // no class outfit on (yet): the server keeps what it has
+    return { style: (outfits.styleOf(key) || { id: '' }).id, hat: (outfits.hatOf() || { id: '' }).id, addons: outfits.addons(key).filter((p) => outfits.addonOn(key, p.id)).map((p) => p.id), colors: { ...outfits.colorsOf(key) } };
+  };
   net.ctx.calloutText = (id) => (CALLOUTS.find((c) => c.id === id) || {}).text;
   // the class outfit on another player (their own outfit manager; the models are loaded once for all of them)
   const othersOutfits = {};
   net.ctx.dressClass = (rp) => {
     const want = rp.info && rp.info.outfit, key = OUTFITS.some((o) => o.key === want) ? want : 'none';
-    if (!rp.outfits) { if (key === 'none') return; rp.outfits = new OutfitManager(rp.view); rp.outfits.cache = othersOutfits; rp.outfits.onWear = (m) => rp.look.attachOutfit(m); }
-    rp.outfits.wear(key).then(() => { if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
+    if (!rp.outfits) {
+      if (key === 'none') return;
+      const O = rp.outfits = new OutfitManager(rp.view), dress = () => (rp.info && rp.info.dress) || {};
+      O.cache = othersOutfits; O.onWear = (m) => rp.look.attachOutfit(m);
+      // v0.7.404: dressed the way they are: only the add-ons they earned and wear, their style, hat and colours (never mine)
+      O.ownMaterials = new Map();
+      O.addonLocked = (k, id) => !(Array.isArray(dress().addons) && dress().addons.includes(id));
+      O.styleState = () => ({ [rp.info.outfit]: dress().style });
+      O.hatState = () => dress().hat;
+      O.colorState = () => ({ [O.colorKey(rp.info.outfit)]: dress().colors || {} });
+    }
+    // one change after the other, so that the newest is the one that stays on
+    rp.dressing = (rp.dressing || Promise.resolve()).then(() => rp.outfits.wear(key)).then(() => { if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
   };
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
   let goingTo = null;
@@ -56418,6 +56444,13 @@ if (ONLINE) {
       setLook({ height: k.height ?? 1, build: k.build || 0, skin: k.skin || APPEARANCE_DEFAULTS.skin });
       if (k.worn && typeof k.worn === 'object') { const W = wardrobe(); for (const q of Object.keys(CLOTH_PARTS)) if (k.worn[q]) { W.owned[q] = true; W.colors[q] = k.worn[q]; } W.wear = k.wear !== false; settings.save(); }
       if (k.hair && typeof k.hair === 'object') { settings.data.hair = { style: k.hair.style || null, color: k.hair.color || HAIR_COLORS[1], beard: k.hair.beard || null }; settings.save(); }
+      if (k.dress && typeof k.dress === 'object' && outfits.piecesOf(c.vocation)) {      // v0.7.404: the outfit as it was worn last time
+        const D = settings.data, d = k.dress;
+        if (d.style) D.outfitStyles = { [c.vocation]: d.style };
+        if (d.hat) D.outfitHat = d.hat;
+        if (d.colors && Object.keys(d.colors).length) D.outfitColors = { [outfits.colorKey(c.vocation)]: { ...d.colors } };
+        settings.save();
+      }
       refreshClothes();
       if (c.vocation && c.vocation !== 'none' && classOpen()) { await setOutfit(c.vocation, true); if (!d.inv && c.xp > inv.L.exp) { inv.L.exp = c.xp; inv.changed(); } }
     }
@@ -58311,7 +58344,7 @@ function carrySnap() {
 // ---- sleeping bodies: creature records on the hero's rig in the class outfit, lying in the "Sleep Normally" pose
 { const CT = __M["app/view/creature-models.js"].CREATURE_TYPES;
   for (const k of SLEEP_VOC) {
-    CT['Sleeping ' + k] = { puppet: k, size: { h: 1.75 }, radius: 0.4, hitY: 0.12, clips: { idle: 'Combat_Stance', walk: 'Walking', sleep: 'Sleep_Normally', die: 'Dead' } };   // measured standing, then lies down
+    CT['Sleeping ' + k] = { puppet: k, bare: true, size: { h: 1.75 }, radius: 0.4, hitY: 0.12, clips: { idle: 'Combat_Stance', walk: 'Walking', sleep: 'Sleep_Normally', die: 'Dead' } };   // measured standing, then lies down
     MONSTERS['Sleeping ' + k] = { name: 'Sleeping adventurer', description: 'a sleeping adventurer', race: 'blood', experience: 0, speed: 0, health: 200,
       flags: { summonable: 0, attackable: 1, hostile: 0, illusionable: 0, convinceable: 0, pushable: 0, canpushitems: 0, canpushcreatures: 0, targetdistance: 1, staticattack: 100, runonhealth: 0 },
       attacks: [], armor: 4, defense: 0, defenses: [], elements: {}, immunities: [], voices: null, summons: [], loot: [] };
