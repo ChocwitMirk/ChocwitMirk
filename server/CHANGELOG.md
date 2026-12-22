@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.26 (2026-12-22)
+
+- **S43** (part) Security check of everything merged so far, with three fixes. A visitor to a Windows server can no longer fill its memory by asking for `INDEX.html` under many spellings. A correct message the server cannot do yet no longer gets a player thrown out. Building and doors are limited to 4 a second. A new test attacks a real server with random messages, floods and broken requests. (PR_LINK)
+
 ## 0.0.25 (2026-12-22)
 
 - **S01** Pages load with half the requests: the server answers the file name the game tries first. ([PR 387](https://github.com/ChocwitMirk/ChocwitMirk/pull/387))
