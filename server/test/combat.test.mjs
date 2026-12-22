@@ -44,7 +44,8 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
 
   // a rat right next to Hilda
   const rat = C.add('Rat', P.x + 0.8, P.z, 0, P.y);
-  const xp0 = session.character.xp;
+  const xp0 = session.character.xp, shares = [], base = ctx.xpShares;
+  ctx.xpShares = (killer, xp, r) => (shares.push([killer, xp, r]), base(killer, xp, r));   // what parties (S34) hook into
   for (let i = 0; i < 40 && !rat.dead; i++) {
     p.send({ t: 'attack', target: { nid: rat.nid }, kind: 'melee', move: 'cutR' });
     await new Promise((r) => setTimeout(r, 350));
@@ -53,6 +54,9 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   assert.ok(rat.dead, 'the rat died');
   assert.ok(p.of('hit').some((m) => m.from.player === made.character.id && m.to.nid === rat.nid && m.dmg > 0), 'the player saw their blows land');
   await until('experience', () => session.character.xp > xp0 || p.of('sys').some((m) => /experience/.test(m.text)));
+  assert.equal(shares.length, 1, 'the kill asked ctx.xpShares once');
+  assert.ok(shares[0][0] === session && shares[0][1] > 0 && shares[0][2] === rat, 'with the killer, the experience and the creature');
+  ctx.xpShares = base;
 
   // too fast and too far are refused
   const far = C.add('Rat', P.x + 30, P.z, 0, P.y), hp = far.hp;

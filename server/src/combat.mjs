@@ -80,27 +80,32 @@ export function attack(session, msg, ctx) {
   tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
   if (!lost && !r.dead) return;
   const skill = R.meleeSkill(weapon, fist);
-  change(ctx, [session], () => {
+  const xp = r.dead ? Math.round(r.def?.experience || 0) * (Number(ctx.config?.world?.xp_rate) || 1) : 0;
+  const shares = xp > 0 ? (ctx.xpShares(session, xp, r) || []).filter(([s, n]) => s && n > 0) : [];
+  const who = [session, ...shares.map(([s]) => s).filter((s) => s !== session)];
+  change(ctx, who, () => {
     if (lost) {
       const up = inv.addSkillTry(skill, 1);
       if (up) session.send({ t: 'skill', skill, level: up, pct: 0 });
     }
     if (r.dead) {
-      const xp = Math.round(r.def?.experience || 0) * (Number(ctx.config?.world?.xp_rate) || 1);
-      if (xp > 0) {
-        const lv = inv.addExp(xp);
-        session.send({ t: 'sys', kind: 'info', text: `You killed ${r.def?.name || r.kind}: ${xp} experience.${lv ? ` You advanced to level ${lv}!` : ''}` });
+      for (const [s, n] of shares) {
+        const amount = Math.round(n), lv = inventoryOf(ctx, s).addExp(amount);
+        s.send({ t: 'sys', kind: 'info', text: `${s === session ? 'You killed' : 'Your party killed'} ${r.def?.name || r.kind}: ${amount} experience.${lv ? ` You advanced to level ${lv}!` : ''}` });
       }
       ctx.emit('creature:death', r, session);
     }
   });
-  sendStats(ctx, session);
+  for (const s of who) sendStats(ctx, s);
 }
 
 export const messages = { attack };
 
 export function start(ctx) {
   ctx.combat = true;   // creatures.mjs leaves telling players about bites to us
+  // Who gets the experience for a kill: returns [[session, amount], ...]. Parties (S34) replace this; by default the
+  // killer gets it all. Every session listed is saved together with the killer.
+  ctx.xpShares ||= (killer, xp) => [[killer, xp]];
   ctx.on('creature:hit', (hit) => bitten(ctx, hit));
 }
 
