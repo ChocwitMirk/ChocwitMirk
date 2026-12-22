@@ -6,7 +6,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 
 - **Status:** in progress (stays open while the server and online work goes on)
 - **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-22
-- **Unfinished code:** none. Everything below is merged; no branch is waiting.
+- **Unfinished code:** none from this thread. Pull request 454 is another thread's and is still open.
 
 ## Next steps
 1. Add a line under "Fixed" for each bug a pull request fixes, in words a player would use, with the pull request number.
@@ -14,7 +14,14 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- None known.
+- Online has fewer creatures than single player: the extra wildlife isn't on the server. `S41.md` (in pull request 454 until it
+  merges) says how to pick that up.
+- 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
+
+## Fixed, waiting to merge (454, branch `claude/project-thread-hl4yt6`; move to "Fixed" when it merges)
+- 13 War Wolf and Orc Spearman spots in Rookgaard were empty online; they get Wolves and Orcs, as in single player
+- The Chameleon rune could stop with an error when a glow or name tag was in view, in single player too
+- Supply drops said "25 thatchs", in single player too
 
 ## Fixed: single player
 - Small stones in hand: equipping another weapon added a free stone (452)
@@ -26,6 +33,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Kills gave no training time, so the trainers' trial and home island quest could not be finished (449)
 - Training kept rebuilding your backpack, weapon and shield until the game ran out of memory (449)
 - After a lost connection you could still look like you were training (449)
+- Lava could knock you out on your own screen while the server still had you alive (447)
 - Swamp water and tar didn't slow you on the server (445)
 - Lava couldn't hurt you (439)
 - A fire rune's burn did no damage after the first hit (436)
