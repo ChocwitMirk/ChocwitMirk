@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S45** (part) Grizzly Adams' hunting missions work on the server: take a mission, your kills count, and he pays the
   game's reward (experience, gold, and an ability point). Progress is saved with the character.
 - **S46** The skill tree works on the server with a new `star` message, using the game's rules: each rank costs an
-  ability point and needs the stars before it, and its bonus works at once. ([PR TBD])
+  ability point and needs the stars before it, and its bonus works at once. ([PR 423](https://github.com/ChocwitMirk/ChocwitMirk/pull/423))
 
 ## 0.0.48 (2026-12-22)
 
