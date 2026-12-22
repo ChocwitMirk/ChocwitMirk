@@ -10,7 +10,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   back after their respawn time when nobody stands on their spawn. Players within 90 m are sent `cspawn`, `cs` (10 a second)
   and `cgone`. Only creatures within 140 m of a player think, and the crowd checks use a grid, so a tick with 10 players
   and 440 awake creatures takes about 5 ms. Spawn names with no game creature yet: Orc Spearman, Cat, War Wolf, Bat.
-  ([PR TBD])
+  ([PR 380](https://github.com/ChocwitMirk/ChocwitMirk/pull/380))
 
 ## 0.0.11 (2026-12-22)
 
