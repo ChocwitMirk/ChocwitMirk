@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.72 (2026-12-22)
 
 - **S58** The Beacon of the Fallen works on the server. The server remembers where you last died, and the spell works
-  when that body is on the same map and less than an hour old, as in the game. ([PR TBD])
+  when that body is on the same map and less than an hour old, as in the game. ([PR 446](https://github.com/ChocwitMirk/ChocwitMirk/pull/446))
 
 ## 0.0.71 (2026-12-22)
 
