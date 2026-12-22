@@ -79,6 +79,17 @@ test('two players register, meet, talk, leave and come back where they were', as
   place(server.ctx, A, plot);
   assert.equal((await until('Anna sees it', () => back.of('pieces').flatMap((m) => m.add)[0]))[9], false);
 
+  // Bertil kills a troll, so for now the loot is Bertil's and not Anna's
+  const creatures = server.ctx.creatures.get('rookgaard'), troll = creatures.add('Troll', B.pos.x + 1, B.pos.z, 0, B.pos.y);
+  troll.def = { ...troll.def, loot: [{ id: 2148, chance: 100000, countmax: 1 }] };
+  troll.hp = 1;
+  let swing = 0;   // some blows miss, so keep swinging
+  const body = await until('Bertil kills it and sees the loot', () => { if (swing++ % 20 === 0) b.send({ t: 'attack', target: { nid: troll.nid }, kind: 'melee' }); return b.of('body')[0]; });
+  back.send({ t: 'loot', corpse: body.corpse, all: true });
+  await until('Anna has to wait', () => back.of('sys').some((m) => /whoever killed it/.test(m.text)));
+  b.send({ t: 'loot', corpse: body.corpse, slot: 0 });
+  await until('Bertil has the gold', () => b.of('invset').some((m) => m.slots.mine?.stack?.[2148] >= 1));
+
   server.ctx.db.accounts.setAdmin(server.ctx.db.accounts.byName('second').id, true);
   b.send({ t: 'chat', ch: 'say', text: '/kick anna enough for today' });
   await until('Anna is kicked', () => back.closed && back.of('kick').length === 1);

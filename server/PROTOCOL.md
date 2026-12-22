@@ -105,7 +105,8 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `invset` | `slots { mine?, shared? }` | What changed in your inventory (below) |
 | server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
 | client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
-| client → server | `loot` | `corpse`, `slot` or `all` | Take from a body |
+| server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
+| client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
 | client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first), or trade with the one you're talking to |
 | server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?` | What the NPC says, and the words to show as buttons |
 
@@ -127,6 +128,11 @@ means the conversation is over: after `bye`, or on walking more than 5.5 m away.
 | `move` | `slot:key`, `chest:i` | `bag` | Back to the backpack |
 
 The chest works within 2.6 m of a depot. An area without depots (Rookgaard) has one where new players arrive.
+
+**`body`.** `corpse` is the creature's `nid`. You get it when the creature dies if you killed it, and 10 seconds later if you didn't: until
+then the body belongs to the killer. It comes again when something is taken, and with no `items` when nothing is left or the body is
+gone (after 90 seconds). A `slot` keeps its number, so for smart looting send one `loot` for each thing you want. It works within 2.2 m of
+the body, and a `sys` of kind `loot` says what you got.
 
 **`invset`.** `mine` holds the changed fields of your class's record (`data.inv.legends[<vocation>]`: `bag`, `equip`, `stack`, `exp` and so
 on), and `shared` the changed fields next to `legends` (`chest`, `chestStack` and so on). Each comes whole and replaces yours; `null`

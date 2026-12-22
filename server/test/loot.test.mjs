@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+import { check, checkServer } from '../shared/protocol.mjs';
+import { openDb } from '../src/db/index.mjs';
+import { createEvents } from '../src/events.mjs';
+import { openInventory } from '../src/characters.mjs';
+import * as bags from '../src/inventory.mjs';
+import * as loot from '../src/loot.mjs';
+
+const game = loadGameModules().modules, { MONSTERS } = game['app/data/monsters.js'], { itemById } = game['app/game/inventory.js'];
+const GOLD = 2148, MACE = 2398, HELMET = 2461;
+
+function server(t, rate = 1) {
+  const clock = { now: 1.7e12 }; t.mock.method(Date, 'now', () => clock.now);
+  const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:');
+  const ctx = { db, game, players: new Map(), config: { world: { loot_rate: rate } }, tick: { n: 0 }, log, errors, ...createEvents(log) };
+  loot.start(ctx);
+  t.after(() => { assert.deepEqual(errors, []); db.close(); });
+  const look = () => { ctx.tick.n = 2; loot.tick(ctx); };
+  const player = (name, x = 0) => {
+    const account = db.accounts.create({ name, passHash: 'x' }), data = { inv: {} };
+    openInventory(ctx, data.inv, 'knight').L.exp = 4200;
+    const { id } = db.characters.create({ accountId: account.id, name, vocation: 'knight', level: 8, xp: 4200, area: 'rookgaard', x, y: 0, z: 0, hp: 100, mana: 10, look: {}, data });
+    const s = { account, character: db.characters.byId(id), area: 'rookgaard', pos: { x, y: 0, z: 0, yaw: 0 }, got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
+    ctx.players.set(id, s);
+    s.inv = bags.inventoryOf(ctx, s);
+    s.loot = (what) => { const r = check({ t: 'loot', corpse: 7, ...what }); assert.ok(r.ok, r.error); s.got.length = 0; loot.messages.loot(s, r.msg, ctx); return s.got.find((m) => m.t === 'sys').text; };
+    s.bodies = () => { s.got.length = 0; look(); return s.got.filter((m) => m.t === 'body').map((m) => m.items); };
+    s.saved = () => db.characters.byId(id).data.inv.legends.knight;
+    return s;
+  };
+  const kill = (killer, items = [[GOLD, 12], [MACE, 1], [HELMET, 1]], more = {}) => {
+    const c = { nid: 7, kind: 'Troll', x: 1, y: 0, z: 0, radius: 0.3, dead: true, def: { loot: items.map(([id]) => ({ id, chance: 100000 })) }, ...more };
+    ctx.emit('creature:death', c, killer);
+    return c;
+  };
+  return { ctx, clock, player, kill, look };
+}
+
+test('the rolls are still the game\'s rollLoot()', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction rollLoot(c) {');
+  assert.ok(at > 0);
+  const body = page.slice(at, page.indexOf('\n}\n', at)).replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), '164938b32c8d0c25', 'rollLoot() in the game changed: change src/loot.mjs the same way, then this number');
+});
+
+test('chances, counts, luck and the server\'s loot rate', () => {
+  const share = (def, id, opts) => { let n = 0; for (let i = 0; i < 20000; i++) if (loot.rollLoot(game, def, opts).some((l) => l.id === id)) n++; return n / 20000; };
+  const { Troll } = MONSTERS, chance = (id) => Troll.loot.find((l) => l.id === id).chance / 1e5, near = (a, b) => assert.ok(Math.abs(a - b) < 0.015, `${a} is not near ${b}`);
+  near(share(Troll, GOLD), chance(GOLD)); near(share(Troll, GOLD, { rate: 0.5 }), chance(GOLD) / 2); assert.equal(share(Troll, GOLD, { rate: 5 }), 1); assert.equal(share(Troll, GOLD, { rate: 0 }), 0);
+  near(share(Troll, 2120, { luck: 1 }), chance(2120) * 2); near(share(Troll, GOLD, { luck: 1 }), chance(GOLD));
+  for (const def of Object.values(MONSTERS)) for (const l of loot.rollLoot(game, def, { rate: 1e9 })) assert.ok(itemById(l.id) && Number.isInteger(l.n) && l.n >= 1);
+  assert.equal(loot.rollLoot(game, Troll, { rate: 1e9, random: () => 0.9999 })[0].n, 12);
+});
+
+test('the killer first, everyone after ten seconds, each thing once', (t) => {
+  const s = server(t), a = s.player('Anna'), b = s.player('Bertil');
+  const troll = s.kill(a);
+  assert.deepEqual(a.bodies(), [[[0, GOLD, 1], [1, MACE, 1], [2, HELMET, 1]]]);
+  assert.deepEqual(b.bodies(), [], 'not told yet');
+  assert.match(b.loot({ all: true }), /whoever killed it, for 10 more/);
+  assert.equal(a.loot({ slot: 1 }), 'You loot a mace.');
+  assert.deepEqual(a.saved().bag, [MACE], 'saved at once');
+  assert.match(a.loot({ slot: 1 }), /faster/);
+  assert.deepEqual(a.bodies(), [[[0, GOLD, 1], [2, HELMET, 1]]]); assert.equal(troll.loot.length, 2, 'so the body stays');
+  s.clock.now += 10000;
+  assert.deepEqual(b.bodies(), [[[0, GOLD, 1], [2, HELMET, 1]]]);
+  assert.match(b.loot({ all: true }), /^You loot a gold coin, a leather helmet\.$/);
+  s.look();
+  assert.deepEqual(a.got.filter((m) => m.t === 'body').at(-1).items, []);
+  assert.match(a.loot({ all: true }), /nothing left/); assert.equal(troll.loot.length, 0);
+});
+
+test('too far, dead, a full backpack, a failed save', (t) => {
+  const s = server(t), a = s.player('Anna', 5);
+  s.kill(a);
+  assert.match(a.loot({ all: true }), /closer/); a.pos.x = 0; a.pos.y = 5; assert.match(a.loot({ all: true }), /closer/); a.pos.y = 0;
+  a.character.hp = 0; assert.match(a.loot({ all: true }), /dead/); a.character.hp = 1;
+  while (a.inv.L.bag.length < a.inv.bagSize() - 1) a.inv.give(MACE, 1);
+  assert.match(a.loot({ all: true }), /^You loot a gold coin\. Your backpack is full/);
+  assert.match(a.loot({ all: true }), /^Your backpack is full\.$/);
+  assert.equal(a.bodies()[0].length, 2);
+  a.inv.dropFromBag(0);
+  const real = s.ctx.db.characters.saveMany; s.ctx.db.characters.saveMany = () => { throw new Error('disk full'); };
+  assert.match(a.loot({ slot: 1 }), /didn't work/); s.ctx.db.characters.saveMany = real; assert.equal(s.ctx.errors.splice(0).length, 1);
+  assert.equal(a.loot({ slot: 1 }), 'You loot a mace.');
+});
+
+test('bodies go away; pets carry nothing; a death counts once', (t) => {
+  const s = server(t), a = s.player('Anna');
+  const c = s.kill(a); s.look(); s.clock.now += 90000;
+  assert.match(a.loot({ all: true }), /nothing left/); assert.deepEqual(a.bodies(), [[]]); assert.deepEqual(c.loot, []);
+  s.ctx.emit('creature:death', c, a); assert.deepEqual(a.bodies(), []);
+  s.kill(a, undefined, { friend: true }); assert.deepEqual(a.bodies(), []);
+});

@@ -3,12 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.20 (2026-12-22)
+## 0.0.21 (2026-12-22)
 
 - **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
   every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
   nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
   ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
+
+## 0.0.20 (2026-12-22)
+
+- **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
+  seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. ([PR 383](https://github.com/ChocwitMirk/ChocwitMirk/pull/383))
 
 ## 0.0.19 (2026-12-22)
 
