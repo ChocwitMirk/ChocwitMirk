@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.66 (2026-12-22)
+
+- **S52** Decorations and the crafting bench work on the server. You can place the bench, furniture, trophies, paintings,
+  display stands and loot chests, each unlocked as it is offline. At your bench you can craft furniture and loot chest
+  kits or the glider, and upgrade worn gear up to +3, which counts in fights on the server. A loot chest opens your chest
+  storage, and picking a decoration up gives everything back. ([PR TBD])
+
 ## 0.0.65 (2026-12-22)
 
 - **S36** Lava works on the server. Online the server owns your health, so the game's own lava couldn't hurt you there.

@@ -71,6 +71,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S46 | The skill tree (constellation): learning stars with ability points | S30, S45 | `server/src/quests.mjs` | 0.5 | Claude | done |
 | S47 | Fishing on the server | S30 | `server/src/fishing.mjs` | 1 | Claude | done (the game's online mode still has to send `fish`) |
 | S51 | Training yards and the trainers' trial on the server (A Home of Your Own's chapter 2 needs it) | S30, S45 | `server/src/training.mjs` | 1 | Claude | done (the game's online mode still has to send `train`) |
+| S52 | Decorations, the crafting bench, gear upgrades and loot chests on the server | S32, S45 | `server/src/decor.mjs`, `build.mjs` | 1.5 | Claude | done (the game's online mode still has to send `decor` and `craft`) |
 
 ## Open questions (ask CM)
 
