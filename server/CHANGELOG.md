@@ -5,6 +5,13 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 
 
+## 0.0.60 (2026-12-22)
+
+- **S51** Training yards and the trainers' trial work on the server. Each town's trainer stands at their yard. A new `train`
+  message starts training at a station, and the server trains you on its own clock until you step away or run out of
+  time. Kills earn training time, and the trial's two hours come once you finish a round at every yard. That also lets
+  online players finish chapter 2 of the home island quest. ([PR 433](https://github.com/ChocwitMirk/ChocwitMirk/pull/433))
+
 ## 0.0.59 (2026-12-22)
 
 - **S50** The golden falcon works when playing on a server (game v0.7.386): every character gets one, and it flies you to your newest bed
