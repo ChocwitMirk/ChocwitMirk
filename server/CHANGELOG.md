@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S50** The golden falcon works when playing on a server (game v0.7.386): every character gets one, and it flies you to your newest bed
   or home. Admins can teleport with the game's teleport menu or `/goto <area> [x z]` and `/goto <character>`.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 432](https://github.com/ChocwitMirk/ChocwitMirk/pull/432))
 
 ## 0.0.56 (2026-12-22)
 
