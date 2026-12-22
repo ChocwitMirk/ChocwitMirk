@@ -16989,26 +16989,24 @@ class ServerItems {
   // ------------------------------------------------------------------ NPCs
   _npcs() {
     const { npcs, net } = this, P = Object.getPrototypeOf(npcs);
-    // the captain's talk is about sailing, which the game asks the server for by itself (net.travel)
-    const own = (n) => !!n && n.name === 'Captain Seahorse';
-    const over = (name, fn) => { const was = npcs[name]; npcs[name] = function (...a) { return own(this.talking) ? was.apply(this, a) : fn.apply(this, a); }; };
+    npcs.travelBlock = () => null;                         // the server has already said yes when he sails
     const send = (n, m) => net._out({ t: 'npc', npc: n.name, ...m });
     const open = npcs.open;
     npcs.open = function (npc) { this.words = null; this.trade = null; open.call(this, npc); };
-    over('playerSay', function (msg) {
+    npcs.playerSay = function (msg) {
       const n = this.talking, say = String(msg || '').trim().slice(0, 255);
       if (!n || !say) return;
       if (!n.focused && /^(bye|farewell)$/i.test(say)) { this.end(); return; }      // no answer came
       this.log.push({ who: 'You', text: say });
       send(n, { say }); this.render();
-    });
-    over('choices', function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; });
-    over('hasShop', function () { return !!this.words && this.words.includes('shop'); });
-    over('openShop', function () { if (this.hasShop()) this.playerSay('shop'); });
-    over('shopRows', function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); });
-    over('sellRows', function () { return this.trade ? this.trade.sell : []; });
-    over('buy', function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; });
-    over('sell', function (n, r, all) { send(n, { sell: { item: r.item, all: !!all } }); return true; });
+    };
+    npcs.choices = function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; };
+    npcs.hasShop = function () { return !!this.words && this.words.includes('shop'); };
+    npcs.openShop = function () { if (this.hasShop()) this.playerSay('shop'); };
+    npcs.shopRows = function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); };
+    npcs.sellRows = function () { return this.trade ? this.trade.sell : []; };
+    npcs.buy = function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; };
+    npcs.sell = function (n, r, all) { send(n, { sell: { item: r.item, all: !!all } }); return true; };
   }
   npcsay(m) {
     const { npcs } = this, n = npcs.talking;
@@ -17017,9 +17015,9 @@ class ServerItems {
     n.focused = !m.end;
     if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
     const text = String(m.text || ''), me = npcs.playerName();
-    if (n.name === 'Captain Seahorse') return;               // his words are the game's own (main.js); the server only gives and counts
     if (m.end) npcs.shopping = false;
     npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]);
+    if (m.sail) { npcs.end(); npcs.onTravel(m.sail === 'mainland' ? 'lootalulu' : 'island', m.sail); return; }
     if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
   }
 }
@@ -51008,7 +51006,7 @@ function updateVoyage() {
       if (v.route === 'map') return switchArea(v.key, harborFor(v.key, v.from));   // v0.7.296: a ship to another island
       if (v.route === 'hunt' || (v.route === 'home' && areaKey === 'island')) {
         const s = safeSpawn(v.route === 'hunt' ? HUNT_ARRIVAL : captainSpot('island').arrive);
-        if (v.route === 'hunt' && !voyageQuest.completed) {
+        if (v.route === 'hunt' && !voyageQuest.completed && !ONLINE) {   // online the server takes the supplies
           if (voyageQuest.rats < 3 || voyageMeat() < 5) throw new Error('Five pieces of meat are needed');
           const bag = inv.L;
           const remaining = voyageMeat() - 5;
@@ -56616,22 +56614,6 @@ if (ONLINE) {
     hqContext = (P) => {
       const c = context(P);
       return c && { ...c, run: () => net.request({ t: 'hq', act: areaKey === 'newisland' ? 'chart' : c.label === 'Light the lighthouse' ? 'light' : 'cave' }) };
-    };
-    // Captain Seahorse: his talk stays here, his gifts and his rat job go to the server too
-    const tell = (...said) => said.forEach((say) => net.request({ t: 'npc', npc: 'Captain Seahorse', say })), greet = npcs.greeting, info = npcs.info;
-    npcs.greeting = (npc) => {
-      const L = inv.L, had = L.seahorseBag;
-      if (npc.name !== 'Captain Seahorse' || had) return greet(npc);
-      L.seahorseBag = true;
-      const g = greet(npc);
-      tell('hi');
-      return g && { ...g, text: g.text.replace(/^(Ahoy, \|PLAYERNAME\|! )?/, (m) => (m || 'Ahoy, |PLAYERNAME|! ') + 'First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ') };
-    };
-    npcs.info = (npc, k) => {
-      if (npc.name !== 'Captain Seahorse' || !/^netjob/.test(k.topic || '')) return info(npc, k);
-      const yes = k.topic === 'netjob-yes', r = netJob(JSON.parse(JSON.stringify(inv.L)), yes ? 'accept' : 'ask');   // only for the words
-      tell('hi', 'net job', ...(yes ? ['yes'] : []));
-      return { ...r, give: undefined };
     };
   }
   // training yards: the server trains you on its own clock and says what you gain; the swings here are only for show

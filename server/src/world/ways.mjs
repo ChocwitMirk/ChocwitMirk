@@ -15,7 +15,9 @@ export const inSpot = (s, p) => flat(s, p) <= s.r && Math.abs(p.y - s.y) <= s.dy
 // Island and where he sets you down. test/areas.test.mjs fails if the game's numbers change.
 export const CAPTAIN = { x: 42.5, z: -22.6, arrive: { x: 38.4, z: -16, facing: -Math.PI / 2 } };
 export const CROSSING_Z = -235;          // north of this line is the small starter island, south of it the Hunting Island
-const LEAVE_LEVEL = 10;           // the captain takes you to Lootalulu from this level
+const LEAVE_LEVEL = 10;           // the captain takes you to Lootalulu from this level, as one of LEAVE_CLASSES (the game's main script)
+const LEAVE_CLASSES = new Set(['none', 'knight', 'paladin', 'sorcerer', 'druid']);
+export const mayLeave = (character) => character.level >= LEAVE_LEVEL && LEAVE_CLASSES.has(character.vocation);
 const CART_SPEED = 21, CART_SEAT = 0.45;
 const PIER = 14;                  // metres round a pier where you climb on or off the turtle
 

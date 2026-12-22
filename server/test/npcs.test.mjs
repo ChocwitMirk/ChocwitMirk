@@ -10,7 +10,7 @@ import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { messages, npcsIn, start, STANDING, tick } from '../src/npcs.mjs';
 
-const game = loadGameModules().modules, world = await createWorld({ game, keys: [] });
+const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
 const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
 
 function server(t) {
@@ -188,4 +188,50 @@ test('someone the game draws but the server has not placed says so and ends the 
   assert.match(a.to('The Oracle', 'hi'), /online yet/);
   assert.equal(a.last.end, true);
   assert.match(a.to('Nobody At All', 'hi'), /closer/);
+});
+
+test('Captain Seahorse: a bag, his shop, the voyage supplies and when he sails', async (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 1000), CAP = 'Captain Seahorse';
+  const at = npcsIn(ctx, 'island').get(CAP), dock = at.also[0], to = (p) => { a.area = 'island'; a.pos = { ...p, x: p.x + 1 }; };
+  to(at);
+  const bags = () => a.inv.L.bag.filter((i) => i === 1987).length;
+  assert.match(a.to(CAP, 'hi'), /^Ahoy, Anna! First, a gift.*backpack\. Before your first trip I need supplies/);
+  assert.equal(bags(), 1);
+  assert.deepEqual(a.last.choices.filter((c) => /island|mainland|supplies/.test(c)), ['hunting island', 'supplies'], 'no Mainland before level 10');
+  assert.match(a.to(CAP, 'hunting island'), /kill 3 rats \(0\/3\)/);
+  a.to(CAP, 'yes');
+  assert.equal(a.last.sail, undefined, 'no supplies, no trip');
+  assert.match(a.to(CAP, 'mainland'), /Reach level 10 first/);
+
+  // the shop: the server sells, and takes the gold
+  a.to(CAP, 'shop');
+  const rod = a.last.trade.buy.find((r) => r.price === 100), gold = a.inv.gold;
+  a.to(CAP, { buy: { item: rod.item, n: rod.n } });
+  assert.equal(a.inv.gold, gold - 100);
+  assert.equal(a.inv.count(rod.item), 1);
+
+  change(ctx, [a], () => { a.inv.data.voyageQuest = { rats: 3, completed: false }; a.inv.give(2666, 5); });
+  a.to(CAP, 'bye');
+  assert.match(a.to(CAP, 'hi'), /^Ahoy, Anna! Want to sail to the Hunting Island\?$/, 'one bag only');
+  assert.equal(bags(), 1);
+  a.eyes = 'white';
+  assert.match(a.to(CAP, 'yes'), /blood stains/);
+  a.eyes = null;
+  a.to(CAP, 'hunting island'); a.to(CAP, 'yes');
+  assert.deepEqual([a.last.sail, a.last.end], ['hunt', true]);
+  assert.equal(a.to(CAP, 'yes'), undefined, 'the talk is over');
+
+  // from the Hunting Island only home; the Mainland from level 10, and nobody comes back from there
+  to(dock);
+  assert.match(a.to(CAP, 'hi'), /sail back to the Home Island/);
+  assert.ok(!a.last.choices.includes('mainland'));
+  a.to(CAP, 'yes');
+  assert.equal(a.last.sail, 'home');
+  to(at); a.inv.L.exp = 10000; change(ctx, [a], () => a.inv.changed()); a.to(CAP, 'hi');
+  assert.ok(a.last.choices.includes('mainland'));
+  a.to(CAP, 'mainland');
+  assert.ok(a.last.text.endsWith('Do you still want to sail to the Mainland?'), 'the whole warning fits');
+  assert.match(a.to(CAP, 'yes'), /Last chance/);
+  a.to(CAP, 'yes');
+  assert.equal(a.last.sail, 'mainland');
 });

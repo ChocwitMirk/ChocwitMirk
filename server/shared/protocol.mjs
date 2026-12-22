@@ -230,7 +230,7 @@ const SERVER = {
   pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool), 1000), gone: list(id, 1000) },
   nodes: { down: spots, up: spots },
   plots: { gone: list(plotId, 1000), add: list(row(plotId, coord, coord, int(0, 1000000), int(0, 3), int(0, 1e9), int(0, 1e9), num(0, 1), bool), 1000) },
-  npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
+  npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), sail: opt(oneOf('hunt', 'home', 'mainland')), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   party: { leader: int(0, Number.MAX_SAFE_INTEGER), ff: bool, members: list(shape({ id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), hpPct: int(0, 100), area: areaKey, x: coord, z: coord, online: bool }), 20) },
   pinv: { from: id, name: str(1, 40) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
