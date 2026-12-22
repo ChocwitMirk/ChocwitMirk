@@ -1,3 +1,9 @@
+## 2026-12-22 00:52 ET · Claude · Checkers: friend code option easier to find
+CM: "there needs to be a join friend option with a code to play against your friends online"
+- Online play was already there, but its buttons were below the bottom edge of the menu after the power-up settings were added. The option is now a full-width button, "Play a friend with a code", and Create a game / Join appear right under it.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `e99f77d`
+
 ## 2026-12-21 23:32 ET · Claude · Rippin' Racin': on foot turned off
 CM: "on foot should be disabled for now"
 - Tapping Y / R / the touch button no longer gets you out of the car (FOOT_ON=false). Hold still resets; tap at a race marker still starts the race. Touch button now reads RESET.
