@@ -181,3 +181,11 @@ test('every word of every NPC gets an answer the protocol allows', (t) => {
     walk(NPCS[name].keywords, []);
   }
 });
+
+test('someone the game draws but the server has not placed says so and ends the talk', (t) => {
+  const { player } = server(t), a = player('Far Away');
+  assert.equal(npcsIn({ world, game }, 'rookgaard').has('The Oracle'), false);
+  assert.match(a.to('The Oracle', 'hi'), /online yet/);
+  assert.equal(a.last.end, true);
+  assert.match(a.to('Nobody At All', 'hi'), /closer/);
+});
