@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.88 (2026-12-22)
+
+- **Playing online as a new character, part 3 (C31).** Blueberry bushes placed on a map and wild mushrooms can be picked, the Home
+  Island's stash chest opens, and the game shows fire on buildings, the water bucket and poison from the server.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.87 (2026-12-22)
 
 - **S64** Poison works online: poison spiders and other earth spells poison you half the time, a poison field does too, it
