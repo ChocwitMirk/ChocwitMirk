@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.5 (2026-12-22)
+
+- **S01** The server starts: `npm start` reads `server.ini` (made for you the first time), serves the game page and
+  `GET /api/info`, accepts connections on `/ws` with the limits from the protocol, runs the world 20 times a second, saves
+  every minute and shuts down cleanly. Other pieces plug in by being there. ([PR 357](https://github.com/ChocwitMirk/ChocwitMirk/pull/357))
+
 ## 0.0.4 (2026-12-22)
 
 - **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has

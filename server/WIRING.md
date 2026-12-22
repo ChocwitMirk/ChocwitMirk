@@ -45,33 +45,40 @@ export const messages = {
 ```
 
 S01 checks every message with `shared/protocol.mjs` (S03) before calling the handler, so handlers get clean data.
-`session` = `{ id, ws, account, character, area, pos, send(msg), close(code, message) }`; `session.character` is set
-once `enter` succeeds.
+`session` = `{ id, ws, ip, account, character, area, pos, send(msg), close(code, message) }`; `session.character` is set
+once `enter` succeeds. Until then only `enter`, `ping` and `bye` reach a handler, and after that a second `enter` is
+refused. S01 also enforces the limits in `PROTOCOL.md` (4 KB, 60 a second, 20 bad messages, 10 seconds to enter, 30 seconds
+of silence).
 
 ## The tick
 
 A piece that does work every tick exports `tick(ctx)`; S01 calls them in this order each tick: players (S13), creatures
-(S21), combat (S23), then everything else alphabetically.
+(S21), combat (S23), then everything else alphabetically. `ctx.tick.now` is `Date.now()` (milliseconds), `ctx.tick.dt` is
+seconds since the last tick (at most 0.25), `ctx.tick.n` counts up from 1.
 
 ## Start-up and shutdown
 
 Optional `async start(ctx)` (called once, in the order: db, world, everything else) and `async stop(ctx)` (reverse order,
-on Ctrl+C or `shutdown`: save everything).
+on Ctrl+C or `shutdown`: save everything). On shutdown S01 first closes every session, then emits `save`, then calls each
+`stop`, the database last. `ctx.shutdown(message)` starts it.
 
 ## Events on `ctx`
 
 | Event | Args | Sent by |
 |---|---|---|
+| `session:close` | session | S01, exactly once when a connection ends for any reason (S13 turns it into `player:leave`) |
 | `player:enter` | session | S13 after `enter` succeeds |
 | `player:leave` | session | S13 on `bye` or disconnect (S11 saves the character on it) |
 | `creature:death` | creature, killer | S23 |
-| `save` | – | S01 every few minutes and on shutdown |
+| `save` | – | S01 every minute and on shutdown |
+
+Listeners run straight away, in order. `emit` returns a promise that settles when any async listeners are done.
 
 ## Pieces and files
 
 | File | Exports | Task |
 |---|---|---|
-| `src/main.mjs`, `config.mjs`, `log.mjs`, `http.mjs`, `tick.mjs` | runs everything | S01 |
+| `src/main.mjs`, `config.mjs`, `events.mjs`, `log.mjs`, `http.mjs`, `tick.mjs`, `ws.mjs` | runs everything | S01 |
 | `src/db/index.mjs` | `start`, `stop`, table functions | S02 |
 | `src/accounts.mjs` | `routes` | S10 |
 | `src/characters.mjs` | `routes`, `start` (listens for `player:leave`, `save`) | S11 |
@@ -81,4 +88,6 @@ on Ctrl+C or `shutdown`: save everything).
 | `src/creatures.mjs` | `start`, `tick` | S21 |
 | `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |
 
-Until a piece exists, `main.mjs` skips it (it imports pieces in a `try`), so each can be built and tested alone.
+`main.mjs` finds the pieces itself: every `src/<name>.mjs` and `src/<folder>/index.mjs` that isn't one of S01's own files. Until
+a piece exists it's simply not there, so each can be built and tested alone. A piece that exists but doesn't load stops the
+server with a message saying which one.
