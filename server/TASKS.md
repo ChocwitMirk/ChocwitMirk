@@ -14,7 +14,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S00 | Workspace: plan, rules, task board, contracts, module loader | – | `server/` | – | – | done |
 | S01 | Server skeleton: `src/main.mjs` start-up, reads `server.ini` (see below), logging, the 20-a-second tick loop, an HTTP server that serves the game folder and `GET /api/info`, a WebSocket endpoint at `/ws` that accepts and closes connections cleanly, Ctrl+C shuts down and saves | S00 | `server/src/main.mjs`, `config.mjs`, `log.mjs`, `http.mjs`, `tick.mjs`, `server.example.ini`, `package.json` (adds `ws`) | 1 | Claude | done |
 | S02 | Database layer: open the SQLite file, run the migrations in `DATABASE.md`, small functions for each table (no SQL outside `src/db/`), save in a transaction, a backup copy every hour (keep 48) | S00 | `server/src/db/` | 1 | ChatGPT or Claude | done |
-| S03 | Message rules: `shared/protocol.mjs` with one checker per message in `PROTOCOL.md` (types, lengths, number ranges), refusing anything else; size limit per message | S00 | `server/shared/protocol.mjs` | 1 | Grok or Claude | ready |
+| S03 | Message rules: `shared/protocol.mjs` with one checker per message in `PROTOCOL.md` (types, lengths, number ranges), refusing anything else; size limit per message | S00 | `server/shared/protocol.mjs` | 1 | Grok or Claude | done |
 
 ## M1 Walk together
 
@@ -22,10 +22,10 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 |---|---|---|---|---|---|---|
 | S10 | Accounts: `POST /api/register`, `/api/login`, `/api/logout`; scrypt passwords; session tokens; 5 failed logins a minute per address then wait; banned accounts refused | S01, S02 | `server/src/accounts.mjs` | 1 | Claude | done |
 | S11 | Characters: list, create (name rules, vocation, look), delete; load on `enter`, save every minute, on logout and on disconnect | S02, S10 | `server/src/characters.mjs` | 1 | Claude | done |
-| S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | ready |
-| S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | waiting |
-| S14 | Chat and who's online: say, yell, private messages, join and leave notices, emotes | S13 | `server/src/chat.mjs` | 0.5 | any | waiting |
-| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | waiting |
+| S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | done |
+| S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | done |
+| S14 | Chat and who's online: say, yell, private messages, join and leave notices, emotes | S13 | `server/src/chat.mjs` | 0.5 | any | done |
+| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | ready |
 | C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | waiting |
 
 ## M2 Fight on the server
@@ -49,7 +49,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | waiting |
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | waiting |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | waiting |
-| S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | waiting |
+| S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | ready |
 | S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | waiting |
 | S38 | Farming, crops and the grinder (needs a G task first: `farm.js` and `crops.js` don't load with no screen yet) | S30 | `server/src/farm.mjs` | 2 | waiting |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | waiting |
@@ -60,8 +60,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
 | S40 | Admin: console commands (`save`, `kick`, `ban`, `unban`, `say`, `players`, `shutdown`), admin accounts in `server.ini` | S10 | `server/src/admin.mjs` | 1 | ChatGPT | waiting |
-| S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | ready |
-| S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | waiting |
+| S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | done |
+| S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | ready |
 | S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | waiting |
 | S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | waiting |
 

@@ -1,0 +1,99 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { check, checkServer, parse, CLIENT_TYPES, SERVER_TYPES, MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../shared/protocol.mjs';
+
+const move = { t: 'move', seq: 1, x: 1.234, y: 0, z: -5.678, yaw: 1, vx: 0, vz: 4.6, anim: '4.2,0,1,0,Sword_Slash,0', area: 'rookgaard' };
+const player = { id: 3, name: 'Bubble', vocation: 'knight', level: 8, look: { height: 1 }, x: 0, y: 0, z: 0, yaw: 0 };
+const GOOD = {
+  enter: { t: 'enter', token: 'abc_DEF-123', characterId: 4, protocol: 1, gameVersion: '0.7.371' },
+  ping: { t: 'ping', n: 1 }, pong: { t: 'pong', n: 1766361600000 }, bye: { t: 'bye' }, move,
+  look: { t: 'look', look: { outfit: 'knight', skin: '#ffcc99', hair: { style: 'short', color: '#112233' }, worn: { shirt: null } } },
+  attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
+  cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
+  inv: { t: 'inv', op: 'move', from: 3, to: 'weapon', count: 2 },
+  loot: { t: 'loot', corpse: 12, all: true },
+  npc: { t: 'npc', npc: 'Cipfried', say: 'hi' },
+  chat: { t: 'chat', ch: 'say', text: 'hello' },
+  emote: { t: 'emote', id: 'wave' },
+  fx: { t: 'fx', ar: 'rookgaard', o: 's', n: 'missile', a: [[1, 2, 3], [4, 5, 6], 'fire', 16, { arc: 1, trail: null }] },
+};
+const GOOD_SERVER = {
+  welcome: { t: 'welcome', you: 4, character: { inv: {} }, area: 'rookgaard', pos: { x: 0, y: 0, z: 0, yaw: 0 }, time: 5, players: [player] },
+  refuse: { t: 'refuse', code: 'bad_token', message: 'Log in again.' }, ping: GOOD.ping, pong: GOOD.pong,
+  kick: { t: 'kick', message: 'Bye' }, fix: { t: 'fix', seq: 3, x: 0, y: 0, z: 0 }, st: { t: 'st', p: [[4, 1, 2, 3, 0.5, 'run']] },
+  join: { t: 'join', ...player }, leave: { t: 'leave', id: 4 }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },
+  cspawn: { t: 'cspawn', nid: 9, kind: 'Rat', x: 0, y: 0, z: 0 }, cgone: { t: 'cgone', nid: 9, dead: true, corpse: 1 },
+  hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
+  stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
+  skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
+  invset: { t: 'invset', slots: { 3: null } }, npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.' },
+  chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
+  emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
+};
+const no = (m, re) => { const r = check(m); assert.equal(r.ok, false, JSON.stringify(m)); if (re) assert.match(r.error, re); };
+
+test('every message in PROTOCOL.md has a checker, and there are no others', () => {
+  const doc = fs.readFileSync(new URL('../PROTOCOL.md', import.meta.url), 'utf8');
+  const c = new Set(), s = new Set();
+  for (const m of doc.matchAll(/^\| (client → server|server → client|both) \| `(\w+)`(?: \/ `(\w+)`)?/gm)) {
+    for (const t of [m[2], m[3]].filter(Boolean)) { if (m[1] !== 'server → client') c.add(t); if (m[1] !== 'client → server') s.add(t); }
+  }
+  assert.deepEqual([...CLIENT_TYPES].sort(), [...c].sort());
+  assert.deepEqual([...SERVER_TYPES].sort(), [...s].sort());
+  assert.equal(PROTOCOL_VERSION, 1);
+});
+
+for (const t of CLIENT_TYPES) test(`client ${t}: good passes; a missing, extra or wrong field is refused`, () => {
+  assert.equal(check(GOOD[t]).ok, true, check(GOOD[t]).error);
+  assert.equal(parse(JSON.stringify(GOOD[t])).ok, true);
+  no({ ...GOOD[t], cheat: 1 }, /unknown field/);
+  for (const k of Object.keys(GOOD[t])) if (k !== 't') no({ ...GOOD[t], [k]: NaN });
+});
+for (const t of SERVER_TYPES) test(`server ${t}: good passes, an extra field is refused`, () => {
+  const r = checkServer(GOOD_SERVER[t]);
+  assert.equal(r.ok, true, r.error);
+  assert.equal(checkServer({ ...GOOD_SERVER[t], extra: 1 }).ok, false);
+});
+
+test('move: rounded, angle wrapped, ranges and lengths', () => {
+  const m = check({ ...move, yaw: Math.PI * 2 + 1 }).msg;
+  assert.deepEqual([m.x, m.z, m.yaw], [1.23, -5.68, 1]);
+  no({ ...move, x: 1e9 }); no({ ...move, x: '1' }); no({ ...move, x: Infinity }); no({ ...move, seq: 1.5 }); no({ ...move, seq: -1 });
+  no({ ...move, anim: 'a'.repeat(121) }); no({ ...move, anim: 'a\nb' }); no({ ...move, area: '../etc' });
+  assert.equal(check({ ...move, anim: 'a'.repeat(120) }).ok, true);
+});
+
+test('chat: length, hidden characters, who a private message is for', () => {
+  assert.equal(check({ t: 'chat', ch: 'say', text: '  a\nb\u202ec ' }).msg.text, 'a b c');
+  no({ t: 'chat', ch: 'say', text: ' \n ' }, /empty/); no({ t: 'chat', ch: 'say', text: 'x'.repeat(256) }, /too long/);
+  no({ t: 'chat', ch: 'pm', text: 'hi' }); no({ t: 'chat', ch: 'say', text: 'hi', to: 'Bob' }); no({ t: 'chat', ch: 'all', text: 'hi' });
+  assert.equal(check({ t: 'chat', ch: 'pm', text: 'hi', to: 'Bob' }).ok, true);
+});
+
+test('targets, loot and cast need the right fields together', () => {
+  no({ t: 'attack', target: {}, kind: 'melee' }); no({ t: 'attack', target: { nid: 1, player: 2 }, kind: 'melee' });
+  no({ t: 'loot', corpse: 1 }); no({ t: 'loot', corpse: 1, slot: 1, all: true }); no({ t: 'loot', corpse: 1, all: false });
+  no({ t: 'cast', spell: 'exori', x: 1 });
+});
+
+test('free-form fields are bounded and cannot touch a prototype', () => {
+  no(JSON.parse('{"t":"look","look":{"__proto__":{"admin":1}}}')); no({ t: 'look', look: { a: { b: { c: { d: { e: 1 } } } } } });
+  no({ t: 'look', look: Object.fromEntries(Array.from({ length: 200 }, (_, i) => ['k' + i, 1])) }); no({ t: 'look', look: { a: 'x'.repeat(65) } });
+  no({ t: 'look', look: [] });
+  const src = { a: { b: 1 } }, r = check({ t: 'look', look: src });
+  assert.notEqual(r.msg.look, src); assert.notEqual(r.msg.look.a, src.a);
+});
+
+test('things that are not messages', () => {
+  for (const m of [null, undefined, 5, 'x', [], {}, { t: 5 }, { t: 'constructor' }, { t: '__proto__' }, { t: 'welcome' }]) no(m);
+});
+
+test('raw text: size limits, bad JSON, buffers', () => {
+  assert.equal(parse('{').error, 'not JSON');
+  assert.equal(parse(Buffer.from(JSON.stringify(move))).ok, true);
+  assert.equal(parse(Buffer.from([0xff, 0xfe])).error, 'not JSON');
+  assert.match(parse(' '.repeat(MAX_MESSAGE_BYTES) + '{"t":"bye"}').error, /too big/);
+  assert.match(parse(' '.repeat(2000) + '{"t":"bye"}').error, /too big/);
+  assert.equal(parse(JSON.stringify({ t: 'chat', ch: 'say', text: '世'.repeat(255) })).ok, true);
+});

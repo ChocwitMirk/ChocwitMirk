@@ -1,0 +1,225 @@
+// The rules for every message in PROTOCOL.md: which fields it has, their types, lengths and ranges.
+// Anything else is refused, so the code that handles a message only ever sees clean data.
+//
+//   parse(raw)        raw WebSocket text (string or Buffer): size limit, JSON, then check()
+//   check(msg)        a message from the game (client to server), already parsed
+//   checkServer(msg)  a message from the server (server to client), for the tests, the bots and the game page
+//
+// All three return { ok: true, msg } with a cleaned copy (numbers rounded, text trimmed, never the object that came in),
+// or { ok: false, error } with a few words for the log. This file has no Node imports, so a browser can load it too.
+
+export const PROTOCOL_VERSION = 1;
+export const MAX_MESSAGE_BYTES = 4096;   // no client message may be bigger
+const SMALL = 1024;                      // the limit for every type not listed here
+export const MAX_BYTES = { look: 4096, fx: 4096, chat: 2048, npc: 2048 };
+
+// ---------- field rules: each takes a value and returns the clean value, or throws Bad
+
+class Bad extends Error {}
+const bad = (why) => { throw new Bad(why); };
+
+const num = (min, max, digits = 2) => (v) => {
+  if (typeof v !== 'number' || !Number.isFinite(v)) bad('not a number');
+  if (v < min || v > max) bad('out of range');
+  const k = 10 ** digits;
+  return Math.round(v * k) / k + 0;      // + 0 turns -0 into 0
+};
+const int = (min, max) => (v) => {
+  if (!Number.isInteger(v)) bad('not a whole number');
+  if (v < min || v > max) bad('out of range');
+  return v;
+};
+const str = (min, max, re = null) => (v) => {
+  if (typeof v !== 'string') bad('not text');
+  if (v.length < min) bad('too short');
+  if (v.length > max) bad('too long');
+  if (re && !re.test(v)) bad('has characters that are not allowed');
+  return v;
+};
+const oneOf = (...list) => (v) => (list.includes(v) ? v : bad('not one of the choices'));
+const bool = (v) => (typeof v === 'boolean' ? v : bad('not true or false'));
+const either = (...rules) => (v) => {
+  for (const r of rules) { try { return r(v); } catch (e) { if (!(e instanceof Bad)) throw e; } }
+  return bad('not a kind of value that is allowed');
+};
+const list = (rule, max) => (v) => {
+  if (!Array.isArray(v)) bad('not a list');
+  if (v.length > max) bad('too many entries');
+  return v.map(rule);
+};
+const row = (...rules) => (v) => {
+  if (!Array.isArray(v) || v.length !== rules.length) bad('not a row of ' + rules.length);
+  return rules.map((r, i) => r(v[i]));
+};
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const opt = (rule) => { const r = (v) => rule(v); r.optional = true; return r; };
+
+/** an object with exactly these fields (opt() ones may be missing) */
+const shape = (fields) => (v) => {
+  if (!isObject(v)) bad('not an object');
+  for (const k of Object.keys(v)) if (!Object.hasOwn(fields, k)) bad(`has an unknown field "${k.slice(0, 24)}"`);
+  const out = {};
+  for (const [k, rule] of Object.entries(fields)) {
+    if (!Object.hasOwn(v, k) || v[k] === undefined) { if (rule.optional) continue; bad(`${k} is missing`); }
+    try { out[k] = rule(v[k]); } catch (e) { if (e instanceof Bad) bad(`${k}: ${e.message}`); throw e; }
+  }
+  return out;
+};
+
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/** any small JSON value: bounded in depth, entries and text length, copied, no keys that could touch a prototype */
+const json = ({ depth = 4, entries = 64, text = 64 } = {}) => (v) => {
+  let left = entries;
+  const walk = (x, d) => {
+    if (--left < 0) bad('too many entries');
+    if (x === null || typeof x === 'boolean') return x;
+    if (typeof x === 'number') return Number.isFinite(x) ? x : bad('not a number');
+    if (typeof x === 'string') return x.length <= text ? x : bad('text too long');
+    if (typeof x !== 'object') return bad('not JSON');
+    if (d <= 0) bad('nested too deep');
+    if (Array.isArray(x)) return x.map((y) => walk(y, d - 1));
+    const out = {};
+    for (const [k, y] of Object.entries(x)) {
+      if (k.length > 40 || UNSAFE_KEYS.has(k)) bad('a field name that is not allowed');
+      if (y !== undefined) out[k] = walk(y, d - 1);
+    }
+    return out;
+  };
+  return walk(v, depth);
+};
+const jsonObject = (o) => { const r = json(o); return (v) => (isObject(v) ? r(v) : bad('not an object')); };
+
+// ---------- fields used by several messages
+
+const TAU = Math.PI * 2;
+const coord = num(-5000, 5000), height = num(-1000, 2000), speed = num(-100, 100);
+const yaw = (v) => {                      // any angle, brought back to -pi..pi
+  const a = num(-1000, 1000, 6)(v);
+  return Math.round((a - TAU * Math.round(a / TAU)) * 100) / 100 + 0;
+};
+const id = int(1, Number.MAX_SAFE_INTEGER);
+const seq = int(0, Number.MAX_SAFE_INTEGER);
+const areaKey = str(1, 32, /^[A-Za-z0-9_-]+$/);
+const anim = str(0, 120, /^[\x20-\x7e]*$/);
+const word = str(1, 40, /^[^\u0000-\u001f\u007f]+$/);
+const code = str(1, 40, /^[a-z0-9_]+$/);
+const look = jsonObject({ depth: 4, entries: 120, text: 64 });
+
+// line breaks, control characters and the marks that flip text direction or hide in it become spaces
+const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g;
+const speech = (max) => (v) => {
+  if (typeof v !== 'string') bad('not text');
+  if (v.length > max) bad('too long');
+  const clean = v.replace(HIDDEN, ' ').trim();
+  return clean || bad('empty');
+};
+const line = str(0, 1000);               // words the server wrote
+
+const target = (v) => {
+  const t = shape({ nid: opt(id), player: opt(id) })(v);
+  return (t.nid === undefined) === (t.player === undefined) ? bad('needs either nid or player') : t;
+};
+const slot = either(int(0, 9999), str(1, 40, /^[A-Za-z0-9_:.-]+$/), jsonObject({ depth: 1, entries: 8, text: 40 }));
+
+const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
+const playerLook = shape(LOOK_FIELDS);
+const pos = shape({ x: coord, y: height, z: coord, yaw });
+
+// ---------- client to server
+
+const FX = ['missile', 'burst', 'wave', 'heal', 'darkPuff', 'zaps', 'blast'];
+
+const CLIENT = {
+  enter: { token: str(1, 200, /^[A-Za-z0-9_-]+$/), characterId: id, protocol: int(0, 1000), gameVersion: str(1, 32, /^[\x20-\x7e]+$/) },
+  ping: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
+  pong: { n: num(0, Number.MAX_SAFE_INTEGER, 0) },
+  bye: {},
+  move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey },
+  look: { look },
+  attack: { target, kind: oneOf('melee', 'ranged', 'wand') },
+  cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
+  inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop', 'split'), from: opt(slot), to: opt(slot), count: opt(int(1, 1000000)) },
+  loot: { corpse: either(id, word), slot: opt(int(0, 999)), all: opt(bool) },
+  npc: { npc: word, say: speech(255) },
+  chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
+  emote: { id: word },
+  fx: { ar: areaKey, o: oneOf('s', 'r'), n: oneOf(...FX), a: (v) => (Array.isArray(v) ? json({ depth: 4, entries: 600, text: 40 })(v) : bad('not a list')) },
+};
+
+// rules that need more than one field
+const CLIENT_ALSO = {
+  chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
+  cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
+  loot: (m) => { if ((m.slot === undefined) === (m.all !== true)) bad('needs either slot or all'); },
+};
+
+// ---------- server to client
+
+const SERVER = {
+  welcome: { you: id, character: isObjectRule, area: areaKey, pos, time: num(0, Number.MAX_SAFE_INTEGER, 3), players: list(playerLook, 1000) },
+  refuse: { code, message: line },
+  ping: CLIENT.ping,
+  pong: CLIENT.pong,
+  kick: { message: line },
+  fix: { seq, x: coord, y: height, z: coord },
+  st: { p: list(row(id, coord, height, coord, yaw, anim), 1000) },
+  join: LOOK_FIELDS,
+  leave: { id },
+  cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
+  cspawn: { nid: id, kind: word, x: coord, y: height, z: coord },
+  cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
+  hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },
+  stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
+  skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
+  died: { by: str(0, 80), lost: json({ entries: 400 }) },
+  invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
+  npcsay: { npc: word, text: line, trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
+  chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
+  sys: { text: line, kind: oneOf('info', 'warn', 'loot') },
+  emote: { from: id, id: word },
+  fx: { from: id, ...CLIENT.fx },
+};
+function isObjectRule(v) { return isObject(v) ? v : bad('not an object'); }
+
+export const CLIENT_TYPES = Object.freeze(Object.keys(CLIENT));
+export const SERVER_TYPES = Object.freeze(Object.keys(SERVER));
+
+function build(table) {
+  const out = new Map();
+  for (const [t, fields] of Object.entries(table)) out.set(t, shape({ t: oneOf(t), ...fields }));
+  return out;
+}
+const clientRules = build(CLIENT), serverRules = build(SERVER);
+
+function run(rules, also, msg) {
+  if (!isObject(msg)) return { ok: false, error: 'not an object' };
+  const t = Object.hasOwn(msg, 't') ? msg.t : undefined;
+  const rule = typeof t === 'string' ? rules.get(t) : undefined;
+  if (!rule) return { ok: false, error: 'unknown type ' + JSON.stringify(String(t).slice(0, 24)) };
+  try {
+    const clean = rule(msg);
+    if (also && Object.hasOwn(also, t)) also[t](clean);
+    return { ok: true, msg: clean };
+  } catch (e) {
+    if (e instanceof Bad) return { ok: false, error: `${t}: ${e.message}` };
+    throw e;
+  }
+}
+
+/** a message from the game, already parsed */
+export const check = (msg) => run(clientRules, CLIENT_ALSO, msg);
+/** a message from the server */
+export const checkServer = (msg) => run(serverRules, null, msg);
+
+const encoder = new TextEncoder();
+/** raw text from the game: the size limits, JSON, then check() */
+export function parse(raw) {
+  const isText = typeof raw === 'string';
+  const size = isText ? (raw.length > MAX_MESSAGE_BYTES ? raw.length : encoder.encode(raw).length) : raw.byteLength;
+  if (size > MAX_MESSAGE_BYTES) return { ok: false, error: `too big (${size} bytes)` };
+  let msg;
+  try { msg = JSON.parse(isText ? raw : new TextDecoder('utf-8', { fatal: true }).decode(raw)); } catch { return { ok: false, error: 'not JSON' }; }
+  const r = check(msg);
+  if (r.ok && size > (MAX_BYTES[r.msg.t] ?? SMALL)) return { ok: false, error: `${r.msg.t}: too big (${size} bytes)` };
+  return r;
+}

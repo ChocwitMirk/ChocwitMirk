@@ -29,7 +29,8 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 
 - Text frames, each one JSON object `{ "t": "<type>", ... }`. Unknown types and bad fields are refused: the server drops the
   message, and closes the connection after 20 bad messages in a minute.
-- Client to server messages: at most 4 KB each, at most 60 a second.
+- `shared/protocol.mjs` holds these rules as code. A message must have exactly the fields listed here: an extra one is refused too.
+- Client to server messages: at most 4 KB each (1 KB for all but `look`, `fx`, `chat` and `npc`), at most 60 a second.
 - Positions are in metres as the game uses them (`x`, `y`, `z`, `yaw` in radians), rounded to 2 decimals.
 - Ids: players by character id (number); creatures by `nid` (number the server gives out); items by the game's item ids.
 
@@ -39,7 +40,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 |---|---|---|---|
 | client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
 | server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]` | You're in |
-| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`); the server then closes |
+| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
 | both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
 | client → server | `bye` | – | Logging out (the server saves, then closes) |
 | server → client | `kick` | `message` | Removed by an admin or the server stopping |
@@ -54,6 +55,12 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
 | server → client | `leave` | `id` | A player went away or logged out |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
+
+- `anim` is a short text of at most 120 printable ASCII characters. The game packs speed, jumping, death and the current move
+  into it; the server passes it on unchanged and never trusts it.
+- `st` rows are always players in your own area. It never includes yourself.
+- The first `move` after `welcome` may differ from the welcome `pos` by up to 1.5 m (the game steps you out of walls).
+- When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
 `PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` = `{ height, build, skin, hair { style, color, beard },
 worn { shirt, pants, shoes }, wear, outfit, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
@@ -74,7 +81,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 |---|---|---|---|
 | client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`) | I want to hit this |
 | client → server | `cast` | `spell` (id), `target?`, `x?`, `z?` | I want to cast this |
-| server → client | `hit` | `from`, `to`, `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
+| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
 | server → client | `died` | `by`, `lost` | You died |
@@ -93,10 +100,16 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` | Say something |
+| client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` (`pm` only: character name or id) | Say something |
 | server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
 | server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
-| client → server | `emote` | `id` | Play an emote |
-| client → server | `fx` | as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage |
+| client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
+| server → client | `emote` | `from`, `id` | A nearby player played an emote |
+| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage |
+| server → client | `fx` | `from`, `ar`, `o`, `n`, `a` | A nearby player's effect |
+
+- `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`
+  you get a `sys` line saying it was sent, or that the player isn't online.
+- Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
 Later tasks add messages for buildings, parties, PvP, pets, farming and voice-chat setup. Add them here first.

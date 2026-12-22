@@ -82,9 +82,9 @@ Listeners run straight away, in order. `emit` returns a promise that settles whe
 | `src/db/index.mjs` | `start`, `stop`, table functions | S02 |
 | `src/accounts.mjs` | `routes` | S10 |
 | `src/characters.mjs` | `routes`, `start` (listens for `player:leave`, `save`) | S11 |
-| `src/world/index.mjs` | `start`, world functions | S12 |
-| `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`), `tick` | S13 |
-| `src/chat.mjs` | `messages` (`chat`, `emote`) | S14 |
+| `src/world/index.mjs` | `start` (builds `ctx.world`; its functions are listed at the top of the file) | S12 |
+| `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`, `pong`), `start`, `tick`, `nearby(ctx, session, metres)`, `place(ctx, session, pos)` | S13 |
+| `src/chat.mjs` | `messages` (`chat`, `emote`, `fx`), `start`, `tell(session, text, kind)` | S14 |
 | `src/creatures.mjs` | `start`, `tick` | S21 |
 | `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |
 
