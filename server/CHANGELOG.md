@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S52** Decorations and the crafting bench work on the server. You can place the bench, furniture, trophies, paintings,
   display stands and loot chests, each unlocked as it is offline. At your bench you can craft furniture and loot chest
   kits or the glider, and upgrade worn gear up to +3, which counts in fights on the server. A loot chest opens your chest
-  storage, and picking a decoration up gives everything back. ([PR TBD])
+  storage, and picking a decoration up gives everything back. ([PR 440](https://github.com/ChocwitMirk/ChocwitMirk/pull/440))
 
 ## 0.0.65 (2026-12-22)
 
