@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.73 (2026-12-22)
+
+- **C30** Treasure and quest chests, phoenix chests, supply drops, the drawbridge toll and lava now work from the game page when playing
+  online (game v0.7.389). ([PR 447](https://github.com/ChocwitMirk/ChocwitMirk/pull/447))
+
 ## 0.0.72 (2026-12-22)
 
 - **S58** The Beacon of the Fallen works on the server. The server remembers where you last died, and the spell works
