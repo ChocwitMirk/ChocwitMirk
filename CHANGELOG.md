@@ -1,3 +1,9 @@
+## 2026-12-21 20:08 ET · Claude · Rippin' Racin': smarter traffic
+CM: "the ai of the random cars driving around need to be smarter so they dont get stuck in traffic jams"
+- Traffic cars take turns at intersections (no more two cars waiting on each other forever), ignore oncoming cars in the other lane, and steer around anything that blocks them for more than about 2 seconds.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `0c517bc`
+
 ## 2026-12-21 19:57 ET · Claude · Rippin' Racin': new boats, police look and rules, stands, ramps, safe houses, mph
 CM: "boats need to look better, especially the cargo boats that go down the river"
 CM: "police cars need to look more like this" (black-and-white patrol car photo)
