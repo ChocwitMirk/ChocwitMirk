@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.65 (2026-12-22)
+
+- **S36** Lava works on the server. Online the server owns your health, so the game's own lava couldn't hurt you there.
+  Now Kyra's lava burns a third of your health every quarter second, as it does offline, and a death there is an
+  ordinary death. ([PR TBD])
+
 ## 0.0.64 (2026-12-22)
 
 - **S39** More spells work on the server: Levitate (the server lets you float up or down a ledge for a few seconds where
