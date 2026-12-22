@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **What the Windows play test found, fixed in the page (C31).** Throwing a snowball online works, and a stone, snowball, arrow or bolt
   that hits nobody is used up (`shoot`, S65). The game no longer rolls a bow shot's miss before the server does. The Santa hat shows
   again, the stash chest gets the E button over a stone further away, and the title screen's date matches the tab's (new test).
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 478](https://github.com/ChocwitMirk/ChocwitMirk/pull/478))
 
 ## 0.0.91 (2026-12-22)
 
