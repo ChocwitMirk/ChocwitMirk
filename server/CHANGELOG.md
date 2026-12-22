@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.43 (2026-12-22)
+
+- **C30, parties and support spells** Playing on a server, the party part of the inventory window works (invite, join, remove, leave, friendly
+  fire), `/p <text>` talks to your party, and haste, magic shield, protector and light work (game v0.7.382).
+  ([PR 418](https://github.com/ChocwitMirk/ChocwitMirk/pull/418))
+
 ## 0.0.42 (2026-12-22)
 
 - **S39** (part) Field runes leave lasting fire, energy and poison fields on the server, as in the game. A field lasts
