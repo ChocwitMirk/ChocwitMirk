@@ -129,6 +129,8 @@ test('part of a file', withServer({}, async (s) => {
   assert.equal(await r.text(), '234');
   assert.equal(await (await get('bytes=-3')).text(), '789');
   assert.equal((await get('bytes=50-')).status, 416);
+  assert.equal(await (await fetch(`${s.url}/a.mp3.wasm`)).text(), '0123456789', 'the name the game tries first');
+  assert.equal((await fetch(`${s.url}/b.mp3.wasm`)).status, 404);
 }));
 
 test('nothing outside the game folder is served', withServer({}, async (s) => {

@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.24 (2026-12-22)
+
+- **S01** Pages load with half the requests: the server answers the file name the game tries first. (PR_LINK)
+
 ## 0.0.23 (2026-12-22)
 
 - **S34** Added parties: invite, join, leave, remove, friendly fire and party chat, with the game's own rules. Members in the same area share
