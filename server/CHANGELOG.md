@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
   and mining all ask the server, and everyone sees the same buildings and stumps. Decorations still wait for the server.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 410](https://github.com/ChocwitMirk/ChocwitMirk/pull/410))
 
 ## 0.0.35 (2026-12-22)
 
