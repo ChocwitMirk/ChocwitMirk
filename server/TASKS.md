@@ -51,7 +51,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | done |
 | S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | done |
 | S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | done |
-| S38 | Farming, crops and the grinder (needs a G task first: `farm.js` and `crops.js` don't load with no screen yet) | S30 | `server/src/farm.mjs` | 2 | waiting |
+| S38 | Farming: digging, planting, watering, harvesting | S30 | `server/src/farm.mjs` | 2 | done |
+| S45 | The grinder, farm animals and eggs, the milk pail and the pan, Farmer John's tool upgrades and enchanting | S38 | `server/src/` new files | 2 | ready |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
 | C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
 
@@ -64,6 +65,9 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | done |
 | S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | paused |
 | S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | dropped (CM, 2026-12-22: everyone starts fresh) |
+| S45 | Quests on the server: Grizzly Adams' missions (kitno), then the voyage quest, Mirn, the net quest, HQ missions | S31 | `server/src/quests.mjs` | 2 | Claude | part done: Grizzly Adams' missions (the others to do) |
+| S46 | The skill tree (constellation): learning stars with ability points | S30, S45 | `server/src/quests.mjs` | 0.5 | Claude | done |
+| S47 | Fishing on the server | S30 | `server/src/fishing.mjs` | 1 | Claude | waiting |
 
 ## Open questions (ask CM)
 

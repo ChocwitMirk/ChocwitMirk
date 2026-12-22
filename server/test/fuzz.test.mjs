@@ -31,6 +31,7 @@ function message(ctx, me) {
     move: () => ({ seq: me.seq + int(-1, 3), x: P.x + near(), y: P.y + near() / 4, z: P.z + near(), yaw, vx: 0, vz: 0, anim: word(), area: one([me.area, 'island', 'nowhere']) }),
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
+    star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
     cast: () => ({ spell: word() }),
     rune: () => ({ rune: one(['sd', 'lmm', 'uh', 'gfb', 'paralyze', word()]), ...(rnd() < 0.5 && { target: one([{ nid: one(nids) }, { player: one(ids) }]) }) }),
@@ -42,6 +43,7 @@ function message(ctx, me) {
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
     gather: () => ({ yaw }),
+    farm: () => { const op = one(['till', 'water', 'reap', 'plant', 'harvest', 'clear']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
     party: () => { const op = one(['invite', 'accept', 'decline', 'leave', 'kick', 'ff']); return { op, id: one(ids), ...(op === 'ff' && { on: true }) }; },
     chat: () => ({ ch: one(['say', 'yell', 'party']), text: one([word(), '/party', '/party invite ' + word(), '/kick Honest', '/shutdown', '/ban Honest']) }),
     emote: () => ({ id: word() }),
@@ -79,7 +81,7 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   const honest = await join('Honest'); honest.keep = true;
   const crowd = [];
   for (const n of ['Mallory', 'Trudy', 'Oscar', 'Eve']) crowd.push(await join(n));
-  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 20000; for (const [id, n] of [[1294, 90], [5901, 500], [90010, 300], [90011, 300], [7618, 5], [2148, 90]]) inv.give(id, n); });
+  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 20000; for (const [id, n] of [[1294, 90], [5901, 500], [90010, 300], [90011, 300], [7618, 5], [2684, 50], [2552, 1], [7734, 1], [2553, 1], [40201, 1], [2148, 90]]) inv.give(id, n); });
 
   // out in the woods, where there are wolves, trees and room to build, and far enough apart to build at all
   for (const [i, p] of crowd.entries()) place(ctx, p.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', -120 + 16 * (i % 2), -160 + 16 * (i >> 1)) });
