@@ -3,13 +3,18 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.6 (2026-12-22)
+## 0.0.7 (2026-12-22)
 
 - **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
 - **S13** Players walk around together. The server checks every move for speed, walls, floors, deep water and flying, and
   puts anyone who couldn't have got there back. You see players within 90 metres. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
 - **S12** Rookgaard is built on the server from the game's own map and code: land, walls, upper floors, caves and ladders. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
 - **S03** Message rules: every message has a checker for its fields, lengths and number ranges, and anything else is refused. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+
+## 0.0.6 (2026-12-22)
+
+- **S41** `npm run build` makes the folder you run: `LootingLegendsServer.exe` (or the Linux program), the game and the server's
+  code. `HOSTING.md` explains starting it, letting friends in and backing up. ([PR 365](https://github.com/ChocwitMirk/ChocwitMirk/pull/365))
 
 ## 0.0.5 (2026-12-22)
 
