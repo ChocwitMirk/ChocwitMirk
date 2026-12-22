@@ -71,6 +71,10 @@ test('training time, a station, and the trial', async (t) => {
   await until('a swing counted', () => (T().yards[yard.name]?.melee || 0) >= 1, 250);
   assert.notEqual(JSON.stringify(inv.L.tries), tries0, 'skill tries');
   assert.ok(T().bank < TRAIN_PER_KILL, 'the clock runs');
+  // you can't walk through a station, and training rests your stamina
+  assert.ok(ctx.world.blocked(yard.area, dummy.x, dummy.y + 0.05, dummy.z), 'the dummy is solid');
+  const st0 = (session.character.data.inv.stamina ||= { m: 30 * 60 }); st0.m = 30 * 60;
+  await until('rested', () => session.character.data.inv.stamina.m > 30 * 60, 150);
   // stepping away stops it
   place(ctx, session, { area: yard.area, x: dummy.sx + 3, y: dummy.y, z: dummy.sz });
   await until('stopped', () => !session.training);

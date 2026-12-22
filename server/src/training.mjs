@@ -9,7 +9,7 @@
 //
 // `train { station, on }`: stand at a station and start, or stop. The server then trains you on its own clock (the game
 // swings at the dummy for you there too): half a try each time, every `every` seconds of the station, and the crystal
-// draws mana. Stepping more than 0.9 m away, dying, running out of time or changing weapons stops it.
+// draws mana. Training rests your stamina at the bed speed (sleepers.mjs). The stations are boxes you can't walk through. Stepping more than 0.9 m away, dying, running out of time or changing weapons stops it.
 //
 // The trial (`q`: new → active → done): a full round, TRAIN_ROUND at every station, in every yard; then any trainer
 // gives the two hours. "A Home of Your Own" chapter 2 needs it (hq.mjs).
@@ -30,6 +30,7 @@ const SKILL_NAME = { sword: 'sword fighting', axe: 'axe fighting', club: 'club f
 export function yardPoint(Y, lx, lz) { const c = Math.cos(Y.yaw), s = Math.sin(Y.yaw); return { x: Y.x + lx * c + lz * s, z: Y.z - lx * s + lz * c }; }
 /** where a town's trainer stands (buildTrainingYard) */
 export function trainerSpot(ctx, area, at, yaw) {
+  yards(ctx);   // the stations first, as the game builds them
   const p = yardPoint({ x: at[0], z: at[1], yaw }, 0, -2.4);
   return ctx.world.standSpot(area, p.x, p.z, { maxR: 3 });
 }
@@ -41,10 +42,12 @@ export function yards(ctx) {
   list = [];
   for (const [area, town, name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {
     if (!ctx.world.areas.has(area)) continue;
-    const Y = { area, town, name, x: at[0], z: at[1], yaw, st: [] };
+    const Y = { area, town, name, x: at[0], z: at[1], yaw, st: [] }, W = ctx.world.get(area).world;
     for (const [kind, K] of Object.entries(TRAIN_KINDS)) {
       const p = yardPoint(Y, K.lx, K.lz), sp = ctx.world.standSpot(area, p.x, p.z, { maxR: 2 }), s = yardPoint(Y, K.lx, K.lz + K.stand);
-      Y.st.push({ kind, K, x: p.x, y: sp.y, z: p.z, sx: s.x, sz: s.z });
+      const y = sp.y;
+      W.addBox(p.x - 0.35, y, p.z - 0.35, p.x + 0.35, y + 1.6, p.z + 0.35, { color: 'none', tag: 'npc' });   // you can't walk through it
+      Y.st.push({ kind, K, x: p.x, y, z: p.z, sx: s.x, sz: s.z });
     }
     list.push(Y);
   }
@@ -190,6 +193,7 @@ export function trainTalk(ctx, session, name, topic) {
 
 export function start(ctx) {
   last = 0;
+  yards(ctx);   // the stations stand from the start (their boxes block players and creatures)
   ctxRound.n = ctx.game['app/data/npcs.js'].TRAIN_ROUND || 5;
   const before = ctx.npcInfo;
   ctx.npcInfo = (session, name, topic) => {
