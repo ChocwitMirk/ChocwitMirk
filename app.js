@@ -4,7 +4,10 @@ const catalog = Object.freeze({
   moonies:{title:"Moonie's Fun Farm",url:'games/moonies-fun-farm/index.html'},
   spinfield:{title:'Spinfield',url:'games/spinfield/index.html'},
   color:{title:'Color It Alive',url:(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'games/color-it-alive/play.html':'games/color-it-alive/index.html'},
-  museum:{title:'The Museum',url:'games/the-museum/index.html'}
+  museum:{title:'The Museum',url:'games/the-museum/index.html'},
+  rippin:{title:"Rippin' Racin'",url:'games/rippin-racin/index.html'},
+  checkers:{title:'Really Fun Checkers',url:'games/checkers/index.html'},
+  deck:{title:'What the Deck?!',url:'games/what-the-deck/index.html'}
 });
 const $ = id=>document.getElementById(id);
 function prepareGame(gameId){
@@ -57,7 +60,7 @@ document.querySelectorAll('.book-cover').forEach(button => {
 $('helpBtn').addEventListener('click',()=>$('helpDialog').showModal());$('closeHelp').addEventListener('click',()=>$('helpDialog').close());$('year').textContent=new Date().getFullYear();
 document.addEventListener('keydown', event => {
   if (event.target?.matches('input, textarea, select') || document.querySelector('dialog[open]')) return;
-  if (/^[1-4]$/.test(event.key)) launchBook(Object.keys(catalog)[Number(event.key) - 1], true);
+  if (/^[1-9]$/.test(event.key)) launchBook(Object.keys(catalog)[Number(event.key) - 1], true);
 });
 window.addEventListener('orientationchange',()=>{updateFullscreenSize();requestAnimationFrame(updateFullscreenSize)});
 window.addEventListener('resize',updateFullscreenSize,{passive:true});
@@ -65,5 +68,5 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',updateF
 document.addEventListener('fullscreenchange',updateFullscreenSize);
 document.addEventListener('webkitfullscreenchange',updateFullscreenSize);
 updateFullscreenSize();
-// Direct-link selections: #moonies, #spinfield, #color, #museum
+// Direct-link selections: #moonies, #spinfield, #color, #museum, #rippin, #checkers, #deck
 launchBook(location.hash.slice(1).toLowerCase(), false);
