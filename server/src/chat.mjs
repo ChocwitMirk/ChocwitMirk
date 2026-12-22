@@ -1,0 +1,73 @@
+// Chat (S14): say, yell and private messages, emotes and effects for the players nearby, notices when someone comes or goes,
+// and "/online" to see who's here. The text arrives already cleaned and at most 255 characters (shared/protocol.mjs).
+
+import { nearby } from './players.mjs';
+
+const SAY = 40, YELL = 150, FX = 90;     // metres you can be heard or seen from
+const ONLINE_SHOWN = 30;
+
+// How often: `burst` at once, then one every `every` seconds.
+const RATES = { chat: { burst: 6, every: 1.2 }, yell: { burst: 2, every: 5 }, emote: { burst: 4, every: 0.7 }, fx: { burst: 24, every: 0.08 } };
+function allowed(session, kind) {
+  const now = Date.now(), { burst, every } = RATES[kind], all = (session.rates ??= {}), r = (all[kind] ??= { left: burst, at: now });
+  r.left = Math.min(burst, r.left + (now - r.at) / 1000 / every);
+  r.at = now;
+  if (r.left < 1) return false;
+  r.left--;
+  return true;
+}
+
+export const tell = (session, text, kind = 'info') => session.send({ t: 'sys', text, kind });
+
+function find(ctx, to) {
+  if (typeof to === 'number') return ctx.players.get(to);
+  const name = to.trim().toLowerCase();
+  for (const s of ctx.players.values()) if (s.character.name.toLowerCase() === name) return s;
+  return undefined;
+}
+
+function online(ctx) {
+  const names = [...ctx.players.values()].map((s) => s.character.name).sort((a, b) => a.localeCompare(b));
+  const more = names.length - ONLINE_SHOWN;
+  return `Online now (${names.length}): ${names.slice(0, ONLINE_SHOWN).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+}
+
+function chat(session, msg, ctx) {
+  if (!allowed(session, 'chat')) return tell(session, "You're talking too fast. Wait a moment.", 'warn');
+  const { id, name } = session.character, out = { t: 'chat', ch: msg.ch, from: id, name, text: msg.text };
+  if (msg.ch === 'pm') {
+    const to = find(ctx, msg.to);
+    if (!to) return tell(session, typeof msg.to === 'string' ? `${msg.to} is not online.` : 'That player is not online.', 'warn');
+    if (to === session) return tell(session, "You can't send a message to yourself.", 'warn');
+    to.send(out);
+    return tell(session, `Message sent to ${to.character.name}.`);
+  }
+  if (msg.ch === 'party') return tell(session, "You're not in a party.", 'warn');        // parties are task S34
+  if (/^\/online$/i.test(msg.text)) return tell(session, online(ctx));
+  if (msg.ch === 'yell' && !allowed(session, 'yell')) return tell(session, "You can't yell again so soon.", 'warn');
+  session.send(out);
+  for (const s of nearby(ctx, session, msg.ch === 'yell' ? YELL : SAY)) s.send(out);
+}
+
+function emote(session, msg, ctx) {
+  if (!allowed(session, 'emote')) return;
+  for (const s of nearby(ctx, session, FX)) if (s.sees.has(session)) s.send({ t: 'emote', from: session.character.id, id: msg.id });
+}
+
+// Only for show: passed on as it is, and nothing on the server reads it.
+function fx(session, msg, ctx) {
+  if (msg.ar !== session.area || !allowed(session, 'fx')) return;
+  for (const s of nearby(ctx, session, FX)) if (s.sees.has(session)) s.send({ ...msg, from: session.character.id });
+}
+
+export const messages = { chat, emote, fx };
+
+export function start(ctx) {
+  const others = (session, text) => { for (const s of ctx.players.values()) if (s !== session) tell(s, text); };
+  ctx.on('player:enter', (session) => {
+    if (ctx.config.server.motd) tell(session, ctx.config.server.motd);
+    tell(session, online(ctx));
+    others(session, `${session.character.name} joined the game.`);
+  });
+  ctx.on('player:leave', (session) => others(session, `${session.character.name} left the game.`));
+}
