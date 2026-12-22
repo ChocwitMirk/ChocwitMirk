@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.24 (2026-12-22)
+
+- **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
+  shows the sailing screen while the map loads, and stands you where the server says. A trip the server refuses says why. Boats,
+  the riding turtles and mine carts inside an area work too. Single player is unchanged. ([PR NNN](https://github.com/ChocwitMirk/ChocwitMirk/pull/NNN))
+
 ## 0.0.23 (2026-12-22)
 
 - **S34** Added parties: invite, join, leave, remove, friendly fire and party chat, with the game's own rules. Members in the same area share
