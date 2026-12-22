@@ -119,7 +119,7 @@ const target = (v) => {
   const t = shape({ nid: opt(id), player: opt(id) })(v);
   return (t.nid === undefined) === (t.player === undefined) ? bad('needs either nid or player') : t;
 };
-const slot = either(int(0, 9999), str(1, 40, /^[A-Za-z0-9_:.-]+$/), jsonObject({ depth: 1, entries: 8, text: 40 }));
+const place = str(3, 20, /^(?:(?:bag|chest):\d{1,5}|slot:[a-z0-9]{1,12}|bag|chest)$/);   // where an item is: 'bag:3', 'chest:0', 'slot:weapon'
 
 const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
 const playerLook = shape(LOOK_FIELDS);
@@ -138,7 +138,8 @@ const CLIENT = {
   look: { look },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand') },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
-  inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop', 'split'), from: opt(slot), to: opt(slot), count: opt(int(1, 1000000)) },
+  inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
+  pickup: { gid: id },
   loot: { corpse: either(id, word), slot: opt(int(0, 999)), all: opt(bool) },
   npc: { npc: word, say: speech(255) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
@@ -150,6 +151,7 @@ const CLIENT = {
 const CLIENT_ALSO = {
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
+  inv: (m) => { if ((m.op === 'move') !== (m.to !== undefined)) bad('to: only move has one, and it needs one'); },
   loot: (m) => { if ((m.slot === undefined) === (m.all !== true)) bad('needs either slot or all'); },
 };
 
@@ -173,6 +175,7 @@ const SERVER = {
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
+  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },
   npcsay: { npc: word, text: line, trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
   sys: { text: line, kind: oneOf('info', 'warn', 'loot') },

@@ -54,6 +54,14 @@ test('two players register, meet, talk, leave and come back where they were', as
   const back = await joinA();
   assert.equal(back.welcome.pos.x, at.x);
 
+  const sword = back.welcome.character.data.inv.legends.knight.equip.weapon;
+  back.send({ t: 'inv', op: 'unequip', from: 'slot:weapon', item: sword });
+  await until('Bertil sees the empty hand', () => b.of('join').some((m) => m.name === 'Anna' && m.look.gear.w === null));
+  back.send({ t: 'inv', op: 'drop', from: 'bag:0', item: sword });
+  const [gid] = await until('Bertil sees the sword on the ground', () => b.of('items').flatMap((m) => m.add).find((r) => r[1] === sword));
+  b.send({ t: 'pickup', gid });
+  await until('Bertil has it', () => b.of('invset').some((m) => m.slots.mine.bag?.includes(sword)));
+
   server.ctx.db.accounts.setAdmin(server.ctx.db.accounts.byName('second').id, true);
   b.send({ t: 'chat', ch: 'say', text: '/kick anna enough for today' });
   await until('Anna is kicked', () => back.closed && back.of('kick').length === 1);

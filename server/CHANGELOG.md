@@ -3,12 +3,18 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.11 (2026-12-22)
+## 0.0.12 (2026-12-22)
 
 - **C10** The game can play on a server (game v0.7.373): it logs a character in, shows the other players walking, dressed in
   their class outfits and using moves, and does chat, yells, private messages, callouts and spell effects. A lost connection is
   tried again. It's only on when the page is opened from a server or with `?server=<address>`; the single-player save is never
   touched. The login box follows with C11. ([PR 360](https://github.com/ChocwitMirk/ChocwitMirk/pull/360))
+
+## 0.0.11 (2026-12-22)
+
+- **S30** Added the inventory on the server: wear, take off, use potions, food and ammo, drop, pick up, and the depot chest. Items on
+  the ground are seen by everyone and survive a restart. Every change is saved in one step, so a crash can't copy or lose an
+  item. ([PR 370](https://github.com/ChocwitMirk/ChocwitMirk/pull/370))
 
 ## 0.0.10 (2026-12-22)
 

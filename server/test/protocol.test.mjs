@@ -11,7 +11,8 @@ const GOOD = {
   look: { t: 'look', look: { outfit: 'knight', skin: '#ffcc99', hair: { style: 'short', color: '#112233' }, worn: { shirt: null } } },
   attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
-  inv: { t: 'inv', op: 'move', from: 3, to: 'weapon', count: 2 },
+  inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
+  pickup: { t: 'pickup', gid: 5 },
   loot: { t: 'loot', corpse: 12, all: true },
   npc: { t: 'npc', npc: 'Cipfried', say: 'hi' },
   chat: { t: 'chat', ch: 'say', text: 'hello' },
@@ -27,7 +28,8 @@ const GOOD_SERVER = {
   hit: { t: 'hit', from: { nid: 9 }, to: { player: 4 }, dmg: 5, kind: 'melee' },
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
   skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
-  invset: { t: 'invset', slots: { 3: null } }, npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.' },
+  invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3] },
+  npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.' },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
   emote: { t: 'emote', from: 4, id: 'wave' }, fx: { ...GOOD.fx, from: 4 },
 };
@@ -54,6 +56,13 @@ for (const t of SERVER_TYPES) test(`server ${t}: good passes, an extra field is 
   const r = checkServer(GOOD_SERVER[t]);
   assert.equal(r.ok, true, r.error);
   assert.equal(checkServer({ ...GOOD_SERVER[t], extra: 1 }).ok, false);
+});
+
+test('inv: only real places, and "to" only for a move', () => {
+  const inv = (o) => ({ t: 'inv', op: 'drop', from: 'bag:0', item: 5, ...o });
+  assert.equal(check(inv({ count: 3 })).ok, true);
+  for (const from of ['bag:-1', 'bag:1.5', 'slot:__proto__', 'floor:1', 3, '']) no(inv({ from }));
+  no(inv({ to: 'bag' })); no(inv({ op: 'move' })); no(inv({ count: 0 })); no(inv({ count: -5 }));
 });
 
 test('move: rounded, angle wrapped, ranges and lengths', () => {
