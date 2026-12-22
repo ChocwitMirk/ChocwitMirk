@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **Playing online as a new character, part 2 (C31).** The Farmer's Catalog and the Oracle talk online, milking, graves, snowballs
   and digging sand are hooked up in the game, sand above a cave can be dug, and creatures no longer appear on players' buildings.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 464](https://github.com/ChocwitMirk/ChocwitMirk/pull/464))
 
 ## 0.0.83 (2026-12-22)
 
