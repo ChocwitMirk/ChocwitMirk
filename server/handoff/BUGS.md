@@ -14,11 +14,12 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- Online, creatures can appear on top of a player's foundations.
 - Online, deer don't spread out over the whole island as they do in single player.
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The shovel refused to dig sand on much of the Home Island's beach, because there is a cave below it, online too (464)
+- Burning walls and roofs never lost health, so fire couldn't burn a building down (465)
 - Rats in the sewer under your feet could keep the golden falcon from coming (online too) and stop you from sleeping (460)
 - If the browser refused to lock the mouse once, left click couldn't attack until a reload, online too (456)
 - After a reload the game could say it had frozen last time when it hadn't, online too (456)
@@ -30,6 +31,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The Farmer's Catalog on the Home Island refused to talk or sell (464)
+- The Oracle refused to talk; a character keeps its vocation online, so she says to make a new character for another one (464)
+- Creatures could appear on top of players' foundations (464)
+- Milking cows, digging up graves, making snowballs and digging in sand put nothing in your backpack (457, 461, 464)
 - The maps had far fewer creatures than in single player: wildlife, sewer rats, sheep and the sand island's minotaurs were missing (460)
 - The "Online · 1 player here" label covered the Settings title, the inventory tabs and the messages at the top (456)
 - Small stones, plants and blueberries couldn't be picked by hand (450, 456)
