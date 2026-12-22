@@ -229,6 +229,7 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills 
 const BOW_REACH = 3;   // main.js: a bow's range x3; crossbows keep theirs
 const SLACK = 2;       // metres of extra range for lag
 const SMALL_STONE = 1294;   // main.js SMALL_STONE
+const SNOWBALL = 2111;      // main.js SNOWBALL (v0.7.315)
 
 /** the shot move a player may use with what they hold, or null (main.js shotRange/shotCooldown need the same) */
 export function shotMove(game, id, weapon, kind) {
@@ -304,6 +305,20 @@ function shoot(ctx, session, msg, r, C) {
   }
 
   const A = G['app/data/ammo.js'], sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
+  // main.js fireShot: a held snowball is thrown instead of a stone. It does no harm; a hit trains distance fighting (S65)
+  if (move.stone && weapon && weapon.id === SNOWBALL) {
+    const si = inv.bagIndex(SNOWBALL);
+    if (si < 0) return warn(session, 'You have no snowballs left.');
+    session.lastShot = now;
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: 0, kind: 'snowball' });
+    change(ctx, [session], () => {
+      inv.takeOne(si);
+      if (!r.dead) { const up = inv.addSkillTry('distance', 1); if (up) session.send({ t: 'skill', skill: 'distance', level: up, pct: 0 }); }
+      inv.changed();
+    });
+    if (!inv.coins(SNOWBALL)) session.send({ t: 'sys', kind: 'info', text: 'That was your last snowball.' });
+    return;
+  }
   if (move.stone) {
     const stoneId = SMALL_STONE;
     const si = inv.bagIndex(stoneId);
@@ -346,7 +361,25 @@ function shoot(ctx, session, msg, r, C) {
   reward(ctx, session, r, { skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
-export const messages = { attack, block };
+/** `shoot {move}` (S65): a stone, snowball, arrow or bolt thrown or shot at nothing. It hits nobody; it only uses up one, so
+ *  throwing at nothing isn't free. The held weapon and the shot's timing are checked as for `attack`. */
+function shootAir(session, msg, ctx) {
+  const c = session.character;
+  if (!c || session.dead || !(c.hp > 0)) return;
+  const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
+  const move = shotMove(G, msg.move, weapon, 'ranged');
+  if (!move) return;
+  const now = ctx.tick.now / 1000;
+  if (now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;
+  let id;
+  if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
+  else { const ammo = loadedAmmo(ctx, inv, weapon); if (!ammo || ammo.gift) return; id = ammo.id; }
+  const i = inv.bagIndex(id);
+  if (i < 0) return;
+  session.lastShot = now;
+  change(ctx, [session], () => { inv.takeOne(i); inv.changed(); });
+}
+export const messages = { attack, block, shoot: shootAir };
 
 export function start(ctx) {
   ctx.combat = true;   // creatures.mjs leaves telling players about bites to us
