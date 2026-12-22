@@ -4,6 +4,15 @@ Every merged server pull request adds a line here, newest first: the date, the t
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
 
+
+## 0.0.17 (2026-12-22)
+
+- **S23** (part) Fighting is decided on the server. A melee `attack` is checked (alive, within the blow's reach, no faster
+  than one blow every 0.3 s, a real melee move), its damage is rolled with the game's own formula and dealt with the game's
+  own creature code. Kills give the monster's experience (times `xp_rate`) and blows train the weapon skill. Creatures' bites
+  now cost hit points after armour and shield. A player who dies wakes in their bed, or at the area's spawn, with full
+  health. Ranged, wands, spells, PvP and the death penalty are still to come. `attack` has a new optional `move`. ([PR TBD])
+
 ## 0.0.16 (2026-12-22)
 
 - **G22** (part) The game's formulas for how hard a melee blow lands (weapon, skill, skill tree, class) and how much armour
