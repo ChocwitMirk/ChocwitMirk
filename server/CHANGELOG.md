@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S65** Snowballs can be thrown online: they do no harm, use one up and train distance on a hit. Throwing a stone or
   snowball, or shooting an arrow, at nothing now uses one up too (new `shoot`). Cows, rare fire creatures and shielding from
-  fields were checked: they're the same in single player (`handoff/ONLINE-GAPS.md`). ([PR TBD])
+  fields were checked: they're the same in single player (`handoff/ONLINE-GAPS.md`). ([PR 476](https://github.com/ChocwitMirk/ChocwitMirk/pull/476))
 
 ## 0.0.90 (2026-12-22)
 
