@@ -3,9 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.44 (2026-12-22)
+
+- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. A tree stump now says how long it really takes to grow back, instead of always "about 1 min". ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+
 ## 0.0.43 (2026-12-22)
 
-- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. Nothing in the server changed. ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+- **C30, parties and support spells** Playing on a server, the party part of the inventory window works (invite, join, remove, leave, friendly
+  fire), `/p <text>` talks to your party, and haste, magic shield, protector and light work (game v0.7.382).
+  ([PR 418](https://github.com/ChocwitMirk/ChocwitMirk/pull/418))
 
 ## 0.0.42 (2026-12-22)
 

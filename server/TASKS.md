@@ -53,7 +53,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | waiting |
 | S38 | Farming, crops and the grinder (needs a G task first: `farm.js` and `crops.js` don't load with no screen yet) | S30 | `server/src/farm.mjs` | 2 | waiting |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
-| C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | waiting |
+| C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
 
 ## M4 Ship it
 
