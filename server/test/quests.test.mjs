@@ -1,0 +1,78 @@
+// Quests and the skill tree on the server: Grizzly Adams' mission counts kills and pays out; stars need ability points.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { inventoryOf, change } from '../src/inventory.mjs';
+import { kitnoOf, missionsDone, missionReward } from '../src/quests.mjs';
+import { npcsIn } from '../src/npcs.mjs';
+import { place } from '../src/players.mjs';
+
+test('missions and the skill tree', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-quests-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0;
+  config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => {
+    const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
+    assert.equal(r.status, 200, url);
+    return r.json();
+  };
+  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  await post('/api/register', { account: 'hunter', password: 'a long password' });
+  const { token } = await post('/api/login', { account: 'hunter', password: 'a long password' });
+  const made = await post('/api/characters', { name: 'Artemis', vocation: 'knight', look: {} }, token);
+  const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
+  ws.on('message', (d) => p.got.push(JSON.parse(d)));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  await until('welcome', () => p.of('welcome')[0]);
+  const { ctx } = server, session = [...ctx.players.values()][0], inv = inventoryOf(ctx, session);
+  const sys = (re) => p.of('sys').some((m) => re.test(m.text));
+
+  // the skill tree: no points, no star; a point, a star
+  p.send({ t: 'star', id: 'stride' });
+  await until('refused', () => sys(/ability point/i));
+  change(ctx, [session], () => { inv.data.treePoints = 1; inv.changed(); });
+  p.send({ t: 'star', id: 'stride' });
+  await until('learned', () => sys(/You learned Trail Stride/));
+  assert.ok(inv.data.constellation.includes('stride'));
+  assert.ok(inv.perks.stride > 0, 'the perk works at once');
+  assert.ok(ctx.db.characters.byId(session.character.id).data.inv.constellation.includes('stride'), 'and is saved');
+
+  // Grizzly Adams' first mission: 10 rats and 5 spiders, counted when you kill them
+  const k0 = kitnoOf(ctx, session), first = k0.mission;
+  const [[prey1, n1], [prey2, n2]] = k0.mission.kill;
+  const { PREY } = ctx.game['app/game/kitno.js'];
+  // talk to Grizzly Adams on the new island: hi, mission, yes
+  const g = npcsIn(ctx, 'newisland').get('Grizzly Adams');
+  place(ctx, session, { area: 'newisland', x: g.x + 1, y: g.y, z: g.z });
+  const said = () => p.of('npcsay').map((m) => m.text).join(' | ');
+  for (const say of ['hi', 'mission', 'yes']) { p.send({ t: 'npc', npc: 'Grizzly Adams', say }); await new Promise((r) => setTimeout(r, 300)); }
+  await until('the mission is taken', () => /come back when you killed them/i.test(said()));
+  assert.ok(kitnoOf(ctx, session).s.active, 'the mission is on');
+  for (let i = 0; i < n1; i++) ctx.emit('creature:death', { def: { name: PREY[prey1].names[0] } }, session);
+  for (let i = 0; i < n2; i++) ctx.emit('creature:death', { def: { name: PREY[prey2].names[0] } }, session);
+  await until('progress told', () => sys(/^Mission: /));
+  const k = kitnoOf(ctx, session);
+  assert.ok(k.done(), 'the mission is done');
+  // and Grizzly pays: the game's talk says yes and the reward comes
+  const gold0 = inv.gold, exp0 = inv.L.exp;
+  const reward = { exp: first.exp, gold: first.gold };
+  for (const say of ['mission', 'yes']) { p.send({ t: 'npc', npc: 'Grizzly Adams', say }); await new Promise((r) => setTimeout(r, 300)); }
+  await until('paid', () => sys(/Mission reward/));
+  assert.ok(/here is your reward/i.test(said()));
+  assert.equal(inv.L.exp, exp0 + reward.exp);
+  assert.equal(inv.gold, gold0 + reward.gold);
+  void missionReward;
+  assert.equal(missionsDone(ctx, session), 1, 'one mission done: one more ability point');
+  assert.equal(ctx.game['app/data/constellation.js'].questPointBalance(inv.data, missionsDone(ctx, session)), 1);
+  void npcsIn;
+  ws.close();
+});

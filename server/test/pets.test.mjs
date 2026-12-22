@@ -130,7 +130,7 @@ test('pets and mounts on a server', async (t) => {
     await until('the kill', () => prey.dead, 600);
     await until('experience', () => anna.s.character.xp > xp);
     assert.ok(pets()[0].exp > 0 && pets()[0].tries > 0);
-    assert.ok(ben.of('hit').some((m) => m.from.nid === rat.nid && m.to.nid === prey.nid), 'others see its bites');
+    await until('others see its bites', () => ben.of('hit').some((m) => m.from.nid === rat.nid && m.to.nid === prey.nid));   // it still has to reach his game
   });
 
   await t.test('into a shard and out again; dead, its soul goes in one and the necromancer brings it back', async () => {

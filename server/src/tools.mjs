@@ -1,4 +1,4 @@
-// Tools (S45): Farmer John's upgrades, Cipfried's enchanting (Magical Enchantment), and what the pickaxe and the pan find.
+// Tools (S48): Farmer John's upgrades, Cipfried's enchanting (Magical Enchantment), and what the pickaxe and the pan find.
 // The prices, odds and names are the game's (app/game/farm-tools.js). The talking is toolTalk() in the game's main script, which
 // can't run here, so it's copied; test/tools.test.mjs notices when the game changes it.
 

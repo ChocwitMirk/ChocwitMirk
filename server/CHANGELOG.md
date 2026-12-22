@@ -3,9 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.50 (2026-12-22)
+## 0.0.51 (2026-12-22)
 
 - Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).
+
+## 0.0.50 (2026-12-22)
+
+- **S45** (part) Grizzly Adams' hunting missions work on the server: take a mission, your kills count, and he pays the
+  game's reward (experience, gold, and an ability point). Progress is saved with the character.
+- **S46** The skill tree works on the server with a new `star` message, using the game's rules: each rank costs an
+  ability point and needs the stars before it, and its bonus works at once. ([PR 423](https://github.com/ChocwitMirk/ChocwitMirk/pull/423))
 
 ## 0.0.49 (2026-12-22)
 
