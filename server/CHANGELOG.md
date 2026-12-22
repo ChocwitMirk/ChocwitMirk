@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.71 (2026-12-22)
+
+- **S57** Swamp water and tar slow you on the server as they do in the game (to 55% and 40% of your speed), so a cheat
+  can't run through them at full speed. ([PR 445](https://github.com/ChocwitMirk/ChocwitMirk/pull/445))
+
 ## 0.0.70 (2026-12-22)
 
 - **S56** Other players can see disguises on the server: the Shapeshift spell's creature for 30 seconds, and the Chameleon
