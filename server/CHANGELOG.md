@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S59** Gathering by hand works on the server. That covers ferns, grass, reeds and dry bushes for fiber and thatch,
   the loose stones on beaches and open ground, and blueberry bushes. What you gather is gone for everyone until it grows
-  back 5 minutes later. New messages: `pluck` from the client and `plants` from the server. ([PR TBD])
+  back 5 minutes later. New messages: `pluck` from the client and `plants` from the server. ([PR 450](https://github.com/ChocwitMirk/ChocwitMirk/pull/450))
 
 ## 0.0.75 (2026-12-22)
 
