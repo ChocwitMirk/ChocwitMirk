@@ -34,6 +34,7 @@ function online(ctx) {
 
 function chat(session, msg, ctx) {
   if (!allowed(session, 'chat')) return tell(session, "You're talking too fast. Wait a moment.", 'warn');
+  if (msg.ch !== 'pm' && ctx.admin?.chat(session, msg.text)) return;   // an admin's /command (admin.mjs)
   const { id, name } = session.character, out = { t: 'chat', ch: msg.ch, from: id, name, text: msg.text };
   if (msg.ch === 'pm') {
     const to = find(ctx, msg.to);

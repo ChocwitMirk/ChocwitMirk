@@ -25,8 +25,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | done |
 | S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | done |
 | S14 | Chat and who's online: say, yell, private messages, join and leave notices, emotes | S13 | `server/src/chat.mjs` | 0.5 | any | done |
-| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | ready |
-| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | waiting |
+| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | done |
+| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | ready |
 
 ## M2 Fight on the server
 
@@ -59,7 +59,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
-| S40 | Admin: console commands (`save`, `kick`, `ban`, `unban`, `say`, `players`, `shutdown`), admin accounts in `server.ini` | S10 | `server/src/admin.mjs` | 1 | ChatGPT | waiting |
+| S40 | Admin: console commands (`save`, `kick`, `ban`, `unban`, `say`, `players`, `shutdown`), admin accounts in `server.ini` | S10 | `server/src/admin.mjs` | 1 | ChatGPT | done |
 | S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | done |
 | S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | ready |
 | S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | waiting |

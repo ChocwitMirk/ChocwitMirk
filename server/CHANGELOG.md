@@ -3,6 +3,27 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.10 (2026-12-22)
+
+- **C10** The game can play on a server (game v0.7.373): it logs a character in, shows the other players walking, dressed in
+  their class outfits and using moves, and does chat, yells, private messages, callouts and spell effects. A lost connection is
+  tried again. It's only on when the page is opened from a server or with `?server=<address>`; the single-player save is never
+  touched. The login box follows with C11. ([PR 360](https://github.com/ChocwitMirk/ChocwitMirk/pull/360))
+
+## 0.0.9 (2026-12-22)
+
+- **S40** Added admin commands: who is online, tell everyone something, kick, ban, unban, set a password, save, and shut down
+  with a countdown. They work in the server window, and in the game chat for the admins named in `server.ini`. ([PR 368](https://github.com/ChocwitMirk/ChocwitMirk/pull/368))
+
+## 0.0.8 (2026-12-22)
+
+- **G20** Creatures' thinking (noticing you, chasing, fleeing, biting, pets and summons, stuns, knockback, falling, dying) now
+  lives in `app/sim/creature-ai.js` in the game page, with no 3D code, and their body data in `app/data/creature-types.js`.
+  The game draws them on top, exactly as before (game v0.7.372). The server can now run the same creatures with no screen:
+  `test/creature-ai.test.mjs` has a wolf chasing and biting a player in Node. ([PR 362](https://github.com/ChocwitMirk/ChocwitMirk/pull/362))
+- **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
+  (`--no-models`) now keep the map files, which the server needs to start. ([PR 367](https://github.com/ChocwitMirk/ChocwitMirk/pull/367))
+
 ## 0.0.7 (2026-12-22)
 
 - **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))

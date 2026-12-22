@@ -1,0 +1,199 @@
+// Admin (S40): commands typed in the server's window, or in the game's chat as /command by an account that server.ini
+// lists under [admin] accounts. Type "help" to see them.
+//
+// For chat (S14): ctx.admin.chat(session, text) returns true when an admin's "/..." line was a command and has been dealt with.
+
+import readline from 'node:readline';
+import { ACCOUNT_NAME, banMessage, hashPassword, isPassword } from './accounts.mjs';
+
+const FOREVER_MS = 100 * 365 * 86_400_000;
+const UNIT = { m: 60_000, h: 3600_000, d: 86_400_000 };
+const WORDS = { m: 'minute', h: 'hour', d: 'day' };
+
+/** Something the person typed wrong: shown to them, nothing more. */
+class Oops extends Error {}
+const need = (ok, message) => { if (!ok) throw new Oops(message); return ok; };
+
+const players = (ctx) => [...ctx.players.values()];
+
+function kick(session, message) {
+  session.send({ t: 'kick', message });
+  session.close(4001, message);
+}
+
+/** Names can have spaces, so take the longest start of the words that names something. Returns { hit, rest }. */
+function longest(words, find) {
+  for (let n = Math.min(words.length, 10); n > 0; n--) {
+    const hit = find(words.slice(0, n).join(' '));
+    if (hit) return { hit, rest: words.slice(n) };
+  }
+  return null;
+}
+/** The account behind a character name, or "@account". Refuses to guess when a name could mean two different people. */
+function accountOf(words, ctx) {
+  const { accounts, characters } = ctx.db;
+  if (words[0].startsWith('@')) return { account: need(accounts.byName(words[0].slice(1)), `There is no account "${words[0].slice(1)}".`), rest: words.slice(1) };
+  const c = longest(words, (n) => characters.byName(n)), a = accounts.byName(words[0]);
+  need(c || a, `There is no character or account called "${words.join(' ')}".`);
+  if (!c) return { account: a, rest: words.slice(1) };
+  need(!a || a.id === c.hit.accountId, `"${words[0]}" is one player's account and part of another's character name. Write @${words[0]} for the account${c.hit.name.includes(' ') ? '' : `, or @${accounts.byId(c.hit.accountId).name} for the owner of the character ${c.hit.name}`}.`);
+  return { account: accounts.byId(c.hit.accountId), rest: c.rest };
+}
+
+const COMMANDS = {
+  help: { use: 'help', does: 'this list', run: (words, ctx, by) => Object.values(COMMANDS).filter((c) => !by || !c.windowOnly).map((c) => `${c.use}: ${c.does}`).join('\n') },
+  players: {
+    use: 'players', does: 'who is in the world',
+    run(words, ctx, by) {
+      const list = players(ctx).map((s) => `${s.character.name} (level ${s.character.level} ${s.character.vocation}, account ${s.account.name}${by ? '' : `, ${s.ip}`})`);
+      return `${list.length} online${list.length ? `:\n${list.join('\n')}` : '.'}`;
+    },
+  },
+  say: {
+    use: 'say <text>', does: 'tell everyone something',
+    run(words, ctx) {
+      const text = need(words.join(' '), 'Say what?').slice(0, 500);
+      for (const s of players(ctx)) s.send({ t: 'sys', kind: 'warn', text: `Server: ${text}` });
+      return `Told ${ctx.players.size} player${ctx.players.size === 1 ? '' : 's'}.`;
+    },
+  },
+  kick: {
+    use: 'kick <character> [reason]', does: 'disconnect a player (they can come back)',
+    run(words, ctx) {
+      need(words.length, 'Kick who?');
+      const r = need(longest(words, (n) => players(ctx).find((s) => s.character.name.toLowerCase() === n.toLowerCase())), `"${words.join(' ')}" is not in the world.`);
+      const why = r.rest.join(' ');
+      kick(r.hit, `You were removed from the server.${why ? ` Reason: ${why}` : ''}`);
+      return `Kicked ${r.hit.character.name}.`;
+    },
+  },
+  ban: {
+    use: 'ban <character or @account> [30m, 12h or 7d] [reason]', does: 'ban the whole account, for good if you give no time',
+    run(words, ctx, by) {
+      need(words.length, 'Ban who?');
+      const { account, rest } = accountOf(words, ctx);
+      need(!by || !account.isAdmin, 'Admins can only be banned from the server window.');
+      const time = /^([1-9]\d{0,5})([mhd])$/i.exec(rest[0] || ''), unit = time && time[2].toLowerCase();
+      if (time) rest.shift();
+      ctx.db.accounts.ban(account.id, Date.now() + (time ? time[1] * UNIT[unit] : FOREVER_MS), rest.join(' ') || null);
+      const message = banMessage(ctx.db.accounts.byId(account.id));
+      for (const s of players(ctx)) if (s.account.id === account.id) kick(s, message);
+      return `Banned the account ${account.name} ${time ? `for ${time[1]} ${WORDS[unit]}${time[1] === '1' ? '' : 's'}` : 'for good'}.`;
+    },
+  },
+  unban: {
+    use: 'unban <character or @account>', does: 'lift a ban',
+    run(words, ctx) {
+      need(words.length, 'Unban who?');
+      const { account } = accountOf(words, ctx);
+      need(banMessage(account), `The account ${account.name} isn't banned.`);
+      ctx.db.accounts.unban(account.id);
+      return `The account ${account.name} can log in again.`;
+    },
+  },
+  account: {
+    use: 'account <name> <password>', does: 'make an account, or give an existing one a new password', windowOnly: true,
+    async run(words, ctx) {
+      need(words.length === 2, 'Write: account <name> <password> (a password with spaces can only be set in the game)');
+      const [name, password] = words;
+      need(ACCOUNT_NAME.test(name), 'An account name is 3 to 20 letters, digits or _.');
+      need(isPassword(password), 'A password is 8 to 72 characters.');
+      const passHash = await hashPassword(password), old = ctx.db.accounts.byName(name);
+      if (!old) {
+        ctx.db.accounts.create({ name, passHash });
+        setAdmins(ctx);
+        return `Made the account ${name}.`;
+      }
+      ctx.db.accounts.setPassHash(old.id, passHash);
+      ctx.db.sessions.removeForAccount(old.id);   // whoever was logged in with the old one has to log in again
+      return `The account ${old.name} has a new password.`;
+    },
+  },
+  save: { use: 'save', does: 'save everyone now', run: async (words, ctx) => { await ctx.emit('save'); return `Saved ${ctx.players.size} player${ctx.players.size === 1 ? '' : 's'}.`; } },
+  shutdown: {
+    use: 'shutdown [minutes, or "cancel"]', does: 'save everything and stop, now or after a countdown',
+    run(words, ctx) {
+      const s = states.get(ctx), word = (words[0] || '0').toLowerCase();
+      if (word === 'cancel') {
+        need(s.countdown, 'No shutdown is planned.');
+        clearInterval(s.countdown); s.countdown = null;
+        COMMANDS.say.run(['The shutdown is cancelled.'], ctx);
+        return 'The shutdown is cancelled.';
+      }
+      need(/^\d{1,4}$/.test(word), 'Write: shutdown, shutdown <minutes> or shutdown cancel');
+      clearInterval(s.countdown); s.countdown = null;
+      const minutes = Number(word);
+      const stopNow = () => { clearInterval(s.countdown); s.countdown = null; setImmediate(async () => { await ctx.shutdown(); ctx.log.info('Everything is saved. Goodbye!'); }); };   // after the answer is sent
+      if (!minutes) { stopNow(); return 'Shutting down...'; }
+      let left = minutes;
+      const tell = () => COMMANDS.say.run([`The server shuts down in ${left} minute${left === 1 ? '' : 's'}.`], ctx);
+      tell();
+      s.countdown = setInterval(() => {
+        left--;
+        if (left <= 0) stopNow(); else if (left <= 5 || left % 10 === 0) tell();
+      }, 60_000);
+      return `Shutting down in ${minutes} minutes. "shutdown cancel" stops that.`;
+    },
+  },
+};
+
+/** Run one line. by: the admin's session, or null for the server window. Returns the answer, never throws. */
+export async function command(line, ctx, by = null) {
+  const words = line.trim().split(/\s+/), name = words.shift().toLowerCase();
+  const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
+  if (!c || (by && c.windowOnly)) return `There is no command "${name}". Try "help".`;
+  try {
+    const answer = await c.run(words, ctx, by);
+    if (!['help', 'players'].includes(name)) {
+      ctx.db.audit.add('admin', { accountId: by ? by.account.id : null, detail: { command: name, words: name === 'account' ? words.slice(0, 1) : words } });
+    }
+    return answer;
+  } catch (e) {
+    if (e instanceof Oops) return e.message;
+    ctx.log.error(`The command "${name}" failed`, e);
+    return 'That didn\'t work. The server\'s log says why.';
+  }
+}
+
+function chat(session, text, ctx) {
+  // asked again each time, so taking someone's admin away works at once
+  if (!text.startsWith('/') || !ctx.db.accounts.byId(session.account.id)?.isAdmin) return false;
+  const line = text.slice(1).trim();
+  if (!Object.hasOwn(COMMANDS, line.split(/\s+/)[0].toLowerCase())) return false;   // chat has its own, such as /online
+  ctx.log.info(`${session.character.name} (admin): /${line}`);
+  command(line, ctx, session).then((answer) => { for (const row of answer.split('\n')) session.send({ t: 'sys', kind: 'info', text: row.slice(0, 1000) }); });
+  return true;
+}
+
+/** Exactly the accounts in server.ini are admins. */
+function setAdmins(ctx) {
+  const missing = [], want = new Set();
+  for (const name of ctx.config.admin?.accounts || []) {
+    const a = ctx.db.accounts.byName(name);
+    if (a) want.add(a.id); else missing.push(name);
+  }
+  for (const a of ctx.db.accounts.admins()) if (!want.has(a.id)) ctx.db.accounts.setAdmin(a.id, false);
+  for (const id of want) ctx.db.accounts.setAdmin(id, true);
+  return missing;
+}
+
+const states = new WeakMap();
+/** input: where typed commands come from (a test passes its own) */
+export function start(ctx, input = process.stdin) {
+  const s = { countdown: null, lines: null };
+  states.set(ctx, s);
+  ctx.admin = { chat: (session, text) => chat(session, text, ctx), command: (line) => command(line, ctx) };
+  for (const name of setAdmins(ctx)) ctx.log.warn(`The admin account "${name}" doesn't exist yet. Make it by typing here: account ${name} <password>`);
+  // terminal: false leaves Ctrl+C to main.mjs
+  s.lines = readline.createInterface({ input, terminal: false });
+  let last = Promise.resolve();   // one after the other, in the order they were typed
+  s.lines.on('line', (line) => { if (line.trim()) last = last.then(async () => ctx.log.info(await command(line, ctx))); });
+  input.on('error', () => {});   // no window to read from (a service): the server runs on without commands
+  input.unref?.();
+}
+export function stop(ctx) {
+  const s = states.get(ctx);
+  if (!s) return;
+  clearInterval(s.countdown);
+  s.lines.close();
+}
