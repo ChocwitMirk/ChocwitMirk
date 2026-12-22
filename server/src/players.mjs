@@ -68,7 +68,9 @@ export function checkMove(ctx, session, to, now) {
   const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;
-  const why = far ? 'speed' : ctx.world.step(area, from, to);
+  let why = far ? 'speed' : ctx.world.step(area, from, to);
+  // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
+  if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);

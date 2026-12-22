@@ -3,7 +3,9 @@
 // most every 2 seconds, and so does a player (outside a protection zone), whoever made the field.
 // Kills by a field pay its maker, if they are still in the world, through combat's reward().
 // Other players in the area are told with `field` so their games can draw it.
-// Not yet: walls (magic wall, wild growth) that block movement, and poison on players.
+// Walls (magic wall, wild growth, magic prison): circles nothing walks through for the rune's duration. Creatures get them
+// through CreatureSim.blockers; players through ctx.wallAt(), which the movement check (players.mjs) asks. Told as `wall`.
+// Not yet: wild growth being cut down (3 hits in the game), and poison on players.
 
 import { reward, bitten } from './combat.mjs';
 
@@ -28,9 +30,44 @@ export function addFields(ctx, area, tiles, kind, y, by) {
   return tiles.length;
 }
 
-export function tick(ctx) {
-  if (!ctx.fields) return;
+const wallsOf = (ctx, area) => { const A = ctx.walls ||= new Map(); let L = A.get(area); if (!L) A.set(area, L = []); return L; };
+
+/** Puts up a wall of a wall rune at x, z (ground height y). */
+export function addWall(ctx, area, rune, x, y, z) {
+  const now = ctx.tick.now / 1000, w = { x, y, z, r: 0.6, until: now + rune.duration, look: rune.look };
+  wallsOf(ctx, area).push(w);
+  const C = ctx.creatures && ctx.creatures.get(area);
+  if (C) C.sim.blockers.push(w);
+  const m = { t: 'wall', look: rune.look === 'plant' ? 'plant' : 'magic', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(z * 100) / 100, secs: rune.duration };
+  for (const s of ctx.players.values()) if (s.area === area && s.pos && Math.hypot(s.pos.x - x, s.pos.z - z) < SEE) s.send(m);
+  return w;
+}
+
+/** the wall a body standing at x, y, z would be inside, or null (the game pushes you out of walls: updateWalls) */
+export function wallAt(ctx, area, x, y, z) {
+  const L = ctx.walls && ctx.walls.get(area);
+  if (!L) return null;
   const now = ctx.tick.now / 1000;
+  for (const w of L) if (w.until > now && Math.hypot(x - w.x, z - w.z) < w.r + 0.3 && Math.abs(y - w.y) < 1.9) return w;
+  return null;
+}
+
+export function start(ctx) {
+  ctx.wallAt = (area, x, y, z) => wallAt(ctx, area, x, y, z);
+}
+
+export function tick(ctx) {
+  const now = ctx.tick.now / 1000;
+  if (ctx.walls) for (const [area, L] of ctx.walls) {
+    if (!L.some((w) => w.until <= now)) continue;
+    const C = ctx.creatures && ctx.creatures.get(area);
+    for (let i = L.length - 1; i >= 0; i--) {
+      if (L[i].until > now) continue;
+      if (C) { const j = C.sim.blockers.indexOf(L[i]); if (j >= 0) C.sim.blockers.splice(j, 1); }
+      L.splice(i, 1);
+    }
+  }
+  if (!ctx.fields) return;
   for (const [area, L] of ctx.fields) {
     for (let i = L.length - 1; i >= 0; i--) if (L[i].until <= now) L.splice(i, 1);
     if (!L.length) continue;

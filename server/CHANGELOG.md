@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.45 (2026-12-22)
+
+- **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
+  time (20 or 45 seconds), and neither creatures nor players can walk through them. A player can still step out of one
+  that rose round them. Players nearby get a new `wall` message to draw them. ([PR 419](https://github.com/ChocwitMirk/ChocwitMirk/pull/419))
+
+## 0.0.44 (2026-12-22)
+
 ## 0.0.44 (2026-12-22)
 
 - **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
