@@ -73,7 +73,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
   `underwater` and `rookgaard`.
 - When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
-`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` = `{ height, build, skin, hair { style, color, beard },
+`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw, eyes? }` (`eyes`: `white` or `red` after attacking or murdering a player). `look` = `{ height, build, skin, hair { style, color, beard },
 worn { shirt, pants, shoes }, wear, outfit, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
 (`none` or the class). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
 with pets (S37). Only one character per account can be in the world at a time (`in_use`).
@@ -111,10 +111,13 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage) | I want to hit this |
+| client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` |
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
-| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
+| client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area rune lands) | I want to use this rune from my backpack. Healing (on yourself), missile, paralyse, area, bomb, polymorph and drunk runes work; others get a `sys` warning |
+| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`) | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
+| server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
 
 ### Items (M3)

@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { checkServer } from '../shared/protocol.mjs';
+import { loadConfig } from '../src/config.mjs';
+import { change, inventoryOf } from '../src/inventory.mjs';
+import { startServer } from '../src/main.mjs';
+import { checkMove, place } from '../src/players.mjs';
+import { spared } from '../src/pvp.mjs';
+
+const GOLD = 2148, HELMET = 2461, STONE = 1294, WILD = [-120, -160];
+
+test('who may fight where is still the game\'s pvpLocked()', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), at = page.indexOf('\nfunction pvpLocked(say, other) {');
+  assert.ok(at > 0);
+  const body = page.slice(at, page.indexOf('\n}\n', at)).replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
+  assert.equal(crypto.createHash('sha256').update(body).digest('hex').slice(0, 16), 'd67f4360bc276207', 'pvpLocked() in the game changed: change spared() in src/pvp.mjs the same way, then this number');
+});
+
+test('fights between players, over real connections', { timeout: 60000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-pvp-')), errors = [];
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0; config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) } }), { ctx } = server;
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
+  const post = async (where, body, token) => (await fetch(`http://localhost:${server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
+  const until = async (what, fn) => { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  async function person(name, ip, vocation = 'knight') {
+    await post('/api/register', { account: name, password: 'a long password' });
+    const { token } = await post('/api/login', { account: name, password: 'a long password' });
+    const { character: { id } } = await post('/api/characters', { name, vocation, look: {} }, token);
+    const c = ctx.db.characters.byId(id); c.data.inv.legends[vocation].exp = 20000; assert.ok(ctx.db.characters.save(c));
+    return { id, saved: () => ctx.db.characters.byId(id), async join() {
+      const p = { id, got: [], closed: false }, ws = new WebSocket(`ws://localhost:${server.port}/ws`);
+      ws.on('message', (d) => { const m = JSON.parse(d), r = checkServer(m); if (!r.ok) errors.push(r.error); p.got.push(m); });
+      ws.on('close', () => { p.closed = true; });
+      ws.on('open', () => p.send({ t: 'enter', token, characterId: id, protocol: 1, gameVersion: '1' }));
+      p.send = (m) => ws.send(JSON.stringify(m));
+      p.said = (re) => p.got.find((m) => m.t === 'sys' && re.test(m.text));
+      p.me = await until(name + ' enters', () => ctx.players.get(id));
+      p.me.ip = ip; p.inv = inventoryOf(ctx, p.me);
+      p.to = (x, z, area = 'rookgaard') => { place(ctx, p.me, { area, ...ctx.world.standSpot(area, x, z) }); p.me.motion.first = false; };
+      p.hit = (other, kind = 'melee', move) => { p.me.lastBlow = p.me.lastShot = 0; p.send({ t: 'attack', target: { player: other.id }, kind, ...(move && { move }) }); };
+      p.bye = async () => { p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !ctx.players.has(id)); };
+      return p;
+    } };
+  }
+  const A = await person('Anna', '1.1.1.1'), B = await person('Bertil', '2.2.2.2'), C = await person('Cecilia', '3.3.3.3', 'sorcerer');
+  let a = await A.join();
+  const b = await B.join(), c = await C.join(), hp = (p) => p.me.character.hp, full = hp(b);
+  const refused = (p, other, re) => { assert.match(spared(ctx, p.me, other.me), re); assert.equal(ctx.pvp.foe(p.me, other.id), null); assert.ok(!ctx.pvp.foes(p.me).some((r) => r.player === other.me)); };
+
+  // not at home, not in town, not below level 10, not through a wall
+  a.to(...[a.me.pos.x, a.me.pos.z], 'island'); b.to(a.me.pos.x + 1, a.me.pos.z, 'island');
+  refused(a, b, /no-PvP area/);
+  a.hit(b); await until('Anna is told why', () => a.said(/no-PvP area/));
+  assert.equal(hp(b), full);
+  a.to(20, 0); b.to(21, 0);
+  refused(a, b, /protection zone/);
+  a.to(...WILD); b.to(WILD[0] + 1, WILD[1]); c.to(WILD[0], WILD[1] + 2);
+  const { exp } = b.inv.L; b.inv.L.exp = 4200; b.me.character.level = 8;
+  refused(a, b, /below level 10/);
+  b.inv.L.exp = exp; b.me.character.level = 11;
+  const { hidden } = ctx.world; ctx.world.hidden = () => true;
+  assert.equal(ctx.pvp.foe(a.me, b.id), null);
+  ctx.world.hidden = hidden;
+  assert.equal(a.me.eyes, undefined);
+
+  // the first blow marks the one who started it, and only them
+  a.hit(b);
+  await until('Bertil is hurt', () => hp(b) < full);
+  const blow = await until('everyone sees it', () => c.got.find((m) => m.t === 'hit' && m.to.player === b.id));
+  assert.equal(blow.from.player, a.id);
+  assert.deepEqual((({ eyes, left }) => [eyes, left > 890])(await until('white eyes', () => a.got.find((m) => m.t === 'marks'))), ['white', true]);
+  await until('the others see them', () => c.got.some((m) => m.t === 'join' && m.id === a.id && m.eyes === 'white'));
+  b.hit(a);
+  await until('Anna is hurt', () => hp(a) < full);
+  assert.equal(b.me.eyes, undefined);
+  // a stone and a spell hit players as well
+  change(ctx, [b.me], () => b.inv.give(STONE, 20));
+  let was = hp(a); await until('a stone hits', () => { b.hit(a, 'ranged', 'stoneThrow'); return hp(a) < was; });
+  const bolt = Object.entries(ctx.game['app/data/spells.js'].SPELLS).find(([id, s]) => s.group === 'attack' && s.shape === 'missile' && (s.lvl || 1) <= 11 && ctx.game['app/data/spells.js'].CLASS_WHEEL.sorcerer.includes(id))[0];
+  c.me.character.mana = 500; was = hp(a); c.send({ t: 'cast', spell: bolt, target: { player: a.id } });
+  await until('the spell hits', () => hp(a) < was);
+  assert.equal(c.me.eyes, undefined, 'marked players are fair game');
+
+  // marked eyes stay out of town and off the ship
+  place(ctx, a.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', 10, 5) });
+  await until('put outside', () => !ctx.world.inSafeZone('rookgaard', a.me.pos.x, a.me.pos.z) && a.said(/protection zone/));
+  const edge = { x: 0, z: 48.5 }; a.me.pos = { ...a.me.pos, ...edge }; a.me.motion.first = false;
+  assert.equal(checkMove(ctx, a.me, { ...a.me.pos, area: 'rookgaard', z: 47.5 }, Date.now()), 'zone');
+  a.to(...WILD);
+
+  // murder: red eyes, wanted, a bounty
+  b.me.character.hp = 1; a.hit(b);
+  await until('Bertil dies', () => b.got.some((m) => m.t === 'died' && m.by === 'Anna'));
+  assert.equal((await until('red eyes', () => a.got.find((m) => m.t === 'marks' && m.eyes === 'red'))).bounty, 500);
+  await until('Bertil is alive again, in town', () => !b.me.dead && hp(b) > 100 && ctx.world.inSafeZone(b.me.area, b.me.pos.x, b.me.pos.z));
+  const again = async () => { b.to(WILD[0] + 1, WILD[1]); b.me.character.hp = 1; b.got.length = 0; a.hit(b); await until('Bertil dies again', () => b.got.some((m) => m.t === 'died')); };
+  await again();
+  assert.equal(a.me.bounty, 500, 'the same victim again is worth nothing more');
+
+  // logging out doesn't clear it, and the time stands still
+  await a.bye();
+  const left = A.saved().data.pvp.me.wantedUntil;
+  assert.ok(left > 3600 && left <= 3600 * 2.5, String(left));
+  ctx.game['app/game/clock.js'].clock.play += 5000;
+  a = await A.join();
+  assert.equal(a.me.eyes, 'red');
+  assert.ok(Math.abs((await until('still wanted', () => a.got.find((m) => m.t === 'marks'))).left - left) < 5);
+
+  // the same address earns nothing, another player gets the bounty once, and Anna loses everything, the safe pocket too
+  change(ctx, [a.me], () => { a.inv.give(GOLD, 40); a.inv.L.equip.safe = HELMET; a.inv.changed(); });
+  a.to(...WILD); c.to(WILD[0] + 1, WILD[1]);
+  c.me.ip = '1.1.1.1';
+  const rich = () => c.inv.gold, before = rich();
+  a.me.character.hp = 1; c.hit(a, 'melee');
+  await until('Cecilia kills Anna', () => c.said(/Anna is dead \(justified\)/));
+  assert.equal(rich(), before);
+  const L = A.saved().data.inv.legends.knight;
+  assert.deepEqual([L.bag, L.equip], [[], {}]);
+  c.me.ip = '3.3.3.3'; await until('Anna is up', () => !a.me.dead); a.to(...WILD);
+  a.me.character.hp = 1; c.hit(a, 'melee');
+  await until('the bounty', () => c.said(/claim the 500 gold bounty/));
+  assert.equal(rich(), before + 500);
+  assert.equal(A.saved().data.pvp.me.bounty, 0);
+  assert.equal(c.me.eyes, undefined);
+
+  // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
+  const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });
+  b.to(WILD[0], WILD[1] + 1); say(b, '/party invite Cecilia'); await until('invited', () => c.got.some((m) => m.t === 'pinv')); say(c, '/party join');
+  await until('a party', () => ctx.party.same(b.id, c.id));
+  refused(b, c, /Friendly fire is off/);
+  say(b, '/party ff on'); await until('friendly fire', () => ctx.party.friendlyFire(b.id, c.id));
+  c.me.character.hp = 1; b.hit(c);
+  await until('Cecilia dies', () => b.said(/your party member/));
+  assert.equal(b.me.eyes, undefined);
+
+  config.world.pvp = false; c.to(WILD[0] + 1, WILD[1]);
+  refused(b, c, /can't fight each other on this server/);
+});

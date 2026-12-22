@@ -134,6 +134,22 @@ export function fastSim(CreatureSim) {
   };
 }
 
+const middles = new WeakMap();   // zone -> the same zone with its middle (cx, cz) and size (R)
+/** The creature code walks whoever is inside a zone out from its middle, which the game's calmZones() works out this way */
+function middleOf(zone) {
+  if (!zone) return null;
+  let q = middles.get(zone);
+  if (!q) {
+    q = { ...zone, cx: zone.x, cz: zone.z, R: zone.r };
+    if (zone.poly) {
+      q.cx = zone.poly.reduce((a, p) => a + p[0], 0) / zone.poly.length; q.cz = zone.poly.reduce((a, p) => a + p[1], 0) / zone.poly.length;
+      q.R = Math.max(...zone.poly.map((p) => Math.hypot(p[0] - q.cx, p[1] - q.cz)));
+    }
+    middles.set(zone, q);
+  }
+  return q;
+}
+
 /** one area's creatures: the game's CreatureSim plus spawn points and who has been told about what */
 export function createAreaCreatures(ctx, areaKey) {
   const { CreatureSim } = ctx.game['app/sim/creature-ai.js'];
@@ -141,17 +157,7 @@ export function createAreaCreatures(ctx, areaKey) {
   const sim = new (fastSim(CreatureSim))();
   sim.world = A.world;
   // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
-  // the creature code wants a zone's middle and size as cx, cz and R, to walk out of it, and the same object each time
-  const rounds = new Map();
-  const round = (q) => {
-    if (!rounds.has(q)) {
-      const xs = q.poly?.map((p) => p[0]), zs = q.poly?.map((p) => p[1]), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
-      const cx = xs ? mid(xs) : q.x, cz = zs ? mid(zs) : q.z;
-      rounds.set(q, { cx, cz, R: q.poly ? Math.max(...q.poly.map(([x, z]) => Math.hypot(x - cx, z - cz))) : q.r });
-    }
-    return rounds.get(q);
-  };
-  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => { const q = ctx.world.inSafeZone(areaKey, x, z); return q ? round(q) : null; };
+  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => middleOf(ctx.world.inSafeZone(areaKey, x, z));
 
   // Targets: every player in this area as the object the creature code hunts. onHit / onSpellHit are what the game's
   // multiplayer host uses for other players, so _behave sends bites there.

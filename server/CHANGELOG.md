@@ -3,13 +3,42 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.34 (2026-12-22)
+## 0.0.39 (2026-12-22)
 
 - **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
   wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
-  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. Creatures inside a
-  town's protection zone no longer freeze on the spot: they walk out. The game page can't send these actions yet.
+  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
   ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
+## 0.0.38 (2026-12-22)
+
+- **S23** (part) Shield blocking works on the server with a new `block` message. A raised shield, or a two-handed
+  sword, axe or club, stops most of a creature's blow from the front, using the game's numbers (more with a better shield
+  and more shielding skill, 20% more with Block held). Raised just in time it parries: no damage, and the creature reels
+  back. Blocking trains shielding, and `hit` says `blocked` or `parried`. ([PR 413](https://github.com/ChocwitMirk/ChocwitMirk/pull/413))
+
+## 0.0.37 (2026-12-22)
+
+- **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
+  and mining all ask the server, and everyone sees the same buildings and stumps. Decorations still wait for the server.
+  ([PR 410](https://github.com/ChocwitMirk/ChocwitMirk/pull/410))
+
+## 0.0.36 (2026-12-22)
+
+- **S39** (part) Runes work on the server with a new `rune` message: healing runes (on yourself), missile runes (fire ones
+  set the target burning), paralyse, area runes such as the great fireball, bombs (their blast), polymorph and drunk. The
+  game's level, magic level, damage and exhaustion rules apply, and each use takes one rune from the backpack. Lasting
+  fields and walls, summoning runes, chameleon, stealth and cure are still to come. ([PR 409](https://github.com/ChocwitMirk/ChocwitMirk/pull/409))
+
+## 0.0.35 (2026-12-22)
+
+- **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
+  decides the damage, healing and mana. Players who logged out in the wild lie there asleep with their name. Haste, magic shield and the
+  other support spells, and runes, still wait for the server. ([PR 408](https://github.com/ChocwitMirk/ChocwitMirk/pull/408))
+
+## 0.0.34 (2026-12-22)
+
+- **S35** Players can fight each other, by the game's rules: on the Mainland, from level 10, outside safe zones, with blows, shots and spells. Attacking an innocent player gives white eyes, and murder gives red eyes and a bounty; both keep you out of town and off the ships, and logging out does not clear them. Party members only hurt each other with friendly fire on. `pvp = false` in `server.ini` turns it all off. Also fixed: creatures that start inside a town got a broken position. ([PR 398](https://github.com/ChocwitMirk/ChocwitMirk/pull/398))
 
 ## 0.0.33 (2026-12-22)
 

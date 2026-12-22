@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.377 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.379 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16351,6 +16351,7 @@ class ServerNet extends Net {
     this.arrived = false;
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this._forgetWild(); this.vitals = null;
+    if (this.building) this.building.clear();
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -16512,9 +16513,14 @@ class ServerNet extends Net {
       case 'skill': this.ctx.skillUp(String(m.skill), m.level); break;
       case 'died': this._died(m); break;
       case 'body': this._body(m); break;
-      default: break;                      // later messages (items, NPCs, building) come with their own tasks
+      case 'pieces': if (this.building) this.building.pieces(m); break;
+      case 'nodes': if (this.building) this.building.nodes(m); break;
+      default: break;                      // later messages come with their own tasks
     }
   }
+
+  /** a request from another part of the game (net/server-build.js) */
+  request(m) { return this.on && this._out(m); }
 
   // ------------------------------------------------------------------ the server's creatures and fights (C20)
   _forgetWild() {
@@ -16528,7 +16534,7 @@ class ServerNet extends Net {
     const w = this.wild.get(m.nid);
     if (w && w.kind === m.kind) { Object.assign(w, { x: m.x, y: m.y, z: m.z }); return; }
     if (w) { w.gone = true; if (w.r) this.ctx.creatures.despawn(w.r); }
-    this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null });
+    this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null, name: m.name ? String(m.name).slice(0, 24) : '' });
   }
   _cs(list) {
     if (!Array.isArray(list)) return;
@@ -16573,6 +16579,7 @@ class ServerNet extends Net {
     this.ctx.spawnWild(w.kind, w.x, w.z, w.yaw, w.y).then((r) => {
       if (w.gone) { C.despawn(r); return; }
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
+      if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
       this._wildNow(w);
     }).catch((e) => { w.failed = true; console.warn('server creature', w.kind, e); }).finally(() => { w.loading = false; this.loading--; });
   }
@@ -16607,6 +16614,12 @@ class ServerNet extends Net {
     if (!this.on || !r.mirror || r.dead) return;
     this._out({ t: 'attack', target: { nid: r.mirror }, kind, ...(move ? { move } : {}) });
     r.flinch = Math.max(r.flinch || 0, 0.35);
+  }
+  /** main.js: a spell of ours goes off. at: where a wave or beam points */
+  cast(spell, target, at) {
+    this.shot = null;                       // what lands from here on is the spell's: the server deals its damage
+    if (!this.on) return;
+    this._out({ t: 'cast', spell, ...(target && target.mirror && !target.dead ? { target: { nid: target.mirror } } : {}), ...(at ? { x: r2(at.x), z: r2(at.z) } : {}) });
   }
   /** main.js damageCreature: an arrow, stone or bolt of ours arrived (its damage is the server's to roll). One attack a shot */
   remoteHit(c, dmg) {
@@ -16689,6 +16702,105 @@ class ServerNet extends Net {
 }
 
 return { get ONLINE() { return ONLINE; }, get ServerNet() { return ServerNet; } };
+})();
+
+// ===== app/net/server-build.js
+__M["app/net/server-build.js"] = (() => {
+// v0.7.379: building and gathering on a Looting Legends server (server/PROTOCOL.md "Building"). The game's build mode finds the
+// spot and shows the ghost as always; placing, demolishing, repairing, doors and gathering ask the server, and what stands
+// where comes back from it (`pieces`, `nodes`). Used only in online mode (app/main.js).
+const MINE = 'me', OTHERS = 'other';
+const ARRIVING_S = 4, NEAR_M = 60;        // trees that come down later than this after you arrive, this close, are seen falling
+
+/** makes the game's Build and Trees follow the server. Returns { pieces(m), nodes(m), clear() } for its messages */
+function serverBuild({ build, trees, net, toast }) {
+  const near = (x, z) => build.nodes.find((n) => Math.hypot(n.x - x, n.z - z) < 0.1);
+  let since = 0;
+  Object.assign(build, { owner: MINE, free: false, noStore: true, noDecay: true, data: {} });
+  build.decay = () => false;              // wear, fire and falling down are the server's
+  build.updateFire = build.settle = () => {};
+  build.save = () => { if (build.onSaved) build.onSaved(); };
+  { const attach = build.attach; build.attach = function (...a) { this.data = {}; since = performance.now() / 1000; return attach.apply(this, a); }; }
+  trees.data = {}; trees.save = trees._store = () => {};
+
+  build.place = function () {
+    if (!this.plan) return;
+    const { p, why } = this.plan;
+    if (why) { toast(why); return; }
+    if (p.kind === 'decor') { toast('Decorations aren\'t on this server yet.'); return; }
+    net.request({ t: 'build', kind: p.kind, tier: p.tier, x: p.x, y: p.y, z: p.z, yaw: Math.atan2(Math.sin(p.a), Math.cos(p.a)) });
+  };
+  const ask = (op, q) => {
+    if (q.owner !== MINE && op !== 'open' && op !== 'close') { toast('That belongs to someone else'); return; }
+    net.request({ t: 'piece', op, id: q.id });
+  };
+  build.demolish = (q) => ask('remove', q);
+  build.repair = function (q = this.aimed()) {
+    if (!q) { this.status('Aim at one of your pieces to repair it', true); return; }
+    ask('repair', q);
+  };
+  build.toggleDoor = function (pos) {
+    const q = this.nearDoor(pos); if (!q) return false;
+    if (q.open && Math.hypot(pos.x - q.x, pos.z - q.z) < 0.5) toast('Step out of the doorway'); else ask(q.open ? 'close' : 'open', q);
+    return true;
+  };
+  // a swing at a tree, rock or bush: the server says what you get
+  build.gather = function (px, pz, yaw) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    let best = null, bd = 2.3;
+    for (const n of this.nodes) {
+      const dx = n.x - px, dz = n.z - pz, d = Math.hypot(dx, dz) - n.r;
+      if (d <= bd && dx * fx + dz * fz >= -0.2) { best = n; bd = d; }
+    }
+    if (!best) return false;
+    if (best.kind === 'tree') trees.shake(best, px, pz);
+    net.request({ t: 'gather', yaw: Math.atan2(fx, fz) });
+    return true;
+  };
+
+  const swing = (q, open) => {
+    q.open = open;
+    if (q.mesh.userData.pivot) q.mesh.userData.pivot.rotation.y = open ? -Math.PI / 2 : 0;
+    build.collide(q); build.prompt.dataset.o = '';
+  };
+  return {
+    pieces(m) {
+      for (const id of m.gone || []) { const q = build.pieces.find((p) => p.id === id); if (q) build.removePiece(q); }
+      for (const [id, kind, tier, x, y, z, a, pct, open, mine] of m.add || []) {
+        let q = build.pieces.find((p) => p.id === id);
+        if (!q) {
+          try { q = build.addPiece({ id, kind, tier, x, y, z, a, open: !!open, owner: mine ? MINE : OTHERS }, false); } catch (e) { console.warn('server building', kind, tier, e); continue; }
+          if (mine) q.t = performance.now() / 1000 - (performance.now() / 1000 - since < ARRIVING_S ? 1e6 : 0);      // just placed: G picks it straight up
+        } else if (!!q.open !== !!open) swing(q, !!open);
+        const hurt = q.hp < q.maxHp * 0.5;
+        q.hp = q.maxHp * pct / 100;
+        if (hurt !== q.hp < q.maxHp * 0.5) build.restyle(q);
+      }
+      trees.recover();
+      if (build.active) build.renderCost();
+    },
+    nodes(m) {
+      const seen = performance.now() / 1000 - since > ARRIVING_S;
+      for (const [x, z] of m.down || []) {
+        const n = near(x, z); if (!n) continue;
+        n.regrow = Infinity;
+        if (n.kind !== 'tree') { if (n.mesh) n.mesh.visible = false; continue; }
+        const P = net.ctx.myPos();
+        if (seen && Math.hypot(P.x - x, P.z - z) < NEAR_M) trees.fell(n, P.x, P.z); else trees._setFelled(n, Infinity);
+        n.regrowLeft = Infinity;
+      }
+      for (const [x, z] of m.up || []) {
+        const n = near(x, z); if (!n) continue;
+        n.regrow = 0;
+        if (n.kind === 'tree') { if (n.felled) trees._regrow(n); } else if (n.mesh) n.mesh.visible = true;
+      }
+      trees.recover();
+    },
+    clear() { for (const q of [...build.pieces]) build.removePiece(q); since = performance.now() / 1000; },
+  };
+}
+
+return { get serverBuild() { return serverBuild; } };
 })();
 
 // ===== app/view/tree-models.js
@@ -41936,7 +42048,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.377';   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.379';   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55972,6 +56084,7 @@ if (ONLINE) {
     inv.L.exp = v.xp; inv.changed();
     if (!was) return;
     if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+    if (v.hp - was.hp > 3 && !health.dead && v.level === was.level) spellFx.text(chestPos(1.75), '+' + (v.hp - was.hp), '#5ff07a', { h: 0.2 });   // healed (hunger brings back 1 at a time)
     if (v.level > was.level) inv.onLevelUp(v.level, was.level);
   };
   net.ctx.skillUp = (skill, level) => {
@@ -56038,13 +56151,30 @@ if (ONLINE) {
     if (ok !== true) hud.toast(ok, 3);
     return ok === true;
   }; }
-  // not on the server yet: teleporting, riding, building. (Reassigned here, so single player keeps the originals.)
+  // not on the server yet: teleporting, riding. (Reassigned here, so single player keeps the originals.)
   const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
   teleportTo = async () => { notYet('Teleporting'); return false; };
   useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
   mountStart = mountTame = () => notYet('Riding');
-  build.toggle = () => notYet('Building');
-  castSpell = () => notYet('Casting spells'); useRune = () => notYet('Using runes');
+  net.building = __M["app/net/server-build.js"].serverBuild({ build, trees, net, toast: (m) => hud.toast(m, 2) });
+  useRune = () => notYet('Using runes');
+  // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
+  healPlayer = () => 0;                               // `stats` brings the health (net.ctx.stats shows it)
+  { const own = castSpell; castSpell = (slot) => {
+    const id = slot === 'attack' ? equippedSpell() : slot === 'heal' ? supportSpell() : slot, sp = SPELLS[id];
+    if (sp && sp.utility !== 'conjure' && (sp.group === 'support' || sp.utility)) { notYet(sp.name); return; }
+    const was = magic.cd[id], waiting = pendingCast;
+    const ask = (target) => {
+      const f = target ? Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : rig.mode === 'third' ? intendedYaw() : ctrl.facing, d = sp.range || 1;
+      net.cast(id, target, sp.group === 'attack' ? { x: ctrl.pos.x + Math.sin(f) * d, z: ctrl.pos.z + Math.cos(f) * d } : null);
+    };
+    const give = inv.give; inv.give = () => true;     // (a conjured rune comes from the server)
+    try { own(slot); } finally { inv.give = give; }
+    if (!sp || magic.cd[id] === was) return;          // refused: out of mana, exhausted, no target
+    const p = pendingCast;
+    if (p && p !== waiting) { const go = p.fire; p.fire = () => { ask(p.target); const g = inv.give; inv.give = () => true; try { go(); } finally { inv.give = g; } }; }
+    else ask(sp.shape === 'missile' || sp.shape === 'melee' ? spellTarget(sp.range) : null);
+  }; }
   // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
   onPlayerDeath = () => { hud.toast('You were knocked out.', 3); deathScreen(true); deathTimer = setTimeout(getUp, DEATH_SECS * 1000); };
   net.ctx.fix = (m, area) => {
