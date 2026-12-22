@@ -39,7 +39,7 @@ function falcon(session, msg, ctx) {
   if (ctx.pets?.ownerOf(session).ride) return warn(session, 'Get down first: the falcon carries only you.');
   if (session.area === 'arena' || session.area === 'underwater') return warn(session, "The falcon can't reach you here.");
   if (now - Math.max(bitten.get(session) ?? 0, session.foughtAt ?? 0) < FIGHT_S * 1000) return warn(session, "The falcon won't come while you are fighting.");
-  const foe = ctx.creatures?.get(session.area)?.all.find((r) => !r.dead && !r.friend && !r.pet && (r.aggro || r.def?.flags?.hostile) && Math.hypot(r.x - P.x, r.z - P.z) < FOE);
+  const foe = ctx.creatures?.get(session.area)?.all.find((r) => !r.dead && !r.friend && !r.pet && (r.aggro || r.def?.flags?.hostile) && Math.abs(r.y - P.y) < 5 && Math.hypot(r.x - P.x, r.z - P.z) < FOE);
   if (foe) return warn(session, `The falcon won't come with ${/^[aeiou]/i.test(foe.def.name) ? 'an' : 'a'} ${foe.def.name.toLowerCase()} so close.`);
   const left = Math.ceil(((inv.L.falconAt || 0) + REST_S * 1000 - now) / 1000);
   if (left > 0) return warn(session, `Your golden falcon is resting (${left} s).`);

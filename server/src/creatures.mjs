@@ -7,30 +7,23 @@ export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
 export const SEE = 90, UNSEE = 100; // metres, as for players
 const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
 const DEFAULT_RESPAWN = 90;         // seconds
+const SPOT_TRIES = 6;               // tries to find a creature a free spot before it waits for its next turn
 // The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
 // other. The server keeps the whole map's creatures, so only those near a player think (the rest would stand still anyway:
 // the game pauses creatures over 120 m from everyone). Who is awake is worked out again every AWAKE_EVERY seconds.
 export const AWAKE = 140, AWAKE_EVERY = 1;
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
-export function creatureKind(game, name) {
-  const { CREATURE_TYPES, MAP_CREATURE } = game['app/data/creature-types.js'], { MONSTERS } = game['app/data/monsters.js'];
-  if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
-  const want = String(name || '').trim().toLowerCase();
-  for (const k in CREATURE_TYPES) if (MONSTERS[k] && k.toLowerCase() === want) return k;
-  const near = MAP_CREATURE.find(([re]) => re.test(want));   // "War Wolf" is a Wolf, as in single player
-  return near && CREATURE_TYPES[near[1]] && MONSTERS[near[1]] ? near[1] : null;
-}
+export const creatureKind = (game, name) => game['app/game/map-spawns.js'].mapCreatureType(name);
 
-/** the map's spawn points as { kind, x, z, y?, r, count, respawn } (Tibia points are one creature each) */
-export function spawnPlan(game, list) {
+/** an area's spawn points, the same as in single player: { kind, x, y, z, r, count, respawn, chance?, inCave } */
+export function spawnPlan(game, area) {
   const plan = [], unknown = new Map();
-  for (const s of list || []) {
-    const name = s.creature || s.name, kind = creatureKind(game, name);
-    if (!kind) { unknown.set(name, (unknown.get(name) || 0) + 1); continue; }
-    const [x, y, z] = s.pos ? s.pos : [s.x, s.y, s.z];
+  for (const s of game['app/game/map-spawns.js'].mapSpawnList({ areaKey: area.key, world: area.world, meta: area.meta, spawn: area.spawn })) {
+    if (!s.type) { unknown.set(s.creature, (unknown.get(s.creature) || 0) + 1); continue; }
+    const [x, y, z] = s.pos;
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-    plan.push({ kind, x, z, y: Number.isFinite(y) ? y : null, r: s.r || 0, count: Math.max(1, s.count || 1), respawn: s.respawn || DEFAULT_RESPAWN });
+    plan.push({ kind: s.type, x, y, z, r: s.r || 10, count: s.count || 1, respawn: s.respawn || DEFAULT_RESPAWN, chance: s.chance, inCave: s.inCave });
   }
   return { plan, unknown };
 }
@@ -201,20 +194,36 @@ export function createAreaCreatures(ctx, areaKey) {
     session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
   }
 
-  const { plan, unknown } = spawnPlan(ctx.game, ctx.world.creatureSpawns(areaKey));
+  const { plan, unknown } = spawnPlan(ctx.game, ctx.world.get(areaKey));
   let nid = 1;
   const all = new Set();   // every creature of the area; sim.list holds the awake ones
   const slots = plan.map((s) => ({ ...s, alive: [], due: [] }));
+  const { findStandSpot } = ctx.game['app/game/zones.js'], { CREATURE_TYPES } = ctx.game['app/data/creature-types.js'];
+  const world = ctx.world.get(areaKey).world;
+  /** a free spot in the spawn circle, as the game's updateMapSpawns picks one: on the cave floor, or on dry land */
+  function spotIn(slot) {
+    const T = CREATURE_TYPES[slot.kind], water = T.swims || T.float;
+    for (let i = 0; i < SPOT_TRIES; i++) {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r, x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
+      const s = slot.inCave
+        ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
+        : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
+      if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
+    }
+    return null;
+  }
+  /** one more creature for this spawn point; false if a rare one doesn't show up this time, or there's no room */
   function spawnOne(slot) {
-    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r;
-    const x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
-    const r = sim.spawnData(slot.kind, x, z, Math.random() * Math.PI * 2, slot.y);
+    if (slot.chance != null && Math.random() * 100 >= slot.chance) return false;
+    const at = spotIn(slot);
+    if (!at) return false;
+    const r = sim.spawnData(slot.kind, at.x, at.z, Math.random() * Math.PI * 2, at.y);
     r.nid = nid++; r.slot = slot;
     slot.alive.push(r);
     all.add(r);
-    return r;
+    return true;
   }
-  for (const s of slots) for (let i = 0; i < s.count; i++) spawnOne(s);
+  for (const s of slots) for (let i = 0; i < s.count; i++) if (!spawnOne(s)) s.due.push(ctx.tick.now / 1000 + s.respawn);
 
   function respawn(now, sessions) {
     for (const s of slots) {
@@ -225,8 +234,7 @@ export function createAreaCreatures(ctx, areaKey) {
       for (let i = s.due.length - 1; i >= 0; i--) {
         if (s.due[i] > now) continue;
         if (sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
-        s.due.splice(i, 1);
-        spawnOne(s);
+        if (spawnOne(s)) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }
     }
   }
