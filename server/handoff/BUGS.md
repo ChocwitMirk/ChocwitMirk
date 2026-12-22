@@ -18,6 +18,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- If the browser refused to lock the mouse once, left click couldn't attack until a reload, online too (456)
+- After a reload the game could say it had frozen last time when it hadn't, online too (456)
 - The Chameleon rune could stop with an error when a glow or name tag was in view, online too (454)
 - Supply drops said "25 thatchs", online too (454)
 - Small stones in hand: equipping another weapon added a free stone (452)
@@ -26,6 +28,9 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The "Online · 1 player here" label covered the Settings title, the inventory tabs and the messages at the top (456)
+- Small stones, plants and blueberries couldn't be picked by hand (450, 456)
+- The Stealth, Antidote, Destroy Field, Destroy Magic Wall and Disintegrate runes said they weren't available yet (451, 456)
 - 13 War Wolf and Orc Spearman spots in Rookgaard were empty; they get Wolves and Orcs, as in single player (454)
 - Kills gave no training time, so the trainers' trial and home island quest could not be finished (449)
 - Training kept rebuilding your backpack, weapon and shield until the game ran out of memory (449)
