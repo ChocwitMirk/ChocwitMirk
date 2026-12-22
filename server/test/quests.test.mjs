@@ -74,5 +74,22 @@ test('missions and the skill tree', async (t) => {
   assert.equal(missionsDone(ctx, session), 1, 'one mission done: one more ability point');
   assert.equal(ctx.game['app/data/constellation.js'].questPointBalance(inv.data, missionsDone(ctx, session)), 1);
   void npcsIn;
+
+  // Professor Nullius' MIRN ring: the quest, the ring, 90% less magic while it's worn and charged, and the charge runs down
+  const M = ctx.game['app/game/mirn.js'], ask = (topic) => ctx.npcInfo(session, 'Professor Nullius', topic);
+  assert.ok(ask('mirn').ask, 'he offers the quest');
+  assert.equal(ctx.npcInfo(session, 'Captain Seahorse', 'nonsense'), null, 'other NPCs still fall through');
+  ask('mirn-yes');
+  assert.match(ask('mirn').text, /Still waiting/);
+  change(ctx, [session], () => { for (const [id, n] of M.MIRN_QUEST) inv.give(id, n); });
+  assert.match(ask('mirn').text, /MIRN ring/);
+  assert.ok(inv.L.bag.includes(M.MIRN) || inv.data.chest.includes(M.MIRN), 'the ring is given');
+  assert.equal(M.mirnState(inv.L).left, M.MIRN_FULL);
+  const { mirnCut } = await import('../src/quests.mjs');
+  assert.equal(mirnCut(ctx, session, 100, 'fire'), 100, 'not worn: full damage');
+  change(ctx, [session], () => { inv.L.equip.ring = M.MIRN; const i = inv.L.bag.indexOf(M.MIRN); if (i >= 0) inv.L.bag.splice(i, 1); inv.changed(); });
+  assert.equal(mirnCut(ctx, session, 100, 'fire'), 10, 'worn: 90% less magic');
+  assert.equal(mirnCut(ctx, session, 100, 'physical'), 100, 'not blows');
+  await until('the charge runs down', () => M.mirnState(inv.L).left < M.MIRN_FULL);
   ws.close();
 });

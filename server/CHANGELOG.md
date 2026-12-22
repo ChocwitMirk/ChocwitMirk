@@ -3,9 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.53 (2026-12-22)
+## 0.0.54 (2026-12-22)
 
 - Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).
+
+## 0.0.53 (2026-12-22)
+
+- **S45** Professor Nullius and the MIRN ring work on the server. His quest and the recharge errands use the game's own
+  talk, with the state saved in your character. While you wear a charged ring, magic hurts you 90% less, and the
+  charge runs down only while it is worn. ([PR 427](https://github.com/ChocwitMirk/ChocwitMirk/pull/427))
 
 ## 0.0.52 (2026-12-22)
 
