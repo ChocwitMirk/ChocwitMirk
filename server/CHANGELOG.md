@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.22 (2026-12-22)
 
 - **S34** Added parties: invite, join, leave, remove, friendly fire and party chat, with the game's own rules. Members in the same area share
-  a kill's experience (20% more for each one past the first), and may use each other's doors and loot. It works in chat right away: `/party`. (PR_LINK)
+  a kill's experience (20% more for each one past the first), and may use each other's doors and loot. It works in chat right away: `/party`. ([PR 385](https://github.com/ChocwitMirk/ChocwitMirk/pull/385))
 
 ## 0.0.21 (2026-12-22)
 
