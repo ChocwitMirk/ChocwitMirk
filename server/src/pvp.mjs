@@ -9,6 +9,8 @@
 // For other pieces, ctx.pvp:
 //   foe(session, id)     the player with that character id as something this player may hit now, or null (and they're told why)
 //   foes(session)        everyone near whom this player may hit now, for blows and spells that hit an area
+//   spared(a, b)         why a can't hurt b now, or null
+//   standIn(session)     that player as something CreatureSim.hit can hurt. Ask spared() first
 //   wanted(session)      true with red eyes: a death costs everything
 //   marked(session)      true with white or red eyes
 
@@ -175,7 +177,7 @@ export function start(ctx) {
     const { hit } = C.sim;
     C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg) : hit.call(this, r, dmg, x, z, opts); };
   }
-  ctx.pvp = { foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  ctx.pvp = { spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
   ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
   ctx.on('player:leave', (session) => {
     settle(ctx);                   // someone who dies and pulls the plug has still died
