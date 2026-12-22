@@ -29,6 +29,7 @@ Type these in the server's window and press Enter:
 | `kick <character> [reason]` | Disconnect a player. They can come back |
 | `ban <character> [30m, 12h or 7d] [reason]` | Ban the player's whole account, for good if you give no time. `@name` means an account name |
 | `unban <character>` | Lift a ban |
+| `goto <area> [x z]` or `goto <character>` | Only in the game's chat: teleport yourself |
 | `account <name> <password>` | Make an account, or give a player who forgot theirs a new password |
 | `save` | Save everyone now (it also happens every minute) |
 | `shutdown [minutes]` | Save and stop, now or after a countdown. `shutdown cancel` stops the countdown |

@@ -54,6 +54,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S38 | Farming: digging, planting, watering, harvesting | S30 | `server/src/farm.mjs` | 2 | done |
 | S48 | Tool upgrades (Farmer John), enchanting (Cipfried), mining, panning and the axe tool | S38 | `server/src/tools.mjs` | 1 | done |
 | S49 | The grinder, farm animals, eggs and milking. In single player these exist only in the testing menu so far; do this when players can get them there | S48 | `server/src/` new file | 2 | waiting |
+| S50 | The golden falcon, and teleporting for admins (`/goto`), server and game page | S32, S40 | `server/src/falcon.mjs`, `admin.mjs`, **game page** | 0.5 | done |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
 | C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
 
@@ -69,7 +70,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S45 | Quests on the server: Grizzly Adams' missions (kitno), then the voyage quest, Mirn, the net quest, HQ missions | S31 | `server/src/quests.mjs`, `server/src/hq.mjs` | 2 | Claude | done |
 | S46 | The skill tree (constellation): learning stars with ability points | S30, S45 | `server/src/quests.mjs` | 0.5 | Claude | done |
 | S47 | Fishing on the server | S30 | `server/src/fishing.mjs` | 1 | Claude | done (the game's online mode still has to send `fish`) |
-| S50 | Training yards and the trainers' trial on the server (A Home of Your Own's chapter 2 needs it) | S30, S45 | `server/src/training.mjs` | 1 | Claude | done (the game's online mode still has to send `train`) |
+| S51 | Training yards and the trainers' trial on the server (A Home of Your Own's chapter 2 needs it) | S30, S45 | `server/src/training.mjs` | 1 | Claude | done (the game's online mode still has to send `train`) |
 
 ## Open questions (ask CM)
 

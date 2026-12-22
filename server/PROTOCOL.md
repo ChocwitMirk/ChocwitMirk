@@ -57,6 +57,8 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
 | client → server | `travel` | `to` (area) | Take me to another area: the ship here, a dive, or back up from under the sea |
 | server → client | `area` | `area`, `pos {x,y,z,yaw}`, `players: [PlayerLook]` | You're in another area now, here |
+| client → server | `falcon` | (none) | I use my golden falcon: fly me to my newest bed, or home. A refusal comes as a `sys` warning |
+| server → client | `falcon` | `to` (the place's name) | The falcon takes you there; `area` (or `fix`, in the same area) comes right after |
 | server → client | `stay` | `to`, `message` | That `travel` can't happen; the message is ready to show |
 
 - `anim` is a short text of at most 120 printable ASCII characters. The game packs speed, jumping, death and the current move
@@ -240,6 +242,7 @@ number of backpack slots).
 
 - `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`
   you get a `sys` line saying it was sent, or that the player isn't online.
+- An admin's `/goto <area> [x z [y]]` or `/goto <character>` teleports them there: `area` or `fix`, and a `sys` line with the answer.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
 Later tasks add messages for voice-chat setup. Add them here first.

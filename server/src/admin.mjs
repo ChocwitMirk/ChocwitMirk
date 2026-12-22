@@ -4,6 +4,7 @@
 // For chat (S14): ctx.admin.chat(session, text) returns true when an admin's "/..." line was a command and has been dealt with.
 
 import readline from 'node:readline';
+import { place } from './players.mjs';
 import { ACCOUNT_NAME, banMessage, hashPassword, isPassword } from './accounts.mjs';
 
 const FOREVER_MS = 100 * 365 * 86_400_000;
@@ -41,7 +42,7 @@ function accountOf(words, ctx) {
 }
 
 const COMMANDS = {
-  help: { use: 'help', does: 'this list', run: (words, ctx, by) => Object.values(COMMANDS).filter((c) => !by || !c.windowOnly).map((c) => `${c.use}: ${c.does}`).join('\n') },
+  help: { use: 'help', does: 'this list', run: (words, ctx, by) => Object.values(COMMANDS).filter((c) => (by ? !c.windowOnly : !c.gameOnly)).map((c) => `${c.use}: ${c.does}`).join('\n') },
   players: {
     use: 'players', does: 'who is in the world',
     run(words, ctx, by) {
@@ -109,6 +110,28 @@ const COMMANDS = {
       return `The account ${old.name} has a new password.`;
     },
   },
+  goto: {
+    use: 'goto <area> [x z [y]], or goto <character>', does: 'teleport yourself (only in the game)', gameOnly: true,
+    run(words, ctx, by) {
+      need(words.length, 'Go where?');
+      need(!by.dead && by.pos && !by.motion?.first, "You can't teleport right now.");
+      const W = ctx.world, area = words[0].toLowerCase();
+      if (!W.has(area)) {
+        const other = need(players(ctx).find((s) => s.character.name.toLowerCase() === words.join(' ').toLowerCase()), `There is no area or player in the world called "${words.join(' ')}". Areas: ${[...W.areas.keys()].join(', ')}.`);
+        need(other !== by && other.pos, 'You are already there.');
+        ctx.pets?.getOff(by);
+        place(ctx, by, { area: other.area, ...other.pos });
+        return `You are with ${other.character.name}.`;
+      }
+      const at = words.slice(1).map(Number);
+      need([0, 2, 3].includes(at.length) && at.every((n) => Number.isFinite(n) && Math.abs(n) < 5000), 'Write: goto <area>, goto <area> x z or goto <area> x z y');
+      const [x, z, y] = at, cave = y !== undefined && y < W.get(area).world.terrainHeight(x, z) - 2;
+      const spot = !at.length ? W.spawnPoint(area) : W.standSpot(area, x, z, y === undefined ? {} : { y: y + 0.3, ...(cave && { keepY: true, inCave: true, allowRoof: true, maxR: 10 }) });
+      ctx.pets?.getOff(by);
+      place(ctx, by, { area, ...spot });
+      return `You are at ${W.get(area).name}.`;
+    },
+  },
   save: { use: 'save', does: 'save everyone now', run: async (words, ctx) => { await ctx.emit('save'); return `Saved ${ctx.players.size} player${ctx.players.size === 1 ? '' : 's'}.`; } },
   shutdown: {
     use: 'shutdown [minutes, or "cancel"]', does: 'save everything and stop, now or after a countdown',
@@ -141,7 +164,7 @@ const COMMANDS = {
 export async function command(line, ctx, by = null) {
   const words = line.trim().split(/\s+/), name = words.shift().toLowerCase();
   const c = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
-  if (!c || (by && c.windowOnly)) return `There is no command "${name}". Try "help".`;
+  if (!c || (by ? c.windowOnly : c.gameOnly)) return `There is no command "${name}". Try "help".`;
   try {
     const answer = await c.run(words, ctx, by);
     if (!['help', 'players'].includes(name)) {
@@ -157,7 +180,12 @@ export async function command(line, ctx, by = null) {
 
 function chat(session, text, ctx) {
   // asked again each time, so taking someone's admin away works at once
-  if (!text.startsWith('/') || !ctx.db.accounts.byId(session.account.id)?.isAdmin) return false;
+  if (!text.startsWith('/')) return false;
+  if (!ctx.db.accounts.byId(session.account.id)?.isAdmin) {
+    if (!/^\/goto\b/i.test(text)) return false;
+    session.send({ t: 'sys', kind: 'warn', text: 'Only an admin can teleport.' });   // the game's own menu sends this one
+    return true;
+  }
   const line = text.slice(1).trim();
   if (!Object.hasOwn(COMMANDS, line.split(/\s+/)[0].toLowerCase())) return false;   // chat has its own, such as /online
   ctx.log.info(`${session.character.name} (admin): /${line}`);

@@ -1,4 +1,4 @@
-// Training yards and the trainers' trial (S50), as the game's main script has them since v0.7.326 (training, trainStation,
+// Training yards and the trainers' trial (S51), as the game's main script has them since v0.7.326 (training, trainStation,
 // trainSkillAt, trainGain, updateTraining and the trainers' talk there; they draw, so they can't run here).
 //
 // Every town in the game's TRAINERS (app/data/npcs.js) has a yard: a straw dummy (swords, axes, clubs, fists), an archery

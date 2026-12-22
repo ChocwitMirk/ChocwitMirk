@@ -59,7 +59,7 @@ test('two players register, meet, talk, leave and come back where they were', as
   const sword = back.welcome.character.data.inv.legends.knight.equip.weapon;
   back.send({ t: 'inv', op: 'unequip', from: 'slot:weapon', item: sword });
   await until('Bertil sees the empty hand', () => b.of('join').some((m) => m.name === 'Anna' && m.look.gear.w === null));
-  back.send({ t: 'inv', op: 'drop', from: 'bag:0', item: sword });
+  back.send({ t: 'inv', op: 'drop', from: 'bag:1', item: sword });   // bag:0 is the golden falcon
   const [gid] = await until('Bertil sees the sword on the ground', () => b.of('items').flatMap((m) => m.add).find((r) => r[1] === sword));
   b.send({ t: 'pickup', gid });
   await until('Bertil has it', () => b.of('invset').some((m) => m.slots.mine?.bag?.includes(sword)));
