@@ -35,8 +35,8 @@ async function addModels(game, world) {
   const a = game['app/view/editor-objects.js'].attachEditorObjects(world, group);
   const b = await game['app/view/library-objects.js'].attachLibraryObjects(world, group);
   const missing = [...Object.keys(a.missing), ...Object.keys(b.missing)];
-  // A raised drawbridge is a gap. The server doesn't take the toll yet, so its deck is always there to stand on (SOFT: it
-  // never stops anyone passing below).
+  // A drawbridge's deck is always here (SOFT: it never stops anyone passing below); while it's raised, bridges.mjs keeps
+  // anyone from stepping onto it until someone pays the toll.
   const meta = (world.rook || world.home).meta;
   for (const d of meta.drawbridges || []) {
     const fx = Math.sin(d.facing), fz = Math.cos(d.facing), r = d.width / 2 * Math.max(Math.abs(fz), Math.abs(fx)) + 0.5 * Math.min(Math.abs(fz), Math.abs(fx));

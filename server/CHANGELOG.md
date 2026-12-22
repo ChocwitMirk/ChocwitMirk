@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.68 (2026-12-22)
+
+- **S54** The drawbridge toll works on the server. Paying 50 gold lowers the New Island's drawbridge for everyone in the
+  area for 5 minutes, and it goes up again once nobody is on it. While it's up nobody can walk onto it. New messages:
+  `bridge {i}` from the client and `bridge {i, down}` from the server. ([PR 442](https://github.com/ChocwitMirk/ChocwitMirk/pull/442))
+
 ## 0.0.67 (2026-12-22)
 
 - **S53** Quest and treasure chests work on the server. That covers the soul shard chest on the Hunting Island, the rope

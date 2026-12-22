@@ -77,6 +77,8 @@ export function checkMove(ctx, session, to, now) {
   let why = far ? 'speed' : ctx.world.step(area, from, to);
   // walls from runes (fields.mjs): you can't walk into one, though you can walk out of one that rose round you
   if (!why && ctx.wallAt && ctx.wallAt(area, to.x, to.y, to.z) && !ctx.wallAt(area, from.x, from.y, from.z)) why = 'wall';
+  // a raised drawbridge (bridges.mjs): its deck is a gap until someone pays the toll; you can still walk off one
+  if (!why && ctx.bridgeGap && ctx.bridgeGap(area, to) && !ctx.bridgeGap(area, from)) why = 'bridge';
   if (why || m.rideAt !== undefined) {
     // riding a turtle or a mine cart, or just off one with its speed
     const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);

@@ -73,6 +73,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S51 | Training yards and the trainers' trial on the server (A Home of Your Own's chapter 2 needs it) | S30, S45 | `server/src/training.mjs` | 1 | Claude | done (the game's online mode still has to send `train`) |
 | S52 | Decorations, the crafting bench, gear upgrades and loot chests on the server | S32, S45 | `server/src/decor.mjs`, `build.mjs` | 1.5 | Claude | done (the game's online mode still has to send `decor` and `craft`) |
 | S53 | Quest and treasure chests on the server: the soul shard, the cave supplies, the deep levels' treasure | S30, S36 | `server/src/chests.mjs` | 0.5 | Claude | done (the game's online mode still has to send `chest`; phoenix chests and supply drops to do) |
+| S54 | The drawbridge toll on the server: pay to lower it for everyone, a gap while it's up | S36 | `server/src/bridges.mjs`, `server/src/players.mjs` (one line) | 0.25 | Claude | done (the game's online mode still has to send `bridge` and follow the server's `bridge`) |
 
 ## Open questions (ask CM)
 
