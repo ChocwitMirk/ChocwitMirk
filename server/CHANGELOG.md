@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.8 (2026-12-22)
 
 - **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
-  (`--no-models`) now keep the map files, which the server needs to start. (PR_LINK)
+  (`--no-models`) now keep the map files, which the server needs to start. ([PR 367](https://github.com/ChocwitMirk/ChocwitMirk/pull/367))
 
 ## 0.0.7 (2026-12-22)
 
