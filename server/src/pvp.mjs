@@ -67,6 +67,7 @@ const foes = (ctx, session) => (alive(session) ? nearby(ctx, session, FAR).filte
 function hurt(ctx, by, r, dmg) {
   const victim = r.player, c = victim.character, st = states.get(ctx);
   if (!by?.character || !alive(victim)) { r.dead = !alive(victim); return 0; }
+  by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
   const inv = inventoryOf(ctx, victim);
   dmg = Math.max(1, Math.round(dmg));
   if (inv.equipped('shield')) {

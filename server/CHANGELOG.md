@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.57 (2026-12-22)
+
+- **S50** The golden falcon works when playing on a server (game v0.7.386): every character gets one, and it flies you to your newest bed
+  or home. Admins can teleport with the game's teleport menu or `/goto <area> [x z]` and `/goto <character>`.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.56 (2026-12-22)
 
 - **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
