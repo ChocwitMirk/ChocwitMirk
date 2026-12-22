@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.53 (2026-12-22)
+
+- **S45** Professor Nullius and the MIRN ring work on the server. His quest and the recharge errands use the game's own
+  talk, with the state saved in your character. While you wear a charged ring, magic hurts you 90% less, and the
+  charge runs down only while it is worn. ([PR TBD])
+
 ## 0.0.52 (2026-12-22)
 
 - **S37 and S39, game side** Pets and mounts work when playing on a server (game v0.7.384): catching with a net, taming by feeding, riding,
