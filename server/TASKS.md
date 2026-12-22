@@ -46,7 +46,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S30 | Inventory and equipment on the server (move, equip, use, drop, stack, capacity) using `app/game/inventory.js` | S11 | `server/src/inventory.mjs` | 1.5 | done |
 | S31 | NPCs on the server: talk, shops, bank (`app/game/npc.js`, `bank.js`) | S30 | `server/src/npcs.mjs` | 1.5 | done |
 | S32 | Buildings: place, remove, doors, damage, build plots (`app/game/build.js`) | S30 | `server/src/build.mjs` | 1.5 | done |
-| S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | waiting |
+| S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | done |
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | done |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | waiting |
 | S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | done |

@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.31 (2026-12-22)
+
+- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. (PR_LINK)
+
 ## 0.0.30 (2026-12-22)
 
 - **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and
