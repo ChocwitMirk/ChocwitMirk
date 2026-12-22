@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **Creatures on mountains above 50 m stand on them now (C31).** Frost trolls on the Mainland and some goblins and wyrms on Kyra were
   placed deep inside the mountain, in single player too, and things dropped up there fell inside it as well. New test.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 480](https://github.com/ChocwitMirk/ChocwitMirk/pull/480))
 
 ## 0.0.92 (2026-12-22)
 
