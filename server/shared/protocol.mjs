@@ -231,7 +231,7 @@ const SERVER = {
   marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
-  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },
+  items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)) },
   body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), id, int(1, 1e9)), 200) },
   pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool), 1000), gone: list(id, 1000) },
   bridge: { i: int(0, 1000), down: bool },

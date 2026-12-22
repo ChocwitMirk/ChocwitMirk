@@ -166,9 +166,10 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
   const { ctx, player, look } = server(t), all = [player('Anna'), player('Bertil', 'paladin')];
   let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
   const kinds = [SWORD, SPEAR, STONE, GOLD, ARROW, 2111, POTION, findItem('backpack').id, findItem('bag').id, findItem('wooden shield').id, findItem('leather helmet').id, findItem('bow').id, findItem('two handed sword')?.id ?? SWORD, 2120];
+  for (const s of all) s.inv.L.equip.pack = findItem('backpack').id;
   for (const s of all) for (const id of kinds) if (s.inv.roomFor([[id, isHundreds(id) ? 150 : itemById(id).stack ? 4 : 1]])) s.give(id, isHundreds(id) ? 150 : itemById(id).stack ? 4 : 1);
   const ground = () => ctx.db.worldObjects.forArea('rookgaard');
-  const total = () => { const n = {}; for (const s of all) owned(inventoryOf(ctx, s), n); for (const r of ground()) n[r.data.item] = (n[r.data.item] || 0) + r.data.n; return n; };
+  const total = () => { const n = {}; for (const s of all) owned(inventoryOf(ctx, s), n); for (const r of ground()) for (const [id, k] of [[r.data.item, r.data.n], ...(r.data.inside || [])]) n[id] = (n[id] || 0) + k; return n; };
   const start_ = total(), did = {}, why = {};
   const clock = t.mock.method(Date, 'now'); let now = 1e12; clock.mock.mockImplementation(() => now);
   for (let k = 0; k < 6000; k++) {
@@ -177,7 +178,7 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
     const slots = Object.keys(L.equip), bag = `bag:${rnd(L.bag.length + 1)}`, chest = `chest:${rnd(inv.data.chest.length + 1)}`, slot = `slot:${slots[rnd(slots.length)] || 'head'}`;
     const at = (p) => { const [b, i] = p.split(':'); return (b === 'bag' ? L.bag[i] : b === 'chest' ? inv.data.chest[i] : L.equip[i]) ?? 1; };
     const to = ['slot:safe', 'slot:weapon', 'slot:shield', 'slot:pack', 'chest'][rnd(5)];
-    const m = [['equip', bag], ['move', bag, { to }], ['unequip', slot], ['move', slot, { to: 'bag' }], ['move', chest, { to: 'bag' }], ['drop', bag, rnd(2) ? { count: 1 + rnd(120) } : {}], ['pickup']][rnd(7)];
+    const m = [['equip', bag], ['move', bag, { to }], ['unequip', slot], ['move', slot, { to: 'bag' }], ['move', chest, { to: 'bag' }], ['drop', bag, rnd(2) ? { count: 1 + rnd(120) } : {}], ['pickup'], ['drop', 'slot:pack']][rnd(8)];
     const g = ground();
     const said = m[0] === 'pickup' ? (g.length ? s.say({ t: 'pickup', gid: g[rnd(g.length)].id }) : 'none') : s.do(m[0], m[1], at(m[1]), m[2]);
     if (said) why[`${m[0]}: ${said}`] = (why[`${m[0]}: ${said}`] || 0) + 1;
@@ -187,6 +188,38 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
     assert.deepEqual(s.saved(), JSON.parse(JSON.stringify(inv.data)));
   }
   assert.ok(Object.values(did).every((n) => n > 50) && Object.keys(did).length === 5, JSON.stringify([did, why]));
+  for (const said of ['drop: You put down', 'pickup: You put on', 'pickup: You take what fits', 'pickup: You empty']) assert.ok(Object.keys(why).some((w) => w.startsWith(said)), `never happened: ${said}`);
+});
+
+test('a whole backpack: put down, taken by someone else, and gone after a week in the game', (t) => {
+  const { ctx, player, look } = server(t), a = player('Anna'), b = player('Bertil'), PACK = findItem('backpack').id;
+  assert.match(a.do('drop', 'slot:pack', PACK), /not there any more/);
+  a.inv.L.equip.pack = PACK; a.give(SWORD); a.give(GOLD, 250); a.give(POTION, 3);
+  const inside = a.inv.L.bag.length;
+  assert.match(a.do('drop', 'slot:pack', PACK), new RegExp(`with ${inside} things in it`));
+  assert.deepEqual([a.inv.L.bag, a.inv.L.equip.pack, a.inv.gold, a.saved().legends.knight.bag], [[], undefined, 0, []]);
+  look();
+  const seen = b.got.findLast((m) => m.t === 'items'), gid = seen.packs[0][0];
+  assert.deepEqual(seen.packs, [[gid, inside, 'Anna']]);
+
+  // Bertil's own backpack is nearly full: he takes what fits, and the rest stays in it
+  b.inv.L.equip.pack = PACK;
+  while (b.inv.L.bag.length < b.inv.bagSize() - 1) b.inv.L.bag.push(SWORD);
+  assert.match(b.say({ t: 'pickup', gid }), /You take what fits/);
+  b.got.length = 0; look();
+  const again = b.got.find((m) => m.t === 'items');
+  assert.ok(again.gone.includes(gid) && again.packs[0][0] === gid && again.packs[0][1] === inside - 1, 'everyone hears how much is left');
+  // Anna wears nothing on her back: she puts it on
+  assert.match(a.say({ t: 'pickup', gid }), /^You put on the backpack\.$/);
+  assert.equal(a.inv.L.equip.pack, PACK); assert.equal(a.inv.L.bag.length, inside - 1);
+  assert.match(b.say({ t: 'pickup', gid }), /faster/);
+
+  // nobody takes it: it's gone after a week in the game (and not before)
+  a.do('drop', 'slot:pack', PACK);
+  const real = Date.now, week = 7 * 9900 * 1000, later = (ms) => { Date.now = () => real() + ms; ctx.tick.n = 100; tick(ctx); };
+  t.after(() => { Date.now = real; });
+  later(week - 60000); assert.equal(ctx.db.worldObjects.forArea('rookgaard').length, 1);
+  later(week + 60000); assert.equal(ctx.db.worldObjects.forArea('rookgaard').length, 0);
 });
 
 test('what does not fit goes to the chest, on its stack', () => {
