@@ -5,6 +5,13 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 
 
+## 0.0.59 (2026-12-22)
+
+- **S50** Training yards and the trainers' trial work on the server. Each town's trainer stands at their yard. A new `train`
+  message starts training at a station, and the server trains you on its own clock until you step away or run out of
+  time. Kills earn training time, and the trial's two hours come once you finish a round at every yard. That also lets
+  online players finish chapter 2 of the home island quest. ([PR TBD])
+
 ## 0.0.58 (2026-12-22)
 
 - **S43** Security fixes: fire, energy and poison fields only hurt players their maker may fight, and laying one on somebody counts as an attack. Prison and wall runes can no longer lock in protected players or block a town. Area and wall runes land where you aim them. Fish and conjured runes that go to the chest now stack ([PR 430](https://github.com/ChocwitMirk/ChocwitMirk/pull/430)).
