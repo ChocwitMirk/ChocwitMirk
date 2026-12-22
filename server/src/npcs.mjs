@@ -5,6 +5,7 @@
 // items are saved together or not at all.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
@@ -87,7 +88,12 @@ function conversation(ctx, session, name) {
       };
     },
     run(who, k) {
-      if (k.action === 'kitno') { n.node = null; this.npcSay(n, NOT_YET); return; }
+      if (k.action === 'kitno') {   // Grizzly Adams' missions (quests.mjs): the game's own talk, the state in the character's progress
+        this.kitno = kitnoOf(ctx, session);
+        this.onReward = (r) => missionReward(ctx, session, r);
+        Npcs.prototype.run.call(this, who, k);
+        return;
+      }
       if (k.action !== 'gift') { Npcs.prototype.run.call(this, who, k); return; }
       // the game remembers a gift in the browser; here it belongs to the character
       const had = (inv.data.gifts ||= {});

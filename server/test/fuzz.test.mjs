@@ -31,6 +31,7 @@ function message(ctx, me) {
     move: () => ({ seq: me.seq + int(-1, 3), x: P.x + near(), y: P.y + near() / 4, z: P.z + near(), yaw, vx: 0, vz: 0, anim: word(), area: one([me.area, 'island', 'nowhere']) }),
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
+    star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
     cast: () => ({ spell: word() }),
     rune: () => ({ rune: one(['sd', 'lmm', 'uh', 'gfb', 'paralyze', word()]), ...(rnd() < 0.5 && { target: one([{ nid: one(nids) }, { player: one(ids) }]) }) }),

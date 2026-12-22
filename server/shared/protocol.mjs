@@ -147,6 +147,7 @@ const CLIENT = {
   look: { look },
   travel: { to: areaKey },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
+  star: { id: word },
   block: { on: bool, held: opt(bool) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
   rune: { rune: word, target: opt(target), x: opt(coord), z: opt(coord) },
