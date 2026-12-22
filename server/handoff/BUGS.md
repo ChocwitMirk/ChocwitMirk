@@ -6,7 +6,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 
 - **Status:** in progress (stays open while the server and online work goes on)
 - **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-22
-- **Unfinished code:** none. Everything below is merged; no branch is waiting.
+- **Unfinished code:** none. Everything below is merged.
 
 ## Next steps
 1. Add a line under "Fixed" for each bug a pull request fixes, in words a player would use, with the pull request number.
@@ -14,18 +14,28 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- None known.
+- Online has fewer creatures than single player: the extra wildlife isn't on the server. `S41.md` says how to pick that up.
+- 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- If the browser refused to lock the mouse once, left click couldn't attack until a reload, online too (456)
+- After a reload the game could say it had frozen last time when it hadn't, online too (456)
+- The Chameleon rune could stop with an error when a glow or name tag was in view, online too (454)
+- Supply drops said "25 thatchs", online too (454)
 - Small stones in hand: equipping another weapon added a free stone (452)
 - Small stones in hand: dying or being killed asleep could drop one stone too many, online too (452)
 - A stack in the safe pocket came back as 1; online the pocket refused stacks (452)
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The "Online · 1 player here" label covered the Settings title, the inventory tabs and the messages at the top (456)
+- Small stones, plants and blueberries couldn't be picked by hand (450, 456)
+- The Stealth, Antidote, Destroy Field, Destroy Magic Wall and Disintegrate runes said they weren't available yet (451, 456)
+- 13 War Wolf and Orc Spearman spots in Rookgaard were empty; they get Wolves and Orcs, as in single player (454)
 - Kills gave no training time, so the trainers' trial and home island quest could not be finished (449)
 - Training kept rebuilding your backpack, weapon and shield until the game ran out of memory (449)
 - After a lost connection you could still look like you were training (449)
+- Lava could knock you out on your own screen while the server still had you alive (447)
 - Swamp water and tar didn't slow you on the server (445)
 - Lava couldn't hurt you (439)
 - A fire rune's burn did no damage after the first hit (436)

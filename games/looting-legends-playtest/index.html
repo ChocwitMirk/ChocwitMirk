@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.392 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.394 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -10622,7 +10622,14 @@ class Input {
       if (e.button === 3 || e.button === 4) { e.preventDefault(); this.keys.add(code); this._edgeFromCode(code); this.device = 'keyboard'; return; }
       // v0.7.69 (owner): without pointer lock (it can be refused, e.g. inside an embedded page) hold a mouse button
       // and drag to turn the camera; the first left click still asks for the lock
-      if (!this.locked) { this.dragLook = true; this.device = 'keyboard'; if (e.button === 0 && !this.lockFailed) this.requestLock(); return; }
+      // v0.7.393: once the lock has been refused the buttons also do their usual job (left click attacks), and a left click
+      // asks for the lock again every few seconds, because a refusal is often only for a moment (right after Escape)
+      if (!this.locked) {
+        this.dragLook = true; this.device = 'keyboard';
+        const refused = this.lockFailed;
+        if (e.button === 0 && (!refused || performance.now() - this.lockFailedAt > 5000)) this.requestLock();
+        if (!refused) return;
+      }
       this.keys.add(code); this._edgeFromCode(code); this.device = 'keyboard';
     });
     this._on(window, 'mouseup', (e) => { this.keys.delete('Mouse' + e.button); if (!e.buttons) this.dragLook = false; });
@@ -10640,10 +10647,10 @@ class Input {
       this.device = 'keyboard';
     });
     this._on(this.target, 'wheel', (e) => { e.preventDefault(); this.wheel += Math.sign(e.deltaY); }, { passive: false });
-    this._on(document, 'pointerlockerror', () => { this.lockFailed = true; this.onLockFailed && this.onLockFailed(); });
+    this._on(document, 'pointerlockerror', () => this._lockRefused());
     this._on(document, 'pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.target;
-      if (this.locked) this.dragLook = false;
+      if (this.locked) { this.dragLook = false; this.lockFailed = false; }
       if (!this.locked) this.keys.clear();
       this.onLockChange && this.onLockChange(this.locked);
     });
@@ -10653,9 +10660,10 @@ class Input {
   requestLock() {
     try {
       const p = this.target.requestPointerLock && this.target.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => { try { const q = this.target.requestPointerLock(); if (q && q.catch) q.catch(() => { this.lockFailed = true; this.onLockFailed && this.onLockFailed(); }); } catch (_) { this.lockFailed = true; } });
+      if (p && p.catch) p.catch(() => { try { const q = this.target.requestPointerLock(); if (q && q.catch) q.catch(() => this._lockRefused()); } catch (_) { this._lockRefused(); } });
     } catch (_) { /* pointer lock unavailable: drag-free mode still works with keys */ }
   }
+  _lockRefused() { this.lockFailed = true; this.lockFailedAt = performance.now(); this.onLockFailed && this.onLockFailed(); }
   releaseLock() { try { document.exitPointerLock(); } catch (_) {} }
 
   _edgeFromCode(code) {
@@ -16170,18 +16178,19 @@ class Net {
   _ui() {
     if (typeof document === 'undefined') return;
     const st = document.createElement('style');
-    st.textContent = `#netchat{position:fixed;left:14px;bottom:96px;width:min(420px,60vw);z-index:30;pointer-events:none;font:13px/1.35 system-ui,sans-serif;color:#f3ead2;text-shadow:0 1px 2px #000}
+    st.textContent = `#netchat{position:fixed;left:14px;bottom:96px;width:min(420px,60vw);z-index:12;pointer-events:none;font:13px/1.35 system-ui,sans-serif;color:#f3ead2;text-shadow:0 1px 2px #000}
 #netchat .ln{background:rgba(10,12,18,.45);padding:2px 8px;border-radius:6px;margin-top:3px;width:fit-content;max-width:100%;transition:opacity .6s}
 #netchat .ln b{color:#ffd66e}#netchat .sys{color:#9fd3ff}
 #netchat input{pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;padding:6px 9px;border-radius:7px;border:1px solid #6b5a33;background:rgba(10,12,18,.85);color:#fff;font:inherit}
-#netbadge{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
+#netbadge{width:fit-content;max-width:100%;margin-top:5px;font:12px system-ui,sans-serif;color:#cfe8ff;background:rgba(10,12,18,.6);padding:4px 9px;border-radius:7px;pointer-events:none}`;
     document.head.appendChild(st);
     this.chatEl = document.createElement('div'); this.chatEl.id = 'netchat'; this.chatEl.hidden = true;
     this.chatBox = document.createElement('div');
     this.chatInput = document.createElement('input'); this.chatInput.placeholder = 'Say something… (Enter to send, Esc to close)'; this.chatInput.hidden = true; this.chatInput.maxLength = 200;
-    this.chatEl.append(this.chatBox, this.chatInput);
     this.badge = document.createElement('div'); this.badge.id = 'netbadge'; this.badge.hidden = true;
-    document.body.append(this.chatEl, this.badge);
+    // v0.7.393: the status line sits under the chat, not over the messages at the top, and menus cover both
+    this.chatEl.append(this.chatBox, this.chatInput, this.badge);
+    document.body.append(this.chatEl);
     this.chatInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') { this.say(this.chatInput.value); this.chatInput.value = ''; this.closeChat(); }
@@ -16211,7 +16220,7 @@ class Net {
       const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       return `<div class="ln${l.name ? '' : ' sys'}" style="opacity:${old ? 0 : 1}">${l.name ? `<b>${esc(l.name)}:</b> ` : ''}${esc(l.text)}</div>`;
     }).join('');
-    this.chatEl.hidden = !this.on && !lines.length;
+    this.chatEl.hidden = !this.on && !lines.length && this.badge.hidden;
   }
   _fadeChat() { if (this.chatLog.length) this._renderChat(); }
   _renderUi() {
@@ -16382,7 +16391,7 @@ class ServerNet extends Net {
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this._forgetWild(); this.vitals = null; this.guardSent = 0;
     if (this.building) this.building.clear();
-    this.ctx.plots(null);
+    this.ctx.plots(null); this.ctx.plants(null);
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -16557,6 +16566,7 @@ class ServerNet extends Net {
       case 'pet': this._pet(m); break;
       case 'field': this.ctx.field(m); break;
       case 'wall': this.ctx.wall(m); break;
+      case 'cleared': this.ctx.cleared(m); break;
       case 'plots': this.ctx.plots(m); break;
       case 'bridge': this.ctx.bridge(m); break;
       case 'airdrops': this.ctx.airdrops(m); break;
@@ -16567,6 +16577,7 @@ class ServerNet extends Net {
       case 'pieces': if (this.building) this.building.pieces(m); break;
       case 'nodes': if (this.building) this.building.nodes(m); break;
       case 'decor': if (this.building) this.building.decor(m); break;
+      case 'plants': this.ctx.plants(m); break;
       case 'dis': { const rp = this.remotes.get(m.id); if (rp) this.ctx.onDisguise(rp, m.d, +m.l || 0); break; }
       default: break;                      // later messages come with their own tasks
     }
@@ -16796,7 +16807,6 @@ class ServerNet extends Net {
   _renderUi() {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
-    this.badge.style.top = '58px';           // under the game's own messages at the top of the screen
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
     this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
     this._renderChat();
@@ -16812,7 +16822,8 @@ __M["app/net/server-build.js"] = (() => {
 // v0.7.379: building and gathering on a Looting Legends server (server/PROTOCOL.md "Building"). The game's build mode finds the
 // spot and shows the ghost as always; placing, demolishing, repairing, doors and gathering ask the server, and what stands
 // where comes back from it (`pieces`, `nodes`). Used only in online mode (app/main.js).
-const MINE = 'me', OTHERS = 'other';
+const setBerryBushPicked = (...a) => __M["app/view/resource-props.js"].setBerryBushPicked(...a);   // (that file comes later in the page)
+const MINE = 'me', OTHERS = 'other', BLUEBERRY_BUSH = 2785, BUSH_PICKED = 2786;   // Tibia's ids, with berries and without
 const ARRIVING_S = 4, NEAR_M = 60;        // trees that come down later than this after you arrive, this close, are seen falling
 
 /** makes the game's Build and Trees follow the server. Returns { pieces(m), nodes(m), clear() } for its messages */
@@ -16900,6 +16911,7 @@ function serverBuild({ build, trees, net, toast }) {
       for (const [x, z] of m.down || []) {
         const n = near(x, z); if (!n) continue;
         n.regrow = Infinity;
+        if (n.id === BLUEBERRY_BUSH) { n.id = BUSH_PICKED; if (n.mesh) setBerryBushPicked(n.mesh, true); continue; }   // picked: the bush stands there bare
         if (n.kind !== 'tree') { if (n.mesh) n.mesh.visible = false; continue; }
         const P = net.ctx.myPos();
         if (seen && Math.hypot(P.x - x, P.z - z) < NEAR_M) trees.fell(n, P.x, P.z); else trees._setFelled(n, Infinity);
@@ -16908,6 +16920,7 @@ function serverBuild({ build, trees, net, toast }) {
       for (const [x, z] of m.up || []) {
         const n = near(x, z); if (!n) continue;
         n.regrow = 0;
+        if (n.id === BUSH_PICKED) { n.id = BLUEBERRY_BUSH; if (n.mesh) setBerryBushPicked(n.mesh, false); }
         if (n.kind === 'tree') { if (n.felled) trees._regrow(n); } else if (n.mesh) n.mesh.visible = true;
       }
       trees.recover();
@@ -21490,8 +21503,11 @@ const CREATURE_TYPES = {
   'Cow':           { file: 'cow', size: { h: 1.6 }, radius: 0.42, hitY: 0.6, bleach: true },                            // Moo Moo: dances when left alone
 };
 const SPAWN_LIST = Object.keys(CREATURE_TYPES);
+// a map spawn whose name isn't a creature's own ("War Wolf") becomes the nearest one the game has; the server uses this list too
+const MAP_CREATURE = [[/\bgs\b|giant spider/i, 'Giant Spider'], [/troll/i, 'Troll'], [/wolf|wolves/i, 'Wolf'], [/minotaur/i, 'Minotaur'], [/deer/i, 'Deer'],
+  [/\borcs?\b/i, 'Orc'], [/rabbit/i, 'Rabbit'], [/wasp/i, 'Wasp'], [/goblin/i, 'Goblin'], [/rat/i, 'Rat'], [/spider/i, 'Poison Spider'], [/cyclops/i, 'Cyclops'], [/skeleton/i, 'Skeleton']];
 
-return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
+return { get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get MAP_CREATURE() { return MAP_CREATURE; }, get LION_HUE() { return LION_HUE; }, get SCORPION_HUE() { return SCORPION_HUE; } };
 })();
 
 // ===== app/view/creature-models.js
@@ -42325,7 +42341,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.392';   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.394';   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -48282,6 +48298,7 @@ function placeTiles(rune, cx, cz, yaw) {
 // things on the map the chameleon rune can copy
 function disguiseAt(o, d, max) {
   const rc = new THREE.Raycaster(o, d, 0, max);
+  rc.camera = camera;                     // flat pictures (glows, names) can't be checked without it
   const hits = rc.intersectObject(areaGroup, true);
   for (const h of hits) {
     let ob = h.object;
@@ -48722,7 +48739,7 @@ function useRune() {
         for (const c of creatures.list) if (c.dead && Math.hypot(c.x - cx, c.z - cz) < 1.6) { creatures.crumble(c); n++; }
       }
       runeFx.blast([{ x: cx, z: cz, ring: 0 }], 'physical', (x, z) => groundY(x, z, ctrl.pos.y + 1));
-      if (!n) hud.toast(rune.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : rune.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.', 1.2);
+      if (!n && !ONLINE) hud.toast(rune.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : rune.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.', 1.2);
     });
     return;
   }
@@ -51230,8 +51247,6 @@ function starterFarm() {
 // ---- the map's creature spawns (v0.7.16): the spawn areas you place in the World Editor, kept full while you're
 // near them. Each holds `count` creatures; a dead one comes back after `respawn` seconds. Far away (over 140 m)
 // they're taken away again, so the game never runs more than the creatures around you.
-const MAP_CREATURE = [[/\bgs\b|giant spider/i, 'Giant Spider'], [/troll/i, 'Troll'], [/wolf|wolves/i, 'Wolf'], [/minotaur/i, 'Minotaur'], [/deer/i, 'Deer'],
-  [/\borcs?\b/i, 'Orc'], [/rabbit/i, 'Rabbit'], [/wasp/i, 'Wasp'], [/goblin/i, 'Goblin'], [/rat/i, 'Rat'], [/spider/i, 'Poison Spider'], [/cyclops/i, 'Cyclops'], [/skeleton/i, 'Skeleton']];
 let typeByLower = null;
 function mapCreatureType(name) {
   if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
@@ -51239,7 +51254,7 @@ function mapCreatureType(name) {
   if (!typeByLower) { typeByLower = {}; for (const k in CREATURE_TYPES) if (MONSTERS[k]) typeByLower[k.toLowerCase()] = k; }
   const own = typeByLower[String(name || '').trim().toLowerCase()];
   if (own) return own;
-  const hit = MAP_CREATURE.find(([re]) => re.test(name || ''));
+  const hit = __M["app/data/creature-types.js"].MAP_CREATURE.find(([re]) => re.test(name || ''));
   return hit && CREATURE_TYPES[hit[1]] && MONSTERS[hit[1]] ? hit[1] : null;
 }
 let mapSpawns = [], mapSpawnT = 0;
@@ -53747,7 +53762,7 @@ function openPhoenixChest() {
   const k = phx.chestK, loot = phoenixLoot(k, areaKey), got = [];
   for (const e of loot) {
     const it = itemById(e.id); if (!it) continue;
-    const nm = e.n > 1 ? e.n + ' ' + it.name + (/s$/.test(it.name) ? '' : 's') : 'a ' + it.name;
+    const nm = e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : 'a ' + it.name;
     if (inv.give(e.id, e.n)) got.push(nm);
     else { const o = carry.addItem(e.id, e.n, c.position.x + (Math.random() - 0.5), c.position.z + (Math.random() - 0.5), {}); if (o) got.push(nm + ' (on the ground: your backpack is full)'); }
   }
@@ -54012,7 +54027,7 @@ function openSupply(L) {
   let spilled = 0;
   for (const e of loot) {
     const it = itemById(e.id); if (!it) continue;
-    const nm = e.n > 1 ? e.n + ' ' + it.name + (/s$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name;
+    const nm = e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name;
     if (inv.give(e.id, e.n)) got.push(nm);
     else { const o = carry.addItem(e.id, e.n, d.x + (Math.random() - 0.5) * 1.6, d.z + (Math.random() - 0.5) * 1.6, {}); if (o) { got.push(nm); spilled++; } }
   }
@@ -56592,14 +56607,17 @@ if (ONLINE) {
   }
   net.building = __M["app/net/server-build.js"].serverBuild({ build, trees, net, toast: (m) => hud.toast(m, 2) });
   // runes: checked and drawn here as before; the server takes the rune and decides what it does
-  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon']);
+  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon',
+    'cure', 'stealth', 'destroyfield', 'destroywall', 'disintegrate']);
     useRune = () => {
       fixRuneSel();
       const r = RUNES[runes.sel];
       if (r && r.kind !== 'blank' && runeCharges(r) && !SERVER_KINDS.has(r.kind)) { notYet(r.name); return; }
       own();
     };
-    spendRune = (r) => { const heal = r.kind === 'heal'; net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
+    // attacking ends the Stealth rune, at the same moments as on the server
+    { const hit = net.attack.bind(net); net.attack = (...a) => { endStealth(); return hit(...a); }; }
+    spendRune = (r) => { const heal = r.kind === 'heal'; if (!['heal', 'cure', 'chameleon', 'stealth'].includes(r.kind)) endStealth(); net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
     { const befriend = creatures.makeFriend; creatures.makeFriend = function (c, ...a) { if (!c.mirror || c.serverPet) befriend.call(this, c, ...a); }; }   // summons are the server's
     creatures.burn = () => {};                          // burning is the server's
     const lay = runeFx.addField.bind(runeFx); runeFx.addField = () => {};      // and so are the fields left on the ground
@@ -56609,10 +56627,11 @@ if (ONLINE) {
       lay(m.x, m.y, m.z, m.kind, { ...F, duration: m.secs });
     };
     const raise = addWall; addWall = refundRune = () => {};
+    net.ctx.cleared = (m) => { if (![m.x, m.z, m.r].every(Number.isFinite)) return; if (m.what === 'wall') clearWalls(m.x, m.z, m.r, true); else clearFields(m.x, m.z, m.r); };
     net.ctx.wall = (m) => { if ([m.x, m.z].every(Number.isFinite) && m.secs > 0) raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); };
   }
   // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
-  const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon']);   // the ones the server takes
+  const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon', 'stealth']);   // the ones the server takes
   { const glow = applyBuff; applyBuff = () => {};     // haste, magic shield, protector and light start when the server says so
     net.ctx.buffed = (m) => {
       if (!(m.secs > 0) || UTILITY.has(m.kind)) return;   // (the utility spells are drawn as they're cast)
@@ -56624,6 +56643,7 @@ if (ONLINE) {
     if (sp && sp.utility !== 'conjure' && !sp.buff && !UTILITY.has(sp.utility) && (sp.group === 'support' || sp.utility)) { notYet(sp.name); return; }
     const was = magic.cd[id], waiting = pendingCast;
     const ask = (target) => {
+      if (sp.group === 'attack') endStealth();
       const f = target ? Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : rig.mode === 'third' ? intendedYaw() : ctrl.facing, d = sp.range || 1;
       net.cast(id, target, sp.group === 'attack' ? { x: ctrl.pos.x + Math.sin(f) * d, z: ctrl.pos.z + Math.cos(f) * d } : null);
     };
@@ -56680,6 +56700,27 @@ if (ONLINE) {
       worn = now; dress();
     };
     inv.onChange = () => { quiet = true; try { change(); } finally { quiet = false; } };
+  }
+  // plants, loose stones and blueberries by hand: the server gives them, and says which are gone and which are back
+  {
+    const cut = gatherPlant;
+    const pluck = () => net.ask({ t: 'pluck', yaw: Math.atan2(Math.sin(ctrl.facing), Math.cos(ctrl.facing)) });
+    const show = (g, back) => { g.back = back ? 0 : Infinity; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, back ? g.mats[k] : _zero); im.instanceMatrix.needsUpdate = true; }); };
+    let wait = [];                                     // said to be gone, but not on the map yet (it's still loading)
+    gatherPlant = (g) => (g.id === 'snowpile' ? cut(g) : pluck());
+    build.pickBerries = () => { pluck(); return 0; };
+    const change = ([x, z], back) => {
+      const g = (world && world.gatherables || []).find((q) => Math.hypot(q.x - x, q.z - z) < 0.1);
+      if (g) show(g, back);
+      return !!g;
+    };
+    regrowPlants = () => { wait = wait.filter((at) => !change(at, false)); };
+    net.ctx.plants = (m) => {
+      if (!m) { wait = []; for (const g of world && world.gatherables || []) if (g.back) show(g, true); return; }   // connected again: the server says what's gone
+      wait = wait.concat((m.down || []).filter((at) => !change(at, false)));
+      for (const at of m.up || []) { change(at, true); wait = wait.filter((q) => q[0] !== at[0] || q[1] !== at[1]); }
+    };
+    const goArea = net.ctx.goArea; net.ctx.goArea = (...a) => { wait = []; return goArea(...a); };
   }
   // the crafting bench: the server makes it, and the panel shows your things again when they come back
   {
@@ -59727,14 +59768,19 @@ hero.load('assets/characters/leafling/leafling.glb', (e) => {
 // answering for 4 s, the worker writes down the last step (IndexedDB 'll-diag'); the next start shows it.
 let diagW = null;
 try {
-  const src = "let last='',at=0,saved=false;onmessage=(e)=>{last=e.data;at=Date.now();saved=false};" +
+  const src = "let last='',at=0,saved=false;onmessage=(e)=>{if(e.data===0){at=0;return}if(e.data!==1)last=e.data;at=Date.now();saved=false};" +
     "setInterval(()=>{if(at&&!saved&&Date.now()-at>4000){saved=true;const q=indexedDB.open('ll-diag',1);" +
     "q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{const tx=q.result.transaction('k','readwrite');" +
     "tx.objectStore('k').put({last,when:new Date().toISOString()},'freeze');};}},1000);";
   diagW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  // v0.7.393: 1 = "still answering", 0 = "stop watching". Without these, waiting for a download, a hidden tab or a
+  // reload looked like a freeze in whatever step came last
+  setInterval(() => { if (!document.hidden) diagW.postMessage(1); }, 1000);
+  document.addEventListener('visibilitychange', () => diagW.postMessage(document.hidden ? 0 : 1));
+  window.addEventListener('pagehide', () => diagW.postMessage(0));
 } catch (_) { diagW = null; }
 let lastMark = '';
-function M(s) { if (s === lastMark) return; lastMark = s; if (diagW) diagW.postMessage(s); }
+function M(s) { if (s === lastMark) return; lastMark = s; if (diagW && !document.hidden) diagW.postMessage(s); }
 globalThis.__llMark = M;
 // v0.7.80 (owner): freeze and error notes no longer pop up for players. They're kept in a list shown in the
 // developer window (Lab tools → Diagnostics), and only pop up on screen while the developer window is on.
