@@ -58,6 +58,14 @@ test('gathering by hand: plants, stones and blueberries, gone for everyone until
   void had; void n;
   await pluckAt(stone);
   assert.ok(inv.L.bag.includes(stone.give[0][0]), 'a stone');
+  const shroom = G.find((q) => q.id === 'mushroom');
+  assert.ok(shroom, 'wild mushrooms grow here');
+  await pluckAt(shroom);
+  assert.ok(inv.L.bag.includes(shroom.give[0][0]), 'a mushroom');
+  // the stash chest by the Home Island's campfire
+  place(ctx, session, { area: 'island', x: 18.1, y: 0.4, z: -336.4 });
+  p.send({ t: 'inv', op: 'move', from: `bag:${inv.L.bag.indexOf(shroom.give[0][0])}`, item: shroom.give[0][0], to: 'chest:0' });
+  await until('in the chest', () => inv.data.chest.includes(shroom.give[0][0]));
   // it grows back
   fern.back = Date.now() - 1;
   await until('back', () => p.of('plants').some((m) => m.up.some(([x, z]) => Math.abs(x - fern.x) < 0.01)), 200);

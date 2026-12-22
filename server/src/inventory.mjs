@@ -145,7 +145,8 @@ function showGround(ctx, session) {
 
 const depots = new WeakMap();      // world -> [{ x, z }]
 const DEPOT_ITEMS = new Set([1732, 1733, 1734, 1735, 2589, 2590, 2591, 2592, 2594]);
-/** as depotsOf() in the game's main script: depot chests on the map, and lockers. An area with none has one where you arrive. */
+/** as depotsOf() in the game's main script: depot chests on the map, and lockers. An area with none has one where you arrive.
+ *  The Home Island's is its stash chest. */
 function depotsOf(ctx, area) {
   const a = ctx.world.get(area);
   let list = depots.get(a.world);
@@ -153,6 +154,8 @@ function depotsOf(ctx, area) {
     const M = a.meta || {};
     list = [...(M.depots || []).map((p) => ({ x: p.x, z: p.z })), ...(M.props || []).filter((p) => /locker|depot/i.test(String(p[3] || '')))
       .map((p) => ({ x: p[0], z: p[1] })), ...(M.itemProps || []).filter((p) => DEPOT_ITEMS.has(p.id)).map((p) => ({ x: p.position[0], z: p.position[2] }))];
+    // the stash chest on the Home Island, by the campfire (placeHomeLandmarks in the game's main script)
+    if (area === 'island' && a.world.plan) list.push(ctx.world.standSpot(area, a.world.plan.coop.x + 3.6, a.world.plan.coop.z + 7.8));
     if (!list.length) list.push(ctx.world.spawnPoint(area));
     depots.set(a.world, list);
   }
