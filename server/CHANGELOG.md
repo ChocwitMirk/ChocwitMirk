@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.95 (2026-12-22)
+
+- **Home raids played online, and shown in the game's own windows (C31).** New `raid` message: the countdown, what a raider takes, and the
+  report (also when you get home after missing one). Fixed: raiders fell asleep, which counted as beaten, when you were over 140 m away
+  on the island; what a raider got away with was missing from the report; leaving in the middle now saves what was taken. In single
+  player too: raiders taking coins left phantom coins in the chest. New tests for stealing.
+  ([PR 484](https://github.com/ChocwitMirk/ChocwitMirk/pull/484))
+
 ## 0.0.94 (2026-12-22)
 
 - **S66** Home raids work online, and only while the base's owner is signed in (CM's rule). Goblins, trolls, cyclops, frost

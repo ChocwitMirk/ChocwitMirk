@@ -15,6 +15,9 @@
 // data.raids. Raiders are creatures added for the raid (creatures.mjs add()); they don't respawn. What a raider stole is
 // on its body when it is killed, and gone if it gets away.
 //
+// The game's own windows show it: `raid` carries the warning's countdown, what a raider just stole, and the report.
+// A raid worked out without you is reported when you get home, as in the game.
+//
 //   ctx.raids.start(session, type, { away })   start one now (tests, admin): the warning first, as in the game
 //   ctx.raids.of(session)                       that player's raid state ({ pending, reports, ... }) and the live raid
 
@@ -50,16 +53,13 @@ const NO_FARM = { area: null, animals: [], summary: () => ({ animals: [] }), pre
 
 function say(session, text, kind = 'warn') { session.send({ t: 'sys', kind, text }); }
 
-/** a report as one line of text (the game shows a window; online it's a sys line for now) */
-function reportText(ctx, rep) {
-  const { itemById } = ctx.game['app/game/inventory.js'], parts = [];
-  if (rep.killed) parts.push(`${rep.killed} raider${rep.killed > 1 ? 's' : ''} killed`);
-  if (rep.stolen && rep.stolen.length) parts.push('stolen: ' + rep.stolen.map((s) => `${s.n} ${itemById(s.id)?.name || 'things'}`).join(', '));
-  if (rep.destroyed) parts.push(`${rep.destroyed} piece${rep.destroyed > 1 ? 's' : ''} destroyed`);
-  if (rep.damaged) parts.push(`${rep.damaged} damaged`);
-  if (rep.burned) parts.push(`${rep.burned} burned`);
-  const how = rep.live ? ({ won: 'You fought off the', timeout: 'The raid is over:', left: 'You left the' }[rep.outcome] || 'The raid is over:') : 'While you were away, the';
-  return `${how} ${rep.name.toLowerCase()}${rep.live && rep.outcome === 'won' ? '!' : '.'}${parts.length ? ' ' + parts.join('; ') + '.' : ' Nothing was lost.'}`;
+/** the Home Island's stash chest, by the campfire (inventory.mjs depotsOf, the game's placeHomeLandmarks). Every raider asks
+ *  for it many times a second, so the spot is worked out once a world */
+const stashes = new WeakMap();
+function stashOf(ctx) {
+  const w = ctx.world.get(HOME).world;
+  if (!stashes.has(w)) stashes.set(w, w.plan ? ctx.world.standSpot(HOME, w.plan.coop.x + 3.6, w.plan.coop.z + 7.8) : null);
+  return stashes.get(w);
 }
 
 function stateOf(ctx, session) {
@@ -76,7 +76,8 @@ function stateOf(ctx, session) {
     get inv() { return inventoryOf(ctx, session); },
     build: buildFacade(ctx, session), farm: NO_FARM, fx: null, sfx: null, banner: null,
     creatures: {
-      get list() { return C ? C.sim.list : []; },
+      // with the ones that just got away: they leave the area at once, but the raid (once a second here) hasn't counted them yet
+      get list() { return C ? [...C.sim.list, ...(raid.live ? raid.live.list.filter((r) => r.escaped && !r.counted) : [])] : []; },
       spawn: async (kind, x, z, yaw) => {
         if (!C) throw new Error('no creatures on the Home Island');
         const r = C.add(kind, x, z, yaw, ctx.world.heightAt(HOME, x, z));
@@ -87,16 +88,18 @@ function stateOf(ctx, session) {
     },
     player: () => session.pos, area: () => session.area, level: () => inventoryOf(ctx, session).level, maxLevel: () => inventoryOf(ctx, session).level,
     world: () => ctx.world.get(HOME).world,
-    stash: () => {   // the Home Island's stash chest, by the campfire (inventory.mjs depotsOf, the game's placeHomeLandmarks)
-      const w = ctx.world.get(HOME).world;
-      return w.plan ? ctx.world.standSpot(HOME, w.plan.coop.x + 3.6, w.plan.coop.z + 7.8) : null;
-    },
+    stash: () => stashOf(ctx),
     toast: (m) => say(session, m),
-    report: (rep) => say(session, reportText(ctx, rep), 'info'),
+    report: (rep, live) => session.send({ t: 'raid', report: { ...rep, unseen: undefined }, live: !!live }),
   };
   // stealing takes from the chest: inside a change(), and the goods stay on the raider (not as loot until it dies)
   const steal = Raids.prototype.steal;
-  raid.steal = (r) => { change(ctx, [session], () => { steal.call(raid, r); }); delete r.loot; };
+  raid.steal = (r) => {
+    if (r.carrying) return;
+    change(ctx, [session], () => { steal.call(raid, r); });
+    delete r.loot;
+    if (r.carrying) session.send({ t: 'raid', stole: { nid: r.nid, id: r.carrying.id, n: r.carrying.n } });
+  };
   states.set(session, S);
   return S;
 }
@@ -127,6 +130,7 @@ function start(ctx, session, type, { away = false } = {}) {
   const S = stateOf(ctx, session), R = S.raid;
   if (R.live || (R.s.pending && !R.s.pending.resolved)) return 'A raid is already on its way';
   if (away) R.warnAway(type); else R.warnHome(type);
+  session.send({ t: 'raid', warn: { type, secs: Math.round((R.s.pending.at - Date.now()) / 1000), away } });
   R.s.lastRaidPlay = R.s.play;
   return null;
 }
@@ -145,10 +149,13 @@ function second(ctx, session, now) {
     else if (!home) change(ctx, [session], () => { R.resolveOffscreen(pend); });
   }
   if (R.live) {
-    R.updateLive(1);
-    sweep(ctx, R.live);
+    const L = R.live;
+    if (home) R.updateLive(1);
+    else { change(ctx, [session], () => { R.updateLive(1); }); }   // you left: the rest is worked out without you, from your chest
+    sweep(ctx, L);
     return;
   }
+  if (home && !session.motion?.first) R.showUnseen();   // what happened while you were away, once you're home and your map has loaded
   if (home) S.awaySince = null; else if (S.awaySince == null) S.awaySince = R.s.play;
   if (R.s.pending && !R.s.pending.resolved) return;
   if (R.ctx.level() < K.minLevel) return;

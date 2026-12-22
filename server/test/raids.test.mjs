@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
+import { loadGameModules } from '../shared/game-modules.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
@@ -63,6 +64,21 @@ test('raids: the game\'s rules are the ones the server runs', () => {
   assert.ok(page.includes('raids.update = adventurers.update = () => {};'), 'the page turns its own raids off online');
 });
 
+test('raids: coins taken from the chest leave the slots of what is left', () => {
+  const { Raids } = loadGameModules().modules['app/game/raids.js'];
+  const data = { chest: [2148, 2148, 2148, 2148, 2148], chestStack: { 2148: 500 } }, R = Object.create(Raids.prototype);
+  R.ctx = { inv: { data, chestCount: (id) => data.chestStack[id] || 1 } };
+  R.live = { T: { wants: 'valuables' }, stolen: [] };
+  const r = {};
+  R.steal(r);
+  assert.equal(r.carrying.n + data.chestStack[2148], 500);
+  assert.equal(data.chest.length, Math.ceil(data.chestStack[2148] / 100));
+  let took = r.carrying.n;
+  for (let i = 0; i < 100 && data.chest.length; i++) { const q = {}; R.steal(q); took += q.carrying.n; }
+  assert.equal(took, 500);
+  assert.deepEqual([data.chest, data.chestStack], [[], {}]);
+});
+
 test('raids: a fire raid at home burns your base; signing off ends it', async (t) => {
   const { ctx, until, join } = await setup(t);
   const a = await join('Anna');
@@ -99,4 +115,63 @@ test('raids: an away raid is called off when you sign off before it comes', asyn
   a.ws.close();
   await until('saved', () => !ctx.players.size);
   assert.equal(inv.data.raids.pending, null, 'no raid waits for when you come back');
+});
+
+test('raids: goblins steal from the chest; a dead one gives it back, one that gets away keeps it, and the report says so', async (t) => {
+  const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
+  const a = await join('Cecil'), s = a.session, C = ctx.creatures.get('island'), chest = () => inventoryOf(ctx, s).data.chest;
+  await base(ctx, a, until);
+  assert.equal(ctx.raids.start(s, 'goblin'), null);
+  const { warn } = await until('the countdown', () => a.of('raid').find((m) => m.warn));
+  assert.deepEqual({ type: warn.type, away: warn.away }, { type: 'goblin', away: false });
+  assert.ok(warn.secs > 20 && warn.secs <= 25, `${warn.secs}`);
+  ctx.raids.of(s).pending.at = 0;
+  const live = await until('goblins arrive', () => { const L = ctx.raids.of(s).live; return L && L.list.length > 1 && L; });
+  live.waves = 1;
+  // far away on the same island: the raid goes on (they used to fall asleep, which counted as beaten)
+  const w = ctx.world.get('island').world, all = [...live.list], far = ctx.world.standSpot('island', w.plan.coop.x, w.plan.coop.z + 400);
+  place(ctx, s, { area: 'island', ...far, yaw: 0 });
+  await new Promise((r) => setTimeout(r, 3000));
+  assert.equal(ctx.raids.of(s).live, live, 'still on');
+  assert.ok(all.every((r) => C.sim.list.includes(r)), 'the raiders are awake');
+  // two of them at the chest, with two things in it
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  const at = ctx.world.standSpot('island', w.plan.coop.x + 3.6, w.plan.coop.z + 7.8), [one, two] = all;
+  place(ctx, s, { area: 'island', ...ctx.world.standSpot('island', at.x + 8, at.z), yaw: 0 });
+  for (const r of [one, two]) Object.assign(r, { x: at.x + 0.6, y: at.y, z: at.z });
+  await until('both have something', () => one.carrying && two.carrying);
+  assert.equal(chest().length, 0, 'gone from the chest');
+  await until('told', () => [one, two].every((r) => a.of('raid').some((m) => m.stole && m.stole.nid === r.nid && m.stole.id === r.carrying.id)));
+  // the first is killed: what it took is on its body
+  const loot = [];
+  ctx.emit('creature:loot', one, s, loot);
+  assert.deepEqual(loot, [{ id: one.carrying.id, n: 1 }]);
+  one.dead = true;
+  // the second gets home with it
+  Object.assign(two, two.exit);
+  await until('it got away', () => two.gone);
+  assert.ok(!a.of('cgone').some((m) => m.nid === two.nid && m.dead), 'it left, it did not die');
+  for (const r of ctx.raids.of(s).live?.list || []) r.dead = true;
+  const { report, live: there } = await until('the report', () => a.of('raid').find((m) => m.report));
+  assert.ok(there);
+  assert.equal(report.outcome, 'won');
+  assert.deepEqual(report.stolen, [{ id: two.carrying.id, n: 1 }]);
+});
+
+test('raids: one that was worked out without you is reported when you get home', async (t) => {
+  const { ctx, until, join } = await setup(t), { place } = await import('../src/players.mjs');
+  const a = await join('Doris'), s = a.session;
+  await base(ctx, a, until);
+  change(ctx, [s], () => { const inv = inventoryOf(ctx, s); inv.data.chest = [2400, 2376]; inv.changed(); });
+  place(ctx, s, { area: 'rookgaard', ...ctx.world.spawnPoint('rookgaard'), yaw: 0 });
+  assert.equal(ctx.raids.start(s, 'goblin', { away: true }), null);
+  ctx.raids.of(s).pending.at = 0;
+  await until('raided', () => inventoryOf(ctx, s).data.chest.length < 2);
+  assert.ok(!a.of('raid').some((m) => m.report), 'not yet');
+  place(ctx, s, { area: 'island', ...ctx.world.spawnPoint('island'), yaw: 0 });
+  a.send({ t: 'move', seq: 1, ...s.pos, anim: 'idle' });
+  s.motion.first = false;
+  const m = await until('the report', () => a.of('raid').find((q) => q.report));
+  assert.equal(m.live, false);
+  assert.ok(m.report.stolen.length > 0);
 });
