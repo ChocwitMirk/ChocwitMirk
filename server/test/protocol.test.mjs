@@ -17,6 +17,7 @@ const GOOD = {
   fish: { t: 'fish', caught: true, kind: 2667, x: 3, z: 4, bait: true },
   hq: { t: 'hq', act: 'light' },
   train: { t: 'train', station: 'melee', on: true },
+  chest: { t: 'chest' },
   decor: { t: 'decor', d: 'w_bench', x: 1, y: 0.3, z: 2, yaw: 0 },
   craft: { t: 'craft', slot: 'weapon' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },

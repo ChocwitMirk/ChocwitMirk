@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.67 (2026-12-22)
+
+- **S53** Quest and treasure chests work on the server. That covers the soul shard chest on the Hunting Island, the rope
+  and torch in the tunnel to the desert island, and the treasure chests in the deep levels under Lootalulu, which refill
+  after a while. A new `chest` message opens the one you stand at. ([PR TBD])
+
 ## 0.0.66 (2026-12-22)
 
 - **S52** Decorations and the crafting bench work on the server. You can place the bench, furniture, trophies, paintings,
