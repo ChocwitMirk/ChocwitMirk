@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S23** (part) Bows, crossbows, small stones, wands and rods work on the server, with the game's own range, cooldown,
   ammo, damage, hit-chance and wand rules. Each shot uses up an arrow, bolt or stone, or the wand's mana (which trains
   magic level). A charged pulse splashes onto creatures next to the target. Ammo effects (venom, ember, rime, storm, blast)
-  and thrown spears are still to come. ([PR TBD])
+  and thrown spears are still to come. ([PR 391](https://github.com/ChocwitMirk/ChocwitMirk/pull/391))
 
 ## 0.0.26 (2026-12-22)
 
