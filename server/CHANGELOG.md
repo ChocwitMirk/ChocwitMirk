@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S67** Raid fixes from the 0.0.95 playtest, in the game's own raid code, so single player is fixed too (game v0.7.404):
   raiders never start in the sea, a raider stuck short of its exit gets away instead of holding up the next wave, leaving
-  the island mid-raid reports what was lost before you left, and "3 cyclopes". ([PR TBD])
+  the island mid-raid reports what was lost before you left, and "3 cyclopes". ([PR 488](https://github.com/ChocwitMirk/ChocwitMirk/pull/488))
 
 ## 0.0.95 (2026-12-22)
 
