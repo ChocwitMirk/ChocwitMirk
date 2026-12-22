@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.79 (2026-12-22)
 
 - **S61** The milk pail, Lootalulu's graves and the ore and gem veins in its mines work on the server. A dug grave and a
-  worked-out vein are that way for everyone until they come back. ([PR TBD])
+  worked-out vein are that way for everyone until they come back. ([PR 457](https://github.com/ChocwitMirk/ChocwitMirk/pull/457))
 
 ## 0.0.78 (2026-12-22)
 
