@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S39** (part) Field runes leave lasting fire, energy and poison fields on the server, as in the game. A field lasts
   2 minutes, and a creature or player standing in it is hurt every 2 seconds, but not inside a protection zone. Kills by
   a field pay whoever made it. Players nearby get a new `field` message to draw it. Magic walls and wild growth (which
-  must block movement) are still to come. ([PR TBD])
+  must block movement) are still to come. ([PR 417](https://github.com/ChocwitMirk/ChocwitMirk/pull/417))
 
 ## 0.0.41 (2026-12-22)
 
