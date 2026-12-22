@@ -56613,7 +56613,9 @@ if (ONLINE) {
       if (r && r.kind !== 'blank' && runeCharges(r) && !SERVER_KINDS.has(r.kind)) { notYet(r.name); return; }
       own();
     };
-    spendRune = (r) => { const heal = r.kind === 'heal'; net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
+    // attacking ends the Stealth rune, at the same moments as on the server
+    { const hit = net.attack.bind(net); net.attack = (...a) => { endStealth(); return hit(...a); }; }
+    spendRune = (r) => { const heal = r.kind === 'heal'; if (!['heal', 'cure', 'chameleon', 'stealth'].includes(r.kind)) endStealth(); net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
     { const befriend = creatures.makeFriend; creatures.makeFriend = function (c, ...a) { if (!c.mirror || c.serverPet) befriend.call(this, c, ...a); }; }   // summons are the server's
     creatures.burn = () => {};                          // burning is the server's
     const lay = runeFx.addField.bind(runeFx); runeFx.addField = () => {};      // and so are the fields left on the ground
@@ -56639,6 +56641,7 @@ if (ONLINE) {
     if (sp && sp.utility !== 'conjure' && !sp.buff && !UTILITY.has(sp.utility) && (sp.group === 'support' || sp.utility)) { notYet(sp.name); return; }
     const was = magic.cd[id], waiting = pendingCast;
     const ask = (target) => {
+      if (sp.group === 'attack') endStealth();
       const f = target ? Math.atan2(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : rig.mode === 'third' ? intendedYaw() : ctrl.facing, d = sp.range || 1;
       net.cast(id, target, sp.group === 'attack' ? { x: ctrl.pos.x + Math.sin(f) * d, z: ctrl.pos.z + Math.cos(f) * d } : null);
     };
