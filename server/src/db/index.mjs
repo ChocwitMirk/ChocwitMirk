@@ -1,7 +1,7 @@
 // The database layer (S02). All SQL lives in this folder, always with ? placeholders. Contract: server/DATABASE.md.
 //
 // start(ctx) opens the file named in server.ini and puts the functions below on ctx.db:
-//   ctx.db.accounts     create, byId, byName, touchLogin, setPassHash, setAdmin, ban, unban, count
+//   ctx.db.accounts     create, byId, byName, touchLogin, setPassHash, setAdmin, admins, ban, unban, count
 //   ctx.db.sessions     create, get, remove, removeForAccount, prune
 //   ctx.db.characters   create, byId, byName, listForAccount, countForAccount, save, saveMany, remove
 //   ctx.db.worldObjects forArea, create, update, remove
@@ -112,6 +112,7 @@ export function openDb(file, opts = {}) {
     touchLogin(n) { q('UPDATE accounts SET last_login = ? WHERE id = ?').run(Date.now(), n); },
     setPassHash(n, passHash) { q('UPDATE accounts SET pass_hash = ? WHERE id = ?').run(passHash, n); },
     setAdmin(n, on) { q('UPDATE accounts SET is_admin = ? WHERE id = ?').run(on ? 1 : 0, n); },
+    admins: () => rows(q('SELECT * FROM accounts WHERE is_admin = 1').all()),
     /** until: unix ms. Also ends the account's logins. */
     ban(n, until, reason = null) {
       transaction(() => {

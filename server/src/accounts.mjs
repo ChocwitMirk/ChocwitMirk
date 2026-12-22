@@ -10,7 +10,7 @@ const scrypt = promisify(crypto.scrypt);
 
 const SESSION_MS = 24 * 3600_000;
 const KEEP_LOG_MS = 90 * 24 * 3600_000;
-const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
+export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
 
 export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -89,7 +89,7 @@ export async function confirmPassword(account, password, ctx) {
 }
 
 // ---------- checks
-const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
+export const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
 const isObject = (b) => b && typeof b === 'object' && !Array.isArray(b);
 
 function checkServerPassword(body, ctx) {
@@ -132,7 +132,9 @@ async function register(req, body, ctx) {
   if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
   checkServerPassword(body, ctx);
   const taken = () => { limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
-  if (ctx.db.accounts.byName(account)) throw taken();
+  // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
+  const forAdmin = (ctx.config?.admin?.accounts || []).some((n) => n.toLowerCase() === account.toLowerCase());
+  if (forAdmin || ctx.db.accounts.byName(account)) throw taken();
   const passHash = await hashPassword(password);
   let made;
   try { made = ctx.db.accounts.create({ name: account, passHash, email }); } catch (e) { throw e.code === 'name_taken' ? taken() : e; }
