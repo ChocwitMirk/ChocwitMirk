@@ -87,5 +87,5 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - "Lootalulu's swamps slow nobody": all the visible swamp water slows you, checked in the real page. The spots in the report are
   dry ground above the water. Leave the markers' level at 0; raising it would flood the dry ground.
 - "There are no cows to milk", "fire creatures are rare" and "standing in a field with a shield trains shielding": the same in
-  single player. No map has cows, only two Dragon Lords are on a map, and Emberfang only comes in home raids (not online yet).
+  single player. No map has cows, only two Dragon Lords are on a map, and Emberfang only comes in home raids.
 - "Can't move part of a stack into the stash": the game only moves whole stacks, in single player too.
