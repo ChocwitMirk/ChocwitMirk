@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.40 (2026-12-22)
+
+- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. Nothing in the server changed. (PR_LINK)
+
 ## 0.0.39 (2026-12-22)
 
 - **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
