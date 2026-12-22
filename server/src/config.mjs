@@ -30,7 +30,7 @@ export const SETTINGS = {
     max_players: number(50, 1, 1000, true), password: text(''), behind_proxy: bool(false),
   },
   world: {
-    start_area: text('rookgaard'), pvp: bool(true),
+    start_area: text('island'), pvp: bool(true),
     xp_rate: number(1, 0, 1000), loot_rate: number(1, 0, 1000), skill_rate: number(1, 0, 1000),
   },
   database: {

@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.27 (2026-12-22)
+
+- **S36** New characters start on the Home Island, as in the game, and can sail on from there. A `server.ini` made before this
+  keeps its own `start_area`; change it to `island` there. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.26 (2026-12-22)
 
 - **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
