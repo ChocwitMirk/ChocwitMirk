@@ -822,9 +822,10 @@ function aiItem(c,ta){const it=c.item,h=c.itemHold;let use=false;const ca=Math.c
   if(use){useItem(c);c.itemHold=0}}
 function trafficAI(c,dt){if(!c.path||!c.path.length){trafficNext(c)}let tg=c.path[c.pi];if(Math.hypot(tg.x-c.x,tg.y-c.y)<55){c.pi++;if(c.pi>=c.path.length)trafficNext(c);tg=c.path[c.pi]}
   const diffA=wrapA(Math.atan2(tg.y-c.y,tg.x-c.x)-c.a);const sp=Math.hypot(c.vx,c.vy);let tv=Math.abs(diffA)>.5?110:c.maxV;if(c.uT>0){c.uT-=dt;tv=Math.min(tv,90)}
-  const ca=Math.cos(c.a),sa=Math.sin(c.a);for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dy=o.y-c.y;if(Math.abs(dx)>130||Math.abs(dy)>130)continue;const f=dx*ca+dy*sa;if(f>0&&f<120&&Math.abs(-dx*sa+dy*ca)<30)tv=Math.min(tv,Math.max(0,(f-50)*2))}
+  const ca=Math.cos(c.a),sa=Math.sin(c.a);let byCar=false;c.passT=Math.max(0,(c.passT||0)-dt);for(const o of cars){if(o===c)continue;const dx=o.x-c.x,dy=o.y-c.y;if(Math.abs(dx)>130||Math.abs(dy)>130)continue;const f=dx*ca+dy*sa;if(f>0&&f<120&&Math.abs(-dx*sa+dy*ca)<30){const oc=Math.cos(o.a-c.a);if(!o.player&&Math.hypot(o.vx,o.vy)>15&&Math.abs(oc)<.6&&c.id<o.id&&f>40)continue;if(oc<-.6&&f>45)continue;if(c.passT>0){if(f<38)tv=Math.min(tv,50);continue}const lim=Math.max(0,(f-50)*2);if(lim<tv){tv=lim;byCar=true}}}
+  if(byCar&&sp<25){c.jamT=(c.jamT||0)+dt;if(c.jamT>2.2){c.jamT=0;c.passT=1.8;c.passS=rnd()<.7?-1:1}}else c.jamT=Math.max(0,(c.jamT||0)-dt*.5)
   {const bd=blockAhead(c,220);if(bd<1e9){tv=Math.min(tv,Math.max(0,(bd-60)*1.5));c.stuck=0;c.bw=(c.bw||0)+dt;c.pat=c.pat||R(2.5,8);const b=c.edge&&c.edge.br;if(c.bw>c.pat&&b&&b.st!==3&&c.edge.grid)uturn(c)}else if(c.edge&&c.edge.br&&c.edge.br.st&&c.edge.br.st!==3&&sp<25&&c.edge.grid){c.bw=(c.bw||0)+dt;c.pat=c.pat||R(3,8);if(c.bw>c.pat)uturn(c)}else c.bw=0}
-  c.in.steer=clamp(diffA*2.2,-1,1);c.in.thr=sp<tv?.7:sp>tv+40?-.6:0;c.in.hb=false;
+  if(c.passT>0)tv=Math.min(tv,140);c.in.steer=clamp((diffA+(c.passT>0?c.passS*.45*Math.min(1,c.passT):0))*2.2,-1,1);c.in.thr=sp<tv?.7:sp>tv+40?-.6:0;c.in.hb=false;
   if(sp<20&&!(blockAhead(c,220)<1e9))c.stuck+=dt;else c.stuck=0;
   const onScreen=player?Math.abs(c.x-cam.x)<viewW/2+120&&Math.abs(c.y-cam.y)<viewH/2+120:false;
   if((c.stuck>4||Math.hypot(c.x-cam.x,c.y-cam.y)>2600)&&!onScreen){const n=c.kind==='patrol'?makePatrol(2):spawnTraffic(2);if(n){const i=cars.indexOf(c);cars[i]=n}}}
