@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.51 (2026-12-22)
+
+- **S47** Fishing works on the server with a new `fish` message. The minigame stays in the game. When a try ends, the
+  server checks the rod in your hand, that the bobber is over real water within the rod's reach, and the time since the
+  last try. Then it trains fishing, uses up the worm, and puts the fish in your backpack (or chest). ([PR TBD])
+
 ## 0.0.50 (2026-12-22)
 
 - **S45** (part) Grizzly Adams' hunting missions work on the server: take a mission, your kills count, and he pays the
