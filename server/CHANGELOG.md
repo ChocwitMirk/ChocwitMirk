@@ -3,13 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-
-
-## 0.0.63 (2026-12-22)
+## 0.0.64 (2026-12-22)
 
 - **S39** More spells work on the server: Levitate (the server lets you float up or down a ledge for a few seconds where
   you cast it), Magic Rope, Hunter's Eye (once you have rank 3 in the skill tree) and Shapeshift. The Beacon still waits
   for player bodies. ([PR 437](https://github.com/ChocwitMirk/ChocwitMirk/pull/437))
+
+## 0.0.63 (2026-12-22)
+
+- **S45 and S51, game side** The home island quest, the training yards, the voyage supplies and Captain Seahorse's bag and rat job work when
+  playing on a server (game v0.7.387). The server now has the captain at the helm of his boat, where the game draws him, so his boat trip
+  is no longer refused, and sailing to the Mainland is remembered. ([PR 435](https://github.com/ChocwitMirk/ChocwitMirk/pull/435))
 
 ## 0.0.62 (2026-12-22)
 

@@ -77,6 +77,9 @@ test('every hole, ladder and stairs works both ways, and only from close by', ()
   assert.ok(n >= 25, `${n} ways`);
 });
 
+/** at Captain Seahorse's helm on the starter island, where the game draws him (the map's own marker is 40 m away) */
+const helm = () => { const { x, y, z } = W.get('island').jumps.find((j) => j.boat === 'hunt').a; assert.ok(Math.hypot(x - 19.6, z + 278.5) < 0.2); return { x, y, z }; };
+
 test('doors and boats inside an area', () => {
   const near = (key, p) => W.standSpot(key, p.x, p.z, { y: p.y + 0.2 });
   let n = 0;
@@ -94,7 +97,7 @@ test('doors and boats inside an area', () => {
   assert.equal(n, 10);
   // the captain's boat to the Hunting Island and back
   const { HUNT_PORT } = game['app/sim/island.js'], hunt = near('island', { ...HUNT_PORT.arrive, y: 1 });
-  assert.ok(W.way('island', { x: -18, y: W.heightAt('island', -18, -290), z: -288 }, hunt));
+  assert.ok(W.way('island', helm(), hunt));
   const [x, z] = W.get('island').world.planT(CAPTAIN.arrive.x, CAPTAIN.arrive.z);
   assert.ok(W.way('island', { x: HUNT_PORT.helm.x, y: 0.95, z: HUNT_PORT.helm.z }, near('island', { x, y: 1, z })));
   assert.ok(!W.way('island', { x, y: 1, z: z + 30 }, hunt));
@@ -146,7 +149,7 @@ test('ships sail where they say, and only from the harbour', () => {
 });
 
 test('the captain sails to Lootalulu from level 10, and nobody sails back', () => {
-  const at = { x: -18, y: W.heightAt('island', -18, -290), z: -288 }, p = player('island', at, { level: 9 });
+  const at = helm(), p = player('island', at, { level: 9 });
   assert.match(p.travel('lootalulu').message, /level 10/);
   p.character.level = 10;
   assert.equal(p.travel('lootalulu').area, 'lootalulu');

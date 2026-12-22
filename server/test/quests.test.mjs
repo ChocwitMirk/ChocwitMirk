@@ -94,7 +94,8 @@ test('missions and the skill tree', async (t) => {
 
   // the voyage supplies: Captain Seahorse's boat to the Hunting Island needs 3 rats on the starter island and 5 meat
   const W = ctx.world, { HUNT_PORT } = ctx.game['app/sim/island.js'];
-  const dock = { x: -18, y: W.heightAt('island', -18, -290), z: -288 }, hunt = W.standSpot('island', HUNT_PORT.arrive.x, HUNT_PORT.arrive.z, { y: 1.2 });
+  const { x, y, z } = W.get('island').jumps.find((j) => j.boat === 'hunt').a, dock = { x, y, z },   // at his helm, not at the map's marker
+    hunt = W.standSpot('island', HUNT_PORT.arrive.x, HUNT_PORT.arrive.z, { y: 1.2 });
   const sail = () => { place(ctx, session, { area: 'island', ...dock }); session.motion.at = Date.now() - 100; return checkMove(ctx, session, { area: 'island', ...hunt, yaw: 0 }, Date.now()); };
   assert.equal(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), 'Before your first trip I need supplies: kill 3 rats (0/3) and bring me 5 pieces of meat (0/5). Rats drop meat when you loot them.');
   assert.equal(sail(), 'boat', 'no supplies, no trip');

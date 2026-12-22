@@ -184,6 +184,7 @@ function travel(session, msg, ctx) {
     session.divedAt = { area: session.area, ...session.pos };
   }
   place(ctx, session, { area: to, ...trip.arrive });
+  ctx.emit('player:sailed', session);
 }
 
 // ---------- coming in and leaving

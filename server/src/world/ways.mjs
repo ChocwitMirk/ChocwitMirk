@@ -80,9 +80,11 @@ function pairs(list) {
   return [...by.values()].filter((p) => p.length === 2);
 }
 
-/** Captain Seahorse on the starter island: where the map puts him, else at the helm */
+/** Captain Seahorse on the starter island: at the helm when his boat is there, else where the map puts him (spawnAreaNpcs in the main script) */
 function captains(w, M) {
   const [x, z] = w.planT(CAPTAIN.x, CAPTAIN.z), placed = (M.npcSpawns || []).filter((n) => n.npc === 'Captain Seahorse' && n.z < CROSSING_Z);
+  const deck = w.boxes.find((b) => b.tag === 'boat' && x >= b.min[0] && x <= b.max[0] && z >= b.min[2] && z <= b.max[2]);
+  if (deck) return [{ x, z, y: deck.max[1] }];
   return (placed.length ? placed : [{ x, z }]).map((c) => ({ x: c.x, z: c.z, y: w.surfaceAt(c.x, c.z, 6).h }));
 }
 
