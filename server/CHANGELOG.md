@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   than one blow every 0.3 s, a real melee move), its damage is rolled with the game's own formula and dealt with the game's
   own creature code. Kills give the monster's experience (times `xp_rate`) and blows train the weapon skill. Creatures' bites
   now cost hit points after armour and shield. A player who dies wakes in their bed, or at the area's spawn, with full
-  health. Ranged, wands, spells, PvP and the death penalty are still to come. `attack` has a new optional `move`. ([PR TBD])
+  health. Ranged, wands, spells, PvP and the death penalty are still to come. `attack` has a new optional `move`. ([PR 382](https://github.com/ChocwitMirk/ChocwitMirk/pull/382))
 
 ## 0.0.18 (2026-12-22)
 
