@@ -33,7 +33,7 @@ test('Rookgaard fills with creatures, and nearby players are told about them', a
   await creatures.start(ctx);
   const C = ctx.creatures.get('rookgaard');
   assert.ok(C.count > 100, `${C.count} creatures`);
-  const first = C.sim.list[0];
+  const first = C.all[0];
   const { sent } = player(ctx, 1, first.x + 30, first.z);
   run(ctx, 0.2);
   assert.ok(sent.some((m) => m.t === 'cspawn' && m.nid === first.nid), 'cspawn for a creature 30 m away');
@@ -47,8 +47,7 @@ test('a creature next to a player hunts and bites them', async () => {
   await creatures.start(ctx);
   const C = ctx.creatures.get('rookgaard');
   const sp = ctx.world.spawnPoint('rookgaard');
-  const wolf = C.sim.spawnData('Wolf', sp.x + 3, sp.z, 0, sp.y);
-  wolf.nid = 999999;
+  const wolf = C.add('Wolf', sp.x + 3, sp.z, 0, sp.y);
   const { s, sent } = player(ctx, 7, sp.x, sp.z);
   s.pos.y = sp.y;
   run(ctx, 10);
@@ -62,7 +61,7 @@ test('a dead creature is gone for players and comes back after its time', async 
   const { ctx } = makeCtx();
   await creatures.start(ctx);
   const C = ctx.creatures.get('rookgaard');
-  const r = C.sim.list.find((c) => c.slot && c.kind === 'Rat') || C.sim.list[0];
+  const r = C.all.find((c) => c.slot && c.kind === 'Rat') || C.all[0];
   const { sent } = player(ctx, 3, r.x + 40, r.z);
   run(ctx, 0.2);
   C.sim.hit(r, 1e6, r.x, r.z, {});
@@ -72,4 +71,29 @@ test('a dead creature is gone for players and comes back after its time', async 
   ctx.players.clear();
   run(ctx, r.slot.respawn + 2);
   assert.ok(r.slot.alive.length >= before, 'it respawned');
+});
+
+test('the fast crowd checks push and slide exactly like the game', () => {
+  const { CreatureSim } = game['app/sim/creature-ai.js'];
+  const { World } = game['app/sim/world.js'];
+  const flat = () => { const w = new World(); const N = 129; w.setTerrain({ heights: new Float32Array(N * N), n: N, x0: -64, z0: -64, cs: 1, waterLevel: -1000, seaLimit: -Infinity }); return w; };
+  const Fast = creatures.fastSim(CreatureSim);
+  const a = new CreatureSim(), b = new Fast();
+  a.world = flat(); b.world = flat();
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const kinds = ['Rat', 'Wolf', 'Bear', 'Troll', 'Deer'];
+  for (let i = 0; i < 150; i++) {
+    const k = kinds[i % kinds.length], x = (rnd() - 0.5) * 30, z = (rnd() - 0.5) * 30;
+    a.spawnData(k, x, z); b.spawnData(k, x, z);
+  }
+  const player = { x: 0, y: 0, z: 0, alive: true };
+  for (let n = 0; n < 5; n++) { a._separate(player); b._separate(player); }
+  for (let i = 0; i < a.list.length; i++) {
+    assert.ok(Math.abs(a.list[i].x - b.list[i].x) < 1e-9 && Math.abs(a.list[i].z - b.list[i].z) < 1e-9, `creature ${i} ended in the same place`);
+  }
+  for (let i = 0; i < 40; i++) {
+    const r = a.list[i], s = b.list[i];
+    const [ax, az] = a._avoid(r, r.x + 0.3, r.z + 0.2), [bx, bz] = b._avoid(s, s.x + 0.3, s.z + 0.2);
+    assert.ok(Math.abs(ax - bx) < 1e-9 && Math.abs(az - bz) < 1e-9, `step ${i} slides the same way`);
+  }
 });

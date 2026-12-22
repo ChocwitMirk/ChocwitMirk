@@ -3,6 +3,15 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.12 (2026-12-22)
+
+- **S21** Creatures live on the server. Every Rookgaard spawn point fills with its creature (470 at start), they think with
+  the game's own code, hunt the nearest player, bite (sent as `hit` and passed to combat as `creature:hit`), die, and come
+  back after their respawn time when nobody stands on their spawn. Players within 90 m are sent `cspawn`, `cs` (10 a second)
+  and `cgone`. Only creatures within 140 m of a player think, and the crowd checks use a grid, so a tick with 10 players
+  and 440 awake creatures takes about 5 ms. Spawn names with no game creature yet: Orc Spearman, Cat, War Wolf, Bat.
+  ([PR TBD])
+
 ## 0.0.11 (2026-12-22)
 
 - **S30** Added the inventory on the server: wear, take off, use potions, food and ammo, drop, pick up, and the depot chest. Items on
