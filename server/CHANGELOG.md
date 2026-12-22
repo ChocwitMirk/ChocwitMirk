@@ -1,0 +1,10 @@
+# Looting Legends server changelog
+
+Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
+pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
+
+## 0.0.1 (2026-12-22)
+
+- **S00** Set up the server workspace in `server/`: the plan, the rules for AIs, the task board, handoff notes, the
+  message and database contracts, and a loader that runs the game's own code in Node (105 of 129 modules load with no
+  screen). The live game is untouched. ([PR 355](https://github.com/ChocwitMirk/ChocwitMirk/pull/355))

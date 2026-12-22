@@ -53,6 +53,8 @@ The next AI should be able to continue from your handoff note and the branch alo
 ## Finishing a task
 
 - The pull request description says what changed, how you tested it, and anything not checked yet.
+- Add your line to the top of `CHANGELOG.md` in the same pull request (date, task id, what changed in plain words), and bump
+  `version` in `package.json`.
 - When it merges, the person (or the AI merging it) sets the task to `done` in `TASKS.md` and the handoff note to `done`.
   Status changes in `TASKS.md` happen only at merge time, so parallel work never fights over that file.
 
