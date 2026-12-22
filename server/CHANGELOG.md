@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.94 (2026-12-22)
+
+- **S66** Home raids work online, and only while the base's owner is signed in (CM's rule). Goblins, trolls, cyclops, frost
+  giants, Emberfang fire-raiders and zombies come for your buildings and stash on the Home Island, run by the game's own
+  raid code. Signing off ends a raid or calls off its warning. ([PR TBD])
+
 ## 0.0.93 (2026-12-22)
 
 - **Creatures on mountains above 50 m stand on them now (C31).** Frost trolls on the Mainland and some goblins and wyrms on Kyra were
