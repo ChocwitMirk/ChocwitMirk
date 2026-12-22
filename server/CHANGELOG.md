@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.40 (2026-12-22)
 
-- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. Nothing in the server changed. (PR_LINK)
+- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. Nothing in the server changed. ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
 
 ## 0.0.39 (2026-12-22)
 
