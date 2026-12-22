@@ -8,7 +8,7 @@
 // Walls (magic wall, wild growth, magic prison): circles nothing walks through for the rune's duration. Creatures get them
 // through CreatureSim.blockers; players through ctx.wallAt(), which the movement check (players.mjs) asks. Told as `wall`.
 // The Destroy Field and Destroy Magic Wall runes take them away again (clearFields, clearWalls; told as `cleared`).
-// Not yet: wild growth being cut down (3 hits in the game), and poison on players.
+// Not yet: wild growth being cut down (3 hits in the game). Poison on players: poison.mjs (S64).
 
 import { reward, bitten, tell } from './combat.mjs';
 
@@ -123,6 +123,7 @@ export function tick(ctx) {
           continue;
         }
         bitten(ctx, { session: s, dmg: f.def.damage, kind: f.def.element, creature: { nid: 0, x: f.x, y: f.y, z: f.z, def: { name: `a ${f.kind} field` } } });
+        if (f.kind === 'poison') ctx.poison?.give(s, 8);   // main.js: a poison field poisons you too (S64)
       }
     }
   }
