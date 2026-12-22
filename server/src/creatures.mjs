@@ -226,15 +226,19 @@ export function createAreaCreatures(ctx, areaKey) {
   }
   for (const s of slots) for (let i = 0; i < s.count; i++) if (!spawnOne(s)) s.due.push(ctx.tick.now / 1000 + s.respawn);
 
+  // Finding a free spot takes about a millisecond, so only one creature an area comes back in a tick: after a start or a big
+  // fight hundreds can be due in the same instant.
   function respawn(now, sessions) {
+    let tried = false;
     for (const s of slots) {
       for (let i = s.alive.length - 1; i >= 0; i--) {
         const r = s.alive[i];
         if (r.dead || r.gone) { s.alive.splice(i, 1); s.due.push(now + s.respawn); }
       }
       for (let i = s.due.length - 1; i >= 0; i--) {
-        if (s.due[i] > now) continue;
+        if (tried || s.due[i] > now) continue;
         if (sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        tried = true;
         if (spawnOne(s)) s.due.splice(i, 1); else s.due[i] = now + s.respawn;
       }
     }

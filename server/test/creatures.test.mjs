@@ -131,3 +131,18 @@ test('the server fills a map with the same spawn list as single player: wildlife
   const wet = C.all.filter((r) => !r.slot.inCave && !T[r.kind].swims && !T[r.kind].float && C.sim._wet(r.x, r.z, r.y));
   assert.equal(wet.length, 0, 'land animals in water: ' + wet.map((r) => r.kind).join(', '));
 });
+
+test('creatures that are due together come back one per tick, so the server never stalls', async () => {
+  const { ctx } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard');
+  run(ctx, 0.1);
+  for (const s of C.slots) for (const r of s.alive) r.gone = true;
+  run(ctx, 0.05);
+  const alive = () => C.slots.reduce((n, s) => n + s.alive.length, 0), before = alive();
+  ctx.tick.now += 1000 * 1000;
+  run(ctx, 0.05);
+  assert.ok(alive() - before <= 1, `${alive() - before} came back in one tick`);
+  run(ctx, 40);
+  assert.ok(alive() > 300, `${alive()} are back after 40 seconds`);
+});
