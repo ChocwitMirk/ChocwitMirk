@@ -9,6 +9,7 @@ const REQUIRED = [
   'app/sim/world.js', 'app/sim/levels.js', 'app/sim/rookgaard.js', 'app/sim/tibia-map.js', 'app/sim/caves.js',
   'app/game/inventory.js', 'app/game/bank.js', 'app/game/zones.js', 'app/game/combat-controller.js', 'app/game/npc.js',
   'app/game/clock.js', 'app/game/pvp.js', 'app/game/corpses.js', 'app/net/party.js',
+  'app/data/creature-types.js', 'app/sim/creature-ai.js',
 ];
 
 const r = loadGameModules();
