@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.84 (2026-12-22)
+
+No more short hiccups (up to a quarter of a second, about once a minute) from hundreds of creatures coming back in the same instant: one an area comes back in a tick. The hiccups came in with 0.0.82 and were never in a build given to CM.
+
 ## 0.0.83 (2026-12-22)
 
 - **S62** Snow piles give snowballs online, and a shovel digs in the sand (a very rare gold coin, bone or worm), as in single
