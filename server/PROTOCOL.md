@@ -93,9 +93,9 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage) | I want to hit this |
 | client → server | `cast` | `spell` (id), `target?`, `x?`, `z?` | I want to cast this |
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
-| server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed |
+| server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
-| server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell |
+| server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
 
 ### Items (M3)
 

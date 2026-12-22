@@ -88,6 +88,8 @@ export function die(ctx, session, by) {
   const sp = bed || ctx.world.spawnPoint(session.area);
   c.hp = maxHp(c, ctx);
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
+  // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
+  if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
   session.dead = false;
   sendStats(ctx, session);
   ctx.emit('player:died', session, by, lost);
