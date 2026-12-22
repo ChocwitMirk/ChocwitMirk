@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   report (also when you get home after missing one). Fixed: raiders fell asleep, which counted as beaten, when you were over 140 m away
   on the island; what a raider got away with was missing from the report; leaving in the middle now saves what was taken. In single
   player too: raiders taking coins left phantom coins in the chest. New tests for stealing.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 484](https://github.com/ChocwitMirk/ChocwitMirk/pull/484))
 
 ## 0.0.94 (2026-12-22)
 
