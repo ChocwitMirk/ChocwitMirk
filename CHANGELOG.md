@@ -1,3 +1,105 @@
+## 2026-12-21 23:32 ET · Claude · Rippin' Racin': on foot turned off
+CM: "on foot should be disabled for now"
+- Tapping Y / R / the touch button no longer gets you out of the car (FOOT_ON=false). Hold still resets; tap at a race marker still starts the race. Touch button now reads RESET.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d81af50`
+
+## 2026-12-21 23:30 ET · Claude · Rippin' Racin': helipad rooftop hideouts
+CM: "if you spring jump up onto the buildings with a helipad you can stay on top of them until the cops leave and the drive off of them back onto the road"
+- A jump that lands on a building with a helipad keeps you on the roof (drawn at roof height). Landing on any other roof wrecks you.
+- On a helipad roof the cops can't reach or bust you; after 5 s they give up and the chase ends.
+- Coasting stops at the roof edge; give it gas over the edge to drop back down to the street.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `3036644`
+
+## 2026-12-21 23:17 ET · Claude · Library shelf: What the Deck?!
+CM: chose "Yes, title it What the Deck?!" for the "yet another card game" book
+- New game at games/what-the-deck/ (copied from artifact version 1797912896-9522) and its book, key 7. All seven books fit on one shelf; phones show four then three.
+- Checked: every book opens, layout on computer, phone, sideways phone and tablet sizes.
+- Files: games/what-the-deck/, index.html, app.js, bookshelf.css, assets/book-covers/what-the-deck.jpg
+- Rollback revision: `8940f4e`
+
+## 2026-12-21 22:59 ET · Claude · Spinfield: scroll-wheel click drops a bomb
+CM: "you should be able to use the bombs by clicking in on the scroll wheel of the mouse"
+- Clicking the scroll wheel on the board uses a bomb, same as B. Before, it counted as a swing. It also works while another mouse button is held. The Bomb button label mentions it.
+- Files: games/spinfield/index.html
+- Rollback revision: `28d0092`
+
+## 2026-12-21 22:58 ET · Claude · Library shelf: Rippin' Racin' and Really Fun Checkers
+CM: "i want to add the checkers to this page as one of the books as well as rippin racers and "yet another card game" Please organize them nicely"
+- Two new books with covers made from the games. Books are now taller and narrower, evenly spaced across the open shelf, with pictures lined up.
+- On phones the books sit on their own shelf under the picture, big enough to read and tap.
+- Keys 1-6 open the books. The orange book codes still work.
+- Yet Another Card Game is waiting for CM to confirm which game it is.
+- Files: index.html, app.js, bookshelf.css, assets/book-covers/
+- Rollback revision: `3c2ea3e`
+
+## 2026-12-21 22:37 ET · Claude · Checkers: sea turtle checkers
+CM: "there needs to be underwater checkers that are little turtles with starfish on their backs"
+- New checker type Sea turtle: paddling turtles with a starfish on the shell, coral against blue. Kings are a turtle riding a turtle. Goes with the underwater board.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `8017253`
+
+## 2026-12-21 22:31 ET · Claude · Checkers: choose power-ups and how often they appear
+CM: "there needs to be a seletion for what powerups you want enabled and how often they respawn inside the menu"
+- Menu has a button for each power-up and four speeds: Slow (every 6 turns), Normal (3), Fast (2), Nonstop (every turn). Online, the host's choices are used.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `91bd5b9`
+
+## 2026-12-21 22:29 ET · Claude · Checkers: clear crystal gems
+CM: "the gems need to look better and almost see through"
+- Gem checkers are recut with real facets and drawn as clear crystal: light bends through them, the board shows through, and they throw coloured light on their square.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `9250b90`
+
+## 2026-12-21 22:20 ET · Claude · Rippin' Racin': on foot, hold to reset, roadside + river-shortcut ramps, fewer cops
+CM: "you should have to hold Y to reset your car. Tapping it in free roam lets you get out of the car and run around as a pedestrian" / "ramp jumps should only be on the sides of the roads or in areas you can ramp up to use as a shortcut" / "there should be about half as many police driving around in free mode"
+- Reset now needs a hold (Y on pad, R on keyboard, new OUT / RESET touch button). A tap in free roam gets you out of the car; walk with the stick/arrows, sprint with drift; tap again near your car to get back in. Traffic can knock you over.
+- Ramps: 30 sit on the curb side of roads (no more mid-lane). 6 pairs of big ramps sit on the riverbanks at the end of streets with no bridge, so you can jump the river at top speed as a shortcut (too slow = splash).
+- Free roam starts with 2 patrol cars instead of 4.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `187a3bc`
+
+## 2026-12-21 22:17 ET · Claude · Checkers added under the orange book
+CM: "this needs to be posted to the website repo under the orange book as "Checkers""
+- New game Really Fun Checkers at games/checkers/. Orange book code: `checkers`.
+- Play the computer, a friend on the same screen, or a friend online with a five-character code (PeerJS, like the other test games).
+- Checked from the orange book at desktop and iPhone sizes, plus an online match between two browsers with reloads on both sides.
+- Files: index.html, games/checkers/
+- Rollback revision: `cfaa218`
+
+## 2026-12-21 21:25 ET · Claude · Rippin' Racin': Spring Jump power-up
+CM: "there should be a spring jump power up that can launch you over the bridge if youre going fast enough and you time it right, if not you explode"
+- New item Spring Jump (coil-spring icon): a 0.85 s high jump that ignores collisions. Free-roam item boxes (and rarely in races; AI never gets it).
+- Near top speed, fired right at the edge of a raised drawbridge, it clears the river (+$500). Too slow or too early and you land in the water and blow up.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9a18d2`
+
+## 2026-12-21 21:10 ET · Claude · Rippin' Racin': bell, glass, chime, ka-ching, quiz and police PA sounds
+CM: (police PA, opening bell, glass breaking, glass hit, notification, notification error, cash register, right answer, wrong answer clips)
+- CM's clips replace more synth sounds: opening bell when a drawbridge starts to lift, glass hit / glass breaking when one or both headlights smash, notification chime at race markers and Cops On, notification error for Cops Off, ka-ching on garage purchases, right/wrong answer in Day Job.
+- Police PA voice (first 2.5 s of the clip) plays from the cop shortly after a free-roam chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `1d98644`
+
+## 2026-12-21 20:59 ET · Claude · Rippin' Racin': slick, cloak, shift, wee-woo sounds
+CM: (slime, power-up, ding, police sirens clips) "use the beginning of that cop siren as we wee woo"
+- CM's clips replace synth sounds: slime on Oil Slick drop, power-up on Cop Cloak, ding on drag perfect shift, first 1.75 s of the police siren clip as the wee-woo when busted or when a chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `69178f7`
+
+## 2026-12-21 20:52 ET · Claude · Rippin' Racin': item roulette, lap chime, hit, zap, shield sounds
+CM: (picker ticks, UI chime, car-takes-out-car, electric zap, bubble clips) "the bubble fx for the bubble shield should be really quiet and not that sounds full volume"
+- CM's clips replace the synth sounds: picker ticks on the item roulette, chime for laps/finish/takedowns/lost cops/safe house, car-takes-out-car when hit by a rocket, zap on Shock Pulse, bubble on Bubble Shield (very quiet, trimmed to 1.6 s).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9b4286`
+
+## 2026-12-21 20:44 ET · Claude · Rippin' Racin': item pickup sound
+CM: (take-item sound clip, sent after the list of built-in sounds to replace)
+- CM's clip now plays when you grab an item capsule and (slightly lower) when you pick up a wrench, replacing the synth chimes.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `2e71042`
+
 ## 2026-12-21 20:40 ET · Claude · Rippin' Racin': CM's countdown sounds
 CM: (countdown beep, robotic countdown, gooo clips) "that last "go" sound needs to be pitched lower or something"
 - Race countdown: CM's low beep plus robotic voice "3", "2", "1"; GO = high beep plus the "gooo" clip pitched down (played at 0.78 speed). Drag tree lights use the beeps. Built-in synth beeps removed there.

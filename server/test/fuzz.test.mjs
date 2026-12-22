@@ -14,7 +14,7 @@ import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
 
-const FOR_MS = Number(process.env.FUZZ_MS) || 4000;
+const FOR_MS = Number(process.env.FUZZ_MS) || 7000;   // long enough for every kind of message to get past the checks a few times
 const seed = Number(process.env.FUZZ_SEED) || Date.now() % 1e9;
 let state = seed;
 const rnd = () => { state = (state + 0x6d2b79f5) | 0; let t = Math.imul(state ^ (state >>> 15), 1 | state); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; };

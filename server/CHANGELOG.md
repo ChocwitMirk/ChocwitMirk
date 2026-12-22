@@ -3,13 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.33 (2026-12-22)
+## 0.0.34 (2026-12-22)
 
 - **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
   wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
   riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. Creatures inside a
   town's protection zone no longer freeze on the spot: they walk out. The game page can't send these actions yet.
   ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
+## 0.0.33 (2026-12-22)
+
+- **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
+  shot, death, experience point and skill (game v0.7.377). Bodies show what you may take, and looting goes through the server. The game's
+  own creatures, raids and experience are off online. Spells and runes wait for the server's side. Single player is unchanged.
+  ([PR 396](https://github.com/ChocwitMirk/ChocwitMirk/pull/396))
 
 ## 0.0.32 (2026-12-22)
 
