@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.72 (2026-12-22)
 
 - **C30** Treasure and quest chests, phoenix chests, supply drops, the drawbridge toll and lava now work from the game page when playing
-  online (game v0.7.389). ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  online (game v0.7.389). ([PR 447](https://github.com/ChocwitMirk/ChocwitMirk/pull/447))
 
 ## 0.0.71 (2026-12-22)
 
