@@ -236,8 +236,11 @@ export function tick(ctx) {
   sendIn = Math.max(0, sendIn + 1 / SEND_HZ);
   for (const session of ctx.players.values()) {
     if (session.nextLook) changeLook(session, { look: session.nextLook }, ctx);
+    session.row = row(session);            // made once, for everyone who sees them
+  }
+  for (const session of ctx.players.values()) {
     look(ctx, session);
-    if (session.sees.size) session.send({ t: 'st', p: [...session.sees].map(row) });
+    if (session.sees.size) session.send({ t: 'st', p: Array.from(session.sees, (s) => s.row) });
   }
 }
 

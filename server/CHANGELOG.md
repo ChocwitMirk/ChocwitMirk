@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.8 (2026-12-22)
+
+- **S42** `npm run bots` lets test players log in, walk and chat, and reports how the server copes. 50 players in one spot use
+  about 5% of the time the server has, and 9 Mbit a second of upload. ([PR 366](https://github.com/ChocwitMirk/ChocwitMirk/pull/366))
+
 ## 0.0.7 (2026-12-22)
 
 - **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
