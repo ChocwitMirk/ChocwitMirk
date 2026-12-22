@@ -1,3 +1,9 @@
+## 2026-12-21 20:44 ET · Claude · Rippin' Racin': item pickup sound
+CM: (take-item sound clip, sent after the list of built-in sounds to replace)
+- CM's clip now plays when you grab an item capsule and (slightly lower) when you pick up a wrench, replacing the synth chimes.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `2e71042`
+
 ## 2026-12-21 20:40 ET · Claude · Rippin' Racin': CM's countdown sounds
 CM: (countdown beep, robotic countdown, gooo clips) "that last "go" sound needs to be pitched lower or something"
 - Race countdown: CM's low beep plus robotic voice "3", "2", "1"; GO = high beep plus the "gooo" clip pitched down (played at 0.78 speed). Drag tree lights use the beeps. Built-in synth beeps removed there.
