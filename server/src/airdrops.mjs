@@ -11,7 +11,7 @@
 // remembers which have been opened (by anyone), and gives the loot (into the depot chest when the backpack is full,
 // where the game drops it on the ground). Online the game should take the drops from the server:
 //
-//   server `airdrops {add: [[id, kind, tier, x, y, z, yaw, t], ...], gone: [id, ...]}`   drops in your area, from just before
+//   server `airdrops {add: [[id, kind, tier, x, y, z, yaw, t], ...], gone: [id, ...], now}`   drops in your area, from just before
 //          each one's moment (t, in ms of the real time) until it's opened or replaced
 //   client `airdrop {}`   open the landed chest or crate you stand at; answered in `sys`, the loot in `invset`
 //
@@ -179,7 +179,7 @@ function show(ctx, session, now = Date.now()) {
   const add = list.filter((d) => !had.has(d.id)).map((d) => [d.id, d.kind, d.tier, d.x, d.y, d.z, d.yaw, d.t]);
   const gone = [...had].filter((id) => !ids.has(id));
   sent.set(session, ids);
-  if (add.length || gone.length) session.send({ t: 'airdrops', add, gone });
+  if (add.length || gone.length) session.send({ t: 'airdrops', add, gone, now });
 }
 
 function airdrop(session, msg, ctx) {

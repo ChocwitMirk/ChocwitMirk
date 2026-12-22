@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.72 (2026-12-22)
+
+- **C30** Treasure and quest chests, phoenix chests, supply drops, the drawbridge toll and lava now work from the game page when playing
+  online (game v0.7.389). ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.71 (2026-12-22)
 
 - **S57** Swamp water and tar slow you on the server as they do in the game (to 55% and 40% of your speed), so a cheat

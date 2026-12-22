@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.388 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.389 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16514,7 +16514,15 @@ class ServerNet extends Net {
       case 'area': this._area(m); break;
       case 'stay': { const why = String(m.message || 'You can\'t go there.').slice(0, 200); if (this.trip) this.trip.end(why); else this.ctx.toast(why, 3); break; }
       case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
-      case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
+      case 'sys': {
+        const text = String(m.text || ''), asked = this.asked;
+        this._chatLine(null, text.slice(0, 300));
+        this.asked = null;
+        const answer = asked && performance.now() < asked.until;
+        if (this.ctx.toast && (m.kind === 'warn' || answer)) this.ctx.toast(text.slice(0, 200), 3);
+        if (answer && m.kind !== 'warn') asked.done();
+        break;
+      }
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
       case 'fx': this._replayFx(m); break;
       case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.380: net/server-items.js
@@ -16531,6 +16539,8 @@ class ServerNet extends Net {
       case 'field': this.ctx.field(m); break;
       case 'wall': this.ctx.wall(m); break;
       case 'plots': this.ctx.plots(m); break;
+      case 'bridge': this.ctx.bridge(m); break;
+      case 'airdrops': this.ctx.airdrops(m); break;
       case 'falcon': this.ctx.falcon(String(m.to).slice(0, 60)); break;
       case 'party': this._party(m); break;
       case 'pinv': this.party.invitedBy(m); break;
@@ -16543,6 +16553,8 @@ class ServerNet extends Net {
 
   /** a request from another part of the game (net/server-build.js) */
   request(m) { return this.on && this._out(m); }
+  /** a request answered in one `sys` line, which is shown on screen too; done() runs unless the answer is a refusal */
+  ask(m, done = () => {}) { if (this.request(m)) this.asked = { done, until: performance.now() + 4000 }; }
 
   // ------------------------------------------------------------------ the server's creatures and fights (C20)
   _forgetWild() {
@@ -42270,7 +42282,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.388';   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.389';   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -53646,11 +53658,12 @@ function clearPhoenix() {
   if (phx.chest) { scene.remove(phx.chest); phx.chest = null; phx.chestK = null; }
   phx.drops.clear(); phx.area = areaKey;
 }
+function phoenixNow() { return Date.now() + (settings.data.phoenixShift || 0); }
 function phoenixHere() { return PHOENIX.areas.includes(areaKey) && !!world.terrain && hud.started; }
 function updatePhoenix(dt) {
   if (phx.area !== areaKey) clearPhoenix();
   if (!phoenixHere()) { if (phx.bird) phx.bird.visible = false; if (phx.chest) phx.chest.visible = false; return; }
-  const now = Date.now() + (settings.data.phoenixShift || 0), t = performance.now() / 1000, k = currentDrop(now);
+  const now = phoenixNow(), t = performance.now() / 1000, k = currentDrop(now);
   // the bird: the current drop flying away, or the next one coming in
   let b = null, bd = null;
   for (const kk of [k + 1, k]) { const d = phoenixDrop(kk); const p = d && birdAt(d, now); if (p) { b = p; bd = d; break; } }
@@ -56360,7 +56373,7 @@ if (ONLINE) {
     health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
     combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
     const player = [...net.remotes.values()].some((rp) => rp.name === by);
-    hud.toast(`You were killed by ${player ? by : aName(by)}.${lost.exp > 0 ? ` Lost ${lost.exp} experience.` : ''}`, 5);
+    hud.toast(`You were killed by ${player || by === 'lava' ? by : aName(by)}.${lost.exp > 0 ? ` Lost ${lost.exp} experience.` : ''}`, 5);
     deathScreen(true);
     await new Promise((res) => setTimeout(res, 4500));
     getUp();
@@ -56631,6 +56644,72 @@ if (ONLINE) {
     if (/^(Your weapon won't|You can't swing)/.test(msg || '')) hud.toast(msg, 2.6);
   };
   openGrindPicker = () => hud.toast('The grinder isn\'t on this server yet.', 2.4);
+}
+// online mode: chests, the drawbridge, phoenix chests and supply drops: the server says where they are and what's in them
+if (ONLINE) {
+  const drops = new Map(), down = new Set();             // the drops here (server/src/airdrops.mjs), and the drawbridges that are down
+  let ahead = 0;                                         // ms the server's clock is ahead of ours
+  { const goArea = net.ctx.goArea, arrive = net.ctx.arrive, forget = () => { drops.clear(); down.clear(); };
+    net.ctx.goArea = (area, p) => { if (area !== areaKey) forget(); return goArea(area, p); };
+    net.ctx.arrive = (...a) => { forget(); return arrive(...a); }; }
+  net.ctx.airdrops = (m) => {
+    if (Number.isFinite(m.now)) ahead = m.now - Date.now();
+    for (const id of m.gone || []) drops.delete(id);
+    for (const [id, kind, tier, x, y, z, yaw, t] of m.add || []) {
+      if ([x, y, z, yaw, t].every(Number.isFinite) && (kind === 'phoenix' || SUPPLY.tiers[tier])) drops.set(id, { id, tier, x, y, z, yaw, heading: yaw, t });
+    }
+  };
+  phoenixNow = supplyNow = () => Date.now() + ahead;
+  phoenixDrop = (k) => { const d = drops.get(`phoenix:${areaKey}:${k}`); return d ? { ...d, k } : null; };
+  supplyDrop = (s, k) => { const d = drops.get(supplyId(areaKey, s, k)); return d ? { ...d, s, k } : null; };
+  phoenixOpened.has = supplyOpened.has = () => false;    // an opened one is gone from `drops`
+  openPhoenixChest = () => {
+    const c = nearPhoenixChest(); if (!c) return;
+    const { x, y, z } = c.position;
+    net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(x, y + 0.4, z), 'fire', 30, 1.2); sfx.play('utility'); });
+  };
+  openSupply = ({ d }) => net.ask({ t: 'airdrop' }, () => { spellFx.burst(new THREE.Vector3(d.x, d.y + 0.6, d.z), 'energy', 30, 1.2); sfx.play('item_received'); });
+
+  const soon = (fn) => () => setTimeout(fn, 300);        // the items come just after the words (`invset`)
+  const sparkle = (c, color) => { spellFx.heal({ x: c.x, y: c.y + 0.4, z: c.z }, { color }); itemSound(); };
+  openQuestChest = (c) => {
+    const had = () => (c.quest === 'cave-supplies' ? inv.L.caveSupplies : inv.L.quests && inv.L.quests.shardChest), before = had();
+    net.ask({ t: 'chest' }, soon(() => { if (!before && had()) sparkle(c, c.quest === 'cave-supplies' ? 0xffd27a : 0x6ad8ff); }));
+  };
+  openKazChest = (c) => {
+    const waiting = () => ((inv.L.kazChests || {})[c.key] || []).filter((t) => t > Date.now() + ahead).length, before = waiting();
+    net.ask({ t: 'chest' }, soon(() => {
+      const i = kazChests.indexOf(c); if (i < 0) return;
+      if (waiting() > before) { sfx.playCoins(3); sparkle(c, 0xffd27a); }
+      kazChests.splice(i, 1);
+      if (c.model.parent) c.model.parent.remove(c.model);
+      const b = world.boxes.indexOf(c.box); if (b >= 0) world.boxes.splice(b, 1);
+      world._grid = null;
+      runeFx.puff(c.x, c.y + 0.3, c.z, [0xd8b878, 0xa08a50, 0x7d6a40], 0, 0.6, 0.8);
+      // the server empties the level's first full slot, whichever chest it was: the chests still standing are the full ones
+      const due = (inv.L.kazChests || {})[c.key] || [], full = [...Array(KAZ_CHESTS.find((k) => k[0] === c.key)[3]).keys()].filter((q) => !(due[q] > Date.now() + ahead));
+      for (const o of kazChests) if (o.key === c.key) o.slot = full.shift();
+    }));
+  };
+
+  // the server burns you in lava; here it only glows and warns
+  { const burn = updateHazards; updateHazards = (dt) => { const own = hurt; hurt = () => {}; try { return burn(dt); } finally { hurt = own; } }; }
+
+  // the drawbridge comes down for everyone once somebody pays
+  net.ctx.bridge = (m) => {
+    if (m.down) down.add(m.i); else down.delete(m.i);
+    const b = bridgesHere()[m.i];
+    if (!m.down && b && Math.hypot(ctrl.pos.x - b.x, ctrl.pos.z - b.z) < 40) hud.toast('The drawbridge is raised again.', 1.6);
+  };
+  { const move = updateBridges; updateBridges = (dt) => {
+    bridgesHere().forEach((b, i) => { b.want = down.has(i) ? 1 : 0; b.until = Infinity; });
+    move(dt);
+  }; }
+  { const toll = bridgeContext; bridgeContext = (P) => {
+    const c = toll(P); if (!c) return c;
+    const i = bridgesHere().findIndex((b) => b.want !== 1 && Math.abs(P.y - b.y) <= 3 && bridgeEnds(b).some(([x, z]) => Math.hypot(P.x - x, P.z - z) < 5));
+    return { ...c, run: () => net.ask({ t: 'bridge', i }, () => sfx.playCoins(3)) };
+  }; }
 }
 net.onChange = () => { if (menu.open && menu.tab === 'multi') menu.render(); };
 let resetAsk = { id: '', t: 0 };
