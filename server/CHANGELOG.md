@@ -3,9 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.55 (2026-12-22)
+## 0.0.57 (2026-12-22)
 
 - **S43** Security fixes: fire, energy and poison fields only hurt players their maker may fight, and laying one on somebody counts as an attack. Prison and wall runes can no longer lock in protected players or block a town. Area and wall runes land where you aim them. Fish and conjured runes that go to the chest now stack ([PR 430](https://github.com/ChocwitMirk/ChocwitMirk/pull/430)).
+
+## 0.0.56 (2026-12-22)
+
+- **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
+  ([PR 429](https://github.com/ChocwitMirk/ChocwitMirk/pull/429))
+
+## 0.0.55 (2026-12-22)
+
+- **S45** The voyage supplies quest works on the server. Rats you kill on the starter island count toward it and always
+  drop at least 2 meat. Captain Seahorse tells you how far along you are, and his boat to the Hunting Island won't take you
+  until you have 3 rats and 5 meat. The first trip takes the meat. ([PR 428](https://github.com/ChocwitMirk/ChocwitMirk/pull/428))
 
 ## 0.0.54 (2026-12-22)
 

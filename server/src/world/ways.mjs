@@ -14,7 +14,7 @@ export const inSpot = (s, p) => flat(s, p) <= s.r && Math.abs(p.y - s.y) <= s.dy
 // CAPTAIN_SPOTS in the game's main script (it can't run without a screen): where Captain Seahorse stands on the old Home
 // Island and where he sets you down. test/areas.test.mjs fails if the game's numbers change.
 export const CAPTAIN = { x: 42.5, z: -22.6, arrive: { x: 38.4, z: -16, facing: -Math.PI / 2 } };
-const CROSSING_Z = -235;          // north of this line is the small starter island, south of it the Hunting Island
+export const CROSSING_Z = -235;          // north of this line is the small starter island, south of it the Hunting Island
 const LEAVE_LEVEL = 10;           // the captain takes you to Lootalulu from this level
 const CART_SPEED = 21, CART_SEAT = 0.45;
 const PIER = 14;                  // metres round a pier where you climb on or off the turtle
@@ -59,8 +59,8 @@ export function ways(game, key, area) {
     // Captain Seahorse's boat between the starter island and the Hunting Island
     const { HUNT_PORT: H } = game['app/sim/island.js'], [x, z] = w.planT(CAPTAIN.arrive.x, CAPTAIN.arrive.z);
     const there = { ...H.arrive, y: w.surfaceAt(H.arrive.x, H.arrive.z, 3).h }, helm = { ...H.helm, y: H.boat.top }, back = { x, z, y: w.surfaceAt(x, z, 3).h };
-    for (const c of captains(w, M)) jumps.push({ oneWay: true, a: spot(c.x, c.y, c.z, 7, 3), b: spot(there.x, there.y, there.z, 6, 3) });
-    jumps.push({ oneWay: true, a: spot(helm.x, helm.y, helm.z, 7, 3), b: spot(back.x, back.y, back.z, 6, 3) });
+    for (const c of captains(w, M)) jumps.push({ oneWay: true, boat: 'hunt', a: spot(c.x, c.y, c.z, 7, 3), b: spot(there.x, there.y, there.z, 6, 3) });
+    jumps.push({ oneWay: true, boat: 'home', a: spot(helm.x, helm.y, helm.z, 7, 3), b: spot(back.x, back.y, back.z, 6, 3) });
   }
 
   // mine carts: along the rails, sitting a little above them
