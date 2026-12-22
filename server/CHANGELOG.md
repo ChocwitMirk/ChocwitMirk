@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S37 and S39, game side** Pets and mounts work when playing on a server (game v0.7.384): catching with a net, taming by feeding, riding,
   orders, names and soul shards, and you see other players ride. Convince Creature and Animate Dead runes work too.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 426](https://github.com/ChocwitMirk/ChocwitMirk/pull/426))
 
 ## 0.0.48 (2026-12-22)
 
