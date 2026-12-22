@@ -106,3 +106,9 @@ test('save, and shutdown now, later and cancelled', async (t) => {
   assert.equal(ctx.down, 1);
   assert.match(await run('shutdown soon'), /Write:/);
 });
+
+test('the server starts where nothing can be typed', (t) => {
+  const { ctx, logged } = server(t);
+  start(ctx, null);
+  assert.match(logged.join('\n'), /can't be typed/);
+});

@@ -1,0 +1,183 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+import { check, checkServer } from '../shared/protocol.mjs';
+import { openDb } from '../src/db/index.mjs';
+import { createEvents } from '../src/events.mjs';
+import { createWorld } from '../src/world/index.mjs';
+import { openInventory } from '../src/characters.mjs';
+import { change, inventoryOf } from '../src/inventory.mjs';
+import { messages, npcsIn, start, STANDING, tick } from '../src/npcs.mjs';
+
+const game = loadGameModules().modules, world = await createWorld({ game, keys: [] });
+const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
+
+function server(t) {
+  const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:');
+  const ctx = { db, game, world, players: new Map(), config: { world: { start_area: 'rookgaard' } }, tick: { n: 0 }, log, ...createEvents(log) };
+  start(ctx);
+  t.after(() => { assert.deepEqual(errors, []); return db.close(); });
+  const player = (name, gold = 0) => {
+    const account = db.accounts.create({ name, passHash: 'x' }), data = { inv: {} };
+    openInventory(ctx, data.inv, 'knight').L.exp = 4200;
+    const { id } = db.characters.create({ accountId: account.id, name, vocation: 'knight', level: 8, xp: 4200, area: 'rookgaard', ...world.spawnPoint(), hp: 100, mana: 10, look: {}, data });
+    const s = { account, character: db.characters.byId(id), area: 'rookgaard', pos: world.spawnPoint(), sees: new Set(), got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
+    ctx.players.set(id, s);
+    s.inv = inventoryOf(ctx, s);
+    s.inv.L.equip.pack = 1988;
+    if (gold) s.inv.addGold(gold);
+    change(ctx, [s], () => {});
+    s.goTo = (npc, away = 1) => { const p = npcsIn(ctx, 'rookgaard').get(npc); s.pos = { ...p, x: p.x + away }; };
+    /** say or trade; the answer's words, or the refusal */
+    s.to = (npc, what) => {
+      const r = check({ t: 'npc', npc, ...(typeof what === 'string' ? { say: what } : what) });
+      assert.ok(r.ok, r.error);
+      s.got.length = 0;
+      messages.npc(s, r.msg, ctx);
+      s.last = s.got.at(-1);
+      return s.last?.text;
+    };
+    s.saved = () => db.characters.byId(id).data.inv;
+    return s;
+  };
+  // the limit on talking counts real time; tests talk faster
+  const real = Date.now;
+  let skip = 0;
+  Date.now = () => real() + (skip += 300);
+  t.after(() => { Date.now = real; });
+  return { ctx, player };
+}
+
+test('everyone stands where the game puts them', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  for (const [name, x, z, maxR] of STANDING.rookgaard) {
+    assert.ok(Object.hasOwn(NPCS, name), name);
+    const there = name === 'Captain Seahorse' ? `rookgaard: { x: ${x}, z: ${z},`
+      : maxR ? new RegExp(`placed\\.has\\('${name}'\\)\\) \\{ const \\w+ = findStandSpot\\(world, ${x}, ${z}, \\{ area: key, maxR: ${maxR} \\}\\)`) : `npcs.spawn('${name}', ${x}, ${z},`;
+    assert.ok(typeof there === 'string' ? page.includes(there) : there.test(page), `the game moved ${name}: update STANDING in src/npcs.mjs`);
+  }
+});
+
+test('talking: hi first, only close by, bye ends it, and walking away too', (t) => {
+  const { ctx, player } = server(t), a = player('Anna');
+  assert.match(a.to('Nobody', 'hi'), /Go closer/);
+  a.goTo('Cipfried', 4);
+  assert.match(a.to('Cipfried', 'hi'), /Go closer/);
+  a.goTo('Cipfried');
+  assert.equal(a.to('Cipfried', 'job'), undefined, 'no answer before hi');
+  assert.match(a.to('Cipfried', 'hi'), /Anna/);
+  assert.ok(a.last.choices.includes('bye'));
+  assert.match(a.to('Cipfried', 'hello'), /already talking/);
+  a.to('Cipfried', 'bye');
+  assert.equal(a.last.end, true);
+  a.to('Cipfried', 'hi');
+  a.goTo('Cipfried', 7);
+  a.got.length = 0; ctx.tick.n = 5; tick(ctx);
+  assert.equal(a.got[0].end, true);
+});
+
+test('two players talk to the same NPC without mixing up', (t) => {
+  const { player } = server(t), a = player('Anna', 500), b = player('Bertil', 500);
+  for (const p of [a, b]) { p.goTo('Paulie'); p.to('Paulie', 'hi'); }
+  a.to('Paulie', 'deposit 100');
+  b.to('Paulie', 'deposit 400');
+  a.to('Paulie', 'yes');
+  assert.deepEqual([a.inv.bank, a.inv.gold, b.inv.bank, b.inv.gold], [100, 400, 0, 500]);
+});
+
+test('the bank: money moves, is saved, and none is made', (t) => {
+  const { player } = server(t), a = player('Anna', 1000), total = () => a.inv.gold + a.inv.bank;
+  a.goTo('Paulie'); a.to('Paulie', 'hi');
+  assert.match(a.to('Paulie', 'deposit 5000'), /not have enough/);
+  for (const line of ['deposit -5', 'yes', 'deposit 0', 'yes', 'withdraw 1kk', 'yes', 'deposit 600', 'yes', 'yes', 'withdraw 250', 'yes', 'yes', 'change gold', 'all', 'yes', 'change platinum', 'gold', '1', 'yes', 'yes']) {
+    a.to('Paulie', line);
+    assert.equal(total(), 1000, line);
+  }
+  assert.equal(a.inv.bank, 355, '"deposit -5" is read as 5, as in the game');
+  assert.equal(a.saved().legends.knight.bank ?? a.saved().bank, 355);
+});
+
+test('buying: pay the price once, and nothing when poor, full or not on offer', (t) => {
+  const { player } = server(t), a = player('Anna', 1000);
+  a.goTo('Xodet');
+  assert.match(a.to('Xodet', { buy: { item: 7618 } }), /Say hi first/);
+  a.to('Xodet', 'hi'); a.to('Xodet', 'shop');
+  const row = a.last.trade.buy.find((r) => r.price <= 100 && itemById(r.item).stack), dear = a.last.trade.buy.find((r) => r.price > 1000);
+  assert.equal(a.last.trade.gold, 1000);
+  a.to('Xodet', { buy: { item: row.item, n: row.n } });
+  assert.equal(a.inv.gold, 1000 - row.price);
+  assert.equal(a.inv.count(row.item), row.n);
+  assert.match(a.to('Xodet', { buy: { item: row.item, n: row.n + 7 } }), /doesn't trade that/);
+  a.to('Xodet', 'hi');
+  assert.match(a.to('Xodet', { buy: { item: dear.item, n: dear.n } }), /enough gold/);
+  assert.match(a.to('Xodet', { sell: { item: row.item } }), /doesn't trade that/);
+  const before = a.inv.gold;
+  const other = a.inv.L.bag.length;
+  while (a.inv.L.bag.length < a.inv.bagSize()) a.inv.L.bag.push(2190);
+  a.to('Xodet', 'hi');
+  const wand = game['app/data/npcs.js'].NPCS.Xodet && [2182, 2191].map((id) => ({ id })).find(({ id }) => !a.inv.L.bag.includes(id));
+  a.inv.addGold(5000);
+  a.to('Xodet', { buy: { item: wand.id } });
+  assert.match(a.last.text, /backpack is full|doesn't trade/);
+  assert.equal(a.inv.gold, before + 5000);
+  assert.ok(other <= a.inv.L.bag.length);
+});
+
+test('selling: tools and stacks are really gone afterwards', (t) => {
+  const { ctx, player } = server(t), a = player('Anna');
+  const all = npcsIn(ctx, 'rookgaard'), at = all.get('Xodet');
+  all.set('Fickle', at); all.set('Pickle', at);
+  t.after(() => { all.delete('Fickle'); all.delete('Pickle'); });
+  for (const name of ['Fickle', 'Pickle']) {
+    a.goTo(name); a.to(name, 'hi');
+    for (const { item, price } of NPCS[name].sellList) {
+      const it = itemById(item), gold = a.inv.gold;
+      assert.match(a.to(name, { sell: { item } }), /don't have any/);
+      assert.ok(a.inv.give(item, it.stack ? 3 : 1));
+      if (!it.stack) assert.ok(a.inv.give(item));
+      const n = it.stack ? 3 : 2;
+      a.to(name, { sell: { item } });
+      assert.equal(a.inv.gold, gold + price, it.name);
+      a.to(name, { sell: { item, all: true } });
+      assert.equal(a.inv.gold, gold + price * n, it.name);
+      assert.ok(!a.inv.L.bag.includes(item), it.name);
+      assert.match(a.to(name, { sell: { item, all: true } }), /don't have any/);
+    }
+  }
+});
+
+test('a gift comes once per character, also after coming back', (t) => {
+  const { ctx, player } = server(t), a = player('Anna');
+  a.goTo('Xodet');
+  const find = (ks, path = []) => { for (const k of ks || []) { const p = [...path, k.keywords[0]]; if (k.action === 'gift') return p; const r = find(k.children, p); if (r) return r; } return null; };
+  const words = find(NPCS.Xodet.keywords);
+  const ask = () => { a.to('Xodet', 'hi'); for (const w of words) a.to('Xodet', w); return a.last.text; };
+  assert.match(ask(), /Take these/);
+  assert.deepEqual([2190, 2182].map((id) => a.inv.L.bag.filter((x) => x === id).length), [1, 1]);
+  assert.match(ask(), /ALREADY/);
+  const again = { ...a, character: ctx.db.characters.byId(a.character.id) };
+  assert.ok(inventoryOf(ctx, again).data.gifts, 'it is saved with the character');
+  assert.equal(a.inv.L.bag.length, 2);
+});
+
+test('every word of every NPC gets an answer the protocol allows', (t) => {
+  const { ctx, player } = server(t), a = player('Anna', 100000), all = npcsIn(ctx, 'rookgaard'), here = [...all.keys()];
+  t.after(() => { for (const k of all.keys()) if (!here.includes(k)) all.delete(k); });
+  for (const name of Object.keys(NPCS)) {
+    if (!all.has(name)) all.set(name, all.get('Xodet'));
+    a.goTo(name);
+    const walk = (ks, path) => {
+      for (const k of ks || []) {
+        a.to(name, 'hi');
+        for (const w of path) a.to(name, w);
+        // a question that leads nowhere online yet doesn't offer its answers
+        if (path.length && !a.last?.choices.includes(k.keywords[0])) continue;
+        a.to(name, k.keywords[0]);
+        assert.ok(a.last, `${name}: ${[...path, k.keywords[0]].join(' > ')}`);
+        if (path.length < 1) walk(k.children?.slice(0, 3), [...path, k.keywords[0]]);
+      }
+    };
+    walk(NPCS[name].keywords, []);
+  }
+});

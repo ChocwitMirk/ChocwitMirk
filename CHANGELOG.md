@@ -1,3 +1,17 @@
+## 2026-12-21 20:12 ET · Claude · Rippin' Racin': Cop Cloak power-up, AI waits at raised bridges
+CM: "the ai need to not be running into the bridges over and over when they go up, they need to wait and act more like a person controlling them"
+CM: "there needs to be a lose the police powerup that makes you invisible from the police for 15 seconds"
+- New power-up Cop Cloak (ghost icon): police can't see you for 15 s, any chase ends, your car goes see-through. Shows up in free roam item boxes (more often while chased) and in cops-mode races.
+- Chasing police now brake for raised or ringing bridges and turn around instead of ramming the deck.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8133777`
+
+## 2026-12-21 20:08 ET · Claude · Rippin' Racin': smarter traffic
+CM: "the ai of the random cars driving around need to be smarter so they dont get stuck in traffic jams"
+- Traffic cars take turns at intersections (no more two cars waiting on each other forever), ignore oncoming cars in the other lane, and steer around anything that blocks them for more than about 2 seconds.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `0c517bc`
+
 ## 2026-12-21 19:57 ET · Claude · Rippin' Racin': new boats, police look and rules, stands, ramps, safe houses, mph
 CM: "boats need to look better, especially the cargo boats that go down the river"
 CM: "police cars need to look more like this" (black-and-white patrol car photo)
