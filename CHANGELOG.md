@@ -1,3 +1,10 @@
+## 2026-12-21 21:25 ET · Claude · Rippin' Racin': Spring Jump power-up
+CM: "there should be a spring jump power up that can launch you over the bridge if youre going fast enough and you time it right, if not you explode"
+- New item Spring Jump (coil-spring icon): a 0.85 s high jump that ignores collisions. Free-roam item boxes (and rarely in races; AI never gets it).
+- Near top speed, fired right at the edge of a raised drawbridge, it clears the river (+$500). Too slow or too early and you land in the water and blow up.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9a18d2`
+
 ## 2026-12-21 21:10 ET · Claude · Rippin' Racin': bell, glass, chime, ka-ching, quiz and police PA sounds
 CM: (police PA, opening bell, glass breaking, glass hit, notification, notification error, cash register, right answer, wrong answer clips)
 - CM's clips replace more synth sounds: opening bell when a drawbridge starts to lift, glass hit / glass breaking when one or both headlights smash, notification chime at race markers and Cops On, notification error for Cops Off, ka-ching on garage purchases, right/wrong answer in Day Job.
