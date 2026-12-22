@@ -39,7 +39,7 @@ function owned(inv, into = {}) {
   const L = inv.L, add = (id, n) => { into[id] = (into[id] || 0) + n; };
   L.bag.forEach((id, i) => add(id, isHundreds(id) || L.bag.indexOf(id) === i ? inv.slotCount(i) : 1));
   inv.data.chest.forEach((id, i) => add(id, isHundreds(id) || inv.data.chest.indexOf(id) === i ? inv.chestSlotCount(i) : 1));
-  for (const id of Object.values(L.equip)) if (!isHundreds(id)) add(id, 1);
+  for (const [slot, id] of Object.entries(L.equip)) if (!isHundreds(id)) add(id, inv.pocketCount(slot));
   return into;
 }
 
@@ -189,6 +189,31 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
   }
   assert.ok(Object.values(did).every((n) => n > 50) && Object.keys(did).length === 5, JSON.stringify([did, why]));
   for (const said of ['drop: You put down', 'pickup: You put on', 'pickup: You take what fits', 'pickup: You empty']) assert.ok(Object.keys(why).some((w) => w.startsWith(said)), `never happened: ${said}`);
+});
+
+test('stones in hand never make another stone, and stacks keep their number in the safe pockets', (t) => {
+  const { player } = server(t), a = player('Anna'), { Inventory } = game['app/game/inventory.js'];
+  a.give(STONE, 10); a.give(SWORD); a.give(SPEAR, 3);
+  const at = (id) => 'bag:' + a.inv.L.bag.indexOf(id), had = owned(a.inv);
+  // the game's own class, as in single player: the server doesn't take the mark away first
+  const solo = new Inventory(); solo.save = () => {}; solo.data = structuredClone(a.inv.data); solo.setLegend('knight');
+  for (const id of [STONE, SWORD, STONE, SPEAR, STONE, SWORD, SPEAR, STONE]) { assert.equal(solo.equipFromBag(solo.bagIndex(id)), null); assert.deepEqual(owned(solo), had); }
+  assert.equal(a.do('equip', at(STONE), STONE), undefined); assert.equal(a.do('equip', at(SWORD), SWORD), undefined);
+  assert.deepEqual(owned(a.inv), had);
+
+  a.give(POTION, 5);
+  assert.equal(a.do('move', at(POTION), POTION, { to: 'slot:safe' }), undefined);
+  assert.deepEqual([a.inv.L.bag.includes(POTION), a.inv.pocketCount('safe'), a.saved().legends.knight.safeN], [false, 5, { safe: 5 }]);
+  a.give(POTION, 2);
+  assert.equal(a.do('move', at(SPEAR), SPEAR, { to: 'slot:safe' }), undefined);   // they change places
+  assert.deepEqual([a.inv.count(POTION), a.inv.pocketCount('safe')], [7, 3]);
+  assert.equal(a.do('unequip', 'slot:safe', SPEAR), undefined);
+  assert.deepEqual([a.inv.count(SPEAR), a.inv.L.safeN], [3, {}]);
+
+  // a save from before: the number was left behind in the backpack's counts
+  const old = { legends: { knight: { ...structuredClone(a.inv.L), bag: [], equip: { safe: POTION }, stack: { [POTION]: 9 }, safeN: undefined } }, chest: [] };
+  const inv = openInventory({ game }, old, 'knight');
+  assert.deepEqual([inv.pocketCount('safe'), inv.L.stack[POTION]], [9, undefined]);
 });
 
 test('a whole backpack: put down, taken by someone else, and gone after a week in the game', (t) => {

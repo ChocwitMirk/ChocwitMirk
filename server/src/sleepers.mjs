@@ -130,11 +130,11 @@ function killed(ctx, r, killer) {
   const { id } = r.asleep, st = states.get(ctx), row = ctx.db.sleepers.get(id), c = ctx.db.characters.byId(id);
   st.killed.push({ id, name: r.asleep.name, by: killer?.character.name ?? 'someone', shows: [] });
   if (!row || !c || ctx.players.has(id)) return;
-  const inv = openInventory(ctx, c.data.inv ||= {}, c.vocation), L = inv.L, { levelFor } = ctx.game['app/game/inventory.js'];
+  const inv = openInventory(ctx, c.data.inv ||= {}, c.vocation), L = inv.L, { levelFor, isHundreds } = ctx.game['app/game/inventory.js'];
   const lost = [];
   L.bag.forEach((item, i) => { if (item != null) lost.push([item, inv.slotCount(i)]); });
   L.bag = []; L.stack = {};
-  for (const [slot, item] of Object.entries(L.equip)) if (item && !SAFE_POCKETS.has(slot)) { lost.push([item, 1]); delete L.equip[slot]; }
+  for (const [slot, item] of Object.entries(L.equip)) if (item && !SAFE_POCKETS.has(slot)) { if (!isHundreds(item)) lost.push([item, 1]); delete L.equip[slot]; }   // stones held for throwing are in the backpack
   if (L.gold > 0) { lost.push([GOLD, L.gold]); L.gold = 0; }
   const pen = ctx.game['app/game/pvp.js'].deathPenalty({ level: c.level, exp: L.exp || 0, blessings: (L.bless || []).length, wanted: false });
   const exp = Math.min(L.exp || 0, pen.exp || 0);

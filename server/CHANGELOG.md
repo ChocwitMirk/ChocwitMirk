@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.77 (2026-12-22)
+
+- **S30** Whole stacks fit in the safe pockets and come back whole (game v0.7.392; before, the server only took single items). Dying or
+  being killed asleep with small stones in hand no longer drops one stone too many. ([PR 452](https://github.com/ChocwitMirk/ChocwitMirk/pull/452))
+
 ## 0.0.76 (2026-12-22)
 
 - **S59** Gathering by hand works on the server. That covers ferns, grass, reeds and dry bushes for fiber and thatch,
