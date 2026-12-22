@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.39 (2026-12-22)
+
+- **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
+  Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
+  the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
+  softening it a little and training shielding. ([PR TBD])
+
 ## 0.0.38 (2026-12-22)
 
 - **S23** (part) Shield blocking works on the server with a new `block` message. A raised shield, or a two-handed
