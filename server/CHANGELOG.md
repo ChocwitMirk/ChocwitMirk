@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
   decides the damage, healing and mana. Players who logged out in the wild lie there asleep with their name. Haste, magic shield and the
-  other support spells, and runes, still wait for the server. ([PR NNN](https://github.com/ChocwitMirk/ChocwitMirk/pull/NNN))
+  other support spells, and runes, still wait for the server. ([PR 408](https://github.com/ChocwitMirk/ChocwitMirk/pull/408))
 
 ## 0.0.33 (2026-12-22)
 
