@@ -90,19 +90,22 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   await until('Sleepy falls asleep', () => ctx.db.sleepers.get(sleeper.me.character.id));
   const kinds = {}, { create } = ctx.db.worldObjects;
   ctx.db.worldObjects.create = (o) => { kinds[o.kind] = (kinds[o.kind] || 0) + 1; return create(o); };
+  // first a few things that must work, so the attack surely reaches a world with buildings and things on the ground
+  for (const { me, send } of crowd) {
+    const { x, y, z } = me.pos, bag = inventoryOf(ctx, me).L.bag;
+    send({ t: 'build', kind: 'foundation', tier: 'thatch', x, y, z: z + 4, yaw: 0 });
+    send({ t: 'inv', op: 'drop', from: 'bag:0', item: bag[0], count: 1 });
+  }
+  await until('building and dropping things', () => kinds.build >= 1 && kinds.item >= 1);
   let sent = 0, reached = 0, slowest = 0;
   const from = Date.now();
-  // run for FOR_MS, and on (up to 4 times as long) until some messages have got as far as building or dropping: with
-  // every message type picked at random, a short run sometimes has too few of those to prove anything
-  const deep = () => (kinds.build || 0) + (kinds.item || 0);
-  while (Date.now() - from < FOR_MS || (deep() < 3 && Date.now() - from < FOR_MS * 4)) {
+  while (Date.now() - from < FOR_MS) {
     for (const p of crowd) for (let i = 0; i < 2; i++) { const m = message(ctx, p.me); if (check(m).ok) { reached++; p.send(m); } sent++; }
     const asked = performance.now(); honest.got.length = 0; honest.send({ t: 'ping', n: 7 });
     await until('the answer to an honest player', () => honest.got.some((m) => m.t === 'pong')); slowest = Math.max(slowest, performance.now() - asked);
     await wait(20);
   }
   t.diagnostic(`${reached} of ${sent} messages reached the game; slowest answer ${Math.round(slowest)} ms; built or dropped: ${JSON.stringify(kinds)}`);
-  assert.ok((kinds.build || 0) + (kinds.item || 0) >= 3, 'the messages got as far as building and dropping things');
   assert.deepEqual(errors, [], `FUZZ_SEED=${seed}`);
   assert.ok(crowd.every((p) => !p.closed), 'nobody was thrown out for messages the checker allows');
   assert.ok(reached > sent / 2 && reached > 500, `${reached} of ${sent} reached the game`);
