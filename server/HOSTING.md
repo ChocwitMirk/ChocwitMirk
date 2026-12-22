@@ -18,6 +18,24 @@ On Linux it's the same with `./LootingLegendsServer`.
 | `data/logs/` | One log file a day. Look here if something went wrong |
 | `files/` | The game and the server's code. Leave it next to the exe |
 
+## Run it: commands
+
+Type these in the server's window and press Enter:
+
+| Command | What it does |
+|---|---|
+| `players` | Who is in the world |
+| `say <text>` | Tell everyone something |
+| `kick <character> [reason]` | Disconnect a player. They can come back |
+| `ban <character> [30m, 12h or 7d] [reason]` | Ban the player's whole account, for good if you give no time. `@name` means an account name |
+| `unban <character>` | Lift a ban |
+| `account <name> <password>` | Make an account, or give a player who forgot theirs a new password |
+| `save` | Save everyone now (it also happens every minute) |
+| `shutdown [minutes]` | Save and stop, now or after a countdown. `shutdown cancel` stops the countdown |
+
+To use them inside the game, put your account's name after `accounts =` under `[admin]` in `server.ini`, restart, and type them in
+chat with a `/` in front, such as `/kick Bob`. Only `account` works in the window alone.
+
 ## Let friends on your home network play
 
 1. When Windows Firewall asks, allow the program on **private networks**. If it never asked, run this once in PowerShell as
