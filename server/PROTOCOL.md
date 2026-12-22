@@ -90,7 +90,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`) | I want to hit this |
+| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`; the server checks it and rolls the damage) | I want to hit this |
 | client → server | `cast` | `spell` (id), `target?`, `x?`, `z?` | I want to cast this |
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed |

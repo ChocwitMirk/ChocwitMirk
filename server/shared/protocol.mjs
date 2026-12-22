@@ -143,7 +143,7 @@ const CLIENT = {
   move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey },
   look: { look },
   travel: { to: areaKey },
-  attack: { target, kind: oneOf('melee', 'ranged', 'wand') },
+  attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
