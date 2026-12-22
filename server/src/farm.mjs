@@ -172,7 +172,7 @@ function reap(ctx, session, inv, { yaw }) {
 }
 
 const dig = (ctx, session, inv, msg) => ctx.tools.dig(session, msg);   // tools.mjs
-const OPS = { till, water, plant, harvest, clear, reap, mine: dig, pan: dig };
+const OPS = { till, water, plant, harvest, clear, reap, mine: dig, pan: dig, milk: (ctx, session) => ctx.tools.milk(session), grave: (ctx, session, inv, msg) => ctx.tools.grave(session, msg) };   // tools.mjs
 export const messages = {
   farm(session, msg, ctx) {
     const k = knownBy(session), now = Date.now();

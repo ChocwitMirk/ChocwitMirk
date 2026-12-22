@@ -1,8 +1,9 @@
 // Tools (S48): Farmer John's upgrades, Cipfried's enchanting (Magical Enchantment), and what the pickaxe and the pan find.
+// S61: the milk pail (cows) and the shovel on Lootalulu's graves.
 // The prices, odds and names are the game's (app/game/farm-tools.js). The talking is toolTalk() in the game's main script, which
 // can't run here, so it's copied; test/tools.test.mjs notices when the game changes it.
 
-import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { change, inventoryOf, Refuse, giveOrChest } from './inventory.mjs';
 
 const EVERY = { mine: 700, pan: 1400 };   // ms between goes: a swing of the pickaxe, and the pan's own wait in the game
 const GEMS = [2147, 2149, 2146];
@@ -90,6 +91,7 @@ function dig(ctx, session, { op, yaw }) {
   const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], inv = inventoryOf(ctx, session), kind = op === 'pan' ? 'pan' : 'pick', { item } = FT.FARM_TOOLS[kind];
   const { world } = ctx.world.get(session.area), P = session.pos, at = (d) => [P.x + Math.sin(yaw) * d, P.z + Math.cos(yaw) * d], now = Date.now();
   if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse(`You need a ${FT.FARM_TOOLS[kind].name}.`);
+  if (op === 'mine') { const v = veinAhead(ctx, session, yaw); if (v) { if (now < (ready.get(session) ?? 0)) return; ready.set(session, now + EVERY.mine); return mineVein(ctx, session, inv, v); } }
   if (op === 'pan') {
     const shallow = [0, 0.8, 1.4].some((d) => { const [x, z] = at(d), deep = (world.waterAt?.(x, z, P.y + 0.5) ?? -Infinity) - world.terrainHeight(x, z); return deep > 0.05 && deep < 1.4; });
     if (!shallow) throw new Refuse('Stand in shallow water to pan.');
@@ -107,8 +109,127 @@ function dig(ctx, session, { op, yaw }) {
   session.send({ t: 'sys', kind: 'loot', text: `You found ${n > 1 ? `${n} ${name}s` : (/^[aeiou]/.test(name) ? 'an ' : 'a ') + name}.` });
 }
 
+// ---------- ore and gem veins (S61): main.js veinMine, the World Editor's veins in Lootalulu's mines. Face one with a pick:
+// each blow can give ore (or gems); a vein gives out after 6 blows and comes back in 10 minutes, for everyone.
+export const VEIN_LIBS = { lootalulu_iron_vein: 'iron', lootalulu_gem_vein: 'gem' };
+export const VEIN = { blows: 6, back: 10 * 60 * 1000 };
+export const VEIN_SMALL = [[2147, 20], [2149, 20], [2146, 20], [2150, 18], [9970, 15], [2145, 7]];
+export const VEIN_BIG = [[2154, 25], [2156, 25], [2155, 12], [2158, 12], [2153, 3]];
+const pickW = (list) => { let k = Math.random() * list.reduce((a, [, w]) => a + w, 0); for (const [id, w] of list) { k -= w; if (k <= 0) return id; } return list[0][0]; };
+const veinMemo = new WeakMap();
+export function veinsIn(ctx, area) {
+  let M = veinMemo.get(ctx);
+  if (!M) veinMemo.set(ctx, M = new Map());
+  if (!M.has(area)) {
+    const meta = ctx.world.get(area)?.meta;
+    M.set(area, ((meta && meta.libraryObjects) || []).filter((o) => VEIN_LIBS[o.lib]).map((o) => ({ kind: VEIN_LIBS[o.lib], x: o.position[0], y: o.position[1], z: o.position[2], n: 0, until: 0 })));
+  }
+  return M.get(area);
+}
+/** the vein you face (main.js veinMine), or null */
+function veinAhead(ctx, session, yaw) {
+  const P = session.pos, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let best = null, bd = 2.6 + 0.4;
+  for (const v of veinsIn(ctx, session.area)) {
+    if (Math.abs(v.y + 0.6 - P.y) > 2.4) continue;
+    const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz);
+    if (d < bd && (d < 0.9 || (dx * fx + dz * fz) / d > 0.3)) { bd = d; best = v; }
+  }
+  return best;
+}
+function mineVein(ctx, session, inv, v) {
+  const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], now = Date.now();
+  const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
+  if (v.until > now) return say('This vein is worked out. It will take a while to find more here.');
+  if (++v.n >= VEIN.blows) { v.n = 0; v.until = now + VEIN.back; }
+  const luck = FT.pickLuck(inv.L);
+  let id = null;
+  if (v.kind === 'iron') id = roll([[0.5 + luck * 0.3, 5880], [0.05 + luck * 0.05, 2157], [0.015 + luck * 0.02, 5892]]);
+  else { const got = roll([[0.22 + luck * 0.2, 'small'], [0.012 + luck * 0.02, 'big']]); id = got === 'small' ? pickW(VEIN_SMALL) : got === 'big' ? pickW(VEIN_BIG) : null; }
+  const last = v.until > now ? ' That was the last of this vein for now.' : '';
+  if (!id) return say((v.kind === 'iron' ? 'Only rock dust. Keep at it.' : 'Chips of stone. The glitter is in there somewhere.') + last);
+  let chest = false;
+  change(ctx, [session], () => { chest = !giveOrChest(ctx, inv, id, 1); });
+  const { name } = itemById(id);
+  say((chest ? `Backpack full: ${name} → chest.` : `You found ${(/^[aeiou]/.test(name) ? 'an ' : 'a ') + name}.`) + last, 'loot');
+}
+
+// ---------- the milk pail and the shovel (S61)
+
+/** main.js useMilkPail: the nearest cow, once every 10 minutes each; a "gentle" pail sometimes gives two */
+export const MILK = { item: 40205, every: 600, reach: 2.6 };
+function milk(ctx, session) {
+  const FT = ctx.game['app/game/farm-tools.js'], inv = inventoryOf(ctx, session), P = session.pos, { item } = FT.FARM_TOOLS.pail;
+  if (inv.bagIndex(item) < 0 && !Object.values(inv.L.equip).includes(item)) throw new Refuse('You need a milk pail.');
+  const C = ctx.creatures && ctx.creatures.get(session.area);
+  let cow = null, bd = MILK.reach + 0.4;   // a little slack for the connection
+  for (const c of C ? C.sim.list : []) { if (c.dead || !c.def || c.def.name !== 'Cow') continue; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < bd) { bd = d; cow = c; } }
+  if (!cow) throw new Refuse('Stand next to a cow to milk it.');
+  const now = Date.now() / 1000;
+  if (cow.milkAt && now < cow.milkAt) throw new Refuse(`This cow has no milk right now. Try again in ${Math.ceil((cow.milkAt - now) / 60)} min.`);
+  cow.milkAt = now + MILK.every;
+  const n = Math.random() < FT.bonus(inv.L, 'pail', 'gentle') ? 2 : 1;
+  let chest = false;
+  change(ctx, [session], () => { chest = !giveOrChest(ctx, inv, MILK.item, n); });
+  session.send({ t: 'sys', kind: 'loot', text: chest ? 'Backpack full: milk → chest' : `+${n} milk` });
+}
+
+/** main.js graveDig: the World Editor's Lootalulu graves. Three goes with a shovel; then 25% a skeleton climbs out, 35% gold
+ *  (and often a find), else nothing. A dug grave stays open for 20 minutes. Online the graves are everyone's: one digger
+ *  opens it for all. */
+export const GRAVE_LIBS = new Set(['lootalulu_headstone', 'lootalulu_old_grave', 'lootalulu_grave_cross']);
+export const GRAVE = { digs: 3, cooldown: 20 * 60 * 1000, loot: 0.35, skeleton: 0.25 };
+export const GRAVE_LOOT = [[2230, 30], [2229, 12], [2147, 6], [2149, 6], [2146, 6], [2196, 8], [2161, 5], [2121, 3], [2170, 3], [2142, 1]];
+const graveMemo = new WeakMap();   // ctx -> Map(area -> [grave]) and the dug state
+function gravesIn(ctx, area) {
+  let M = graveMemo.get(ctx);
+  if (!M) graveMemo.set(ctx, M = new Map());
+  if (M.has(area)) return M.get(area);
+  const meta = ctx.world.get(area)?.meta, list = ((meta && meta.libraryObjects) || []).filter((o) => GRAVE_LIBS.has(o.lib)).map((o) => {
+    const yaw = (o.rotation && o.rotation[1]) || 0, f = o.lib === 'lootalulu_headstone' ? 0.9 : 1.05;   // where the earth is: in front of the stone
+    return { x: o.position[0] + Math.sin(yaw) * f, y: o.position[1], z: o.position[2] + Math.cos(yaw) * f, n: 0, until: 0 };
+  });
+  M.set(area, list);
+  return list;
+}
+export const gravesOf = gravesIn;
+function grave(ctx, session, { yaw = session.pos.yaw || 0 }) {
+  const FT = ctx.game['app/game/farm-tools.js'], { itemById } = ctx.game['app/game/inventory.js'], inv = inventoryOf(ctx, session), P = session.pos;
+  void FT;
+  const shovel = (id) => id && ['dig', 'multi'].includes(itemById(id)?.use);   // a shovel, a light shovel or a multi-tool
+  if (!inv.L.bag.some(shovel) && !Object.values(inv.L.equip).some(shovel)) throw new Refuse('You need a shovel.');
+  const ax = P.x + Math.sin(yaw) * 0.75, az = P.z + Math.cos(yaw) * 0.75;
+  let g = null, bd = 1.4 + 0.4;
+  for (const q of gravesIn(ctx, session.area)) { if (Math.abs(q.y - P.y) > 1.6) continue; const d = Math.hypot(q.x - ax, q.z - az); if (d < bd) { bd = d; g = q; } }
+  if (!g) throw new Refuse('There is no grave in front of you.');
+  const now = Date.now();
+  if (now < (ready.get(session) ?? 0)) return;
+  ready.set(session, now + 600);
+  const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
+  if (g.until > now) return say(`This grave was dug up not long ago. The earth is still loose (about ${Math.ceil((g.until - now) / 60000)} min).`);
+  if (++g.n < GRAVE.digs) return say(g.n === 1 ? 'You start digging up the grave...' : 'Deeper... the shovel hits something.');
+  g.n = 0; g.until = now + GRAVE.cooldown;
+  const r = Math.random();
+  if (r < GRAVE.skeleton) {
+    const C = ctx.creatures && ctx.creatures.get(session.area);
+    if (C) C.add('Skeleton', g.x, g.z, Math.atan2(P.x - g.x, P.z - g.z), g.y);
+    return say('The ground heaves... a skeleton claws its way up out of the grave!', 'warn');
+  }
+  if (r >= GRAVE.skeleton + GRAVE.loot) return say('Nothing but dirt and old bones.');
+  const gold = 3 + Math.floor(Math.random() * 28);
+  let id = 0;
+  if (Math.random() < 0.6) {
+    let k = Math.random() * GRAVE_LOOT.reduce((a, [, w]) => a + w, 0);
+    id = GRAVE_LOOT[0][0];
+    for (const [i, w] of GRAVE_LOOT) { k -= w; if (k <= 0) { id = i; break; } }
+  }
+  change(ctx, [session], () => { inv.addGold(gold); if (id) giveOrChest(ctx, inv, id, 1); inv.changed(); });
+  const it = id && itemById(id);
+  say(`You dig up ${gold} gold coins${it ? ` and ${/^[aeiou]/i.test(it.name) ? 'an' : 'a'} ${it.name}` : ''}!`, 'loot');
+}
+
 export function start(ctx) {
   const others = ctx.npcInfo;
   ctx.npcInfo = (session, name, topic) => toolTalk(ctx, session, topic) ?? others?.(session, name, topic) ?? null;
-  ctx.tools = { dig: (session, msg) => dig(ctx, session, msg), axe: (inv) => axeOf(ctx, inv) };
+  ctx.tools = { dig: (session, msg) => dig(ctx, session, msg), axe: (inv) => axeOf(ctx, inv), milk: (session) => milk(ctx, session), grave: (session, msg) => grave(ctx, session, msg) };
 }

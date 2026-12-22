@@ -211,7 +211,7 @@ number of backpack slots).
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`) or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only) | Use a farming tool, or do this with a plot |
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`, `grave`), or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only); `milk` takes nothing | Use a farming tool, or do this with a plot. `mine` facing an ore or gem vein works the vein; `milk` milks the nearest cow with your milk pail; `grave` digs the Lootalulu grave in front of you with a shovel (S61) |
 | server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
 
 - The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
