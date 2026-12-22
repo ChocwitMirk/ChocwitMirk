@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.19 (2026-12-22)
 
 - **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
-  seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. (PR_LINK)
+  seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. ([PR 383](https://github.com/ChocwitMirk/ChocwitMirk/pull/383))
 
 ## 0.0.18 (2026-12-22)
 
