@@ -3,9 +3,21 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.47 (2026-12-22)
+## 0.0.49 (2026-12-22)
 
 - Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours ([PR 422](https://github.com/ChocwitMirk/ChocwitMirk/pull/422)).
+
+## 0.0.48 (2026-12-22)
+
+- **S39, game side** Fire, energy and poison fields, magic walls and wild growth from runes show up when playing on a server (game v0.7.383).
+  ([PR 421](https://github.com/ChocwitMirk/ChocwitMirk/pull/421))
+
+## 0.0.47 (2026-12-22)
+
+- **S39** (part) Convince creature and animate dead runes work on the server. A convinced creature, or a skeleton risen
+  from a body close by, follows and fights for whoever used the rune for 3 minutes, like a pet. You can have 2 at a time,
+  or 3 as a sorcerer, druid or necromancer, and convincing costs the game's mana for each kind. Also removed a doubled
+  0.0.44 heading in this changelog. ([PR 420](https://github.com/ChocwitMirk/ChocwitMirk/pull/420))
 
 ## 0.0.46 (2026-12-22)
 
@@ -16,8 +28,6 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
   time (20 or 45 seconds), and neither creatures nor players can walk through them. A player can still step out of one
   that rose round them. Players nearby get a new `wall` message to draw them. ([PR 419](https://github.com/ChocwitMirk/ChocwitMirk/pull/419))
-
-## 0.0.44 (2026-12-22)
 
 ## 0.0.44 (2026-12-22)
 

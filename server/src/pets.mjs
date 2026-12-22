@@ -5,6 +5,7 @@
 //
 // For other pieces: ctx.pets.getOff(session)              a rider climbs down (does nothing to anyone else)
 //                   ctx.pets.useShard(session, i, item)   using a soul shard from bag slot i, inside change()
+//                   ctx.pets.ownerOf(session)             the owner record pets (and summons, S39) follow
 //                   creature.owner.session                whose pet a creature is
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
@@ -494,7 +495,7 @@ export const messages = {
 
 export function start(ctx) {
   souls.set(ctx, []);
-  ctx.pets = { getOff: (session) => getOff(ctx, session), useShard: (session, i, it) => useShard(ctx, session, i, it) };
+  ctx.pets = { getOff: (session) => getOff(ctx, session), useShard: (session, i, it) => useShard(ctx, session, i, it), ownerOf };   // ownerOf: summons (spells.mjs) follow it too
   ctx.npcInfo = (session, name, topic) => npcInfo(ctx, session, name, topic);
   for (const [key, C] of ctx.creatures ?? []) watch(ctx, key, C);
   ctx.on('creature:hit', ({ creature, session, area: key }) => { const C = ctx.creatures.get(key); if (C) ownerOf(session).hurt = { by: creature, t: C.sim.clock }; });
