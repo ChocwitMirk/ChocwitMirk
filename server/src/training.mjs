@@ -112,7 +112,7 @@ function train(session, msg, ctx) {
   if (timeLeft(t) <= 0) return say(session, `You have no training time. Hunt to earn it: every creature you slay gives ${TRAIN_PER_KILL / 60} minute, up to ${TRAIN_CAP / 3600} hour.`, 'warn');
   const sk = skillAt(ctx, inv, msg.station);
   if (sk.why) return say(session, sk.why, 'warn');
-  session.training = { ...at, key: sk.key, x: session.pos.x, z: session.pos.z, next: at.st.K.every * 0.3 };
+  session.training = { ...at, key: sk.key, x: session.pos.x, z: session.pos.z, next: at.st.K.every * 0.3, spent: 0 };
   say(session, `Training ${sk.what} at the ${at.st.K.name}. ${words(timeLeft(t))} of training time left. Step away to stop.`);
 }
 
@@ -136,6 +136,10 @@ function step(ctx, session, dt) {
   const T = session.training;
   if (session.dead || !session.character) return stop(session, '');
   if (session.area !== T.Y.area || Math.hypot(session.pos.x - T.x, session.pos.z - T.z) > STAY) return stop(session, `You stop training. ${words(timeLeft(trainState(inventoryOf(ctx, session))))} of training time left.`);
+  // saved once a second, or when the next action is due: every save goes to the database and to the player's game
+  T.spent += dt;
+  if (T.spent < 1 && T.next > T.spent) return;
+  dt = T.spent; T.spent = 0;
   const inv = inventoryOf(ctx, session), c = session.character;
   change(ctx, [session], () => {
     const t = trainState(inv);
@@ -204,7 +208,7 @@ export function start(ctx) {
   };
   // every creature you slay that gives experience earns training time (main.js training.earn)
   ctx.on('creature:death', (creature, killer) => {
-    if (!killer?.character || creature.friend || creature.pet || !(creature.def?.exp > 0)) return;
+    if (!killer?.character || creature.friend || creature.pet || !(creature.def?.experience > 0)) return;
     const inv = inventoryOf(ctx, killer), t = trainState(inv);
     if (t.bank >= TRAIN_CAP) return;
     change(ctx, [killer], () => { t.bank = Math.min(TRAIN_CAP, t.bank + TRAIN_PER_KILL); inv.changed(); });

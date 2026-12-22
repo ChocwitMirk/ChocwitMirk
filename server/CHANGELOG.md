@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.75 (2026-12-22)
+
+- **S39, S51, S52, S56 and S58, game side, and the home island quest played through** (game v0.7.391) Decorations, the crafting bench with
+  its upgrades, Levitate, Magic Rope, Hunter's Eye, Shapeshift, the Chameleon rune and the Beacon of the Fallen work when playing on a
+  server, and the others see your disguise. Kills now give training time (the server looked at the wrong field, so the trainers' trial, and
+  with it the home island quest, could never be finished). Training is saved once a second or at the next action instead of on every tick, and
+  the game no longer makes your backpack, weapon and shield anew each time the server sends your things. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.74 (2026-12-22)
 
 - **S30, C30** You can put down your whole backpack when playing online, with everything in it (game v0.7.390). It lies there for seven
