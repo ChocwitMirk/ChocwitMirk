@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.373 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.374 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -21209,6 +21209,42 @@ async function makeModelFromType(T) {
 return { get hairColour() { return hairColour; }, cloneSkinned: cloneSkinned, get CREATURE_TYPES() { return CREATURE_TYPES; }, get SPAWN_LIST() { return SPAWN_LIST; }, get loadCreatureModel() { return loadCreatureModel; }, get makeModelCreature() { return makeModelCreature; }, get makeModelFromType() { return makeModelFromType; } };
 })();
 
+// ===== app/sim/combat-rules.js
+__M["app/sim/combat-rules.js"] = (() => {
+// G22 (server plan, server/TASKS.md): how hard players' blows land and how much armour soaks a creature's bite. Moved
+// unchanged out of app/main.js so the dedicated server uses the very same numbers. No THREE, no document, no window.
+
+const BLADES = ['sword', 'axe', 'club'];
+/** the skill a melee blow uses and trains: the weapon's (sword, axe, club) or fist */
+function meleeSkill(weapon, fist) { return fist ? 'fist' : (weapon && BLADES.includes(weapon.weaponType) ? weapon.weaponType : 'fist'); }
+/**
+ * how hard a melee blow lands, as a multiplier of the move's damage. The weapon's attack and your attack skill scale every
+ * blow (a plain sword, attack 14, is the baseline); fists use the class's own number (a monk hits harder bare-handed than a
+ * sorcerer). weapon: the item in hand; fist: a fist or foot move; fists: the class fights with fists (monk);
+ * skills: { sword, axe, club, fist, ... }; attackSkill: the skill tree's attack points; mage: a Sorcerer or Druid;
+ * mul: anything else (the zombie match).
+ */
+function meleePower({ weapon, fist, fists, skills, attackSkill, mage, mul = 1 }) {
+  const w = weapon;
+  const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (fists ? 18 : 14);
+  const skillLv = (skills && skills[meleeSkill(w, fist)]) || 10;
+  return atk / 14 * (1 + 0.05 * attackSkill) * (1 + 0.03 * (skillLv - 10)) * mul
+    * (!fist && mage ? 0.5 : 1);   // v0.7.289 (L): Sorcerers and Druids are very weak with blades and clubs
+}
+/** one blow's damage: a roll in the move's range (app/data/attacks.js MOVES), times meleePower */
+function blowDamage(move, k) { return Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k); }
+/** a creature's melee bite after your armour and shield (st: Inventory.stats(), { armor, defense }), by the same rules the creatures use */
+function soakBite(dmg, st) {
+  const ar = st.armor;
+  if (ar > 3) dmg -= Math.floor(ar / 2) + Math.floor(Math.random() * (ar - (ar % 2 + 1) - Math.floor(ar / 2) + 1));
+  else if (ar > 0) dmg -= 1;
+  if (st.defense > 0) dmg -= Math.floor(Math.random() * (st.defense / 2 + 1));
+  return dmg;
+}
+
+return { meleeSkill, meleePower, blowDamage, soakBite };
+})();
+
 // ===== app/sim/creature-ai.js
 __M["app/sim/creature-ai.js"] = (() => {
 // G20 (server plan, server/TASKS.md): how creatures think and move, with no drawing. Moved here unchanged from
@@ -41727,7 +41763,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.373';   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.374';   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -46059,6 +46095,7 @@ const { underwaterLook } = __M["app/view/underwater-view.js"];
 const { Appearance, APPEARANCE_DEFAULTS } = __M["app/view/appearance.js"];
 const { Blood } = __M["app/view/blood.js"];
 const { Creatures } = __M["app/view/creatures.js"];
+const COMBAT_RULES = __M["app/sim/combat-rules.js"];   // G22: blows and bites, shared with the dedicated server
 const { SPAWN_LIST, CREATURE_TYPES } = __M["app/view/creature-models.js"];
 const { MONSTERS } = __M["app/data/monsters.js"];
 const { Combat, slashTargets } = __M["app/view/combat.js"];
@@ -46249,10 +46286,8 @@ creatures.onBite = (r, dmg, special) => {
   // v0.7.141: the bear growls as it attacks (the owner's universfield clip), not every bite
   if (r.def && r.def.name === 'Bear' && performance.now() - (r.growlT || 0) > 4000) { r.growlT = performance.now(); sfxAt('bear_growl', r.x, r.z, 0.8); }
   // your armour and shield soak melee, by the same rules the creatures use
-  const st = inv.stats(), ar = st.armor;
-  if (ar > 3) dmg -= Math.floor(ar / 2) + Math.floor(Math.random() * (ar - (ar % 2 + 1) - Math.floor(ar / 2) + 1));
-  else if (ar > 0) dmg -= 1;
-  if (st.defense > 0) dmg -= Math.floor(Math.random() * (st.defense / 2 + 1));
+  const st = inv.stats();
+  dmg = COMBAT_RULES.soakBite(dmg, st);   // G22: app/sim/combat-rules.js
   if (r.adventurer && pvpLocked(false, r)) return;
   if (r.adventurer) adventurers.hitPlayer(r);
   if (dmg > 0) hurt(dmg, Math.atan2(ctrl.pos.x - r.x, ctrl.pos.z - r.z), { special, by: r, blockable: true });   // v0.7.177: a raised shield can stop a bite
@@ -46460,16 +46495,15 @@ combat.onHit = (move) => {
   // fists use the class's own number (a monk hits harder bare-handed than a sorcerer)
   // fists: no weapon, or a class that can't use the one it holds. Monks hit hardest bare-handed.
   const fist = move.trail === 'fist' || move.trail === 'swipe';
-  const atk = !fist && w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType) ? (w.attack || 10) : (kit.fists ? 18 : 14);
   // v0.7.49: the class's own skill for this weapon (10 = untrained) adds to the blow, and landing it trains the skill
-  const skillKey = fist ? 'fist' : (w && ['sword', 'axe', 'club'].includes(w.weaponType) ? w.weaponType : 'fist');
-  const skillLv = (inv.L.skills && inv.L.skills[skillKey]) || 10;
-  const k = atk / 14 * (1 + 0.05 * inv.L.attackSkill) * (1 + 0.03 * (skillLv - 10)) * (zmatch.on ? zmatch.m.dmgMul : 1)
-    * (!fist && MAGE_CLASSES.includes(state.outfit) ? 0.5 : 1);   // v0.7.289 (L): Sorcerers and Druids are very weak with blades and clubs
+  // G22 (server plan): the formula lives in app/sim/combat-rules.js, so the dedicated server hits just as hard
+  const skillKey = COMBAT_RULES.meleeSkill(w, fist);
+  const k = COMBAT_RULES.meleePower({ weapon: w, fist, fists: !!kit.fists, skills: inv.L.skills, attackSkill: inv.L.attackSkill,
+    mage: MAGE_CLASSES.includes(state.outfit), mul: zmatch.on ? zmatch.m.dmgMul : 1 });
   if (move.tool) return;                      // swinging a shovel or pick: the tool does the work
   hitWalls(move);
   for (const c of slashTargets(creatures.list.filter((x) => !x.friend && !(x.adventurer && pvpLocked(true, x))), ctrl.pos, combat.facing, move.reach, move.arc)) {
-    const dmg = Math.round((move.dmg[0] + Math.random() * (move.dmg[1] - move.dmg[0])) * k);
+    const dmg = COMBAT_RULES.blowDamage(move, k);
     const lost = creatures.hit(c, dmg, ctrl.pos.x, ctrl.pos.z, { special: move.power >= 0.7, blast: !!move.launch });
     // v0.7.177 (melee): clubs knock back harder, and their big blows stun (no bite for a moment)
     if (lost > 0 && !c.dead) {

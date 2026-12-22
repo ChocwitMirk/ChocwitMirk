@@ -3,12 +3,19 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.16 (2026-12-22)
+
+## 0.0.17 (2026-12-22)
 
 - **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
   every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
   nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
   ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
+
+## 0.0.16 (2026-12-22)
+
+- **G22** (part) The game's formulas for how hard a melee blow lands (weapon, skill, skill tree, class) and how much armour
+  and a shield soak a creature's bite moved out of `app/main.js` into `app/sim/combat-rules.js` (game v0.7.374), so the server
+  uses the same numbers. Shots, spells, XP and death are still in `main.js`. ([PR 381](https://github.com/ChocwitMirk/ChocwitMirk/pull/381))
 
 ## 0.0.15 (2026-12-22)
 
