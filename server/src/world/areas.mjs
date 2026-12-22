@@ -29,6 +29,18 @@ async function readEditorMap(game, dir, file) {
   return { map, convert: (m) => game['app/sim/cmworld.js'].convertCmworld(m, { hasAsset }) };
 }
 
+/** the blueberry bushes placed on the map, as the game's attachMapItems (view/map-items.js) adds them. (build.mjs makes them pickable) */
+function addBerryBushes(game, world, meta) {
+  const { BERRY_BUSH_IDS, BUSH_PICKED } = game['app/data/shared-item-ids.js'], { makeBerryBush } = game['app/view/resource-props.js'];
+  world.berryBushes = [];
+  for (const { id, position: [x, y, z], scale } of meta.itemProps || []) {
+    if (!BERRY_BUSH_IDS.has(id)) continue;
+    const s = Math.abs(scale[1]) || 1, box = world.addBox(x - 0.45 * s, y, z - 0.45 * s, x + 0.45 * s, y + 0.9 * s, z + 0.45 * s, { color: 'none', tag: 'berry' });
+    world.berryBushes.push({ x, y, z, s, mesh: makeBerryBush(() => 0.5, id === BUSH_PICKED), box });
+  }
+  world._grid = null;
+}
+
 /** the walls and floors of the World Editor's models: houses, cliffs, bridges, trees */
 async function addModels(game, world) {
   const group = { isScene: true, userData: {}, add() {}, remove() {} };       // where the game would put them to be drawn
@@ -55,6 +67,7 @@ async function addModels(game, world) {
 const editorMap = (file) => (game, dir) => hush(async () => {
   const { map, convert } = await readEditorMap(game, dir, file), R = game['app/sim/rookgaard.js'];
   const data = convert(map), world = R.buildRookgaard(data);
+  addBerryBushes(game, world, data.meta);
   return { world, spawn: R.rookSpawn(data), meta: data.meta, missing: await addModels(game, world) };
 });
 
@@ -80,6 +93,7 @@ export const AREAS = {
       const I = game['app/sim/island.js'];
       const { map, convert } = await readEditorMap(game, dir, path.basename(I.HOME_MAP_FILE));
       const data = I.homeFromCmworld(map, convert), world = I.buildHomeIsland(data);
+      addBerryBushes(game, world, data.meta);
       return { world, spawn: I.homeSpawn(data), meta: data.meta, missing: await addModels(game, world) };
     }),
   },

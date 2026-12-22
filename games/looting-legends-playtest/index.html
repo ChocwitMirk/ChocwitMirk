@@ -47408,7 +47408,7 @@ combat.onSwing = (move) => {
   // shots look for a target at range; blows only close by
   const best = move.shot ? (lockTarget() || spellTarget(shotRange(move))) : (lockTarget(4) || softTarget(want, (move.reach || 1.7) + 0.9));
   combatTarget = best;
-  if (!best && !move.shot) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
+  if (!best && !move.shot && !move.tool) build.gather(ctrl.pos.x, ctrl.pos.z, want, inv.equipped('weapon'));
   if (!move.shot) scytheSwing(want);   // v0.7.74: a scythe or sickle harvests ripe crops
   const bd = best ? Math.hypot(best.x - ctrl.pos.x, best.z - ctrl.pos.z) - (best.radius || 0.2) : 9;
   const f = best ? Math.atan2(best.x - ctrl.pos.x, best.z - ctrl.pos.z) : want;
