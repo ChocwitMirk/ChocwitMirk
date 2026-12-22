@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S23** (part) Dying now costs what it costs in the game, using the game's own `deathPenalty`. Below level 8 you lose
   nothing. From level 8 you lose some experience, maybe your backpack with everything in it (and your gold), and maybe
   each worn item. Blessings soften it and are used up. What you lose lies on the ground where you fell, saved in the same
-  step. `died` now says what was lost. ([PR TBD])
+  step. `died` now says what was lost. ([PR 386](https://github.com/ChocwitMirk/ChocwitMirk/pull/386))
 
 ## 0.0.22 (2026-12-22)
 
