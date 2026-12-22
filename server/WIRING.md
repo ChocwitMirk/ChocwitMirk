@@ -92,6 +92,7 @@ all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any 
 | `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`, `pong`), `start`, `tick`, `nearby(ctx, session, metres)`, `place(ctx, session, pos)` | S13 |
 | `src/chat.mjs` | `messages` (`chat`, `emote`, `fx`), `start`, `tell(session, text, kind)` | S14 |
 | `src/inventory.mjs` | `messages` (`inv`, `pickup`), `start`, `tick`, `inventoryOf`, `change`, `dropAt`, `sendStats` (explained at the top of the file) | S30 |
+| `src/build.mjs` | `messages` (`build`, `piece`, `gather`), `start`, `tick`; puts `damage`, `near`, `bed`, `onFloor` on `ctx.buildings` (explained at the top of the file) | S32 |
 | `src/admin.mjs` | `start`, `stop`; puts `chat(session, text)` on `ctx.admin` | S40 |
 | `src/npcs.mjs` | `messages` (`npc`), `start`, `tick`, `npcsIn(ctx, area)` | S31 |
 | `src/creatures.mjs` | `start`, `tick` | S21 |
