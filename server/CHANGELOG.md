@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S55** Phoenix chests and supply drops work on the server. They follow the game's own schedule, spots, tiers and loot,
   and the server tells everyone in the area where they are. The first player to open one gets the loot and it's gone for
   everyone, and a supply crate still needs its tier's level. New messages: `airdrop` from the client and `airdrops` from
-  the server. ([PR TBD])
+  the server. ([PR 443](https://github.com/ChocwitMirk/ChocwitMirk/pull/443))
 
 ## 0.0.68 (2026-12-22)
 
