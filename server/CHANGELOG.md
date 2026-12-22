@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S47** Fishing works on the server with a new `fish` message. The minigame stays in the game. When a try ends, the
   server checks the rod in your hand, that the bobber is over real water within the rod's reach, and the time since the
-  last try. Then it trains fishing, uses up the worm, and puts the fish in your backpack (or chest). ([PR TBD])
+  last try. Then it trains fishing, uses up the worm, and puts the fish in your backpack (or chest). ([PR 425](https://github.com/ChocwitMirk/ChocwitMirk/pull/425))
 
 ## 0.0.50 (2026-12-22)
 
