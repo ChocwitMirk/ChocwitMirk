@@ -53,7 +53,7 @@ const POWERS={
   6:{name:'Freeze',c:'#c4f3ff',d:'The other side misses a turn, so you move again.'},
   7:{name:'Backfire',c:'#ff62c8',d:'The next enemy to jump or blast this stone is destroyed instead.'}};
 const PACE={slow:['Slow',6,2],normal:['Normal',3,3],fast:['Fast',2,4],max:['Nonstop',1,6]}; // name, turns between new power-ups, most on the board at once
-const OPP={easy:'Easy',medium:'Medium',hard:'Hard',two:'Same screen',online:'Friend online'};
+const OPP={easy:'Easy',medium:'Medium',hard:'Hard',two:'Same screen',online:'Play a friend with a code'};
 const LEVEL={easy:{depth:2,ms:300,noise:90},medium:{depth:5,ms:600,noise:14},hard:{depth:30,ms:1100,noise:0}};
 
 // ---------- Saved state ----------
@@ -745,7 +745,7 @@ const drawOpp=()=>{for(const b of $('oOpp').children)b.setAttribute('aria-presse
 const opts=(id,list,get,set)=>{const el=$(id),draw=()=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===String(get()))};
   for(const [v,t] of list){const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.onclick=()=>{set(v);draw();audio();note(3,.08);save()};el.append(b)}draw()};
 let opp=S.opp,force=S.force,power=S.power; // these two apply to the next game, not the one under way
-opts('oOpp',Object.entries(OPP),()=>opp,v=>{opp=v;if(opp!=='online'&&S.online)leaveOnline();netUI()});
+opts('oOpp',Object.entries(OPP),()=>opp,v=>{opp=v;if(opp!=='online'&&S.online)leaveOnline();netUI();if(opp==='online')$('net').scrollIntoView({block:'nearest'})});
 {const el=$('world');el.innerHTML='<option value="match">Match my checkers</option>'+Object.entries(WORLDS).map(([k,w])=>`<option value="${k}">${w.name}</option>`).join('');
   el.onchange=()=>{S.match=el.value==='match';goWorld(S.match?MATCH[S.skins[mine()>0?0:1]]:el.value);audio();note(3,.08);save()}}
 function goWorld(w){S.world=w;applyWorld();sync();hud()}
