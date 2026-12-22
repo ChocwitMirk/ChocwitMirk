@@ -3,7 +3,7 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.17 (2026-12-22)
+## 0.0.18 (2026-12-22)
 
 - **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
   the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
@@ -12,9 +12,10 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.17 (2026-12-22)
 
-- **C11** The home screen has a login box when the game is opened from a server (game v0.7.375): log in, create an account,
-  make a character (name, class, body, skin, hair), pick one and go in, or delete one. Logging out comes back to the character
-  list. The chat box no longer opens the settings in multiplayer. ([PR 373](https://github.com/ChocwitMirk/ChocwitMirk/pull/373))
+- **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
+  the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
+  owner can change a building or use its door, and nobody can build right next to it.
+  ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
 
 ## 0.0.16 (2026-12-22)
 
