@@ -118,6 +118,26 @@ means the field is gone. So the game does `Object.assign(inv.L, mine)` and `Obje
 After an `equip` that others can see, they get your `join` again. `stats` comes after `welcome` and whenever a potion changes them (`cap` is the
 number of backpack slots).
 
+### Building (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
+| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
+| client → server | `gather` | `yaw` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me |
+| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away |
+| server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
+
+- `kind` and `tier` are the game's own (`PIECES` and `TIERS` in `app/game/build.js`). Send the `x`, `y`, `z` and `a` of the game's
+  green ghost, unrounded: the server looks for the snap spot within 0.2 m and 0.03 radians of it and uses its own numbers. A piece that
+  isn't snapped stands on the ground at a quarter turn.
+- A refused `build`, `piece` or `gather` gets a `sys` line with the reason. A piece that worked arrives in `pieces`, and the
+  materials in `invset`. An `id` you already have in `add` is that piece again: its health or its door changed.
+- Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece or use its door; anyone
+  can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
+- Placing a foundation under your own feet lifts you onto it: you get a `fix`.
+- Decorations (`decor`), fire and blueberry bushes aren't online yet.
+
 ### Chat and effects
 
 | Direction | `t` | Fields | Meaning |
@@ -134,4 +154,4 @@ number of backpack slots).
   you get a `sys` line saying it was sent, or that the player isn't online.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
-Later tasks add messages for buildings, parties, PvP, pets, farming and voice-chat setup. Add them here first.
+Later tasks add messages for parties, PvP, pets, farming and voice-chat setup. Add them here first.
