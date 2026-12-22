@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.3 (2026-12-22)
+
+- **S10** Added accounts: create one, log in and log out. Passwords are stored as salted scrypt hashes, logins last 24 hours,
+  5 wrong passwords a minute per address makes you wait, banned accounts are refused, and the server can ask for a join
+  password. ([PR 361](https://github.com/ChocwitMirk/ChocwitMirk/pull/361))
+
 ## 0.0.2 (2026-12-22)
 
 - **S02** Added the SQL database: it creates and upgrades its own file, keeps accounts, logins, characters, buildings,
