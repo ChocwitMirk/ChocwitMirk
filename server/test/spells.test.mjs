@@ -101,6 +101,17 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   const whp = walker.hp;
   await until('the rat burns', () => walker.hp < whp || walker.dead);
 
+  // a magic wall: creatures and players can't go through it while it stands
+  change(ctx, [session], () => { inv.give(2293, 1); inv.changed(); });
+  await new Promise((r) => setTimeout(r, 2100));
+  p.send({ t: 'rune', rune: 'magicwall', x: P.x, z: P.z + 3 });
+  const wallMsg = await until('the wall', () => p.of('wall')[0]);
+  assert.equal(wallMsg.look, 'magic');
+  assert.equal(wallMsg.secs, 20);
+  assert.ok(ctx.wallAt(session.area, wallMsg.x, wallMsg.y, wallMsg.z), 'a body there would be inside the wall');
+  assert.ok(C.sim.blockers.some((b) => Math.hypot(b.x - wallMsg.x, b.z - wallMsg.z) < 0.01), 'creatures are blocked too');
+  assert.ok(C.sim.blocked ? C.sim.blocked(wallMsg.x, wallMsg.z, wallMsg.y) : true, 'the creature code sees it');
+
   c.hp = 5;
   p.send({ t: 'rune', rune: 'uh' });
   await until('healed by the rune', () => c.hp > 5);

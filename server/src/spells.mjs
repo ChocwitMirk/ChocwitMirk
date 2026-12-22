@@ -14,7 +14,7 @@
 import { inventoryOf, sendStats, change } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { reward, tell, whom } from './combat.mjs';
-import { addFields } from './fields.mjs';
+import { addFields, addWall } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
 const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
@@ -138,7 +138,7 @@ export function cast(session, msg, ctx) {
 
 // ---------- runes (the game's useRune in main.js, with app/data/runes.js)
 
-const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk']);
+const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison']);
 const runeCdKey = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'H' : r.kind === 'chameleon' || r.kind === 'stealth' ? 'S' : 'A');
 
 export function rune(session, msg, ctx) {
@@ -169,9 +169,22 @@ export function rune(session, msg, ctx) {
   let cx, cz, yaw = P.yaw || 0;
   if (creature) { cx = creature.x; cz = creature.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
   else if (msg.x !== undefined && Math.hypot(msg.x - P.x, msg.z - P.z) <= range + SLACK) { cx = msg.x; cz = msg.z; yaw = Math.atan2(cx - P.x, cz - P.z); }
-  else { cx = P.x + Math.sin(yaw) * 4; cz = P.z + Math.cos(yaw) * 4; }
+  else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
   const cy = creature ? creature.y : P.y;
 
+  if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
+    const near = Math.hypot(cx - P.x, cz - P.z);
+    if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');
+    if (r.kind === 'prison' && near < 1.8) return warn('Too close: the prison would close on you.');
+    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
+    const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    for (const [i, j] of spots) {
+      const x = cx + i, z = cz + j, h = ctx.world.heightAt ? ctx.world.heightAt(session.area, x, z, cy + 1) : null;
+      addWall(ctx, session.area, r, x, Number.isFinite(h) ? h : cy, z);
+    }
+    return;
+  }
   M.group[key] = now + (r.kind === 'heal' ? RN.RUNE_COOLDOWN.heal : RN.RUNE_COOLDOWN.attack);
   const spend = (iv) => { const i = iv.bagIndex(r.item); if (i >= 0) iv.takeOne(i); };
   if (r.kind === 'heal') {
