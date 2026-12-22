@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.71 (2026-12-22)
 
 - **S57** Swamp water and tar slow you on the server as they do in the game (to 55% and 40% of your speed), so a cheat
-  can't run through them at full speed. ([PR TBD])
+  can't run through them at full speed. ([PR 445](https://github.com/ChocwitMirk/ChocwitMirk/pull/445))
 
 ## 0.0.70 (2026-12-22)
 
