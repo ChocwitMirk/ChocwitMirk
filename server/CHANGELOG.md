@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.34 (2026-12-22)
+
+- **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
+  through the server and are saved there (game v0.7.378, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
+  count online. An NPC the server doesn't place yet says so instead of asking you to come closer.
+
 ## 0.0.33 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
