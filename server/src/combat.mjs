@@ -4,7 +4,7 @@
 // CreatureSim.hit. A kill gives the monster file's experience and trains the weapon skill, through the game's Inventory.
 // Dying sends you back to the area's spawn with full health. See server/WIRING.md.
 
-import { inventoryOf, sendStats, change } from './inventory.mjs';
+import { inventoryOf, sendStats, change, dropAt } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby, place } from './players.mjs';
 
@@ -41,11 +41,48 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
   return dmg;
 }
 
-/** a player dies: back to their bed or the spawn with full health (the game's death penalty and blessings are still to come: task S23 notes) */
+/**
+ * The game's death penalty (app/game/pvp.js deathPenalty, the same steps as onPlayerDeath in the game): from level 8 you
+ * lose some experience, maybe your backpack with everything in it (and your gold), and maybe each worn item; blessings
+ * soften it and are used up. What you lose is left on the ground where you fell. Returns what was lost.
+ */
+export function deathLosses(ctx, inv, { wanted = false, random = Math.random } = {}) {
+  const { deathPenalty } = ctx.game['app/game/pvp.js'];
+  const L = inv.L, bless = (L.bless || []).length;
+  const pen = deathPenalty({ level: inv.level, exp: L.exp || 0, blessings: bless, wanted });
+  const out = { exp: 0, items: [], blessings: 0, protectedLevel: !!pen.protectedLevel };
+  if (pen.protectedLevel) return out;
+  if (pen.exp) { out.exp = Math.min(L.exp || 0, pen.exp); L.exp = Math.max(0, (L.exp || 0) - pen.exp); }
+  if (pen.all || random() * 100 < pen.containerPct) {
+    L.bag.forEach((id, i) => { if (id != null) out.items.push({ id, n: inv.slotCount(i) }); });
+    L.bag = []; L.stack = {};
+    if (L.equip.pack) { out.items.push({ id: L.equip.pack, n: 1 }); delete L.equip.pack; }
+    if (L.gold) { out.items.push({ id: 2148, n: L.gold }); L.gold = 0; }   // the purse goes with the backpack (PACK_GOLD_WITH_BACKPACK)
+    out.backpack = true;
+  }
+  for (const slot of Object.keys(L.equip)) {
+    if (slot === 'pack') continue;
+    if ((slot === 'safe' || slot === 'safe2') && !pen.all) continue;   // the safe pockets keep their items, unless you're wanted
+    if (pen.all || random() * 100 < pen.equipPct) { out.items.push({ id: L.equip[slot], n: 1, worn: slot }); delete L.equip[slot]; }
+  }
+  if (bless) { out.blessings = bless; L.bless = []; }
+  inv.changed();
+  return out;
+}
+
+/** a player dies: the death penalty, then back to their bed or the spawn with full health */
 export function die(ctx, session, by) {
-  const c = session.character;
+  const c = session.character, inv = inventoryOf(ctx, session);
+  const at = { x: session.pos.x, y: session.pos.y, z: session.pos.z }, area = session.area;
   session.dead = true;
-  session.send({ t: 'died', by: String(by).slice(0, 80), lost: {} });
+  let lost = { exp: 0, items: [], blessings: 0 }, show = null;
+  try {
+    const wanted = !!(ctx.pvp && ctx.pvp.wanted && ctx.pvp.wanted(session));   // PvP (S35) can say; until then nobody is
+    show = change(ctx, [session], () => { lost = deathLosses(ctx, inv, { wanted }); c.hp = Math.max(1, c.hp); return lost; },
+      (l) => { const shows = l.items.map((it) => dropAt(ctx, area, it.id, it.n, at)); return () => shows.forEach((f) => f()); });
+  } catch (e) { ctx.log.warn(`${c.name} died but the death penalty failed: ${e.message}`); lost = { exp: 0, items: [], blessings: 0 }; }
+  if (typeof show === 'function') show();
+  session.send({ t: 'died', by: String(by).slice(0, 80), lost });
   // your bed (S32) if you have one in this area, else the area's spawn
   const bed = ctx.buildings && ctx.buildings.bed ? ctx.buildings.bed(session.area, c.id) : null;
   const sp = bed || ctx.world.spawnPoint(session.area);
@@ -53,7 +90,7 @@ export function die(ctx, session, by) {
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
   session.dead = false;
   sendStats(ctx, session);
-  ctx.emit('player:died', session, by);
+  ctx.emit('player:died', session, by, lost);
 }
 
 /** `attack`: a player swings at a creature */
