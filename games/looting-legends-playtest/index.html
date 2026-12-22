@@ -16680,6 +16680,7 @@ class ServerNet extends Net {
   _renderUi() {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
+    this.badge.style.top = '58px';           // under the game's own messages at the top of the screen
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
     this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
     this._renderChat();
