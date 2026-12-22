@@ -12,6 +12,7 @@ const GOOD = {
   travel: { t: 'travel', to: 'lootalulu' },
   attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
+  rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
   pickup: { t: 'pickup', gid: 5 },
   build: { t: 'build', kind: 'wall', tier: 'wood', x: 1.5, y: 0.301, z: 2, yaw: 1.5708 }, piece: { t: 'piece', op: 'open', id: 5 }, gather: { t: 'gather', yaw: 1 },
