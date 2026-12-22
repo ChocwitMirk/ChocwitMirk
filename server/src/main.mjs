@@ -117,7 +117,6 @@ export async function run({ home = ROOT } = {}) {
     log = createLog({ dir: path.join(home, 'data/logs') });
     if (created) log.info(`Made a new settings file: ${path.join(home, 'server.ini')}`);
     for (const w of warnings) log.warn(`server.ini ${w}`);
-    if (config.server.password) log.warn("The join password in server.ini isn't checked yet: anyone with the address can join");
     const server = await startServer({ config, log });
 
     let leaving = false;

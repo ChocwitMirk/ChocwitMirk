@@ -13,14 +13,14 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 |---|---|---|---|---|---|---|
 | S00 | Workspace: plan, rules, task board, contracts, module loader | – | `server/` | – | – | done |
 | S01 | Server skeleton: `src/main.mjs` start-up, reads `server.ini` (see below), logging, the 20-a-second tick loop, an HTTP server that serves the game folder and `GET /api/info`, a WebSocket endpoint at `/ws` that accepts and closes connections cleanly, Ctrl+C shuts down and saves | S00 | `server/src/main.mjs`, `config.mjs`, `log.mjs`, `http.mjs`, `tick.mjs`, `server.example.ini`, `package.json` (adds `ws`) | 1 | Claude | ready |
-| S02 | Database layer: open the SQLite file, run the migrations in `DATABASE.md`, small functions for each table (no SQL outside `src/db/`), save in a transaction, a backup copy every hour (keep 48) | S00 | `server/src/db/` | 1 | ChatGPT or Claude | ready |
+| S02 | Database layer: open the SQLite file, run the migrations in `DATABASE.md`, small functions for each table (no SQL outside `src/db/`), save in a transaction, a backup copy every hour (keep 48) | S00 | `server/src/db/` | 1 | ChatGPT or Claude | done |
 | S03 | Message rules: `shared/protocol.mjs` with one checker per message in `PROTOCOL.md` (types, lengths, number ranges), refusing anything else; size limit per message | S00 | `server/shared/protocol.mjs` | 1 | Grok or Claude | ready |
 
 ## M1 Walk together
 
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
-| S10 | Accounts: `POST /api/register`, `/api/login`, `/api/logout`; scrypt passwords; session tokens; 5 failed logins a minute per address then wait; banned accounts refused | S01, S02 | `server/src/accounts.mjs` | 1 | Claude | waiting |
+| S10 | Accounts: `POST /api/register`, `/api/login`, `/api/logout`; scrypt passwords; session tokens; 5 failed logins a minute per address then wait; banned accounts refused | S01, S02 | `server/src/accounts.mjs` | 1 | Claude | done |
 | S11 | Characters: list, create (name rules, vocation, look), delete; load on `enter`, save every minute, on logout and on disconnect | S02, S10 | `server/src/characters.mjs` | 1 | Claude | waiting |
 | S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | ready |
 | S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | waiting |
