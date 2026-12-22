@@ -46,6 +46,11 @@ const huntOf = (session) => hunting.get(session) ?? hunting.set(session, { bitte
 function drain(ctx, session, seconds) {
   const now = ctx.tick.now / 1000, h = huntOf(session), S = staminaOf(session);
   const last = Math.max(h.bitten, session.lastBlow ?? -1e9, session.lastShot ?? -1e9);
+  if (session.training) {   // training at a yard rests you instead, at the bed speed (main.js v0.7.336)
+    if (S.m < STAM.max) S.m = Math.min(STAM.max, S.m + (seconds / 60) * (S.m < STAM.green ? STAM.rate : STAM.greenRate));
+    if (now - h.told >= STATS_S) { h.told = now; sendStats(ctx, session); }
+    return;
+  }
   if (now - last >= STAM.hunt || session.dead || !(S.m > 0)) return;
   const was = staminaMul(S.m);
   S.m = Math.max(0, S.m - seconds / 60);
