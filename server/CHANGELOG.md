@@ -3,12 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.32 (2026-12-22)
+## 0.0.33 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
   shot, death, experience point and skill (game v0.7.377). Bodies show what you may take, and looting goes through the server. The game's
   own creatures, raids and experience are off online. Spells and runes wait for the server's side. Single player is unchanged.
   ([PR 396](https://github.com/ChocwitMirk/ChocwitMirk/pull/396))
+
+## 0.0.32 (2026-12-22)
+
+- **S39** (part) Spells work on the server, using the game's own spell table, rules and damage rolls. Attack spells
+  (single target, waves, beams and rings round you), healing spells (instant, or regeneration over time) and conjuring all
+  work. Mana is used up and trains magic level, and each spell's cooldown and the group exhaustion are kept. Kills pay
+  experience and drop loot as with weapons. Support and utility spells, runes and spells on other players are still to
+  come. ([PR 397](https://github.com/ChocwitMirk/ChocwitMirk/pull/397))
 
 ## 0.0.31 (2026-12-22)
 
