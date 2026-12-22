@@ -9,6 +9,7 @@ const GOOD = {
   enter: { t: 'enter', token: 'abc_DEF-123', characterId: 4, protocol: 1, gameVersion: '0.7.371' },
   ping: { t: 'ping', n: 1 }, pong: { t: 'pong', n: 1766361600000 }, bye: { t: 'bye' }, move,
   look: { t: 'look', look: { outfit: 'knight', skin: '#ffcc99', hair: { style: 'short', color: '#112233' }, worn: { shirt: null } } },
+  travel: { t: 'travel', to: 'lootalulu' },
   attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },
@@ -21,6 +22,8 @@ const GOOD = {
 };
 const GOOD_SERVER = {
   welcome: { t: 'welcome', you: 4, character: { inv: {} }, area: 'rookgaard', pos: { x: 0, y: 0, z: 0, yaw: 0 }, time: 5, players: [player] },
+  area: { t: 'area', area: 'newisland', pos: { x: 0, y: 0, z: 0, yaw: 0 }, players: [player] },
+  stay: { t: 'stay', to: 'lootalulu', message: 'Reach level 10 first.' },
   refuse: { t: 'refuse', code: 'bad_token', message: 'Log in again.' }, ping: GOOD.ping, pong: GOOD.pong,
   kick: { t: 'kick', message: 'Bye' }, fix: { t: 'fix', seq: 3, x: 0, y: 0, z: 0 }, st: { t: 'st', p: [[4, 1, 2, 3, 0.5, 'run']] },
   join: { t: 'join', ...player }, leave: { t: 'leave', id: 4 }, cs: { t: 'cs', c: [[9, 1, 2, 3, 0, 'run', 50]] },

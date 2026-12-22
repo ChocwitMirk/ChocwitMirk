@@ -5,14 +5,17 @@
 //
 // For other pieces:
 //   nearby(ctx, session, metres)   the other players within that distance, in the same area
-//   place(ctx, session, pos)       put a player somewhere (teleport, respawn); tells their game
+//   place(ctx, session, pos)       put a player somewhere (teleport, respawn), also in another area; tells their game
+//   session.motion.first           true from arriving somewhere until their game is there too (its map may still be loading)
 //   ctx.players                    Map character id -> session, with session.pos { x, y, z, yaw }, session.area, session.anim
 
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
-const JUMP = 1.7;                        // the highest a jump takes your feet, with every perk
+const JUMP = 1.7, HANG = 1.2;            // the highest a jump takes your feet, with every perk, and the seconds you may stay up
+const FLOAT = 3.6, FLOAT_HANG = 5;       // the same under the sea
 const FAST = 17;                         // m/s while going down: sliding (16) and diving with a glider (15)
+const FLING = 21;                        // m/s jumping out of a mine cart
 const SLACK = 1.08;                      // clocks and rounding
 const QUIET_MS = 400;                    // after a `fix`, moves already on their way are dropped without another one
 const STUCK_MS = 4000;                   // refused for this long without a break: move them to a clear spot
@@ -63,19 +66,27 @@ export function checkMove(ctx, session, to, now) {
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;
   const why = far ? 'speed' : ctx.world.step(area, from, to);
+  if (why || m.rideAt !== undefined) {
+    // riding a turtle or a mine cart, or just off one with its speed
+    const ride = ctx.world.ride(area, from, to), dist = Math.hypot(len, to.y - from.y);
+    if (ride && dist <= Math.min(ride.speed * 1.5, m.budget + dt * ride.speed)) { land(); m.budget = 3; m.rideAt = now; return accept(); }
+    if (now - m.rideAt > 2000) m.rideAt = undefined;
+    if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = 3; return accept(); }
+  }
   if (why) {
-    if ((len > 1 || Math.abs(to.y - from.y) > 1) && ctx.world.ladder(area, from, to)) { land(); m.budget = 3; return accept(); }
+    if ((len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to))) { land(); m.budget = 3; return accept(); }
     return why;
   }
 
   // height: on something, or in the air no higher than a jump from where you last stood, and coming down again
-  const w = ctx.world.get(area).world, high = Math.max(from.y, to.y) + 0.42;
+  const { world: w, floaty } = ctx.world.get(area), jump = floaty ? FLOAT : JUMP, hang = floaty ? FLOAT_HANG : HANG;
+  const high = Math.max(from.y, to.y) + 0.42;
   const water = w.inSwimZone(to.x, to.z) ? w.waterAt(to.x, to.z, to.y) : undefined;
   const floor = Math.max(w.groundUnder(to.x, to.z, 0.3, high).h, water ?? -Infinity);
   if (to.y - floor <= 0.6) land(floor);
   else {
     const air = m.air + Math.min(dt, 0.2);
-    if (to.y > floor + JUMP && to.y > m.groundY + JUMP - 1.2 * Math.max(0, air - 1.2)) {
+    if (to.y > floor + jump && to.y > m.groundY + jump - 1.2 * Math.max(0, air - hang)) {
       const wl = w.waterAt(to.x, to.z, m.groundY);
       if (!(wl !== undefined && m.groundY < wl + 1.3 && bankAbove(w, to.x, to.y, to.z))) return 'flying';
     }
@@ -112,15 +123,54 @@ const row = (s) => [s.character.id, s.pos.x, s.pos.y, s.pos.z, s.pos.yaw, s.anim
 
 const send = (ctx, session, seq) => { const { x, y, z } = session.pos; session.send({ t: 'fix', seq, x, y, z }); };
 
+const cm = (v) => Math.round(v * 100) / 100;
+
 /** put a player somewhere: teleports, respawning, being moved out of the way. pos.area may be another area. */
 export function place(ctx, session, pos) {
-  if (pos.area && pos.area !== session.area) throw new Error('moving between areas needs task S36');
-  const r = (v) => Math.round(v * 100) / 100;
-  session.pos = { x: r(pos.x), y: r(pos.y), z: r(pos.z), yaw: r(pos.yaw ?? session.pos.yaw) };
-  const now = Date.now();
+  const now = Date.now(), was = session.area, away = pos.area !== undefined && pos.area !== was;
+  if (away) { ctx.world.get(pos.area); session.area = pos.area; }
+  session.pos = { x: cm(pos.x), y: cm(pos.y), z: cm(pos.z), yaw: cm(pos.yaw ?? session.pos.yaw) };
   startMoving(session, now);
   session.motion.fixAt = now;
-  send(ctx, session, session.seq);
+  if (!away) return send(ctx, session, session.seq);
+  if (session.area !== 'underwater') session.divedAt = null;
+  // the others in the old area hear `leave` on the next tick, as when someone walks away
+  session.sees = new Set(nearby(ctx, session, SEE));
+  session.send({ t: 'area', area: session.area, pos: session.pos, players: [...session.sees].map((s) => ctx.characters.playerLook(s)) });
+  ctx.emit('player:area', session, was);
+}
+
+// ---------- from one area to another
+
+// Any of these may take the captain's ship to Lootalulu (LEAVE_CLASSES in the game's main script)
+const LEAVE_CLASSES = new Set(['none', 'knight', 'paladin', 'sorcerer', 'druid']);
+const DIVING_HELMET = 5461;
+
+function wearsHelmet(c) {
+  const inv = (c.data && c.data.inv) || {}, L = inv.legends && inv.legends[c.vocation];
+  return !!(L && L.equip && L.equip.head === DIVING_HELMET);
+}
+
+function travel(session, msg, ctx) {
+  const now = Date.now(), { to } = msg, c = session.character, stay = (message) => session.send({ t: 'stay', to, message });
+  if (now - (session.travelAt || 0) < 1000) return stay('One moment.');
+  session.travelAt = now;
+  if (session.dead) return stay("You can't travel now.");
+  if (!ctx.world.has(to)) return stay("This server doesn't have that area yet.");
+  if (to === session.area) return stay('You are already there.');
+  if (session.area === 'underwater') {                     // back up to where they dived, at any moment: the helmet may have come off
+    const back = session.divedAt || { area: 'island', ...ctx.world.spawnPoint('island') };
+    if (to !== back.area) return stay("You can't get there from here.");
+    return place(ctx, session, back);
+  }
+  const trip = ctx.world.trip(session.area, to, session.pos);
+  if (!trip) return stay("You can't get there from here.");
+  if (trip.level && !(c.level >= trip.level && LEAVE_CLASSES.has(c.vocation))) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
+  if (trip.helmet) {
+    if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
+    session.divedAt = { area: session.area, ...session.pos };
+  }
+  place(ctx, session, { area: to, ...trip.arrive });
 }
 
 // ---------- coming in and leaving
@@ -159,11 +209,11 @@ async function enter(session, msg, ctx) {
   // someone may have come in with the same character or account while this one was loading
   for (const s of ctx.players.values()) if (s.character.id === r.character.id || s.character.accountId === r.character.accountId) return refuse('in_use', 'This account is already playing.');
 
-  const { area, ...at } = arrival(ctx, r.character), r2 = (v) => Math.round(v * 100) / 100;
+  const { area, ...at } = arrival(ctx, r.character);
   session.account = r.account;
   session.character = r.character;
   session.area = area;
-  session.pos = { x: r2(at.x), y: r2(at.y), z: r2(at.z), yaw: r2(at.yaw) };
+  session.pos = { x: cm(at.x), y: cm(at.y), z: cm(at.z), yaw: cm(at.yaw) };
   session.anim = '';
   session.seq = 0;
   session.sees = new Set();
@@ -195,6 +245,7 @@ function move(session, msg, ctx) {
   const now = Date.now(), m = session.motion;
   if (msg.seq <= session.seq) return;                     // sequence numbers only go up
   session.seq = msg.seq;
+  if (msg.area !== session.area) return;                  // sent before they heard of the new area, or still loading its map
   const why = checkMove(ctx, session, msg, now);
   if (!why) { session.anim = msg.anim; return; }
   m.badSince ??= now;
@@ -224,6 +275,7 @@ export const messages = {
   enter,
   move,
   look: changeLook,
+  travel,
   bye: (session) => session.close(1000, 'bye'),
   ping: (session, msg) => session.send({ t: 'pong', n: msg.n }),
   pong: () => {},

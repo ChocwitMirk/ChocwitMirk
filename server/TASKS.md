@@ -49,7 +49,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | waiting |
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | waiting |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | waiting |
-| S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | ready |
+| S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | done |
 | S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | waiting |
 | S38 | Farming, crops and the grinder (needs a G task first: `farm.js` and `crops.js` don't load with no screen yet) | S30 | `server/src/farm.mjs` | 2 | waiting |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | waiting |
@@ -81,7 +81,7 @@ motd = Welcome to Looting Legends!
 max_players = 50
 password =             ; empty: no join password
 [world]
-start_area = rookgaard
+start_area = island
 pvp = true
 xp_rate = 1
 loot_rate = 1

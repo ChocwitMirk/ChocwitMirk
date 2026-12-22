@@ -46,7 +46,8 @@ export const messages = {
 
 S01 checks every message with `shared/protocol.mjs` (S03) before calling the handler, so handlers get clean data.
 `session` = `{ id, ws, ip, account, character, area, pos, send(msg), close(code, message) }`; `session.character` is set
-once `enter` succeeds. Until then only `enter`, `ping` and `bye` reach a handler, and after that a second `enter` is
+once `enter` succeeds. `session.motion.first` is true from arriving in an area until the player's game has loaded its map and
+sends the first `move` there: don't let anything hurt them meanwhile. Until then only `enter`, `ping` and `bye` reach a handler, and after that a second `enter` is
 refused. S01 also enforces the limits in `PROTOCOL.md` (4 KB, 60 a second, 20 bad messages, 10 seconds to enter, 30 seconds
 of silence).
 
@@ -68,6 +69,7 @@ on Ctrl+C or `shutdown`: save everything). On shutdown S01 first closes every se
 |---|---|---|
 | `session:close` | session | S01, exactly once when a connection ends for any reason (S13 turns it into `player:leave`) |
 | `player:enter` | session | S13 after `enter` succeeds |
+| `player:area` | session, area they were in | S36 after a player moved to another area (`session.area` is the new one) |
 | `player:leave` | session | S13 on `bye` or disconnect (S11 saves the character on it) |
 | `creature:death` | creature, killer | S23 |
 | `player:cure` | session | S30 when an antidote is drunk (S23 ends the poison) |
@@ -89,7 +91,7 @@ all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any 
 | `src/accounts.mjs` | `routes` | S10 |
 | `src/characters.mjs` | `routes`, `start` (listens for `player:leave`, `save`) | S11 |
 | `src/world/index.mjs` | `start` (builds `ctx.world`; its functions are listed at the top of the file) | S12 |
-| `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`, `pong`), `start`, `tick`, `nearby(ctx, session, metres)`, `place(ctx, session, pos)` | S13 |
+| `src/players.mjs` | `messages` (`enter`, `move`, `look`, `travel`, `bye`, `ping`, `pong`), `start`, `tick`, `nearby(ctx, session, metres)`, `place(ctx, session, pos)` | S13 |
 | `src/chat.mjs` | `messages` (`chat`, `emote`, `fx`), `start`, `tell(session, text, kind)` | S14 |
 | `src/inventory.mjs` | `messages` (`inv`, `pickup`), `start`, `tick`, `inventoryOf`, `change`, `dropAt`, `sendStats` (explained at the top of the file) | S30 |
 | `src/admin.mjs` | `start`, `stop`; puts `chat(session, text)` on `ctx.admin` | S40 |

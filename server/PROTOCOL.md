@@ -55,11 +55,22 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 | server → client | `join` | `PlayerLook` | A player came near or logged in |
 | server → client | `leave` | `id` | A player went away or logged out |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
+| client → server | `travel` | `to` (area) | Take me to another area: the ship here, a dive, or back up from under the sea |
+| server → client | `area` | `area`, `pos {x,y,z,yaw}`, `players: [PlayerLook]` | You're in another area now, here |
+| server → client | `stay` | `to`, `message` | That `travel` can't happen; the message is ready to show |
 
 - `anim` is a short text of at most 120 printable ASCII characters. The game packs speed, jumping, death and the current move
   into it; the server passes it on unchanged and never trusts it.
 - `st` rows are always players in your own area. It never includes yourself.
 - The first `move` after `welcome` may differ from the welcome `pos` by up to 1.5 m (the game steps you out of walls).
+- Moving between areas: send `travel` when the sailing or diving screen starts, and load the map meanwhile. The answer is `area`
+  or `stay`. On `area`, forget every player and creature you knew (new `cspawn` lines follow), and send `move` with the new
+  `area` once your map is ready. The server can also send `area` by itself (an admin's teleport, waking up after a death).
+  Moves for an area you're no longer in are dropped without a `fix`.
+- Everything inside one area needs no message of its own: after a hole, ladder, stairs, door or boat, send the `move` where you
+  come out. The server knows where they all are. On a riding turtle or in a mine cart, keep sending `move`.
+- `area` is one of `island` (Home Island and Hunting Island), `lootalulu`, `newisland` (Kyra), `homestead` (Settler's Isle),
+  `underwater` and `rookgaard`.
 - When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
 `PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` = `{ height, build, skin, hair { style, color, beard },

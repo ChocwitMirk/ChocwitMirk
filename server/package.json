@@ -15,6 +15,7 @@
     "modules": "node tools/module-report.mjs"
   },
   "dependencies": {
+    "three": "0.160.0",
     "ws": "8.23.4"
   }
 }
