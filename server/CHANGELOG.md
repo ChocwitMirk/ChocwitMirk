@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S45** Professor Nullius and the MIRN ring work on the server. His quest and the recharge errands use the game's own
   talk, with the state saved in your character. While you wear a charged ring, magic hurts you 90% less, and the
-  charge runs down only while it is worn. ([PR TBD])
+  charge runs down only while it is worn. ([PR 427](https://github.com/ChocwitMirk/ChocwitMirk/pull/427))
 
 ## 0.0.52 (2026-12-22)
 
