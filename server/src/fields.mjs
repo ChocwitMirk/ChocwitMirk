@@ -7,6 +7,7 @@
 // Other players in the area are told with `field` so their games can draw it.
 // Walls (magic wall, wild growth, magic prison): circles nothing walks through for the rune's duration. Creatures get them
 // through CreatureSim.blockers; players through ctx.wallAt(), which the movement check (players.mjs) asks. Told as `wall`.
+// The Destroy Field and Destroy Magic Wall runes take them away again (clearFields, clearWalls; told as `cleared`).
 // Not yet: wild growth being cut down (3 hits in the game), and poison on players.
 
 import { reward, bitten, tell } from './combat.mjs';
@@ -56,6 +57,28 @@ export function wallAt(ctx, area, x, y, z) {
   for (const w of L) if (w.until > now && Math.hypot(x - w.x, z - w.z) < w.r + 0.3 && Math.abs(y - w.y) < 1.9) return w;
   return null;
 }
+
+/** the Destroy Field and Destroy Magic Wall runes (main.js clearFields, clearWalls): how many went. Everyone near is told
+ *  with `cleared` so their games take them away too. */
+export function clearFields(ctx, area, x, z, r) {
+  const L = fieldsOf(ctx, area), n0 = L.length;
+  for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i].x - x, L[i].z - z) <= r) L.splice(i, 1);
+  const n = n0 - L.length;
+  if (n) told(ctx, area, { t: 'cleared', what: 'field', x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r });
+  return n;
+}
+export function clearWalls(ctx, area, x, z, r) {
+  const L = wallsOf(ctx, area), C = ctx.creatures && ctx.creatures.get(area), n0 = L.length;
+  for (let i = L.length - 1; i >= 0; i--) {
+    if (Math.hypot(L[i].x - x, L[i].z - z) >= r) continue;
+    if (C) { const j = C.sim.blockers.indexOf(L[i]); if (j >= 0) C.sim.blockers.splice(j, 1); }
+    L.splice(i, 1);
+  }
+  const n = n0 - L.length;
+  if (n) told(ctx, area, { t: 'cleared', what: 'wall', x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, r });
+  return n;
+}
+const told = (ctx, area, m) => { for (const s of ctx.players.values()) if (s.area === area && s.pos && Math.hypot(s.pos.x - m.x, s.pos.z - m.z) < SEE) s.send(m); };
 
 export function start(ctx) {
   ctx.wallAt = (area, x, y, z) => wallAt(ctx, area, x, y, z);

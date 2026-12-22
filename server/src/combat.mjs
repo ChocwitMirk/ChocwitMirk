@@ -170,6 +170,7 @@ export function die(ctx, session, by) {
 export function attack(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead) return;
+  session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
