@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.55 (2026-12-22)
 
-- **S43** Security fixes: fire, energy and poison fields only hurt players their maker may fight, and laying one on somebody counts as an attack. Prison and wall runes can no longer lock in protected players or block a town. Area and wall runes land where you aim them. Fish and conjured runes that go to the chest now stack (PR_LINK).
+- **S43** Security fixes: fire, energy and poison fields only hurt players their maker may fight, and laying one on somebody counts as an attack. Prison and wall runes can no longer lock in protected players or block a town. Area and wall runes land where you aim them. Fish and conjured runes that go to the chest now stack ([PR 430](https://github.com/ChocwitMirk/ChocwitMirk/pull/430)).
 
 ## 0.0.54 (2026-12-22)
 
