@@ -52,15 +52,18 @@ const POWERS={
   5:{name:'Revive',c:'#6dff9c',d:'Brings a lost stone back on your home row. With none lost, you get a shield.'},
   6:{name:'Freeze',c:'#c4f3ff',d:'The other side misses a turn, so you move again.'},
   7:{name:'Backfire',c:'#ff62c8',d:'The next enemy to jump or blast this stone is destroyed instead.'}};
+const PACE={slow:['Slow',6,2],normal:['Normal',3,3],fast:['Fast',2,4],max:['Nonstop',1,6]}; // name, turns between new power-ups, most on the board at once
 const OPP={easy:'Easy',medium:'Medium',hard:'Hard',two:'Same screen',online:'Friend online'};
 const LEVEL={easy:{depth:2,ms:300,noise:90},medium:{depth:5,ms:600,noise:14},hard:{depth:30,ms:1100,noise:0}};
 
 // ---------- Saved state ----------
 const KEY='kingstone.v1';
-let S={opp:'medium',world:'reef',force:true,sound:true,skins:['gem','gem'],match:null,power:true,board:E.start(),turn:1,hist:[],quiet:0,last:null,live:false};
+let S={opp:'medium',world:'reef',force:true,sound:true,skins:['gem','gem'],match:null,power:true,kinds:[1,2,3,4,5,6,7],pace:'normal',board:E.start(),turn:1,hist:[],quiet:0,last:null,live:false};
 const load=d=>{if(d&&Array.isArray(d.board)&&(d.board.length===64||d.board.length===193)&&WORLDS[d.world]&&OPP[d.opp])S={...S,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const SKINS={gem:'Gem',stone:'Stone',marble:'Marble',plant:'Plant',zombie:'Zombie'};
+const goodKinds=k=>Array.isArray(k)&&k.length>0&&k.length<8&&k.every(v=>POWERS[v]);
+if(!goodKinds(S.kinds))S.kinds=[1,2,3,4,5,6,7];if(!Object.hasOwn(PACE,S.pace))S.pace='normal';
 if(!Array.isArray(S.skins)||S.skins.length!==2||S.skins.some(k=>!SKINS[k]))S.skins=['gem','gem'];
 if(S.match===null)S.match=S.world==='reef'; // saves from before matching boards keep a world that was picked by hand
 if(S.match)S.world=MATCH[S.skins[0]];
@@ -327,7 +330,7 @@ function dropPower(sq){const g=pows.get(sq);if(g){scene.remove(g);g.children[1].
 function syncPowers(){for(const q of [...pows.keys()])dropPower(q);for(let i=0;i<64;i++)if(S.board[64+i])addPower(i)}
 function spawn(b){ // now and then a new one appears on an empty square away from both home rows
   let n=0;const free=[];for(let i=0;i<64;i++){if(b[64+i])n++;const r=i>>3;if((r+i)%2&&r>1&&r<6&&!b[i]&&!b[64+i])free.push(i)}
-  if(n>2||!free.length)return -1;const q=free[Math.random()*free.length|0];b[64+q]=1+(Math.random()*7|0);return q}
+  if(n>=PACE[S.pace][2]||!free.length)return -1;const q=free[Math.random()*free.length|0];b[64+q]=S.kinds[Math.random()*S.kinds.length|0];return q}
 const bubbleG=new THREE.IcosahedronGeometry(.47,1),bubbleM=new THREE.MeshPhysicalMaterial({color:'#8fe0ff',emissive:'#5fd0ff',emissiveIntensity:.35,transparent:true,opacity:.32,roughness:.05,clearcoat:1,flatShading:true,depthWrite:false});
 function shields(){for(const [sq,g] of gems){const on=S.board[128+sq]>0,u=g.userData;if(on&&!u.bubble){u.bubble=new THREE.Mesh(bubbleG,bubbleM);u.bubble.position.y=.2;g.add(u.bubble)}else if(!on&&u.bubble){g.remove(u.bubble);u.bubble=null;spark(g.position.x,.3,g.position.z,'#8fe0ff',24,.7)}
   const back=S.board[128+sq]===-1;if(back&&!u.loop){u.loop=new THREE.Group();const l=loop(pwM[7],.47,.032);l.rotation.x=-Math.PI/2;u.loop.add(l);u.loop.position.y=.22;g.add(u.loop)}else if(!back&&u.loop){g.remove(u.loop);u.loop=null}}}
@@ -664,7 +667,7 @@ async function play(m,given){
   const shots=human(s)?every.filter(q=>q.t!==undefined&&route(q)===route(m)).map(q=>q.t):[];
   const man=Math.abs(S.board[m.p[0]])===1;let log=[],next=E.apply(S.board,m,log),frozen=false,pop=-1;const rb=log.find(l=>l.back!==undefined),king=!rb&&man&&(m.p.at(-1)>>3)===(s>0?0:7);
   const commit=()=>{S.hist.push({board:S.board,turn:S.turn,quiet:S.quiet,last:S.last});if(S.hist.length>300)S.hist.shift();
-  frozen=!!next[192];pop=-1;if(given){if(given.pop){pop=given.pop[0];next[64+pop]=given.pop[1]}}else if(next.length>64&&(S.online?S.online.n+1:S.hist.length)%3===0)pop=spawn(next);if(frozen)next[192]=0;
+  frozen=!!next[192];pop=-1;if(given){if(given.pop){pop=given.pop[0];next[64+pop]=given.pop[1]}}else if(next.length>64&&(S.online?S.online.n+1:S.hist.length)%PACE[S.pace][1]===0)pop=spawn(next);if(frozen)next[192]=0;
   S.quiet=m.c.length||man||log.length?0:S.quiet+1;S.board=next;S.turn=frozen?s:-s;S.last=m.p;if(S.online){S.online.n++;S.online.mv=[...S.online.mv,{n:S.online.n,p:m.p,c:m.c,...(m.t===undefined?{}:{t:m.t}),...(pop<0?{}:{pop:[pop,next[64+pop]]})}].slice(-8);publish()}save();hud()};
   if(!shots.length)commit(); // saved first, so closing the page mid-animation loses nothing. A shot is saved once it is aimed
   selected=-1;via=[];marks=new Map(m.p.map(q=>[q,.6]));hud();gems.delete(m.p[0]);gems.set(m.p.at(-1),g);
@@ -719,7 +722,15 @@ function goWorld(w){S.world=w;applyWorld();sync();hud()}
 opts('oForce',[['true','Forced'],['false','Optional']],()=>force,v=>force=v==='true');
 for(const [id,i] of [['skA',0],['skB',1]]){const el=$(id);el.innerHTML=Object.entries(SKINS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');el.value=S.skins[i];
   el.onchange=()=>{const k=S.online&&S.online.side<0?1-i:i;S.skins[k]=el.value;if(S.online)publish();if(!S.online&&S.match&&i===0)goWorld(MATCH[el.value]);else{buildKit();sync();hud()}audio();crash(el.value);save()}}
-opts('oPower',[['true','On'],['false','Off']],()=>power,v=>power=v==='true');
+opts('oPower',[['true','On'],['false','Off']],()=>power,v=>{power=v==='true';pwUI()});
+// Which power-ups turn up, and how often. These take effect straight away, even in a game under way.
+for(const k in POWERS){const b=document.createElement('button');b.textContent=POWERS[k].name;b.title=POWERS[k].d;b.dataset.k=k;b.style.setProperty('--c',POWERS[k].c);$('oKinds').append(b);
+  b.onclick=()=>{const on=S.kinds.includes(+k);if(on&&S.kinds.length===1){power=false;$('oPower').children[0].setAttribute('aria-pressed',false);$('oPower').children[1].setAttribute('aria-pressed',true)} // the last one off means no power-ups
+    else S.kinds=on?S.kinds.filter(v=>v!==+k):[...S.kinds,+k].sort();pwUI();if(S.online)publish();audio();note(on?1:5,.08);save()}}
+opts('oPace',Object.entries(PACE).map(([k,v])=>[k,v[0]]),()=>S.pace,v=>{S.pace=v;if(S.online)publish()});
+function pwUI(){const guest=!!S.online&&S.online.side<0;$('pwSet').hidden=!power;for(const b of $('oKinds').children){b.setAttribute('aria-pressed',S.kinds.includes(+b.dataset.k));b.disabled=guest}
+  for(const b of $('oPace').children){b.setAttribute('aria-pressed',b.dataset.v===S.pace);b.disabled=guest}} // online, the host's choices count
+pwUI();
 $('guide').innerHTML=Object.values(POWERS).map(p=>`<dt>${p.name}</dt><dd>${p.d}</dd>`).join('');
 $('play').onclick=$('again').onclick=()=>{if(S.online)return rematch();S.opp=opp;S.force=force;S.power=power;audio();newGame()};
 $('resume').onclick=()=>{audio();if(S.online&&!room&&link!=='joining')connect();show(false);reset();sync();turn()};
@@ -773,12 +784,12 @@ const ABC='ABCDEFGHJKMNPQRTUVWXYZ2346789', rid=n=>Array.from(crypto.getRandomVal
 const packB=b=>b.slice(0,64).map(v=>'abcde'[v+2]).join('')+(b.length>64?b.slice(64,128).join('')+b.slice(128,192).map(v=>v<0?9:v).join(''):'');
 function unpackB(t){if(typeof t!=='string'||!/^[a-e]{64}([0-7]{64}[0-9]{64})?$/.test(t))return null;const b=[...t.slice(0,64)].map(c=>'abcde'.indexOf(c)-2);return t.length>64?[...b,...[...t.slice(64,128)].map(Number),...[...t.slice(128)].map(v=>v==='9'?-1:Math.min(2,+v)),0]:b}
 const netMsg=t=>$('netMsg').textContent=t;
-function netUI(){const on=opp==='online';$('net').hidden=!on;$('play').hidden=on;$('netStart').hidden=!!S.online;$('netWait').hidden=!S.online;$('cancel').textContent=S.live?'Leave online game':'Cancel';
+function netUI(){const on=opp==='online';pwUI();$('net').hidden=!on;$('play').hidden=on;$('netStart').hidden=!!S.online;$('netWait').hidden=!S.online;$('cancel').textContent=S.live?'Leave online game':'Cancel';
   $('skB').disabled=!!S.online||on;$('skB').parentNode.style.opacity=on?.5:1;if(S.online)$('codeOut').textContent=S.online.code;if(!S.online&&!on)netMsg('')}
 function fields(){const f=S.online&&S.online.side<0;$('skA').value=S.skins[f?1:0];$('skB').value=S.skins[f?0:1];$('world').value=S.match?'match':S.world}
 function turnBoard(){flip=S.online?S.online.side:1;tiles.forEach((t,i)=>t.userData.sq=flip>0?i:63-i)}
 function publish(){if(!room||!S.online)return;const o=S.online;room.presence({rfc:1,key:o.key,to:o.to||null,side:o.side,skin:S.skins[o.side>0?0:1],g:o.g,n:o.n,mv:o.mv,end:o.end||null,again:o.again||0,
-  ...(o.n>=0?{b:packB(S.board),turn:S.turn,quiet:S.quiet}:{}),...(o.side>0?{force:S.force,world:S.world}:{})}).catch(()=>{})}
+  ...(o.n>=0?{b:packB(S.board),turn:S.turn,quiet:S.quiet}:{}),...(o.side>0?{force:S.force,world:S.world,kinds:S.kinds,pace:S.pace}:{})}).catch(()=>{})}
 async function connect(){link='joining';const o=S.online,api=await Promise.race([roomApi,new Promise(r=>setTimeout(()=>r(undefined),15000))]);if(S.online!==o)return;
   if(!api){link='off';leaveOnline();netMsg('Online play did not connect. Open the game on claude.ai while signed in. A friend also has to sign in and be invited to this page.');return}
   try{const rm=await api.join('rfc-'+o.code.toLowerCase(),o.side>0);if(S.online!==o){rm.leave().catch(()=>{});return}room=rm;link='on';
@@ -793,6 +804,7 @@ function seen(peers){const o=S.online;if(!o)return;const all=peers.filter(p=>!p.
     else if(o.side<0&&all.some(p=>p.side>0&&p.to))return netMsg('That game already has two players.')}
   const had=friend;friend=f||null;if(!friend){if(had&&S.live){if(!document.body.classList.contains('menu'))prompt();netMsg('Your friend left. The game waits for them to come back.')}return}
   if(!had&&S.live){netMsg('Your friend is here.');if(!busy&&!over&&!document.body.classList.contains('menu'))prompt()}
+  if(o.side<0){if(goodKinds(f.kinds))S.kinds=f.kinds.slice();if(typeof f.pace==='string'&&Object.hasOwn(PACE,f.pace))S.pace=f.pace;pwUI()}
   const k=o.side>0?1:0;if(SKINS[f.skin]&&S.skins[k]!==f.skin){S.skins[k]=f.skin;fields();if(busy)o.redraw=true;else{buildKit();sync();hud()}}
   pump()}
 function deal(){const o=S.online;o.g++;o.n=0;o.mv=[];o.end=null;S.board=E.start();S.power=power;S.force=force;if(power){S.board=[...S.board,...new Array(129).fill(0)];spawn(S.board)}Object.assign(S,{turn:1,hist:[],quiet:0,last:null,live:true});begin(true)}

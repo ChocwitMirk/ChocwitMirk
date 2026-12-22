@@ -1,3 +1,9 @@
+## 2026-12-21 22:31 ET · Claude · Checkers: choose power-ups and how often they appear
+CM: "there needs to be a seletion for what powerups you want enabled and how often they respawn inside the menu"
+- Menu has a button for each power-up and four speeds: Slow (every 6 turns), Normal (3), Fast (2), Nonstop (every turn). Online, the host's choices are used.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `91bd5b9`
+
 ## 2026-12-21 22:29 ET · Claude · Checkers: clear crystal gems
 CM: "the gems need to look better and almost see through"
 - Gem checkers are recut with real facets and drawn as clear crystal: light bends through them, the board shows through, and they throw coloured light on their square.

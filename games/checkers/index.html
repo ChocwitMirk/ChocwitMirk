@@ -39,6 +39,7 @@ label{font-weight:600}select{display:block;width:100%;min-height:44px;margin:6px
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{padding:0 6px}
 .joinrow{display:flex;gap:8px;margin-top:6px}input{flex:1;min-height:48px;border:2px solid #ffffff33;border-radius:12px;background:var(--ground);color:var(--ink);font:500 20px/1 Unbounded,sans-serif;letter-spacing:.15em;text-transform:uppercase;padding:0 12px}input:focus-visible{outline:3px solid var(--ink)}input::placeholder{color:var(--soft);opacity:.5}
 .joinrow button,#copy,#cancel{background:#ffffff1f}#joinF{margin-top:14px}#netWait{text-align:center}#cancel{margin-left:8px}#codeOut{display:block;font:800 40px/1.2 Unbounded,sans-serif;letter-spacing:.12em;margin:2px 0 10px;user-select:all}.sheet #netMsg{margin:12px 0 0}#netMsg:empty{display:none}[hidden]{display:none}
+.chips button{display:flex;align-items:center;gap:8px;padding:0 12px}.chips button::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005}.chips button[aria-pressed=false]{color:var(--soft);text-decoration:line-through}.chips button[aria-pressed=false]::before{background:none;box-shadow:inset 0 0 0 2px var(--c)}.opts button:disabled{opacity:.55;cursor:default}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px;color:var(--soft)}
 #tip{position:fixed;pointer-events:none;background:var(--panel);border-radius:12px;padding:8px 12px;max-width:240px;font-size:14px}
 #end{left:50%;transform:translate(-50%,-50%);text-align:center}
@@ -57,6 +58,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <div class="two"><label for="skA">Your checkers<select id="skA"></select></label><label for="skB">Opponent's<select id="skB"></select></label></div>
   <label for="world">Board and scenery<select id="world"></select></label>
   <div class="two"><fieldset><legend>Power-ups</legend><div class="opts" id="oPower"></div></fieldset><fieldset><legend>Jumps</legend><div class="opts" id="oForce"></div></fieldset></div>
+  <div id="pwSet"><fieldset><legend>Which power-ups</legend><div class="opts chips" id="oKinds"></div></fieldset><fieldset><legend>New ones appear</legend><div class="opts" id="oPace"></div></fieldset></div>
   <div id="net" hidden>
     <div id="netStart"><button class="go" id="host">Create a game</button><form id="joinF"><label for="code">Or enter your friend's code</label><div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button>Join</button></div></form></div>
     <div id="netWait" hidden><span>Your game code</span><output id="codeOut"></output><button id="copy">Copy code</button><button id="cancel">Cancel</button></div>
@@ -166,7 +168,7 @@ function Engine(){
 }
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="game.js?v=20261221b"></script>
+<script type="module" src="game.js?v=20261221c"></script>
 <script>
 addEventListener('error',e=>{if(!window.kingstoneReady&&e.target?.tagName!=='LINK')document.getElementById('intro').textContent='The 3D view could not start. Really Fun Checkers needs WebGL and a connection to load its graphics library. Try reloading, or a different browser.'},true);
 </script>
