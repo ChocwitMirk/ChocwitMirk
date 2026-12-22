@@ -77,6 +77,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S55 | Phoenix chests and supply drops on the server: the same schedule and spots, opened once for everyone | S30, S53 | `server/src/airdrops.mjs` | 0.5 | Claude | done (the game's online mode still has to take the drops from `airdrops` and send `airdrop`) |
 | S56 | Disguises the other players can see: Shapeshift and the Chameleon rune | S39 | `server/src/disguise.mjs`, `server/src/spells.mjs` (a few lines) | 0.25 | Claude | done (the game's online mode still has to send `dis` and draw the server's `dis`) |
 | S57 | Swamp water and tar slow you on the server too, so a speed cheat can't ignore them | S36 | `server/src/hazards.mjs`, `server/src/players.mjs` (one line) | 0.1 | Claude | done |
+| S58 | The Beacon of the Fallen on the server: it needs your body, where you last died within the hour | S39 | `server/src/spells.mjs`, `server/src/combat.mjs` (one line) | 0.1 | Claude | done |
 
 ## Open questions (ask CM)
 

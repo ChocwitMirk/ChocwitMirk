@@ -8,7 +8,7 @@
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
-// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs). Not yet: the beacon, walls,
+// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs). Not yet: walls,
 // chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
@@ -44,9 +44,11 @@ function nearest(C, P, range) {
   return best;
 }
 
-// The utility spells the server takes (the beacon needs player bodies, which the server doesn't keep yet). Magic rope: the
-// rope spots are cave ways the movement check already allows. Main.js numbers: LEV, HUNT_EYE, SHAPE_SECS.
-const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift']);
+// The utility spells the server takes. Magic rope: the rope spots are cave ways the movement check already allows. The
+// beacon (S58) needs your body: where you last died, for as long as the game keeps a body (CORPSE_CONFIG.decayMs), kept
+// in L.body. Main.js numbers: LEV, HUNT_EYE, SHAPE_SECS, BEACON_SECS, BODY_MS.
+const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift', 'beacon']);
+export const BEACON_SECS = 180, BODY_MS = 60 * 60e3;
 export const LEV = { floor: 3.9, low: 1.3, hover: 1.15, secs: 4, rest: 8 };
 export const HUNT_EYE = { secs: 15, range: 40, speed: 1.15 };
 export const SHAPE_SECS = 30;
@@ -68,6 +70,11 @@ export function cast(session, msg, ctx) {
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
   if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
   if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
+  if (util === 'beacon') {   // main.js castBeacon
+    const B = inv.L.body;
+    if (!B || Date.now() > B.time + BODY_MS) return warn('You have no body lying anywhere.');
+    if (B.area !== session.area) return warn(`Your body lies on ${B.area === 'island' ? 'the islands' : ctx.world.has(B.area) ? 'the ' + ctx.world.get(B.area).name : 'another map'}. Cast it there.`);
+  }
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos;
   let target = null;
@@ -107,6 +114,7 @@ export function cast(session, msg, ctx) {
       (session.buffs ||= {}).huntEye = { until: now + HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name };
       session.send({ t: 'buff', kind: 'huntEye', secs: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name });
     }
+    if (util === 'beacon') { const B = inv.L.body; session.send({ t: 'buff', kind: 'beacon', secs: BEACON_SECS, name: sp.name }); session.send({ t: 'sys', kind: 'info', text: `A beam of light falls from the sky over your body (${Math.round(Math.hypot(B.x - P.x, B.z - P.z))} m away).` }); }
     if (util === 'shapeshift') {   // the game picks the creature; disguise.mjs shows it to the others
       session.disguiseOk = { until: Date.now() + 10000, secs: SHAPE_SECS, any: false };
       session.send({ t: 'buff', kind: 'shapeshift', secs: SHAPE_SECS, name: sp.name });
@@ -332,4 +340,9 @@ function burnt(ctx, C, r, d) {
 
 export function start(ctx) {
   for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
+  // where your body lies, for the beacon (combat.mjs die() says where you fell)
+  ctx.on('player:died', (session, by, lost, at) => {
+    if (!at) return;
+    try { change(ctx, [session], () => { const inv = inventoryOf(ctx, session); inv.L.body = { area: at.area, x: at.x, y: at.y, z: at.z, time: Date.now() }; inv.changed(); }); } catch (e) { ctx.log.warn(`where ${session.character.name}'s body lies wasn't saved: ${e.message}`); }
+  });
 }

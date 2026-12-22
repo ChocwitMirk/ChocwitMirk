@@ -1,5 +1,5 @@
 // S39: the utility spells on the server: levitate lets you leave the ground for a moment near where you cast it, the
-// magic rope and shapeshift spend their mana, and Hunter's Eye needs its ability rank.
+// magic rope and shapeshift spend their mana, Hunter's Eye needs its ability rank, and the beacon needs your body (S58).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -52,5 +52,22 @@ test('utility spells: levitate lifts you, the rope and Hunter\'s Eye are taken',
   session.magic = { cd: {}, group: {} };
   p.send({ t: 'cast', spell: eye });
   await until('needs the rank', () => sys(/rank 3/));
+  // the Beacon of the Fallen (S58): only with a body lying on this map, from the last hour
+  const { BEACON_SECS, BODY_MS } = await import('../src/spells.mjs'), { die } = await import('../src/combat.mjs');
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  assert.ok(page.includes(`const BEACON_SECS = ${BEACON_SECS};`) && page.includes(`decayMs: ${BODY_MS / 60e3} * 60e3,`));
+  p.send({ t: 'cast', spell: 'beacon' });
+  await until('no body yet', () => sys(/no body lying anywhere/));
+  const fell = { ...session.pos };
+  die(ctx, session, 'a test');
+  assert.equal(inv.L.body.area, session.area);
+  assert.ok(Math.abs(inv.L.body.x - fell.x) < 0.01);
+  c.mana = 1000;
+  p.send({ t: 'cast', spell: 'beacon' });
+  await until('the beam', () => p.of('buff').some((m) => m.kind === 'beacon' && m.secs === BEACON_SECS));
+  inv.L.body.area = 'lootalulu';
+  session.magic = { cd: {}, group: {} };
+  p.send({ t: 'cast', spell: 'beacon' });
+  await until('another map', () => sys(/Your body lies on the Lootalulu\. Cast it there\./));
   ws.close();
 });
