@@ -1,3 +1,13 @@
+## 2026-12-22 09:40 ET · Claude · Looting Legends v0.7.392: no free small stones, and stacks keep their number in the safe pocket
+CM: "please fix any bugs you find along the way and list them in a bug fix section"
+- **Small stones.** With small stones in your hand, equipping another weapon added a free stone to your backpack. Dying, being killed while you sleep, and the test gear button could each make one too. None of them does now.
+- **Safe pocket.** A stack (5 potions, say) put in the safe pocket came back as one. The whole stack now goes in and comes back, the pocket shows the number, and it works online too, where the server only took single items. Stacks already in a pocket get their number back if the save still has it.
+- **Spears.** Taking small stones in hand while holding a spear puts the spear back on its stack instead of in a second slot.
+- Checked, not changed: Lootalulu's swamps. All the visible swamp water slows you; only the dry ground around it doesn't.
+- Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, server/src/combat.mjs, server/src/sleepers.mjs
+- Tested: the server's tests (which run the game's own inventory code, single player included), and equipping and the safe pocket in the real page in Chrome. Not played by hand.
+- Rollback revision: `8b75e08`
+
 ## 2026-12-22 07:30 ET · Claude · GCA V1 v1.0.104: cars drive up steep hills like GTA, wheels that turn, monster trucks that crush cars, a tilting excavator bucket
 
 - **Wheels turn.** Every car's wheels now roll with the car, forwards and backwards, and the front wheels turn when you steer. This covers the city traffic and parked cars, police cruisers, all the Meshy cars and trucks at Neon Motors and Big Wheels (monster trucks, the cement mixer's six wheels included) and the Meshy bikes. Most of these models are a single piece with the wheels built in, so the game finds each wheel when the car first moves and cuts it out as its own part. The tank, bulldozer and excavator are on tracks, so they are left as they were. The motorcycle and dirt bike already had turning wheels.
