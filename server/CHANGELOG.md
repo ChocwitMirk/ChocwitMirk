@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.55 (2026-12-22)
 
 - **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 429](https://github.com/ChocwitMirk/ChocwitMirk/pull/429))
 
 ## 0.0.54 (2026-12-22)
 
