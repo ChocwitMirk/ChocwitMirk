@@ -18,6 +18,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Three of Grizzly Adams' six missions couldn't be finished on the Mainland, because no orcs or demons live there, online too (474)
+- Ordinary spiders and tarantulas didn't count for Grizzly Adams' spider mission, online too (474)
 - Arriving in a big area such as Kyra or the Mainland froze the game for up to half a minute, online too (471)
 - Chopping with the axe also swung your weapon at the tree, so each chop hit twice, online too (469)
 - The shovel refused to dig sand on much of the Home Island's beach, because there is a cave below it, online too (464)
