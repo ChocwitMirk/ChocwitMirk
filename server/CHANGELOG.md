@@ -3,9 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.44 (2026-12-22)
+## 0.0.45 (2026-12-22)
 
 - **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. A tree stump now says how long it really takes to grow back, instead of always "about 1 min". ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+
+## 0.0.44 (2026-12-22)
+
+- **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
+  wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
+  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
+  ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
 
 ## 0.0.43 (2026-12-22)
 
