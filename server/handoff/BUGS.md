@@ -35,6 +35,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Snowballs couldn't be thrown: the server always looked for small stones (476)
+- Throwing a stone or snowball, or shooting an arrow, at nothing didn't use it up (476)
 - Blueberry bushes on the Home Island and wild mushrooms couldn't be picked (469)
 - The Home Island's stash chest opened but refused to take anything (469)
 - The Farmer's Catalog on the Home Island refused to talk or sell (464)
@@ -67,3 +69,5 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 ## Reported, but not a bug
 - "Lootalulu's swamps slow nobody": all the visible swamp water slows you, checked in the real page. The spots in the report are
   dry ground above the water. Leave the markers' level at 0; raising it would flood the dry ground.
+- "There are no cows to milk", "fire creatures are rare" and "standing in a field with a shield trains shielding": the same in
+  single player. No map has cows, only two Dragon Lords are on a map, and Emberfang only comes in home raids (not online yet).
