@@ -27,7 +27,7 @@ CREATE TABLE accounts (
 );
 
 CREATE TABLE sessions (
-  token         TEXT PRIMARY KEY,         -- 32 random bytes, base64url
+  token         TEXT PRIMARY KEY,         -- SHA-256 (base64url) of the login token; the token itself (32 random bytes) is never stored
   account_id    INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   created_at    INTEGER NOT NULL,
   expires_at    INTEGER NOT NULL,
@@ -84,6 +84,12 @@ CREATE INDEX audit_log_at ON audit_log(at);
 
 INSERT INTO schema_version VALUES (1);
 ```
+
+## Rules the database layer adds
+
+- **Saving a character** only works if its `rev` still matches the row, so an old copy can't overwrite a newer one.
+- **Deleting a character** sets `deleted_at` and renames it to `<name>#<id>`, which frees the name and lets an admin restore it.
+- **Backups** go to `backups/` next to the database file, every `backup_every_minutes`, keeping the newest `backups_to_keep`.
 
 ## `characters.data`
 
