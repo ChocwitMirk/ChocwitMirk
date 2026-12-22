@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.34 (2026-12-22)
+
+- **S39** (part) Runes work on the server with a new `rune` message: healing runes (on yourself), missile runes (fire ones
+  set the target burning), paralyse, area runes such as the great fireball, bombs (their blast), polymorph and drunk. The
+  game's level, magic level, damage and exhaustion rules apply, and each use takes one rune from the backpack. Lasting
+  fields and walls, summoning runes, chameleon, stealth and cure are still to come. ([PR TBD])
+
 ## 0.0.33 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
