@@ -106,8 +106,13 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
 | client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
 | client → server | `loot` | `corpse`, `slot` or `all` | Take from a body |
-| client → server | `npc` | `npc`, `say` | Talk to an NPC (shops and bank go through the NPC's words, as now) |
-| server → client | `npcsay` | `npc`, `text`, `trade?` | What the NPC says |
+| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first), or trade with the one you're talking to |
+| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?` | What the NPC says, and the words to show as buttons |
+
+**`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
+`trade { tab: buy|sell, gold, buy: [{ item, n, price }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
+(the pack size, 1 if left out), and `sell` sells one, or with `all` everything of it in the backpack. `end: true`
+means the conversation is over: after `bye`, or on walking more than 5.5 m away.
 
 **`inv`.** A place is `bag:<index>`, `chest:<index>` or `slot:<key>` (`head`, `weapon`, `safe` and so on), counted as in the game's
 `Inventory`. `item` is the item id you believe is there: if something else is there by now, nothing happens and you get a `sys`.
