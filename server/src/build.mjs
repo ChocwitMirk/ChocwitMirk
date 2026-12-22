@@ -9,6 +9,7 @@
 //   damage(area, id, dmg, how?)      hurt a piece; how as in the game: { smasher: 0-3 } for creatures. Returns the damage done
 //   near(area, pos, metres)          the piece closest to a point, or null
 //   bed(area, characterId)           that character's newest bed or sleeping bag there, or null (for respawning, S23)
+//   noFarm(area, x, z, characterId)  why that character can't dig a farm plot there, or null (S38)
 //   onFloor(area, x, z)              true on or right beside a foundation (creatures shouldn't appear there)
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
@@ -298,6 +299,12 @@ export function start(ctx) {
     near: (area, pos, metres = 3) => areaOf(ctx, area)?.b.nearestPiece(pos.x, pos.z, metres, null, pos.y) ?? null,
     bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && (p.kind === 'bed' || p.kind === 'sleepbag')).at(-1) ?? null,
     bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => (p.kind === 'bed' || p.kind === 'sleepbag') && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
+    noFarm(area, x, z, who) {   // why this character can't dig there, or null
+      const b = areaOf(ctx, area)?.b;
+      if (!b) return "You can't farm here.";
+      if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return "That is too close to someone else's building.";
+      return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
+    },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
   };
   ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));
