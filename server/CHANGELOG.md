@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S39** More spells work on the server: Levitate (the server lets you float up or down a ledge for a few seconds where
   you cast it), Magic Rope, Hunter's Eye (once you have rank 3 in the skill tree) and Shapeshift. The Beacon still waits
-  for player bodies. ([PR TBD])
+  for player bodies. ([PR 437](https://github.com/ChocwitMirk/ChocwitMirk/pull/437))
 
 ## 0.0.62 (2026-12-22)
 
