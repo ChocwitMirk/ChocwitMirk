@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   (single target, waves, beams and rings round you), healing spells (instant, or regeneration over time) and conjuring all
   work. Mana is used up and trains magic level, and each spell's cooldown and the group exhaustion are kept. Kills pay
   experience and drop loot as with weapons. Support and utility spells, runes and spells on other players are still to
-  come. ([PR TBD])
+  come. ([PR 397](https://github.com/ChocwitMirk/ChocwitMirk/pull/397))
 
 ## 0.0.30 (2026-12-22)
 
