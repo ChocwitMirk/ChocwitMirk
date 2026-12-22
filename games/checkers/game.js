@@ -43,7 +43,7 @@ const WORLDS={
     light:'#c6bf9f',dark:'#3d3340',rock:'#2f2630',frame:'#3a3238',metal:.5,crystal:'#a8ff5e',sea:'#1a1712',sea2:'#40502a',land:1,key:'#d9ecc0',keyI:2.5,bloom:.36,
     css:{ground:'#1c1a24',panel:'#1c1a24f2',soft:'#c6cfae',on:'#200400'},root:155.6,scale:[0,1,3,7,8]}
 };
-const MATCH={gem:'reef',stone:'stones',marble:'temple',plant:'jungle',zombie:'grave'};
+const MATCH={gem:'reef',stone:'stones',marble:'temple',plant:'jungle',zombie:'grave',turtle:'reef'};
 const POWERS={
   1:{name:'Scattergun',c:'#ffb02e',d:'Take aim and blast any enemy that is not shielded. A king loses its crown.'},
   2:{name:'Lightning',c:'#fff06a',d:'Strikes a king, or the enemy stone nearest your side.'},
@@ -61,7 +61,7 @@ const KEY='kingstone.v1';
 let S={opp:'medium',world:'reef',force:true,sound:true,skins:['gem','gem'],match:null,power:true,kinds:[1,2,3,4,5,6,7],pace:'normal',board:E.start(),turn:1,hist:[],quiet:0,last:null,live:false};
 const load=d=>{if(d&&Array.isArray(d.board)&&(d.board.length===64||d.board.length===193)&&WORLDS[d.world]&&OPP[d.opp])S={...S,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
-const SKINS={gem:'Gem',stone:'Stone',marble:'Marble',plant:'Plant',zombie:'Zombie'};
+const SKINS={gem:'Gem',stone:'Stone',marble:'Marble',plant:'Plant',zombie:'Zombie',turtle:'Sea turtle'};
 const goodKinds=k=>Array.isArray(k)&&k.length>0&&k.length<8&&k.every(v=>POWERS[v]);
 if(!goodKinds(S.kinds))S.kinds=[1,2,3,4,5,6,7];if(!Object.hasOwn(PACE,S.pace))S.pace='normal';
 if(!Array.isArray(S.skins)||S.skins.length!==2||S.skins.some(k=>!SKINS[k]))S.skins=['gem','gem'];
@@ -243,6 +243,33 @@ function buildKit(){
       const fan=once('leaves',()=>ring3(7,a=>at(new THREE.SphereGeometry(1,8,5),Math.cos(a)*.35,.045,Math.sin(a)*.35,0,-a,.3,.12,.014,.06)));
       const petals=once('petals'+s,()=>s>0?ring3(8,a=>at(new THREE.SphereGeometry(1,10,6),Math.cos(a)*.14,.02,Math.sin(a)*.14,0,-a,.35,.095,.018,.052)):mergeGeometries([0,1].map(l=>ring3(5,a=>{const b=a+l*.63,q=l?.09:.15;return at(new THREE.ConeGeometry(1,2,4).rotateZ(-Math.PI/2),Math.cos(b)*q,.02+l*.05,Math.sin(b)*q,0,-b,.4+l*.3,.1,.018,.06)}))));
       make=()=>{const b=new THREE.Group(),sw=part(blades,m.leaf);b.add(part(g,m.moss),sw,part(fan,m.leaf));b.userData.sway=sw;const f=new THREE.Group();f.add(part(petals,m.petal),part(once('heart',()=>new THREE.SphereGeometry(.06,12,8)),m.heart,0,.045));f.position.y=.3;f.scale.setScalar(1.35);f.userData.sway=f;return [b,f]}}
+    if(k==='turtle'){
+      // side one: coral turtles with five-armed starfish. Side two: blue turtles with six-armed ones.
+      const lin3=q=>{const c=new THREE.Color().setRGB(...q,THREE.SRGBColorSpace);return [c.r,c.g,c.b]},hue=mix3(rgb,s>0?[1,.42,.1]:[.1,.42,1],.45);
+      const shellC=mix3(hue,[0,0,0],.38),groove=mix3(hue,[.03,.02,.05],.86),rimC=mix3(hue,[1,.93,.7],.42),skinC=s>0?[.93,.72,.34]:[.36,.8,.76],spotC=mix3(skinC,groove,.55),starC=s>0?[1,.95,.5]:[1,.78,.95],tipC=s>0?[1,.72,.1]:[1,.36,.72];
+      const paint=(g,f)=>{g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');const a=g.attributes.position,c=new Float32Array(a.count*3);for(let i=0;i<a.count;i++)c.set(lin3(typeof f==='function'?f(a.getX(i),a.getY(i),a.getZ(i)):f),i*3);g.setAttribute('color',new THREE.BufferAttribute(c,3));return g};
+      const key='turtle'+s+col,dome=(x,z)=>.08+.2*Math.sqrt(Math.max(0,1-(x/.32)**2-(z/.355)**2));
+      const spots=(x,y,z)=>Math.sin(x*71+z*23)*Math.sin(z*67-x*19)*Math.sin(y*60+1)>.22?spotC:skinC;
+      const plates=[[0,0],[0,.17],[0,-.17],...[-1,1].flatMap(q=>[[q*.15,.09],[q*.15,-.09],[q*.13,.25],[q*.13,-.25]])];
+      const body=once(key+'b',()=>{const g=new THREE.SphereGeometry(1,64,22,0,6.2832,0,1.5708),a=g.attributes.position;const seam=(x,z)=>{const d=plates.map(q=>Math.hypot(x-q[0],z-q[1])).sort((m,n)=>m-n);return clamp1((d[1]-d[0])/.035)};
+        for(let i=0;i<a.count;i++){const x=a.getX(i)*.32,z=a.getZ(i)*.355;a.setXYZ(i,x,.08+a.getY(i)*.2+(seam(x,z)-1)*.013,z)}g.computeVertexNormals();
+        const rim=new THREE.TorusGeometry(.33,.035,10,48).rotateX(Math.PI/2).scale(1,.8,1.1).translate(0,.085,0);
+        const back=[-1,1].map(q=>paint(at(new THREE.SphereGeometry(1,14,8),q*.25,.055,-.33,0,q*-.7,0,.075,.022,.13),spots));
+        return mergeGeometries([paint(g,(x,y,z)=>mix3(groove,mix3(shellC,hue,clamp1((y-.1)*6)),seam(x,z))),paint(rim,(x,y,z)=>Math.sin(Math.atan2(z,x)*16)>-.75?rimC:groove),paint(new THREE.CircleGeometry(.34,32).rotateX(Math.PI/2).scale(1,1,1.08).translate(0,.06,0),skinC),paint(at(new THREE.ConeGeometry(.035,.12,8),0,.06,-.42,-1.6),skinC),...back])});
+      const fin=q=>once(key+'f'+q,()=>{const g=new THREE.SphereGeometry(1,20,10),a=g.attributes.position;for(let i=0;i<a.count;i++){const u=(a.getX(i)+1)/2;a.setXYZ(i,q*u*.27,a.getY(i)*.026*(1.2-u*.7),a.getZ(i)*.092*(1.15-u*.5)-u*u*.16)}g.computeVertexNormals();return paint(g,spots)});
+      const head=once(key+'h',()=>{const e=[-1,1].flatMap(q=>[paint(at(new THREE.SphereGeometry(1,14,10),q*.062,.045,.115,0,0,0,.034),[1,1,.97]),paint(at(new THREE.SphereGeometry(1,12,8),q*.074,.05,.135,0,0,0,.021),[.03,.03,.05]),paint(at(new THREE.SphereGeometry(1,6,5),q*.078,.062,.151,0,0,0,.0065),[1,1,1])]);
+        const smile=paint(at(new THREE.TorusGeometry(.045,.006,5,14,2.2),0,-.01,.163,.35,0,-2.67),groove);
+        return mergeGeometries([paint(at(new THREE.SphereGeometry(1,20,14),0,.01,.09,0,0,0,.092,.082,.1),spots),paint(at(new THREE.SphereGeometry(1,12,8),0,-.01,0,0,0,0,.06,.05,.1),skinC),smile,...e])});
+      const star=once(key+'s',()=>{const n=s>0?5:6,A=n*18,B=10,v=[],ix=[],reach=t=>.1+.17*Math.pow(.5+.5*Math.cos(n*t),s>0?1.15:1.4);
+        for(let j=0;j<=B;j++)for(let i=0;i<A;i++){const t=i/A*6.28319,u=j/B,q=reach(t)*u,x=Math.sin(t)*q,z=Math.cos(t)*q,w=.5+.5*Math.cos(n*t);v.push(x,dome(x,z)-.002+.06*Math.sqrt(1-u*u)*(.55+.45*w),z)}
+        for(let j=0;j<B;j++)for(let i=0;i<A;i++){const a=j*A+i,b=j*A+(i+1)%A;ix.push(a,a+A,b,b,a+A,b+A)}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();
+        const dots=[];for(let i=0;i<n;i++){const t=i/n*6.28319;for(const [q,z] of [[.06,.0115],[.105,.0105],[.15,.0085],[.19,.0065]]){const x=Math.sin(t)*q,y=Math.cos(t)*q;dots.push(paint(at(new THREE.SphereGeometry(1,8,6),x,dome(x,y)+.057*Math.sqrt(Math.max(0,1-(q/.24)**2)),y,0,0,0,z),[1,1,.94]))}}
+        return mergeGeometries([paint(g,(x,y,z)=>mix3(starC,tipC,clamp1(Math.hypot(x,z)/.22))),...dots])});
+      m.skin=P({vertexColors:true,roughness:.42,clearcoat:.55,clearcoatRoughness:.3});m.star=P({vertexColors:true,roughness:.55,clearcoat:.25,emissive:s>0?'#ffa820':'#ff4fa8',emissiveIntensity:.22});
+      const css=q=>'#'+new THREE.Color().setRGB(...q,THREE.SRGBColorSpace).getHexString();m.trim=P({color:css(starC),emissive:css(tipC),emissiveIntensity:.5,roughness:.3});debris=[css(shellC),css(hue),css(rimC),css(skinC),css(starC)];
+      make=()=>{const b=new THREE.Group(),l=part(fin(1),m.skin,.24,.075,.2),r=part(fin(-1),m.skin,-.24,.075,.2),h=part(head,m.skin,0,.115,.34);b.add(part(body,m.skin),l,r,h);b.userData.paddle={l,r,head:h};
+        const d=new THREE.Group(),st=part(star,m.star);d.add(st);d.userData.star=st;return [b,d]}}
     if(k==='zombie'){
       const rot=s>0?[.52,.3,.22]:[.36,.55,.22],skin=mix3(rgb,rot,s>0?.58:.74);
       m.flesh=P({map:paintTex((u,v,f)=>{const w=f(u*4,v*4),vn=Math.pow(1-Math.abs(Math.sin((u*2+v*2.6+w*4)*3.14)),14),sore=clamp1((f(u*6+3,v*6+8)-.6)*7);return mix3(mix3(mix3(skin,skin.map(q=>q*.55),w*.9),[.35,.06,.14],vn*.65),[.5,.03,.05],sore)}),roughness:.35,clearcoat:.8,clearcoatRoughness:.25});
@@ -260,15 +287,17 @@ const tint=s=>skinOf(s)==='marble'?(s>0?'#ffffff':'#aab0bd'):s>0?W().a:W().b; //
 let gems=new Map(); // square -> gem
 function makeGem(v,sq){
   const s=v>0?'1':'-1',g=new THREE.Group(),[body,deco]=kit[s].make();g.add(body,deco);
-  if(skinOf(s)!=='gem'){g.rotation.y=skinOf(s)==='zombie'?rnd(-.35,.35):rnd(0,6.28)}
+  if(skinOf(s)!=='gem'){g.rotation.y=skinOf(s)==='zombie'?rnd(-.35,.35):skinOf(s)==='turtle'?(s*flip>0?Math.PI:0)+rnd(-.3,.3):rnd(0,6.28)} // turtles face the other side
   g.position.set(px(sq),0,pz(sq));g.userData={sq,s,lift:0,crown:null,seed:Math.random()*9};
   if(Math.abs(v)===2)crown(g);scene.add(g);gems.set(sq,g);return g}
 function crown(g){ // a king is the traditional stacked pair, ringed by floating points
   const s=g.userData.s,k=new THREE.Group(),top=new THREE.Group();top.add(...kit[s].make());top.scale.setScalar(.8);top.position.y=skinOf(s)==='gem'?.25:.23;k.add(top);if(skinOf(s)==='gem')top.children[1].visible=false;
   const orbit=new THREE.Group();for(let i=0;i<6;i++){const m=new THREE.Mesh(pointG,kit[s].m.trim||inlayM[s]),a=i/6*6.283,q=skinOf(s)==='gem'?.27:.33;m.position.set(Math.cos(a)*q,.62,Math.sin(a)*q);orbit.add(m)}
   k.add(orbit);g.userData.crown=k;g.userData.orbit=orbit;if(skinOf(s)!=='gem')g.children[1].visible=false;g.add(k)}
-function alive(g){ // idle life: grass sways, flesh breathes, eyes wander
-  const t=now/1000+g.userData.seed;g.traverse(o=>{const u=o.userData;if(u.sway){u.sway.rotation.x=Math.sin(t*1.4)*.07;u.sway.rotation.z=Math.cos(t*1.1)*.07}
+function alive(g){ // idle life: grass sways, flesh breathes, eyes wander, turtles paddle
+  const t=now/1000+g.userData.seed,up=g.userData.lift>.02;g.traverse(o=>{const u=o.userData;
+    if(u.paddle){const q=u.paddle,w=Math.sin(t*(up?15:2.1)),k=up?.75:.2;q.l.rotation.z=w*k;q.r.rotation.z=-w*k;q.l.rotation.y=Math.cos(t*2.1)*.12;q.r.rotation.y=-Math.cos(t*2.1)*.12;q.head.rotation.y=Math.sin(t*.7)*.32;q.head.rotation.x=Math.sin(t*1.1)*.09}
+    if(u.star){u.star.rotation.y=Math.sin(t*.5)*.22;const k=1+Math.sin(t*1.7)*.035;u.star.scale.set(k,1,k)}if(u.sway){u.sway.rotation.x=Math.sin(t*1.4)*.07;u.sway.rotation.z=Math.cos(t*1.1)*.07}
     if(u.breathe){const k=Math.sin(t*2.2)*.025;o.scale.set(1+k,1+k*2.2,1+k)}
     if(u.eye){if(!u.next||now>u.next){u.next=now+rnd(500,2600);u.to=[rnd(.1,.95),rnd(-.65,.65)]}u.eye.rotation.x+=(u.to[0]-u.eye.rotation.x)*.18;u.eye.rotation.z+=(u.to[1]-u.eye.rotation.z)*.18}})}
 function sync(drop){for(const g of gems.values())scene.remove(g);gems=new Map();
@@ -447,7 +476,7 @@ function frame(ms){
   for(const g of gems.values()){const u=g.userData,up=u.sq===selected?.2+.05*pulse:0;u.rise=(u.rise||0)+(up-(u.rise||0))*Math.min(1,dt*12);
     g.position.y=u.lift+u.rise+(u.lift>.02?0:waveAt(g.position.x,g.position.z));g.rotation.y+=dt*(u.sq===selected?1.6:0);
     if(u.loop)u.loop.rotation.y+=dt*2.4;
-    if(!calm&&/plant|zombie/.test(skinOf(u.s)))alive(g);
+    if(!calm&&/plant|zombie|turtle/.test(skinOf(u.s)))alive(g);
     if(u.orbit){u.orbit.rotation.y+=dt*.9;u.orbit.position.y=Math.sin(now/600+u.seed)*.035}}
   for(const g of pows.values()){g.userData.m.rotation.y=controls.getAzimuthalAngle()+Math.sin(now/700+g.userData.sq)*.6;g.userData.m.position.y=.52+Math.sin(now/420+g.userData.sq)*.07;g.position.y=waveAt(g.position.x,g.position.z)}
   for(let i=0;i<N;i++){const s=SH[i];if(s.life<=0)continue;s.life-=dt;s.v.y-=12*dt;s.p.addScaledVector(s.v,dt);
@@ -621,12 +650,13 @@ function tone(f,g,len,type='sine',at=0,wet=.5,slide=1){if(!AC||!S.sound)return;c
   a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.006);a.gain.exponentialRampToValueAtTime(.0001,t+len);w.gain.value=wet;o.connect(a).connect(master);a.connect(w).connect(echo);o.start(t);o.stop(t+len+.05)}
 const note=(d,g=.14,at=0)=>{tone(hz(d),g,.9,'sine',at);tone(hz(d)*2.76,g*.3,.35,'sine',at)};
 // each style breaks with its own sound: [filter, cutoff, noise level, noise length]
-const BREAK={gem:['highpass',2600,.3,.45],stone:['lowpass',900,.9,.6],marble:['bandpass',1900,.8,.4],plant:['bandpass',3400,.45,.55],zombie:['lowpass',520,1.1,.5]};
+const BREAK={gem:['highpass',2600,.3,.45],stone:['lowpass',900,.9,.6],marble:['bandpass',1900,.8,.4],plant:['bandpass',3400,.45,.55],zombie:['lowpass',520,1.1,.5],turtle:['bandpass',1300,.55,.3]};
 function crash(k='gem'){if(!AC||!S.sound)return;const [type,cut,vol,len]=BREAK[k],n=AC.sampleRate*len|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++){const t=i/n,g=k==='zombie'?.5+.5*Math.sin(t*70):k==='plant'?(Math.sin(t*160)>0?1:.25):k==='stone'?(Math.random()<.02?3:.6):1;d[i]=(Math.random()*2-1)*(1-t)**3*g}
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type=type;f.frequency.value=cut;g.gain.value=vol;s.connect(f).connect(g).connect(master);g.connect(echo);s.start();
   tone(k==='plant'?170:95,k==='plant'?.2:.5,.35,'sine',0,0,.45);
   if(k==='gem'||k==='marble')for(let i=0;i<6;i++)tone(k==='gem'?rnd(1800,5200):rnd(900,2200),.05,k==='gem'?.25:.12,'sine',i*.03+rnd(0,.03),.6);
+  if(k==='turtle')for(let i=0;i<7;i++)tone(rnd(380,900),.16,.11,'sine',.05+i*.055+rnd(0,.03),.35,2.1); // a burst of bubbles
   if(k==='zombie'){tone(240,.22,.28,'sawtooth',.02,.1,.3);tone(130,.2,.5,'triangle',.12,.2,.55)}}
 let bar=0;function music(){if(!AC||!S.sound||document.hidden)return;const roots=[0,3,1,4],r=roots[(bar>>2)%4];
   if(bar%4===0)for(const [k,g] of [[r-5,.07],[r-3,.045],[r,.04],[r+2,.03]]){const t=AC.currentTime;for(const det of [-5,6]){const o=AC.createOscillator(),a=AC.createGain(),f=AC.createBiquadFilter();o.type='triangle';o.frequency.value=hz(k);o.detune.value=det;f.frequency.value=750;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+3.5);a.gain.linearRampToValueAtTime(0,t+11.5);o.connect(f).connect(a).connect(master);o.start(t);o.stop(t+11.6)}}
@@ -671,7 +701,7 @@ async function play(m,given){
   S.quiet=m.c.length||man||log.length?0:S.quiet+1;S.board=next;S.turn=frozen?s:-s;S.last=m.p;if(S.online){S.online.n++;S.online.mv=[...S.online.mv,{n:S.online.n,p:m.p,c:m.c,...(m.t===undefined?{}:{t:m.t}),...(pop<0?{}:{pop:[pop,next[64+pop]]})}].slice(-8);publish()}save();hud()};
   if(!shots.length)commit(); // saved first, so closing the page mid-animation loses nothing. A shot is saved once it is aimed
   selected=-1;via=[];marks=new Map(m.p.map(q=>[q,.6]));hud();gems.delete(m.p[0]);gems.set(m.p.at(-1),g);
-  for(let i=1;i<m.p.length;i++){const a=m.p[i-1],b=m.p[i],jump=m.c.length>0,h=jump?1.25:.35;let hit=false;u.sq=b;
+  for(let i=1;i<m.p.length;i++){const a=m.p[i-1],b=m.p[i],jump=m.c.length>0,h=jump?1.25:.35;let hit=false;u.sq=b;if(skinOf(s)==='turtle')g.rotation.y=Math.atan2(px(b)-px(a),pz(b)-pz(a)); // swim forwards
     await tween(jump?440:300,t=>{const k=ease(t);g.position.x=px(a)+(px(b)-px(a))*k;g.position.z=pz(a)+(pz(b)-pz(a))*k;u.lift=Math.sin(t*Math.PI)*h;if(!calm)g.rotation.z=jump?Math.sin(t*Math.PI*2)*.22:0;
       if(jump&&g.parent){spark(g.position.x,u.lift+.1,g.position.z,col,1,.15);
         if(t>.5&&!hit&&rb&&rb.back===i-1){hit=true;gems.delete(m.p.at(-1));repel(rb.sq,g,col)}

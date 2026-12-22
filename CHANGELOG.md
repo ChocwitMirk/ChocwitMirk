@@ -1,3 +1,9 @@
+## 2026-12-21 22:37 ET · Claude · Checkers: sea turtle checkers
+CM: "there needs to be underwater checkers that are little turtles with starfish on their backs"
+- New checker type Sea turtle: paddling turtles with a starfish on the shell, coral against blue. Kings are a turtle riding a turtle. Goes with the underwater board.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `8017253`
+
 ## 2026-12-21 22:31 ET · Claude · Checkers: choose power-ups and how often they appear
 CM: "there needs to be a seletion for what powerups you want enabled and how often they respawn inside the menu"
 - Menu has a button for each power-up and four speeds: Slow (every 6 turns), Normal (3), Fast (2), Nonstop (every turn). Online, the host's choices are used.
