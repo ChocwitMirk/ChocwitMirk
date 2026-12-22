@@ -1,7 +1,7 @@
 // Characters (S11): list, create, delete, load when a player enters, save while they play and when they leave.
 // HTTP shapes are in PROTOCOL.md, tables in DATABASE.md, wiring in WIRING.md.
 //
-// For S13 (players): loadForEnter, cleanLook, playerLook.
+// For S13 (players): loadForEnter, cleanLook, playerLook. For everyone: maxHp, maxMana, saveSession.
 // What a character owns and has learned is `character.data.inv`, the same shape as the game's own save, so the game's
 // Inventory class can work on it. The experience in there is the real one: `xp` and `level` are copied from it on save.
 
@@ -89,12 +89,20 @@ const FIRST_GEAR = {
   druid: ['snakebite rod', 'backpack', 'leather boots'],
 };
 const ARROW = 2544;
-function newProgress(vocation, ctx) {
-  const { Inventory, expForLevel, findItem } = ctx.game['app/game/inventory.js'], { CLASS_START_LEVEL } = ctx.game['app/data/vocations.js'];
-  const inv = new Inventory();
-  inv.save = () => {};   // it must not write to (or have read) the modules' shared pretend browser storage
-  inv.data = { legends: {}, chest: [], constellation: [] };
+/** The game's own Inventory working on `data` (a character's data.inv), without the browser storage it normally uses. */
+export function openInventory(ctx, data, vocation) {
+  const inv = new (ctx.game['app/game/inventory.js'].Inventory)();
+  inv.save = () => {};   // the modules share one pretend browser storage, so nothing may be written there
+  inv.data = data;
+  data.legends ||= {}; data.chest ||= [];
+  if (!Array.isArray(data.constellation)) data.constellation = [];
+  inv.perks = ctx.game['app/data/constellation.js'].constellationBonuses(data.constellation);
   inv.setLegend(vocation);
+  return inv;
+}
+function newProgress(vocation, ctx) {
+  const { expForLevel, findItem } = ctx.game['app/game/inventory.js'], { CLASS_START_LEVEL } = ctx.game['app/data/vocations.js'];
+  const inv = openInventory(ctx, {}, vocation);
   inv.L.exp = expForLevel(CLASS_START_LEVEL);
   for (const name of FIRST_GEAR[vocation] || []) {
     const it = findItem(name);
@@ -108,8 +116,9 @@ function readProgress(c, ctx) {
   if (!L || !Number.isFinite(L.exp)) return;
   c.xp = L.exp; c.level = ctx.game['app/game/inventory.js'].levelFor(L.exp);
 }
-const maxHp = (c, ctx) => ctx.game['app/data/vocations.js'].maxHpFor(c.vocation, c.level);
-const maxMana = (c, ctx) => ctx.game['app/data/vocations.js'].maxManaFor(c.vocation, c.level);
+export const maxHp = (c, ctx) => ctx.game['app/data/vocations.js'].maxHpFor(c.vocation, c.level)
+  + (ctx.game['app/data/constellation.js'].constellationBonuses(c.data.inv?.constellation || []).hp || 0);
+export const maxMana = (c, ctx) => ctx.game['app/data/vocations.js'].maxManaFor(c.vocation, c.level);
 
 // ---------- routes
 const summary = ({ id, name, vocation, level, area, lastSeen }) => ({ id, name, vocation, level, area, lastSeen });
@@ -170,14 +179,16 @@ function write(c, ctx) {
     return true;   // trying again can't help
   } catch (e) { ctx.log.error(`${c.name} (${c.id}) could not be saved, will try again`, e); return false; }
 }
-/** Save the character of one player in the world. */
-export function saveSession(session, ctx) {
+/** Bring session.character up to date with where the player is and what they earned. */
+export function syncSession(session, ctx) {
   const c = session.character, p = session.pos;
-  if (!c) return true;
   if (session.area) c.area = session.area;
   if (p && [p.x, p.y, p.z].every(Number.isFinite)) { c.x = p.x; c.y = p.y; c.z = p.z; if (Number.isFinite(p.yaw)) c.yaw = p.yaw; }
-  return write(c, ctx);
+  readProgress(c, ctx);
+  return c;
 }
+/** Save the character of one player in the world. */
+export const saveSession = (session, ctx) => !session.character || write(syncSession(session, ctx), ctx);
 function saveAll(ctx) {
   for (const [id, c] of unsavedOf(ctx)) if (write(c, ctx)) unsavedOf(ctx).delete(id);
   for (const s of ctx.players.values()) saveSession(s, ctx);
