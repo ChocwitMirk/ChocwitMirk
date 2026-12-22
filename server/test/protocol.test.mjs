@@ -30,6 +30,7 @@ const GOOD_SERVER = {
   stats: { t: 'stats', hp: 1, maxHp: 2, mana: 3, maxMana: 4, xp: 5, level: 6, cap: 7, stamina: 8 },
   skill: { t: 'skill', skill: 'sword', level: 11, pct: 40 }, died: { t: 'died', by: 'a rat', lost: { xp: 5 } },
   invset: { t: 'invset', slots: { mine: { bag: [2148], equip: {} }, shared: { chest: [] } } }, items: { t: 'items', add: [[7, 2148, 100, 1, 0, 2]], gone: [3] },
+  body: { t: 'body', corpse: 9, x: 1, y: 0, z: 2, items: [[0, 2148, 12]] },
   pieces: { t: 'pieces', add: [[5, 'wall', 'wood', 1.5, 0.301, 2, 1.5708, 100, false, true]], gone: [4] }, nodes: { t: 'nodes', down: [[1.25, 2.125]], up: [] },
   npcsay: { t: 'npcsay', npc: 'Cipfried', text: 'Hello.', choices: ['bye'] },
   chat: { t: 'chat', ch: 'say', from: 4, name: 'Bubble', text: 'hi' }, sys: { t: 'sys', text: 'Saved.', kind: 'info' },
