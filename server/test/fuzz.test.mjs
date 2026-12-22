@@ -22,7 +22,7 @@ const one = (list) => list[Math.floor(rnd() * list.length)], int = (a, b) => a +
 
 /** a message with fields that mostly pass the checker, so it reaches the code behind it */
 function message(ctx, me) {
-  const P = me.pos, near = () => (rnd() - 0.5) * one([2, 8, 40, 9000]), ids = [...ctx.players.keys(), 1, 999999], nids = (ctx.creatures.get(me.area)?.sim.list || []).slice(0, 20).map((r) => r.nid).concat(1);
+  const P = me.pos, near = () => (rnd() - 0.5) * one([2, 8, 40, 9000]), ids = [...ctx.players.keys(), 1, 999999], nids = (ctx.creatures.get(me.area)?.sim.list || []).filter((r) => r.asleep || Math.hypot(r.x - P.x, r.z - P.z) < 30).slice(0, 20).map((r) => r.nid).concat(1);
   const word = () => one(['Cipfried', 'Xodet', 'constructor', '__proto__', 'toString', "'; DROP TABLE accounts; --", 'exori', 'jab', '<img src=x onerror=alert(1)>', 'x']);
   const at = () => one(['bag:0', `bag:${int(0, 6)}`, 'chest:0', 'slot:weapon', 'slot:safe', 'slot:constructor', 'bag', 'chest']), yaw = rnd() * 7 - 3.5;
   const item = one([...inventoryOf(ctx, me).L.bag, 2148, 5901, 7618, 1]);
@@ -76,10 +76,15 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   const honest = await join('Honest'); honest.keep = true;
   const crowd = [];
   for (const n of ['Mallory', 'Trudy', 'Oscar', 'Eve']) crowd.push(await join(n));
-  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 4200; for (const [id, n] of [[5901, 500], [90010, 300], [90011, 300], [7618, 5], [2148, 90]]) inv.give(id, n); });
+  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 20000; for (const [id, n] of [[1294, 90], [5901, 500], [90010, 300], [90011, 300], [7618, 5], [2148, 90]]) inv.give(id, n); });
 
   // out in the woods, where there are wolves, trees and room to build, and far enough apart to build at all
   for (const [i, p] of crowd.entries()) place(ctx, p.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', -120 + 16 * (i % 2), -160 + 16 * (i >> 1)) });
+  const sleeper = await join('Sleepy');
+  change(ctx, [sleeper.me], () => { inventoryOf(ctx, sleeper.me).L.exp = 20000; inventoryOf(ctx, sleeper.me).give(2148, 50); });
+  place(ctx, sleeper.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', -112, -152) });
+  sleeper.send({ t: 'bye' });
+  await until('Sleepy falls asleep', () => ctx.db.sleepers.get(sleeper.me.character.id));
   const kinds = {}, { create } = ctx.db.worldObjects;
   ctx.db.worldObjects.create = (o) => { kinds[o.kind] = (kinds[o.kind] || 0) + 1; return create(o); };
   let sent = 0, reached = 0, slowest = 0;

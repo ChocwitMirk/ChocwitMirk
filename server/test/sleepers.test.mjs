@@ -1,0 +1,169 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { GAME_PAGE } from '../shared/game-modules.mjs';
+import { checkServer } from '../shared/protocol.mjs';
+import { loadConfig } from '../src/config.mjs';
+import { change, inventoryOf } from '../src/inventory.mjs';
+import { startServer } from '../src/main.mjs';
+import { place } from '../src/players.mjs';
+import { rested, safeToSleep, staminaMul, STAM } from '../src/sleepers.mjs';
+
+const GOLD = 2148, MACE = 2398, HELMET = 2461, WILD = [-120, -160];
+
+test('the numbers are still the game\'s', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8'), line = (start) => { const at = page.indexOf('\n' + start); assert.ok(at > 0, start); return page.slice(at + 1, page.indexOf('\n', at + 1)).replace(/\s*\/\/.*$/, ''); };
+  const text = [line('const STAM = '), line('const SLEEP_HOME = '), line('const SLEEP_VOC = '), line('const sleeperHp = '), line('function staminaMul()')].join('\n');
+  assert.equal(crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), '4ef6293bd41eb4f7', `the game's stamina or sleeping rules changed: change src/sleepers.mjs the same way, then this number\n${text}`);
+});
+
+test('stamina comes back while you are away, slower without a bed', () => {
+  assert.equal(rested(1000, 10, true), 1000);                       // nothing in the first 10 minutes
+  assert.equal(rested(1000, 10 + 300, true), 1100);                 // 1 for every 3
+  assert.equal(rested(1000, 10 + 300, false), 1025);                // a quarter of that
+  assert.equal(rested(STAM.green - 10, 10 + 30 + 60, true), STAM.green + 10);   // 1 for every 6 past 40 hours
+  assert.equal(rested(0, 1e7, false), STAM.max);
+  assert.deepEqual([STAM.max, STAM.top, STAM.green, 0].map(staminaMul), [2, 1.5, 1, 1]);
+});
+
+/** a real server and players who join it */
+async function world(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-sleep-')), errors = [];
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0; config.database.file = path.join(dir, 'world.db');
+  const log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e?.stack ?? ''}`) };
+  const w = { errors, server: await startServer({ config, log }) };
+  t.after(async () => { await w.server.stop(); fs.rmSync(dir, { recursive: true, force: true }); assert.deepEqual(errors, []); });
+  Object.defineProperty(w, 'ctx', { get: () => w.server.ctx });
+  w.restart = async () => { await w.server.stop(); w.server = await startServer({ config, log }); };
+  const post = async (where, body, token) => (await fetch(`http://localhost:${w.server.port}${where}`, { method: 'POST', body: JSON.stringify(body), headers: token ? { Authorization: `Bearer ${token}` } : {} })).json();
+  const until = w.until = async (what, fn) => { for (let i = 0; i < 250; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  /** a character, and a function that brings it into the world */
+  w.person = async (name, exp = 20000) => {
+    await post('/api/register', { account: name, password: 'a long password' });
+    const { token } = await post('/api/login', { account: name, password: 'a long password' });
+    const { character: { id } } = await post('/api/characters', { name, vocation: 'knight', look: {} }, token);
+    const c = w.ctx.db.characters.byId(id); c.data.inv.legends.knight.exp = exp; assert.ok(w.ctx.db.characters.save(c));
+    return { id, saved: () => w.ctx.db.characters.byId(id), async join() {
+      const p = { got: [], closed: false }, ws = new WebSocket(`ws://localhost:${w.server.port}/ws`);
+      ws.on('message', (d) => { const m = JSON.parse(d), r = checkServer(m); if (!r.ok) errors.push(r.error); p.got.push(m); });
+      ws.on('close', () => { p.closed = true; });
+      ws.on('open', () => p.send({ t: 'enter', token, characterId: id, protocol: 1, gameVersion: '1' }));
+      p.send = (m) => ws.send(JSON.stringify(m));
+      p.said = (re) => p.got.find((m) => m.t === 'sys' && re.test(m.text));
+      p.me = await until(name + ' enters', () => w.ctx.players.get(id));
+      p.inv = inventoryOf(w.ctx, p.me);
+      p.to = (x, z) => place(w.ctx, p.me, { area: 'rookgaard', ...w.ctx.world.standSpot('rookgaard', x, z) });
+      p.bye = async () => { p.send({ t: 'bye' }); await until(name + ' leaves', () => p.closed && !w.ctx.players.has(id)); };
+      return p;
+    } };
+  };
+  w.body = (id) => [...w.ctx.creatures.get('rookgaard').all].find((r) => r.asleep?.id === id && !r.dead);
+  return w;
+}
+const carry = (w, p) => change(w.ctx, [p.me], () => { p.inv.give(GOLD, 30); p.inv.give(MACE, 1); p.inv.L.equip.safe = HELMET; p.inv.changed(); });
+
+test('a body in the wild can be killed and robbed; everything it held changes hands once', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil');
+  let a = await anna.join();
+  carry(w, a); a.to(...WILD);
+  const sword = a.inv.L.equip.weapon, before = a.inv.L.exp;
+  await a.bye();
+  assert.ok(w.body(anna.id));
+  assert.ok(anna.saved().data.inv.legends.knight.bag.includes(MACE), 'the things are still the sleeper\'s');
+
+  const b = await bertil.join();
+  b.to(WILD[0] + 1, WILD[1]);
+  const seen = await w.until('Bertil sees the body', () => b.got.find((m) => m.t === 'cspawn' && m.name));
+  assert.deepEqual([seen.kind, seen.name], ['Sleeping knight', 'Anna']);
+  let r = w.body(anna.id);
+  const swing = () => b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' });
+  assert.equal(r.maxHp, 185 + 5 * anna.saved().level);
+
+  // nobody under level 10, not from behind a wall, and no creature
+  const { hidden } = w.ctx.world, exp = b.inv.L.exp;
+  b.inv.L.exp = 4200; b.me.character.level = 8; swing();
+  await w.until('too low', () => b.said(/until level 10/));
+  b.inv.L.exp = exp; b.me.character.level = 11;
+  const { sim } = w.ctx.creatures.get('rookgaard');
+  w.ctx.world.hidden = () => true;
+  assert.equal(sim.hit(r, 500, 0, 0, { by: b.me }), 0);
+  w.ctx.world.hidden = hidden;
+  assert.equal(sim.hit(r, 500, 0, 0, {}), 0);
+  assert.equal(r.hp, r.maxHp);
+
+  // a kill that can't be saved never happened: nothing on the ground, and the body lies there again
+  const { save } = w.ctx.db.characters, first = r;
+  w.ctx.db.characters.save = (c) => c.id !== anna.id && save(c);
+  r.hp = 1;
+  let n = 0;
+  await w.until('the body is back', () => { if (n++ % 20 === 0 && !first.dead) swing(); r = w.body(anna.id); return first.dead && r; });
+  w.ctx.db.characters.save = save;
+  assert.match(w.errors.splice(0).join(), /wasn't robbed/);
+  assert.deepEqual([w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').length, r.hp], [0, r.maxHp]);
+  assert.ok(anna.saved().data.inv.legends.knight.bag.includes(MACE));
+
+  r.hp = 1;
+  await w.until('Bertil kills the body', () => { if (n++ % 20 === 0) swing(); return b.said(/Bertil killed Anna in their sleep/); });
+  assert.equal(w.ctx.db.sleepers.get(anna.id), null);
+  const ground = w.ctx.db.worldObjects.forArea('rookgaard').filter((o) => o.kind === 'item').map((o) => o.data);
+  for (const item of [sword, MACE]) assert.equal(ground.filter((g) => g.item === item).length, 1);
+  assert.equal(ground.filter((g) => g.item === GOLD).reduce((s, g) => s + g.n, 0), 30);
+  await w.until('Bertil sees them', () => b.got.filter((m) => m.t === 'items').flatMap((m) => m.add).some((i) => i[1] === MACE));
+  const L = anna.saved().data.inv.legends.knight;
+  assert.deepEqual([L.bag, L.equip, L.gold || 0], [[], { safe: HELMET }, 0]);
+  assert.ok(L.exp < before);
+
+  a = await anna.join();
+  await w.until('Anna hears of it', () => a.said(/While you slept, Bertil found you/));
+  assert.ok(w.ctx.world.inSafeZone('rookgaard', a.me.pos.x, a.me.pos.z), 'they wake up in town');
+  assert.equal(anna.saved().data.sleep, undefined);
+});
+
+test('bodies survive a restart, vanish when you come back, and are never left in safe places', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), low = await w.person('Lowell', 4200);
+  let a = await anna.join(), l = await low.join();
+  l.to(...WILD); await l.bye(); await a.bye();                       // Anna is in town, Lowell is level 8
+  assert.deepEqual([w.body(anna.id), w.body(low.id)], [undefined, undefined]);
+  assert.deepEqual([['rookgaard', 0, 0, 50], ['rookgaard', -118, 61, 50], ['island', 500, 500, 50], ['rookgaard', ...WILD, 9], ['rookgaard', ...WILD, 10]].map(([area, x, z, lv]) => safeToSleep(w.ctx, area, { x, z }, lv)), [true, true, true, true, false]);
+
+  a = await anna.join(); carry(w, a); a.to(...WILD);
+  const things = JSON.stringify(a.inv.L), { x, z } = a.me.pos;
+  await w.restart();                                                 // stopping the server leaves a body too
+  const r = w.body(anna.id);
+  assert.ok(r && Math.hypot(r.x - x, r.z - z) < 0.1);
+  // 8 hours later
+  const c = anna.saved(); c.data.inv.stamina = { m: 1000 }; c.data.sleep.at -= 490 * 60000 + 500; w.ctx.db.characters.save(c);
+  a = await anna.join();
+  await w.until('Anna wakes up', () => a.said(/Nobody found you/) && a.said(/without a bed .*\+40 min stamina/));
+  assert.ok(Math.hypot(a.me.pos.x - x, a.me.pos.z - z) < 1);
+  assert.equal(w.body(anna.id), undefined);
+  assert.equal(w.ctx.db.sleepers.get(anna.id), null);
+  assert.equal(JSON.stringify(a.inv.L), things);
+  assert.ok(Math.abs(anna.saved().data.inv.stamina.m - 1040) < 0.01);
+});
+
+test('hunting uses stamina up, and full stamina doubles the experience', { timeout: 60000 }, async (t) => {
+  const w = await world(t), b = await (await w.person('Bertil')).join(), { ctx } = w;
+  b.to(...WILD);
+  const data = b.me.character.data.inv, kill = async () => {
+    const C = ctx.creatures.get('rookgaard'), r = C.add('Troll', b.me.pos.x + 1, b.me.pos.z, 0, b.me.pos.y), had = b.inv.L.exp;
+    r.def = { ...r.def, armor: 0 }; r.hp = 1; b.me.lastBlow = 0;
+    let n = 0;
+    await w.until('a kill', () => { if (r.dead) return true; if (n++ % 20 === 0) b.send({ t: 'attack', target: { nid: r.nid }, kind: 'melee' }); return false; });
+    return Math.round((b.inv.L.exp - had) / r.def.experience * 100) / 100;
+  };
+  data.stamina = { m: STAM.max }; assert.equal(await kill(), 2);
+  data.stamina = { m: STAM.green - 1 }; assert.equal(await kill(), 1);
+  data.stamina = { m: STAM.top + 0.005 }; b.me.lastBlow = ctx.tick.now / 1000;
+  await w.until('the bonus goes down', () => b.said(/Double experience is used up/));
+  assert.ok(b.got.some((m) => m.t === 'stats' && m.stamina < STAM.top));
+  b.me.lastBlow = 0;
+  const rest = data.stamina.m; await new Promise((ok) => setTimeout(ok, 100));
+  assert.ok(rest - data.stamina.m < 0.05);
+});

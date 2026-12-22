@@ -186,7 +186,7 @@ const SERVER = {
   join: LOOK_FIELDS,
   leave: { id },
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
-  cspawn: { nid: id, kind: word, x: coord, y: height, z: coord },
+  cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
   hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),

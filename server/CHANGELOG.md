@@ -3,12 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.31 (2026-12-22)
+## 0.0.32 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
   shot, death, experience point and skill (game v0.7.377). Bodies show what you may take, and looting goes through the server. The game's
   own creatures, raids and experience are off online. Spells and runes wait for the server's side. Single player is unchanged.
   ([PR 396](https://github.com/ChocwitMirk/ChocwitMirk/pull/396))
+
+## 0.0.31 (2026-12-22)
+
+- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. ([PR 395](https://github.com/ChocwitMirk/ChocwitMirk/pull/395))
 
 ## 0.0.30 (2026-12-22)
 
