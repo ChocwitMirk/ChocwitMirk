@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.34 (2026-12-22)
+
+- **S35** Players can fight each other, by the game's rules: on the Mainland, from level 10, outside safe zones, with blows, shots and spells. Attacking an innocent player gives white eyes, and murder gives red eyes and a bounty; both keep you out of town and off the ships, and logging out does not clear them. Party members only hurt each other with friendly fire on. `pvp = false` in `server.ini` turns it all off. Also fixed: creatures that start inside a town got a broken position. ([PR 398](https://github.com/ChocwitMirk/ChocwitMirk/pull/398))
+
 ## 0.0.33 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,

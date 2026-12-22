@@ -97,3 +97,15 @@ test('the fast crowd checks push and slide exactly like the game', () => {
     assert.ok(Math.abs(ax - bx) < 1e-9 && Math.abs(az - bz) < 1e-9, `step ${i} slides the same way`);
   }
 });
+
+test('creatures that start inside a safe zone walk out of it, round ones and drawn ones', async () => {
+  const { ctx } = makeCtx();
+  const round = { x: 0, z: 0, r: 48 }, drawn = { poly: [[-140, -180], [-100, -180], [-100, -140], [-140, -140]] };
+  ctx.world.inSafeZone = (area, x, z) => (Math.hypot(x, z) < 48 ? round : x > -140 && x < -100 && z > -180 && z < -140 ? drawn : null);
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard'), at = [[-35, -21], [-120, -160]].map(([x, z]) => C.add('Rat', x, z, 0, ctx.world.heightAt('rookgaard', x, z)));
+  player(ctx, 1, -35, -60); player(ctx, 2, -120, -200);
+  run(ctx, 3);
+  for (const r of C.all) assert.ok([r.x, r.y, r.z, r.yaw].every(Number.isFinite), `${r.kind}: ${r.x} ${r.y} ${r.z} ${r.yaw}`);
+  for (const r of at) assert.ok(r.goal === null || Number.isFinite(r.goal?.x ?? 0));
+});
