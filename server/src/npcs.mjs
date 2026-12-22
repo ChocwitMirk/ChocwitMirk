@@ -4,6 +4,7 @@
 // Each player has their own conversation with an NPC. Everything said runs inside change() (inventory.mjs), so money and
 // items are saved together or not at all.
 
+import { trainerSpot } from './training.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { captainBag, kitnoOf, missionReward } from './quests.mjs';
 
@@ -43,6 +44,9 @@ export function npcsIn(ctx, area) {
   const [boat, ...also] = (a.jumps || []).filter((j) => j.boat).map(({ a: { x, y, z } }) => ({ x, y, z }));
   if (boat) all.set('Captain Seahorse', { ...boat, also });
   for (const [name, x, z, maxR] of STANDING[area] || []) near(name, x, z, maxR);
+  for (const [key, , name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {   // behind each town's training yard (training.mjs)
+    if (key === area && !all.has(name)) { const s = trainerSpot(ctx, area, at, yaw); add(name, s.x, s.z, s.y); }
+  }
   for (const [key, , mage, , banker, , magePos, bankPos, , o] of TOWN_SHOPS) {
     if (key !== area) continue;
     for (const [name, at] of [[mage, magePos], [banker, bankPos]]) near(name, at[0], at[1], 4, o?.y != null ? { y: o.y, keepY: true } : {});

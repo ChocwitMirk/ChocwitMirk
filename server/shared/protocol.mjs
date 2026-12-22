@@ -152,6 +152,7 @@ const CLIENT = {
   star: { id: word },
   falcon: {},
   hq: { act: oneOf('chart', 'light', 'cave') },
+  train: { station: oneOf('melee', 'archery', 'spar', 'magic'), on: bool },
   fish: { caught: bool, kind: opt(id), x: coord, z: coord, bait: opt(bool) },
   block: { on: bool, held: opt(bool) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
