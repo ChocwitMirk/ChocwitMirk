@@ -97,6 +97,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`) | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
+| server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
 | server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s |
 | server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`), `secs`, `mul?`, `name?` | A support spell of yours is on for `secs` seconds (haste, magic shield, protector, light) |
 | server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
