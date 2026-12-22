@@ -11,8 +11,6 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.44 (2026-12-22)
 
-## 0.0.44 (2026-12-22)
-
 - **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
   wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
   riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
