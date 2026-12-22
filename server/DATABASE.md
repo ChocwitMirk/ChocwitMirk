@@ -1,0 +1,105 @@
+# Database
+
+SQLite through Node's built-in `node:sqlite`, file from `server.ini` (`data/world.db`). Plain SQL only, so it can move to
+MySQL later. All access goes through `server/src/db/` (task S02), always with `?` placeholders.
+
+This is a contract: change it only in a pull request that says so at the top, and add a new migration (never edit one that
+has shipped).
+
+## Migration 1
+
+```sql
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE schema_version (version INTEGER NOT NULL);
+
+CREATE TABLE accounts (
+  id            INTEGER PRIMARY KEY,
+  name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  pass_hash     TEXT NOT NULL,            -- 'scrypt$N$r$p$<salt base64>$<hash base64>'
+  email         TEXT,
+  is_admin      INTEGER NOT NULL DEFAULT 0,
+  banned_until  INTEGER,                  -- unix ms; NULL = not banned
+  ban_reason    TEXT,
+  created_at    INTEGER NOT NULL,
+  last_login    INTEGER
+);
+
+CREATE TABLE sessions (
+  token         TEXT PRIMARY KEY,         -- 32 random bytes, base64url
+  account_id    INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  created_at    INTEGER NOT NULL,
+  expires_at    INTEGER NOT NULL,
+  ip            TEXT
+);
+
+CREATE TABLE characters (
+  id            INTEGER PRIMARY KEY,
+  account_id    INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  vocation      TEXT NOT NULL,            -- knight, paladin, sorcerer, druid, monk, necromancer (app/data/vocations.js)
+  level         INTEGER NOT NULL DEFAULT 1,
+  xp            INTEGER NOT NULL DEFAULT 0,
+  area          TEXT NOT NULL,
+  x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, yaw REAL NOT NULL DEFAULT 0,
+  hp INTEGER NOT NULL, mana INTEGER NOT NULL,
+  look          TEXT NOT NULL,            -- JSON: outfit, colours, hair, clothes, mount
+  data          TEXT NOT NULL,            -- JSON: everything else (below)
+  rev           INTEGER NOT NULL DEFAULT 0,   -- +1 on every save
+  deleted_at    INTEGER,
+  created_at    INTEGER NOT NULL,
+  last_seen     INTEGER
+);
+CREATE INDEX characters_account ON characters(account_id);
+
+CREATE TABLE world_objects (              -- buildings, placed decor, doors (S32)
+  id            INTEGER PRIMARY KEY,
+  area          TEXT NOT NULL,
+  kind          TEXT NOT NULL,
+  owner_id      INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+  data          TEXT NOT NULL,            -- JSON, same shape the game's build save uses
+  updated_at    INTEGER NOT NULL
+);
+CREATE INDEX world_objects_area ON world_objects(area);
+
+CREATE TABLE sleepers (                   -- bodies left asleep in the world (S33)
+  character_id  INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+  area TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL,
+  since         INTEGER NOT NULL
+);
+
+CREATE TABLE server_kv (                  -- world clock, raid timers, anything small
+  key TEXT PRIMARY KEY, value TEXT NOT NULL
+);
+
+CREATE TABLE audit_log (                  -- logins, bans, refused messages, deaths, big trades
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  account_id INTEGER, character_id INTEGER,
+  kind TEXT NOT NULL,
+  detail TEXT                             -- JSON
+);
+CREATE INDEX audit_log_at ON audit_log(at);
+
+INSERT INTO schema_version VALUES (1);
+```
+
+## `characters.data`
+
+The same shape the game keeps in the browser today under `ll-inventory-v1` (backpack, equipment, gold, bank, skills,
+stamina, depot, quests), so the server can hand it to the game's own `app/game/inventory.js` and import a browser character
+easily (S44). Extra keys for the player's other progress, each the same shape as its browser save:
+
+| Key | Browser save it matches |
+|---|---|
+| `inv` | `ll-inventory-v1` |
+| `skins` | `ll-skin-unlocks-v1` |
+| `phoenix` | `ll-phoenix-v1` |
+| `kitno` | `ll-kitno-v1` |
+| `pvp` | `ll-pvp-v1` |
+| `wheel` | `ll-wheel-v1` |
+| `hotkeys` | `ll-hotkeys-v1` (the game may keep these per computer instead; S11 decides) |
+| `seen` | `ll-seen-v1` |
+
+Settings that belong to a computer (graphics, sound, voice, key layout) stay in the browser.
