@@ -67,5 +67,22 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   await until('healed', () => c.hp > 5);
   near(c.mana, mana0 - 40, 'Light Healing costs 20 mana');
   assert.ok(p.of('stats').some((m) => m.hp === c.hp), 'stats say so');
+
+  // runes: a light magic missile kills a rat and is used up; another at once is refused; an ultimate healing rune heals
+  change(ctx, [session], () => { inv.L.exp = expForLevel(60); inv.L.mlvl = 20; inv.give(2287, 3); inv.give(2273, 1); inv.changed(); });
+  const rat2 = C.add('Rat', P.x + 3, P.z, 0, P.y);
+  rat2.hp = 1;
+  const lmm = inv.count(2287);
+  p.send({ t: 'rune', rune: 'lmm', target: { nid: rat2.nid } });
+  await until('the rat dies', () => rat2.dead);
+  assert.equal(inv.count(2287), lmm - 1, 'one rune used up');
+  assert.ok(p.of('hit').some((m) => m.to.nid === rat2.nid && m.kind === 'rune'), 'the hit was told');
+  p.send({ t: 'rune', rune: 'lmm' });
+  await until('exhausted', () => p.of('sys').filter((m) => /exhausted/i.test(m.text)).length >= 2);
+  assert.equal(inv.count(2287), lmm - 1, 'no rune used for a refused try');
+  c.hp = 5;
+  p.send({ t: 'rune', rune: 'uh' });
+  await until('healed by the rune', () => c.hp > 5);
+  assert.ok(inv.bagIndex(2273) < 0, 'the healing rune was used up');   // (count() still remembers a stack size: the game reads bagIndex first too)
   ws.close();
 });

@@ -3,11 +3,28 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.34 (2026-12-22)
+## 0.0.37 (2026-12-22)
 
 - **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
-  through the server and are saved there (game v0.7.378, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
+  through the server and are saved there (game v0.7.379, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
   count online. An NPC the server doesn't place yet says so instead of asking you to come closer.
+
+## 0.0.36 (2026-12-22)
+
+- **S39** (part) Runes work on the server with a new `rune` message: healing runes (on yourself), missile runes (fire ones
+  set the target burning), paralyse, area runes such as the great fireball, bombs (their blast), polymorph and drunk. The
+  game's level, magic level, damage and exhaustion rules apply, and each use takes one rune from the backpack. Lasting
+  fields and walls, summoning runes, chameleon, stealth and cure are still to come. ([PR 409](https://github.com/ChocwitMirk/ChocwitMirk/pull/409))
+
+## 0.0.35 (2026-12-22)
+
+- **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
+  decides the damage, healing and mana. Players who logged out in the wild lie there asleep with their name. Haste, magic shield and the
+  other support spells, and runes, still wait for the server. ([PR 408](https://github.com/ChocwitMirk/ChocwitMirk/pull/408))
+
+## 0.0.34 (2026-12-22)
+
+- **S35** Players can fight each other, by the game's rules: on the Mainland, from level 10, outside safe zones, with blows, shots and spells. Attacking an innocent player gives white eyes, and murder gives red eyes and a bounty; both keep you out of town and off the ships, and logging out does not clear them. Party members only hurt each other with friendly fire on. `pvp = false` in `server.ini` turns it all off. Also fixed: creatures that start inside a town got a broken position. ([PR 398](https://github.com/ChocwitMirk/ChocwitMirk/pull/398))
 
 ## 0.0.33 (2026-12-22)
 

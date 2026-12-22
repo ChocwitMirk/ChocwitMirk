@@ -127,7 +127,7 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
-const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
+const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw, eyes: opt(oneOf('white', 'red')) };
 const playerLook = shape(LOOK_FIELDS);
 const pos = shape({ x: coord, y: height, z: coord, yaw });
 
@@ -145,6 +145,7 @@ const CLIENT = {
   travel: { to: areaKey },
   attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)) },
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
+  rune: { rune: word, target: opt(target), x: opt(coord), z: opt(coord) },
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
@@ -166,6 +167,7 @@ const CLIENT_ALSO = {
   },
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
+  rune: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
   inv: (m) => { if ((m.op === 'move') !== (m.to !== undefined)) bad('to: only move has one, and it needs one'); },
   npc: (m) => { if ([m.say, m.buy, m.sell].filter((x) => x !== undefined).length !== 1) bad('needs one of say, buy and sell'); },
   loot: (m) => { if ((m.slot === undefined) === (m.all !== true)) bad('needs either slot or all'); },
@@ -191,6 +193,7 @@ const SERVER = {
   hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
+  marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },

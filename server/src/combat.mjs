@@ -15,6 +15,8 @@ const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);   // app/main.js MA
 const FIST_MOVE = 'jab', BLADE_MOVE = 'cutR';
 
 export const tell = (ctx, session, msg) => { session.send(msg); for (const s of nearby(ctx, session, SEE)) s.send(msg); };
+/** the `to` of a `hit`: a creature, or the player a stand-in from pvp.mjs is for */
+export const whom = (r) => (r.player ? { player: r.player.character.id } : { nid: r.nid });
 const warn = (session, text) => session.send({ t: 'sys', kind: 'warn', text });
 
 /** the melee move a player swings: theirs if it's a real melee blow, else the plain one for what they hold */
@@ -95,13 +97,12 @@ export function die(ctx, session, by) {
   ctx.emit('player:died', session, by, lost);
 }
 
-/** `attack`: a player swings at a creature */
+/** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
 export function attack(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead) return;
-  if (msg.target.player !== undefined) return warn(session, 'Fighting other players works on the server soon.');
   const C = ctx.creatures && ctx.creatures.get(session.area);
-  const r = C && C.byNid(msg.target.nid);
+  const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
   const now = ctx.tick.now / 1000;
@@ -116,7 +117,7 @@ export function attack(session, msg, ctx) {
   const k = R.meleePower({ weapon, fist, fists: !!(CLASS_KIT[c.vocation] || {}).fists, skills: inv.L.skills, attackSkill: inv.L.attackSkill || 0, mage: MAGES.has(c.vocation) });
   const dmg = R.blowDamage(move, k);
   const lost = C.sim.hit(r, dmg, P.x, P.z, { special: move.power >= 0.7, blast: !!move.launch, by: session });
-  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
+  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
   if (!lost && !r.dead) return;
   reward(ctx, session, r, { skill: R.meleeSkill(weapon, fist), tries: lost ? 1 : 0 });
 }
@@ -218,12 +219,12 @@ function shoot(ctx, session, msg, r, C) {
     session.lastShot = now;
     const el = spec ? spec.el : 'energy';
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: el, blockArmor: false, special: move.power >= 0.7, by: session });
-    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
     const kills = [r];
-    if (move.heavy) for (const o of C.all) {
-      if (o === r || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea) continue;
+    if (move.heavy) for (const o of [...C.all, ...(ctx.pvp ? ctx.pvp.foes(session) : [])]) {
+      if (o === r || (o.player && o.player === r.player) || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea) continue;
       const l2 = C.sim.hit(o, Math.round(dmg * 0.5), P.x, P.z, { element: el, blockArmor: false, by: session });
-      tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: o.nid }, dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
+      tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(o), dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
       kills.push(o);
     }
     // the mana is used up and trains magic level, as in the game
@@ -239,7 +240,7 @@ function shoot(ctx, session, msg, r, C) {
     session.lastShot = now;
     const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + lvl * 0.15)) * (1 + 0.04 * (sk - 10)) * 0.8));
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
-    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
     reward(ctx, session, r, { skill: 'distance', tries: 1, spend: (iv) => iv.takeOne(iv.bagIndex(stoneId)) });
     return;
   }
@@ -269,7 +270,7 @@ function shoot(ctx, session, msg, r, C) {
     lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
     if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
   } else r.aggro = true;
-  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }) });
+  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }) });
   const ammoId = ammo.id;
   reward(ctx, session, r, { skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }

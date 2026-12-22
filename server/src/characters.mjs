@@ -76,6 +76,7 @@ export function playerLook(session) {
   const c = session.character, p = session.pos || c, L = c.data.inv?.legends?.[c.vocation], e = (L && L.equip) || {};
   return {
     id: c.id, name: c.name, vocation: c.vocation, level: c.level, x: p.x, y: p.y, z: p.z, yaw: p.yaw,
+    ...(session.eyes && { eyes: session.eyes }),
     look: { ...c.look, gear: { w: e.weapon ?? null, s: e.shield ?? null, p: e.pack ?? null } },
   };
 }
