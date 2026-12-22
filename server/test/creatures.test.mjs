@@ -25,6 +25,8 @@ function run(ctx, secs) { for (let t = 0; t < secs; t += ctx.tick.dt) { ctx.tick
 test('map spawn names become game creatures', () => {
   assert.equal(creatures.creatureKind(game, 'Rat'), 'Rat');
   assert.equal(creatures.creatureKind(game, 'cave rat'), 'Cave Rat');
+  assert.equal(creatures.creatureKind(game, 'War Wolf'), 'Wolf');
+  assert.equal(creatures.creatureKind(game, 'Orc Spearman'), 'Orc');
   assert.equal(creatures.creatureKind(game, 'no such thing'), null);
 });
 

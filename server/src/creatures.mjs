@@ -14,11 +14,12 @@ export const AWAKE = 140, AWAKE_EVERY = 1;
 
 /** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
 export function creatureKind(game, name) {
-  const { CREATURE_TYPES } = game['app/data/creature-types.js'], { MONSTERS } = game['app/data/monsters.js'];
+  const { CREATURE_TYPES, MAP_CREATURE } = game['app/data/creature-types.js'], { MONSTERS } = game['app/data/monsters.js'];
   if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
   const want = String(name || '').trim().toLowerCase();
   for (const k in CREATURE_TYPES) if (MONSTERS[k] && k.toLowerCase() === want) return k;
-  return null;
+  const near = MAP_CREATURE.find(([re]) => re.test(want));   // "War Wolf" is a Wolf, as in single player
+  return near && CREATURE_TYPES[near[1]] && MONSTERS[near[1]] ? near[1] : null;
 }
 
 /** the map's spawn points as { kind, x, z, y?, r, count, respawn } (Tibia points are one creature each) */
