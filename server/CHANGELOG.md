@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.4 (2026-12-22)
 
 - **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has
-  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. (PR_LINK)
+  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. ([PR 363](https://github.com/ChocwitMirk/ChocwitMirk/pull/363))
 
 ## 0.0.3 (2026-12-22)
 
