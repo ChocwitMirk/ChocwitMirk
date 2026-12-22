@@ -496,7 +496,8 @@ export const messages = {
 export function start(ctx) {
   souls.set(ctx, []);
   ctx.pets = { getOff: (session) => getOff(ctx, session), useShard: (session, i, it) => useShard(ctx, session, i, it), ownerOf };   // ownerOf: summons (spells.mjs) follow it too
-  ctx.npcInfo = (session, name, topic) => npcInfo(ctx, session, name, topic);
+  const others = ctx.npcInfo;   // a piece that started earlier (hq.mjs) answers its own topics
+  ctx.npcInfo = (session, name, topic) => npcInfo(ctx, session, name, topic) ?? others?.(session, name, topic) ?? null;
   for (const [key, C] of ctx.creatures ?? []) watch(ctx, key, C);
   ctx.on('creature:hit', ({ creature, session, area: key }) => { const C = ctx.creatures.get(key); if (C) ownerOf(session).hurt = { by: creature, t: C.sim.clock }; });
   ctx.on('creature:death', (creature, killer) => {

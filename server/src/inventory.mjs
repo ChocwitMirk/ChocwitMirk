@@ -157,6 +157,7 @@ function depotsOf(ctx, area) {
   return list;
 }
 function needChest(ctx, session) {
+  if (ctx.homeChest?.(session, REACH)) return;   // your house chest on Settler's Isle (hq.mjs)
   if (!depotsOf(ctx, session.area).some((d) => Math.hypot(d.x - session.pos.x, d.z - session.pos.z) < REACH)) throw new Refuse('Your chest opens at a depot.');
 }
 

@@ -31,6 +31,7 @@ function message(ctx, me) {
     move: () => ({ seq: me.seq + int(-1, 3), x: P.x + near(), y: P.y + near() / 4, z: P.z + near(), yaw, vx: 0, vz: 0, anim: word(), area: one([me.area, 'island', 'nowhere']) }),
     look: () => ({ look: { outfit: word(), hair: { style: word(), color: word() }, worn: one([null, {}, { shirt: word() }]), height: one([1, -5, word()]) } }),
     attack: () => ({ target: one([{ nid: one(nids) }, { player: one(ids) }]), kind: one(['melee', 'ranged', 'wand']), ...(rnd() < 0.5 && { move: word() }) }),
+    hq: () => ({ act: one(['chart', 'light', 'cave']) }),
     fish: () => ({ caught: rnd() < 0.5, ...(rnd() < 0.7 && { kind: one([2667, 2669, 2670, 1, item]) }), x: P.x + near(), z: P.z + near(), ...(rnd() < 0.5 && { bait: true }) }),
     star: () => ({ id: one(['stride', 'sprint', 'constructor', word()]) }),
     block: () => ({ on: rnd() < 0.5, ...(rnd() < 0.5 && { held: rnd() < 0.5 }) }),
