@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.61 (2026-12-22)
 
 - **S51** Training stations are solid on the server now, so you can't walk through them, and training rests your stamina at
-  the speed of a bed, as it does offline. ([PR TBD])
+  the speed of a bed, as it does offline. ([PR 434](https://github.com/ChocwitMirk/ChocwitMirk/pull/434))
 
 ## 0.0.60 (2026-12-22)
 
