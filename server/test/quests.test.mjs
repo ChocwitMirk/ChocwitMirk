@@ -11,7 +11,7 @@ import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
 import { kitnoOf, missionsDone, missionReward } from '../src/quests.mjs';
 import { npcsIn } from '../src/npcs.mjs';
-import { place } from '../src/players.mjs';
+import { place, checkMove } from '../src/players.mjs';
 
 test('missions and the skill tree', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-quests-'));
@@ -91,5 +91,23 @@ test('missions and the skill tree', async (t) => {
   assert.equal(mirnCut(ctx, session, 100, 'fire'), 10, 'worn: 90% less magic');
   assert.equal(mirnCut(ctx, session, 100, 'physical'), 100, 'not blows');
   await until('the charge runs down', () => M.mirnState(inv.L).left < M.MIRN_FULL);
+
+  // the voyage supplies: Captain Seahorse's boat to the Hunting Island needs 3 rats on the starter island and 5 meat
+  const W = ctx.world, { HUNT_PORT } = ctx.game['app/sim/island.js'];
+  const dock = { x: -18, y: W.heightAt('island', -18, -290), z: -288 }, hunt = W.standSpot('island', HUNT_PORT.arrive.x, HUNT_PORT.arrive.z, { y: 1.2 });
+  const sail = () => { place(ctx, session, { area: 'island', ...dock }); session.motion.at = Date.now() - 100; return checkMove(ctx, session, { area: 'island', ...hunt, yaw: 0 }, Date.now()); };
+  assert.equal(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), 'Before your first trip I need supplies: kill 3 rats (0/3) and bring me 5 pieces of meat (0/5). Rats drop meat when you loot them.');
+  assert.equal(sail(), 'boat', 'no supplies, no trip');
+  await until('he says why', () => sys(/kill 3 rats/));
+  place(ctx, session, { area: 'island', ...dock });
+  const rat = (nid) => ({ nid, def: { name: 'Rat', loot: [] } });
+  for (let i = 0; i < 4; i++) { const r = rat(9000 + i); ctx.emit('creature:loot', r, session, r.loot = []); assert.deepEqual(r.loot, [{ id: 2666, n: 2 }], 'a voyage rat has meat'); ctx.emit('creature:death', r, session); }
+  assert.equal(inv.data.voyageQuest.rats, 3, 'three count');
+  change(ctx, [session], () => { inv.give(2666, 6); });
+  assert.match(ctx.npcInfo(session, 'Captain Seahorse', 'supplies'), /You have everything/);
+  assert.equal(sail(), null, 'now he sails');
+  assert.ok(inv.data.voyageQuest.completed);
+  assert.equal(inv.count(2666), 1, 'five meat taken');
+  assert.equal(sail(), null, 'and sails any time after');
   ws.close();
 });
