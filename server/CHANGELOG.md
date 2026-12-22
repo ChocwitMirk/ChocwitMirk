@@ -5,6 +5,12 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 
 
+## 0.0.63 (2026-12-22)
+
+- **S45 and S51, game side** The home island quest, the training yards, the voyage supplies and Captain Seahorse's bag and rat job work when
+  playing on a server (game v0.7.387). The server now has the captain at the helm of his boat, where the game draws him, so his boat trip
+  is no longer refused, and sailing to the Mainland is remembered. ([PR 435](https://github.com/ChocwitMirk/ChocwitMirk/pull/435))
+
 ## 0.0.62 (2026-12-22)
 
 - **S39** Burning works on the server. Before, a fire rune's burn did no damage at all after the first hit. Now it hurts the

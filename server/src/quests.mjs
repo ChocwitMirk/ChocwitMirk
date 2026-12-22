@@ -130,6 +130,20 @@ export function boatTrip(ctx, session, boat) {
   return true;
 }
 
+const BAG = 1987, TOWNS = new Set(['lootalulu', 'newisland']);
+/** The captain's gift the first time you talk (main.js seahorseBag): a bag on your back, or in the backpack or chest. Inside a change(). */
+export function captainBag(inv) {
+  const { L } = inv;
+  if (L.seahorseBag) return '';
+  L.seahorseBag = true;
+  let where = 'I\'ve put it on your back';
+  if (!L.equip.pack) L.equip.pack = BAG;
+  else if (inv.give(BAG, 1)) where = 'It\'s in your backpack';
+  else { inv.data.chest.push(BAG); where = 'Your backpack\'s full, so I put it in your chest'; }
+  inv.changed();
+  return `First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ${where}.`;
+}
+
 export const messages = { star };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
@@ -150,6 +164,14 @@ export function start(ctx) {
     ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session)) : null)
     ?? before?.(session, name, topic) ?? null;
   ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
+  // sailing to the Mainland ends the starter islands (switchArea in the main script): `leftTutorial` starts the home island quest
+  ctx.on('player:sailed', (session) => {
+    if (!TOWNS.has(session.area)) return;
+    const inv = inventoryOf(ctx, session);
+    if (inv.data.leftTutorial && inv.data.lastSpot?.area === session.area) return;
+    const { x, y, z, yaw } = session.pos;
+    change(ctx, [session], () => { Object.assign(inv.data, { leftTutorial: true, mainlandReached: true, lastSpot: { area: session.area, x, y, z, facing: yaw } }); inv.changed(); });
+  });
   // the voyage rats: counted, and at least 2 meat on each
   ctx.on('creature:loot', (creature, killer, loot) => {
     if (!ratHere(creature, killer) || voyageOf(inventoryOf(ctx, killer)).completed) return;

@@ -6,7 +6,7 @@
 
 import { trainerSpot } from './training.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
-import { kitnoOf, missionReward } from './quests.mjs';
+import { captainBag, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
@@ -40,6 +40,9 @@ export function npcsIn(ctx, area) {
   };
   const marks = Array.isArray(M.npcSpawns) ? M.npcSpawns : (M.points || []).filter((p) => p?.type === 'npc' && !p.hidden);
   for (const p of marks.slice(0, 100)) if (typeof p?.npc === 'string' && Number.isFinite(p.x) && Number.isFinite(p.z)) add(p.npc.trim(), p.x, p.z, Number.isFinite(p.y) ? p.y : undefined);
+  // the captain stands at both ends of his boat trip between the starter islands (world/ways.mjs)
+  const [boat, ...also] = (a.jumps || []).filter((j) => j.boat).map(({ a: { x, y, z } }) => ({ x, y, z }));
+  if (boat) all.set('Captain Seahorse', { ...boat, also });
   for (const [name, x, z, maxR] of STANDING[area] || []) near(name, x, z, maxR);
   for (const [key, , name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {   // behind each town's training yard (training.mjs)
     if (key === area && !all.has(name)) { const s = trainerSpot(ctx, area, at, yaw); add(name, s.x, s.z, s.y); }
@@ -51,7 +54,8 @@ export function npcsIn(ctx, area) {
   return all;
 }
 
-const distance = (session, at) => (Math.abs(at.y - session.pos.y) > FLOOR ? Infinity : Math.hypot(at.x - session.pos.x, at.z - session.pos.z));
+const reach = (session, at) => (Math.abs(at.y - session.pos.y) > FLOOR ? Infinity : Math.hypot(at.x - session.pos.x, at.z - session.pos.z));
+const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []).map((q) => reach(session, q)));
 
 // ---------- a conversation: the game's Npcs without the parts that draw
 
@@ -142,7 +146,11 @@ function speak(session, msg, ctx) {
 
   if (msg.say !== undefined) {
     if (npc.focused && /(^|\W)(bye|farewell)($|\W)/i.test(msg.say)) return farewell(session, t, npc.def.farewell);
-    change(ctx, [session], () => talk.playerSay(msg.say));
+    change(ctx, [session], () => {
+      const gift = npc.name === 'Captain Seahorse' && captainBag(talk.inv);
+      if (gift) talk.npcSay(npc, gift);
+      talk.playerSay(msg.say);
+    });
   } else {
     if (!npc.focused) throw new Refuse('Say hi first.');
     const { item, n = 1, all = false } = msg.buy || msg.sell;
