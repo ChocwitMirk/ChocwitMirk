@@ -10,17 +10,20 @@ All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the
 | Request | Body | Answer |
 |---|---|---|
 | `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
-| `POST /api/register` | `{ account, password, email? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
-| `POST /api/login` | `{ account, password }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
+| `POST /api/register` | `{ account, password, email?, serverPassword? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
+| `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
 | `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
 | `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
-| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique |
-| `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }` |
+| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Vocation: `knight`, `paladin`, `sorcerer` or `druid` (the game keeps `monk` and `necromancer` developer only). At most 10 per account (`full`) |
+| `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
 | `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
 
 `CharacterSummary` = `{ id, name, vocation, level, area, lastSeen }`.
 
-Error codes: `bad_request`, `bad_login`, `too_many_tries` (wait and try again), `banned`, `name_taken`, `full`, `server_error`.
+`serverPassword` is the server's join password, needed for both when `/api/info` says `passwordRequired: true`.
+
+Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server_password`, `too_many_tries` (wait and try again),
+`banned`, `name_taken`, `full`, `in_use`, `server_error`. The `message` is ready to show to the player.
 
 ## WebSocket (`/ws` on the same port)
 
@@ -52,8 +55,10 @@ Error codes: `bad_request`, `bad_login`, `too_many_tries` (wait and try again), 
 | server → client | `leave` | `id` | A player went away or logged out |
 | client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
 
-`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` holds the same fields the peer to peer `hello`
-sends today: outfit, colours, `hair { style, color, beard }`, clothes and mount.
+`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` = `{ height, build, skin, hair { style, color, beard },
+worn { shirt, pants, shoes }, wear, outfit, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
+(`none` or the class). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
+with pets (S37). Only one character per account can be in the world at a time (`in_use`).
 
 ### Creatures (M2)
 

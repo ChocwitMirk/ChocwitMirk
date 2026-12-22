@@ -3,6 +3,23 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.5 (2026-12-22)
+
+- **S01** The server starts: `npm start` reads `server.ini` (made for you the first time), serves the game page and
+  `GET /api/info`, accepts connections on `/ws` with the limits from the protocol, runs the world 20 times a second, saves
+  every minute and shuts down cleanly. Other pieces plug in by being there. ([PR 357](https://github.com/ChocwitMirk/ChocwitMirk/pull/357))
+
+## 0.0.4 (2026-12-22)
+
+- **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has
+  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. ([PR 363](https://github.com/ChocwitMirk/ChocwitMirk/pull/363))
+
+## 0.0.3 (2026-12-22)
+
+- **S10** Added accounts: create one, log in and log out. Passwords are stored as salted scrypt hashes, logins last 24 hours,
+  5 wrong passwords a minute per address makes you wait, banned accounts are refused, and the server can ask for a join
+  password. ([PR 361](https://github.com/ChocwitMirk/ChocwitMirk/pull/361))
+
 ## 0.0.2 (2026-12-22)
 
 - **S02** Added the SQL database: it creates and upgrades its own file, keeps accounts, logins, characters, buildings,
