@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.82 (2026-12-22)
+
+Online has as many creatures as single player: wildlife between the map's spawn areas, half as many again of the animals and small monsters, the sewer and sea tunnel rats, the sand island's minotaurs, the sheep (now and then a black one) and the quara under the sea. The game page and the server use one list for it, `app/game/map-spawns.js`. Creatures now appear on free, dry ground. Rats in the sewer below you no longer keep the golden falcon away, nor stop you from sleeping in single player (game v0.7.395).
+
 ## 0.0.81 (2026-12-22)
 
 - **S61** The milk pail, Lootalulu's graves and the ore and gem veins in its mines work on the server. A dug grave and a
