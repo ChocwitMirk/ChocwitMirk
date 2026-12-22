@@ -3,6 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.26 (2026-12-22)
+
+- **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
+  shows the sailing screen while the map loads, and stands you where the server says. A trip the server refuses says why. Boats,
+  the riding turtles and mine carts inside an area work too. Single player is unchanged. ([PR 388](https://github.com/ChocwitMirk/ChocwitMirk/pull/388))
+
+## 0.0.25 (2026-12-22)
+
+- **S01** Pages load with half the requests: the server answers the file name the game tries first. ([PR 387](https://github.com/ChocwitMirk/ChocwitMirk/pull/387))
+
 ## 0.0.24 (2026-12-22)
 
 - **S23** (part) Dying now costs what it costs in the game, using the game's own `deathPenalty`. Below level 8 you lose

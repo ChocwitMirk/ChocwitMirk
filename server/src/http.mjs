@@ -116,8 +116,11 @@ export function createHttp(ctx, { routes, gameDir, version }) {
 
   async function file(req, res, pathname) {
     if (req.method !== 'GET' && req.method !== 'HEAD') throw fail(405, 'bad_request', "That address doesn't work that way.");
-    const name = resolveFile(gameDir, pathname);
-    const stat = name && await fs.promises.stat(name).catch(() => null);
+    let name = resolveFile(gameDir, pathname);
+    const look = () => name && fs.promises.stat(name).catch(() => null);
+    let stat = await look();
+    // The game asks for "x.glb.wasm" before "x.glb" (some hosts only serve certain file types): save it the second trip.
+    if (!stat && /\.\w+\.wasm$/.test(name ?? '')) { name = name.slice(0, -5); stat = await look(); }
     if (!stat?.isFile()) throw fail(404, 'bad_request', 'There is no such file.');
     const ext = path.extname(name).toLowerCase();
     const etag = `"${stat.size.toString(36)}-${Math.round(stat.mtimeMs).toString(36)}"`;
