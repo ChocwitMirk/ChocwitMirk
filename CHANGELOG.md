@@ -1,3 +1,12 @@
+## 2026-12-21 22:58 ET · Claude · Library shelf: Rippin' Racin' and Really Fun Checkers
+CM: "i want to add the checkers to this page as one of the books as well as rippin racers and "yet another card game" Please organize them nicely"
+- Two new books with covers made from the games. Books are now taller and narrower, evenly spaced across the open shelf, with pictures lined up.
+- On phones the books sit on their own shelf under the picture, big enough to read and tap.
+- Keys 1-6 open the books. The orange book codes still work.
+- Yet Another Card Game is waiting for CM to confirm which game it is.
+- Files: index.html, app.js, bookshelf.css, assets/book-covers/
+- Rollback revision: `3c2ea3e`
+
 ## 2026-12-21 22:37 ET · Claude · Checkers: sea turtle checkers
 CM: "there needs to be underwater checkers that are little turtles with starfish on their backs"
 - New checker type Sea turtle: paddling turtles with a starfish on the shell, coral against blue. Kings are a turtle riding a turtle. Goes with the underwater board.
