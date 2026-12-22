@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.9 (2026-12-22)
 
 - **S40** Added admin commands: who is online, tell everyone something, kick, ban, unban, set a password, save, and shut down
-  with a countdown. They work in the server window, and in the game chat for the admins named in `server.ini`. (PR_LINK)
+  with a countdown. They work in the server window, and in the game chat for the admins named in `server.ini`. ([PR 368](https://github.com/ChocwitMirk/ChocwitMirk/pull/368))
 
 ## 0.0.8 (2026-12-22)
 
