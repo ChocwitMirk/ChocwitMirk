@@ -23,6 +23,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- With two raid reports at the same moment, only one was shown; closing the first shows the second now, online too (489)
 - Raiders could start in the sea and never arrive, which stalled the raid, online too (488)
 - A raider carrying loot could get stuck on rocks by its exit and hold up the next wave, online too (488)
 - Leaving the island mid-raid lost the report of what was taken before you left, online too (488)
@@ -52,6 +53,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Other players were drawn wearing every helmet and cape, earned or not (489)
+- Other players' alternate outfit style, hat and outfit colours never showed, and your own were forgotten at log-out (489)
+- Other players didn't wear the Santa hat (489)
+- Sleeping players' bodies wore the full set instead of the plain class outfit (489)
 - Being far away on the Home Island during a raid counted as beating the raiders (484)
 - The raid report left out what raiders got away with, and a raid you missed was never reported when you got home (484)
 - Every bow shot had two chances to miss (478)
