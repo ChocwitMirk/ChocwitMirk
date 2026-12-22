@@ -36,6 +36,7 @@ function message(ctx, me) {
     chest: () => ({}),
     bridge: () => ({ i: one([0, 1, 7]) }),
     airdrop: () => ({}),
+    pluck: () => ({ yaw }),
     dis: () => ({ d: one([null, { k: 'l', n: 'Wolf' }, { k: 'i', id: item, n: 1 }]) }),
     train: () => ({ station: one(['melee', 'archery', 'spar', 'magic']), on: rnd() < 0.6 }),
     hq: () => ({ act: one(['chart', 'light', 'cave']) }),

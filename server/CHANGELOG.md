@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.76 (2026-12-22)
+
+- **S59** Gathering by hand works on the server. That covers ferns, grass, reeds and dry bushes for fiber and thatch,
+  the loose stones on beaches and open ground, and blueberry bushes. What you gather is gone for everyone until it grows
+  back 5 minutes later. New messages: `pluck` from the client and `plants` from the server. ([PR 450](https://github.com/ChocwitMirk/ChocwitMirk/pull/450))
+
 ## 0.0.75 (2026-12-22)
 
 - **S39, S51, S52, S56 and S58, game side, and the home island quest played through** (game v0.7.391) Decorations, the crafting bench with
