@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and
   while you're fed you get 1 hit point every 6 seconds. `stats` goes out when a point changes, at most once a second.
-  After `died` the server now always sends `area`, even when you wake up in the same area. ([PR TBD])
+  After `died` the server now always sends `area`, even when you wake up in the same area. ([PR 393](https://github.com/ChocwitMirk/ChocwitMirk/pull/393))
 
 ## 0.0.27 (2026-12-22)
 
