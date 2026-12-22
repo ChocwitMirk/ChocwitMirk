@@ -1,3 +1,9 @@
+## 2026-12-21 22:59 ET · Claude · Spinfield: scroll-wheel click drops a bomb
+CM: "you should be able to use the bombs by clicking in on the scroll wheel of the mouse"
+- Clicking the scroll wheel on the board uses a bomb, same as B. Before, it counted as a swing. It also works while another mouse button is held. The Bomb button label mentions it.
+- Files: games/spinfield/index.html
+- Rollback revision: `28d0092`
+
 ## 2026-12-21 22:58 ET · Claude · Library shelf: Rippin' Racin' and Really Fun Checkers
 CM: "i want to add the checkers to this page as one of the books as well as rippin racers and "yet another card game" Please organize them nicely"
 - Two new books with covers made from the games. Books are now taller and narrower, evenly spaced across the open shelf, with pictures lined up.
