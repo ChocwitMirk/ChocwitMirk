@@ -25,8 +25,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | done |
 | S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | done |
 | S14 | Chat and who's online: say, yell, private messages, join and leave notices, emotes | S13 | `server/src/chat.mjs` | 0.5 | any | done |
-| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | ready |
-| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | waiting |
+| C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | done |
+| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | ready |
 
 ## M2 Fight on the server
 
