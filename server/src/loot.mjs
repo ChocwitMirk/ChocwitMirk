@@ -97,8 +97,19 @@ function show(ctx, session, now) {
   }
 }
 
+/** the Disintegrate rune (main.js: creatures.crumble on the dead within r): bodies there turn to dust, with what's in them.
+ *  How many bodies there were. */
+export function crumble(ctx, area, x, z, r) {
+  let n = 0;
+  const C = ctx.creatures && ctx.creatures.get(area), bodies = bodiesIn(ctx, area);
+  for (const o of C ? C.sim.list : []) if (o.dead && !o.dust && Math.hypot(o.x - x, o.z - z) < r) { o.dust = true; n++; }
+  for (const b of bodies.values()) if (Math.hypot(b.creature.x - x, b.creature.z - z) < r) { b.items = []; if (!b.creature.dust) { b.creature.dust = true; n++; } }
+  return n;
+}
+
 export function start(ctx) {
   all.set(ctx, new Map());
+  ctx.loot = { ...ctx.loot, crumble: (area, x, z, r) => crumble(ctx, area, x, z, r) };
   ctx.on('creature:death', (creature, killer) => died(ctx, creature, killer));
 }
 export function tick(ctx) {

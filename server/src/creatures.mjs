@@ -174,7 +174,7 @@ export function createAreaCreatures(ctx, areaKey) {
       targets.set(session, o);
     }
     const P = session.pos;
-    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first);   // not while their map is still loading
+    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first) && !(session.stealth > Date.now());   // nor while invisible (the Stealth rune)   // not while their map is still loading
     o.sneak = !!session.sneak;
     return o;
   };

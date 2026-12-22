@@ -3,9 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.79 (2026-12-22)
+
+Bugs found by playing the packaged 0.0.75 with two players and on a real Windows PC: Rookgaard's War Wolf and Orc Spearman spots were empty online (now Wolf and Orc, as in single player); the Chameleon rune failed when a glow was in view (game v0.7.393); supply drops say "25 thatch". `handoff/S41.md` says where to pick up.
+
+## 0.0.78 (2026-12-22)
+
+- **S60** The last runes work on the server: Antidote, Stealth (creatures don't see you until you attack), Destroy Field,
+  Destroy Magic Wall and Disintegrate. A new `cleared` message tells everyone near when fields or walls are taken away.
+  ([PR 451](https://github.com/ChocwitMirk/ChocwitMirk/pull/451))
+
 ## 0.0.77 (2026-12-22)
 
-Bugs found by playing the packaged 0.0.75 with two players and on a real Windows PC: Rookgaard's War Wolf and Orc Spearman spots were empty online (now Wolf and Orc, as in single player); the Chameleon rune failed when a glow was in view (game v0.7.392); supply drops say "25 thatch". `handoff/S41.md` says where to pick up.
+- **S30** Whole stacks fit in the safe pockets and come back whole (game v0.7.392; before, the server only took single items). Dying or
+  being killed asleep with small stones in hand no longer drops one stone too many. ([PR 452](https://github.com/ChocwitMirk/ChocwitMirk/pull/452))
 
 ## 0.0.76 (2026-12-22)
 

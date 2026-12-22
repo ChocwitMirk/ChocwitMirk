@@ -69,6 +69,7 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
  */
 export function deathLosses(ctx, inv, { wanted = false, random = Math.random } = {}) {
   const { deathPenalty } = ctx.game['app/game/pvp.js'];
+  const { isHundreds } = ctx.game['app/game/inventory.js'];
   const L = inv.L, bless = (L.bless || []).length;
   const pen = deathPenalty({ level: inv.level, exp: L.exp || 0, blessings: bless, wanted });
   const out = { exp: 0, items: [], blessings: 0, protectedLevel: !!pen.protectedLevel };
@@ -84,7 +85,8 @@ export function deathLosses(ctx, inv, { wanted = false, random = Math.random } =
   for (const slot of Object.keys(L.equip)) {
     if (slot === 'pack') continue;
     if ((slot === 'safe' || slot === 'safe2') && !pen.all) continue;   // the safe pockets keep their items, unless you're wanted
-    if (pen.all || random() * 100 < pen.equipPct) { out.items.push({ id: L.equip[slot], n: 1, worn: slot }); delete L.equip[slot]; }
+    if (isHundreds(L.equip[slot])) continue;   // stones held for throwing are in the backpack
+    if (pen.all || random() * 100 < pen.equipPct) { out.items.push({ id: L.equip[slot], n: inv.pocketCount(slot), worn: slot }); if (L.safeN) delete L.safeN[slot]; delete L.equip[slot]; }
   }
   if (bless) { out.blessings = bless; L.bless = []; }
   inv.changed();
@@ -168,6 +170,7 @@ export function die(ctx, session, by) {
 export function attack(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead) return;
+  session.stealth = 0;   // attacking breaks invisibility (main.js damageCreature; spells.mjs: the Stealth rune)
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;

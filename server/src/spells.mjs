@@ -8,13 +8,14 @@
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
-// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs). Not yet: walls,
-// chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
+// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs), and the
+// Destroy Field, Destroy Magic Wall and Disintegrate runes clear them, walls and bodies. Antidote cures, Stealth hides you from
+// creatures until you attack (creatures.mjs). Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { reward, tell, whom } from './combat.mjs';
-import { addFields, addWall } from './fields.mjs';
+import { addFields, addWall, clearFields, clearWalls } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
 const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
@@ -90,6 +91,7 @@ export function cast(session, msg, ctx) {
     if (sp.needTarget && !target) return warn(sp.range <= 1 ? 'Get next to a creature first.' : 'No creature in range.');
   }
 
+  if (isAttack) session.stealth = 0;   // attacking breaks invisibility
   // the mana and the cooldowns are spent now, as in the game
   M.cd[id] = now + sp.cooldown; M.group[sp.group] = now + (S.GROUP_CD[sp.group] || 1);
   const spend = (iv) => { c.mana = Math.max(0, c.mana - sp.mana); const up = iv.addManaSpent(sp.mana); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); };
@@ -174,7 +176,7 @@ export function cast(session, msg, ctx) {
 
 // ---------- runes (the game's useRune in main.js, with app/data/runes.js)
 
-const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon']);
+const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon', 'cure', 'stealth', 'destroyfield', 'destroywall', 'disintegrate']);
 // main.js: summons last 3 minutes; mages may have 3, others 2; the mana to convince each kind (from the server's monster files)
 const SUMMON_SECS = 180, MAX_SUMMONS = 2, MAGE_SUMMONS = 3;
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
@@ -217,6 +219,31 @@ export function rune(session, msg, ctx) {
   else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
   const cy = creature ? creature.y : P.y;
 
+  const takeRune = () => change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
+  if (r.kind === 'cure') {   // main.js useRune: Antidote cures poison (the server has none on players yet: the game's own goes)
+    M.group[key] = now + RN.RUNE_COOLDOWN.heal;
+    takeRune();
+    ctx.emit('player:cure', session);
+    return;
+  }
+  if (r.kind === 'stealth') {   // custom/invisible.lua: creatures can't see you until it wears off, or you attack
+    M.group[key] = now + 2;
+    takeRune();
+    session.stealth = Date.now() + r.duration * 1000;
+    session.send({ t: 'buff', kind: 'stealth', secs: r.duration, name: r.name });
+    return;
+  }
+  if (r.kind !== 'chameleon' && r.kind !== 'heal') session.stealth = 0;   // attacking breaks invisibility
+  if (r.kind === 'destroyfield' || r.kind === 'destroywall' || r.kind === 'disintegrate') {   // main.js: the cleaning runes, where they land
+    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    takeRune();
+    let n = 0;
+    if (r.kind === 'destroyfield') n = clearFields(ctx, session.area, cx, cz, 1.6);
+    else if (r.kind === 'destroywall') n = clearWalls(ctx, session.area, cx, cz, 1.8);
+    else n = ctx.loot?.crumble?.(session.area, cx, cz, 1.6) ?? 0;
+    if (!n) session.send({ t: 'sys', kind: 'info', text: r.kind === 'disintegrate' ? 'Nothing there to disintegrate.' : r.kind === 'destroyfield' ? 'There is no field there.' : 'There is no wall there.' });
+    return;
+  }
   if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
     M.group[key] = now + 2;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });

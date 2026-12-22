@@ -134,5 +134,27 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   p.send({ t: 'rune', rune: 'uh' });
   await until('healed by the rune', () => c.hp > 5);
   assert.ok(inv.bagIndex(2273) < 0, 'the healing rune was used up');   // (count() still remembers a stack size: the game reads bagIndex first too)
+
+  // S60: Destroy Field takes the fire field away, for everyone near; Disintegrate turns a body to dust; Antidote is used up;
+  // Stealth hides you from creatures until you attack
+  const wait = () => new Promise((r) => setTimeout(r, 2100));
+  change(ctx, [session], () => { inv.give(2261, 3); inv.give(2310, 3); inv.give(2266, 1); inv.give(2283, 1); inv.changed(); });
+  await wait();
+  p.send({ t: 'rune', rune: 'destroyfield', x: fieldMsg.x, z: fieldMsg.z });
+  await until('cleared', () => p.of('cleared').some((m) => m.what === 'field'));
+  assert.ok(!ctx.fields.get(session.area).some((f) => Math.hypot(f.x - fieldMsg.x, f.z - fieldMsg.z) < 1.6), 'the field is gone');
+  await wait();
+  const dust = C.add('Rat', P.x + 2, P.z + 2, 0, P.y);
+  C.sim.hit(dust, 9999, P.x, P.z, { blockArmor: false });
+  p.send({ t: 'rune', rune: 'disintegrate', x: dust.x, z: dust.z });
+  await until('dust', () => dust.dust);
+  p.send({ t: 'rune', rune: 'antidote' });
+  await until('antidote used', () => inv.bagIndex(2266) < 0);
+  p.send({ t: 'rune', rune: 'stealth' });
+  await until('stealth', () => p.of('buff').some((m) => m.kind === 'stealth'));
+  assert.ok(session.stealth > Date.now());
+  const { attack } = await import('../src/combat.mjs'), foe = C.add('Rat', P.x + 1, P.z, 0, P.y);
+  attack(session, { t: 'attack', target: { nid: foe.nid }, kind: 'melee' }, ctx);
+  assert.equal(session.stealth, 0, 'attacking breaks it');
   ws.close();
 });
