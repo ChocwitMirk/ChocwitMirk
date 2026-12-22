@@ -3,11 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.37 (2026-12-22)
+## 0.0.38 (2026-12-22)
 
 - **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
-  through the server and are saved there (game v0.7.379, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
+  through the server and are saved there (game v0.7.380, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
   count online. An NPC the server doesn't place yet says so instead of asking you to come closer.
+
+## 0.0.37 (2026-12-22)
+
+- **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
+  and mining all ask the server, and everyone sees the same buildings and stumps. Decorations still wait for the server.
+  ([PR 410](https://github.com/ChocwitMirk/ChocwitMirk/pull/410))
 
 ## 0.0.36 (2026-12-22)
 
