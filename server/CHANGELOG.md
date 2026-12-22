@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.34 (2026-12-22)
+
+- **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
+  decides the damage, healing and mana. Players who logged out in the wild lie there asleep with their name. Haste, magic shield and the
+  other support spells, and runes, still wait for the server. ([PR NNN](https://github.com/ChocwitMirk/ChocwitMirk/pull/NNN))
+
 ## 0.0.33 (2026-12-22)
 
 - **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
