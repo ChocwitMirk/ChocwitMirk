@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.19 (2026-12-22)
+
+- **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
+  every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
+  nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
+  ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
+
 ## 0.0.18 (2026-12-22)
 
 - **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
@@ -16,13 +23,6 @@ pull request. The game's own changes stay in the game page's version notes and t
   the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
   owner can change a building or use its door, and nobody can build right next to it.
   ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
-
-## 0.0.17 (2026-12-22)
-
-- **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
-  every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
-  nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
-  ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
 
 ## 0.0.16 (2026-12-22)
 
