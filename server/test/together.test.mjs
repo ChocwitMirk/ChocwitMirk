@@ -79,6 +79,18 @@ test('two players register, meet, talk, leave and come back where they were', as
   place(server.ctx, A, plot);
   assert.equal((await until('Anna sees it', () => back.of('pieces').flatMap((m) => m.add)[0]))[9], false);
 
+  // a troll dies next to them: Bertil killed it, so he gets to loot it, and Anna can't
+  const { sim } = server.ctx.creatures.get('rookgaard'), troll = sim.spawnData('Troll', B.pos.x + 1, B.pos.z, 0, B.pos.y);
+  Object.assign(troll, { nid: 999999, def: { ...troll.def, loot: [{ id: 2148, chance: 100000, countmax: 1 }] } });
+  sim.hit(troll, 1e6, B.pos.x, B.pos.z);
+  assert.equal(troll.dead, true);
+  server.ctx.emit('creature:death', troll, B);
+  const body = await until('Bertil sees the loot', () => b.of('body')[0]);
+  back.send({ t: 'loot', corpse: body.corpse, all: true });
+  await until('Anna has to wait', () => back.of('sys').some((m) => /whoever killed it/.test(m.text)));
+  b.send({ t: 'loot', corpse: body.corpse, slot: 0 });
+  await until('Bertil has the gold', () => b.of('invset').some((m) => m.slots.mine?.stack?.[2148] >= 1));
+
   server.ctx.db.accounts.setAdmin(server.ctx.db.accounts.byName('second').id, true);
   b.send({ t: 'chat', ch: 'say', text: '/kick anna enough for today' });
   await until('Anna is kicked', () => back.closed && back.of('kick').length === 1);

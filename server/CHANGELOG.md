@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.18 (2026-12-22)
+
+- **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
+  seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. (PR_LINK)
+
 ## 0.0.17 (2026-12-22)
 
 - **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
