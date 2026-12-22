@@ -123,7 +123,7 @@ kbd{background:#fff2;border-radius:5px;padding:1px 6px;font:13px Rubik,sans-seri
 <div id="evP"><b></b><small></small><button id="evGo">Race</button><button id="evCop"></button><button id="evPc">👮 Police chase</button></div><div id="bust"><i></i><span></span></div>
 <div id="touch">
   <b class="tL" data-k="left">◀</b><b class="tR" data-k="right">▶</b>
-  <b class="tG" data-k="gas">GAS</b><b class="tB" data-k="brake">BRAKE /<br>REVERSE</b><b class="tD" data-k="drift">DRIFT</b><b class="tI" data-k="item">ITEM</b><b class="tF" data-k="fix">FIX</b><b class="tO" data-k="out">OUT /<br>RESET</b>
+  <b class="tG" data-k="gas">GAS</b><b class="tB" data-k="brake">BRAKE /<br>REVERSE</b><b class="tD" data-k="drift">DRIFT</b><b class="tI" data-k="item">ITEM</b><b class="tF" data-k="fix">FIX</b><b class="tO" data-k="out">RESET</b>
 </div>
 <div id="menu" class="ov show">
   <div class="card">
@@ -1769,12 +1769,13 @@ function drawSafes(vis){for(const s of SAFES){if(!vis(s.bx,s.by,90))continue;ctx
   if(chaseOn){const pu=.5+.5*Math.sin(T*5);ctx.strokeStyle=`rgba(34,181,115,${.5+pu*.4})`;ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(s.x,s.y,30,0,TAU);ctx.stroke();ctx.setLineDash([])}}}
 
 // ================= on foot: tap Y / R (free roam) to get out or back in; hold to reset the car
+const FOOT_ON=false; // on foot is turned off for now (user asked)
 let onFoot=null;const hb={t:-1,fired:false};
 function hbDown(){if(hb.t<0){hb.t=performance.now();hb.fired=false}}
 function hbUp(){if(hb.t<0)return;const held=hb.fired;hb.t=-1;if(held||paused||!player)return;
   if(onFoot){enterCar();return}
   if(nearEv&&mode==='free'&&evOpen(nearEv)){startEvent(nearEv);return}
-  if(mode==='free'&&state==='free')exitCar();else if(state==='race'||state==='free')msg('Hold to reset your car',1,'acc small')}
+  if(FOOT_ON&&mode==='free'&&state==='free')exitCar();else if(state==='race'||state==='free')msg('Hold to reset your car',1,'acc small')}
 function hbTick(){if(hb.t<0||hb.fired)return;if(performance.now()-hb.t>550){hb.fired=true;if(onFoot||!player||paused||mode==='drag'||!(state==='race'||state==='free'))return;resetCar(player)}}
 function exitCar(){const P=player;if(!P||P.air>0||P.out)return;if(P.roof){msg('Not up here!',1,'hot small');return}const ca=Math.cos(P.a),sa=Math.sin(P.a);let x=P.x-sa*30,y=P.y+ca*30;if(!pedOK(x|0,y|0,true)){x=P.x+sa*30;y=P.y-ca*30}
   const me={x,y,a:P.a+PI/2,vx:0,vy:0,t:0,st:0,sp:0,tm:0,rot:0,vr:0,me:1,skin:'#d9a07a',hair:'#151515',shirt:'#ff8a2b',pants:'#1f2a44'};me.hat='#141518';me.bag=0;me.shoe='#f2f2f2';me.v=1;me.sh2=shade(me.shirt,1.25);me.sh0=shade(me.shirt,.72);

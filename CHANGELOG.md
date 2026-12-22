@@ -1,3 +1,9 @@
+## 2026-12-21 23:32 ET · Claude · Rippin' Racin': on foot turned off
+CM: "on foot should be disabled for now"
+- Tapping Y / R / the touch button no longer gets you out of the car (FOOT_ON=false). Hold still resets; tap at a race marker still starts the race. Touch button now reads RESET.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d81af50`
+
 ## 2026-12-21 23:30 ET · Claude · Rippin' Racin': helipad rooftop hideouts
 CM: "if you spring jump up onto the buildings with a helipad you can stay on top of them until the cops leave and the drive off of them back onto the road"
 - A jump that lands on a building with a helipad keeps you on the roof (drawn at roof height). Landing on any other roof wrecks you.
