@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S39** (part) Convince creature and animate dead runes work on the server. A convinced creature, or a skeleton risen
   from a body close by, follows and fights for whoever used the rune for 3 minutes, like a pet. You can have 2 at a time,
   or 3 as a sorcerer, druid or necromancer, and convincing costs the game's mana for each kind. Also removed a doubled
-  0.0.44 heading in this changelog. ([PR TBD])
+  0.0.44 heading in this changelog. ([PR 420](https://github.com/ChocwitMirk/ChocwitMirk/pull/420))
 
 ## 0.0.46 (2026-12-22)
 
