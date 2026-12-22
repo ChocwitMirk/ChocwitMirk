@@ -3,12 +3,35 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.4 (2026-12-22)
+## 0.0.8 (2026-12-22)
 
 - **G20** Creatures' thinking (noticing you, chasing, fleeing, biting, pets and summons, stuns, knockback, falling, dying) now
   lives in `app/sim/creature-ai.js` in the game page, with no 3D code, and their body data in `app/data/creature-types.js`.
   The game draws them on top, exactly as before (game v0.7.372). The server can now run the same creatures with no screen:
   `test/creature-ai.test.mjs` has a wolf chasing and biting a player in Node. ([PR 362](https://github.com/ChocwitMirk/ChocwitMirk/pull/362))
+## 0.0.7 (2026-12-22)
+
+- **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S13** Players walk around together. The server checks every move for speed, walls, floors, deep water and flying, and
+  puts anyone who couldn't have got there back. You see players within 90 metres. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S12** Rookgaard is built on the server from the game's own map and code: land, walls, upper floors, caves and ladders. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S03** Message rules: every message has a checker for its fields, lengths and number ranges, and anything else is refused. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+
+## 0.0.6 (2026-12-22)
+
+- **S41** `npm run build` makes the folder you run: `LootingLegendsServer.exe` (or the Linux program), the game and the server's
+  code. `HOSTING.md` explains starting it, letting friends in and backing up. ([PR 365](https://github.com/ChocwitMirk/ChocwitMirk/pull/365))
+
+## 0.0.5 (2026-12-22)
+
+- **S01** The server starts: `npm start` reads `server.ini` (made for you the first time), serves the game page and
+  `GET /api/info`, accepts connections on `/ws` with the limits from the protocol, runs the world 20 times a second, saves
+  every minute and shuts down cleanly. Other pieces plug in by being there. ([PR 357](https://github.com/ChocwitMirk/ChocwitMirk/pull/357))
+
+## 0.0.4 (2026-12-22)
+
+- **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has
+  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. ([PR 363](https://github.com/ChocwitMirk/ChocwitMirk/pull/363))
 
 ## 0.0.3 (2026-12-22)
 

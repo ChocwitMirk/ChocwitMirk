@@ -105,7 +105,9 @@ easily (S44). Extra keys for the player's other progress, each the same shape as
 | `kitno` | `ll-kitno-v1` |
 | `pvp` | `ll-pvp-v1` |
 | `wheel` | `ll-wheel-v1` |
-| `hotkeys` | `ll-hotkeys-v1` (the game may keep these per computer instead; S11 decides) |
 | `seen` | `ll-seen-v1` |
 
-Settings that belong to a computer (graphics, sound, voice, key layout) stay in the browser.
+Settings that belong to a computer (graphics, sound, voice, key layout, hotkeys) stay in the browser.
+
+`data.inv.legends[<vocation>].exp` is the character's real experience. The `xp` and `level` columns are copied from it on every
+save, for lists and highscores, so change the experience there (or with the game's `Inventory.addExp`).
