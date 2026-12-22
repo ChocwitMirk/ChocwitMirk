@@ -1,3 +1,14 @@
+## 2026-12-22 20:42 ET · Claude · What the Deck?!: new menu, new characters, jesters with your face
+CM: "The menu needs to look more like the game and less like the generic claude menus. The character models need to look better. You need to be able to upload a picture of your face that can go onto the front of the jester character models"
+- **Menu.** The logo is a hand of the game's own cards, each mode is a painted card, and players are picked with character tokens. Rules, settings, pause and win screens share the same card look. The two "not built yet" modes (Team Battle and Survival) are off the menu.
+- **Characters.** All seven bots are re-sculpted with painted eyes, brows, mouths, arms and hands.
+- **Jesters.** The contestants and five hats from Jacko'd Up are in the game. "Swap bots for jesters" on the menu seats them, and your own jester always sits by your hand.
+- **Your face.** "Your face" on the menu opens the Jester booth: pick a photo, line it up, choose a hat and a name, for you or any of the other seven jesters. Photos stay in the browser and are never uploaded.
+- **Animations.** Cards are dealt, twirl and land with a bounce, the camera glides, characters throw, flinch, point and celebrate, and whoever has the most cards at the end gets the Loser Hat.
+- Files: games/what-the-deck/index.html, games/what-the-deck/src/ui (new jesters.js and booth.js)
+- Tested headless in Chrome at desktop, tablet and phone sizes: the photo booth, Custom rules, Continue, no-3D mode, and full matches with 3, 5 and 8 players. Not tested on a real phone or in Safari.
+- Rollback revision: `a68fbc0`
+
 ## 2026-12-22 19:21 ET · Claude · Looting Legends v0.7.407: poisonous creatures poison you
 CM chose "Poison on half the bites"
 - Bites of Poison Spider, Giant Spider, Snake, Scorpion, Tarantula, Centipede, Wasp, Toad, Swamp Troll and Necromancer never poisoned, though the creature data gives each a strength. Now half of the bites that hurt you do, in single player and online. A blocked or missed bite, or one your magic shield takes, doesn't.
