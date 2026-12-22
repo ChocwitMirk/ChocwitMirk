@@ -10,6 +10,7 @@ import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
 import { inventoryOf, change } from '../src/inventory.mjs';
+import { bitten } from '../src/combat.mjs';
 
 test('spells on the server: attack, exhaustion, healing, vocation', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-spells-'));
@@ -67,6 +68,16 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   await until('healed', () => c.hp > 5);
   near(c.mana, mana0 - 40, 'Light Healing costs 20 mana');
   assert.ok(p.of('stats').some((m) => m.hp === c.hp), 'stats say so');
+
+  // Magic Shield: mana takes a creature's blow first
+  c.mana = 300;
+  p.send({ t: 'cast', spell: 'magicShield' });
+  const on = await until('the buff', () => p.of('buff').find((m) => m.kind === 'manaShield'));
+  assert.equal(on.secs, 200);
+  const hp1 = c.hp = 100, m1 = c.mana;
+  bitten(ctx, { session, dmg: 30, kind: 'spell', creature: { nid: 999, x: P.x + 1, y: P.y, z: P.z, def: { name: 'Test' } } });
+  assert.equal(c.hp, hp1, 'no hit points lost');
+  assert.ok(m1 - c.mana >= 29 && m1 - c.mana <= 30, `the mana took it (${m1 - c.mana})`);
 
   // runes: a light magic missile kills a rat and is used up; another at once is refused; an ultimate healing rune heals
   change(ctx, [session], () => { inv.L.exp = expForLevel(60); inv.L.mlvl = 20; inv.give(2287, 3); inv.give(2273, 1); inv.changed(); });

@@ -3,12 +3,19 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.40 (2026-12-22)
+## 0.0.41 (2026-12-22)
 
 - **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
   wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
   riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
   ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
+## 0.0.40 (2026-12-22)
+
+- **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
+  Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
+  the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
+  softening it a little and training shielding. ([PR 415](https://github.com/ChocwitMirk/ChocwitMirk/pull/415))
 
 ## 0.0.39 (2026-12-22)
 

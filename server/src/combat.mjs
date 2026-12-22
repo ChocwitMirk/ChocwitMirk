@@ -7,6 +7,7 @@
 import { inventoryOf, sendStats, change, dropAt } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby, place } from './players.mjs';
+import { buffOf } from './spells.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -35,8 +36,22 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
   // armour and a shield soak melee (bites); magic goes through, as in the game
   if (kind === 'melee' || kind === 'special') dmg = R.soakBite(dmg, inventoryOf(ctx, session).stats());
   dmg = Math.max(0, Math.round(dmg));
-  let blocked = null;
-  if (dmg > 0 && (kind === 'melee' || kind === 'special')) ({ dmg, blocked } = guard(ctx, session, creature, dmg));
+  let blocked = null, shielded = 0;
+  if (dmg > 0) {
+    // the order of the game's hurt(): the creature-guard perk, Protector, the raised shield, the magic shield, the worn shield
+    const inv = inventoryOf(ctx, session), melee = kind === 'melee' || kind === 'special';
+    dmg = Math.max(1, Math.round(dmg * (1 - ((inv.perks && inv.perks.creatureGuard) || 0))));
+    const prot = buffOf(ctx, session, 'guard');
+    if (prot) dmg = Math.max(1, Math.round(dmg * prot.mul));
+    if (melee) ({ dmg, blocked } = guard(ctx, session, creature, dmg));
+    if (dmg > 0 && buffOf(ctx, session, 'manaShield') && c.mana > 0) { shielded = Math.min(Math.floor(c.mana), dmg); c.mana -= shielded; dmg -= shielded; }
+    if (dmg > 0 && !blocked && inv.equipped('shield')) {   // blows taken with a shield on train shielding, and it softens them a little
+      const sh = (inv.L.skills && inv.L.skills.shielding) || 10;
+      dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.3, 0.01 * (sh - 10)))));
+      try { change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); }); } catch (e) { ctx.log.warn(`shielding: ${e.message}`); }
+    }
+  }
+  if (shielded) sendStats(ctx, session);
   tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);

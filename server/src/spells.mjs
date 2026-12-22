@@ -7,7 +7,8 @@
 // combat's reward() (experience shared by ctx.xpShares, then `creature:death` for loot).
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
-// Not yet: support spells (haste, magic shield...), utility spells (rope, levitate, beacon...), lasting fields and walls,
+// Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
+// magic shield and protector. Not yet: utility spells (rope, levitate, beacon...), lasting fields and walls,
 // convince, animate dead, chameleon, stealth, cure.
 
 import { inventoryOf, sendStats, change } from './inventory.mjs';
@@ -17,6 +18,10 @@ import { reward, tell, whom } from './combat.mjs';
 const SLACK = 2;        // metres of extra range for lag
 const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
 const LAG = 1.2;        // metres: melee-shaped spells
+
+/** the game's currentKit() for a player on the server */
+/** a buff of the player's that is still on, or null (the game's buff()) */
+export function buffOf(ctx, session, kind) { const b = session.buffs && session.buffs[kind]; return b && ctx.tick.now / 1000 < b.until ? b : null; }
 
 /** the game's currentKit() for a player on the server */
 export function kitFor(ctx, c, inv) {
@@ -51,7 +56,8 @@ export function cast(session, msg, ctx) {
   const why = S.spellBlock(id, kit, { mana: c.mana, now: now + EARLY, cd: M.cd, group: M.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) });
   if (why) return warn({ 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' }[why] || `${sp.name}: ${why.toLowerCase()}.`);
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
-  if (!isAttack && !isHeal && !conjure) return warn(`${sp.name} doesn't work on the server yet.`);
+  const isBuff = sp.group === 'support' && !!sp.buff;
+  if (!isAttack && !isHeal && !conjure && !isBuff) return warn(`${sp.name} doesn't work on the server yet.`);
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos;
   let target = null;
@@ -70,6 +76,15 @@ export function cast(session, msg, ctx) {
   // the mana and the cooldowns are spent now, as in the game
   M.cd[id] = now + sp.cooldown; M.group[sp.group] = now + (S.GROUP_CD[sp.group] || 1);
   const spend = (iv) => { c.mana = Math.max(0, c.mana - sp.mana); const up = iv.addManaSpent(sp.mana); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); };
+
+  if (isBuff) {   // the game's applyBuff: haste, magic shield, protector, light
+    const b = sp.buff;
+    change(ctx, [session], () => spend(inv));
+    (session.buffs ||= {})[b.kind] = { until: now + b.duration, mul: b.mul || 1, name: sp.name };
+    session.send({ t: 'buff', kind: b.kind, secs: b.duration, ...(b.mul && { mul: b.mul }), name: sp.name });
+    sendStats(ctx, session);
+    return;
+  }
 
   if (isHeal || conjure) {
     let got = 0;
