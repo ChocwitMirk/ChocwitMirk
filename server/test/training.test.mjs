@@ -57,7 +57,7 @@ test('training time, a station, and the trial', async (t) => {
   stand();
   p.send({ t: 'train', station: 'melee', on: true });
   await until('no time', () => sys(/no training time/));
-  ctx.emit('creature:death', { nid: 5, def: { name: 'Rat', exp: 5 } }, session);
+  ctx.emit('creature:death', { nid: 5, def: { name: 'Rat', experience: 5 } }, session);
   assert.equal(T().bank, TRAIN_PER_KILL);
 
   // the trial: take it, then train; every swing counts for this yard

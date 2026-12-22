@@ -202,7 +202,7 @@ number of backpack slots).
 - Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece, and only the owner's party can use its door; anyone
   can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
-- Decorations (`decor`), fire and blueberry bushes aren't online yet.
+- Fire and blueberry bushes aren't online yet.
 
 ### Farming (M4)
 
