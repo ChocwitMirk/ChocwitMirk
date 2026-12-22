@@ -1,0 +1,110 @@
+// The WebSocket side: accepts connections on /ws, enforces the limits in PROTOCOL.md, checks every message with
+// shared/protocol.mjs and hands it to the piece that owns it.
+import { WebSocketServer } from 'ws';
+import { clientIp } from './http.mjs';
+
+export const LIMITS = {
+  messageBytes: 4096, perSecond: 60, badPerMinute: 20, enterMs: 10000, silentMs: 30000,
+  waitingPerIp: 10,          // connections from one address that haven't entered yet
+  bufferedBytes: 1024 * 1024, // a player this far behind on reading is gone
+};
+const BEFORE_ENTER = new Set(['enter', 'ping', 'bye']);
+
+/** handlers: Map t -> function(session, msg, ctx). check: from shared/protocol.mjs, or null (then every message is refused). */
+export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) {
+  const wss = new WebSocketServer({ noServer: true, maxPayload: limits.messageBytes, perMessageDeflate: false });
+  const sessions = new Set();
+  let nextId = 1, open = true;
+
+  const refuse = (socket, line) => socket.end(`HTTP/1.1 ${line}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  httpServer.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => {});
+    if ((req.url || '').split('?')[0] !== '/ws') return refuse(socket, '404 Not Found');
+    if (!open) return refuse(socket, '503 Service Unavailable');
+    const ip = clientIp(req, ctx.config.server.behind_proxy);
+    let waiting = 0;
+    for (const s of sessions) if (!s.character && s.ip === ip) waiting++;
+    if (waiting >= limits.waitingPerIp) return refuse(socket, '429 Too Many Requests');
+    wss.handleUpgrade(req, socket, head, (ws) => connect(ws, ip));
+  });
+
+  function connect(ws, ip) {
+    const session = {
+      id: nextId++, ws, ip, account: null, character: null, area: null, pos: null,
+      send(msg) {
+        if (ws.readyState !== ws.OPEN) return;
+        if (ws.bufferedAmount > limits.bufferedBytes) { end(); ws.terminate(); return; }
+        ws.send(JSON.stringify(msg));
+      },
+      close(code = 1000, message = '') {
+        end();
+        // the reason in a close frame can be 123 bytes at most
+        ws.close(code, Buffer.from(String(message)).subarray(0, 120).toString('utf8').replace(/\uFFFD+$/, ''));
+      },
+    };
+    let ended = false, lastHeard = Date.now(), second = 0, count = 0;
+    const since = lastHeard;
+    let bad = [];
+    const end = () => { // exactly once, whoever hangs up first
+      if (ended) return;
+      ended = true;
+      clearInterval(watch);
+      sessions.delete(session);
+      session.ended = ctx.emit('session:close', session);
+    };
+    const refused = (why) => {
+      const now = Date.now();
+      bad = bad.filter((t) => now - t < 60000);
+      bad.push(now);
+      if (bad.length < limits.badPerMinute) return;
+      ctx.log.warn(`Closing connection ${session.id} (${ip}): too many bad messages, the last one: ${why}`);
+      session.close(1008, 'Too many bad messages');
+    };
+    const failed = (t, e) => ctx.log.error(`Handling "${t}" from connection ${session.id} failed`, e);
+    const watch = setInterval(() => {
+      const now = Date.now();
+      if (!session.character && now - since > limits.enterMs) session.close(1008, 'No character entered in time');
+      else if (now - lastHeard > limits.silentMs) session.close(1001, 'No message for too long');
+    }, Math.min(1000, limits.enterMs, limits.silentMs));
+
+    sessions.add(session);
+    ws.on('close', end);
+    ws.on('error', () => {}); // "close" always follows
+    ws.on('message', (data, binary) => {
+      if (ended) return;
+      const now = Date.now();
+      lastHeard = now;
+      if (Math.floor(now / 1000) !== second) { second = Math.floor(now / 1000); count = 0; }
+      if (++count > limits.perSecond) return refused('more than the allowed messages a second');
+      if (binary) return refused('not text');
+      let raw;
+      try { raw = JSON.parse(data.toString('utf8')); } catch { return refused('not JSON'); }
+      if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return refused('not an object');
+      if (!check) return refused('this server has no message checker yet');
+      const r = check(raw);
+      if (!r.ok) return refused(r.error);
+      const msg = r.msg, handler = handlers.get(msg.t);
+      if (!handler) return undefined;   // a good message that this server can't do yet: not the player's fault
+      if (!session.character && !BEFORE_ENTER.has(msg.t)) return refused(`"${msg.t}" before entering`);
+      if (session.character && msg.t === 'enter') return refused('entering twice');
+      try {
+        const done = handler(session, msg, ctx);
+        if (typeof done?.then === 'function') done.then(null, (e) => failed(msg.t, e));
+      } catch (e) { failed(msg.t, e); }
+    });
+  }
+
+  return {
+    sessions,
+    /** Say goodbye to everyone and wait until the pieces have dealt with each of them leaving. */
+    async stop(message) {
+      open = false;
+      const leaving = [...sessions];
+      for (const s of leaving) { s.send({ t: 'kick', message }); s.close(1001, message); }
+      await Promise.all(leaving.map((s) => s.ended));
+      const deadline = Date.now() + 1000;
+      while (wss.clients.size && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+      for (const ws of wss.clients) ws.terminate();
+    },
+  };
+}

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07020f" />
+  <title>Rave Wave - Hydro Havoc</title>
+<meta name="author" content="Chocwit Mirk Studios (Levi G)" />
+  <meta name="description" content="Rave Wave - Hydro Havoc: arcade powerboat racing and turret combat on synthwave water." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Racing+Sans+One&family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- loading -->
+  <div id="loading" class="screen">
+    <div class="logo small">RAVE<span>WAVE</span></div>
+    <p class="subtitle">Hydro Havoc</p>
+    <p id="loading-msg">Booting…</p>
+    <p class="studio">Chocwit Mirk Studios</p>
+  </div>
+
+  <!-- title -->
+  <div id="start" class="screen" hidden>
+    <div class="title-card">
+      <p class="kicker">Prototype · Neon Temple river · 3 laps</p>
+      <h1 class="logo">RAVE<span>WAVE</span></h1>
+      <p class="subtitle">Hydro Havoc</p>
+      <button id="start-btn" class="cta" type="button">Start your engine</button>
+      <p class="hint">or press <kbd>Enter</kbd> / <kbd>A</kbd></p>
+      <div class="players-row" role="group" aria-label="Players">
+        <button type="button" id="mode-solo" data-mode="solo" aria-pressed="true"><b>1 Player</b><small>Drive, tap Y to man the gun</small></button>
+        <button type="button" id="mode-coop" data-mode="coop" aria-pressed="false"><b>2 Players</b><small>P1 drives · P2 aims with mouse or controller 2</small></button>
+      </div>
+      <div class="controls-grid">
+        <div><kbd>W</kbd><kbd>S</kbd> throttle / brake</div>
+        <div><kbd>A</kbd><kbd>D</kbd> steer</div>
+        <div><kbd>Space</kbd> hold to drift</div>
+        <div><kbd>Shift</kbd> boost</div>
+        <div><kbd>Y</kbd> gunner view · <kbd>Click</kbd> fire</div>
+        <div><kbd>C</kbd> camera · <kbd>H</kbd> help</div>
+      </div>
+      <p class="hint">1 Player: race 5 rival boats down the jungle river, 3 laps. Grab the blue and red boost canisters and save boost for the straights. 2 Players: the Geometry Wars swarm is on too. Driver: run over HMG / LZR / EMP pickups to arm the gunner. Gunner: shoot the side targets for Speed, Shield and Dolphins.</p>
+      <p class="credit">A <b>Chocwit Mirk Studios</b> game · Developed by Levi G</p>
+      <div class="quality-row" role="group" aria-label="Render quality">
+        <span>Quality</span>
+        <button type="button" data-q="0">Low</button>
+        <button type="button" data-q="1">Med</button>
+        <button type="button" data-q="2">High</button>
+        <button type="button" data-q="3">Ultra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- in-game HUD -->
+  <div id="hud" hidden>
+    <div class="race-panel">
+      <div id="lap">GRID</div>
+      <div id="laptime">Cross the start line</div>
+      <div class="race-sub"><span id="gate-count">FINISH</span><span id="best">BEST --:--.-</span></div>
+      <div class="race-sub">BOMBS POPPED <b id="score">0</b></div>
+    </div>
+    <div id="nav" aria-hidden="true">
+      <svg id="nav-arrow" viewBox="0 0 40 40" width="40" height="40"><path d="M20 3 L34 33 L20 25 L6 33 Z" /></svg>
+      <span id="nav-dist">0 m</span>
+    </div>
+    <div id="wrong-way" hidden>WRONG WAY</div>
+    <div id="mode-badge" data-gun="0">DRIVING · Y FOR GUNNER</div>
+    <canvas id="minimap" width="220" height="220" aria-label="Course map"></canvas>
+    <div id="threats"></div>
+    <div id="crosshair" hidden>
+      <svg viewBox="0 0 80 80" width="80" height="80">
+        <circle cx="40" cy="40" r="30" class="heat-track" />
+        <circle id="heat-arc" cx="40" cy="40" r="30" class="heat-arc" transform="rotate(90 40 40)" />
+        <path d="M40 22 V32 M40 48 V58 M22 40 H32 M48 40 H58" class="reticle" />
+        <circle cx="40" cy="40" r="1.8" class="dot" />
+      </svg>
+      <span id="heat-label"></span>
+    </div>
+    <div class="hud-top">
+      <span id="fps">-- FPS</span>
+      <span id="quality">HIGH</span>
+      <span id="cam">CHASE</span>
+    </div>
+    <div id="flags"></div>
+    <div id="air"></div>
+    <div id="toast" hidden></div>
+    <div class="dash">
+      <div class="speedo">
+        <span id="speed">000</span><small>KM/H</small>
+      </div>
+      <div class="bars">
+        <div class="bar"><label>BOOST</label><div class="track"><div id="boost-fill" class="fill boost"></div></div></div>
+        <div class="bar"><label>HULL <b id="hull-val">100</b></label><div class="track"><div id="hull-fill" class="fill hull" data-level="ok"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div id="help" class="panel" hidden>
+    <h2>Controls</h2>
+    <table>
+      <thead><tr><th></th><th>Keyboard / mouse</th><th>Xbox controller</th></tr></thead>
+      <tbody>
+        <tr><td>Throttle</td><td><kbd>W</kbd> / <kbd>↑</kbd></td><td>RT</td></tr>
+        <tr><td>Brake / reverse</td><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>LT</td></tr>
+        <tr><td>Steer</td><td><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></td><td>Left stick</td></tr>
+        <tr><td>Drift (release for turbo)</td><td><kbd>Space</kbd></td><td>B / X / RB</td></tr>
+        <tr><td>Boost</td><td><kbd>Shift</kbd></td><td>A</td></tr>
+        <tr><td>Gunner view on / off</td><td><kbd>Y</kbd> or right-click</td><td>Y</td></tr>
+        <tr><td>Aim · Fire (gunner view)</td><td>Mouse · Left click / <kbd>F</kbd></td><td>Right stick · RT</td></tr>
+        <tr><td>Player 2 (2-player mode)</td><td>Mouse aims, click fires</td><td>Controller 2: stick aims, RT fires</td></tr>
+        <tr><td>Air pitch</td><td><kbd>W</kbd> <kbd>S</kbd> in the air</td><td>Left stick ↕</td></tr>
+        <tr><td>Look around</td><td>Drag mouse</td><td>Right stick</td></tr>
+        <tr><td>Camera</td><td><kbd>C</kbd></td><td>LB</td></tr>
+        <tr><td>Back to last gate</td><td><kbd>R</kbd></td><td>View</td></tr>
+        <tr><td>Quality · All sound · Music</td><td><kbd>P</kbd> · <kbd>M</kbd> · <kbd>N</kbd></td><td></td></tr>
+        <tr><td>Help</td><td><kbd>H</kbd> / <kbd>Esc</kbd></td><td>Menu</td></tr>
+      </tbody>
+    </table>
+    <p class="tip">Race 3 laps through the numbered gates: the next one glows cyan with a beam of light, and the chevrons on the water lead to it. While you're in gunner view the boat steers itself along the course and holds speed; steer or throttle any time to take over. You race 5 rival boats from a grid start: the lights count 3-2-1-GO, your place shows top right, and the results board comes up at the finish. Blue canisters on the racing line top up your boost, bigger red ones off the line top up more; boost barely refills by itself. Shots from the turret slow a rival down. In 2-player mode synth bombs and the Geometry Wars swarm chase you too. Hold a drift, then let go for a turbo, and hit the ramp after gate 8 for big air.</p>
+    <h2>Credits</h2>
+    <p class="credits-block"><b>Chocwit Mirk Studios</b><br />Game design &amp; development: Levi G<br />Music: "Bleep Bloop Goat Simulator" by Levi G<br />Venice skyline: &quot;Venice&quot; by Katydid (sketchfab.com/Katydid.), CC BY 4.0, modified<br /><small>Built with Three.js (MIT licence)</small></p>
+    <button id="help-close" type="button" class="cta small">Back to the water</button>
+  </div>
+
+  <div id="error" hidden></div>
+  <script>
+    // surface fatal errors instead of a silent black screen
+    addEventListener('error', (e) => {
+      const el = document.getElementById('error');
+      el.hidden = false;
+      el.textContent = 'Something went wrong: ' + (e.message || e.error);
+    });
+    if (!HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap')) {
+      document.getElementById('loading-msg').textContent = 'This browser is too old for Rave Wave — try a current Chrome, Edge, Firefox or Safari.';
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

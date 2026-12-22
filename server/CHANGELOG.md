@@ -1,0 +1,460 @@
+# Looting Legends server changelog
+
+Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
+pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
+
+## 0.0.75 (2026-12-22)
+
+- **S39, S51, S52, S56 and S58, game side, and the home island quest played through** (game v0.7.391) Decorations, the crafting bench with
+  its upgrades, Levitate, Magic Rope, Hunter's Eye, Shapeshift, the Chameleon rune and the Beacon of the Fallen work when playing on a
+  server, and the others see your disguise. Kills now give training time (the server looked at the wrong field, so the trainers' trial, and
+  with it the home island quest, could never be finished). Training is saved once a second or at the next action instead of on every tick, and
+  the game no longer makes your backpack, weapon and shield anew each time the server sends your things. ([PR 449](https://github.com/ChocwitMirk/ChocwitMirk/pull/449))
+
+## 0.0.74 (2026-12-22)
+
+- **S30, C30** You can put down your whole backpack when playing online, with everything in it (game v0.7.390). It lies there for seven
+  game days, and whoever opens it takes it, or what fits. ([PR 448](https://github.com/ChocwitMirk/ChocwitMirk/pull/448))
+
+## 0.0.73 (2026-12-22)
+
+- **C30** Treasure and quest chests, phoenix chests, supply drops, the drawbridge toll and lava now work from the game page when playing
+  online (game v0.7.389). ([PR 447](https://github.com/ChocwitMirk/ChocwitMirk/pull/447))
+
+## 0.0.72 (2026-12-22)
+
+- **S58** The Beacon of the Fallen works on the server. The server remembers where you last died, and the spell works
+  when that body is on the same map and less than an hour old, as in the game. ([PR 446](https://github.com/ChocwitMirk/ChocwitMirk/pull/446))
+
+## 0.0.71 (2026-12-22)
+
+- **S57** Swamp water and tar slow you on the server as they do in the game (to 55% and 40% of your speed), so a cheat
+  can't run through them at full speed. ([PR 445](https://github.com/ChocwitMirk/ChocwitMirk/pull/445))
+
+## 0.0.70 (2026-12-22)
+
+- **S56** Other players can see disguises on the server: the Shapeshift spell's creature for 30 seconds, and the Chameleon
+  rune's look for a minute (the rune works on the server now). The server only shows a disguise after the spell or rune
+  really worked. New message `dis` both ways. ([PR 444](https://github.com/ChocwitMirk/ChocwitMirk/pull/444))
+
+## 0.0.69 (2026-12-22)
+
+- **S55** Phoenix chests and supply drops work on the server. They follow the game's own schedule, spots, tiers and loot,
+  and the server tells everyone in the area where they are. The first player to open one gets the loot and it's gone for
+  everyone, and a supply crate still needs its tier's level. New messages: `airdrop` from the client and `airdrops` from
+  the server. ([PR 443](https://github.com/ChocwitMirk/ChocwitMirk/pull/443))
+
+## 0.0.68 (2026-12-22)
+
+- **S54** The drawbridge toll works on the server. Paying 50 gold lowers the New Island's drawbridge for everyone in the
+  area for 5 minutes, and it goes up again once nobody is on it. While it's up nobody can walk onto it. New messages:
+  `bridge {i}` from the client and `bridge {i, down}` from the server. ([PR 442](https://github.com/ChocwitMirk/ChocwitMirk/pull/442))
+
+## 0.0.67 (2026-12-22)
+
+- **S53** Quest and treasure chests work on the server. That covers the soul shard chest on the Hunting Island, the rope
+  and torch in the tunnel to the desert island, and the treasure chests in the deep levels under Lootalulu, which refill
+  after a while. A new `chest` message opens the one you stand at. ([PR 441](https://github.com/ChocwitMirk/ChocwitMirk/pull/441))
+
+## 0.0.66 (2026-12-22)
+
+- **S52** Decorations and the crafting bench work on the server. You can place the bench, furniture, trophies, paintings,
+  display stands and loot chests, each unlocked as it is offline. At your bench you can craft furniture and loot chest
+  kits or the glider, and upgrade worn gear up to +3, which counts in fights on the server. A loot chest opens your chest
+  storage, and picking a decoration up gives everything back. ([PR 440](https://github.com/ChocwitMirk/ChocwitMirk/pull/440))
+
+## 0.0.65 (2026-12-22)
+
+- **S36** Lava works on the server. Online the server owns your health, so the game's own lava couldn't hurt you there.
+  Now Kyra's lava burns a third of your health every quarter second, as it does offline, and a death there is an
+  ordinary death. ([PR 439](https://github.com/ChocwitMirk/ChocwitMirk/pull/439))
+
+## 0.0.64 (2026-12-22)
+
+- **S39** More spells work on the server: Levitate (the server lets you float up or down a ledge for a few seconds where
+  you cast it), Magic Rope, Hunter's Eye (once you have rank 3 in the skill tree) and Shapeshift. The Beacon still waits
+  for player bodies. ([PR 437](https://github.com/ChocwitMirk/ChocwitMirk/pull/437))
+
+## 0.0.64 (2026-12-22)
+
+- **S31, C30** Captain Seahorse's whole talk is on the server when playing online: his shop sells rods, worms and nets, he tells you what the
+  voyage still needs, and he sails you to the Hunting Island, back home, and from level 10 to the Mainland (game v0.7.388).
+  ([PR 438](https://github.com/ChocwitMirk/ChocwitMirk/pull/438))
+
+## 0.0.63 (2026-12-22)
+
+- **S45 and S51, game side** The home island quest, the training yards, the voyage supplies and Captain Seahorse's bag and rat job work when
+  playing on a server (game v0.7.387). The server now has the captain at the helm of his boat, where the game draws him, so his boat trip
+  is no longer refused, and sailing to the Mainland is remembered. ([PR 435](https://github.com/ChocwitMirk/ChocwitMirk/pull/435))
+
+## 0.0.62 (2026-12-22)
+
+- **S39** Burning works on the server. Before, a fire rune's burn did no damage at all after the first hit. Now it hurts the
+  creature every 2 seconds as in the game, nearby players see the numbers, and a creature that burns to death gives its
+  caster the experience, the loot and mission credit. ([PR 436](https://github.com/ChocwitMirk/ChocwitMirk/pull/436))
+
+## 0.0.61 (2026-12-22)
+
+- **S51** Training stations are solid on the server now, so you can't walk through them, and training rests your stamina at
+  the speed of a bed, as it does offline. ([PR 434](https://github.com/ChocwitMirk/ChocwitMirk/pull/434))
+
+## 0.0.60 (2026-12-22)
+
+- **S51** Training yards and the trainers' trial work on the server. Each town's trainer stands at their yard. A new `train`
+  message starts training at a station, and the server trains you on its own clock until you step away or run out of
+  time. Kills earn training time, and the trial's two hours come once you finish a round at every yard. That also lets
+  online players finish chapter 2 of the home island quest. ([PR 433](https://github.com/ChocwitMirk/ChocwitMirk/pull/433))
+
+## 0.0.59 (2026-12-22)
+
+- **S50** The golden falcon works when playing on a server (game v0.7.386): every character gets one, and it flies you to your newest bed
+  or home. Admins can teleport with the game's teleport menu or `/goto <area> [x z]` and `/goto <character>`.
+  ([PR 432](https://github.com/ChocwitMirk/ChocwitMirk/pull/432))
+
+## 0.0.58 (2026-12-22)
+
+- **S43** Security fixes: fire, energy and poison fields only hurt players their maker may fight, and laying one on somebody counts as an attack. Prison and wall runes can no longer lock in protected players or block a town. Area and wall runes land where you aim them. Fish and conjured runes that go to the chest now stack ([PR 430](https://github.com/ChocwitMirk/ChocwitMirk/pull/430)).
+
+## 0.0.57 (2026-12-22)
+
+- **S45** The home island quest, "A Home of Your Own", works on the server, all five chapters. Registrar Quill, First Mate
+  Gully, Harbourmaster Tobias and Old Hester now stand in their towns. The sea chart's giant spider, the island's three
+  camps and the lighthouse cave's guards appear for each player who needs them. A new `hq` message opens the chests and
+  lights the lighthouse, Gully and Tobias sail you to Settler's Isle, Hester counts what you built and planted, and your
+  house chest opens your depot. Chapter 2 still needs the trainers' trial, which isn't on the server yet. ([PR 431](https://github.com/ChocwitMirk/ChocwitMirk/pull/431))
+
+## 0.0.56 (2026-12-22)
+
+- **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
+  ([PR 429](https://github.com/ChocwitMirk/ChocwitMirk/pull/429))
+## 0.0.55 (2026-12-22)
+
+- **S45** The voyage supplies quest works on the server. Rats you kill on the starter island count toward it and always
+  drop at least 2 meat. Captain Seahorse tells you how far along you are, and his boat to the Hunting Island won't take you
+  until you have 3 rats and 5 meat. The first trip takes the meat. ([PR 428](https://github.com/ChocwitMirk/ChocwitMirk/pull/428))
+
+## 0.0.54 (2026-12-22)
+
+- Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).
+
+## 0.0.53 (2026-12-22)
+
+- **S45** Professor Nullius and the MIRN ring work on the server. His quest and the recharge errands use the game's own
+  talk, with the state saved in your character. While you wear a charged ring, magic hurts you 90% less, and the
+  charge runs down only while it is worn. ([PR 427](https://github.com/ChocwitMirk/ChocwitMirk/pull/427))
+
+## 0.0.52 (2026-12-22)
+
+- **S37 and S39, game side** Pets and mounts work when playing on a server (game v0.7.384): catching with a net, taming by feeding, riding,
+  orders, names and soul shards, and you see other players ride. Convince Creature and Animate Dead runes work too.
+  ([PR 426](https://github.com/ChocwitMirk/ChocwitMirk/pull/426))
+
+## 0.0.51 (2026-12-22)
+
+- **S47** Fishing works on the server with a new `fish` message. The minigame stays in the game. When a try ends, the
+  server checks the rod in your hand, that the bobber is over real water within the rod's reach, and the time since the
+  last try. Then it trains fishing, uses up the worm, and puts the fish in your backpack (or chest). ([PR 425](https://github.com/ChocwitMirk/ChocwitMirk/pull/425))
+
+## 0.0.50 (2026-12-22)
+
+- **S45** (part) Grizzly Adams' hunting missions work on the server: take a mission, your kills count, and he pays the
+  game's reward (experience, gold, and an ability point). Progress is saved with the character.
+- **S46** The skill tree works on the server with a new `star` message, using the game's rules: each rank costs an
+  ability point and needs the stars before it, and its bonus works at once. ([PR 423](https://github.com/ChocwitMirk/ChocwitMirk/pull/423))
+
+## 0.0.49 (2026-12-22)
+
+- Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours ([PR 422](https://github.com/ChocwitMirk/ChocwitMirk/pull/422)).
+
+## 0.0.48 (2026-12-22)
+
+- **S39, game side** Fire, energy and poison fields, magic walls and wild growth from runes show up when playing on a server (game v0.7.383).
+  ([PR 421](https://github.com/ChocwitMirk/ChocwitMirk/pull/421))
+
+## 0.0.47 (2026-12-22)
+
+- **S39** (part) Convince creature and animate dead runes work on the server. A convinced creature, or a skeleton risen
+  from a body close by, follows and fights for whoever used the rune for 3 minutes, like a pet. You can have 2 at a time,
+  or 3 as a sorcerer, druid or necromancer, and convincing costs the game's mana for each kind. Also removed a doubled
+  0.0.44 heading in this changelog. ([PR 420](https://github.com/ChocwitMirk/ChocwitMirk/pull/420))
+
+## 0.0.46 (2026-12-22)
+
+- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. A tree stump now says how long it really takes to grow back, instead of always "about 1 min". ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+
+## 0.0.45 (2026-12-22)
+
+- **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
+  time (20 or 45 seconds), and neither creatures nor players can walk through them. A player can still step out of one
+  that rose round them. Players nearby get a new `wall` message to draw them. ([PR 419](https://github.com/ChocwitMirk/ChocwitMirk/pull/419))
+
+## 0.0.44 (2026-12-22)
+
+- **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
+  wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
+  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
+  ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
+## 0.0.43 (2026-12-22)
+
+- **C30, parties and support spells** Playing on a server, the party part of the inventory window works (invite, join, remove, leave, friendly
+  fire), `/p <text>` talks to your party, and haste, magic shield, protector and light work (game v0.7.382).
+  ([PR 418](https://github.com/ChocwitMirk/ChocwitMirk/pull/418))
+
+## 0.0.42 (2026-12-22)
+
+- **S39** (part) Field runes leave lasting fire, energy and poison fields on the server, as in the game. A field lasts
+  2 minutes, and a creature or player standing in it is hurt every 2 seconds, but not inside a protection zone. Kills by
+  a field pay whoever made it. Players nearby get a new `field` message to draw it. Magic walls and wild growth (which
+  must block movement) are still to come. ([PR 417](https://github.com/ChocwitMirk/ChocwitMirk/pull/417))
+
+## 0.0.41 (2026-12-22)
+
+- **S35, S39 and S23, game side** Playing on a server, players can fight each other with blows, shots, spells and runes, and everyone sees the
+  white and red eyes (game v0.7.381). Healing, missile, area, bomb, paralyse, polymorph and drunk runes work, and a raised shield blocks and
+  parries. The other runes still wait for the server. ([PR 414](https://github.com/ChocwitMirk/ChocwitMirk/pull/414))
+
+## 0.0.40 (2026-12-22)
+
+- **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
+  Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
+  the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
+  softening it a little and training shielding. ([PR 415](https://github.com/ChocwitMirk/ChocwitMirk/pull/415))
+
+## 0.0.39 (2026-12-22)
+
+- **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
+  through the server and are saved there (game v0.7.380, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
+  count online. An NPC the server doesn't place yet says so instead of asking you to come closer.
+
+## 0.0.38 (2026-12-22)
+
+- **S23** (part) Shield blocking works on the server with a new `block` message. A raised shield, or a two-handed
+  sword, axe or club, stops most of a creature's blow from the front, using the game's numbers (more with a better shield
+  and more shielding skill, 20% more with Block held). Raised just in time it parries: no damage, and the creature reels
+  back. Blocking trains shielding, and `hit` says `blocked` or `parried`. ([PR 413](https://github.com/ChocwitMirk/ChocwitMirk/pull/413))
+
+## 0.0.37 (2026-12-22)
+
+- **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
+  and mining all ask the server, and everyone sees the same buildings and stumps. Decorations still wait for the server.
+  ([PR 410](https://github.com/ChocwitMirk/ChocwitMirk/pull/410))
+
+## 0.0.36 (2026-12-22)
+
+- **S39** (part) Runes work on the server with a new `rune` message: healing runes (on yourself), missile runes (fire ones
+  set the target burning), paralyse, area runes such as the great fireball, bombs (their blast), polymorph and drunk. The
+  game's level, magic level, damage and exhaustion rules apply, and each use takes one rune from the backpack. Lasting
+  fields and walls, summoning runes, chameleon, stealth and cure are still to come. ([PR 409](https://github.com/ChocwitMirk/ChocwitMirk/pull/409))
+
+## 0.0.35 (2026-12-22)
+
+- **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
+  decides the damage, healing and mana. Players who logged out in the wild lie there asleep with their name. Haste, magic shield and the
+  other support spells, and runes, still wait for the server. ([PR 408](https://github.com/ChocwitMirk/ChocwitMirk/pull/408))
+
+## 0.0.34 (2026-12-22)
+
+- **S35** Players can fight each other, by the game's rules: on the Mainland, from level 10, outside safe zones, with blows, shots and spells. Attacking an innocent player gives white eyes, and murder gives red eyes and a bounty; both keep you out of town and off the ships, and logging out does not clear them. Party members only hurt each other with friendly fire on. `pvp = false` in `server.ini` turns it all off. Also fixed: creatures that start inside a town got a broken position. ([PR 398](https://github.com/ChocwitMirk/ChocwitMirk/pull/398))
+
+## 0.0.33 (2026-12-22)
+
+- **C20** Playing on a server, the creatures are now the server's: everyone sees the same ones, and the server decides every blow, bite,
+  shot, death, experience point and skill (game v0.7.377). Bodies show what you may take, and looting goes through the server. The game's
+  own creatures, raids and experience are off online. Spells and runes wait for the server's side. Single player is unchanged.
+  ([PR 396](https://github.com/ChocwitMirk/ChocwitMirk/pull/396))
+
+## 0.0.32 (2026-12-22)
+
+- **S39** (part) Spells work on the server, using the game's own spell table, rules and damage rolls. Attack spells
+  (single target, waves, beams and rings round you), healing spells (instant, or regeneration over time) and conjuring all
+  work. Mana is used up and trains magic level, and each spell's cooldown and the group exhaustion are kept. Kills pay
+  experience and drop loot as with weapons. Support and utility spells, runes and spells on other players are still to
+  come. ([PR 397](https://github.com/ChocwitMirk/ChocwitMirk/pull/397))
+
+## 0.0.31 (2026-12-22)
+
+- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. ([PR 395](https://github.com/ChocwitMirk/ChocwitMirk/pull/395))
+
+## 0.0.30 (2026-12-22)
+
+- **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and
+  while you're fed you get 1 hit point every 6 seconds. `stats` goes out when a point changes, at most once a second.
+  After `died` the server now always sends `area`, even when you wake up in the same area. ([PR 393](https://github.com/ChocwitMirk/ChocwitMirk/pull/393))
+
+## 0.0.29 (2026-12-22)
+
+- **S36** New characters start on the Home Island, as in the game, and can sail on from there. A `server.ini` made before this
+  keeps its own `start_area`; change it to `island` there. ([PR 392](https://github.com/ChocwitMirk/ChocwitMirk/pull/392))
+
+## 0.0.28 (2026-12-22)
+
+- **S43** (part) Security check of everything merged so far, with three fixes. A visitor to a Windows server can no longer fill its memory by asking for `INDEX.html` under many spellings. A correct message the server cannot do yet no longer gets a player thrown out. Building and doors are limited to 4 a second. A new test attacks a real server with random messages, floods and broken requests. ([PR 389](https://github.com/ChocwitMirk/ChocwitMirk/pull/389))
+
+## 0.0.27 (2026-12-22)
+
+- **S23** (part) Bows, crossbows, small stones, wands and rods work on the server, with the game's own range, cooldown,
+  ammo, damage, hit-chance and wand rules. Each shot uses up an arrow, bolt or stone, or the wand's mana (which trains
+  magic level). A charged pulse splashes onto creatures next to the target. Ammo effects (venom, ember, rime, storm, blast)
+  and thrown spears are still to come. ([PR 391](https://github.com/ChocwitMirk/ChocwitMirk/pull/391))
+
+## 0.0.26 (2026-12-22)
+
+- **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
+  shows the sailing screen while the map loads, and stands you where the server says. A trip the server refuses says why. Boats,
+  the riding turtles and mine carts inside an area work too. Single player is unchanged. ([PR 388](https://github.com/ChocwitMirk/ChocwitMirk/pull/388))
+
+## 0.0.25 (2026-12-22)
+
+- **S01** Pages load with half the requests: the server answers the file name the game tries first. ([PR 387](https://github.com/ChocwitMirk/ChocwitMirk/pull/387))
+
+## 0.0.24 (2026-12-22)
+
+- **S23** (part) Dying now costs what it costs in the game, using the game's own `deathPenalty`. Below level 8 you lose
+  nothing. From level 8 you lose some experience, maybe your backpack with everything in it (and your gold), and maybe
+  each worn item. Blessings soften it and are used up. What you lose lies on the ground where you fell, saved in the same
+  step. `died` now says what was lost. ([PR 386](https://github.com/ChocwitMirk/ChocwitMirk/pull/386))
+
+## 0.0.23 (2026-12-22)
+
+- **S34** Added parties: invite, join, leave, remove, friendly fire and party chat, with the game's own rules. Members in the same area share
+  a kill's experience (20% more for each one past the first), and may use each other's doors and loot. It works in chat right away: `/party`. ([PR 385](https://github.com/ChocwitMirk/ChocwitMirk/pull/385))
+
+## 0.0.22 (2026-12-22)
+
+- **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
+  every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
+  nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
+  ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
+
+## 0.0.21 (2026-12-22)
+
+- **S23** (part) Experience for a kill now goes through one hook, `ctx.xpShares(killer, xp, creature)`, which returns
+  `[[session, amount], ...]`. By default the killer gets it all; parties (S34) replace it to share. Everyone listed is
+  saved with the killer. ([PR 384](https://github.com/ChocwitMirk/ChocwitMirk/pull/384))
+
+## 0.0.20 (2026-12-22)
+
+- **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
+  seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. ([PR 383](https://github.com/ChocwitMirk/ChocwitMirk/pull/383))
+
+## 0.0.19 (2026-12-22)
+
+- **S23** (part) Fighting is decided on the server. A melee `attack` is checked (alive, within the blow's reach, no faster
+  than one blow every 0.3 s, a real melee move), its damage is rolled with the game's own formula and dealt with the game's
+  own creature code. Kills give the monster's experience (times `xp_rate`) and blows train the weapon skill. Creatures' bites
+  now cost hit points after armour and shield. A player who dies wakes in their bed, or at the area's spawn, with full
+  health. Ranged, wands, spells, PvP and the death penalty are still to come. `attack` has a new optional `move`. ([PR 382](https://github.com/ChocwitMirk/ChocwitMirk/pull/382))
+
+## 0.0.18 (2026-12-22)
+
+- **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
+  the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
+  owner can change a building or use its door, and nobody can build right next to it.
+  ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
+
+## 0.0.17 (2026-12-22)
+
+- **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
+  the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
+  owner can change a building or use its door, and nobody can build right next to it.
+  ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
+
+
+## 0.0.16 (2026-12-22)
+
+- **G22** (part) The game's formulas for how hard a melee blow lands (weapon, skill, skill tree, class) and how much armour
+  and a shield soak a creature's bite moved out of `app/main.js` into `app/sim/combat-rules.js` (game v0.7.374), so the server
+  uses the same numbers. Shots, spells, XP and death are still in `main.js`. ([PR 381](https://github.com/ChocwitMirk/ChocwitMirk/pull/381))
+
+## 0.0.15 (2026-12-22)
+
+- **S21** Creatures live on the server. Every Rookgaard spawn point fills with its creature (470 at start), they think with
+  the game's own code, hunt the nearest player, bite (sent as `hit` and passed to combat as `creature:hit`), die, and come
+  back after their respawn time when nobody stands on their spawn. Players within 90 m are sent `cspawn`, `cs` (10 a second)
+  and `cgone`. Only creatures within 140 m of a player think, and the crowd checks use a grid, so a tick with 10 players
+  and 440 awake creatures takes about 5 ms. Spawn names with no game creature yet: Orc Spearman, Cat, War Wolf, Bat.
+  ([PR 380](https://github.com/ChocwitMirk/ChocwitMirk/pull/380))
+## 0.0.14 (2026-12-22)
+
+- **S31** NPCs answer on the server: talk to them, buy and sell in their shops, use the bank, get blessings. The server checks every
+  price and coin. The game page does not use it yet (C30). ([PR 379](https://github.com/ChocwitMirk/ChocwitMirk/pull/379))
+
+## 0.0.13 (2026-12-22)
+
+- **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
+  ([PR 374](https://github.com/ChocwitMirk/ChocwitMirk/pull/374))
+
+## 0.0.12 (2026-12-22)
+
+- **C10** The game can play on a server (game v0.7.373): it logs a character in, shows the other players walking, dressed in
+  their class outfits and using moves, and does chat, yells, private messages, callouts and spell effects. A lost connection is
+  tried again. It's only on when the page is opened from a server or with `?server=<address>`; the single-player save is never
+  touched. The login box follows with C11. ([PR 360](https://github.com/ChocwitMirk/ChocwitMirk/pull/360))
+
+## 0.0.11 (2026-12-22)
+
+- **S30** Added the inventory on the server: wear, take off, use potions, food and ammo, drop, pick up, and the depot chest. Items on
+  the ground are seen by everyone and survive a restart. Every change is saved in one step, so a crash can't copy or lose an
+  item. ([PR 370](https://github.com/ChocwitMirk/ChocwitMirk/pull/370))
+
+## 0.0.10 (2026-12-22)
+
+- **S42** `npm run bots` lets test players log in, walk and chat, and reports how the server copes. 50 players in one spot use
+  about 5% of the time the server has, and 9 Mbit a second of upload. ([PR 366](https://github.com/ChocwitMirk/ChocwitMirk/pull/366))
+
+## 0.0.9 (2026-12-22)
+
+- **S40** Added admin commands: who is online, tell everyone something, kick, ban, unban, set a password, save, and shut down
+  with a countdown. They work in the server window, and in the game chat for the admins named in `server.ini`. ([PR 368](https://github.com/ChocwitMirk/ChocwitMirk/pull/368))
+
+## 0.0.8 (2026-12-22)
+
+- **G20** Creatures' thinking (noticing you, chasing, fleeing, biting, pets and summons, stuns, knockback, falling, dying) now
+  lives in `app/sim/creature-ai.js` in the game page, with no 3D code, and their body data in `app/data/creature-types.js`.
+  The game draws them on top, exactly as before (game v0.7.372). The server can now run the same creatures with no screen:
+  `test/creature-ai.test.mjs` has a wolf chasing and biting a player in Node. ([PR 362](https://github.com/ChocwitMirk/ChocwitMirk/pull/362))
+- **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
+  (`--no-models`) now keep the map files, which the server needs to start. ([PR 367](https://github.com/ChocwitMirk/ChocwitMirk/pull/367))
+
+## 0.0.7 (2026-12-22)
+
+- **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S13** Players walk around together. The server checks every move for speed, walls, floors, deep water and flying, and
+  puts anyone who couldn't have got there back. You see players within 90 metres. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S12** Rookgaard is built on the server from the game's own map and code: land, walls, upper floors, caves and ladders. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S03** Message rules: every message has a checker for its fields, lengths and number ranges, and anything else is refused. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+
+## 0.0.6 (2026-12-22)
+
+- **S41** `npm run build` makes the folder you run: `LootingLegendsServer.exe` (or the Linux program), the game and the server's
+  code. `HOSTING.md` explains starting it, letting friends in and backing up. ([PR 365](https://github.com/ChocwitMirk/ChocwitMirk/pull/365))
+
+## 0.0.5 (2026-12-22)
+
+- **S01** The server starts: `npm start` reads `server.ini` (made for you the first time), serves the game page and
+  `GET /api/info`, accepts connections on `/ws` with the limits from the protocol, runs the world 20 times a second, saves
+  every minute and shuts down cleanly. Other pieces plug in by being there. ([PR 357](https://github.com/ChocwitMirk/ChocwitMirk/pull/357))
+
+## 0.0.4 (2026-12-22)
+
+- **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has
+  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. ([PR 363](https://github.com/ChocwitMirk/ChocwitMirk/pull/363))
+
+## 0.0.3 (2026-12-22)
+
+- **S10** Added accounts: create one, log in and log out. Passwords are stored as salted scrypt hashes, logins last 24 hours,
+  5 wrong passwords a minute per address makes you wait, banned accounts are refused, and the server can ask for a join
+  password. ([PR 361](https://github.com/ChocwitMirk/ChocwitMirk/pull/361))
+
+## 0.0.2 (2026-12-22)
+
+- **S02** Added the SQL database: it creates and upgrades its own file, keeps accounts, logins, characters, buildings,
+  sleeping bodies and a log, refuses to save an out-of-date character over a newer one, and backs itself up every hour
+  (48 kept). ([PR 358](https://github.com/ChocwitMirk/ChocwitMirk/pull/358))
+
+## 0.0.1 (2026-12-22)
+
+- **S00** Set up the server workspace in `server/`: the plan, the rules for AIs, the task board, handoff notes, the
+  message and database contracts, and a loader that runs the game's own code in Node (105 of 129 modules load with no
+  screen). The live game is untouched. ([PR 355](https://github.com/ChocwitMirk/ChocwitMirk/pull/355))

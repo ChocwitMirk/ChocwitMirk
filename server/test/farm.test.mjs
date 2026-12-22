@@ -1,0 +1,179 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { GAME_PAGE, loadGameModules } from '../shared/game-modules.mjs';
+import { check, checkServer } from '../shared/protocol.mjs';
+import { openDb } from '../src/db/index.mjs';
+import { createEvents } from '../src/events.mjs';
+import { createWorld } from '../src/world/index.mjs';
+import { openInventory } from '../src/characters.mjs';
+import * as bags from '../src/inventory.mjs';
+import * as build from '../src/build.mjs';
+import * as farm from '../src/farm.mjs';
+
+const game = loadGameModules().modules, HOUR = 3600e3, DAY = 24 * HOUR;
+const HOE = 2552, CAN = 7734, PICK = 2553, SCYTHE = 40201, CARROT = 2684, PEAS = 12639, MELON = 2682;
+const FIELD = { x: -120, z: -160 };   // the wolf woods clearing
+
+async function server(t, { db = openDb(':memory:'), clock = { now: 1.7e12 } } = {}) {
+  t.mock.method(Date, 'now', () => clock.now);
+  const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) };
+  const world = await createWorld({ game, keys: [], startArea: 'rookgaard' });
+  const ctx = { db, game, world, players: new Map(), config: { world: { start_area: 'rookgaard' } }, tick: { n: 0, dt: 0.05 }, log, ...createEvents(log) };
+  bags.start(ctx); build.start(ctx); farm.start(ctx);
+  t.after(() => assert.deepEqual(errors, []));
+  const player = (name, at = FIELD, things = [HOE, CAN, PICK, SCYTHE]) => {
+    const account = db.accounts.create({ name, passHash: 'x' }), data = { inv: {} };
+    openInventory(ctx, data.inv, 'knight').L.exp = 4200;
+    const pos = { ...world.standSpot('rookgaard', at.x, at.z), yaw: 0 };
+    const { id } = db.characters.create({ accountId: account.id, name, vocation: 'knight', level: 8, xp: 4200, area: 'rookgaard', ...pos, hp: 100, mana: 10, look: {}, data });
+    const s = { account, character: db.characters.byId(id), area: 'rookgaard', pos, seq: 0, sees: new Set(), got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
+    ctx.players.set(id, s); ctx.emit('player:enter', s);
+    s.inv = bags.inventoryOf(ctx, s);
+    s.give = (item, n = 1) => bags.change(ctx, [s], () => assert.ok(s.inv.give(item, n)));
+    s.have = (item) => (s.inv.bagIndex(item) >= 0 ? s.inv.count(item) : 0);
+    /** the server's answer: the text of a refusal, or undefined */
+    s.farm = (op, o = {}) => { const r = check({ t: 'farm', op, ...o }); assert.ok(r.ok, r.error); clock.now += 1000; s.got.length = 0; farm.messages.farm(s, r.msg, ctx); return s.got.find((m) => m.t === 'sys' && m.kind === 'warn')?.text; };
+    s.plots = () => s.got.filter((m) => m.t === 'plots').flatMap((m) => m.add);
+    for (const it of things) s.give(it);
+    return s;
+  };
+  const rows = () => db.worldObjects.forArea('rookgaard').filter((r) => r.kind === 'plot');
+  const look = () => { for (let i = 0; i < 20; i++) { ctx.tick.n++; farm.tick(ctx); } };
+  return { ctx, db, player, rows, look, clock };
+}
+
+test('what the tools do is still what the game\'s main script does', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  const text = ['toolCells(kind)', 'useHoe(it, held)', 'useWateringCan(it)', 'useScythe(it)'].map((f) => { const at = page.indexOf(`\nfunction ${f} {`); assert.ok(at > 0, f); return page.slice(at, page.indexOf('\n}\n', at)); }).join('');
+  const hash = crypto.createHash('sha256').update(text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '')).digest('hex').slice(0, 16);
+  assert.equal(hash, 'e82c4e55852e814e', 'a farming tool in the game changed: change src/farm.mjs the same way if it needs it, then this number');
+});
+
+test('dig, plant, water, wait, harvest, break up', async (t) => {
+  const s = await server(t), a = s.player('Anna');
+  a.give(CARROT, 5);
+  assert.equal(a.farm('till', { yaw: 0 }), undefined);
+  const [[id, x, z, crop, , , , , mine]] = a.plots();
+  assert.equal(id, game['app/game/crops-core.js'].plotId(a.pos.x, a.pos.z + 1.1));
+  assert.deepEqual([x, z, crop, mine], [Math.floor(a.pos.x) + 0.5, Math.floor(a.pos.z + 1.1) + 0.5, 0, true]);
+  assert.match(a.farm('till', { yaw: 0 }), /already dug/);
+  assert.match(a.farm('plant', { id, item: 2148 }), /none of that/);
+  assert.equal(a.farm('plant', { id, item: CARROT }), undefined);
+  assert.equal(a.have(CARROT), 4);
+  assert.match(a.farm('plant', { id, item: CARROT }), /already growing/);
+  assert.equal(a.have(CARROT), 4, 'a refused planting costs nothing');
+  s.clock.now += 5 * HOUR;
+  assert.match(a.farm('harvest', { id }), /Not ripe yet \(1 h more/, 'nothing grows on dry soil');
+  assert.equal(a.farm('water', { yaw: 0 }), undefined);
+  assert.equal(a.character.data.inv.can, 39);
+  assert.equal(a.plots()[0][6], 6 * HOUR);
+  s.clock.now += HOUR / 2;
+  assert.match(a.farm('harvest', { id }), /Not ripe/);
+  s.clock.now += HOUR / 2;
+  assert.match(a.farm('clear', { id }), /Harvest it first/);
+  assert.equal(a.farm('harvest', { id }), undefined);
+  assert.ok(a.have(CARROT) >= 5 && a.have(CARROT) <= 7);
+  assert.equal(a.farm('clear', { id }), undefined);
+  assert.deepEqual(a.got.find((m) => m.t === 'plots').gone, [id]);
+  assert.equal(s.rows().length, 0);
+});
+
+test('it is all still there after a restart, and grew meanwhile', async (t) => {
+  const s = await server(t), a = s.player('Anna');
+  a.give(PEAS, 1); a.farm('till', { yaw: 0 }); const [[id]] = a.plots(); a.farm('plant', { id, item: PEAS }); a.farm('water', { yaw: 0 });
+  s.clock.now += 3 * HOUR;
+  const again = await server(t, { db: s.db, clock: s.clock }), b = again.player('Bertil', { x: FIELD.x + 5, z: FIELD.z });
+  again.look();
+  const [row] = b.plots();
+  assert.deepEqual([row[0], row[3], row[4], row[8]], [id, PEAS, 3, false], 'ripe, and not his');
+  again.clock.now += 31 * DAY;
+  await server(t, { db: s.db, clock: again.clock });
+  assert.equal(s.rows().length, 0, 'nobody came back for a month');
+});
+
+test('only you and your party can use your plots; anyone can water them', async (t) => {
+  const s = await server(t), a = s.player('Anna'), b = s.player('Bertil');
+  b.give(CARROT, 3); a.give(CARROT, 1);
+  a.farm('till', { yaw: 0 }); const [[id]] = a.plots();
+  for (const [op, o] of [['plant', { id, item: CARROT }], ['harvest', { id }], ['clear', { id }]]) assert.equal(b.farm(op, o), 'That belongs to someone else.');
+  a.farm('plant', { id, item: CARROT });
+  assert.equal(b.farm('water', { yaw: 0 }), undefined);
+  s.clock.now += 2 * HOUR;
+  assert.equal(b.farm('reap', { yaw: 0 }), 'Nothing ripe within reach.');
+  s.ctx.party = { same: () => true };
+  assert.equal(b.farm('reap', { yaw: 0 }), undefined);
+  assert.ok(b.have(CARROT) > 3);
+});
+
+test('tools: needed, and better ones reach further', async (t) => {
+  const s = await server(t), a = s.player('Anna', FIELD, []);
+  for (const [op, why] of [['till', 'a hoe'], ['water', 'a watering can'], ['reap', 'a scythe or sickle']]) assert.equal(a.farm(op, { yaw: 0 }), `You need ${why}.`);
+  for (const it of [HOE, CAN]) a.give(it);
+  bags.change(s.ctx, [a], () => { a.inv.L.tools = { hoe: { t: 3, b: [{ k: 'fertile', r: 4 }] }, can: { t: 3, b: [{ k: 'flowing', r: 4 }] } }; a.inv.data.can = 1; });
+  assert.equal(a.farm('till', { yaw: 0 }), undefined);
+  const made = a.plots();
+  assert.ok(made.length > 3 && made.length <= 9, `${made.length} plots`);
+  assert.ok(made.every((p) => p[7] === 0.3));
+  assert.equal(a.farm('water', { yaw: 0 }), undefined);
+  assert.equal(a.plots().length, made.length);
+  assert.equal(a.plots()[0][6], 11 * HOUR);
+  assert.match(a.farm('water', { yaw: 0 }), /can is empty/);
+});
+
+test('a can fills only at water', async (t) => {
+  const s = await server(t), a = s.player('Anna'), { world } = s.ctx.world.get('rookgaard');
+  a.farm('till', { yaw: 0 }); a.farm('water', { yaw: 0 });
+  assert.equal(a.character.data.inv.can, 39);
+  t.mock.method(world, 'waterAt', () => a.pos.y + 1);
+  assert.equal(a.farm('water', { yaw: 0 }), undefined);
+  assert.equal(a.character.data.inv.can, 40);
+  assert.match(a.farm('till', { yaw: 1.6 }), /dry land/);
+});
+
+test('where you can\'t farm', async (t) => {
+  const s = await server(t), a = s.player('Anna'), town = s.player('Tom', { x: 3, z: 3 });
+  assert.equal(town.farm('till', { yaw: 0 }), 'No farming in a protection zone.');
+  a.farm('till', { yaw: 0 }); const [[id]] = a.plots();
+  a.pos.x += 6;
+  assert.equal(a.farm('clear', { id }), 'Go closer first.');
+  assert.match(a.farm('clear', { id: '1_1' }), /not there any more/);
+  a.pos.y += 5;
+  assert.equal(a.farm('till', { yaw: 0 }), 'Stand on the ground you want to dig.');
+  a.pos.y -= 5;
+  bags.change(s.ctx, [town], () => { for (const n of Object.values(game['app/game/build.js'].BUILD_MATERIALS)) town.inv.give(n, 500); });
+  Object.assign(town.pos, s.ctx.world.standSpot('rookgaard', FIELD.x + 6, FIELD.z + 5));
+  build.messages.build(town, check({ t: 'build', kind: 'foundation', tier: 'wood', x: town.pos.x, y: town.pos.y, z: town.pos.z + 3, yaw: 0 }).msg, s.ctx);
+  assert.equal(a.farm('till', { yaw: 0 }), "That is too close to someone else's building.");
+  assert.equal(town.farm('till', { yaw: 0 }), 'Something is built there.');
+  a.character.hp = 0;
+  assert.equal(a.farm('till', { yaw: 0 }), 'You are dead.');
+});
+
+test('a full backpack or a failed save loses nothing', async (t) => {
+  const s = await server(t), a = s.player('Anna');
+  a.give(MELON, 1); a.farm('till', { yaw: 0 }); const [[id]] = a.plots(); a.farm('plant', { id, item: MELON });
+  a.farm('water', { yaw: 0 }); s.clock.now += 6 * HOUR; a.farm('water', { yaw: 0 }); s.clock.now += 6 * HOUR;
+  const { give } = a.inv;
+  a.inv.give = () => false;
+  assert.equal(a.farm('harvest', { id }), 'Make room in your backpack first.');
+  assert.equal(a.farm('reap', { yaw: 0 }), 'Make room in your backpack first.');
+  a.inv.give = give;
+  const fail = t.mock.method(s.db.worldObjects, 'update', () => { throw new Error('disk full'); }), errors = t.mock.method(s.ctx.log, 'error', () => {});
+  assert.equal(a.farm('harvest', { id }), "That didn't work. Try again.");
+  assert.equal(errors.mock.callCount(), 1);
+  assert.equal(a.have(MELON), 0);
+  fail.mock.restore();
+  assert.equal(a.farm('harvest', { id }), undefined);
+  assert.equal(a.have(MELON), 1);
+  assert.match(a.farm('harvest', { id }), /Nothing grows here/, 'never twice');
+});
+
+test('at most four actions a second', async (t) => {
+  const s = await server(t), a = s.player('Anna');
+  a.farm('till', { yaw: 0 });
+  let answers = 0;
+  for (let i = 0; i < 50; i++) { a.got.length = 0; farm.messages.farm(a, { t: 'farm', op: 'till', yaw: 0 }, s.ctx); answers += a.got.length; }
+  assert.ok(answers <= 4, `${answers}`);
+});

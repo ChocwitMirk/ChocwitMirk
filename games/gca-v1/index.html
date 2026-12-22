@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.100</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.104</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29150,14 +29150,24 @@ class Vehicles {
     const spd = Math.hypot(c.vx, c.vz), reach = 1.2 + Math.min(3, spd * dt * 3);
     let g = world.surfaceAt(c.x, c.z, c.y + reach).h;
     const mon = c.vclass === 'monster' || fam === 'monster';
+    // v1.0.104 (owner: "cars are still glitching through the map when driving up large slanted hills, the cars need to just drive up
+    // the hills like in GTA 5"): a last safety net. A car that was on top of the ground last step and is now just under it (a
+    // jump that comes down into a rising hill, a climb faster than the look-up reach) is put back on top. Only for a small
+    // step under: a sewer tunnel under the street (metres down, entered over a ramp where the ground is cut away) is left alone.
+    const th = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity;
+    if (c._aboveT && Number.isFinite(th) && th > c.y - .05 && th - c.y < 2.5 + spd * dt * 2 && !(g >= th)) g = th;
     if (mon && Number.isFinite(g)) for (const o of this.list) if (o.crushed && o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < (o.len + c.len) * .4) g = Math.max(g, o.y + .45);   // v1.0.96: up and over a flattened car
     if (Number.isFinite(g) && !c.air) {
       const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + reach + hl;
       const at = (u, v) => { const s = world.surfaceAt(c.x + fx * u + fz * v, c.z + fz * u - fx * v, top).h; return Number.isFinite(s) && Math.abs(s - g) < hl * 1.5 ? s : g; };
       const gF = at(hl, 0), gB = at(-hl, 0), gL = c.moto ? g : at(0, hw), gR = c.moto ? g : at(0, -hw);
+      c._slope = Math.atan2(gF - gB, hl * 2);   // v1.0.104: + = uphill ahead (for the pull of gravity below)
       const wantP = clamp(-Math.atan2(gF - gB, hl * 2), -.75, .75), wantR = clamp(Math.atan2(gL - gR, hw * 2), -.5, .5), k = 1 - Math.exp(-14 * dt);
       c.gP = (c.gP || 0) + (wantP - (c.gP || 0)) * k; c.gR = (c.gR || 0) + (wantR - (c.gR || 0)) * k;
       g = Math.max(g, (gF + gB) / 2 - .05);   // on a crest or in a dip, sit on the line between the axles
+      // v1.0.104: gravity along the slope, like GTA: a car slows on a steep climb (and needs the throttle to get up) and runs
+      // faster downhill. A car standing still with no throttle stays put (handbrake on).
+      if (Math.abs(gas) > .05 || spd > 1) { const s = -Math.sin(c._slope) * G * dt; c.vx += fx * s; c.vz += fz * s; }
     } else if (c.air) { const k = Math.exp(-1.5 * dt); c.gP = (c.gP || 0) * k; c.gR = (c.gR || 0) * k; }
     if (c.air) {
       c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
@@ -29174,9 +29184,10 @@ class Vehicles {
       if (g > ny) ny = Math.max(ny, g - (g - c.y > .3 ? 0 : .06));   // v1.0.96: up a slope (or a step) the car stays on top of the ground instead of lagging into it
       const v = clamp((ny - c.y) / Math.max(dt, 1e-3), -20, 20);
       const up = c.vy || 0;
-      if (up > 2.2 && g < c.y - .08 && Math.hypot(c.vx, c.vz) > 8) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = up * 1.15; c.y += c.vy * dt; }
+      if (up > 2.2 && g < Math.min(c.y - .08, c.y + up * dt - .25) && Math.hypot(c.vx, c.vz) > 8) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = Math.min(12, up * 1.15); c.y += c.vy * dt; }   // v1.0.104: off a crest only where the ground really drops away, and no rocket launch off the top of a steep climb
       else { c.vy = up + (v - up) * Math.min(1, dt * 20); c.y = ny; }
     }
+    { const t2 = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity; c._aboveT = Number.isFinite(t2) && c.y > t2 - .5; }   // v1.0.104: see the safety net above
     this._place(c);
   }
   /** every frame: swing the camera behind a moving car; keep walkers out of parked cars */
@@ -33783,7 +33794,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.100';   // v1.0.100: wheels turn on every car, monster trucks flatten cars, no more sinking into steep hills, the excavator bucket tilts (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))
+const VERSION = '1.0.104';   // v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -47041,7 +47052,8 @@ const gcaRadio=(()=>{
     if(!d&&was){stop();if(el){el.style.opacity='0';el.style.pointerEvents='none';}}
     was=d;
     if(audio)audio.volume=vol()*(document.hidden?0:1);
-    {duck+=((d?0:1)-duck)*Math.min(1,dt*(d?2.5:.8));if(duck<.002)duck=0;
+    {const club=!!(window.gcaTown&&gcaTown.inClub);   // v1.0.101: the Hip Hugger plays its own song, so the theme fades out there too
+     duck+=((d||club?0:1)-duck)*Math.min(1,dt*(d||club?2.5:.8));if(duck<.002)duck=0;
      try{const bus=ambience.buses&&ambience.buses.music;if(bus)bus.gain.value=ambience.musicVolume*duck;}catch(_){}}
     dialTick(dt,d);
     if(hideT>0){hideT-=dt;if(hideT<=0&&el){el.style.opacity='0';el.style.pointerEvents='none';}}
@@ -49206,7 +49218,20 @@ const gcaTown=(()=>{
   function leaveClub(){try{dcLeave();}catch(_){}CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;const f=CB.from;teleport(f,f.f);}
   // the music: a little four-on-the-floor loop made with WebAudio
   const TRACKS=[{bpm:124,bass:[55,55,65.4,49]},{bpm:118,bass:[61.7,61.7,73.4,55]},{bpm:128,bass:[49,58.3,65.4,43.7]}];
-  function beat(on){
+  // v1.0.101 (owner: "when going into the hip hugger the music should switch to the snap crackle pop song"): inside the club the
+  // GCA theme (and any radio) fades out and MC MuffnMan's Snap Crackle Pop (Hard Remix) plays on a loop, on the Music slider.
+  // The little WebAudio loop below is only the fallback if the song can't load.
+  const CLUB_SONG='assets/radio/backalley/snap-crackle-pop-hard-remix.mp3';
+  const clubVol=()=>Math.max(0,Math.min(1,(settings.data.musicVolume??.2)*2));
+  function song(on){
+    if(!on){const a=CB.song;CB.song=null;if(a){try{a.pause();}catch(_){}a.src='';}return true;}
+    if(CB.song)return true;
+    try{const a=new Audio(CLUB_SONG);a.loop=true;a.preload='auto';a.volume=clubVol();CB.song=a;
+      a.addEventListener('error',()=>{if(CB.song===a){console.warn('GCA club: cannot play',a.src);CB.song=null;if(CB.inside)synth(true);}},{once:true});
+      a.play().catch(()=>{});return true;}catch(e){console.warn('GCA club song:',e);CB.song=null;return false;}
+  }
+  function beat(on){if(!on){song(false);synth(false);return;}if(!song(true))synth(true);}
+  function synth(on){
     const C=sfx&&sfx.ctx;if(!C)return;
     if(!on){if(CB.beat){clearInterval(CB.beat.iv);try{CB.beat.g.gain.setTargetAtTime(0,C.currentTime,.1);}catch(_){}CB.beat=null;}return;}
     if(CB.beat)return;const g=C.createGain();g.gain.value=.35*Math.max(0,Math.min(1,settings.data.sfxVolume??.8));g.connect(C.destination);
@@ -49226,7 +49251,7 @@ const gcaTown=(()=>{
     if(Math.hypot(lp.x-11,lp.z-.8)<1.6)return {label:'Leave the club',run:leaveClub};
     {const D=CB.dc;if(D&&D.st==='caught'&&Math.hypot(D.p.x-ctrl.pos.x,D.p.z-ctrl.pos.z)<10)return {label:'Take his picture (phone)',run:()=>dcPhoto()};}   // v1.0.74
     if(lp.x<3.6&&lp.z>3&&lp.z<12)return {label:'Buy a Glitch Fizz ($5)',run:()=>{if(!inv.spendGold(5)){hud.toast('Five bucks for a Fizz.',1.6);return;}const b=CB.people.find(p=>p.role==='bar');if(b)say(b,pick(['One Glitch Fizz, coming up!','Extra fizzy.','On the house... just kidding, $5.']));CB.drinkT=12;hud.toast('A Glitch Fizz: neon green and very bubbly. (No alcohol.)',2.2);}};
-    if(lp.x>17.5&&lp.z>5&&lp.z<11)return {label:'Ask the DJ for another track',run:()=>{CB.track++;const d=CB.people.find(p=>p.role==='dj');if(d)say(d,pick(['Turning it up!','This one\'s a banger.','Request taken!']));beat(false);beat(true);}};
+    if(lp.x>17.5&&lp.z>5&&lp.z<11)return {label:'Ask the DJ to run it back',run:()=>{CB.track++;const d=CB.people.find(p=>p.role==='dj');if(d)say(d,pick(['Run it back!','Snap! Crackle! Pop!','From the top!']));beat(false);beat(true);}};
     if(lp.z>10.2&&lp.z<12&&lp.x>5&&lp.x<17)return {label:'Tip the dancers ($10)',run:()=>{if(!inv.spendGold(10)){hud.toast('You need $10 to tip.',1.6);return;}
       const ds=CB.people.filter(p=>p.role==='dancer'),d=ds.sort((a,b)=>Math.hypot(a.x-ctrl.pos.x,a.z-ctrl.pos.z)-Math.hypot(b.x-ctrl.pos.x,b.z-ctrl.pos.z))[0];
       if(d){say(d,pick(['Thank you!','You\'re sweet!','Love this song!','Woo!']),'#ff9ff3');d.spin=1.2;}
@@ -49235,8 +49260,9 @@ const gcaTown=(()=>{
   }
   function clubTick(dt){
     if(!CB.inside||!CB.B)return;
+    if(CB.song)CB.song.volume=clubVol()*(document.hidden?0:1);   // v1.0.101
     if(health.dead){CB.inside=false;beat(false);for(const p of CB.people)drop(p);CB.people.length=0;return;}
-    const t=now(),T=TRACKS[CB.track%TRACKS.length],bp=t*T.bpm/60*Math.PI;
+    const t=now(),T=CB.song?{bpm:146}:TRACKS[CB.track%TRACKS.length],bp=t*T.bpm/60*Math.PI;
     const lp={x:ctrl.pos.x-CB.B.o.x,y:ctrl.pos.y-CB.B.o.y,z:ctrl.pos.z-CB.B.o.z};if(lp.y<-4||lp.y>8||lp.x<-2||lp.x>24||lp.z<-2||lp.z>18)teleport(CL(11,0,1.3),0);
     CB.B.ball.rotation.y+=dt*.8;CB.B.beams.forEach((c,i)=>{const a=t*.7+i*1.05;c.rotation.set(Math.sin(a)*.6,0,Math.cos(a*1.3)*.6);});
     CB.tileT-=dt;if(CB.tileT<=0){CB.tileT=60/T.bpm;const cols=[0xff00ff,0x00e5ff,0x76ff03,0xffea00,0xff3d00,0x651fff];for(const m of CB.B.tiles){m.material.emissive.setHex(pick(cols));m.material.emissiveIntensity=Math.random()<.3?.15:.8;}}

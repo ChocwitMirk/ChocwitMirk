@@ -1,0 +1,199 @@
+// NPCs (S31): talking, shops, the bank, blessings and gifts. The conversations are the game's own (app/game/npc.js and
+// bank.js) with the drawing left out, so an NPC says and sells the same things here as in single player.
+//
+// Each player has their own conversation with an NPC. Everything said runs inside change() (inventory.mjs), so money and
+// items are saved together or not at all.
+
+import { trainerSpot } from './training.mjs';
+import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { captainTalk, kitnoOf, missionReward } from './quests.mjs';
+
+const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
+const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
+const NOT_YET = "I can't help you with that online yet.";
+
+// Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
+// clear spot]. test/npcs.test.mjs fails if the game moves one of them.
+export const STANDING = {
+  rookgaard: [['Cipfried', 3, -4, 0], ['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Professor Nullius', 9, 12, 10], ['Farmer John', 9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
+  // the home island quest's people (HQ_NPCS in the game's main script, hq.mjs)
+  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5]],
+  newisland: [['First Mate Gully', 61, 236, 5]],
+  homestead: [['Old Hester', -3.5, 11, 5]],
+};
+
+const placed = new WeakMap();   // an area's world -> Map name -> { x, y, z }
+const talks = new WeakMap();    // session -> { talk, npc, left, at }
+
+/** Everyone standing in an area. A marker on the map wins over the game's usual spot, as in single player. */
+export function npcsIn(ctx, area) {
+  const a = ctx.world.get(area);
+  let all = placed.get(a.world);
+  if (all) return all;
+  placed.set(a.world, all = new Map());
+  const { NPCS, TOWN_SHOPS } = ctx.game['app/data/npcs.js'], M = a.meta || {};
+  const add = (name, x, z, y) => { if (Object.hasOwn(NPCS, name) && !all.has(name)) all.set(name, { x, z, y: y ?? ctx.world.heightAt(area, x, z) ?? 0 }); };
+  const near = (name, x, z, maxR, opts = {}) => {
+    if (!maxR) return add(name, x, z);
+    const s = ctx.world.standSpot(area, x, z, { maxR, ...opts });
+    return add(name, s.x, s.z, s.y);
+  };
+  const marks = Array.isArray(M.npcSpawns) ? M.npcSpawns : (M.points || []).filter((p) => p?.type === 'npc' && !p.hidden);
+  for (const p of marks.slice(0, 100)) if (typeof p?.npc === 'string' && Number.isFinite(p.x) && Number.isFinite(p.z)) add(p.npc.trim(), p.x, p.z, Number.isFinite(p.y) ? p.y : undefined);
+  // the captain stands at both ends of his boat trip between the starter islands (world/ways.mjs)
+  const [boat, ...also] = (a.jumps || []).filter((j) => j.boat).map(({ a: { x, y, z } }) => ({ x, y, z }));
+  if (boat) all.set('Captain Seahorse', { ...boat, also });
+  for (const [name, x, z, maxR] of STANDING[area] || []) near(name, x, z, maxR);
+  for (const [key, , name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {   // behind each town's training yard (training.mjs)
+    if (key === area && !all.has(name)) { const s = trainerSpot(ctx, area, at, yaw); add(name, s.x, s.z, s.y); }
+  }
+  for (const [key, , mage, , banker, , magePos, bankPos, , o] of TOWN_SHOPS) {
+    if (key !== area) continue;
+    for (const [name, at] of [[mage, magePos], [banker, bankPos]]) near(name, at[0], at[1], 4, o?.y != null ? { y: o.y, keepY: true } : {});
+  }
+  return all;
+}
+
+const reach = (session, at) => (Math.abs(at.y - session.pos.y) > FLOOR ? Infinity : Math.hypot(at.x - session.pos.x, at.z - session.pos.z));
+const distance = (session, at) => Math.min(reach(session, at), ...(at.also || []).map((q) => reach(session, q)));
+
+// ---------- a conversation: the game's Npcs without the parts that draw
+
+function conversation(ctx, session, name) {
+  const { Npcs } = ctx.game['app/game/npc.js'], { NPCS } = ctx.game['app/data/npcs.js'], { BankTalk } = ctx.game['app/game/bank.js'];
+  const { itemById, isHundreds } = ctx.game['app/game/inventory.js'];
+  const inv = inventoryOf(ctx, session), n = { def: NPCS[name], name, focused: false, node: null };
+  const talk = Object.assign(Object.create(Npcs.prototype), {
+    inv, talking: n, log: [], el: { hidden: true }, said: [], trade: null,
+    bank: new BankTalk(inv),
+    playerName: () => session.character.name,
+    render() {}, bubble() {},
+    // answers the game works out itself (quests and services); a piece that knows one puts it on ctx.npcInfo: (session, name, topic)
+    info: (who, k) => ctx.npcInfo?.(session, who.name, k.topic) ?? null,
+    npcSay(_, text) { this.said.push(String(text || NOT_YET).replace(/\|PLAYERNAME\|/g, this.playerName())); },
+    travelBlock: () => "The ships don't sail online yet.",
+    end() {},
+    onTravel(_, route) { this.sail = route; },     // the game sails you there; the boat's jump or `travel` moves you
+    itemOk: (id) => !!itemById(id),
+    itemName: (id) => itemById(id)?.name ?? '?',
+    // these two are in the game's main script: what you carry in the backpack, not what you wear
+    countOf(id) {
+      const it = itemById(id), { bag } = inv.L;
+      if (!it || isHundreds(id)) return 0;
+      return it.stack ? (bag.includes(id) ? inv.count(id) : 0) : bag.filter((x) => x === id).length;
+    },
+    takeFromBag(id, k) {
+      if (!(k > 0) || this.countOf(id) < k) return false;
+      const { bag } = inv.L, stack = (inv.L.stack ||= {}), i = () => bag.indexOf(id);
+      // not inv.takeOne(): that one is for using things, and a tool isn't used up
+      if (!itemById(id).stack) for (let j = 0; j < k; j++) bag.splice(i(), 1);
+      else if ((stack[id] || 1) > k) stack[id] = (stack[id] || 1) - k;
+      else { bag.splice(i(), 1); delete stack[id]; }
+      inv.changed();
+      return true;
+    },
+    openShop(tab) {
+      Npcs.prototype.openShop.call(this, tab);
+      if (!this.shopping) return;
+      this.trade = {
+        tab: this.shopTab, gold: inv.gold,
+        buy: this.shopRows(n).map((r) => ({ item: r.item, n: r.n || 1, price: r.price })),
+        sell: this.sellRows(n).map((r) => ({ item: r.item, price: r.price, have: this.countOf(r.item) })),
+      };
+    },
+    run(who, k) {
+      if (k.action === 'kitno') {   // Grizzly Adams' missions (quests.mjs): the game's own talk, the state in the character's progress
+        this.kitno = kitnoOf(ctx, session);
+        this.onReward = (r) => missionReward(ctx, session, r);
+        Npcs.prototype.run.call(this, who, k);
+        return;
+      }
+      if (k.action !== 'gift') { Npcs.prototype.run.call(this, who, k); return; }
+      // the game remembers a gift in the browser; here it belongs to the character
+      const had = (inv.data.gifts ||= {});
+      n.node = null;
+      if (had[k.flag]) { this.npcSay(n, k.already); return; }
+      had[k.flag] = true;
+      for (const [id, c] of k.gift) if (!inv.give(id, c)) throw new Refuse('Make some room in your backpack first.');
+      inv.changed();
+      this.npcSay(n, k.text);
+    },
+  });
+  if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
+  return { talk, npc: n };
+}
+
+function answer(session, t, ended = false) {
+  const { talk, npc } = t, text = talk.said.join(' ');
+  talk.said = []; talk.log = [];
+  const trade = talk.trade;
+  talk.trade = null;
+  if (!text && !ended) return;
+  session.send({
+    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
+  });
+}
+const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.npc, text); answer(session, t, true); };
+
+function speak(session, msg, ctx) {
+  const at = npcsIn(ctx, session.area).get(msg.npc);
+  let t = talks.get(session);
+  if (!at && Object.hasOwn(ctx.game['app/data/npcs.js'].NPCS, msg.npc)) {   // the game draws a few the server doesn't place yet
+    session.send({ t: 'npcsay', npc: msg.npc, text: NOT_YET, choices: [], end: true });
+    return undefined;
+  }
+  if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK)) throw new Refuse('Go closer to talk.');
+  if (session.character.hp <= 0) throw new Refuse('You are dead.');
+  if (t?.npc.name !== msg.npc) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }
+  const { talk, npc } = t;
+
+  if (msg.say !== undefined) {
+    if (npc.focused && /(^|\W)(bye|farewell)($|\W)/i.test(msg.say)) return farewell(session, t, npc.def.farewell);
+    change(ctx, [session], () => talk.playerSay(msg.say));
+    if (talk.sail) { talks.delete(session); return answer(session, t, true); }
+  } else {
+    if (!npc.focused) throw new Refuse('Say hi first.');
+    const { item, n = 1, all = false } = msg.buy || msg.sell;
+    const row = msg.buy ? talk.shopRows(npc).find((r) => r.item === item && (r.n || 1) === n) : talk.sellRows(npc).find((r) => r.item === item);
+    if (!row) throw new Refuse(`${npc.name} doesn't trade that.`);
+    change(ctx, [session], () => (msg.buy ? talk.buy(npc, row) : talk.sell(npc, row, all)));
+  }
+  return answer(session, t);
+}
+
+const rates = new WeakMap();
+function allowed(session) {
+  const now = Date.now(), r = rates.get(session) || { left: RATE.burst, at: now };
+  rates.set(session, r);
+  r.left = Math.min(RATE.burst, r.left + Math.max(0, now - r.at) / 1000 / RATE.every);
+  r.at = now;
+  if (r.left < 1) return false;
+  r.left--;
+  return true;
+}
+
+export const messages = {
+  npc(session, msg, ctx) {
+    if (!allowed(session)) return;
+    try { speak(session, msg, ctx); } catch (e) {
+      talks.delete(session);   // whatever was being agreed on is off
+      if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: talking to ${msg.npc} failed and was undone`, e);
+      session.send({ t: 'sys', kind: 'warn', text: e instanceof Refuse ? e.message : "That didn't work. Try again." });
+    }
+  },
+};
+
+export function tick(ctx) {
+  if (ctx.tick.n % 5) return;   // four times a second
+  for (const session of ctx.players.values()) {
+    const t = talks.get(session);
+    if (!t) continue;
+    const at = npcsIn(ctx, session.area).get(t.npc.name);
+    if (!at) talks.delete(session);
+    else if (distance(session, at) > WALKAWAY) farewell(session, t, t.npc.def.walkaway);
+  }
+}
+
+export function start(ctx) {
+  for (const area of ctx.world.areas.keys()) npcsIn(ctx, area);   // finding the clear spots takes a moment: not while people play
+}

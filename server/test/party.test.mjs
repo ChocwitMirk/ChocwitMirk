@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGameModules } from '../shared/game-modules.mjs';
+import { check, checkServer } from '../shared/protocol.mjs';
+import { openDb } from '../src/db/index.mjs';
+import { createEvents } from '../src/events.mjs';
+import { openInventory } from '../src/characters.mjs';
+import * as bags from '../src/inventory.mjs';
+import * as chat from '../src/chat.mjs';
+import * as combat from '../src/combat.mjs';
+import * as loot from '../src/loot.mjs';
+import * as party from '../src/party.mjs';
+
+const game = loadGameModules().modules;
+
+function server(t) {
+  const clock = { now: 1.7e12 }; t.mock.method(Date, 'now', () => clock.now);
+  const errors = [], log = { info() {}, warn() {}, error: (m, e) => errors.push(`${m} ${e && e.stack}`) }, db = openDb(':memory:');
+  const rat = { nid: 7, kind: 'Rat', x: 1, y: 0, z: 0, radius: 0.3, def: { name: 'Rat', experience: 100, loot: [{ id: 2148, chance: 100000 }] } };
+  const sim = { list: [rat], hit: (r) => { r.dead = true; return 20; } };
+  const ctx = { db, game, players: new Map(), config: { world: { xp_rate: 1, loot_rate: 1 }, server: {} }, tick: { n: 0, now: clock.now }, log, creatures: new Map([['rookgaard', { sim, byNid: () => rat }]]), ...createEvents(log) };
+  for (const p of [chat, combat, loot, party]) p.start(ctx);
+  t.after(() => { assert.deepEqual(errors, []); db.close(); });
+  const step = (ms = 1000) => { clock.now += ms; ctx.tick.now = clock.now; ctx.tick.n = 20; party.tick(ctx); };
+  const player = (name) => {
+    const account = db.accounts.create({ name, passHash: 'x' }), data = { inv: {} };
+    openInventory(ctx, data.inv, 'knight').L.exp = 4200;
+    const { id } = db.characters.create({ accountId: account.id, name, vocation: 'knight', level: 8, xp: 4200, area: 'rookgaard', x: 0, y: 0, z: 0, hp: 100, mana: 10, look: {}, data });
+    const s = { id, name, account, character: db.characters.byId(id), area: 'rookgaard', pos: { x: 0, y: 0, z: 0, yaw: 0 }, sees: new Set(), got: [], send(m) { const r = checkServer(m); assert.ok(r.ok, r.error); s.got.push(structuredClone(m)); } };
+    s.enter = () => { ctx.players.set(id, s); ctx.emit('player:enter', s); };
+    s.leave = () => { ctx.emit('player:leave', s); ctx.players.delete(id); };
+    s.do = (m) => { const r = check(m); assert.ok(r.ok, r.error); clock.now += 1300; s.got.length = 0; const handlers = { ...chat.messages, ...combat.messages, ...loot.messages, ...party.messages }; handlers[m.t](s, r.msg, ctx); return s.got.filter((x) => x.t === 'sys').map((x) => x.text).join(' | '); };
+    s.party = (op, more = {}) => s.do({ t: 'party', op, ...more });
+    s.says = (text, ch = 'say') => s.do({ t: 'chat', ch, text });
+    s.last = () => { const m = s.got.filter((x) => x.t === 'party').at(-1); return m && [m.leader, m.members.map((x) => x.name + (x.online ? '' : '?')).join()]; };
+    s.xp = () => bags.inventoryOf(ctx, s).L.exp - 4200;
+    s.enter();
+    return s;
+  };
+  return { ctx, clock, rat, step, player };
+}
+
+test('invite, join, leave, remove, and who may do what', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
+  assert.match(b.party('accept'), /run out/); assert.match(a.party('leave'), /not in a party/); assert.match(a.party('invite', { id: a.id }), /yourself/); assert.match(a.party('invite', { id: 999 }), /not online/);
+  assert.equal(a.party('invite', { id: b.id }), 'You invited Bertil to your party.');
+  assert.deepEqual(b.got.find((m) => m.t === 'pinv'), { t: 'pinv', from: a.id, name: 'Anna' });
+  assert.match(c.party('invite', { id: b.id }), /another invitation/);
+  a.got.length = 0;
+  assert.match(b.party('accept'), /Bertil joined Anna's party/);
+  assert.deepEqual(a.last(), [a.id, 'Anna,Bertil']); assert.deepEqual(b.last(), [a.id, 'Anna,Bertil']);
+  assert.equal(c.got.some((m) => m.t === 'party'), false, 'nobody else hears about it');
+  for (const op of ['kick', 'ff']) assert.match(b.party(op, op === 'ff' ? { on: true } : { id: a.id }), /leader/);
+  assert.match(b.party('invite', { id: c.id }), /leader/);
+  assert.equal(s.ctx.party.friendlyFire(a.id, b.id), false); a.party('ff', { on: true }); assert.equal(s.ctx.party.friendlyFire(a.id, b.id), true);
+  a.party('invite', { id: c.id }); assert.match(c.party('decline'), /^$/); assert.match(a.got.at(-1).text, /said no/);
+  a.party('invite', { id: c.id }); s.clock.now += 61000; assert.match(c.party('accept'), /run out/);
+  a.party('invite', { id: c.id }); c.party('accept');
+  assert.match(a.party('kick', { id: b.id }), /Bertil was removed/); assert.deepEqual(b.last(), [0, '']); assert.equal(s.ctx.party.same(a.id, b.id), false);
+  assert.match(a.party('leave'), /You left/); assert.deepEqual(c.last(), [0, ''], 'a party of one is over');
+});
+
+test('a party holds six, and actions are limited', (t) => {
+  const s = server(t), all = ['A1', 'B2', 'C3', 'D4', 'E5', 'F6', 'G7'].map((n) => s.player(n + 'x'));
+  for (const p of all.slice(1, 6)) { all[0].party('invite', { id: p.id }); p.party('accept'); }
+  assert.match(all[0].party('invite', { id: all[6].id }), /6 at most/);
+  all[0].got.length = 0;
+  for (let i = 0; i < 30; i++) party.messages.party(all[0], { op: 'ff', on: i % 2 === 0 }, s.ctx);
+  assert.equal(all[0].got.filter((m) => /Friendly fire is/.test(m.text)).length, 5, 'one action went into the invitation');
+});
+
+test('everything in chat, and party chat', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
+  assert.match(a.says('/party'), /Say "\/party invite/); assert.match(a.says('hi', 'party'), /not in a party/); assert.match(a.says('/party invite Nobody'), /Nobody is not online/);
+  assert.match(a.says('/party invite bertil'), /You invited Bertil/); assert.match(b.got.at(-1).text, /party join/);
+  b.says('/party join'); assert.match(a.says('/party'), /Anna \(leader\), Bertil/);
+  b.got.length = c.got.length = 0; assert.equal(a.says('psst', 'party'), '');
+  assert.equal(b.got.find((m) => m.t === 'chat').text, 'psst'); assert.equal(a.got.find((m) => m.t === 'chat').ch, 'party'); assert.equal(c.got.length, 0);
+  assert.match(a.says('/party ff on'), /Friendly fire is ON/); assert.match(a.says('/party ff maybe'), /Say "/); assert.match(a.says('/party remove Cecilia'), /not in your party/);
+  assert.match(a.says('/party remove Bertil'), /removed/);
+  c.got.length = 0; a.says('/partying'); assert.equal(c.got.find((m) => m.t === 'chat')?.text ?? '/partying', '/partying', 'other words are just words');
+});
+
+test('a lost connection keeps the place for two minutes', (t) => {
+  const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
+  for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }
+  a.leave(); b.got.length = 0; s.step();
+  assert.deepEqual(b.last(), [a.id, 'Anna?,Bertil,Cecilia']);
+  s.step(60000); a.got.length = 0; a.enter(); assert.deepEqual(a.last(), [a.id, 'Anna,Bertil,Cecilia']);
+  s.step(120000); assert.equal(s.ctx.party.same(a.id, b.id), true);
+  a.leave(); b.got.length = 0; s.step(121000);
+  assert.deepEqual(b.last(), [b.id, 'Bertil,Cecilia'], 'the next one leads'); assert.match(b.got.find((m) => m.t === 'sys').text, /Anna left the party/);
+  c.got.length = 0; s.step(); assert.equal(c.got.length, 0, 'nothing new, nothing sent');
+});
+
+test('a kill: shared experience in the same area, saved for all, and the party may loot at once', (t) => {
+  const s = server(t), [a, b, c, d] = ['Anna', 'Bertil', 'Cecilia', 'David'].map(s.player);
+  for (const p of [b, c]) { a.party('invite', { id: p.id }); p.party('accept'); }
+  c.area = 'island'; b.got.length = 0;
+  a.do({ t: 'attack', target: { nid: 7 }, kind: 'melee' });
+  assert.deepEqual([a.xp(), b.xp(), c.xp(), d.xp()], [60, 60, 0, 0], '120% shared by two');
+  assert.match(b.got.find((m) => m.t === 'sys').text, /Your party killed Rat: 60 experience/); assert.ok(b.got.some((m) => m.t === 'stats'));
+  assert.equal(s.ctx.db.characters.byId(b.id).data.inv.legends.knight.exp, 4260);
+  assert.match(d.do({ t: 'loot', corpse: 7, all: true }), /whoever killed it/);
+  assert.match(b.do({ t: 'loot', corpse: 7, all: true }), /You loot a gold coin/);
+});

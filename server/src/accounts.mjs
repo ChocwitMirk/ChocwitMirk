@@ -1,0 +1,183 @@
+// Accounts (S10): create one, log in, log out. HTTP shapes are in PROTOCOL.md, wiring in WIRING.md.
+//
+// For other pieces: requireAccount(req, ctx) returns the logged-in account or throws the right error;
+// accountForToken(token, ctx) returns { account } or { code, message }; checkPassword(password, passHash).
+
+import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scrypt = promisify(crypto.scrypt);
+
+const SESSION_MS = 24 * 3600_000;
+const KEEP_LOG_MS = 90 * 24 * 3600_000;
+export const ACCOUNT_NAME = /^[A-Za-z0-9_]{3,20}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@.]{2,}$/;
+
+export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
+const badRequest = (message) => fail(400, 'bad_request', message);
+
+// ---------- passwords
+// About 32 MB and a tenth of a second or two each. The numbers are kept in the hash, so they can go up later.
+const COST = { N: 2 ** 15, r: 8, p: 3 };
+const MAX_HASHING = 3, MAX_WAITING = 60;   // a flood of logins must not use up the memory, or every thread Node has
+let hashing = 0;
+const waiting = [];
+async function derive(password, salt, length, { N, r, p }) {
+  if (hashing >= MAX_HASHING) {
+    if (waiting.length >= MAX_WAITING) throw fail(503, 'server_error', 'The server is busy. Try again in a moment.');
+    await new Promise((go) => waiting.push(go));   // the one that finishes hands its place over
+  } else hashing++;
+  try { return await scrypt(password.normalize('NFKC'), salt, length, { N, r, p, maxmem: 256 * N * r }); } finally {
+    const next = waiting.shift();
+    if (next) next(); else hashing--;
+  }
+}
+export async function hashPassword(password) {
+  const salt = crypto.randomBytes(16), hash = await derive(password, salt, 32, COST);
+  return `scrypt$${COST.N}$${COST.r}$${COST.p}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+export async function checkPassword(password, passHash) {
+  const [kind, N, r, p, salt, hash] = String(passHash).split('$');
+  if (kind !== 'scrypt' || !hash) return false;
+  const want = Buffer.from(hash, 'base64');
+  const got = await derive(password, Buffer.from(salt, 'base64'), want.length, { N: +N, r: +r, p: +p });
+  return crypto.timingSafeEqual(got, want);
+}
+// checked when the account doesn't exist, so the answer takes as long and doesn't give away which names are real
+let dummy = null;
+const dummyHash = () => (dummy ||= hashPassword(crypto.randomBytes(16).toString('hex')));
+
+// ---------- limits
+/** At most `max` tries per key in `windowMs`. take() counts one try, or returns false when there are none left. */
+export class Limiter {
+  constructor(max, windowMs) { this.max = max; this.windowMs = windowMs; this.tries = new Map(); }
+  _live(key, now) { return (this.tries.get(key) || []).filter((t) => now - t < this.windowMs); }
+  take(key, now = Date.now()) {
+    if (this.tries.size > 10_000) this.sweep(now);
+    const list = this._live(key, now);
+    if (list.length >= this.max) { this.tries.set(key, list); return false; }
+    list.push(now); this.tries.set(key, list);
+    return true;
+  }
+  /** take back the last try (it turned out fine) */
+  giveBack(key) { const l = this.tries.get(key); if (l) { l.pop(); if (!l.length) this.tries.delete(key); } }
+  sweep(now = Date.now()) { for (const k of this.tries.keys()) if (!this._live(k, now).length) this.tries.delete(k); }
+}
+/** One home counts as one address: an IPv6 home has a whole /64 of them. */
+export function addressKey(ip) {
+  const s = String(ip || 'unknown').replace(/^::ffff:(?=\d+\.)/i, '');
+  if (!s.includes(':')) return s;
+  const [head, tail] = s.split('%')[0].toLowerCase().split('::'), h = head ? head.split(':') : [];
+  if (tail !== undefined) { const t = tail ? tail.split(':') : []; while (h.length + t.length < 8) h.push('0'); h.push(...t); }
+  return h.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+const limits = new WeakMap();   // ctx -> its limiters
+function limitsFor(ctx) {
+  let l = limits.get(ctx);
+  if (!l) limits.set(ctx, l = { login: new Limiter(5, 60_000), register: new Limiter(10, 3600_000), confirm: new Limiter(5, 60_000) });
+  return l;
+}
+const tooMany = (message) => fail(429, 'too_many_tries', message);
+
+/** The account's own password again, for something that can't be undone. Wrong tries count per account. */
+export async function confirmPassword(account, password, ctx) {
+  const { confirm } = limitsFor(ctx);
+  if (!confirm.take(account.id)) throw tooMany('Too many wrong passwords. Wait a minute and try again.');
+  if (!isPassword(password) || !await checkPassword(password, account.passHash)) throw fail(403, 'bad_login', 'That password is not right.');
+  confirm.giveBack(account.id);
+}
+
+// ---------- checks
+export const isPassword = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
+const isObject = (b) => b && typeof b === 'object' && !Array.isArray(b);
+
+function checkServerPassword(body, ctx) {
+  const want = String(ctx.config?.server?.password ?? '');
+  if (!want) return;
+  const sum = (s) => crypto.createHash('sha256').update(s).digest();
+  if (typeof body.serverPassword !== 'string' || !crypto.timingSafeEqual(sum(body.serverPassword), sum(want))) {
+    throw fail(403, 'bad_server_password', 'This server needs a join password, and that one is not right.');
+  }
+}
+
+export function banMessage(account, now = Date.now()) {
+  if (!(account.bannedUntil > now)) return null;
+  const days = (account.bannedUntil - now) / 86_400_000;
+  const until = days > 3650 ? '' : ` until ${new Date(account.bannedUntil).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  return `This account is banned${until}.${account.banReason ? ` Reason: ${account.banReason}` : ''}`;
+}
+
+export function accountForToken(token, ctx) {
+  const s = ctx.db.sessions.get(token), account = s && ctx.db.accounts.byId(s.accountId);
+  if (!account) return { code: 'bad_token', message: 'Your login has run out. Please log in again.' };
+  const banned = banMessage(account);
+  return banned ? { code: 'banned', message: banned } : { account };
+}
+export function requireAccount(req, ctx) {
+  const r = accountForToken(req.token, ctx);
+  if (!r.account) throw fail(r.code === 'banned' ? 403 : 401, r.code, r.message);
+  return r.account;
+}
+
+// ---------- routes
+async function register(req, body, ctx) {
+  if (!isObject(body)) throw badRequest('Send an account name and a password.');
+  const { account, password } = body, email = body.email === '' ? null : body.email ?? null;
+  if (typeof account !== 'string' || !ACCOUNT_NAME.test(account)) throw badRequest('An account name is 3 to 20 letters, digits or _.');
+  if (!isPassword(password)) throw badRequest('A password is 8 to 72 characters.');
+  if (password.toLowerCase() === account.toLowerCase()) throw badRequest('The password can\'t be the account name.');
+  if (email !== null && (typeof email !== 'string' || !EMAIL.test(email))) throw badRequest('That email address doesn\'t look right.');
+  const { register: limit } = limitsFor(ctx), key = addressKey(req.ip);
+  if (!limit.take(key)) throw tooMany('Too many tries at making an account from here. Try again in an hour.');
+  checkServerPassword(body, ctx);
+  const taken = () => { limit.giveBack(key); return fail(409, 'name_taken', 'That account name is taken.'); };
+  // a name that server.ini makes an admin can't be grabbed by a stranger: it's made in the server window (admin.mjs)
+  const forAdmin = (ctx.config?.admin?.accounts || []).some((n) => n.toLowerCase() === account.toLowerCase());
+  if (forAdmin || ctx.db.accounts.byName(account)) throw taken();
+  const passHash = await hashPassword(password);
+  let made;
+  try { made = ctx.db.accounts.create({ name: account, passHash, email }); } catch (e) { throw e.code === 'name_taken' ? taken() : e; }
+  ctx.db.audit.add('register', { accountId: made.id, detail: { ip: req.ip } });
+  return { status: 200, json: { ok: true } };
+}
+
+async function login(req, body, ctx) {
+  if (!isObject(body) || typeof body.account !== 'string' || typeof body.password !== 'string') throw badRequest('Send an account name and a password.');
+  const { login: limit } = limitsFor(ctx), key = addressKey(req.ip);
+  // counted before the slow password check, so many tries sent at once can't slip past; given back when it's right
+  if (!limit.take(key)) throw tooMany('Too many failed logins. Wait a minute and try again.');
+  checkServerPassword(body, ctx);
+  const known = ACCOUNT_NAME.test(body.account) ? ctx.db.accounts.byName(body.account) : null;
+  const right = await checkPassword(isPassword(body.password) ? body.password : '', known ? known.passHash : await dummyHash());
+  if (!known || !right) {
+    ctx.db.audit.add('login_failed', { accountId: known ? known.id : null, detail: { ip: req.ip } });
+    throw fail(401, 'bad_login', 'Account name or password is not right.');
+  }
+  limit.giveBack(key);
+  const account = ctx.db.accounts.byId(known.id), banned = banMessage(account);   // read again: it may have changed meanwhile
+  if (banned) throw fail(403, 'banned', banned);
+  const token = crypto.randomBytes(32).toString('base64url');
+  ctx.db.transaction(() => {
+    ctx.db.sessions.create({ token, accountId: account.id, expiresAt: Date.now() + SESSION_MS, ip: req.ip });
+    ctx.db.accounts.touchLogin(account.id);
+    ctx.db.audit.add('login', { accountId: account.id, detail: { ip: req.ip } });
+  });
+  return { status: 200, json: { token, characters: ctx.db.characters.listForAccount(account.id) } };
+}
+
+function logout(req, body, ctx) {
+  if (req.token) ctx.db.sessions.remove(req.token);
+  return { status: 200, json: { ok: true } };
+}
+
+export const routes = [
+  { method: 'POST', path: '/api/register', handler: register },
+  { method: 'POST', path: '/api/login', handler: login },
+  { method: 'POST', path: '/api/logout', handler: logout },
+];
+
+export async function start(ctx) {
+  ctx.db.audit.prune(Date.now() - KEEP_LOG_MS);
+  await dummyHash();   // made now, so the first wrong login isn't slower than the rest
+}

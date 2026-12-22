@@ -23209,7 +23209,13 @@ objects.json         every placed object: asset id, position (m), rotation (radi
       : (x, y, z) => { const gx = (x + 0.5) * 4, gz = (z + 0.5) * 4 + (Math.floor((x + 0.5) * 4) % 2) * 0.5, fx = gx % 1, fz = gz % 1;
         return Math.min(fx, 1 - fx, fz, 1 - fz) < 0.07 ? k.C.mortar : k.mix(k.C.stoneDark, k.C.stone, 0.45 + k.hash3(Math.floor(gx), Math.floor(gz), 9) * 0.5); };
     k.append(M, seg, k.T(), paint);
-    k.append(M, k.boxPart(1, 0.04, 1), k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
+    // game v0.7.365 (CM: "the wood texture is super glitchy and flashing almost"): the slab under the painted planks had its own top
+    // face at the same height as the planks, so the two fought over every pixel and flickered as the camera moved. The slab
+    // keeps its sides and bottom; the planks are its top.
+    const slab = k.boxPart(1, 0.04, 1);
+    slab.pos.splice(4 * 12, 12); slab.idx.length = 0;
+    for (let q = 0; q < slab.pos.length / 12; q++) slab.idx.push(q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3);
+    k.append(M, slab, k.T(0, 0), () => (kind === 'wood' ? k.C.woodDark : k.C.stoneDark));
     return M;
   }
 
@@ -27703,6 +27709,16 @@ function makeCaveVolume(data, heightAt) {
   const open = D.open === true, roof = Number.isFinite(+D.roof) ? Math.max(0.5, Math.min(6, +D.roof)) : 1.5;
   const segs = [];
   for (const b of D.burrows) {
+    // Looting Legends v0.7.369: a room burrow, box: [x0, floor, z0, x1, top, z1], is a hall with straight walls, a level
+    // floor and a flat ceiling, joined smoothly to the tubes it touches (the same as the game's sim/cave-volume.js)
+    const B = Array.isArray(b.box) && b.box.length === 6 && b.box.every(Number.isFinite) ? b.box : null;
+    if (B && !b.fill) {
+      const x0 = Math.min(B[0], B[3]), x1 = Math.max(B[0], B[3]), z0 = Math.min(B[2], B[5]), z1 = Math.max(B[2], B[5]), fl = Math.min(B[1], B[4]), top = Math.max(B[1], B[4]), pad = 3;
+      if (x1 - x0 > 0.5 && z1 - z0 > 0.5 && top - fl > 1) segs.push({ room: { x0, x1, z0, z1, fl, top }, ax: (x0 + x1) / 2, bx: (x0 + x1) / 2, az: (z0 + z1) / 2, bz: (z0 + z1) / 2,
+        ay: (fl + top) / 2, by: (fl + top) / 2, ra: Math.min(x1 - x0, z1 - z0) / 2, rb: Math.min(x1 - x0, z1 - z0) / 2, rough: 0, flat: 0, fill: false,
+        min: [x0 - pad, fl - pad, z0 - pad], max: [x1 + pad, top + pad, z1 + pad] });
+      continue;
+    }
     const P = (b.pts || []).filter((p) => p && p.length >= 4 && p.every(Number.isFinite));
     if (!P.length) continue;
     const rough = Math.max(0, Math.min(1, b.rough ?? 0.35)), flat = Math.max(0, Math.min(0.95, b.flat ?? 0.55)), fill = !!b.fill;
@@ -27749,6 +27765,7 @@ function makeCaveVolume(data, heightAt) {
     for (const k of list) {
       const s = segs[k];
       if (x < s.min[0] || x > s.max[0] || y < s.min[1] || y > s.max[1] || z < s.min[2] || z > s.max[2]) continue;
+      if (s.room) { const R = s.room, sd = Math.max(R.x0 - x, x - R.x1, R.z0 - z, z - R.z1, R.fl - y, y - R.top); d = d === 99 ? sd : smin(d, sd, 0.6); continue; }
       const ex = s.bx - s.ax, ey = s.by - s.ay, ez = s.bz - s.az, L2 = ex * ex + ey * ey + ez * ez;
       const t = L2 > 1e-9 ? Math.max(0, Math.min(1, ((x - s.ax) * ex + (y - s.ay) * ey + (z - s.az) * ez) / L2)) : 0;
       const qx = s.ax + ex * t, qy = s.ay + ey * t, qz = s.az + ez * t;
@@ -27903,7 +27920,7 @@ function makeCaveVolume(data, heightAt) {
     const out = [];
     if (!box) return out;
     for (let tries = 0; tries < count * 30 && out.length < count; tries++) {
-      const s = segs[Math.floor(rnd() * segs.length)]; if (s.fill) continue;
+      const s = segs[Math.floor(rnd() * segs.length)]; if (s.fill || s.room) continue;
       const t = rnd(), x = s.ax + (s.bx - s.ax) * t + (rnd() - 0.5) * s.ra, z = s.az + (s.bz - s.az) * t + (rnd() - 0.5) * s.ra;
       const y = floorBelow(x, z, s.ay + (s.by - s.ay) * t, s.ra * 2 + 2);
       if (Number.isFinite(y) && y !== null && under(x, y + 0.6, z)) out.push([x, y, z]);

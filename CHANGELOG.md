@@ -1,11 +1,556 @@
-## 2026-12-20 08:25 ET · Claude · GCA V1 v1.0.100: wheels that turn, monster trucks that crush cars, no sinking into steep hills, a tilting excavator bucket
+## 2026-12-22 07:30 ET · Claude · GCA V1 v1.0.104: cars drive up steep hills like GTA, wheels that turn, monster trucks that crush cars, a tilting excavator bucket
 
 - **Wheels turn.** Every car's wheels now roll with the car, forwards and backwards, and the front wheels turn when you steer. This covers the city traffic and parked cars, police cruisers, all the Meshy cars and trucks at Neon Motors and Big Wheels (monster trucks, the cement mixer's six wheels included) and the Meshy bikes. Most of these models are a single piece with the wheels built in, so the game finds each wheel when the car first moves and cuts it out as its own part. The tank, bulldozer and excavator are on tracks, so they are left as they were. The motorcycle and dirt bike already had turning wheels.
 - **Monster trucks crush cars.** Drive a Blue Flame monster truck into a car and it flattens it and rolls up over it instead of bouncing off. The flattened car stops for good and smokes. Other monster trucks, the tank, buses and the work trucks don't get crushed.
-- **Steep hills.** Driving fast up a steep slope (Glitch Peak, for example) used to sink the car into the hill and drop it through the ground: the game only looked for the ground 1.2 m above the car and followed it with a lag. Now it looks further ahead the faster you go, the car never sinks into a rising slope, and the car tilts with the ground under it, front to back and side to side.
+- **Steep hills, like GTA.** Driving up a steep hill (Glitch Peak, the new hills round Peak City) used to sink the car into the hill and drop it through the ground: the game only looked for the ground 1.2 m above the car and followed it with a lag, and a jump off a bump could come down inside the next rise. Now it looks further ahead the faster you go, the car never sinks into a rising slope, a car that dips under the hill is put straight back on top, and the car tilts with the ground under it. Gravity now pulls along the slope too: a car slows on a steep climb and needs the throttle, and runs faster downhill. Cresting a steep climb no longer fires the car high into the air.
 - **Excavator bucket.** In arm mode (stop, then C or D-pad down), R and F (or the right stick up and down) tilt the bucket on its own: curl it in to scoop, tip it out to dump. Getting into the excavator now tells you how to work the arm.
 - Files: `games/gca-v1/index.html` (new `gcaWheels` in the vehicles module; `Vehicles._place`, `advance` and new `crush`; `gcaWork` arm).
-- Tested headless in Chrome: every Meshy model and the city cars had their wheels found and cut (checked in renders), wheels turning on moving traffic and on a monster truck you drive, a monster truck flattening a police cruiser and riding over it, the bucket tilting both ways. Hill test on Glitch Peak's steepest face (about 48 degrees) at 12, 20 and 30 m/s: the old build sank up to 95 m into the mountain, the new one stays on the ground the whole way up. Not played by hand. Touch controls have no bucket tilt yet.
+- Tested headless in Chrome: every Meshy model and the city cars had their wheels found and cut (checked in renders), wheels turning on moving traffic and on a monster truck you drive, a monster truck flattening a police cruiser and riding over it, the bucket tilting both ways. Hill test: 450 drives (150 steep spots on the big island, 10, 25 and 40 m/s, full throttle with steering) went through the ground in all 450 on the live build and in none on this one; 428 of them made it up the hill. Cars still drive down all four sewer ramps into the tunnels. Not played by hand. Touch controls have no bucket tilt yet.
+## 2026-12-22 00:52 ET · Claude · Checkers: friend code option easier to find
+CM: "there needs to be a join friend option with a code to play against your friends online"
+- Online play was already there, but its buttons were below the bottom edge of the menu after the power-up settings were added. The option is now a full-width button, "Play a friend with a code", and Create a game / Join appear right under it.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `e99f77d`
+
+## 2026-12-21 23:32 ET · Claude · Rippin' Racin': on foot turned off
+CM: "on foot should be disabled for now"
+- Tapping Y / R / the touch button no longer gets you out of the car (FOOT_ON=false). Hold still resets; tap at a race marker still starts the race. Touch button now reads RESET.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d81af50`
+
+## 2026-12-21 23:30 ET · Claude · Rippin' Racin': helipad rooftop hideouts
+CM: "if you spring jump up onto the buildings with a helipad you can stay on top of them until the cops leave and the drive off of them back onto the road"
+- A jump that lands on a building with a helipad keeps you on the roof (drawn at roof height). Landing on any other roof wrecks you.
+- On a helipad roof the cops can't reach or bust you; after 5 s they give up and the chase ends.
+- Coasting stops at the roof edge; give it gas over the edge to drop back down to the street.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `3036644`
+
+## 2026-12-21 23:17 ET · Claude · Library shelf: What the Deck?!
+CM: chose "Yes, title it What the Deck?!" for the "yet another card game" book
+- New game at games/what-the-deck/ (copied from artifact version 1797912896-9522) and its book, key 7. All seven books fit on one shelf; phones show four then three.
+- Checked: every book opens, layout on computer, phone, sideways phone and tablet sizes.
+- Files: games/what-the-deck/, index.html, app.js, bookshelf.css, assets/book-covers/what-the-deck.jpg
+- Rollback revision: `8940f4e`
+
+## 2026-12-21 22:59 ET · Claude · Spinfield: scroll-wheel click drops a bomb
+CM: "you should be able to use the bombs by clicking in on the scroll wheel of the mouse"
+- Clicking the scroll wheel on the board uses a bomb, same as B. Before, it counted as a swing. It also works while another mouse button is held. The Bomb button label mentions it.
+- Files: games/spinfield/index.html
+- Rollback revision: `28d0092`
+
+## 2026-12-21 22:58 ET · Claude · Library shelf: Rippin' Racin' and Really Fun Checkers
+CM: "i want to add the checkers to this page as one of the books as well as rippin racers and "yet another card game" Please organize them nicely"
+- Two new books with covers made from the games. Books are now taller and narrower, evenly spaced across the open shelf, with pictures lined up.
+- On phones the books sit on their own shelf under the picture, big enough to read and tap.
+- Keys 1-6 open the books. The orange book codes still work.
+- Yet Another Card Game is waiting for CM to confirm which game it is.
+- Files: index.html, app.js, bookshelf.css, assets/book-covers/
+- Rollback revision: `3c2ea3e`
+
+## 2026-12-21 22:37 ET · Claude · Checkers: sea turtle checkers
+CM: "there needs to be underwater checkers that are little turtles with starfish on their backs"
+- New checker type Sea turtle: paddling turtles with a starfish on the shell, coral against blue. Kings are a turtle riding a turtle. Goes with the underwater board.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `8017253`
+
+## 2026-12-21 22:31 ET · Claude · Checkers: choose power-ups and how often they appear
+CM: "there needs to be a seletion for what powerups you want enabled and how often they respawn inside the menu"
+- Menu has a button for each power-up and four speeds: Slow (every 6 turns), Normal (3), Fast (2), Nonstop (every turn). Online, the host's choices are used.
+- Files: games/checkers/index.html, games/checkers/game.js
+- Rollback revision: `91bd5b9`
+
+## 2026-12-21 22:29 ET · Claude · Checkers: clear crystal gems
+CM: "the gems need to look better and almost see through"
+- Gem checkers are recut with real facets and drawn as clear crystal: light bends through them, the board shows through, and they throw coloured light on their square.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `9250b90`
+
+## 2026-12-21 22:20 ET · Claude · Rippin' Racin': on foot, hold to reset, roadside + river-shortcut ramps, fewer cops
+CM: "you should have to hold Y to reset your car. Tapping it in free roam lets you get out of the car and run around as a pedestrian" / "ramp jumps should only be on the sides of the roads or in areas you can ramp up to use as a shortcut" / "there should be about half as many police driving around in free mode"
+- Reset now needs a hold (Y on pad, R on keyboard, new OUT / RESET touch button). A tap in free roam gets you out of the car; walk with the stick/arrows, sprint with drift; tap again near your car to get back in. Traffic can knock you over.
+- Ramps: 30 sit on the curb side of roads (no more mid-lane). 6 pairs of big ramps sit on the riverbanks at the end of streets with no bridge, so you can jump the river at top speed as a shortcut (too slow = splash).
+- Free roam starts with 2 patrol cars instead of 4.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `187a3bc`
+
+## 2026-12-21 22:17 ET · Claude · Checkers added under the orange book
+CM: "this needs to be posted to the website repo under the orange book as "Checkers""
+- New game Really Fun Checkers at games/checkers/. Orange book code: `checkers`.
+- Play the computer, a friend on the same screen, or a friend online with a five-character code (PeerJS, like the other test games).
+- Checked from the orange book at desktop and iPhone sizes, plus an online match between two browsers with reloads on both sides.
+- Files: index.html, games/checkers/
+- Rollback revision: `cfaa218`
+
+## 2026-12-21 21:25 ET · Claude · Rippin' Racin': Spring Jump power-up
+CM: "there should be a spring jump power up that can launch you over the bridge if youre going fast enough and you time it right, if not you explode"
+- New item Spring Jump (coil-spring icon): a 0.85 s high jump that ignores collisions. Free-roam item boxes (and rarely in races; AI never gets it).
+- Near top speed, fired right at the edge of a raised drawbridge, it clears the river (+$500). Too slow or too early and you land in the water and blow up.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9a18d2`
+
+## 2026-12-21 21:10 ET · Claude · Rippin' Racin': bell, glass, chime, ka-ching, quiz and police PA sounds
+CM: (police PA, opening bell, glass breaking, glass hit, notification, notification error, cash register, right answer, wrong answer clips)
+- CM's clips replace more synth sounds: opening bell when a drawbridge starts to lift, glass hit / glass breaking when one or both headlights smash, notification chime at race markers and Cops On, notification error for Cops Off, ka-ching on garage purchases, right/wrong answer in Day Job.
+- Police PA voice (first 2.5 s of the clip) plays from the cop shortly after a free-roam chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `1d98644`
+
+## 2026-12-21 20:59 ET · Claude · Rippin' Racin': slick, cloak, shift, wee-woo sounds
+CM: (slime, power-up, ding, police sirens clips) "use the beginning of that cop siren as we wee woo"
+- CM's clips replace synth sounds: slime on Oil Slick drop, power-up on Cop Cloak, ding on drag perfect shift, first 1.75 s of the police siren clip as the wee-woo when busted or when a chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `69178f7`
+
+## 2026-12-21 20:52 ET · Claude · Rippin' Racin': item roulette, lap chime, hit, zap, shield sounds
+CM: (picker ticks, UI chime, car-takes-out-car, electric zap, bubble clips) "the bubble fx for the bubble shield should be really quiet and not that sounds full volume"
+- CM's clips replace the synth sounds: picker ticks on the item roulette, chime for laps/finish/takedowns/lost cops/safe house, car-takes-out-car when hit by a rocket, zap on Shock Pulse, bubble on Bubble Shield (very quiet, trimmed to 1.6 s).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `d9b4286`
+
+## 2026-12-21 20:44 ET · Claude · Rippin' Racin': item pickup sound
+CM: (take-item sound clip, sent after the list of built-in sounds to replace)
+- CM's clip now plays when you grab an item capsule and (slightly lower) when you pick up a wrench, replacing the synth chimes.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `2e71042`
+
+## 2026-12-21 20:40 ET · Claude · Rippin' Racin': CM's countdown sounds
+CM: (countdown beep, robotic countdown, gooo clips) "that last "go" sound needs to be pitched lower or something"
+- Race countdown: CM's low beep plus robotic voice "3", "2", "1"; GO = high beep plus the "gooo" clip pitched down (played at 0.78 speed). Drag tree lights use the beeps. Built-in synth beeps removed there.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `40bf2c1`
+
+## 2026-12-21 20:12 ET · Claude · Rippin' Racin': Cop Cloak power-up, AI waits at raised bridges
+CM: "the ai need to not be running into the bridges over and over when they go up, they need to wait and act more like a person controlling them"
+CM: "there needs to be a lose the police powerup that makes you invisible from the police for 15 seconds"
+- New power-up Cop Cloak (ghost icon): police can't see you for 15 s, any chase ends, your car goes see-through. Shows up in free roam item boxes (more often while chased) and in cops-mode races.
+- Chasing police now brake for raised or ringing bridges and turn around instead of ramming the deck.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `8133777`
+
+## 2026-12-21 20:08 ET · Claude · Rippin' Racin': smarter traffic
+CM: "the ai of the random cars driving around need to be smarter so they dont get stuck in traffic jams"
+- Traffic cars take turns at intersections (no more two cars waiting on each other forever), ignore oncoming cars in the other lane, and steer around anything that blocks them for more than about 2 seconds.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `0c517bc`
+
+## 2026-12-21 19:57 ET · Claude · Rippin' Racin': new boats, police look and rules, stands, ramps, safe houses, mph
+CM: "boats need to look better, especially the cargo boats that go down the river"
+CM: "police cars need to look more like this" (black-and-white patrol car photo)
+CM: "cops need to take your damage down at least 50% or to 0 to stop you. There should be little hotdog stands, fruit stands, little ramps around in random places. cops should only chase you down for runnin into them or another car very close to them"
+CM: "max speed right now is showing around 138-140 but it should be like 60-70mph"
+CM: "if you get the cops off your screen for more than 5 seconds you should lose them"
+CM: "there needs to be random little safe house garages you can go inside to lose the cops as well"
+CM: "the cop cars should be about the same speed as the player theyre chasing"
+- Boats redrawn as detailed pre-rendered sprites: container ships (2 on the river now), yacht, sailboat, harbor speedboats and jet skis with wakes.
+- Police cars: black-and-white paint, white roof, push bar, POLICE on the trunk.
+- Cops chase only if you hit them or hit a car close to them. They must get your damage to 50% (or wreck you) before they can bust you. Off screen for 5 s = lost. Chasing cops match your car's speed.
+- 70 hot dog / fruit stands on sidewalks (smashable, respawn), 40 ramps on city roads (free roam).
+- 12 green SAFE garages (on minimap); stop on the pad during a chase to lose the cops.
+- Speedometer now shows mph (top speed about 65).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `9dc8993`
+
+## 2026-12-21 19:35 ET · Claude · Rippin' Racin': police patrols, police chase mode, music player
+CM: "increase the graphics of the civilians walking around. Make it so police cars are randomly driving around and will chase you if youre going over the speed limit or crash into something. There should also be a police chase mode you can play as a cop chasing cars that are racing trying to knock as many out as possible. This should also be one of the 2p modes"
+CM: "the civilians need to be slightly smaller to be scaled with the cars a little better"
+CM: "music should be adjustable in the menu" / "should also be able to go to next song, previous song etc"
+CM: "on mobile the brake needs to say brake/ reverse"
+CM: "in the "day job" math section, you should lose money if you do the wrong answer" / "if you do really good, each day job session on the easy mode should get you about 200 bucks"
+CM: "during a race if you miss your turn the game should give you tiny red text above your car that says "Wrong Way!""
+- Pedestrians: more detailed (shoes, swinging arms, hats/hair, bags, shading) and smaller to match the cars.
+- Free roam: 4 police patrol cars drive around; going over 120 km/h near one, or crashing near one, starts a chase (siren, lights, backup joins). Get busted = fine; get far away for 5 s = escape.
+- Police chase mode (button on street/night race markers): you are the cop, knock out racers by busting or wrecking them before they finish. $450 per takedown, clean-sweep bonus.
+- Online 2P: Race / Chase (I'm the cop) / Chase (friend is the cop). Bets still apply.
+- Music player in main menu and pause menu: previous / pause / next song, volume slider (saved). N = next, B = previous.
+- Mobile brake button says BRAKE / REVERSE.
+- Day job: wrong answers cost money ($5 easy up to $30 genius); pay rebalanced so a great easy shift is about $200.
+- Small red "Wrong Way!" above your car when going backwards or off the course (replaces the big banner).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `5cdc96b`
+
+## 2026-12-21 19:20 ET · Claude · Rippin' Racin': smashable headlights, no more car pile-ups
+
+CM: "if you hit something really hard on the front end it can break out hte headlight and make it not work. depending where it hits depends if the right , left, or both go out. It must be a somewhat hard hit. also make it so cars dont pile on top of each other".
+
+- A hard front-end hit (car or wall) smashes the headlight on the side that took the hit, or both on a center or very hard hit. The lens goes dark with a crack, glass flies, and that side's light and beam go out at night. Fixed by a wrench, a repair stop, or a rebuild.
+- Car-to-car collisions now use the car's real length (two circles per car instead of one small one), with two passes per frame, so cars no longer slide on top of each other or stack up in traffic.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `478a52c`.
+
+## 2026-12-21 18:35 ET · Claude · Looting Legends v0.7.371: heads back inside the Knights' helmets
+
+CM: "the knight helmest are deleting the heads of the characters when you put them on"
+
+- Both Knight helmets (plumed and horned) are smaller than the head, so since v0.7.198 / v0.7.211 the head was hidden while one was worn and you looked into an empty helmet. Now a copy of the character's own head, sized to fit, stands inside: face, eyes and skin colour show through the visor.
+- It goes on and off with the helmet, hides in first person and under the helmet of the deep, and also shows on the home screen's Knight and Knight NPCs. The fit per helmet is `HELMET_HEADS`.
+- Files: `games/looting-legends-playtest/index.html`.
+- Tested headless: both helmets from several sides and in 9 animation poses, dark skin and heavy build, helmet off and on again, first and third person, the home screen. Not tested: real play by hand.
+- Rollback revision: `8a90abd`.
+
+## 2026-12-21 14:40 ET · Claude · Looting Legends v0.7.370: the fire sword is on fire
+
+CM: "the firesword needs to have flames coming off of it".
+
+- **Flames.** While a fire sword is in your hand, flames lick up off the blade from about a third of the way up to the tip: white-yellow at the metal, then orange, burning out deep red. They rise in the world on their own, so they trail behind the blade when you move or swing.
+- **Embers and glow.** A few sparks drift up out of the flames, and the blade glows a little like hot metal.
+- The flames partly glow and partly cover what's behind, so they still show against a bright daytime sky. Other players see your burning sword, and you see theirs. The backpack icon and the sword on the ground are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (main.js: `FLAMING`, `FIRE_PTS`, `fireBlade`, `dressGear`).
+- Tested in the running game (headless Chrome): the fire sword in hand from both sides, burning along the blade toward the tip with embers above, over several frames. No errors. Not played by hand.
+- Rollback revision: `c604640`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': new nitro boost sound
+
+CM: "use this for a boost sound or nos sound but make it somewhat quiet".
+
+- CM's nitro activation clip is now the boost/NOS sound (Turbo Cans, drift mini-turbos, drag-race nitrous), played fairly quietly with a slight pitch variation.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c78dff6`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': missile launch and explosion sounds
+
+CM: "here is for the missle launch and a couple of explosions".
+
+- The missile clip plays when a Bottle Rocket is fired, and a quicker, quieter version plays when a Seeker Drone launches.
+- The shorter explosion plays when a rocket or drone hits. The big distant explosion plays when a car is wrecked or blows up in the river.
+- All of them get quieter with distance from the camera and pan left/right.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `8ba60a5`.
+
+## 2026-12-21 18:20 ET · Claude · Rippin' Racin': bystanders scream and run, more hit sounds
+
+CM: "use this sound if other people are around that are close to someone you hit and have all the people running around from you", "this one can be cut up to have alterations of the sounds of when people get hit by a car".
+
+- When a car hits someone, other people nearby panic: they run away from the car for a few seconds, zig-zagging, and CM's scream clip plays (at most every 1.6 s).
+- CM's straining clip is cut into 4 short grunts, which take turns with the groan when someone gets knocked down and stunned.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `c7ae202`.
+
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': pedestrian squish and groan sounds
+
+CM: "use this sound for when someone gets ran over and they get squished", "use this sound for when a person gets hit by a car but just gets stunned not dead".
+
+- CM's two clips are embedded in the game: the squish clip plays when a pedestrian gets squished, and the groan plays when one is knocked down and stunned. Both get quieter with distance and pan left/right, and the pitch varies a little each time.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `6ee4b0b`.
+
+## 2026-12-21 18:15 ET · Claude · Rippin' Racin': ramp drawbridges until they're 2/3 up
+
+CM: "cars should be able to ramp the bridges until theyre 2/3 of the way up before it stops them".
+
+- A rising drawbridge can now be jumped until it is 2/3 of the way up (was under half). Past that, the raised deck stops the car.
+- Also fixes the jump not triggering: a car driving fast onto a rising deck was being pushed back off it before it could launch.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `d237966`.
+
+## 2026-12-21 18:05 ET · Claude · Rippin' Racin': Bayline FM radio station
+
+CM: "this is several songs in 1, can you have them play like a radio station?"
+
+- CM's mix is split into its 9 songs (`games/rippin-racin/music/radio/1-9.mp3`, found by the quiet gaps between songs) and plays as an in-game radio station, Bayline FM 97.3, in shuffled order, one song after another.
+- The radio plays while driving around the city. In races it plays if the new menu option "Race music" is set to Radio (Techno keeps the race loop).
+- A banner shows the song number when it changes. N skips to the next song (tap the banner on phones).
+- Files: `games/rippin-racin/index.html`, `games/rippin-racin/music/radio/*.mp3` (new).
+- Rollback revision: `06b3b15`.
+
+## 2026-12-21 15:55 ET · Claude · Rippin' Racin': desert half, Ring Run, car damage, repair shops, betting, day job
+
+CM: "the map needs to be about 2x bigger than it is currently. Clicking on the small map should bring up the full map ... The southern side of the map should be kind of like sand / desert with larger roads. There needs to be 1 big loop that goes all the way around the map. cars need to show damage ... There needs to be a money system ...", plus crash sounds ("one of the sounds needs the tire screech cut so it only plays when braking hard").
+
+- **Map about 2x bigger:** a new desert in the south (11 rows of wide 4-lane highways, sand, cacti, boulders), the river and drawbridges continue through it, and the beach is now at the far south. New races: **Dune Run** (desert) and **Ring Run** (one lap of the yellow-lined ring road around the whole map, unlocks after 2 day street wins). Harbor Run moved to the new coast.
+- **Full map:** click the minimap, press M, or the controller View button.
+- **Damage:** cars dent, crack and smoke as they get hit, and get slower. A wrecked car, or one that falls in the river, is rebuilt for $300. Wrenches on the road are saved (up to 5) and used with F/Q, the right stick click, or FIX. Four gas/repair stations near the corners fully repair you if you stop on the pad for 5 seconds.
+- **Drawbridges:** cars on a rising deck slide back off it; if the bridge is too far up they drop in the river and blow up.
+- **Money:** Watch & bet (bet on a computer race, to win or top 3, no car needed), Day job (60-second math shifts, 4 levels, faster and harder pays more), and online cash bets or pink slips (on the Claude version, where online works).
+- **Crash sounds:** CM's 4 crash clips on impacts by force; the screech from one of them plays only on hard braking.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `f98311a`.
+
+## 2026-12-21 14:20 ET · Claude · Rippin' Racin': real car sounds, music, police siren, Space fires items
+
+CM: "use these sounds".
+
+- **Recorded sounds** from the clips CM supplied: a looping engine that rises in pitch with speed, tire screech while drifting, a handbrake chirp when a drift starts, a skid when braking hard at speed, an acceleration sound on GO (a pull-away for drag races), a turbo/nitrous sound, cars whooshing past, traffic horns when you bump them, a rev at the countdown and on garage purchases, and the logo track as menu music. New horn: H key, or click the left stick.
+- **Music:** "Think I'm Onto Something" is the title-screen music, the techno loop plays during races, and the logo track plays in the garage (`games/rippin-racin/music/`).
+- **Police siren:** CM's siren recording replaces the synth one. It is loud only when a cop is right on you, fades with distance and is barely audible just off screen.
+- **Controls:** Space now uses your item (shoots rockets etc.); drift moved to Shift. E and X still use items.
+- Also brings the site copy up to date with cops mode and the smaller headlight glare.
+- Files: `games/rippin-racin/index.html` (sound effects embedded), `games/rippin-racin/music/*.mp3` (new).
+- Rollback revision: `d1423e9`.
+
+## 2026-12-21 03:50 ET · Claude · Looting Legends v0.7.369: the dwarven city inside Lootalulu's mountain, the deep levels, and tidier Kaz mines
+
+CM: "the stairs that go down to the glowing cave should be a hole and a rope spot instead, there needs to be a couple loot chests randomly down ther as well as cave rats and dwarfs. deeper you go there are eventually cyclops and then eventually minotaurs. The bulding at the top of the stiars need to have doors to be able to go inside, there should be hallways of a city similar to kazordoon insdie that building that eventually connects to the crater area at the top of the mountian as well as the underground cavern", "the kaz mines need to be cleaned up. The rocks with the minerals need to look much better, the creatures are also spawning on top of them and getting stuck. There also needs to be many more dwarfs down there".
+
+- **Hole and rope spot.** The crater's "Stairs down (the deep cave)" is now a hole, and you come back up by the rope spot under it in the glowing cave (bring a rope).
+- **The Hall's doors.** The front of the Hall at the top of the city stairs is an open gateway, and its back door takes you down into the dwarven halls (walk into it or press E; the door in the Gate Hall brings you back up).
+- **The dwarven halls (Kazordoon-style).** Straight-walled stone halls with tiled floors under the mountain: the Gate Hall, King's Street, the Throne Hall, the Forge, the Temple and the Market, with statues, braziers, banners, pillars, forges, stalls and a fountain. A ramp leads up to the Crater Gate (stairs up into the crater at the top of the mountain), and the Deep Way spirals down to the glowing cave. Six dwarves live there (Gatewarden Olaf, King Brombur Stonehelm, Hilda Hammerhand, Brother Gorm, Old Brakka, Crater Warden Rurik) and give directions and lore.
+- **Deeper levels.** Below the glowing cave are the Cyclops Hollows, and below those the Minotaur Labyrinth (a 5×5 maze with the Minotaur king's hall in the middle). Cave rats and dwarves in the glowing cave, cyclops in the Hollows, minotaurs (warriors, archers, guards, mages) in the Labyrinth.
+- **Treasure chests.** Two chests at a time on each level, in random spots from a list. Deeper levels hold more gold and better loot (what that level's creatures carry). An opened chest turns up somewhere else on that level 12, 15 or 20 minutes later. Per character.
+- **Kaz mines.** The iron and gem veins are new models (lumpy rock with rusty iron nuggets, or glowing ruby, emerald, sapphire, amethyst and topaz crystals) and one solid block each to bump into. Creatures no longer spawn on top of veins or on ledges above the floor. The mine spawns never filled (they were set at the height of the mountain above), now they do, and 15 more dwarf spawns (Dwarves, Dwarf Miners, Dwarf Soldiers) line the tunnels and chambers.
+- World Editor: shows the new halls (room burrows) like the game.
+- Files: `games/looting-legends-playtest/index.html` (`sim/cave-volume.js`: room burrows; `editor-objects` library: vein models; main.js: doorways, `KAZ_CHESTS`, `KAZ_NPCS`, `caveSpawnBlocked`; npcs: the halls' dwarves), `assets/areas/Lootalulu.cmworld`, `tools/world-editor/index.html`, `tools/lootalulu/` (the plan and the script that wrote it into the map).
+- Tested in the running game (headless Chrome): the Hall's back door and the Gate Hall door take you each way, chests open and come back later, the hole/rope spot and crater stairs link up, no spawns on veins, and stills of the Gate Hall, King's Street and the Forge. Walks along every new ramp and stair checked offline (steepest step 0.54 m, no rock roof thinner than 1.8 m). The dwarf NPC models didn't finish loading in the test browser (Pickle and Fickle didn't either), so they weren't seen.
+- Rollback: revision `837ebd6`.
+## 2026-12-21 07:55 ET · Claude · Looting Legends v0.7.368: Rage of the Skies is bigger, taller and full of lightning
+
+CM: "rage of the skies needs to be a couple more rows wide, it also needs to be a little taller and have arcs of electricity throughout the cloud".
+
+- **Two more rows.** The cloud now reaches 5.3 m from you instead of 3.5 m (two more rings of tiles, 108 tiles instead of 44). Creatures in the new rings are hit too.
+- **Taller.** Every tile stacks two energy puffs, and the middle (two rings round you) stacks three, so the cloud stands about twice as high. It also lasts a little longer.
+- **Electricity arcs.** While the cloud is up, jagged white bolts with a purple glow keep jumping between puffs 0.6 to 2.4 m apart all through the cloud, and now and then down to the ground. The cloud flickers its own light and throws sparks.
+- Other players see the same cloud and arcs (the blast is sent as the new `skies` look). Eternal Winter and every other area spell are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`SPELLS.rageOfTheSkies` `look`/`rows`, the area branch of `castSpell`, `RuneFx._skies`, `_updateStorms`, `_haloOf`).
+- Tested in the running game (headless Chrome): the old and new blasts side by side; the new cloud is wider and taller with arcs through it, and after 3 s every puff, arc and glow is gone. No errors. Not played by hand.
+- Rollback revision: `5fcaf92` (main before this release).
+
+## 2026-12-21 07:50 ET · Claude · Rippin' Racin' added behind the orange book (code "Rippin")
+
+CM: "put it on the website under the orange book with the code \"Rippin\"".
+
+- **New game.** Rippin' Racin', the top-down city racer (career, street/night/drag/dirt/oval races, garage, cops mode), is at `games/rippin-racin/`. Typing `Rippin` (any case) in the orange book opens it.
+- Online 2P only works when the game is opened on Claude, so on the website the menu button reads "Online 2P · not available here". Everything else plays the same.
+- Files: `games/rippin-racin/index.html` (new, single file), `index.html` (orange-book code).
+- Rollback revision: `05255d6`.
+
+## 2026-12-20 23:55 ET · Claude · Looting Legends v0.7.367: creatures no longer fly up and stick in the air; runes reach twice as far
+
+CM: "i tried shooting a giant spider with a rune and it went flying way up in the air and got stuck there. seems to have a glitch of some sort" and "the range of runes should be about 2x it is now".
+
+- **Stuck in the air.** A bomb or area rune throws the creatures it hits into the air for a moment. For creatures whose model has no "blown back" animation of its own (the giant spider, the poison spider, wolves, bears and most animals), the lift was added on top of the last frame's height every frame instead of starting from the ground, so it piled up: the giant spider rose about 7.5 m and stayed there. Their height now starts from the ground each frame, so they hop up about a metre and land again.
+- **Rune range ×2.** Runes now reach 15 m instead of 7.5 m (targeting, first-person aiming and the convince rune's search all use the same range).
+- Files: `games/looting-legends-playtest/index.html` (creatures.js `_animateModel`; data/runes.js `RUNE_RANGE`).
+- Tested in the running game (headless Chrome): a Giant Spider hit by a blast in v0.7.366 rose to 7.51 m and stayed there; in v0.7.367 it peaks at 1.3 m and is back on the ground within 2 seconds. No errors. Not played by hand.
+## 2026-12-20 23:25 ET · Claude · Looting Legends v0.7.366: a crafting bench (furniture, loot chests, gear upgrades) and a glider
+
+CM: "There needs to be a crafting bench that can craft some items like furniture, loot chests, some equipment upgrades and a glider that can glide you off a mountain".
+
+- **Crafting bench.** A new build piece in build mode's Decor tab (B, then L), under Workshop. It's unlocked from the start and costs 25 wood, 10 stone and 5 fiber. Walk up to it and press E (or the controller's interact button) to open the crafting panel, which has four tabs. Close it with E or Esc (B on a controller). Controller: D-pad to choose, LB / RB to switch tabs, A to craft.
+- **Furniture.** Kits for the table, chair, bookshelf, rug, standing lantern and potted plant, plus four new pieces that only the bench makes: a stool, a barrel, a wardrobe and a long bench. A kit goes into your backpack and shows up in the Decor tab as "(kit ×N)". Placing it costs nothing more, and picking it up gives the kit back. Kits work anywhere you can build, so you don't need to have finished Settler's Isle first. The old way (materials, once Settler's Isle is yours) still works.
+- **Loot chests.** A wooden one (20 wood, 6 fiber) and an iron-bound one (20 wood, 10 stone, 4 iron ore). Set one down anywhere you build and open it (E) to reach your chest storage, the same storage as your house chest and depots.
+- **Equipment upgrades.** Upgrade what you're wearing or holding, from +1 to +3: weapons get +2 attack a level, shields +2 defence, and helmets, armour, legs and boots +1 armour. Costs: +1 is 2 iron ore and 10 stone; +2 is 4 iron ore, 15 stone and 10 wood; +3 is 8 iron ore, 20 stone and 1 gold nugget. An upgrade stays with that kind of item for the character, and the item's tooltip shows it ("Upgraded +2 (Atk +4)"). Wands and rods can't be upgraded.
+- **Glider** (15 wood, 25 fiber, 10 thatch, one each). Carry it in your backpack, jump off a cliff, roof or mountain, and press jump again in the air (at least 1.4 m up) to open it. You sink about 2.2 m/s and fly about 9.5 m/s, so you travel roughly 4 m for every 1 m you drop. Steer by pushing where you want to go. Hold sprint to dive (about 15 m/s, sinking 7 m/s). Jump again to fold it away; it also folds when you land or reach the water. An orange and yellow hang-glider wing appears over your head and leans into turns. You can also open or fold it from the backpack or a hotkey. With a glider in your bag, a jump can carry you over the invisible cliff-edge wall from 0.7.361, so you can glide off a sea cliff. Walking still stops at the edge.
+- Costs and glider feel are PROVISIONAL.
+- Files: `games/looting-legends-playtest/index.html` (main.js: `CRAFT`, `UPGRADE`, `craftItem`, `upgradeItem`, `openCraft`, `craftFrame`, `gliderFrame`, `benchNear`, `lootChestNear`; decor defs `w_bench`, `f_stool`, `f_barrel`, `f_wardrobe`, `f_bench`, `c_wood`, `c_iron`; goods 40301 and 40310–40321; controller.js `GLIDE`, `openGlide`, `glideMove`; inventory.js `upgradeHook`, `upgradeBonus`; build.js kit placing, saving and refunds).
+- Tested in the running game (headless Chrome): the bench places from the Decor tab and pays its materials, "Use the crafting bench" opens the panel, and every recipe crafts into the backpack (a second glider is refused). The kits appear in the Decor tab, an iron-bound chest placed from its kit costs no materials and saves with its kit, "Open the loot chest" gives chest access, and picking the chest up returns the kit. A sword went 14 → 20 attack over three upgrades, and a fourth is refused. The glider opened from a real Space key press in the air. Stepped by hand, it held a 2.2 m/s sink at 9.5 m/s (glide ratio 4.3), turned 90° in a second, dove at 14.2 m/s while sinking 7 m/s, folded and reopened on jump, and folded on landing. No errors. Not played by hand.
+- Not done: other players don't see the glider yet. To them you drift through the air standing up.
+## 2026-12-20 23:40 ET · Claude · Looting Legends v0.7.365: steady floors, rocks in the slopes, ships at their piers, fences lined up
+
+CM: "there are some things that arent lining up right like the rocks on the snowy mountain on the island, the docks for the boats, the wood texture is super glitchy and flashing almost", "the area thats upposed to look like banjo kazooi needs cleaned up a lot. a lot of the fences etc arent facing the right direction for them to be lined up right" and "the stiars and roofs of the dwarvish towns are all glithcy as well".
+
+- **Flickering wood and stone.** Every wooden and stone floor tile (piers, Venore's boardwalks, quays, the dwarf town's stairs, roofs and floors, the Temple roof) had a dark slab whose top sat at exactly the height of the painted planks, so the two fought over every pixel and flashed as the camera moved. The slab no longer has a top. Same fix in the World Editor's copy (`tools/world-editor/index.html`).
+- **Rocks on steep slopes.** Rocks stood at the ground height under their middle, so on the snowy mountain (and every other steep slope) their downhill half hung in the air. Each rock is now lowered until its bottom part is in the ground all the way round (at most three quarters of its height). Rocks that already sat in the ground, and rocks in caves, don't move.
+- **Docks.** All 11 ships and boats that moor at a pier stood 1.5 to 3 m away from it; they now lie alongside (Settler's Isle ×2, Lootalulu ×3, Kyra ×6). Kyra's three moored boats no longer poke into the harbour quay. The ice island pier on Lootalulu was built from bridge pieces turned crosswise (1 m gaps, railings across the walkway); they now run along the pier. The pier posts on Settler's Isle and Kyra (they were short logs that stopped 2 m below the planks) now go from the sea floor up to the planks.
+- **Fences.** Settler's Isle's round pasture fence stood like spokes of a wheel; it now runs around its circle. Kyra's farm fence and causeway railings were 2 m pieces 3 m apart; they're stretched to meet, with the farm's corners closed. Lootalulu's garden fence ran across its own line; it now runs along it. I couldn't tell which area is the Banjo-Kazooie one, so all three were fixed.
+- Files: `games/looting-legends-playtest/index.html` (editor library `floorTile`; `view/editor-objects.js`: `settleRocks`), `assets/areas/Lootalulu.cmworld`, `New_Island.cmworld`, `Settlers_Isle.cmworld` (only the objects above changed).
+- Tested in the running game (headless Chrome): screenshots of Venore's boardwalk and the dwarf town roofs (no more blotches), the Home Island's snowy mountain before and after, Settler's Isle's pier, ships and pasture. No errors. Not played by hand.
+## 2026-12-20 23:20 ET · Claude · Looting Legends v0.7.364: the black sheep (and the white sheep) cleaned up
+
+CM: "the black sheep needs cleaned up a lot".
+
+- **Clean, rounded wool.** The sheep was a pile of jagged, flat-shaded lumps scattered at random, which on the black sheep read as a crumpled black blob. Both sheep now have smooth shading and a round body under four neat rows of wool puffs that match on both sides, with a rump and a chest.
+- **A proper face.** A long, slightly lowered face with a muzzle and nostrils, eyes with whites (gold irises on the black sheep, dark on the white), floppy ears out to the sides and a wool cap on top.
+- **Legs that aren't stilts.** Each leg has a woolly top tucked under the body, a shorter shin and a hoof, so it no longer stands on four bare poles.
+- **The black fleece shows its shape.** A charcoal wool with two shades and a darker face, so you can see the rows and the head in daylight instead of one black shape. Same size, speed, riding seat and walk as before.
+- Files: `games/looting-legends-playtest/index.html` (`PROC_BUILD.sheep`; `makeProc` now honours `smooth` for rounded shading, the other stand-ins stay faceted).
+## 2026-12-20 23:15 ET · Claude · Looting Legends v0.7.363: every spell and rune is unlocked by level 50
+
+CM: "all the spells should be unlocked by the time you get lvl 50 so please scale each spell accordingly".
+
+- **One scale for everything.** Every spell and rune level above 8 is squeezed onto levels 8 to 50, keeping the same order: new level = 8 + (old level − 8) × 42 / 82, rounded. The old highest, Strong Ethereal Spear (90), is now 50. Levels 1 and 8 (Practice spells, Light Healing, Haste, Beacon of the Fallen) don't move.
+- **Spells that were above 50:** Strong Ethereal Spear 90 → 50, Intense Wound Cleansing 80 → 45, Front Sweep 70 → 40, Eternal Winter and Salvation 60 → 35, Rage of the Skies, Swift Foot and Protector 55 → 32. The rest move down too, e.g. Divine Caldera and Recovery 50 → 30, Energy Wave and Terra Wave 38 → 23, Ultimate Healing 30 → 19, Brutal Strike 16 → 12, Flame Strike 14 → 11.
+- **Runes:** Paralyze 54 → 32, Sudden Death 45 → 27, Energy Wall 41 → 25, Great Fireball and Avalanche 30 → 19, Heavy Magic Missile 25 → 17, Ultimate Healing Rune 24 → 16; the custom runes without a server level (Combustion, Energy Arrow, Magic Prison, Polymorph, Drunkness, Stealth, Destroy Magic Wall) 30 → 19. Magic level requirements are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (`lvl` in `SPELLS` in app/data/spells.js and in `RUNE_REF` in app/data/runes.js, the custom-rune default).
+- Tested by loading the spell and rune modules from the page in Node: the highest spell level is 50 and the highest rune level 32; at level 50 no spell on any class's wheel is locked by level, at 49 only Strong Ethereal Spear is. The full game was not started (its 3D library host is blocked here) and not played by hand.
+- Rollback revision: `05255d6` (main before this release).
+
+## 2026-12-20 22:20 ET · Claude · Looting Legends v0.7.362: the golden falcon flies you home
+
+CM: "there also needs to be a golden falcon like on noxious ot that will teleport you to your home island or your last made bed".
+
+- **Golden falcon.** A new item (🦅, id 40300) that every character gets once, in the backpack (in the chest if the backpack is full). Use it from the backpack or put it on a hotkey (it's in the hotkey list with the other tools). A golden flash, "The golden falcon carries you to …", and you're there.
+- **Where it goes.** To the last bed or sleeping bag you built or slept in, if it's still standing, on whatever island it's on. With no bed: Settler's Isle once you've put down roots there, the Home Island if you haven't left it yet, otherwise the town you live in (Lootalulu or Kyra).
+- **Building a bed makes it home.** Placing a bed or sleeping bag now makes it your bed right away (before, only sleeping in it did), so it's also where you wake up if you die on that island.
+- **Limits.** Not with an enemy within 15 m, not while riding, sailing, sitting or loading an island, not in the arena or under the sea. It rests 60 seconds between flights.
+- Files: `games/looting-legends-playtest/index.html` (`useFalcon`, `falconHome`, `bedStands`, `giveFalcon`; `Build.place` calls `build.onBed`).
+- Tested in the running game (headless Chrome): the falcon is in a new character's backpack; with no bed it flies you to the Home Island and then rests 60 s; a bed built on Lootalulu and the falcon used on the Home Island lands you 1.1 m beside the bed on Lootalulu; with the bed picked up it goes home instead; with Settler's Isle earned it lands you on Settler's Isle. No errors. Not played by hand.
+- Rollback revision: `0367da7` (main before this release).
+
+## 2026-12-20 21:55 ET · Claude · Looting Legends v0.7.361: an invisible wall at the top of cliffs over the water
+
+CM: "the fix for falling down in the water didnt work that great. if the cliff is too steep it should have a forcefield or something at the top of it keeping you from falling down it".
+
+- **Cliff edges hold you.** Along the top of every slope too steep to walk down (over 50°) that would drop you into the water, or onto the shore at its foot (ground less than 3 m above the water), there's now an invisible wall. Walking, running, sprinting, rolling, sliding and jumping all stop at the edge; you slide along it instead. Slopes you can walk down, beaches, docks, boats, bridges and floors are unchanged, and inland cliffs (not over the water) are unchanged.
+- **Climbing out stays.** If you still end up in the water (off a high pier, from a boat), climbing out of the water from 0.7.354 still works.
+- **Before and after.** From every bit of dry land near the water on the four islands (every 4 m), the game's own movement code tried 16 directions each running, sprint-jumping and rolling for 6 s. Runs that went down a too-steep slope into the water: 11,905 before, 342 after (Settler's Isle 15 to 3, Home and Hunting Islands 2,153 to 2, Lootalulu 8,690 to 336, Kyra 1,047 to 1). Most of what's left on Lootalulu is walking off the end of a high pier, which is a box, not a cliff. Runs that walk gently into the water on beaches stay about the same (69,000 before, 67,000 after).
+- Files: `games/looting-legends-playtest/index.html` (controller: `guardCliff`, `onLand`, `cliffToWater`, called from the move's sub-steps).
+- Also tried in the running game (headless Chrome, keyboard): holding forward at the top of the Lootalulu river channel stops you at the edge, 3.4 m above the water. No errors. Not played by hand.
+- Rollback revision: `ceccad5` (main before this release).
+
+## 2026-12-20 21:50 ET · Claude · Rave Wave - Hydro Havoc: river circuit and Hydro Thunder-style racing
+
+CM: "when playing 1 player mode the track needs to have no shapes coming after you and the game needs to feel more like \"hydro thunder\" mixed with \"Powerboat racing\"" and "The track needs to be like rivers etc like powerboat racing or hydro thunder".
+
+- **River track:** the open lagoon is now a 1.4 km jungle river that winds through all 12 gates. It changes width (52–128 m across: wide fast reaches, tight bends, a basin at the start line), about a quarter of it runs between canyon walls, and jungle hills rise to ridges at the edge of the map. The temple, ramp, dock, gates and buoys keep their places.
+- **1 Player is a clean race:** no Geometry Wars shapes, snakes or synth bombs chase you. 2 Players keeps them. Ghost orcas (now leaping from closer in, to suit the river) and power-ups stay on in both.
+- **5 rival boats** (Neon Nomad, Tide Ripper, Aqua Volt, Razor Reef, Glow Gator) in their own colours, same physics as you, each on its own line, boosting on straights, bumping you and each other. Light catch-up keeps the pack close; they don't wreck on the scenery. Turret hits slow a rival for a moment.
+- **Grid start** with 3-2-1-GO lights, **your place** (1st–6th) top right, rivals on the minimap, **results board** at the finish with Race again (or Enter).
+- **Boost canisters** like Hydro Thunder: blue on the racing line, bigger red ones off it. Boost hardly refills by itself any more.
+- **Faster:** top speed 40 → 47, boost 58 → 72, acceleration 22 → 27.
+- Files: `games/rave-wave-hydro-havoc/` (new `js/race/rivals.js`, `js/race/boostCanisters.js`; `js/world/terrainShape.js`, `js/world/props.js`, `js/main.js`, `js/config.js`, `js/race/course.js`, `js/ui/hud.js`, `css/style.css`, `index.html`, `js/addons/*`). Same build as the game's claude.ai artifact (version 1797821190-c3fe).
+- Rollback: revision 3965b8d.
+- Tested headless in Chrome: every gate, the start grid and the ramp sit on deep water; the river builds in about 0.3 s; screenshots of the river, canyon walls and the pack; rivals and player all reached gate 4 together; 0 shapes / snakes / bombs in 1 Player; finish gives the place and the results board; Race again resets to the grid. Not played by hand.
+## 2026-12-20 20:45 ET · Claude · Rave Wave - Hydro Havoc on the site (orange book code "rave")
+
+CM: "add it under the orange book with the code \"rave\"".
+
+- **New game:** `games/rave-wave-hydro-havoc/`, the latest build of Rave Wave - Hydro Havoc from its claude.ai artifact (version 1794510645-b96c): arcade powerboat racing and turret combat with the Geometry Wars swarm and snakes, co-op power-ups (heavy MG / laser / EMP pickups, speed / shield / dolphin targets), ghost orcas, the Venice skyline, the slower main-gun overheat and the phone/tablet touch controls.
+- **Orange book:** typing `rave` in the orange book opens it (next to the other codes in `index.html`). It isn't on the shelf or the More Games list.
+- Files: `index.html` (one code), `games/rave-wave-hydro-havoc/**` (new: page, css, js modules, vendored Three.js r169 with its MIT licence, `audio/soundtrack.mp3`).
+- Rollback: revision 3d769e7 (main before this change), or revert this merge.
+- Tested headless in Chrome (desktop and an emulated iPhone in landscape) served from this folder: the orange-book code opens the game, it loads with no script errors, a race starts, the touch controls show on the phone. Not played by hand.
+
+## 2026-12-20 20:30 ET · Claude · Looting Legends v0.7.360: first-person bows and crossbows, arrows that really fly
+
+- **First person:** your crossbow is out in front of you like a gun in a shooter, low on the right and pointing where you look. While you aim (right mouse / LT) it comes up to the middle of the screen, and it kicks up when you shoot. A bow is held upright on the left, and while you draw, the string comes back with an arrow on it. The weapon in your character's hands is hidden while the first-person one shows, and it's drawn over the world, so it never goes into a wall.
+- **Arrows fly like Skyrim:** arrows and bolts are real projectiles now, not homing shots. They fly at a speed (a bow faster the further you drew it, a crossbow always fast), drop as they go (a crossbow less), and hit the first thing they meet: a creature (damage and its effect, and it sticks in), a wall or rock (sticks in it), the ground (sticks in it), or water (lost). Blast ammo bursts wherever it hits.
+- In first person, and in third person while aiming, shots go at the crosshair with no hit roll, so long shots need to be aimed a little high. In third person without aiming they're still lobbed at the creature you face, with the hit roll as before.
+- Arrows that stick in walls can be picked up like the ones in the ground.
+- Not done yet: you don't see your hands on the first-person weapon, and trees and furniture don't stop arrows.
+- Tested headless in Chrome: screenshots of the first-person crossbow and bow; a first-person bolt aimed at a rat 10 m away hit it and stuck in; bolts shot at the ground landed and stuck about 7 m out; four third-person shots at a rat hit twice (the hit roll). Not played by hand or on a controller.
+- Versions 0.7.356 to 0.7.359 are taken by other open pull requests, so this ships as 0.7.360.
+
+## 2026-12-20 20:10 ET · Claude · Looting Legends v0.7.357: hotkey potions, food and tools
+
+CM: "you should also be able to hotkey potions and other disposable items similar to runes and potions to any of the keys just like you can".
+
+- **Potions, food and tools on RB, LB and X (controller).** Hold RB, LB or X, turn to the Items page and pick a potion, a piece of food or a tool: it now goes on that button, the same way a rune does ("Health potion on LB (tap LB to drink it)"). Tap the button to drink, eat or use it. Before, picking an item there only used it once.
+- **The cards show it.** The RB and X cards and the rune card (LB) show the item's name and how many you have left, with the 1 s potion wait as the cooldown sweep. Run out and it stays on the button, greyed out with "none", until you buy or find more (like a Tibia hotkey) or pick something else for the button.
+- **Food on the hotkeys.** Menu → Hotkeys now lists potions, food and tools for the 1–8 hotkeys (food couldn't be hotkeyed before; coins, Loot Tokens and rune items were in the list by mistake and are gone). The Items page of the wheel shows food too.
+- On the keyboard the 1–8 hotkeys already used potions and tools straight away; that is unchanged, and now works for food as well. Any of the 1–8 hotkeys can be moved to another key in Menu → Keys.
+- Files: `games/looting-legends-playtest/index.html` (`HOT_ITEM_KINDS`, `useHotItem`, `hotItemCard`, `bumper`, `tapBumper`, `pagedSelect`, `buildPages`, the HUD's spell and rune cards; test hook `window.__lab.hotLab`).
+- Tested headless in Chrome (with a pretend controller): put a health potion on LB, a brown mushroom on RB and a mana potion on X from their wheels, tapped each (health went from 1 to 100, mana refilled, each count went down by one), the hotkey menu lists potions, food and tools, and hotkey 1 with a health potion drinks one. Screenshot of the cards in the project files (`hotkeys/items_on_buttons_v0.7.357.png`). Not played by hand or on a real controller.
+- Built as 0.7.357 because three open updates are 0.7.356.
+
+## 2026-12-20 20:15 ET · Claude · Looting Legends v0.7.356: demolish your buildings without build mode
+
+CM: "there needs to be a destroy option for building stuff like on ark where you can destroy the walls or foundations you build and get the materials back for them".
+
+- **Hold E to demolish.** Out of build mode, look at one of your own pieces (a foundation, wall, door, roof, decoration...) from up to about 6 m away and a prompt shows "Hold to demolish foundation". Hold E (Y on a controller) for about a second and it comes down, with a progress percentage on the prompt. Look away before it finishes and it's cancelled.
+- **Same refunds as G in build mode:** everything it cost if you placed it in the last 30 seconds, half after that (like ARK). Anything it was holding up collapses, as before. Decorations come back whole with whatever was on show.
+- **A tap still does what E always did:** open a door, talk, loot. Holding E on a door demolishes it, tapping opens it. Pieces that belong to someone else can't be demolished. Looking at a piece takes the hold ahead of the pet order wheel.
+- Build mode is unchanged (tap G to pick up within 30 s, hold G to demolish, X / Remove on a controller and touch).
+- Files: `games/looting-legends-playtest/index.html` (Build: `aimedOwn`, `demoFrame`, `pieceName`, the prompt in `update`; the game loop calls `demoFrame` before the pet controls; build help text).
+- Tested headless in Chrome on the Home Island: held E on a wood foundation placed earlier (prompt shown, demolished, +20 wood), held E on one just placed (+40 wood), tapped E (piece stays, "Hold E to demolish"). Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 20:15 ET · Claude · Looting Legends v0.7.359: ceilings on the side of foundations
+
+CM: "should be able to build ceilings on the side of foundations like on ark survival".
+
+- **Ceilings snap to foundation sides.** With a ceiling selected, aim beside any edge of a foundation (square or triangle) and the ceiling snaps out from it, its top flush with the foundation's top, the way ARK does it. Good for decks, porches and balconies off a raised foundation.
+- **Triangle ceilings too.** Triangle ceilings snap to the same foundation edges.
+- **Held up by the foundation.** A ceiling on a foundation's side counts as supported, and more ceilings can carry on from it for up to two cells further out (the same reach ceilings already had from a wall or pillar). Walls, pillars, stairs and beds snap onto it like any other ceiling. Take the foundation away and the ceilings hanging off it fall.
+- A side ceiling can't overlap a foundation next to it at the same height, and a foundation can't be put where one already is.
+- The "can't place" message and the build guide mention the new spot.
+- Files: `games/looting-legends-playtest/index.html` (build: `sockets`, `ceilingHeld`, `slotTaken`, the needSnap message, `BUILD_GUIDE`).
+- Tested in the running game (headless Chrome, free building on the Home Island): placed a foundation, two ceilings in a row off its side, a triangle ceiling off another side and a wall on the end of the deck; all snapped and were accepted. Also checked the support rules directly (removing the foundation drops the deck, overlapping the next foundation is refused). Not played by hand.
+- Versions 0.7.356 to 0.7.358 are kept for other work in progress, so this is 0.7.359.
+
+## 2026-12-20 19:45 ET · Claude · Looting Legends v0.7.356: give yourself mounts from the developer menu
+
+CM: "there also needs to be an option to give mounts under the developer menu".
+
+- **Lab tools › Mounts** (in the developer window, right under Creatures): one button for each mount: Wolf, Winter Wolf, Bear, Polar Bear, Sheep, Black Sheep and Horse, each with how much faster it is. Press one and the mount appears beside you already tamed, as one of your pets in the Mounts group, saved with your character. Look at it and press Interact to ride it.
+- It counts in your 3 followers like any tamed mount. With 3 already following you it says so instead. Not under the sea or in the arena.
+- The Horse can be had this way even though no wild horse lives in the world yet.
+- Files: `games/looting-legends-playtest/index.html` (`devGiveMount`, the menu's `mounts` / `giveMount`, the Mounts group in the Lab tab).
+- Tested headless in Chrome: the Mounts group shows under Creatures; gave a wolf and rode it; gave a horse and a black sheep; a fourth (polar bear) was refused at the 3-follower cap. No errors. Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 19:25 ET · Claude · Looting Legends v0.7.356: Haste at level 8 for every class, change vocation only at the Oracle
+
+CM: "all the classes should unlock some sort of haste spell at lvl 8. You should also not be able to change classes unless you are at your home island. or at a temple in one of the towns".
+
+- **Haste at level 8 for every class.** Haste (utani hur, 30% faster for 33 s, 60 mana) now opens at level 8 instead of 14, the level classes open. The Knight and the Monk have it on their spell wheel too (the Ranger, Sorcerer, Druid and Necromancer already did). Charge, Strong Haste and Swift Foot are unchanged. It isn't put on anyone's hotkeys by itself: add it in Menu → Hotkeys.
+- **Change vocation only at the Oracle.** The class could already only be changed by speaking to the Oracle statue on the Home Island. Now she also has a shrine (the same statue, the same talk) in every town: in Lootalulu's dwarven city (west of the depot square), Carlin (the lawn west of the fountain), Svargrond (inside the stockade, behind the longhouse), Venore (where the boardwalk meets the land road) and Darashia (the market square), in Kyra's coastal city (the avenue below the respawn point) and pyramid bazaar (its east end), and on Settler's Isle beside the path up from the harbour. Anywhere else the game says: "Speak to the Oracle on your Home Island or at the temple in any town to change vocation."
+- Files: `games/looting-legends-playtest/index.html` (data/spells.js: `haste`, `CLASS_WHEEL`; main.js: `TEMPLE_ORACLES`, `placeTempleOracles`, `nearOracle`, `setOutfit`'s message).
+- Tested headless in Chrome: every shrine stands where listed on open level ground (screenshots of each); on Lootalulu, changing class away from a shrine is refused with that message, and at Carlin's shrine the Oracle's talk turns you into a Sorcerer. Haste checked for all six classes: castable at level 8, "Needs level 8" at 7. Not played by hand, on a controller or on a phone.
+
+## 2026-12-20 19:30 ET · Claude · Looting Legends v0.7.356: no callouts from the D-pad in build mode
+
+CM: "while in build mode the emojis should not work with the dpad".
+
+- **Build mode keeps the D-pad.** On a controller (standard layout), holding a D-pad direction in build mode no longer opens the callout wheel, and a tap no longer pings (▲) or says Yes / Come here / No (▶ ▼ ◀). The D-pad only does build mode's own things there (next / previous piece, tier, Decor). Outside build mode nothing changed.
+- The keyboard's J (callouts) and P (ping) and the classic controller layout are unchanged.
+- Files: `games/looting-legends-playtest/index.html` (the paged wheel's source check and the D-pad tap skip build mode).
+- Tested in headless Chrome with a simulated controller: holding D-pad ▲ outside build mode opens the callout wheel; in build mode it doesn't, and the build bar stays up. No errors. Not played by hand on a real controller.
+- Rollback revision: `20ac02e` (main before this release).
+
+## 2026-12-20 18:40 ET · Claude · Looting Legends v0.7.355: no more getting stuck in the water
+
+CM: "there are several random spots in the map that if you fall down into the water you cannot get out, we need to either make something that keeps players from going down these slopes or need to make all shorelines swimable".
+
+- **Climb out of the water.** Standing or swimming in the water, push into a bank that's too steep to walk up and you climb out onto the land at its top, like a quick scramble (a jump up and a soft landing). It works for banks up to 15 m high and up to 6 m ahead. If a rock, a wall or a building sits right at the top, it tries a little to the left and right. The low ledges just above the water count as the shore too.
+- **Help out where nothing can be climbed.** In a cove under a mountain that's steep all the way up, after about 2.5 s of pushing against the land you're helped out onto the nearest dry land you can stand on (up to 40 m away, preferring low ground over climbing up the mountain).
+- **Deep holes under cliff-top buildings.** A building, arch or bridge high above the sea used to make the sea under it count as shallow, so you could walk down into a deep hole in the seabed there and never get back up. Now only something you could be standing on (a dock, a boat) does that. Docks and boats walk exactly as before.
+- **Before and after.** Every bit of water edge on the four islands, every 3 m, was tested with the game's own movement code (16 directions, running and jumping, 10 s each). Before: 29 stuck spots on the Home and Hunting Islands, 64 on Lootalulu, 265 on Kyra (about half its water edge), 0 on Settler's Isle. After: 0 on all four.
+- Files: `games/looting-legends-playtest/index.html` (controller: `CLIMB_OUT`, `climbBlocked`, `climbOutTarget`, `nearestDryLand`, `stepClimbOut`; world: `isDeepWater` takes your height; hero: the climb's jump and landing pose).
+- Also played in the running game (headless Chrome, keyboard): fell into the river channel on Lootalulu (about 4.5 m deep with steep sides), pushed into the bank and climbed out onto the grass. No errors. Not played by hand.
+- Ships as 0.7.355: supply drops (0.7.352), more creatures (0.7.353) and the town houses (0.7.354) were merged just before it. The version line's note for 0.7.352 had dropped out in the town houses merge and is back.
+- Rollback revision: `3c0a5b9` (main before this release).
+
+## 2026-12-20 17:20 ET · Claude · Looting Legends v0.7.354: walk into the town houses, the plain cottage is gone
+
+- **Town houses you can go inside.** Every house in the towns was a solid block with a door painted on it. Now you walk in through the door: Carlin's houses and town hall, Venore's houses, Darashia's houses (flat and domed) and Svargrond's huts and longhouse on Lootalulu, and the town houses of Kyra's coastal city. The outside looks the same as before; the door stands open.
+- **Inside:** a floor, walls and a ceiling in the house's own style, a bed, a table with two stools and a candle, a chest, a barrel, a rug and a lantern on the back wall, placed clear of the way in. Low doors (Darashia) are made 2.1 m high so you fit.
+- Houses whose door was too high to step up to (Carlin's front step, Svargrond's stone base) get a couple of steps, and Venore's houses on stilts get a plank landing from the door to the boardwalk.
+- **The plain cottage is gone.** The generic white house with the red roof (the World Editor's "Cottage") is taken off both maps: Bear's Cottage at the Lootalulu arrival point, the Summit Cabin, Fisher's Hut (Folda) and the Mine Shaft House on Lootalulu, and the Farmhouse on Kyra. The fences, barrels and the mine ladder round them stay.
+- Done in the game when the map is drawn (the maps' own house models are unchanged), so a re-exported map still gets the insides. Only the cottages were removed from the map files.
+- Files: `games/looting-legends-playtest/index.html` (new `app/view/house-interiors.js`, hooked into `editor-objects.js` and `library-objects.js`), `games/looting-legends-playtest/assets/areas/Lootalulu.cmworld` and `New_Island.cmworld` (cottages removed).
+- Tested headless in Chrome: for every house type on Lootalulu and Kyra's town house, walking at the door from the street ends up inside, and walking at the wall beside the door stops outside (screenshots inside and out). Not played by hand, on a controller or on a phone.
+- Versions 0.7.352 and 0.7.353 are kept for the supply drops and the new creatures, so this is 0.7.354.
+- Rollback revision: `fba8b6f` (main before this release).
+## 2026-12-20 16:45 ET · Claude · Looting Legends v0.7.353: more creatures on the maps
+
+- **Wildlife in the open land.** The empty stretches between the map's own spawn areas now get small wildlife spawns, worked out from the island's dry land when you arrive (the same spots every visit and for every player). Each one holds animals or small monsters that already live nearby on that map, so snowfields get bears and winter creatures, deserts get scorpions, lions and hyaenas, and so on. Bosses, people and cave creatures are never copied out. About 3 in 10 spots are calm animals (rabbits, deer, fawns, turkeys) so it isn't all fights. Spots stay clear of spawn areas, towns, harbours, NPCs and the arrival point, and off beaches and water.
+  - Lootalulu: 85 new spots (about 200 creatures). Kyra: 100 spots (about 240). Home and Hunting Island: 8 spots (21). Settler's Isle, which had only the sheep: 9 spots of calm animals only (rabbits, deer, frogs).
+- **Fuller spawn areas.** The map's own spawn areas for animals and small monsters hold half as many again (2 becomes 3, 3 becomes 5). Bosses, people, rare spawns and the sewer and tunnel rats are unchanged.
+- **More at once.** Up to 32 map creatures around you at a time (was 20).
+- Files: `games/looting-legends-playtest/index.html` (`WILDLIFE`, `wildlifeSpawns`, `attachMapSpawns`, `updateMapSpawns` cap).
+- Tested headless in Chrome on the Home Island, Settler's Isle, Lootalulu and Kyra: the spots are made, and creatures fill in around them as you walk up (rabbits and frogs on Settler's Isle, deer on Lootalulu). Not played by hand; on a slow PC the extra creatures may cost some frame rate, and the cap of 32 is the number to turn down if so.
+- Built as 0.7.353 because 0.7.352 is the supply drops update.
+- Rollback revision: `e369807` (main before this release).
+## 2026-12-20 16:55 ET · Claude · Looting Legends v0.7.352: ARK-style supply drops
+
+- **Supply drops fall from the sky.** A crate comes down slowly under a parachute (about 45 s from 150 m up), and a column of light in its tier's colour stands over the landing spot from the moment it starts falling, so you can see it from across the map and race for it. When one starts falling on your map you get a message with how far away it is and which way ("A blue supply drop is falling 240 m to the north-east").
+- **All over the map.** Up to 4 crates per map at a time, each in its own part of the map, on open dry ground outside towns and safe zones. A new one falls somewhere every 5 minutes; a crate stays until someone opens it or the next one in its part of the map falls. Never on the tutorial's Home Island side (like the phoenix). Not in the test course, under the sea or in Zombie Survival.
+- **Tiers, like ARK:** white, green, blue, purple, yellow and red. Better tiers are rarer, hold more and better gear, and need a higher level to open (1, 8, 20, 35, 50, 75), so you can see a red beam before you can open it.
+- **Loot:** walk up and press E ("Open the blue supply drop"). Gold and platinum, potions, arrows and bolts, building materials (wood, thatch, fiber, stone) and gear from the tier's list (now and then a piece from the tier above). What doesn't fit in your backpack lands by the crate.
+- **On the map:** a diamond in the tier's colour on each crate.
+- **Multiplayer:** the timing, spots, tiers and loot are seeded from the real time, so everyone in a shared game sees the same crates. The first to open one gets it, and it disappears for everyone else.
+- Every number (timing, tiers, level gates, loot) is provisional and sits in `SUPPLY` / `SUPPLY_LOOT`.
+- Files: `games/looting-legends-playtest/index.html` (new supply drop section after the phoenix chest, `interaction`, the main loop, `netPack`, automap pins).
+- Tested headless in Chrome on the islands: a drop starts falling with the message, four crates and beams on the map with map pins, the crate under its parachute, landing, the level gate prompt, and opening a yellow crate (7 kinds of loot into the backpack, the crate and beam gone). Not played by hand or over a real multiplayer connection.
+- Rollback revision: `e369807` (main before this release).
+## 2026-12-20 17:10 ET · Claude · GCA V1 v1.0.101: the Hip Hugger plays Snap Crackle Pop
+
+- **Club music.** Walking into the Hip Hugger now switches the music to MC MuffnMan's *Snap Crackle Pop (Hard Remix)* (the same file as on Back Alley Beats). The GCA theme fades out while you're inside and fades back in when you leave. The song loops for as long as you stay.
+- The song follows the Music slider in settings and goes quiet when the tab is hidden. It stops when you leave the club or die inside.
+- The DJ's option is now "Ask the DJ to run it back", which restarts the song from the top. The dancers and floor lights keep time with the song.
+- The old built-in synth beat is kept only as a fallback if the song can't load.
+- Files: `games/gca-v1/index.html` (gcaTown club music, gcaRadio fades the theme in the club).
+- Tested headless in Chrome: entering the club plays the song on a loop at the Music slider's level, the theme fades out, leaving stops the song and the theme comes back. Not played by hand.
+- Rollback revision: `e369807` (main before this release).
+- Version 1.0.100 is in an open PR for other work, so this is 1.0.101.
+
+## 2026-12-20 09:50 ET · Claude · Looting Legends v0.7.351: no freeze when you place a piece, foundations under you and over stumps
+
+- **No more freeze after placing.** Every piece you placed (or picked up) made the map redraw itself from scratch, caves included. Working out the cave level is the slow part: about 1.6 s on the Home Island on the test machine, and longer on a slower PC. The map now keeps its cave level and only redraws the surface, so a placement costs about 0.07 s there.
+- **Foundations under you.** A foundation (square or triangle) can go down where you stand, as in ARK. You're lifted onto its top. If there's no room to stand up there (a ceiling or a wall right above), it still says "You are standing in the way".
+- **Foundations over stumps.** Cut a tree down and you can put a foundation over its stump. The stump is hidden and doesn't grow back while the foundation is there. Demolish or pick up the foundation and the stump comes back and carries on regrowing. Standing trees still block foundations.
+- Files: `games/looting-legends-playtest/index.html` (Automap `_repaint` / `buildAutomap`, Build `check` / `place` / `demolish` / `covers` / `stumpBoxes`, Trees `recover`).
+- Tested headless in Chrome on the Home Island: the map step after a placement went from 1.3 s to 0.07 s; a foundation under the player passes the check and leaves them standing on it; a felled tree's stump goes from "Obstructed" to allowed, hides and stops regrowing, then comes back after a demolish. Not played by hand.
+- Rollback revision: `0d742e6` (main before this release).
+
 ## 2026-12-20 07:40 ET · Claude · GCA V1 v1.0.99: hills on the big island, and Peak City round Glitch Peak
 
 - **Hills.** The big (west) island was nearly flat. Now it has rolling hills all over, plus five big hills (about 22 to 46 m high) out west and north. The hills fade out near the shore, the town, Kokomo Beach and the foot of Glitch Peak, so roads, the beach and the snow run are untouched. The ground only goes up, never down, so nothing ends up under water.

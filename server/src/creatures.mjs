@@ -1,0 +1,323 @@
+// S21: creatures on the server. The game's own CreatureSim (app/sim/creature-ai.js, task G20) runs every area's creatures
+// on the server tick: the same noticing, chasing, fleeing and biting as in the browser. Players near a creature are sent
+// cspawn / cs / cgone (PROTOCOL.md); a bite is sent as `hit` and emitted as `creature:hit` for combat (S23) to apply.
+// See server/WIRING.md.
+
+export const SEND_HZ = 10;          // creature updates a second (PROTOCOL.md)
+export const SEE = 90, UNSEE = 100; // metres, as for players
+const RESPAWN_CLEAR = 20;           // a dead creature only comes back when no player is this close to its spawn (Tibia)
+const DEFAULT_RESPAWN = 90;         // seconds
+// The game thinks for at most 40 creatures at a time, all near you, and some of its checks compare every creature with every
+// other. The server keeps the whole map's creatures, so only those near a player think (the rest would stand still anyway:
+// the game pauses creatures over 120 m from everyone). Who is awake is worked out again every AWAKE_EVERY seconds.
+export const AWAKE = 140, AWAKE_EVERY = 1;
+
+/** the game's creature kind for a map spawn's name ("Rat", or Tibia's lower case "cave rat"); null if it has none yet */
+export function creatureKind(game, name) {
+  const { CREATURE_TYPES } = game['app/data/creature-types.js'], { MONSTERS } = game['app/data/monsters.js'];
+  if (CREATURE_TYPES[name] && MONSTERS[name]) return name;
+  const want = String(name || '').trim().toLowerCase();
+  for (const k in CREATURE_TYPES) if (MONSTERS[k] && k.toLowerCase() === want) return k;
+  return null;
+}
+
+/** the map's spawn points as { kind, x, z, y?, r, count, respawn } (Tibia points are one creature each) */
+export function spawnPlan(game, list) {
+  const plan = [], unknown = new Map();
+  for (const s of list || []) {
+    const name = s.creature || s.name, kind = creatureKind(game, name);
+    if (!kind) { unknown.set(name, (unknown.get(name) || 0) + 1); continue; }
+    const [x, y, z] = s.pos ? s.pos : [s.x, s.y, s.z];
+    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    plan.push({ kind, x, z, y: Number.isFinite(y) ? y : null, r: s.r || 0, count: Math.max(1, s.count || 1), respawn: s.respawn || DEFAULT_RESPAWN });
+  }
+  return { plan, unknown };
+}
+
+/**
+ * The game's CreatureSim with two of its checks made fast for hundreds of creatures. The game compares every creature with
+ * every other to keep them from standing inside each other (_separate) and to step round each other (_avoid); with its 40
+ * creatures that's cheap, with a whole map's it isn't. These versions look only at creatures in nearby grid cells, in the
+ * same order as the game, so they push and slide exactly the same way (test/creatures.test.mjs compares them).
+ * If the game's _separate or _avoid change, change these too.
+ */
+export function fastSim(CreatureSim) {
+  return class ServerCreatureSim extends CreatureSim {
+    // Pets (S37). The game has one player, whose pets they all are; here each pet has its own `owner` (src/pets.mjs), and
+    // while it thinks, the sim's idea of "you" and "your pets" is that owner.
+    petsHere = [];
+    get pets() { return this.petsHere.filter((c) => !c.dead && !c.gone && (!this.owner || c.owner === this.owner)); }
+    makePet(r, owner) {   // the game's makePet and makeFriend without the gold ring
+      r.hp = r.maxHp; r.burn = null; r.slowUntil = r.stunUntil = r.flee = 0;
+      r.friend = r.pet = true; r.friendUntil = Infinity; r.aggro = false; r.pending = r.goal = null; r.atkT = 0.8;
+      r.owner = owner;
+      this.petsHere.push(r);
+    }
+    _friendThink(r, dt, player) {
+      const o = r.owner;
+      if (!o) return super._friendThink(r, dt, player);
+      this.owner = o;
+      this.ownerFacing = o.session.pos.yaw; this._ownerSpeed = o.speed; this.ownerHurt = o.hurt;
+      for (const [c, t] of o.hits) c.ownerHitT = t;     // what this owner is fighting
+      try { return super._friendThink(r, dt, o.session.pos); } finally {
+        for (const c of o.hits.keys()) c.ownerHitT = 0;
+        this.owner = this.ownerHurt = null;
+      }
+    }
+    _grid() {
+      const L = this.list;
+      let rmax = 0.25;
+      for (const c of L) if (c.radius > rmax) rmax = c.radius;
+      const cs = 2 * rmax + 0.04, cells = new Map();
+      for (let i = 0; i < L.length; i++) {
+        const c = L[i], k = Math.floor(c.x / cs) * 65536 + Math.floor(c.z / cs);
+        let a = cells.get(k); if (!a) cells.set(k, (a = [])); a.push(i);
+      }
+      return { cs, cells, refs: L.slice() };
+    }
+    /** indexes of creatures in the 3 x 3 cells round x, z, in list order */
+    _around(G, x, z) {
+      const cx = Math.floor(x / G.cs), cz = Math.floor(z / G.cs), out = [];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = G.cells.get((cx + a) * 65536 + cz + b); if (c) for (const i of c) out.push(i); }
+      return out.sort((p, q) => p - q);
+    }
+    _separate(player) {
+      const L = this.list;
+      if (L.length < 60) return super._separate(player);
+      for (let it = 0; it < 3; it++) {
+        const G = this._grid();
+        for (let i = 0; i < L.length; i++) {
+          const a = L[i];
+          if (a.dead || a.carried || a.ridden) continue;
+          for (const j of this._around(G, a.x, a.z)) {
+            if (j <= i) continue;
+            const b = L[j];
+            if (b.dead || b.carried || b.ridden || Math.abs(a.y - b.y) > 1.5) continue;
+            const dx = b.x - a.x, dz = b.z - a.z, min = a.radius + b.radius + 0.04;
+            if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+            const d = Math.hypot(dx, dz);
+            if (d >= min) continue;
+            let nx, nz;
+            if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { const ang = (i * 2.4 + j) % 6.283; nx = Math.cos(ang); nz = Math.sin(ang); }
+            const ma = a.radius * a.radius * (a.friend ? 0.8 : 1), mb = b.radius * b.radius * (b.friend ? 0.8 : 1), push = (min - d) * 0.6;
+            let ka = mb / (ma + mb), kb = ma / (ma + mb);
+            const aOk = !this.blocked(a.x - nx * push * ka, a.z - nz * push * ka, a.y), bOk = !this.blocked(b.x + nx * push * kb, b.z + nz * push * kb, b.y);
+            if (!aOk && bOk) { ka = 0; kb = 1; } else if (aOk && !bOk) { ka = 1; kb = 0; }
+            this._nudge(a, -nx * push * ka, -nz * push * ka);
+            this._nudge(b, nx * push * kb, nz * push * kb);
+          }
+          if (player && player.alive && it === 0) {
+            const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz), min = a.radius + 0.35;
+            if (d < min && d > 1e-4 && Math.abs(a.y - player.y) < 1.5) this._nudge(a, (dx / d) * (min - d), (dz / d) * (min - d));
+          }
+        }
+      }
+      this._avoidGrid = this._grid();
+    }
+    _avoid(r, nx, nz) {
+      const G = this._avoidGrid;
+      if (this.list.length < 60 || !G) return super._avoid(r, nx, nz);
+      for (const i of this._around(G, nx, nz)) {
+        const c = G.refs[i];   // the list can lose a body mid-tick, so not L[i]
+        if (c === r || c.dead || Math.abs(c.y - r.y) > 1.5) continue;
+        const min = r.radius + c.radius;
+        const dx = nx - c.x, dz = nz - c.z;
+        if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+        const d = Math.hypot(dx, dz), before = Math.hypot(r.x - c.x, r.z - c.z);
+        if (d < min && d < before) {
+          const keep = Math.min(min, Math.max(before, d)), ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0;
+          nx = c.x + ux * keep; nz = c.z + uz * keep;
+        }
+      }
+      return [nx, nz];
+    }
+  };
+}
+
+const middles = new WeakMap();   // zone -> the same zone with its middle (cx, cz) and size (R)
+/** The creature code walks whoever is inside a zone out from its middle, which the game's calmZones() works out this way */
+function middleOf(zone) {
+  if (!zone) return null;
+  let q = middles.get(zone);
+  if (!q) {
+    q = { ...zone, cx: zone.x, cz: zone.z, R: zone.r };
+    if (zone.poly) {
+      q.cx = zone.poly.reduce((a, p) => a + p[0], 0) / zone.poly.length; q.cz = zone.poly.reduce((a, p) => a + p[1], 0) / zone.poly.length;
+      q.R = Math.max(...zone.poly.map((p) => Math.hypot(p[0] - q.cx, p[1] - q.cz)));
+    }
+    middles.set(zone, q);
+  }
+  return q;
+}
+
+/** one area's creatures: the game's CreatureSim plus spawn points and who has been told about what */
+export function createAreaCreatures(ctx, areaKey) {
+  const { CreatureSim } = ctx.game['app/sim/creature-ai.js'];
+  const A = ctx.world.get(areaKey);
+  const sim = new (fastSim(CreatureSim))();
+  sim.world = A.world;
+  // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
+  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => middleOf(ctx.world.inSafeZone(areaKey, x, z));
+
+  // Targets: every player in this area as the object the creature code hunts. onHit / onSpellHit are what the game's
+  // multiplayer host uses for other players, so _behave sends bites there.
+  const targets = new Map();
+  const targetFor = (session) => {
+    let o = targets.get(session);
+    if (!o) {
+      o = {
+        session, alive: true,
+        onHit: (r, dmg, special) => hitPlayer(r, session, dmg, special ? 'special' : 'melee'),
+        onSpellHit: (r, a, dmg, el) => hitPlayer(r, session, dmg, el || 'spell', a && a.name),
+      };
+      targets.set(session, o);
+    }
+    const P = session.pos;
+    o.x = P.x; o.y = P.y; o.z = P.z; o.alive = !session.dead && !(session.motion && session.motion.first);   // not while their map is still loading
+    o.sneak = !!session.sneak;
+    return o;
+  };
+  sim.net = {
+    isHost: true,
+    pickTarget(r) {
+      let best = null, bd = Infinity;
+      for (const o of sim.others || []) {
+        if (!o.alive) continue;
+        const d = Math.hypot(o.x - r.x, o.z - r.z);
+        if (d < bd) { bd = d; best = o; }
+      }
+      return best;
+    },
+  };
+  // a bite or spell with no target object (the single player path): nobody to hurt on the server
+  sim.onBite = () => {};
+  sim.onSpell = () => {};
+
+  function hitPlayer(r, session, dmg, kind, spell) {
+    if (!(dmg > 0)) return;
+    ctx.emit('creature:hit', { creature: r, session, dmg, kind, spell, area: areaKey });
+    if (ctx.combat) return;   // combat (S23) takes armour off, applies it and tells the player
+    session.send({ t: 'hit', from: { nid: r.nid }, to: { player: session.character.id }, dmg: Math.round(dmg), kind: String(kind).slice(0, 40) });
+  }
+
+  const { plan, unknown } = spawnPlan(ctx.game, ctx.world.creatureSpawns(areaKey));
+  let nid = 1;
+  const all = new Set();   // every creature of the area; sim.list holds the awake ones
+  const slots = plan.map((s) => ({ ...s, alive: [], due: [] }));
+  function spawnOne(slot) {
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * slot.r;
+    const x = slot.x + Math.cos(a) * d, z = slot.z + Math.sin(a) * d;
+    const r = sim.spawnData(slot.kind, x, z, Math.random() * Math.PI * 2, slot.y);
+    r.nid = nid++; r.slot = slot;
+    slot.alive.push(r);
+    all.add(r);
+    return r;
+  }
+  for (const s of slots) for (let i = 0; i < s.count; i++) spawnOne(s);
+
+  function respawn(now, sessions) {
+    for (const s of slots) {
+      for (let i = s.alive.length - 1; i >= 0; i--) {
+        const r = s.alive[i];
+        if (r.dead || r.gone) { s.alive.splice(i, 1); s.due.push(now + s.respawn); }
+      }
+      for (let i = s.due.length - 1; i >= 0; i--) {
+        if (s.due[i] > now) continue;
+        if (sessions.some((p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < RESPAWN_CLEAR)) continue;
+        s.due.splice(i, 1);
+        spawnOne(s);
+      }
+    }
+  }
+
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const hpPct = (r) => (r.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((r.hp / r.maxHp) * 100))) : 0);
+  const seen = new Map();   // session -> Map creature it has been told about -> the `pet` line it got about it
+  function send(sessions) {
+    for (const session of sessions) {
+      let known = seen.get(session);
+      if (!known) seen.set(session, (known = new Map()));
+      const P = session.pos, rows = [];
+      for (const r of sim.list) {   // the awake ones: everything within SEE of a player is awake
+        if (!r.nid || r.dead) continue;
+        const d = Math.hypot(r.x - P.x, r.z - P.z);
+        if (!known.has(r)) {
+          if (d > SEE) continue;
+          known.set(r, undefined);
+          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
+        } else if (d > UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
+        if (r.tag !== known.get(r)) { known.set(r, r.tag); session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
+        rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
+      }
+      for (const r of known.keys()) {
+        if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead }); }
+      }
+      if (rows.length) session.send({ t: 'cs', c: rows });
+    }
+    for (const s of seen.keys()) if (!sessions.includes(s)) { seen.delete(s); targets.delete(s); }
+  }
+
+  // wake the creatures near players, let the others sleep; the dead stay in the list until their bodies are gone
+  let wakeIn = 0;
+  function wake(sessions) {
+    sim.list = [...all].filter((r) => r.dead || r.pet || r.friend || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+  }
+  function gone(before) {
+    if (sim.list.length === before.length) return;
+    const now = new Set(sim.list);
+    for (const r of before) if (!now.has(r)) { r.gone = true; all.delete(r); }
+  }
+
+  let sendIn = 0;
+  return {
+    key: areaKey, sim, slots, unknown,
+    get count() { let n = 0; for (const r of all) if (!r.dead) n++; return n; },
+    get all() { return [...all]; },
+    byNid: (n) => { for (const r of all) if (r.nid === n) return r; return null; },
+    /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
+    add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
+    /** a wild creature becomes `owner`'s pet: its spawn point makes a new one after a while */
+    tame(r, owner, now) {
+      if (r.slot) { r.slot.alive.splice(r.slot.alive.indexOf(r), 1); r.slot.due.push(now + r.slot.respawn); r.slot = null; }
+      if (owner) sim.makePet(r, owner);
+    },
+    /** take a creature away, body and all */
+    remove(r) {
+      r.gone = true; all.delete(r);
+      sim.list = sim.list.filter((c) => c !== r);
+      sim.petsHere = sim.petsHere.filter((c) => c !== r);
+    },
+    /** one world tick: think and move, bring back the dead, tell nearby players */
+    tick(dt, now, sessions) {
+      const tg = sessions.map(targetFor);
+      sim.others = tg;
+      wakeIn -= dt;
+      if (wakeIn <= 0) { wakeIn = AWAKE_EVERY; wake(sessions); }
+      const before = sim.list.slice();
+      // the update loop's own `player`: the first player here (summons follow it; pets have their own owner), or nobody
+      sim.update(dt, tg[0] || { x: 1e6, y: 0, z: 1e6, alive: false });
+      gone(before);
+      respawn(now, sessions);
+      sendIn -= dt;
+      if (sendIn <= 0.001) { sendIn = Math.max(0, sendIn + 1 / SEND_HZ); send(sessions); }
+    },
+  };
+}
+
+export async function start(ctx) {
+  ctx.creatures = new Map();
+  for (const key of ctx.world.areas.keys()) {
+    const t0 = Date.now(), C = createAreaCreatures(ctx, key);
+    ctx.creatures.set(key, C);
+    const miss = [...C.unknown.entries()].map(([n, k]) => `${n} x${k}`).join(', ');
+    ctx.log.info(`creatures: ${C.count} in ${key} from ${C.slots.length} spawn points (${Date.now() - t0} ms)${miss ? `; no game creature yet for: ${miss}` : ''}`);
+  }
+}
+
+export function tick(ctx) {
+  if (!ctx.creatures) return;
+  const dt = ctx.tick.dt, now = ctx.tick.now / 1000;
+  const by = new Map();
+  for (const s of ctx.players.values()) if (s.character && s.pos) { if (!by.has(s.area)) by.set(s.area, []); by.get(s.area).push(s); }
+  for (const [key, C] of ctx.creatures) C.tick(dt, now, by.get(key) || []);
+}

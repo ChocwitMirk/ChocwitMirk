@@ -1,0 +1,225 @@
+// Runs a whole server on a free port, with small stand-in pieces and a stand-in game folder.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import WebSocket from 'ws';
+import { parseConfig } from '../src/config.mjs';
+import { resolveFile } from '../src/http.mjs';
+import { startOrder, startServer } from '../src/main.mjs';
+import { tickOrder } from '../src/tick.mjs';
+import { LIMITS } from '../src/ws.mjs';
+
+const quiet = { info() {}, warn() {}, error() {} };
+// a stand-in for shared/protocol.mjs: "bad" is refused, everything else passes
+const protocol = { PROTOCOL_VERSION: 1, check: (m) => (typeof m.t !== 'string' || m.t === 'bad' ? { ok: false, error: 'bad' } : { ok: true, msg: m }) };
+let gameDir;
+
+before(() => {
+  gameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-game-'));
+  fs.writeFileSync(path.join(gameDir, 'index.html'), '<!doctype html><html><head><title>Game</title></head></html>');
+  fs.writeFileSync(path.join(gameDir, 'a.mp3'), '0123456789');
+  fs.writeFileSync(path.join(gameDir, '.secret'), 'no');
+});
+after(() => fs.rmSync(gameDir, { recursive: true }));
+
+async function start({ ini = '', limits, pieces = {} } = {}) {
+  const calls = [];
+  const all = {
+    db: { start: () => calls.push('start db'), stop: () => calls.push('stop db') },
+    accounts: {
+      start: (ctx) => { calls.push('start accounts'); ctx.on('save', () => calls.push('save')); ctx.on('session:close', () => calls.push('closed')); },
+      stop: () => calls.push('stop accounts'),
+      routes: [
+        { method: 'POST', path: '/api/echo/:id', handler: async (req, body) => ({ status: 200, json: { body, id: req.params.id, token: req.token, ip: req.ip } }) },
+        { method: 'POST', path: '/api/refuse', handler: () => { throw { status: 429, code: 'too_many_tries', message: 'Wait' }; } },
+        { method: 'POST', path: '/api/crash', handler: () => { throw new Error('secret detail'); } },
+      ],
+    },
+    players: {
+      messages: {
+        enter: (s) => { s.character = { id: 1 }; s.send({ t: 'welcome' }); },
+        ping: (s, m) => s.send({ t: 'pong', n: m.n }),
+        bye: (s) => s.close(1000, 'bye'),
+        chat: (s, m) => s.send({ t: 'chat', text: m.text }),
+        crash: () => { throw new Error('oops'); },
+      },
+    },
+    ...pieces,
+  };
+  const server = await startServer({
+    config: parseConfig(`[server]\nport = 0\n${ini}`).config, log: quiet, protocol, game: {}, gameDir,
+    pieces: new Map(Object.entries(all)), limits: { ...LIMITS, ...limits },
+  });
+  return { ...server, calls, url: `http://127.0.0.1:${server.port}`, wsUrl: `ws://127.0.0.1:${server.port}/ws` };
+}
+const withServer = (opts, fn) => async () => { const s = await start(opts); try { await fn(s); } finally { await s.stop(); } };
+
+async function connect(s) {
+  const ws = new WebSocket(s.wsUrl);
+  const inbox = [], waiting = [];
+  ws.on('message', (d) => { const m = JSON.parse(d); if (waiting.length) waiting.shift()(m); else inbox.push(m); });
+  ws.closed = new Promise((r) => ws.on('close', (code, why) => r({ code, why: why.toString() })));
+  ws.next = () => (inbox.length ? Promise.resolve(inbox.shift()) : new Promise((r) => waiting.push(r)));
+  ws.say = (m) => ws.send(JSON.stringify(m));
+  await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); });
+  return ws;
+}
+const post = (url, body, headers = {}) => fetch(url, { method: 'POST', body, headers });
+// fetch tidies "../" away before sending, so this sends the path exactly as written
+const rawGet = (port, p) => new Promise((res, rej) => http.get({ port, host: '127.0.0.1', path: p, agent: false }, (r) => { r.resume(); res(r.statusCode); }).on('error', rej));
+
+test('pieces start and tick in the order WIRING.md gives', () => {
+  assert.deepEqual(startOrder(['chat', 'world', 'accounts', 'db']), ['db', 'world', 'accounts', 'chat']);
+  assert.deepEqual(tickOrder(['party', 'combat', 'build', 'players', 'creatures']), ['players', 'creatures', 'combat', 'build', 'party']);
+});
+
+test('GET /api/info', withServer({ ini: 'name = Test\npassword = x' }, async (s) => {
+  const j = await (await fetch(`${s.url}/api/info`)).json();
+  assert.deepEqual({ ...j, version: null }, {
+    name: 'Test', motd: 'Welcome to Looting Legends!', version: null, protocol: 1, players: 0, maxPlayers: 50, passwordRequired: true,
+  });
+}));
+
+test('routes get the body, the id, the token and the address', withServer({}, async (s) => {
+  const r = await post(`${s.url}/api/echo/7`, '{"a":1}', { Authorization: 'Bearer abc' });
+  assert.deepEqual(await r.json(), { body: { a: 1 }, id: '7', token: 'abc', ip: '127.0.0.1' });
+}));
+
+test('errors have the shape in PROTOCOL.md and never leak details', withServer({}, async (s) => {
+  let r = await post(`${s.url}/api/refuse`, '{}');
+  assert.equal(r.status, 429);
+  assert.deepEqual(await r.json(), { error: 'too_many_tries', message: 'Wait' });
+  r = await post(`${s.url}/api/crash`, '{}');
+  assert.equal(r.status, 500);
+  const crash = await r.json();
+  assert.equal(crash.error, 'server_error');
+  assert.ok(!JSON.stringify(crash).includes('secret'));
+  assert.equal((await post(`${s.url}/api/echo/7`, 'nope')).status, 400);
+  assert.equal((await post(`${s.url}/api/echo/7`, '[1]')).status, 400);
+  assert.equal((await post(`${s.url}/api/echo/7`, JSON.stringify({ a: 'x'.repeat(17000) }))).status, 413);
+  assert.equal((await fetch(`${s.url}/api/echo/7`)).status, 405);
+  assert.equal((await fetch(`${s.url}/api/none`)).status, 404);
+}));
+
+test('the API works from another address', withServer({}, async (s) => {
+  const r = await fetch(`${s.url}/api/echo/7`, { method: 'OPTIONS' });
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.match(r.headers.get('access-control-allow-headers'), /authorization/i);
+}));
+
+test('the game page says it came from a server, zipped or not', withServer({}, async (s) => {
+  for (const enc of ['gzip', 'identity']) {
+    const r = await fetch(s.url, { headers: { 'Accept-Encoding': enc } });
+    assert.equal(r.headers.get('content-encoding'), enc === 'gzip' ? 'gzip' : null);
+    assert.match(await r.text(), /<head><meta name="ll-server" content="here"><title>/);
+    assert.equal((await fetch(s.url, { headers: { 'If-None-Match': r.headers.get('etag') } })).status, 304);
+  }
+}));
+
+test('part of a file', withServer({}, async (s) => {
+  const get = (range) => fetch(`${s.url}/a.mp3`, { headers: { Range: range } });
+  const r = await get('bytes=2-4');
+  assert.equal(r.status, 206);
+  assert.equal(r.headers.get('content-range'), 'bytes 2-4/10');
+  assert.equal(await r.text(), '234');
+  assert.equal(await (await get('bytes=-3')).text(), '789');
+  assert.equal((await get('bytes=50-')).status, 416);
+  assert.equal(await (await fetch(`${s.url}/a.mp3.wasm`)).text(), '0123456789', 'the name the game tries first');
+  assert.equal((await fetch(`${s.url}/b.mp3.wasm`)).status, 404);
+}));
+
+test('nothing outside the game folder is served', withServer({}, async (s) => {
+  for (const p of ['/../server.ini', '/%2e%2e/%2e%2e/etc/passwd', '/..%5c..%5cserver.ini', '/.secret', '/C:/Windows/win.ini', '/a.mp3::$DATA', '/a.mp3.', '/%00', '/%zz']) {
+    assert.equal(await rawGet(s.port, p), 404, p);
+  }
+  assert.equal(resolveFile('/g', '/assets/a%20b.glb'), path.join('/g', 'assets', 'a b.glb'));
+}));
+
+test('a player can enter, chat and leave', withServer({}, async (s) => {
+  const ws = await connect(s);
+  ws.say({ t: 'ping', n: 4 });
+  assert.deepEqual(await ws.next(), { t: 'pong', n: 4 });
+  ws.say({ t: 'chat', text: 'too early' });
+  ws.say({ t: 'enter' });
+  assert.deepEqual(await ws.next(), { t: 'welcome' });
+  ws.say({ t: 'crash' }); // a broken handler doesn't hurt the connection
+  ws.say({ t: 'chat', text: 'hi' });
+  assert.deepEqual(await ws.next(), { t: 'chat', text: 'hi' });
+  ws.say({ t: 'bye' });
+  assert.deepEqual(await ws.closed, { code: 1000, why: 'bye' });
+  assert.equal(s.calls.filter((c) => c === 'closed').length, 1);
+}));
+
+test('20 bad messages close the connection, 19 do not', withServer({}, async (s) => {
+  const ws = await connect(s);
+  for (let i = 0; i < 19; i++) ws.send(i % 2 ? 'junk' : '{"t":"bad"}');
+  ws.say({ t: 'ping', n: 1 });
+  assert.deepEqual(await ws.next(), { t: 'pong', n: 1 });
+  ws.say({ t: 'bad' });
+  assert.equal((await ws.closed).code, 1008);
+}));
+
+test('flooding and huge messages close the connection', withServer({}, async (s) => {
+  const flood = await connect(s);
+  for (let i = 0; i < 200; i++) flood.say({ t: 'ping', n: i });
+  assert.equal((await flood.closed).code, 1008);
+  const huge = await connect(s);
+  huge.say({ t: 'ping', n: 'x'.repeat(5000) });
+  assert.equal((await huge.closed).code, 1009);
+}));
+
+test('connections that never enter or go silent are closed', withServer({ limits: { enterMs: 150, silentMs: 400 } }, async (s) => {
+  const idle = await connect(s), player = await connect(s);
+  player.say({ t: 'enter' });
+  assert.equal((await idle.closed).code, 1008);
+  assert.equal(player.readyState, WebSocket.OPEN);
+  assert.equal((await player.closed).code, 1001);
+}));
+
+test('one address can only hold a few waiting connections, and only /ws connects', withServer({ limits: { waitingPerIp: 2 } }, async (s) => {
+  await connect(s); await connect(s);
+  await assert.rejects(connect(s), /429/);
+  await assert.rejects(connect({ wsUrl: `ws://127.0.0.1:${s.port}/other` }), /404/);
+}));
+
+test('the tick runs about 20 times a second and survives a broken piece', async () => {
+  const seen = [];
+  const s = await start({ pieces: { combat: { tick: () => { throw new Error('x'); } }, party: { tick: (ctx) => seen.push({ ...ctx.tick }) } } });
+  await sleep(1000);
+  await s.stop();
+  assert.ok(seen.length >= 14 && seen.length <= 22, `${seen.length} ticks`);
+  assert.equal(seen[0].n, 1);
+  assert.ok(seen.every((t) => t.dt > 0 && t.dt <= 0.25));
+  const n = seen.length;
+  await sleep(120);
+  assert.equal(seen.length, n);
+});
+
+test('stopping tells players, saves, then closes the database last', async () => {
+  const s = await start();
+  const ws = await connect(s);
+  ws.say({ t: 'enter' });
+  await ws.next();
+  await Promise.all([s.stop('Back soon'), s.stop()]); // asking twice is fine
+  assert.deepEqual(await ws.next(), { t: 'kick', message: 'Back soon' });
+  assert.equal((await ws.closed).code, 1001);
+  assert.deepEqual(s.calls, ['start db', 'start accounts', 'closed', 'save', 'stop accounts', 'stop db']);
+  await assert.rejects(fetch(s.url));
+});
+
+test('a port in use gives a clear message and stops what was started', async () => {
+  const s = await start();
+  const calls = [];
+  try {
+    await assert.rejects(startServer({
+      config: parseConfig(`[server]\nport = ${s.port}`).config, log: quiet, protocol, game: {}, gameDir,
+      pieces: new Map([['db', { stop: () => calls.push('stop') }]]),
+    }), /already in use/);
+    assert.deepEqual(calls, ['stop']);
+  } finally { await s.stop(); }
+});

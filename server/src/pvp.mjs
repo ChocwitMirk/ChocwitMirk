@@ -1,0 +1,201 @@
+// Fights between players (S35): who may hurt whom, white and red eyes, being wanted, and bounties.
+//
+// The rules and the records are the game's own PvP class (app/game/pvp.js). A record is kept on character.data.pvp in the
+// shape of the browser's save. Its times are seconds left to play, so being logged out never clears a mark.
+//
+// combat.mjs and spells.mjs hit a player the way they hit a creature: foe() and foes() give them a stand-in with a place and a
+// size, and CreatureSim.hit on a stand-in ends up in hurt() here.
+//
+// For other pieces, ctx.pvp:
+//   foe(session, id)     the player with that character id as something this player may hit now, or null (and they're told why)
+//   foes(session)        everyone near whom this player may hit now, for blows and spells that hit an area
+//   spared(a, b)         why a can't hurt b now, or null
+//   standIn(session)     that player as something CreatureSim.hit can hurt. Ask spared() first
+//   wanted(session)      true with red eyes: a death costs everything
+//   marked(session)      true with white or red eyes
+
+import { die } from './combat.mjs';
+import { tell } from './chat.mjs';
+import { change, inventoryOf, sendStats } from './inventory.mjs';
+import { nearby, place } from './players.mjs';
+
+const FAR = 60;                    // metres: nothing in the game reaches further
+const WARN_S = 3;                  // seconds between two times of hearing why not
+const PVP_AREA = 'rookgaard';      // the only area where the game lets strangers fight (pvpLocked in its main script)
+
+const states = new WeakMap();      // ctx -> { P: PvP, dying: [{ victim, killer }], second }
+const warned = new WeakMap();      // session -> when (s)
+const idOf = (session) => session.character.id;
+const zones = (ctx) => ctx.game['app/game/zones.js'];
+const clockOf = (ctx) => ctx.game['app/game/clock.js'].clock;
+
+// ---------- who may hurt whom
+
+/** why `a` can't hurt `b` now, or null */
+export function spared(ctx, a, b) {
+  const safe = (s) => !!ctx.world.inSafeZone(s.area, s.pos.x, s.pos.z);
+  if (!ctx.config.world.pvp) return "Players can't fight each other on this server.";
+  if (b.motion?.first) return `${b.character.name} is just arriving.`;         // their map may still be loading
+  if (ctx.party?.same(idOf(a), idOf(b))) {
+    if (!ctx.party.friendlyFire(idOf(a), idOf(b))) return 'Friendly fire is off in your party.';
+    return zones(ctx).inSafeZone(a.area, a.pos.x, a.pos.z) || zones(ctx).inSafeZone(b.area, b.pos.x, b.pos.z) ? "You can't fight in a protection zone." : null;
+  }
+  if (a.area !== PVP_AREA) return 'This is a no-PvP area: nobody can attack another player here.';
+  if (safe(a) || safe(b) || [a, b].some((s) => zones(ctx).inNoPvpZone(s.area, s.pos.x, s.pos.z))) return "You can't fight in a protection zone.";
+  const level = ctx.game['app/game/pvp.js'].PVP_CONFIG.protectedLevel;
+  if (a.character.level < level) return `You can't attack other players until level ${level}.`;
+  if (b.character.level < level) return `${b.character.name} is below level ${level}, so you can't attack them.`;
+  return null;
+}
+const hidden = (ctx, a, b) => ctx.world.hidden(a.area, { x: a.pos.x, y: a.pos.y + 1.3, z: a.pos.z }, { x: b.pos.x, y: b.pos.y + 1, z: b.pos.z });
+const alive = (s) => !s.dead && s.character.hp > 0;
+/** what the fighting code works with in place of a creature. `rewarded`: a player is worth no experience and has no loot roll. */
+const standIn = (s) => ({ player: s, x: s.pos.x, y: s.pos.y, z: s.pos.z, radius: 0.32, dead: false, rewarded: true, def: { name: s.character.name, experience: 0 } });
+
+function foe(ctx, session, id) {
+  const other = ctx.players.get(id);
+  if (!other || other === session || other.area !== session.area || !alive(other) || !alive(session)) return null;
+  const why = spared(ctx, session, other) ?? (hidden(ctx, session, other) ? 'Something is in the way.' : null);
+  if (!why) return standIn(other);
+  const now = ctx.tick.now / 1000;
+  if (now - (warned.get(session) ?? -1e9) > WARN_S) { warned.set(session, now); tell(session, why, 'warn'); }
+  return null;
+}
+const foes = (ctx, session) => (alive(session) ? nearby(ctx, session, FAR).filter((s) => alive(s) && !spared(ctx, session, s) && !hidden(ctx, session, s)).map(standIn) : []);
+
+// ---------- hits and kills
+
+/** Damage from one player to another, after foe() or foes() allowed it. As in the game's hurt(), a shield softens it and armour doesn't. */
+function hurt(ctx, by, r, dmg) {
+  const victim = r.player, c = victim.character, st = states.get(ctx);
+  if (!by?.character || !alive(victim)) { r.dead = !alive(victim); return 0; }
+  by.foughtAt = victim.foughtAt = Date.now();   // the golden falcon stays away from a fight
+  const inv = inventoryOf(ctx, victim);
+  dmg = Math.max(1, Math.round(dmg));
+  if (inv.equipped('shield')) {
+    dmg = Math.max(1, Math.round(dmg * (1 - Math.min(0.3, 0.01 * ((inv.L.skills?.shielding || 10) - 10)))));
+    const up = inv.addSkillTry('shielding', 1);
+    if (up) victim.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 });
+  }
+  const lost = Math.min(c.hp, dmg);
+  c.hp -= lost;
+  if (!ctx.party?.same(idOf(by), idOf(victim))) {
+    const was = st.P.eyes(idOf(by)), kind = st.P.onHit(idOf(by), idOf(victim), { attacker: by.character.name, victim: c.name });
+    if (kind === 'unjust' && was === 'none') tell(by, "You attacked an innocent player: your eyes glow WHITE. Anyone may now attack you, and you can't enter a town.", 'warn');
+    show(ctx, by);
+  }
+  if (c.hp > 0) sendStats(ctx, victim);
+  else {   // the rest happens in settle(), once the blow itself is finished and saved
+    r.dead = victim.dead = true;
+    st.dying.push({ victim, killer: by });
+  }
+  return lost;
+}
+
+function killed(ctx, { victim, killer }) {
+  const { P } = states.get(ctx), k = idOf(killer), v = idOf(victim), names = { killer: killer.character.name, victim: victim.character.name };
+  if (ctx.party?.same(k, v)) tell(killer, `You killed ${names.victim}, your party member (friendly fire).`);
+  else {
+    // Two rules for the server, so nobody makes gold with a second account: a bounty is never paid to someone at the same address,
+    // and killing the same player again doesn't raise it.
+    const K = P.rec(k, names.killer), V = P.rec(v, names.victim), had = K.bounty, again = K.bountyFrom.includes(v), price = V.bounty, from = V.bountyFrom;
+    if (killer.ip === victim.ip) V.bounty = 0;
+    const res = P.onKill(k, v, names);
+    if (killer.ip === victim.ip) V.bounty = price;
+    if (res.unjust && again) K.bounty = had;
+    store(ctx, killer); store(ctx, victim);
+    if (res.bounty) {
+      try {
+        change(ctx, [killer, victim], () => inventoryOf(ctx, killer).addGold(res.bounty));   // coins that don't fit go to the chest
+      } catch (e) { Object.assign(V, { bounty: price, bountyFrom: from }); store(ctx, victim); res.bounty = 0; ctx.log.error('A bounty could not be paid', e); }
+    }
+    ctx.db.audit.add('player_killed', { accountId: killer.account?.id ?? null, characterId: k, detail: { victim: names.victim, victimId: v, unjust: res.unjust, bounty: res.bounty } });
+    if (res.unjust) tell(killer, `You murdered ${names.victim}. Your eyes burn RED: you are WANTED with a bounty of ${K.bounty} gold. If you die now you lose everything you carry.`, 'warn');
+    else if (res.bounty) tell(killer, `${names.victim} was wanted. You claim the ${res.bounty} gold bounty!`);
+    else tell(killer, `${names.victim} is dead (justified).`);
+  }
+  die(ctx, victim, killer.character.name);
+  show(ctx, killer); show(ctx, victim);
+}
+function settle(ctx) {
+  const st = states.get(ctx);
+  while (st.dying.length) killed(ctx, st.dying.shift());
+}
+
+// ---------- the records
+
+const later = (until, now) => Math.max(0, Math.round((until - now) * 10) / 10);
+function store(ctx, session) {
+  const { P } = states.get(ctx), id = idOf(session), r = P.recs.get(id), now = clockOf(ctx).now();
+  if (!r) return;
+  const aggro = Object.fromEntries(Object.entries(r.aggro).filter(([, until]) => until > now).map(([k, until]) => [k, later(until, now)]));
+  const claims = Object.fromEntries(Object.entries(P.claims).filter(([k, at]) => k.startsWith(`${id}>`) && Date.now() - at < 864e5));
+  if (!r.whiteUntil && !r.wantedUntil && !r.totalUnjust && !Object.keys(claims).length) { delete session.character.data.pvp; return; }
+  session.character.data.pvp = { v: 1, me: { ...r, whiteUntil: later(r.whiteUntil, now), wantedUntil: later(r.wantedUntil, now), aggro }, claims };
+}
+function load(ctx, session) {
+  const { P } = states.get(ctx), c = session.character, now = clockOf(ctx).now(), saved = c.data.pvp;
+  P.forget(c.id);
+  if (!saved?.me) return;
+  const r = Object.assign(P.rec(c.id, c.name), structuredClone(saved.me), { id: c.id, name: c.name });
+  r.whiteUntil = r.whiteUntil > 0 ? now + r.whiteUntil : 0;
+  r.wantedUntil = r.wantedUntil > 0 ? now + r.wantedUntil : 0;
+  for (const k of Object.keys(r.aggro)) r.aggro[k] += now;
+  Object.assign(P.claims, saved.claims);
+}
+
+/** when someone's eyes change, they and everyone who sees them hear of it */
+function show(ctx, session) {
+  const { P } = states.get(ctx), id = idOf(session), eyes = P.eyes(id), bounty = P.recs.get(id)?.bounty || 0;
+  const now = eyes === 'none' ? undefined : eyes;
+  if (session.eyes === now && (session.bounty || 0) === bounty) return;
+  const looks = session.eyes !== now;
+  session.eyes = now; session.bounty = bounty;
+  session.send({ t: 'marks', eyes, left: Math.ceil(eyes === 'red' ? P.wantedLeft(id) : P.whiteLeft(id)), bounty });
+  if (!looks) return;
+  const m = { t: 'join', ...ctx.characters.playerLook(session) };
+  for (const s of ctx.players.values()) if (s.sees?.has(session)) s.send(m);
+}
+
+/** nobody with marked eyes stays in a town: put them just outside (players.mjs stops them from walking in) */
+function putOut(ctx, session) {
+  const Z = zones(ctx), { area, pos } = session;
+  if (!session.eyes || session.dead || !Z.inSafeZone(area, pos.x, pos.z)) return;
+  const at = Z.outsideZone(ctx.world.get(area).world, area, pos.x, pos.z);
+  if (!at) return;
+  place(ctx, session, { x: at.x, y: at.y, z: at.z });
+  tell(session, session.eyes === 'red' ? 'This is a protection zone: WANTED murderers may not enter.' : "This is a protection zone: you can't enter while your eyes glow from attacking a player.", 'warn');
+}
+
+// ---------- the piece
+
+export function start(ctx) {
+  const { PvP } = ctx.game['app/game/pvp.js'], P = new PvP();
+  P.save = () => {};               // it would write to the browser's storage
+  states.set(ctx, { P, dying: [], second: 0 });
+  for (const C of ctx.creatures?.values() ?? []) {
+    const { hit } = C.sim;
+    C.sim.hit = function (r, dmg, x, z, opts = {}) { return r.player ? hurt(ctx, opts.by, r, dmg) : hit.call(this, r, dmg, x, z, opts); };
+  }
+  ctx.pvp = { spared: (a, b) => spared(ctx, a, b), standIn, foe: (s, id) => foe(ctx, s, id), foes: (s) => foes(ctx, s), wanted: (s) => P.wanted(idOf(s)), marked: (s) => P.isMarked(idOf(s)) };
+  ctx.on('player:enter', (session) => { load(ctx, session); show(ctx, session); });
+  ctx.on('player:leave', (session) => {
+    settle(ctx);                   // someone who dies and pulls the plug has still died
+    store(ctx, session);
+    if (session.character.data.pvp) ctx.characters.saveSession(session, ctx);
+    P.forget(idOf(session));
+  });
+}
+
+export function tick(ctx) {
+  const st = states.get(ctx);
+  clockOf(ctx).play += ctx.tick.dt;   // the game's play clock, which the marks count on
+  settle(ctx);
+  st.second += ctx.tick.dt;
+  if (st.second < 1) return;
+  st.second = 0;
+  for (const session of ctx.players.values()) {
+    if (!session.eyes && !st.P.recs.has(idOf(session))) continue;
+    store(ctx, session); show(ctx, session); putOut(ctx, session);
+  }
+}

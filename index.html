@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#3b201c"><meta name="description" content="Pick a book from the library and play original games at Chocwit Mirk Studios.">
 <title>Chocwit Mirk Studios | Library of Games</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="bookshelf.css?v=spinfield-20261217">
+<link rel="stylesheet" href="bookshelf.css?v=books-20261221b">
 <script>
   if (/iPhone|iPod/i.test(navigator.userAgent) || /^(iPhone|iPod)$/.test(navigator.platform)) {
     document.documentElement.classList.add('direct-arcade');
@@ -34,6 +34,15 @@
     <button class="book-cover" type="button" data-game="spinfield">
       <span>Spinfield</span><img src="assets/book-covers/spinfield.jpg" alt="" draggable="false">
     </button>
+    <button class="book-cover" type="button" data-game="rippin">
+      <span>Rippin' Racin'</span><img src="assets/book-covers/rippin.jpg" alt="" draggable="false">
+    </button>
+    <button class="book-cover" type="button" data-game="checkers">
+      <span>Really Fun Checkers</span><img src="assets/book-covers/checkers.jpg" alt="" draggable="false">
+    </button>
+    <button class="book-cover" type="button" data-game="deck">
+      <span>What the Deck?!</span><img src="assets/book-covers/what-the-deck.jpg" alt="" draggable="false">
+    </button>
   </div>
   <button class="scene-hit bookshelf-secret" type="button" data-secret-book aria-label="Open the orange book" aria-haspopup="dialog"></button>
 </section>
@@ -43,7 +52,7 @@
       <button id="closeBookPlayer" type="button">Back to library</button>
       <strong id="bookPlayerTitle"></strong>
     </header>
-    <iframe id="bookGameFrame" title="Selected game" allow="fullscreen; autoplay; gamepad; screen-wake-lock" allowfullscreen></iframe>
+    <iframe id="bookGameFrame" title="Selected game" allow="fullscreen; autoplay; gamepad; screen-wake-lock; clipboard-write" allowfullscreen></iframe>
   </div>
 </dialog>
 </main>
@@ -57,7 +66,7 @@
   <div id="playerPanel" hidden><div class="player-identity"><img id="playerPhoto" alt="" referrerpolicy="no-referrer" hidden><div><strong id="playerName"></strong><small id="playerEmail"></small></div></div><p id="profileStatus" class="account-note" role="status"></p><button type="button" id="googleLogoutBtn" class="signout-button">SIGN OUT</button></div>
   <p class="account-error" id="accountError" role="alert" hidden></p>
 </dialog>
-<script src="app.js?v=spinfield-20261217" defer></script>
+<script src="app.js?v=books-20261221b" defer></script>
 <script type="module" src="account.js"></script>
 <dialog id="bookDialog" class="help-dialog" aria-labelledby="bookTitle">
   <h2 id="bookTitle">The orange book</h2>
@@ -122,6 +131,18 @@
     }
     if (enteredCode === 'fif') {
       window.location.assign('games/fish-is-fish/');
+      return;
+    }
+    if (enteredCode === 'rippin') {
+      window.location.assign('games/rippin-racin/');
+      return;
+    }
+    if (enteredCode === 'rave') {
+      window.location.assign('games/rave-wave-hydro-havoc/');
+      return;
+    }
+    if (enteredCode === 'checkers') {
+      window.location.assign('games/checkers/');
       return;
     }
     if (enteredCode !== 'moregames') {

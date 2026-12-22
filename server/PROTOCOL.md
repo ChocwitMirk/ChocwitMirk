@@ -1,0 +1,260 @@
+# Protocol: how the game and the server talk
+
+Version 1 (draft). This is a contract: build to it exactly, and change it only in a pull request that says so at the top.
+Bump `PROTOCOL_VERSION` when a change would break an older game page or server.
+
+## HTTP (port from `server.ini`, default 7171)
+
+All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the player>" }` with a 4xx status.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
+| `POST /api/register` | `{ account, password, email?, serverPassword? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
+| `POST /api/login` | `{ account, password, serverPassword? }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
+| `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
+| `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
+| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique. Vocation: `knight`, `paladin`, `sorcerer` or `druid` (the game keeps `monk` and `necromancer` developer only). At most 10 per account (`full`) |
+| `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }`. Refused with `in_use` while the character is in the world |
+| `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
+
+`CharacterSummary` = `{ id, name, vocation, level, area, lastSeen }`.
+
+`serverPassword` is the server's join password, needed for both when `/api/info` says `passwordRequired: true`.
+
+Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server_password`, `too_many_tries` (wait and try again),
+`banned`, `name_taken`, `full`, `in_use`, `server_error`. The `message` is ready to show to the player.
+
+## WebSocket (`/ws` on the same port)
+
+- Text frames, each one JSON object `{ "t": "<type>", ... }`. Unknown types and bad fields are refused: the server drops the
+  message, and closes the connection after 20 bad messages in a minute.
+- `shared/protocol.mjs` holds these rules as code. A message must have exactly the fields listed here: an extra one is refused too.
+- Client to server messages: at most 4 KB each (1 KB for all but `look`, `fx`, `chat` and `npc`), at most 60 a second.
+- Positions are in metres as the game uses them (`x`, `y`, `z`, `yaw` in radians), rounded to 2 decimals.
+- Ids: players by character id (number); creatures by `nid` (number the server gives out); items by the game's item ids.
+
+### Connecting
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
+| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]` | You're in |
+| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`, `server_error`); the server then closes |
+| both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
+| client → server | `bye` | – | Logging out (the server saves, then closes) |
+| server → client | `kick` | `message` | Removed by an admin or the server stopping |
+
+### Players
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area` | Where I am now (up to 15 a second) |
+| server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
+| server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
+| server → client | `join` | `PlayerLook` | A player came near or logged in |
+| server → client | `leave` | `id` | A player went away or logged out |
+| client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
+| client → server | `travel` | `to` (area) | Take me to another area: the ship here, a dive, or back up from under the sea |
+| server → client | `area` | `area`, `pos {x,y,z,yaw}`, `players: [PlayerLook]` | You're in another area now, here |
+| client → server | `falcon` | (none) | I use my golden falcon: fly me to my newest bed, or home. A refusal comes as a `sys` warning |
+| server → client | `falcon` | `to` (the place's name) | The falcon takes you there; `area` (or `fix`, in the same area) comes right after |
+| server → client | `stay` | `to`, `message` | That `travel` can't happen; the message is ready to show |
+
+- `anim` is a short text of at most 120 printable ASCII characters. The game packs speed, jumping, death and the current move
+  into it; the server passes it on unchanged and never trusts it.
+- `st` rows are always players in your own area. It never includes yourself.
+- The first `move` after `welcome` may differ from the welcome `pos` by up to 1.5 m (the game steps you out of walls).
+- Moving between areas: send `travel` when the sailing or diving screen starts, and load the map meanwhile. The answer is `area`
+  or `stay`. On `area`, forget every player and creature you knew (new `cspawn` lines follow), and send `move` with the new
+  `area` once your map is ready. The server can also send `area` by itself (an admin's teleport, waking up after a death).
+  Moves for an area you're no longer in are dropped without a `fix`. A `move` for a new area without `travel` counts as one.
+- Everything inside one area needs no message of its own: after a hole, ladder, stairs, door or boat, send the `move` where you
+  come out. The server knows where they all are. On a riding turtle or in a mine cart, keep sending `move`.
+- `area` is one of `island` (Home Island and Hunting Island), `lootalulu`, `newisland` (Kyra), `homestead` (Settler's Isle),
+  `underwater` and `rookgaard`.
+- When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
+
+`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw, eyes? }` (`eyes`: `white` or `red` after attacking or murdering a player). `look` = `{ height, build, skin, hair { style, color, beard },
+worn { shirt, pants, shoes }, wear, outfit, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
+(`none` or the class). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
+with pets (S37). Only one character per account can be in the world at a time (`in_use`).
+
+### Creatures (M2)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures (10 a second) |
+| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
+| server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
+
+### Pets and mounts (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool) | This creature is that player's pet, and whether they're riding it. Comes after its `cspawn`, and again when something here changes |
+
+- `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
+  and that it is a small creature in red health.
+- `feed` (`nid`): give a sheep, or a worn-out wolf or bear, the next bite of its favourite food from the backpack. The last bite tames it.
+- `ride` (`nid`) and `off`: climb on my own pet within 3.4 m, and get off. While riding, keep sending `move` with where *you* are: the server
+  keeps the mount under you and allows its speed. A `pet` with `ride: false` means you're off, also when the server decided so (attacking,
+  deep water, a ladder, being moved, the mount dying). The mount's `cs` rows go on, for others too: draw it under its rider instead.
+- `order` (`order`, `nids`: up to 3 of my pets): `follow`, `stay`, `wander`, `return`, `goto` (`x`, `y`, `z`), `attack` (`foe`: a creature's
+  `nid`), and with `val`: `combat` (`passive`, `flee`, `neutral`, `assist`, `aggressive`), `dist` (0 to 4), `wanderSize` (6, 10, 16), `group`,
+  `ignore` (bool) and `name` (up to 16 letters, empty clears it). Orders are the game's own, kept in the pet's record.
+- `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
+- Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
+  other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
+
+### Fighting (M2)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage) | I want to hit this |
+| client → server | `fish` | `caught` (bool), `kind?` (the fish's item id, when caught), `x`, `z` (where the bobber was), `bait?` (a worm was on the hook) | A try at fishing ended (the minigame is played in the game). The server checks the rod, the water and the time, then gives the fish (`invset`) and the skill try |
+| client → server | `hq` | `act`: `chart`, `light` or `cave` | The home island quest's buttons: open the sea chart's chest in the Rolling Hills caves (its Giant Spider must be dead), light the lighthouse on Settler's Isle (the three camps must be clear), or open the lighthouse cave's chest (its guards must be dead). The server checks the chapter and that you stand there, and answers in `sys`. The quest's state is `homeQuest` in `invset` |
+| client → server | `chest` | – | Open the quest chest you stand at on the Home Island map: the soul shard chest on the Hunting Island, or the rope and torch in the tunnel to the desert island. Once per character; answered in `sys`, and the items arrive in `invset` |
+| client → server | `bridge` | `i` (the drawbridge, in the map's order) | Pay the toll to lower a drawbridge, within 5 m of either end. It comes down for everyone in the area for the map's `stay` (5 minutes), and goes up again once nobody is on it. While it's up the server won't let anyone step onto its deck. Answered in `sys`, the gold in `invset` |
+| client → server | `airdrop` | – | Open the landed phoenix chest (within 1.8 m) or supply crate (within 3 m) you stand at. The first player to open one gets it, and it's gone for everyone. A supply crate needs its tier's level. Answered in `sys`, the loot in `invset` (into the depot chest when the backpack is full) |
+| client → server | `dis` | `d` (the game's look description, or `null` to take it off) | The disguise you took on: after casting Shapeshift (`d` must be `{ k: 'l', n: <a creature> }`) or using a Chameleon rune (anything the game can build). One `dis` per spell or rune, sent within 10 s of it; it lasts the spell's 30 s or the rune's 60 s |
+| client → server | `decor` | `d` (the game's decoration id), `x`, `y`, `z` (where you aim), `yaw`, `it?` (the item for a display stand) | Place a decoration (build mode's Decor tab). The server checks the unlock, the kit or materials, and the spot with the game's own rules; wall ones snap to a wall of yours. Taken away with `piece { op: 'remove' }`, which gives everything back |
+| client → server | `craft` | `id?` (an item from the crafting bench's list) or `slot?` (`weapon`, `shield`, `head`, `body`, `legs`, `feet`: upgrade what's there) | At your own crafting bench: make a kit or the glider, or upgrade worn gear (+1 to +3, `upg` in `invset`). Answered in `sys` |
+| client → server | `train` | `station`: `melee`, `archery`, `spar` or `magic`; `on` (bool) | Start or stop training at a training yard's station (straw dummy, archery target, sparring dummy, mana crystal). You must stand at it and have training time. The server then trains you on its own clock until you step away, run out of time or change weapons, and answers in `sys` and `skill`. Training time and the trainers' trial are `train` in `invset` |
+| client → server | `star` | `id` (a star in `app/data/constellation.js`) | Learn this star of the skill tree (one ability point a rank). The change comes back in `invset`; a refusal as a `sys` warning |
+| client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` |
+| client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
+| client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area, field or wall rune lands when there's no `target`) | I want to use this rune from my backpack. Healing (on yourself), missile, paralyse, area, bomb, polymorph and drunk runes work; others get a `sys` warning |
+| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
+| server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
+| server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
+| server → client | `wall` | `look` (`magic` or `plant`), `x`, `y`, `z`, `secs` | A wall from a rune (magic wall, wild growth, magic prison) stands here for `secs` seconds; nobody walks through it |
+| server → client | `field` | `kind` (`fire`, `energy`, `poison`), `x`, `y`, `z`, `secs` | A field from a rune lies here for `secs` seconds; standing in it hurts every 2 s |
+| server → client | `buff` | `kind` (`speed`, `manaShield`, `guard`, `light`, `levitate`, `huntEye`, `shapeshift`, `beacon`), `secs`, `mul?`, `name?` | A support or utility spell of yours is on for `secs` seconds (haste, magic shield, protector, light, levitate, Hunter's Eye, shapeshift, and the Beacon of the Fallen's beam over your body, which the server allows only with a body from the last hour on this map) |
+| server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
+| server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
+
+### Items (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `inv` | `op`, `from`, `item`, `to?`, `count?` | Do this with an item (below) |
+| server → client | `invset` | `slots { mine?, shared? }` | What changed in your inventory (below) |
+| server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
+| client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
+| server → client | `body` | `corpse`, `x`, `y`, `z`, `items: [[slot, item, n], ...]` | What you may take from a dead creature (below) |
+| client → server | `loot` | `corpse`, `slot` or `all: true` | Take one thing from a body, or everything that fits |
+| client → server | `npc` | `npc` (name), and one of `say`, `buy { item, n? }`, `sell { item, all? }` | Talk to an NPC within 3.2 m (`say: "hi"` first), or trade with the one you're talking to |
+| server → client | `npcsay` | `npc`, `text`, `choices: [word, ...]`, `trade?`, `end?`, `sail?` | What the NPC says, and the words to show as buttons |
+
+**`npc`.** The bank and blessings go through words, as in the game (`deposit 100`, `yes`). Saying `shop` or `trade` answers with
+`trade { tab: buy|sell, gold, buy: [{ item, n, price }], sell: [{ item, price, have }] }`. Then `buy` names a row by its `item` and `n`
+(the pack size, 1 if left out), and `sell` sells one, or with `all` everything of it in the backpack. `end: true`
+means the conversation is over: after `bye`, or on walking more than 5.5 m away. `sail: hunt|home|mainland` (with `end`) means Captain
+Seahorse sails now: the game shows the crossing, then moves there (`hunt`, `home`) or asks with `travel` (`mainland`).
+
+**`inv`.** A place is `bag:<index>`, `chest:<index>` or `slot:<key>` (`head`, `weapon`, `safe` and so on), counted as in the game's
+`Inventory`. `item` is the item id you believe is there: if something else is there by now, nothing happens and you get a `sys`.
+
+| `op` | `from` | `to` | Does |
+|---|---|---|---|
+| `equip` | `bag:i` | | Wear or hold it |
+| `unequip` | `slot:key` | | Back to the backpack |
+| `use` | `bag:i` | | Drink, eat, load that ammo, or wear it. Runes and tools aren't online yet |
+| `drop` | `bag:i` | | Put it on the ground in front of you: the whole slot, or `count` of it |
+| `drop` | `slot:pack` | | Take off your backpack and put it down with everything in it. `items` then has it in `packs` |
+| `move` | `bag:i` | `slot:key`, `chest` | Into that slot (also `safe`), or into the chest |
+| `move` | `slot:key`, `chest:i` | `bag` | Back to the backpack |
+
+The chest works within 2.6 m of a depot. An area without depots (Rookgaard) has one where new players arrive.
+
+**`body`.** `corpse` is the creature's `nid`. You get it when the creature dies if you killed it, and 10 seconds later if you didn't: until
+then the body belongs to the killer. It comes again when something is taken, and with no `items` when nothing is left or the body is
+gone (after 90 seconds). A `slot` keeps its number, so for smart looting send one `loot` for each thing you want. It works within 2.2 m of
+the body, and a `sys` of kind `loot` says what you got.
+
+**`invset`.** `mine` holds the changed fields of your class's record (`data.inv.legends[<vocation>]`: `bag`, `equip`, `stack`, `exp` and so
+on), and `shared` the changed fields next to `legends` (`chest`, `chestStack` and so on). Each comes whole and replaces yours; `null`
+means the field is gone. So the game does `Object.assign(inv.L, mine)` and `Object.assign(inv.data, shared)`, then deletes the nulls.
+After an `equip` that others can see, they get your `join` again. `stats` comes after `welcome` and whenever a potion changes them (`cap` is the
+number of backpack slots).
+
+### Building (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
+| client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
+| client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
+| server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away |
+| server → client | `bridge` | `i`, `down` | A drawbridge came down or went up, for everyone in the area. On arriving in an area you get one for each bridge that is down |
+| server → client | `airdrops` | `add: [[id, kind, tier, x, y, z, yaw, t], ...]`, `gone: [id, ...]`, `now` (the server's time in ms) | Phoenix chests and supply drops in your area, from 30 s before each one's moment `t` (ms of the real time, as the game's `dropTime` and `supplyTime`) until it's opened or replaced. `kind` is `phoenix` or `supply`; `tier` is the supply tier (0 white to 5 red; 0 for a phoenix); `yaw` is the phoenix's heading or the crate's turn. The game draws the bird and the fall from `t` as it does offline. `id` is the game's supply id (`area:slot:k`) or `phoenix:area:k` |
+| server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
+| server → client | `decor` | `add: [[id, decor, x, y, z, yaw, item, hpPct, mine], ...]` | Decorations came into view or changed (`decor` is the game's decoration id, such as `w_bench`; `item` is the gear on a display stand, or 0). Gone ones are in `pieces.gone` |
+| server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
+
+- `kind` and `tier` are the game's own (`PIECES` and `TIERS` in `app/game/build.js`). Send the `x`, `y`, `z` and `a` of the game's
+  green ghost, unrounded: the server looks for the snap spot within 0.2 m and 0.03 radians of it and uses its own numbers. A piece that
+  isn't snapped stands on the ground at a quarter turn.
+- A refused `build`, `piece` or `gather` gets a `sys` line with the reason. A piece that worked arrives in `pieces`, and the
+  materials in `invset`. An `id` you already have in `add` is that piece again: its health or its door changed.
+- Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece, and only the owner's party can use its door; anyone
+  can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
+- Placing a foundation under your own feet lifts you onto it: you get a `fix`.
+- Fire and blueberry bushes aren't online yet.
+
+### Farming (M4)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`) or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only) | Use a farming tool, or do this with a plot |
+| server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
+
+- The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
+  `clear` the pick on an empty plot, and `water` the can: facing water it fills. The tool must be in the backpack or worn; its tier and
+  enchantment decide which plots it reaches. `plant` takes one `item` from the backpack.
+- `mine` is the pickaxe against a rock wall and `pan` the pan in shallow water. What they found comes as a `sys` line of kind `loot`. A `mine` sooner
+  than 0.7 seconds after the last, or a `pan` sooner than 1.4, gets no answer.
+- Farmer John upgrades tools and Cipfried enchants and salvages them in the ordinary `npc` conversation. Tiers and enchantments are `tools` in the
+  `mine` part of `invset`, as `toolState()` in `app/game/farm-tools.js` keeps them.
+- Growing by itself sends nothing. Put a plot in `crops.world.data` with `at: now` and `wetUntil: now + wetLeftMs`, and `advance()` shows the rest.
+  An `id` you already have is that plot again.
+- The can's level is `can` in the `shared` part of `invset` (missing: a full basic can of 40).
+- `mine` is true when you may plant, harvest and clear it: your own plot, your party's, or one whose owner is gone. Anyone may water.
+- You can't dig in a protection zone or within 12 m of someone else's building. A refused `farm` gets a `sys` line with the reason.
+
+### Parties (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `party` | `op` (`invite`, `accept`, `decline`, `leave`, `kick`, `ff`), `id?`, `on?` | Do this in or with my party |
+| server → client | `pinv` | `from`, `name` | That player invites you. The invitation lasts a minute |
+| server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
+
+- `invite` and `kick` need the player's `id`. `accept` and `decline` may name who invited you. `ff` (friendly fire) needs `on`.
+- The rules are the game's (`app/net/party.js`): 6 members at most, and only the leader invites, removes and sets friendly fire.
+- `party` comes when you log in to a party you were in, and then at most once a second when something changed. The words to show ("Anna joined
+  ...") come as `sys`. Someone who loses the connection keeps their place for 2 minutes with `online: false`.
+- Everyone in the party who is in the same area shares a kill's experience: 20% more for each member past the first, split evenly.
+- Members may loot each other's kills at once, use each other's doors and build next to each other.
+- It all works in chat too: `/party`, `/party invite <name>`, `/party join`, `/party no`, `/party leave`, `/party remove <name>`, `/party ff on`.
+
+### Chat and effects
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` (`pm` only: character name or id) | Say something |
+| server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
+| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
+| client → server | `emote` | `id` (1 to 40 characters) | Play an emote |
+| server → client | `emote` | `from`, `id` | A nearby player played an emote |
+| client → server | `fx` | `ar`, `o`, `n`, `a` as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage |
+| server → client | `fx` | `from`, `ar`, `o`, `n`, `a` | A nearby player's effect |
+
+- `say` is heard 40 m away and `yell` 150 m. You get your own lines back too, so show those and not what was typed. After a `pm`
+  you get a `sys` line saying it was sent, or that the player isn't online.
+- An admin's `/goto <area> [x z [y]]` or `/goto <character>` teleports them there: `area` or `fix`, and a `sys` line with the answer.
+- Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
+
+Later tasks add messages for voice-chat setup. Add them here first.

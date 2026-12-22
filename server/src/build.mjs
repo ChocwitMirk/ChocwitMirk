@@ -1,0 +1,382 @@
+// Buildings (S32): placing, removing, repairing, doors, wear and damage, and gathering the wood, thatch, fiber and stone for it.
+// The game's own Build class (app/game/build.js) decides where a piece fits, what holds it up and what it costs. The client
+// says which piece it wants where; the server finds the spot itself and takes the materials from the backpack.
+//
+// A piece is a world_objects row of kind 'build', owned by the character who placed it. Its walls and floors are part of
+// ctx.world, so they stop players, creatures and lines of sight like any other wall.
+//
+// For other pieces, ctx.buildings:
+//   damage(area, id, dmg, how?)      hurt a piece; how as in the game: { smasher: 0-3 } for creatures. Returns the damage done
+//   near(area, pos, metres)          the piece closest to a point, or null
+//   bed(area, characterId)           that character's newest bed or sleeping bag there, or null (for respawning, S23)
+//   noFarm(area, x, z, characterId)  why that character can't dig a farm plot there, or null (S38)
+//   onFloor(area, x, z)              true on or right beside a foundation (creatures shouldn't appear there)
+
+import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { place as movePlayer } from './players.mjs';
+import { decorDef, decorChoice } from './decor.mjs';
+
+const ROW = 'build';               // world_objects.kind
+const REACH = 13.5;                // metres: 10 m of aiming plus the 2.6 m a piece may jump to a snap spot
+const DOOR_REACH = 3;
+const OTHERS = 12;                 // metres to keep from someone else's building
+const PER_PLAYER = 600, PER_AREA = 10000;
+const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
+const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
+export const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
+const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
+const LIMITS = { build: 4, gather: 2 };   // a second. Each change of a wall or door makes the server sort its map again (7 ms)
+
+const states = new WeakMap();      // ctx -> { areas: Map key -> Area, clock() }
+const known = new WeakMap();       // session -> { pieces: Map piece -> what was sent, down: Set of nodes, left: {}, at: {} }
+const knownBy = (session) => known.get(session) ?? known.set(session, { pieces: new Map(), down: new Set(), left: {}, at: {} }).get(session);
+const areaOf = (ctx, key) => states.get(ctx)?.areas.get(key);
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// ---------- one area's buildings
+
+class Area {
+  constructor(ctx, key) {
+    const { Build, TIER_HP, KIND_HP } = ctx.game['app/game/build.js'];
+    this.ctx = ctx; this.key = key; this.world = ctx.world.get(key).world;
+    // The game's Build without its screen half: no models, no buttons, nothing kept in a browser.
+    const b = this.b = Object.create(Build.prototype);
+    Object.assign(b, { world: this.world, key, pieces: [], nodes: [], rot: 0, free: false, fx: null, inv: null, said: null });
+    b.toast = (text) => { b.said = text; };
+    b.root = { add() {} };         // where the Home Island's own rocks and bushes would be drawn
+    b.save = b.restyle = b.renderCost = () => {};
+    b.addPiece = (p) => {
+      p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
+      p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
+      p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = p.hurt || 0;
+      b.collide(p); b.pieces.push(p);
+      return p;
+    };
+    b.removePiece = (p) => {
+      for (const [list, mine] of [[this.world.boxes, p.boxes], [this.world.ramps, p.ramps]]) for (const o of mine) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); }
+      this.world._grid = null;
+      b.pieces.splice(b.pieces.indexOf(p), 1);
+      p.gone = true;
+    };
+    b.destroyPiece = (p, why) => this.destroy(p, why);
+    b.homeBuildAllowed = (z) => key === 'island' && (!this.world.home || z < CROSSING_Z);   // starterShore() in the main script
+    b.trees = { shake() {}, fell: (n) => { n.felled = true; n.back = performance.now() / 1000 + TREE_BACK; } };
+    b.seedNodes();
+    this.nodes = b.nodes;
+    this.down = new Set();         // trees, rocks and bushes that are used up for now
+  }
+
+  /** run fn while the game's code only looks at the pieces near a spot */
+  around({ x, z }, metres, fn, from = this.b.pieces) {
+    const all = this.b.pieces;
+    this.b.pieces = from.filter((q) => Math.abs(q.x - x) < metres && Math.abs(q.z - z) < metres);
+    try { return fn(this.b); } finally { this.b.pieces = all; }
+  }
+
+  /** the pieces in `first` and everything that falls when they're gone. Changes nothing. */
+  falling(first) {
+    const gone = new Set(first);
+    for (let last = [...first]; last.length;) {
+      const next = [], close = this.b.pieces.filter((q) => !gone.has(q) && last.some((r) => flat(q, r) < 11));   // a ceiling hangs at most 3 cells out
+      for (const q of close) if (!this.around(q, 11, (b) => b.supported(q, gone))) next.push(q);
+      for (const q of next) gone.add(q);
+      last = next;
+    }
+    return gone;
+  }
+
+  destroy(p, why) {
+    if (p.gone) return;
+    const gone = this.falling([p]), { db, players } = this.ctx;
+    db.transaction(() => { for (const q of gone) db.worldObjects.remove(q.id); });
+    for (const q of gone) this.b.removePiece(q);
+    const more = gone.size - 1;
+    players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
+  }
+
+  load(now) {
+    for (const r of this.ctx.db.worldObjects.forArea(this.key)) if (r.kind === ROW) this.b.addPiece({ ...r.data, id: r.id, owner: r.ownerId });
+    this.wear(now);
+    // rules or land that changed with an update may have left something in the air
+    for (const p of [...this.b.pieces]) if (!p.gone && !this.around(p, 11, (b) => b.supported(p))) this.destroy(p, 'fell down');
+    return this.b.pieces.length;
+  }
+  wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
+  /** only hits need saving: wear follows from `rep`, the time of the last repair */
+  saveHits() { for (const p of this.b.pieces) if ((p.hurt || 0) !== p.savedHurt) { this.ctx.db.worldObjects.update(p.id, rowData(p)); p.savedHurt = p.hurt || 0; } }
+
+  /** used-up trees, rocks and bushes that are back */
+  regrow() {
+    const now = performance.now() / 1000;
+    for (const n of this.down) {
+      if ((n.felled ? n.back : n.regrow) > now || (n.felled && this.b.covers(n.x, n.z))) continue;   // no tree grows under a floor
+      n.felled = false; n.regrow = 0; n.hits = 0;
+      this.down.delete(n);
+    }
+  }
+}
+
+const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
+const nameOf = (p) => (p.kind === 'decor' ? (decorDef(p.d)?.name ?? 'decoration').toLowerCase() : NAMES[p.kind] || p.kind);
+/** what's kept in the database: the shape of the game's own save */
+const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit });
+
+// ---------- placing
+
+const TAU = Math.PI * 2;
+const turn = (a, b) => Math.abs(a - b - TAU * Math.round((a - b) / TAU));
+
+/** the spot the player means, worked out here: the snap spot at that place and angle, or loose on the ground */
+function plan(b, { kind, tier, x, y, z, yaw }) {
+  let best = null, bd = 0.2;
+  for (b.rot = 0; b.rot < 4; b.rot++) {
+    for (const s of b.sockets(kind, { x, y, z })) {
+      const d = Math.hypot(s.x - x, s.y - y, s.z - z);
+      if (d < bd && turn(s.a, yaw) < 0.03) { bd = d; best = s; }
+    }
+  }
+  if (best) return { kind, tier, x: best.x, y: best.y, z: best.z, a: ((best.a % TAU) + TAU) % TAU, snapped: true };
+  const a = (((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4) * Math.PI / 2, loose = { kind, tier, x, z, a, snapped: false };
+  if (kind === 'foundation' || kind === 'tri') { const [top, even] = b.foundationY(x, z, a, kind); return { ...loose, y: top, groundOk: even }; }
+  const ground = b.world.terrainHeight(x, z), stands = ['pillar', 'fence', 'gate', 'bed', 'sleepbag', 'stairs'].includes(kind);
+  return { ...loose, y: ground, needSnap: !(stands && Math.abs(y - ground) < 0.6) };
+}
+
+const overlap = (a, P) => a[0][0] < P.x + 0.3 && a[1][0] > P.x - 0.3 && a[0][1] < P.y + 1.7 && a[1][1] > P.y + 0.05 && a[0][2] < P.z + 0.3 && a[1][2] > P.z - 0.3;
+
+function build(session, msg, ctx) {
+  const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
+  if (Math.hypot(msg.x - P.x, msg.z - P.z) > REACH || Math.abs(msg.y - P.y) > 12) throw new Refuse('That is too far away.');
+  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse('No building in a protection zone.');
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse("That is too close to someone else's building.");
+  if (A.b.pieces.length >= PER_AREA) throw new Refuse('There is no room for more buildings in this area.');
+  if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
+  const p = A.around(msg, 17, (b) => {
+    b.inv = inv;
+    const want = plan(b, msg), why = b.check(want, P);
+    if (why) throw new Refuse(why + (/[.!]$/.test(why) ? '' : '.'));
+    const boxes = b.aabbs(want);
+    for (const s of ctx.players.values()) if (s !== session && s.area === session.area && boxes.some((a) => overlap(a, s.pos))) throw new Refuse('Someone is standing in the way.');
+    return want;
+  });
+  const r = (v) => +v.toFixed(3);
+  const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock() };
+  made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
+  A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
+  if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
+}
+const tierIndex = (t) => ['thatch', 'wood', 'stone'].indexOf(t);
+
+// ---------- decorations (S52): the game's Build.planDecor, with the side of a wall worked out from where you stand
+
+const rot = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+function planDecor(b, D, msg, P, base) {
+  const CELL = 3, WALL_H = 3, aim = msg, a = msg.yaw;   // build.js CELL and WALL_H
+  if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
+    let best = null, bd = 0.6;
+    for (const q of b.pieces) {
+      if (!['wall', 'doorframe', 'window'].includes(q.kind) || q.owner !== base.owner) continue;
+      const [nx, nz] = rot(0, 1, q.a), [tx, tz] = rot(1, 0, q.a), dx = aim.x - q.x, dz = aim.z - q.z, dn = dx * nx + dz * nz, dt = dx * tx + dz * tz;
+      if (Math.abs(dn) > bd || Math.abs(dt) > CELL / 2 - 0.25 || aim.y < q.y + 0.2 || aim.y > q.y + WALL_H - 0.1) continue;
+      bd = Math.abs(dn); best = { q, nx, nz, tx, tz, dt };
+    }
+    if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Aim at a wall you built' };
+    const { q, nx, nz, tx, tz, dt } = best, sd = (P.x - q.x) * nx + (P.z - q.z) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
+    const y = Math.min(q.y + WALL_H - hh - 0.05, Math.max(q.y + hh + 0.2, aim.y));
+    return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
+  }
+  // on the floor: the top of a foundation or ceiling under the aim, else the ground
+  let y = b.world.terrainHeight(aim.x, aim.z);
+  for (const q of b.pieces) if (b.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < (q.kind === 'tri' || q.kind === 'triceil' ? CELL / (2 * Math.sqrt(3)) : CELL / 2) + 0.1 && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
+  return { ...base, x: aim.x, y, z: aim.z, a };
+}
+
+function decor(session, msg, ctx) {
+  const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
+  if (Math.hypot(msg.x - P.x, msg.z - P.z) > 10 || Math.abs(msg.y - P.y) > 6) throw new Refuse('That is too far away.');
+  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse('No building in a protection zone.');
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse("That is too close to someone else's building.");
+  if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
+  const pick = decorChoice(ctx, session, inv, msg.d, msg.it);
+  if (pick.why) throw new Refuse(pick.why);
+  const base = { kind: 'decor', d: pick.D.id, it: pick.it, kit: pick.kit, tier: 'wood', owner: me };
+  const p = A.around(msg, 17, (b) => {
+    b.inv = inv;
+    const want = planDecor(b, pick.D, msg, P, base), why = b.check(want, P);
+    if (why) throw new Refuse(why + (/[.!]$/.test(why) ? '' : '.'));
+    return want;
+  });
+  const r = (v) => +v.toFixed(3);
+  const made = { kind: 'decor', tier: 'wood', x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), d: p.d, it: p.it, kit: p.kit, rep: states.get(ctx).clock() };
+  made.id = change(ctx, [session], () => {
+    A.b.take(A.b.cost('decor', 1, made));
+    for (const id of [made.it, made.kit]) if (id) { const i = inv.L.bag.indexOf(id); if (i >= 0) inv.takeOne(i); }   // onto the stand, or the kit used up
+  }, () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: rowData(made) }));
+  A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
+}
+
+// ---------- what you can do with a piece of yours
+
+function piece(session, msg, ctx) {
+  const A = need(ctx, session), P = session.pos, q = A.b.pieces.find((x) => x.id === msg.id), inv = inventoryOf(ctx, session);
+  if (!q) throw new Refuse('That is not there any more.');
+  const door = msg.op === 'open' || msg.op === 'close', me = session.character.id;
+  if (q.owner !== me && !(door && ctx.party?.same(q.owner, me))) throw new Refuse('That belongs to someone else.');
+  if (flat(q, P) > (door ? DOOR_REACH : REACH) || Math.abs(q.y - P.y) > (door ? 2 : 12)) throw new Refuse('Go closer first.');
+  if (door) return swing(ctx, A, q, msg.op === 'open');
+  A.b.inv = inv;
+  return msg.op === 'repair' ? repair(ctx, session, A, q) : remove(ctx, session, A, q);
+}
+
+function swing(ctx, A, q, open) {
+  if (q.kind !== 'door' && q.kind !== 'gate') throw new Refuse('That does not open.');
+  if (!!q.open === open) return;
+  if (!open) {
+    const shut = A.b.aabbs({ ...q, open: false });
+    for (const s of ctx.players.values()) if (s.area === A.key && shut.some((a) => overlap(a, s.pos))) throw new Refuse('Someone is standing in the doorway.');
+  }
+  ctx.db.worldObjects.update(q.id, rowData({ ...q, open }));
+  q.open = open;
+  A.b.collide(q);
+}
+
+function repair(ctx, session, A, q) {
+  const cost = A.b.repairCost(q), short = Object.entries(cost).filter(([m, n]) => A.b.have(m) < n);
+  if (short.length) throw new Refuse(`To repair it you need ${short.map(([m, n]) => `${n} ${m}`).join(', ')}.`);
+  const as = { hp: q.maxHp, hurt: 0, rep: states.get(ctx).clock() };
+  change(ctx, [session], () => A.b.take(cost), () => ctx.db.worldObjects.update(q.id, rowData({ ...q, ...as })));
+  Object.assign(q, as, { savedHurt: 0 });
+}
+
+function remove(ctx, session, A, q) {
+  const fresh = Date.now() - (q.placedAt ?? -Infinity) < FRESH_MS, gone = A.falling([q]), back = [];
+  const { BUILD_MATERIALS } = ctx.game['app/game/build.js'];
+  change(ctx, [session], () => {
+    const decorK = q.kind === 'decor';   // a decoration comes back whole: its materials, the kit, the item on the stand
+    for (const id of decorK ? [q.it, q.kit] : []) if (id && !A.b.inv.give(id, 1)) throw new Refuse('Make room in your backpack first.');
+    for (const [m, cost] of Object.entries(A.b.cost(q.kind, tierIndex(q.tier), q))) {
+      const n = Math.floor(cost * (fresh || decorK ? 1 : 0.5));
+      if (n > 0 && !A.b.inv.give(BUILD_MATERIALS[m], n)) throw new Refuse('Make room in your backpack for the materials first.');
+      if (n > 0) back.push(`${n} ${m}`);
+    }
+  }, () => { for (const x of gone) if (!ctx.db.worldObjects.remove(x.id)) throw new Refuse('That is not there any more.'); });
+  for (const x of gone) A.b.removePiece(x);
+  const fell = gone.size - 1;
+  session.send({ t: 'sys', kind: 'info', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
+}
+
+// ---------- gathering
+
+function gather(session, msg, ctx) {
+  const A = need(ctx, session), P = session.pos, inv = inventoryOf(ctx, session), b = A.b, before = [];
+  b.nodes = A.nodes.filter((n) => flat(n, P) < 6 && Math.abs(n.y - P.y) < 3);
+  for (const n of b.nodes) before.push([n, { hits: n.hits, regrow: n.regrow, felled: n.felled, back: n.back }]);
+  for (const n of b.nodes) if (n.felled) n.regrowLeft = n.back - performance.now() / 1000;   // the game says how long a stump still takes
+  b.inv = inv; b.said = null;
+  b.pickBonus = () => ctx.game['app/game/farm-tools.js'].pickStone(inv.L);   // only asked with a pickaxe in the backpack
+  const axe = msg.axe ? ctx.tools?.axe(inv) : null;   // the axe tool with its upgrades (tools.mjs), or else the weapon in hand
+  try {
+    change(ctx, [session], () => { b.gather(P.x, P.z, msg.yaw, axe ?? inv.equipped('weapon')); });
+  } catch (e) { for (const [n, was] of before) Object.assign(n, was); throw e; } finally { b.nodes = A.nodes; }
+  for (const [n] of before) if (n.felled || n.regrow > performance.now() / 1000) A.down.add(n);
+  if (b.said) session.send({ t: 'sys', kind: 'info', text: b.said });
+}
+
+// ---------- messages
+
+function need(ctx, session) {
+  if (session.character.hp <= 0) throw new Refuse('You are dead.');
+  const A = areaOf(ctx, session.area);
+  if (!A) throw new Refuse("You can't build here.");
+  return A;
+}
+const guarded = (kind, fn) => (session, msg, ctx) => {
+  const k = knownBy(session), now = Date.now(), max = LIMITS[kind];
+  k.left[kind] = Math.min(max, (k.left[kind] ?? max) + Math.max(0, now - (k.at[kind] ?? now)) / 1000 * max);
+  k.at[kind] = now;
+  if (k.left[kind] < 1) return;
+  k.left[kind]--;
+  try { fn(session, msg, ctx); } catch (e) {
+    if (!(e instanceof Refuse)) ctx.log.error(`${session.character.name}: "${msg.t}" failed and was undone`, e);
+    session.send({ t: 'sys', kind: 'warn', text: e instanceof Refuse ? e.message : "That didn't work. Try again." });
+  }
+};
+export const messages = { build: guarded('build', build), decor: guarded('build', decor), piece: guarded('build', piece), gather: guarded('gather', gather) };
+
+// ---------- telling players what stands where
+
+const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
+function show(session, A) {
+  const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
+  for (const p of k.pieces.keys()) if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
+  for (const p of A ? A.b.pieces : []) {
+    const is = percent(p) * 2 + (p.open ? 1 : 0), was = k.pieces.get(p);
+    if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
+    k.pieces.set(p, is);
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me]); continue; }
+    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me]);
+  }
+  for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
+  for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
+  const down = [], up = [], spot = (n) => [n.x, n.z];
+  for (const n of k.down) if (!A?.down.has(n)) { k.down.delete(n); up.push(spot(n)); }
+  for (const n of A ? A.down : []) if (!k.down.has(n)) { k.down.add(n); down.push(spot(n)); }
+  if (down.length || up.length) session.send({ t: 'nodes', down, up });
+}
+
+/** a creature that ran into a wall on its way to you hits it, as updateCreatureStructures() in the game's main script */
+function chew(A, creatures, dt) {
+  for (const r of creatures.sim.list) {
+    if (!r.bumped) continue;
+    const at = r.bumped;
+    r.smashT = (r.smashT || 0) - dt;
+    if (r.dead || r.friend || !r.aggro || r.smashT > 0) continue;
+    r.bumped = null;
+    const p = A.b.nearestPiece(at.x, at.z, 1.6, null, r.y);
+    if (!p) continue;
+    r.smashT = 2;
+    const m = r.def.attacks.find((a) => a.name === 'melee');
+    A.b.damage(p, (m ? Math.max(5, (m.skill || 10) * (m.attack || 10) / 40) : 8) * 2, { smasher: r.type.smasher || 0 });
+  }
+}
+
+// ---------- the piece itself
+
+export function start(ctx) {
+  // Buildings wear down in hours the server is running, so a night with the server off costs nobody their house.
+  const base = ctx.db.kv.get('build.clock', 0), from = Date.now(), clock = () => base + Math.max(0, Date.now() - from);
+  const areas = new Map();
+  states.set(ctx, { areas, clock });
+  // the decorations' catalogue for the game's Build (decor.mjs): what each one is and costs, before any piece is loaded
+  const { Build } = ctx.game['app/game/build.js'];
+  Object.assign(Object.create(Build.prototype), { pieces: [] }).setDecorApi({ def: decorDef, list: () => [], mesh: () => null, book() {} });
+  let n = 0;
+  for (const key of ctx.world.areas.keys()) { const A = new Area(ctx, key); areas.set(key, A); n += A.load(clock()); }
+  ctx.buildings = {
+    damage(area, id, dmg, how = {}) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return p ? A.b.damage(p, dmg, how) : 0; },
+    near: (area, pos, metres = 3) => areaOf(ctx, area)?.b.nearestPiece(pos.x, pos.z, metres, null, pos.y) ?? null,
+    bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && (p.kind === 'bed' || p.kind === 'sleepbag')).at(-1) ?? null,
+    bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => (p.kind === 'bed' || p.kind === 'sleepbag') && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
+    noFarm(area, x, z, who) {   // why this character can't dig there, or null
+      const b = areaOf(ctx, area)?.b;
+      if (!b) return "You can't farm here.";
+      if (b.pieces.some((q) => q.owner !== who && flat(q, { x, z }) < OTHERS && !ctx.party?.same(q.owner, who))) return "That is too close to someone else's building.";
+      return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
+    },
+    onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
+    pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],   // everything standing in an area (hq.mjs: Old Hester's tasks)
+  };
+  ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));
+  if (n) ctx.log.info(`buildings: ${n} pieces standing`);
+}
+
+export function tick(ctx) {
+  const { areas, clock } = states.get(ctx);
+  for (const [key, A] of areas) {
+    const creatures = ctx.creatures?.get(key);
+    if (creatures && A.b.pieces.length) chew(A, creatures, ctx.tick.dt);
+    if (ctx.tick.n % 100 === 0) { A.wear(clock()); A.regrow(); }
+  }
+  // four times a second each, but not everyone in the same tick
+  for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(session, areas.get(session.area));
+}
