@@ -5,6 +5,12 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 
 
+## 0.0.64 (2026-12-22)
+
+- **S31, C30** Captain Seahorse's whole talk is on the server when playing online: his shop sells rods, worms and nets, he tells you what the
+  voyage still needs, and he sails you to the Hunting Island, back home, and from level 10 to the Mainland (game v0.7.388).
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.63 (2026-12-22)
 
 - **S45 and S51, game side** The home island quest, the training yards, the voyage supplies and Captain Seahorse's bag and rat job work when
