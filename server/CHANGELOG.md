@@ -10,6 +10,10 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.8 (2026-12-22)
 
+- **G20** Creatures' thinking (noticing you, chasing, fleeing, biting, pets and summons, stuns, knockback, falling, dying) now
+  lives in `app/sim/creature-ai.js` in the game page, with no 3D code, and their body data in `app/data/creature-types.js`.
+  The game draws them on top, exactly as before (game v0.7.372). The server can now run the same creatures with no screen:
+  `test/creature-ai.test.mjs` has a wolf chasing and biting a player in Node. ([PR 362](https://github.com/ChocwitMirk/ChocwitMirk/pull/362))
 - **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
   (`--no-models`) now keep the map files, which the server needs to start. ([PR 367](https://github.com/ChocwitMirk/ChocwitMirk/pull/367))
 
