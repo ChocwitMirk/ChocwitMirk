@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.27 (2026-12-22)
+
+- **S23** (part) Bows, crossbows, small stones, wands and rods work on the server, with the game's own range, cooldown,
+  ammo, damage, hit-chance and wand rules. Each shot uses up an arrow, bolt or stone, or the wand's mana (which trains
+  magic level). A charged pulse splashes onto creatures next to the target. Ammo effects (venom, ember, rime, storm, blast)
+  and thrown spears are still to come. ([PR TBD])
+
 ## 0.0.26 (2026-12-22)
 
 - **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
