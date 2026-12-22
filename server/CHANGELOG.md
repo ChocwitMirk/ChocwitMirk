@@ -3,9 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.40 (2026-12-22)
+## 0.0.41 (2026-12-22)
 
 - **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. Nothing in the server changed. ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+
+## 0.0.40 (2026-12-22)
+
+- **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
+  Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
+  the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
+  softening it a little and training shielding. ([PR 415](https://github.com/ChocwitMirk/ChocwitMirk/pull/415))
 
 ## 0.0.39 (2026-12-22)
 
