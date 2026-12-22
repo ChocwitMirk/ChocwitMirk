@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.24 (2026-12-22)
+
+- **S23** (part) Dying now costs what it costs in the game, using the game's own `deathPenalty`. Below level 8 you lose
+  nothing. From level 8 you lose some experience, maybe your backpack with everything in it (and your gold), and maybe
+  each worn item. Blessings soften it and are used up. What you lose lies on the ground where you fell, saved in the same
+  step. `died` now says what was lost. ([PR 386](https://github.com/ChocwitMirk/ChocwitMirk/pull/386))
+
 ## 0.0.23 (2026-12-22)
 
 - **S34** Added parties: invite, join, leave, remove, friendly fire and party chat, with the game's own rules. Members in the same area share
