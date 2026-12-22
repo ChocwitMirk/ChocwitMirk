@@ -73,7 +73,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
   `underwater` and `rookgaard`.
 - When a player near you changes `look`, you get another `join` with the same id: treat it as an update.
 
-`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` = `{ height, build, skin, hair { style, color, beard },
+`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw, eyes? }` (`eyes`: `white` or `red` after attacking or murdering a player). `look` = `{ height, build, skin, hair { style, color, beard },
 worn { shirt, pants, shoes }, wear, outfit, gear { w, s, p } }`: the fields the peer to peer `hello` sends today, plus `outfit`
 (`none` or the class). The server fills in `gear` (weapon, shield and pack item ids) and ignores it from the client. Mounts come
 with pets (S37). Only one character per account can be in the world at a time (`in_use`).
@@ -96,6 +96,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
+| server → client | `marks` | `eyes` (`none`, `white`, `red`), `left` (seconds of play), `bounty` (gold) | Your own PvP marks changed. Others see them as `eyes` in your `PlayerLook` |
 | server → client | `died` | `by`, `lost` | You died. `lost`: `{ exp, items: [{ id, n, worn? }], blessings, backpack?, protectedLevel }`; the items lie on the ground where you fell. Always followed by `area` (where you wake up), even in the same area |
 
 ### Items (M3)

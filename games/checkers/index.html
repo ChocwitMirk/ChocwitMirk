@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Really Fun Checkers</title>
+<meta name="description" content="Really Fun Checkers: 3D checkers with power-ups, themed boards, computer opponents and online play with a friend by code.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Unbounded:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--ground:#06302f;--panel:#07393aee;--ink:#f2fffb;--soft:#b5dcd4;--a:#ff6a45;--b:#a5f4ff;--on:#2b0a02}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2{font-family:Unbounded,Figtree,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:600 16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:none;border:0;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+button:disabled{opacity:.4;cursor:default}
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:14px;transition:opacity .5s}
+#hud>*{pointer-events:auto}
+body.menu #hud{opacity:0;visibility:hidden}
+#score{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;width:min(760px,100%);background:var(--panel);border-radius:18px;padding:10px 18px}
+.side{opacity:.6;transition:opacity .3s}.side.on{opacity:1}
+.side b{display:block;font-size:16px}.side:last-child{text-align:right}
+.pips{display:flex;gap:4px;height:12px;margin-top:5px}.side:last-child .pips{justify-content:flex-end}
+.pips i{width:10px;height:10px;transform:rotate(45deg) scale(.8);background:var(--c);outline:1px solid #ffffff73;flex:none}
+#status{text-align:center;font-weight:600;max-width:15em}
+#bar{display:flex;flex-wrap:wrap;justify-content:center;background:var(--panel);border-radius:18px;padding:4px}
+#bar button:hover:not(:disabled),.opts button:hover{background:#ffffff1f}
+.sheet{position:fixed;left:clamp(16px,6vw,90px);top:50%;transform:translateY(-50%);width:min(380px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--panel);border-radius:26px;padding:28px;transition:opacity .35s,visibility .35s}
+.sheet[hidden]{display:block!important;opacity:0;visibility:hidden}
+.sheet h1{font-size:clamp(30px,4vw,36px)}.sheet h2{font-size:32px}
+.sheet p{margin:10px 0 18px;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{padding:0;margin-bottom:6px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:6px}.opts button{background:#ffffff14;padding:0 13px;flex:1 1 auto}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+.go{position:sticky;bottom:0;z-index:1;width:100%;min-height:54px;background:var(--a);color:var(--on);font:800 17px/1 Unbounded,sans-serif}
+.go+button{width:100%;margin-top:6px}
+label{font-weight:600}select{display:block;width:100%;min-height:44px;margin:6px 0 16px;padding:0 10px;font:600 16px/1 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--ground);border:2px solid #ffffff33;border-radius:12px}select:focus-visible{outline:3px solid var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two button{padding:0 6px}
+.joinrow{display:flex;gap:8px;margin-top:6px}input{flex:1;min-height:48px;border:2px solid #ffffff33;border-radius:12px;background:var(--ground);color:var(--ink);font:500 20px/1 Unbounded,sans-serif;letter-spacing:.15em;text-transform:uppercase;padding:0 12px}input:focus-visible{outline:3px solid var(--ink)}input::placeholder{color:var(--soft);opacity:.5}
+.joinrow button,#copy,#cancel{background:#ffffff1f}#joinF{margin-top:14px}#netWait{text-align:center}#cancel{margin-left:8px}#codeOut{display:block;font:800 40px/1.2 Unbounded,sans-serif;letter-spacing:.12em;margin:2px 0 10px;user-select:all}.sheet #netMsg{margin:12px 0 0}#netMsg:empty{display:none}[hidden]{display:none}
+.chips button{display:flex;align-items:center;gap:8px;padding:0 12px}.chips button::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #0005}.chips button[aria-pressed=false]{color:var(--soft);text-decoration:line-through}.chips button[aria-pressed=false]::before{background:none;box-shadow:inset 0 0 0 2px var(--c)}.opts button:disabled{opacity:.55;cursor:default}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}dl{margin:0}dt{font-weight:700}dd{margin:0 0 10px;color:var(--soft)}
+#tip{position:fixed;pointer-events:none;background:var(--panel);border-radius:12px;padding:8px 12px;max-width:240px;font-size:14px}
+#end{left:50%;transform:translate(-50%,-50%);text-align:center}
+@media(max-width:700px){.sheet{left:16px;top:auto;bottom:16px;transform:none;padding:20px;max-height:84%}.sheet p{margin:6px 0 12px}fieldset{margin-bottom:11px}select{margin-bottom:11px}
+#end{left:16px;transform:none}#bar button{padding:0 11px;font-size:15px}#score{padding:8px 12px}#status{font-size:14px;max-width:9.5em}.pips{gap:1px}.pips i{width:8px;height:8px}}
+</style></head>
+<body class="menu">
+<canvas id="view" tabindex="0" aria-label="Checkers board. Use the arrow keys to move the cursor and Enter to choose a square."></canvas>
+<div id="hud">
+  <div id="score"><div class="side" id="sa"><b></b><div class="pips"></div></div><div id="status" role="status" aria-live="polite">Loading</div><div class="side" id="sb"><b></b><div class="pips"></div></div></div>
+  <div id="bar"><button id="menuB">Menu</button><button id="undoB">Undo</button><button id="hintB">Hint</button><button id="viewB" aria-label="Reset view">View</button><button id="sndB" aria-pressed="true">Sound on</button></div>
+</div>
+<section class="sheet" id="menu" aria-label="Game setup">
+  <h1>Really Fun Checkers</h1><p id="intro">Checkers on a floating board. Jump an enemy to destroy it. Land on a power-up to set it off.</p>
+  <fieldset><legend>Opponent</legend><div class="opts" id="oOpp"></div></fieldset>
+  <div class="two"><label for="skA">Your checkers<select id="skA"></select></label><label for="skB">Opponent's<select id="skB"></select></label></div>
+  <label for="world">Board and scenery<select id="world"></select></label>
+  <div class="two"><fieldset><legend>Power-ups</legend><div class="opts" id="oPower"></div></fieldset><fieldset><legend>Jumps</legend><div class="opts" id="oForce"></div></fieldset></div>
+  <div id="pwSet"><fieldset><legend>Which power-ups</legend><div class="opts chips" id="oKinds"></div></fieldset><fieldset><legend>New ones appear</legend><div class="opts" id="oPace"></div></fieldset></div>
+  <div id="net" hidden>
+    <div id="netStart"><button class="go" id="host">Create a game</button><form id="joinF"><label for="code">Or enter your friend's code</label><div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button>Join</button></div></form></div>
+    <div id="netWait" hidden><span>Your game code</span><output id="codeOut"></output><button id="copy">Copy code</button><button id="cancel">Cancel</button></div>
+    <p id="netMsg" role="status"></p></div>
+  <button class="go" id="play">Play</button><button id="resume" hidden>Back to current game</button>
+  <details><summary>What the power-ups do</summary><dl id="guide"></dl></details>
+</section>
+<section class="sheet" id="end" hidden aria-label="Result"><h2 id="endT"></h2><p id="endP"></p><button class="go" id="again">Play again</button><button id="endMenu">Change setup</button></section>
+<div id="tip" hidden></div>
+<script>
+/* Rules and computer player. Runs both in the page and in a worker, so it must stay self-contained.
+   Power-ups extend the board to 193 cells: 64+sq holds a power-up (1-7), 128+sq the opposing turns a shield has left (or -1 for Backfire, which stays until something attacks the stone), 192 is set when the other side is frozen.
+   Board: 64 cells, row 0 is the far edge. 1/2 = near side man/king, -1/-2 = far side. A move is {p:[squares], c:[captured]}, plus t, the enemy to shoot, when it picks up a scattergun. */
+function Engine(){
+  const D=[[-1,-1],[-1,1],[1,-1],[1,1]];
+  const start=()=>{const b=new Array(64).fill(0);for(let i=0;i<64;i++){const r=i>>3;if((r+i)%2){if(r<3)b[i]=-1;else if(r>4)b[i]=1}}return b};
+  const Dm=D.slice(0,2),Df=D.slice(2);
+  const pick=v=>v===1?Dm:v===-1?Df:D;
+  function jumps(b,from,sq,v,path,caps,out){
+    let more=false;const r=sq>>3,c=sq&7;
+    for(const d of pick(v)){
+      const r2=r+2*d[0],c2=c+2*d[1];if(r2<0||r2>7||c2<0||c2>7)continue;
+      const m=(r+d[0])*8+c+d[1],t=r2*8+c2;
+      if(b[m]*v>=0||b[128+m]>0||caps.includes(m)||(b[t]&&t!==from))continue;
+      more=true;const p=path.concat(t),k=caps.concat(m);
+      if((v===1&&r2===0)||(v===-1&&r2===7))out.push({p,c:k});else jumps(b,from,t,v,p,k,out);
+    }
+    if(!more&&caps.length)out.push({p:path,c:caps});
+  }
+  function captures(b,s){const out=[];for(let i=0;i<64;i++)if(b[i]*s>0)jumps(b,i,i,b[i],[i],[],out);return out}
+  function moves(b,s,force=true){const ms=base(b,s,force);if(b.length===64)return ms;
+    const out=[];for(const m of ms){const ts=m.p.some((q,i)=>i&&b[64+q]===1)&&!m.c.some(c=>b[128+c]===-1)?targets(b,s,m):[];
+      if(ts.length)for(const t of ts)out.push({p:m.p,c:m.c,t});else out.push(m)}return out}
+  function targets(b,s,m){const o=[];for(let i=0;i<64;i++)if(b[i]*s<0&&!(b[128+i]>0)&&!m.c.includes(i))o.push(i);return o}
+  function base(b,s,force){
+    const out=captures(b,s);if(out.length&&force)return out;
+    for(let i=0;i<64;i++)if(b[i]*s>0)for(const d of pick(b[i])){
+      const r=(i>>3)+d[0],c=(i&7)+d[1];if(r>=0&&r<8&&c>=0&&c<8&&!b[r*8+c])out.push({p:[i,r*8+c],c:[]})}
+    return out;
+  }
+  /* Power-ups fire as soon as the move ends, and nothing about them is random, so the search can plan with them. */
+  function powers(n,m,s,log){
+    const f=m.p[0],t=m.p[m.p.length-1],S=128,sh=n[S+f];n[S+f]=0;n[S+t]=sh;for(const c of m.c)n[S+c]=0;
+    const guard=()=>{if(n[S+t]!==-1)n[S+t]=2};
+    const got=[];for(let i=1;i<m.p.length;i++){const q=64+m.p[i];if(n[q]){got.push(n[q]);n[q]=0}}
+    const dr=Math.sign((t>>3)-(m.p[m.p.length-2]>>3));
+    let lost=false;const hit=i=>{if(n[S+i]===-1){n[S+i]=0;n[t]=0;n[S+t]=0;lost=true;return {sq:i,back:true}}const v=n[i],edge=v>0?0:7;if(Math.abs(v)===2&&(i>>3)!==edge){n[i]=v/2;return {sq:i,dead:false}}n[i]=0;return {sq:i,dead:true}};
+    const open=i=>n[i]*s<0&&!(n[S+i]>0);
+    for(const k of got){if(lost)break;const e={k,sq:t,dr,hits:[]};
+      const worst=()=>{let best=-1,bs=-1;for(let i=0;i<64;i++)if(open(i)){const q=Math.abs(n[i])===2?20:s>0?i>>3:7-(i>>3);if(q>bs){bs=q;best=i}}return best};
+      if(k===1){const i=m.t!==undefined&&open(m.t)?m.t:worst();if(i>=0){e.tgt=i;e.hits.push(hit(i))}}
+      if(k===2){const i=worst();if(i>=0)e.hits.push(hit(i))}
+      if(k===3)guard();if(k===7)n[S+t]=-1;
+      if(k===4){if(Math.abs(n[t])===2)guard();else n[t]=2*s}
+      if(k===5){let own=0;for(let i=0;i<64;i++)if(n[i]*s>0)own++;let at=-1;if(own<12)for(const y of s>0?[7,6]:[0,1]){let d=99;for(let x=0;x<8;x++){const i=y*8+x;if((x+y)%2&&!n[i]&&!n[64+i]&&Math.abs(x-(t&7))<d){d=Math.abs(x-(t&7));at=i}}if(at>=0)break}
+        if(at>=0){n[at]=s;e.at=at}else guard()}
+      if(k===6){let foe=false;for(let i=0;i<64;i++)if(n[i]*s<0)foe=true;if(foe&&captures(n,s).concat(moves(n,s,false)).length)n[192]=1;else e.none=true}
+      if(log)log.push(e)}
+    age(n,s);
+  }
+  function age(n,s){for(let i=0;i<64;i++)if(n[128+i]>0&&n[i]*s<0)n[128+i]--}
+  /* Jumping a stone that holds Backfire: earlier captures in the chain stand, then the jumper is the one destroyed. */
+  function rebound(b,m,j,log){const n=b.slice(),f=m.p[0],s=n[f]>0?1:-1;n[f]=0;n[128+f]=0;for(let i=0;i<j;i++){n[m.c[i]]=0;n[128+m.c[i]]=0;n[64+m.p[i+1]]=0}
+    n[128+m.c[j]]=0;age(n,s);if(log)log.push({k:7,back:j,sq:m.c[j],hits:[]});return n}
+  function apply(b,m,log){if(b.length>64){const j=m.c.findIndex(c=>b[128+c]===-1);if(j>=0)return rebound(b,m,j,log)}const n=b.slice(),f=m.p[0],t=m.p[m.p.length-1];let v=n[f];n[f]=0;for(const c of m.c)n[c]=0;
+    if(v===1&&t<8)v=2;if(v===-1&&t>55)v=-2;n[t]=v;if(n.length>64)powers(n,m,v>0?1:-1,log);return n}
+  function evaluate(b,s){
+    let e=0,n=0,mat=0,ak=[],bk=[];
+    for(let i=0;i<64;i++){const v=b[i];if(!v)continue;n++;const r=i>>3,c=i&7,g=v>0?1:-1;
+      const mid=(c>1&&c<6?4:0)+(r>1&&r<6?3:0);let x;
+      if(v*g===2){x=165+mid*2;(g>0?ak:bk).push(i);mat+=g*165}
+      else{x=100+(g>0?7-r:r)*4+mid;if(r===(g>0?7:0))x+=9;mat+=g*100}
+      e+=g*x}
+    if(mat){e+=mat*(24-n)/90; // trading pieces favours whoever is ahead
+      const w=mat>0?ak:bk,g=mat>0?1:-1;let d=0; // the side ahead should hunt with its kings
+      if(w.length&&n<11)for(const k of w){let best=9;for(let i=0;i<64;i++)if(b[i]*g<0)best=Math.min(best,Math.max(Math.abs((k>>3)-(i>>3)),Math.abs((k&7)-(i&7))));d+=best}
+      e-=g*d*3}
+    return e*s;
+  }
+  let end=0,nodes=0,force=true;
+  function search(b,s,depth,al,be,ply){
+    if(!(++nodes&511)&&Date.now()>end)throw 0;
+    const ms=moves(b,s,force);if(!ms.length)return -10000+ply;
+    if((depth<=0&&!ms[0].c.length)||ply>40)return evaluate(b,s);
+    if(!force&&depth<=0){const e=evaluate(b,s);if(e>=be)return e;al=Math.max(al,e)}
+    if(ms.length>1)ms.sort((x,y)=>y.c.length-x.c.length);
+    let best=!force&&depth<=0?al:-1e9;
+    for(const m of ms){if(!force&&depth<=0&&!m.c.length)continue;
+      const n=apply(b,m);let v;if(n[192]){n[192]=0;v=search(n,s,depth-1,al,be,ply+1)}else v=-search(n,-s,depth-1,-be,-al,ply+1);if(v>best)best=v;if(v>al)al=v;if(al>=be)break}
+    return best;
+  }
+  /* seen: positions already played, so a side that is ahead avoids walking in circles */
+  function think(b,s,o){
+    force=o.force;let ms=moves(b,s,force).map(m=>({m,v:0}));if(ms.length<2)return ms[0]?.m||null;
+    end=Date.now()+o.ms;nodes=0;let done=ms.slice();const seen=o.seen||[];
+    for(let d=1;d<=o.depth;d++){
+      try{let al=-1e9;for(const x of ms){const n=apply(b,x.m);let v,t=-s;if(n[192]){n[192]=0;t=s;v=search(n,s,d-1,o.noise?-1e9:al-1,1e9,1)}else v=-search(n,-s,d-1,-1e9,o.noise?1e9:-al+1,1);
+          const k=n.join()+t;v-=30*seen.filter(q=>q===k).length;x.v=v;if(v>al)al=v}
+        ms.sort((x,y)=>y.v-x.v);done=ms.map(x=>({...x}))}catch(e){if(e!==0)throw e;break}
+      if(Math.abs(done[0].v)>9000)break;
+    }
+    if(o.noise){for(const x of done)x.v+=(Math.random()-.5)*o.noise;done.sort((x,y)=>y.v-x.v)}
+    else{const top=done.filter(x=>x.v===done[0].v);return top[Math.random()*top.length|0].m}
+    return done[0].m;
+  }
+  return {start,moves,apply,think,evaluate};
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="game.js?v=20261221d"></script>
+<script>
+addEventListener('error',e=>{if(!window.kingstoneReady&&e.target?.tagName!=='LINK')document.getElementById('intro').textContent='The 3D view could not start. Really Fun Checkers needs WebGL and a connection to load its graphics library. Try reloading, or a different browser.'},true);
+</script>
+</body></html>

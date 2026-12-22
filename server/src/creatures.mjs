@@ -113,6 +113,22 @@ export function fastSim(CreatureSim) {
   };
 }
 
+const middles = new WeakMap();   // zone -> the same zone with its middle (cx, cz) and size (R)
+/** The creature code walks whoever is inside a zone out from its middle, which the game's calmZones() works out this way */
+function middleOf(zone) {
+  if (!zone) return null;
+  let q = middles.get(zone);
+  if (!q) {
+    q = { ...zone, cx: zone.x, cz: zone.z, R: zone.r };
+    if (zone.poly) {
+      q.cx = zone.poly.reduce((a, p) => a + p[0], 0) / zone.poly.length; q.cz = zone.poly.reduce((a, p) => a + p[1], 0) / zone.poly.length;
+      q.R = Math.max(...zone.poly.map((p) => Math.hypot(p[0] - q.cx, p[1] - q.cz)));
+    }
+    middles.set(zone, q);
+  }
+  return q;
+}
+
 /** one area's creatures: the game's CreatureSim plus spawn points and who has been told about what */
 export function createAreaCreatures(ctx, areaKey) {
   const { CreatureSim } = ctx.game['app/sim/creature-ai.js'];
@@ -120,7 +136,7 @@ export function createAreaCreatures(ctx, areaKey) {
   const sim = new (fastSim(CreatureSim))();
   sim.world = A.world;
   // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
-  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => ctx.world.inSafeZone(areaKey, x, z);
+  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => middleOf(ctx.world.inSafeZone(areaKey, x, z));
 
   // Targets: every player in this area as the object the creature code hunts. onHit / onSpellHit are what the game's
   // multiplayer host uses for other players, so _behave sends bites there.
