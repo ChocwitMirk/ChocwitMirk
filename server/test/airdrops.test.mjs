@@ -1,0 +1,73 @@
+// S55: phoenix chests and supply drops on the server: the same schedule and spots as the game, sent to the area, and
+// the first player to open one gets it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { inventoryOf, change } from '../src/inventory.mjs';
+
+test('phoenix chests and supply drops: shown, opened once, gone for everyone', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-airdrop-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0;
+  config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => {
+    const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
+    assert.equal(r.status, 200, url);
+    return r.json();
+  };
+  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  await post('/api/register', { account: 'opener', password: 'a long password' });
+  const { token } = await post('/api/login', { account: 'opener', password: 'a long password' });
+  const made = await post('/api/characters', { name: 'Pandora', vocation: 'knight', look: {} }, token);
+  const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
+  ws.on('message', (d) => p.got.push(JSON.parse(d)));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  const welcome = await until('welcome', () => p.of('welcome')[0]);
+  const { ctx } = server, session = [...ctx.players.values()][0];
+  const A = await import('../src/airdrops.mjs'), { place } = await import('../src/players.mjs'), inv = inventoryOf(ctx, session);
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  // the numbers are the game's (main.js SUPPLY, SUPPLY_LOOT)
+  assert.ok(page.includes(`  every: ${A.SUPPLY.every / 60e3} * 60e3,`) && page.includes(`  slots: ${A.SUPPLY.slots},`) && page.includes(`  fall: ${A.SUPPLY.fall},`));
+  const flat = page.replace(/ +/g, ' ');
+  for (const T of A.SUPPLY.tiers) assert.ok(flat.includes(`level: ${T.level},`) && flat.includes(`weight: ${T.weight}, rolls: [${T.rolls.join(', ')}], gear: ${Number.isInteger(T.gear) ? T.gear.toFixed(1) : T.gear},`), T.key);
+  for (const g of A.SUPPLY_LOOT.gear) assert.ok(page.includes(g.join(', ')));
+  assert.ok(page.includes(A.SUPPLY_LOOT.supplies.slice(0, 5).map((e) => `[${e.join(', ')}]`).join(', ')));
+  assert.ok(page.includes('const supplyTime = (s, k) => k * SUPPLY.every + Math.floor(s * SUPPLY.every / SUPPLY.slots) + Math.floor(seededRng(k * 7919 + s * 104723 + 17)() * SUPPLY.jitter);'));
+  // the same drop every time it's asked for, and the same loot
+  const r1 = A.supplyLoot(ctx, 2, A.supplyRandom(ctx, 'island', 1, 5, 'loot')), r2 = A.supplyLoot(ctx, 2, A.supplyRandom(ctx, 'island', 1, 5, 'loot'));
+  assert.deepEqual(r1, r2);
+  const sys = (re) => p.of('sys').some((m) => re.test(m.text));
+  place(ctx, session, { area: 'island', ...ctx.world.spawnPoint('island') });
+  const now = Date.now(), all = A.dropsIn(ctx, 'island', now, 0), list = all.filter((d) => now > d.t + 46e3);
+  const phoenix = all.find((d) => d.kind === 'phoenix');
+  assert.ok(phoenix, 'the phoenix chest of the last half hour');
+  if (Date.now() < phoenix.t + 8000) await new Promise((r) => setTimeout(r, phoenix.t + 8000 - Date.now()));   // still falling
+  await until('sent', () => p.of('airdrops').some((m) => m.add.some((r) => r[0] === phoenix.id)));
+  p.send({ t: 'airdrop' });
+  await until('nothing here', () => sys(/nothing here to open/));
+  place(ctx, session, { area: 'island', x: phoenix.x + 0.5, y: phoenix.y, z: phoenix.z });
+  const gold0 = inv.gold;
+  p.send({ t: 'airdrop' });
+  await until('opened', () => sys(/phoenix chest bursts/));
+  assert.ok(inv.gold >= gold0 + 80, 'at least 80 gold');
+  await until('gone', () => p.of('airdrops').some((m) => m.gone.includes(phoenix.id)));
+  const k = p.of('sys').length;
+  p.send({ t: 'airdrop' });
+  await until('once', () => p.of('sys').length > k && sys(/nothing here to open/));
+  // a crate above your level stays shut
+  const high = list.find((d) => d.kind === 'supply' && A.SUPPLY.tiers[d.tier].level > session.character.level);
+  if (high) {
+    place(ctx, session, { area: 'island', x: high.x, y: high.y, z: high.z });
+    p.send({ t: 'airdrop' });
+    await until('too low', () => sys(/needs level \d+ to open/));
+  }
+  ws.close();
+});
