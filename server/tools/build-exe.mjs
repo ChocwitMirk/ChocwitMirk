@@ -69,9 +69,9 @@ fs.chmodSync(exe, 0o755);
 for (const f of ['src', 'shared', 'package.json', 'server.example.ini', 'node_modules/ws']) {
   fs.cpSync(path.join(ROOT, f), path.join(out, 'files/server', f), { recursive: true });
 }
-const models = path.join(GAME, 'assets');
+const assets = path.join(GAME, 'assets'), maps = path.join(assets, 'areas'); // the server itself reads the maps
 fs.cpSync(GAME, path.join(out, 'files/games/looting-legends-playtest'), {
-  recursive: true, filter: (f) => !(args.includes('--no-models') && f === models),
+  recursive: true, filter: (f) => !args.includes('--no-models') || path.dirname(f) !== assets || f === maps,
 });
 // Windows Notepad reads the guide best as .txt
 fs.copyFileSync(path.join(ROOT, 'HOSTING.md'), path.join(out, 'HOSTING.txt'));
