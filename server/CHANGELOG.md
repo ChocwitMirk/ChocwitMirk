@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.26 (2026-12-22)
 
-- **S43** (part) Security check of everything merged so far, with three fixes. A visitor to a Windows server can no longer fill its memory by asking for `INDEX.html` under many spellings. A correct message the server cannot do yet no longer gets a player thrown out. Building and doors are limited to 4 a second. A new test attacks a real server with random messages, floods and broken requests. (PR_LINK)
+- **S43** (part) Security check of everything merged so far, with three fixes. A visitor to a Windows server can no longer fill its memory by asking for `INDEX.html` under many spellings. A correct message the server cannot do yet no longer gets a player thrown out. Building and doors are limited to 4 a second. A new test attacks a real server with random messages, floods and broken requests. ([PR 389](https://github.com/ChocwitMirk/ChocwitMirk/pull/389))
 
 ## 0.0.25 (2026-12-22)
 
