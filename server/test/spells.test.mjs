@@ -91,6 +91,16 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   p.send({ t: 'rune', rune: 'lmm' });
   await until('exhausted', () => p.of('sys').filter((m) => /exhausted/i.test(m.text)).length >= 2);
   assert.equal(inv.count(2287), lmm - 1, 'no rune used for a refused try');
+  // a fire field rune: the field lasts, a rat walking into it burns, and the player is told where it lies
+  change(ctx, [session], () => { inv.give(2301, 1); inv.changed(); });
+  await new Promise((r) => setTimeout(r, 2100));   // the attack-rune exhaustion
+  p.send({ t: 'rune', rune: 'firefield', x: P.x + 4, z: P.z });
+  const fieldMsg = await until('the field', () => p.of('field')[0]);
+  assert.equal(fieldMsg.kind, 'fire');
+  const walker = C.add('Rat', fieldMsg.x, fieldMsg.z, 0, fieldMsg.y);
+  const whp = walker.hp;
+  await until('the rat burns', () => walker.hp < whp || walker.dead);
+
   c.hp = 5;
   p.send({ t: 'rune', rune: 'uh' });
   await until('healed by the rune', () => c.hp > 5);

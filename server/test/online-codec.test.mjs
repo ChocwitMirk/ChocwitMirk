@@ -36,6 +36,8 @@ test('the anim text survives the trip and stays short', () => {
 test('chat commands', () => {
   assert.deepEqual(C.chatLine('hello /y there'), { ch: 'say', text: 'hello /y there' });
   assert.deepEqual(C.chatLine('/y help!'), { ch: 'yell', text: 'help!' });
+  assert.deepEqual(C.chatLine('/p over here'), { ch: 'party', text: 'over here' });
+  assert.deepEqual(C.chatLine('/party join'), { ch: 'say', text: '/party join' });
   assert.deepEqual(C.chatLine('*Sir Bob* hi'), { ch: 'pm', to: 'Sir Bob', text: 'hi' });
   assert.deepEqual(C.chatLine('/w Sir Bob: hi: you'), { ch: 'pm', to: 'Sir Bob', text: 'hi: you' });
   assert.equal(C.chatLine('   '), null);
