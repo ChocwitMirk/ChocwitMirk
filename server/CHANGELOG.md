@@ -3,9 +3,16 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.4 (2026-12-22)
+
+- **S11** Added characters: list, create and delete them, with name rules and looks limited to what the character has
+  unlocked. Position, health and progress are saved every minute, on leaving and when the server stops. ([PR 363](https://github.com/ChocwitMirk/ChocwitMirk/pull/363))
+
 ## 0.0.3 (2026-12-22)
 
-- **S03** Message rules: every message between the game and the server now has a checker for its fields, lengths and number ranges, and anything else is refused. `PROTOCOL.md` also spells out `anim`, `st`, repeated `join`, and the server's `emote` and `fx`. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
+- **S10** Added accounts: create one, log in and log out. Passwords are stored as salted scrypt hashes, logins last 24 hours,
+  5 wrong passwords a minute per address makes you wait, banned accounts are refused, and the server can ask for a join
+  password. ([PR 361](https://github.com/ChocwitMirk/ChocwitMirk/pull/361))
 
 ## 0.0.2 (2026-12-22)
 

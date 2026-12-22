@@ -50,6 +50,7 @@ function bankAbove(w, x, y, z) {
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
+  if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const dt = Math.max(0, Math.min(1.5, (now - m.at) / 1000));
   const len = Math.hypot(to.x - from.x, to.z - from.z);
   const accept = () => { session.pos = { x: to.x, y: to.y, z: to.z, yaw: to.yaw }; m.at = now; m.first = false; m.badSince = null; return null; };
@@ -166,7 +167,6 @@ async function enter(session, msg, ctx) {
   session.anim = '';
   session.seq = 0;
   session.sees = new Set();
-  session.topSpeed = topSpeed(ctx.game, r.character);
   startMoving(session, Date.now());
   ctx.players.set(r.character.id, session);
   for (const s of nearby(ctx, session, SEE)) session.sees.add(s);
