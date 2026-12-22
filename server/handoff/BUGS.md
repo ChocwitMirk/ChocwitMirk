@@ -14,10 +14,12 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- Online has fewer creatures than single player: the extra wildlife isn't on the server. `S41.md` says how to pick that up.
+- Online, creatures can appear on top of a player's foundations.
+- Online, deer don't spread out over the whole island as they do in single player.
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Rats in the sewer under your feet could keep the golden falcon from coming (online too) and stop you from sleeping (460)
 - If the browser refused to lock the mouse once, left click couldn't attack until a reload, online too (456)
 - After a reload the game could say it had frozen last time when it hadn't, online too (456)
 - The Chameleon rune could stop with an error when a glow or name tag was in view, online too (454)
@@ -28,6 +30,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The maps had far fewer creatures than in single player: wildlife, sewer rats, sheep and the sand island's minotaurs were missing (460)
 - The "Online · 1 player here" label covered the Settings title, the inventory tabs and the messages at the top (456)
 - Small stones, plants and blueberries couldn't be picked by hand (450, 456)
 - The Stealth, Antidote, Destroy Field, Destroy Magic Wall and Disintegrate runes said they weren't available yet (451, 456)
