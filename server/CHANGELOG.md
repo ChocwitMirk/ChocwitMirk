@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S45** The voyage supplies quest works on the server. Rats you kill on the starter island count toward it and always
   drop at least 2 meat. Captain Seahorse tells you how far along you are, and his boat to the Hunting Island won't take you
-  until you have 3 rats and 5 meat. The first trip takes the meat. ([PR TBD])
+  until you have 3 rats and 5 meat. The first trip takes the meat. ([PR 428](https://github.com/ChocwitMirk/ChocwitMirk/pull/428))
 
 ## 0.0.54 (2026-12-22)
 
