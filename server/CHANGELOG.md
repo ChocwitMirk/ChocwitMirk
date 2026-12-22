@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.13 (2026-12-22)
+
+- **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
+  ([PR 374](https://github.com/ChocwitMirk/ChocwitMirk/pull/374))
+
 ## 0.0.12 (2026-12-22)
 
 - **C10** The game can play on a server (game v0.7.373): it logs a character in, shows the other players walking, dressed in
