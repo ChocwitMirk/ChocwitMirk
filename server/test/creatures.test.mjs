@@ -64,7 +64,7 @@ test('a dead creature is gone for players and comes back after its time', async 
   const r = C.all.find((c) => c.slot && c.kind === 'Rat') || C.all[0];
   const { sent } = player(ctx, 3, r.x + 40, r.z);
   run(ctx, 0.2);
-  C.sim.hit(r, 1e6, r.x, r.z, {});
+  C.sim.hit(r, 1e6, r.x, r.z, { blockArmor: false });   // otherwise its armour stops about 1 blow in 8
   run(ctx, 0.2);
   assert.ok(sent.some((m) => m.t === 'cgone' && m.nid === r.nid && m.dead === true));
   const before = r.slot.alive.length;

@@ -134,7 +134,7 @@ export async function run({ home = ROOT } = {}) {
     process.on('SIGHUP', () => leave('window closed', 0)); // Windows: the console window's X
     if (process.platform === 'win32') process.on('SIGBREAK', () => leave('Ctrl+Break', 0));
     process.on('uncaughtException', (e) => { log.error('Unexpected error', e); leave('unexpected error', 1); });
-    log.info(`"${config.server.name}" is running. Open http://localhost:${server.port} to play. Press Ctrl+C to stop.`);
+    log.info(`"${config.server.name}" is running. Open http://localhost:${server.port} to play. Type help for commands, Ctrl+C to stop.`);
     return server;
   } catch (e) {
     log.error(`The server couldn't start: ${e.message}`, e.cause);

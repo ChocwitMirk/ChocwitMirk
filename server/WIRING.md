@@ -93,6 +93,7 @@ all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any 
 | `src/chat.mjs` | `messages` (`chat`, `emote`, `fx`), `start`, `tell(session, text, kind)` | S14 |
 | `src/inventory.mjs` | `messages` (`inv`, `pickup`), `start`, `tick`, `inventoryOf`, `change`, `dropAt`, `sendStats` (explained at the top of the file) | S30 |
 | `src/admin.mjs` | `start`, `stop`; puts `chat(session, text)` on `ctx.admin` | S40 |
+| `src/npcs.mjs` | `messages` (`npc`), `start`, `tick`, `npcsIn(ctx, area)` | S31 |
 | `src/creatures.mjs` | `start`, `tick` | S21 |
 | `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |
 

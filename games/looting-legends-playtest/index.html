@@ -4,9 +4,43 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.372 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.373 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
+<!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
+     Without either, this does nothing and the game is the single-player game it always was. Online, the browser's own save must
+     stay untouched: the game sees a stand-in localStorage where progress lives in memory (the server keeps the character) and
+     a few settings of this computer are saved under their own "ll-online:" names. -->
+<script>
+(function () {
+  var meta = document.querySelector('meta[name="ll-server"]'), q = null;
+  try { q = new URLSearchParams(location.search).get('server'); } catch (e) { /* very old browser */ }
+  var server = String(q || (meta && meta.content) || '').trim();
+  if (!server) return;
+  window.__LL_ONLINE = { server: server };
+  var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
+  var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1 }; KEEP[SETTINGS] = 1;
+  // the settings also hold how the single-player character looks: the online one has its own from the server
+  var MINE = ['look', 'hair', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons', 'wardrobe'];
+  function kept(k) {
+    if (!real) return null;
+    var v = null; try { v = real.getItem(PRE + k); if (v === null) v = real.getItem(k); } catch (e) { return null; }
+    if (v !== null && k === SETTINGS) { try { var d = JSON.parse(v); MINE.forEach(function (m) { delete d[m]; }); v = JSON.stringify(d); } catch (e) { v = null; } }
+    return v;
+  }
+  var store = {
+    getItem: function (k) { k = String(k); if (mem.has(k)) return mem.get(k); return KEEP[k] === 1 ? kept(k) : null; },
+    setItem: function (k, v) { k = String(k); v = String(v); mem.set(k, v); if (KEEP[k] === 1 && real) { try { real.setItem(PRE + k, v); } catch (e) { /* full */ } } },
+    removeItem: function (k) { k = String(k); mem.delete(k); if (KEEP[k] === 1 && real) { try { real.removeItem(PRE + k); } catch (e) { /* off */ } } },
+    clear: function () { mem.clear(); },
+    key: function (i) { return Array.from(mem.keys())[i] || null; },
+    get length() { return mem.size; },
+  };
+  try { Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return store; } }); } catch (e) { /* checked next */ }
+  if (window.localStorage !== store) { window.__LL_ONLINE = null; alert('Online mode does not work in this browser. The single-player game opens instead.'); }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&family=JetBrains+Mono:wght@500&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
 <style>
@@ -16176,7 +16210,312 @@ class Net {
   players() { return [{ id: this.myId, name: this.ctx.playerName() + ' (you)' }, ...[...this.remotes.values()].map((r) => ({ id: r.id, name: r.name }))]; }
 }
 
-return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; } };
+return { get relaySettings() { return relaySettings; }, get setRelaySettings() { return setRelaySettings; }, get Net() { return Net; }, get cleanHair() { return cleanHair; } };
+})();
+
+// ===== app/net/server-codec.js
+__M["app/net/server-codec.js"] = (() => {
+// v0.7.373: the small, screen-free parts of online mode (server/PROTOCOL.md): where the server is, and the "anim" text.
+const PROTOCOL = 1, ANIM_MAX = 120;
+
+/** what ?server= (or the server's own page: "here") means: { http, ws, name } or { error } */
+function serverAddress(text, page) {
+  let t = String(text || '').trim();
+  if (/^(here|self)$/i.test(t)) t = page.origin;
+  if (!/^[a-z]+:\/\//i.test(t)) {
+    const host = t.split('/')[0].replace(/:\d+$/, '');
+    const near = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)/i.test(host);
+    t = (page.protocol === 'https:' && !near ? 'https://' : 'http://') + t;
+  }
+  t = t.replace(/^ws(s?):/i, 'http$1:');
+  let u; try { u = new URL(t); } catch (_) { return { error: 'That server address doesn\'t look right.' }; }
+  if (!/^https?:$/.test(u.protocol) || !u.hostname || u.username || u.password) return { error: 'That server address doesn\'t look right.' };
+  if (page.protocol === 'https:' && u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))
+    return { error: 'This page is secure (https), so the browser won\'t let it talk to ' + u.host + '. Open http://' + u.host + ' in the browser instead.' };
+  return { http: u.origin, ws: u.origin.replace(/^http/, 'ws') + '/ws', name: u.host };
+}
+
+const num = (v, d = 2) => { const k = 10 ** d, n = Math.round((+v || 0) * k) / k; return Object.is(n, -0) ? 0 : n; };
+const FLAGS = ['grounded', 'strafe', 'dodging', 'lowHp', 'sneak', 'swim', 'dead'];
+/** how a player moves and the last move they played, as one short text. clip: { n (counts up), name, loop, hold, from, to, speed } */
+function packAnim(a) {
+  let f = 0; FLAGS.forEach((k, i) => { if (a[k]) f |= 1 << i; });
+  const out = [num(a.speed), num(a.vy), f, num(a.airTime), num(a.dodgeU), a.block | 0, num(a.light, 0), ((a.clip && a.clip.n) | 0) % 1000].join(',');
+  const c = a.clip;
+  if (!c || !c.name || !/^[\x21-\x2b\x2d-\x7e]{1,40}$/.test(c.name)) return out;
+  const o = (v) => (v == null || !Number.isFinite(+v) ? '' : num(v));
+  const full = [out, c.name, (c.loop ? 1 : 0) | (c.hold ? 2 : 0), o(c.from), o(c.to), o(c.speed)].join(',');
+  return full.length <= ANIM_MAX ? full : out;
+}
+function unpackAnim(text) {
+  const p = String(text || '').slice(0, ANIM_MAX).split(','), n = (i) => { const v = +p[i]; return Number.isFinite(v) ? v : 0; };
+  const f = n(2) | 0, a = { speed: n(0), vy: n(1), airTime: n(3), dodgeU: n(4), block: n(5), light: n(6), clipN: n(7) | 0, clip: null };
+  FLAGS.forEach((k, i) => { a[k] = !!(f & (1 << i)); });
+  if (p[8]) { const o = (i) => (p[i] === undefined || p[i] === '' || !Number.isFinite(+p[i]) ? undefined : +p[i]); a.clip = { name: p[8], loop: !!(n(9) & 1), hold: !!(n(9) & 2), from: o(10), to: o(11), speed: o(12) }; }
+  return a;
+}
+/** what you typed in the chat box: "/y hello" yells, "/w Name: hello" (or *Name* hello, as in Tibia) is private */
+function chatLine(text) {
+  const t = String(text || '').trim().slice(0, 255); let m;
+  if ((m = /^\/(?:y|yell)\s+(.+)$/i.exec(t))) return { ch: 'yell', text: m[1] };
+  if ((m = /^\*([^*]{2,20})\*\s*(.+)$/.exec(t)) || (m = /^\/(?:w|pm|msg)\s+([^:]{2,20}):\s*(.+)$/i.exec(t))) return { ch: 'pm', to: m[1].trim(), text: m[2] };
+  return t ? { ch: 'say', text: t } : null;
+}
+
+return { get PROTOCOL() { return PROTOCOL; }, get ANIM_MAX() { return ANIM_MAX; }, get serverAddress() { return serverAddress; }, get packAnim() { return packAnim; }, get unpackAnim() { return unpackAnim; }, get chatLine() { return chatLine; } };
+})();
+
+// ===== app/net/server-net.js
+__M["app/net/server-net.js"] = (() => {
+// v0.7.373: online mode: playing on a Looting Legends server (server/PROTOCOL.md). It takes the place of the peer-to-peer Net
+// (net/p2p.js) and reuses it to draw the other players, the chat and spell effects. Used only when window.__LL_ONLINE is set
+// (the script at the top of the page). M1: walking together and chat. Creatures, items and fights still run in each
+// player's own game until the server does them (C20, C30), so messages about those are not sent.
+const { Net, cleanHair } = __M["app/net/p2p.js"];
+const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net/server-codec.js"];
+
+const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
+const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
+const RETRY = [1000, 2000, 4000, 8000, 15000];      // a lost connection is tried again this often, then we give up
+const r2 = (v) => Math.round((+v || 0) * 100) / 100;
+const wrap = (a) => r2(Math.atan2(Math.sin(a), Math.cos(a)));
+
+class ServerNet extends Net {
+  constructor(ctx) {
+    super(ctx);
+    this.addr = serverAddress(ONLINE.server, location);
+    this.ws = null; this.who = null;       // who: { token, characterId } we're logged in with
+    this.arrived = false;                  // standing in the world, positions may be sent
+    this.seq = 0; this.fixSeq = 0; this.area = null; this.newArea = null;
+    this.clip = { n: 0, name: '', until: 0 };
+    this.fxT = 0; this.fxN = 0; this.lag = 0;
+  }
+  get on() { return this.mode === 'online' && this.arrived; }
+  get isServer() { return true; }
+  get isHost() { return false; }
+  get isClient() { return false; }
+  get mirroring() { return false; }
+  // the peer-to-peer buttons do nothing here
+  async host() { /* online */ }
+  async join() { /* online */ }
+
+  // ------------------------------------------------------------------ accounts and characters (HTTP)
+  async api(method, path, body, token) {
+    if (this.addr.error) throw new Error(this.addr.error);
+    const stop = new AbortController(), to = setTimeout(() => stop.abort(), 12000);
+    let r, j = null;
+    try {
+      const headers = {}; if (body) headers['content-type'] = 'application/json'; if (token) headers.authorization = 'Bearer ' + token;
+      r = await fetch(this.addr.http + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: stop.signal });
+      j = await r.json().catch(() => null);
+    } catch (_) { throw new Error('Can\'t reach the server at ' + this.addr.name + '. Is it running?'); } finally { clearTimeout(to); }
+    if (!r.ok || !j) { const e = new Error((j && j.message) || 'The server gave no proper answer (' + r.status + ').'); e.code = (j && j.error) || 'http_' + r.status; e.status = r.status; throw e; }
+    return j;
+  }
+
+  // ------------------------------------------------------------------ connection
+  /** log this character into the world. Resolves once you stand in it; rejects with words for the player */
+  async enter(token, characterId, version) {
+    if (this.addr.error) throw new Error(this.addr.error);
+    this.who = { token, characterId, version }; this.closing = false;
+    const w = await this._open();
+    await this._arrive(w, true);
+  }
+  _open() {
+    return new Promise((res, rej) => {
+      let ws, done = false;
+      const fail = (msg, code) => { if (done) return; done = true; clearTimeout(to); const e = new Error(msg); e.code = code; try { ws && ws.close(); } catch (_) { /* gone */ } rej(e); };
+      const to = setTimeout(() => fail('The server did not answer.', 'timeout'), 15000);
+      this._setStatus('Connecting…', 'connecting');
+      try { ws = new WebSocket(this.addr.ws); } catch (_) { fail('Can\'t reach the server at ' + this.addr.name + '.', 'network'); return; }
+      ws.onopen = () => ws.send(JSON.stringify({ t: 'enter', token: this.who.token, characterId: this.who.characterId, protocol: PROTOCOL, gameVersion: this.who.version }));
+      ws.onmessage = (ev) => {
+        let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (!m || typeof m !== 'object') return;
+        if (done) { if (this.ws === ws) this._message(m); return; }
+        if (m.t === 'refuse') fail(String(m.message || 'The server refused.').slice(0, 300), m.code);
+        else if (m.t === 'kick') fail(String(m.message || 'Removed by the server.').slice(0, 300), 'kick');
+        else if (m.t === 'ping') ws.send(JSON.stringify({ t: 'pong', n: m.n }));
+        else if (m.t === 'welcome') { done = true; clearTimeout(to); this.ws = ws; this.heard = performance.now(); this.early = []; res(m); }
+      };
+      ws.onerror = () => fail('Can\'t reach the server at ' + this.addr.name + '. Is it running?', 'network');
+      ws.onclose = () => { if (done) this._closed(ws); else fail('The server closed the connection.', 'network'); };
+    });
+  }
+  async _arrive(w, first) {
+    this.arrived = false;
+    for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
+    const ws = this.ws;
+    clearInterval(this.pingI);
+    this.pingI = setInterval(() => {
+      if (performance.now() - this.heard > DEAD_MS && !document.hidden) { try { ws.close(); } catch (_) { /* gone */ } this._closed(ws); return; }
+      this.pingAt = performance.now(); this._out({ t: 'ping', n: (this.pingN = ((this.pingN || 0) + 1) % 1e6) });
+    }, PING_MS);
+    await this.ctx.arrive(w, first);
+    if (this.ws !== ws) { if (first) throw new Error('The connection to the server was lost.'); return; }
+    this.welcomed = true; this.arrived = true; this.tries = 0;
+    for (const p of w.players || []) this._join(p);
+    for (const m of this.early.splice(0)) this._message(m);
+    this._setStatus('Online · ' + this.addr.name, 'online');
+    this._chatLine(null, first ? `Welcome, ${this.ctx.playerName()}! You're on ${this.addr.name}.` : 'Connected again.');
+    this.sendLook();
+  }
+  _closed(ws) {
+    if (this.ws !== ws) return;
+    const was = this.arrived;
+    this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI);
+    for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    if (this.closing || !was && !this.tries) { this.mode = 'off'; this._renderUi(); return; }
+    this._setStatus('Connection lost', 'connecting');
+    this._again();
+  }
+  _again() {
+    const k = this.tries || 0;
+    if (k >= RETRY.length) { this.lost('The connection to the server was lost.'); return; }
+    this.tries = k + 1;
+    this._chatLine(null, k ? 'Still no answer from the server, trying again…' : 'Connection lost. Trying again…');
+    setTimeout(async () => {
+      if (this.closing) return;
+      try { await this._arrive(await this._open(), false); }
+      catch (e) { if (['timeout', 'network', 'in_use', undefined].includes(e.code)) this._again(); else this.lost(e.message); }
+    }, RETRY[k]);
+  }
+  /** it's over: say why, and go back to the login screen */
+  lost(msg) {
+    this.closing = true; try { this.ws && this.ws.close(); } catch (_) { /* gone */ }
+    this.mode = 'off'; this.arrived = false; this._renderUi();
+    if (this.lostEl) return;
+    try { document.exitPointerLock && document.exitPointerLock(); } catch (_) { /* no lock */ }
+    const el = this.lostEl = document.createElement('div'); el.id = 'net-lost'; el.setAttribute('role', 'alertdialog');
+    el.style.cssText = 'position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,4,8,.78);color:#f1e6cc;font:600 18px/1.4 Georgia,serif;text-align:center';
+    const box = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+    box.style.cssText = 'max-width:min(440px,90vw);padding:22px;border-radius:8px;background:#2a2d36;box-shadow:0 0 0 2px #8a6a2f'; p.style.margin = '0 0 16px'; p.textContent = msg;
+    b.className = 'btn primary'; b.type = 'button'; b.textContent = 'Back to the login screen'; b.onclick = () => location.reload();
+    box.append(p, b); el.append(box); document.body.append(el); b.focus();
+  }
+  /** log out: the server saves, then we're back at the character list */
+  logout() {
+    this.closing = true; this._out({ t: 'bye' });
+    setTimeout(() => { try { this.ws && this.ws.close(); } catch (_) { /* gone */ } location.reload(); }, 400);
+  }
+  leave() { if (this.on) this.logout(); }
+
+  // ------------------------------------------------------------------ out
+  _out(m) {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try { const s = JSON.stringify(m); if (s.length > 4000) return false; this.ws.send(s); return true; } catch (e) { console.warn('server send', e); return false; }
+  }
+  /** the game speaks the peer-to-peer messages: turn the ones the server knows into its own, drop the rest */
+  _broadcast(m) {
+    if (!this.on) return;
+    if (m.t === 'st') this._move(m);
+    else if (m.t === 'fx') {
+      const now = performance.now(); if (now - this.fxT > 1000) { this.fxT = now; this.fxN = 0; }
+      if (this.fxN++ < FX_PER_S) this._out({ t: 'fx', ar: m.ar, o: m.o, n: m.n, a: m.a });
+    }
+  }
+  _send() { /* no peers */ }
+  _to() { /* no peers */ }
+  sendTo() { /* party, player hits: with S34 and S35 */ }
+  sendAll(m) { if (m.t === 'emote') this._out({ t: 'emote', id: m.id }); }
+  _move(m) {
+    const s = m.s, now = performance.now() / 1000;
+    if (!s.slice(0, 7).every(Number.isFinite)) return;
+    if (m.a !== this.area && (!this.newArea || this.newArea.key !== m.a)) this.newArea = { key: m.a, t: now };
+    if (m.a === this.area) this.newArea = null;
+    else if (now - this.newArea.t > 4) { this.area = m.a; this.newArea = null; }   // the server let us go there
+    const c = this.clip, live = now < c.until;
+    const anim = packAnim({ speed: s[4], vy: s[7], grounded: s[8], airTime: s[9], strafe: s[10], dodging: s[11], dodgeU: s[12], lowHp: s[13], block: s[14], light: s[15], sneak: s[16], swim: s[17], dead: m.d, clip: { ...c, name: live ? c.name : '' } });
+    const out = { t: 'move', seq: 0, x: r2(s[0]), y: r2(s[1] - (s[18] || 0)), z: r2(s[2]), yaw: wrap(s[3]), vx: r2(s[5]), vz: r2(s[6]), anim, area: m.a };   // (a rider's feet, not the saddle: mounts aren't shared yet)
+    const sig = JSON.stringify(out);
+    if (sig === this.lastMove && now - this.moveAt < 1) return;      // standing still: once a second is enough
+    this.lastMove = sig; this.moveAt = now;
+    out.seq = ++this.seq; this._out(out);
+  }
+  anim(name, loop, hold, o = {}) {
+    if (!this.on) return;
+    this.clip = { n: (this.clip.n + 1) % 1000, name: String(name), loop, hold, from: o && o.from, to: o && o.to, speed: o && o.speed, until: performance.now() / 1000 + CLIP_S };
+  }
+  sendLook() {
+    if (!this.on) return;
+    clearTimeout(this.lookT);
+    this.lookT = setTimeout(() => {
+      if (!this.on) return;
+      const me = this._me(), look = { ...(me.look || {}), worn: me.worn, wear: this.ctx.wearPref(), outfit: this.ctx.outfit(), hair: me.hair, gear: me.gear }, s = JSON.stringify(look);
+      if (s !== this.lookSent && this._out({ t: 'look', look })) this.lookSent = s;
+    }, 400);
+  }
+  say(text) {
+    const m = chatLine(text); if (!m || !this.on) return;
+    if (this._out({ t: 'chat', ...m }) && m.ch === 'pm') this._chatLine('To ' + m.to, m.text);   // say and yell come back from the server
+  }
+  _from(ch, name) { return ch === 'yell' ? name + ' yells' : ch === 'pm' ? name + ' (private)' : name; }
+
+  // ------------------------------------------------------------------ in
+  _message(m) {
+    this.heard = performance.now();
+    if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
+    if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
+    if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
+    if (!this.arrived) { if (this.early && this.early.length < 200 && m.t !== 'st') this.early.push(m); return; }
+    switch (m.t) {
+      case 'st': this._states(m.p); break;
+      case 'join': this._join(m); break;
+      case 'leave': { const rp = this.remotes.get(m.id); if (rp) { this._dropRemote(m.id); this._renderUi(); } break; }
+      case 'fix': this._fix(m); break;
+      case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
+      case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
+      case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
+      case 'fx': this._replayFx(m); break;
+      default: break;                      // later messages (creatures, fights, items) come with their own tasks
+    }
+  }
+  _join(p) {
+    if (!p || p.id === undefined || p.id === this.myId) return;
+    const k = p.look && typeof p.look === 'object' ? p.look : {}, fresh = !this.remotes.has(p.id), rp = this._remote(p.id);
+    rp.info = { look: { height: k.height, build: k.build, skin: k.skin }, worn: k.worn, wear: k.wear !== false && !(k.outfit && k.outfit !== 'none'), outfit: k.outfit, gear: k.gear, hair: cleanHair(k.hair) };
+    rp.name = rp.info.name = String(p.name || 'Adventurer').slice(0, 24); rp.level = p.level; rp.vocation = p.vocation; rp.applyLook = true; rp.redress = true;
+    if (fresh) { rp.area = this.ctx.areaKey(); this._state([p.id, p.x, p.y, p.z, p.yaw, '0,0,1']); }
+    this._renderUi();
+  }
+  _states(list) { if (Array.isArray(list)) for (const row of list) if (Array.isArray(row)) this._state(row); }
+  _state([id, x, y, z, yaw, anim]) {
+    const rp = this.remotes.get(id); if (!rp || id === this.myId || ![x, y, z, yaw].every(Number.isFinite)) return;
+    const t = performance.now() / 1000, a = unpackAnim(anim), last = rp.buf[rp.buf.length - 1];
+    let vx = 0, vz = 0;
+    if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
+    if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
+    rp.area = this.ctx.areaKey(); rp.dead = a.dead;
+    rp.buf.push({ t, s: [x, y, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, 0, 0] });
+    while (rp.buf.length > 20) rp.buf.shift();
+    if (a.clipN !== rp.clipN && rp.clipN !== undefined && a.clip && rp.view.loaded) {
+      const c = a.clip; this._shareClip(rp, c.name); rp.view.playPreview(c.name, c.loop, c.hold, true, { from: c.from, to: c.to, speed: c.speed });
+    }
+    rp.clipN = a.clipN;
+  }
+  _fix(m) {
+    if (!(m.seq > this.fixSeq) || ![m.x, m.y, m.z].every(Number.isFinite)) return;   // about a move from before the last correction
+    this.fixSeq = this.seq; this.lastMove = '';
+    this.newArea = null; this.ctx.fix(m, this.area);
+  }
+  update(dt) {
+    super.update(dt);
+    if (!this.on) return;
+    // the others' class outfits, put on after their body and clothes (again whenever their look changes)
+    for (const rp of this.remotes.values()) if (rp.redress && !rp.applyLook && rp.view.root.visible) { rp.redress = false; this.ctx.dressClass(rp); }
+  }
+  _renderUi() {
+    if (!this.badge) return;
+    const n = this.remotes.size + 1;
+    this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
+    this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
+    this._renderChat();
+    if (this.onChange) this.onChange();
+  }
+}
+
+return { get ONLINE() { return ONLINE; }, get ServerNet() { return ServerNet; } };
 })();
 
 // ===== app/view/tree-models.js
@@ -41388,7 +41727,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.372';   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.373';   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -41505,7 +41844,7 @@ class Menu {
     if (this.dev) return [['lab', 'Lab tools'], ['outfits', 'Outfits'], ['clothes', 'Basic outfit'], ['character', 'Character'], ['anims', 'Animations'], ['build', '🔨 Building'], ['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['camera', 'Camera'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['skin', 'Skin'], ['loot', 'Looting'], ['help', 'Controls']];
     // v0.7.141 (owner): Outfit and Skin moved to the inventory (its Outfit section, at the bottom)
     const T = [['graphics', 'Graphics'], ['controls', 'Sound & mouse'], ['pad', 'Controller'], ['keys', 'Keys'], ['hotkeys', 'Hotkeys'], ['camera', 'Camera'], ['loot', 'Looting'], ['help', 'Controls']];   // v0.7.320: Looting
-    if (this.ctx.net) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
+    if (this.ctx.net && !this.ctx.net.isServer) T.unshift(['multi', 'Multiplayer']);   // v0.7.131: peer-to-peer test games
     // v0.7.125 (owner): "switch character should not be an option in inventory or the menu": you change class only by
     // talking to the Oracle on the tutorial island (later also on the Mainland), so there is no Class tab here
     return T;
@@ -45707,6 +46046,7 @@ const { Settings } = __M["app/settings.js"];
 const { CameraRig } = __M["app/view/camera.js"];
 const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
+const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
@@ -53025,7 +53365,7 @@ function updatePings() {
 // ---- other players you can hit (multiplayer). They stand in for creatures in the attack code (netPlayer: their id).
 const netProxies = new Map();
 function netFoes() {
-  if (!net || !net.on) return [];
+  if (!net || !net.on || net.isServer) return [];   // v0.7.373: fights between online players come with the server's PvP
   const out = [];
   for (const rp of net.remotes.values()) {
     if (rp.area !== areaKey || !rp.view.root.visible || rp.dead) continue;
@@ -55100,7 +55440,7 @@ const outfitWin = (() => {
 invUI.onOutfitWindow = () => outfitWin.show(!outfitWin.open);
 { const ro2 = menu.refreshOutfits; menu.refreshOutfits = () => { ro2(); outfitWin.render(); }; }
 // v0.7.131 (owner: "for now can we just put a peer to peer hosting for test purposes?"): test multiplayer (net/p2p.js)
-net = new Net({
+net = new (ONLINE ? ServerNet : Net)({
   scene, hero, creatures, build,
   areaKey: () => areaKey,
   playerName: () => playerName(),
@@ -55151,6 +55491,65 @@ build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind
 // everyone else sees our moves, look and clothes
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
 menu.ctx.net = net;
+// v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
+if (ONLINE) {
+  for (const n of ['classes' + CLASS_LEVEL, 'pvpSoon' + PROTECT_LEVEL, 'pvpOn' + PROTECT_LEVEL]) notices[n] = 1;   // these tell about the single-player islands
+  net.ctx.outfit = () => state.outfit; net.ctx.wearPref = () => wardrobe().wear !== false;
+  net.ctx.calloutText = (id) => (CALLOUTS.find((c) => c.id === id) || {}).text;
+  // the class outfit on another player (their own outfit manager; the models are loaded once for all of them)
+  const othersOutfits = {};
+  net.ctx.dressClass = (rp) => {
+    const want = rp.info && rp.info.outfit, key = OUTFITS.some((o) => o.key === want) ? want : 'none';
+    if (!rp.outfits) { if (key === 'none') return; rp.outfits = new OutfitManager(rp.view); rp.outfits.cache = othersOutfits; rp.outfits.onWear = (m) => rp.look.attachOutfit(m); }
+    rp.outfits.wear(key).then(() => { if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
+  };
+  const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
+  let goingTo = null;
+  const goTo = async (area) => {
+    goingTo = area;
+    if (!AREAS[area]) throw new Error('This game doesn\'t know the place your character is in (' + area + '). Reload to get the newest game.');
+    for (let i = 0; i < 600 && areaLoading; i++) await new Promise((r) => setTimeout(r, 100));
+    if (areaKey !== area && !(await switchArea(area)) && areaKey !== area) throw new Error('Could not load ' + AREAS[area].name + '.');
+  };
+  net.ctx.arrive = async (w, first) => {
+    const c = w.character || {}, d = c.data && typeof c.data === 'object' ? c.data : c, p = w.pos || {};
+    if (first) {
+      for (let i = 0; i < 600 && !hero.loaded && !hero.error; i++) await new Promise((r) => setTimeout(r, 100));   // the character model first
+      if (c.name) localStorage.setItem('ll.playerName', String(c.name));
+      if (d.inv && d.inv.legends) { inv.data = d.inv; inv.data.constellation = Array.isArray(inv.data.constellation) ? inv.data.constellation : []; inv.perks = __M["app/data/constellation.js"].constellationBonuses(inv.data.constellation); }
+      inv.setLegend('none');
+      if (!d.inv && c.xp > 0) { inv.L.exp = c.xp; inv.changed(); }
+      const k = c.look && typeof c.look === 'object' ? c.look : {};
+      setLook({ height: k.height ?? 1, build: k.build || 0, skin: k.skin || APPEARANCE_DEFAULTS.skin });
+      if (k.worn && typeof k.worn === 'object') { const W = wardrobe(); for (const q of Object.keys(CLOTH_PARTS)) if (k.worn[q]) { W.owned[q] = true; W.colors[q] = k.worn[q]; } W.wear = k.wear !== false; settings.save(); }
+      if (k.hair && typeof k.hair === 'object') { settings.data.hair = { style: k.hair.style || null, color: k.hair.color || HAIR_COLORS[1], beard: k.hair.beard || null }; settings.save(); }
+      refreshClothes();
+      if (c.vocation && c.vocation !== 'none' && classOpen()) { await setOutfit(c.vocation, true); if (!d.inv && c.xp > inv.L.exp) { inv.L.exp = c.xp; inv.changed(); } }
+    }
+    await goTo(w.area);
+    if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
+    if (first) {
+      if (c.hp > 0) health.hp = Math.min(health.max, c.hp);
+      if (Number.isFinite(c.mana)) magic.mana = Math.min(magic.max, c.mana);
+      hud.start(); if (TOUCH) touchEl.hidden = false;
+    }
+  };
+  // not on the server yet: travelling, riding, building. (Reassigned here, so single player keeps the originals.)
+  const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
+  { const go = switchArea; switchArea = async (key, ...a) => { if (key === goingTo) return go(key, ...a); notYet('Travelling to other places'); return false; }; }
+  teleportTo = async () => { notYet('Teleporting'); return false; };
+  useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
+  npcs.onTravel = startFerry = startSail = turtleStart = () => notYet('Travelling');
+  mountStart = mountTame = () => notYet('Riding');
+  build.toggle = () => notYet('Building');
+  // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
+  onPlayerDeath = () => { hud.toast('You were knocked out.', 3); deathScreen(true); deathTimer = setTimeout(getUp, DEATH_SECS * 1000); };
+  net.ctx.fix = (m, area) => {
+    if (area === areaKey) { stand(m.x, m.y, m.z, ctrl.facing); return; }
+    hud.toast('You can\'t go there on this server yet.', 3);
+    goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
+  };
+}
 net.onChange = () => { if (menu.open && menu.tab === 'multi') menu.render(); };
 let resetAsk = { id: '', t: 0 };
 function resetTool(id, label, all) {
@@ -56617,6 +57016,7 @@ function sleeperSlain(c) {
 function onSleeperMirror(r, name) { decorateSleeper(r, name); }
 // ---- logging out
 function logOut() {
+  if (net && net.isServer) { net.logout(); return; }   // v0.7.373
   if (sleepState.on) return;
   if (health.dead) { hud.toast('You can\'t log out while you\'re dead.', 2); return; }
   if (performance.now() / 1000 - stamT.fight < STAM.fight) { hud.toast(`You can't log out during a fight. Wait ${STAM.fight} seconds after your last blow.`, 2.6); return; }
@@ -59399,7 +59799,8 @@ setInterval(() => {
   inv.save();
 }, 5000);
 // a link to #rookgaard opens straight into the mainland, from level 10 (below it you start on the Home Island)
-if (inv.data.leftTutorial && !location.hash) { const L_ = inv.data.lastSpot, k_ = homeArea(); switchArea(k_, L_ && L_.area === k_ ? safeSpawn({ x: L_.x, y: L_.y + 0.2, z: L_.z, facing: L_.facing }) : null); }
+if (ONLINE) { /* v0.7.373: the server says where you are */ }
+else if (inv.data.leftTutorial && !location.hash) { const L_ = inv.data.lastSpot, k_ = homeArea(); switchArea(k_, L_ && L_.area === k_ ? safeSpawn({ x: L_.x, y: L_.y + 0.2, z: L_.z, facing: L_.facing }) : null); }
 else if (location.hash === '#rookgaard' && classReadyForMainland() && voyageQuest.completed) switchArea('rookgaard');
 // the Home Island from the map replaces the stand-in as soon as it has loaded
 else if (areaKey === 'island') prepareArea('island').then(() => { if (areaKey === 'island') switchArea('island', null, true); }).catch((e) => console.warn('Home Island map', e));
