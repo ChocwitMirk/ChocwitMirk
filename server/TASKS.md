@@ -68,7 +68,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | dropped (CM, 2026-12-22: everyone starts fresh) |
 | S45 | Quests on the server: Grizzly Adams' missions (kitno), then the voyage quest, Mirn, the net quest, HQ missions | S31 | `server/src/quests.mjs` | 2 | Claude | part done: Grizzly Adams' missions (the others to do) |
 | S46 | The skill tree (constellation): learning stars with ability points | S30, S45 | `server/src/quests.mjs` | 0.5 | Claude | done |
-| S47 | Fishing on the server | S30 | `server/src/fishing.mjs` | 1 | Claude | waiting |
+| S47 | Fishing on the server | S30 | `server/src/fishing.mjs` | 1 | Claude | done (the game's online mode still has to send `fish`) |
 
 ## Open questions (ask CM)
 

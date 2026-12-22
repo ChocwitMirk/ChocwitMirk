@@ -3,9 +3,21 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.51 (2026-12-22)
+## 0.0.53 (2026-12-22)
 
 - Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).
+
+## 0.0.52 (2026-12-22)
+
+- **S37 and S39, game side** Pets and mounts work when playing on a server (game v0.7.384): catching with a net, taming by feeding, riding,
+  orders, names and soul shards, and you see other players ride. Convince Creature and Animate Dead runes work too.
+  ([PR 426](https://github.com/ChocwitMirk/ChocwitMirk/pull/426))
+
+## 0.0.51 (2026-12-22)
+
+- **S47** Fishing works on the server with a new `fish` message. The minigame stays in the game. When a try ends, the
+  server checks the rod in your hand, that the bobber is over real water within the rod's reach, and the time since the
+  last try. Then it trains fishing, uses up the worm, and puts the fish in your backpack (or chest). ([PR 425](https://github.com/ChocwitMirk/ChocwitMirk/pull/425))
 
 ## 0.0.50 (2026-12-22)
 
