@@ -90,11 +90,33 @@ with pets (S37). Only one character per account can be in the world at a time (`
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `inv` | `op` (`move`, `equip`, `unequip`, `use`, `drop`, `split`), `from`, `to`, `count` | Do this with an item |
-| server → client | `invset` | `slots` (only the ones that changed) | Your inventory now |
+| client → server | `inv` | `op`, `from`, `item`, `to?`, `count?` | Do this with an item (below) |
+| server → client | `invset` | `slots { mine?, shared? }` | What changed in your inventory (below) |
+| server → client | `items` | `add: [[gid, item, n, x, y, z], ...]`, `gone: [gid, ...]` | Items on the ground came into view, or went away |
+| client → server | `pickup` | `gid` | Pick that up (within 2.6 m) |
 | client → server | `loot` | `corpse`, `slot` or `all` | Take from a body |
 | client → server | `npc` | `npc`, `say` | Talk to an NPC (shops and bank go through the NPC's words, as now) |
 | server → client | `npcsay` | `npc`, `text`, `trade?` | What the NPC says |
+
+**`inv`.** A place is `bag:<index>`, `chest:<index>` or `slot:<key>` (`head`, `weapon`, `safe` and so on), counted as in the game's
+`Inventory`. `item` is the item id you believe is there: if something else is there by now, nothing happens and you get a `sys`.
+
+| `op` | `from` | `to` | Does |
+|---|---|---|---|
+| `equip` | `bag:i` | | Wear or hold it |
+| `unequip` | `slot:key` | | Back to the backpack |
+| `use` | `bag:i` | | Drink, eat, load that ammo, or wear it. Runes and tools aren't online yet |
+| `drop` | `bag:i` | | Put it on the ground in front of you: the whole slot, or `count` of it |
+| `move` | `bag:i` | `slot:key`, `chest` | Into that slot (also `safe`), or into the chest |
+| `move` | `slot:key`, `chest:i` | `bag` | Back to the backpack |
+
+The chest works within 2.6 m of a depot. An area without depots (Rookgaard) has one where new players arrive.
+
+**`invset`.** `mine` holds the changed fields of your class's record (`data.inv.legends[<vocation>]`: `bag`, `equip`, `stack`, `exp` and so
+on), and `shared` the changed fields next to `legends` (`chest`, `chestStack` and so on). Each comes whole and replaces yours; `null`
+means the field is gone. So the game does `Object.assign(inv.L, mine)` and `Object.assign(inv.data, shared)`, then deletes the nulls.
+After an `equip` that others can see, they get your `join` again. `stats` comes after `welcome` and whenever a potion changes them (`cap` is the
+number of backpack slots).
 
 ### Chat and effects
 

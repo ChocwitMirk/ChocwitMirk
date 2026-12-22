@@ -70,9 +70,15 @@ on Ctrl+C or `shutdown`: save everything). On shutdown S01 first closes every se
 | `player:enter` | session | S13 after `enter` succeeds |
 | `player:leave` | session | S13 on `bye` or disconnect (S11 saves the character on it) |
 | `creature:death` | creature, killer | S23 |
+| `player:cure` | session | S30 when an antidote is drunk (S23 ends the poison) |
 | `save` | – | S01 every minute and on shutdown |
 
 Listeners run straight away, in order. `emit` returns a promise that settles when any async listeners are done.
+
+## Changing what a player owns
+
+Anything that moves items or gold goes through `change()` in `src/inventory.mjs`. It saves everyone involved in one step or undoes it
+all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any other way, except for experience and skills.
 
 ## Pieces and files
 
@@ -85,6 +91,8 @@ Listeners run straight away, in order. `emit` returns a promise that settles whe
 | `src/world/index.mjs` | `start` (builds `ctx.world`; its functions are listed at the top of the file) | S12 |
 | `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`, `pong`), `start`, `tick`, `nearby(ctx, session, metres)`, `place(ctx, session, pos)` | S13 |
 | `src/chat.mjs` | `messages` (`chat`, `emote`, `fx`), `start`, `tell(session, text, kind)` | S14 |
+| `src/inventory.mjs` | `messages` (`inv`, `pickup`), `start`, `tick`, `inventoryOf`, `change`, `dropAt`, `sendStats` (explained at the top of the file) | S30 |
+| `src/admin.mjs` | `start`, `stop`; puts `chat(session, text)` on `ctx.admin` | S40 |
 | `src/creatures.mjs` | `start`, `tick` | S21 |
 | `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |
 
