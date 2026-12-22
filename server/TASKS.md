@@ -37,7 +37,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S21 ★ | Creatures on the server: run `creature-ai.js` on the tick, spawns and respawn timers from the map data, send `cs` updates to nearby players | G20, S12, S13 | `server/src/creatures.mjs` | 2 | Claude | done |
 | S23 ★ | Combat on the server: `attack` and `cast` checked (range, cooldown, mana, line of sight), creatures attack players, death, XP, levels, skills | G22, S21 | `server/src/combat.mjs` | 2.5 | Claude | part done: melee, bites, death penalty (ranged, wands, spells, PvP to do) |
 | S24 ★ | Loot and corpses: loot rolls, who owns a corpse and for how long, taking items into the inventory | S23, S30 | `server/src/loot.mjs` | 1 | Claude | done |
-| C20 | Game: in online mode, don't run creatures locally; draw the server's (the peer to peer "mirror" path already does most of this) and send attacks as `attack` / `cast` | C10, S21 | **game page** | 1.5 | Claude | waiting |
+| C20 | Game: in online mode, don't run creatures locally; draw the server's (the peer to peer "mirror" path already does most of this) and send attacks as `attack` / `cast` | C10, S21 | **game page** | 1.5 | Claude | ready |
 
 ## M3 The rest of the game (mostly in parallel)
 
