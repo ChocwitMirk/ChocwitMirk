@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.38 (2026-12-22)
+
+- **S23** (part) Shield blocking works on the server with a new `block` message. A raised shield, or a two-handed
+  sword, axe or club, stops most of a creature's blow from the front, using the game's numbers (more with a better shield
+  and more shielding skill, 20% more with Block held). Raised just in time it parries: no damage, and the creature reels
+  back. Blocking trains shielding, and `hit` says `blocked` or `parried`. ([PR 413](https://github.com/ChocwitMirk/ChocwitMirk/pull/413))
+
 ## 0.0.37 (2026-12-22)
 
 - **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
