@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.84 (2026-12-22)
+
+- **Playing online as a new character, part 2 (C31).** The Farmer's Catalog and the Oracle talk online, milking, graves, snowballs
+  and digging sand are hooked up in the game, sand above a cave can be dug, and creatures no longer appear on players' buildings.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.83 (2026-12-22)
 
 - **S62** Snow piles give snowballs online, and a shovel digs in the sand (a very rare gold coin, bone or worm), as in single

@@ -10,6 +10,7 @@ import { captainTalk, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
+const ORACLE_SAYS = '|PLAYERNAME|, I have watched you grow. In this world everyone keeps the vocation they began with. To walk another road, make a new character on your character list.';
 const NOT_YET = "I can't help you with that online yet.";
 
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
@@ -20,6 +21,12 @@ export const STANDING = {
   lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5]],
   newisland: [['First Mate Gully', 61, 236, 5]],
   homestead: [['Old Hester', -3.5, 11, 5]],
+  // by the campfire on the Home Island (placeHomeLandmarks): Farmer John's catalog, and the Oracle's statue on the hilltop
+  island: [["Farmer's Catalog", 12.9, -339.1, 0], ['The Oracle', 32.5, -324.2, 0]],
+};
+// the Oracle's other statues (TEMPLE_ORACLES)
+export const ORACLES = {
+  lootalulu: [[13, -77], [-98, -214], [-276, -189], [-328.5, 17.5], [425.5, 94.5]], newisland: [[68.5, 153], [-227, -15]], homestead: [[6, 30]],
 };
 
 const placed = new WeakMap();   // an area's world -> Map name -> { x, y, z }
@@ -44,6 +51,8 @@ export function npcsIn(ctx, area) {
   const [boat, ...also] = (a.jumps || []).filter((j) => j.boat).map(({ a: { x, y, z } }) => ({ x, y, z }));
   if (boat) all.set('Captain Seahorse', { ...boat, also });
   for (const [name, x, z, maxR] of STANDING[area] || []) near(name, x, z, maxR);
+  const statues = (ORACLES[area] || []).map(([x, z]) => ctx.world.standSpot(area, x, z, { maxR: 4 }));
+  if (statues.length) all.set('The Oracle', { ...statues[0], also: statues.slice(1) });
   for (const [key, , name, , at, yaw] of ctx.game['app/data/npcs.js'].TRAINERS || []) {   // behind each town's training yard (training.mjs)
     if (key === area && !all.has(name)) { const s = trainerSpot(ctx, area, at, yaw); add(name, s.x, s.z, s.y); }
   }
@@ -120,6 +129,12 @@ function conversation(ctx, session, name) {
     },
   });
   if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
+  // The Oracle changes your class in single player. Online a character is one class for good, so she says what to do instead.
+  if (name === 'The Oracle') Object.assign(talk, {
+    greeting: () => ({ text: ORACLE_SAYS, children: [] }),
+    topicVisible: (_, k) => k.topic === 'oracle-help',
+    info: () => ORACLE_SAYS,
+  });
   return { talk, npc: n };
 }
 
