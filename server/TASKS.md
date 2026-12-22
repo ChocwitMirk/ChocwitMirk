@@ -13,7 +13,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 |---|---|---|---|---|---|---|
 | S00 | Workspace: plan, rules, task board, contracts, module loader | – | `server/` | – | – | done |
 | S01 | Server skeleton: `src/main.mjs` start-up, reads `server.ini` (see below), logging, the 20-a-second tick loop, an HTTP server that serves the game folder and `GET /api/info`, a WebSocket endpoint at `/ws` that accepts and closes connections cleanly, Ctrl+C shuts down and saves | S00 | `server/src/main.mjs`, `config.mjs`, `log.mjs`, `http.mjs`, `tick.mjs`, `server.example.ini`, `package.json` (adds `ws`) | 1 | Claude | ready |
-| S02 | Database layer: open the SQLite file, run the migrations in `DATABASE.md`, small functions for each table (no SQL outside `src/db/`), save in a transaction, a backup copy every hour (keep 48) | S00 | `server/src/db/` | 1 | ChatGPT or Claude | ready |
+| S02 | Database layer: open the SQLite file, run the migrations in `DATABASE.md`, small functions for each table (no SQL outside `src/db/`), save in a transaction, a backup copy every hour (keep 48) | S00 | `server/src/db/` | 1 | ChatGPT or Claude | done |
 | S03 | Message rules: `shared/protocol.mjs` with one checker per message in `PROTOCOL.md` (types, lengths, number ranges), refusing anything else; size limit per message | S00 | `server/shared/protocol.mjs` | 1 | Grok or Claude | done |
 
 ## M1 Walk together
