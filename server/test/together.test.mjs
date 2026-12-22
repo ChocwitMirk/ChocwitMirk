@@ -51,5 +51,11 @@ test('two players register, meet, talk, leave and come back where they were', as
 
   a.send({ t: 'bye' });
   await until('Anna is gone', () => a.closed && b.of('leave').length === 1);
-  assert.equal((await joinA()).welcome.pos.x, at.x);
+  const back = await joinA();
+  assert.equal(back.welcome.pos.x, at.x);
+
+  server.ctx.db.accounts.setAdmin(server.ctx.db.accounts.byName('second').id, true);
+  b.send({ t: 'chat', ch: 'say', text: '/kick anna enough for today' });
+  await until('Anna is kicked', () => back.closed && back.of('kick').length === 1);
+  await until('the answer', () => b.of('sys').some((m) => m.text === 'Kicked Anna.'));
 });
