@@ -16448,9 +16448,9 @@ class ServerNet extends Net {
   }
   say(text) {
     const m = chatLine(text); if (!m || !this.on) return;
-    if (this._out({ t: 'chat', ...m })) this._chatLine(this._from(m.ch, this.ctx.playerName(), m.to), m.text);
+    if (this._out({ t: 'chat', ...m }) && m.ch === 'pm') this._chatLine('To ' + m.to, m.text);   // say and yell come back from the server
   }
-  _from(ch, name, to) { return ch === 'yell' ? name + ' yells' : ch === 'pm' ? (to ? 'To ' + to : name + ' (private)') : name; }
+  _from(ch, name) { return ch === 'yell' ? name + ' yells' : ch === 'pm' ? name + ' (private)' : name; }
 
   // ------------------------------------------------------------------ in
   _message(m) {
@@ -16464,9 +16464,9 @@ class ServerNet extends Net {
       case 'join': this._join(m); break;
       case 'leave': { const rp = this.remotes.get(m.id); if (rp) { this._dropRemote(m.id); this._renderUi(); } break; }
       case 'fix': this._fix(m); break;
-      case 'chat': if (m.from !== this.myId) this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
+      case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
       case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
-      case 'emote': { const id = m.from !== undefined ? m.from : m.id, t = this.ctx.calloutText && this.ctx.calloutText(m.from !== undefined ? m.id : m.emote); if (t && id !== this.myId) this._bubble(id, t); break; }
+      case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
       case 'fx': this._replayFx(m); break;
       default: break;                      // later messages (creatures, fights, items) come with their own tasks
     }
@@ -55346,7 +55346,9 @@ if (ONLINE) {
     rp.outfits.wear(key).then(() => { if (rp.hair) rp.hair.hide(rp.outfits.hidesHair()); if (rp.beard) rp.beard.hide(rp.outfits.meshes.some((m) => m.userData.piece === 'helmet')); }).catch((e) => console.warn('net outfit', e));
   };
   const stand = (x, y, z, facing) => { ctrl.reset({ x, y, z }, facing); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); };
+  let goingTo = null;
   const goTo = async (area) => {
+    goingTo = area;
     if (!AREAS[area]) throw new Error('This game doesn\'t know the place your character is in (' + area + '). Reload to get the newest game.');
     for (let i = 0; i < 600 && areaLoading; i++) await new Promise((r) => setTimeout(r, 100));
     if (areaKey !== area && !(await switchArea(area)) && areaKey !== area) throw new Error('Could not load ' + AREAS[area].name + '.');
@@ -55374,6 +55376,16 @@ if (ONLINE) {
       hud.start(); if (TOUCH) touchEl.hidden = false;
     }
   };
+  // not on the server yet: travelling, riding, building. (Reassigned here, so single player keeps the originals.)
+  const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
+  { const go = switchArea; switchArea = async (key, ...a) => { if (key === goingTo) return go(key, ...a); notYet('Travelling to other places'); return false; }; }
+  teleportTo = async () => { notYet('Teleporting'); return false; };
+  useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
+  npcs.onTravel = startFerry = startSail = turtleStart = () => notYet('Travelling');
+  mountStart = mountTame = () => notYet('Riding');
+  build.toggle = () => notYet('Building');
+  // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
+  onPlayerDeath = () => { hud.toast('You were knocked out.', 3); deathScreen(true); deathTimer = setTimeout(getUp, DEATH_SECS * 1000); };
   net.ctx.fix = (m, area) => {
     if (area === areaKey) { stand(m.x, m.y, m.z, ctrl.facing); return; }
     hud.toast('You can\'t go there on this server yet.', 3);
