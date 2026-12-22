@@ -18,6 +18,9 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Creatures on mountains higher than 50 m were deep inside the mountain: frost trolls on the Mainland, some goblins and wyrms on
+  Kyra, online too (480)
+- Things dropped on those mountains fell inside them, online too (480)
 - The Santa hat could be missing from your character for a whole session, online too (478)
 - Beside the stash chest or a depot, "Gather the stone" could take the E button; the closer one gets it now, online too (478)
 - The title screen's date was a day behind the browser tab's (478)
