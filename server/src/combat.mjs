@@ -88,6 +88,8 @@ export function die(ctx, session, by) {
   const sp = bed || ctx.world.spawnPoint(session.area);
   c.hp = maxHp(c, ctx);
   try { place(ctx, session, sp); } catch (e) { ctx.log.warn(`${c.name} died but couldn't be moved to the spawn: ${e.message}`); }
+  // the game shows the death screen, then stands you where `area` says: send it even when you wake in the same area
+  if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
   session.dead = false;
   sendStats(ctx, session);
   ctx.emit('player:died', session, by, lost);
@@ -97,11 +99,11 @@ export function die(ctx, session, by) {
 export function attack(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead) return;
-  if (msg.kind !== 'melee') return warn(session, 'Only melee fighting works on the server so far.');
   if (msg.target.player !== undefined) return warn(session, 'Fighting other players works on the server soon.');
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && C.byNid(msg.target.nid);
   if (!r || r.dead || r.friend || r.pet) return;
+  if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
   const now = ctx.tick.now / 1000;
   if (now - (session.lastBlow || -1e9) < GAP) return;
   const inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon');
@@ -116,24 +118,160 @@ export function attack(session, msg, ctx) {
   const lost = C.sim.hit(r, dmg, P.x, P.z, { special: move.power >= 0.7, blast: !!move.launch, by: session });
   tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
   if (!lost && !r.dead) return;
-  const skill = R.meleeSkill(weapon, fist);
-  const xp = r.dead ? Math.round(r.def?.experience || 0) * (Number(ctx.config?.world?.xp_rate) || 1) : 0;
-  const shares = xp > 0 ? (ctx.xpShares(session, xp, r) || []).filter(([s, n]) => s && n > 0) : [];
-  const who = [session, ...shares.map(([s]) => s).filter((s) => s !== session)];
+  reward(ctx, session, r, { skill: R.meleeSkill(weapon, fist), tries: lost ? 1 : 0 });
+}
+
+/**
+ * After a hit: skill tries (and mana spent, for wands) in one save with the experience for a kill, shared by ctx.xpShares,
+ * then `creature:death` for loot. `spend(inv)` may take ammo or mana inside the same save.
+ */
+function reward(ctx, session, r, { skill, tries = 0, spend = null, kills = [r] }) {
+  const inv = inventoryOf(ctx, session), rate = Number(ctx.config?.world?.xp_rate) || 1;
+  const dead = kills.filter((k) => k.dead && !k.rewarded);
+  for (const k of dead) k.rewarded = true;   // a body is only paid for once (splash damage can hit it twice)
+  const all = dead.map((k) => {
+    const xp = Math.round(k.def?.experience || 0) * rate;
+    return { k, shares: xp > 0 ? (ctx.xpShares(session, xp, k) || []).filter(([s, n]) => s && n > 0) : [] };
+  });
+  const who = [session];
+  for (const { shares } of all) for (const [s] of shares) if (!who.includes(s)) who.push(s);
   change(ctx, who, () => {
-    if (lost) {
-      const up = inv.addSkillTry(skill, 1);
+    if (spend) spend(inv);
+    if (tries) {
+      const up = inv.addSkillTry(skill, tries);
       if (up) session.send({ t: 'skill', skill, level: up, pct: 0 });
     }
-    if (r.dead) {
+    for (const { k, shares } of all) {
       for (const [s, n] of shares) {
         const amount = Math.round(n), lv = inventoryOf(ctx, s).addExp(amount);
-        s.send({ t: 'sys', kind: 'info', text: `${s === session ? 'You killed' : 'Your party killed'} ${r.def?.name || r.kind}: ${amount} experience.${lv ? ` You advanced to level ${lv}!` : ''}` });
+        s.send({ t: 'sys', kind: 'info', text: `${s === session ? 'You killed' : 'Your party killed'} ${k.def?.name || k.kind}: ${amount} experience.${lv ? ` You advanced to level ${lv}!` : ''}` });
       }
-      ctx.emit('creature:death', r, session);
+      ctx.emit('creature:death', k, session);
     }
   });
   for (const s of who) sendStats(ctx, s);
+}
+
+// ---------- shots: bows, crossbows, small stones and wands (the game's fireShot and shotLands in main.js)
+
+const BOW_REACH = 3;   // main.js: a bow's range x3; crossbows keep theirs
+const SLACK = 2;       // metres of extra range for lag
+const SMALL_STONE = 1294;   // main.js SMALL_STONE
+
+/** the shot move a player may use with what they hold, or null (main.js shotRange/shotCooldown need the same) */
+export function shotMove(game, id, weapon, kind) {
+  const { MOVES } = game['app/data/attacks.js'];
+  const m = id && Object.hasOwn(MOVES, id) ? MOVES[id] : null;
+  if (kind === 'wand') {
+    if (!weapon || weapon.weaponType !== 'wand') return null;
+    return m && m.shot === 'wand' ? m : MOVES.wandBolt;
+  }
+  if (m && m.stone) return m;   // anyone can throw a small stone
+  if (!weapon || weapon.weaponType !== 'distance' || /spear/.test(weapon.name)) return null;   // spears: still to come
+  if (m && m.shot === 'bow') return m;
+  return game['app/data/ammo.js'].ammoKindOf(weapon) ? MOVES.bowShot : null;
+}
+export function shotRange(game, move, weapon) {
+  const { SHOTS } = game['app/data/attacks.js'], { ammoKindOf } = game['app/data/ammo.js'];
+  if (move.stone) return SHOTS.stone.range;
+  if (move.shot === 'throw') return SHOTS.throw.range;
+  const r = ((weapon && weapon.range) || (move.shot === 'bow' ? 6 : 3)) + 1;
+  return move.shot === 'bow' && ammoKindOf(weapon) === 'arrow' ? r * BOW_REACH : r;
+}
+export function shotCooldown(game, move, weapon) {
+  const { SHOTS } = game['app/data/attacks.js'], xb = !!(weapon && /crossbow/.test(weapon.name));
+  if (move.shot === 'bow') return move.heavy ? SHOTS.bow.heavyCd : xb ? SHOTS.bow.xbowCd : SHOTS.bow.cd;
+  if (move.shot === 'wand') return move.heavy ? SHOTS.wand.heavyCd : SHOTS.wand.cd;
+  return move.stone ? SHOTS.stone.cd : SHOTS.throw.cd;
+}
+/** main.js loadedAmmo: the chosen ammo, else the first in the bag; the first time, 100 to start with */
+function loadedAmmo(ctx, inv, weapon) {
+  const { ammoKindOf, AMMO_BY_ID } = ctx.game['app/data/ammo.js'];
+  const kind = ammoKindOf(weapon); if (!kind) return null;
+  const L = inv.L, pick = L.ammoPick && L.ammoPick[kind];
+  if (pick && inv.coins(pick) > 0 && inv.bagIndex(pick) >= 0) return AMMO_BY_ID.get(pick);
+  for (const id of L.bag) { const a = AMMO_BY_ID.get(id); if (a && a.ammo === kind && inv.coins(id) > 0) return a; }
+  return { gift: kind, id: kind === 'bolt' ? 2543 : 2544 };
+}
+
+function shoot(ctx, session, msg, r, C) {
+  const c = session.character, inv = inventoryOf(ctx, session), weapon = inv.equipped('weapon'), G = ctx.game;
+  const move = shotMove(G, msg.move, weapon, msg.kind);
+  if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
+  const now = ctx.tick.now / 1000;
+  if (now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
+  const P = session.pos, dist = Math.hypot(r.x - P.x, r.z - P.z);
+  if (dist - (r.radius || 0.2) > shotRange(G, move, weapon) + SLACK || Math.abs(r.y - P.y) > 6) return;
+  const { SHOTS } = G['app/data/attacks.js'], k = 1 + 0.05 * (inv.L.attackSkill || 0);
+
+  if (move.shot === 'wand') {
+    const { WANDS, wandCheck, rollWand } = G['app/data/wands.js'], { CLASS_KIT } = G['app/data/spells.js'];
+    const spec = WANDS.get(weapon.id);
+    let dmg, cost = 0;
+    if (spec) {
+      cost = spec.mana * (move.heavy ? 3 : 1);
+      const why = wandCheck(spec, CLASS_KIT[c.vocation] ? c.vocation : 'none', inv.level, c.mana, cost);
+      if (why) return warn(session, why);
+      dmg = rollWand(spec.min, spec.max);
+    } else dmg = 8 + Math.floor(Math.random() * 11) + inv.level;
+    if (move.heavy) dmg = Math.round(dmg * SHOTS.wand.heavyMul);
+    session.lastShot = now;
+    const el = spec ? spec.el : 'energy';
+    const lost = C.sim.hit(r, dmg, P.x, P.z, { element: el, blockArmor: false, special: move.power >= 0.7, by: session });
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'wand', ...(lost ? {} : { miss: true }) });
+    const kills = [r];
+    if (move.heavy) for (const o of C.all) {
+      if (o === r || o.dead || o.friend || o.pet || Math.hypot(o.x - r.x, o.z - r.z) >= SHOTS.wand.heavyArea) continue;
+      const l2 = C.sim.hit(o, Math.round(dmg * 0.5), P.x, P.z, { element: el, blockArmor: false, by: session });
+      tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: o.nid }, dmg: l2, kind: 'wand', ...(l2 ? {} : { miss: true }) });
+      kills.push(o);
+    }
+    // the mana is used up and trains magic level, as in the game
+    reward(ctx, session, r, { kills, spend: cost ? (iv) => { c.mana = Math.max(0, c.mana - cost); const up = iv.addManaSpent(cost); if (up) session.send({ t: 'skill', skill: 'magic', level: up, pct: 0 }); } : null });
+    return;
+  }
+
+  const A = G['app/data/ammo.js'], sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
+  if (move.stone) {
+    const stoneId = SMALL_STONE;
+    const si = inv.bagIndex(stoneId);
+    if (si < 0) return warn(session, 'You have no small stones left.');
+    session.lastShot = now;
+    const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + lvl * 0.15)) * (1 + 0.04 * (sk - 10)) * 0.8));
+    const lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
+    tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
+    reward(ctx, session, r, { skill: 'distance', tries: 1, spend: (iv) => iv.takeOne(iv.bagIndex(stoneId)) });
+    return;
+  }
+
+  // bows and crossbows: one arrow or bolt each shot, the game's damage and hit rolls
+  let ammo = loadedAmmo(ctx, inv, weapon);
+  if (ammo && ammo.gift) {
+    const L = inv.L, gift = L.ammoGift || {};
+    if (gift[ammo.gift]) return warn(session, ammo.gift === 'bolt' ? 'You have no bolts. Grizzly Adams sells them.' : 'You have no arrows. Grizzly Adams sells them.');
+    const id = ammo.id, kind = ammo.gift;
+    change(ctx, [session], () => { (L.ammoGift ||= {})[kind] = 1; inv.give(id, 100); inv.changed(); });
+    session.send({ t: 'sys', kind: 'info', text: `${kind === 'bolt' ? 'Crossbows' : 'Bows'} now use up ${kind}s: here are 100 to start. Grizzly Adams sells more.` });
+    ammo = A.AMMO_BY_ID.get(id);
+    if (!ammo || inv.bagIndex(id) < 0) return;
+  }
+  session.lastShot = now;
+  const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
+  let mul = k * (under ? 0.5 : 1);
+  mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * 0.6;   // the server doesn't know how far the bow was drawn: the game's default
+  const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
+  const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
+  const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
+  const chance = ammo.hit ? ammo.hit : A.hitChance(sk, dist, ammo.maxHit || 90, (A.BOW_HIT[weapon.id] || 0) + (ammo.hitBonus || 0));
+  const hits = Math.random() * 100 < chance;
+  let lost = 0, elLost = 0;
+  if (hits) {
+    lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
+    if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
+  } else r.aggro = true;
+  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: { nid: r.nid }, dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }) });
+  const ammoId = ammo.id;
+  reward(ctx, session, r, { skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
 export const messages = { attack };

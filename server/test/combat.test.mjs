@@ -87,6 +87,38 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   assert.ok(shares[0][0] === session && shares[0][1] > 0 && shares[0][2] === rat, 'with the killer, the experience and the creature');
   ctx.xpShares = base;
 
+  // a bow: one arrow per shot, from 10 m away, trains distance fighting
+  {
+    const { inventoryOf, change } = await import('../src/inventory.mjs'), inv = inventoryOf(ctx, session);
+    change(ctx, [session], () => { inv.L.equip.weapon = 2456; inv.give(2544, 5); inv.changed(); });
+    const far = C.add('Rat', P.x + 10, P.z, 0, P.y);
+    far.hp = 1;
+    const arrows = inv.coins(2544);
+    for (let i = 0; i < 5 && !far.dead; i++) {
+      p.send({ t: 'attack', target: { nid: far.nid }, kind: 'ranged', move: 'bowShot' });
+      await new Promise((r) => setTimeout(r, 700));
+      far.x = P.x + 10; far.z = P.z;
+    }
+    assert.ok(inv.coins(2544) < arrows, 'arrows were used up');
+    assert.ok(p.of('hit').some((m) => m.to.nid === far.nid && m.kind === 'ranged'), 'the shot was told');
+    // a rod: only for druids, and each bolt costs mana
+    const near = C.add('Rat', P.x + 2, P.z, 0, P.y), hp = near.hp;
+    change(ctx, [session], () => { inv.L.equip.weapon = 2182; inv.changed(); });
+    p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand' });
+    await until('a refusal', () => p.of('sys').some((m) => /druids can use rods/i.test(m.text)));
+    const voc = session.character.vocation;
+    session.character.vocation = 'druid';
+    const { expForLevel } = ctx.game['app/game/inventory.js'];
+    change(ctx, [session], () => { inv.L.exp = Math.max(inv.L.exp, expForLevel(10)); inv.changed(); });
+    session.character.mana = 50;
+    await new Promise((r) => setTimeout(r, 700));
+    p.send({ t: 'attack', target: { nid: near.nid }, kind: 'wand', move: 'rodBolt' });
+    await until('the bolt', () => near.hp < hp || near.dead);
+    assert.equal(session.character.mana, 48, 'the bolt cost 2 mana');
+    session.character.vocation = voc;
+    change(ctx, [session], () => { inv.L.equip.weapon = undefined; delete inv.L.equip.weapon; inv.changed(); });
+  }
+
   // too fast and too far are refused
   const far = C.add('Rat', P.x + 30, P.z, 0, P.y), hp = far.hp;
   p.send({ t: 'attack', target: { nid: far.nid }, kind: 'melee' });
@@ -109,6 +141,7 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   die(ctx, session, 'a test');
   const died = await until('died', () => p.of('died')[0]);
   assert.equal(died.by, 'a test');
+  await until('area after death', () => p.got.slice(p.got.indexOf(died)).some((m) => m.t === 'area'));
   assert.ok(died.lost.exp > 0 && inv.L.exp === expForLevel(20) - died.lost.exp, 'lost experience');
   assert.equal(ctx.db.characters.byId(session.character.id).xp, inv.L.exp, 'and it was saved');
   assert.ok(session.character.hp > 0, 'back up with health');

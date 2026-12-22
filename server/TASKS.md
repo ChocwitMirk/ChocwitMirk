@@ -35,7 +35,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | G20 ★ | Split creature brains from creature drawing: move spawning, targeting, chasing, fleeing and attack timing out of `app/view/creatures.js` into a new `app/sim/creature-ai.js` with no 3D code; `creatures.js` uses it. Single player must play exactly the same | – | **game page** | 3 | Claude (keep the same one on G20, G22, S21, S23) | done |
 | G22 ★ | Split combat rules: damage, hit chance, armour, XP and skill gain, death penalty into `app/sim/combat-rules.js` (no 3D code), used by the game | G20 | **game page** | 2 | Claude | part done: melee blows and bites (shots, spells, XP and death still in main.js) |
 | S21 ★ | Creatures on the server: run `creature-ai.js` on the tick, spawns and respawn timers from the map data, send `cs` updates to nearby players | G20, S12, S13 | `server/src/creatures.mjs` | 2 | Claude | done |
-| S23 ★ | Combat on the server: `attack` and `cast` checked (range, cooldown, mana, line of sight), creatures attack players, death, XP, levels, skills | G22, S21 | `server/src/combat.mjs` | 2.5 | Claude | part done: melee, bites, death penalty (ranged, wands, spells, PvP to do) |
+| S23 ★ | Combat on the server: `attack` and `cast` checked (range, cooldown, mana, line of sight), creatures attack players, death, XP, levels, skills | G22, S21 | `server/src/combat.mjs` | 2.5 | Claude | part done: melee, bites, death penalty, bows, stones, wands (ammo effects, spears, spells, PvP to do) |
 | S24 ★ | Loot and corpses: loot rolls, who owns a corpse and for how long, taking items into the inventory | S23, S30 | `server/src/loot.mjs` | 1 | Claude | done |
 | C20 | Game: in online mode, don't run creatures locally; draw the server's (the peer to peer "mirror" path already does most of this) and send attacks as `attack` / `cast` | C10, S21 | **game page** | 1.5 | Claude | ready |
 
@@ -62,7 +62,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S40 | Admin: console commands (`save`, `kick`, `ban`, `unban`, `say`, `players`, `shutdown`), admin accounts in `server.ini` | S10 | `server/src/admin.mjs` | 1 | ChatGPT | done |
 | S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | done |
 | S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | done |
-| S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | waiting |
+| S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | paused |
 | S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | waiting |
 
 ## Open questions (ask CM)
@@ -81,7 +81,7 @@ motd = Welcome to Looting Legends!
 max_players = 50
 password =             ; empty: no join password
 [world]
-start_area = rookgaard
+start_area = island
 pvp = true
 xp_rate = 1
 loot_rate = 1

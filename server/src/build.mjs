@@ -23,7 +23,7 @@ const FRESH_MS = 31000;            // a piece placed this recently comes back wh
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
 const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
 const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
-const LIMITS = { build: 8, gather: 2 };   // a second
+const LIMITS = { build: 4, gather: 2 };   // a second. Each change of a wall or door makes the server sort its map again (7 ms)
 
 const states = new WeakMap();      // ctx -> { areas: Map key -> Area, clock() }
 const known = new WeakMap();       // session -> { pieces: Map piece -> what was sent, down: Set of nodes, left: {}, at: {} }

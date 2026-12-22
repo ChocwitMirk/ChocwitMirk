@@ -3,6 +3,28 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.30 (2026-12-22)
+
+- **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and
+  while you're fed you get 1 hit point every 6 seconds. `stats` goes out when a point changes, at most once a second.
+  After `died` the server now always sends `area`, even when you wake up in the same area. ([PR 393](https://github.com/ChocwitMirk/ChocwitMirk/pull/393))
+
+## 0.0.29 (2026-12-22)
+
+- **S36** New characters start on the Home Island, as in the game, and can sail on from there. A `server.ini` made before this
+  keeps its own `start_area`; change it to `island` there. ([PR 392](https://github.com/ChocwitMirk/ChocwitMirk/pull/392))
+
+## 0.0.28 (2026-12-22)
+
+- **S43** (part) Security check of everything merged so far, with three fixes. A visitor to a Windows server can no longer fill its memory by asking for `INDEX.html` under many spellings. A correct message the server cannot do yet no longer gets a player thrown out. Building and doors are limited to 4 a second. A new test attacks a real server with random messages, floods and broken requests. ([PR 389](https://github.com/ChocwitMirk/ChocwitMirk/pull/389))
+
+## 0.0.27 (2026-12-22)
+
+- **S23** (part) Bows, crossbows, small stones, wands and rods work on the server, with the game's own range, cooldown,
+  ammo, damage, hit-chance and wand rules. Each shot uses up an arrow, bolt or stone, or the wand's mana (which trains
+  magic level). A charged pulse splashes onto creatures next to the target. Ammo effects (venom, ember, rime, storm, blast)
+  and thrown spears are still to come. ([PR 391](https://github.com/ChocwitMirk/ChocwitMirk/pull/391))
+
 ## 0.0.26 (2026-12-22)
 
 - **S36, game side** Playing on a server, ships and diving now take you to the other islands (game v0.7.376). The game asks the server,
