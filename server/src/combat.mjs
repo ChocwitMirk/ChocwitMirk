@@ -8,6 +8,7 @@ import { inventoryOf, sendStats, change, dropAt } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
+import { mirnCut } from './quests.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -44,6 +45,7 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
     const prot = buffOf(ctx, session, 'guard');
     if (prot) dmg = Math.max(1, Math.round(dmg * prot.mul));
     if (melee) ({ dmg, blocked } = guard(ctx, session, creature, dmg));
+    else if (creature.nid !== 0) dmg = mirnCut(ctx, session, dmg, kind);   // the MIRN ring stops 90% of magic (quests.mjs); not fields, as in the game
     if (dmg > 0 && buffOf(ctx, session, 'manaShield') && c.mana > 0) { shielded = Math.min(Math.floor(c.mana), dmg); c.mana -= shielded; dmg -= shielded; }
     if (dmg > 0 && !blocked && inv.equipped('shield')) {   // blows taken with a shield on train shielding, and it softens them a little
       const sh = (inv.L.skills && inv.L.skills.shielding) || 10;
