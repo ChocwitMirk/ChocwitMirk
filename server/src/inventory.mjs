@@ -21,10 +21,11 @@ const REACH = 2.6;                 // metres: picking up, and opening a depot
 const SEE = 60, UNSEE = 66;        // metres: items on the ground appear and disappear
 const PER_AREA = 200;              // items lying in one area; past that the oldest crumbles away (DROP_CAP in the game)
 const KIND = 'item';               // world_objects.kind
+const PACK_DAYS = 7;               // game days a dropped backpack with things in it lasts (the game's main script)
 const PER_SECOND = 12;             // inventory actions a player can do
 
 const bags = new WeakMap();        // session -> { inv, sent (what their game has), dirty, allow, at, ready }
-const grounds = new WeakMap();     // ctx -> Map area -> Map gid -> { gid, item, n, x, y, z }
+const grounds = new WeakMap();     // ctx -> Map area -> Map gid -> { gid, item, n, x, y, z }, and for a full backpack { inside: [[item, n]], until, by }
 
 function bagOf(ctx, session) {
   let b = bags.get(session);
@@ -118,9 +119,10 @@ function groundOf(ctx, area) {
   return g;
 }
 /** Writes the row now and returns a function that makes it visible: call that once the change() has worked. */
-export function dropAt(ctx, area, item, n, { x, y, z }) {
-  const r = (v) => Math.round(v * 100) / 100, data = { item, n, x: r(x), y: r(y), z: r(z) }, g = groundOf(ctx, area);
-  const old = g.size >= PER_AREA ? [...g.keys()].slice(0, g.size - PER_AREA + 1) : [];   // a Map keeps them oldest first
+export function dropAt(ctx, area, item, n, { x, y, z }, more = {}) {
+  const r = (v) => Math.round(v * 100) / 100, data = { item, n, x: r(x), y: r(y), z: r(z), ...more }, g = groundOf(ctx, area);
+  // a Map keeps them oldest first; full backpacks only crumble when there is nothing else
+  const full = (gid) => (g.get(gid).inside ? 1 : 0), old = g.size >= PER_AREA ? [...g.keys()].sort((a, b) => full(a) - full(b)).slice(0, g.size - PER_AREA + 1) : [];
   for (const gid of old) ctx.db.worldObjects.remove(gid);
   const gid = ctx.db.worldObjects.create({ area, kind: KIND, data });
   return () => { for (const k of old) g.delete(k); g.set(gid, { gid, ...data }); return gid; };
@@ -133,10 +135,10 @@ function inFront(ctx, session) {
   return ctx.world.hidden(area, { x, y: y + 1, z }, { ...to, y: h + 0.5 }) ? null : { ...to, y: h };
 }
 function showGround(ctx, session) {
-  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [];
+  const { sees } = bagOf(ctx, session), g = groundOf(ctx, session.area), P = session.pos, add = [], gone = [], packs = [];
   for (const it of sees) if (g.get(it.gid) !== it || Math.hypot(it.x - P.x, it.z - P.z) > UNSEE) { sees.delete(it); gone.push(it.gid); }
-  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); }
-  if (add.length || gone.length) session.send({ t: 'items', add, gone });
+  for (const it of g.values()) if (!sees.has(it) && Math.hypot(it.x - P.x, it.z - P.z) <= SEE) { sees.add(it); add.push([it.gid, it.item, it.n, it.x, it.y, it.z]); if (it.inside) packs.push([it.gid, it.inside.length, it.by]); }
+  if (add.length || gone.length) session.send({ t: 'items', add, gone, ...(packs.length && { packs }) });
 }
 
 // ---------- the depot chest
@@ -214,6 +216,51 @@ function takeOut(ctx, inv, i, count) {
   return n;
 }
 
+// ---------- a whole backpack (dropPack and takePack in the game's main script)
+
+const say = (session, text) => session.send({ t: 'sys', kind: 'info', text }), things = (n) => `${n} thing${n === 1 ? '' : 's'}`;
+
+function dropPack(ctx, session, inv, id) {
+  const { itemById, isHundreds } = ctx.game['app/game/inventory.js'], { DAY_SECS } = ctx.game['app/view/sky.js'], { L } = inv, { x, y, z } = session.pos;
+  const at = inFront(ctx, session) || { x, y, z };   // no room ahead: at your feet
+  const inside = change(ctx, [session], () => {
+    const all = L.bag.map((item, i) => [item, inv.slotCount(i)]);
+    L.bag = []; L.stack = {}; delete L.equip.pack;
+    for (const [slot, item] of Object.entries(L.equip)) if (isHundreds(item)) delete L.equip[slot];   // held for throwing, but they were in the backpack
+    inv.changed();
+    return all;
+  }, (all) => {
+    const show = dropAt(ctx, session.area, id, 1, at, all.length ? { inside: all, until: Date.now() + PACK_DAYS * DAY_SECS * 1000, by: session.character.name } : {});
+    return () => { show(); return all; };
+  })();
+  say(session, `You put down your ${itemById(id).name}${inside.length ? ` with ${things(inside.length)} in it` : ''}.`);
+}
+function takePack(ctx, session, inv, it) {
+  const { name } = ctx.game['app/game/inventory.js'].itemById(it.item), g = groundOf(ctx, session.area), wore = !inv.L.equip.pack;
+  let left = [], kept = true;
+  const show = change(ctx, [session], () => {
+    if (wore) inv.L.equip.pack = it.item;
+    left = it.inside.filter(([id, n]) => !inv.give(id, n));
+    if (!wore && !left.length) kept = inv.give(it.item, 1);
+    inv.changed();
+  }, () => {
+    const still = !wore && left.length;
+    if (!(still ? ctx.db.worldObjects.update(it.gid, { item: it.item, n: 1, x: it.x, y: it.y, z: it.z, until: it.until, by: it.by, inside: left }) : ctx.db.worldObjects.remove(it.gid))) throw new Refuse('Someone else was faster.');
+    if (still) return () => { g.set(it.gid, { ...it, inside: left }); };   // a new object, so everyone hears about it again
+    const loose = wore ? left.map(([id, n]) => dropAt(ctx, session.area, id, n, it)) : kept ? [] : [dropAt(ctx, session.area, it.item, 1, it)];
+    return () => { g.delete(it.gid); for (const put of loose) put(); };
+  });
+  show();
+  if (wore) say(session, `You put on the ${name}.${left.length ? ` ${things(left.length)} didn't fit and lie on the ground.` : ''}`);
+  else if (left.length) say(session, `${left.length < it.inside.length ? 'You take what fits.' : 'Your backpack is full.'} ${things(left.length)} still in the ${name}.`);
+  else say(session, `You empty the ${name} into your own backpack${kept ? ' and take it too' : ''}.`);
+}
+/** backpacks that have lain there too long crumble */
+function crumble(ctx) {
+  const now = Date.now();
+  for (const g of grounds.get(ctx)?.values() || []) for (const it of g.values()) if (it.until < now) { ctx.db.worldObjects.remove(it.gid); g.delete(it.gid); }
+}
+
 function act(session, msg, ctx) {
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
   const inv = inventoryOf(ctx, session), { SLOTS } = ctx.game['app/game/inventory.js'];
@@ -230,6 +277,7 @@ function act(session, msg, ctx) {
     change(ctx, [session], () => takeOut(ctx, inv, i, msg.count), (n) => dropAt(ctx, session.area, id, n, at))();
     return;
   }
+  if (what === 'drop:slot' && rest === 'pack') { dropPack(ctx, session, inv, id); return; }
   const doIt = {
     'equip:bag': () => equip(ctx, session, inv, i),
     'bag>slot': () => equip(ctx, session, inv, i, slotOk(toKey)),
@@ -250,6 +298,7 @@ function pickup(session, msg, ctx) {
   if (!it) throw new Refuse('Someone else was faster.');
   if (Math.hypot(it.x - P.x, it.z - P.z) > REACH || Math.abs(it.y - P.y) > 2 || ctx.world.hidden(session.area, { x: P.x, y: P.y + 1, z: P.z }, { x: it.x, y: it.y + 0.5, z: it.z })) throw new Refuse('Go closer to pick that up.');
   const inv = inventoryOf(ctx, session);
+  if (it.inside) { takePack(ctx, session, inv, it); return; }
   change(ctx, [session], () => { if (!inv.give(it.item, it.n)) throw new Refuse('Your backpack is full.'); }, () => {
     if (!ctx.db.worldObjects.remove(it.gid)) throw new Refuse('Someone else was faster.');
   });
@@ -276,5 +325,6 @@ export function start(ctx) {
 }
 export function tick(ctx) {
   if (ctx.tick.n % 5) return;   // four times a second
+  if (ctx.tick.n % 100 === 0) crumble(ctx);
   for (const session of ctx.players.values()) { sendChanges(ctx, session); showGround(ctx, session); }
 }

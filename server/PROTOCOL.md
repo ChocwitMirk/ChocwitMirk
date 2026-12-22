@@ -163,6 +163,7 @@ Seahorse sails now: the game shows the crossing, then moves there (`hunt`, `home
 | `unequip` | `slot:key` | | Back to the backpack |
 | `use` | `bag:i` | | Drink, eat, load that ammo, or wear it. Runes and tools aren't online yet |
 | `drop` | `bag:i` | | Put it on the ground in front of you: the whole slot, or `count` of it |
+| `drop` | `slot:pack` | | Take off your backpack and put it down with everything in it. `items` then has it in `packs` |
 | `move` | `bag:i` | `slot:key`, `chest` | Into that slot (also `safe`), or into the chest |
 | `move` | `slot:key`, `chest:i` | `bag` | Back to the backpack |
 

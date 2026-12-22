@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.74 (2026-12-22)
+
+- **S30, C30** You can put down your whole backpack when playing online, with everything in it (game v0.7.390). It lies there for seven
+  game days, and whoever opens it takes it, or what fits. ([PR 448](https://github.com/ChocwitMirk/ChocwitMirk/pull/448))
+
 ## 0.0.73 (2026-12-22)
 
 - **C30** Treasure and quest chests, phoenix chests, supply drops, the drawbridge toll and lava now work from the game page when playing
