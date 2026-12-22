@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.85 (2026-12-22)
+
+- **Playing online as a new character, part 2 (C31).** The Farmer's Catalog and the Oracle talk online, milking, graves, snowballs
+  and digging sand are hooked up in the game, sand above a cave can be dug, and creatures no longer appear on players' buildings.
+  ([PR 464](https://github.com/ChocwitMirk/ChocwitMirk/pull/464))
+
 ## 0.0.84 (2026-12-22)
 
 No more short hiccups (up to a quarter of a second, about once a minute) from hundreds of creatures coming back in the same instant: one an area comes back in a tick. The hiccups came in with 0.0.82 and were never in a build given to CM.

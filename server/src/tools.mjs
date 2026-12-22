@@ -233,7 +233,7 @@ function grave(ctx, session, { yaw = session.pos.yaw || 0 }) {
 function sandDig(ctx, session, inv, x, z, now) {
   const { world } = ctx.world.get(session.area), P = session.pos, floor = world.surfaceAt(x, z, P.y + 1);
   const sand = ctx.ground ? ctx.ground.sand(session.area, x, z) : 0;
-  if (floor.src?.kind !== 'terrain' || Math.abs(floor.h - P.y) > 1 || world.isDeepWater(x, z) || world.isUnder?.(x, z, P.y + 0.4) || !(sand >= 0.5))
+  if (!['terrain', 'cave'].includes(floor.src?.kind) || Math.abs(floor.h - P.y) > 1 || world.isDeepWater(x, z) || world.isUnder?.(x, z, P.y + 0.4) || !(sand >= 0.5))
     throw new Refuse('Face a diggable hole or a patch of sand.');
   if (now < (ready.get(session) ?? 0)) return;
   ready.set(session, now + 600);

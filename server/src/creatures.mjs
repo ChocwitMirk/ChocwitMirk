@@ -208,6 +208,7 @@ export function createAreaCreatures(ctx, areaKey) {
       const s = slot.inCave
         ? findStandSpot(world, x, z, { area: areaKey, maxR: 4, allowRoof: true, y: slot.y, keepY: true, inCave: true })
         : findStandSpot(world, x, z, { area: areaKey, maxR: 6, allowRoof: false });
+      if (ctx.buildings && ctx.buildings.onFloor && ctx.buildings.onFloor(areaKey, s.x, s.z)) continue;   // never on a player's building
       if (!s.fallback && (slot.inCave || water || !sim._wet(s.x, s.z))) return { x: s.x, z: s.z, y: slot.inCave ? s.y : null };
     }
     return null;

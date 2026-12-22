@@ -8,7 +8,7 @@ import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
-import { messages, npcsIn, start, STANDING, tick } from '../src/npcs.mjs';
+import { messages, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
 const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
@@ -57,6 +57,12 @@ test('everyone stands where the game puts them', () => {
       : maxR ? new RegExp(`placed\\.has\\('${name}'\\)\\) \\{ const \\w+ = findStandSpot\\(world, ${x}, ${z}, \\{ area: key, maxR: ${maxR} \\}\\)`) : `npcs.spawn('${name}', ${x}, ${z},`;
     assert.ok(typeof there === 'string' ? page.includes(there) : there.test(page), `the game moved ${name}: update STANDING in src/npcs.mjs`);
   }
+});
+
+test('the Oracle and the catalog on the starter island answer, and every statue is one of the game\'s', () => {
+  const page = fs.readFileSync(GAME_PAGE, 'utf8');
+  for (const [area, spots] of Object.entries(ORACLES)) for (const [x, z] of spots) assert.match(page, new RegExp(`\\['${area}', .+, ${x}, ${z}, `), `${area} ${x} ${z}`);
+  for (const [name] of STANDING.island) assert.ok(Object.hasOwn(NPCS, name), name);
 });
 
 test('talking: hi first, only close by, bye ends it, and walking away too', (t) => {
