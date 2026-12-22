@@ -7,7 +7,7 @@ import * as players from '../src/players.mjs';
 import * as chat from '../src/chat.mjs';
 
 const game = loadGameModules().modules;
-const world = await createWorld({ game });
+const world = await createWorld({ game, keys: ['rookgaard'] });
 const A = 'rookgaard', LV = world.get(A).levels;
 
 let clock = 1e12;
@@ -97,7 +97,8 @@ test('walking is fine; running too fast, teleporting, sinking and flying are cor
   clock += 1000;
   assert.equal(s.move({ y: here.y + 6 }), 'fix');
   clock += 1000;
-  assert.equal(s.move({ area: 'thais' }), 'fix');
+  assert.equal(s.move({ area: 'thais', x: here.x + 1 }), 'ok');
+  assert.deepEqual([s.of('stay').length, s.pos.x], [1, here.x], 'you cannot just be in another area');
   assert.equal(s.move({}), 'ok', 'back where the server says is fine again');
   // twice the sprint speed, back and forth over open ground
   let fixes = 0;

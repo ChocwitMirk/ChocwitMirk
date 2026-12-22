@@ -4,13 +4,24 @@
 // The page (games/looting-legends-playtest/index.html) holds every module as
 //   // ===== app/some/module.js
 //   __M["app/some/module.js"] = (() => { ...module code... })();
-// We cut each one out and run it in order, with no screen: THREE (the 3D library) is not there, and
-// localStorage / window / document are small stand-ins. Modules that need the 3D library at load time fail
-// and are reported; making the ones the server needs load cleanly is part of the task board (server/TASKS.md).
+// We cut each one out and run it in order, with no screen: localStorage is a small stand-in, and window and document are
+// not there. Modules that need a page at load time fail and are reported; making the ones the server needs load cleanly is
+// part of the task board (server/TASKS.md). THREE is the 3D library in the version the page uses: the server never draws,
+// but the World Editor's models (houses, cliffs, trees) get their walls and floors from their 3D shapes (src/world/areas.mjs).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/** the game's model loader without pictures: Node can't decode them, and only the shapes count here */
+class ShapeLoader extends GLTFLoader {
+  constructor(manager) {
+    super(manager);
+    this.register(() => ({ name: 'no-pictures', loadTexture: async () => new THREE.Texture() }));
+  }
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const GAME_PAGE = path.resolve(HERE, '../../games/looting-legends-playtest/index.html');
@@ -63,7 +74,7 @@ export function loadGameModules(opts = {}) {
   const loaded = [], failed = [];
   const g = {
     localStorage: memoryStorage(), sessionStorage: memoryStorage(),
-    window: undefined, document: undefined, navigator: { userAgent: 'node' }, THREE: undefined,
+    window: undefined, document: undefined, navigator: { userAgent: 'node' }, THREE, GLTFLoader: ShapeLoader,
   };
   const warn = console.warn, log = console.log;
   if (quiet) { console.warn = () => {}; console.log = () => {}; }

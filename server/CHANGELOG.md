@@ -10,6 +10,13 @@ pull request. The game's own changes stay in the game page's version notes and t
   each worn item. Blessings soften it and are used up. What you lose lies on the ground where you fell, saved in the same
   step. `died` now says what was lost. ([PR TBD])
 
+## 0.0.22 (2026-12-22)
+
+- **S36** The server now has the Home Island, Lootalulu, Kyra, Settler's Isle and the underwater level as well as Rookgaard, with
+  every building, cave and creature. Ships, diving, holes, ladders, doors, the riding turtles and mine carts work on it, and
+  nobody can jump to another island without them. It uses the game's own 3D library, three.js, to know what's solid.
+  ([PR 371](https://github.com/ChocwitMirk/ChocwitMirk/pull/371))
+
 ## 0.0.21 (2026-12-22)
 
 - **S23** (part) Experience for a kill now goes through one hook, `ctx.xpShares(killer, xp, creature)`, which returns

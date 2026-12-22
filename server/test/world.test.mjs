@@ -6,7 +6,7 @@ import { createWorld } from '../src/world/index.mjs';
 import { AREAS } from '../src/world/areas.mjs';
 
 const game = loadGameModules().modules;
-const W = await createWorld({ game });
+const W = await createWorld({ game, keys: ['rookgaard'] });
 const A = 'rookgaard', rook = W.get(A).world, LV = W.get(A).levels;
 
 test('Rookgaard is built with its land, walls, floors and caves', () => {

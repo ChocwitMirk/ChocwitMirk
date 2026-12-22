@@ -49,7 +49,7 @@ async function getNode(name) {
 }
 
 fs.mkdirSync(CACHE, { recursive: true });
-if (!fs.existsSync(path.join(ROOT, 'node_modules/ws'))) throw new Error('Run "npm install" first');
+if (!['ws', 'three'].every((p) => fs.existsSync(path.join(ROOT, 'node_modules', p)))) throw new Error('Run "npm install" first');
 const builder = await getNode(process.platform === 'win32' ? 'windows' : 'linux');
 const base = await getNode(target);
 
@@ -66,7 +66,8 @@ fs.writeFileSync(settings, JSON.stringify({
 execFileSync(builder, ['--build-sea', settings], { stdio: 'inherit' });
 fs.chmodSync(exe, 0o755);
 
-for (const f of ['src', 'shared', 'package.json', 'server.example.ini', 'node_modules/ws']) {
+const three = ['package.json', 'LICENSE', 'build/three.module.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js'];
+for (const f of ['src', 'shared', 'package.json', 'server.example.ini', 'node_modules/ws', ...three.map((f) => 'node_modules/three/' + f)]) {
   fs.cpSync(path.join(ROOT, f), path.join(out, 'files/server', f), { recursive: true });
 }
 const assets = path.join(GAME, 'assets'), maps = path.join(assets, 'areas'); // the server itself reads the maps
