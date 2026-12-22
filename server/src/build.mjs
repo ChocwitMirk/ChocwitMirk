@@ -11,6 +11,11 @@
 //   bed(area, characterId)           that character's newest bed or sleeping bag there, or null (for respawning, S23)
 //   noFarm(area, x, z, characterId)  why that character can't dig a farm plot there, or null (S38)
 //   onFloor(area, x, z)              true on or right beside a foundation (creatures shouldn't appear there)
+//   ignite(area, id)                 set a wooden or thatch piece alight (S63); it burns, spreads and can be doused
+//
+// Fire (S63): creatures marked `igniter` (Emberfang, Dragon Lord, Demon) set what they bump into alight, as in the game's
+// updateCreatureStructures. Burning pieces lose health, catch their neighbours and end charred (build.js updateFire);
+// `pieces` rows say fire and burnt. The client's `douse {}` is the water bucket.
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { place as movePlayer } from './players.mjs';
@@ -49,7 +54,8 @@ class Area {
     b.addPiece = (p) => {
       p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
       p.hp = Math.min(p.hp ?? p.maxHp, p.maxHp);
-      p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = p.hurt || 0;
+      p.boxes = []; p.ramps = []; p.area = key; p.savedHurt = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
+      if (p.fire) p.fire.emit = 0;
       b.collide(p); b.pieces.push(p);
       return p;
     };
@@ -104,7 +110,12 @@ class Area {
   }
   wear(now) { for (const p of [...this.b.pieces]) if (!p.gone) this.b.decay(p, now); }
   /** only hits need saving: wear follows from `rep`, the time of the last repair */
-  saveHits() { for (const p of this.b.pieces) if ((p.hurt || 0) !== p.savedHurt) { this.ctx.db.worldObjects.update(p.id, rowData(p)); p.savedHurt = p.hurt || 0; } }
+  saveHits() {
+    for (const p of this.b.pieces) {
+      const is = `${p.hurt || 0}:${p.fire ? Math.round(p.fire.left) : ''}:${!!p.burnt}`;
+      if (is !== p.savedHurt) { this.ctx.db.worldObjects.update(p.id, rowData(p)); p.savedHurt = is; }
+    }
+  }
 
   /** used-up trees, rocks and bushes that are back */
   regrow() {
@@ -121,7 +132,7 @@ class Area {
 const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
 const nameOf = (p) => (p.kind === 'decor' ? (decorDef(p.d)?.name ?? 'decoration').toLowerCase() : NAMES[p.kind] || p.kind);
 /** what's kept in the database: the shape of the game's own save */
-const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit });
+const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit, fire, burnt }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit, fire: fire ? { left: Math.round(fire.left) } : undefined, burnt: burnt || undefined });
 
 // ---------- placing
 
@@ -303,7 +314,16 @@ const guarded = (kind, fn) => (session, msg, ctx) => {
     session.send({ t: 'sys', kind: 'warn', text: e instanceof Refuse ? e.message : "That didn't work. Try again." });
   }
 };
-export const messages = { build: guarded('build', build), decor: guarded('build', decor), piece: guarded('build', piece), gather: guarded('gather', gather) };
+/** the water bucket (main.js useItem 'douse'): puts out burning pieces within 4 m of you, anyone's */
+function douse(session, msg, ctx) {
+  const A = need(ctx, session), inv = inventoryOf(ctx, session), { itemById } = ctx.game['app/game/inventory.js'];
+  const bucket = (id) => id && itemById(id)?.use === 'douse';
+  if (!inv.L.bag.some(bucket) && !Object.values(inv.L.equip).some(bucket)) throw new Refuse('You need a bucket.');
+  const n = A.b.extinguishNear(session.pos, 4, 1);
+  if (!n) throw new Refuse('Nothing burning close enough. Stand by the fire and use the bucket.');
+  session.send({ t: 'sys', kind: 'info', text: n > 1 ? `You put out ${n} fires.` : 'You put out the fire.' });
+}
+export const messages = { build: guarded('build', build), decor: guarded('build', decor), piece: guarded('build', piece), gather: guarded('gather', gather), douse: guarded('gather', douse) };
 
 // ---------- telling players what stands where
 
@@ -312,11 +332,11 @@ function show(session, A) {
   const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
   for (const p of k.pieces.keys()) if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
   for (const p of A ? A.b.pieces : []) {
-    const is = percent(p) * 2 + (p.open ? 1 : 0), was = k.pieces.get(p);
+    const is = percent(p) * 8 + (p.open ? 1 : 0) + (p.fire ? 2 : 0) + (p.burnt ? 4 : 0), was = k.pieces.get(p);
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
     k.pieces.set(p, is);
     if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me]); continue; }
-    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me]);
+    add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me, !!p.fire, !!p.burnt]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
   for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
@@ -338,6 +358,7 @@ function chew(A, creatures, dt) {
     if (!p) continue;
     r.smashT = 2;
     const m = r.def.attacks.find((a) => a.name === 'melee');
+    if (r.type.igniter) A.b.ignite(p);   // Emberfang, Dragon Lord, Demon (S63)
     A.b.damage(p, (m ? Math.max(5, (m.skill || 10) * (m.attack || 10) / 40) : 8) * 2, { smasher: r.type.smasher || 0 });
   }
 }
@@ -366,6 +387,7 @@ export function start(ctx) {
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
+    ignite(area, id) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return !!(p && A.b.ignite(p)); },
     pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
     nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
     /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
@@ -387,6 +409,10 @@ export function tick(ctx) {
   for (const [key, A] of areas) {
     const creatures = ctx.creatures?.get(key);
     if (creatures && A.b.pieces.length) chew(A, creatures, ctx.tick.dt);
+    // Burning pieces hurt themselves and catch their neighbours (S63), a second at a time: build.js rounds each bit of damage,
+    // and a tick's worth (8 per second times 0.05 s) rounds to nothing.
+    A.fireT = (A.fireT || 0) + ctx.tick.dt;
+    if (A.fireT >= 1) { const dt = A.fireT; A.fireT = 0; if (A.b.pieces.some((p) => p.fire)) A.b.updateFire(dt); }
     if (ctx.tick.n % 100 === 0) { A.wear(clock()); A.regrow(); }
   }
   // four times a second each, but not everyone in the same tick
