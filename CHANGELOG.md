@@ -1,3 +1,9 @@
+## 2026-12-21 20:59 ET · Claude · Rippin' Racin': slick, cloak, shift, wee-woo sounds
+CM: (slime, power-up, ding, police sirens clips) "use the beginning of that cop siren as we wee woo"
+- CM's clips replace synth sounds: slime on Oil Slick drop, power-up on Cop Cloak, ding on drag perfect shift, first 1.75 s of the police siren clip as the wee-woo when busted or when a chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `69178f7`
+
 ## 2026-12-21 20:52 ET · Claude · Rippin' Racin': item roulette, lap chime, hit, zap, shield sounds
 CM: (picker ticks, UI chime, car-takes-out-car, electric zap, bubble clips) "the bubble fx for the bubble shield should be really quiet and not that sounds full volume"
 - CM's clips replace the synth sounds: picker ticks on the item roulette, chime for laps/finish/takedowns/lost cops/safe house, car-takes-out-car when hit by a rocket, zap on Shock Pulse, bubble on Bubble Shield (very quiet, trimmed to 1.6 s).
