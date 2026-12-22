@@ -1,3 +1,11 @@
+## 2026-12-21 23:30 ET · Claude · Rippin' Racin': helipad rooftop hideouts
+CM: "if you spring jump up onto the buildings with a helipad you can stay on top of them until the cops leave and the drive off of them back onto the road"
+- A jump that lands on a building with a helipad keeps you on the roof (drawn at roof height). Landing on any other roof wrecks you.
+- On a helipad roof the cops can't reach or bust you; after 5 s they give up and the chase ends.
+- Coasting stops at the roof edge; give it gas over the edge to drop back down to the street.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `3036644`
+
 ## 2026-12-21 23:17 ET · Claude · Library shelf: What the Deck?!
 CM: chose "Yes, title it What the Deck?!" for the "yet another card game" book
 - New game at games/what-the-deck/ (copied from artifact version 1797912896-9522) and its book, key 7. All seven books fit on one shelf; phones show four then three.
