@@ -3,10 +3,18 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.19 (2026-12-22)
+## 0.0.20 (2026-12-22)
 
 - **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
   seconds as in Tibia, then for anyone, and saved the moment it is in your backpack. ([PR 383](https://github.com/ChocwitMirk/ChocwitMirk/pull/383))
+
+## 0.0.19 (2026-12-22)
+
+- **S23** (part) Fighting is decided on the server. A melee `attack` is checked (alive, within the blow's reach, no faster
+  than one blow every 0.3 s, a real melee move), its damage is rolled with the game's own formula and dealt with the game's
+  own creature code. Kills give the monster's experience (times `xp_rate`) and blows train the weapon skill. Creatures' bites
+  now cost hit points after armour and shield. A player who dies wakes in their bed, or at the area's spawn, with full
+  health. Ranged, wands, spells, PvP and the death penalty are still to come. `attack` has a new optional `move`. ([PR 382](https://github.com/ChocwitMirk/ChocwitMirk/pull/382))
 
 ## 0.0.18 (2026-12-22)
 
@@ -21,6 +29,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
   owner can change a building or use its door, and nobody can build right next to it.
   ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
+
 
 ## 0.0.16 (2026-12-22)
 
