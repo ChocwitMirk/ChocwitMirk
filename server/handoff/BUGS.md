@@ -18,6 +18,9 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- The Santa hat could be missing from your character for a whole session, online too (478)
+- Beside the stash chest or a depot, "Gather the stone" could take the E button; the closer one gets it now, online too (478)
+- The title screen's date was a day behind the browser tab's (478)
 - Three of Grizzly Adams' six missions couldn't be finished on the Mainland, because no orcs or demons live there, online too (474)
 - Ordinary spiders and tarantulas didn't count for Grizzly Adams' spider mission, online too (474)
 - Arriving in a big area such as Kyra or the Mainland froze the game for up to half a minute, online too (471)
@@ -35,8 +38,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
-- Snowballs couldn't be thrown: the server always looked for small stones (476)
-- Throwing a stone or snowball, or shooting an arrow, at nothing didn't use it up (476)
+- Every bow shot had two chances to miss (478)
+- Each blow by a convinced or raised creature made the area's other creatures stop for a moment (478)
+- Snowballs couldn't be thrown: the server always looked for small stones (476, 478)
+- Throwing a stone or snowball, or shooting an arrow, at nothing didn't use it up (476, 478)
 - Blueberry bushes on the Home Island and wild mushrooms couldn't be picked (469)
 - The Home Island's stash chest opened but refused to take anything (469)
 - The Farmer's Catalog on the Home Island refused to talk or sell (464)
@@ -71,3 +76,4 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
   dry ground above the water. Leave the markers' level at 0; raising it would flood the dry ground.
 - "There are no cows to milk", "fire creatures are rare" and "standing in a field with a shield trains shielding": the same in
   single player. No map has cows, only two Dragon Lords are on a map, and Emberfang only comes in home raids (not online yet).
+- "Can't move part of a stack into the stash": the game only moves whole stacks, in single player too.
