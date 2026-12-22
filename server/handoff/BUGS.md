@@ -19,6 +19,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Burning walls and roofs never lost health, so fire couldn't burn a building down (465)
 - Rats in the sewer under your feet could keep the golden falcon from coming (online too) and stop you from sleeping (460)
 - If the browser refused to lock the mouse once, left click couldn't attack until a reload, online too (456)
 - After a reload the game could say it had frozen last time when it hadn't, online too (456)

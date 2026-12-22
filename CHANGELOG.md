@@ -1,3 +1,11 @@
+## 2026-12-22 10:20 ET · Claude · Looting Legends v0.7.397: fire can burn a building down
+CM: "please fix any bugs you find along the way and list them in a bug fix section"
+- Burning building pieces never lost health: each frame's damage was so small that it was rounded to nothing. Now a thatch wall burns down in about 18 seconds, and a wooden wall in full repair loses about 600 of its 1,000 health and stays up, charred. Worn or damaged wood can burn down. Stone still doesn't burn. Those are the numbers the game already had.
+- Files: games/looting-legends-playtest/index.html (`updateFire`), server/test/build.test.mjs
+- Tested: the server's tests, with a new one that burns thatch and wood at 1, 20, 60 and 144 frames a second. Not played by hand.
+- 0.7.396 was taken by another change.
+- Rollback revision: `180d839`
+
 ## 2026-12-22 09:40 ET · Claude · Looting Legends v0.7.392: no free small stones, and stacks keep their number in the safe pocket
 CM: "please fix any bugs you find along the way and list them in a bug fix section"
 - **Small stones.** With small stones in your hand, equipping another weapon added a free stone to your backpack. Dying, being killed while you sleep, and the test gear button could each make one too. None of them does now.

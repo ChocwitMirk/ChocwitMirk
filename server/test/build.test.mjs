@@ -231,3 +231,20 @@ test('the Home Island: rocks only on the hunting side, and home is a building zo
   assert.ok(built, 'there is room for a house at home');
   assert.equal(s.ctx.buildings.damage('island', s.last().id, 10, { smasher: 3 }), 20, 'a giant does double to wood, and only outside a building zone three times that');
 });
+
+test('fire burns thatch down and chars wood, however short the frames are', (t) => {
+  t.mock.method(Math, 'random', () => 0.99);   // no spreading
+  for (const dt of [1, 1 / 20, 1 / 60, 1 / 144]) {
+    const burn = (tier) => {
+      const b = Object.create(Build.prototype), maxHp = { thatch: 250, wood: 1000 }[tier], p = { id: 1, kind: 'wall', tier, x: 0, y: 0, z: 0, hp: maxHp, maxHp };
+      const gone = [];
+      Object.assign(b, { pieces: [p], save() {}, restyle() {}, destroyPiece(q, why) { b.pieces = []; gone.push(why); } });
+      assert.ok(b.ignite(p));
+      let s = 0; while (p.fire && b.pieces.length && s < 200) { b.updateFire(dt); s += dt; }
+      return { p, s, gone };
+    };
+    const thatch = burn('thatch'), wood = burn('wood');
+    assert.deepEqual(thatch.gone, ['burnt down']); assert.ok(Math.abs(thatch.s - 250 / 14) < 1.2, `thatch after ${thatch.s} s at ${dt}`);
+    assert.ok(wood.p.burnt && !wood.gone.length); assert.ok(Math.abs(wood.p.hp - 400) <= 9, `wood has ${wood.p.hp} left at ${dt}`);
+  }
+});
