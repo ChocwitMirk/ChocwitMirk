@@ -7,7 +7,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
+import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
+import { place } from '../src/players.mjs';
 
 test('two players register, meet, talk, leave and come back where they were', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-together-'));
@@ -61,6 +63,21 @@ test('two players register, meet, talk, leave and come back where they were', as
   const [gid] = await until('Bertil sees the sword on the ground', () => b.of('items').flatMap((m) => m.add).find((r) => r[1] === sword));
   b.send({ t: 'pickup', gid });
   await until('Bertil has it', () => b.of('invset').some((m) => m.slots.mine.bag?.includes(sword)));
+
+  // Bertil builds a foundation out in the woods; Anna sees it when she gets there
+  const [A, B] = ['Anna', 'Bertil'].map((n) => [...server.ctx.players.values()].find((s) => s.character.name === n)), plot = server.ctx.world.standSpot('rookgaard', -120, -160);
+  const say = (kind) => b.send({ t: 'build', kind, tier: 'thatch', x: plot.x, y: plot.y, z: plot.z + 4, yaw: 0 });
+  place(server.ctx, B, plot);
+  say('foundation');
+  await until('no materials', () => b.of('sys').some((m) => /^Needs /.test(m.text)));
+  B.character.data.inv.legends.knight.exp = 4200;
+  change(server.ctx, [B], () => { for (const m of [5901, 90010, 90011]) assert.ok(inventoryOf(server.ctx, B).give(m, 10)); });
+  say('foundation');
+  const mine = await until('Bertil has a foundation', () => b.of('pieces').flatMap((m) => m.add)[0]);
+  assert.deepEqual([mine[1], mine[2], mine[9]], ['foundation', 'thatch', true]);
+  assert.equal(back.of('pieces').length, 0);
+  place(server.ctx, A, plot);
+  assert.equal((await until('Anna sees it', () => back.of('pieces').flatMap((m) => m.add)[0]))[9], false);
 
   server.ctx.db.accounts.setAdmin(server.ctx.db.accounts.byName('second').id, true);
   b.send({ t: 'chat', ch: 'say', text: '/kick anna enough for today' });

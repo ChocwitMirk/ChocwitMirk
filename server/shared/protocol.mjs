@@ -121,6 +121,12 @@ const target = (v) => {
 };
 const place = str(3, 20, /^(?:(?:bag|chest):\d{1,5}|slot:[a-z0-9]{1,12}|bag|chest)$/);   // where an item is: 'bag:3', 'chest:0', 'slot:weapon'
 
+// buildings: the pieces of app/game/build.js (test/build.test.mjs checks that the list is the game's)
+export const PIECE_KINDS = Object.freeze(['foundation', 'tri', 'wall', 'doorframe', 'door', 'window', 'ceiling', 'triceil', 'pillar', 'stairs', 'roof', 'fence', 'gate', 'sleepbag', 'bed']);
+const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone');
+const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
+const spots = list(row(exact, exact), 5000);
+
 const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
 const playerLook = shape(LOOK_FIELDS);
 const pos = shape({ x: coord, y: height, z: coord, yaw });
@@ -140,6 +146,9 @@ const CLIENT = {
   cast: { spell: word, target: opt(target), x: opt(coord), z: opt(coord) },
   inv: { op: oneOf('move', 'equip', 'unequip', 'use', 'drop'), from: place, to: opt(place), item: id, count: opt(int(1, 1000000)) },
   pickup: { gid: id },
+  build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
+  piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
+  gather: { yaw },
   loot: { corpse: either(id, word), slot: opt(int(0, 999)), all: opt(bool) },
   npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
@@ -177,6 +186,8 @@ const SERVER = {
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },
+  pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool), 1000), gone: list(id, 1000) },
+  nodes: { down: spots, up: spots },
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
   sys: { text: line, kind: oneOf('info', 'warn', 'loot') },

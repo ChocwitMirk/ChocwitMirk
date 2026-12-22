@@ -26,7 +26,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | done |
 | S14 | Chat and who's online: say, yell, private messages, join and leave notices, emotes | S13 | `server/src/chat.mjs` | 0.5 | any | done |
 | C10 | Game: online mode connection. New module `app/net/server-net.js` that talks `PROTOCOL.md` over WebSocket, switched on only when opened from a server or with `?server=`; reuses the peer to peer code that draws other players | S03 | **game page** | 1.5 | Claude | done |
-| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | ready |
+| C11 | Game: login and character list on the home screen in online mode (account, password, create account, pick or create a character, Enter Game) | C10, S10 | **game page** | 1 | Claude | done |
 
 ## M2 Fight on the server
 
@@ -45,7 +45,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 |---|---|---|---|---|---|
 | S30 | Inventory and equipment on the server (move, equip, use, drop, stack, capacity) using `app/game/inventory.js` | S11 | `server/src/inventory.mjs` | 1.5 | done |
 | S31 | NPCs on the server: talk, shops, bank (`app/game/npc.js`, `bank.js`) | S30 | `server/src/npcs.mjs` | 1.5 | done |
-| S32 | Buildings: place, remove, doors, damage, build plots (`app/game/build.js`) | S30 | `server/src/build.mjs` | 1.5 | waiting |
+| S32 | Buildings: place, remove, doors, damage, build plots (`app/game/build.js`) | S30 | `server/src/build.mjs` | 1.5 | done |
 | S33 | Logging out and sleeping bodies, stamina | S23, S11 | `server/src/sleepers.mjs` | 1 | waiting |
 | S34 | Parties and shared XP (`app/net/party.js`) | S23 | `server/src/party.mjs` | 1 | waiting |
 | S35 | PvP rules and marks (`app/game/pvp.js`) | S23 | `server/src/pvp.mjs` | 1 | waiting |
