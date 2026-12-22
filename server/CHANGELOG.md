@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.36 (2026-12-22)
+
+- **S32, game side** Building and gathering work when playing on a server (game v0.7.379): placing, demolishing, repairing, doors, chopping
+  and mining all ask the server, and everyone sees the same buildings and stumps. Decorations still wait for the server.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.35 (2026-12-22)
 
 - **S39, game side** Attack, healing and rune-making spells work when playing on a server (game v0.7.378): the game draws them and the server
