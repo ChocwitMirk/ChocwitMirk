@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.43 (2026-12-22)
+
+- **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
+  time (20 or 45 seconds), and neither creatures nor players can walk through them. A player can still step out of one
+  that rose round them. Players nearby get a new `wall` message to draw them. ([PR TBD])
+
 ## 0.0.42 (2026-12-22)
 
 - **S39** (part) Field runes leave lasting fire, energy and poison fields on the server, as in the game. A field lasts
