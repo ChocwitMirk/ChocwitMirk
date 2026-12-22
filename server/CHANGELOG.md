@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.82 (2026-12-22)
 
 - **S62** Snow piles give snowballs online, and a shovel digs in the sand (a very rare gold coin, bone or worm), as in single
-  player. The server now knows what the ground is from the map's painted colours (`ground.mjs`). ([PR TBD])
+  player. The server now knows what the ground is from the map's painted colours (`ground.mjs`). ([PR 461](https://github.com/ChocwitMirk/ChocwitMirk/pull/461))
 
 ## 0.0.81 (2026-12-22)
 
