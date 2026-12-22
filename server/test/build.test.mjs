@@ -210,6 +210,7 @@ test('gathering: an axe fells a tree, everyone hears, and it grows back', async 
   assert.match(a.got.at(-1).text, /Timber/); a.got.length = 0; s.look();
   assert.equal(a.got.find((m) => m.t === 'nodes').down.length, 1);
   const wood = a.have('wood'); a.say({ t: 'gather', yaw }); assert.equal(a.have('wood'), wood, 'only a stump');
+  assert.equal(Number(/about (\d+) min/.exec(a.got.at(-1).text)[1]), Math.ceil(build.TREE_BACK / 60));
   const other = s.player('Bo', tree), bo = Math.atan2(tree.x - other.pos.x, tree.z - other.pos.z); a.got.length = other.got.length = 0;
   for (let i = 0; i < 50; i++) build.messages.gather(other, { t: 'gather', yaw: bo }, s.ctx);   // all at once
   assert.equal(other.got.filter((m) => m.t === 'sys').length, 2, 'two swings a second');

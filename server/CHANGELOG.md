@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.46 (2026-12-22)
+
+- **S43** The attack test no longer fails at random: it builds and drops a few things on purpose before the random messages start. A tree stump now says how long it really takes to grow back, instead of always "about 1 min". ([PR 416](https://github.com/ChocwitMirk/ChocwitMirk/pull/416))
+
 ## 0.0.45 (2026-12-22)
 
 - **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
