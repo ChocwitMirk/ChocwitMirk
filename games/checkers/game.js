@@ -5,6 +5,7 @@ import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUt
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ConvexGeometry} from 'three/addons/geometries/ConvexGeometry.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 const $=id=>document.getElementById(id), E=Engine(), C=h=>new THREE.Color(h);
@@ -156,11 +157,45 @@ const cursor=new THREE.Mesh(new THREE.RingGeometry(.4,.46,4,1).rotateZ(Math.PI/4
 
 // ---------- Gems ----------
 const lathe=(pts,n)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),n);
-const gemG={ '1':lathe([[0,0],[.31,0],[.41,.09],[.41,.15],[.29,.27],[0,.27]],12), '-1':lathe([[0,0],[.33,0],[.43,.1],[.36,.2],[.25,.25],[0,.25]],6) };
-const inlayG={ '1':new THREE.TorusGeometry(.17,.022,8,36).rotateX(Math.PI/2), '-1':new THREE.TorusGeometry(.16,.024,6,6).rotateX(Math.PI/2) };
+// Each cut is a list of planes [nx,ny,nz,distance]. The mesh is built from them, and the shader follows light through the same planes.
+const cut=(n,...rows)=>{const out=[[0,1,0,.285],[0,-1,0,0]];for(const [turn,tilt,rad,y,k=1] of rows)for(let i=0;i<n*k;i++){const a=(i+turn)/(n*k)*6.28319,c=Math.cos(tilt),q=Math.sin(tilt);out.push([c*Math.cos(a),q,c*Math.sin(a),c*rad+q*y])}return out};
+const CUTS={ '1':cut(8,[0,.86,.405,.15],[.5,1.13,.27,.262],[.5,.55,.42,.13,2],[0,-.72,.415,.12],[.5,-.98,.375,.075]), '-1':cut(6,[0,.62,.4,.13],[0,1.02,.33,.215],[0,-.42,.4,.13],[.5,-.86,.4,.07]) };
+function cutGem(P){const v=[],n=P.length,det=(a,b,c)=>a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]);
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++){const a=P[i],b=P[j],c=P[k],D=det(a,b,c);if(Math.abs(D)<1e-4)continue;
+    const q=[0,1,2].map(x=>{const m=[a,b,c].map(r=>{const t=r.slice(0,3);t[x]=r[3];return t});return det(...m)/D});
+    if(P.every(r=>r[0]*q[0]+r[1]*q[1]+r[2]*q[2]<=r[3]+1e-5)&&!v.some(w=>Math.hypot(w.x-q[0],w.y-q[1],w.z-q[2])<1e-3))v.push(new THREE.Vector3(...q))}
+  return new ConvexGeometry(v)}
+const gemG={ '1':cutGem(CUTS['1']), '-1':cutGem(CUTS['-1']) };
 const gemM={}, inlayM={};
-for(const s of ['1','-1']){gemM[s]=new THREE.MeshPhysicalMaterial({roughness:.08,clearcoat:1,clearcoatRoughness:.03,iridescence:.18,iridescenceIOR:1.5,flatShading:true,emissiveIntensity:.05,envMapIntensity:.8});
+const gemEnv=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+const gemU={env:{value:gemEnv.texture},lightC:{value:C('#fff')},darkC:{value:C('#000')},lit:{value:1}};
+// Clear crystal: light bends in through the facet, bounces inside, and leaves with a little rainbow spread. Rays that leave
+// downwards land on the board, so the squares show through the stone.
+const GEM_V='varying vec3 vP,vN,vC;void main(){vP=position;vN=normal;vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const GEM_F=`uniform samplerCube env;uniform vec3 tint,lightC,darkC;uniform float lit;uniform vec4 P[N];uniform mat4 modelMatrix;varying vec3 vP,vN,vC;
+vec3 sky(vec3 d,float l){return min(textureLod(env,vec3(-d.x,d.yz),l).rgb,vec3(7.));}
+vec3 outside(vec3 p,vec3 d){vec3 w=(modelMatrix*vec4(p,1.)).xyz,v=normalize(mat3(modelMatrix)*d);
+ if(v.y<-.01){vec2 h=w.xz+v.xz*max(w.y,0.)/-v.y;if(max(abs(h.x),abs(h.y))<4.){vec2 q=fract((floor(h.x)+floor(h.y))*vec2(.5));return mix(lightC,darkC,step(.25,q.x))*lit+tint*.12*smoothstep(.6,.1,length(v.xz*max(w.y,0.)/-v.y));}}
+ return sky(v,1.);}
+void main(){vec3 d=normalize(vP-vC),n=normalize(vN);float c=max(dot(-d,n),0.),F=.09+.91*pow(1.-c,5.);
+ vec3 R=reflect(d,n),spec=sky(normalize(mat3(modelMatrix)*R),0.)*F;
+ vec3 o=vP,q=refract(d,n,1./1.75),sum=vec3(0.);float thr=1.,path=0.;
+ for(int b=0;b<4;b++){float t=9.;vec3 m=vec3(0.,1.,0.);
+  for(int i=0;i<N;i++){float k=dot(q,P[i].xyz);if(k>1e-4){float e=(P[i].w-dot(o,P[i].xyz))/k;if(e>1e-4&&e<t){t=e;m=P[i].xyz;}}}
+  if(t>8.)break;o+=q*t;path+=t;float cs=dot(q,m);vec3 g=refract(q,-m,1.75);float f=1.;
+  vec3 keep=mix(vec3(1.),tint,1.-exp(-path*3.2));
+  if(dot(g,g)>.5){f=.075+.925*pow(1.-cs,5.);vec3 r1=refract(q,-m,1.71),r2=refract(q,-m,1.79);if(dot(r2,r2)<.5)r2=g;
+   sum+=thr*(1.-f)*keep*vec3(outside(o,r1).r,outside(o,g).g,outside(o,r2).b);}
+  thr*=f;q=reflect(q,m);if(b==3)sum+=thr*keep*sky(normalize(mat3(modelMatrix)*q),2.);if(thr<.02)break;}
+ float edge=pow(1.-c,2.);sum+=tint*mix(tint,vec3(1.),.35)*(.13+.3*edge);
+ float a=mix(.8,1.,F);gl_FragColor=vec4(sum*(1.-F)*a+spec,a);}`;
+for(const s of ['1','-1']){const N=CUTS[s].length;gemM[s]=new THREE.ShaderMaterial({uniforms:{...gemU,tint:{value:C('#fff')},P:{value:CUTS[s].map(p=>new THREE.Vector4(...p))}},defines:{N},vertexShader:GEM_V,fragmentShader:GEM_F,transparent:true,premultipliedAlpha:true});
   inlayM[s]=new THREE.MeshStandardMaterial({emissiveIntensity:1.1,roughness:.3})}
+// the pool of coloured light a clear stone throws on the board. It stays on the board while the stone jumps.
+const poolG=new THREE.PlaneGeometry(1.5,1.5).rotateX(-Math.PI/2), poolM={};
+for(const s of ['1','-1'])poolM[s]=new THREE.ShaderMaterial({uniforms:{tint:gemM[s].uniforms.tint},transparent:true,premultipliedAlpha:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,vertexShader:'varying vec2 vU;void main(){vU=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 tint;varying vec2 vU;void main(){float r=length(vU);float dark=smoothstep(.56,.34,r)*.5;vec2 q=vU-vec2(.1,.12);float a=atan(q.y,q.x),l=length(q);float glow=smoothstep(.62,.1,l)*(.55+.45*sin(a*8.)*smoothstep(.1,.4,l));gl_FragColor=vec4(tint*glow*.34,dark*.8);}'});
+function pool(s){const m=new THREE.Mesh(poolG,poolM[s]);m.position.y=.012;m.onBeforeRender=()=>{m.matrixWorld.elements[13]=.012};return m}
 const pointG=new THREE.OctahedronGeometry(.075).scale(.7,1.5,.7);
 
 // Every style gives a body plus a decoration on top. The two sides also differ in shape, not only in colour.
@@ -182,7 +217,7 @@ let kit={}; // materials for each side's chosen style, rebuilt when the style or
 function buildKit(){
   for(const s in kit)for(const m of Object.values(kit[s].m)){m.map?.dispose();m.dispose()}kit={};
   for(const s of ['1','-1']){const k=skinOf(s),col=s>0?W().a:W().b,rgb=srgb(col),P=o=>new THREE.MeshPhysicalMaterial(o),m={};let debris=[col],make;
-    if(k==='gem')make=()=>[part(gemG[s],gemM[s]),part(inlayG[s],inlayM[s],0,s>0?.275:.255)];
+    if(k==='gem')make=()=>{const b=part(gemG[s],gemM[s]);b.castShadow=b.receiveShadow=false;return [b,pool(s)]};
     const band=()=>once('band'+(s>0?1:0),()=>new THREE.TorusGeometry(.4,.048,8,s>0?40:6).rotateX(Math.PI/2));
     if(k==='stone'){
       m.rock=P({map:paintTex((u,v,f)=>{const g=.24+.42*f(u*7,v*7),c=mix3([g,g*.97,g*.92],rgb,.16);return f(u*5+9,v*5)>.62?mix3(c,[.3,.38,.16],.6):c}),roughness:.95,flatShading:true});
@@ -228,7 +263,7 @@ function makeGem(v,sq){
 function crown(g){ // a king is the traditional stacked pair, ringed by floating points
   const s=g.userData.s,k=new THREE.Group(),top=new THREE.Group();top.add(...kit[s].make());top.scale.setScalar(.8);top.position.y=skinOf(s)==='gem'?.25:.23;k.add(top);if(skinOf(s)==='gem')top.children[1].visible=false;
   const orbit=new THREE.Group();for(let i=0;i<6;i++){const m=new THREE.Mesh(pointG,kit[s].m.trim||inlayM[s]),a=i/6*6.283,q=skinOf(s)==='gem'?.27:.33;m.position.set(Math.cos(a)*q,.62,Math.sin(a)*q);orbit.add(m)}
-  k.add(orbit);g.userData.crown=k;g.userData.orbit=orbit;g.children[1].visible=false;g.add(k)}
+  k.add(orbit);g.userData.crown=k;g.userData.orbit=orbit;if(skinOf(s)!=='gem')g.children[1].visible=false;g.add(k)}
 function alive(g){ // idle life: grass sways, flesh breathes, eyes wander
   const t=now/1000+g.userData.seed;g.traverse(o=>{const u=o.userData;if(u.sway){u.sway.rotation.x=Math.sin(t*1.4)*.07;u.sway.rotation.z=Math.cos(t*1.1)*.07}
     if(u.breathe){const k=Math.sin(t*2.2)*.025;o.scale.set(1+k,1+k*2.2,1+k)}
@@ -560,11 +595,14 @@ function applyWorld(){const w=W();
   for(const k of ['top','mid','low','glowA','glowB','sun','sea'])U[k].value.set(w[k]);U.sea2.value.set(w.sea2||w.sea);U.land.value=w.land||0;U.under.value=w.under||0;scene.fog.color.set(w.low);scene.fog.density=w.fog||0;for(const k of ['aurora','stars','sunSize'])U[k].value=w[k];U.sunDir.value.set(...w.sunDir);
   lightM.color.set(w.tex?'#fff':w.light);dress(w);for(const t of tiles)if(t.userData.dark){t.material.color.set(w.tex?'#fff':w.dark);t.material.emissive.set(w.glowA)}
   rockM.color.set(w.rock);frameM.color.set(w.frame||w.rock);if(!w.frame)frameM.color.lerp(C(w.sun),.35);frameM.metalness=w.metal??.75;crystalM.color.set(w.crystal);crystalM.emissive.set(w.crystal);
-  for(const [s,c] of [['1',w.a],['-1',w.b]]){gemM[s].color.set(c).offsetHSL(0,.1,-.07);gemM[s].emissive.set(c);inlayM[s].color.set(c);inlayM[s].emissive.set(c).lerp(C('#fff'),.12)}
+  for(const [s,c] of [['1',w.a],['-1',w.b]]){gemM[s].uniforms.tint.value.set(c).offsetHSL(0,.12,-.04);inlayM[s].color.set(c);inlayM[s].emissive.set(c).lerp(C('#fff'),.12)}
   buildKit();key.color.set(w.key);key.intensity=w.keyI;bloom.strength=w.bloom;bloom.threshold=['mesa','temple','stones','reef'].includes(S.world)?1:.85;
   // reflections: the sky itself plus a few bright panels that make the facets sparkle
   const s=new THREE.Scene(),dome=new THREE.Mesh(new THREE.SphereGeometry(50,32,24),skyMat);s.add(dome);
   for(const [x,y,z,a,b] of [[-8,12,-6,7,3],[9,10,4,3,7],[0,14,9,8,1.5]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({color:C(w.sun).multiplyScalar(w.under?3:7),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)}
+  {const extra=[];for(let i=0;i<22;i++){const a=i*2.4,y=.25+.7*((i*.618)%1),q=Math.sqrt(1-y*y),m=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({color:C(i%3?w.sun:'#ffffff').multiplyScalar(8),side:THREE.DoubleSide}));m.position.set(Math.cos(a)*q*14,y*14,Math.sin(a)*q*14);m.lookAt(0,0,0);s.add(m);extra.push(m)} // pinpoint lights, seen only in the gems
+    new THREE.CubeCamera(.1,100,gemEnv).update(renderer,s);for(const m of extra){s.remove(m);m.geometry.dispose();m.material.dispose()}
+    const avg=(side)=>{if(!w.tex)return C(w[side]);const c=TILE[w.tex](srgb(w[side]),()=>.5,.3,.3);return new THREE.Color().setRGB(...c.slice(0,3),THREE.SRGBColorSpace)};gemU.lightC.value.copy(avg('light'));gemU.darkC.value.copy(avg('dark'));gemU.lit.value=w.under?.75:.9}
   const pm=new THREE.PMREMGenerator(renderer);scene.environment?.dispose();if(w.under){U.top.value.set('#0f5560');U.mid.value.set('#0a3f4a')} // reflections stay deep, or the bright water above bleaches the board
   scene.environment=pm.fromScene(s,.01,.1,100).texture;U.top.value.set(w.top);U.mid.value.set(w.mid);pm.dispose();
   const r=document.documentElement.style;r.setProperty('--a',w.a);r.setProperty('--b',w.b);for(const k in w.css)r.setProperty('--'+k,w.css[k])}

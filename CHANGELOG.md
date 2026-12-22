@@ -1,3 +1,9 @@
+## 2026-12-21 22:29 ET · Claude · Checkers: clear crystal gems
+CM: "the gems need to look better and almost see through"
+- Gem checkers are recut with real facets and drawn as clear crystal: light bends through them, the board shows through, and they throw coloured light on their square.
+- Files: games/checkers/game.js, games/checkers/index.html
+- Rollback revision: `9250b90`
+
 ## 2026-12-21 22:20 ET · Claude · Rippin' Racin': on foot, hold to reset, roadside + river-shortcut ramps, fewer cops
 CM: "you should have to hold Y to reset your car. Tapping it in free roam lets you get out of the car and run around as a pedestrian" / "ramp jumps should only be on the sides of the roads or in areas you can ramp up to use as a shortcut" / "there should be about half as many police driving around in free mode"
 - Reset now needs a hold (Y on pad, R on keyboard, new OUT / RESET touch button). A tap in free roam gets you out of the car; walk with the stick/arrows, sprint with drift; tap again near your car to get back in. Traffic can knock you over.
