@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.375 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.376 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16361,8 +16361,34 @@ class ServerNet extends Net {
     this._chatLine(null, first ? `Welcome, ${this.ctx.playerName()}! You're on ${this.addr.name}.` : 'Connected again.');
     this.sendLook();
   }
+  /** ask the server to take us to another area (a ship, a dive). Resolves to true once we stand there, or to words for the player */
+  travel(to) {
+    if (!this.on) return Promise.resolve('You can\'t travel right now.');
+    if (this.trip) return Promise.resolve('One moment.');
+    return new Promise((res) => {
+      const end = (v) => { if (this.trip !== t) return; clearTimeout(t.to); this.trip = null; res(v); };
+      const t = this.trip = { end, to: setTimeout(() => end('The server did not answer.'), 15000) };
+      this._out({ t: 'travel', to });
+    });
+  }
+  /** the server put us in another area: everyone we knew is gone; load the map, then say where we are */
+  async _area(m) {
+    const ws = this.ws, trip = this.trip;
+    if (trip) clearTimeout(trip.to);          // it answered: loading the map may take as long as it takes
+    this.arrived = false; this.early = [];
+    for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    this.area = m.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = '';
+    try { await this.ctx.goArea(m.area, m.pos || {}); } catch (e) { console.error(e); this.lost(e.message); return; }
+    if (this.ws !== ws) return;               // the connection went meanwhile: it's being made again
+    this.arrived = true;
+    for (const p of m.players || []) this._join(p);
+    for (const q of this.early.splice(0)) this._message(q);
+    this._renderUi(); this.sendLook();
+    if (trip) trip.end(true);
+  }
   _closed(ws) {
     if (this.ws !== ws) return;
+    if (this.trip) this.trip.end('The connection to the server was lost.');
     const was = this.arrived;
     this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI);
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
@@ -16458,12 +16484,14 @@ class ServerNet extends Net {
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
     if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
-    if (!this.arrived) { if (this.early && this.early.length < 200 && m.t !== 'st') this.early.push(m); return; }
+    if (!this.arrived) { if (this.early && this.early.length < 1000 && m.t !== 'st') this.early.push(m); return; }
     switch (m.t) {
       case 'st': this._states(m.p); break;
       case 'join': this._join(m); break;
       case 'leave': { const rp = this.remotes.get(m.id); if (rp) { this._dropRemote(m.id); this._renderUi(); } break; }
       case 'fix': this._fix(m); break;
+      case 'area': this._area(m); break;
+      case 'stay': { const why = String(m.message || 'You can\'t go there.').slice(0, 200); if (this.trip) this.trip.end(why); else this.ctx.toast(why, 3); break; }
       case 'chat': this._chatLine(this._from(m.ch, String(m.name || 'Someone').slice(0, 24)), String(m.text || '').slice(0, 255)); break;
       case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
@@ -41763,7 +41791,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.375';   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.376';   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55778,12 +55806,22 @@ if (ONLINE) {
       hud.start(); if (TOUCH) touchEl.hidden = false;
     }
   };
-  // not on the server yet: travelling, riding, building. (Reassigned here, so single player keeps the originals.)
+  // the server put you somewhere else: a trip you asked for, an admin's teleport, waking up after a death
+  net.ctx.goArea = async (area, p) => {
+    await goTo(area);
+    if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
+  };
+  // ships and diving end in switchArea: online the server is asked first, and says where you arrive
+  { const go = switchArea; switchArea = async (key, ...a) => {
+    if (key === goingTo) return go(key, ...a);
+    const ok = await net.travel(key);
+    if (ok !== true) hud.toast(ok, 3);
+    return ok === true;
+  }; }
+  // not on the server yet: teleporting, riding, building. (Reassigned here, so single player keeps the originals.)
   const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
-  { const go = switchArea; switchArea = async (key, ...a) => { if (key === goingTo) return go(key, ...a); notYet('Travelling to other places'); return false; }; }
   teleportTo = async () => { notYet('Teleporting'); return false; };
   useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
-  npcs.onTravel = startFerry = startSail = turtleStart = () => notYet('Travelling');
   mountStart = mountTame = () => notYet('Riding');
   build.toggle = () => notYet('Building');
   // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
