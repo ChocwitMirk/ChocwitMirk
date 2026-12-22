@@ -117,6 +117,10 @@ const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.
 function speak(session, msg, ctx) {
   const at = npcsIn(ctx, session.area).get(msg.npc);
   let t = talks.get(session);
+  if (!at && Object.hasOwn(ctx.game['app/data/npcs.js'].NPCS, msg.npc)) {   // the game draws a few the server doesn't place yet
+    session.send({ t: 'npcsay', npc: msg.npc, text: NOT_YET, choices: [], end: true });
+    return undefined;
+  }
   if (!at || distance(session, at) > (t?.npc.name === msg.npc ? WALKAWAY : TALK)) throw new Refuse('Go closer to talk.');
   if (session.character.hp <= 0) throw new Refuse('You are dead.');
   if (t?.npc.name !== msg.npc) { t = conversation(ctx, session, msg.npc); talks.set(session, t); }

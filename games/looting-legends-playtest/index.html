@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.379 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.380 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16505,6 +16505,7 @@ class ServerNet extends Net {
       case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
       case 'fx': this._replayFx(m); break;
+      case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.380: net/server-items.js
       case 'cspawn': this._cspawn(m); break;
       case 'cs': this._cs(m.c); break;
       case 'cgone': this._cgone(m); break;
@@ -16801,6 +16802,159 @@ function serverBuild({ build, trees, net, toast }) {
 }
 
 return { get serverBuild() { return serverBuild; } };
+})();
+
+// ===== app/net/server-items.js
+__M["app/net/server-items.js"] = (() => {
+// v0.7.380: online mode: your items and the NPCs live on the server (server/PROTOCOL.md: inv, invset, pickup, items, npc, npcsay).
+// The game's inventory and talk panel only show them: a click sends what you want to do, and the server's answer changes what
+// you see. Nothing here runs in single player.
+const { itemById, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
+const { constellationBonuses } = __M["app/data/constellation.js"];
+
+const MINE = ['bag', 'equip', 'stack', 'gold', 'bank', 'bless', 'points', 'attackSkill'], SHARED = ['chest', 'chestStack', 'constellation', 'treePoints'];
+const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const NOT_YET = 'You can\'t collect things this way on this server yet.';
+
+class ServerItems {
+  /** ctx: { net, inv, invUI, npcs, carry, toast, used(item), coins(gold) } */
+  constructor(ctx) {
+    Object.assign(this, ctx);
+    this.mine = this.shared = null;     // what the server last said we have
+    this.ground = new Map();            // gid -> { row, area, obj }
+    this.asked = new Map();             // gid -> name: things we asked to pick up
+    this.drunk = null;                  // { item, n, at }: the potion or food we asked to use
+    this._inventory(); this._npcs(); this._ground();
+  }
+  _ask(op, from, item, more) { this.net._out({ t: 'inv', op, from, item, ...more }); return null; }
+
+  // ------------------------------------------------------------------ what you have
+  _inventory() {
+    const { inv, invUI } = this, bag = (op, more) => (i) => (inv.L.bag[i] == null ? null : this._ask(op, 'bag:' + i, inv.L.bag[i], more));
+    inv.equipFromBag = bag('equip');
+    inv.equipToSlot = (i, slot) => bag('move', { to: 'slot:' + slot })(i);
+    inv.toSafe = (i, key) => bag('move', { to: 'slot:' + (key || (inv.L.equip.safe && inv.perks.safe2 && !inv.L.equip.safe2 ? 'safe2' : 'safe')) })(i);
+    inv.toChest = bag('move', { to: 'chest:0' });
+    inv.fromChest = (i) => (inv.data.chest[i] == null ? null : this._ask('move', 'chest:' + i, inv.data.chest[i], { to: 'bag:0' }));
+    inv.unequip = (slot) => (inv.L.equip[slot] == null ? null : this._ask('unequip', 'slot:' + slot, inv.L.equip[slot]));
+    invUI.onDrop = (i) => (inv.L.bag[i] == null ? 'That slot is empty.' : bag('drop')(i));
+    invUI.onDropPack = () => 'Dropping a whole backpack isn\'t on this server yet.';
+    // the game's own ways of giving and taking (gathering, fishing, quests, ammo): only the server can do that
+    inv.give = () => { if (this.net.on) setTimeout(() => this.toast(NOT_YET, 2.4), 0); return false; };
+    inv.takeOne = (i) => itemById(inv.L.bag[i]) || null;
+    inv.dropFromBag = () => {}; inv.trimBag = () => 0; inv.mergeStacks = inv.fixAmmoSlots = () => {};
+    inv.unlockStar = () => 'The skill tree isn\'t on this server yet.'; inv.spendPoint = () => false;
+    const changed = inv.changed;
+    inv.changed = () => { this._restore(); changed.call(inv); };
+  }
+  /** a potion, food or ammo from backpack slot i */
+  use(i, it) {
+    if (it.kind !== 'ammo') this.drunk = { item: it, n: this.inv.count(it.id), at: performance.now() };
+    return this._ask('use', 'bag:' + i, it.id);
+  }
+  /** what the game changed by itself goes back to what the server said */
+  _restore() {
+    if (!this.mine) return;
+    const put = (to, from, keys) => { for (const k of keys) { if (from[k] === undefined) delete to[k]; else to[k] = copy(from[k]); } };
+    const L = this.inv.data.legends[this.voc] || (this.inv.data.legends[this.voc] = { exp: 0 });
+    put(L, { equip: {}, bag: [], ...this.mine }, MINE); put(this.inv.data, { chest: [], constellation: [], ...this.shared }, SHARED);
+  }
+  /** logged in, or connected again: c is the welcome's character */
+  leave() { this.mine = this.shared = null; this._sweep(); this.asked.clear(); }
+  enter(c, again) {
+    const { inv } = this, d = (c.data && c.data.inv) || {}, { legends, ...shared } = copy(d);
+    this.voc = c.vocation || 'none';
+    if (again && legends) Object.assign(inv.data, shared, { legends });
+    this.mine = (legends && legends[this.voc]) || {}; this.shared = shared;
+    this._show();
+  }
+  invset({ slots }) {
+    if (!this.mine || !slots) return;
+    const L = this.inv.data.legends[this.voc] || (this.inv.data.legends[this.voc] = { exp: 0 });
+    for (const [said, live, now] of [[this.mine, L, slots.mine], [this.shared, this.inv.data, slots.shared]]) {
+      for (const [k, v] of Object.entries(now || {})) {
+        if (k === 'legends') continue;
+        if (v === null) { delete said[k]; delete live[k]; } else { said[k] = v; live[k] = copy(v); }
+      }
+    }
+    this._show();
+    const u = this.drunk;
+    if (u && performance.now() - u.at > 3000) this.drunk = null;
+    else if (u && (!this.inv.L.bag.includes(u.item.id) || this.inv.count(u.item.id) < u.n)) { this.drunk = null; this.used(u.item); }
+  }
+  _show() {
+    const { inv, invUI, npcs } = this;
+    inv.changed();
+    inv.perks = constellationBonuses(inv.data.constellation);
+    if (invUI.open) invUI.render();
+    if (npcs.shopping) npcs.render();
+  }
+
+  // ------------------------------------------------------------------ things on the ground
+  _ground() {
+    const { carry } = this, add = carry.addItem, attach = carry.attach;
+    this._put = (e) => { const [gid, item, n, x, y, z] = e.row; e.obj = add.call(carry, item, n, x, z, { id: 'net-' + gid, y, save: false }); if (e.obj) e.obj.gid = gid; };
+    carry.addItem = () => null;                     // what the game itself would drop here isn't real
+    carry.save = () => {};
+    carry.attach = (world, group, area) => { attach.call(carry, world, group, area); for (const e of this.ground.values()) if (e.area === area) this._put(e); };
+  }
+  _sweep() { for (const e of this.ground.values()) this._gone(e); this.ground.clear(); }
+  _gone(e) { if (e.obj && !e.obj.gone) this.carry.remove(e.obj); }
+  items({ add, gone }) {
+    for (const gid of gone || []) {
+      const e = this.ground.get(gid), name = this.asked.get(gid);
+      if (e) { this._gone(e); this.ground.delete(gid); }
+      this.asked.delete(gid);
+      if (e && name) { this.toast('You take ' + name + '.', 1.2); if (isCoin(e.row[1])) this.coins(e.row[2] * COIN_VALUE[e.row[1]]); }
+    }
+    for (const row of add || []) {
+      if (!Array.isArray(row) || !itemById(row[1]) || !row.slice(2, 6).every(Number.isFinite)) continue;
+      const old = this.ground.get(row[0]), e = { row, area: this.net.area };
+      if (old) this._gone(old);
+      this.ground.set(row[0], e);
+      if (this.carry.area === e.area) this._put(e);
+    }
+  }
+  take(o) { this.asked.set(o.gid, o.name); this.net._out({ t: 'pickup', gid: o.gid }); }
+
+  // ------------------------------------------------------------------ NPCs
+  _npcs() {
+    const { npcs, net } = this, P = Object.getPrototypeOf(npcs);
+    // the captain's talk is about sailing, which the game asks the server for by itself (net.travel)
+    const own = (n) => !!n && n.name === 'Captain Seahorse';
+    const over = (name, fn) => { const was = npcs[name]; npcs[name] = function (...a) { return own(this.talking) ? was.apply(this, a) : fn.apply(this, a); }; };
+    const send = (n, m) => net._out({ t: 'npc', npc: n.name, ...m });
+    const open = npcs.open;
+    npcs.open = function (npc) { this.words = null; this.trade = null; open.call(this, npc); };
+    over('playerSay', function (msg) {
+      const n = this.talking, say = String(msg || '').trim().slice(0, 255);
+      if (!n || !say) return;
+      if (!n.focused && /^(bye|farewell)$/i.test(say)) { this.end(); return; }      // no answer came
+      this.log.push({ who: 'You', text: say });
+      send(n, { say }); this.render();
+    });
+    over('choices', function () { return !this.talking ? [] : this.words ? this.words : ['hi', 'bye']; });
+    over('hasShop', function () { return !!this.words && this.words.includes('shop'); });
+    over('openShop', function () { if (this.hasShop()) this.playerSay('shop'); });
+    over('shopRows', function (n) { if (!this.trade) return []; const L = P.shopRows.call(this, n); return this.trade.buy.map((r) => ({ ...L.find((q) => q.item === r.item && (q.n || 1) === r.n), ...r })); });
+    over('sellRows', function () { return this.trade ? this.trade.sell : []; });
+    over('buy', function (n, r) { send(n, { buy: { item: r.item, n: r.n || 1 } }); return true; });
+    over('sell', function (n, r, all) { send(n, { sell: { item: r.item, all: !!all } }); return true; });
+  }
+  npcsay(m) {
+    const { npcs } = this, n = npcs.talking;
+    if (!n || n.name !== m.npc) return;                    // you had already walked off
+    npcs.words = Array.isArray(m.choices) ? m.choices.map(String) : [];
+    n.focused = !m.end;
+    if (m.trade) { npcs.trade = m.trade; npcs.shopping = true; npcs.shopSel = 0; npcs.shopTab = m.trade.tab === 'sell' ? 'sell' : 'buy'; }
+    const text = String(m.text || ''), me = npcs.playerName();
+    if (m.end) npcs.shopping = false;
+    npcs.npcSay(n, text, n.def.voices && n.def.voices[text.split(me).join('|PLAYERNAME|')]);
+    if (m.end) setTimeout(() => { if (npcs.talking === n && !n.focused) npcs.end(); }, 1400);
+  }
+}
+
+return { get ServerItems() { return ServerItems; } };
 })();
 
 // ===== app/view/tree-models.js
@@ -42048,7 +42202,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.379';   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.380';   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -46577,6 +46731,7 @@ const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
 const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
+const { ServerItems } = __M["app/net/server-items.js"];
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
 const { OutfitManager, OUTFITS, HATS, COLOR_PARTS, OUTFIT_PALETTE, paletteCss } = __M["app/view/outfits.js"];
@@ -56182,6 +56337,23 @@ if (ONLINE) {
     hud.toast('You can\'t go there on this server yet.', 3);
     goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
   };
+}
+// v0.7.380: online mode: the inventory, the things on the ground and the NPCs (net/server-items.js)
+if (ONLINE) {
+  const items = net.items = new ServerItems({
+    net, inv, invUI, npcs, carry, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
+    used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
+  });
+  giveFalcon = () => {};
+  const arrive = net.ctx.arrive;
+  net.ctx.arrive = async (w, first) => { items.leave(); const c = JSON.parse(JSON.stringify(w.character || {})); await arrive(w, first); items.enter(c, !first); };
+  { const use = useItem; useItem = (i, it) => {
+    if (!it || health.dead || !['potion', 'food', 'ammo'].includes(it.kind)) return use(i, it);
+    items.use(i, it);
+    return it.kind === 'ammo' ? use(i, it) : null;
+  }; }
+  { const take = takeWorldItem; takeWorldItem = (o) => (o.gid === undefined ? take(o) : items.take(o)); }
+  openGrindPicker = () => hud.toast('The grinder isn\'t on this server yet.', 2.4);
 }
 net.onChange = () => { if (menu.open && menu.tab === 'multi') menu.render(); };
 let resetAsk = { id: '', t: 0 };
