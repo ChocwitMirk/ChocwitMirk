@@ -12,14 +12,15 @@
 // The voyage supplies (main.js voyageQuest): before Captain Seahorse first sails you to the Hunting Island, kill 3 rats on the
 // starter island and bring 5 pieces of meat. Rats there always drop at least 2 meat. His 'supplies' answer is the game's
 // suppliesText; his boat is a jump (world/ways.mjs, boat 'hunt') that players.mjs asks ctx.boatTrip about, which takes
-// the meat on the first trip. State in inv.data.voyageQuest, as in the game.
+// the meat on the first trip. State in inv.data.voyageQuest, as in the game. captainTalk is the rest of his talk: what he
+// greets you with, the trips he offers here, and when he won't sail.
 //
 // The skill tree (the constellation, app/data/constellation.js): `star { id }` learns a star with the game's
 // Inventory.unlockStar and starBlock rules. Ability points: one per finished mission, the voyage quest, and one for every
 // 10th level of level, magic level or a skill (the game's treePoints, which the game's Inventory already adds).
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
-import { CROSSING_Z } from './world/ways.mjs';
+import { CROSSING_Z, mayLeave } from './world/ways.mjs';
 
 /** the game's KillingInTheNameOf for this player, its state in their progress. Change it only inside change(). */
 export function kitnoOf(ctx, session) {
@@ -142,6 +143,37 @@ export function captainBag(inv) {
   else { inv.data.chest.push(BAG); where = 'Your backpack\'s full, so I put it in your chest'; }
   inv.changed();
   return `First, a gift: a sailor needs room for loot. Take this bag, it holds 8 more things. ${where}.`;
+}
+
+/** Captain Seahorse's part of a conversation (npcs.mjs), as npcs.greeting, topicVisible and travelBlock in the main script */
+export function captainTalk(ctx, session) {
+  const outbound = () => onStarterShore(session);
+  const missing = (inv) => { const v = voyageOf(inv); return !v.completed && (v.rats < 3 || meatOf(inv) < 5); };
+  return {
+    greeting(npc) {
+      const inv = inventoryOf(ctx, session), gift = captainBag(inv), hello = `Ahoy, |PLAYERNAME|! ${gift && gift + ' '}`;
+      if (outbound() && missing(inv)) return { text: hello + suppliesText(inv), children: [] };
+      const trip = npc.def.keywords.find((k) => k.route === (outbound() ? 'hunt' : 'home'));
+      return { text: hello + (outbound() ? 'Want to sail to the Hunting Island?' : 'Want to sail back to the Home Island?'), children: trip.children };
+    },
+    topicVisible(npc, k) {
+      if (k.route === 'hunt') return outbound();
+      if (k.route === 'home') return !outbound();
+      if (k.route === 'mainland') return outbound() && mayLeave(session.character);
+      return k.topic !== 'supplies' || (outbound() && !voyageOf(inventoryOf(ctx, session)).completed);
+    },
+    travelBlock({ route }) {
+      const inv = inventoryOf(ctx, session);
+      if (session.area !== 'island') return "The ships don't sail online yet.";
+      if (session.eyes) return 'First get rid of those blood stains! You are not going to ruin my vehicle!';
+      if (route !== 'mainland' && inv.data.leftTutorial) return 'You left for the Mainland. There is no way back.';
+      if (route === 'home') return outbound() ? 'You are already on the starter island.' : null;
+      if (!outbound()) return route === 'hunt' ? 'Take the boat from the starter island to reach the Hunting Island.' : 'The Mainland ship leaves from the Home Island, not from here.';
+      if (route === 'hunt') return missing(inv) ? suppliesText(inv) : null;
+      if (!mayLeave(session.character)) return 'Reach level 10 first, as a Human, Knight, Ranger, Sorcerer or Druid.';
+      return ctx.world.has('lootalulu') ? null : "This server doesn't have that area yet.";
+    },
+  };
 }
 
 export const messages = { star };

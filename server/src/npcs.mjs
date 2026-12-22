@@ -6,7 +6,7 @@
 
 import { trainerSpot } from './training.mjs';
 import { change, inventoryOf, Refuse } from './inventory.mjs';
-import { captainBag, kitnoOf, missionReward } from './quests.mjs';
+import { captainTalk, kitnoOf, missionReward } from './quests.mjs';
 
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
@@ -72,6 +72,8 @@ function conversation(ctx, session, name) {
     info: (who, k) => ctx.npcInfo?.(session, who.name, k.topic) ?? null,
     npcSay(_, text) { this.said.push(String(text || NOT_YET).replace(/\|PLAYERNAME\|/g, this.playerName())); },
     travelBlock: () => "The ships don't sail online yet.",
+    end() {},
+    onTravel(_, route) { this.sail = route; },     // the game sails you there; the boat's jump or `travel` moves you
     itemOk: (id) => !!itemById(id),
     itemName: (id) => itemById(id)?.name ?? '?',
     // these two are in the game's main script: what you carry in the backpack, not what you wear
@@ -117,6 +119,7 @@ function conversation(ctx, session, name) {
       this.npcSay(n, k.text);
     },
   });
+  if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
   return { talk, npc: n };
 }
 
@@ -127,7 +130,7 @@ function answer(session, t, ended = false) {
   talk.trade = null;
   if (!text && !ended) return;
   session.send({
-    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(ended && { end: true }),
+    t: 'npcsay', npc: npc.name, text: text.slice(0, 1000) || '...', choices: ended ? [] : [...new Set(talk.choices())].slice(0, 100), ...(trade && { trade }), ...(ended && { end: true }), ...(talk.sail && { sail: talk.sail }),
   });
 }
 const farewell = (session, t, text) => { talks.delete(session); t.talk.npcSay(t.npc, text); answer(session, t, true); };
@@ -146,11 +149,8 @@ function speak(session, msg, ctx) {
 
   if (msg.say !== undefined) {
     if (npc.focused && /(^|\W)(bye|farewell)($|\W)/i.test(msg.say)) return farewell(session, t, npc.def.farewell);
-    change(ctx, [session], () => {
-      const gift = npc.name === 'Captain Seahorse' && captainBag(talk.inv);
-      if (gift) talk.npcSay(npc, gift);
-      talk.playerSay(msg.say);
-    });
+    change(ctx, [session], () => talk.playerSay(msg.say));
+    if (talk.sail) { talks.delete(session); return answer(session, t, true); }
   } else {
     if (!npc.focused) throw new Refuse('Say hi first.');
     const { item, n = 1, all = false } = msg.buy || msg.sell;

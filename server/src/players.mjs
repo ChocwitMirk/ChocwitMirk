@@ -9,6 +9,8 @@
 //   session.motion.first           true from arriving somewhere until their game is there too (its map may still be loading)
 //   ctx.players                    Map character id -> session, with session.pos { x, y, z, yaw }, session.area, session.anim
 
+import { mayLeave } from './world/ways.mjs';
+
 export const SEE = 90, UNSEE = 100;      // metres: a player appears inside the first and disappears outside the second
 const SEND_HZ = 15;
 const NUDGE = 1.5;                       // the first move after `welcome` may differ this much
@@ -154,8 +156,6 @@ export function place(ctx, session, pos) {
 
 // ---------- from one area to another
 
-// Any of these may take the captain's ship to Lootalulu (LEAVE_CLASSES in the game's main script)
-const LEAVE_CLASSES = new Set(['none', 'knight', 'paladin', 'sorcerer', 'druid']);
 const DIVING_HELMET = 5461;
 
 function wearsHelmet(c) {
@@ -178,7 +178,7 @@ function travel(session, msg, ctx) {
   if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
   const trip = ctx.world.trip(session.area, to, session.pos);
   if (!trip) return stay("You can't get there from here.");
-  if (trip.level && !(c.level >= trip.level && LEAVE_CLASSES.has(c.vocation))) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
+  if (trip.level && !mayLeave(c)) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
   if (trip.helmet) {
     if (!wearsHelmet(c)) return stay('You need to wear a helmet of the deep to dive here.');
     session.divedAt = { area: session.area, ...session.pos };
