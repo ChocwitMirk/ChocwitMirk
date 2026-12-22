@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.6 (2026-12-22)
+
+- **S41** `npm run build` makes the folder you run: `LootingLegendsServer.exe` (or the Linux program), the game and the server's
+  code. `HOSTING.md` explains starting it, letting friends in and backing up. ([PR 365](https://github.com/ChocwitMirk/ChocwitMirk/pull/365))
+
 ## 0.0.5 (2026-12-22)
 
 - **S01** The server starts: `npm start` reads `server.ini` (made for you the first time), serves the game page and
