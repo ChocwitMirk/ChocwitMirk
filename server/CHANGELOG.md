@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.50 (2026-12-22)
 
-- Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone (PR_LINK).
+- Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).
 
 ## 0.0.49 (2026-12-22)
 
