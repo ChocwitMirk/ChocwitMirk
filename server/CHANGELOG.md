@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.79 (2026-12-22)
+
+- **Playing online as a new character (C31).** Small stones, plants and blueberries can be picked by hand, the last runes work
+  (Stealth, Antidote, Destroy Field, Destroy Magic Wall, Disintegrate), left click attacks when the browser refuses the mouse
+  lock, the "Online" line no longer covers menus, and a reload no longer counts as a freeze. Notes for whoever continues:
+  `handoff/C31.md`. ([PR 456](https://github.com/ChocwitMirk/ChocwitMirk/pull/456))
+
 ## 0.0.78 (2026-12-22)
 
 - **S60** The last runes work on the server: Antidote, Stealth (creatures don't see you until you attack), Destroy Field,

@@ -57,6 +57,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S50 | The golden falcon, and teleporting for admins (`/goto`), server and game page | S32, S40 | `server/src/falcon.mjs`, `admin.mjs`, **game page** | 0.5 | done |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
 | C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
+| C31 | Game: play online from a new character, like a player would, and fix what breaks | C30 | **game page** | 2 | Claude | in progress ([handoff](handoff/C31.md)) |
 
 ## M4 Ship it
 
