@@ -6,7 +6,7 @@ import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { maxHp, openInventory } from '../src/characters.mjs';
-import { messages, start, tick, inventoryOf, change, Refuse } from '../src/inventory.mjs';
+import { messages, start, tick, inventoryOf, change, giveOrChest, Refuse } from '../src/inventory.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: [] });
 const { itemById, isHundreds, findItem, CATALOG } = game['app/game/inventory.js'];
@@ -187,4 +187,12 @@ test('nothing a player sends in any order makes or loses an item', (t) => {
     assert.deepEqual(s.saved(), JSON.parse(JSON.stringify(inv.data)));
   }
   assert.ok(Object.values(did).every((n) => n > 50) && Object.keys(did).length === 5, JSON.stringify([did, why]));
+});
+
+test('what does not fit goes to the chest, on its stack', () => {
+  const game = loadGameModules().modules, inv = new game['app/game/inventory.js'].Inventory(), ctx = { game };
+  inv.save = () => {}; inv.give = () => false; inv.data.chest = []; inv.data.chestStack = {};
+  for (let i = 0; i < 3; i++) assert.equal(giveOrChest(ctx, inv, 2667), false);
+  giveOrChest(ctx, inv, 2461); giveOrChest(ctx, inv, 2461);
+  assert.deepEqual([inv.data.chest, inv.data.chestStack], [[2667, 2461, 2461], { 2667: 3 }]);
 });

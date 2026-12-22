@@ -11,7 +11,7 @@
 // magic shield and protector. Field runes leave lasting fields (fields.mjs). Not yet: utility spells (rope, levitate, beacon...), walls,
 // chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
-import { inventoryOf, sendStats, change } from './inventory.mjs';
+import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { reward, tell, whom } from './combat.mjs';
 import { addFields, addWall } from './fields.mjs';
@@ -91,7 +91,7 @@ export function cast(session, msg, ctx) {
     let got = 0;
     change(ctx, [session], () => {
       spend(inv);
-      if (conjure) { if (!inv.give(sp.makes, 1)) { inv.data.chest.push(sp.makes); inv.changed(); } return; }
+      if (conjure) { giveOrChest(ctx, inv, sp.makes); return; }
       if (sp.regen) { session.hot = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount }; return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));
@@ -170,7 +170,8 @@ export function rune(session, msg, ctx) {
     if (!(C && ctx.pvp && (creature = ctx.pvp.foe(session, msg.target.player)))) return;   // foe() says why not
   } else if (msg.target && C) creature = C.byNid(msg.target.nid);
   if (creature && (!alive(creature) || Math.hypot(creature.x - P.x, creature.z - P.z) - (creature.radius || 0.2) > range + SLACK || Math.abs(creature.y - P.y) > 6)) creature = null;
-  if (!creature && !msg.target && r.kind !== 'heal' && C) creature = nearest(C, P, range);
+  const single = ['missile', 'paralyze', 'convince'].includes(r.kind);   // the others can be aimed at a spot
+  if (!creature && !msg.target && r.kind !== 'heal' && C && (single || msg.x === undefined)) creature = nearest(C, P, range);
   if ((r.kind === 'missile' || r.kind === 'paralyze') && !creature) return warn('No creature in range.');
   if (r.kind === 'heal' && msg.target) return warn('Healing runes work on yourself on the server so far.');
   // where an area rune lands: on the creature, at x/z (within range), else 4 m ahead
@@ -209,10 +210,16 @@ export function rune(session, msg, ctx) {
     if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'info', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
     return;
   }
+  if (['wall', 'prison', 'field'].includes(r.kind) && ctx.world.inSafeZone?.(session.area, cx, cz)) return warn("You can't do that in a protection zone.");
   if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
     const near = Math.hypot(cx - P.x, cz - P.z);
     if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');
     if (r.kind === 'prison' && near < 1.8) return warn('Too close: the prison would close on you.');
+    for (const s of ctx.pvp ? ctx.players.values() : []) {   // nobody gets walled in by someone who may not fight them
+      if (s === session || s.area !== session.area || Math.hypot(s.pos.x - cx, s.pos.z - cz) > (r.kind === 'wall' ? 1.2 : 2.3) || ctx.party?.same(s.character.id, c.id)) continue;
+      const no = ctx.pvp.spared(session, s);
+      if (no) return warn(no);
+    }
     M.group[key] = now + RN.RUNE_COOLDOWN.attack;
     change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
     const spots = r.kind === 'wall' ? [[0, 0]] : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];

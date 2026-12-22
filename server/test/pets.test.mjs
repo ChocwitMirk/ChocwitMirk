@@ -146,7 +146,7 @@ test('pets and mounts on a server', async (t) => {
     assert.equal(pets()[0].exp, exp);
     const rat = mine(id);
     assert.ok(rat, 'it is there at once');
-    C.sim.hit(rat, 9999, rat.x, rat.z, {});
+    C.sim.hit(rat, 9999, rat.x, rat.z, { blockArmor: false });   // armour blocks a blow now and then
     await anna.said(/Your rat died/);
     assert.equal(pets().length, 0);
     use(SHARD);

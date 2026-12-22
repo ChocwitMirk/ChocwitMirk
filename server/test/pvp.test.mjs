@@ -9,6 +9,7 @@ import WebSocket from 'ws';
 import { GAME_PAGE } from '../shared/game-modules.mjs';
 import { checkServer } from '../shared/protocol.mjs';
 import { loadConfig } from '../src/config.mjs';
+import { addFields } from '../src/fields.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { checkMove, place } from '../src/players.mjs';
@@ -131,6 +132,33 @@ test('fights between players, over real connections', { timeout: 60000 }, async 
   assert.equal(rich(), before + 500);
   assert.equal(A.saved().data.pvp.me.bounty, 0);
   assert.equal(c.me.eyes, undefined);
+
+  // runes: a field laid on someone is an attack, a field they walk into isn't, and protected players can't be burned or walled in
+  const far = { x: WILD[0] + 30, z: WILD[1] }, tile = () => [{ x: b.me.pos.x, z: b.me.pos.z }], burns = async (what) => { const now = hp(b); b.me.fieldCd = 0; await until(what, () => hp(b) < now); };
+  const calm = async () => { b.me.fieldCd = 0; const now = hp(b); await new Promise((r) => setTimeout(r, 300)); assert.ok(hp(b) >= now); };
+  b.to(...WILD); c.to(far.x, far.z); b.me.character.hp = 100;
+  addFields(ctx, 'rookgaard', [{ x: WILD[0] + 6, z: WILD[1] }], 'fire', b.me.pos.y, c.me);
+  b.me.pos = { ...b.me.pos, x: WILD[0] + 6, y: ctx.fields.get('rookgaard')[0].y, z: WILD[1] };
+  await burns('Bertil walks into a fire'); assert.equal(c.me.eyes, undefined);
+  ctx.fields.clear(); b.me.character.hp = 100;
+  b.inv.L.exp = 4200; b.me.character.level = 8;
+  addFields(ctx, 'rookgaard', tile(), 'fire', b.me.pos.y, c.me);
+  await calm();
+  change(ctx, [c.me], () => { c.inv.L.exp = 2e6; c.inv.L.mlvl = 30; c.inv.give(2272, 5); });
+  c.to(b.me.pos.x + 4, b.me.pos.z);
+  c.send({ t: 'rune', rune: 'magicprison', x: b.me.pos.x, z: b.me.pos.z });
+  await until('Bertil is too low', () => c.said(/below level 10/)); assert.ok(!ctx.walls?.size);
+  b.inv.L.exp = exp; b.me.character.level = 11; ctx.fields.clear();
+  addFields(ctx, 'rookgaard', tile(), 'fire', b.me.pos.y, c.me);
+  await burns('a fire at his feet'); assert.equal(c.me.eyes, 'white');
+  ctx.fields.clear(); b.me.character.hp = 150;
+  c.send({ t: 'rune', rune: 'magicprison', x: b.me.pos.x, z: b.me.pos.z });
+  await until('now he can be locked in', () => ctx.walls?.get('rookgaard')?.length === 8);
+  ctx.walls.get('rookgaard').length = 0; ctx.creatures.get('rookgaard').sim.blockers.length = 0;
+  c.to(0, 52); c.me.magic.group = {};
+  c.send({ t: 'rune', rune: 'magicprison', x: 0, z: 46 });
+  await until('not in a town', () => c.said(/can't do that in a protection zone/));
+  c.to(WILD[0] + 1, WILD[1]);
 
   // in a party only with friendly fire on, and without marks; pulling the plug doesn't save anyone
   const say = (p, text) => p.send({ t: 'chat', ch: 'say', text });
