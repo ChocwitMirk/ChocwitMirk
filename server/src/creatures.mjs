@@ -264,7 +264,7 @@ export function createAreaCreatures(ctx, areaKey) {
         rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
       }
       for (const r of known.keys()) {
-        if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead }); }
+        if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead && !r.removeMe }); }   // removeMe: a raider that got away
       }
       if (rows.length) session.send({ t: 'cs', c: rows });
     }
@@ -274,7 +274,7 @@ export function createAreaCreatures(ctx, areaKey) {
   // wake the creatures near players, let the others sleep; the dead stay in the list until their bodies are gone
   let wakeIn = 0;
   function wake(sessions) {
-    sim.list = [...all].filter((r) => r.dead || r.pet || r.friend || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
+    sim.list = [...all].filter((r) => r.dead || r.pet || r.friend || r.raid || sessions.some((p) => Math.abs(p.pos.x - r.x) < AWAKE && Math.abs(p.pos.z - r.z) < AWAKE));
   }
   function gone(before) {
     if (sim.list.length === before.length) return;

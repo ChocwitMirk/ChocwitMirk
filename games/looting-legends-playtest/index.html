@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.402 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.403 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -7058,7 +7058,7 @@ class Inventory {
   }
 }
 
-return { get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
+return { get syncCoinSlots() { return syncCoinSlots; }, get GOLD_COIN() { return GOLD_COIN; }, get PLATINUM_COIN() { return PLATINUM_COIN; }, get CRYSTAL_COIN() { return CRYSTAL_COIN; }, get SLOTS() { return SLOTS; }, get LEGENDS() { return LEGENDS; }, get CATALOG() { return CATALOG; }, get itemById() { return itemById; }, get itemDbInfo() { return itemDbInfo; }, get applyItemDb() { return applyItemDb; }, get loadItemDbFile() { return loadItemDbFile; }, get resetItemDb() { return resetItemDb; }, get findItem() { return findItem; }, get describeHook() { return describeHook; }, get upgradeHook() { return upgradeHook; }, get upgradeBonus() { return upgradeBonus; }, get describe() { return describe; }, get expForLevel() { return expForLevel; }, get levelFor() { return levelFor; }, get COIN_VALUE() { return COIN_VALUE; }, get COIN_STACK() { return COIN_STACK; }, get isCoin() { return isCoin; }, get isHundreds() { return isHundreds; }, get FULL_MAX() { return FULL_MAX; }, get Inventory() { return Inventory; } };
 })();
 
 // ===== app/game/bank.js
@@ -16586,6 +16586,7 @@ class ServerNet extends Net {
       case 'plots': this.ctx.plots(m); break;
       case 'bridge': this.ctx.bridge(m); break;
       case 'airdrops': this.ctx.airdrops(m); break;
+      case 'raid': this.ctx.raid(m); break;
       case 'falcon': this.ctx.falcon(String(m.to).slice(0, 60)); break;
       case 'party': this._party(m); break;
       case 'pinv': this.party.invitedBy(m); break;
@@ -42530,7 +42531,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.402';   // v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.403';   // v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -46140,7 +46141,7 @@ __M["app/game/raids.js"] = (() => {
 
 const { clock } = __M["app/game/clock.js"];
 const { findStandSpot } = __M["app/game/zones.js"];
-const { itemById } = __M["app/game/inventory.js"];
+const { itemById, isHundreds, syncCoinSlots } = __M["app/game/inventory.js"];
 const { Build, WALLISH } = __M["app/game/build.js"];
 
 const RAID_CONFIG = {
@@ -46413,13 +46414,13 @@ class Raids {
     const n = (k) => Math.max(0, Math.round(k * power * (1 - prot) + Math.random() * 0.5));
     // goblins and trolls: take from the stash
     if (T.wants === 'valuables' || T.wants === 'supplies') {
-      const chest = c.inv.data.chest.map((id) => ({ id, it: itemById(id), n: c.inv.chestCount(id) }))
+      const chest = [...new Set(c.inv.data.chest)].map((id) => ({ id, it: itemById(id), n: c.inv.chestCount(id) }))
         .filter((o) => T.wants === 'valuables' ? true : o.it && (o.it.kind === 'food' || o.it.kind === 'material'))
         .sort((a, b) => score(b.it) - score(a.it));
       const stacks = Math.min(chest.length, Math.max(1, n(T.wants === 'valuables' ? 3 : 2)));
       for (const o of chest.slice(0, stacks)) {
         const take = o.it && o.it.stack ? Math.max(1, Math.min(o.n, Math.round(o.n * (0.25 + Math.random() * 0.35)))) : 1;
-        takeFromChest(c.inv, o.id, take); rep.stolen.push({ id: o.id, n: take });
+        rep.stolen.push({ id: o.id, n: takeFromChest(c.inv, o.id, take) });
       }
     }
     // trolls also kick in weak fences and doors; cyclops and giants smash buildings, outside walls first
@@ -46512,7 +46513,9 @@ function takeFromChest(inv, id, n) {
   const i = inv.data.chest.indexOf(id); if (i < 0) return 0;
   const cs = inv.data.chestStack || (inv.data.chestStack = {});
   const it = itemById(id), have = it && it.stack ? (cs[id] || 1) : 1;
-  if (it && it.stack && have > n) { cs[id] = have - n; }
+  // coins fill several slots of 100, which follow their total
+  if (isHundreds(id)) { cs[id] = Math.max(0, have - n); syncCoinSlots(inv.data.chest, cs, id); }
+  else if (it && it.stack && have > n) { cs[id] = have - n; }
   else { inv.data.chest.splice(i, 1); delete cs[id]; }
   inv.changed && inv.changed();
   return Math.min(n, have);
@@ -55958,9 +55961,11 @@ function showReport(title, rows, note) {
   reportEl.querySelector('#rep-ok').onclick = () => { reportEl.hidden = true; if (!TOUCH && hud.started) input.requestLock(); };
 }
 function raidReport(r, live) {
-  const goods = r.stolen.map((g) => `${g.n} ${(itemById(g.id) || { name: 'item' }).name}`).join(', ') || 'nothing';
+  const took = new Map();   // several raiders may have run off with the same thing
+  for (const g of r.stolen) took.set(g.id, (took.get(g.id) || 0) + g.n);
+  const goods = [...took].map(([id, n]) => `${n} ${(itemById(id) || { name: 'item' }).name}`).join(', ') || 'nothing';
   showReport(live ? 'RAID OVER' : 'YOUR FARM WAS RAIDED', [
-    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: 'Driven off', timeout: 'They gave up', left: 'You left' }[r.outcome] || r.outcome]] : []),
+    ['Attackers', r.name], ...(live ? [['Raiders killed', r.killed], ['Outcome', { won: r.killed || !r.stolen.length ? 'Driven off' : 'They got away', timeout: 'They gave up', left: 'You left' }[r.outcome] || r.outcome]] : []),
     ['Stolen from your stash', goods], ['Animals lost', r.animals + (r.animalNames && r.animalNames.length ? ` (${r.animalNames.join(', ')})` : '')],
     ['Buildings destroyed', r.destroyed], ['Damaged', r.damaged + (r.burned || 0)],
   ], live ? '' : 'You weren\'t there, so this is what the raiders managed against your walls, pens and stash.');
@@ -56434,6 +56439,22 @@ if (ONLINE) {
   net.ctx.spawnWild = creatures.spawn.bind(creatures);
   creatures.spawn = () => new Promise(() => {});      // anything that would add one of ours just never gets it
   raids.update = adventurers.update = () => {};
+  // the server's raids in the game's own windows: the countdown, what a raider takes, and the report at the end
+  let raidWarn = null;
+  raids.update = () => {
+    if (!raidWarn) return;
+    const secs = (raidWarn.at - Date.now()) / 1000;
+    if (secs <= 0) raidWarn = null;
+    raidBanner(raidWarn, secs, areaKey === RAID_CONFIG.home);
+  };
+  net.ctx.raid = (m) => {
+    if (m.warn && RAID_TYPES[m.warn.type]) { raidWarn = { type: m.warn.type, away: !!m.warn.away, at: Date.now() + m.warn.secs * 1000 }; raids.ctx.sfx(); }
+    if (m.stole) {
+      const c = creatures.list.find((r) => r.mirror === m.stole.nid), it = itemById(m.stole.id);
+      if (c) spellFx.text({ x: c.x, y: c.y + (c.height || 1) + 0.3, z: c.z }, `stole ${m.stole.n} ${it ? it.name : 'things'}`, '#ffd34a', { h: 0.16, life: 1.6 });
+    }
+    if (m.report) raidReport(m.report, !!m.live);
+  };
   inv.addSkillTry = inv.addManaSpent = inv.addExp = () => 0;   // `stats` and `skill` bring these
   { const magicStep = updateMagic; updateMagic = (dt) => {
     magicStep(dt);
