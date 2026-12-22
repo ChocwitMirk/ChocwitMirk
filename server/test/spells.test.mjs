@@ -112,6 +112,24 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   assert.ok(C.sim.blockers.some((b) => Math.hypot(b.x - wallMsg.x, b.z - wallMsg.z) < 0.01), 'creatures are blocked too');
   assert.ok(C.sim.blocked ? C.sim.blocked(wallMsg.x, wallMsg.z, wallMsg.y) : true, 'the creature code sees it');
 
+  // convince creature: a rat follows Morgana; animate dead: a body nearby rises as her skeleton
+  change(ctx, [session], () => { inv.give(2290, 1); inv.give(2316, 1); inv.changed(); });
+  await new Promise((r) => setTimeout(r, 2100));
+  c.mana = 500;
+  const pet = C.add('Rat', P.x + 2, P.z, 0, P.y);
+  p.send({ t: 'rune', rune: 'convince', target: { nid: pet.nid } });
+  await until('the rat is convinced', () => pet.friend);
+  assert.equal(pet.owner && pet.owner.session, session, 'it follows its owner');
+  assert.ok(c.mana <= 500 - 200 + 3, 'convincing a rat costs 200 mana');
+  const dead = C.add('Rat', P.x - 1.5, P.z, 0, P.y);
+  C.sim.hit(dead, 9999, P.x, P.z, { blockArmor: false });
+  assert.ok(dead.dead);
+  await new Promise((r) => setTimeout(r, 2100));
+  const before = new Set(C.all);
+  p.send({ t: 'rune', rune: 'animatedead' });
+  const risen = await until('a skeleton rises', () => [...C.all].find((r) => !before.has(r) && r.kind === 'Skeleton'));
+  assert.ok(risen.friend && risen.owner && risen.owner.session === session, 'the skeleton serves Morgana');
+
   c.hp = 5;
   p.send({ t: 'rune', rune: 'uh' });
   await until('healed by the rune', () => c.hp > 5);

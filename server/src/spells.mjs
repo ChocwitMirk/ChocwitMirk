@@ -9,7 +9,7 @@
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
 // magic shield and protector. Field runes leave lasting fields (fields.mjs). Not yet: utility spells (rope, levitate, beacon...), walls,
-// convince, animate dead, chameleon, stealth, cure.
+// chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
 import { inventoryOf, sendStats, change } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
@@ -138,7 +138,15 @@ export function cast(session, msg, ctx) {
 
 // ---------- runes (the game's useRune in main.js, with app/data/runes.js)
 
-const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison']);
+const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate']);
+// main.js: summons last 3 minutes; mages may have 3, others 2; the mana to convince each kind (from the server's monster files)
+const SUMMON_SECS = 180, MAX_SUMMONS = 2, MAGE_SUMMONS = 3;
+const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
+const summonsOf = (C, session) => [...C.all].filter((r) => r.friend && !r.pet && !r.dead && r.owner && r.owner.session === session);
+function summon(ctx, C, session, r) {   // the game's makeFriend, following its owner like a pet does (pets.mjs)
+  r.friend = true; r.friendUntil = C.sim.clock + SUMMON_SECS; r.aggro = false; r.pending = r.goal = null; r.atkT = 0.8;
+  if (ctx.pets && ctx.pets.ownerOf) r.owner = ctx.pets.ownerOf(session);
+}
 const runeCdKey = (r) => (r.kind === 'heal' || r.kind === 'cure' ? 'H' : r.kind === 'chameleon' || r.kind === 'stealth' ? 'S' : 'A');
 
 export function rune(session, msg, ctx) {
@@ -172,6 +180,35 @@ export function rune(session, msg, ctx) {
   else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
   const cy = creature ? creature.y : P.y;
 
+  if (r.kind === 'convince' || r.kind === 'animate') {
+    if (!C) return;
+    const most = ['sorcerer', 'druid', 'necromancer'].includes(c.vocation) ? MAGE_SUMMONS : MAX_SUMMONS;
+    if (summonsOf(C, session).length >= most) return warn('You cannot control more creatures.');
+    if (r.kind === 'convince') {
+      if (!creature || creature.player) return warn(creature ? "You can't convince a player." : 'Aim at a creature.');
+      if (creature.friend) return warn('That one is already on your side.');
+      const cost = CONVINCE_MANA[creature.def.name] || 0, name = creature.def.name.toLowerCase();
+      if (!(creature.def.flags && creature.def.flags.convinceable) || !cost) return warn(`You can't convince a ${name}.`);
+      if (c.mana < cost) return warn(`Convincing a ${name} takes ${cost} mana.`);
+      M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+      change(ctx, [session], () => { c.mana -= cost; const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
+      summon(ctx, C, session, creature);
+      session.send({ t: 'sys', kind: 'info', text: `The ${name} follows you now (${SUMMON_SECS / 60} min).` });
+      sendStats(ctx, session);
+      return;
+    }
+    // animate dead: the nearest body close by rises as a skeleton
+    const ax = msg.x !== undefined ? cx : P.x, az = msg.x !== undefined ? cz : P.z;
+    let body = null, bd = 3.5;
+    for (const o of C.sim.list) if (o.dead && !o.risen) { const d = Math.hypot(o.x - ax, o.z - az); if (d < bd) { bd = d; body = o; } }
+    if (!body) return warn('There is no corpse close by.');
+    M.group[key] = now + RN.RUNE_COOLDOWN.attack;
+    change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
+    body.risen = true;
+    const sk = C.add('Skeleton', body.x, body.z, P.yaw || 0, body.y);
+    if (sk) { summon(ctx, C, session, sk); session.send({ t: 'sys', kind: 'info', text: `A skeleton rises to serve you (${SUMMON_SECS / 60} min).` }); }
+    return;
+  }
   if (r.kind === 'wall' || r.kind === 'prison') {   // the game's addWall: walls, or a prison of eight round the spot
     const near = Math.hypot(cx - P.x, cz - P.z);
     if (r.kind === 'wall' && near < 0.9) return warn('Too close: step back first.');
