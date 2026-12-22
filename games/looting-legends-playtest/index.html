@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.383 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.384 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16526,6 +16526,7 @@ class ServerNet extends Net {
       case 'died': this._died(m); break;
       case 'marks': this.ctx.marks(m); break;
       case 'buff': this.ctx.buffed(m); break;
+      case 'pet': this._pet(m); break;
       case 'field': this.ctx.field(m); break;
       case 'wall': this.ctx.wall(m); break;
       case 'party': this._party(m); break;
@@ -16567,6 +16568,28 @@ class ServerNet extends Net {
       if (w.r) { this._wildNow(w); if (act) this._act(w, act); }
     }
   }
+  /** this creature is someone's pet (and whether they ride it) */
+  _pet(m) {
+    const w = this.wild.get(m.nid); if (!w) return;
+    w.pet = { owner: m.owner, id: m.id, name: m.name, level: m.level, ride: !!m.ride };
+    if (w.r) { this.ctx.petLook(w); this._wildNow(w); }
+  }
+  /** the mount another player sits on, for the drawing in net/p2p.js: [how high they sit, the mount's id] */
+  _saddle(id) {
+    const G = this.ghosts || (this.ghosts = new Map());
+    for (const w of this.wild.values()) if (w.pet && w.pet.ride && w.pet.owner === id && w.r && !w.r.dead) {
+      if (w.lift === undefined) w.lift = this.ctx.saddle(w.r);
+      if (!G.has(id) || G.get(id).get(w.nid) !== w.r) G.set(id, new Map([[w.nid, w.r]]));
+      return [w.lift, w.nid];
+    }
+    G.delete(id); return [0, 0];
+  }
+  _dropRemote(id) {
+    const rp = this.remotes.get(id);
+    if (rp && rp.rideGhost) { rp.rideGhost.ridden = null; rp.rideGhost = null; }
+    if (this.ghosts) this.ghosts.delete(id);          // the mount is the server's creature: it isn't ours to take away
+    super._dropRemote(id);
+  }
   /** what the server last said about a creature, on the one drawn here */
   _wildNow(w) {
     const r = w.r, C = this.ctx.creatures;
@@ -16598,6 +16621,7 @@ class ServerNet extends Net {
       if (w.gone) { C.despawn(r); return; }
       r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
       if (w.name && this.ctx.onSleeperMirror) this.ctx.onSleeperMirror(r, w.name);      // a player who logged out in the wild lies there asleep
+      if (w.pet) this.ctx.petLook(w);
       this._wildNow(w);
     }).catch((e) => { w.failed = true; console.warn('server creature', w.kind, e); }).finally(() => { w.loading = false; this.loading--; });
   }
@@ -16712,7 +16736,8 @@ class ServerNet extends Net {
     if (last && t - last.t > 0.01 && t - last.t < 0.5) { vx = (x - last.s[0]) / (t - last.t); vz = (z - last.s[2]) / (t - last.t); const v = Math.hypot(vx, vz), k = v > 0.01 ? a.speed / v : 0; vx *= k; vz *= k; }
     if (last && t - last.t > 0.25) rp.buf.push({ t: t - 1 / 15, s: last.s });   // they stood still: don't glide through the whole wait
     rp.area = this.ctx.areaKey(); rp.dead = a.dead;
-    rp.buf.push({ t, s: [x, y, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, 0, 0] });
+    const [lift, on] = this._saddle(id);
+    rp.buf.push({ t, s: [x, y + lift, z, yaw, a.speed, vx, vz, a.vy, a.grounded, a.airTime, a.strafe, a.dodging, a.dodgeU, a.lowHp, a.block, a.light, a.sneak, a.swim, lift, on] });
     while (rp.buf.length > 20) rp.buf.shift();
     if (a.clipN !== rp.clipN && rp.clipN !== undefined && a.clip && rp.view.loaded) {
       const c = a.clip; this._shareClip(rp, c.name); rp.view.playPreview(c.name, c.loop, c.hold, true, { from: c.from, to: c.to, speed: c.speed });
@@ -42243,7 +42268,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.383';   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.384';   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -51788,7 +51813,7 @@ function petTitle(c) { const rec = c.petRec || c; return rec.name || cap1((rec.k
 // where a pet waits (staying, wandering or sent somewhere): pets told to wait in another area stay there until you come back
 function petSpot(rec) { const C = petCmd(rec); return C.move === 'goto' ? C.go : (C.move === 'stay' || C.move === 'wander') ? C.stay : null; }
 function petHere(rec) { const sp = petSpot(rec); return !sp || !sp.area || sp.area === areaKey; }
-const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && !c.mirror && !c.ridden);   // v0.7.344: not the mount you sit on
+const myPets = () => creatures.pets.filter((c) => c.petRec && !c.ghost && (!c.mirror || c.serverPet) && !c.ridden);   // v0.7.344: not the mount you sit on
 // ---- what you look at: a pet of yours under the crosshair (or just in front of you), within reach
 const _pv1 = new THREE.Vector3(), _pv2 = new THREE.Vector3();
 function lookedPet(far = PETCMD.range, loose = false) {
@@ -52404,6 +52429,7 @@ function petRename(c) {
     if (!ok) { hud.toast('Not renamed.', 0.9); return; }
     const v = inp.value.replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
     R.c.petRec.name = v || undefined; if (!v) delete R.c.petRec.name;
+    if (R.c.serverPet) net.request({ t: 'pet', op: 'order', order: 'name', nids: [R.c.mirror], val: v });
     inv.changed(); petWhistle(false);
     spellFx.text({ x: R.c.x, y: R.c.y + (R.c.height || 0.4) + 0.45, z: R.c.z }, v || cap1(R.c.petRec.kind.toLowerCase()), ['#ffffff', '#ffcf4a'], { h: 0.18, life: 1.6, rise: 0.4 });
     hud.toast(v ? `Your ${R.c.petRec.kind.toLowerCase()} is called ${v} now.` : 'Its name is cleared.', 1.8);
@@ -56342,7 +56368,7 @@ if (ONLINE) {
   { const onHit = combat.onHit; combat.onHit = (move) => {
     if (move.spell || move.shot || move.tool) return onHit(move);
     const near = (c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2);
-    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
+    const c = slashTargets([...creatures.list.filter((x) => x.mirror && !x.dead && !x.friend), ...netFoes().filter((x) => canHitPlayer(x, false))], ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
     if (!c) { if (move.heavy) rig.kick(0.05); return; }
     net.attack(c, 'melee', move.id);
     if (move.trail === 'fist' || move.trail === 'swipe') {
@@ -56374,10 +56400,67 @@ if (ONLINE) {
   const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
   teleportTo = async () => { notYet('Teleporting'); return false; };
   useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
-  mountStart = mountTame = () => notYet('Riding');
+  // pets and mounts: the server's creatures; `pet` says whose they are and who rides, and orders go to it
+  {
+    const ask = (op, c, more) => net.request({ t: 'pet', op, ...(c ? { nid: c.mirror } : {}), ...more });
+    const climb = mountStart, stepDown = mountEnd, order = petOrder, context = mountContext;
+    let offAt = 0;
+    net.ctx.saddle = (r) => mountSaddle(r).lift;
+    net.ctx.petLook = (w) => {
+      const r = w.r, mine = w.pet.owner === net.myId;
+      if (!r.pet && !r.ghost) {
+        if (combatTarget === r) combatTarget = null;
+        if (lock === r) lock = null;
+        if (mine) { r.serverPet = w.pet.id; creatures.makePet(r); creatures.poof(r.x, r.y + 0.2, r.z, 0.6); }
+        else { r.ghost = w.pet.owner; r.friend = true; r.friendUntil = Infinity; }
+      }
+      if (!mine) return;
+      petTick();
+      if (w.pet.ride && !mount && performance.now() - offAt > 1500) { climb(r); if (!mount) ask('off'); }
+      else if (!w.pet.ride && mount && mount.c === r) stepDown(false);
+    };
+    // their records (level, orders, name) come with the inventory, new ones each time
+    petTick = () => {
+      for (const c of creatures.pets) {
+        const rec = c.serverPet && petList().find((q) => q.id === c.serverPet);
+        if (!rec || rec === c.petRec) continue;
+        const f = c.hp / (c.maxHp || 1); applyPetStats(c, rec, false); c.hp = Math.max(1, Math.round(c.maxHp * f));
+      }
+    };
+    checkPets = refreshPets = petExp = petTry = () => {}; spawnPets = async () => {};
+    devGiveMount = async () => notYet('Giving mounts');
+    mountTick = () => { if (mount) mountCheck(); };
+    mountStart = (c) => { if (!mount && c && c.serverPet && !c.dead && !health.dead) ask('ride', c); };
+    mountEnd = (quiet) => { if (!mount) return; stepDown(quiet); offAt = performance.now(); ask('off'); };
+    mountContext = (P) => {
+      const own = context(P); if (own || mount || tride || seat || cartRide || carry.held || corpses.dragging) return own;
+      let best = null, bd = MOUNT.reach;
+      for (const c of creatures.list) {
+        const M = mountDef(c);
+        if (!M || !c.mirror || c.dead || c.pet || c.friend || Math.abs(c.y - P.y) > 1.6 || (M.wild && c.hp > c.maxHp * MOUNT.red)) continue;
+        const d = Math.hypot(c.x - P.x, c.z - P.z) - (c.radius || 0.3);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (!best) return null;
+      const M = mountDef(best), food = mountFoodIn(M), name = lowName(best);
+      return food ? { label: `Feed the ${name} ${itemById(food.id).name}`, run: () => ask('feed', best) }
+        : { label: `Tame the ${name} (needs ${mountFoodNames(M)})`, run: () => hud.toast(`The ${name} wants ${mountFoodNames(M)}. You have none with you.`, 2.2) };
+    };
+    caught = (c) => ask('catch', c, { item: catchNet.item });
+    petIntoShard = (c) => ask('shard', c);
+    useShard = (i, it) => net.items._ask('use', 'bag:' + i, it.id);
+    petOrder = (list, what, val, group) => {
+      list = list.filter((c) => c && c.serverPet && c.petRec && !c.dead);
+      const nids = list.slice(0, 3).map((c) => c.mirror), told = what === 'ignore' ? !petCmd(list[0] ? list[0].petRec : {}).ignore : val;
+      if (nids.length && !(what === 'attack' && !val.mirror)) {
+        net.request({ t: 'pet', op: 'order', order: what, nids, ...(what === 'attack' ? { foe: val.mirror } : what === 'goto' ? { x: val.x, y: val.y, z: val.z } : told == null ? {} : { val: told }) });
+      }
+      return order(list, what, val, group);              // the words over their heads and the whistle
+    };
+  }
   net.building = __M["app/net/server-build.js"].serverBuild({ build, trees, net, toast: (m) => hud.toast(m, 2) });
   // runes: checked and drawn here as before; the server takes the rune and decides what it does
-  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison']);
+  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate']);
     useRune = () => {
       fixRuneSel();
       const r = RUNES[runes.sel];
@@ -56385,6 +56468,7 @@ if (ONLINE) {
       own();
     };
     spendRune = (r) => { const heal = r.kind === 'heal'; net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
+    { const befriend = creatures.makeFriend; creatures.makeFriend = function (c, ...a) { if (!c.mirror || c.serverPet) befriend.call(this, c, ...a); }; }   // summons are the server's
     creatures.burn = () => {};                          // burning is the server's
     const lay = runeFx.addField.bind(runeFx); runeFx.addField = () => {};      // and so are the fields left on the ground
     net.ctx.field = (m) => {

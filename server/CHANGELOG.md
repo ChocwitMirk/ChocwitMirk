@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.49 (2026-12-22)
+
+- **S37 and S39, game side** Pets and mounts work when playing on a server (game v0.7.384): catching with a net, taming by feeding, riding,
+  orders, names and soul shards, and you see other players ride. Convince Creature and Animate Dead runes work too.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.48 (2026-12-22)
 
 - **S39, game side** Fire, energy and poison fields, magic walls and wild growth from runes show up when playing on a server (game v0.7.383).
