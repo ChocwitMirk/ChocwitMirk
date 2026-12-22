@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S39** (part) Magic wall, wild growth and magic prison runes work on the server. Their walls stand for the rune's
   time (20 or 45 seconds), and neither creatures nor players can walk through them. A player can still step out of one
-  that rose round them. Players nearby get a new `wall` message to draw them. ([PR TBD])
+  that rose round them. Players nearby get a new `wall` message to draw them. ([PR 419](https://github.com/ChocwitMirk/ChocwitMirk/pull/419))
 
 ## 0.0.42 (2026-12-22)
 
