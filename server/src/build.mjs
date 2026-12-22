@@ -308,6 +308,7 @@ export function start(ctx) {
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
+    pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],   // everything standing in an area (hq.mjs: Old Hester's tasks)
   };
   ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));
   if (n) ctx.log.info(`buildings: ${n} pieces standing`);

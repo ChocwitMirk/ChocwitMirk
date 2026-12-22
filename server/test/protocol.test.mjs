@@ -14,6 +14,7 @@ const GOOD = {
   block: { t: 'block', on: true, held: false },
   star: { t: 'star', id: 'stride' },
   fish: { t: 'fish', caught: true, kind: 2667, x: 3, z: 4, bait: true },
+  hq: { t: 'hq', act: 'light' },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
   rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },

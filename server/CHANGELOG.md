@@ -3,11 +3,20 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+
+
+## 0.0.57 (2026-12-22)
+
+- **S45** The home island quest, "A Home of Your Own", works on the server, all five chapters. Registrar Quill, First Mate
+  Gully, Harbourmaster Tobias and Old Hester now stand in their towns. The sea chart's giant spider, the island's three
+  camps and the lighthouse cave's guards appear for each player who needs them. A new `hq` message opens the chests and
+  lights the lighthouse, Gully and Tobias sail you to Settler's Isle, Hester counts what you built and planted, and your
+  house chest opens your depot. Chapter 2 still needs the trainers' trial, which isn't on the server yet. ([PR 431](https://github.com/ChocwitMirk/ChocwitMirk/pull/431))
+
 ## 0.0.56 (2026-12-22)
 
 - **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
   ([PR 429](https://github.com/ChocwitMirk/ChocwitMirk/pull/429))
-
 ## 0.0.55 (2026-12-22)
 
 - **S45** The voyage supplies quest works on the server. Rats you kill on the starter island count toward it and always

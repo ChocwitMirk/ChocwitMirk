@@ -215,6 +215,7 @@ function show(ctx, session) {
 export function start(ctx) {
   const { CropWorld, CROPS } = ctx.game['app/game/crops-core.js'], crops = new CropWorld(null), rows = new Map();
   states.set(ctx, { crops, rows });
+  ctx.crops = { list: (area) => crops.list(area, Date.now()) };   // every plot in an area, grown to now (hq.mjs counts a player's crops)
   for (const area of ctx.world.areas.keys()) {
     for (const r of ctx.db.worldObjects.forArea(area)) {
       if (r.kind !== ROW) continue;

@@ -15,6 +15,10 @@ const NOT_YET = "I can't help you with that online yet.";
 // clear spot]. test/npcs.test.mjs fails if the game moves one of them.
 export const STANDING = {
   rookgaard: [['Cipfried', 3, -4, 0], ['Xodet', 0, 5, 8], ['Paulie', -9, 6, 10], ['Professor Nullius', 9, 12, 10], ['Farmer John', 9, 6, 10], ['Captain Seahorse', -120.5, 59.5, 0]],
+  // the home island quest's people (HQ_NPCS in the game's main script, hq.mjs)
+  lootalulu: [['Registrar Quill', 26.5, -64, 5], ['Harbourmaster Tobias', -84, 266, 5]],
+  newisland: [['First Mate Gully', 61, 236, 5]],
+  homestead: [['Old Hester', -3.5, 11, 5]],
 };
 
 const placed = new WeakMap();   // an area's world -> Map name -> { x, y, z }
