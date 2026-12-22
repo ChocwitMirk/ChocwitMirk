@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S63** Fire on buildings works online: Emberfang, Dragon Lord and Demon set wooden and thatch pieces alight, fire spreads
   and burns pieces down or leaves them charred, and the water bucket puts it out (`douse`). `pieces` rows now say `fire` and
-  `burnt`. ([PR TBD])
+  `burnt`. ([PR 467](https://github.com/ChocwitMirk/ChocwitMirk/pull/467))
 
 ## 0.0.85 (2026-12-22)
 
