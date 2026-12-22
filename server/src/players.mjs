@@ -245,7 +245,11 @@ function move(session, msg, ctx) {
   const now = Date.now(), m = session.motion;
   if (msg.seq <= session.seq) return;                     // sequence numbers only go up
   session.seq = msg.seq;
-  if (msg.area !== session.area) return;                  // sent before they heard of the new area, or still loading its map
+  if (msg.area !== session.area) {
+    // Sent before they heard of the new area, or while loading its map: drop it. Else their game went there without asking.
+    if (!m.first && now - (session.travelAt || 0) >= 1000) travel(session, { to: msg.area }, ctx);
+    return;
+  }
   const why = checkMove(ctx, session, msg, now);
   if (!why) { session.anim = msg.anim; return; }
   m.badSince ??= now;

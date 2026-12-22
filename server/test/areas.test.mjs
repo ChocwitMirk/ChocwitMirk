@@ -185,6 +185,20 @@ test('moves for the area you left are dropped without a correction', () => {
   assert.deepEqual([p.got.length, p.pos], [n, at]);
 });
 
+test('a game that sails without asking first is taken along, from the harbour only', () => {
+  const s = W.get('lootalulu').meta.sails[0], p = player('lootalulu', { x: s.x, y: s.y, z: s.z });
+  const move = (area, pos) => { clock += 1500; players.messages.move(p, { t: 'move', seq: ++p.seq + 1, ...pos, vx: 0, vz: 0, anim: '', area }, ctx); };
+  move('lootalulu', p.pos);
+  move('newisland', p.pos);
+  assert.equal(p.area, 'newisland');
+  const there = { ...p.pos };
+  move('lootalulu', there);
+  assert.equal(p.area, 'newisland', 'an old move does not take you back');
+  move('newisland', there);
+  move('homestead', there);
+  assert.deepEqual([p.area, p.last().t], ['newisland', 'stay']);
+});
+
 test("a map's own safe zones count, for creatures and for fights between players", () => {
   assert.equal(W.inSafeZone('lootalulu', -84, -218).name, 'Carlin');
   assert.ok(W.inSafeZone('lootalulu', 100, 230));

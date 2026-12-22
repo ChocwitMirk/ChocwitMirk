@@ -66,7 +66,7 @@ Error codes: `bad_request`, `bad_login`, `bad_token` (log in again), `bad_server
 - Moving between areas: send `travel` when the sailing or diving screen starts, and load the map meanwhile. The answer is `area`
   or `stay`. On `area`, forget every player and creature you knew (new `cspawn` lines follow), and send `move` with the new
   `area` once your map is ready. The server can also send `area` by itself (an admin's teleport, waking up after a death).
-  Moves for an area you're no longer in are dropped without a `fix`.
+  Moves for an area you're no longer in are dropped without a `fix`. A `move` for a new area without `travel` counts as one.
 - Everything inside one area needs no message of its own: after a hole, ladder, stairs, door or boat, send the `move` where you
   come out. The server knows where they all are. On a riding turtle or in a mine cart, keep sending `move`.
 - `area` is one of `island` (Home Island and Hunting Island), `lootalulu`, `newisland` (Kyra), `homestead` (Settler's Isle),
