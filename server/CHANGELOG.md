@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.97 (2026-12-22)
+
+- **Other players look the way they dressed (C31).** Before, everyone else was drawn with every helmet and cape on, earned or not, and never
+  with their style, hat or colours. New `look.dress`, checked by the server and saved with the character, so your outfit choices are also
+  back after logging in again. The Santa hat shows on other players, and sleeping bodies wear the plain outfit. Two reports at the same
+  moment (two away raids) now show one after the other. ([PR 489](https://github.com/ChocwitMirk/ChocwitMirk/pull/489))
+
 ## 0.0.96 (2026-12-22)
 
 - **S67** Raid fixes from the 0.0.95 playtest, in the game's own raid code, so single player is fixed too (game v0.7.404):

@@ -26,7 +26,7 @@ function raid(over = {}) {
 const live = (R, type = 'goblin') => { R.live = { id: 'r1', type, T: RAID_TYPES[type], wave: 1, waves: 2, per: 2, list: [], t: 0, nextWave: 0, stolen: [], killed: 0, fled: 0, lost: { animals: 0, pieces: 0, damaged: 0 }, centre: { x: 0, z: 0 } }; return R.live; };
 
 test('raids: the page has the fixes', () => {
-  assert.ok(page.includes("const VERSION = '0.7.404';"));
+  assert.ok(Number(/const VERSION = '0\.7\.(\d+)';/.exec(page)?.[1]) >= 404);
   assert.ok(page.includes('if (!raidWet(w, s.x, s.z)) break;'), 'spawn spots are tried until dry');
 });
 
