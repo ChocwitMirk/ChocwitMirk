@@ -6,7 +6,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 ## 0.0.77 (2026-12-22)
 
 - **S30** Whole stacks fit in the safe pockets and come back whole (game v0.7.392; before, the server only took single items). Dying or
-  being killed asleep with small stones in hand no longer drops one stone too many. (PR_LINK)
+  being killed asleep with small stones in hand no longer drops one stone too many. ([PR 452](https://github.com/ChocwitMirk/ChocwitMirk/pull/452))
 
 ## 0.0.76 (2026-12-22)
 
