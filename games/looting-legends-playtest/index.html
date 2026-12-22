@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.373 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.374 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -20,7 +20,7 @@
   window.__LL_ONLINE = { server: server };
   var real = null; try { real = window.localStorage; } catch (e) { /* storage off */ }
   var PRE = 'll-online:', SETTINGS = 'll-rebuild-settings-v1', mem = new Map();
-  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1 }; KEEP[SETTINGS] = 1;
+  var KEEP = { 'll.voice': 1, 'll-hotkeys-v1': 1, 'll-padslots-v1': 1, 'll-tips-v1': 1, 'll.rookDetail': 1, 'll.onlineAccount': 1 }; KEEP[SETTINGS] = 1;
   // the settings also hold how the single-player character looks: the online one has its own from the server
   var MINE = ['look', 'hair', 'outfit', 'outfitColors', 'outfitColorsV', 'outfitHat', 'outfitStyles', 'addons', 'wardrobe'];
   function kept(k) {
@@ -41727,7 +41727,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.373';   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.374';   // v0.7.374: online mode's login box, account creation and character list;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -46005,6 +46005,214 @@ function shardFromGltf(root, full = false) {
 return { get makeCatchNet() { return makeCatchNet; }, get SOUL_SHARD_FILE() { return SOUL_SHARD_FILE; }, get shardFromGltf() { return shardFromGltf; } };
 })();
 
+// ===== app/ui/online-login.js
+__M["app/ui/online-login.js"] = (() => {
+// v0.7.374: online mode's login box on the home screen: log in, create an account, pick, create or delete a character, and go in.
+// Drawn in the home screen's own dialog. The login (a token, never the password) is kept for this tab only, so a reload or
+// logging out of the world comes back to the character list.
+const KEY = 'll-online-session', ACCOUNT = 'll.onlineAccount';
+const CLASSES = [['knight', 'Knight', 'Sword, axe or club and a shield'], ['paladin', 'Ranger', 'Bows, crossbows and arrows'],
+  ['sorcerer', 'Sorcerer', 'Wands and strong attack spells'], ['druid', 'Druid', 'Rods, ice, earth and healing']];
+const className = (k) => (CLASSES.find((c) => c[0] === k) || [k, String(k || 'Human').replace(/^./, (x) => x.toUpperCase())])[1];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c]));
+const CSS = `
+#home .ol{user-select:text}
+#home .ol form{display:grid;gap:9px;margin:0}
+#home .ol label{display:grid;gap:3px;font:700 13px Cinzel,Georgia,serif;letter-spacing:.04em;color:#e8d6a8}
+#home .ol input,#home .ol select{width:100%;box-sizing:border-box;font:600 16px Nunito,system-ui,sans-serif;color:#fff;padding:8px 10px;border-radius:4px;border:1px solid #0d0e12;background:#14161c;box-shadow:inset 0 0 0 1px #8d929c55}
+#home .ol input:focus,#home .ol select:focus{outline:2px solid #e6a83c}
+#home .ol .err{min-height:20px;margin:0;color:#ffa08a;font-size:16px;text-align:center}
+#home .ol .err.ok{color:#a8e08a}
+#home .ol .small{font-size:14.5px;margin:0;opacity:.85}
+#home .ol .where{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#home .ol ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38vh;overflow:auto}
+#home .ol li button{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:10px;text-align:left;font:600 17px "Cormorant Garamond",Georgia,serif;color:#f1e6cc;padding:8px 12px;border-radius:4px;border:0;background:#0006;box-shadow:inset 0 0 0 1px #8d929c44;cursor:pointer}
+#home .ol li button b{color:#ffe08a;font-size:19px}
+#home .ol li button[aria-pressed=true]{background:#5a430f88;box-shadow:inset 0 0 0 2px #e6a83c}
+#home .ol .cls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#home .ol .cls button,#home .ol .seg button{font:700 14px Cinzel,Georgia,serif;color:#f1e6cc;padding:7px 9px;border-radius:4px;border:0;background:#0006;box-shadow:inset 0 0 0 1px #8d929c44;cursor:pointer;text-align:left}
+#home .ol .cls small{display:block;font:500 13.5px/1.2 "Cormorant Garamond",Georgia,serif;opacity:.85}
+#home .ol .seg{display:flex;gap:6px}#home .ol .seg button{flex:1;text-align:center}
+#home .ol [aria-pressed=true]{color:#ffe08a}
+#home .ol .cls button[aria-pressed=true],#home .ol .seg button[aria-pressed=true]{background:#5a430f88;box-shadow:inset 0 0 0 2px #e6a83c}
+#home .ol .cols{display:flex;flex-wrap:wrap;gap:5px}
+#home .ol .cols button{width:24px;height:24px;border-radius:50%;border:2px solid #0008;padding:0;cursor:pointer}
+#home .ol .cols button[aria-pressed=true]{border-color:#ffe08a;box-shadow:0 0 0 2px #e6a83c}
+#home .ol .skp-set.locked{display:none}
+#home .ol .skp-pal{max-width:none}
+#home .ol .skp-pal canvas{position:static;height:40px}
+#home .ol button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+#home .ol button:disabled{opacity:.5;cursor:default}
+#home .h-panel .h-where{margin:0 0 2px;text-align:center;font:600 14px "Cormorant Garamond",Georgia,serif;color:#f3dca0}`;
+
+class OnlineLogin {
+  /** o: { net, box, root, version, open(), shut(), setButtons(list), entered(), skins(el, opts), hairStyles, hairColors, placeName(area) } */
+  constructor(o) {
+    this.o = o; this.net = o.net; this.info = null; this.busy = false; this.chars = []; this.pick = null; this.view = '';
+    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    this.box = o.box; this.box.addEventListener('keydown', (e) => this._key(e)); this.box.addEventListener('keyup', (e) => { if (this.view) e.stopPropagation(); });
+    try { const s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s && s.server === this.net.addr.http) this.s = s; } catch (_) { /* no tab storage */ }
+    const w = document.createElement('p'); w.className = 'h-where'; w.textContent = 'Online · ' + (this.net.addr.name || 'server'); o.root.querySelector('.h-panel').prepend(w);
+  }
+  /** Enter Game: where you left off */
+  open() { if (this.s) this.characters(); else this.login(); }
+  close() { if (this.busy) return; this.view = ''; this.box.classList.remove('ol'); this.o.setButtons([]); this.o.shut(); }
+
+  _remember(s) { this.s = s; try { if (s) sessionStorage.setItem(KEY, JSON.stringify(s)); else sessionStorage.removeItem(KEY); } catch (_) { /* no tab storage */ } }
+  _show(view, html, back) {
+    this.view = view; this.back = back; this.box.classList.add('ol'); this.box.innerHTML = html; this.box.scrollTop = 0; this.o.open();
+    this.o.setButtons([...this.box.querySelectorAll('.row button')]);
+    this.box.querySelectorAll('[data-go]').forEach((b) => { b.type = 'button'; b.onclick = () => this[b.dataset.go](); });
+    const f = this.box.querySelector('form'); if (f) f.onsubmit = (e) => { e.preventDefault(); if (!this.busy) this['do_' + view](f); };
+    const a = this.box.querySelector('[data-first]'); if (a) setTimeout(() => { if (a.isConnected) a.focus(); }, 30);
+  }
+  _key(e) {
+    if (!this.view) return;
+    e.stopPropagation();                                   // typing must not move the menu or the game
+    if (e.key === 'Escape') { e.preventDefault(); if (!this.busy) this.back ? this.back() : this.close(); }
+  }
+  _say(text, ok) { const p = this.box.querySelector('.err'); if (p) { p.textContent = text || ''; p.classList.toggle('ok', !!ok); if (text) p.scrollIntoView({ block: 'nearest' }); } }
+  /** run something that talks to the server: buttons off meanwhile, its words shown if it fails */
+  async _do(text, fn) {
+    if (this.busy) return; this.busy = true; this._say(text, true);
+    const L = [...this.box.querySelectorAll('button, input, select')].filter((b) => !b.disabled); L.forEach((b) => { b.disabled = true; });
+    let after = null;
+    try { after = await fn(); } catch (e) {
+      if (e.code === 'bad_token') { this._remember(null); after = () => { this.login(); this._say('Please log in again.'); }; }
+      else after = () => this._say(e.message || String(e));
+    } finally { this.busy = false; L.forEach((b) => { b.disabled = false; }); }
+    if (after) after();
+  }
+  async _info() {
+    const el = () => this.box.querySelector('.where');
+    try {
+      const i = this.info = await this.net.api('GET', '/api/info');
+      if (i.protocol !== 1) { this._say('This server and this game are different versions. Reload the page to get the newest game.'); }
+      if (el()) el().innerHTML = `<b>${esc(i.name)}</b><span>${+i.players || 0} of ${+i.maxPlayers || 0} online</span>${i.motd ? `<span style="flex-basis:100%">${esc(i.motd)}</span>` : ''}`;
+      const j = this.box.querySelector('[data-join]'); if (j) { j.hidden = !i.passwordRequired; j.querySelector('input').required = !!i.passwordRequired; }
+    } catch (e) { if (el()) this._say(e.message); }
+  }
+  _where() { return `<p class="who where"><b>${esc(this.net.addr.name || 'Server')}</b></p>`; }
+  _open() { return /^http:/.test(this.net.addr.http || '') && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? '<p class="small">This server\'s connection isn\'t encrypted. Use a password you don\'t use anywhere else.</p>' : ''; }
+  _join() { return '<label data-join hidden>Server password<input name="join" type="password" maxlength="72" autocomplete="off"></label>'; }
+
+  // ---------- log in
+  login() {
+    let name = ''; try { name = localStorage.getItem(ACCOUNT) || ''; } catch (_) { /* storage off */ }
+    this._show('login', `<h2>Enter Game</h2>${this._where()}<form>
+      <label>Account name<input name="account" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(name)}" ${name ? '' : 'data-first'}></label>
+      <label>Password<input name="password" type="password" maxlength="72" autocomplete="current-password" required ${name ? 'data-first' : ''}></label>${this._join()}
+      <p class="err" role="alert"></p>
+      <div class="row"><button type="submit">Log In</button><button data-go="register">Create Account</button><button data-go="close">Back</button></div></form>`);
+    this._info();
+  }
+  do_login(f) { const v = f.elements; return this._do('Logging in…', () => this._login(v.account.value.trim(), v.password.value, v.join.value)); }
+  async _login(account, password, join) {
+    const r = await this.net.api('POST', '/api/login', { account, password, ...(join ? { serverPassword: join } : {}) });
+    this._remember({ server: this.net.addr.http, token: r.token, account }); try { localStorage.setItem(ACCOUNT, account); } catch (_) { /* storage off */ }
+    this.chars = r.characters || [];
+    return () => (this.chars.length ? this._list() : this.create());
+  }
+
+  // ---------- create an account
+  register() {
+    this._show('register', `<h2>Create Account</h2>${this._where()}<form>
+      <label>Account name (3 to 20 letters, digits or _)<input name="account" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" required data-first></label>
+      <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+      <label>Password again<input name="again" type="password" maxlength="72" autocomplete="new-password" required></label>${this._join()}
+      ${this._open()}<p class="small">Other players see your character's name, never your account name.</p><p class="err" role="alert"></p>
+      <div class="row"><button type="submit">Create Account</button><button data-go="login">Back</button></div></form>`, () => this.login());
+    this._info();
+  }
+  do_register(f) {
+    const v = f.elements, account = v.account.value.trim(), password = v.password.value, join = v.join.value;
+    if (password !== v.again.value) { this._say('The two passwords are not the same.'); return; }
+    return this._do('Creating your account…', async () => {
+      await this.net.api('POST', '/api/register', { account, password, ...(join ? { serverPassword: join } : {}) });
+      return this._login(account, password, join);
+    });
+  }
+
+  // ---------- your characters
+  characters() {
+    this._show('characters', `<h2>Your Characters</h2>${this._where()}<p class="err" role="alert"></p><div class="row"><button data-go="characters">Try Again</button><button data-go="logout">Log Out</button><button data-go="close">Back</button></div>`);
+    return this._do('Getting your characters…', async () => {
+      this.chars = (await this.net.api('GET', '/api/characters', null, this.s.token)).characters || [];
+      return () => (this.chars.length ? this._list() : this.create());
+    });
+  }
+  _list(msg) {
+    if (!this.chars.some((c) => c.id === this.pick)) { const L = [...this.chars].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)); this.pick = L.length ? L[0].id : null; }
+    this._show('characters', `<h2>Your Characters</h2>${this._where()}<form><ul>${this.chars.map((c) => `<li><button type="button" data-id="${esc(c.id)}" aria-pressed="${c.id === this.pick}"><b>${esc(c.name)}</b><span>${esc(className(c.vocation))} · level ${+c.level || 1} · ${esc(this.o.placeName(c.area))}</span></button></li>`).join('')}</ul>
+      <p class="err" role="alert"></p>
+      <div class="row"><button type="submit" data-first>Enter Game</button><button data-go="create">New Character</button><button data-go="remove" class="danger">Delete</button><button data-go="logout">Log Out</button></div></form>`);
+    this.box.querySelectorAll('li button').forEach((b) => {
+      b.onclick = () => { this.pick = +b.dataset.id; this.box.querySelectorAll('li button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+      b.ondblclick = () => this.do_characters();
+    });
+    this._info(); if (msg) this._say(msg, true);
+  }
+  do_characters() {
+    const c = this.chars.find((x) => x.id === this.pick); if (!c) return;
+    return this._do(`Taking ${c.name} into the world…`, async () => {
+      await this.net.enter(this.s.token, c.id, this.o.version);
+      return () => { this.view = ''; this.o.setButtons([]); this.o.entered(); };
+    });
+  }
+  logout() {
+    const s = this.s; this._remember(null); this.chars = [];
+    if (s) this.net.api('POST', '/api/logout', null, s.token).catch(() => { /* it runs out by itself */ });
+    this.login();
+  }
+
+  // ---------- a new character
+  create() {
+    const look = this.look = { height: 1, build: 0, skin: '#ffcc99', hair: { style: null, color: this.o.hairColors[1], beard: null } }; let voc = 'knight';
+    const press = (on, attr) => `${attr} aria-pressed="${on}"`;
+    this._show('create', `<h2>New Character</h2><form>
+      <label>Name (3 to 20 letters, spaces between words)<input name="name" minlength="3" maxlength="20" pattern="[A-Za-z]+( [A-Za-z]+)*" title="Letters, with single spaces between words" autocomplete="off" spellcheck="false" required data-first></label>
+      <div class="cls" role="group" aria-label="Class">${CLASSES.map(([k, n, t]) => `<button type="button" ${press(k === voc, `data-voc="${k}"`)}>${n}<small>${t}</small></button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Body">${[[-0.85, 'Skinny'], [0, 'Average'], [0.85, 'Heavy']].map(([v, n]) => `<button type="button" ${press(v === 0, `data-build="${v}"`)}>${n}</button>`).join('')}</div>
+      <div data-skin></div>
+      <label>Hair<select name="hair"><option value="">None</option>${this.o.hairStyles.map((h) => `<option value="${esc(h.id)}">${esc(h.name)}</option>`).join('')}</select></label>
+      <div class="cols" role="group" aria-label="Hair colour">${this.o.hairColors.map((c, i) => `<button type="button" aria-label="Hair colour ${i + 1}" ${press(i === 1, `data-col="${esc(c)}"`)} style="background:${esc(c)}"></button>`).join('')}</div>
+      <p class="err" role="alert"></p>
+      <div class="row"><button type="submit">Create</button>${this.chars.length ? '<button data-go="_list">Back</button>' : '<button data-go="logout">Log Out</button>'}</div></form>`, this.chars.length ? () => this._list() : () => this.logout());
+    const group = (attr, fn) => { const L = [...this.box.querySelectorAll(`[data-${attr}]`)]; L.forEach((b) => { b.onclick = () => { L.forEach((x) => x.setAttribute('aria-pressed', x === b)); fn(b.dataset[attr]); }; }); };
+    group('voc', (v) => { voc = v; this.voc = v; }); this.voc = voc;
+    group('build', (v) => { look.build = +v; }); group('col', (v) => { look.hair.color = v; });
+    this.o.skins(this.box.querySelector('[data-skin]'), { current: look.skin, onPick: (c) => { look.skin = c; } });
+  }
+  do_create(f) {
+    const v = f.elements, vocation = this.voc, look = { ...this.look, outfit: vocation, hair: { ...this.look.hair, style: v.hair.value || null } };
+    return this._do('Creating your character…', async () => {
+      const { character } = await this.net.api('POST', '/api/characters', { name: v.name.value.trim(), vocation, look }, this.s.token);
+      this.chars.push(character); this.pick = character.id;
+      return () => this._list(character.name + ' is ready.');
+    });
+  }
+
+  // ---------- delete one
+  remove() {
+    const c = this.chars.find((x) => x.id === this.pick); if (!c) return;
+    this._show('remove', `<h2>Delete ${esc(c.name)}?</h2><p>${esc(c.name)}, the level ${+c.level || 1} ${esc(className(c.vocation))}, and everything they own will be gone for good.</p><form>
+      <label>Your account password<input name="password" type="password" maxlength="72" autocomplete="current-password" required data-first></label>
+      <p class="err" role="alert"></p>
+      <div class="row"><button data-go="_list">Keep</button><button type="submit" class="danger">Delete</button></div></form>`, () => this._list());
+  }
+  do_remove(f) {
+    const c = this.chars.find((x) => x.id === this.pick);
+    return this._do('Deleting…', async () => {
+      await this.net.api('DELETE', '/api/characters/' + encodeURIComponent(c.id), { password: f.elements.password.value }, this.s.token);
+      this.chars = this.chars.filter((x) => x !== c);
+      return () => (this.chars.length ? this._list(c.name + ' was deleted.') : this.create());
+    });
+  }
+}
+
+return { get OnlineLogin() { return OnlineLogin; } };
+})();
+
 // ===== app/main.js
 __M["app/main.js"] = (() => {
 const { holeScore, alignHole, sandFind } = __M["app/sim/shovel.js"];
@@ -46046,6 +46254,7 @@ const { Settings } = __M["app/settings.js"];
 const { CameraRig } = __M["app/view/camera.js"];
 const { CharacterView } = __M["app/view/character.js"];
 const { Net } = __M["app/net/p2p.js"];
+const { OnlineLogin } = __M["app/ui/online-login.js"];
 const { ONLINE, ServerNet } = __M["app/net/server-net.js"];   // v0.7.373: online mode, only when opened from a server
 const { buildScene, makeCapsuleDebug } = __M["app/view/scene.js"];
 const { equip, LOADOUTS } = __M["app/view/rig.js"];
@@ -55509,6 +55718,7 @@ if (ONLINE) {
     goingTo = area;
     if (!AREAS[area]) throw new Error('This game doesn\'t know the place your character is in (' + area + '). Reload to get the newest game.');
     for (let i = 0; i < 600 && areaLoading; i++) await new Promise((r) => setTimeout(r, 100));
+    if (areaKey === area && AREAS[area].map && !AREAS[area].mapReady) await switchArea(area, null, true);      // the Home Island's stand-in, until its map is read
     if (areaKey !== area && !(await switchArea(area)) && areaKey !== area) throw new Error('Could not load ' + AREAS[area].name + '.');
   };
   net.ctx.arrive = async (w, first) => {
@@ -58078,7 +58288,7 @@ input.onLockFailed = () => { if (!lockTipShown) { lockTipShown = true; hud.toast
 let lockTipShown = false;
 input.onLockChange = (locked) => {
   hud.setLocked(locked);
-  if (!locked && !menu.open && hud.started && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
+  if (!locked && !menu.open && hud.started && !(net && net.on && !net.chatInput.hidden) && !invUI.open && !npcs.talking && !voyage && reportEl.hidden && !sleepState.on && !petUi.renaming && !(performance.now() - petUi.escAt < 600)) menu.show(true);   // asleep: no menu (v0.7.334: nor naming a pet, nor Esc out of the pet wheel)
 };
 // a name is needed before you play: typed once, remembered, and editable on this screen next time
 function nameReady() {
@@ -58358,19 +58568,25 @@ const homeUi = (() => {
     dlg.hidden = false;
   }
   const closeDlg = () => { dlg.hidden = true; dlgBtns = []; };
-  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg && !(online && online.view)) closeDlg(); });
+  let online = null;   // v0.7.374: online mode's login box (ui/online-login.js)
   function enter() {
     if (!ui.open) return;
+    if (online) { if (!online.view) online.open(); return; }
+    leaveHome();
+  }
+  function leaveHome() {
     ui.open = false; window.__homeOpen = false; closeDlg();
     root.style.transition = 'opacity .45s'; root.style.opacity = '0';
     setTimeout(() => { root.hidden = true; dispose(); }, 470);
-    const nm = document.getElementById('pname'); if (nm && !TOUCH) setTimeout(() => nm.focus(), 50);
+    const nm = document.getElementById('pname'); if (nm && !TOUCH && !online) setTimeout(() => nm.focus(), 50);
     if (window.__fitIntro) window.__fitIntro();
   }
   const ACTS = {
     enter,
     options: () => { menu.show(true); const lo = document.getElementById('m-logout'); if (lo) lo.hidden = true; },
     account: () => {
+      if (online) { online.open(); return; }
       let name = ''; try { name = localStorage.getItem('ll.playerName') || ''; } catch (_) { /* storage off */ }
       dialog(`<h2>Your Account</h2>
         <p class="who">${name ? `Character: <b>${esc(name)}</b>` : 'No character yet. <b>Enter Game</b> to make one.'}</p>
@@ -58391,9 +58607,15 @@ const homeUi = (() => {
   };
   btns.forEach((b, i) => { b.addEventListener('click', () => { mark(i); ACTS[b.dataset.act](); }); b.addEventListener('mouseenter', () => mark(i)); });
   mark(0);
+  if (ONLINE) {
+    online = new OnlineLogin({ net, box: dlgBox, root, version: VERSION, open: () => { dlg.hidden = false; }, shut: closeDlg,
+      setButtons: (L) => { dlgBtns = L; dsel = 0; dlgBtns.forEach((b, k) => b.classList.toggle('sel', k === 0)); },
+      entered: leaveHome, skins: mountSkinPalette, hairStyles: HAIR_STYLES, hairColors: HAIR_COLORS, placeName: (a) => (AREAS[a] ? AREAS[a].name.replace(/ \(.*\)$/, '') : a) });
+    if (online.s) online.open();      // back from the world, or a reload: straight to the characters
+  }
   const menuUp = () => menu.open;
   addEventListener('keydown', (e) => {
-    if (!ui.open || menuUp() || document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (!ui.open || menuUp() || (online && online.view) || document.activeElement && document.activeElement.tagName === 'INPUT') return;
     const k = e.key;
     if (!dlg.hidden) {
       if (k === 'Escape') { closeDlg(); e.preventDefault(); }
@@ -58421,7 +58643,7 @@ const homeUi = (() => {
     if (!dlg.hidden) {
       if (up || down) { dsel = (dsel + (up ? -1 : 1) + dlgBtns.length) % dlgBtns.length; dlgBtns.forEach((b, j) => b.classList.toggle('sel', j === dsel)); }
       if (ed(0) && dlgBtns[dsel]) dlgBtns[dsel].click();
-      if (ed(1)) closeDlg();
+      if (ed(1)) { if (online && online.view) online.back ? online.back() : online.close(); else closeDlg(); }
     } else {
       if (up) mark(sel - 1); if (down) mark(sel + 1);
       if (ed(0)) btns[sel].click();
