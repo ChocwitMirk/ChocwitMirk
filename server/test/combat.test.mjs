@@ -141,6 +141,7 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   die(ctx, session, 'a test');
   const died = await until('died', () => p.of('died')[0]);
   assert.equal(died.by, 'a test');
+  await until('area after death', () => p.got.slice(p.got.indexOf(died)).some((m) => m.t === 'area'));
   assert.ok(died.lost.exp > 0 && inv.L.exp === expForLevel(20) - died.lost.exp, 'lost experience');
   assert.equal(ctx.db.characters.byId(session.character.id).xp, inv.L.exp, 'and it was saved');
   assert.ok(session.character.hp > 0, 'back up with health');
