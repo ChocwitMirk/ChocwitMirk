@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.56 (2026-12-22)
+
+- **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
+  ([PR 429](https://github.com/ChocwitMirk/ChocwitMirk/pull/429))
+
 ## 0.0.55 (2026-12-22)
 
 - **S45** The voyage supplies quest works on the server. Rats you kill on the starter island count toward it and always
