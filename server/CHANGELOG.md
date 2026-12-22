@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S10** Added accounts: create one, log in and log out. Passwords are stored as salted scrypt hashes, logins last 24 hours,
   5 wrong passwords a minute per address makes you wait, banned accounts are refused, and the server can ask for a join
-  password. (PR_LINK)
+  password. ([PR 361](https://github.com/ChocwitMirk/ChocwitMirk/pull/361))
 
 ## 0.0.2 (2026-12-22)
 
