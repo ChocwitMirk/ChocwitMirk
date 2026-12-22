@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
-import { meleeMove } from '../src/combat.mjs';
+import { meleeMove, deathLosses, die } from '../src/combat.mjs';
+import { openInventory } from '../src/characters.mjs';
 
 test('meleeMove keeps real blows and refuses spells and shots', async () => {
   const { loadGameModules } = await import('../shared/game-modules.mjs');
@@ -16,6 +17,34 @@ test('meleeMove keeps real blows and refuses spells and shots', async () => {
   assert.equal(meleeMove(game, 'chop', { weaponType: 'sword' }).id, 'chop');
   assert.equal(meleeMove(game, 'nonsense', { weaponType: 'sword' }).id, 'cutR');
   assert.equal(meleeMove(game, undefined, null).id, 'jab');
+});
+
+test('the death penalty is the game\'s: nothing below level 8, then experience, backpack and worn items, blessings used up', async () => {
+  const { loadGameModules } = await import('../shared/game-modules.mjs');
+  const game = loadGameModules().modules, ctx = { game }, { expForLevel } = game['app/game/inventory.js'];
+  const young = openInventory(ctx, {}, 'knight');
+  young.L.exp = expForLevel(5);
+  assert.deepEqual(deathLosses(ctx, young, { random: () => 0 }), { exp: 0, items: [], blessings: 0, protectedLevel: true });
+  assert.equal(young.L.exp, expForLevel(5));
+
+  const inv = openInventory(ctx, {}, 'knight');
+  inv.L.exp = expForLevel(20) + 10;
+  inv.L.bag = [3031]; inv.L.stack = { 3031: 7 };
+  inv.L.equip.weapon = 3264; inv.L.equip.pack = 2854; inv.L.gold = 55; inv.L.bless = ['a', 'b'];
+  const exp0 = inv.L.exp, want = game['app/game/pvp.js'].deathPenalty({ level: 20, exp: exp0, blessings: 2 });
+  const lost = deathLosses(ctx, inv, { random: () => 0 });   // every roll loses
+  assert.equal(lost.exp, want.exp);
+  assert.equal(inv.L.exp, exp0 - want.exp);
+  assert.equal(lost.blessings, 2);
+  assert.deepEqual(inv.L.bless, []);
+  assert.ok(lost.backpack && inv.L.bag.length === 0 && !inv.L.equip.pack && !inv.L.gold && !inv.L.equip.weapon);
+  for (const id of [2854, 2148, 3264]) assert.ok(lost.items.some((it) => it.id === id), `lost item ${id}`);
+
+  const lucky = openInventory(ctx, {}, 'knight');
+  lucky.L.exp = expForLevel(20); lucky.L.equip.weapon = 3264; lucky.L.bless = ['a', 'b', 'c', 'd', 'e'];
+  const kept = deathLosses(ctx, lucky, { random: () => 0.999 });   // every roll keeps
+  assert.deepEqual(kept.items, []);
+  assert.equal(lucky.L.equip.weapon, 3264);
 });
 
 test('a knight kills a rat on the server, gets experience, and a wolf bites back', async (t) => {
@@ -71,5 +100,17 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   await until('a bite', () => p.of('hit').some((m) => m.from.nid === wolf.nid), 600);
   await until('hit points', () => session.character.hp < hp0 || p.of('hit').filter((m) => m.from.nid === wolf.nid).every((m) => m.miss), 200);
   assert.ok(p.of('stats').length > 0, 'stats were sent');
+
+  // dying at level 20 costs experience, is saved, and wakes you with full health
+  wolf.hp = 0; C.sim.hit(wolf, 9999, P.x, P.z, { blockArmor: false });
+  const { inventoryOf, change } = await import('../src/inventory.mjs'), inv = inventoryOf(ctx, session);
+  const { expForLevel } = ctx.game['app/game/inventory.js'];
+  change(ctx, [session], () => { inv.L.exp = expForLevel(20); inv.changed(); });
+  die(ctx, session, 'a test');
+  const died = await until('died', () => p.of('died')[0]);
+  assert.equal(died.by, 'a test');
+  assert.ok(died.lost.exp > 0 && inv.L.exp === expForLevel(20) - died.lost.exp, 'lost experience');
+  assert.equal(ctx.db.characters.byId(session.character.id).xp, inv.L.exp, 'and it was saved');
+  assert.ok(session.character.hp > 0, 'back up with health');
   ws.close();
 });
