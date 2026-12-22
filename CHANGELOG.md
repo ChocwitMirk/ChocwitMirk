@@ -1,3 +1,12 @@
+## 2026-12-21 19:20 ET · Claude · Rippin' Racin': smashable headlights, no more car pile-ups
+
+CM: "if you hit something really hard on the front end it can break out hte headlight and make it not work. depending where it hits depends if the right , left, or both go out. It must be a somewhat hard hit. also make it so cars dont pile on top of each other".
+
+- A hard front-end hit (car or wall) smashes the headlight on the side that took the hit, or both on a center or very hard hit. The lens goes dark with a crack, glass flies, and that side's light and beam go out at night. Fixed by a wrench, a repair stop, or a rebuild.
+- Car-to-car collisions now use the car's real length (two circles per car instead of one small one), with two passes per frame, so cars no longer slide on top of each other or stack up in traffic.
+- Files: `games/rippin-racin/index.html`.
+- Rollback revision: `478a52c`.
+
 ## 2026-12-21 18:35 ET · Claude · Looting Legends v0.7.371: heads back inside the Knights' helmets
 
 CM: "the knight helmest are deleting the heads of the characters when you put them on"
