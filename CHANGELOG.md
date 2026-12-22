@@ -1,3 +1,21 @@
+## 2026-12-21 19:35 ET · Claude · Rippin' Racin': police patrols, police chase mode, music player
+CM: "increase the graphics of the civilians walking around. Make it so police cars are randomly driving around and will chase you if youre going over the speed limit or crash into something. There should also be a police chase mode you can play as a cop chasing cars that are racing trying to knock as many out as possible. This should also be one of the 2p modes"
+CM: "the civilians need to be slightly smaller to be scaled with the cars a little better"
+CM: "music should be adjustable in the menu" / "should also be able to go to next song, previous song etc"
+CM: "on mobile the brake needs to say brake/ reverse"
+CM: "in the "day job" math section, you should lose money if you do the wrong answer" / "if you do really good, each day job session on the easy mode should get you about 200 bucks"
+CM: "during a race if you miss your turn the game should give you tiny red text above your car that says "Wrong Way!""
+- Pedestrians: more detailed (shoes, swinging arms, hats/hair, bags, shading) and smaller to match the cars.
+- Free roam: 4 police patrol cars drive around; going over 120 km/h near one, or crashing near one, starts a chase (siren, lights, backup joins). Get busted = fine; get far away for 5 s = escape.
+- Police chase mode (button on street/night race markers): you are the cop, knock out racers by busting or wrecking them before they finish. $450 per takedown, clean-sweep bonus.
+- Online 2P: Race / Chase (I'm the cop) / Chase (friend is the cop). Bets still apply.
+- Music player in main menu and pause menu: previous / pause / next song, volume slider (saved). N = next, B = previous.
+- Mobile brake button says BRAKE / REVERSE.
+- Day job: wrong answers cost money ($5 easy up to $30 genius); pay rebalanced so a great easy shift is about $200.
+- Small red "Wrong Way!" above your car when going backwards or off the course (replaces the big banner).
+- Files: games/rippin-racin/index.html
+- Rollback revision: `5cdc96b`
+
 ## 2026-12-21 19:20 ET · Claude · Rippin' Racin': smashable headlights, no more car pile-ups
 
 CM: "if you hit something really hard on the front end it can break out hte headlight and make it not work. depending where it hits depends if the right , left, or both go out. It must be a somewhat hard hit. also make it so cars dont pile on top of each other".
