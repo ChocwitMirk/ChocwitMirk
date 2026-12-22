@@ -33,7 +33,10 @@ async function readEditorMap(game, dir, file) {
 async function addModels(game, world) {
   const group = { isScene: true, userData: {}, add() {}, remove() {} };       // where the game would put them to be drawn
   const a = game['app/view/editor-objects.js'].attachEditorObjects(world, group);
+  const from = world.boxes.length;
   const b = await game['app/view/library-objects.js'].attachLibraryObjects(world, group);
+  // The game adds these a moment after the area is drawn, so its snow piles were already placed without them (plants.mjs)
+  for (let i = from; i < world.boxes.length; i++) world.boxes[i].late = true;
   const missing = [...Object.keys(a.missing), ...Object.keys(b.missing)];
   // A drawbridge's deck is always here (SOFT: it never stops anyone passing below); while it's raised, bridges.mjs keeps
   // anyone from stepping onto it until someone pays the toll.
