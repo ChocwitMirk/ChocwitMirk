@@ -43,6 +43,27 @@ export function spawnPlan(game, list) {
  */
 export function fastSim(CreatureSim) {
   return class ServerCreatureSim extends CreatureSim {
+    // Pets (S37). The game has one player, whose pets they all are; here each pet has its own `owner` (src/pets.mjs), and
+    // while it thinks, the sim's idea of "you" and "your pets" is that owner.
+    petsHere = [];
+    get pets() { return this.petsHere.filter((c) => !c.dead && !c.gone && (!this.owner || c.owner === this.owner)); }
+    makePet(r, owner) {   // the game's makePet and makeFriend without the gold ring
+      r.hp = r.maxHp; r.burn = null; r.slowUntil = r.stunUntil = r.flee = 0;
+      r.friend = r.pet = true; r.friendUntil = Infinity; r.aggro = false; r.pending = r.goal = null; r.atkT = 0.8;
+      r.owner = owner;
+      this.petsHere.push(r);
+    }
+    _friendThink(r, dt, player) {
+      const o = r.owner;
+      if (!o) return super._friendThink(r, dt, player);
+      this.owner = o;
+      this.ownerFacing = o.session.pos.yaw; this._ownerSpeed = o.speed; this.ownerHurt = o.hurt;
+      for (const [c, t] of o.hits) c.ownerHitT = t;     // what this owner is fighting
+      try { return super._friendThink(r, dt, o.session.pos); } finally {
+        for (const c of o.hits.keys()) c.ownerHitT = 0;
+        this.owner = this.ownerHurt = null;
+      }
+    }
     _grid() {
       const L = this.list;
       let rmax = 0.25;
@@ -195,23 +216,24 @@ export function createAreaCreatures(ctx, areaKey) {
 
   const r2 = (v) => Math.round(v * 100) / 100;
   const hpPct = (r) => (r.maxHp > 0 ? Math.max(0, Math.min(100, Math.round((r.hp / r.maxHp) * 100))) : 0);
-  const seen = new Map();   // session -> Set of creatures it has been told about
+  const seen = new Map();   // session -> Map creature it has been told about -> the `pet` line it got about it
   function send(sessions) {
     for (const session of sessions) {
       let known = seen.get(session);
-      if (!known) seen.set(session, (known = new Set()));
+      if (!known) seen.set(session, (known = new Map()));
       const P = session.pos, rows = [];
       for (const r of sim.list) {   // the awake ones: everything within SEE of a player is awake
         if (!r.nid || r.dead) continue;
         const d = Math.hypot(r.x - P.x, r.z - P.z);
         if (!known.has(r)) {
           if (d > SEE) continue;
-          known.add(r);
+          known.set(r, undefined);
           session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z) });
         } else if (d > UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
+        if (r.tag !== known.get(r)) { known.set(r, r.tag); session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
         rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
       }
-      for (const r of known) {
+      for (const r of known.keys()) {
         if (r.dead || r.gone) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: !!r.dead }); }
       }
       if (rows.length) session.send({ t: 'cs', c: rows });
@@ -238,6 +260,17 @@ export function createAreaCreatures(ctx, areaKey) {
     byNid: (n) => { for (const r of all) if (r.nid === n) return r; return null; },
     /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
     add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
+    /** a wild creature becomes `owner`'s pet: its spawn point makes a new one after a while */
+    tame(r, owner, now) {
+      if (r.slot) { r.slot.alive.splice(r.slot.alive.indexOf(r), 1); r.slot.due.push(now + r.slot.respawn); r.slot = null; }
+      if (owner) sim.makePet(r, owner);
+    },
+    /** take a creature out of the world at once, with no body */
+    remove(r) {
+      r.gone = true; all.delete(r);
+      sim.list = sim.list.filter((c) => c !== r);
+      sim.petsHere = sim.petsHere.filter((c) => c !== r);
+    },
     /** one world tick: think and move, bring back the dead, tell nearby players */
     tick(dt, now, sessions) {
       const tg = sessions.map(targetFor);
@@ -245,7 +278,7 @@ export function createAreaCreatures(ctx, areaKey) {
       wakeIn -= dt;
       if (wakeIn <= 0) { wakeIn = AWAKE_EVERY; wake(sessions); }
       const before = sim.list.slice();
-      // the update loop's own `player`: the first player here (pets and summons follow it; nobody else uses it), or nobody
+      // the update loop's own `player`: the first player here (summons follow it; pets have their own owner), or nobody
       sim.update(dt, tg[0] || { x: 1e6, y: 0, z: 1e6, alive: false });
       gone(before);
       respawn(now, sessions);

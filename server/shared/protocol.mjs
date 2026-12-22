@@ -127,6 +127,9 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
+const petId = str(1, 40, /^[a-z0-9]+$/i);
+export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name']);
+
 const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
 const playerLook = shape(LOOK_FIELDS);
 const pos = shape({ x: coord, y: height, z: coord, yaw });
@@ -151,6 +154,7 @@ const CLIENT = {
   piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
   gather: { yaw },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
+  pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
   npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   party: { op: oneOf('invite', 'accept', 'decline', 'leave', 'kick', 'ff'), id: opt(id), on: opt(bool) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
@@ -166,6 +170,12 @@ const CLIENT_ALSO = {
   },
   chat: (m) => { if ((m.ch === 'pm') !== (m.to !== undefined)) bad('to: only a private message has one, and it needs one'); },
   cast: (m) => { if ((m.x === undefined) !== (m.z === undefined)) bad('x and z go together'); },
+  pet: (m) => {
+    if (m.op === 'order') { if (!m.order || !m.nids?.length) bad('an order needs order and nids'); } else if (m.op !== 'off' && m.nid === undefined) bad('nid: which creature?');
+    if (m.op === 'catch' && m.item === undefined) bad('item: which net?');
+    if (m.order === 'attack' && m.foe === undefined) bad('foe: attack what?');
+    if (m.order === 'goto' && (m.x === undefined || m.y === undefined || m.z === undefined)) bad('goto needs x, y and z');
+  },
   inv: (m) => { if ((m.op === 'move') !== (m.to !== undefined)) bad('to: only move has one, and it needs one'); },
   npc: (m) => { if ([m.say, m.buy, m.sell].filter((x) => x !== undefined).length !== 1) bad('needs one of say, buy and sell'); },
   loot: (m) => { if ((m.slot === undefined) === (m.all !== true)) bad('needs either slot or all'); },
@@ -188,6 +198,7 @@ const SERVER = {
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
+  pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool },
   hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },

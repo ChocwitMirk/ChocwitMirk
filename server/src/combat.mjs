@@ -14,7 +14,7 @@ const GAP = 0.3;                      // seconds: the fastest one player can lan
 const MAGES = new Set(['sorcerer', 'druid', 'necromancer']);   // app/main.js MAGE_CLASSES
 const FIST_MOVE = 'jab', BLADE_MOVE = 'cutR';
 
-const tell = (ctx, session, msg) => { session.send(msg); for (const s of nearby(ctx, session, SEE)) s.send(msg); };
+export const tell = (ctx, session, msg) => { session.send(msg); for (const s of nearby(ctx, session, SEE)) s.send(msg); };
 const warn = (session, text) => session.send({ t: 'sys', kind: 'warn', text });
 
 /** the melee move a player swings: theirs if it's a real melee blow, else the plain one for what they hold */
@@ -103,6 +103,7 @@ export function attack(session, msg, ctx) {
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && C.byNid(msg.target.nid);
   if (!r || r.dead || r.friend || r.pet) return;
+  ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
   const now = ctx.tick.now / 1000;
   if (now - (session.lastBlow || -1e9) < GAP) return;
@@ -125,7 +126,7 @@ export function attack(session, msg, ctx) {
  * After a hit: skill tries (and mana spent, for wands) in one save with the experience for a kill, shared by ctx.xpShares,
  * then `creature:death` for loot. `spend(inv)` may take ammo or mana inside the same save.
  */
-function reward(ctx, session, r, { skill, tries = 0, spend = null, kills = [r] }) {
+export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills = [r] }) {
   const inv = inventoryOf(ctx, session), rate = Number(ctx.config?.world?.xp_rate) || 1;
   const dead = kills.filter((k) => k.dead && !k.rewarded);
   for (const k of dead) k.rewarded = true;   // a body is only paid for once (splash damage can hit it twice)
