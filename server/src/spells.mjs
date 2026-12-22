@@ -8,12 +8,13 @@
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
-// magic shield and protector. Not yet: utility spells (rope, levitate, beacon...), lasting fields and walls,
+// magic shield and protector. Field runes leave lasting fields (fields.mjs). Not yet: utility spells (rope, levitate, beacon...), walls,
 // convince, animate dead, chameleon, stealth, cure.
 
 import { inventoryOf, sendStats, change } from './inventory.mjs';
 import { maxHp } from './characters.mjs';
 import { reward, tell, whom } from './combat.mjs';
+import { addFields } from './fields.mjs';
 
 const SLACK = 2;        // metres of extra range for lag
 const EARLY = 0.15;     // seconds a cast may come before its cooldown ends (lag)
@@ -150,7 +151,7 @@ export function rune(session, msg, ctx) {
   if (inv.bagIndex(r.item) < 0) return warn(`You have no ${r.name} in your backpack.`);
   if (kit.level < (r.lvl || 0)) return warn(`${r.name} needs level ${r.lvl} (yours: ${kit.level})`);
   if (kit.magic < r.maglv) return warn(`${r.name} needs magic level ${r.maglv} (yours: ${kit.magic})`);
-  if (!RUNE_KINDS.has(r.kind) || (r.kind === 'field' && r.area !== 'AREA_SQUARE1X1')) return warn(`${r.name} doesn't work on the server yet.`);
+  if (!RUNE_KINDS.has(r.kind)) return warn(`${r.name} doesn't work on the server yet.`);
   const now = ctx.tick.now / 1000, M = session.magic ||= { cd: {}, group: {} }, key = 'rune' + runeCdKey(r);
   if (now + EARLY < (M.group[key] || 0)) return warn('You are exhausted.');
 
@@ -212,6 +213,11 @@ export function rune(session, msg, ctx) {
         if (inside) hits.push([o, F ? F.damage : RN.rollRune(r, kit), { element: F ? F.element : r.element, blockArmor: false, blast: true, special: true, by }]);
       }
     }
+  }
+  if (r.kind === 'field') {   // fields lie where the rune landed for their duration (fields.mjs); only bombs hurt at once
+    const cs = Math.cos(yaw), sn = Math.sin(yaw);
+    addFields(ctx, session.area, RN.areaTiles(r.area).map(([rt, fw]) => ({ x: cx + rt * cs + fw * sn, z: cz - rt * sn + fw * cs })), r.field, cy, session);
+    if (r.area !== 'AREA_SQUARE1X1') hits.length = 0;
   }
   for (const [o, dmg, opts] of hits) {
     if (o.dead) continue;
