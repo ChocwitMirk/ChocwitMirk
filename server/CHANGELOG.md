@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.93 (2026-12-22)
+
+- **Creatures on mountains above 50 m stand on them now (C31).** Frost trolls on the Mainland and some goblins and wyrms on Kyra were
+  placed deep inside the mountain, in single player too, and things dropped up there fell inside it as well. New test.
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.92 (2026-12-22)
 
 - **What the Windows play test found, fixed in the page (C31).** Throwing a snowball online works, and a stone, snowball, arrow or bolt

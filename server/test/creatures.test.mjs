@@ -146,3 +146,18 @@ test('creatures that are due together come back one per tick, so the server neve
   run(ctx, 40);
   assert.ok(alive() > 300, `${alive()} are back after 40 seconds`);
 });
+
+test('creatures on high mountains stand on them, not inside', async () => {
+  const w = await createWorld({ game, keys: ['lootalulu', 'newisland'], startArea: 'lootalulu' });
+  const { ctx } = makeCtx();
+  ctx.world = { ...w };
+  await creatures.start(ctx);
+  let high = 0;
+  for (const key of ['lootalulu', 'newisland']) for (const r of ctx.creatures.get(key).all) {
+    const top = w.get(key).world.terrainHeight(r.x, r.z);
+    if (r.slot.inCave || top <= 50) continue;
+    high++;
+    assert.ok(r.y > top - 0.5, `${key}: ${r.def.name} at height ${r.y.toFixed(1)}, the ground is at ${top.toFixed(1)}`);
+  }
+  assert.ok(high > 10, `${high} creatures above 50 m`);
+});
