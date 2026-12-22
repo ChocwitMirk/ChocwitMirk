@@ -127,6 +127,8 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
+const plotId = str(3, 12, /^-?\d{1,4}_-?\d{1,4}$/);   // a farm plot: the metre it's on, 'x_z'
+
 const petId = str(1, 40, /^[a-z0-9]+$/i);
 export const PET_ORDERS = Object.freeze(['follow', 'stay', 'wander', 'return', 'goto', 'attack', 'combat', 'dist', 'wanderSize', 'group', 'ignore', 'name']);
 
@@ -156,6 +158,7 @@ const CLIENT = {
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
   piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
   gather: { yaw },
+  farm: { op: oneOf('till', 'water', 'reap', 'plant', 'harvest', 'clear'), yaw: opt(yaw), id: opt(plotId), item: opt(id) },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
   pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
   npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
@@ -167,6 +170,11 @@ const CLIENT = {
 
 // rules that need more than one field
 const CLIENT_ALSO = {
+  farm: (m) => {
+    const swing = m.op === 'till' || m.op === 'water' || m.op === 'reap';
+    if (swing !== (m.yaw !== undefined) || swing === (m.id !== undefined)) bad('till, water and reap need yaw, the others need id');
+    if ((m.op === 'plant') !== (m.item !== undefined)) bad('item: only plant has one, and it needs one');
+  },
   party: (m) => {
     if ((m.op === 'invite' || m.op === 'kick') && m.id === undefined) bad('id: whom?');
     if ((m.op === 'ff') !== (m.on !== undefined)) bad('on: only ff has one, and it needs one');
@@ -216,6 +224,7 @@ const SERVER = {
   body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), id, int(1, 1e9)), 200) },
   pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool), 1000), gone: list(id, 1000) },
   nodes: { down: spots, up: spots },
+  plots: { gone: list(plotId, 1000), add: list(row(plotId, coord, coord, int(0, 1000000), int(0, 3), int(0, 1e9), int(0, 1e9), num(0, 1), bool), 1000) },
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   party: { leader: int(0, Number.MAX_SAFE_INTEGER), ff: bool, members: list(shape({ id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), hpPct: int(0, 100), area: areaKey, x: coord, z: coord, online: bool }), 20) },
   pinv: { from: id, name: str(1, 40) },

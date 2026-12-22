@@ -187,6 +187,22 @@ number of backpack slots).
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
 - Decorations (`decor`), fire and blueberry bushes aren't online yet.
 
+### Farming (M4)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`) or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only) | Use a farming tool, or do this with a plot |
+| server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
+
+- The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
+  `clear` the pick on an empty plot, and `water` the can: facing water it fills. The tool must be in the backpack or worn; its tier and
+  enchantment decide which plots it reaches. `plant` takes one `item` from the backpack.
+- Growing by itself sends nothing. Put a plot in `crops.world.data` with `at: now` and `wetUntil: now + wetLeftMs`, and `advance()` shows the rest.
+  An `id` you already have is that plot again.
+- The can's level is `can` in the `shared` part of `invset` (missing: a full basic can of 40).
+- `mine` is true when you may plant, harvest and clear it: your own plot, your party's, or one whose owner is gone. Anyone may water.
+- You can't dig in a protection zone or within 12 m of someone else's building. A refused `farm` gets a `sys` line with the reason.
+
 ### Parties (M3)
 
 | Direction | `t` | Fields | Meaning |
@@ -219,4 +235,4 @@ number of backpack slots).
   you get a `sys` line saying it was sent, or that the player isn't online.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
-Later tasks add messages for PvP, pets, farming and voice-chat setup. Add them here first.
+Later tasks add messages for the grinder, farm animals and voice-chat setup. Add them here first.
