@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.31 (2026-12-22)
+
+- **S39** (part) Spells work on the server, using the game's own spell table, rules and damage rolls. Attack spells
+  (single target, waves, beams and rings round you), healing spells (instant, or regeneration over time) and conjuring all
+  work. Mana is used up and trains magic level, and each spell's cooldown and the group exhaustion are kept. Kills pay
+  experience and drop loot as with weapons. Support and utility spells, runes and spells on other players are still to
+  come. ([PR TBD])
+
 ## 0.0.30 (2026-12-22)
 
 - **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and
