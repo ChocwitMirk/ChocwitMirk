@@ -3,14 +3,15 @@
 // server owns your health, so the game's own lava can't hurt you there; this does. The hit goes through combat's bitten()
 // (no armour, no shield), so a death in lava is an ordinary death with its usual losses.
 //
-// Swamp water and tar slow you in the game. The server only checks a top speed, so a slower player needs nothing here
-// (a cheat that ignores the slowdown isn't stopped yet).
+// Swamp water and tar slow you in the game (main.js: 0.55 and 0.4 of your speed). The movement check takes that off your
+// top speed where you wade (S57: players.mjs asks ctx.slowAt), so a cheat that ignores the slowdown is stopped too.
 
 import { bitten } from './combat.mjs';
 import { maxHp } from './characters.mjs';
 
 const EVERY = 250, CUT = 0.34;   // ms between burns, share of your health each time (main.js updateHazards)
 const near = { lava: 0.5, swamp: 0.45 };
+export const SLOW = { swamp: 0.55, tar: 0.4 };   // main.js: the share of your speed left in each
 
 /** the hazard zone at a point, or null (main.js hazardAt; ground(x, z) is the land's height there) */
 export function hazardAt(list, P, ground) {
@@ -36,6 +37,15 @@ export function hazardAt(list, P, ground) {
   }
   return null;
 }
+
+/** how much of your speed is left at P: 1 on dry land, less in swamp water or tar */
+export function slowAt(ctx, area, P) {
+  const a = ctx.world.areas.get(area), list = a?.meta?.hazards;
+  if (!list || !list.length || !P) return 1;
+  const h = hazardAt(list, P, (x, z) => a.world.terrainHeight(x, z));
+  return (h && SLOW[h.kind]) || 1;
+}
+export function start(ctx) { ctx.slowAt = (area, P) => slowAt(ctx, area, P); }
 
 export function tick(ctx) {
   const now = Date.now();

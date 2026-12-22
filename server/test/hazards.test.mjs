@@ -1,5 +1,5 @@
 // S36: lava on the server burns a third of your health every quarter second, as in the game; swamp water and tar don't
-// hurt. The game page has the same zone test.
+// hurt, but slow you as in the game (S57). The game page has the same zone test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,5 +46,32 @@ test('lava kills, swamp water doesn\'t', async (t) => {
   await until('it burns', () => c.hp < hp0 || session.dead, 100);
   await until('dead in about a second', () => session.dead || p.of('died').length, 100);
   assert.ok(sys(/LAVA/));
+  // swamp water and tar: the game's slowdown, and a step at full speed through them is too fast (S57)
+  const { SLOW, slowAt } = await import('../src/hazards.mjs');
+  assert.ok(page.includes(`h && h.kind === 'tar' ? ${SLOW.tar} : h && h.kind === 'swamp' ? ${SLOW.swamp} : 1`));
+  let found = false;
+  for (const [key, A] of ctx.world.areas) for (const sw of (A.meta?.hazards || []).filter((h) => h.kind !== 'lava' && !h.path)) {
+    if (found) break;
+    const at = { x: sw.x, y: sw.level, z: sw.z };
+    if (slowAt(ctx, key, at) === 1) continue;   // an outline whose middle is outside it
+    assert.equal(slowAt(ctx, key, at), SLOW[sw.kind], key);
+    assert.equal(slowAt(ctx, key, { ...at, y: sw.level + 5 }), 1);
+    // a step that's fine on land is too fast in there
+    const { checkMove } = await import('../src/players.mjs');
+    const spot = ctx.world.standSpot(key, sw.x, sw.z, { y: sw.level + 0.3, maxR: 0.5 });
+    if (slowAt(ctx, key, spot) === 1) continue;
+    place(ctx, session, { area: key, ...spot });
+    session.motion.first = false;
+    checkMove(ctx, session, { area: key, ...spot, yaw: 0 }, Date.now());   // works out your top speed
+    assert.ok(session.topSpeed > 1);
+    const step = () => { session.pos = { ...spot, yaw: 0 }; session.motion.at = Date.now() - 500; session.motion.budget = 0;
+      return checkMove(ctx, session, { area: key, x: spot.x + session.topSpeed * 0.5 * 0.8, y: spot.y, z: spot.z, yaw: 0 }, Date.now()); };
+    assert.equal(step(), 'speed', 'too fast for ' + sw.kind);
+    const slow = ctx.slowAt; ctx.slowAt = null;
+    assert.equal(step(), null, 'fine on land');
+    ctx.slowAt = slow;
+    found = true;
+  }
+  assert.ok(found, 'a swamp or tar pit to try');
   ws.close();
 });

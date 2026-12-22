@@ -66,7 +66,8 @@ export function checkMove(ctx, session, to, now) {
   if (m.first && len <= NUDGE && Math.abs(to.y - from.y) <= NUDGE && !ctx.world.blocked(area, to.x, to.y, to.z, { r: 0.15, soft: false })) { land(); return accept(); }
 
   // speed: distance is earned with time, and a little can be saved up, so a hiccup in the connection doesn't count against you
-  const mine = session.topSpeed * (session.swift && now < session.swift.until ? session.swift.mul : 1);   // faster on a mount (S37)
+  const mine0 = session.topSpeed * (session.swift && now < session.swift.until ? session.swift.mul : 1);   // faster on a mount (S37)
+  const mine = mine0 * (ctx.slowAt ? ctx.slowAt(area, from) : 1);   // slower wading through swamp water or tar (hazards.mjs)
   const top = SLACK * (len > 0.05 && from.y - to.y > len * 0.05 ? Math.max(FAST, mine) : mine);
   const budget = Math.min(top * 1.5, m.budget + dt * top);
   const far = len > budget;
