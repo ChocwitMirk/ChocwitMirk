@@ -23,6 +23,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Raiders could start in the sea and never arrive, which stalled the raid, online too (488)
+- A raider carrying loot could get stuck on rocks by its exit and hold up the next wave, online too (488)
+- Leaving the island mid-raid lost the report of what was taken before you left, online too (488)
+- The wave message said "3 cyclopss", online too (488)
 - Raiders taking coins from the stash could leave phantom coins in the chest, online too (484)
 - The raid report said "Driven off" even when nobody was killed and the raiders got away with your things, online too (484)
 - Creatures on mountains higher than 50 m were deep inside the mountain: frost trolls on the Mainland, some goblins and wyrms on

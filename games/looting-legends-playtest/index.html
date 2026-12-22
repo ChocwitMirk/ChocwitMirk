@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.404 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.405 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16818,7 +16818,7 @@ class ServerNet extends Net {
     super.update(dt);
     if (!this.on) return;
     this._wildBodies();
-    // v0.7.404: my outfit's style, add-ons, hat or colours changed: tell everyone (checked once a second, like the hair)
+    // v0.7.405: my outfit's style, add-ons, hat or colours changed: tell everyone (checked once a second, like the hair)
     { const now = performance.now() / 1000; if (!(now < this.dressT)) { this.dressT = now + 1; const k = JSON.stringify(this.ctx.dress()); if (k !== this.dressKey) { this.dressKey = k; this.sendLook(); } } }
     // the others' class outfits, put on after their body and clothes (again whenever their look changes)
     for (const rp of this.remotes.values()) if (rp.redress && !rp.applyLook && rp.view.root.visible) { rp.redress = false; this.ctx.dressClass(rp); }
@@ -20358,7 +20358,7 @@ class OutfitManager {
           }
         }
         let mat = part.material;
-        if (this.ownMaterials) {      // v0.7.404: another player: their own colours and build, though the model file is shared
+        if (this.ownMaterials) {      // v0.7.405: another player: their own colours and build, though the model file is shared
           if (!this.ownMaterials.has(part)) this.ownMaterials.set(part, mat.clone());
           mat = this.ownMaterials.get(part);
         }
@@ -21313,7 +21313,7 @@ function orBits(list) {
   return out;
 }
 // a template scene + clips for "Leafling in <outfit>"; clipMap: { idle: 'Combat_Stance', ... }
-function loadPuppet(key, clipMap, plain) {   // v0.7.404: plain = 'bare': without the add-ons (sleeping players)
+function loadPuppet(key, clipMap, plain) {   // v0.7.405: plain = 'bare': without the add-ons (sleeping players)
   const id = (plain ? (plain === 'bare' ? 'bare:' : 'plain:') : '') + key + JSON.stringify(clipMap);   // v0.7.321: plain (NPCs in their own colours)
   if (!cache[id]) {
     cache[id] = (async () => {
@@ -42539,7 +42539,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.404';   // v0.7.404: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.405';   // v0.7.405: online, other players look the way they dressed, hats included; two reports at once both show;   v0.7.404: raiders never start in the sea, one stuck short of its exit gets away instead of holding up the next wave, leaving mid-raid reports what was lost before, "3 cyclopes";   v0.7.403: raiders taking coins leave no phantom coins; raid windows online;   v0.7.402: creatures on high mountains stand on them, not inside;   v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -46300,8 +46300,15 @@ class Raids {
     const n = L.per + (L.wave - 1);
     const a0 = L.ang + (L.wave - 1) * 0.9;
     for (let i = 0; i < n; i++) {
-      const a = a0 + (i - n / 2) * 0.18, d = 30 + Math.random() * 8;
-      const spot = findStandSpot(w, L.centre.x + Math.cos(a) * d, L.centre.z + Math.sin(a) * d, { area: c.area(), maxR: 20 });
+      // v0.7.404: on dry land only. A raider that starts in the sea never arrives, and the next wave waits for it, so try
+      // further round the base and closer in until the spot is dry (as the creature code's own _wet test)
+      let a = a0 + (i - n / 2) * 0.18, spot = null;
+      for (let k = 0; k < 16; k++) {
+        const ak = a + (k ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4 : 0), d = Math.max(14, 30 + Math.random() * 8 - Math.floor(k / 4) * 5);
+        const s = findStandSpot(w, L.centre.x + Math.cos(ak) * d, L.centre.z + Math.sin(ak) * d, { area: c.area(), maxR: 20 });
+        if (!spot || !raidWet(w, s.x, s.z)) { spot = s; a = ak; }
+        if (!raidWet(w, s.x, s.z)) break;
+      }
       try {
         const r = await c.creatures.spawn(L.T.creature, spot.x, spot.z, a + Math.PI);
         r.raid = L; r.provoked = true; r.aggro = true; r.home = { x: r.x, z: r.z }; r.exit = { x: spot.x, z: spot.z };
@@ -46309,7 +46316,7 @@ class Raids {
         L.list.push(r);
       } catch (e) { console.warn('raider', e); }
     }
-    c.toast(L.waves > 1 ? `Wave ${L.wave} of ${L.waves}: ${n} ${L.T.creature.toLowerCase()}${n > 1 ? 's' : ''}` : `${n} raiders`, 2.2);
+    c.toast(L.waves > 1 ? `Wave ${L.wave} of ${L.waves}: ${n} ${raiderName(L.T.creature, n)}` : `${n} raiders`, 2.2);
   }
   // what one raider is after right now: returns a target the creature AI chases and hits
   objective(r, player, dt) {
@@ -46319,7 +46326,11 @@ class Raids {
     const me = player && player.alive && Math.hypot(player.x - r.x, player.z - r.z) < 3.2 ? player : null;
     // running home with the loot
     if (r.carrying) {
-      if (Math.hypot(r.exit.x - r.x, r.z - r.exit.z) < 2) { r.escaped = true; r.dead = true; r.persistent = true; r.removeMe = true; L.fled++; return null; }
+      // v0.7.404: one caught on rocks or a wall short of its exit gets away all the same: no closer for 4 s near the exit
+      // (12 s anywhere), so it can't hold up the next wave
+      const de = Math.hypot(r.exit.x - r.x, r.z - r.exit.z);
+      if (r.exitBest == null || de < r.exitBest - 0.3) { r.exitBest = de; r.exitStall = 0; } else r.exitStall = (r.exitStall || 0) + (dt || 0.05);
+      if (de < 2 || r.exitStall > (de < 6 ? 4 : 12)) { r.escaped = true; r.dead = true; r.persistent = true; r.removeMe = true; L.fled++; return null; }
       r.flee = 0; return { x: r.exit.x, z: r.exit.z, alive: true, always: true, onHit: () => {} };
     }
     // blocked by a wall on the way: break through it if it can, else look for another way
@@ -46385,8 +46396,10 @@ class Raids {
     if (c.area() !== RAID_CONFIG.home) {
       // you left mid-raid: the rest of it plays out offscreen, at the strength that was left
       const left = (L.waves - L.wave) + L.list.filter((r) => !r.dead).length / Math.max(1, L.per);
-      this.finishLive('left');
-      if (left > 0.3) this.resolveOffscreen({ id: L.id + '-rest', type: L.type, area: RAID_CONFIG.home, share: Math.min(1, left / L.waves) });
+      const part = this.finishLive('left');
+      // v0.7.404: what was lost before you left goes in the one report you get, with the rest that happened without you
+      if (left > 0.3) this.resolveOffscreen({ id: L.id + '-rest', type: L.type, area: RAID_CONFIG.home, share: Math.min(1, left / L.waves), before: part });
+      else if (part && (part.stolen.length || part.destroyed || part.damaged || part.animals)) { part.unseen = true; this.save(); if (c.area() === RAID_CONFIG.home) this.showUnseen(); }
       return;
     }
     L.list = L.list.filter((r) => c.creatures.list.includes(r));
@@ -46400,8 +46413,10 @@ class Raids {
   finishLive(how) {
     const L = this.live; if (!L) return;
     this.live = null;
+    // v0.7.404: raiders still carrying something when the raid ends take it with them
+    const leaving = L.list.filter((r) => !r.dead && r.carrying && r.carrying.id).map((r) => r.carrying);
     for (const r of L.list) if (!r.dead) { r.removeMe = true; r.dead = true; r.persistent = true; }
-    const stolen = (L.lostGoods || []).filter((g) => g.id);
+    const stolen = [...(L.lostGoods || []), ...leaving].filter((g) => g.id);
     const rep = { id: L.id, type: L.type, name: L.T.name, when: Date.now(), live: true, outcome: how, killed: L.killed,
       stolen, animals: L.lost.animals, destroyed: L.lost.pieces, damaged: L.lost.damaged };
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
@@ -46409,6 +46424,7 @@ class Raids {
     if (this.s.pending && this.s.pending.id === L.id) this.s.pending = null;
     this.save();
     if (how !== 'left') this.ctx.report && this.ctx.report(rep, true);
+    return rep;
   }
 
   // ---------------------------------------------------------------- a raid you weren't there for
@@ -46478,6 +46494,11 @@ class Raids {
     }
     this.s.done.push(pend.id); this.s.done = this.s.done.slice(-50);
     if (this.s.pending && this.s.pending.id === pend.id) this.s.pending = null;
+    if (pend.before) {   // v0.7.404: the part of the raid you saw before you left
+      const B = pend.before;
+      rep.stolen.push(...B.stolen); rep.destroyed += B.destroyed || 0; rep.damaged += B.damaged || 0; rep.animals += B.animals || 0; rep.killed = B.killed || 0;
+      this.s.reports = this.s.reports.filter((r) => r.id !== B.id);
+    }
     rep.unseen = true;
     this.s.reports.push(rep); this.s.reports = this.s.reports.slice(-12);
     c.inv.changed && c.inv.changed();
@@ -46508,6 +46529,17 @@ class Raids {
   }
 }
 
+// v0.7.404: is this spot in water a raider can't come out of (creature-ai.js _wet, without caves: raids are on open ground)
+function raidWet(w, x, z) {
+  if (w.isDeepWater && w.isDeepWater(x, z)) return true;
+  const wl = w.waterAt ? w.waterAt(x, z) : undefined;
+  return wl !== undefined && !!w.terrainHeight && w.terrainHeight(x, z) < wl - 0.02;
+}
+// v0.7.404: "3 cyclopes", "2 goblins", "4 frost giants"
+function raiderName(creature, n) {
+  const s = creature.toLowerCase();
+  return n === 1 ? s : /cyclops$/.test(s) ? s.replace(/cyclops$/, 'cyclopes') : s + 's';
+}
 function score(it) {
   if (!it) return 0;
   if (/ruby|emerald|sapphire|diamond|gem|gold|platinum|crystal coin/.test(it.name)) return 100;
@@ -55960,7 +55992,7 @@ function raidBanner(p, secs, home) {
     : `${T.name} approaching your farm!<small>Attack in ${fmtTime(secs)}</small>`;
   if (raidBannerEl.dataset.h !== html) { raidBannerEl.dataset.h = html; raidBannerEl.innerHTML = html; }
 }
-const reportQueue = [];      // v0.7.404: reports that came while another was open: shown one after the other
+const reportQueue = [];      // v0.7.405: reports that came while another was open: shown one after the other
 function showReport(title, rows, note) {
   if (!reportEl.hidden && reportEl.dataset.kind !== 'quest' && title !== 'Quest Log') { reportQueue.push([title, rows, note]); return; }
   reportEl.dataset.kind = title === 'Quest Log' ? 'quest' : '';
@@ -56395,7 +56427,7 @@ build.onBed = (q) => { inv.L.bed = { area: areaKey, x: q.x, y: q.y, z: q.z, kind
 // everyone else sees our moves, look and clothes
 { const pp = hero.playPreview.bind(hero); hero.playPreview = (n, l, h, q, o) => { pp(n, l, h, q, o); if (hero.clips && hero.clips[n]) net.anim(n, l, h, o); }; }
 menu.ctx.net = net;
-net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearHat(v.model, 'santa', { bone: v.headBone || undefined }); } catch (e) { console.warn('holiday hat', e); } } };   // v0.7.404: the others wear the Santa hat too
+net.ctx.holidayHat = (v) => { if (HOL.HOLIDAY === 'christmas') { try { HOL.wearHat(v.model, 'santa', { bone: v.headBone || undefined }); } catch (e) { console.warn('holiday hat', e); } } };   // v0.7.405: the others wear the Santa hat too
 // v0.7.373: online mode (net/server-net.js): the server says who you are and where you stand
 if (ONLINE) {
   for (const n of ['classes' + CLASS_LEVEL, 'pvpSoon' + PROTECT_LEVEL, 'pvpOn' + PROTECT_LEVEL]) notices[n] = 1;   // these tell about the single-player islands
@@ -56413,7 +56445,7 @@ if (ONLINE) {
       if (key === 'none') return;
       const O = rp.outfits = new OutfitManager(rp.view), dress = () => (rp.info && rp.info.dress) || {};
       O.cache = othersOutfits; O.onWear = (m) => rp.look.attachOutfit(m);
-      // v0.7.404: dressed the way they are: only the add-ons they earned and wear, their style, hat and colours (never mine)
+      // v0.7.405: dressed the way they are: only the add-ons they earned and wear, their style, hat and colours (never mine)
       O.ownMaterials = new Map();
       O.addonLocked = (k, id) => !(Array.isArray(dress().addons) && dress().addons.includes(id));
       O.styleState = () => ({ [rp.info.outfit]: dress().style });
@@ -56444,7 +56476,7 @@ if (ONLINE) {
       setLook({ height: k.height ?? 1, build: k.build || 0, skin: k.skin || APPEARANCE_DEFAULTS.skin });
       if (k.worn && typeof k.worn === 'object') { const W = wardrobe(); for (const q of Object.keys(CLOTH_PARTS)) if (k.worn[q]) { W.owned[q] = true; W.colors[q] = k.worn[q]; } W.wear = k.wear !== false; settings.save(); }
       if (k.hair && typeof k.hair === 'object') { settings.data.hair = { style: k.hair.style || null, color: k.hair.color || HAIR_COLORS[1], beard: k.hair.beard || null }; settings.save(); }
-      if (k.dress && typeof k.dress === 'object' && outfits.piecesOf(c.vocation)) {      // v0.7.404: the outfit as it was worn last time
+      if (k.dress && typeof k.dress === 'object' && outfits.piecesOf(c.vocation)) {      // v0.7.405: the outfit as it was worn last time
         const D = settings.data, d = k.dress;
         if (d.style) D.outfitStyles = { [c.vocation]: d.style };
         if (d.hat) D.outfitHat = d.hat;
