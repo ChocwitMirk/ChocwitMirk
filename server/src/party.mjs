@@ -2,13 +2,14 @@
 // (app/net/party.js) keeps the parties and decides everything, as it does on the host in peer to peer play; here the host is the
 // server, and players are character ids. Parties aren't saved: a restart ends them.
 //
+// A kill's experience goes to the members in the same area: 20% more for each one past the first, split evenly. Combat asks
+// ctx.xpShares for that, and this replaces its answer.
+//
 // In chat, without any buttons: /party, /party invite <name>, /party join, /party no, /party leave, /party remove <name>, /party ff on|off
 //
 // For other pieces, ctx.party (all ids are character ids):
 //   same(a, b)              true when those two are in one party
 //   friendlyFire(a, b)      true when they are, and the leader lets members hurt each other (S35)
-//   hunters(session)        who shares this player's kills: the party members online in the same area, always with the player
-//   share(xp, n)            what each of n hunters gets: 20% more for each one past the first, split evenly
 //   command(session, text)  a chat line that starts with /party; returns false for anything else
 //   say(session, message)   party chat; returns false when they're in no party
 
@@ -104,8 +105,6 @@ export function start(ctx) {
   ctx.party = {
     same: (a, b) => P.same(a, b),
     friendlyFire: (a, b) => P.friendlyFire(a, b),
-    hunters: (session) => [session, ...(P.mine(idOf(session))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== session && s.area === session.area)],
-    share: partyShare,
     command: (session, text) => command(ctx, session, text),
     say(session, message) {
       const p = P.mine(idOf(session));
@@ -113,7 +112,12 @@ export function start(ctx) {
       return !!p;
     },
   };
-  ctx.on('player:enter', (session) => { gone.delete(idOf(session)); update(ctx); });
+  ctx.xpShares = (killer, xp) => {
+    const others = (P.mine(idOf(killer))?.members ?? []).map((id) => ctx.players.get(id)).filter((s) => s && s !== killer && s.area === killer.area);
+    const each = partyShare(xp, others.length + 1);
+    return [killer, ...others].map((s) => [s, each]);
+  };
+  ctx.on('player:enter', (session) => { sent.delete(session); gone.delete(idOf(session)); update(ctx); });
   ctx.on('player:leave', (session) => {
     const id = idOf(session);
     P.invites.delete(id);

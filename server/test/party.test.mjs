@@ -66,13 +66,13 @@ test('a party holds six, and actions are limited', (t) => {
   assert.match(all[0].party('invite', { id: all[6].id }), /6 at most/);
   all[0].got.length = 0;
   for (let i = 0; i < 30; i++) party.messages.party(all[0], { op: 'ff', on: i % 2 === 0 }, s.ctx);
-  assert.equal(all[0].got.filter((m) => /Friendly fire is/.test(m.text)).length, 6);
+  assert.equal(all[0].got.filter((m) => /Friendly fire is/.test(m.text)).length, 5, 'one action went into the invitation');
 });
 
 test('everything in chat, and party chat', (t) => {
   const s = server(t), [a, b, c] = ['Anna', 'Bertil', 'Cecilia'].map(s.player);
   assert.match(a.says('/party'), /Say "\/party invite/); assert.match(a.says('hi', 'party'), /not in a party/); assert.match(a.says('/party invite Nobody'), /Nobody is not online/);
-  assert.match(a.says('/party invite bertil'), /You invited Bertil/); assert.match(b.got.find((m) => m.t === 'sys').text, /party join/);
+  assert.match(a.says('/party invite bertil'), /You invited Bertil/); assert.match(b.got.at(-1).text, /party join/);
   b.says('/party join'); assert.match(a.says('/party'), /Anna \(leader\), Bertil/);
   b.got.length = c.got.length = 0; assert.equal(a.says('psst', 'party'), '');
   assert.equal(b.got.find((m) => m.t === 'chat').text, 'psst'); assert.equal(a.got.find((m) => m.t === 'chat').ch, 'party'); assert.equal(c.got.length, 0);
@@ -99,7 +99,7 @@ test('a kill: shared experience in the same area, saved for all, and the party m
   c.area = 'island'; b.got.length = 0;
   a.do({ t: 'attack', target: { nid: 7 }, kind: 'melee' });
   assert.deepEqual([a.xp(), b.xp(), c.xp(), d.xp()], [60, 60, 0, 0], '120% shared by two');
-  assert.match(b.got.find((m) => m.t === 'sys').text, /Anna killed Rat: 60 experience for you/); assert.ok(b.got.some((m) => m.t === 'stats'));
+  assert.match(b.got.find((m) => m.t === 'sys').text, /Your party killed Rat: 60 experience/); assert.ok(b.got.some((m) => m.t === 'stats'));
   assert.equal(s.ctx.db.characters.byId(b.id).data.inv.legends.knight.exp, 4260);
   assert.match(d.do({ t: 'loot', corpse: 7, all: true }), /whoever killed it/);
   assert.match(b.do({ t: 'loot', corpse: 7, all: true }), /You loot a gold coin/);

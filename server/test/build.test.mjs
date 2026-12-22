@@ -107,6 +107,7 @@ test('your building is yours', async (t) => {
   assert.match(b.build('foundation', h.x + 9, b.pos.y, h.z), /someone else/);
   assert.match(b.piece('remove', { id: 999 }), /not there/);
   assert.equal(s.rows().length, 5);
+  b.pos = { ...b.pos, x: h.x, y: h.top, z: h.z - 2.5 };
   s.ctx.party = { same: () => true };                           // friends use the door and build on, and that's all
   assert.equal(b.piece('open', h.door), undefined); assert.match(b.piece('remove', h.door), /someone else/);
   assert.equal(b.build('foundation', h.x + 3, h.top, h.z), undefined); assert.equal(s.last().owner, b.character.id);
