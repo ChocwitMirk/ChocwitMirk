@@ -249,7 +249,7 @@ export function rune(session, msg, ctx) {
   if (r.kind === 'missile') {
     const dmg = RN.rollRune(r, kit);
     if (!r.burn || dmg > 0) hits.push([creature, dmg, { element: r.element, blockArmor: false, by }]);
-    if (r.burn && !creature.player) { C.sim.burn(creature, r.burnTotal(kit.level, kit.magic)); creature.aggro = true; }
+    if (r.burn && !creature.player) { C.sim.burn(creature, r.burnTotal(kit.level, kit.magic)); creature.aggro = true; creature.burnBy = session; }
   } else if (r.kind === 'paralyze') {
     C.sim.slow(creature, r.slow, r.duration);
   } else {
@@ -285,3 +285,17 @@ export function rune(session, msg, ctx) {
 }
 
 export const messages = { cast, rune };
+
+/** a burn's tick (every 2 s, up to 10 a time): the game's creatures.onBurn. The sim only counts it down; the damage, the
+ *  number over the creature and the kill (experience, loot, missions) are the caster's, as in the game. */
+function burnt(ctx, C, r, d) {
+  const s = r.burnBy && [...ctx.players.values()].includes(r.burnBy) && r.burnBy.area === C.key ? r.burnBy : null;
+  const lost = C.sim.hit(r, d, r.x, r.z, { element: 'fire', blockArmor: false, ...(s && { by: s }) });
+  if (!s) return;
+  if (lost > 0) tell(ctx, s, { t: 'hit', from: { player: s.character.id }, to: whom(r), dmg: lost, kind: 'burn' });
+  if (r.dead) { r.burnBy = null; reward(ctx, s, r, {}); }
+}
+
+export function start(ctx) {
+  for (const C of ctx.creatures?.values() ?? []) C.sim.onBurn = (r, d) => burnt(ctx, C, r, d);
+}
