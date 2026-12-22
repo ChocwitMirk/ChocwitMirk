@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.8 (2026-12-22)
+
+- **S41** `node tools/smoke.mjs` plays on a running server as two players, to check a finished build. Quick test builds
+  (`--no-models`) now keep the map files, which the server needs to start. (PR_LINK)
+
 ## 0.0.7 (2026-12-22)
 
 - **S14** Chat: say, yell, private messages, `/online`, and notices when someone comes or goes. ([PR 359](https://github.com/ChocwitMirk/ChocwitMirk/pull/359))
