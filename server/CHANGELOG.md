@@ -8,7 +8,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 - **S39** (part) Buff spells work on the server: Haste, Strong Haste, Charge, Swift Foot, Magic Shield, Protector and
   Practice Light. The player is told with a new `buff` message. A creature's blow now goes through the same steps as in
   the game: the creature-guard perk, Protector, a raised shield, the magic shield (mana takes it first), then a worn shield
-  softening it a little and training shielding. ([PR TBD])
+  softening it a little and training shielding. ([PR 415](https://github.com/ChocwitMirk/ChocwitMirk/pull/415))
 
 ## 0.0.38 (2026-12-22)
 
