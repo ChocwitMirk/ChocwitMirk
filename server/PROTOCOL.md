@@ -119,6 +119,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `bridge` | `i` (the drawbridge, in the map's order) | Pay the toll to lower a drawbridge, within 5 m of either end. It comes down for everyone in the area for the map's `stay` (5 minutes), and goes up again once nobody is on it. While it's up the server won't let anyone step onto its deck. Answered in `sys`, the gold in `invset` |
 | client → server | `airdrop` | – | Open the landed phoenix chest (within 1.8 m) or supply crate (within 3 m) you stand at. The first player to open one gets it, and it's gone for everyone. A supply crate needs its tier's level. Answered in `sys`, the loot in `invset` (into the depot chest when the backpack is full) |
 | client → server | `dis` | `d` (the game's look description, or `null` to take it off) | The disguise you took on: after casting Shapeshift (`d` must be `{ k: 'l', n: <a creature> }`) or using a Chameleon rune (anything the game can build). One `dis` per spell or rune, sent within 10 s of it; it lasts the spell's 30 s or the rune's 60 s |
+| client → server | `pluck` | `yaw` | Gather by hand what's in front of you (the game's Gather and Pick blueberries prompts): a blueberry bush you face, else the plant (fern, tall grass, reeds, dry bush: fiber and thatch) or loose stone within 1.7 m. Answered in `sys`, the items in `invset`. A picked bush goes out in `nodes`; a plant or stone in `plants` |
 | client → server | `decor` | `d` (the game's decoration id), `x`, `y`, `z` (where you aim), `yaw`, `it?` (the item for a display stand) | Place a decoration (build mode's Decor tab). The server checks the unlock, the kit or materials, and the spot with the game's own rules; wall ones snap to a wall of yours. Taken away with `piece { op: 'remove' }`, which gives everything back |
 | client → server | `craft` | `id?` (an item from the crafting bench's list) or `slot?` (`weapon`, `shield`, `head`, `body`, `legs`, `feet`: upgrade what's there) | At your own crafting bench: make a kit or the glider, or upgrade worn gear (+1 to +3, `upg` in `invset`). Answered in `sys` |
 | client → server | `train` | `station`: `melee`, `archery`, `spar` or `magic`; `on` (bool) | Start or stop training at a training yard's station (straw dummy, archery target, sparring dummy, mana crystal). You must stand at it and have training time. The server then trains you on its own clock until you step away, run out of time or change weapons, and answers in `sys` and `skill`. Training time and the trainers' trial are `train` in `invset` |
@@ -192,6 +193,7 @@ number of backpack slots).
 | server → client | `airdrops` | `add: [[id, kind, tier, x, y, z, yaw, t], ...]`, `gone: [id, ...]`, `now` (the server's time in ms) | Phoenix chests and supply drops in your area, from 30 s before each one's moment `t` (ms of the real time, as the game's `dropTime` and `supplyTime`) until it's opened or replaced. `kind` is `phoenix` or `supply`; `tier` is the supply tier (0 white to 5 red; 0 for a phoenix); `yaw` is the phoenix's heading or the crate's turn. The game draws the bird and the fall from `t` as it does offline. `id` is the game's supply id (`area:slot:k`) or `phoenix:area:k` |
 | server → client | `dis` | `id`, `d`, `l` | Player `id` looks like `d` (the game's look description) for `l` more seconds; sent to everyone who sees them, again every 3 s while it lasts, and once with `d: null` when it ends (as the game's own `dis`) |
 | server → client | `decor` | `add: [[id, decor, x, y, z, yaw, item, hpPct, mine], ...]` | Decorations came into view or changed (`decor` is the game's decoration id, such as `w_bench`; `item` is the gear on a display stand, or 0). Gone ones are in `pieces.gone` |
+| server → client | `plants` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Hand-gathered plants and stones in your area that are gone, or back (after 5 minutes). Arriving in an area, you get the ones that are gone. The stones are the game's own (view/pebbles.js, seeded by the area's name) |
 | server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
 
 - `kind` and `tier` are the game's own (`PIECES` and `TIERS` in `app/game/build.js`). Send the `x`, `y`, `z` and `a` of the game's
@@ -202,7 +204,7 @@ number of backpack slots).
 - Placing works within 10 m of where you aim, doors within 3 m. Only the owner can remove or repair a piece, and only the owner's party can use its door; anyone
   can walk through while it's open. Nobody can build within 12 m of someone else's building or in a protection zone.
 - Placing a foundation under your own feet lifts you onto it: you get a `fix`.
-- Fire and blueberry bushes aren't online yet.
+- Fire isn't online yet. Blueberry bushes are picked with `pluck` (S59).
 
 ### Farming (M4)
 

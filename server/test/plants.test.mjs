@@ -1,0 +1,77 @@
+// S59: plants, loose stones and blueberry bushes are gathered by hand through the server (`pluck`), as the game's
+// Gather prompt does, and grow back after a while.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { inventoryOf, change } from '../src/inventory.mjs';
+
+test('gathering by hand: plants, stones and blueberries, gone for everyone until they grow back', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-plants-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0;
+  config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => {
+    const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
+    assert.equal(r.status, 200, url);
+    return r.json();
+  };
+  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  await post('/api/register', { account: 'opener', password: 'a long password' });
+  const { token } = await post('/api/login', { account: 'opener', password: 'a long password' });
+  const made = await post('/api/characters', { name: 'Pandora', vocation: 'knight', look: {} }, token);
+  const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
+  ws.on('message', (d) => p.got.push(JSON.parse(d)));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  const welcome = await until('welcome', () => p.of('welcome')[0]);
+  const { ctx } = server, session = [...ctx.players.values()][0];
+  const { place } = await import('../src/players.mjs'), inv = inventoryOf(ctx, session), sys = (re) => p.of('sys').some((m) => re.test(m.text));
+  const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
+  const { REGROW, gatherableAt } = await import('../src/plants.mjs');
+  assert.ok(page.includes(`const GATHER_REGROW = ${REGROW},`));
+  assert.ok(page.includes("try { scatterStones(world, areaGroup, [...areaKey].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); }"), 'the same seed for the stones');
+  const G = ctx.world.get('island').world.gatherables;
+  const fern = G.find((g) => g.id !== 'stone' && g.id !== 'smallstone'), stone = G.find((g) => g.id === 'stone');
+  assert.ok(fern && stone, 'plants and stones on the island');
+  place(ctx, session, { area: 'island', ...ctx.world.spawnPoint('island') });
+  if (!gatherableAt(ctx, 'island', session.pos, 2.1)) { p.send({ t: 'pluck', yaw: 0 }); await until('nothing here', () => sys(/nothing here to gather|blueberries/)); }
+  const pluckAt = async (g) => {
+    place(ctx, session, { area: 'island', x: g.x + 0.3, y: g.y, z: g.z });
+    assert.equal(gatherableAt(ctx, 'island', session.pos), g);
+    session.pluckAt = 0; const k = p.of('sys').length;
+    p.send({ t: 'pluck', yaw: 0 });
+    await until('answered', () => p.of('sys').length > k);
+  };
+  const [id, n] = fern.give[0], had = inv.count ? inv.count(id) : 0;
+  await pluckAt(fern);
+  assert.ok(sys(/You gather the/), 'gathered');
+  assert.ok(inv.L.bag.includes(id));
+  await until('gone for everyone', () => p.of('plants').some((m) => m.down.some(([x, z]) => Math.abs(x - fern.x) < 0.01 && Math.abs(z - fern.z) < 0.01)));
+  assert.ok(fern.back > Date.now());
+  void had; void n;
+  await pluckAt(stone);
+  assert.ok(inv.L.bag.includes(stone.give[0][0]), 'a stone');
+  // it grows back
+  fern.back = Date.now() - 1;
+  await until('back', () => p.of('plants').some((m) => m.up.some(([x, z]) => Math.abs(x - fern.x) < 0.01)), 200);
+  // blueberries, where a map has a bush
+  for (const area of ctx.world.areas.keys()) {
+    const bush = ctx.buildings.nodes(area).find((q) => q.kind === 'berry' && q.id === 2785);
+    if (!bush) continue;
+    place(ctx, session, { area, x: bush.x, y: bush.y, z: bush.z - 0.8 });
+    session.pluckAt = 0;
+    p.send({ t: 'pluck', yaw: 0 });
+    await until('berries', () => sys(/\+3 blueberries/));
+    assert.ok(inv.L.bag.includes(2677));
+    await until('the bush is bare for everyone', () => p.of('nodes').some((m) => m.down.some(([x, z]) => Math.abs(x - bush.x) < 0.01 && Math.abs(z - bush.z) < 0.01)));
+    break;
+  }
+  ws.close();
+});

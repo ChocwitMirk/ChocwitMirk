@@ -23,6 +23,7 @@ const OTHERS = 12;                 // metres to keep from someone else's buildin
 const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
+const BLUEBERRY_BUSH = 2785;                // main.js: a bush with berries (2786 once picked)
 export const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
 const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
 const LIMITS = { build: 4, gather: 2 };   // a second. Each change of a wall or door makes the server sort its map again (7 ms)
@@ -109,7 +110,8 @@ class Area {
   regrow() {
     const now = performance.now() / 1000;
     for (const n of this.down) {
-      if ((n.felled ? n.back : n.regrow) > now || (n.felled && this.b.covers(n.x, n.z))) continue;   // no tree grows under a floor
+      if ((n.felled ? n.back : n.berryBack || n.regrow) > now || (n.felled && this.b.covers(n.x, n.z))) continue;   // no tree grows under a floor
+      if (n.berryBack) { n.berryBack = 0; n.id = BLUEBERRY_BUSH; }   // a blueberry bush with berries again (plants.mjs picks them)
       n.felled = false; n.regrow = 0; n.hits = 0;
       this.down.delete(n);
     }
@@ -364,7 +366,17 @@ export function start(ctx) {
       return b.onFoundation(x, z) ? 'Something is built there.' : b.zoneMsg(x, z)?.replace('building', 'farming').replace(/[^.]$/, '$&.') ?? null;
     },
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
-    pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],   // everything standing in an area (hq.mjs: Old Hester's tasks)
+    pieces: (area) => areaOf(ctx, area)?.b.pieces ?? [],
+    nodes: (area) => areaOf(ctx, area)?.nodes ?? [],   // the trees, rocks and bushes (plants.mjs, tests)
+    /** pick the blueberry bush in front of you (plants.mjs, inside its change()): how many berries, 0 for none */
+    pickBerries(area, inv, P, yaw) {
+      const A = areaOf(ctx, area), n = A && A.b.berryAhead(P.x, P.z, yaw);
+      if (!n || Math.abs(n.y - P.y) > 2) return 0;
+      A.b.inv = inv;
+      const got = A.b.pickBerries(n);
+      if (got) A.down.add(n);   // its spot goes out in `nodes` as used up, and back when it has berries again
+      return got;
+    },   // everything standing in an area (hq.mjs: Old Hester's tasks)
   };
   ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));
   if (n) ctx.log.info(`buildings: ${n} pieces standing`);
