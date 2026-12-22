@@ -3,6 +3,14 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.92 (2026-12-22)
+
+- **What the Windows play test found, fixed in the page (C31).** Throwing a snowball online works, and a stone, snowball, arrow or bolt
+  that hits nobody is used up (`shoot`, S65). The game no longer rolls a bow shot's miss before the server does. The Santa hat shows
+  again, the stash chest gets the E button over a stone further away, and the title screen's date matches the tab's (new test).
+  On the server, a convinced or raised creature's blows no longer stop the area's creatures for a tick.
+  ([PR 478](https://github.com/ChocwitMirk/ChocwitMirk/pull/478))
+
 ## 0.0.91 (2026-12-22)
 
 - **S65** Snowballs can be thrown online: they do no harm, use one up and train distance on a hit. Throwing a stone or

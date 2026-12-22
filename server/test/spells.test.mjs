@@ -129,6 +129,8 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   p.send({ t: 'rune', rune: 'animatedead' });
   const risen = await until('a skeleton rises', () => [...C.all].find((r) => !before.has(r) && r.kind === 'Skeleton'));
   assert.ok(risen.friend && risen.owner && risen.owner.session === session, 'the skeleton serves Morgana');
+  // a summon has no pet record: its blows used to throw here, and stopped the area's creatures for that tick
+  assert.doesNotThrow(() => C.sim.onFriendHit(risen, pet, 1));
 
   c.hp = 5;
   p.send({ t: 'rune', rune: 'uh' });

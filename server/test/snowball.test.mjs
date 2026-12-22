@@ -13,7 +13,9 @@ import { inventoryOf, change } from '../src/inventory.mjs';
 
 test('snowballs: thrown at a creature they do no harm and train distance; shoot uses one up', async (t) => {
   const page = fs.readFileSync(new URL('../../games/looting-legends-playtest/index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes("if (target && !target.dead) { const up = inv.addSkillTry('distance', 1);") && page.includes('const SNOWBALL = 2111;'));
+  // the game's own rule (one distance try, no harm), and what it sends online
+  assert.ok(page.includes("function snowballHit() { const up = inv.addSkillTry('distance', 1);") && page.includes('const SNOWBALL = 2111;'));
+  assert.ok(page.includes("snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow');") && page.includes("shotAtNothing = (move) => net.request({ t: 'shoot', move });"));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-snow-'));
   const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
   config.server.port = 0;

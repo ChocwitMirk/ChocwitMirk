@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.400 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.401 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -12507,6 +12507,7 @@ class CharacterView {
     this.legYaw = 0;
     this.lean = 0;
     this.pitchLean = 0;
+    this.hurtW = 0; this.wobbleT = 0;   // from the start: a frame before the model was there made the pose NaN, and the Santa hat put on then never showed
     this.prevFacing = null;
     this.air = 0;
     this.fallMix = 0;
@@ -42527,12 +42528,12 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.400';   // v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.401';   // v0.7.401: the Santa hat shows again; a stash chest or depot gets E over a stone further away; snowballs online;   v0.7.400: orcs and a demon on the Mainland for Grizzly Adams' missions; every kind of spider counts;   v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
 //   // v0.7.326: skill trainers: a training yard in every town; training time is earned by hunting (1 hour cap), the trainer's trial gives 2 hours   // v0.7.325: Whirlwind Throw throws your weapon type (sword, axe or club)   // v0.7.324: new strike looks (red gash, spirit spear, magic sword whirlwind, white slashes, holy blast)   // v0.7.323: energy fields are little balls of arcing electricity   // v0.7.322: Grizzly Adams moved to Kyra's Rolling Hills   // v0.7.321: a magic shop (recoloured Sorcerer) and a banker (three-piece suit, monocle) in every town;   // v0.7.320: Pickle and Fickle's dwarf shops (buy and sell), smart looting and the loot list   // v0.7.319: Tim's bow model; the bow animation cleaned up   // v0.7.318: bow and crossbow aiming cleaned up   // v0.7.317: your crossbow a little smaller and lined up with your body   // v0.7.316: Tim's crossbow model   // v0.7.315: snow on snowy ground, snow piles and snowballs   // v0.7.314: Minotaur Guard, Archer and Mage   // v0.7.313: Darashia rooftop awnings and stair rails rebuilt, trees out of rocks (map only)   // v0.7.312: more building detail, bare stall counters, trees off the buildings (map only)
-const BUILD_DATE = '12/21/26';     // mm/dd/yy
+const BUILD_DATE = '12/22/26';     // mm/dd/yy
 
 return { get VERSION() { return VERSION; }, get BUILD_DATE() { return BUILD_DATE; } };
 })();
@@ -55445,6 +55446,11 @@ function depotsOf(w) {
   }
   return (w._depots = out);
 }
+// v0.7.401: a stash chest or depot you stand closer to than the stone or plant beside it gets the button
+function nearerChest(P, g) {
+  const d = Math.hypot(g.x - P.x, g.z - P.z), closer = (c) => Math.hypot(c.x - P.x, c.z - P.z) < d;
+  return (nearStash() && closer(stash)) || depotsOf(world).some((c) => Math.hypot(c.x - P.x, c.z - P.z) < 2.6 && closer(c));
+}
 function nearDepot() { return depotsOf(world).some((d) => Math.hypot(d.x - ctrl.pos.x, d.z - ctrl.pos.z) < 2.6); }
 function chestAccess() {
   if (nearDepot()) return '';
@@ -55510,7 +55516,7 @@ function interaction() {
   { const st = seatContext(P); if (st) return st; }   // v0.7.299: lie in a beach chair
   { const sv = seaContext(P); if (sv) return sv; }   // v0.7.296: boats, ferries, ships to other islands, drawbridges
   { const dv = diving.context(P); if (dv) return dv; }   // v0.7.87: dive spots, and the anchor line back up
-  { const g = nearGatherable(P); if (g) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
+  { const g = nearGatherable(P); if (g && !nearerChest(P, g)) return { label: g.verb || 'Gather the ' + g.name, run: () => gatherPlant(g) }; }   // v0.7.128 (v0.7.315: snow piles say "Make snowballs")
   const way = levelWay(P);   // ladders, sewer grates, trapdoors, holes (sim/levels.js)
   if (aimed) return aimed;
   if (way) return way;   // v0.7.113: the World Editor's cave entrances and exits
@@ -56505,7 +56511,11 @@ if (ONLINE) {
     }
     hitStop = move.power >= 0.7 ? 0.08 : 0.05; rig.kick(0.03 + move.power * 0.1);
   }; }
-  // shots fly here; when one lands, net.remoteHit asks the server for the hit, and the server uses up the ammo and the mana
+  // shots fly here; when one lands, net.remoteHit asks the server for the hit, and the server uses up the ammo and the mana.
+  // A snowball does no harm, so snowballHit says it landed. A stone, snowball, arrow or bolt that hit nobody says `shoot`
+  // where it comes down, so the server uses it up too
+  snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow');
+  shotAtNothing = (move) => net.request({ t: 'shoot', move });
   { const shoot = fireShot; fireShot = (move) => {
     net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id };
     const take = inv.takeOne; inv.takeOne = () => {};
@@ -58774,6 +58784,9 @@ function scatterSnowPiles(world, group, seed = 1) {
   for (const m of ims) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); group.add(m); }
   return spots.length;
 }
+// what a snowball does to the creature it hits, and what's left to do for a shot that hit nobody. Online the server does both
+function snowballHit() { const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); }
+function shotAtNothing() {}
 function freeThrow(power = 0.6, snow = false) {
   const d = rig.forward(new THREE.Vector3());
   const yaw = Math.atan2(d.x, d.z), elev = Math.max(-0.5, Math.min(0.95, Math.asin(Math.max(-1, Math.min(1, d.y))) + 0.18));
@@ -58794,7 +58807,7 @@ function skipToast(n) {
 function updateStones(dt) {
   if (snowCrumbs.length) updateSnowCrumbs(dt);   // v0.7.315
   for (let i = flyingStones.length - 1; i >= 0; i--) {
-    const S = flyingStones[i]; let done = false;
+    const S = flyingStones[i]; let done = false, hit = false;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
       S.v.y -= STONE_G * h; S.p.addScaledVector(S.v, h); S.t += h;
@@ -58803,12 +58816,12 @@ function updateStones(dt) {
       // a creature in the way
       for (const c of creatures.list) {
         if (c.dead || Math.hypot(c.x - x, c.z - z) > (c.radius || 0.4) + 0.15 || S.p.y < c.y - 0.1 || S.p.y > c.y + (c.hitH || 0.3) * 2 + 0.6) continue;
-        if (S.snow) { const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); snowPoof(x, S.p.y, z); done = true; break; }   // v0.7.315
+        if (S.snow) { snowballHit(c); snowPoof(x, S.p.y, z); done = hit = true; break; }   // v0.7.315
         const sk = (inv.L.skills && inv.L.skills.distance) || 10;
         damageCreature(c, Math.max(1, Math.round((1 + Math.random() * (4 + inv.level * 0.15)) * (1 + 0.04 * (sk - 10)))), { element: 'physical', blockArmor: true }, 0.2);
         const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2);
         try { carry.addItem(SMALL_STONE, 1, c.x + (Math.random() - 0.5), c.z + (Math.random() - 0.5), { pickup: true }); } catch (e) { /* none */ }
-        done = true; break;
+        done = hit = true; break;
       }
       if (done) break;
       // v0.7.315: a snowball doesn't skip or stay: it bursts on the water or the ground
@@ -58846,7 +58859,7 @@ function updateStones(dt) {
       if (S.t > 9) done = true;
     }
     S.mesh.position.copy(S.p); S.mesh.rotation.y += S.spin * dt; S.mesh.rotation.x += S.spin * 0.3 * dt;
-    if (done) { scene.remove(S.mesh); flyingStones.splice(i, 1); }
+    if (done) { scene.remove(S.mesh); flyingStones.splice(i, 1); if (!hit) shotAtNothing('stoneThrow'); }
   }
 }
 
@@ -59122,7 +59135,7 @@ function fireShot(move) {
     inv.takeOne(si);
     if (!target) freeThrow(power, true);
     else spellFx.missile(handPos(), to, 'physical', () => {
-      if (target && !target.dead) { const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); }
+      if (target && !target.dead) snowballHit(target); else shotAtNothing(move.id);
       snowPoof(to.x, to.y, to.z);
     }, 22, { obj: snowballMesh(1.6), align: false, arc: 0.45, style: 'plain' });
     rig.kick(0.04);
@@ -59140,6 +59153,7 @@ function fireShot(move) {
     const land = to.clone();
     spellFx.missile(handPos(), to, 'physical', () => {
       if (target && !target.dead) { damageCreature(target, dmg, { element: 'physical', blockArmor: true }, move.power); const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); }
+      else shotAtNothing(move.id);
       // 70% of them fall by the target and can be picked up again (like Tibia)
       if (Math.random() < 0.7) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5; try { carry.addItem(SMALL_STONE, 1, land.x + Math.cos(a) * r, land.z + Math.sin(a) * r, { pickup: true }); } catch (e) { /* nowhere to drop */ } }
     }, 24, { obj: stone, align: false, arc: 0.45, style: 'plain' });
@@ -59172,7 +59186,7 @@ function fireShot(move) {
   // the hit roll (first person: you aimed it yourself, so it goes where you aimed)
   const dist = target ? Math.hypot(target.x - ctrl.pos.x, target.z - ctrl.pos.z) : 0;
   const chance = ammo && ammo.hit ? ammo.hit : hitChance(sk, dist, move.shot === 'throw' ? 75 : (ammo.maxHit || 90), (BOW_HIT[w.id] || 0) + ((ammo && ammo.hitBonus) || 0));
-  const hits = !target || fp || Math.random() * 100 < chance;
+  const hits = !target || fp || !!ONLINE || Math.random() * 100 < chance;   // online the server rolls it: rolling here too gave each shot two chances to miss
   let aim = to;
   if (!hits) { const a = Math.random() * 6.283, r = 0.7 + Math.random() * 0.6; aim = to.clone().add(new THREE.Vector3(Math.cos(a) * r, -0.2, Math.sin(a) * r)); if (ammo) aim.y = groundY(aim.x, aim.z, aim.y + 1); }   // v0.7.347: a missed arrow goes into the ground
   distLast = { ammo: ammo && ammo.id, chance, hits, phys, elem, under, dist: +dist.toFixed(2) };
@@ -59197,7 +59211,7 @@ function fireShot(move) {
   if (proj && xb) proj.scale.setScalar(0.6);                                    // bolts are short arrows
   const el = ammo && ammo.el ? ammo.el : ammo && ammo.fx === 'venom' ? 'earth' : ammo && ammo.fx === 'blast' ? 'fire' : 'physical';
   const launch = (move.shot === 'bow' && bowNock()) || handPos();
-  spellFx.missile(launch, aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move, launch) : ammo ? () => arrowLands(ammo, aim, aim.clone().sub(launch), 'stick') : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
+  spellFx.missile(launch, aim, el, target ? () => shotLands(target, aim, hits, ammo, phys, elem, move, launch) : ammo ? () => { shotAtNothing(move.id); arrowLands(ammo, aim, aim.clone().sub(launch), 'stick'); } : null, move.heavy ? 36 : xb ? 34 : move.shot === 'bow' ? 18 + 14 * power : 28,
     proj ? { obj: proj, align: true, arc: move.shot === 'throw' ? 0.35 : 0.08, trail: !!move.heavy || el !== 'physical', style: 'plain' } : { style: 'plain' });
   rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
 }
@@ -59207,6 +59221,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   const tryUp = (n) => { const up = inv.addSkillTry('distance', n); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); };
   distLanded++;
   const dir = from ? at.clone().sub(from) : new THREE.Vector3(Math.sin(ctrl.facing), -0.3, Math.cos(ctrl.facing));   // v0.7.347: which way the arrow flew
+  if (ammo && (target.dead || !hits)) shotAtNothing(move.id);
   if (target.dead) { if (ammo) arrowLands(ammo, new THREE.Vector3(at.x, groundY(at.x, at.z, at.y + 1), at.z), dir, 'lie'); return; }
   if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); if (ammo) arrowLands(ammo, at, dir, 'stick'); return; }
   const fx = ammo && ammo.fx, power = fx === 'heavy' ? DIST_FX.heavyPower : move.power;
@@ -59382,6 +59397,7 @@ function updateArrows(dt) {
         if (waterFx) { waterFx.splash(x, wl, z, 8, 0.4); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.4, a: 0.5 }); }
         sfxAt('stone_plunk', x, z, 0.5);
         if (wl - ground < 0.5) arrowImpact(A, new THREE.Vector3(x, ground, z), 'stick');   // shallow: in the bottom
+        else shotAtNothing(A.move.id);
         done = true;
       } else if (Number.isFinite(ground) && A.p.y <= ground) {
         // where it crossed into the ground
@@ -59389,7 +59405,7 @@ function updateArrows(dt) {
         const at = _ap.clone().lerp(A.p, f); at.y = ground;
         arrowImpact(A, at, 'stick');
         done = true;
-      } else if (A.t > ARROW_FLY.life || (!Number.isFinite(ground) && A.t > 1)) done = true;
+      } else if (A.t > ARROW_FLY.life || (!Number.isFinite(ground) && A.t > 1)) { shotAtNothing(A.move.id); done = true; }
     }
     if (A.mesh) { if (done) scene.remove(A.mesh); else { A.mesh.position.copy(A.p); A.mesh.quaternion.setFromUnitVectors(_az, _ad.copy(A.v).normalize()); } }
     if (done) flyingArrows.splice(i, 1);
@@ -59398,7 +59414,8 @@ function updateArrows(dt) {
 // it hit the ground or a wall: a blast bursts there; any other stays there to be picked up (or snapped)
 function arrowImpact(A, at, how) {
   distLanded++;
-  if (A.ammo.fx === 'blast') { const n = blastAt(at, A.phys); const up = inv.addSkillTry('distance', triesFor(n > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); return; }
+  if (A.ammo.fx === 'blast') { const n = blastAt(at, A.phys); if (!n) shotAtNothing(A.move.id); const up = inv.addSkillTry('distance', triesFor(n > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); return; }
+  shotAtNothing(A.move.id);
   sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), at.x, at.z, 0.3);
   arrowLands(A.ammo, at, A.v.clone(), how);
 }
