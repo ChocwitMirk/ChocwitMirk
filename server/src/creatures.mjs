@@ -115,9 +115,8 @@ export function createAreaCreatures(ctx, areaKey) {
       if (!known) seen.set(session, (known = new Set()));
       const P = session.pos, rows = [];
       for (const r of sim.list) {
-        if (!r.nid) continue;
+        if (!r.nid || r.dead) continue;
         const d = Math.hypot(r.x - P.x, r.z - P.z);
-        if (r.dead) continue;
         if (!known.has(r)) {
           if (d > SEE) continue;
           known.add(r);

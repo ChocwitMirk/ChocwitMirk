@@ -10,7 +10,7 @@ const world = await createWorld({ game, startArea: 'rookgaard', keys: ['rookgaar
 
 function makeCtx() {
   const events = [], log = { info() {}, warn() {}, error() {} };
-  const ctx = { game, world, log, players: new Map(), tick: { now: 0, dt: 0.05, n: 0 }, emit: (e, a) => events.push([e, a]), on() {} };
+  const ctx = { game, world: { ...world }, log, players: new Map(), tick: { now: 0, dt: 0.05, n: 0 }, emit: (e, a) => events.push([e, a]), on() {} };
   return { ctx, events };
 }
 function player(ctx, id, x, z) {
@@ -43,14 +43,12 @@ test('Rookgaard fills with creatures, and nearby players are told about them', a
 
 test('a creature next to a player hunts and bites them', async () => {
   const { ctx, events } = makeCtx();
+  ctx.world.inSafeZone = () => null;      // stand outside any protection zone for this test
   await creatures.start(ctx);
   const C = ctx.creatures.get('rookgaard');
   const sp = ctx.world.spawnPoint('rookgaard');
   const wolf = C.sim.spawnData('Wolf', sp.x + 3, sp.z, 0, sp.y);
   wolf.nid = 999999;
-  // stand somewhere outside the temple's protection zone, next to the wolf
-  ctx.world.inSafeZone = () => null;
-  C.sim.keepOut = null;
   const { s, sent } = player(ctx, 7, sp.x, sp.z);
   s.pos.y = sp.y;
   run(ctx, 10);
