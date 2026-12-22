@@ -280,6 +280,7 @@ export function start(ctx) {
     change(ctx, [session], () => { r = hqTalk(ctx, session, name, topic); inventoryOf(ctx, session).changed(); });
     return r;
   };
-  ctx.homeChest = (session, reach) => homeChest(ctx, session, reach);
+  const others = ctx.homeChest;   // decor.mjs's loot chests
+  ctx.homeChest = (session, reach) => homeChest(ctx, session, reach) || !!others?.(session, reach);
   ctx.on('creature:death', (creature, killer) => killed(ctx, creature, killer));
 }

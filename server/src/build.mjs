@@ -14,6 +14,7 @@
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
 import { place as movePlayer } from './players.mjs';
+import { decorDef, decorChoice } from './decor.mjs';
 
 const ROW = 'build';               // world_objects.kind
 const REACH = 13.5;                // metres: 10 m of aiming plus the 2.6 m a piece may jump to a snap spot
@@ -116,9 +117,9 @@ class Area {
 }
 
 const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
-const nameOf = (p) => NAMES[p.kind] || p.kind;
+const nameOf = (p) => (p.kind === 'decor' ? (decorDef(p.d)?.name ?? 'decoration').toLowerCase() : NAMES[p.kind] || p.kind);
 /** what's kept in the database: the shape of the game's own save */
-const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined });
+const rowData = ({ kind, tier, x, y, z, a, open, hp, maxHp, rep, hurt, d, it, kit }) => ({ kind, tier, x, y, z, a, open: open || undefined, hp: hp < maxHp ? Math.round(hp) : undefined, rep, hurt: hurt ? Math.round(hurt) : undefined, d, it, kit });
 
 // ---------- placing
 
@@ -166,6 +167,54 @@ function build(session, msg, ctx) {
 }
 const tierIndex = (t) => ['thatch', 'wood', 'stone'].indexOf(t);
 
+// ---------- decorations (S52): the game's Build.planDecor, with the side of a wall worked out from where you stand
+
+const rot = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+function planDecor(b, D, msg, P, base) {
+  const CELL = 3, WALL_H = 3, aim = msg, a = msg.yaw;   // build.js CELL and WALL_H
+  if (D.wall) {   // on the face of one of your walls, turned to face the side you're on
+    let best = null, bd = 0.6;
+    for (const q of b.pieces) {
+      if (!['wall', 'doorframe', 'window'].includes(q.kind) || q.owner !== base.owner) continue;
+      const [nx, nz] = rot(0, 1, q.a), [tx, tz] = rot(1, 0, q.a), dx = aim.x - q.x, dz = aim.z - q.z, dn = dx * nx + dz * nz, dt = dx * tx + dz * tz;
+      if (Math.abs(dn) > bd || Math.abs(dt) > CELL / 2 - 0.25 || aim.y < q.y + 0.2 || aim.y > q.y + WALL_H - 0.1) continue;
+      bd = Math.abs(dn); best = { q, nx, nz, tx, tz, dt };
+    }
+    if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Aim at a wall you built' };
+    const { q, nx, nz, tx, tz, dt } = best, sd = (P.x - q.x) * nx + (P.z - q.z) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
+    const y = Math.min(q.y + WALL_H - hh - 0.05, Math.max(q.y + hh + 0.2, aim.y));
+    return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
+  }
+  // on the floor: the top of a foundation or ceiling under the aim, else the ground
+  let y = b.world.terrainHeight(aim.x, aim.z);
+  for (const q of b.pieces) if (b.isCell(q) && Math.hypot(q.x - aim.x, q.z - aim.z) < (q.kind === 'tri' || q.kind === 'triceil' ? CELL / (2 * Math.sqrt(3)) : CELL / 2) + 0.1 && b.top(q) <= aim.y + 0.4 && b.top(q) > y) y = b.top(q);
+  return { ...base, x: aim.x, y, z: aim.z, a };
+}
+
+function decor(session, msg, ctx) {
+  const A = need(ctx, session), P = session.pos, me = session.character.id, inv = inventoryOf(ctx, session);
+  if (Math.hypot(msg.x - P.x, msg.z - P.z) > 10 || Math.abs(msg.y - P.y) > 6) throw new Refuse('That is too far away.');
+  if (ctx.world.inSafeZone(session.area, msg.x, msg.z)) throw new Refuse('No building in a protection zone.');
+  if (A.b.pieces.some((q) => q.owner !== me && flat(q, msg) < OTHERS && !ctx.party?.same(q.owner, me))) throw new Refuse("That is too close to someone else's building.");
+  if (A.b.pieces.filter((q) => q.owner === me).length >= PER_PLAYER) throw new Refuse(`You have ${PER_PLAYER} pieces in this area already. Remove some first.`);
+  const pick = decorChoice(ctx, session, inv, msg.d, msg.it);
+  if (pick.why) throw new Refuse(pick.why);
+  const base = { kind: 'decor', d: pick.D.id, it: pick.it, kit: pick.kit, tier: 'wood', owner: me };
+  const p = A.around(msg, 17, (b) => {
+    b.inv = inv;
+    const want = planDecor(b, pick.D, msg, P, base), why = b.check(want, P);
+    if (why) throw new Refuse(why + (/[.!]$/.test(why) ? '' : '.'));
+    return want;
+  });
+  const r = (v) => +v.toFixed(3);
+  const made = { kind: 'decor', tier: 'wood', x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), d: p.d, it: p.it, kit: p.kit, rep: states.get(ctx).clock() };
+  made.id = change(ctx, [session], () => {
+    A.b.take(A.b.cost('decor', 1, made));
+    for (const id of [made.it, made.kit]) if (id) { const i = inv.L.bag.indexOf(id); if (i >= 0) inv.takeOne(i); }   // onto the stand, or the kit used up
+  }, () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: rowData(made) }));
+  A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
+}
+
 // ---------- what you can do with a piece of yours
 
 function piece(session, msg, ctx) {
@@ -203,8 +252,10 @@ function remove(ctx, session, A, q) {
   const fresh = Date.now() - (q.placedAt ?? -Infinity) < FRESH_MS, gone = A.falling([q]), back = [];
   const { BUILD_MATERIALS } = ctx.game['app/game/build.js'];
   change(ctx, [session], () => {
-    for (const [m, cost] of Object.entries(A.b.cost(q.kind, tierIndex(q.tier)))) {
-      const n = Math.floor(cost * (fresh ? 1 : 0.5));
+    const decorK = q.kind === 'decor';   // a decoration comes back whole: its materials, the kit, the item on the stand
+    for (const id of decorK ? [q.it, q.kit] : []) if (id && !A.b.inv.give(id, 1)) throw new Refuse('Make room in your backpack first.');
+    for (const [m, cost] of Object.entries(A.b.cost(q.kind, tierIndex(q.tier), q))) {
+      const n = Math.floor(cost * (fresh || decorK ? 1 : 0.5));
       if (n > 0 && !A.b.inv.give(BUILD_MATERIALS[m], n)) throw new Refuse('Make room in your backpack for the materials first.');
       if (n > 0) back.push(`${n} ${m}`);
     }
@@ -250,21 +301,23 @@ const guarded = (kind, fn) => (session, msg, ctx) => {
     session.send({ t: 'sys', kind: 'warn', text: e instanceof Refuse ? e.message : "That didn't work. Try again." });
   }
 };
-export const messages = { build: guarded('build', build), piece: guarded('build', piece), gather: guarded('gather', gather) };
+export const messages = { build: guarded('build', build), decor: guarded('build', decor), piece: guarded('build', piece), gather: guarded('gather', gather) };
 
 // ---------- telling players what stands where
 
 const percent = (p) => Math.max(1, Math.round(p.hp / p.maxHp * 100));
 function show(session, A) {
-  const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [];
+  const k = knownBy(session), P = session.pos, me = session.character.id, add = [], gone = [], decorAdd = [];
   for (const p of k.pieces.keys()) if (p.gone || p.area !== session.area || flat(p, P) > UNSEE) { k.pieces.delete(p); gone.push(p.id); }
   for (const p of A ? A.b.pieces : []) {
     const is = percent(p) * 2 + (p.open ? 1 : 0), was = k.pieces.get(p);
     if (was === is || (was === undefined && flat(p, P) > SEE)) continue;
     k.pieces.set(p, is);
+    if (p.kind === 'decor') { decorAdd.push([p.id, p.d, p.x, p.y, p.z, p.a, p.it || 0, percent(p), p.owner === me]); continue; }
     add.push([p.id, p.kind, p.tier, p.x, p.y, p.z, p.a, percent(p), !!p.open, p.owner === me]);
   }
   for (let i = 0; i < Math.max(add.length, gone.length); i += 500) session.send({ t: 'pieces', add: add.slice(i, i + 500), gone: gone.slice(i, i + 500) });
+  for (let i = 0; i < decorAdd.length; i += 500) session.send({ t: 'decor', add: decorAdd.slice(i, i + 500) });   // gone ones are in `pieces`
   const down = [], up = [], spot = (n) => [n.x, n.z];
   for (const n of k.down) if (!A?.down.has(n)) { k.down.delete(n); up.push(spot(n)); }
   for (const n of A ? A.down : []) if (!k.down.has(n)) { k.down.add(n); down.push(spot(n)); }
@@ -294,6 +347,9 @@ export function start(ctx) {
   const base = ctx.db.kv.get('build.clock', 0), from = Date.now(), clock = () => base + Math.max(0, Date.now() - from);
   const areas = new Map();
   states.set(ctx, { areas, clock });
+  // the decorations' catalogue for the game's Build (decor.mjs): what each one is and costs, before any piece is loaded
+  const { Build } = ctx.game['app/game/build.js'];
+  Object.assign(Object.create(Build.prototype), { pieces: [] }).setDecorApi({ def: decorDef, list: () => [], mesh: () => null, book() {} });
   let n = 0;
   for (const key of ctx.world.areas.keys()) { const A = new Area(ctx, key); areas.set(key, A); n += A.load(clock()); }
   ctx.buildings = {
