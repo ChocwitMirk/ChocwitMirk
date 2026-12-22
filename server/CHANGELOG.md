@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.70 (2026-12-22)
+
+- **S56** Other players can see disguises on the server: the Shapeshift spell's creature for 30 seconds, and the Chameleon
+  rune's look for a minute (the rune works on the server now). The server only shows a disguise after the spell or rune
+  really worked. New message `dis` both ways. ([PR TBD])
+
 ## 0.0.69 (2026-12-22)
 
 - **S55** Phoenix chests and supply drops work on the server. They follow the game's own schedule, spots, tiers and loot,

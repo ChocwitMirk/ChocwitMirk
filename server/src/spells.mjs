@@ -8,7 +8,7 @@
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
-// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift. Field runes leave lasting fields (fields.mjs). Not yet: the beacon, walls,
+// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift (others see it: disguise.mjs). Field runes leave lasting fields (fields.mjs). Not yet: the beacon, walls,
 // chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
@@ -107,7 +107,10 @@ export function cast(session, msg, ctx) {
       (session.buffs ||= {}).huntEye = { until: now + HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name };
       session.send({ t: 'buff', kind: 'huntEye', secs: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name });
     }
-    if (util === 'shapeshift') session.send({ t: 'buff', kind: 'shapeshift', secs: SHAPE_SECS, name: sp.name });
+    if (util === 'shapeshift') {   // the game picks the creature; disguise.mjs shows it to the others
+      session.disguiseOk = { until: Date.now() + 10000, secs: SHAPE_SECS, any: false };
+      session.send({ t: 'buff', kind: 'shapeshift', secs: SHAPE_SECS, name: sp.name });
+    }
     sendStats(ctx, session);
     return;
   }
@@ -163,7 +166,7 @@ export function cast(session, msg, ctx) {
 
 // ---------- runes (the game's useRune in main.js, with app/data/runes.js)
 
-const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate']);
+const RUNE_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison', 'convince', 'animate', 'chameleon']);
 // main.js: summons last 3 minutes; mages may have 3, others 2; the mana to convince each kind (from the server's monster files)
 const SUMMON_SECS = 180, MAX_SUMMONS = 2, MAGE_SUMMONS = 3;
 const CONVINCE_MANA = { Rat: 200, 'Cave Rat': 250, Rabbit: 220, 'Poison Spider': 270, Skeleton: 300, Ghoul: 450, Orc: 300, Troll: 290, Minotaur: 330, 'Minotaur Guard': 550, 'Minotaur Archer': 390, Monk: 600, Deer: 260, Horse: 350, Cow: 300, Goblin: 290 };
@@ -206,6 +209,12 @@ export function rune(session, msg, ctx) {
   else { const ahead = r.kind === 'wall' ? 2 : 4; cx = P.x + Math.sin(yaw) * ahead; cz = P.z + Math.cos(yaw) * ahead; }   // walls land 2 m ahead, the rest 4 m
   const cy = creature ? creature.y : P.y;
 
+  if (r.kind === 'chameleon') {   // main.js castChameleon: the game picks the look; the server lets you show it (disguise.mjs)
+    M.group[key] = now + 2;
+    change(ctx, [session], () => { const i = inv.bagIndex(r.item); if (i >= 0) inv.takeOne(i); });
+    session.disguiseOk = { until: Date.now() + 10000, secs: r.duration, any: true };
+    return;
+  }
   if (r.kind === 'convince' || r.kind === 'animate') {
     if (!C) return;
     const most = ['sorcerer', 'druid', 'necromancer'].includes(c.vocation) ? MAGE_SUMMONS : MAX_SUMMONS;
