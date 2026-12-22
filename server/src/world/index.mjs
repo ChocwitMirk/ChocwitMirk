@@ -11,7 +11,8 @@
 //   hidden(area, a, b)              true when walls or land stand between two points (line of sight, for S23)
 //   step(area, from, to)            may a body go from one point to the other in one small move? null, or why not
 //   ladder(area, from, to)          true when that is a ladder, trapdoor, grate or hole you can use from there
-//   way(area, from, to)             the same for holes, stairs and doors on the island maps, and boats inside an area
+//   way(area, from, to)             the same for holes, stairs and doors on the island maps, and boats inside an area:
+//                                   the jump { a, b, oneWay?, boat? } or null (boat: 'hunt' or 'home', Captain Seahorse's)
 //   ride(area, from, to)            the turtle or mine cart that could be carrying someone there: { name, speed } or null
 //   trip(area, to, pos)             the way from that spot to another area: { to, arrive, level?, helmet? }, or null.
 //                                   arrive is a clear spot { x, y, z, yaw } there
@@ -128,7 +129,7 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   }
 
   // Only the two spots count: the game itself sometimes puts you down against a wall (the entrance of Lootalulu's mine).
-  const way = (area, from, to) => get(area).jumps.some(({ a, b, oneWay }) => (inSpot(a, from) && inSpot(b, to)) || (!oneWay && inSpot(b, from) && inSpot(a, to)));
+  const way = (area, from, to) => get(area).jumps.find(({ a, b, oneWay }) => (inSpot(a, from) && inSpot(b, to)) || (!oneWay && inSpot(b, from) && inSpot(a, to))) ?? null;
 
   function ride(area, from, to) {
     for (const r of get(area).rides) if (r.near(from) && r.near(to)) return { name: r.name, speed: r.speed(to) };

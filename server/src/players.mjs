@@ -50,7 +50,7 @@ function bankAbove(w, x, y, z) {
 }
 
 const inTown = (ctx, area, { x, z }) => !!ctx.game['app/game/zones.js'].inSafeZone(area, x, z);
-/** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying' */
+/** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying', 'boat' (Captain Seahorse won't sail you yet) */
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
@@ -79,7 +79,10 @@ export function checkMove(ctx, session, to, now) {
     if (why === 'speed' && m.rideAt !== undefined && len <= m.budget + dt * FLING && !ctx.world.step(area, from, to)) { land(); m.budget = 3; return accept(); }
   }
   if (why) {
-    if ((len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to))) { land(); m.budget = 3; return accept(); }
+    const way = (len > 1 || Math.abs(to.y - from.y) > 1) && (ctx.world.ladder(area, from, to) || ctx.world.way(area, from, to));
+    // Captain Seahorse's boat: quests.mjs may refuse it (the voyage supplies) and takes the meat when it sails
+    if (way && way.boat && ctx.boatTrip && !ctx.boatTrip(session, way.boat)) return 'boat';
+    if (way) { land(); m.budget = 3; return accept(); }
     return why;
   }
 
