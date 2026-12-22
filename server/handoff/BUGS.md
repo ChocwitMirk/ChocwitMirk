@@ -53,6 +53,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The Oracle never offered her outfit hunts, so nobody could earn a helmet, hood, hat or cape (492)
 - Other players were drawn wearing every helmet and cape, earned or not (489)
 - Other players' alternate outfit style, hat and outfit colours never showed, and your own were forgotten at log-out (489)
 - Other players didn't wear the Santa hat (489)
