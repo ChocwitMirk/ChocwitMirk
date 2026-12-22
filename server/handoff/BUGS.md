@@ -18,6 +18,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Chopping with the axe also swung your weapon at the tree, so each chop hit twice, online too (469)
 - The shovel refused to dig sand on much of the Home Island's beach, because there is a cave below it, online too (464)
 - Burning walls and roofs never lost health, so fire couldn't burn a building down (465)
 - Rats in the sewer under your feet could keep the golden falcon from coming (online too) and stop you from sleeping (460)
@@ -31,6 +32,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Blueberry bushes on the Home Island and wild mushrooms couldn't be picked (469)
+- The Home Island's stash chest opened but refused to take anything (469)
 - The Farmer's Catalog on the Home Island refused to talk or sell (464)
 - The Oracle refused to talk; a character keeps its vocation online, so she says to make a new character for another one (464)
 - Creatures could appear on top of players' foundations (464)
