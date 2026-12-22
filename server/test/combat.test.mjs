@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { loadConfig } from '../src/config.mjs';
 import { startServer } from '../src/main.mjs';
-import { meleeMove, deathLosses, die } from '../src/combat.mjs';
+import { meleeMove, deathLosses, die, bitten } from '../src/combat.mjs';
 import { openInventory } from '../src/characters.mjs';
 
 test('meleeMove keeps real blows and refuses spells and shots', async () => {
@@ -132,6 +132,34 @@ test('a knight kills a rat on the server, gets experience, and a wolf bites back
   await until('a bite', () => p.of('hit').some((m) => m.from.nid === wolf.nid), 600);
   await until('hit points', () => session.character.hp < hp0 || p.of('hit').filter((m) => m.from.nid === wolf.nid).every((m) => m.miss), 200);
   assert.ok(p.of('stats').length > 0, 'stats were sent');
+
+  // a raised shield: just raised it parries (no damage, the wolf reels); later it stops most of the blow; from behind, nothing
+  {
+    const { inventoryOf, change } = await import('../src/inventory.mjs'), inv = inventoryOf(ctx, session);
+    change(ctx, [session], () => { inv.L.equip.shield = 2509; inv.changed(); });
+    session.character.hp = 5000;
+    const front = { nid: 999001, x: P.x, y: P.y, z: P.z + 1, def: { name: 'Test' } };
+    P.yaw = 0;   // facing +z, toward it
+    const hp = () => session.character.hp;
+    p.send({ t: 'block', on: true });
+    await until('guard up', () => session.guard);
+    let h0 = hp();
+    bitten(ctx, { session, dmg: 1000, kind: 'melee', creature: front });
+    assert.equal(hp(), h0, 'parried: no damage');
+    assert.ok(front.atkT >= 1.2, 'the attacker reels');
+    session.guard.since -= 5;
+    h0 = hp();
+    bitten(ctx, { session, dmg: 1000, kind: 'melee', creature: front });
+    const lostBlocking = h0 - hp();
+    assert.ok(lostBlocking > 0 && lostBlocking < 500, `blocked: most of the blow stopped (lost ${lostBlocking})`);
+    const behind = { ...front, nid: 999002, z: P.z - 1 };
+    h0 = hp();
+    bitten(ctx, { session, dmg: 1000, kind: 'melee', creature: behind });
+    assert.ok(h0 - hp() > lostBlocking, 'from behind the shield does nothing');
+    p.send({ t: 'block', on: false });
+    await until('guard down', () => !session.guard);
+    await until('blocked hits told', () => p.of('hit').some((m) => m.blocked === 'parried') && p.of('hit').some((m) => m.blocked === 'blocked'));
+  }
 
   // dying at level 20 costs experience, is saved, and wakes you with full health
   wolf.hp = 0; C.sim.hit(wolf, 9999, P.x, P.z, { blockArmor: false });

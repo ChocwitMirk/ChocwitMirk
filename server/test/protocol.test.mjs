@@ -11,6 +11,7 @@ const GOOD = {
   look: { t: 'look', look: { outfit: 'knight', skin: '#ffcc99', hair: { style: 'short', color: '#112233' }, worn: { shirt: null } } },
   travel: { t: 'travel', to: 'lootalulu' },
   attack: { t: 'attack', target: { nid: 7 }, kind: 'melee' },
+  block: { t: 'block', on: true, held: false },
   cast: { t: 'cast', spell: 'exori', x: 1, z: 2 },
   rune: { t: 'rune', rune: 'sd', target: { nid: 4 } },
   inv: { t: 'inv', op: 'move', from: 'bag:3', to: 'slot:weapon', item: 2376 },

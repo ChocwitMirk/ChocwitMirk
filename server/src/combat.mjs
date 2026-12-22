@@ -35,7 +35,9 @@ export function bitten(ctx, { session, dmg, kind, creature }) {
   // armour and a shield soak melee (bites); magic goes through, as in the game
   if (kind === 'melee' || kind === 'special') dmg = R.soakBite(dmg, inventoryOf(ctx, session).stats());
   dmg = Math.max(0, Math.round(dmg));
-  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }) });
+  let blocked = null;
+  if (dmg > 0 && (kind === 'melee' || kind === 'special')) ({ dmg, blocked } = guard(ctx, session, creature, dmg));
+  tell(ctx, session, { t: 'hit', from: { nid: creature.nid }, to: { player: c.id }, dmg, kind: String(kind).slice(0, 40), ...(dmg ? {} : { miss: true }), ...(blocked && { blocked }) });
   if (!dmg) return 0;
   c.hp = Math.max(0, c.hp - dmg);
   if (c.hp <= 0) die(ctx, session, creature.def?.name || creature.kind || 'a creature');
@@ -70,6 +72,54 @@ export function deathLosses(ctx, inv, { wanted = false, random = Math.random } =
   if (bless) { out.blessings = bless; L.bless = []; }
   inv.changed();
   return out;
+}
+
+// ---------- blocking (the game's BLOCK and hurt() in main.js): a raised shield, or a two-handed sword, axe or club,
+// stops most of a blow from the front; raised just in time (BLOCK.parry seconds) it parries: no damage, the attacker reels.
+
+const BLOCK = { arc: 75, parry: 0.22, parryStun: 1.2, shieldBase: 0.55, shieldMax: 0.9, weaponBase: 0.3, weaponMax: 0.6, shove: 0.5 };   // main.js BLOCK
+
+/** what a player can block with now: 'shield', 'weapon' (a two-hander) or '' */
+export function blockKind(inv) {
+  const sh = inv.equipped('shield');
+  if (sh && sh.weaponType === 'shield') return 'shield';
+  const w = inv.equipped('weapon');
+  return w && ['sword', 'axe', 'club'].includes(w.weaponType) && w.slotType === 'two-handed' ? 'weapon' : '';
+}
+
+/** `block`: the guard goes up or down. `held`: Block itself held (not only aiming with a shield), 20% more */
+export function block(session, msg, ctx) {
+  if (!session.character || session.dead) return;
+  if (!msg.on) { session.guard = null; return; }
+  const now = ctx.tick.now / 1000;
+  session.guard = { since: session.guard ? session.guard.since : now, held: !!msg.held };
+}
+
+function guard(ctx, session, creature, dmg) {
+  const G = session.guard, P = session.pos;
+  if (!G || !P) return { dmg, blocked: null };
+  const inv = inventoryOf(ctx, session), kind = blockKind(inv);
+  if (!kind) return { dmg, blocked: null };
+  let a = Math.atan2(creature.x - P.x, creature.z - P.z) - (P.yaw || 0); a = Math.atan2(Math.sin(a), Math.cos(a));
+  if (Math.abs(a) > BLOCK.arc * Math.PI / 180) return { dmg, blocked: null };
+  const now = ctx.tick.now / 1000, shield = kind === 'shield';
+  const d = Math.hypot(creature.x - P.x, creature.z - P.z) || 1;
+  if (shield) {
+    try {
+      change(ctx, [session], () => { const up = inv.addSkillTry('shielding', 1); if (up) session.send({ t: 'skill', skill: 'shielding', level: up, pct: 0 }); });
+    } catch (e) { ctx.log.warn(`shielding skill for ${session.character.name}: ${e.message}`); }
+  }
+  if (now - G.since <= BLOCK.parry) {
+    creature.atkT = Math.max(creature.atkT || 0, BLOCK.parryStun); creature.flinch = 1;
+    creature.kx = (creature.x - P.x) / d * 1.2; creature.kz = (creature.z - P.z) / d * 1.2;
+    return { dmg: 0, blocked: 'parried' };
+  }
+  creature.kx = (creature.x - P.x) / d * BLOCK.shove; creature.kz = (creature.z - P.z) / d * BLOCK.shove;
+  const it = shield ? inv.equipped('shield') : inv.equipped('weapon'), def = (it && it.defense) || 0;
+  const sk = (inv.L.skills && inv.L.skills.shielding) || 10;
+  let cut = shield ? Math.min(BLOCK.shieldMax, BLOCK.shieldBase + def / 100 + 0.01 * (sk - 10)) : Math.min(BLOCK.weaponMax, BLOCK.weaponBase + def / 150);
+  if (shield && G.held) cut = Math.min(0.95, cut * 1.2);
+  return { dmg: Math.round(dmg * (1 - cut)), blocked: 'blocked' };
 }
 
 /** a player dies: the death penalty, then back to their bed or the spawn with full health */
@@ -275,7 +325,7 @@ function shoot(ctx, session, msg, r, C) {
   reward(ctx, session, r, { skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
-export const messages = { attack };
+export const messages = { attack, block };
 
 export function start(ctx) {
   ctx.combat = true;   // creatures.mjs leaves telling players about bites to us
