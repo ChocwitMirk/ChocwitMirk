@@ -1,5 +1,6 @@
 // Natural regeneration on the server (the game's updateMagic in main.js): while you are fed, 1 hit point every 6 seconds;
-// mana always comes back at your class's rate (CLASS_KIT regen, mana per second, with the constellation's regen perk).
+// mana always comes back at your class's rate (CLASS_KIT regen, mana per second, with the constellation's regen perk);
+// a regeneration spell (session.hot, from spells.mjs) heals its amount every few seconds.
 // In online mode the game shows only what `stats` says, so this has to happen here. Stats go out when a whole point changes,
 // at most once a second.
 
@@ -19,6 +20,12 @@ export function regenStep(ctx, session, dt, inv = null) {
     R.food += dt;
     if (R.food >= FOOD_TICK) { c.hp = Math.min(hpMax, c.hp + Math.floor(R.food / FOOD_TICK)); R.food %= FOOD_TICK; }
   } else R.food = 0;
+  if (session.hot) {   // a regeneration spell (S39): amount every few seconds for its duration
+    const h = session.hot;
+    h.left -= dt; h.t -= dt;
+    if (h.t <= 0) { h.t += h.every; if (c.hp < hpMax) c.hp = Math.min(hpMax, c.hp + Math.round(h.amount * (1 + ((inv.perks && inv.perks.healing) || 0)))); }
+    if (h.left <= 0) session.hot = null;
+  }
   const { CLASS_KIT } = ctx.game['app/data/spells.js'], kit = CLASS_KIT[c.vocation] || CLASS_KIT.none;
   if (c.mana < manaMax) {
     R.mana += kit.regen * (1 + ((inv.perks && inv.perks.regen) || 0)) * dt;

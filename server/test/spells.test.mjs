@@ -1,0 +1,71 @@
+// S39: over a real connection, a sorcerer's attack spell kills a rat (mana spent, experience gained), casting again at once
+// is refused, a healing spell heals, and a knight can't cast a sorcerer's spell.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import { loadConfig } from '../src/config.mjs';
+import { startServer } from '../src/main.mjs';
+import { inventoryOf, change } from '../src/inventory.mjs';
+
+test('spells on the server: attack, exhaustion, healing, vocation', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'll-spells-'));
+  const { config } = loadConfig(path.join(dir, 'server.ini'), fileURLToPath(new URL('../server.example.ini', import.meta.url)));
+  config.server.port = 0;
+  config.database.file = path.join(dir, 'world.db');
+  const server = await startServer({ config, log: { info() {}, warn() {}, error(m, e) { console.error(m, e); } } });
+  t.after(async () => { await server.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const post = async (url, body, token) => {
+    const r = await fetch(`http://localhost:${server.port}${url}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) } });
+    assert.equal(r.status, 200, url);
+    return r.json();
+  };
+  const until = async (what, fn, n = 300) => { for (let i = 0; i < n; i++) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 20)); } throw new Error('never happened: ' + what); };
+  await post('/api/register', { account: 'caster', password: 'a long password' });
+  const { token } = await post('/api/login', { account: 'caster', password: 'a long password' });
+  const made = await post('/api/characters', { name: 'Morgana', vocation: 'knight', look: {} }, token);
+  const ws = new WebSocket(`ws://localhost:${server.port}/ws`), p = { got: [], send: (m) => ws.send(JSON.stringify(m)), of: (k) => p.got.filter((m) => m.t === k) };
+  ws.on('message', (d) => p.got.push(JSON.parse(d)));
+  ws.on('open', () => p.send({ t: 'enter', token, characterId: made.character.id, protocol: 1, gameVersion: '0.7.374' }));
+  const welcome = await until('welcome', () => p.of('welcome')[0]);
+  const { ctx } = server, session = [...ctx.players.values()][0], c = session.character;
+  session.motion && (session.motion.first = false);
+  const C = ctx.creatures.get(welcome.area), P = session.pos, inv = inventoryOf(ctx, session);
+  ctx.world.inSafeZone = () => null; C.sim.keepOut = null;
+  const near = (v, want, what) => assert.ok(v >= want && v <= want + 3, `${what}: ${v}, wanted ${want} (+ a little natural regeneration)`);
+  const sys = (re) => p.of('sys').some((m) => re.test(m.text));
+
+  // a knight can't cast a sorcerer's spell
+  const { expForLevel } = ctx.game['app/game/inventory.js'];
+  change(ctx, [session], () => { inv.L.exp = expForLevel(20); inv.changed(); });
+  c.mana = 200;
+  p.send({ t: 'cast', spell: 'flameStrike' });
+  await until('refused', () => sys(/needs another vocation/i));
+
+  // a sorcerer's Flame Strike kills a rat next to them: mana spent, experience gained
+  c.vocation = 'sorcerer';
+  const rat = C.add('Rat', P.x + 1.5, P.z, 0, P.y);
+  rat.hp = 1;
+  const xp0 = inv.L.exp, mana0 = c.mana;
+  p.send({ t: 'cast', spell: 'flameStrike', target: { nid: rat.nid } });
+  await until('the rat dies', () => rat.dead);
+  near(c.mana, mana0 - 20, 'Flame Strike costs 20 mana');
+  await until('experience', () => inv.L.exp > xp0);
+  assert.ok(p.of('hit').some((m) => m.to.nid === rat.nid && m.kind === 'spell'), 'the hit was told');
+
+  // at once again: exhausted
+  p.send({ t: 'cast', spell: 'flameStrike' });
+  await until('exhausted', () => sys(/exhausted/i));
+  near(c.mana, mana0 - 20, 'no mana for a refused cast');
+
+  // Light Healing heals
+  c.hp = 5;
+  p.send({ t: 'cast', spell: 'lightHealing' });
+  await until('healed', () => c.hp > 5);
+  near(c.mana, mana0 - 40, 'Light Healing costs 20 mana');
+  assert.ok(p.of('stats').some((m) => m.hp === c.hp), 'stats say so');
+  ws.close();
+});
