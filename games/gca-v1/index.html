@@ -7,7 +7,7 @@
 <script>/* GCA V1: every saved setting and save game gets its own name, so it never mixes with Looting Legends in the same browser */
 (function(){var P="gca1:",S=Storage.prototype,g=S.getItem,st=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GCA V1 — Glitch City Adventure — v1.0.101</title>
+<title>GCA V1 — Glitch City Adventure — v1.0.104</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28687,6 +28687,142 @@ const roadTune={
   tank:{power:1.5,brakes:1.6,turn:1.1,grip:1.8,top:.42},               // v1.0.89: the battle tank (slow, strong, turns on its tracks)
   dirt:{power:1.12,brakes:1,turn:2.6,grip:1.5,top:.84,fall:18}         // v1.0.81: the dirt bike, keeps its grip off the road (v1.0.82, owner: "turn radius on the dirt bike should be much faster")
 };
+const gcaWheels=(()=>{
+// v1.0.96 (owner: "the wheels in the vehicles need to spin"): every car's wheels turn as it rolls, and the front ones steer
+// with you. Most models (the City Pack cars, the Meshy uploads) are one mesh with the wheels baked in, so the wheels are
+// found and cut out once per model: a separate round piece touching the ground (City Pack), or, when the tyres are fused
+// to the body (Meshy), the tread touching the ground gives each wheel's place and a circle fitted to the tyre's underside
+// gives its size; the triangles inside that circle become the wheel. The pieces are shared by every copy of a model.
+const cache=new Map();
+const SKIP=/^(tank|dozer|digger)$/;
+function frameOf(c){return c.moto&&c.moto.L?c.moto.L:c.obj;}
+function analyse(frame,fwdYaw,single){
+  frame.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(frame.matrixWorld).invert(),meshes=[];
+  frame.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||Array.isArray(m.material)||(m.geometry.groups&&m.geometry.groups.length>1))return;
+    for(let p=m.parent;p&&p!==frame;p=p.parent)if(p.userData&&p.userData.gcaWheel)return;
+    meshes.push({m,rel:new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld)});});
+  if(!meshes.length)return null;
+  const key=fwdYaw.toFixed(3)+(single?'s':'')+'|'+meshes.map(o=>o.m.geometry.uuid+':'+o.rel.elements.map(v=>v.toFixed(3)).join(',')).join('|');
+  if(cache.has(key))return {res:cache.get(key),meshes};
+  const fx=Math.sin(fwdYaw),fz=Math.cos(fwdYaw);
+  // every vertex in frame space, as (l along the nose, a across, y up)
+  let minY=1e9,maxY=-1e9,minL=1e9,maxL=-1e9,minA=1e9,maxA=-1e9;const v=new THREE.Vector3(),data=[];
+  for(const o of meshes){const g=o.m.geometry,pa=g.attributes.position,n=pa.count,L=new Float32Array(n*3);
+    for(let i=0;i<n;i++){v.fromBufferAttribute(pa,i).applyMatrix4(o.rel);const l=v.x*fx+v.z*fz,a=v.x*fz-v.z*fx;L[i*3]=l;L[i*3+1]=v.y;L[i*3+2]=a;
+      if(v.y<minY)minY=v.y;if(v.y>maxY)maxY=v.y;if(l<minL)minL=l;if(l>maxL)maxL=l;if(a<minA)minA=a;if(a>maxA)maxA=a;}
+    const idx=g.index?g.index.array:null,tc=idx?idx.length/3:n/3;data.push({L,idx,tc,o});}
+  const H=maxY-minY,LS=maxL-minL,AS=maxA-minA;if(!(H>1e-6&&LS>1e-6))return null;
+  const vi=(d,t,k)=>d.idx?d.idx[t*3+k]:t*3+k;
+  let wheels=[];
+  // 1) separate round pieces touching the ground
+  for(const d of data){
+    const n=d.L.length/3,eps=Math.max(LS,H)*1e-4,map=new Map(),wid=new Int32Array(n);
+    for(let i=0;i<n;i++){const k=Math.round(d.L[i*3]/eps)+','+Math.round(d.L[i*3+1]/eps)+','+Math.round(d.L[i*3+2]/eps);let w=map.get(k);if(w===undefined){w=map.size;map.set(k,w);}wid[i]=w;}
+    const par=new Int32Array(map.size);for(let i=0;i<par.length;i++)par[i]=i;
+    const fd=x=>{while(par[x]!==x)x=par[x]=par[par[x]];return x;};
+    for(let t=0;t<d.tc;t++){const A=fd(wid[vi(d,t,0)]),B=fd(wid[vi(d,t,1)]),C=fd(wid[vi(d,t,2)]);par[B]=A;par[fd(C)]=A;}
+    const comps=new Map();
+    for(let t=0;t<d.tc;t++){const r=fd(wid[vi(d,t,0)]);let c=comps.get(r);if(!c){c={tris:[],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};comps.set(r,c);}c.tris.push(t);
+      for(let k=0;k<3;k++){const q=vi(d,t,k)*3;for(let j=0;j<3;j++){const x=d.L[q+j];if(x<c.mn[j])c.mn[j]=x;if(x>c.mx[j])c.mx[j]=x;}}}
+    d.comps=[...comps.values()];}
+  for(const d of data)for(const c of d.comps){
+    const el=c.mx[0]-c.mn[0],ey=c.mx[1]-c.mn[1],ea=c.mx[2]-c.mn[2];
+    if(c.tris.length<8||ey<.12*H||ey>.8*H||Math.abs(el-ey)>.25*ey||ea>1.2*ey||ea<.04*ey||c.mn[1]>minY+.08*H||el>.5*LS)continue;
+    wheels.push({l:(c.mn[0]+c.mx[0])/2,y:(c.mn[1]+c.mx[1])/2,a0:c.mn[2],a1:c.mx[2],r:(el+ey)/4,parts:[{d,tris:c.tris}],own:c});}
+  for(let i=0;i<wheels.length;i++)for(let j=wheels.length-1;j>i;j--){const A=wheels[i],B=wheels[j];if(Math.hypot(A.l-B.l,A.y-B.y)<Math.max(A.r,B.r)*.5&&A.a0<B.a1+A.r*.3&&B.a0<A.a1+A.r*.3){if(B.r>A.r){A.l=B.l;A.y=B.y;A.r=B.r;}A.a0=Math.min(A.a0,B.a0);A.a1=Math.max(A.a1,B.a1);A.parts.push(...B.parts);A.owns=(A.owns||[A.own]).concat(B.own);wheels.splice(j,1);}}
+  {
+    // hubs and rims: smaller pieces inside a wheel
+    for(const d of data)for(const c of d.comps){if(wheels.some(w=>w.own===c||(w.owns&&w.owns.includes(c))))continue;
+      const cl=(c.mn[0]+c.mx[0])/2,cy=(c.mn[1]+c.mx[1])/2;
+      for(const w of wheels){if(Math.hypot(cl-w.l,cy-w.y)>w.r*.5||c.mx[0]-c.mn[0]>w.r*2.1||c.mx[1]-c.mn[1]>w.r*2.1||c.mn[2]>w.a1+w.r*.3||c.mx[2]<w.a0-w.r*.3||c.mx[2]-c.mn[2]>w.r*1.2)continue;
+        if(Math.hypot(c.mn[0]-w.l,c.mn[1]-w.y)>w.r*1.1||Math.hypot(c.mx[0]-w.l,c.mx[1]-w.y)>w.r*1.1)continue;
+        w.parts.push({d,tris:c.tris});break;}}
+  }
+  {
+    // 2) tyres fused to the body: on each side (bikes: the one track), the underside seen from the side dips into a circle at
+    // each tyre; fit circles to those dips, then cut every triangle inside a circle (and across the tread) out as that wheel
+    const mid=(minA+maxA)/2,NB=120,bw=LS/NB,found=wheels.length;
+    for(const side of single?[0]:[-1,1]){
+      const low=new Float32Array(NB).fill(1e9);
+      for(const d of data)for(let i=0;i<d.L.length;i+=3){if(side&&(d.L[i+2]-mid)*side<0)continue;if(!side&&Math.abs(d.L[i+2]-mid)>.12*AS)continue;const b=Math.min(NB-1,Math.floor((d.L[i]-minL)/bw));if(d.L[i+1]<low[b])low[b]=d.L[i+1];}
+      const used=new Uint8Array(NB);
+      for(const w of wheels)if(!side||((w.a0+w.a1)/2-mid)*side>0)for(let b=0;b<NB;b++)if(Math.abs(minL+(b+.5)*bw-w.l)<w.r*1.1)used[b]=1;
+      for(let round=0;round<(single?2:3);round++){
+        let best=null;
+        for(let cb=0;cb<NB;cb++){if(used[cb]||low[cb]>minY+.12*H)continue;const lc=minL+(cb+.5)*bw;
+          for(let r=.055*LS;r<=Math.min(.5*H,.2*LS);r+=.002*LS){if(lc-r<minL-.02*LS||lc+r>maxL+.02*LS)continue;
+            const n0=Math.max(0,Math.floor((lc-.8*r-minL)/bw)),n1=Math.min(NB-1,Math.floor((lc+.8*r-minL)/bw));if(n1-n0<4)continue;
+            let g=1e9;for(let b=n0;b<=n1;b++)if(Math.abs(minL+(b+.5)*bw-lc)<.15*r)g=Math.min(g,low[b]);if(g>minY+(single?.06:.025)*H)continue;
+            let bad=false;const es=[];for(let b=n0;b<=n1;b++){if(used[b]){bad=true;break;}const dx=minL+(b+.5)*bw-lc,pred=g+r-Math.sqrt(Math.max(0,r*r-dx*dx));es.push(low[b]>1e8?.3*r:Math.min(.3*r,Math.abs(low[b]-pred)));}
+            if(bad)continue;es.sort((p,q)=>p-q);const kk=Math.ceil(es.length*.7);let err=0;for(let i=0;i<kk;i++)err+=es[i];err/=kk*r;if(!best||err<best.err)best={lc,r,g,err};}}
+        if(!best||best.err>.065)break;
+        for(let b=0;b<NB;b++)if(Math.abs(minL+(b+.5)*bw-best.lc)<best.r*1.1)used[b]=1;
+        // the tread: what is near the bottom of this tyre
+        let a0=1e9,a1=-1e9;
+        for(const d of data)for(let i=0;i<d.L.length;i+=3){if(side&&(d.L[i+2]-mid)*side<0)continue;if(Math.abs(d.L[i]-best.lc)<.35*best.r&&d.L[i+1]<best.g+.12*best.r){a0=Math.min(a0,d.L[i+2]);a1=Math.max(a1,d.L[i+2]);}}
+        if(a0>a1)continue;
+        wheels.push({l:best.lc,y:best.g+best.r,a0,a1,r:best.r,side,cut:true});}}
+    for(const w of wheels){if(!w.cut)continue;
+      const wd=w.a1-w.a0;
+      const lo=!w.side?w.a0-.1*w.r:w.side>0?w.a0-.3*wd:-1e9,hi=!w.side?w.a1+.1*w.r:w.side>0?1e9:w.a1+.3*wd,R2=(w.r*1.04)**2;
+      w.parts=[];
+      for(const d of data){const tris=[];
+        for(let t=0;t<d.tc;t++){let ok=true;for(let k=0;k<3&&ok;k++){const q=vi(d,t,k)*3,dl=d.L[q]-w.l,dy=d.L[q+1]-w.y,a=d.L[q+2];if(dl*dl+dy*dy>R2||a<lo||a>hi)ok=false;}if(ok)tris.push(t);}
+        if(tris.length)w.parts.push({d,tris});}}
+    wheels=wheels.filter(w=>w.parts.length);
+  }
+  if(!wheels.length){cache.set(key,null);return {res:null,meshes};}
+  // build the geometry: the body without the wheels, each wheel's pieces (all sharing the model's vertex buffers)
+  const lc=(minL+maxL)/2,out={wheels:[],body:new Map()};
+  for(const d of data){
+    const taken=new Uint8Array(d.tc);let any=false;
+    for(const w of wheels)for(const p of w.parts)if(p.d===d)for(const t of p.tris){taken[t]=1;any=true;}
+    if(!any)continue;
+    const keep=[];for(let t=0;t<d.tc;t++)if(!taken[t])keep.push(vi(d,t,0),vi(d,t,1),vi(d,t,2));
+    out.body.set(data.indexOf(d),geo(d.o.m.geometry,keep));}
+  for(const w of wheels){
+    const c=new THREE.Vector3(w.l*fx+((w.a0+w.a1)/2)*fz,w.y,w.l*fz-((w.a0+w.a1)/2)*fx);
+    out.wheels.push({c:c.toArray(),r:w.r,front:w.l>lc,parts:w.parts.map(p=>({mi:data.indexOf(p.d),geo:geo(p.d.o.m.geometry,p.tris.flatMap(t=>[vi(p.d,t,0),vi(p.d,t,1),vi(p.d,t,2)]))}))});}
+  cache.set(key,out);return {res:out,meshes};}
+function geo(src,ix){const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);
+  g.setIndex(ix);g.computeBoundingBox();g.computeBoundingSphere();return g;}
+/** find (or cut out) the wheels of a vehicle; c.obj (c.moto.L for a bike), c.axisYaw */
+function rig(c){
+  c._whObj=c.obj;c._whMoto=c.moto;c._wh=null;
+  if(!c.obj||SKIP.test(c.family||'')||c.vclass==='tank'||(c.moto&&c.moto.wheels&&c.moto.wheels.length))return;
+  const frame=frameOf(c);if(!frame)return;
+  // a copy of a car that already has its wheels (traffic copies a parked car's model)
+  const have=frame.children.filter(o=>o.userData&&o.userData.gcaWheel);
+  if(!have.length){
+    let A=null;try{A=analyse(frame,c.axisYaw||0,!!c.moto);}catch(e){console.warn('GCA wheels:',e);return;}
+    if(!A||!A.res)return;const R=A.res;
+    R.body.forEach((g,mi)=>{A.meshes[mi].m.geometry=g;});
+    for(const w of R.wheels){const p=new THREE.Group();p.position.fromArray(w.c);p.userData={gcaWheel:1,r:w.r,front:w.front?1:0};p.name='wheel';
+      for(const part of w.parts){const M=A.meshes[part.mi],off=new THREE.Group();off.matrixAutoUpdate=false;
+        off.matrix.makeTranslation(-w.c[0],-w.c[1],-w.c[2]).multiply(M.rel);
+        const m=new THREE.Mesh(part.geo,M.m.material);m.name=M.m.name;m.castShadow=M.m.castShadow;m.receiveShadow=M.m.receiveShadow;Object.assign(m.userData,M.m.userData);
+        off.add(m);p.add(off);}
+      frame.add(p);have.push(p);}}
+  if(!have.length)return;
+  const a=c.axisYaw||0;
+  c._wh={list:have,axis:new THREE.Vector3(Math.cos(a),0,-Math.sin(a)),spin:0,px:c.x,pz:c.z};}
+const qS=new THREE.Quaternion(),qY=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
+/** after a car moves: roll the wheels by the distance it went; front wheels follow the steering when you drive */
+function spin(c,driving){
+  if(c._whWait)return;
+  if(c._whObj!==c.obj||c._whMoto!==c.moto)rig(c);
+  const W=c._wh;if(!W)return;
+  const dx=c.x-W.px,dz=c.z-W.pz;W.px=c.x;W.pz=c.z;
+  const d=dx*Math.sin(c.heading)+dz*Math.cos(c.heading);
+  const s=(c.obj.scale.x||1)*(c.moto&&c.moto.L?c.moto.L.scale.x||1:1);
+  if(Math.abs(d)<6)W.spin=(W.spin+d/(W.list[0].userData.r*s))%(Math.PI*2);
+  const st=driving&&!c.moto?-(c.steerNow||0)*.45:0;
+  for(const p of W.list){qS.setFromAxisAngle(W.axis,W.spin*(W.list[0].userData.r/p.userData.r));
+    if(p.userData.front&&st){qY.setFromAxisAngle(UP,st);p.quaternion.multiplyQuaternions(qY,qS);}else p.quaternion.copy(qS);}}
+return {rig,spin};
+})();
+globalThis.gcaWheels=gcaWheels;
 class Vehicles {
   /** ctx: { world, hero, ctrl, rig, hud } */
   constructor(ctx) {
@@ -28699,7 +28835,7 @@ class Vehicles {
     const car = { ...c, netKey: Math.round(c.x) + ',' + Math.round(c.z), heading: c.yaw + (c.axisYaw || 0), speed: 0, steerNow: 0, vx:0, vz:0, yawRate:0, drift:0, roll:0, pitch:0 };
     Object.assign(car,{shockPitch:0,shockRoll:0,pitchImpulse:0,rollImpulse:0,collisionAge:99,coasting:false});
     this.list.push(car);
-    this._place(car);
+    car._whWait=true;this._place(car);car._whWait=false;   // v1.0.96: the wheels are found on the next move (a bike gets its lean group first)
     return car;
   }
   clear() {
@@ -28708,7 +28844,8 @@ class Vehicles {
     for (const c of this.list) if (c.obj.parent) c.obj.parent.remove(c.obj);
     this.list = [];
   }
-  _place(c) { c.obj.position.set(c.x, c.y, c.z); c.obj.rotation.y = c.heading - (c.axisYaw || 0); if(c.obj.rotation && c.obj.rotation.set){const a=c.axisYaw||0;c.obj.rotation.set((c.pitch+c.shockPitch)*Math.cos(a)-(c.roll+c.shockRoll)*Math.sin(a),c.heading-a,(c.roll+c.shockRoll)*Math.cos(a)+(c.pitch+c.shockPitch)*Math.sin(a), "YXZ");} }
+  _place(c) { c.obj.position.set(c.x, c.y, c.z); c.obj.rotation.y = c.heading - (c.axisYaw || 0); if(c.obj.rotation && c.obj.rotation.set){const a=c.axisYaw||0,P=c.pitch+c.shockPitch+(c.gP||0),R=c.roll+c.shockRoll+(c.gR||0);c.obj.rotation.set(P*Math.cos(a)-R*Math.sin(a),c.heading-a,R*Math.cos(a)+P*Math.sin(a), "YXZ");}   // v1.0.96: gP / gR = the slope of the ground under the car
+    try{gcaWheels.spin(c,c===this.driving);}catch(e){console.warn('GCA wheels:',e);c._wh=null;c._whObj=c.obj;c._whMoto=c.moto;} }
   /** the car you'd get into from here */
   nearest(P) {
     if(this.bailT>0 || this.exitLock>0)return null;
@@ -28775,6 +28912,15 @@ class Vehicles {
       ctrl.grounded=false;ctrl.jumping=false;ctrl.airTime=0;this.bailT=.65;
       c.coasting=true;
     }else{ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;c.coasting=!quiet&&speed>.2;if(quiet)c.vx=c.vz=c.speed=0;}
+  }
+  /** v1.0.96: a monster truck drives over car o: it is flattened, stops for good and takes heavy damage (smoking, then on fire) */
+  crush(o,by){
+    o.crushed=true;o.obj.scale.y*=.4;o._hgt=(o._hgt||1.5)*.4;
+    o.ambient=false;o.traffic=false;o.noTraffic=true;o.path=null;o.cruise=0;o.coasting=false;o.speed=o.vx=o.vz=0;o.shockPitch=o.shockRoll=0;
+    try{const G=window.gcaCars;if(G){G.ensure(o);G.damage(o,o.maxHp*.8,'crash',by===this.driving);}}catch(_){}
+    const d=Math.hypot(o.x-this.ctx.ctrl.pos.x,o.z-this.ctx.ctrl.pos.z);if(d<40)this.ctx.audio?.play('394903',.6*(1-d/40),'impact',.5);
+    if(by){by.pitchImpulse=clamp((by.pitchImpulse||0)-1.2,-3,3);by.vx*=.9;by.vz*=.9;if(by===this.driving)this.ctx.rig?.kick?.(.6);}
+    this._place(o);
   }
   jolt(c,nx,nz,strength,point){
     const fx=Math.sin(c.heading),fz=Math.cos(c.heading);
@@ -28951,6 +29097,13 @@ class Vehicles {
         }
       }
     };
+    // v1.0.96 (owner: "the monster trucks need to smash cars when they run them over"): a monster truck that drives into a car
+    // (not another monster truck, the tank or a big truck) flattens it and rolls up over it instead of bouncing off
+    const crusher = (c.vclass === 'monster' || fam === 'monster') && Math.hypot(c.vx, c.vz) > 2.5;
+    if (crusher) for (const o of this.list) {
+      if (o === c || o.crushed || o === this.driving || o.vclass === 'monster' || o.vclass === 'tank' || /^(monster|tank|bus|firetruck|dozer|digger)$/.test(o.family || '') || Math.abs(o.y - c.y) > 1.5 || Math.hypot(o.x - nx, o.z - nz) > o.len + c.len) continue;
+      if (this._circles(c, nx, nz, nh).some(k => this._circles(o).some(q => Math.hypot(k.x - q.x, k.z - q.z) < k.r + q.r * .9))) this.crush(o, c);
+    }
     // walls: push the car's circles out of the map's boxes; a real hit bounces it back a little
     let hit = false;
     for (let pass = 0; pass < 2; pass++) {
@@ -28974,7 +29127,7 @@ class Vehicles {
         }
         // other cars
         for (const o of this.list) {
-          if (o === c || Math.hypot(o.x - k.x, o.z - k.z) > o.len + 2) continue;
+          if (o === c || Math.hypot(o.x - k.x, o.z - k.z) > o.len + 2 || (o.crushed && crusher)) continue;
           for (const q of this._circles(o)) {
             const dx = k.x - q.x, dz = k.z - q.z, d = Math.hypot(dx, dz) || 1e-3, min = k.r + q.r;
             if (d >= min) continue;
@@ -28990,7 +29143,32 @@ class Vehicles {
     c.x = nx; c.z = nz; c.heading = wrap(nh);
     // ride the ground
     // v1.0.55 (owner: you should be able to ramp cars off things): the car keeps its upward speed, so off the top of a ramp or a crest it flies
-    const g = world.surfaceAt(c.x, c.z, c.y + 1.2).h;
+    // v1.0.96 (owner: "if you drive on too slanted of a hill cars glitch through the ground"): the ground used to be looked for
+    // only 1.2 m above the car and followed with a lag, so on a steep climb at speed the hill rose past that before the car
+    // caught up; the car was then inside the hill and the ground under it was lost. Now it looks higher the faster you go,
+    // never sinks into a rising slope, and the body tilts with the ground under its four corners.
+    const spd = Math.hypot(c.vx, c.vz), reach = 1.2 + Math.min(3, spd * dt * 3);
+    let g = world.surfaceAt(c.x, c.z, c.y + reach).h;
+    const mon = c.vclass === 'monster' || fam === 'monster';
+    // v1.0.104 (owner: "cars are still glitching through the map when driving up large slanted hills, the cars need to just drive up
+    // the hills like in GTA 5"): a last safety net. A car that was on top of the ground last step and is now just under it (a
+    // jump that comes down into a rising hill, a climb faster than the look-up reach) is put back on top. Only for a small
+    // step under: a sewer tunnel under the street (metres down, entered over a ramp where the ground is cut away) is left alone.
+    const th = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity;
+    if (c._aboveT && Number.isFinite(th) && th > c.y - .05 && th - c.y < 2.5 + spd * dt * 2 && !(g >= th)) g = th;
+    if (mon && Number.isFinite(g)) for (const o of this.list) if (o.crushed && o !== c && Math.abs(o.y - c.y) < 2 && Math.hypot(o.x - c.x, o.z - c.z) < (o.len + c.len) * .4) g = Math.max(g, o.y + .45);   // v1.0.96: up and over a flattened car
+    if (Number.isFinite(g) && !c.air) {
+      const fx = Math.sin(c.heading), fz = Math.cos(c.heading), hl = Math.max(.6, (c.len || 4) * .38), hw = Math.max(.3, (c.wid || 1.8) * .38), top = c.y + reach + hl;
+      const at = (u, v) => { const s = world.surfaceAt(c.x + fx * u + fz * v, c.z + fz * u - fx * v, top).h; return Number.isFinite(s) && Math.abs(s - g) < hl * 1.5 ? s : g; };
+      const gF = at(hl, 0), gB = at(-hl, 0), gL = c.moto ? g : at(0, hw), gR = c.moto ? g : at(0, -hw);
+      c._slope = Math.atan2(gF - gB, hl * 2);   // v1.0.104: + = uphill ahead (for the pull of gravity below)
+      const wantP = clamp(-Math.atan2(gF - gB, hl * 2), -.75, .75), wantR = clamp(Math.atan2(gL - gR, hw * 2), -.5, .5), k = 1 - Math.exp(-14 * dt);
+      c.gP = (c.gP || 0) + (wantP - (c.gP || 0)) * k; c.gR = (c.gR || 0) + (wantR - (c.gR || 0)) * k;
+      g = Math.max(g, (gF + gB) / 2 - .05);   // on a crest or in a dip, sit on the line between the axles
+      // v1.0.104: gravity along the slope, like GTA: a car slows on a steep climb (and needs the throttle to get up) and runs
+      // faster downhill. A car standing still with no throttle stays put (handbrake on).
+      if (Math.abs(gas) > .05 || spd > 1) { const s = -Math.sin(c._slope) * G * dt; c.vx += fx * s; c.vz += fz * s; }
+    } else if (c.air) { const k = Math.exp(-1.5 * dt); c.gP = (c.gP || 0) * k; c.gR = (c.gR || 0) * k; }
     if (c.air) {
       c.vy -= 19 * dt; c.y += c.vy * dt; c.airT = (c.airT || 0) + dt;
       c.pitch += (clamp(-c.vy * .022, -.3, .3) - c.pitch) * (1 - Math.exp(-4 * dt));
@@ -29002,11 +29180,14 @@ class Vehicles {
         if (c === this.driving && c.airT > .6) { try { window.gcaStunt && gcaStunt(c.airT, Math.hypot(c.x - c.airX, c.z - c.airZ)); } catch (_) {} }
       }
     } else if (Number.isFinite(g)) {
-      const ny = c.y + (g - c.y) * (1 - Math.exp(-12 * dt)), v = clamp((ny - c.y) / Math.max(dt, 1e-3), -20, 20);
+      let ny = c.y + (g - c.y) * (1 - Math.exp(-12 * dt));
+      if (g > ny) ny = Math.max(ny, g - (g - c.y > .3 ? 0 : .06));   // v1.0.96: up a slope (or a step) the car stays on top of the ground instead of lagging into it
+      const v = clamp((ny - c.y) / Math.max(dt, 1e-3), -20, 20);
       const up = c.vy || 0;
-      if (up > 2.2 && g < c.y - .08 && Math.hypot(c.vx, c.vz) > 8) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = up * 1.15; c.y += c.vy * dt; }
+      if (up > 2.2 && g < Math.min(c.y - .08, c.y + up * dt - .25) && Math.hypot(c.vx, c.vz) > 8) { c.air = true; c.airT = 0; c.airX = c.x; c.airZ = c.z; c.vy = Math.min(12, up * 1.15); c.y += c.vy * dt; }   // v1.0.104: off a crest only where the ground really drops away, and no rocket launch off the top of a steep climb
       else { c.vy = up + (v - up) * Math.min(1, dt * 20); c.y = ny; }
     }
+    { const t2 = world.terrain ? world.terrainHeight(c.x, c.z) : -Infinity; c._aboveT = Number.isFinite(t2) && c.y > t2 - .5; }   // v1.0.104: see the safety net above
     this._place(c);
   }
   /** every frame: swing the camera behind a moving car; keep walkers out of parked cars */
@@ -33613,7 +33794,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 __M["app/version.js"] = (() => {
 // GCA V1 (Glitch City Adventure, version 1): the game's version, shown in the settings menu. Bump it with every update.
 // Started 12/06/2026 as a full copy of Looting Legends v0.7.132.
-const VERSION = '1.0.101';   // v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers))))))))))
+const VERSION = '1.0.104';   // v1.0.104: cars drive up steep hills like GTA (they slow down and never sink into the hill), wheels turn on every car, monster trucks flatten cars, the excavator bucket tilts (was 1.0.101: v1.0.101: the Hip Hugger plays Snap Crackle Pop (was 1.0.99: v1.0.99: rolling hills and big hills across the big island, and Peak City, 90 blocks of streets, shops and houses round Glitch Peak (built as 1.0.97) (was 1.0.98: v1.0.98: bowling plays like motion bowling: hold to swing back, let go to bowl, twist for spin, the camera rides the ball, real pin action and a sweep bar (was 1.0.95: v1.0.95: surfing reworked (paddle out, pop up on a swell, ride the face, carve, launch off the lip), Skate 3 style push strokes and ollies (hold to crouch, flick or let go to pop) (was 1.0.94: v1.0.94: Glitch Peak: a snowy mountain on the big island with a chairlift to the top, free snowboards, the Glitch Run with kickers (was 1.0.92: v1.0.92: Glitch Dogs hot dog carts: buy a hot dog or a corn dog and eat it to get health back (was 1.0.91: v1.0.91: guns lie around town, and people you kill can drop theirs (was 1.0.90: v1.0.90: faster start, bikes no longer parked in the Safe House wall, people pushed out of buildings (was 1.0.89: v1.0.89: your Meshy vehicles: Neon Motors, Big Wheels (monster trucks, a tank with a cannon, a cement mixer that turns people to stone), four bikes, the Prismatic jet (was 1.0.88: v1.0.88: online, one player drives the crane pickup while a friend works its crane (was 1.0.87: v1.0.87: the crane pickup waits outside the junkyard gate, and you can work its crane from the bed on foot (was 1.0.86: v1.0.86: a forklift at Public Works, cars no longer sit inside buildings (was 1.0.85: v1.0.85: sewers you can drive into, a bulldozer that knocks buildings down, an excavator, fire trucks, a paint shop, fall damage, 5 minute jail with a crew breakout, Looting Legends' swim animations (was 1.0.84: cops come in farther away and less often, nights last about 5 minutes (was 1.0.83: smoother framerate, no more random freezes, fewer gang members and dog walkers)))))))))))
 // was 1.0.36: buy houses, sleep, garages that store cars
 // was 1.0.35: odd jobs (lost dog, hit, tow, mow) and the ride-on lawn mower
 // was 1.0.34: car radio stations
@@ -52725,9 +52906,9 @@ const gcaWork=(()=>{
         const gy=world.surfaceAt(d.m.position.x,d.m.position.z,d.m.position.y+.5).h;if(Number.isFinite(gy)&&d.m.position.y<=gy+.05){d.m.position.y=gy+.05;if(d.vy>-2){d.rest=true;}d.vy*=-.3;d.vx*=.5;d.vz*=.5;}}
       if(d.t>25){d.m.removeFromParent();d.m.material.dispose();W.debris.splice(i,1);}}}
   // ---------- the excavator's arm ----------
-  function armOf(c){return c.arm||(c.arm={swing:0,sv:0,u:.35,uv:0,held:null,mode:'idle',prevTip:null,tipV:new THREE.Vector3()});}
+  function armOf(c){return c.arm||(c.arm={swing:0,sv:0,u:.35,uv:0,curl:0,cv:0,held:null,mode:'idle',prevTip:null,tipV:new THREE.Vector3()});}
   function armPose(c,dt){const A=armOf(c),P=c.work;P.up.rotation.y=A.swing;
-    const al=.95-1.05*A.u,be=-2.0+1.45*A.u;P.boom.rotation.x=-al;P.stick.rotation.x=-be;P.bucket.rotation.x=(al+be)+.25;
+    const al=.95-1.05*A.u,be=-2.0+1.45*A.u;P.boom.rotation.x=-al;P.stick.rotation.x=-be;P.bucket.rotation.x=(al+be)+.25+(A.curl||0);
     P.g.updateMatrixWorld(true);const tp=P.tip.getWorldPosition(new THREE.Vector3());
     if(dt>0){if(A.prevTip)A.tipV.copy(tp).sub(A.prevTip).multiplyScalar(1/dt);A.prevTip=(A.prevTip||new THREE.Vector3()).copy(tp);}
     const H=A.held;if(H){const h=H._hgt||1.5;H.x=tp.x;H.z=tp.z;H.y=tp.y-h*.55;H.heading=c.heading+A.swing+A.off;H.speed=0;H.vx=H.vz=0;vehicles._place(H);}
@@ -52735,6 +52916,9 @@ const gcaWork=(()=>{
   function armStep(f,e,dt){const c=vehicles.driving;if(!c||c.workKind!=='digger'){W.armMode=false;return;}const A=armOf(c);
     A.sv+=(-(f.moveX||0)*1.1-A.sv)*Math.min(1,dt*3);A.swing+=A.sv*dt;
     const up=cl(f.carGas??f.moveY??0,-1,1);A.uv+=(up*.45-A.uv)*Math.min(1,dt*5);A.u=cl(A.u+A.uv*dt,0,1);
+    // v1.0.96 (owner: "you should be able to move the bucket on the escavator"): R / F (right stick up / down) tilt the bucket
+    // on its own: curl it in to scoop, tip it out to dump
+    const tilt=cl((W.tiltKey||0)+(Math.abs(f.rStickY||0)>.25?f.rStickY:0),-1,1);A.cv+=(tilt*1.6-A.cv)*Math.min(1,dt*6);A.curl=cl((A.curl||0)+A.cv*dt,-1.1,1.2);
     if(e.jump)bucket();
     c.speed=0;c.vx=c.vz=0;ctrl.pos.x=c.x;ctrl.pos.z=c.z;ctrl.pos.y=c.y+.25;ctrl.vel.x=ctrl.vel.y=ctrl.vel.z=0;ctrl.grounded=true;ctrl.airTime=0;}
   function bucket(){const c=vehicles.driving;if(!c||c.workKind!=='digger')return;const A=armOf(c);
@@ -52839,11 +53023,14 @@ const gcaWork=(()=>{
     try{if(gcaSkate.on)gcaSkate.stop(null);}catch(_){}try{if(gcaBike.on)gcaBike.stop(null);}catch(_){}
     hud.toast(down?'Climbing down...':'Climbing the ladder...',1.2);}
   // ---------- input: C / D-pad down ----------
-  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&vehicles.driving&&vehicles.driving.work&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))W.cKey=true;});
+  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&vehicles.driving&&vehicles.driving.work&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))W.cKey=true;
+    if((e.code==='KeyR'||e.code==='KeyF')&&W.armMode&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){W.tiltKey=e.code==='KeyR'?1:-1;e.stopPropagation();}},true);
+  window.addEventListener('keyup',e=>{if((e.code==='KeyR'&&W.tiltKey>0)||(e.code==='KeyF'&&W.tiltKey<0))W.tiltKey=0;});
+  window.addEventListener('blur',()=>{W.tiltKey=0;});
   function cPressed(c){let p=!!W.cKey;W.cKey=false;try{if(input.takeUiEdge&&input.takeUiEdge('padDown'))p=true;}catch(_){}
     if(!p)return;
     if(c.workKind==='dozer'){c.bladeUp=c.bladeUp?0:1;hud.toast(c.bladeUp?'Blade up':'Blade down: push into a building to knock it down',1.4);}
-    else if(c.workKind==='digger'){if(W.armMode){W.armMode=false;hud.toast('Back to driving',.9);}else if(Math.abs(c.speed)<1.5){W.armMode=true;c.speed=c.vx=c.vz=0;hud.toast('Excavator arm: A/D swing · W/S reach out and down / pull up · Jump or attack: scoop / drop · C: drive',4);}else hud.toast('Stop first',.8);}
+    else if(c.workKind==='digger'){if(W.armMode){W.armMode=false;hud.toast('Back to driving',.9);}else if(Math.abs(c.speed)<1.5){W.armMode=true;c.speed=c.vx=c.vz=0;hud.toast('Excavator arm: A/D swing · W/S reach out and down / pull up · R/F (right stick) tilt the bucket · Jump or attack: scoop / drop · C: drive',5);}else hud.toast('Stop first',.8);}
     else if(c.workKind==='fork'){forkC(c);}
     else if(c.workKind==='fire'){if(Math.abs(c.speed)>1&&!c.ladderWant){hud.toast('Stop first',.8);return;}c.ladderWant=c.ladderWant?0:1;hud.toast(c.ladderWant?'Raising the ladder. Get out and press E at the back to climb it.':'Lowering the ladder',2.2);}}
   // ---------- each frame ----------
@@ -52860,6 +53047,7 @@ const gcaWork=(()=>{
     tagBuildings();
     const d=vehicles.driving;
     if(d&&d.work)cPressed(d);else W.cKey=false;
+    if(d&&d.workKind==='digger'&&W.hint!==d){W.hint=d;hud.toast('Excavator: stop and press C (D-pad down) to work the arm and bucket',3.5);}else if(!d)W.hint=null;   // v1.0.96
     if(W.armMode&&(!d||d.workKind!=='digger'))W.armMode=false;
     for(const e of W.list){const c=e.c;
       if(!vehicles.list.includes(c)||c.wrecked){if(c.forkHeld){try{forkDrop(c);}catch(_){}}e.gone+=dt;if(e.gone>60&&vehicles.driving!==c&&Math.hypot(ctrl.pos.x-e.sp.p.x,ctrl.pos.z-e.sp.p.z)>60){try{if(c.obj.parent)c.obj.removeFromParent();const i=vehicles.list.indexOf(c);if(i>=0)vehicles.list.splice(i,1);}catch(_){}Object.assign(e,spawn(e.sp));}continue;}
