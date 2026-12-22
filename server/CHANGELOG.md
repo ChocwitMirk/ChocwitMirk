@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.69 (2026-12-22)
+
+- **S55** Phoenix chests and supply drops work on the server. They follow the game's own schedule, spots, tiers and loot,
+  and the server tells everyone in the area where they are. The first player to open one gets the loot and it's gone for
+  everyone, and a supply crate still needs its tier's level. New messages: `airdrop` from the client and `airdrops` from
+  the server. ([PR TBD])
+
 ## 0.0.68 (2026-12-22)
 
 - **S54** The drawbridge toll works on the server. Paying 50 gold lowers the New Island's drawbridge for everyone in the
