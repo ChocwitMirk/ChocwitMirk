@@ -171,7 +171,8 @@ function reap(ctx, session, inv, { yaw }) {
   session.send({ t: 'sys', kind: 'loot', text: `Harvested ${Object.entries(got).map(([name, n]) => `${n} ${name}`).join(', ')}.` });
 }
 
-const OPS = { till, water, plant, harvest, clear, reap };
+const dig = (ctx, session, inv, msg) => ctx.tools.dig(session, msg);   // tools.mjs
+const OPS = { till, water, plant, harvest, clear, reap, mine: dig, pan: dig };
 export const messages = {
   farm(session, msg, ctx) {
     const k = knownBy(session), now = Date.now();

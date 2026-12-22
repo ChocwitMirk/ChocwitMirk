@@ -52,7 +52,8 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S36 | Other areas: islands, caves, underwater, Settler's Isle, moving between areas | S12, S13 | `server/src/world/` | 2 | done |
 | S37 | Pets, taming and mounts | S23 | `server/src/pets.mjs` | 1.5 | done |
 | S38 | Farming: digging, planting, watering, harvesting | S30 | `server/src/farm.mjs` | 2 | done |
-| S45 | The grinder, farm animals and eggs, the milk pail and the pan, Farmer John's tool upgrades and enchanting | S38 | `server/src/` new files | 2 | ready |
+| S48 | Tool upgrades (Farmer John), enchanting (Cipfried), mining, panning and the axe tool | S38 | `server/src/tools.mjs` | 1 | done |
+| S49 | The grinder, farm animals, eggs and milking. In single player these exist only in the testing menu so far; do this when players can get them there | S48 | `server/src/` new file | 2 | waiting |
 | S39 | Spells and runes on the server (`app/data/spells.js`, `runes.js`) | S23 | `server/src/spells.mjs` | 1.5 | part done: attack, healing and conjuring spells, most runes (support, utility, fields, summons to do) |
 | C30 | Game: send every action through the server in online mode (inventory window, NPC talk, build mode, party window) | C20 and the matching S task | **game page** | 3 | done |
 

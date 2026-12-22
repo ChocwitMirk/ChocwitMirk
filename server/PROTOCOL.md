@@ -174,7 +174,7 @@ number of backpack slots).
 |---|---|---|---|
 | client → server | `build` | `kind`, `tier`, `x`, `y`, `z`, `yaw` | Place this piece here |
 | client → server | `piece` | `op` (`remove`, `repair`, `open`, `close`), `id` | Do this with a piece of mine |
-| client → server | `gather` | `yaw` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me |
+| client → server | `gather` | `yaw`, `axe?` | A swing that hit nothing alive: harvest the tree, rock or bush in front of me. `axe: true` when it was the axe tool (40200) and not a weapon, so its upgrades count |
 | server → client | `pieces` | `add: [[id, kind, tier, x, y, z, yaw, hpPct, open, mine], ...]`, `gone: [id, ...]` | Buildings came into view or changed, or went away |
 | server → client | `nodes` | `down: [[x, z], ...]`, `up: [[x, z], ...]` | Trees, rocks and bushes that are used up, or are back |
 
@@ -192,12 +192,16 @@ number of backpack slots).
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
-| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`) or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only) | Use a farming tool, or do this with a plot |
+| client → server | `farm` | `op`, `yaw` (`till`, `water`, `reap`, `mine`, `pan`) or `id` (`plant`, `harvest`, `clear`), `item` (`plant` only) | Use a farming tool, or do this with a plot |
 | server → client | `plots` | `gone: [id, ...]`, `add: [[id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine], ...]` | Farm plots came into view or changed, or went away. Take away `gone` first |
 
 - The rules are the game's (`app/game/crops-core.js`), and a plot's `id` is its `plotId(x, z)`. `till` is the hoe, `reap` the scythe or a sickle,
   `clear` the pick on an empty plot, and `water` the can: facing water it fills. The tool must be in the backpack or worn; its tier and
   enchantment decide which plots it reaches. `plant` takes one `item` from the backpack.
+- `mine` is the pickaxe against a rock wall and `pan` the pan in shallow water. What they found comes as a `sys` line of kind `loot`. A `mine` sooner
+  than 0.7 seconds after the last, or a `pan` sooner than 1.4, gets no answer.
+- Farmer John upgrades tools and Cipfried enchants and salvages them in the ordinary `npc` conversation. Tiers and enchantments are `tools` in the
+  `mine` part of `invset`, as `toolState()` in `app/game/farm-tools.js` keeps them.
 - Growing by itself sends nothing. Put a plot in `crops.world.data` with `at: now` and `wetUntil: now + wetLeftMs`, and `advance()` shows the rest.
   An `id` you already have is that plot again.
 - The can's level is `can` in the `shared` part of `invset` (missing: a full basic can of 40).
@@ -236,4 +240,4 @@ number of backpack slots).
   you get a `sys` line saying it was sent, or that the player isn't online.
 - Saying `/online` answers with a `sys` line listing who's in the world. Coming and going are `sys` lines too.
 
-Later tasks add messages for the grinder, farm animals and voice-chat setup. Add them here first.
+Later tasks add messages for voice-chat setup. Add them here first.
