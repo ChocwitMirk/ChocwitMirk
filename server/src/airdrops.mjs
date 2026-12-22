@@ -205,7 +205,7 @@ function airdrop(session, msg, ctx) {
   change(ctx, [session], () => {
     for (const e of loot) {
       const it = itemById(e.id); if (!it) continue;
-      got.push(e.n > 1 ? e.n + ' ' + it.name + (/s$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name);
+      got.push(e.n > 1 ? e.n + ' ' + it.name + (/(s|thatch)$/.test(it.name) ? '' : 's') : (/^[aeiou]/i.test(it.name) ? 'an ' : 'a ') + it.name);
       if (!giveOrChest(ctx, inv, e.id, e.n)) chested++;
     }
     inv.changed();

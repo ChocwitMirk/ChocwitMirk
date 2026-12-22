@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.80 (2026-12-22)
+
+Bugs found by playing the packaged 0.0.75 with two players and on a real Windows PC: Rookgaard's War Wolf and Orc Spearman spots were empty online (now Wolf and Orc, as in single player); the Chameleon rune failed when a glow was in view (game v0.7.394); supply drops say "25 thatch". `handoff/S41.md` says where to pick up.
+
 ## 0.0.79 (2026-12-22)
 
 - **Playing online as a new character (C31).** Small stones, plants and blueberries can be picked by hand, the last runes work
