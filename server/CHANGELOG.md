@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.48 (2026-12-22)
+
+- **S39, game side** Fire, energy and poison fields, magic walls and wild growth from runes show up when playing on a server (game v0.7.383).
+  ([PR 421](https://github.com/ChocwitMirk/ChocwitMirk/pull/421))
+
 ## 0.0.47 (2026-12-22)
 
 - **S39** (part) Convince creature and animate dead runes work on the server. A convinced creature, or a skeleton risen
