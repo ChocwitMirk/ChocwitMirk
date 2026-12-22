@@ -11,7 +11,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   Gully, Harbourmaster Tobias and Old Hester now stand in their towns. The sea chart's giant spider, the island's three
   camps and the lighthouse cave's guards appear for each player who needs them. A new `hq` message opens the chests and
   lights the lighthouse, Gully and Tobias sail you to Settler's Isle, Hester counts what you built and planted, and your
-  house chest opens your depot. Chapter 2 still needs the trainers' trial, which isn't on the server yet. ([PR TBD])
+  house chest opens your depot. Chapter 2 still needs the trainers' trial, which isn't on the server yet. ([PR 431](https://github.com/ChocwitMirk/ChocwitMirk/pull/431))
 
 ## 0.0.56 (2026-12-22)
 
