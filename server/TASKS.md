@@ -81,7 +81,7 @@ motd = Welcome to Looting Legends!
 max_players = 50
 password =             ; empty: no join password
 [world]
-start_area = island
+start_area = rookgaard
 pvp = true
 xp_rate = 1
 loot_rate = 1
