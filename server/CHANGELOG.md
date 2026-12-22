@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.50 (2026-12-22)
+
+- **S45** (part) Grizzly Adams' hunting missions work on the server: take a mission, your kills count, and he pays the
+  game's reward (experience, gold, and an ability point). Progress is saved with the character.
+- **S46** The skill tree works on the server with a new `star` message, using the game's rules: each rank costs an
+  ability point and needs the stars before it, and its bonus works at once. ([PR 423](https://github.com/ChocwitMirk/ChocwitMirk/pull/423))
+
 ## 0.0.49 (2026-12-22)
 
 - Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours ([PR 422](https://github.com/ChocwitMirk/ChocwitMirk/pull/422)).
