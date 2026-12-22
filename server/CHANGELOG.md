@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S56** Other players can see disguises on the server: the Shapeshift spell's creature for 30 seconds, and the Chameleon
   rune's look for a minute (the rune works on the server now). The server only shows a disguise after the spell or rune
-  really worked. New message `dis` both ways. ([PR TBD])
+  really worked. New message `dis` both ways. ([PR 444](https://github.com/ChocwitMirk/ChocwitMirk/pull/444))
 
 ## 0.0.69 (2026-12-22)
 
