@@ -1,0 +1,45 @@
+# Bug fix list: pick-up point
+
+CM asked for every bug found along the way to be fixed and kept in one list to look through once everything is put together.
+This file is the copy to work from. CM's copy is a Claude Doc, https://claude.ai/artifact/BPmbsPemqgPmbnkiZreWvs (private to
+CM, so you may not be able to open or edit it; then just keep this file up to date).
+
+- **Status:** in progress (stays open while the server and online work goes on)
+- **Who:** Claude (thread "Fix game bugs and list them")   **Last update:** 2026-12-22
+- **Unfinished code:** none. Everything below is merged; no branch is waiting.
+
+## Next steps
+1. Add a line under "Fixed" for each bug a pull request fixes, in words a player would use, with the pull request number.
+2. A bug found but not fixed goes under "Open" with where it is and how to see it. Move it to "Fixed" when it merges.
+3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
+
+## Open (found, not fixed)
+- None known.
+
+## Fixed: single player
+- Small stones in hand: equipping another weapon added a free stone (452)
+- Small stones in hand: dying or being killed asleep could drop one stone too many, online too (452)
+- A stack in the safe pocket came back as 1; online the pocket refused stacks (452)
+- Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
+
+## Fixed: online play
+- Kills gave no training time, so the trainers' trial and home island quest could not be finished (449)
+- Training kept rebuilding your backpack, weapon and shield until the game ran out of memory (449)
+- After a lost connection you could still look like you were training (449)
+- Swamp water and tar didn't slow you on the server (445)
+- Lava couldn't hurt you (439)
+- A fire rune's burn did no damage after the first hit (436)
+- Captain Seahorse's boat trip was refused: the server had him about 40 m from his boat (435)
+- The voyage supplies quest counted as already done (435)
+- Captain Seahorse's bag and rat job weren't saved (435)
+- You could walk through training stations (434)
+- Fire, energy and poison fields could hurt players you may not fight (430)
+- Prison and wall runes could lock in protected players or block a town (430)
+- Fish and conjured runes sent to the chest didn't stack (430)
+- Tree stumps always said they grow back in about 1 minute (416)
+- Creatures that start inside a town got a broken position (398)
+- Doing something the server didn't support yet could throw you out (389)
+
+## Reported, but not a bug
+- "Lootalulu's swamps slow nobody": all the visible swamp water slows you, checked in the real page. The spots in the report are
+  dry ground above the water. Leave the markers' level at 0; raising it would flood the dry ground.
