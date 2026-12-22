@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.42 (2026-12-22)
+
+- **S39** (part) Field runes leave lasting fire, energy and poison fields on the server, as in the game. A field lasts
+  2 minutes, and a creature or player standing in it is hurt every 2 seconds, but not inside a protection zone. Kills by
+  a field pay whoever made it. Players nearby get a new `field` message to draw it. Magic walls and wild growth (which
+  must block movement) are still to come. ([PR TBD])
+
 ## 0.0.41 (2026-12-22)
 
 - **S35, S39 and S23, game side** Playing on a server, players can fight each other with blows, shots, spells and runes, and everyone sees the
