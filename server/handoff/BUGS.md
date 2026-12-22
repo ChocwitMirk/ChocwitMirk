@@ -23,6 +23,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
+- Raiders taking coins from the stash could leave phantom coins in the chest, online too (484)
+- The raid report said "Driven off" even when nobody was killed and the raiders got away with your things, online too (484)
 - Creatures on mountains higher than 50 m were deep inside the mountain: frost trolls on the Mainland, some goblins and wyrms on
   Kyra, online too (480)
 - Things dropped on those mountains fell inside them, online too (480)
@@ -46,6 +48,8 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Being far away on the Home Island during a raid counted as beating the raiders (484)
+- The raid report left out what raiders got away with, and a raid you missed was never reported when you got home (484)
 - Every bow shot had two chances to miss (478)
 - Each blow by a convinced or raised creature made the area's other creatures stop for a moment (478)
 - Snowballs couldn't be thrown: the server always looked for small stones (476, 478)
