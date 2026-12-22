@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.12 (2026-12-22)
+
+- **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
+  (PR_LINK)
+
 ## 0.0.11 (2026-12-22)
 
 - **S30** Added the inventory on the server: wear, take off, use potions, food and ammo, drop, pick up, and the depot chest. Items on

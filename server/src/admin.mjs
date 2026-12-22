@@ -178,12 +178,15 @@ function setAdmins(ctx) {
 }
 
 const states = new WeakMap();
+/** What's typed in the window, or null when there's nothing to read from (a Windows service): even asking for it throws then. */
+function keyboard() { try { return process.stdin; } catch { return null; } }
 /** input: where typed commands come from (a test passes its own) */
-export function start(ctx, input = process.stdin) {
+export function start(ctx, input = keyboard()) {
   const s = { countdown: null, lines: null };
   states.set(ctx, s);
   ctx.admin = { chat: (session, text) => chat(session, text, ctx), command: (line) => command(line, ctx) };
   for (const name of setAdmins(ctx)) ctx.log.warn(`The admin account "${name}" doesn't exist yet. Make it by typing here: account ${name} <password>`);
+  if (!input) { ctx.log.warn("Commands can't be typed here, because this program has no window to type in"); return; }
   // terminal: false leaves Ctrl+C to main.mjs
   s.lines = readline.createInterface({ input, terminal: false });
   let last = Promise.resolve();   // one after the other, in the order they were typed
@@ -195,5 +198,5 @@ export function stop(ctx) {
   const s = states.get(ctx);
   if (!s) return;
   clearInterval(s.countdown);
-  s.lines.close();
+  s.lines?.close();
 }
