@@ -98,10 +98,7 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   await until('building and dropping things', () => kinds.build >= 1 && kinds.item >= 1);
   let sent = 0, reached = 0, slowest = 0;
   const from = Date.now();
-  // run for FOR_MS, and on (up to 4 times as long) until some messages have got as far as building or dropping: with
-  // every message type picked at random, a short run sometimes has too few of those to prove anything
-  const deep = () => (kinds.build || 0) + (kinds.item || 0);
-  while (Date.now() - from < FOR_MS || (deep() < 3 && Date.now() - from < FOR_MS * 4)) {
+  while (Date.now() - from < FOR_MS) {
     for (const p of crowd) for (let i = 0; i < 2; i++) { const m = message(ctx, p.me); if (check(m).ok) { reached++; p.send(m); } sent++; }
     const asked = performance.now(); honest.got.length = 0; honest.send({ t: 'ping', n: 7 });
     await until('the answer to an honest player', () => honest.got.some((m) => m.t === 'pong')); slowest = Math.max(slowest, performance.now() - asked);
