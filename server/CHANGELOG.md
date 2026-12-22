@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S39** Burning works on the server. Before, a fire rune's burn did no damage at all after the first hit. Now it hurts the
   creature every 2 seconds as in the game, nearby players see the numbers, and a creature that burns to death gives its
-  caster the experience, the loot and mission credit. ([PR TBD])
+  caster the experience, the loot and mission credit. ([PR 436](https://github.com/ChocwitMirk/ChocwitMirk/pull/436))
 
 ## 0.0.61 (2026-12-22)
 
