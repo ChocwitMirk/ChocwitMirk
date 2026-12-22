@@ -8,7 +8,7 @@
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
 // is used up from the backpack and the rune exhaustion kept.
 // Support spells with a buff (haste, magic shield, protector, light) set session.buffs; combat's bitten() applies the
-// magic shield and protector. Field runes leave lasting fields (fields.mjs). Not yet: utility spells (rope, levitate, beacon...), walls,
+// magic shield and protector, and the utility spells rope, levitate, Hunter's Eye and shapeshift. Field runes leave lasting fields (fields.mjs). Not yet: the beacon, walls,
 // chameleon, stealth, cure. Convince and animate dead make summons that follow their owner (pets.mjs) for 3 minutes.
 
 import { inventoryOf, sendStats, change, giveOrChest } from './inventory.mjs';
@@ -44,6 +44,13 @@ function nearest(C, P, range) {
   return best;
 }
 
+// The utility spells the server takes (the beacon needs player bodies, which the server doesn't keep yet). Magic rope: the
+// rope spots are cave ways the movement check already allows. Main.js numbers: LEV, HUNT_EYE, SHAPE_SECS.
+const UTILITY = new Set(['rope', 'levitate', 'huntEye', 'shapeshift']);
+export const LEV = { floor: 3.9, low: 1.3, hover: 1.15, secs: 4, rest: 8 };
+export const HUNT_EYE = { secs: 15, range: 40, speed: 1.15 };
+export const SHAPE_SECS = 30;
+
 export function cast(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
@@ -57,8 +64,10 @@ export function cast(session, msg, ctx) {
   const why = S.spellBlock(id, kit, { mana: c.mana, now: now + EARLY, cd: M.cd, group: M.group, hasWeapon: !!(w && ['sword', 'axe', 'club', 'distance'].includes(w.weaponType)) });
   if (why) return warn({ 'Cooling down': 'You are exhausted.', Exhausted: 'You are exhausted.', 'Not enough mana': 'You do not have enough mana.' }[why] || `${sp.name}: ${why.toLowerCase()}.`);
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
-  const isBuff = sp.group === 'support' && !!sp.buff;
-  if (!isAttack && !isHeal && !conjure && !isBuff) return warn(`${sp.name} doesn't work on the server yet.`);
+  const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
+  if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
+  if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
+  if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
 
   const C = ctx.creatures && ctx.creatures.get(session.area), P = session.pos;
   let target = null;
@@ -83,6 +92,22 @@ export function cast(session, msg, ctx) {
     change(ctx, [session], () => spend(inv));
     (session.buffs ||= {})[b.kind] = { until: now + b.duration, mul: b.mul || 1, name: sp.name };
     session.send({ t: 'buff', kind: b.kind, secs: b.duration, ...(b.mul && { mul: b.mul }), name: sp.name });
+    sendStats(ctx, session);
+    return;
+  }
+
+  if (util) {   // utility spells (main.js castSpell): the game moves you or draws the change; the server spends and allows it
+    change(ctx, [session], () => spend(inv));
+    if (util === 'levitate') {   // up or down a ledge, or a hover: the movement check lets you leave the ground for a moment
+      session.levitate = { until: Date.now() + (LEV.secs + 2) * 1000, x: P.x, y: P.y, z: P.z };
+      M.cd.levitate = Math.max(M.cd.levitate || 0, now + LEV.secs + LEV.rest);
+      session.send({ t: 'buff', kind: 'levitate', secs: LEV.secs, name: sp.name });
+    }
+    if (util === 'huntEye') {
+      (session.buffs ||= {}).huntEye = { until: now + HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name };
+      session.send({ t: 'buff', kind: 'huntEye', secs: HUNT_EYE.secs, mul: HUNT_EYE.speed, name: sp.name });
+    }
+    if (util === 'shapeshift') session.send({ t: 'buff', kind: 'shapeshift', secs: SHAPE_SECS, name: sp.name });
     sendStats(ctx, session);
     return;
   }
