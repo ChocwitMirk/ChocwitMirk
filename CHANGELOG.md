@@ -1,3 +1,11 @@
+## 2026-12-21 22:20 ET · Claude · Rippin' Racin': on foot, hold to reset, roadside + river-shortcut ramps, fewer cops
+CM: "you should have to hold Y to reset your car. Tapping it in free roam lets you get out of the car and run around as a pedestrian" / "ramp jumps should only be on the sides of the roads or in areas you can ramp up to use as a shortcut" / "there should be about half as many police driving around in free mode"
+- Reset now needs a hold (Y on pad, R on keyboard, new OUT / RESET touch button). A tap in free roam gets you out of the car; walk with the stick/arrows, sprint with drift; tap again near your car to get back in. Traffic can knock you over.
+- Ramps: 30 sit on the curb side of roads (no more mid-lane). 6 pairs of big ramps sit on the riverbanks at the end of streets with no bridge, so you can jump the river at top speed as a shortcut (too slow = splash).
+- Free roam starts with 2 patrol cars instead of 4.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `187a3bc`
+
 ## 2026-12-21 22:17 ET · Claude · Checkers added under the orange book
 CM: "this needs to be posted to the website repo under the orange book as "Checkers""
 - New game Really Fun Checkers at games/checkers/. Orange book code: `checkers`.
