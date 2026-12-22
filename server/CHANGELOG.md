@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.90 (2026-12-22)
+
+- **Grizzly Adams' missions can all be finished on the Mainland (C31).** Two orc camps and a demon were added there for them, and every
+  kind of spider counts.
+  ([PR 474](https://github.com/ChocwitMirk/ChocwitMirk/pull/474))
+
 ## 0.0.89 (2026-12-22)
 
 - **Arriving in a big area no longer freezes the game (C31).** The map worked out every cave of the area in one frame; it takes about
