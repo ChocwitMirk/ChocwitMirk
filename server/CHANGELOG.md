@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S64** Poison works online: poison spiders and other earth spells poison you half the time, a poison field does too, it
   bites every 2 seconds and fades but never kills, and the Antidote rune or an antidote potion cures it. Farm animals are
-  left out on purpose, because single player only has them in the testing menu (`handoff/ONLINE-GAPS.md`). ([PR TBD])
+  left out on purpose, because single player only has them in the testing menu (`handoff/ONLINE-GAPS.md`). ([PR 468](https://github.com/ChocwitMirk/ChocwitMirk/pull/468))
 
 ## 0.0.86 (2026-12-22)
 
