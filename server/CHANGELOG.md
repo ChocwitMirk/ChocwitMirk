@@ -5,6 +5,12 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 
 
+## 0.0.63 (2026-12-22)
+
+- **S39** More spells work on the server: Levitate (the server lets you float up or down a ledge for a few seconds where
+  you cast it), Magic Rope, Hunter's Eye (once you have rank 3 in the skill tree) and Shapeshift. The Beacon still waits
+  for player bodies. ([PR TBD])
+
 ## 0.0.62 (2026-12-22)
 
 - **S39** Burning works on the server. Before, a fire rune's burn did no damage at all after the first hit. Now it hurts the
