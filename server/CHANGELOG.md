@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.79 (2026-12-22)
+
+- **S61** The milk pail, Lootalulu's graves and the ore and gem veins in its mines work on the server. A dug grave and a
+  worked-out vein are that way for everyone until they come back. ([PR TBD])
+
 ## 0.0.78 (2026-12-22)
 
 - **S60** The last runes work on the server: Antidote, Stealth (creatures don't see you until you attack), Destroy Field,

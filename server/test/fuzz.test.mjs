@@ -54,7 +54,7 @@ function message(ctx, me) {
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
     gather: () => ({ yaw, ...(rnd() < 0.5 && { axe: true }) }),
-    farm: () => { const op = one(['till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap', 'mine', 'pan'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
+    farm: () => { const op = one(['till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear', 'grave']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap', 'mine', 'pan', 'grave'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
     party: () => { const op = one(['invite', 'accept', 'decline', 'leave', 'kick', 'ff']); return { op, id: one(ids), ...(op === 'ff' && { on: true }) }; },
     chat: () => ({ ch: one(['say', 'yell', 'party']), text: one([word(), '/party', '/party invite ' + word(), '/kick Honest', '/shutdown', '/ban Honest', '/goto island']) }),
     emote: () => ({ id: word() }),

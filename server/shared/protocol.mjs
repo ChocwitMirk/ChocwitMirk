@@ -182,8 +182,8 @@ const CLIENT = {
 // rules that need more than one field
 const CLIENT_ALSO = {
   farm: (m) => {
-    const swing = ['till', 'water', 'reap', 'mine', 'pan'].includes(m.op);
-    if (swing !== (m.yaw !== undefined) || swing === (m.id !== undefined)) bad('a swing needs yaw, the others need id');
+    const swing = ['till', 'water', 'reap', 'mine', 'pan', 'grave'].includes(m.op), alone = m.op === 'milk';
+    if (alone ? m.yaw !== undefined || m.id !== undefined : swing !== (m.yaw !== undefined) || swing === (m.id !== undefined)) bad('a swing needs yaw, milk nothing, the others need id');
     if ((m.op === 'plant') !== (m.item !== undefined)) bad('item: only plant has one, and it needs one');
   },
   party: (m) => {

@@ -7,10 +7,10 @@ handoff/S<id>.md; the game page's online mode is the "online mode" thread's work
 - Quest and treasure chests (S53, `chest`), drawbridge toll (S54, `bridge`), phoenix chests and supply drops (S55,
   `airdrop`/`airdrops`), disguises (S56, `dis`), swamp/tar slowdown (S57), Beacon of the Fallen (S58), gathering plants,
   stones and blueberries by hand (S59, `pluck`/`plants`), the last runes: Antidote, Stealth, Destroy Field, Destroy Magic
-  Wall, Disintegrate (S60, `cleared`).
+  Wall, Disintegrate (S60, `cleared`), the milk pail, Lootalulu's graves and the ore and gem veins (S61, `farm` ops).
 
 ## In progress
-- S61 milk pail, Lootalulu graves, ore and gem veins: branch `server/S61-milk-graves`, see handoff/S61.md.
+- (none)
 
 ## Still open (most noticeable first)
 1. Farm animals (app/game/farm.js: chickens, rabbits, pigs, cows that eat, breed, lay eggs, hatch, grow): runs only in the
@@ -25,3 +25,8 @@ handoff/S<id>.md; the game page's online mode is the "online mode" thread's work
 ## How this list was made
 In index.html: the `notYet(...)` calls and NOT_YET in the online blocks, the rune kinds outside SERVER_KINDS, and every
 `inv.give` / `inv.addGold` call in main.js checked against what the online blocks replace.
+
+## Known test flake
+- `test/burning.test.mjs` ("the damage and the kill are the burner's") failed twice in about ten full `npm test` runs on
+  2026-12-22 and passed every time alone. Not looked into yet. A place to start: it waits 4 s for a burning rat to lose
+  health, and the rat may have wandered or been hit by something else in that time.
