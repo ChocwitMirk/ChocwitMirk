@@ -11,15 +11,20 @@
 //   hidden(area, a, b)              true when walls or land stand between two points (line of sight, for S23)
 //   step(area, from, to)            may a body go from one point to the other in one small move? null, or why not
 //   ladder(area, from, to)          true when that is a ladder, trapdoor, grate or hole you can use from there
-//   inSafeZone(area, x, z)          the protection zone there, or null
+//   way(area, from, to)             the same for holes, stairs and doors on the island maps, and boats inside an area
+//   ride(area, from, to)            the turtle or mine cart that could be carrying someone there: { name, speed } or null
+//   trip(area, to, pos)             the way from that spot to another area: { to, arrive, level?, helmet? }, or null.
+//                                   arrive is a clear spot { x, y, z, yaw } there
+//   inSafeZone(area, x, z)          the protection zone or the map's safe zone there, or null
 //   creatureSpawns(area)            [{ name, x, z, ... }] from the map (for S21)
 
 import path from 'node:path';
 import { GAME_PAGE } from '../../shared/game-modules.mjs';
 import { AREAS, swimZones } from './areas.mjs';
+import { inSpot, trips, ways } from './ways.mjs';
 
 // Things a player may have cut down or picked in the game while the server still has them, so moving through them is allowed.
-export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry']);
+export const SOFT = new Set(['trunk', 'bush', 'rock', 'prop', 'berry', 'drawbridge']);
 const THIN = 0.15;          // half the body's radius: positions arrive rounded and a few times a second, so corners get cut
 const SINK = 0.6;           // how far feet may be under a floor before it counts as going through it
 const DEEP = 0.6;           // the same for how far past the edge of deep water you may be
@@ -33,9 +38,13 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
   for (const key of new Set([startArea, ...keys])) {
     const def = AREAS[key], a = await def.load(game, dir);
     a.world.swimZones = swimZones(def, a.meta);
-    areas.set(key, { key, name: def.name, world: a.world, meta: a.meta, levels: a.world.levels || null, spawn: a.spawn });
+    areas.set(key, { key, name: def.name, world: a.world, meta: a.meta, levels: a.world.levels || null, spawn: a.spawn, floaty: !!def.floaty, missing: a.missing || [] });
   }
   const get = (area) => { const a = areas.get(area); if (!a) throw new Error('no such area: ' + area); return a; };
+
+  for (const a of areas.values()) Object.assign(a, ways(game, a.key, a), { trips: trips(game, a.key, a, get).filter((t) => areas.has(t.to)) });
+  for (const a of areas.values()) zones.setSwimZones(a.key, a.world.swimZones, (area, x, z) => areas.has(area) && !!get(area).world.inSwimZone(x, z));
+  zones.setCalmZones((area, x, z) => !!calmAt(area, x, z));
 
   const standSpot = (area, x, z, opts = {}) => { const s = zones.findStandSpot(get(area).world, x, z, { area, maxR: 60, ...opts }); return { x: s.x, y: s.y, z: s.z }; };
 
@@ -118,9 +127,38 @@ export async function createWorld({ game, dir = path.dirname(GAME_PAGE), startAr
     return false;
   }
 
+  // Only the two spots count: the game itself sometimes puts you down against a wall (the entrance of Lootalulu's mine).
+  const way = (area, from, to) => get(area).jumps.some(({ a, b, oneWay }) => (inSpot(a, from) && inSpot(b, to)) || (!oneWay && inSpot(b, from) && inSpot(a, to)));
+
+  function ride(area, from, to) {
+    for (const r of get(area).rides) if (r.near(from) && r.near(to)) return { name: r.name, speed: r.speed(to) };
+    return null;
+  }
+
+  function trip(area, to, pos) {
+    const t = get(area).trips.find((q) => q.to === to && q.at(pos));
+    if (!t) return null;
+    const s = t.arrive();
+    return { ...t, arrive: s ? { ...standSpot(to, s.x, s.z, { y: s.y }), yaw: s.yaw } : spawnPoint(to) };
+  }
+
+  /** the map's own safe zones: no wild creatures, and no fights between players who aren't in a party together */
+  function calmAt(area, x, z) {
+    for (const q of (areas.has(area) && get(area).meta.safeAreas) || []) {
+      if (!q.poly) { if (Math.hypot(x - q.x, z - q.z) < q.r) return q; continue; }
+      let inside = false;
+      for (let i = 0, j = q.poly.length - 1; i < q.poly.length; j = i++) {
+        const [ax, az] = q.poly[i], [bx, bz] = q.poly[j];
+        if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+      }
+      if (inside) return q;
+    }
+    return null;
+  }
+
   return {
-    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder,
-    inSafeZone: (area, x, z) => zones.inSafeZone(area, x, z),
+    startArea, areas, has: (area) => areas.has(area), get, spawnPoint, standSpot, heightAt, blocked, hidden, step, ladder, way, ride, trip,
+    inSafeZone: (area, x, z) => zones.inSafeZone(area, x, z) || calmAt(area, x, z),
     creatureSpawns: (area) => get(area).meta.spawns || [],
   };
 }
@@ -130,4 +168,5 @@ export async function start(ctx) {
   const startArea = (ctx.config && ctx.config.world && ctx.config.world.start_area) || 'rookgaard';
   ctx.world = await createWorld({ game: ctx.game, dir: ctx.gameDir, startArea });
   ctx.log.info(`world built: ${[...ctx.world.areas.values()].map((a) => a.name).join(', ')} (${Math.round(performance.now() - t)} ms)`);
+  for (const a of ctx.world.areas.values()) if (a.missing.length) ctx.log.warn(`${a.name}: these models are missing, so players can walk through them: ${a.missing.join(', ')}`);
 }

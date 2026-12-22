@@ -22,6 +22,7 @@ const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
 const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
+const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
 const LIMITS = { build: 8, gather: 2 };   // a second
 
 const states = new WeakMap();      // ctx -> { areas: Map key -> Area, clock() }
@@ -40,6 +41,7 @@ class Area {
     const b = this.b = Object.create(Build.prototype);
     Object.assign(b, { world: this.world, key, pieces: [], nodes: [], rot: 0, free: false, fx: null, inv: null, said: null });
     b.toast = (text) => { b.said = text; };
+    b.root = { add() {} };         // where the Home Island's own rocks and bushes would be drawn
     b.save = b.restyle = b.renderCost = () => {};
     b.addPiece = (p) => {
       p.maxHp = Math.round((TIER_HP[p.tier] || 1000) * (KIND_HP[p.kind] || 1));
@@ -55,6 +57,7 @@ class Area {
       p.gone = true;
     };
     b.destroyPiece = (p, why) => this.destroy(p, why);
+    b.homeBuildAllowed = (z) => key === 'island' && (!this.world.home || z < CROSSING_Z);   // starterShore() in the main script
     b.trees = { shake() {}, fell: (n) => { n.felled = true; n.back = performance.now() / 1000 + TREE_BACK; } };
     b.seedNodes();
     this.nodes = b.nodes;

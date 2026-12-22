@@ -23,7 +23,8 @@ up where another ran out of usage. These rules keep that from turning into a mes
 - Push small commits often. Every push must leave `npm test` (run in `server/`) passing.
 - Add tests with `node:test` for what you build (`server/test/<area>.test.mjs`). No test framework downloads.
 - Plain JavaScript ES modules (`.mjs`), Node 22.13 or newer. The database is Node's built-in `node:sqlite`. The only outside
-  package allowed so far is `ws` (WebSocket server). Ask the person before adding any other package.
+  packages allowed so far are `ws` (WebSocket server) and `three` 0.160.0 (the 3D library the game page uses, for the shapes
+  of the World Editor's models; keep it at the page's version). Ask the person before adding any other package.
 - Every SQL query uses `?` placeholders, never text glued into the query.
 - Never trust the game client. Anything a client sends is checked on the server (range, speed, cooldown, ownership,
   item exists, enough gold). If a task can't check something yet, write it in the handoff note under "Not checked yet".
