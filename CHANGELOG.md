@@ -1,3 +1,10 @@
+## 2026-12-21 21:10 ET · Claude · Rippin' Racin': bell, glass, chime, ka-ching, quiz and police PA sounds
+CM: (police PA, opening bell, glass breaking, glass hit, notification, notification error, cash register, right answer, wrong answer clips)
+- CM's clips replace more synth sounds: opening bell when a drawbridge starts to lift, glass hit / glass breaking when one or both headlights smash, notification chime at race markers and Cops On, notification error for Cops Off, ka-ching on garage purchases, right/wrong answer in Day Job.
+- Police PA voice (first 2.5 s of the clip) plays from the cop shortly after a free-roam chase starts.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `1d98644`
+
 ## 2026-12-21 20:59 ET · Claude · Rippin' Racin': slick, cloak, shift, wee-woo sounds
 CM: (slime, power-up, ding, police sirens clips) "use the beginning of that cop siren as we wee woo"
 - CM's clips replace synth sounds: slime on Oil Slick drop, power-up on Cop Cloak, ding on drag perfect shift, first 1.75 s of the police siren clip as the wee-woo when busted or when a chase starts.
