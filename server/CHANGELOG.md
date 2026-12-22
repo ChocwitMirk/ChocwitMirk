@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S23** (part) Experience for a kill now goes through one hook, `ctx.xpShares(killer, xp, creature)`, which returns
   `[[session, amount], ...]`. By default the killer gets it all; parties (S34) replace it to share. Everyone listed is
-  saved with the killer. ([PR TBD])
+  saved with the killer. ([PR 384](https://github.com/ChocwitMirk/ChocwitMirk/pull/384))
 
 ## 0.0.20 (2026-12-22)
 
