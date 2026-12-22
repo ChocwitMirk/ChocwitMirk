@@ -7,6 +7,9 @@
 //   server `plants {down: [[x, z], ...], up: [...]}`   plants and stones in your area that are gathered, or back. They grow
 //          back after 5 minutes (GATHER_REGROW), for everyone. Picked blueberry bushes go out in `nodes` as before.
 //
+// Snow piles (S62, main.js scatterSnowPiles): little heaps on snowy ground that give 3 to 5 snowballs, gathered with the
+// same `pluck`. Where the snow is comes from the painted ground (ground.mjs), as in the game.
+//
 // The stones are scattered from a seed made of the area's name, the same way the game does it, so both have the same ones.
 
 import { change, inventoryOf } from './inventory.mjs';
@@ -64,12 +67,37 @@ function pluck(session, msg, ctx) {
 }
 export const messages = { pluck };
 
+/** main.js scatterSnowPiles without the drawing: the same spots from the same seed, put in world.gatherables */
+export function snowPiles(ctx, key, world, seed = 1) {
+  const t = world.terrain; if (!t || !t.heights || !ctx.ground) return 0;
+  let r = seed >>> 0; const R = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const size = (t.n - 1) * t.cs, CELLS = 7;
+  let n = 0;
+  world.gatherables = world.gatherables || [];
+  for (let gz = 0; gz < size; gz += CELLS) for (let gx = 0; gx < size; gx += CELLS) {
+    const x = t.x0 + gx + R() * CELLS, z = t.z0 + gz + R() * CELLS, roll = R(), a = R(), b = R();
+    void a;
+    if (roll > 0.22) continue;
+    const h = world.terrainHeight(x, z);
+    if (!Number.isFinite(h) || h < (t.waterLevel ?? -1000) + 0.3 || (world._tSlope || 0) > 0.4) continue;
+    const mix = ctx.ground.mix(key, x, z); if (!mix || mix.snow < 0.6) continue;
+    if (world.caves && world.caves.inBox && world.caves.inBox(x, z, 0.5) && world.caves.under && world.caves.under(x, h + 0.4, z)) continue;
+    let clear = true;
+    for (const bx of world.near(x, z)) if (!bx.late && x > bx.min[0] - 0.8 && x < bx.max[0] + 0.8 && z > bx.min[2] - 0.8 && z < bx.max[2] + 0.8 && bx.max[1] > h + 0.1) { clear = false; break; }
+    if (!clear) continue;
+    world.gatherables.push({ id: 'snowpile', name: 'snow pile', verb: 'Make snowballs', give: [[2111, 3 + Math.floor(b * 3)]], x, y: h, z, back: 0 });
+    if (++n >= 400) return n;
+  }
+  return n;
+}
+
 export function start(ctx) {
   // the stones: view/pebbles.js, with the game's seeds (main.js, where an area loads)
   const PB = ctx.game['app/view/pebbles.js'], group = { add() {}, remove() {} };
   for (const [key, a] of ctx.world.areas) {
     if (!PB || !a.world.terrain) continue;
     try { PB.scatterStones(a.world, group, seedA(key)); PB.scatterSmallStones(a.world, group, seedB(key)); } catch (e) { ctx.log.warn(`loose stones in ${key}: ${e.message}`); }
+    try { snowPiles(ctx, key, a.world, seedA(key)); } catch (e) { ctx.log.warn(`snow piles in ${key}: ${e.message}`); }
   }
   const show = (session) => {
     const A = areaOf(ctx, session.area), down = [...A.down].map(spot);

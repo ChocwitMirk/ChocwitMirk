@@ -201,8 +201,8 @@ function grave(ctx, session, { yaw = session.pos.yaw || 0 }) {
   const ax = P.x + Math.sin(yaw) * 0.75, az = P.z + Math.cos(yaw) * 0.75;
   let g = null, bd = 1.4 + 0.4;
   for (const q of gravesIn(ctx, session.area)) { if (Math.abs(q.y - P.y) > 1.6) continue; const d = Math.hypot(q.x - ax, q.z - az); if (d < bd) { bd = d; g = q; } }
-  if (!g) throw new Refuse('There is no grave in front of you.');
   const now = Date.now();
+  if (!g) return sandDig(ctx, session, inv, ax, az, now);
   if (now < (ready.get(session) ?? 0)) return;
   ready.set(session, now + 600);
   const say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
@@ -226,6 +226,23 @@ function grave(ctx, session, { yaw = session.pos.yaw || 0 }) {
   change(ctx, [session], () => { inv.addGold(gold); if (id) giveOrChest(ctx, inv, id, 1); inv.changed(); });
   const it = id && itemById(id);
   say(`You dig up ${gold} gold coins${it ? ` and ${/^[aeiou]/i.test(it.name) ? 'an' : 'a'} ${it.name}` : ''}!`, 'loot');
+}
+
+// ---------- digging in sand (S62): main.js useItem 'dig' when no grave is in front of you. Very rare finds (shovel.js sandFind):
+// a gold coin, a bone or a worm. Where the sand is: ground.mjs, as the game's shovel reads it.
+function sandDig(ctx, session, inv, x, z, now) {
+  const { world } = ctx.world.get(session.area), P = session.pos, floor = world.surfaceAt(x, z, P.y + 1);
+  const sand = ctx.ground ? ctx.ground.sand(session.area, x, z) : 0;
+  if (floor.src?.kind !== 'terrain' || Math.abs(floor.h - P.y) > 1 || world.isDeepWater(x, z) || world.isUnder?.(x, z, P.y + 0.4) || !(sand >= 0.5))
+    throw new Refuse('Face a diggable hole or a patch of sand.');
+  if (now < (ready.get(session) ?? 0)) return;
+  ready.set(session, now + 600);
+  const got = ctx.game['app/sim/shovel.js'].sandFind(Math.random()), say = (text, kind = 'info') => session.send({ t: 'sys', kind, text });
+  if (!got) return say('You sift through the sand and find nothing.');
+  if (got === 'gold') { change(ctx, [session], () => { inv.addGold(1); inv.changed(); }); return say('You find a gold coin!', 'loot'); }
+  const id = got === 'bone' ? 2230 : 3976, { itemById } = ctx.game['app/game/inventory.js'], { name } = itemById(id);
+  change(ctx, [session], () => { giveOrChest(ctx, inv, id, 1); inv.changed(); });
+  say(`You found ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}.`, 'loot');
 }
 
 export function start(ctx) {

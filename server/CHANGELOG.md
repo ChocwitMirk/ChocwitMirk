@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.82 (2026-12-22)
+
+- **S62** Snow piles give snowballs online, and a shovel digs in the sand (a very rare gold coin, bone or worm), as in single
+  player. The server now knows what the ground is from the map's painted colours (`ground.mjs`). ([PR TBD])
+
 ## 0.0.81 (2026-12-22)
 
 - **S61** The milk pail, Lootalulu's graves and the ore and gem veins in its mines work on the server. A dug grave and a

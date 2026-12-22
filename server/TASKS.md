@@ -82,6 +82,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S59 | Gathering by hand on the server: plants (fiber, thatch), loose stones and blueberry bushes | S32 | `server/src/plants.mjs`, `server/src/build.mjs` (berries) | 0.25 | Claude | done (the game's online mode still has to send `pluck` and follow `plants`) |
 | S60 | The last runes on the server: Antidote, Stealth, Destroy Field, Destroy Magic Wall, Disintegrate | S39 | `server/src/spells.mjs`, `server/src/fields.mjs`, `server/src/loot.mjs`, one line each in `combat.mjs` and `creatures.mjs` | 0.25 | Claude | done (the game's online mode still has to let these runes through and follow `cleared`) |
 | S61 | The milk pail, Lootalulu's graves and the ore and gem veins on the server | S48 | `server/src/tools.mjs`, `server/src/farm.mjs` (one line) | 0.25 | Claude | done (the game's online mode still has to send `farm {op: 'milk'}` and `farm {op: 'grave'}`) |
+| S62 | Snow piles and digging in sand on the server (`ground.mjs`: the painted ground) | S59, S61 | `server/src/ground.mjs`, `server/src/plants.mjs`, `server/src/tools.mjs`, `server/src/world/areas.mjs` (one line) | 0.25 | Claude | done (the page sends `farm {op: 'grave'}` for any shovel use) |
 
 ## Open questions (ask CM)
 
