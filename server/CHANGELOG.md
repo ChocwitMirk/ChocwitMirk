@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.14 (2026-12-22)
+
+- **S31** NPCs answer on the server: talk to them, buy and sell in their shops, use the bank, get blessings. The server checks every
+  price and coin. The game page does not use it yet (C30). ([PR 379](https://github.com/ChocwitMirk/ChocwitMirk/pull/379))
+
 ## 0.0.13 (2026-12-22)
 
 - **S41** The server also starts where nothing can be typed, such as a Windows service, and its start-up line mentions `help`.
