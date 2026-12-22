@@ -11,6 +11,7 @@ import { captainTalk, kitnoOf, missionReward } from './quests.mjs';
 const TALK = 3.2, WALKAWAY = 5.5, FLOOR = 2.6;   // metres, as TALK_RANGE, WALKAWAY and nearest() in the game
 const RATE = { burst: 8, every: 0.25 };          // a player can say this much at once, then one each `every` seconds
 const ORACLE_SAYS = '|PLAYERNAME|, I have watched you grow. In this world everyone keeps the vocation they began with. To walk another road, make a new character on your character list.';
+const ORACLE_HUNTS = ' But I have something for those who hunt for me: ask me about add-ons.';
 const NOT_YET = "I can't help you with that online yet.";
 
 // Who the game's main script puts in an area when the map doesn't (spawnAreaNpcs there): [name, x, z, search this far for a
@@ -130,10 +131,16 @@ function conversation(ctx, session, name) {
   });
   if (name === 'Captain Seahorse') Object.assign(talk, captainTalk(ctx, session));   // quests.mjs
   // The Oracle changes your class in single player. Online a character is one class for good, so she says what to do instead.
+  // Her outfit hunts are the game's own (app/data/addon-hunts.js); the kills are counted in quests.mjs.
   if (name === 'The Oracle') Object.assign(talk, {
-    greeting: () => ({ text: ORACLE_SAYS, children: [] }),
-    topicVisible: (_, k) => k.topic === 'oracle-help',
-    info: () => ORACLE_SAYS,
+    greeting: () => ({ text: ORACLE_SAYS + ORACLE_HUNTS, children: [] }),
+    topicVisible: (_, k) => k.topic === 'oracle-help' || k.topic === 'oracle-addons',
+    info(_, k) {
+      if (!/^oracle-addons/.test(k.topic || '')) return ORACLE_SAYS;
+      const r = ctx.game['app/data/addon-hunts.js'].huntTalk(inv.L, session.character.vocation, k.topic === 'oracle-addons-yes' ? 'yes' : 'ask');
+      if (r.changed) inv.changed();
+      return r;
+    },
   });
   return { talk, npc: n };
 }
