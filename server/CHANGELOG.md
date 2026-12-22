@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S35, S39 and S23, game side** Playing on a server, players can fight each other with blows, shots, spells and runes, and everyone sees the
   white and red eyes (game v0.7.380). Healing, missile, area, bomb, paralyse, polymorph and drunk runes work, and a raised shield blocks and
-  parries. The other runes still wait for the server. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  parries. The other runes still wait for the server. ([PR 414](https://github.com/ChocwitMirk/ChocwitMirk/pull/414))
 
 ## 0.0.38 (2026-12-22)
 
