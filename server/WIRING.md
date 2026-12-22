@@ -70,6 +70,7 @@ on Ctrl+C or `shutdown`: save everything). On shutdown S01 first closes every se
 | `session:close` | session | S01, exactly once when a connection ends for any reason (S13 turns it into `player:leave`) |
 | `player:enter` | session | S13 after `enter` succeeds |
 | `player:area` | session, area they were in | S36 after a player moved to another area (`session.area` is the new one) |
+| `player:sailed` | session | S36 after `travel` took a player to another area (not teleports or the falcon) |
 | `player:leave` | session | S13 on `bye` or disconnect (S11 saves the character on it) |
 | `creature:death` | creature, killer | S23 |
 | `player:cure` | session | S30 when an antidote is drunk (S23 ends the poison) |
