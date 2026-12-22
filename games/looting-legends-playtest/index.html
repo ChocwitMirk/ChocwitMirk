@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.398 — 12/22/2026</title>
+<title>Looting Legends Movement Lab — v0.7.399 — 12/22/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -9186,6 +9186,21 @@ function makeCaveVolume(data, heightAt) {
   // rock: under the ground and not carved out
   const solid = (x, y, z) => y < H(x, z) && carve(x, y, z) > 0;
   const inBox = (x, z, pad = 0) => !!box && x >= box.min[0] - pad && x <= box.max[0] + pad && z >= box.min[2] - pad && z <= box.max[2] + pad;
+  // is there a cave floor with room to stand anywhere from y1 down to y0? (the map's question, for every metre of an area)
+  // Only looks at heights where a tube can be: outside them carve() is never below 0.
+  function hasFloor(x, z, y1, y0) {
+    const list = inBox(x, z) && grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G));
+    let lo = Infinity, hi = -Infinity;
+    for (const k of list || []) { const s = segs[k]; if (x >= s.min[0] && x <= s.max[0] && z >= s.min[2] && z <= s.max[2]) { lo = Math.min(lo, s.min[1]); hi = Math.max(hi, s.max[1]); } }
+    if (!(hi > lo)) return false;
+    const h = H(x, z);
+    // every 0.3 m: open cave 0.6 higher, air here, and rock 0.3 lower
+    for (let y = y1; y > y0 && y + 0.6 >= lo; y -= 0.3) {
+      if (y + 0.6 > hi || y + 0.6 >= h - 0.6 || carve(x, y + 0.6, z) >= 0) continue;
+      if (carve(x, y, z) <= 0 && y - 0.3 < h && carve(x, y - 0.3, z) > 0) return true;
+    }
+    return false;
+  }
   // is this spot of the terrain dug away (a cave mouth)? The game and the editor leave the terrain out there.
   // Never, unless data.open: the roof of rock covers every cave.
   const hole = (x, z) => open && inBox(x, z) && carve(x, H(x, z) - 0.05, z) < 0;
@@ -9355,7 +9370,7 @@ function makeCaveVolume(data, heightAt) {
     for (const s of segs) if (s.room && x > s.min[0] - 2 && x < s.max[0] + 2 && z > s.min[2] - 2 && z < s.max[2] + 2 && y > s.min[1] - 2 && y < s.max[1] + 1) return true;
     return false;
   }
-  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
+  return { data: D, box, segs, voxel, roof, open, carve, solid, hole, under, inBox, hasFloor, floorBelow, ceilingAbove, pushOut, raycast, mesh, floorSpots };
 }
 
 return { get makeCaveVolume() { return makeCaveVolume; } };
@@ -42507,7 +42522,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.398';   // v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.399';   // v0.7.399: no more half-minute freeze on arriving in a big area (the map worked its caves out all at once);   v0.7.398: the axe tool no longer swings your weapon at the tree as well; online: fire on buildings, poison;   v0.7.397: fire takes health off burning building pieces, so thatch burns down;   // v0.7.396: the shovel digs sand above a cave too; online mode: milking, graves, snowballs and sand;   // v0.7.395: the page and the server share the map's creature list (app/game/map-spawns.js); rats in the sewer below you no longer stop the falcon or your sleep;   // v0.7.394: the Chameleon rune no longer fails when a glow is in view; "25 thatch";   // v0.7.393: left click attacks when the browser refuses the mouse lock; online mode: gathering by hand, the last runes, and the online line under the chat;   // v0.7.392: no free small stone when you equip, die or sleep with stones in hand; stacks keep their number in the safe pockets;   // v0.7.391: online mode: decorations, the crafting bench, the utility spells and disguises, and training yards that count;   // v0.7.390: online mode: dropping a whole backpack;   // v0.7.389: online mode: treasure chests, phoenix chests, supply drops, the drawbridge toll and lava;   // v0.7.388: online mode: Captain Seahorse's talk, shop and sailing are kept by the server;   // v0.7.387: online mode: the home island quest, the training yards, the voyage supplies and Captain Seahorse's gifts;   // v0.7.386: online mode: the golden falcon, and teleporting for admins;   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -43561,7 +43576,7 @@ const WOOD_TAGS = /dock|boat|bridge|pier|plank|raft/i;
  * Paint an area's map. world: a sim World with heightfield terrain. extra: { colors (n*n*3 ground paint), detail (scenery) }.
  * Returns { n, x0, z0, cs, rgb (Uint8Array n*n*3), cave: null | { x0, z0, w, h, rgb, floor (Uint8Array, 1 = cave floor) } }.
  */
-function buildAutomap(world, extra = {}, cave = null) {
+function buildAutomap(world, extra = {}, cave = null, later = false) {
   const t = world && world.terrain;
   if (!t || !t.heights) return null;
   const n = t.n, cs = t.cs, x0 = t.x0, z0 = t.z0, H = t.heights, wl = t.waterLevel ?? 0, colors = extra.colors;
@@ -43631,34 +43646,43 @@ function buildAutomap(world, extra = {}, cave = null) {
   for (const tr of world.trees || []) disc(tr.x, tr.z, 2.2 * (tr.s || 1), 'tree');
   // v0.7.351: a repaint for something new on the surface (a piece you built) passes the cave level it already has:
   // working the caves out again took seconds on the Home Island and froze the game after every piece you placed
-  return { n, x0, z0, cs, rgb, cave: world.caves ? cave || buildCaveLevel(world.caves, cs) : null };
+  return { n, x0, z0, cs, rgb, cave: world.caves ? cave || buildCaveLevel(world.caves, cs, later) : null };
 }
 
 // the cave level: every metre inside the caves' box: floor where a body could stand in the cave, rock next to it
-function buildCaveLevel(C, cs) {
+// later: it comes back empty, and work(ms) fills it in a little at a time (true once it's done)
+function buildCaveLevel(C, cs, later) {
   if (!C.box) return null;
   const x0 = Math.floor(C.box.min[0]) - 2, z0 = Math.floor(C.box.min[2]) - 2;
   const w = Math.ceil(C.box.max[0] + 2 - x0), h = Math.ceil(C.box.max[2] + 2 - z0);
   const floor = new Uint8Array(w * h), rgb = new Uint8Array(w * h * 3), y0 = C.box.min[1] - 1, y1 = C.box.max[1] + 1;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = x0 + i + 0.5, z = z0 + j + 0.5;
-    if (!C.inBox(x, z, 0.5)) continue;
-    for (let y = y1; y > y0; y -= 0.3) if (!C.solid(x, y, z) && C.solid(x, y - 0.3, z) && C.under(x, y + 0.6, z)) { floor[j * w + i] = 1; break; }
-  }
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = j * w + i;
-    let kind = null;
-    if (floor[k]) kind = C.hole(x0 + i + 0.5, z0 + j + 0.5) ? 'hole' : 'caveFloor';
-    else {                                                            // rock next to a floor: the cave's wall
-      for (let dj = -2; dj <= 2 && !kind; dj++) for (let di = -2; di <= 2; di++) {
-        const a = i + di, b = j + dj;
-        if (a >= 0 && b >= 0 && a < w && b < h && floor[b * w + a]) { kind = 'caveRock'; break; }
-      }
+  // v0.7.399: a big area takes seconds (the Mainland took half a minute, on arrival): row by row, between frames
+  let row = 0;
+  const L = { x0, z0, w, h, cs: 1, rgb, floor, work(ms) {
+    for (const until = performance.now() + ms; row < h; row++) {
+      if (performance.now() > until) return false;
+      for (let i = 0; i < w; i++) if (C.hasFloor(x0 + i + 0.5, z0 + row + 0.5, y1, y0)) floor[row * w + i] = 1;
     }
-    if (!kind) continue;
-    const c = MAP_COLORS[kind]; rgb[k * 3] = c[0]; rgb[k * 3 + 1] = c[1]; rgb[k * 3 + 2] = c[2];
-  }
-  return { x0, z0, w, h, cs: 1, rgb, floor };
+    paint(); L.work = null;
+    return true;
+  } };
+  const paint = () => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = j * w + i;
+      let kind = null;
+      if (floor[k]) kind = C.hole(x0 + i + 0.5, z0 + j + 0.5) ? 'hole' : 'caveFloor';
+      else {                                                            // rock next to a floor: the cave's wall
+        for (let dj = -2; dj <= 2 && !kind; dj++) for (let di = -2; di <= 2; di++) {
+          const a = i + di, b = j + dj;
+          if (a >= 0 && b >= 0 && a < w && b < h && floor[b * w + a]) { kind = 'caveRock'; break; }
+        }
+      }
+      if (!kind) continue;
+      const c = MAP_COLORS[kind]; rgb[k * 3] = c[0]; rgb[k * 3 + 1] = c[1]; rgb[k * 3 + 2] = c[2];
+    }
+  };
+  if (!later) L.work(Infinity);
+  return L;
 }
 
 // ---------------------------------------------------------------- uncovering, keeping, drawing
@@ -43685,6 +43709,7 @@ class Automap {
     if ((nb !== A.nBoxes || !!world.caves !== !!A.map.cave) && now - A.builtAt > 3000) this._repaint(A, extra);
     const C = world.caves;
     const inCave = !!(C && C.under && C.under(pos.x, pos.y + 0.6, pos.z));
+    if (A.map.cave && A.map.cave.work && A.map.cave.work(inCave ? 20 : 5)) A.caveImg = null;      // the caves' map, a bit each frame (quicker when you're in one)
     A.inCave = inCave; A.pos = { x: pos.x, z: pos.z, y: pos.y };
     if (inCave && A.map.cave) this._reveal(A.cave, A.map.cave.x0, A.map.cave.z0, A.map.cave.w, A.map.cave.h, pos, CAVE_SIGHT);
     else if (!inCave) this._reveal(A.surf, A.map.x0, A.map.z0, A.map.n * A.map.cs, A.map.n * A.map.cs, pos, SIGHT);
@@ -43692,7 +43717,7 @@ class Automap {
   }
   _open(areaKey, world, extra) {
     if (this.cur && this.cur.dirty) this.save();
-    const map = buildAutomap(world, extra);
+    const map = buildAutomap(world, extra, null, true);
     if (!map) { this.cur = { key: areaKey, world, map: null }; return; }
     const sw = Math.ceil(map.n * map.cs / SEEN_CELL), cw = map.cave ? Math.ceil(map.cave.w / SEEN_CELL) : 0, ch = map.cave ? Math.ceil(map.cave.h / SEEN_CELL) : 0;
     const A = { key: areaKey, world, caves: world.caves, map, extra, nBoxes: (world.boxes || []).length, builtAt: Date.now(), surf: { w: sw, h: sw, seen: new Uint8Array(sw * sw) }, cave: map.cave ? { w: cw, h: ch, seen: new Uint8Array(cw * ch) } : null, img: null, caveImg: null };
@@ -43706,7 +43731,7 @@ class Automap {
   _repaint(A, extra) {
     // v0.7.351: the caves don't change when the surface does (a placed piece, a landmark): keep their level
     const oldCave = A.map && A.map.cave && A.caves === A.world.caves ? A.map.cave : null;
-    const map = buildAutomap(A.world, extra || A.extra, oldCave);
+    const map = buildAutomap(A.world, extra || A.extra, oldCave, true);
     A.caves = A.world.caves;
     A.nBoxes = (A.world.boxes || []).length; A.builtAt = Date.now();
     if (!map) return;

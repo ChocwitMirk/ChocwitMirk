@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.89 (2026-12-22)
+
+- **Arriving in a big area no longer freezes the game (C31).** The map worked out every cave of the area in one frame; it takes about
+  a tenth of the time now, a little each frame.
+  ([PR 471](https://github.com/ChocwitMirk/ChocwitMirk/pull/471))
+
 ## 0.0.88 (2026-12-22)
 
 - **Playing online as a new character, part 3 (C31).** Blueberry bushes placed on a map and wild mushrooms can be picked, the Home
