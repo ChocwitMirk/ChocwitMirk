@@ -422,6 +422,7 @@ function watch(ctx, key, C) {
     if (!r.owner) return;
     seen(r, tgt, lost);
     const rec = r.petRec;
+    if (!rec) return;   // a convinced or raised summon: it fights, but has no pet record to train
     rec.tries = (rec.tries || 0) + 1;
     r.owner.news = true;
     if (rec.tries >= triesFor(rec.skill || PET.skill0)) {
