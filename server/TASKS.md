@@ -81,6 +81,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S58 | The Beacon of the Fallen on the server: it needs your body, where you last died within the hour | S39 | `server/src/spells.mjs`, `server/src/combat.mjs` (one line) | 0.1 | Claude | done |
 | S59 | Gathering by hand on the server: plants (fiber, thatch), loose stones and blueberry bushes | S32 | `server/src/plants.mjs`, `server/src/build.mjs` (berries) | 0.25 | Claude | done (the game's online mode still has to send `pluck` and follow `plants`) |
 | S60 | The last runes on the server: Antidote, Stealth, Destroy Field, Destroy Magic Wall, Disintegrate | S39 | `server/src/spells.mjs`, `server/src/fields.mjs`, `server/src/loot.mjs`, one line each in `combat.mjs` and `creatures.mjs` | 0.25 | Claude | done (the game's online mode still has to let these runes through and follow `cleared`) |
+| S61 | The milk pail, Lootalulu's graves and the ore and gem veins on the server | S48 | `server/src/tools.mjs`, `server/src/farm.mjs` (one line) | 0.25 | Claude | done (the game's online mode still has to send `farm {op: 'milk'}` and `farm {op: 'grave'}`) |
 
 ## Open questions (ask CM)
 
