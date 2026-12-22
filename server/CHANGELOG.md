@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **Grizzly Adams' missions can all be finished on the Mainland (C31).** Two orc camps and a demon were added there for them, and every
   kind of spider counts.
-  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  ([PR 474](https://github.com/ChocwitMirk/ChocwitMirk/pull/474))
 
 ## 0.0.89 (2026-12-22)
 
