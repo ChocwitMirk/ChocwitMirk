@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.21 (2026-12-22)
+
+- **S23** (part) Experience for a kill now goes through one hook, `ctx.xpShares(killer, xp, creature)`, which returns
+  `[[session, amount], ...]`. By default the killer gets it all; parties (S34) replace it to share. Everyone listed is
+  saved with the killer. ([PR TBD])
+
 ## 0.0.20 (2026-12-22)
 
 - **S24** Creatures leave loot on the server: rolled as in the game (`loot_rate` in `server.ini` counts), kept for the killer for 10
