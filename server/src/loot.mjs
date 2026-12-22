@@ -37,6 +37,7 @@ function died(ctx, creature, killer) {
   if (!area) return;
   const luck = killer ? inventoryOf(ctx, killer).perks.lootLuck || 0 : 0;
   creature.loot = rollLoot(ctx.game, creature.def, { luck, rate: ctx.config.world.loot_rate ?? 1 });   // while it has loot, the body stays
+  ctx.emit('creature:loot', creature, killer, creature.loot);   // a piece may add to it (quests.mjs: the voyage rats' meat)
   if (!creature.loot.length) return;
   const areas = all.get(ctx), now = Date.now();
   if (!areas.has(area)) areas.set(area, new Map());

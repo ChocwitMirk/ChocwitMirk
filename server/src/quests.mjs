@@ -9,11 +9,17 @@
 // progress (L.mirn) as in the game. While the ring is worn and charged, magic hurts 90% less (combat's bitten) and the
 // charge runs down (tick below).
 //
+// The voyage supplies (main.js voyageQuest): before Captain Seahorse first sails you to the Hunting Island, kill 3 rats on the
+// starter island and bring 5 pieces of meat. Rats there always drop at least 2 meat. His 'supplies' answer is the game's
+// suppliesText; his boat is a jump (world/ways.mjs, boat 'hunt') that players.mjs asks ctx.boatTrip about, which takes
+// the meat on the first trip. State in inv.data.voyageQuest, as in the game.
+//
 // The skill tree (the constellation, app/data/constellation.js): `star { id }` learns a star with the game's
 // Inventory.unlockStar and starBlock rules. Ability points: one per finished mission, the voyage quest, and one for every
 // 10th level of level, magic level or a skill (the game's treePoints, which the game's Inventory already adds).
 
 import { change, inventoryOf, Refuse } from './inventory.mjs';
+import { CROSSING_Z } from './world/ways.mjs';
 
 /** the game's KillingInTheNameOf for this player, its state in their progress. Change it only inside change(). */
 export function kitnoOf(ctx, session) {
@@ -87,6 +93,43 @@ export function mirnCut(ctx, session, dmg, element) {
   return M.mirnActive(inventoryOf(ctx, session).L) ? Math.round(dmg * (1 - M.MIRN_CUT)) : dmg;
 }
 
+// ---------- the voyage supplies
+
+const MEAT = 2666;
+export const voyageOf = (inv) => (inv.data.voyageQuest ||= { rats: 0, completed: false });
+const meatOf = (inv) => (inv.bagIndex(MEAT) < 0 ? 0 : inv.count(MEAT));
+const onStarterShore = (session) => session.area === 'island' && session.pos.z < CROSSING_Z;
+const ratHere = (creature, killer) => killer?.character && creature.def?.name === 'Rat' && !creature.friend && onStarterShore(killer);
+/** Captain Seahorse's 'supplies' answer (main.js suppliesText) */
+export function suppliesText(inv) {
+  const v = voyageOf(inv), rats = Math.min(3, v.rats), meat = Math.min(5, meatOf(inv));
+  if (v.completed) return 'Your supplies are paid. You can sail with me any time.';
+  if (rats >= 3 && meat >= 5) return 'You have everything: 3 rats slain and 5 pieces of meat. Say yes when you want to sail.';
+  return `Before your first trip I need supplies: kill 3 rats (${rats}/3) and bring me 5 pieces of meat (${meat}/5). Rats drop meat when you loot them.`;
+}
+/** may the captain's boat take this player ('hunt': to the Hunting Island, 'home': back)? Takes the supplies on the first trip. */
+export function boatTrip(ctx, session, boat) {
+  const inv = inventoryOf(ctx, session), v = voyageOf(inv);
+  const no = (text) => {
+    const now = Date.now();
+    if (now - (session.boatSaid || 0) > 3000) { session.boatSaid = now; session.send({ t: 'sys', kind: 'warn', text }); }
+    return false;
+  };
+  if (ctx.pvp?.marked?.(session)) return no('First get rid of those blood stains! You are not going to ruin my vehicle!');
+  if (inv.data.leftTutorial) return no('You left for the Mainland. There is no way back.');
+  if (boat !== 'hunt' || v.completed) return true;
+  if (v.rats < 3 || meatOf(inv) < 5) return no(suppliesText(inv));
+  change(ctx, [session], () => {
+    const L = inv.L, left = meatOf(inv) - 5;
+    if (left) L.stack[MEAT] = left;
+    else { L.bag.splice(inv.bagIndex(MEAT), 1); delete L.stack[MEAT]; }
+    v.completed = true;
+    inv.changed();
+  });
+  session.send({ t: 'sys', kind: 'info', text: 'Voyage Supplies complete. You earned 1 ability point.' });
+  return true;
+}
+
 export const messages = { star };
 
 export function tick(ctx) {   // the ring's charge runs down while it's worn (saved with the character's next save)
@@ -103,7 +146,23 @@ export function tick(ctx) {   // the ring's charge runs down while it's worn (sa
 
 export function start(ctx) {
   const before = ctx.npcInfo;   // pets.mjs starts first and puts Captain Seahorse's and Necromancer Mortis' answers there
-  ctx.npcInfo = (session, name, topic) => (name === 'Professor Nullius' ? mirnInfo(ctx, session, topic) : null) ?? before?.(session, name, topic) ?? null;
+  ctx.npcInfo = (session, name, topic) => (name === 'Professor Nullius' ? mirnInfo(ctx, session, topic) : null)
+    ?? (name === 'Captain Seahorse' && topic === 'supplies' ? suppliesText(inventoryOf(ctx, session)) : null)
+    ?? before?.(session, name, topic) ?? null;
+  ctx.boatTrip = (session, boat) => boatTrip(ctx, session, boat);
+  // the voyage rats: counted, and at least 2 meat on each
+  ctx.on('creature:loot', (creature, killer, loot) => {
+    if (!ratHere(creature, killer) || voyageOf(inventoryOf(ctx, killer)).completed) return;
+    const meat = loot.find((l) => l.id === MEAT);
+    if (meat) meat.n = Math.max(2, meat.n); else loot.push({ id: MEAT, n: 2 });
+  });
+  ctx.on('creature:death', (creature, killer) => {
+    if (!ratHere(creature, killer)) return;
+    const inv = inventoryOf(ctx, killer), v = voyageOf(inv);
+    if (v.completed || v.rats >= 3) return;
+    change(ctx, [killer], () => { v.rats += 1; inv.changed(); });
+    killer.send({ t: 'sys', kind: 'info', text: `Voyage supplies: ${v.rats}/3 rats.` });
+  });
   ctx.on('creature:death', (creature, killer) => {
     if (!killer || !creature.def || creature.friend || !killer.character) return;
     let said = null;
