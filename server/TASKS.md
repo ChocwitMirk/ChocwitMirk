@@ -86,6 +86,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S63 | Fire on buildings on the server: fire creatures set wood and thatch alight, it spreads and burns, `douse` is the bucket | S32 | `server/src/build.mjs` | 0.25 | Claude | done (the page shows `fire` and sends `douse`) |
 | S64 | Poison on players on the server (earth spells, poison fields; Antidote cures it) | S23, S39 | `server/src/poison.mjs`, `server/src/fields.mjs` (one line) | 0.2 | Claude | done (the page shows the `poison` buff) |
 | S65 | Fixes from the Windows test of 0.0.89: throwing snowballs, `shoot` at nothing | S23 | `server/src/combat.mjs` | 0.1 | Claude | done |
+| S66 | Home raids on the server (the game's raids.js), only while the base's owner is signed in | S32, S63 | `server/src/raids.mjs` | 0.5 | Claude | done |
 
 ## Open questions (ask CM)
 
