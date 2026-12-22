@@ -17,7 +17,8 @@ up where another ran out of usage. These rules keep that from turning into a mes
 
 - Stay inside the files your task lists under "touches". Need to change something outside them? Write it in your handoff
   note under "Needs from others" and tell the person; don't do it yourself.
-- The contracts are `PROTOCOL.md` (messages between game and server) and `DATABASE.md` (tables). Build exactly to them.
+- The contracts are `PROTOCOL.md` (messages between game and server), `DATABASE.md` (tables) and `WIRING.md` (how
+  pieces plug into `src/main.mjs`). Build exactly to them.
   If one has to change, change the contract file in the same pull request and say so at the top of the pull request.
 - Push small commits often. Every push must leave `npm test` (run in `server/`) passing.
 - Add tests with `node:test` for what you build (`server/test/<area>.test.mjs`). No test framework downloads.

@@ -1,0 +1,84 @@
+# How the server's pieces plug together
+
+Several AIs build the server at the same time. To make their pieces fit without editing each other's files, every piece is a
+module that exports one of these shapes, and only `src/main.mjs` (S01) imports and wires them.
+
+## The shared context `ctx`
+
+`src/main.mjs` builds one object and passes it to every piece:
+
+```js
+ctx = {
+  config,      // parsed server.ini (S01), e.g. ctx.config.server.port, ctx.config.world.xp_rate
+  log,         // log.info(msg, extra?), log.warn(...), log.error(...)   (S01)
+  db,          // the database functions from src/db/index.mjs (S02)
+  game,        // loadGameModules().modules: the game's own code by module name (shared/game-modules.mjs)
+  world,       // the world from src/world/index.mjs (S12): heightAt, blocked, spawnPoint, areas
+  players,     // Map characterId -> session (S13), see below
+  tick,        // { now, dt, n } of the current world tick (S01)
+  on(event, fn), emit(event, ...args),   // a tiny event bus (S01), events listed below
+}
+```
+
+## HTTP routes
+
+A piece that answers HTTP exports `routes`:
+
+```js
+export const routes = [
+  { method: 'POST', path: '/api/login', handler: async (req, body, ctx) => ({ status: 200, json: { ... } }) },
+];
+```
+
+`body` is already parsed JSON (S01 refuses bodies over 16 KB). `req.token` is the bearer token if one was sent, and
+`req.ip` the caller's address. Return `{ status, json }`. Throwing `{ status, code, message }` gives the error shape in
+`PROTOCOL.md`.
+
+## WebSocket messages
+
+A piece that handles game messages exports `messages`, keyed by `t`:
+
+```js
+export const messages = {
+  move: (session, msg, ctx) => { ... },
+};
+```
+
+S01 checks every message with `shared/protocol.mjs` (S03) before calling the handler, so handlers get clean data.
+`session` = `{ id, ws, account, character, area, pos, send(msg), close(code, message) }`; `session.character` is set
+once `enter` succeeds.
+
+## The tick
+
+A piece that does work every tick exports `tick(ctx)`; S01 calls them in this order each tick: players (S13), creatures
+(S21), combat (S23), then everything else alphabetically.
+
+## Start-up and shutdown
+
+Optional `async start(ctx)` (called once, in the order: db, world, everything else) and `async stop(ctx)` (reverse order,
+on Ctrl+C or `shutdown`: save everything).
+
+## Events on `ctx`
+
+| Event | Args | Sent by |
+|---|---|---|
+| `player:enter` | session | S13 after `enter` succeeds |
+| `player:leave` | session | S13 on `bye` or disconnect (S11 saves the character on it) |
+| `creature:death` | creature, killer | S23 |
+| `save` | – | S01 every few minutes and on shutdown |
+
+## Pieces and files
+
+| File | Exports | Task |
+|---|---|---|
+| `src/main.mjs`, `config.mjs`, `log.mjs`, `http.mjs`, `tick.mjs` | runs everything | S01 |
+| `src/db/index.mjs` | `start`, `stop`, table functions | S02 |
+| `src/accounts.mjs` | `routes` | S10 |
+| `src/characters.mjs` | `routes`, `start` (listens for `player:leave`, `save`) | S11 |
+| `src/world/index.mjs` | `start`, world functions | S12 |
+| `src/players.mjs` | `messages` (`enter`, `move`, `look`, `bye`, `ping`), `tick` | S13 |
+| `src/chat.mjs` | `messages` (`chat`, `emote`) | S14 |
+| `src/creatures.mjs` | `start`, `tick` | S21 |
+| `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |
+
+Until a piece exists, `main.mjs` skips it (it imports pieces in a `try`), so each can be built and tested alone.

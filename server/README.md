@@ -5,7 +5,7 @@ database, like an ARK or Tibia server. Work in progress; the live game in `games
 depend on anything here.
 
 - **Working on it?** Read `AGENTS.md` first, then `PLAN.md` and `TASKS.md`.
-- **Contracts:** `PROTOCOL.md` (game ↔ server messages), `DATABASE.md` (tables).
+- **Contracts:** `PROTOCOL.md` (game ↔ server messages), `DATABASE.md` (tables), `WIRING.md` (how the pieces plug together).
 - **What changed:** `CHANGELOG.md`.
 - **Handoff notes:** `handoff/<TASK-ID>.md`.
 
