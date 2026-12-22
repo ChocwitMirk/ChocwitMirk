@@ -1,3 +1,9 @@
+## 2026-12-21 20:40 ET · Claude · Rippin' Racin': CM's countdown sounds
+CM: (countdown beep, robotic countdown, gooo clips) "that last "go" sound needs to be pitched lower or something"
+- Race countdown: CM's low beep plus robotic voice "3", "2", "1"; GO = high beep plus the "gooo" clip pitched down (played at 0.78 speed). Drag tree lights use the beeps. Built-in synth beeps removed there.
+- Files: games/rippin-racin/index.html
+- Rollback revision: `40bf2c1`
+
 ## 2026-12-21 20:12 ET · Claude · Rippin' Racin': Cop Cloak power-up, AI waits at raised bridges
 CM: "the ai need to not be running into the bridges over and over when they go up, they need to wait and act more like a person controlling them"
 CM: "there needs to be a lose the police powerup that makes you invisible from the police for 15 seconds"

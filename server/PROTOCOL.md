@@ -83,15 +83,35 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures (10 a second) |
-| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z` | A creature appeared |
+| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z`, `name?` | A creature appeared. `kind` `Sleeping knight` (and so on for each class) is the body of a player who logged out in the wild, and `name` is whose |
 | server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
+
+### Pets and mounts (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `pet` | `op` (`catch`, `feed`, `ride`, `off`, `shard`, `order`), `nid?`, `item?`, `order?`, `nids?`, `val?`, `foe?`, `x?`, `y?`, `z?` | Do this with a creature or my pets |
+| server → client | `pet` | `nid`, `owner` (player id), `id` (the pet's own), `name`, `level`, `ride` (bool) | This creature is that player's pet, and whether they're riding it. Comes after its `cspawn`, and again when something here changes |
+
+- `catch` (`nid`, `item`: the net's item id): send it when a swing of the net touches a creature. The server checks the net, the distance
+  and that it is a small creature in red health.
+- `feed` (`nid`): give a sheep, or a worn-out wolf or bear, the next bite of its favourite food from the backpack. The last bite tames it.
+- `ride` (`nid`) and `off`: climb on my own pet within 3.4 m, and get off. While riding, keep sending `move` with where *you* are: the server
+  keeps the mount under you and allows its speed. A `pet` with `ride: false` means you're off, also when the server decided so (attacking,
+  deep water, a ladder, being moved, the mount dying). The mount's `cs` rows go on, for others too: draw it under its rider instead.
+- `order` (`order`, `nids`: up to 3 of my pets): `follow`, `stay`, `wander`, `return`, `goto` (`x`, `y`, `z`), `attack` (`foe`: a creature's
+  `nid`), and with `val`: `combat` (`passive`, `flee`, `neutral`, `assist`, `aggressive`), `dist` (0 to 4), `wanderSize` (6, 10, 16), `group`,
+  `ignore` (bool) and `name` (up to 16 letters, empty clears it). Orders are the game's own, kept in the pet's record.
+- `shard` (`nid`): put that pet into an empty soul shard. Using a shard from the backpack (`inv` `use`) does what it does in the game.
+- Your pets' records (level, skill, health, orders) are `pets`, `shardPets` and `deadShards` in `invset`'s `mine`. Pets come with you to
+  other areas and back at the next login; ones told to stay wait in their area. The words to show come as `sys`. Bites come as `hit`.
 
 ### Fighting (M2)
 
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`), `move?` (the blow's id in `app/data/attacks.js` `MOVES`, e.g. `cutR`, or a shot: `bowShot`, `powerShot`, `stoneThrow`, `wandBolt`, `wandPulse`, `rodBolt`, `rodPulse`; the server checks it and rolls the damage) | I want to hit this |
-| client → server | `cast` | `spell` (id), `target?`, `x?`, `z?` | I want to cast this |
+| client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
 | server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |

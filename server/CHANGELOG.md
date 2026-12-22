@@ -3,6 +3,26 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.33 (2026-12-22)
+
+- **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
+  wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
+  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. Creatures inside a
+  town's protection zone no longer freeze on the spot: they walk out. The game page can't send these actions yet.
+  ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
+## 0.0.32 (2026-12-22)
+
+- **S39** (part) Spells work on the server, using the game's own spell table, rules and damage rolls. Attack spells
+  (single target, waves, beams and rings round you), healing spells (instant, or regeneration over time) and conjuring all
+  work. Mana is used up and trains magic level, and each spell's cooldown and the group exhaustion are kept. Kills pay
+  experience and drop loot as with weapons. Support and utility spells, runes and spells on other players are still to
+  come. ([PR 397](https://github.com/ChocwitMirk/ChocwitMirk/pull/397))
+
+## 0.0.31 (2026-12-22)
+
+- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. ([PR 395](https://github.com/ChocwitMirk/ChocwitMirk/pull/395))
+
 ## 0.0.30 (2026-12-22)
 
 - **S23** (part) Natural regeneration happens on the server, as in the game: mana comes back at your class's rate, and

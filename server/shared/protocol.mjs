@@ -196,7 +196,7 @@ const SERVER = {
   join: LOOK_FIELDS,
   leave: { id },
   cs: { c: list(row(id, coord, height, coord, yaw, anim, num(0, 100)), 2000) },
-  cspawn: { nid: id, kind: word, x: coord, y: height, z: coord },
+  cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
   pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool },
   hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },

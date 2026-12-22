@@ -141,7 +141,17 @@ export function createAreaCreatures(ctx, areaKey) {
   const sim = new (fastSim(CreatureSim))();
   sim.world = A.world;
   // a town's protection zone: wild creatures don't come in or chase you there (the game sets this per map as keepOut)
-  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => ctx.world.inSafeZone(areaKey, x, z);
+  // the creature code wants a zone's middle and size as cx, cz and R, to walk out of it, and the same object each time
+  const rounds = new Map();
+  const round = (q) => {
+    if (!rounds.has(q)) {
+      const xs = q.poly?.map((p) => p[0]), zs = q.poly?.map((p) => p[1]), mid = (a) => (Math.min(...a) + Math.max(...a)) / 2;
+      const cx = xs ? mid(xs) : q.x, cz = zs ? mid(zs) : q.z;
+      rounds.set(q, { cx, cz, R: q.poly ? Math.max(...q.poly.map(([x, z]) => Math.hypot(x - cx, z - cz))) : q.r });
+    }
+    return rounds.get(q);
+  };
+  if (ctx.world.inSafeZone) sim.keepOut = (x, z) => { const q = ctx.world.inSafeZone(areaKey, x, z); return q ? round(q) : null; };
 
   // Targets: every player in this area as the object the creature code hunts. onHit / onSpellHit are what the game's
   // multiplayer host uses for other players, so _behave sends bites there.
@@ -228,7 +238,7 @@ export function createAreaCreatures(ctx, areaKey) {
         if (!known.has(r)) {
           if (d > SEE) continue;
           known.set(r, undefined);
-          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z) });
+          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
         } else if (d > UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
         if (r.tag !== known.get(r)) { known.set(r, r.tag); session.send(r.tag); }   // whose pet it is, its name, ridden or not (S37)
         rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
@@ -265,7 +275,7 @@ export function createAreaCreatures(ctx, areaKey) {
       if (r.slot) { r.slot.alive.splice(r.slot.alive.indexOf(r), 1); r.slot.due.push(now + r.slot.respawn); r.slot = null; }
       if (owner) sim.makePet(r, owner);
     },
-    /** take a creature out of the world at once, with no body */
+    /** take a creature away, body and all */
     remove(r) {
       r.gone = true; all.delete(r);
       sim.list = sim.list.filter((c) => c !== r);

@@ -98,6 +98,7 @@ all, so a crash can't copy or lose an item. Don't edit `character.data.inv` any 
 | `src/loot.mjs` | `messages` (`loot`), `start` (listens for `creature:death`), `tick`, `rollLoot(game, def, opts)` | S24 |
 | `src/party.mjs` | `messages` (`party`), `start`, `tick`; puts `same`, `friendlyFire`, `command`, `say` on `ctx.party` and shares experience through `ctx.xpShares` (explained at the top of the file) | S34 |
 | `src/admin.mjs` | `start`, `stop`; puts `chat(session, text)` on `ctx.admin` | S40 |
+| `src/pets.mjs` | `messages` (`pet`), `start`, `tick`; puts `getOff(session)` and `useShard` on `ctx.pets` and answers `ctx.npcInfo` (explained at the top of the file) | S37 |
 | `src/npcs.mjs` | `messages` (`npc`), `start`, `tick`, `npcsIn(ctx, area)` | S31 |
 | `src/creatures.mjs` | `start`, `tick` | S21 |
 | `shared/protocol.mjs` | `check(msg)` → `{ ok, msg }` or `{ ok: false, error }`, `PROTOCOL_VERSION` | S03 |

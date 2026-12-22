@@ -97,3 +97,14 @@ test('the fast crowd checks push and slide exactly like the game', () => {
     assert.ok(Math.abs(ax - bx) < 1e-9 && Math.abs(az - bz) < 1e-9, `step ${i} slides the same way`);
   }
 });
+
+test('a creature that finds itself inside a protection zone walks out of it', async () => {
+  const { ctx } = makeCtx();
+  await creatures.start(ctx);
+  const C = ctx.creatures.get('rookgaard'), sp = ctx.world.spawnPoint('rookgaard');
+  assert.ok(ctx.world.inSafeZone('rookgaard', sp.x, sp.z), 'the spawn is in the town');
+  const rat = C.add('Rat', sp.x + 1, sp.z, 0, sp.y), from = { x: rat.x, z: rat.z };
+  player(ctx, 9, sp.x + 20, sp.z);
+  run(ctx, 4);
+  assert.ok(Number.isFinite(rat.yaw) && Math.hypot(rat.x - from.x, rat.z - from.z) > 0.3, `it moved (${rat.x}, ${rat.z}, facing ${rat.yaw})`);
+});

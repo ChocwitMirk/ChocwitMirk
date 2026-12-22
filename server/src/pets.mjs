@@ -135,7 +135,7 @@ function keep(ctx, session, r, rec, C) {
 /** the creature a player means, if it's wild, alive and close enough */
 function wild(ctx, session, nid, reach) {
   const C = area(ctx, session), r = C?.byNid(nid), P = session.pos;
-  if (!r || r.dead || r.friend || r.pet || r.gone) return {};
+  if (!r || r.dead || r.friend || r.pet || r.gone || r.asleep) return {};
   if (away(session, r) - (r.radius || 0.25) > reach + LAG || Math.abs(r.y - P.y) > 2.5 || ctx.world.hidden(session.area, { x: P.x, y: P.y + 1, z: P.z }, { x: r.x, y: r.y + 0.5, z: r.z })) return {};
   return { C, r };
 }
