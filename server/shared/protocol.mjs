@@ -152,6 +152,7 @@ const CLIENT = {
   star: { id: word },
   falcon: {},
   hq: { act: oneOf('chart', 'light', 'cave') },
+  chest: {},
   decor: { d: code, x: exact, y: exact, z: exact, yaw: angle, it: opt(id) },
   craft: { id: opt(id), slot: opt(oneOf('weapon', 'shield', 'head', 'body', 'legs', 'feet')) },
   train: { station: oneOf('melee', 'archery', 'spar', 'magic'), on: bool },
