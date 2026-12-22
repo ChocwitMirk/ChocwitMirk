@@ -51,7 +51,7 @@ test('burning: the damage and the kill are the burner\'s', async (t) => {
   await until('burnt to death', () => rat.dead, 200);
   await until('paid', () => died === session);
   assert.ok(inv.L.exp > xp0, 'experience');
-  assert.ok(sys(/You killed Rat/));
+  await until('told of the kill', () => sys(/You killed Rat/));
   // a burn with nobody behind it still hurts, and pays nobody
   const rat2 = C.add('Rat', P.x - 2, P.z, 0, P.y), h2 = rat2.hp;
   C.sim.burn(rat2, 10);
