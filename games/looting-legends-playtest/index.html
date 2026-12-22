@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.377 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.378 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16269,13 +16269,16 @@ return { get PROTOCOL() { return PROTOCOL; }, get ANIM_MAX() { return ANIM_MAX; 
 __M["app/net/server-net.js"] = (() => {
 // v0.7.373: online mode: playing on a Looting Legends server (server/PROTOCOL.md). It takes the place of the peer-to-peer Net
 // (net/p2p.js) and reuses it to draw the other players, the chat and spell effects. Used only when window.__LL_ONLINE is set
-// (the script at the top of the page). M1: walking together and chat. Creatures, items and fights still run in each
-// player's own game until the server does them (C20, C30), so messages about those are not sent.
+// (the script at the top of the page). M1: walking together and chat. M2 (C20): the server runs the wild creatures and the
+// fights. This draws what it says (as the peer-to-peer game draws the host's creatures: mirrorStep) and asks for attacks.
 const { Net, cleanHair } = __M["app/net/p2p.js"];
 const { PROTOCOL, serverAddress, packAnim, unpackAnim, chatLine } = __M["app/net/server-codec.js"];
 
 const ONLINE = (typeof window !== 'undefined' && window.__LL_ONLINE) || null;
 const PING_MS = 5000, DEAD_MS = 30000, CLIP_S = 0.6, FX_PER_S = 20;
+// a creature's body is made NEAR metres before the creature distance and taken away AWAY past it, LOADING at a time, BODIES at
+// most (the nearest; the game itself keeps 40 creatures: view/creatures.js MAX_CREATURES)
+const NEAR = 10, AWAY = 25, LOADING = 2, BODIES = 34, SWAP = 6, ONE_OFF = 0.8;
 const RETRY = [1000, 2000, 4000, 8000, 15000];      // a lost connection is tried again this often, then we give up
 const r2 = (v) => Math.round((+v || 0) * 100) / 100;
 const wrap = (a) => r2(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -16289,12 +16292,14 @@ class ServerNet extends Net {
     this.seq = 0; this.fixSeq = 0; this.area = null; this.newArea = null;
     this.clip = { n: 0, name: '', until: 0 };
     this.fxT = 0; this.fxN = 0; this.lag = 0;
+    this.wild = new Map(); this.bodies = new Map();   // the server's creatures by nid, and the bodies of the dead
+    this.loading = 0; this.vitals = null; this.shot = null; this.shotT = 0;
   }
   get on() { return this.mode === 'online' && this.arrived; }
   get isServer() { return true; }
   get isHost() { return false; }
   get isClient() { return false; }
-  get mirroring() { return false; }
+  get mirroring() { return true; }        // the creatures here are never our own
   // the peer-to-peer buttons do nothing here
   async host() { /* online */ }
   async join() { /* online */ }
@@ -16345,6 +16350,7 @@ class ServerNet extends Net {
   async _arrive(w, first) {
     this.arrived = false;
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    this._forgetWild(); this.vitals = null;
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -16377,6 +16383,7 @@ class ServerNet extends Net {
     if (trip) clearTimeout(trip.to);          // it answered: loading the map may take as long as it takes
     this.arrived = false; this.early = [];
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    if (m.area !== this.area) this._forgetWild();
     this.area = m.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = '';
     try { await this.ctx.goArea(m.area, m.pos || {}); } catch (e) { console.error(e); this.lost(e.message); return; }
     if (this.ws !== ws) return;               // the connection went meanwhile: it's being made again
@@ -16392,6 +16399,7 @@ class ServerNet extends Net {
     const was = this.arrived;
     this.ws = null; this.arrived = false; this.welcomed = false; clearInterval(this.pingI);
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
+    this._forgetWild();
     if (this.closing || !was && !this.tries) { this.mode = 'off'; this._renderUi(); return; }
     this._setStatus('Connection lost', 'connecting');
     this._again();
@@ -16484,7 +16492,7 @@ class ServerNet extends Net {
     if (m.t === 'ping') { this._out({ t: 'pong', n: m.n }); return; }
     if (m.t === 'pong') { this.lag = Math.round(performance.now() - (this.pingAt || performance.now())); return; }
     if (m.t === 'kick') { this.lost(String(m.message || 'You were removed from the server.').slice(0, 300)); return; }
-    if (!this.arrived) { if (this.early && this.early.length < 1000 && m.t !== 'st') this.early.push(m); return; }
+    if (!this.arrived) { if (this.early && this.early.length < 1000 && m.t !== 'st' && m.t !== 'cs') this.early.push(m); return; }
     switch (m.t) {
       case 'st': this._states(m.p); break;
       case 'join': this._join(m); break;
@@ -16496,9 +16504,144 @@ class ServerNet extends Net {
       case 'sys': this._chatLine(null, String(m.text || '').slice(0, 300)); if (m.kind === 'warn' && this.ctx.toast) this.ctx.toast(String(m.text || '').slice(0, 200), 3); break;
       case 'emote': { const t = this.ctx.calloutText(m.id); if (t && m.from !== this.myId) this._bubble(m.from, t); break; }
       case 'fx': this._replayFx(m); break;
-      case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.377: net/server-items.js
-      default: break;                      // later messages (creatures, fights, items) come with their own tasks
+      case 'invset': case 'items': case 'npcsay': if (this.items) this.items[m.t](m); break;   // v0.7.378: net/server-items.js
+      case 'cspawn': this._cspawn(m); break;
+      case 'cs': this._cs(m.c); break;
+      case 'cgone': this._cgone(m); break;
+      case 'hit': this._hit(m); break;
+      case 'stats': this._stats(m); break;
+      case 'skill': this.ctx.skillUp(String(m.skill), m.level); break;
+      case 'died': this._died(m); break;
+      case 'body': this._body(m); break;
+      default: break;                      // later messages (building) come with their own tasks
     }
+  }
+
+  // ------------------------------------------------------------------ the server's creatures and fights (C20)
+  _forgetWild() {
+    const C = this.ctx.creatures;
+    for (const w of this.wild.values()) { w.gone = true; if (w.r) C.despawn(w.r); }
+    for (const r of this.bodies.values()) C.despawn(r);
+    this.wild.clear(); this.bodies.clear();
+  }
+  _cspawn(m) {
+    if (!Number.isFinite(m.nid) || ![m.x, m.y, m.z].every(Number.isFinite)) return;
+    const w = this.wild.get(m.nid);
+    if (w && w.kind === m.kind) { Object.assign(w, { x: m.x, y: m.y, z: m.z }); return; }
+    if (w) { w.gone = true; if (w.r) this.ctx.creatures.despawn(w.r); }
+    this.wild.set(m.nid, { nid: m.nid, kind: String(m.kind), x: m.x, y: m.y, z: m.z, yaw: 0, speed: 0, pct: 100, anim: '', at: 0, r: null });
+  }
+  _cs(list) {
+    if (!Array.isArray(list)) return;
+    const now = performance.now() / 1000;
+    for (const [nid, x, y, z, yaw, anim, pct] of list) {
+      const w = this.wild.get(nid); if (!w || ![x, y, z, yaw].every(Number.isFinite)) continue;
+      const dt = now - w.at, d = Math.hypot(x - w.x, z - w.z);
+      if (w.at && dt > 0.02) w.speed = d < 0.02 ? 0 : w.speed * 0.4 + Math.min(12, d / Math.max(dt, 0.08)) * 0.6;
+      Object.assign(w, { x, y, z, yaw, at: now, pct });
+      const act = anim !== w.anim && !/^(walk|idle|run)$/.test(anim) ? anim : '';
+      w.anim = anim;
+      if (w.r) { this._wildNow(w); if (act) this._act(w, act); }
+    }
+  }
+  /** what the server last said about a creature, on the one drawn here */
+  _wildNow(w) {
+    const r = w.r, C = this.ctx.creatures;
+    r.net = { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: w.speed };
+    r.hp = Math.max(1, Math.round(r.maxHp * w.pct / 100));
+    if (w.pct < 100 && !r.dead) C._showBar(r);
+  }
+  /** a bite, a cast or a roar, once */
+  _act(w, name) {
+    const r = w.r, now = performance.now() / 1000;
+    if (!r || r.dead || now - (w.actAt || 0) < ONE_OFF) return;
+    if (r.model && r.actions && r.actions[name]) { w.actAt = now; this.ctx.creatures._play(r, name, 0.12, true, 0.85); }
+    else if (name === 'attack') { w.actAt = now; r.bite = 1; }
+  }
+  /** bodies for the creatures near you, nearest first; the far ones are only remembered */
+  _wildBodies() {
+    const C = this.ctx.creatures, P = this.ctx.myPos(), far = C.cullDist || 120;
+    let best = null, bd = far + NEAR, last = null, ld = 0, n = this.loading;
+    for (const w of this.wild.values()) {
+      const d = Math.hypot(w.x - P.x, w.z - P.z);
+      if (w.r) { if (d > far + AWAY) { C.despawn(w.r); w.r = null; } else { n++; if (d > ld) { ld = d; last = w; } } continue; }
+      if (!w.loading && !w.failed && d < bd) { bd = d; best = w; }
+    }
+    if (!best || this.loading >= LOADING) return;
+    if (n >= BODIES) { if (!last || ld < bd + SWAP) return; C.despawn(last.r); last.r = null; }
+    const w = best;
+    w.loading = true; this.loading++;
+    this.ctx.spawnWild(w.kind, w.x, w.z, w.yaw, w.y).then((r) => {
+      if (w.gone) { C.despawn(r); return; }
+      r.mirror = w.nid; r.x = w.x; r.y = w.y; r.z = w.z; r.yaw = w.yaw; w.r = r;
+      this._wildNow(w);
+    }).catch((e) => { w.failed = true; console.warn('server creature', w.kind, e); }).finally(() => { w.loading = false; this.loading--; });
+  }
+  _cgone(m) {
+    const w = this.wild.get(m.nid); if (!w) return;
+    this.wild.delete(m.nid); w.gone = true;
+    const r = w.r; if (!r) return;
+    if (!m.dead) { this.ctx.creatures.despawn(r); return; }
+    const from = w.hitFrom || { x: r.x, z: r.z - 0.01 };
+    r.netKilled = true;
+    this.ctx.creatures.hit(r, 1e9, from.x, from.z, { by: 'net', blockArmor: false, special: !!w.hard });
+    if (w.items) r.loot = w.items;
+    this.bodies.set(m.nid, r);
+    for (const [k, b] of this.bodies) if (!this.ctx.creatures.list.includes(b)) this.bodies.delete(k);
+  }
+  /** what we may take from a body (it can come just before the creature's death) */
+  _body(m) {
+    const items = (Array.isArray(m.items) ? m.items : []).map(([slot, id, n]) => ({ slot, id, n }));
+    const r = this.bodies.get(m.corpse), w = this.wild.get(m.corpse);
+    if (r) r.loot = items; else if (w) w.items = items;
+  }
+  /** main.js lootAll: ask for what we'd take from this body */
+  loot(r, wanted) {
+    const now = performance.now();
+    if (!this.on || now - (r.askedAt || 0) < 500) return;
+    r.askedAt = now;
+    if (r.loot.every(wanted)) this._out({ t: 'loot', corpse: r.mirror, all: true });
+    else for (const l of r.loot.filter(wanted)) this._out({ t: 'loot', corpse: r.mirror, slot: l.slot });
+  }
+  /** main.js: a blow that reaches this creature. The server decides what it does */
+  attack(r, kind, move) {
+    if (!this.on || !r.mirror || r.dead) return;
+    this._out({ t: 'attack', target: { nid: r.mirror }, kind, ...(move ? { move } : {}) });
+    r.flinch = Math.max(r.flinch || 0, 0.35);
+  }
+  /** main.js damageCreature: an arrow, stone or bolt of ours arrived (its damage is the server's to roll). One attack a shot */
+  remoteHit(c, dmg) {
+    const now = performance.now();
+    if (this.shot && now - this.shotT > 150) { this.shotT = now; this.attack(c, this.shot.kind, this.shot.move); }
+    return dmg;
+  }
+  _hit(m) {
+    const from = m.from || {}, to = m.to || {}, dmg = Math.max(0, +m.dmg || 0), me = this.myId;
+    const wf = from.nid !== undefined ? this.wild.get(from.nid) : null, pf = from.player !== undefined && from.player !== me ? this.remotes.get(from.player) : null;
+    const at = wf ? wf.r || wf : pf ? pf.view.root.position : this.ctx.myPos();
+    if (wf && (m.kind === 'melee' || m.kind === 'special')) this._act(wf, 'attack');
+    if (to.nid !== undefined) {
+      const w = this.wild.get(to.nid), r = w ? w.r : this.bodies.get(to.nid);
+      if (w) { w.hitFrom = { x: at.x, z: at.z }; w.hard = dmg > 0 && r && dmg > r.maxHp * 0.5; }
+      if (!r) return;
+      if (m.miss || !dmg) this.ctx.showMiss(r, true); else this.ctx.showHit(r, dmg, Math.min(1, 0.3 + dmg / 60), at);
+      r.flinch = Math.max(r.flinch || 0, 0.35);
+    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''));
+    else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
+  }
+  _stats(m) {
+    const was = this.vitals;
+    this.vitals = { hp: m.hp, maxHp: m.maxHp, mana: m.mana, maxMana: m.maxMana, xp: m.xp, level: m.level };
+    this.ctx.stats(this.vitals, was);
+  }
+  /** you died: the death screen first; the server has already put you somewhere safe (its messages wait until you get up) */
+  async _died(m) {
+    const ws = this.ws;
+    this.arrived = false; this.early = [];
+    await this.ctx.died(String(m.by || 'something').slice(0, 80), m.lost && typeof m.lost === 'object' ? m.lost : {});
+    if (this.ws !== ws) return;
+    this.arrived = true; this.lastMove = '';
+    for (const q of this.early.splice(0)) this._message(q);
   }
   _join(p) {
     if (!p || p.id === undefined || p.id === this.myId) return;
@@ -16531,12 +16674,14 @@ class ServerNet extends Net {
   update(dt) {
     super.update(dt);
     if (!this.on) return;
+    this._wildBodies();
     // the others' class outfits, put on after their body and clothes (again whenever their look changes)
     for (const rp of this.remotes.values()) if (rp.redress && !rp.applyLook && rp.view.root.visible) { rp.redress = false; this.ctx.dressClass(rp); }
   }
   _renderUi() {
     if (!this.badge) return;
     const n = this.remotes.size + 1;
+    this.badge.style.top = '58px';           // under the game's own messages at the top of the screen
     this.badge.hidden = this.mode !== 'online' && this.mode !== 'connecting';
     this.badge.textContent = this.mode === 'online' ? `Online · ${n} player${n > 1 ? 's' : ''} here · Enter to chat` : this.status || '';
     this._renderChat();
@@ -16549,7 +16694,7 @@ return { get ONLINE() { return ONLINE; }, get ServerNet() { return ServerNet; } 
 
 // ===== app/net/server-items.js
 __M["app/net/server-items.js"] = (() => {
-// v0.7.377: online mode: your items and the NPCs live on the server (server/PROTOCOL.md: inv, invset, pickup, items, npc, npcsay).
+// v0.7.378: online mode: your items and the NPCs live on the server (server/PROTOCOL.md: inv, invset, pickup, items, npc, npcsay).
 // The game's inventory and talk panel only show them: a click sends what you want to do, and the server's answer changes what
 // you see. Nothing here runs in single player.
 const { itemById, isCoin, COIN_VALUE } = __M["app/game/inventory.js"];
@@ -41945,7 +42090,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.377';   // v0.7.377: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.378';   // v0.7.378: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -55954,6 +56099,7 @@ if (ONLINE) {
       if (c.vocation && c.vocation !== 'none' && classOpen()) { await setOutfit(c.vocation, true); if (!d.inv && c.xp > inv.L.exp) { inv.L.exp = c.xp; inv.changed(); } }
     }
     await goTo(w.area);
+    for (const r of [...creatures.list]) if (!r.mirror) creatures.despawn(r);      // our own game's, from before
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
     if (first) {
       if (c.hp > 0) health.hp = Math.min(health.max, c.hp);
@@ -55965,6 +56111,80 @@ if (ONLINE) {
   net.ctx.goArea = async (area, p) => {
     await goTo(area);
     if ([p.x, p.y, p.z].every(Number.isFinite)) { stand(p.x, p.y, p.z, p.yaw || 0); rig.yaw = p.yaw || 0; rig.pivotInit = false; }
+  };
+  // C20: the server runs the wild creatures, raids and fights: none of our own appear, and only what it says counts
+  net.ctx.spawnWild = creatures.spawn.bind(creatures);
+  creatures.spawn = () => new Promise(() => {});      // anything that would add one of ours just never gets it
+  raids.update = adventurers.update = () => {};
+  voyageQuest.completed = true;                       // the captain's supplies quest isn't on the server: he sails for everyone
+  inv.addSkillTry = inv.addManaSpent = inv.addExp = () => 0;   // `stats` and `skill` bring these
+  { const magicStep = updateMagic; updateMagic = (dt) => {
+    magicStep(dt);
+    const v = net.vitals; if (!v || health.dead) return;
+    health.max = v.maxHp; health.hp = Math.min(v.hp, v.maxHp); magic.max = v.maxMana; magic.mana = Math.min(v.mana, v.maxMana);
+  }; }
+  net.ctx.stats = (v, was) => {
+    inv.L.exp = v.xp; inv.changed();
+    if (!was) return;
+    if (v.xp > was.xp) spellFx.text(chestPos(2.1), (v.xp - was.xp) + ' exp', ['#ffffff', '#8fc8ff'], { h: 0.24, life: 2.0, rise: 0.55, glow: 'rgba(80,150,255,.85)' });
+    if (v.level > was.level) inv.onLevelUp(v.level, was.level);
+  };
+  net.ctx.skillUp = (skill, level) => {
+    if (skill === 'magic') { skillAdvanced(`You advanced to magic level ${level}.`, 2.2, 'magic_up'); return; }
+    if (inv.L.skills && SKILL_NAME[skill]) inv.L.skills[skill] = level;
+    skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
+  };
+  // a creature's bite or spell on you. The server has taken armour and shield into account; `stats` brings your health
+  net.ctx.bitten = (r, at, dmg, kind) => {
+    if (health.dead) return;
+    const melee = kind === 'melee' || kind === 'special', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
+    if (r && !melee) {
+      const el = ['fire', 'ice', 'earth', 'energy', 'death', 'holy', 'physical'].includes(kind) ? kind : 'physical', to = chestPos(1);
+      if (d > 2.5) spellFx.missile(new THREE.Vector3(r.x, r.y + (r.hitH || 0.3), r.z), to, el, null, 24, {}); else spellFx.burst(to, el, 18, 0.7);
+    }
+    if (!dmg) { spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
+    health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
+    hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special', noShield: true });
+    spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
+  };
+  net.ctx.otherHurt = (p, dmg, at) => {
+    if (!dmg) return;
+    blood.spray({ x: p.x, y: p.y + 0.95, z: p.z }, dmg, Math.min(1, dmg / 30), Math.atan2(p.x - at.x, p.z - at.z));
+    spellFx.text({ x: p.x, y: p.y + 1.8, z: p.z }, String(dmg), '#ff3a2e', { h: 0.18 });
+  };
+  net.ctx.died = async (by, lost) => {
+    clearTimeout(deathTimer);
+    health.hp = 0; health.dead = true; cureParalyze(true); health.dazedUntil = 0; health.stunUntil = 1e9;
+    combat.cancel(); hero.playPreview('Dead', false, true, true, { from: 0.55, speed: 1.2, fade: 12 }); updateGear();
+    hud.toast(`You were killed by ${aName(by)}.${lost.exp > 0 ? ` Lost ${lost.exp} experience.` : ''}`, 5);
+    deathScreen(true);
+    await new Promise((res) => setTimeout(res, 4500));
+    getUp();
+  };
+  // melee: the nearest creature in the swing; the server checks the reach and rolls the damage
+  { const onHit = combat.onHit; combat.onHit = (move) => {
+    if (move.spell || move.shot || move.tool) return onHit(move);
+    const near = (c) => Math.hypot(c.x - ctrl.pos.x, c.z - ctrl.pos.z) - (c.radius || 0.2);
+    const c = slashTargets(creatures.list.filter((x) => x.mirror && !x.dead), ctrl.pos, combat.facing, move.reach, move.arc).sort((a, b) => near(a) - near(b))[0];
+    if (!c) { if (move.heavy) rig.kick(0.05); return; }
+    net.attack(c, 'melee', move.id);
+    if (move.trail === 'fist' || move.trail === 'swipe') {
+      smokePuff(c, Math.atan2(c.x - ctrl.pos.x, c.z - ctrl.pos.z), move.power);
+      const n = move.power >= 0.5 ? 3 : 14;
+      sfx.play((n === 3 ? 'punch_h' : 'punch_l') + String(1 + Math.floor(Math.random() * n)).padStart(2, '0'), { vol: 0.75 });
+    }
+    hitStop = move.power >= 0.7 ? 0.08 : 0.05; rig.kick(0.03 + move.power * 0.1);
+  }; }
+  // shots fly here; when one lands, net.remoteHit asks the server for the hit, and the server uses up the ammo and the mana
+  { const shoot = fireShot; fireShot = (move) => {
+    net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id };
+    const take = inv.takeOne; inv.takeOne = () => {};
+    try { shoot(move); } finally { inv.takeOne = take; }
+  }; }
+  lootAll = () => {
+    const bodies = lootable().filter((c) => c.mirror);
+    for (const c of bodies) net.loot(c, (l) => lootWanted(l.id));
+    return bodies.length > 0;
   };
   // ships and diving end in switchArea: online the server is asked first, and says where you arrive
   { const go = switchArea; switchArea = async (key, ...a) => {
@@ -55979,6 +56199,7 @@ if (ONLINE) {
   useFalcon = () => 'Your golden falcon can\'t find this server\'s sky yet.';
   mountStart = mountTame = () => notYet('Riding');
   build.toggle = () => notYet('Building');
+  castSpell = () => notYet('Casting spells'); useRune = () => notYet('Using runes');
   // until the server runs the fights (S23), falling in one costs nothing: you get up where you are
   onPlayerDeath = () => { hud.toast('You were knocked out.', 3); deathScreen(true); deathTimer = setTimeout(getUp, DEATH_SECS * 1000); };
   net.ctx.fix = (m, area) => {
@@ -55987,7 +56208,7 @@ if (ONLINE) {
     goTo(area).then(() => stand(m.x, m.y, m.z, ctrl.facing)).catch((e) => net.lost(e.message));
   };
 }
-// v0.7.377: online mode: the inventory, the things on the ground and the NPCs (net/server-items.js)
+// v0.7.378: online mode: the inventory, the things on the ground and the NPCs (net/server-items.js)
 if (ONLINE) {
   const items = net.items = new ServerItems({
     net, inv, invUI, npcs, carry, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),

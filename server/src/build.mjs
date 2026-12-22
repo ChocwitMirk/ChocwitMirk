@@ -23,7 +23,7 @@ const FRESH_MS = 31000;            // a piece placed this recently comes back wh
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
 const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
 const CROSSING_Z = -235;          // the water between the Home Island and the Hunting Island (the game's main script)
-const LIMITS = { build: 8, gather: 2 };   // a second
+const LIMITS = { build: 4, gather: 2 };   // a second. Each change of a wall or door makes the server sort its map again (7 ms)
 
 const states = new WeakMap();      // ctx -> { areas: Map key -> Area, clock() }
 const known = new WeakMap();       // session -> { pieces: Map piece -> what was sent, down: Set of nodes, left: {}, at: {} }
@@ -296,6 +296,7 @@ export function start(ctx) {
     damage(area, id, dmg, how = {}) { const A = areaOf(ctx, area), p = A?.b.pieces.find((q) => q.id === id); return p ? A.b.damage(p, dmg, how) : 0; },
     near: (area, pos, metres = 3) => areaOf(ctx, area)?.b.nearestPiece(pos.x, pos.z, metres, null, pos.y) ?? null,
     bed: (area, characterId) => areaOf(ctx, area)?.b.pieces.filter((p) => p.owner === characterId && (p.kind === 'bed' || p.kind === 'sleepbag')).at(-1) ?? null,
+    bedNear: (area, { x, y, z }) => areaOf(ctx, area)?.b.pieces.find((p) => (p.kind === 'bed' || p.kind === 'sleepbag') && !p.dead && Math.hypot(p.x - x, p.z - z) < 3 && Math.abs((p.y || 0) - y) < 2.5) ?? null,   // anyone's, to sleep in
     onFloor: (area, x, z) => areaOf(ctx, area)?.b.onFoundation(x, z) ?? false,
   };
   ctx.on('save', () => ctx.db.transaction(() => { ctx.db.kv.set('build.clock', clock()); for (const A of areas.values()) A.saveHits(); }));

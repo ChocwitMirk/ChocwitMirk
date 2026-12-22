@@ -75,11 +75,13 @@ export function createHttp(ctx, { routes, gameDir, version }) {
   ].map(compile);
   const texts = new Map(); // file -> { etag, data: promise of { plain, small } }
   const gamePage = path.join(gameDir, 'index.html');
+  // Windows opens INDEX.html as index.html: one file must not fill the memory under every spelling of its name
+  const spelled = (name) => fs.promises.realpath(name).catch(() => name);
 
   async function readText(name) {
     let plain = await fs.promises.readFile(name);
     // this is how the game page knows it was opened from a server (online mode)
-    if (name === gamePage) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
+    if (name === await spelled(gamePage)) plain = Buffer.from(plain.toString('utf8').replace(/<head[^>]*>/i, (tag) => `${tag}<meta name="ll-server" content="here">`));
     return { plain, small: await gzip(plain) };
   }
 
@@ -131,11 +133,12 @@ export function createHttp(ctx, { routes, gameDir, version }) {
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers).end(); return; }
 
     if (/^\.(html|js|mjs|css|json|cmworld|svg)$/.test(ext)) { // text: from memory, zipped if the browser can
-      let hit = texts.get(name);
+      const real = await spelled(name);
+      let hit = texts.get(real);
       if (hit?.etag !== etag) {
-        hit = { etag, data: readText(name) };
-        texts.set(name, hit);
-        hit.data.catch(() => texts.delete(name));
+        hit = { etag, data: readText(real) };
+        texts.set(real, hit);
+        hit.data.catch(() => texts.delete(real));
       }
       const { plain, small } = await hit.data;
       const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');

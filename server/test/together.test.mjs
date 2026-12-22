@@ -62,10 +62,10 @@ test('two players register, meet, talk, leave and come back where they were', as
   back.send({ t: 'inv', op: 'drop', from: 'bag:0', item: sword });
   const [gid] = await until('Bertil sees the sword on the ground', () => b.of('items').flatMap((m) => m.add).find((r) => r[1] === sword));
   b.send({ t: 'pickup', gid });
-  await until('Bertil has it', () => b.of('invset').some((m) => m.slots.mine.bag?.includes(sword)));
+  await until('Bertil has it', () => b.of('invset').some((m) => m.slots.mine?.bag?.includes(sword)));
 
   // Bertil builds a foundation out in the woods; Anna sees it when she gets there
-  const [A, B] = ['Anna', 'Bertil'].map((n) => [...server.ctx.players.values()].find((s) => s.character.name === n)), plot = server.ctx.world.standSpot('rookgaard', -120, -160);
+  const [A, B] = ['Anna', 'Bertil'].map((n) => [...server.ctx.players.values()].find((s) => s.character.name === n)), plot = { area: 'rookgaard', ...server.ctx.world.standSpot('rookgaard', -120, -160) };
   const say = (kind) => b.send({ t: 'build', kind, tier: 'thatch', x: plot.x, y: plot.y, z: plot.z + 4, yaw: 0 });
   place(server.ctx, B, plot);
   say('foundation');

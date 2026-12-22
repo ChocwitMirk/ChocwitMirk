@@ -207,7 +207,7 @@ export function createAreaCreatures(ctx, areaKey) {
         if (!known.has(r)) {
           if (d > SEE) continue;
           known.add(r);
-          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z) });
+          session.send({ t: 'cspawn', nid: r.nid, kind: r.kind, x: r2(r.x), y: r2(r.y), z: r2(r.z), ...(r.asleep && { name: r.asleep.name }) });
         } else if (d > UNSEE) { known.delete(r); session.send({ t: 'cgone', nid: r.nid, dead: false }); continue; }
         rows.push([r.nid, r2(r.x), r2(r.y), r2(r.z), r2(r.yaw), String(r.cur || (r.speed > 0.1 ? 'walk' : 'idle')).slice(0, 120), hpPct(r)]);
       }
@@ -238,6 +238,8 @@ export function createAreaCreatures(ctx, areaKey) {
     byNid: (n) => { for (const r of all) if (r.nid === n) return r; return null; },
     /** add a creature (a test, an admin command, a raid): it lives and respawns nowhere */
     add(kind, x, z, facing = 0, y = null) { const r = sim.spawnData(kind, x, z, facing, y); r.nid = nid++; all.add(r); return r; },
+    /** take a creature away, body and all */
+    remove(r) { r.gone = true; all.delete(r); sim.list = sim.list.filter((c) => c !== r); },
     /** one world tick: think and move, bring back the dead, tell nearby players */
     tick(dt, now, sessions) {
       const tg = sessions.map(targetFor);
