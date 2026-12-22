@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S60** The last runes work on the server: Antidote, Stealth (creatures don't see you until you attack), Destroy Field,
   Destroy Magic Wall and Disintegrate. A new `cleared` message tells everyone near when fields or walls are taken away.
-  ([PR TBD])
+  ([PR 451](https://github.com/ChocwitMirk/ChocwitMirk/pull/451))
 
 ## 0.0.76 (2026-12-22)
 
