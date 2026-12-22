@@ -9,7 +9,7 @@ pull request. The game's own changes stay in the game page's version notes and t
   its upgrades, Levitate, Magic Rope, Hunter's Eye, Shapeshift, the Chameleon rune and the Beacon of the Fallen work when playing on a
   server, and the others see your disguise. Kills now give training time (the server looked at the wrong field, so the trainers' trial, and
   with it the home island quest, could never be finished). Training is saved once a second or at the next action instead of on every tick, and
-  the game no longer makes your backpack, weapon and shield anew each time the server sends your things. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  the game no longer makes your backpack, weapon and shield anew each time the server sends your things. ([PR 449](https://github.com/ChocwitMirk/ChocwitMirk/pull/449))
 
 ## 0.0.74 (2026-12-22)
 
