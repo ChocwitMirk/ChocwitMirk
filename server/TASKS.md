@@ -60,7 +60,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
 | S40 | Admin: console commands (`save`, `kick`, `ban`, `unban`, `say`, `players`, `shutdown`), admin accounts in `server.ini` | S10 | `server/src/admin.mjs` | 1 | ChatGPT | waiting |
-| S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | ready |
+| S41 | Package as `LootingLegendsServer.exe` (Node single executable) and a Linux build; `HOSTING.md`: ports, firewall, Caddy or Cloudflare Tunnel for `wss://` | S01 | `server/tools/`, `server/HOSTING.md` | 1 | Claude | done |
 | S42 | Bot clients for load tests: N bots log in, walk, chat and later fight; report tick time and bandwidth | S13 | `server/tools/bots/` | 1 | Grok or ChatGPT | waiting |
 | S43 | Security review: message fuzzing, rate limits, password and session handling, SQL, denial of service | M2 | report + fixes | 1.5 | ChatGPT, then Claude fixes | waiting |
 | S44 | Import a browser character once per account (from the browser's saved data), with the same sanity checks | S11, C11, S30 | `server/src/import.mjs` + **game page** | 1 | Claude | waiting |
