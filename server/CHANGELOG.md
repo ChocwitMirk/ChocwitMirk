@@ -3,6 +3,11 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.55 (2026-12-22)
+
+- **S38, S47 and S48, game side** Farming, fishing, mining, panning and the skill tree work when playing on a server (game v0.7.385).
+  ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+
 ## 0.0.54 (2026-12-22)
 
 - Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone ([PR 424](https://github.com/ChocwitMirk/ChocwitMirk/pull/424)).

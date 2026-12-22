@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.384 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.385 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16363,6 +16363,7 @@ class ServerNet extends Net {
     for (const id of [...this.remotes.keys()]) this._dropRemote(id);
     this._forgetWild(); this.vitals = null; this.guardSent = 0;
     if (this.building) this.building.clear();
+    this.ctx.plots(null);
     this.myId = w.you; this.area = w.area; this.newArea = null; this.fixSeq = this.seq; this.lastMove = ''; this.lookSent = null;
     const ws = this.ws;
     clearInterval(this.pingI);
@@ -16529,6 +16530,7 @@ class ServerNet extends Net {
       case 'pet': this._pet(m); break;
       case 'field': this.ctx.field(m); break;
       case 'wall': this.ctx.wall(m); break;
+      case 'plots': this.ctx.plots(m); break;
       case 'party': this._party(m); break;
       case 'pinv': this.party.invitedBy(m); break;
       case 'body': this._body(m); break;
@@ -16812,7 +16814,7 @@ function serverBuild({ build, trees, net, toast }) {
     return true;
   };
   // a swing at a tree, rock or bush: the server says what you get
-  build.gather = function (px, pz, yaw) {
+  build.gather = function (px, pz, yaw, tool) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let best = null, bd = 2.3;
     for (const n of this.nodes) {
@@ -16821,7 +16823,7 @@ function serverBuild({ build, trees, net, toast }) {
     }
     if (!best) return false;
     if (best.kind === 'tree') trees.shake(best, px, pz);
-    net.request({ t: 'gather', yaw: Math.atan2(fx, fz) });
+    net.request({ t: 'gather', yaw: Math.atan2(fx, fz), ...(tool && tool.axeHits ? { axe: true } : {}) });   // the axe tool: its upgrades count
     return true;
   };
 
@@ -16909,7 +16911,7 @@ class ServerItems {
     inv.give = () => { if (this.net.on) setTimeout(() => this.toast(NOT_YET, 2.4), 0); return false; };
     inv.takeOne = (i) => itemById(inv.L.bag[i]) || null;
     inv.dropFromBag = () => {}; inv.trimBag = () => 0; inv.mergeStacks = inv.fixAmmoSlots = () => {};
-    inv.unlockStar = () => 'The skill tree isn\'t on this server yet.'; inv.spendPoint = () => false;
+    inv.unlockStar = (id) => { this.net._out({ t: 'star', id }); return 'Learning it…'; }; inv.spendPoint = () => false;
     const changed = inv.changed;
     inv.changed = () => { this._restore(); changed.call(inv); };
   }
@@ -37221,7 +37223,7 @@ class Fishing {
     this.game = null;
     this.state = this.mode ? 'ready' : 'off';
     if (f) { const i = this.fish.indexOf(f); if (i >= 0) this.fish.splice(i, 1); f.obj.removeFromParent(); }
-    if (this.onResult) this.onResult(caught && f ? f.kind.id : null, { bait: !!(L && L.bait), escaped: !caught });
+    if (this.onResult) this.onResult(caught && f ? f.kind.id : null, { bait: !!(L && L.bait), escaped: !caught, x: L && L.x, z: L && L.z });
     this._show();
   }
   _dropLine() {
@@ -42268,7 +42270,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.384';   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.385';   // v0.7.385: online mode: farming, mining, panning, fishing and the skill tree;   // v0.7.384: online mode: pets, taming and mounts;   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -56395,6 +56397,61 @@ if (ONLINE) {
     const ok = await net.travel(key);
     if (ok !== true) hud.toast(ok, 3);
     return ok === true;
+  }; }
+  // farming: the server keeps the plots (`plots`) and does what the tools do; they grow here by the game's own rules
+  {
+    const farm = (op, more) => net.request({ t: 'farm', op, ...more }), yaw = (f = ctrl.facing) => ({ yaw: Math.atan2(Math.sin(f), Math.cos(f)) });
+    crops.save = rainOnCrops = () => {};
+    Object.defineProperty(crops, 'can', { get: () => inv.data.can ?? 40, set: () => {} });
+    net.ctx.plots = (m) => {
+      const W = crops.world, now = crops.now();
+      if (!m) { W.data = { v: 2, areas: {} }; crops.sync(); return; }
+      const P = W.plots(net.area);
+      for (const id of m.gone || []) delete P[id];
+      for (const [id, x, z, crop, stage, grownMs, wetLeftMs, boost, mine] of m.add || []) {
+        P[id] = { id, x, z, crop: CROPS[crop] ? crop : 0, stage, grownMs, at: now, wetUntil: now + wetLeftMs, boost, owner: mine ? playerId() : null };
+      }
+      crops.sync();
+    };
+    const context = farmContext;
+    farmContext = (P) => { const p = crops.ahead(P, ctrl.facing); return p && !p.owner && (!p.crop || crops.ripe(p)) ? null : context(P); };   // someone else's plot
+    crops.act = (a) => {                                // the use button at a plot: what comes of it arrives in `plots` and `invset`
+      if (a.type === 'plant') crops.lastSeed = a.item;
+      if (a.type === 'plant' || a.type === 'harvest') farm(a.type, { id: a.id, ...(a.type === 'plant' ? { item: a.item } : {}) });
+      return { ok: false };
+    };
+    useHoe = (it, held) => {
+      if (held) combat.play({ ...MOVES.chop, name: it.name, tool: true, trail: false, dmg: [0, 0] }); else swingTool(it);
+      farm('till', yaw()); return null;
+    };
+    useWateringCan = (it) => {
+      const a = aheadPoint(1);
+      swingTool(it); spellFx.burst(new THREE.Vector3(a.x, ctrl.pos.y + 0.2, a.z), 'ice', 10, 0.5);
+      farm('water', yaw()); return null;
+    };
+    useScythe = (it) => { swingTool(it); farm('reap', yaw()); return null; };
+    scytheSwing = (f) => {
+      const w = inv.equipped('weapon');
+      if (w && TOOLS[w.id] === 'scythe' && crops.world.list(net.area, crops.now()).some((p) => crops.ripe(p) && Math.hypot(p.x - ctrl.pos.x, p.z - ctrl.pos.z) < 2.6)) farm('reap', yaw(f));
+    };
+    let digT = 0;
+    const dig = (it, op, wait) => { const t = performance.now(); if (t < digT) return null; digT = t + wait; swingTool(it); farm(op, yaw()); return null; };
+    usePan = (it) => dig(it, 'pan', 1450);
+    { const use = useItem; useItem = (i, it) => {
+      if (!it || it.use !== 'mine' || health.dead) return use(i, it);
+      if (pickPlot()) { swingTool(it); return null; }
+      return dig(it, 'mine', 750);
+    }; }
+    pickPlot = () => {
+      const p = crops.ahead(ctrl.pos, ctrl.facing); if (!p) return null;
+      farm('clear', { id: p.id }); return ' ';
+    };
+  }
+  // fishing: the minigame is played here; the server gives the fish, takes the worm and counts the try
+  { const shown = fishing.onResult; fishing.onResult = (id, info = {}) => {
+    if ([info.x, info.z].every(Number.isFinite)) net.request({ t: 'fish', caught: !!id, ...(id ? { kind: id } : {}), x: info.x, z: info.z, bait: !!info.bait });
+    const { give, takeOne } = inv; inv.give = () => true; inv.takeOne = () => null;      // (shown gives and takes in the browser's own bag)
+    try { shown(id, info); } finally { Object.assign(inv, { give, takeOne }); }
   }; }
   // not on the server yet: teleporting, riding. (Reassigned here, so single player keeps the originals.)
   const notYet = (what) => { hud.toast(what + ' isn\'t on this server yet.', 2.4); };
