@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **The Oracle's outfit hunts work online (C31).** Ask her about add-ons, hunt what she names, and she gives you the helmet, hood, hat, cape or
   mantle; before, nobody could earn one online. The rules moved to `app/data/addon-hunts.js`, so the game and the server use the same ones.
-  New test. ([PR PRNUM](https://github.com/ChocwitMirk/ChocwitMirk/pull/PRNUM))
+  New test. ([PR 492](https://github.com/ChocwitMirk/ChocwitMirk/pull/492))
 
 ## 0.0.97 (2026-12-22)
 
