@@ -7,7 +7,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 - **S36** Lava works on the server. Online the server owns your health, so the game's own lava couldn't hurt you there.
   Now Kyra's lava burns a third of your health every quarter second, as it does offline, and a death there is an
-  ordinary death. ([PR TBD])
+  ordinary death. ([PR 439](https://github.com/ChocwitMirk/ChocwitMirk/pull/439))
 
 ## 0.0.64 (2026-12-22)
 
