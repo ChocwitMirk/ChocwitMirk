@@ -7,8 +7,9 @@ import { openDb } from '../src/db/index.mjs';
 import { createEvents } from '../src/events.mjs';
 import { createWorld } from '../src/world/index.mjs';
 import { openInventory } from '../src/characters.mjs';
-import { change, inventoryOf } from '../src/inventory.mjs';
+import { change, inventoryOf, tick as sendItems } from '../src/inventory.mjs';
 import { messages, npcsIn, ORACLES, start, STANDING, tick } from '../src/npcs.mjs';
+import { start as startQuests } from '../src/quests.mjs';
 
 const game = loadGameModules().modules, world = await createWorld({ game, keys: ['island', 'lootalulu'] });
 const { NPCS } = game['app/data/npcs.js'], { itemById } = game['app/game/inventory.js'];
@@ -240,4 +241,28 @@ test('Captain Seahorse: a bag, his shop, the voyage supplies and when he sails',
   assert.match(a.to(CAP, 'yes'), /Last chance/);
   a.to(CAP, 'yes');
   assert.equal(a.last.sail, 'mainland');
+});
+
+test('the Oracle\'s outfit hunts: she asks, kills count, and she hands the add-on over', (t) => {
+  const { ctx, player } = server(t), a = player('Anna'), at = npcsIn(ctx, 'island').get('The Oracle');
+  startQuests(ctx);
+  a.area = 'island'; a.pos = { ...at, x: at.x + 1 };
+  const kill = (name, more = {}) => ctx.emit('creature:death', { def: { name }, ...more }, a), book = () => a.saved().legends.knight.quests?.addons;
+  kill('Orc');
+  assert.equal(book(), undefined, 'nothing to count before she asks');
+  assert.match(a.to('The Oracle', 'hi'), /Anna.*add-ons/);
+  assert.match(a.to('The Oracle', 'add-ons'), /Plumed helmet\. Hunt 10 orcs/);
+  assert.match(a.to('The Oracle', 'yes'), /as a Knight/);
+  a.got.length = 0;
+  kill('Troll'); kill('Orc', { friend: true });
+  assert.equal(book().n, 0, 'only orcs, and not your own');
+  for (let i = 0; i < 3; i++) kill('Orc');
+  assert.deepEqual(a.got.filter((m) => m.t === 'sys').map((m) => m.text), ['Outfit hunt: orcs 1/10', 'Outfit hunt: orcs 2/10', 'Outfit hunt: orcs 3/10']);
+  assert.match(a.to('The Oracle', 'add-ons'), /3 of 10 orcs/);
+  for (let i = 0; i < 9; i++) kill('Orc');
+  assert.match(a.to('The Oracle', 'add-ons'), /earned a new add-on for the Knight: Plumed helmet/);
+  assert.deepEqual(book(), { done: [':helmet'], on: '', n: 0 });
+  ctx.tick.n = 5; sendItems(ctx);
+  assert.deepEqual(a.got.find((m) => m.t === 'invset').slots.mine.quests.addons.done, [':helmet'], 'their game hears about it');
+  assert.match(a.to('The Oracle', 'add-ons'), /Shoulder plates and cape/, 'then the next one');
 });

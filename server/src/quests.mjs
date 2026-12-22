@@ -223,4 +223,13 @@ export function start(ctx) {
     try { change(ctx, [killer], () => { said = kitnoOf(ctx, killer).onKill(creature.def.name); }); } catch (e) { ctx.log.warn(`mission kill for ${killer.character.name}: ${e.message}`); }
     if (said) killer.send({ t: 'sys', kind: 'info', text: `Mission: ${said}` });
   });
+  // the Oracle's outfit hunts (npcs.mjs): the count is in the class's own record, legends[class].quests.addons
+  ctx.on('creature:death', (creature, killer) => {
+    if (!killer?.character || !creature.def || creature.friend) return;
+    const { huntBook, huntKill } = ctx.game['app/data/addon-hunts.js'], inv = inventoryOf(ctx, killer);
+    if (!inv.L.quests?.addons || !huntBook(inv.L).on) return;
+    let said = null;
+    change(ctx, [killer], () => { said = huntKill(inv.L, killer.character.vocation, creature.def.name); if (said) inv.changed(); });
+    if (said) killer.send({ t: 'sys', kind: 'info', text: said });
+  });
 }
