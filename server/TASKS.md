@@ -20,7 +20,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
-| S10 | Accounts: `POST /api/register`, `/api/login`, `/api/logout`; scrypt passwords; session tokens; 5 failed logins a minute per address then wait; banned accounts refused | S01, S02 | `server/src/accounts.mjs` | 1 | Claude | waiting |
+| S10 | Accounts: `POST /api/register`, `/api/login`, `/api/logout`; scrypt passwords; session tokens; 5 failed logins a minute per address then wait; banned accounts refused | S01, S02 | `server/src/accounts.mjs` | 1 | Claude | done |
 | S11 | Characters: list, create (name rules, vocation, look), delete; load on `enter`, save every minute, on logout and on disconnect | S02, S10 | `server/src/characters.mjs` | 1 | Claude | waiting |
 | S12 | World on the server: build Rookgaard (land, levels, caves, collision) from the game modules; spawn points; height and wall checks other tasks can call | S00 | `server/src/world/` | 1.5 | Claude | ready |
 | S13 | Players moving: `enter`, `move` and `st` messages; check speed, walls and floors against S12 and snap back; send each player only the players near them | S01, S03, S12 | `server/src/players.mjs` | 1.5 | Claude | waiting |
