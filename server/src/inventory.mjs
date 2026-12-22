@@ -7,6 +7,7 @@
 //   change(ctx, sessions, fn, also?)   run fn (it may change those players' inventories) and save them, all or nothing.
 //                                      also() can write other rows in the same save. Throw Refuse('why') in fn to undo it all.
 //   dropAt(ctx, area, item, n, pos)    put items on the ground, inside a change()'s `also`; returns what announces them
+//   giveOrChest(ctx, inv, id, n)       into the backpack, or the chest when that's full, inside a change()
 //   sendStats(ctx, session)            health, mana, level and so on to that player
 //
 // Everything that moves an item from one owner to another (dropping, picking up, trading, looting, paying) must go through
@@ -91,6 +92,17 @@ export function change(ctx, sessions, fn, also = null) {
     }
     throw e;
   }
+}
+
+/** Into the backpack (true), or the chest when that's full (false), inside a change(). Things that stack join their stack there,
+ *  so a script that keeps making them can't fill the database. */
+export function giveOrChest(ctx, inv, id, n = 1) {
+  if (inv.give(id, n)) return true;
+  const { chest } = inv.data, stacks = ctx.game['app/game/inventory.js'].itemById(id)?.stack, counts = (inv.data.chestStack ||= {});
+  if (stacks && chest.includes(id)) counts[id] = (counts[id] || 1) + n;
+  else { chest.push(id); if (stacks) counts[id] = n; }
+  inv.changed();
+  return false;
 }
 
 // ---------- items on the ground
