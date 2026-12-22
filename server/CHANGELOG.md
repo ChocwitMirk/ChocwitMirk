@@ -3,6 +3,13 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.44 (2026-12-22)
+
+- **S37** Pets, taming and mounts work on the server, with the game's own rules: catching small creatures with a net, taming
+  wolves, bears and sheep with food, pets that follow their owner, fight, gain levels and take orders, soul shards, and
+  riding, which other players see. Captain Seahorse's rat job and Necromancer Mortis work online too. The game page can't send these actions yet.
+  ([PR 394](https://github.com/ChocwitMirk/ChocwitMirk/pull/394))
+
 ## 0.0.43 (2026-12-22)
 
 - **C30, parties and support spells** Playing on a server, the party part of the inventory window works (invite, join, remove, leave, friendly

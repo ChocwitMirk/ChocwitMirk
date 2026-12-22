@@ -169,6 +169,7 @@ export function attack(session, msg, ctx) {
   const C = ctx.creatures && ctx.creatures.get(session.area);
   const r = C && (msg.target.player !== undefined ? ctx.pvp && ctx.pvp.foe(session, msg.target.player) : C.byNid(msg.target.nid));
   if (!r || r.dead || r.friend || r.pet) return;
+  ctx.pets?.getOff(session);   // you don't fight from the saddle (S37)
   if (msg.kind === 'ranged' || msg.kind === 'wand') return shoot(ctx, session, msg, r, C);
   const now = ctx.tick.now / 1000;
   if (now - (session.lastBlow || -1e9) < GAP) return;

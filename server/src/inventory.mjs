@@ -190,6 +190,7 @@ function use(ctx, session, inv, i) {
     inv.takeOne(i);
     return () => { b.ready = now + 600; };
   }
+  if (it.kind === 'shard' && ctx.pets) return ctx.pets.useShard(session, i, it);   // soul shards (S37)
   throw new Refuse(`The ${it.name} can't be used online yet.`);
 }
 /** Take `count` from bag slot i (all of that slot without a count). Returns how many. */
