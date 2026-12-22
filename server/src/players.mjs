@@ -49,10 +49,12 @@ function bankAbove(w, x, y, z) {
   return false;
 }
 
-/** null when the move is fine (and the player is there now), or why not: 'area', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying' */
+const inTown = (ctx, area, { x, z }) => !!ctx.game['app/game/zones.js'].inSafeZone(area, x, z);
+/** null when the move is fine (and the player is there now), or why not: 'area', 'zone', 'speed', 'wall', 'floor', 'ceiling', 'water', 'flying' */
 export function checkMove(ctx, session, to, now) {
   const m = session.motion, from = session.pos, area = session.area;
   if (to.area !== area) return 'area';
+  if (session.eyes && inTown(ctx, area, to) && !inTown(ctx, area, from)) return 'zone';   // marked eyes (S35)
   if (session.topLevel !== session.character.level) { session.topLevel = session.character.level; session.topSpeed = topSpeed(ctx.game, session.character); }
   const dt = Math.max(0, Math.min(1.5, (now - m.at) / 1000));
   const len = Math.hypot(to.x - from.x, to.z - from.z);
@@ -163,6 +165,7 @@ function travel(session, msg, ctx) {
     if (to !== back.area) return stay("You can't get there from here.");
     return place(ctx, session, back);
   }
+  if (session.eyes) return stay('First get rid of those blood stains! You are not going to ruin my vehicle!');
   const trip = ctx.world.trip(session.area, to, session.pos);
   if (!trip) return stay("You can't get there from here.");
   if (trip.level && !(c.level >= trip.level && LEAVE_CLASSES.has(c.vocation))) return stay(`Reach level ${trip.level} first, as a Human, Knight, Ranger, Sorcerer or Druid.`);
@@ -261,6 +264,7 @@ function move(session, msg, ctx) {
   }
   if (now - m.fixAt < QUIET_MS) return;
   m.fixAt = now;
+  if (why === 'zone' && now - (session.zoneAt || 0) > 3000) { session.zoneAt = now; session.send({ t: 'sys', kind: 'warn', text: "This is a protection zone: you can't enter while your eyes glow." }); }
   if (++m.refused % 20 === 0) ctx.log.warn(`${session.character.name}: ${m.refused} moves corrected, the last one: ${why}`);
   send(ctx, session, msg.seq);
 }
