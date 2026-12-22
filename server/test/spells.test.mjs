@@ -55,7 +55,7 @@ test('spells on the server: attack, exhaustion, healing, vocation', async (t) =>
   await until('the rat dies', () => rat.dead);
   near(c.mana, mana0 - 20, 'Flame Strike costs 20 mana');
   await until('experience', () => inv.L.exp > xp0);
-  assert.ok(p.of('hit').some((m) => m.to.nid === rat.nid && m.kind === 'spell'), 'the hit was told');
+  await until('the hit was told', () => p.of('hit').some((m) => m.to.nid === rat.nid && m.kind === 'spell'));   // it may still be on its way
 
   // at once again: exhausted
   p.send({ t: 'cast', spell: 'flameStrike' });
