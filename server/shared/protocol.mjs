@@ -127,7 +127,7 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
-const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw };
+const LOOK_FIELDS = { id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), look, x: coord, y: height, z: coord, yaw, eyes: opt(oneOf('white', 'red')) };
 const playerLook = shape(LOOK_FIELDS);
 const pos = shape({ x: coord, y: height, z: coord, yaw });
 
@@ -191,6 +191,7 @@ const SERVER = {
   hit: { from: target, to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
+  marks: { eyes: oneOf('none', 'white', 'red'), left: num(0, 1e6), bounty: int(0, 1e6) },
   died: { by: str(0, 80), lost: json({ entries: 400 }) },
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000) },
