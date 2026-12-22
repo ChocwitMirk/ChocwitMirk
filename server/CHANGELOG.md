@@ -5,7 +5,7 @@ pull request. The game's own changes stay in the game page's version notes and t
 
 ## 0.0.31 (2026-12-22)
 
-- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. (PR_LINK)
+- **S33** Logging out is falling asleep, as in the game. In town, in safe zones, on your own islands and below level 10 your body vanishes. Anywhere else it stays, also after a restart, and players from level 10 can kill it: what you carried falls to the ground, and you wake up in town. Hunting now uses stamina: double experience for the first half hour, x1.5 for the next hour and a half, then normal. It comes back while you are away, four times faster by a bed. ([PR 395](https://github.com/ChocwitMirk/ChocwitMirk/pull/395))
 
 ## 0.0.30 (2026-12-22)
 
