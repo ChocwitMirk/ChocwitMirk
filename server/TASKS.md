@@ -33,7 +33,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | ID | Task | Needs | Touches | Size | Good for | Status |
 |---|---|---|---|---|---|---|
 | G20 ★ | Split creature brains from creature drawing: move spawning, targeting, chasing, fleeing and attack timing out of `app/view/creatures.js` into a new `app/sim/creature-ai.js` with no 3D code; `creatures.js` uses it. Single player must play exactly the same | – | **game page** | 3 | Claude (keep the same one on G20, G22, S21, S23) | done |
-| G22 ★ | Split combat rules: damage, hit chance, armour, XP and skill gain, death penalty into `app/sim/combat-rules.js` (no 3D code), used by the game | G20 | **game page** | 2 | Claude | waiting |
+| G22 ★ | Split combat rules: damage, hit chance, armour, XP and skill gain, death penalty into `app/sim/combat-rules.js` (no 3D code), used by the game | G20 | **game page** | 2 | Claude | part done: melee blows and bites (shots, spells, XP and death still in main.js) |
 | S21 ★ | Creatures on the server: run `creature-ai.js` on the tick, spawns and respawn timers from the map data, send `cs` updates to nearby players | G20, S12, S13 | `server/src/creatures.mjs` | 2 | Claude | done |
 | S23 ★ | Combat on the server: `attack` and `cast` checked (range, cooldown, mana, line of sight), creatures attack players, death, XP, levels, skills | G22, S21 | `server/src/combat.mjs` | 2.5 | Claude | waiting |
 | S24 ★ | Loot and corpses: loot rolls, who owns a corpse and for how long, taking items into the inventory | S23, S30 | `server/src/loot.mjs` | 1 | Claude | waiting |

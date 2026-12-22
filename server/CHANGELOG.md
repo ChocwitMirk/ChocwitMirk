@@ -3,12 +3,18 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.16 (2026-12-22)
+## 0.0.17 (2026-12-22)
 
 - **S32** Added buildings on the server: place, remove, repair and open pieces with the game's own rules, chop trees and mine rocks for
   the materials, and find your house still standing after a restart. Creatures chasing you break through weak walls. Only the
   owner can change a building or use its door, and nobody can build right next to it.
   ([PR 377](https://github.com/ChocwitMirk/ChocwitMirk/pull/377))
+
+## 0.0.16 (2026-12-22)
+
+- **G22** (part) The game's formulas for how hard a melee blow lands (weapon, skill, skill tree, class) and how much armour
+  and a shield soak a creature's bite moved out of `app/main.js` into `app/sim/combat-rules.js` (game v0.7.374), so the server
+  uses the same numbers. Shots, spells, XP and death are still in `main.js`. ([PR 381](https://github.com/ChocwitMirk/ChocwitMirk/pull/381))
 
 ## 0.0.15 (2026-12-22)
 
