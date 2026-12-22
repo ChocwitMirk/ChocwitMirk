@@ -1,0 +1,97 @@
+# Protocol: how the game and the server talk
+
+Version 1 (draft). This is a contract: build to it exactly, and change it only in a pull request that says so at the top.
+Bump `PROTOCOL_VERSION` when a change would break an older game page or server.
+
+## HTTP (port from `server.ini`, default 7171)
+
+All bodies are JSON. Errors are `{ "error": "<code>", "message": "<words for the player>" }` with a 4xx status.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET /api/info` | – | `{ name, motd, version, protocol: 1, players, maxPlayers, passwordRequired }` |
+| `POST /api/register` | `{ account, password, email? }` | `{ ok: true }`. Account: 3 to 20 letters, digits or `_`. Password: 8 to 72 characters |
+| `POST /api/login` | `{ account, password }` | `{ token, characters: [CharacterSummary] }`. Token lasts 24 hours |
+| `POST /api/logout` | header `Authorization: Bearer <token>` | `{ ok: true }` |
+| `GET /api/characters` | bearer token | `{ characters: [CharacterSummary] }` |
+| `POST /api/characters` | bearer token, `{ name, vocation, look }` | `{ character: CharacterSummary }`. Name: 3 to 20 letters and single spaces, unique |
+| `DELETE /api/characters/:id` | bearer token, `{ password }` | `{ ok: true }` |
+| `GET /` and game files | – | the game folder (`games/looting-legends-playtest/`), so players can open the server's address in a browser |
+
+`CharacterSummary` = `{ id, name, vocation, level, area, lastSeen }`.
+
+Error codes: `bad_request`, `bad_login`, `too_many_tries` (wait and try again), `banned`, `name_taken`, `full`, `server_error`.
+
+## WebSocket (`/ws` on the same port)
+
+- Text frames, each one JSON object `{ "t": "<type>", ... }`. Unknown types and bad fields are refused: the server drops the
+  message, and closes the connection after 20 bad messages in a minute.
+- Client to server messages: at most 4 KB each, at most 60 a second.
+- Positions are in metres as the game uses them (`x`, `y`, `z`, `yaw` in radians), rounded to 2 decimals.
+- Ids: players by character id (number); creatures by `nid` (number the server gives out); items by the game's item ids.
+
+### Connecting
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `enter` | `token`, `characterId`, `protocol: 1`, `gameVersion` | Log this character into the world (first message, within 10 seconds) |
+| server → client | `welcome` | `you` (character id), `character` (full saved character, see `DATABASE.md` `characters.data`), `area`, `pos {x,y,z,yaw}`, `time` (world clock), `players: [PlayerLook]` | You're in |
+| server → client | `refuse` | `code`, `message` | Couldn't enter (`bad_token`, `in_use`, `banned`, `full`, `old_version`); the server then closes |
+| both | `ping` / `pong` | `n` | Every 5 seconds; no message for 30 seconds closes the connection |
+| client → server | `bye` | – | Logging out (the server saves, then closes) |
+| server → client | `kick` | `message` | Removed by an admin or the server stopping |
+
+### Players
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `move` | `seq`, `x`, `y`, `z`, `yaw`, `vx`, `vz`, `anim`, `area` | Where I am now (up to 15 a second) |
+| server → client | `fix` | `seq`, `x`, `y`, `z` | That move wasn't allowed: you're here |
+| server → client | `st` | `p: [[id, x, y, z, yaw, anim], ...]` | Nearby players (15 a second) |
+| server → client | `join` | `PlayerLook` | A player came near or logged in |
+| server → client | `leave` | `id` | A player went away or logged out |
+| client → server | `look` | `look` | I changed outfit, hair or colours (checked against what the character owns) |
+
+`PlayerLook` = `{ id, name, vocation, level, look, x, y, z, yaw }`. `look` holds the same fields the peer to peer `hello`
+sends today: outfit, colours, `hair { style, color, beard }`, clothes and mount.
+
+### Creatures (M2)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| server → client | `cs` | `c: [[nid, x, y, z, yaw, anim, hpPct], ...]` | Nearby creatures (10 a second) |
+| server → client | `cspawn` | `nid`, `kind` (monster name from `app/data/monsters.js`), `x`, `y`, `z` | A creature appeared |
+| server → client | `cgone` | `nid`, `dead` (bool), `corpse?` | A creature died or left |
+
+### Fighting (M2)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `attack` | `target` (`{ nid }` or `{ player }`), `kind` (`melee`, `ranged`, `wand`) | I want to hit this |
+| client → server | `cast` | `spell` (id), `target?`, `x?`, `z?` | I want to cast this |
+| server → client | `hit` | `from`, `to`, `dmg`, `kind`, `crit?`, `miss?` | Someone hit someone (for numbers and effects) |
+| server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed |
+| server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
+| server → client | `died` | `by`, `lost` | You died |
+
+### Items (M3)
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `inv` | `op` (`move`, `equip`, `unequip`, `use`, `drop`, `split`), `from`, `to`, `count` | Do this with an item |
+| server → client | `invset` | `slots` (only the ones that changed) | Your inventory now |
+| client → server | `loot` | `corpse`, `slot` or `all` | Take from a body |
+| client → server | `npc` | `npc`, `say` | Talk to an NPC (shops and bank go through the NPC's words, as now) |
+| server → client | `npcsay` | `npc`, `text`, `trade?` | What the NPC says |
+
+### Chat and effects
+
+| Direction | `t` | Fields | Meaning |
+|---|---|---|---|
+| client → server | `chat` | `ch` (`say`, `yell`, `party`, `pm`), `text` (1 to 255 characters), `to?` | Say something |
+| server → client | `chat` | `ch`, `from`, `name`, `text` | Someone said something |
+| server → client | `sys` | `text`, `kind` (`info`, `warn`, `loot`) | A message from the server |
+| client → server | `emote` | `id` | Play an emote |
+| client → server | `fx` | as the peer to peer `fx` today | Purely visual; passed on to nearby players, never trusted for damage |
+
+Later tasks add messages for buildings, parties, PvP, pets, farming and voice-chat setup. Add them here first.
