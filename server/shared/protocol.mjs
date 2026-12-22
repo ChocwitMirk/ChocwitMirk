@@ -156,8 +156,8 @@ const CLIENT = {
   pickup: { gid: id },
   build: { kind: pieceKind, tier, x: exact, y: exact, z: exact, yaw: angle },
   piece: { op: oneOf('remove', 'repair', 'open', 'close'), id },
-  gather: { yaw },
-  farm: { op: oneOf('till', 'water', 'reap', 'plant', 'harvest', 'clear'), yaw: opt(yaw), id: opt(plotId), item: opt(id) },
+  gather: { yaw, axe: opt(bool) },
+  farm: { op: oneOf('till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear'), yaw: opt(yaw), id: opt(plotId), item: opt(id) },
   loot: { corpse: id, slot: opt(int(0, 999)), all: opt(bool) },
   pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
   npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
@@ -170,8 +170,8 @@ const CLIENT = {
 // rules that need more than one field
 const CLIENT_ALSO = {
   farm: (m) => {
-    const swing = m.op === 'till' || m.op === 'water' || m.op === 'reap';
-    if (swing !== (m.yaw !== undefined) || swing === (m.id !== undefined)) bad('till, water and reap need yaw, the others need id');
+    const swing = ['till', 'water', 'reap', 'mine', 'pan'].includes(m.op);
+    if (swing !== (m.yaw !== undefined) || swing === (m.id !== undefined)) bad('a swing needs yaw, the others need id');
     if ((m.op === 'plant') !== (m.item !== undefined)) bad('item: only plant has one, and it needs one');
   },
   party: (m) => {

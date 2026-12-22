@@ -3,6 +3,10 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.50 (2026-12-22)
+
+- Farmer John upgrades farm tools and Cipfried enchants them on the server, for the same prices and odds as in the game. The pickaxe finds ore at rock walls, the pan finds things in shallow water, and an upgraded axe or pickaxe gets more wood and stone (PR_LINK).
+
 ## 0.0.49 (2026-12-22)
 
 - Farming works on the server: dig plots with the hoe, plant, water, harvest by hand or with the scythe, and break plots up. It uses the game's own rules and tool upgrades. Plots are saved and keep growing while you are away or the server is off; only you and your party can use yours ([PR 422](https://github.com/ChocwitMirk/ChocwitMirk/pull/422)).

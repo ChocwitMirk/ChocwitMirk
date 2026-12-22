@@ -38,11 +38,11 @@ function message(ctx, me) {
     pickup: () => ({ gid: one(objects) }),
     loot: () => ({ corpse: one(nids), ...(rnd() < 0.5 ? { all: true } : { slot: int(0, 5) }) }),
     pet: () => { const op = one(['catch', 'feed', 'ride', 'off', 'shard', 'order', 'order']); return { op, ...(op === 'order' ? { order: one(PET_ORDERS), nids: [one(nids)], val: one([word().slice(0, 40), 2, true]), foe: one(nids), x: P.x + near(), y: P.y, z: P.z } : { nid: one(nids), item: one([13173, 40062, 1]) }) }; },
-    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: one(['hi', 'trade', 'deposit all', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
+    npc: () => ({ npc: one(['Cipfried', 'Xodet', word()]), ...one([{ say: one(['hi', 'trade', 'deposit all', 'upgrade', 'enchant', 'salvage', 'hoe', 'withdraw 99999999999', 'yes', word()]) }, { buy: { item, n: int(1, 1e6) } }, { sell: { item, all: true } }]) }),
     build: () => ({ kind: one(PIECE_KINDS), tier: one(['thatch', 'wood', 'stone']), x: P.x + near(), y: P.y, z: P.z + near(), yaw: one([0, yaw, Math.PI / 2]) }),
     piece: () => ({ op: one(['remove', 'repair', 'open', 'close']), id: one(objects) }),
-    gather: () => ({ yaw }),
-    farm: () => { const op = one(['till', 'water', 'reap', 'plant', 'harvest', 'clear']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
+    gather: () => ({ yaw, ...(rnd() < 0.5 && { axe: true }) }),
+    farm: () => { const op = one(['till', 'water', 'reap', 'mine', 'pan', 'plant', 'harvest', 'clear']), cell = () => Math.floor(P.x + int(-2, 2)) + '_' + Math.floor(P.z + int(-2, 2)); return { op, ...(['till', 'water', 'reap', 'mine', 'pan'].includes(op) ? { yaw } : { id: one([cell(), cell(), '0_0']) }), ...(op === 'plant' && { item: one([2684, item]) }) }; },
     party: () => { const op = one(['invite', 'accept', 'decline', 'leave', 'kick', 'ff']); return { op, id: one(ids), ...(op === 'ff' && { on: true }) }; },
     chat: () => ({ ch: one(['say', 'yell', 'party']), text: one([word(), '/party', '/party invite ' + word(), '/kick Honest', '/shutdown', '/ban Honest']) }),
     emote: () => ({ id: word() }),
@@ -80,7 +80,7 @@ test('random messages, garbage and floods', { timeout: 60000 }, async (t) => {
   const honest = await join('Honest'); honest.keep = true;
   const crowd = [];
   for (const n of ['Mallory', 'Trudy', 'Oscar', 'Eve']) crowd.push(await join(n));
-  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 20000; for (const [id, n] of [[1294, 90], [5901, 500], [90010, 300], [90011, 300], [7618, 5], [2684, 50], [2552, 1], [7734, 1], [2553, 1], [40201, 1], [2148, 90]]) inv.give(id, n); });
+  for (const { me } of crowd) change(ctx, [me], () => { const inv = inventoryOf(ctx, me); inv.L.exp = 20000; for (const [id, n] of [[1294, 90], [5901, 500], [90010, 300], [90011, 300], [7618, 5], [2684, 50], [2552, 1], [7734, 1], [2553, 1], [40201, 1], [40200, 1], [40202, 1], [2148, 90]]) inv.give(id, n); });
 
   // out in the woods, where there are wolves, trees and room to build, and far enough apart to build at all
   for (const [i, p] of crowd.entries()) place(ctx, p.me, { area: 'rookgaard', ...ctx.world.standSpot('rookgaard', -120 + 16 * (i % 2), -160 + 16 * (i >> 1)) });

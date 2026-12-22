@@ -222,8 +222,10 @@ function gather(session, msg, ctx) {
   for (const n of b.nodes) before.push([n, { hits: n.hits, regrow: n.regrow, felled: n.felled, back: n.back }]);
   for (const n of b.nodes) if (n.felled) n.regrowLeft = n.back - performance.now() / 1000;   // the game says how long a stump still takes
   b.inv = inv; b.said = null;
+  b.pickBonus = () => ctx.game['app/game/farm-tools.js'].pickStone(inv.L);   // only asked with a pickaxe in the backpack
+  const axe = msg.axe ? ctx.tools?.axe(inv) : null;   // the axe tool with its upgrades (tools.mjs), or else the weapon in hand
   try {
-    change(ctx, [session], () => { b.gather(P.x, P.z, msg.yaw, inv.equipped('weapon')); });
+    change(ctx, [session], () => { b.gather(P.x, P.z, msg.yaw, axe ?? inv.equipped('weapon')); });
   } catch (e) { for (const [n, was] of before) Object.assign(n, was); throw e; } finally { b.nodes = A.nodes; }
   for (const [n] of before) if (n.felled || n.regrow > performance.now() / 1000) A.down.add(n);
   if (b.said) session.send({ t: 'sys', kind: 'info', text: b.said });
