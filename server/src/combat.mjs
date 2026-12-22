@@ -161,7 +161,7 @@ export function die(ctx, session, by) {
   if (session.area === area) session.send({ t: 'area', area: session.area, pos: session.pos, players: [...(session.sees || [])].map((s) => ctx.characters.playerLook(s)) });
   session.dead = false;
   sendStats(ctx, session);
-  ctx.emit('player:died', session, by, lost);
+  ctx.emit('player:died', session, by, lost, { area, ...at });   // where they fell (spells.mjs: the beacon)
 }
 
 /** `attack`: a player swings at a creature, or at another player (S35: ctx.pvp says whether they may) */
