@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.382 — 12/21/2026</title>
+<title>Looting Legends Movement Lab — v0.7.383 — 12/21/2026</title>
 
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- v0.7.373: online mode. Only when a Looting Legends server served this page (it adds the "ll-server" meta) or with ?server=<address>.
@@ -16526,6 +16526,8 @@ class ServerNet extends Net {
       case 'died': this._died(m); break;
       case 'marks': this.ctx.marks(m); break;
       case 'buff': this.ctx.buffed(m); break;
+      case 'field': this.ctx.field(m); break;
+      case 'wall': this.ctx.wall(m); break;
       case 'party': this._party(m); break;
       case 'pinv': this.party.invitedBy(m); break;
       case 'body': this._body(m); break;
@@ -42241,7 +42243,7 @@ return { get DEV_CLASSES() { return DEV_CLASSES; }, get canUseClass() { return c
 // ===== app/version.js
 __M["app/version.js"] = (() => {
 // The game's version, shown in the settings menu. Bump it with every published update.
-const VERSION = '0.7.382';   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
+const VERSION = '0.7.383';   // v0.7.383: online mode: fire, energy and poison fields, and magic walls;   // v0.7.382: online mode: parties, and haste, magic shield, protector and light;   // v0.7.381: online mode: fights between players, runes and blocking;   // v0.7.380: online mode: your items, the shops and the NPCs are kept by the server;   // v0.7.379: online mode: building and gathering;   // v0.7.378: online mode: spells, and players asleep in the wild;   // v0.7.377: online mode: the server's creatures, fights and loot;   // v0.7.376: online mode: ships and diving take you to the other islands on a server;   // v0.7.375: online mode's login box, account creation and character list;   // v0.7.374: (server plan G22) the formulas for players' melee blows and armour against bites moved into app/sim/combat-rules.js, shared with the dedicated server; plays exactly as before;   // v0.7.373: online mode, only when the game is opened from a Looting Legends server or with ?server=;   // v0.7.372: (server plan G20) creatures' thinking moved into app/sim/creature-ai.js and their body data into app/data/creature-types.js, so the dedicated server runs the same code; plays exactly as before;   // v0.7.371: the Knights' helmets have a head in them again;   // v0.7.370: the fire sword burns (flames off the blade, embers, a hot glow)
 //   // v0.7.369: Lootalulu's dwarven city (Kazordoon-style halls through the Hall's back door, up to the crater and down to the glowing cave), a hole and rope spot into the glowing cave, treasure chests, the Cyclops Hollows and the Minotaur Labyrinth below, tidier Kaz mines with many more dwarves;   // v0.7.368: Rage of the Skies two rows wider, taller, with electricity arcing through the cloud;   // v0.7.367: creatures hit by a bomb or area rune no longer fly up and stay in the air; runes reach twice as far (15 m);   // v0.7.366: the crafting bench (furniture and loot chest kits, gear upgrades, the glider) and gliding off mountains;   // v0.7.365: no more flickering wood and stone floors (piers, boardwalks, stairs, roofs);   // v0.7.364: the sheep and the black sheep rebuilt clean (smooth wool in neat rows, a proper face, woolly legs);   // v0.7.363: every spell and rune is unlocked by level 50 (levels scaled onto 8..50);   // v0.7.362: the golden falcon flies you home (your last bed, or your home island);   // v0.7.361: an invisible wall along the top of every cliff too steep to walk down that would drop you into the water or onto the shore at its foot;   // v0.7.360: first-person bows and crossbows drawn in front of you like a shooter, and arrows and bolts that really fly (drop, hit walls, ground and creatures, aimed at the crosshair);   // v0.7.355: no more getting stuck in the water: climb out onto steep banks (up to 15 m), and where nothing can be climbed you're helped out onto the nearest dry land; the sea under a cliff-top building or bridge is deep again (built as 0.7.354; the town houses took that number);   // v0.7.354: the town houses (Lootalulu's Carlin, Venore, Darashia and Svargrond, Kyra's town houses) open up: walk in through the door, furniture inside; the plain cottage is gone from the maps (0.7.352 and 0.7.353 are kept for supply drops and creatures);   // v0.7.353: more creatures on the maps (wildlife spawns in the open land between the map's spawn areas, up to 32 at once near you);   // v0.7.352: ARK-style supply drops (crates under parachutes, tier-coloured beams, loot by tier);   // v0.7.351: no freeze after placing a piece (the map keeps its caves), foundations under you and over stumps;   // v0.7.347 (merged after 0.7.350, so the build still says 0.7.350): bows shoot 3x farther and at anything, arrows stick where they land and can be picked up, crossbows 20% bigger, a bolt for every arrow effect;   // v0.7.350: the home screen's Knight, Druid and Ranger stand in better poses (no shield through the helmet) (0.7.347-0.7.349 are kept for other work);   // v0.7.348: disguise yourself as any creature from the dev menu, and the Shapeshift spell for Sorcerers and Druids (30 s), seen by other players;   // v0.7.349: the bushes match the trees (leaf cards over soft clumps, built by the trees' own code) instead of flat low-poly icosahedrons;   // v0.7.346: spell cast animations for everyone, and an option for Sorcerers and Druids to cast with RT instead of punching (0.7.345 is the home screen);   // v0.7.345: the home screen (a torch-lit cave with the four classes, the title and a stone menu: Enter Game, Access Account, Options, Info, Exit Game);   // v0.7.344: mounts: tame wolves, bears and sheep (a rare black sheep too) by feeding them, then ride them (0.7.340-0.7.343 are kept for other work);   // v0.7.339: the lighthouse cave on Settler's Isle (old keeper's chest, 2 rare decorations);   // v0.7.337: cave rats in the Hunting Island sea tunnel, Minotaurs on the sand island. v0.7.336: 2x then 1.5x hunting stamina. v0.7.334: ARK-style pet commands (hold Y / E), pets follow you through ladders, holes and stairs. v0.7.330: decorating (Decor tab with L in build mode, trophies, wall art, furniture, display stands, Decor Book)
 //   // v0.7.328: the home island quest, chapters 1 to 4 (Registrar Quill, First Mate Gully, the sea chart, clearing Settler's Isle)
 //   // v0.7.327: Settler's Isle, the home island the main quest will unlock (dev-menu teleport only for now)
@@ -49185,7 +49187,7 @@ function updateRunes(dt) {
     if (pp) { creatures.animatePuppet(pp, dt, lastHeroState ? lastHeroState.speed : 0); pp.root.visible = rig.mode !== 'first'; }   // v0.7.348: not in your own eyes in first person
   }
   playerFieldCd -= dt;
-  for (const f of runeFx.fields) {
+  for (const f of ONLINE ? [] : runeFx.fields) {      // (online the server hurts whoever stands in one)
     for (const c of creatures.list) {
       if (c.dead || c.friend) continue;
       if (Math.hypot(c.x - f.x, c.z - f.z) > 0.55 + (c.radius || 0.2) * 0.5 || Math.abs(c.y - f.y) > 1) continue;
@@ -56375,15 +56377,23 @@ if (ONLINE) {
   mountStart = mountTame = () => notYet('Riding');
   net.building = __M["app/net/server-build.js"].serverBuild({ build, trees, net, toast: (m) => hud.toast(m, 2) });
   // runes: checked and drawn here as before; the server takes the rune and decides what it does
-  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'paralyze', 'polymorph', 'drunk']);
+  { const own = useRune, SERVER_KINDS = new Set(['heal', 'missile', 'area', 'field', 'paralyze', 'polymorph', 'drunk', 'wall', 'prison']);
     useRune = () => {
       fixRuneSel();
       const r = RUNES[runes.sel];
-      if (r && r.kind !== 'blank' && runeCharges(r) && !SERVER_KINDS.has(r.kind) && !(r.kind === 'field' && r.area === 'AREA_SQUARE1X1')) { notYet(r.name); return; }
+      if (r && r.kind !== 'blank' && runeCharges(r) && !SERVER_KINDS.has(r.kind)) { notYet(r.name); return; }
       own();
     };
     spendRune = (r) => { const heal = r.kind === 'heal'; net.rune(r.id, heal ? null : runeAim.creature, heal ? null : runeAim.point); };
-    creatures.burn = () => {}; runeFx.addField = () => {};      // burning is the server's, and fields left on the ground aren't on it yet
+    creatures.burn = () => {};                          // burning is the server's
+    const lay = runeFx.addField.bind(runeFx); runeFx.addField = () => {};      // and so are the fields left on the ground
+    net.ctx.field = (m) => {
+      const F = FIELDS[m.kind]; if (!F || ![m.x, m.y, m.z].every(Number.isFinite) || !(m.secs > 0)) return;
+      clearFields(m.x, m.z, 0.3);                       // a new one takes the old one's place
+      lay(m.x, m.y, m.z, m.kind, { ...F, duration: m.secs });
+    };
+    const raise = addWall; addWall = refundRune = () => {};
+    net.ctx.wall = (m) => { if ([m.x, m.z].every(Number.isFinite) && m.secs > 0) raise({ look: m.look === 'plant' ? 'plant' : 'magic', duration: m.secs }, m.x, m.z); };
   }
   // spells: the game checks and draws them as before; as one goes off the server is asked, and it decides damage, healing and mana
   { const glow = applyBuff; applyBuff = () => {};     // haste, magic shield, protector and light start when the server says so
