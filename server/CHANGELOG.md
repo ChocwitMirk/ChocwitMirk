@@ -3,11 +3,17 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.39 (2026-12-22)
+## 0.0.40 (2026-12-22)
 
 - **S35, S39 and S23, game side** Playing on a server, players can fight each other with blows, shots, spells and runes, and everyone sees the
-  white and red eyes (game v0.7.380). Healing, missile, area, bomb, paralyse, polymorph and drunk runes work, and a raised shield blocks and
+  white and red eyes (game v0.7.381). Healing, missile, area, bomb, paralyse, polymorph and drunk runes work, and a raised shield blocks and
   parries. The other runes still wait for the server. ([PR 414](https://github.com/ChocwitMirk/ChocwitMirk/pull/414))
+
+## 0.0.39 (2026-12-22)
+
+- **C30, items and NPCs** Playing on a server, the backpack, equipment, depot chest, things on the ground, shops, the bank and talking to NPCs now go
+  through the server and are saved there (game v0.7.380, new module `app/net/server-items.js`). What the game gives or takes by itself (gathering, fishing) doesn't
+  count online. An NPC the server doesn't place yet says so instead of asking you to come closer.
 
 ## 0.0.38 (2026-12-22)
 
