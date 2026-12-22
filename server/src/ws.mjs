@@ -84,7 +84,7 @@ export function createWs(ctx, httpServer, { handlers, check, limits = LIMITS }) 
       const r = check(raw);
       if (!r.ok) return refused(r.error);
       const msg = r.msg, handler = handlers.get(msg.t);
-      if (!handler) return refused(`nothing handles "${msg.t}" yet`);
+      if (!handler) return undefined;   // a good message that this server can't do yet: not the player's fault
       if (!session.character && !BEFORE_ENTER.has(msg.t)) return refused(`"${msg.t}" before entering`);
       if (session.character && msg.t === 'enter') return refused('entering twice');
       try {
