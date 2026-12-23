@@ -5,6 +5,13 @@ CM chose "Give every class one".
 - Files: games/looting-legends-playtest/index.html, server/src/inventory.mjs, server/test/npcs.test.mjs, server 0.0.113, TASKS.md
 - Rollback revision: `893aca1`
 
+## 2026-12-23 01:14 ET · Grok · GCA V1 v1.0.110: fill the blank ground on both islands
+
+- Open grass around downtown, the south peninsula by Glitch Lanes and the Hip Hugger, Peak City, and the foot of Glitch Peak now has trees, pines, bushes, rocks, and small park benches and lamps.
+- Roads, sidewalks, highways, bridges, buildings, doors, Foster Park, the skatepark, Peak City streets, the ski lift, and the Glitch Run stay clear. Props sit on the ground and use instanced meshes.
+- Files: `games/gca-v1/index.html`.
+- Rollback revision: `893aca1`
+
 ## 2026-12-23 05:40 ET · Grok · GCA V1 v1.0.109: Battle Royale, COD / GTA gunplay, cleaned weapons, sprint-to-slide
 
 - **Battle Royale** is on the start screen next to Free Roam. You drop from the sky over the islands, steer the skydive, open a parachute with Space (or it opens near the ground), and land to loot. A storm circle shrinks on the HUD minimap and the M map, bots drop in and fight, and the match ends in Victory Royale or a placement screen with Play Again and Free Roam.
