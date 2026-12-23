@@ -14,7 +14,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 3. Not tested on their own yet (PR 452): dying, being killed asleep, and the test gear button with small stones in hand.
 
 ## Open (found, not fixed)
-- Online, deer don't spread out over the whole island as they do in single player.
+- The raid report counts normal wear on wood as damage by raiders, so it says every piece was damaged (Freddy, F8).
 - 6 Cat and Bat spots in Rookgaard are empty, in single player too: those creatures don't exist in the game yet.
 
 ## Fixed: single player
@@ -62,6 +62,10 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- The Captain's training net was refused on the Home Island, the only place it should work (Freddy, F2)
+- Online, deer stood bunched up instead of spreading out over the whole island (531)
+- Special arrows and bolts did only their plain damage, and a storm arrow used up two (539)
+- Spears couldn't be thrown at all (541)
 - Santa hats floated in the air above people lying asleep (534)
 - Third security review (533): levitating went through walls; pressing the training button again and again trained faster; the Oracle
   changed your class in the middle of a fight between players or while your eyes glowed; dead players could open supply drops

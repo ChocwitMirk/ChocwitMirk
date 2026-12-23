@@ -25,6 +25,7 @@ export const MOUNT = { red: 0.3, calm: 9, again: 20, reach: 2.6, ride: 3.4, forg
 export const PET = { maxLevel: 100, hpPerLevel: 5, skill0: 10, triesBase: 50, triesMul: 1.1, skillDmg: 0.04, levelDmg: 0.03, regen: 0.01, bodySecs: 600 };
 export const NECRO = { base: 1000, perLevel: 200 };
 export const CROSSING_Z = -235;        // the training net works on the Home Island, not past the water to the Hunting Island
+export const homeIsland = (area, z) => area === 'island' && z < CROSSING_Z;   // starterShore() in the main script
 const MOVES = ['follow', 'stay', 'wander', 'goto'], COMBAT = ['passive', 'flee', 'neutral', 'assist', 'aggressive'];
 const GROUPS = ['', 'combat', 'mounts', 'farm', 'gather', 'guards', 'companions'], WANDER = [6, 10, 16];
 const NET_REACH = 2.1, LAG = 1.2;      // metres: the net's longest swing, and slack for where things were when you acted
@@ -155,7 +156,7 @@ function caught(ctx, session, msg) {
     throw new Refuse(`The ${name} is too lively! Wear it down to red health first (${Math.round((chk.f || 1) * 100)}% left).`);
   }
   if (!chk.ok) return;
-  if (training && !(session.area === 'island' && session.pos.z >= CROSSING_Z)) throw new Refuse('The training net is too worn for these critters. It only works on the Home Island.');
+  if (training && !homeIsland(session.area, session.pos.z)) throw new Refuse('The training net is too worn for these critters. It only works on the Home Island.');
   const shard = inv.bagIndex(G.SOUL_SHARD) >= 0;
   if (!shard) needRoom(ctx, inv);
   const rec = newRecord(chk.kind);
