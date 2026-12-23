@@ -1,4 +1,4 @@
-## 2026-12-22 23:15 ET · Claude · Looting Legends: one page that says what to work on
+## 2026-12-22 23:05 ET · Claude · Looting Legends: one page that says what to work on
 CM: "can you create a changelog in the github that you can tell them what to work on in?"
 - New `TASKS.md` in the top folder: the open jobs, who has each one, pick-up notes, what is waiting for CM, and what was finished lately.
 - `README.md`, `AGENTS.md`, `server/AGENTS.md` and `server/TASKS.md` point to it.
