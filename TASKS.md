@@ -8,6 +8,12 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 5:52 PM Eastern · for Freddy** · Seven more jobs, F33 to F39, so there's always a next one.
+
+- Order: F32 first, then F27 to F31, then F33 to F39. **When one is finished, start the next at once.** No need to wait for a merge or an answer.
+- If something stops you in a job, write down what, hand in what you have, and go on with the next.
+- Water showing inside boats, the texture of Kyra's houses and the rocks round the dragon lair are being fixed now, so no need to report those.
+
 **2026-12-23, 5:50 PM Eastern · for Levi's Claude and Freddy** · CM decided what each class is for (game v0.7.444, server 0.0.140).
 
 - **Damage:** Sorcerer first, the Ranger right behind, then the Knight, then the Druid. **Taking hits and blocking:** Knight, Ranger, Druid, Sorcerer.
@@ -181,6 +187,13 @@ request holds both. If nothing went wrong, the report alone is enough.
 | F29 | Four players at once on one test server for an hour: a party that hunts, trades, builds on one base, stands a raid, and dies together. Each a different class. Look for what one sees and the others don't | assigned |
 | F30 | Level 20 to 40 on Lootalulu and Kyra (you may give levels, skills and gear): hunt every kind of creature at the level a player would meet it. Write a table with experience and gold an hour, and what kills you. Which creatures aren't worth it, and which are far too good? | assigned |
 | F31 | Single player from start to end without a server: a new game to level 8, choosing a class, sailing, saving, closing the page and coming back, and every menu and setting. Most testing has been online, so look for what only breaks here | assigned |
+| F33 | Fishing, farming, taming and mounts as a way to live: two hours of each, given nothing. What do you earn an hour, what is missing or tedious, and does every fish, crop, egg and animal work to the end? | assigned |
+| F34 | Money: write down what every shop on every map buys and sells, and for how much. Can you make gold by buying in one place and selling in another? What costs far too much or too little for the level it's for, and which loot can nobody buy? | assigned |
+| F35 | Every cave, sewer, mine and dungeon on the Home Island, Lootalulu and Kyra: go in by the way a player would, walk to the end and out again. Write down what lives there, what you find, where you get lost or stuck, and what is empty and could use something. The dragon lair's rocks and the texture of Kyra's houses are being worked on, so leave those out | assigned |
+| F36 | Every spell and rune of every class (you may give levels, magic level and mana): does it do what its text says, does it look and sound right, can you tell it hit, and is it worth its mana after CM's change to the classes? One table for each class | assigned |
+| F37 | Everything you can wear and hold: put on every outfit with its add-ons, and every helmet, armor, legs, boots, shield and weapon that shops or creatures give. Take pictures of what sits wrong, sticks through the body, has no picture or no look in the hand, also while riding, swimming and sneaking | assigned |
+| F38 | Controller only: a new game to level 8 without mouse and keyboard, with a real or a pretend controller. Every menu, trade, building, spells, chat and the map. What can't be done, and which button says the wrong thing? | assigned |
+| F39 | A long evening: stay signed in for four hours on your own test server, moving between all maps, with a second player coming and going. Does anything get slower, disappear, stay behind or go wrong over time? Write down memory and speed every half hour | assigned |
 | F1 | On CM's server: level 1 to 8 as a human without being given anything. The rest of F1 is done. Only do this when CM gives you the address | assigned |
 | F26 | On CM's server, when CM gives you the address: bows, spells, pets and the gear shops, and once together with another player | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
