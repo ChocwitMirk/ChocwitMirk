@@ -206,6 +206,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **The Quest Log leaves out Grizzly's missions and the trainers' trial** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: said yes to Grizzly Adams' first mission (10 rats and 5 spiders) and to a trainer's trial, then opened the Quest Log (M)
+  - What happened: neither is there. It only says "finish 2 of Grizzly Adams' missions (0/2)" and "finish the trainers' trial", and that only because I had started A Home of Your Own. To see which yards are left you must go back to a trainer. The Captain's net job is missing too
+  - What I expected: a line for each, as the add-on hunt has ("poison spiders hunted 0/10")
+  - Class, level and place: Sorcerer, level 33, Lootalulu and Kyra
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.440
+- **Feels: quests say what to do, but not where** · new · Freddy (played by Claude), 2026-12-23
+  - What I did: followed A Home of Your Own, the trial and an add-on hunt with only the game's own words
+  - What happened: Registrar Quill sends you to Grizzly Adams on Kyra and to the trainers, but says nothing at all when you type "kyra", "grizzly", "trial" or "trainers". I found nobody who says where Kyra's ship lies (it is about 350 m from the depot) or where on Kyra Grizzly lives. The towns of the trial and the Rolling Hills aren't named on any map or sign I found
+  - What I expected: an answer from Quill, and town names on the map or on signs
+  - Class, level and place: Sorcerer, level 33, Quill's desk in the dwarven city
+  - Browser and device: as above
 - **You can't climb up to the dragon lair on Kyra** · for Levi's Claude (L23) · Freddy (played by Claude), 2026-12-23
   - **What I did:** walked, ran and jumped up the mountain to the lair's entrance (-359, 190), from three places below it.
   - **What happened:** I got stuck about 3 m in front of it every time, at 17 to 18 m height, and slid back. The way out works: you come out at the entrance, but after a few steps down you can't get back in.
