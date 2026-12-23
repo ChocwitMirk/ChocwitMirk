@@ -3,6 +3,12 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
+## 0.0.102 (2026-12-23)
+
+- **S69** From the Elite PC raid test: signing off mid-raid used to lose the report. Now what was stolen by then is
+  shown the next time you're home. Raiders held up on the steep bank by the coop, and a scorpion that didn't bite, were
+  looked into and are written up in handoff/S69.md (no change). ([PR 499](https://github.com/ChocwitMirk/ChocwitMirk/pull/499))
+
 ## 0.0.101 (2026-12-23)
 
 - **C31** Second playthrough of the home island quest online with a new Knight who levels by hunting, fixes so far (game v0.7.409):
