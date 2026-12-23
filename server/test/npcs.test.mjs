@@ -378,11 +378,14 @@ test('the gear shops: both keepers stand in their towns, sell bows and gear, and
   assert.ok(a.last.trade.buy.every((r) => r.price > 0 && itemById(r.item)) && a.last.trade.sell.every((r) => r.price > 0 && r.price <= GEAR_MOST && itemById(r.item)));
   a.to(name, { buy: { item: 2456 } });
   assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2456)], [9700, true], 'a bow is 300 gold');
+  a.to(name, 'hi');
+  a.to(name, { buy: { item: 2389, n: 5 } });
+  assert.deepEqual([a.inv.gold, a.inv.count(2389)], [9650, 5], 'five spears are 50 gold');
   assert.match(a.to(name, { sell: { item: 2456 } }), /doesn't trade that/);
   a.inv.give(2465); a.inv.give(2465);
   a.to(name, 'hi');
   a.to(name, { sell: { item: 2465, all: true } });
-  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2465)], [9860, false], 'brass armour is worth 80 each');
+  assert.deepEqual([a.inv.gold, a.inv.L.bag.includes(2465)], [9810, false], 'brass armour is worth 80 each');
   a.inv.L.equip.body = 2472;
   assert.match(a.to(name, { sell: { item: 2472 } }), /don't have any/, 'what you wear is safe');
 });

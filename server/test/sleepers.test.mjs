@@ -12,7 +12,7 @@ import { loadConfig } from '../src/config.mjs';
 import { change, inventoryOf } from '../src/inventory.mjs';
 import { startServer } from '../src/main.mjs';
 import { place } from '../src/players.mjs';
-import { rested, safeToSleep, staminaMul, STAM } from '../src/sleepers.mjs';
+import { rested, safeToSleep, battleLeft, staminaMul, STAM } from '../src/sleepers.mjs';
 import { asClass } from './as-class.mjs';
 
 const GOLD = 2148, MACE = 2398, HELMET = 2461, WILD = [-120, -160];
@@ -20,7 +20,7 @@ const GOLD = 2148, MACE = 2398, HELMET = 2461, WILD = [-120, -160];
 test('the numbers are still the game\'s', () => {
   const page = fs.readFileSync(GAME_PAGE, 'utf8'), line = (start) => { const at = page.indexOf('\n' + start); assert.ok(at > 0, start); return page.slice(at + 1, page.indexOf('\n', at + 1)).replace(/\s*\/\/.*$/, ''); };
   const text = [line('const STAM = '), line('const SLEEP_HOME = '), line('const SLEEP_VOC = '), line('const sleeperHp = '), line('function staminaMul()')].join('\n');
-  assert.equal(crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), '4ef6293bd41eb4f7', `the game's stamina or sleeping rules changed: change src/sleepers.mjs the same way, then this number\n${text}`);
+  assert.equal(crypto.createHash('sha256').update(text).digest('hex').slice(0, 16), '7d01f89b1b55f26c', `the game's stamina or sleeping rules changed: change src/sleepers.mjs the same way, then this number\n${text}`);
 });
 
 test('stamina comes back while you are away, slower without a bed', () => {
@@ -224,4 +224,48 @@ test('CM\'s rules: in a bed nobody can hurt you; somewhere safe you vanish in a 
   assert.equal(w.ctx.db.sleepers.get(cora.id), null);
   c = await cora.join();
   assert.equal(JSON.stringify({ ...c.inv.L, homeQuest: undefined }), things);
+});
+
+test('CM\'s rule: no signing off or sleeping within 60 seconds of a battle, with a creature or a player', { timeout: 60000 }, async (t) => {
+  const w = await world(t), anna = await w.person('Anna'), bertil = await w.person('Bertil'), { ctx } = w, C = ctx.creatures.get('rookgaard');
+  let a = await anna.join();
+  const b = await bertil.join(), later = () => { a.me.battleAt = Date.now() - 60000; };
+  a.to(...WILD); b.to(WILD[0] + 1, WILD[1]);
+  const refused = async (why) => {
+    a.got.length = 0; a.send({ t: 'bye' });
+    const m = await w.until(why, () => a.got.find((x) => x.t === 'battle' && x.stay));
+    assert.ok(m.secs > 50 && m.secs <= 60, why);
+    assert.ok(!a.closed && ctx.players.has(anna.id), why);
+  };
+  // a blow she gives a creature, one it gives her, and one from a player: each starts the 60 seconds
+  const troll = C.add('Troll', a.me.pos.x + 20, a.me.pos.z, 0, a.me.pos.y);
+  C.sim.hit(troll, 1, 0, 0, { by: a.me });
+  await w.until('her game hears of it', () => a.got.find((m) => m.t === 'battle' && m.secs >= 58));
+  await refused('she hit a creature');
+  later(); ctx.emit('creature:hit', { session: a.me, dmg: 0, kind: 'melee', creature: troll });
+  await refused('a creature hit her');
+  later(); ctx.emit('player:fight', b.me, a.me);
+  await refused('a player hit her');
+  assert.ok(battleLeft(b.me) > 0, 'and whoever hit her');
+
+  // closing the game can't be stopped: a bed doesn't protect her until the 60 seconds are over
+  const { bedNear } = ctx.buildings, bed = { kind: 'bed', ...a.me.pos };
+  ctx.buildings.bedNear = (area, p) => (area === 'rookgaard' && Math.hypot(p.x - bed.x, p.z - bed.z) < 3 ? bed : null);
+  t.after(() => { ctx.buildings.bedNear = bedNear; });
+  a.me.ws.terminate();
+  let r = await w.until('she lies in the bed', () => w.body(anna.id));
+  C.sim.hit(r, 5, 0, 0, { by: b.me });
+  assert.ok(r.hp < r.maxHp, 'she can be hurt');
+  r.asleep.until = Date.now(); const { hp } = r;
+  C.sim.hit(r, 50, 0, 0, { by: b.me });
+  assert.equal(r.hp, hp, 'and then she is safe');
+  // coming back doesn't end the battle either
+  a = await anna.join();
+  await refused('she came back');
+  // a minute after it she signs off, safe in the bed
+  later(); await a.bye();
+  r = w.body(anna.id);
+  assert.ok(r.asleep.bed);
+  assert.equal(C.sim.hit(r, 50, 0, 0, { by: b.me }), 0);
+  assert.equal(anna.saved().data.sleep.battle, undefined);
 });
