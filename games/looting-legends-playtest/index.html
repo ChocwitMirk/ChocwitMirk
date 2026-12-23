@@ -36690,7 +36690,7 @@ const ENTERABLE = new Set([
   'lootalulu_dara_house', 'lootalulu_dara_dome',
   'lootalulu_svarg_hut', 'lootalulu_svarg_longhouse',
 ]);
-const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#\d+$/, ''));
+const isEnterable = (id) => ENTERABLE.has(String(id || '').replace(/#[\w-]+$/, ''));
 
 const T = 0.22;          // wall thickness
 const DOOR_H = 2.1;      // doorway height at least (the hero is 1.7 m)
@@ -36895,7 +36895,7 @@ function build(key, parts) {
       }
       continue;   // something else in the doorway: left out
     }
-    kept.push(it.p); collide.push(it.p);
+    kept.push(it.p); if (!it.p.deco) collide.push(it.p);   // deco: window frames and beams, nothing to bump into
   }
 
   // steps up to the doorway when its sill is higher than one stride above the ground the house stands on
@@ -36949,7 +36949,9 @@ function build(key, parts) {
   walls.push(slab(1, hi[1] - T, hi[1]));                       // ceiling
   walls.push(slab(1, lo[1], lo[1] + 0.04));                   // floor
   const fits = uvFits(body.p);
-  kept.push({ geo: boxesGeometry(walls, fits), mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
+  const shell = boxesGeometry(walls, fits);
+  if (body.p.cover) body.p.cover(shell);   // the Tibia wall texture, planks on the floor and the ceiling
+  kept.push({ geo: shell, mat: body.p.mat, rel: new THREE.Matrix4(), cast: true, house: true });
   for (const w of walls) collide.push({ geo: boxesGeometry([w], null), rel: new THREE.Matrix4() });
 
   // inside: the floor is the highest thin slab near the bottom, the ceiling the lowest one above head height
@@ -37025,6 +37027,190 @@ function furnish(key, R, collide) {
 return { get ENTERABLE() { return ENTERABLE; }, get isEnterable() { return isEnterable; }, get openHouse() { return openHouse; }, get houses() { return cache; } };
 })();
 
+// ===== app/view/tibia-houses.js
+__M["app/view/tibia-houses.js"] = (() => {
+// 2026-12-23 (CM: "Im also seeing houses that dont loook like they belong on the kyra island. Please make sure all the houses are
+// using the textures we build from the tibia game"): the 19 "Town House" models in Kyra's coastal city were plain white boxes
+// with a bright blue roof. They are drawn here with the wall textures made after Tibia's (CM.WallTex, the ones on the houses
+// next to them): a ground floor of stone, brick, sandstone or limestone, a storey of framework or the same stone on top,
+// timber beams, barred windows and a shingle roof. Same place, same size, same doorway, so the map file doesn't change.
+// The flat roofs of the other houses were one 2 m floor tile stretched over the whole house; they get the texture at its real size.
+
+const LAYERS = ['stone', 'brick', 'ruin', 'wood', 'logs', 'frame', 'sandstone', 'limestone'];   // the order of CM.WallTex.ids
+const FLAT = { stone: 0x6b6968, brick: 0x6e3f36, wood: 0x7a4a12, frame: 0xe4d2b0, sandstone: 0xc0a35c, limestone: 0x9a8058 };   // until the textures are ready
+const LOOKS = {
+  stone:     { low: 'stone', high: 'frame', roof: 0x8f3a2c },
+  brick:     { low: 'brick', high: 'frame', roof: 0x4a5360 },
+  sandstone: { low: 'sandstone', high: 'sandstone', roof: 0x8f3a2c },
+  limestone: { low: 'limestone', high: 'frame', roof: 0x6b4228 },
+  redbrick:  { low: 'brick', high: 'brick', roof: 0x6b4228 },
+};
+const NAMES = Object.keys(LOOKS);
+const TOWN = 'struct.house_city', TOWN_SCALE = 1.2;   // the size it's placed at, so a block is as big as on the houses beside it
+
+/** Which look a placed object gets, or '' to be drawn as it is. all: the objects placed around it. */
+function houseSkin(o, all) {
+  if (o.assetId === TOWN) return NAMES[(((Math.round(o.position[0] / 19) + 2 * Math.round(o.position[2] / 19)) % 5) + 5) % 5];
+  if (o.assetId === 'kit.floor.stone' && /House Roof$|^Safehouse Roof$/.test(o.name || '')) {
+    let best = 12, mat = 'stone';
+    for (const w of all) {
+      const m = /^kit\.wall\.(\w+)$/.exec(w.assetId);
+      if (!m) continue;
+      const d = Math.hypot(w.position[0] - o.position[0], w.position[2] - o.position[2]);
+      if (d < best) { best = d; mat = m[1]; }
+    }
+    return ['roof', mat === 'sandstone' || mat === 'limestone' ? 'limestone' : 'stone', Math.round(o.scale[0] * 100), Math.round(o.scale[2] * 100)].join('-');
+  }
+  return '';
+}
+
+/** Collects faces: positions, normals, colours and wall texture coordinates (u, v, layer + 1, shade; one texture is 2 m). */
+class Faces {
+  constructor(k = 1) { this.k = k / 2; this.p = []; this.n = []; this.c = []; this.t = []; this.i = []; }
+  /** a, b, c, d go round the face; out: any vector on the side it is seen from. d may be left out (a triangle). */
+  face(pts, out, hex, layer, shade = 1) {
+    const [a, b, c] = pts.map((q) => new THREE.Vector3(...q)), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    if (n.dot(new THREE.Vector3(...out)) < 0) { pts = pts.slice().reverse(); n.negate(); }
+    const base = this.p.length / 3, col = new THREE.Color(hex), L = layer ? LAYERS.indexOf(layer) + 1 : 0;
+    for (const [x, y, z] of pts) {
+      this.p.push(x, y, z); this.n.push(n.x, n.y, n.z); this.c.push(col.r * shade, col.g * shade, col.b * shade);
+      const [u, v] = Math.abs(n.y) > 0.7 ? [x, z] : Math.abs(n.x) > 0.7 ? [z, y] : [x, y];
+      this.t.push(u * this.k, v * this.k, L, 1);
+    }
+    this.i.push(base, base + 1, base + 2); if (pts.length > 3) this.i.push(base, base + 2, base + 3);
+  }
+  box(x0, y0, z0, x1, y1, z1, hex, layer) {
+    const P = (x, y, z) => [x ? x1 : x0, y ? y1 : y0, z ? z1 : z0];
+    for (const [q, o] of [
+      [[P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [0, 0, 1]], [[P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], [0, 0, -1]],
+      [[P(1, 0, 0), P(1, 0, 1), P(1, 1, 1), P(1, 1, 0)], [1, 0, 0]], [[P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)], [-1, 0, 0]],
+      [[P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1)], [0, 1, 0]], [[P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)], [0, -1, 0]],
+    ]) this.face(q, o, hex, layer);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('cmWall', new THREE.Float32BufferAttribute(this.t, 4));
+    g.setIndex(this.i);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/** Put a wall texture on the shell that openHouse makes (four walls, a floor and a ceiling). */
+function coverShell(geo, layer) {
+  const n = geo.attributes.normal, p = geo.attributes.position, T = [], C = [], k = TOWN_SCALE / 2;
+  for (let i = 0; i < p.count; i++) {
+    const flat = Math.abs(n.getY(i)) > 0.7, mat = flat ? 'wood' : layer, c = new THREE.Color(FLAT[mat]);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    T.push((Math.abs(n.getX(i)) > 0.7 ? z : x) * k, (flat ? z : y) * k, LAYERS.indexOf(mat) + 1, 1);
+    C.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('cmWall', new THREE.Float32BufferAttribute(T, 4));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+}
+
+const BEAM = 0x5e3820, BEAM_D = 0x4a2b17, GLASS = 0x2c4458, SILL = 0x77736e;
+const HX = 3, HZ = 2.5, H1 = 2.6, H2 = 5, J = 0.12;   // half sizes, the two storeys' tops, how far the upper storey stands out
+
+/** A window on a wall: side 'z' or 'x', sign +1/-1, face: how far out the wall is, t: along the wall, y: its sill. */
+function windowOn(F, side, sign, face, t, y, w = 0.8, h = 0.9) {
+  const put = (t0, y0, t1, y1, out, hex) => {
+    const a = sign * (face - 0.02), b = sign * (face + out), lo = Math.min(a, b), hi = Math.max(a, b);
+    if (side === 'z') F.box(t0, y0, lo, t1, y1, hi, hex); else F.box(lo, y0, t0, hi, y1, t1, hex);
+  };
+  const l = t - w / 2, r = t + w / 2, e = 0.07;
+  put(l, y, r, y + h, 0.015, GLASS);
+  put(l - e, y, l, y + h, 0.06, BEAM_D); put(r, y, r + e, y + h, 0.06, BEAM_D); put(l - e, y + h, r + e, y + h + e, 0.06, BEAM_D);
+  put(t - 0.025, y, t + 0.025, y + h, 0.04, BEAM_D); put(l, y + h / 2 - 0.025, r, y + h / 2 + 0.025, 0.04, BEAM_D);
+  put(l - 0.12, y - 0.08, r + 0.12, y, 0.12, SILL);
+}
+
+function townHouse(look, mat) {
+  const L = LOOKS[look], part = (F, more) => ({ geo: F.geometry(), mat, rel: new THREE.Matrix4(), glow: false, cast: true, ...more });
+  const parts = [];
+  // the ground floor's block: openHouse makes walls of it and cuts the doorway
+  const body = new Faces(TOWN_SCALE); body.box(-HX, 0, -HZ, HX, H1, HZ, FLAT[L.low], L.low);
+  parts.push(part(body, { cover: (g) => coverShell(g, L.low) }));
+  const door = new Faces(); door.box(-0.55, 0, HZ - 0.03, 0.55, 2.1, HZ + 0.06, 0x7a4a24);
+  for (const x of [-0.28, 0, 0.28]) door.box(x - 0.012, 0.02, HZ - 0.035, x + 0.012, 2.08, HZ + 0.065, BEAM_D);
+  for (const y of [0.35, 1.65]) door.box(-0.5, y, HZ - 0.04, 0.5, y + 0.09, HZ + 0.075, 0x3a3a40);
+  door.box(0.4, 1.0, HZ - 0.08, 0.47, 1.07, HZ + 0.11, 0xc9a43a);
+  parts.push(part(door));
+  // ground floor details, left and right of the door (nothing in front of the doorway)
+  for (const s of [-1, 1]) {
+    const F = new Faces();
+    windowOn(F, 'z', 1, HZ, s * 1.8, 1.05); windowOn(F, 'z', -1, HZ, s * 1.5, 1.05); windowOn(F, 'x', s, HX, 0, 1.05);
+    F.box(...(s < 0 ? [-0.67, 0, HZ - 0.02, -0.55] : [0.55, 0, HZ - 0.02, 0.67]), 2.1, HZ + 0.07, BEAM_D);
+    parts.push(part(F, { deco: true }));
+  }
+  const lintel = new Faces(); lintel.box(-0.75, 2.1, HZ - 0.02, 0.75, 2.26, HZ + 0.1, BEAM_D);
+  parts.push(part(lintel, { deco: true }));
+  // the upper storey, its beams and windows, the gables, the roof and the chimney
+  const U = new Faces(TOWN_SCALE), X = HX + J, Z = HZ + J, framed = L.high === 'frame';
+  U.box(-X, H1, -Z, X, H2, Z, FLAT[L.high], L.high);
+  const beam = (x0, y0, z0, x1, y1, z1) => U.box(x0, y0, z0, x1, y1, z1, BEAM);
+  const o = 0.035, b = 0.16;
+  beam(-X - o, H1, -Z - o, X + o, H1 + b, Z + o); beam(-X - o, H2 - b, -Z - o, X + o, H2, Z + o);
+  if (framed) {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * (X - b / 2), z = sz * (Z - b / 2); beam(x - b / 2 - o, H1, z - b / 2 - o, x + b / 2 + o, H2, z + b / 2 + o); }
+    for (const x of [-0.75, 0.75]) beam(x - 0.07, H1, -Z - o, x + 0.07, H2, Z + o);
+    for (const z of [-0.95, 0.95]) beam(-X - o, H1, z - 0.07, X + o, H2, z + 0.07);
+  }
+  for (const s of [-1, 1]) { windowOn(U, 'z', s, Z, -1.8, 3.35); windowOn(U, 'z', s, Z, 1.8, 3.35); windowOn(U, 'x', s, X, 0, 3.35); }
+  const EX = X + 0.35, EZ = Z + 0.4, RIDGE = 6.95, slope = (RIDGE - H2) / Z, eave = H2 - 0.4 * slope;   // the roof meets the top of the wall
+  for (const s of [-1, 1]) {
+    U.face([[s * X, H2, -Z], [s * X, H2, Z], [s * X, RIDGE, 0]], [s, 0, 0], FLAT[L.high], L.high);
+    if (framed) beam(s * X - 0.04, H2, -0.08, s * X + 0.04, RIDGE - 0.1, 0.08);
+    // shingles in overlapping rows
+    const rows = 11, cols = 18, at = (r) => [s * EZ * (1 - r / rows), eave + (RIDGE - eave) * (r / rows)];
+    for (let r = 0; r < rows; r++) {
+      const [z0, y0] = at(r), [z1, y1] = at(r + 1), up = 0.075;
+      for (let c = 0; c < cols; c++) {
+        const w = 2 * EX / cols, off = r % 2 ? w / 2 : 0, x0 = Math.max(-EX, -EX + c * w - off), x1 = c === cols - 1 ? EX : -EX + (c + 1) * w - off;
+        const h = Math.sin((c + 1) * 12.99 + r * 78.23 + s * 3.7) * 43758.5453, shade = 0.72 + 0.42 * (h - Math.floor(h));
+        U.face([[x0, y0 + up, z0], [x1 - 0.012, y0 + up, z0], [x1 - 0.012, y1 + 0.02, z1], [x0, y1 + 0.02, z1]], [0, 1, s * 0.5], L.roof, null, shade);
+        U.face([[x0, y0 - 0.02, z0], [x1, y0 - 0.02, z0], [x1, y0 + up, z0], [x0, y0 + up, z0]], [0, 0, s], L.roof, null, 0.38);
+      }
+    }
+    // boards along the gables' edges
+    for (const x of [-EX, EX]) {
+      const g = Math.sign(x), y = (z) => RIDGE - Math.abs(z) * (RIDGE - eave) / EZ;
+      U.face([[x, y(EZ) - 0.16, s * EZ], [x, y(0) - 0.16, 0], [x, y(0) + 0.08, 0], [x, y(EZ) + 0.08, s * EZ]], [g, 0, 0], BEAM_D);
+    }
+  }
+  U.box(-EX, RIDGE - 0.02, -0.1, EX, RIDGE + 0.1, 0.1, L.roof);
+  U.box(1.5, 5.6, -1.5, 2.2, 7.3, -0.9, FLAT[L.low], L.low); U.box(1.42, 7.3, -1.58, 2.28, 7.42, -0.82, SILL);
+  parts.push(part(U));
+  return parts;
+}
+
+/** A flat roof of slabs: the floor tile's own size (2 x 2 m, 4 cm), with the texture laid out for the size it's stretched to. */
+function flatRoof(layer, sx, sz, mat) {
+  const F = new Faces(); F.box(-1, 0, -1, 1, 0.04, 1, FLAT[layer], layer);
+  const g = F.geometry(), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.cmWall;
+  for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) > 0.7) t.setXY(i, p.getX(i) * sx / 2, p.getZ(i) * sz / 2); else t.setZ(i, 0);
+  return [{ geo: g, mat, rel: new THREE.Matrix4(), glow: false, cast: true }];
+}
+
+const made = new Map();
+/** The parts of a model in the look houseSkin chose, or null (then it's drawn as before). */
+function skinParts(lib, id, skin) {
+  const key = id + '#' + skin;
+  if (made.has(key)) return made.get(key);
+  let mat = null, out = null;
+  const kit = lib.assets.template('kit.wall.stone');   // the building kit's material: it carries the wall textures
+  if (kit) kit.traverse((n) => { if (n.isMesh && !mat) mat = n.material; });
+  if (mat) { const r = skin.split('-'); out = r[0] === 'roof' ? flatRoof(r[1], r[2] / 100, r[3] / 100, mat) : townHouse(skin, mat); }
+  made.set(key, out);
+  return out;
+}
+
+return { get houseSkin() { return houseSkin; }, get skinParts() { return skinParts; } };
+})();
+
 // ===== app/view/editor-objects.js
 __M["app/view/editor-objects.js"] = (() => {
 // Objects placed in the World Editor (trees, rocks, cliffs, plants, castle and bridge kit, waterfalls...), drawn with
@@ -37035,6 +37221,7 @@ __M["app/view/editor-objects.js"] = (() => {
 
 const { installEditorLibrary, EDITOR_LIBRARY_VERSION } = __M["app/view/editor-library.js"];
 const { openHouse } = __M["app/view/house-interiors.js"];   // v0.7.354: town houses you can go inside
+const { houseSkin, skinParts } = __M["app/view/tibia-houses.js"];   // Kyra's houses in the Tibia wall textures
 
 let CM = null;
 const failed = [];
@@ -37215,8 +37402,9 @@ function attachEditorObjects(world, group) {
   if (part === down) holder.userData.keep = true; else holder.userData.surface = true;
   group.add(holder);
   const byAsset = new Map();
-  for (const o of part) { if (!byAsset.has(o.assetId)) byAsset.set(o.assetId, []); byAsset.get(o.assetId).push(o); }
-  for (const [id, objs] of byAsset) {
+  for (const o of part) { const skin = houseSkin(o, part), k = skin ? o.assetId + '#' + skin : o.assetId; if (!byAsset.has(k)) byAsset.set(k, []); byAsset.get(k).push(o); }
+  for (const [key, objs] of byAsset) {
+    const [id, skin] = key.split('#');
     const def = lib.assets.get(id);
     try {
       // v0.7.279: rivers from the editor's River brush are drawn like waterfalls (shape in their metadata)
@@ -37247,7 +37435,8 @@ function attachEditorObjects(world, group) {
         if (n.isSkinnedMesh || n.isPoints || n.isLine || n.isSprite) odd = true;
         else if (n.isMesh && n.visible !== false) parts.push({ geo: n.geometry, mat: n.material, rel: new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), glow: !!(n.material && n.material.userData && n.material.userData.noShadow), cast: n.castShadow !== false });
       });
-      const house = !odd && parts.length ? openHouse(id, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
+      if (skin) parts = skinParts(lib, id, skin) || parts;   // see view/tibia-houses.js
+      const house = !odd && parts.length ? openHouse(key, parts) : null;   // v0.7.354: a town house: walls, a doorway, furniture
       if (house) parts = house.parts;
       const mats = objs.map(objectMatrix);
       if (ROCKS.test(id) && !odd && parts.length) settleRocks(world, objs, mats, parts);   // v0.7.365
