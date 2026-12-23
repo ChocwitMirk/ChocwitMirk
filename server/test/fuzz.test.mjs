@@ -62,6 +62,7 @@ function message(ctx, me) {
     party: () => { const op = one(['invite', 'accept', 'decline', 'leave', 'kick', 'ff']); return { op, id: one(ids), ...(op === 'ff' && { on: true }) }; },
     chat: () => ({ ch: one(['say', 'yell', 'party']), text: one([word(), '/party', '/party invite ' + word(), '/kick Honest', '/shutdown', '/ban Honest', '/goto island']) }),
     emote: () => ({ id: word() }),
+    pin: () => ({ x: P.x + int(-5, 5), y: P.y, z: P.z + int(-300, 5), kind: one(['enemy', 'place']), label: word() }),
     fx: () => ({ ar: me.area, o: 's', n: one(['missile', 'burst']), a: [word(), [1, 2, { x: null }]] }),
     travel: () => ({ to: one(['island', 'underwater', 'constructor']) }),
     ping: () => ({ n: 1 }), pong: () => ({ n: 1 }),

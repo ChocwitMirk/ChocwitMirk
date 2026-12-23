@@ -127,6 +127,7 @@ const pieceKind = oneOf(...PIECE_KINDS), tier = oneOf('thatch', 'wood', 'stone')
 const exact = num(-5000, 5000, 3), angle = num(-10, 10, 5);     // pieces snap together, so these keep more digits
 const spots = list(row(exact, exact), 5000);
 
+const pinKind = oneOf('enemy', 'loot', 'place', 'player', 'danger');   // what a mark for the party is on (PING_KIND in the game's main script)
 const plotId = str(3, 12, /^-?\d{1,4}_-?\d{1,4}$/);   // a farm plot: the metre it's on, 'x_z'
 
 const petId = str(1, 40, /^[a-z0-9]+$/i);
@@ -177,6 +178,7 @@ const CLIENT = {
   pet: { op: oneOf('catch', 'feed', 'ride', 'off', 'shard', 'order'), nid: opt(id), item: opt(id), order: opt(oneOf(...PET_ORDERS)), nids: opt(list(id, 3)), val: opt(either(int(0, 100), str(0, 40), bool)), foe: opt(id), x: opt(coord), y: opt(height), z: opt(coord) },
   npc: { npc: word, say: opt(speech(255)), buy: opt(shape({ item: id, n: opt(int(1, 1000000)) })), sell: opt(shape({ item: id, all: opt(bool) })) },
   party: { op: oneOf('invite', 'accept', 'decline', 'leave', 'kick', 'ff'), id: opt(id), on: opt(bool) },
+  pin: { x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: oneOf('say', 'yell', 'party', 'pm'), text: speech(255), to: opt(either(id, word)) },
   emote: { id: word },
   fx: { ar: areaKey, o: oneOf('s', 'r'), n: oneOf(...FX), a: (v) => (Array.isArray(v) ? json({ depth: 4, entries: 600, text: 40 })(v) : bad('not a list')) },
@@ -226,7 +228,7 @@ const SERVER = {
   cspawn: { nid: id, kind: word, x: coord, y: height, z: coord, name: opt(str(1, 20)) },
   cgone: { nid: id, dead: bool, corpse: opt(either(id, word)) },
   pet: { nid: id, owner: id, id: petId, name: str(1, 40), level: int(1, 100000), ride: bool, summon: opt(int(1, 3600)) },
-  hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
+  hit: { from: either(target, shape({ nid: int(0, 0) })), to: target, dmg: num(0, 1e9), kind: word, crit: opt(bool), miss: opt(bool), blocked: opt(oneOf('blocked', 'parried')), hard: opt(bool), fx: opt(oneOf('poisoned', 'burning', 'slowed', 'stunned')), stuck: opt(id), soak: opt(num(0, 1e9)) },
   thrown: { from: id, to: id, look: oneOf('stone', 'spear', 'arrow'), secs: num(0, 60), big: opt(bool) },
   stats: Object.fromEntries(['hp', 'maxHp', 'mana', 'maxMana', 'xp', 'level', 'cap', 'stamina'].map((k) => [k, num(0, Number.MAX_SAFE_INTEGER)])),
   skill: { skill: word, level: int(0, 100000), pct: num(0, 100) },
@@ -253,6 +255,7 @@ const SERVER = {
   npcsay: { npc: word, text: line, choices: list(str(1, 60), 100), end: opt(bool), sail: opt(oneOf('hunt', 'home', 'mainland')), trade: opt(json({ depth: 6, entries: 4000, text: 400 })) },
   party: { leader: int(0, Number.MAX_SAFE_INTEGER), ff: bool, members: list(shape({ id, name: str(1, 40), vocation: str(1, 24), level: int(1, 100000), hpPct: int(0, 100), area: areaKey, x: coord, z: coord, online: bool }), 20) },
   pinv: { from: id, name: str(1, 40) },
+  pin: { from: id, name: str(1, 40), x: coord, y: height, z: coord, kind: pinKind, label: opt(word) },
   chat: { ch: CLIENT.chat.ch, from: id, name: str(1, 40), text: str(1, 255) },
   sys: { text: line, kind: oneOf('info', 'warn', 'loot') },
   emote: { from: id, id: word },

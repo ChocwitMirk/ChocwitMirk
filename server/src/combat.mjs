@@ -23,6 +23,8 @@ export const tell = (ctx, session, msg) => {
   // what a player's magic shield took of this hit (bitten() here, hurt() in pvp.mjs)
   const hurt = msg.t === 'hit' && msg.to.player !== undefined && ctx.players.get(msg.to.player);
   if (hurt?.soaked) { msg = { ...msg, soak: hurt.soaked }; hurt.soaked = 0; }
+  if (hurt?.blocked) { msg = { ...msg, blocked: hurt.blocked }; hurt.blocked = null; }   // and of a player's blow on a raised shield, or one that staggers
+  if (hurt?.hard) { msg = { ...msg, hard: true }; hurt.hard = false; }
   session.send(msg);
   for (const s of nearby(ctx, session, SEE)) s.send(msg);
 };
@@ -53,7 +55,7 @@ export function bitten(ctx, { session, dmg, kind, creature, thrown = false }) {
     dmg = Math.max(1, Math.round(dmg * (1 - ((inv.perks && inv.perks.creatureGuard) || 0))));
     const prot = buffOf(ctx, session, 'guard');
     if (prot) dmg = Math.max(1, Math.round(dmg * prot.mul));
-    if (melee || thrown) ({ dmg, blocked } = guard(ctx, session, creature, dmg));   // thrown stones, spears and arrows can be blocked, magic can't
+    if (melee || thrown) ({ dmg, blocked } = raised(ctx, session, creature, dmg));   // thrown stones, spears and arrows can be blocked, magic can't
     if (!melee && !thrown && creature.nid !== 0) dmg = mirnCut(ctx, session, dmg, kind);   // the MIRN ring stops 90% of magic (quests.mjs); not fields, as in the game
     if (dmg > 0 && buffOf(ctx, session, 'manaShield') && c.mana > 0) { shielded = Math.min(Math.floor(c.mana), dmg); c.mana -= shielded; dmg -= shielded; }
     if (dmg > 0 && !blocked && inv.equipped('shield')) {   // blows taken with a shield on train shielding, and it softens them a little
@@ -123,7 +125,8 @@ export function block(session, msg, ctx) {
   session.guard = { since: session.guard ? session.guard.since : now, held: !!msg.held };
 }
 
-function guard(ctx, session, creature, dmg) {
+/** what a raised shield or two-hander leaves of a blow from `creature` (or from a player: pvp.mjs) */
+export function raised(ctx, session, creature, dmg) {
   const G = session.guard, P = session.pos;
   if (!G || !P) return { dmg, blocked: null };
   const inv = inventoryOf(ctx, session), kind = blockKind(inv);
@@ -257,6 +260,7 @@ export function reward(ctx, session, r, { skill, tries = 0, spend = null, kills 
     }
   });
   for (const s of who) sendStats(ctx, s);
+  for (const s of who) if (s !== session) ctx.emit('party:share', s);
 }
 
 // ---------- shots: bows, crossbows, small stones and wands (the game's fireShot and shotLands in main.js)

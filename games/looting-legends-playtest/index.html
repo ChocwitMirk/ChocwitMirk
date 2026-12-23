@@ -16630,7 +16630,10 @@ class ServerNet extends Net {
   _send() { /* no peers */ }
   _to() { /* no peers */ }
   sendTo() { /* party, player hits: with S34 and S35 */ }
-  sendAll(m) { if (m.t === 'emote') this._out({ t: 'emote', id: m.id }); }
+  sendAll(m) {
+    if (m.t === 'emote') this._out({ t: 'emote', id: m.id });
+    else if (m.t === 'ping' && this.party.mine()) this._out({ t: 'pin', x: m.x, y: m.y, z: m.z, kind: m.kind, ...(m.label && { label: String(m.label).slice(0, 30) }) });   // v0.7.430: your party sees your pings (`ping` itself is the connection's)
+  }
   _move(m) {
     const s = m.s, now = performance.now() / 1000;
     if (!s.slice(0, 7).every(Number.isFinite)) return;
@@ -16723,6 +16726,7 @@ class ServerNet extends Net {
       case 'falcon': this.ctx.falcon(String(m.to).slice(0, 60)); break;
       case 'party': this._party(m); break;
       case 'pinv': this.party.invitedBy(m); break;
+      case 'pin': this.ctx.onSocial({ ...m, t: 'ping', area: this.ctx.areaKey() }); break;   // v0.7.430
       case 'body': this._body(m); break;
       case 'pieces': if (this.building) this.building.pieces(m); break;
       case 'nodes': if (this.building) this.building.nodes(m); break;
@@ -16899,7 +16903,7 @@ class ServerNet extends Net {
       if (m.fx) this.ctx.showFx(r, m.fx);   // what the hit did besides
       if (m.stuck && this.ctx.spearIn) this.ctx.spearIn(r, m.stuck, at);   // v0.7.421: a thrown spear stays in it
       r.flinch = Math.max(r.flinch || 0, 0.35);
-    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0));
+    } else if (to.player === me) this.ctx.bitten(wf ? wf.r : null, at, dmg, String(m.kind || ''), m.blocked, Math.max(0, +m.soak || 0), !!m.hard);
     else { const rp = this.remotes.get(to.player); if (rp && rp.view.root.visible) this.ctx.otherHurt(rp.view.root.position, dmg, at); }
   }
   _stats(m) {
@@ -56845,7 +56849,7 @@ if (ONLINE) {
     skillAdvanced(`You advanced in ${SKILL_NAME[skill] || skill} (${level}).`, 2);
   };
   // a creature's bite or spell on you. The server has taken armour and shield into account; `stats` brings your health
-  net.ctx.bitten = (r, at, dmg, kind, blocked, soak = 0) => {
+  net.ctx.bitten = (r, at, dmg, kind, blocked, soak = 0, hard = false) => {
     if (health.dead) return;
     if (kind === 'poison' && !r) { if (dmg) spellFx.text(chestPos(1.75), String(dmg), '#7ad12a', { h: 0.17 }); return; }   // a bite of poison: `stats` brings the health
     const melee = kind === 'melee' || kind === 'special' || kind === 'thrown', d = Math.hypot(at.x - ctrl.pos.x, at.z - ctrl.pos.z);
@@ -56862,7 +56866,7 @@ if (ONLINE) {
     if (!dmg) { if (!soak) spellFx.text(chestPos(1.7), 'blocked', '#cfd6e6', { h: 0.16 }); return; }
     health.hp = Math.max(health.hp, dmg + 1);           // dying is for the server to say (`died`)
     const buffs = magic.buffs; magic.buffs = {};        // the server has already counted Protector and the magic shield
-    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special', noShield: true }); } finally { magic.buffs = buffs; }
+    try { hurt(dmg, Math.atan2(ctrl.pos.x - at.x, ctrl.pos.z - at.z), { by: r || undefined, special: kind === 'special' || hard, noShield: true }); } finally { magic.buffs = buffs; }
     spellFx.text(chestPos(1.75), String(dmg), '#ff3a2e', { h: 0.18 });
   };
   // v0.7.421: a creature threw a stone or spear, or shot an arrow, at you or someone near: it lands in `secs`, and then `hit` says what it did

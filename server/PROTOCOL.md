@@ -130,7 +130,7 @@ with pets (S37). Only one character per account can be in the world at a time (`
 | client → server | `block` | `on` (bool), `held?` (Block itself held, not only aiming with a shield: 20% more) | My guard goes up or down. A raised shield or two-hander stops most of a creature's blow from the front; raised in the last 0.22 s it parries. `hit` then has `blocked: 'blocked'` or `'parried'` |
 | client → server | `cast` | `spell` (id in `app/data/spells.js` `SPELLS`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where you aim a wave or beam; else the way you face) | I want to cast this. Attack, healing and conjuring spells work; others get a `sys` warning |
 | client → server | `rune` | `rune` (id in `app/data/runes.js` `RUNES`, e.g. `sd`), `target?` (`{ nid }`; without it the nearest creature in range), `x?`, `z?` (where an area, field or wall rune lands when there's no `target`) | I want to use this rune from my backpack. Healing (on yourself, or the `nid` you aim at), missile, paralyse, area, bomb, polymorph, drunk, field, wall, convince, animate dead and chameleon runes work, and since S60 Antidote, Stealth, Destroy Field, Destroy Magic Wall and Disintegrate (aimed like an area rune) |
-| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`), `fx?` (`poisoned`, `burning`, `slowed` or `stunned`: the word over a creature), `stuck?` (the item id of a thrown spear, arrow or bolt that stays in the creature), `soak?` (what a player's magic shield took, out of their mana) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
+| server → client | `hit` | `from`, `to` (each `{ nid }` or `{ player }`), `dmg`, `kind`, `crit?`, `miss?`, `blocked?` (`blocked` or `parried`), `hard?` (a player's hard blow: it staggers), `fx?` (`poisoned`, `burning`, `slowed` or `stunned`: the word over a creature), `stuck?` (the item id of a thrown spear, arrow or bolt that stays in the creature), `soak?` (what a player's magic shield took, out of their mana) | Someone hit someone (for numbers and effects). `from: { nid: 0 }` is a fire, energy or poison field |
 | server → client | `thrown` | `from` (nid), `to` (player), `look` (`stone`, `spear`, `arrow`), `secs`, `big?` | A creature threw or shot something that lands in `secs`. Its `hit` comes then, with `kind: 'thrown'`; a raised shield or two-hander can block or parry it |
 | server → client | `stats` | `hp`, `maxHp`, `mana`, `maxMana`, `xp`, `level`, `cap`, `stamina` | Your stats changed (also from natural regeneration, at most once a second) |
 | server → client | `skill` | `skill`, `level`, `pct` | A skill went up |
@@ -240,6 +240,8 @@ number of backpack slots).
 | Direction | `t` | Fields | Meaning |
 |---|---|---|---|
 | client → server | `party` | `op` (`invite`, `accept`, `decline`, `leave`, `kick`, `ff`), `id?`, `on?` | Do this in or with my party |
+| client → server | `pin` | `x`, `y`, `z`, `kind` (`enemy`, `loot`, `place`, `player`, `danger`), `label?` | A mark for my party on something I aim at, at most 250 m away |
+| server → client | `pin` | `from`, `name`, `x`, `y`, `z`, `kind`, `label?` | A party member in your area marked that |
 | server → client | `pinv` | `from`, `name` | That player invites you. The invitation lasts a minute |
 | server → client | `party` | `leader`, `ff`, `members: [{ id, name, vocation, level, hpPct, area, x, z, online }]` | Your party now. `leader` 0 and no members: you're in none |
 

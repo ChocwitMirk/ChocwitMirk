@@ -29,7 +29,7 @@ const KEEP_MS = 30 * 86400000;     // a body nobody woke or found for this long 
 const STATS_S = 20;                // seconds between telling a hunter their stamina
 
 const states = new WeakMap();      // ctx -> { bodies: Map character id -> { creature, area }, killed: [{ id, body, show }] }
-const hunting = new WeakMap();     // session -> { bitten (s), told (s) }
+const hunting = new WeakMap();     // session -> { bitten (s), struck (s), told (s) }
 
 // ---------- stamina
 
@@ -47,11 +47,11 @@ function staminaOf(session) {
   if (!d.stamina || !(d.stamina.m >= 0)) d.stamina = { m: STAM.max };
   return d.stamina;
 }
-const huntOf = (session) => hunting.get(session) ?? hunting.set(session, { bitten: -1e9, told: 0 }).get(session);
+const huntOf = (session) => hunting.get(session) ?? hunting.set(session, { bitten: -1e9, struck: -1e9, told: 0 }).get(session);
 
 function drain(ctx, session, seconds) {
   const now = ctx.tick.now / 1000, h = huntOf(session), S = staminaOf(session);
-  const last = Math.max(h.bitten, session.lastBlow ?? -1e9, session.lastShot ?? -1e9);
+  const last = Math.max(h.bitten, h.struck);
   if (session.training) {   // training at a yard rests you instead, at the bed speed (main.js v0.7.336)
     if (S.m < STAM.max) S.m = Math.min(STAM.max, S.m + (seconds / 60) * (S.m < STAM.green ? STAM.rate : STAM.greenRate));
     if (now - h.told >= STATS_S) { h.told = now; sendStats(ctx, session); }
@@ -139,7 +139,10 @@ function guard(ctx, C) {
         return 0;
       }
     }
-    if (opts.by?.character && !r.dead && !r.friend) inBattle(opts.by);   // a blow its armour stopped is a battle too
+    if (opts.by?.character && !r.dead && !r.friend) {   // a blow its armour stopped is a battle too
+      inBattle(opts.by);
+      if (!r.asleep && r.def?.experience > 0) huntOf(opts.by).struck = ctx.tick.now / 1000;   // hunting, with whatever you hit it (L9: spells and runes too), but not a player
+    }
     return hit.call(this, r, dmg, x, z, opts);
   };
 }
@@ -248,6 +251,7 @@ export function start(ctx) {
   ctx.battleLeft = battleLeft;
   ctx.on('creature:hit', ({ session }) => { huntOf(session).bitten = ctx.tick.now / 1000; inBattle(session); });
   ctx.on('player:fight', (by, victim) => { inBattle(by); inBattle(victim); });
+  ctx.on('party:share', (session) => { huntOf(session).struck = ctx.tick.now / 1000; });   // sharing a party's hunt is hunting, as in the game
   ctx.on('player:died', (session) => { session.battleAt = 0; });
   ctx.on('creature:death', (r, killer) => { if (r.asleep) killed(ctx, r, killer); });
   ctx.on('player:leave', (session) => { settle(ctx); fallAsleep(ctx, session); });
