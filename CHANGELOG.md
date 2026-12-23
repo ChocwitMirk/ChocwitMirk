@@ -2,6 +2,7 @@
 - The test's player said nothing after logging in, and the server signs off anyone silent for 30 seconds. On a slow run that stopped the burn. The player now pings, as the game does.
 - Test only. The game and the server play the same.
 - Files: `server/test/burning.test.mjs`, `server/handoff/ONLINE-GAPS.md`, `TASKS.md` (server 0.0.112). PR 529.
+- Rollback revision: `7bded13`
 
 ## 2026-12-23 00:59 ET · Levi's Claude · Looting Legends: the outfit hunts played online, and how long levels 17 to 25 take
 - All 11 of the Oracle's outfit hunts for the Ranger, Sorcerer and Druid were played online. New tests: every class can finish its hunts, and changing class in the middle of a hunt keeps the count.
