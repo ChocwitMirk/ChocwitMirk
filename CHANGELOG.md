@@ -1,8 +1,8 @@
 ## 2026-12-23 02:14 ET · Levi's Claude · Looting Legends v0.7.427: a Knight fights online as in single player
 - Online, a sweeping blow hurts everything in front of you, as in single player. Before, it hurt only one creature. Clubs knock back harder and their big blows stun, and trained fists can stun small creatures.
 - Stones, spears, arrows and bolts from creatures really fly online, and a raised shield or two-handed weapon can block or parry them. Magic still goes through.
-- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.125.
-- Rollback revision: `20efbda`
+- Files: games/looting-legends-playtest/index.html, server/src/combat.mjs, creatures.mjs, spells.mjs, server/test/knight.test.mjs, server/handoff/L3.md. Server 0.0.126.
+- Rollback revision: `c85b408`
 
 ## 2026-12-23 07:55 ET · Claude · Looting Legends v0.7.426: no looting through walls
 - A body behind a wall, a shut door or cave rock can't be looted until you walk around to it (CM's rule). Over a fence and through a window still works. Works in single player and online.
