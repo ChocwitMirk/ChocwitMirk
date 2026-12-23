@@ -90,6 +90,7 @@ ID letters: **S** = server only (`server/`), **G** = game page (`index.html`, ga
 | S67 | Raid fixes from the 0.0.95 playtest: no raiders in the sea, none stuck at the exit, leaving mid-raid is reported (game v0.7.404) | S66 | `games/looting-legends-playtest/index.html` (raids.js only, **game page**) | 0.1 | Claude | done |
 | S68 | Raids played online in a browser; the report counts what the fires burnt down, "wolves" (game v0.7.408) | S67 | `games/looting-legends-playtest/index.html` (raids.js only, **game page**) | 0.1 | Claude | done |
 | S69 | Elite PC raid test: report after signing off mid-raid; raiders caught on the ridge by the coop; a scorpion that did not attack | S68 | `src/raids.mjs`, raids.js in the game page | 0.1 | Claude | done |
+| S70 | Farm animals online: checked; single player has none either (testing menu only), so nothing to port | S69 | handoff only | 0.1 | Claude | done |
 
 ## Open questions (ask CM)
 
