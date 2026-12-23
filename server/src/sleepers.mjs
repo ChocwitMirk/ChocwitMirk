@@ -139,9 +139,8 @@ function guard(ctx, C) {
         return 0;
       }
     }
-    const lost = hit.call(this, r, dmg, x, z, opts);
-    if (lost > 0 && opts.by?.character && !r.asleep) inBattle(opts.by);
-    return lost;
+    if (opts.by?.character && !r.dead && !r.friend) inBattle(opts.by);   // a blow its armour stopped is a battle too
+    return hit.call(this, r, dmg, x, z, opts);
   };
 }
 

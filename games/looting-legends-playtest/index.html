@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Looting Legends Movement Lab — v0.7.416 — 12/23/2026</title>
+<title>Looting Legends Movement Lab — v0.7.417 — 12/23/2026</title>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 14a8 8 0 0 1 8-8h10a8 8 0 0 1 8 8v12H3z' fill='%238a4f22'/%3E%3Cpath d='M3 14h26v3H3zM8 6h3v20H8zM21 6h3v20h-3z' fill='%23f2b632'/%3E%3Crect x='13' y='12' width='6' height='8' rx='1.5' fill='%23ffe27a'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -48198,6 +48198,7 @@ function damageCreature(c, dmg, opts, power = 0.5) {
   if (c.friend) return 0;                      // your summons shrug off your own attacks
   if (c.netPlayer) return hitNetPlayer(c, dmg, opts, power);   // v0.7.158: another player
   if (c.asleep && sleeperLocked(true)) return 0;   // v0.7.333: a sleeping player (no attacking from a protection zone, nor below level 10)
+  if (!c.dead) stamT.fight = performance.now() / 1000;   // v0.7.417: any blow counts as a battle
   if (!c.asleep && c.def && c.def.experience > 0) staminaHunt();   // v0.7.333: you're hunting
   if (c.adventurer && pvpLocked(true, c)) return 0;   // no PvP below level 10, and never on the Home Island
   if (zmatch.on) dmg = Math.round(dmg * zmatch.m.dmgMul);
@@ -54451,6 +54452,7 @@ function canHitPlayer(p, say) {
 function hitNetPlayer(p, dmg, opts = {}, power = 0.5) {
   if (!canHitPlayer(p, true)) return 0;
   dmg = Math.max(1, Math.round(dmg));
+  stamT.fight = performance.now() / 1000;   // v0.7.417
   net.sendTo(p.netPlayer, { t: 'phit', dmg, element: opts.element || 'physical', special: !!opts.special, x: +ctrl.pos.x.toFixed(2), z: +ctrl.pos.z.toFixed(2), name: playerName(), lv: inv.level });
   blood.spray({ x: p.x, y: p.y + 1, z: p.z }, dmg, power, Math.atan2(p.x - ctrl.pos.x, p.z - ctrl.pos.z));
   spellFx.text({ x: p.x, y: p.y + 2, z: p.z }, String(dmg), '#ff6060', { h: 0.2 });
@@ -54474,6 +54476,7 @@ function markPvpHit(p) {
 function onSocial(m) {
   const from = m.from;
   if (m.t === 'phit' || m.t === 'ppara') {
+    stamT.fight = performance.now() / 1000;   // v0.7.417
     if (health.dead) return;
     const party = inParty(from);
     if (party && !net.party.friendlyFire(net.myId, from)) return;
@@ -56725,6 +56728,7 @@ if (ONLINE) {
     spellFx.text({ x: p.x, y: p.y + 1.8, z: p.z }, String(dmg), '#ff3a2e', { h: 0.18 });
   };
   // fights between players: the server applies the rules and keeps the marks; these show yours and everyone else's
+  net.ctx.stay = () => stillInBattle('log out');   // v0.7.417: the server refused a log out: a battle was too recent
   net.ctx.marks = (m) => {
     const me = pvp.rec('me'), until = clock.now() + Math.max(0, +m.left || 0);
     me.whiteUntil = m.eyes === 'white' ? until : 0; me.wantedUntil = m.eyes === 'red' ? until : 0; me.bounty = Math.max(0, +m.bounty || 0);
