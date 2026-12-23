@@ -55585,6 +55585,11 @@ function regrowPlants() {
   const L = world.gatherables; if (!L) return; const now = performance.now() / 1000;
   for (const g of L) if (g.back && g.back < now) { g.back = 0; g.ims.forEach((im, k) => { im.setMatrixAt(g.i, g.mats[k]); im.instanceMatrix.needsUpdate = true; }); }
 }
+// taking a thing that lies on the ground
+function takeContext(o) {
+  if (o.inside) return { label: `Open the ${itemById(o.item).name} (${o.inside.length} thing${o.inside.length === 1 ? '' : 's'} in it${o.by ? ', dropped by ' + o.by : ''})`, run: () => takePack(o) };   // v0.7.156
+  return { label: 'Take ' + o.name, run: () => takeWorldItem(o) };
+}
 function interaction() {
   const P = ctrl.pos;
   if (health.dead) return null;
@@ -55594,6 +55599,8 @@ function interaction() {
   { const tr = training.context && training.context(P); if (tr) return tr; }   // v0.7.326: a training station (ahead of the trainer)
   { const hq = hqContext(P); if (hq) return hq; }   // v0.7.328: the sea chart's chest, the lighthouse
   const npc = npcs.nearest(P.x, P.z, P.y);
+  // v0.7.409: a thing on the ground closer to you than the person standing there gets the button (your own backpack, if you died beside one)
+  if (npc && !carry.held && !corpses.dragging) { const o = carry.nearest(P, ctrl.facing); if (o && o.kind === 'item' && Math.hypot(o.x - P.x, o.z - P.z) < Math.hypot(npc.x - P.x, npc.z - P.z)) return takeContext(o); }
   if (npc && npc.def.catalog) return { label: 'Read the ' + npc.name, run: () => { npcs.open(npc); npcs.openShop(); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };   // v0.7.116
   if (npc) return { label: 'Talk to ' + (npc.name || npc.def && npc.def.name || 'them'), run: () => { npcs.open(npc); input.takeUiEdge('attack'); input.takeUiEdge('rune'); } };
   const held = carry.held;
@@ -55642,8 +55649,7 @@ function interaction() {
   }
   const o = carry.nearest(P, ctrl.facing);
   if (o) {
-    if (o.kind === 'item' && o.inside) return { label: `Open the ${itemById(o.item).name} (${o.inside.length} thing${o.inside.length === 1 ? '' : 's'} in it${o.by ? ', dropped by ' + o.by : ''})`, run: () => takePack(o) };   // v0.7.156
-    if (o.kind === 'item') return { label: 'Take ' + o.name, run: () => takeWorldItem(o) };
+    if (o.kind === 'item') return takeContext(o);
     if (o.egg && !o.egg.fertile) return { label: 'Take the egg (food)', run: () => { if (inv.give(2695, 1)) farm.removeEgg(o); else hud.toast('Your backpack is full.'); } };
     return { label: 'Pick up ' + o.name, run: () => carry.pick(o) };
   }
