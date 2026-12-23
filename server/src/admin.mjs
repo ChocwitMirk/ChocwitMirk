@@ -5,7 +5,7 @@
 
 import readline from 'node:readline';
 import { place } from './players.mjs';
-import { ACCOUNT_NAME, banMessage, hashPassword, isPassword } from './accounts.mjs';
+import { ACCOUNT_NAME, banMessage, hashPassword, isPassword, signOut } from './accounts.mjs';
 
 const FOREVER_MS = 100 * 365 * 86_400_000;
 const UNIT = { m: 60_000, h: 3600_000, d: 86_400_000 };
@@ -107,6 +107,7 @@ const COMMANDS = {
       }
       ctx.db.accounts.setPassHash(old.id, passHash);
       ctx.db.sessions.removeForAccount(old.id);   // whoever was logged in with the old one has to log in again
+      signOut(old.id, ctx);
       return `The account ${old.name} has a new password.`;
     },
   },

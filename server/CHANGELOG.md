@@ -3,15 +3,24 @@
 Every merged server pull request adds a line here, newest first: the date, the task id, what changed in plain words, and the
 pull request. The game's own changes stay in the game page's version notes and the root `CHANGELOG.md`.
 
-## 0.0.123 (2026-12-23)
+## 0.0.125 (2026-12-23)
 
 - **L4** A Ranger's shots work online as in single player: arrows, bolts and stones can be picked up again (`arrows.mjs`), how far a bow
   is drawn counts, aimed shots hit what they meet, and walls and rock stop arrows, bolts and spears. ([PR 547](https://github.com/ChocwitMirk/ChocwitMirk/pull/547))
 
-## 0.0.122 (2026-12-23)
+## 0.0.124 (2026-12-23)
 
 - **L3** A Knight fights online as in single player: a sweep hurts everything in its reach and arc, clubs knock back and stun, trained fists can
   stun, and what creatures throw or shoot takes time to land (`thrown`) and can be blocked or parried. ([PR 543](https://github.com/ChocwitMirk/ChocwitMirk/pull/543))
+
+## 0.0.123 (2026-12-23)
+
+- **CM's answer to Q6** No home raids below level 20, zombie raids from level 30, fire raids from level 40 (game v0.7.425)
+
+## 0.0.122 (2026-12-23)
+
+- Players can change their own password: **Change Password** at your characters, or `POST /api/password`. Every other login of the account ends, and whoever is playing on it is signed out. The `account` command of the server window signs them out too.
+- Opened supply drops stay opened after a restart. ([PR 562](https://github.com/ChocwitMirk/ChocwitMirk/pull/562))
 
 ## 0.0.121 (2026-12-23)
 
