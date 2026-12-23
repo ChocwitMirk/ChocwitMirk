@@ -173,18 +173,6 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
-- **Feels: the magic shops don't say that a wand or rod isn't for your class** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: as a Knight, bought a Snakebite Rod from Azurine and put it in my hand.
-  - What happened: the shop row only says "500". Potions and runes now say "(not for your class)" or "(too high for you)", but wands and rods don't.
-    The rod does go in the hand, and then the game says "Knights can't fight with a snakebite rod. Using fists."
-  - What I expected: the same note in the shop as the potions have.
-  - Class, level and place: Knight, level 20, Carlin
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
-- **Item text still says "paladin" for the Ranger** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: pointed at a strong mana potion in the backpack.
-  - What happened: "Level 50+ (sorcerer, druid, paladin)". The shop says "Sorcerers, Druids, Rangers".
-  - What I expected: "ranger".
-  - Class, level and place: Knight, level 20, Carlin
 - **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
   - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
   - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
@@ -213,27 +201,6 @@ the rest to Claude in CM's project.
   - What I expected: a plank to each door.
   - Class, level and place: Knight, level 20, Venore
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
-- **Scarlet Anne stands in the way of the coastal city's archery target** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: stood at the archery station in the coastal city with a spear in my hand and pressed E.
-  - What happened: the button says "Talk to Scarlet Anne", because she stands 2.7 m behind it at (26, 186). From 14 spots around the station the game offered her,
-    Marlo Saltgrip, or nothing, and not once the target. I did get my five shots in there on my very first try, before trying the other spots, but I couldn't do it
-    again.
-  - What I expected: "Train distance fighting", as at the other six yards. The trainers' trial needs it.
-  - Class, level and place: Knight, level 20, Kyra's coastal city
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-- **The turtle ride names the wrong place** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: took "Ride the giant turtle to the turtle islands" on Kyra's north shore.
-  - What happened: the message says "It swims for the big island", but it does swim to the turtle islands. `turtleStart` uses the far pier's `place`, and
-    each pier's `place` is where its own ride goes. `startFerry` uses `to.place` too, so the boats may show the wrong name as well.
-  - What I expected: "It swims for the turtle islands."
-  - Class, level and place: Knight, level 20, Kyra
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-- **Feels: the houses in Kyra never open** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: walked up to the doors of 8 houses in the coastal city, and 3 old houses in the desert.
-  - What happened: the doors are solid, and no button comes up. Nothing says they're locked.
-  - What I expected: to walk in, as in Carlin and Darashia, or a word that the door is locked.
-  - Class, level and place: Knight, level 20, Kyra
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
 - **Feels: the home quest sends you to a giant spider at level 20, with little warning** · Q10, needs CM · Freddy (played by Claude), 2026-12-23
   - What I did: First Mate Gully sends you for the chart at level 20. I went twice as a level 20 Knight (steel helmet and shield, plate armor and legs, skills 60) and fought the Giant Spider.
   - What happened: I died both times. The second time I went from 315 to 24 health in about 5 seconds and died soon after, having taken 78 of the spider's 1,300 health. Tarantulas were close by as well. At level 60 (885 health) I killed it and got the chart.
@@ -242,13 +209,6 @@ the rest to Claude in CM's project.
     "Mind the spider".
   - Class, level and place: Knight, level 20; Kyra, the bottom floor of the Rolling Hills caves, at about 37, -162
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. A script did the fighting and never backed off.
-- **The crafting bench opens Settings behind it** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: built a crafting bench, stood at it with the mouse steering the camera, and pressed E. Later I closed the bench with Esc.
-  - What happened: the bench opened with the Settings window behind it. After closing the bench, Settings was still open, and my character couldn't move until I clicked Resume.
-  - What I expected: only the bench, and back to playing when I close it.
-  - Class, level and place: Knight, level 19; Settler's Isle
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-  - Likely cause: the bench lets go of the mouse, and `input.onLockChange` opens Settings unless a known window is open. It checks for the inventory, a talk, a report and so on, but not for `craftUI.open`.
 - **Online, the game forgets Grizzly Adams' finished missions** · for Levi's Claude (L13) · Freddy (played by Claude), 2026-12-23
   - What I did: finished two of Grizzly's missions online, logged back in, and opened the Decor tab (B, then L) on Settler's Isle.
   - What happened: the rat, poison spider, wolf and goblin trophies were missing from the list, although two missions unlock them. The server does know: when I asked it for the rat trophy directly, it hung it on my wall.
@@ -263,13 +223,6 @@ the rest to Claude in CM's project.
   - Class, level and place: Sorcerer, level 20; Lootalulu, by Registrar Quill (28, -62)
   - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. The machine was slow at the time.
   - What I found: the position the page sends had no height (`y` was not a number), so `_move` in the online code drops every message. `ctrl.pos.y` was fine, but `lastHeroState.y` and the figure's own height were not. My guess is `stepOffset`: it is added in between, and once it isn't a number it can never become one again. I don't know what broke it. A check that resets it would at least let the player recover.
-- **The button says "Talk to", but it takes the thing on the ground** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
-  - What I did: stood by things on the ground that were closer to me than Durgan Ironbeard, and pressed E.
-  - What happened: the button said "Talk to Durgan Ironbeard", but E took the wood on the ground. After everything was picked up, E talked to Durgan.
-  - What I expected: the button to say "Take wood". Players will think the person is in the way and leave their things behind.
-  - Class, level and place: Sorcerer, level 20; Lootalulu, the hall above the dwarven city (22, -62)
-  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
-  - Likely cause: since v0.7.409 the closer thing gets the button (`interaction()`), but the person's own prompt still shows whenever `npcs.nearest` finds someone, and it hides the other one.
 - Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
@@ -294,6 +247,7 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Seven of Freddy's reports from F3 to F7: the crafting bench and Settings, prompts that say what the button does, ferry names, class notes in shops, and Kyra's shut doors (PR_NUM)
 - 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
 - 2026-12-23 · Claude · Santa hats are off for now, and creatures no longer stay invisible ([569](https://github.com/ChocwitMirk/ChocwitMirk/pull/569))
 - 2026-12-23 · Freddy · F9: signing off with two players ([560](https://github.com/ChocwitMirk/ChocwitMirk/pull/560))
