@@ -27,6 +27,7 @@ const DOOR_REACH = 3;
 const OTHERS = 12;                 // metres to keep from someone else's building
 const PER_PLAYER = 600, PER_AREA = 10000;
 const FRESH_MS = 31000;            // a piece placed this recently comes back whole (30 s in the game, and a second for the trip)
+const HIT_SEEN = 60;               // metres: blows on buildings are shown
 const SEE = 160, UNSEE = 175;      // metres: buildings appear and disappear
 const BLUEBERRY_BUSH = 2785;                // main.js: a bush with berries (2786 once picked)
 export const TREE_BACK = 3600;            // seconds until a felled tree is back (view/trees.js)
@@ -65,7 +66,13 @@ class Area {
       b.pieces.splice(b.pieces.indexOf(p), 1);
       p.gone = true;
     };
-    b.destroyPiece = (p, why) => this.destroy(p, why);
+    b.destroyPiece = (p, why) => { this.hits.push([p, 0]); this.destroy(p, why); };
+    b.damage = (p, dmg, how = {}) => {      // what those who see it are told: a number for a blow, dust when it breaks
+      const d = Build.prototype.damage.call(b, p, dmg, how);
+      if (d && !how.fire) this.hits.push([p, d]);
+      return d;
+    };
+    this.hits = [];                // [piece, damage; 0 = it broke] since the last tick
     b.homeBuildAllowed = (z) => key === 'island' && (!this.world.home || z < CROSSING_Z);   // starterShore() in the main script
     b.trees = { shake() {}, fell: (n) => { n.felled = true; n.back = performance.now() / 1000 + TREE_BACK; } };
     b.seedNodes();
@@ -98,6 +105,7 @@ class Area {
     db.transaction(() => { for (const q of gone) db.worldObjects.remove(q.id); });
     for (const q of gone) this.b.removePiece(q);
     const more = gone.size - 1;
+    othersLost(this.ctx, gone, p.owner);
     players.get(p.owner)?.send({ t: 'sys', kind: 'warn', text: `Your ${nameOf(p)} ${why === 'smashed' ? 'was smashed' : why}${more ? `, and ${more} more piece${more > 1 ? 's' : ''} fell with it` : ''}.` });
   }
 
@@ -129,6 +137,13 @@ class Area {
   }
 }
 
+/** friends who built on this one's base hear that theirs came down with it */
+function othersLost(ctx, gone, owner) {
+  const lost = new Map();
+  for (const q of gone) if (q.owner !== owner) lost.set(q.owner, (lost.get(q.owner) || 0) + 1);
+  for (const [who, n] of lost) ctx.players.get(who)?.send({ t: 'sys', kind: 'warn', text: `${n} of your building pieces fell: what held ${n > 1 ? 'them' : 'it'} up is gone.` });
+}
+
 const NAMES = { tri: 'triangle foundation', window: 'window wall', triceil: 'triangle ceiling', stairs: 'staircase', roof: 'sloped roof', gate: 'fence gate', sleepbag: 'sleeping bag' };
 const nameOf = (p) => (p.kind === 'decor' ? (decorDef(p.d)?.name ?? 'decoration').toLowerCase() : NAMES[p.kind] || p.kind);
 /** what's kept in the database: the shape of the game's own save */
@@ -152,7 +167,8 @@ function plan(b, { kind, tier, x, y, z, yaw }) {
   const a = (((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4) * Math.PI / 2, loose = { kind, tier, x, z, a, snapped: false };
   if (kind === 'foundation' || kind === 'tri') { const [top, even] = b.foundationY(x, z, a, kind); return { ...loose, y: top, groundOk: even }; }
   const ground = b.world.terrainHeight(x, z), stands = ['pillar', 'fence', 'gate', 'bed', 'sleepbag', 'stairs'].includes(kind);
-  return { ...loose, y: ground, needSnap: !(stands && Math.abs(y - ground) < 0.6) };
+  // at the height you aimed at, as in the game: on a triangle foundation, or the edge of a floor. supported() says what's too high
+  return { ...loose, y, needSnap: !(stands && (Math.abs(y - ground) < 0.6 || b.supported({ ...loose, y }))) };
 }
 
 const overlap = (a, P) => a[0][0] < P.x + 0.3 && a[1][0] > P.x - 0.3 && a[0][1] < P.y + 1.7 && a[1][1] > P.y + 0.05 && a[0][2] < P.z + 0.3 && a[1][2] > P.z - 0.3;
@@ -176,11 +192,12 @@ function build(session, msg, ctx) {
   const made = { kind: p.kind, tier: p.tier, x: r(p.x), y: r(p.y), z: r(p.z), a: +p.a.toFixed(5), rep: states.get(ctx).clock() };
   made.id = change(ctx, [session], () => A.b.take(A.b.cost(p.kind, tierIndex(p.tier))), () => ctx.db.worldObjects.create({ area: session.area, kind: ROW, ownerId: me, data: made }));
   A.b.addPiece(Object.assign(made, { owner: me, placedAt: Date.now() }));
+  if (p.kind === 'bed' || p.kind === 'sleepbag') session.send({ t: 'sys', kind: 'note', text: `Your new ${nameOf(p)} is home now: you wake up here if you die on this island, and your golden falcon flies you here.` });
   if (p.lift) movePlayer(ctx, session, { x: P.x, y: Math.max(P.y, made.y + 0.02), z: P.z });   // a foundation under your feet lifts you onto it
 }
 const tierIndex = (t) => ['thatch', 'wood', 'stone'].indexOf(t);
 
-// ---------- decorations (S52): the game's Build.planDecor, with the side of a wall worked out from where you stand
+// ---------- decorations (S52): the game's Build.planDecor, with the side of a wall taken from the angle
 
 const rot = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 function planDecor(b, D, msg, P, base) {
@@ -194,7 +211,8 @@ function planDecor(b, D, msg, P, base) {
       bd = Math.abs(dn); best = { q, nx, nz, tx, tz, dt };
     }
     if (!best) return { ...base, x: aim.x, y: aim.y, z: aim.z, a, needSnap: 'Aim at a wall you built' };
-    const { q, nx, nz, tx, tz, dt } = best, sd = (P.x - q.x) * nx + (P.z - q.z) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
+    // the side it faces is the one your camera sees, which the angle you sent says
+    const { q, nx, nz, tx, tz, dt } = best, sd = Math.sin(a) * nx + Math.cos(a) * nz >= 0 ? 1 : -1, hh = (D.h || 0.8) / 2;
     const y = Math.min(q.y + WALL_H - hh - 0.05, Math.max(q.y + hh + 0.2, aim.y));
     return { ...base, x: q.x + tx * dt + nx * sd * 0.13, y, z: q.z + tz * dt + nz * sd * 0.13, a: Math.atan2(nx * sd, nz * sd), snapped: true };
   }
@@ -256,9 +274,11 @@ function swing(ctx, A, q, open) {
 function repair(ctx, session, A, q) {
   const cost = A.b.repairCost(q), short = Object.entries(cost).filter(([m, n]) => A.b.have(m) < n);
   if (short.length) throw new Refuse(`To repair it you need ${short.map(([m, n]) => `${n} ${m}`).join(', ')}.`);
-  const as = { hp: q.maxHp, hurt: 0, rep: states.get(ctx).clock() };
+  const as = { hp: q.maxHp, hurt: 0, burnt: false, rep: states.get(ctx).clock() }, worn = q.hp < q.maxHp - 0.5, name = nameOf(q);
   change(ctx, [session], () => A.b.take(cost), () => ctx.db.worldObjects.update(q.id, rowData({ ...q, ...as })));
-  Object.assign(q, as, { savedHurt: 0 });
+  Object.assign(q, as);
+  const paid = Object.entries(cost).map(([m, n]) => `${n} ${m}`).join(', ');
+  session.send({ t: 'sys', kind: 'note', text: worn ? `Repaired ${name}${paid ? ': ' + paid : ''}.` : `${name[0].toUpperCase() + name.slice(1)} is in good repair.` });
 }
 
 function remove(ctx, session, A, q) {
@@ -274,6 +294,7 @@ function remove(ctx, session, A, q) {
     }
   }, () => { for (const x of gone) if (!ctx.db.worldObjects.remove(x.id)) throw new Refuse('That is not there any more.'); });
   for (const x of gone) A.b.removePiece(x);
+  othersLost(ctx, gone, q.owner);
   const fell = gone.size - 1;
   session.send({ t: 'sys', kind: 'note', text: `${fresh ? 'Picked up' : 'Demolished'} ${nameOf(q)}${back.length ? ': ' + back.join(', ') + ' back' : ''}${fell ? `. ${fell} piece${fell > 1 ? 's' : ''} collapsed` : ''}.` });
 }
@@ -353,8 +374,10 @@ function chew(A, creatures, dt) {
     const at = r.bumped;
     r.smashT = (r.smashT || 0) - dt;
     if (r.dead || r.friend || !r.aggro || r.smashT > 0) continue;
-    r.bumped = null;
     const p = A.b.nearestPiece(at.x, at.z, 1.6, null, r.y);
+    // a raider breaks through its victim's walls by the raid's own rules (raids.js objective()): here only what is somebody else's
+    if (r.raid && (!p || p.owner === r.raidOwner)) continue;
+    r.bumped = null;
     if (!p) continue;
     r.smashT = 2;
     const m = r.def.attacks.find((a) => a.name === 'melee');
@@ -404,6 +427,16 @@ export function start(ctx) {
   if (n) ctx.log.info(`buildings: ${n} pieces standing`);
 }
 
+/** blows and breaking, to everyone who sees the piece, before `pieces` says that it's gone */
+function tellHits(ctx, A) {
+  const list = A.hits.splice(0);
+  for (const s of ctx.players.values()) {
+    if (s.area !== A.key) continue;
+    const k = knownBy(s), hits = list.filter(([p]) => k.pieces.has(p) && flat(p, s.pos) < HIT_SEEN).slice(-60).map(([p, d]) => [p.id, Math.min(d, 1e6)]);
+    if (hits.length) s.send({ t: 'pieces', add: [], gone: [], hits });
+  }
+}
+
 export function tick(ctx) {
   const { areas, clock } = states.get(ctx);
   for (const [key, A] of areas) {
@@ -414,6 +447,7 @@ export function tick(ctx) {
     A.fireT = (A.fireT || 0) + ctx.tick.dt;
     if (A.fireT >= 1) { const dt = A.fireT; A.fireT = 0; if (A.b.pieces.some((p) => p.fire)) A.b.updateFire(dt); }
     if (ctx.tick.n % 100 === 0) { A.wear(clock()); A.regrow(); }
+    if (A.hits.length) tellHits(ctx, A);
   }
   // four times a second each, but not everyone in the same tick
   for (const [id, session] of ctx.players) if ((ctx.tick.n + id) % 5 === 0) show(session, areas.get(session.area));

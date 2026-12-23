@@ -249,7 +249,7 @@ const SERVER = {
   invset: { slots: json({ depth: 8, entries: 4000, text: 1000 }) },
   items: { add: list(row(id, id, int(1, 1e9), coord, height, coord), 1000), gone: list(id, 1000), packs: opt(list(row(id, int(1, 1000), str(1, 40)), 1000)), leans: opt(list(row(id, num(-10, 10), num(-10, 10)), 1000)) },
   body: { corpse: id, x: coord, y: height, z: coord, items: list(row(int(0, 999), id, int(1, 1e9)), 200) },
-  pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool, bool, bool), 1000), gone: list(id, 1000) },
+  pieces: { add: list(row(id, pieceKind, tier, exact, exact, exact, angle, int(1, 100), bool, bool, bool, bool), 1000), gone: list(id, 1000), hits: opt(list(row(id, int(0, 1e6)), 60)) },
   bridge: { i: int(0, 1000), down: bool },
   dis: { id, d: either((v) => (v === null ? null : bad('not nothing')), jsonObject({ depth: 3, entries: 24, text: 60 })), l: int(0, 1e6) },
   airdrops: { add: list(row(str(1, 80, /^[A-Za-z0-9_:-]+$/), oneOf('phoenix', 'supply'), int(0, 5), coord, height, coord, yaw, num(0, Number.MAX_SAFE_INTEGER, 0)), 40), gone: list(str(1, 80), 200), now: num(0, Number.MAX_SAFE_INTEGER, 0) },

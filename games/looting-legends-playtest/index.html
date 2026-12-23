@@ -17247,6 +17247,10 @@ function serverBuild({ build, trees, net, toast }) {
   };
   return {
     pieces(m) {
+      for (const [id, d] of m.hits || []) {      // a blow, or it broke: as Build.damage and destroyPiece show it
+        const q = build.pieces.find((p) => p.id === id); if (!q || !build.fx) continue;
+        if (d) build.fx.text({ x: q.x, y: q.y + 1.8, z: q.z }, String(d), '#d8c7a8', { h: 0.18, life: 0.9 }); else build.breakFx(q);
+      }
       for (const id of m.gone || []) { const q = build.pieces.find((p) => p.id === id); if (q) build.removePiece(q); }
       for (const [id, kind, tier, x, y, z, a, pct, open, mine, fire, burnt] of m.add || []) {
         let q = build.pieces.find((p) => p.id === id);
@@ -42002,7 +42006,7 @@ class Build {
   }
   /** v0.7.125: the share of a piece's cost a repair takes: half its cost for a piece worn right down */
   repairCost(p) {
-    const c = this.cost(p.kind, TIERS.indexOf(p.tier)) || {}, f = 1 - p.hp / p.maxHp, out = {};
+    const c = this.cost(p.kind, TIERS.indexOf(p.tier), p) || {}, f = 1 - p.hp / p.maxHp, out = {};
     for (const [m, n] of Object.entries(c)) { const k = Math.ceil(n * f * 0.5); if (k > 0) out[m] = k; }
     return out;
   }
@@ -42084,9 +42088,10 @@ class Build {
     const top = this.top(p), y = p.kind === 'foundation' || p.kind === 'tri' ? p.y : p.y + 0.2;
     this.fx.flames(p.x + (Math.random() - 0.5) * 2.2, p.z + (Math.random() - 0.5) * 2.2, { y: Math.max(y, top - 1), radius: 0.4, count: 5, height: 1.1, embers: 1, smoke: Math.random() < 0.25, baseGlow: false });
   }
+  breakFx(p) { this.fx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), 'physical', 22, 1.4); if (this.fx.darkPuff) this.fx.darkPuff(new THREE.Vector3(p.x, p.y + 0.8, p.z), 10, 1.2); }
   destroyPiece(p, why = 'destroyed') {
     if (!this.pieces.includes(p)) return;
-    if (this.fx) { this.fx.burst(new THREE.Vector3(p.x, p.y + 1, p.z), 'physical', 22, 1.4); this.fx.darkPuff && this.fx.darkPuff(new THREE.Vector3(p.x, p.y + 0.8, p.z), 10, 1.2); }
+    if (this.fx) this.breakFx(p);
     this.removePiece(p);
     let fell = 0;
     for (let changed = true; changed;) {
@@ -57176,7 +57181,7 @@ if (ONLINE) {
   raids.update = () => {
     if (!raidWarn) return;
     const secs = (raidWarn.at - Date.now()) / 1000;
-    if (secs <= 0) raidWarn = null;
+    if (secs <= 0) { raidWarn = null; if (areaKey === RAID_CONFIG.home) raids.ctx.sfx(); }      // here they are
     raidBanner(raidWarn, secs, areaKey === RAID_CONFIG.home);
   };
   net.ctx.raid = (m) => {
@@ -57638,17 +57643,31 @@ if (ONLINE) {
   }
   // the crafting bench: the server makes it, and the panel shows your things again when they come back
   {
+    let made = null;      // what we asked for: shown over your head once it's there, as in single player
+    const levels = (id) => (inv.L.upg && inv.L.upg[id]) || 0;
     craftItem = (r) => {
       if (!benchNear(ctrl.pos)) return 'Stand at a crafting bench';
       const miss = craftMissing(r.cost); if (miss) return 'Needs ' + miss;
+      made = { id: r.id, n: inv.L.bag.includes(r.id) ? inv.count(r.id) : 0 };
       net.ask({ t: 'craft', id: r.id }); return null;
     };
     upgradeItem = (slot) => {
       const u = upgradeInfo(slot), miss = u.cost ? craftMissing(u.cost) : ''; if (miss) return 'Needs ' + miss;
+      made = u.it ? { id: u.it.id, lv: levels(u.it.id) } : null;
       net.ask({ t: 'craft', slot }); return null;
     };
     const act = craftDo; craftDo = () => { act(); if (!craftUI.msgBad) craftUI.msg = ''; };    // the server's answer shows on screen
-    const show = items._show; items._show = function () { show.call(this); if (craftUI.open) renderCraft(); };
+    const show = items._show; items._show = function () {
+      show.call(this);
+      const m = made, name = m && itemById(m.id).name;
+      if (m && m.lv == null && inv.L.bag.includes(m.id) && inv.count(m.id) > m.n) {
+        made = null; spellFx.text(chestPos(2.1), '+1 ' + name, '#ffd27a', { h: 0.16 });
+        try { sfx.play('item_received'); } catch (_) { /* no sound */ }
+      } else if (m && m.lv != null && levels(m.id) > m.lv) {
+        made = null; spellFx.heal(chestPos(0), { color: 0xffc94a }); spellFx.text(chestPos(2.1), name + ' +' + (m.lv + 1), '#ffd27a', { h: 0.16 });
+      }
+      if (craftUI.open) renderCraft();
+    };
   }
   // quests: the server keeps them, and these follow what it says
   {
@@ -62125,7 +62144,7 @@ function laneTimer(x, z) {
 }
 
 requestAnimationFrame(frame);
-window.__lab = { training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
+window.__lab = { raids, training, trainState, trainLeft, procLab: { PROC_BUILD: typeof PROC_BUILD !== 'undefined' ? PROC_BUILD : null, interaction }, leaveLab: { readyToLeave, homeArea, nearDepot, chestAccess }, turtleLab: { get tride() { return tride; }, step: (dt, e) => { if (tride) turtleStep(dt, 0, 0, e || {}); updateRides(dt); }, turtleStart, waterPath, turtleRest, shellTop, TURTLE }, necroLab: { necroTalk, necroPrice, NECRO }, petLab: { PET, petList, newPetRec, addPet, applyPetStats, petLevel, petExp, petTry, petTriesFor, useShard, spawnPets, get DEAD_SHARD() { return DEAD_SHARD; } }, seatTest: { get seat() { return seat; }, seatsHere, seatContext, seatStart, seatEnd, calmZones, calmAt, updateCalm, inNoPvpZone, inSafeZone }, get godTurbo() { return godTurbo; }, get diving() { return diving; }, get zoneSongAt() { return zoneSongAt; }, get mapSpawns() { return mapSpawns; }, creatureModels: __M["app/view/creature-models.js"], get runeFx() { return runeFx; }, get FIELDS() { return FIELDS; }, seaTest: { updateLibFlames, get libFlames() { return libFlames; }, ridesHere, seaContext, startFerry, startSail, bridgesHere, updateBridges, hazardsHere, hazardAt, updateHazards, mapMeta, harborFor, get voyage() { return voyage; }, updateVoyage, prepareArea, switchArea }, cartTest: { get ride() { return cartRide; }, cartsHere, cartStart, cartEnd, cartStep }, graveDig, veinMine,  huntEyeTest: { lockOn: (c) => { lock = c; lockRing.visible = !!c; updateLockInfo(); return lockInfo.sp.visible; }, marks: () => huntMarks.size, buff: () => buff('huntEye') }, areaTools: { convertCmworld, hasEditorAsset, parseArea, loadTibiaLayer: () => __M["app/sim/tibia-map.js"].loadTibiaLayer() }, deathTest: { wakeUpLosses, onPlayerDeath }, petTest: { caught: (c, kind) => caught(c, kind, -1), petAttack, checkPets, petUi, petMarker, aimedGround, petOrder, petCmd, petsForGroup, lookedPet, petMenuEntries, petCard, petHere, PET_COMBAT, get mapSpawns() { return mapSpawns; }, setLock: (c) => { lock = c; } }, spearTest: { throwSpear, flyingSpears, spearBreakChance, get last() { return spearLast; }, spearMesh, carry, SPEAR }, placeGroups, teleportTo, findLedge, get lev() { return lev; }, levRoom, wrapLook, useItem_: useItem, copyTarget, copyables, buildLook, remoteDisguise, tickDisguise, shapeshift, castShapeshift, disguisePuppet, build_: build, outfitWin, net, sfx, openQuestChest, lootAll, addonTalk, takeWorldItem, inv, invUI, fishing, guardCaveTrap, npcs, diving, menu, carry, corpses, state, interaction, hud, spreadSpot, get areaKey() { return areaKey; }, attachSwimZones, automap, useRune, runes, spawnCreature, magic, castSpell, combat, creatures, spawnRat, hurt, health, blood, ctrl, rig, hero, outfits, setOutfit, look, setLook, get world() { return world; }, get landmarks() { return { stash, oracle, temples: templeOracles }; }, settings, input, build, get caveWays() { return caveWays; }, clothes, refreshClothes, wardrobe, THREE, importMapFile, nearGatherable, gatherPlant, renderer, scene, camera, sky, springs, useTool, crops, toolTalk, FT, switchArea, toggleNet, get catchNet() { return catchNet; }, useItem, startNetSwing, get heldTool() { return heldTool; }, updatePlotMarks, heldToolAttack, groundMixAt, get grass() { return grass; }, get waterFx() { return waterFx; }, sneak, flip, mirnTalk, mirnCtx, MIRN, creaturesOnSpell: (...a) => creatures.onSpell(...a), flyingStones, freeThrow, get chargeShot() { return chargeShot; }, setShotPower: (p) => { nextShotPower = p; }, attackPress, fighter, carry, dropPack, takePack, castBeacon, get beacon() { return beacon; }, myGraves, phx, phoenixDrop, updatePhoenix, phoenixOpened, gameNow, hair, doCallout, doPing, pings, addPing, onSocial, netFoes, canHitPlayer, hitNetPlayer, partyExpSplit, openPaged, turnPage, get paged() { return paged; }, bumper, setBumper, tapBumper, closeWheel, wheel, CALLOUTS, partyHtml, blockState, BLOCK, blockKind, updateBlock, moveById: (id) => MOVES[id], dressGearNow: () => dressGear(hero.rig, { w: inv.L.equip.weapon, s: inv.L.equip.shield, p: inv.L.equip.pack }), sparkCount: () => spellFx.parts.length };
 try { window.__lab.hq = { HQ_CAVE, hqCaveChest, get hqHereNow() { return hqHere; }, hqTaskCounts, kitno, itemById, decorBook, decorList, get build() { return build; }, get crops() { return crops; }, hqKill, hqState, hqTalk, hqOnArea, hqContext, hqSkip, hqRows, hqHere, HQ_CAMPS, get npcs() { return npcs; }, get creatures() { return creatures; }, get world() { return world; }, get areaKey() { return areaKey; } }; } catch (e) { /* tests only */ }   // v0.7.328
 try { window.__lab.mountLab = { get net() { return net; }, petMenuEntries, MOUNTS, MOUNT, get mount() { return mount; }, mountStart, mountEnd, mountFeed, mountTame, mountContext, mountTick, mountSaddle, ctrl, hero, inv, creatures, interaction, petList, get areaKey() { return areaKey; }, get world() { return world; }, get rig() { return rig; }, get ready() { return !!(AREAS[areaKey].mapReady || !AREAS[areaKey].map) && !areaLoading; },
   goto: async (x, z, area) => { if (area && area !== areaKey) await switchArea(area); const y = world.terrainHeight(x, z); teleported = true; ctrl.reset({ x, y: y + 0.1, z }, 0); ctrl.vel.x = ctrl.vel.y = ctrl.vel.z = 0; prev = ctrl.snapshot(); rig.pivotInit = false; } }; } catch (e) { /* tests only */ }   // v0.7.344
