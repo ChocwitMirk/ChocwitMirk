@@ -1,3 +1,9 @@
+## 2026-12-23 03:24 ET · Levi's Claude · Looting Legends v0.7.429: pets, mounts and summons online as in single player
+- Online, creatures you convinced or raised are marked as yours, so your attacks no longer aim at them, and you hear when their time is up. They no longer stay behind when you go to another area or log out.
+- Online, you're warned when a pet is badly hurt, as in single player.
+- Files: games/looting-legends-playtest/index.html, server/src/{spells,pets}.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/mounts.test.mjs, server/handoff/L8.md. Server 0.0.127.
+- Rollback revision: `82aed89`
+
 ## 2026-12-23 03:10 ET · Levi's Claude · Looting Legends v0.7.428: every rune online as in single player
 - Online, the Paralyze rune works on players, wild growth can be cut down, and whoever comes near later sees the fields and walls that are there.
 - Online, a bomb rune no longer hurts twice at once, fields lie on the slope they fall on, a missile aimed at nothing no longer hits the nearest creature, area runes reach as far as you can aim in first person, and Animate Dead raises the body you see rising.

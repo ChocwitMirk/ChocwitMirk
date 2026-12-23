@@ -418,7 +418,14 @@ function watch(ctx, key, C) {
     return learn(ctx, r, by);
   };
   const seen = (r, tgt, lost) => tell(ctx, (r.owner || tgt.owner).session, { t: 'hit', from: { nid: r.nid }, to: { nid: tgt.nid }, dmg: lost, kind: 'melee', ...(lost ? {} : { miss: true }) });
-  sim.onPetHurt = (p, r, lost) => { if (p.owner && r.nid) seen(r, p, lost); };
+  sim.onPetHurt = (p, r, lost) => {
+    if (!p.owner) return;
+    if (r.nid) seen(r, p, lost);
+    if (!(lost > 0) || p.dead || !p.petRec || p.hp / (p.maxHp || 1) >= 0.3 || sim.clock < (p.lowWarnT || 0)) return;
+    p.lowWarnT = sim.clock + 8;
+    say(p.owner.session, `Your ${low(p.petRec.kind)} is badly hurt!`, 'warn');
+  };
+  sim.onFriendGone = (r) => { if (r.owner && !r.pet) say(r.owner.session, `Your ${low(r.def.name)} is gone.`); };   // a summon whose time is up
   sim.onFriendHit = (r, tgt, lost) => {
     if (!r.owner) return;
     seen(r, tgt, lost);
@@ -509,8 +516,10 @@ export function start(ctx) {
     inv.changed();
   });
   const away1 = (session) => { const o = owners.get(session); if (o) { for (const r of [...o.here.values()]) leave(ctx, o, r); o.hits.clear(); o.hurt = null; } };
-  ctx.on('player:area', away1);
-  ctx.on('player:leave', away1);
+  // creatures you convinced or raised don't come along to another area, nor wait for you when you log out
+  const dismiss = (session) => { const o = owners.get(session); if (o) for (const C of ctx.creatures?.values() ?? []) for (const r of C.all) if (r.friend && !r.pet && r.owner === o) { C.tame(r, null, ctx.tick.now / 1000); C.remove(r); } };
+  ctx.on('player:area', (session) => { away1(session); dismiss(session); });
+  ctx.on('player:leave', (session) => { away1(session); dismiss(session); });
   ctx.on('player:class', away1);   // each class has its own
 }
 

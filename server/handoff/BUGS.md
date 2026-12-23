@@ -62,6 +62,7 @@ CM, so you may not be able to open or edit it; then just keep this file up to da
 - Taking small stones in hand while holding a spear put the spear in a second backpack slot (452)
 
 ## Fixed: online play
+- Your own raised or convinced creatures were drawn as enemies, and your attacks and spells aimed at them (PRNUM)
 - Runes: fields and walls were invisible to whoever came later, wild growth couldn't be cut, bombs hurt twice, missiles aimed at nothing hit the nearest creature (553)
 - A healing rune aimed at a pet healed you instead (551)
 - Magic Shield and Protector did nothing against players, a wand shot that hit nobody cost no mana, and a bolt in the air was lost when you cast a spell (549)

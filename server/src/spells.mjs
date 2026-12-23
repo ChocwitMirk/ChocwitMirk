@@ -186,6 +186,8 @@ const summonsOf = (C, session) => [...C.all].filter((r) => r.friend && !r.pet &&
 function summon(ctx, C, session, r) {   // the game's makeFriend, following its owner like a pet does (pets.mjs)
   r.friend = true; r.friendUntil = C.sim.clock + SUMMON_SECS; r.aggro = false; r.pending = r.goal = null; r.atkT = 0.8;
   if (ctx.pets && ctx.pets.ownerOf) r.owner = ctx.pets.ownerOf(session);
+  const secs = () => Math.max(1, Math.ceil(r.friendUntil - C.sim.clock));   // their game marks it as yours, and doesn't aim at it (L8)
+  r.tag = { t: 'pet', nid: r.nid, owner: session.character.id, id: `summon${r.nid}`, name: r.def.name, level: 1, ride: false, get summon() { return secs(); } };
 }
 /** Paralyze on a player (main.js paralyzeMe): they crawl for 20 s, and any healing spell or rune of theirs ends it */
 function paralyzePlayer(ctx, by, victim, r) {
