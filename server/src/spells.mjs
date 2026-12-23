@@ -2,7 +2,7 @@
 // (app/data/spells.js: SPELLS, CLASS_KIT, spellBlock, rollSpell, GROUP_CD), following castSpell in main.js:
 //   attack spells: missile and melee (one target), wave and beam (in front of you), area (round you)
 //   healing spells: an instant heal, or regeneration over time (ticked in regen.mjs)
-//   conjuring: makes the item (into the backpack, else the chest)
+//   conjuring: makes the item (into the backpack, else the chest); a pile of arrows or bolts only while the backpack has room
 // Mana is used up and trains magic level, cooldowns and the group exhaustion are kept per player, kills pay out through
 // combat's reward() (experience shared by ctx.xpShares, then `creature:death` for loot).
 // Runes (`rune`): healing (yourself), missiles (with burning), paralyse, area blasts, bombs, polymorph and drunk; the rune
@@ -73,6 +73,7 @@ export function cast(session, msg, ctx) {
   const isAttack = sp.group === 'attack', isHeal = sp.group === 'healing', conjure = sp.utility === 'conjure';
   const isBuff = sp.group === 'support' && !!sp.buff, util = UTILITY.has(sp.utility) ? sp.utility : null;
   if (!isAttack && !isHeal && !conjure && !isBuff && !util) return warn(`${sp.name} doesn't work on the server yet.`);
+  if (conjure && sp.count && !inv.roomFor([[sp.makes, sp.count]])) return warn('Your backpack is full.');   // Summon Arrows / Bolts
   if (util === 'huntEye' && (inv.perks.huntEye || 0) < 3) return warn('Learn Hunter’s Eye rank 3 in the Ability Tree first.');
   if (util === 'levitate' && session.levitate && Date.now() < session.levitate.until) return warn('You are already levitating.');
   if (util === 'beacon') {   // main.js castBeacon
@@ -134,7 +135,7 @@ export function cast(session, msg, ctx) {
     let got = 0;
     change(ctx, [session], () => {
       spend(inv);
-      if (conjure) { giveOrChest(ctx, inv, sp.makes); return; }
+      if (conjure) { giveOrChest(ctx, inv, sp.makes, sp.count || 1); return; }
       if (sp.regen) { session.hot = { left: sp.regen.duration, every: sp.regen.every, t: sp.regen.every, amount: sp.regen.amount }; return; }
       const before = c.hp;
       c.hp = Math.min(maxHp(c, ctx), c.hp + Math.round(S.rollSpell(sp, kit) * (1 + ((inv.perks && inv.perks.healing) || 0))));

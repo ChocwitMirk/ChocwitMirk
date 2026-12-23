@@ -25217,6 +25217,17 @@ const SPELLS = {
     name: 'Make Chameleon Rune', words: 'adevo ina', group: 'support', lvl: 18, mana: 600, cooldown: 2, utility: 'conjure', vocs: ['druid'], makes: 2291,
     sound: 'utility',
   },
+  // (Freddy: "there should be a summon arrow and summon bolt spell for rangers"): the server's Conjure Arrow (exevo con: level 13,
+  // 100 mana, 10 arrows) and Conjure Bolt (exevo con mort: level 17, 140 mana, 5 bolts), levels scaled as above. count: a pile of
+  // them, and only while the backpack has room (no mana spent otherwise)
+  summonArrows: {
+    name: 'Summon Arrows', words: 'exevo con', group: 'support', lvl: 11, mana: 100, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2544, count: 10,
+    sound: 'utility',
+  },
+  summonBolts: {
+    name: 'Summon Bolts', words: 'exevo con mort', group: 'support', lvl: 13, mana: 140, cooldown: 2, utility: 'conjure', vocs: ['paladin'], makes: 2543, count: 5,
+    sound: 'utility',
+  },
   practiseHealing: {
     healingSound: 'practice', anyone: true,
     name: 'Practice Healing', words: 'exura dis', group: 'healing', lvl: 1, mana: 5, cooldown: 1,
@@ -48603,6 +48614,7 @@ function castSpell(slot) {
   // v0.7.243: Levitate from firm ground
   if (sp.utility === 'huntEye' && (inv.perks.huntEye || 0) < 3) { hud.toast('Learn Hunter’s Eye rank 3 in the Ability Tree first.', 1.8); return; }   // v0.7.284
   if (sp.utility === 'levitate' && (lev || !ctrl.grounded || ctrl.sliding || state.flying || corpses.dragging)) { hud.toast(lev ? 'You are already levitating.' : 'Sorry, not possible. Stand on firm ground.', 1.6); return; }
+  if (sp.count && !inv.roomFor([[sp.makes, sp.count]])) { hud.toast('Your backpack is full.', 1.6); return; }   // Summon Arrows / Bolts
   let target = null;
   if (sp.group === 'attack' && (sp.shape === 'missile' || sp.shape === 'melee')) {
     target = spellTarget(sp.range);
@@ -48624,7 +48636,7 @@ function castSpell(slot) {
   if (sp.utility === 'levitate') { spellFx.heal(chestPos(0), { color: 0xc8f0ff }); startLevitate(); return; }
   if (sp.utility === 'huntEye') { castHuntersEye(); return; }
   if (sp.utility === 'shapeshift') { castShapeshift(); return; }   // v0.7.348
-  if (sp.utility === 'conjure') { const full = !inv.give(sp.makes, 1); if (full) { inv.data.chest.push(sp.makes); inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast('You made a ' + itemById(sp.makes).name + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
+  if (sp.utility === 'conjure') { const n = sp.count || 1, full = !inv.give(sp.makes, n); if (full) { const D = inv.data; if (n === 1 || !D.chest.includes(sp.makes)) D.chest.push(sp.makes); if (n > 1) { const cs = D.chestStack || (D.chestStack = {}); cs[sp.makes] = (cs[sp.makes] || 0) + n; } inv.changed(); } spellFx.heal(chestPos(0), { color: 0x8cff6a }); hud.toast((n > 1 ? `You summoned ${n} ${itemById(sp.makes).name}s` : 'You made a ' + itemById(sp.makes).name) + (full ? ' (backpack full: it went to your chest).' : '.'), 2); return; }
   if (sp.group === 'support') { applyBuff(sp); return; }
   if (sp.group === 'healing') {
     cureParalyze();
