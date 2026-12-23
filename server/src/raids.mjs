@@ -29,7 +29,7 @@ const states = new WeakMap();   // session -> { raid: the game's Raids, home: bo
 
 /** the building pieces this character owns on the Home Island, as the game's raid code wants to see them */
 function buildFacade(ctx, session) {
-  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone && p.kind !== 'decor');
+  const me = session.character.id, mine = () => (ctx.buildings?.pieces(HOME) || []).filter((p) => p.owner === me && !p.gone);
   const flat = (a, x, z) => Math.hypot(a.x - x, a.z - z);
   return {
     get pieces() { return mine(); },
@@ -46,6 +46,7 @@ function buildFacade(ctx, session) {
       if (!before) return null;
       const d = ctx.buildings.damage(area, id, dmg, how);
       if (!d) return null;
+      if (how?.fire && !before.gone) before.burnt = true;      // it burnt while you were away: charred
       return before.gone ? 'destroyed' : 'damaged';
     },
   };
