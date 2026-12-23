@@ -1,3 +1,13 @@
+## 2026-12-22 22:45 ET · Claude · Looting Legends v0.7.411: what you lost when you die online, and where it is unsafe (PR PRNUM)
+From the Elite PC test of the server (thread C31).
+- Online, when you get up after dying, the game says which backpack and gear you lost, as single player does.
+- Online, the corner says "No PvP, but unsafe to sign off" where nobody can attack you while you play but your sleeping body can be killed. The server's rules are unchanged.
+- Online, the quest log no longer says a class unlocks at level 8.
+- The browser tab has an icon (single player too).
+- Files: games/looting-legends-playtest/index.html, server/src/players.mjs, server/shared/protocol.mjs, server/PROTOCOL.md, server/test/pvp.test.mjs
+- Tested: all server tests; the message, the corner in six places and the quest log in a browser online.
+- Rollback revision: `5ae6e79`
+
 ## 2026-12-22 22:20 ET · Claude · Looting Legends v0.7.410: Gully and his sea chart (PR 501)
 From playing the home island quest online to its end (thread C31).
 - If you brought First Mate Gully his sea chart before level 25 and asked him to sail, he said the chart was lost. Now he tells you to come back at level 25. Single player and online.

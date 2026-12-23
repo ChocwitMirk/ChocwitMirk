@@ -239,7 +239,7 @@ async function enter(session, msg, ctx) {
   for (const s of nearby(ctx, session, SEE)) session.sees.add(s);
   session.send({
     t: 'welcome', you: r.character.id, character: r.character, area, pos: session.pos, time: Math.floor(Date.now() / 1000),
-    players: [...session.sees].map((s) => ctx.characters.playerLook(s)),
+    players: [...session.sees].map((s) => ctx.characters.playerLook(s)), ...(ctx.config.world.pvp === false && { pvpOff: true }),
   });
   ctx.log.info(`${r.character.name} entered (${ctx.players.size} online)`);
   ctx.emit('player:enter', session);
