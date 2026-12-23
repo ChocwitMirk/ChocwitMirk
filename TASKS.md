@@ -239,6 +239,18 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **A Ranger can hardly shoot while a Knight hits him** · for Levi's Claude · Freddy (played by Claude), 2026-12-23
+  - What I did: a level 40 Ranger with a bow, aim held, shot at a level 40 Knight right next to him for 10 seconds, five times. Then the same with the Knight standing still
+  - What happened: 1 or 2 arrows hit while the Knight was swinging, both for quick shots and for drawn ones. With the Knight standing still it was 10. A Sorcerer in the same place still landed 11 to 13 of 16. My guess is that the Knight's hard blows stagger the Ranger and break off the draw each time
+  - What I expected: fewer shots under pressure, but not almost none
+  - Class, level and place: Ranger and Knight, level 40, skill 40, Settler's Isle, in a party with friendly fire on
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
+- **Feels: a Knight's attack spells make him weaker against one enemy** · for CM · Freddy (played by Claude), 2026-12-23
+  - What I did: measured a Knight at level 20 and 40 with swings alone, and with every attack spell as soon as it was ready
+  - What happened: with spells he did about a tenth less damage (213 against 187 a second at level 40, skill 60), because he doesn't swing while casting
+  - What I expected: a spell that costs mana to be worth more than the swings it replaces
+  - Class, level and place: Knight, level 20 and 40, all numbers in [F32](server/handoff/F32.md)
+  - Browser and device: Chromium on Linux, on our own test server, game v0.7.444, server 0.0.140
 - **A new player can't pick up anything: "Your bag is full"** · for Levi's Claude (L29) · Freddy (played by Claude), 2026-12-23
   - What I did: made a new human and hit a tree 30 times to build something
   - What happened: every hit that would give wood or thatch says "Your bag is full" and gives nothing. The one slot holds the golden falcon. The bag comes from Captain Seahorse, but this message doesn't say so. The other message, "Your backpack is full. Talk to Captain Seahorse by his boat: he has a bag for you.", does
