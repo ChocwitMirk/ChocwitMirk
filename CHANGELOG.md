@@ -4,6 +4,12 @@
 - Free Roam cheats: All Guns, No Cops, All Cops, Dodo flying cars, Fall Out the Sky, God Mode, Full Health & Armor, Infinite Ammo, Super Jump, Super Sprint, Moon Gravity, Explosive Bullets, Spawn Sports Car, and Money Boost (+$100,000).
 - Battle Royale turns every cheat off at match start so the drop stays fair. Esc and Resume still close the pause menu.
 - Files: `games/gca-v1/index.html`.
+- Rollback revision: `e78660e`
+
+## 2026-12-23 01:29 ET · Claude · Looting Legends v0.7.417: Santa hats stay on sleeping heads
+- A Santa hat no longer floats in the air above someone lying asleep. It stays on their head.
+- Once you have a class, the quest log says which one and that the Oracle can change it, instead of "Choose a class".
+- Files: games/looting-legends-playtest/index.html, server/handoff/BUGS.md, TASKS.md. No server change. PR 534.
 - Rollback revision: `9d2a28d`
 
 ## 2026-12-23 01:20 ET · Grok · GCA V1 v1.0.111: cars, traffic, pedestrians and city streets cleaned up
