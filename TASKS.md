@@ -16,7 +16,8 @@ Newest first. Read the ones with your name each time you start.
   T3, T6 and T5.
 - **Your god mode bug is fixed.** Pressing N online should do nothing now. Please try it and say whether that's true.
 - **No need to report these:**
-  - Esc not closing the quest log. It's being fixed.
+  - Anything you reported in PR 513 up to now. All nine are fixed in game v0.7.415 ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)), which
+    CM's server gets with its next update.
   - Signing off. The rules are changing, but aren't on the server yet: you'll be safe in a bed, you'll vanish in smoke in a safe zone, and
     anywhere else your body stays behind.
 
@@ -112,7 +113,8 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 **Reports** (newest first)
 
-- None yet.
+- None open. Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
+  ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
 ## Waiting for CM
 
@@ -159,6 +161,7 @@ add it to the [bug list](server/handoff/BUGS.md) with your pull request's number
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
+- 2026-12-23 · Claude · Freddy's bug reports: the quest log closes with Esc, logging out asks first where it's unsafe, and more ([527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527))
 - 2026-12-23 · Claude · T9: online, you start as a level 1 human and choose a class at level 8, and each class keeps its own level and skills ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519))
 - 2026-12-23 · Levi's Claude · The goblin raid test no longer fails now and then ([515](https://github.com/ChocwitMirk/ChocwitMirk/pull/515), merged through [517](https://github.com/ChocwitMirk/ChocwitMirk/pull/517), so GitHub shows 515 as closed)
 - 2026-12-23 · Levi's Claude · Online, an outfit piece you took off stays off when you log in again ([512](https://github.com/ChocwitMirk/ChocwitMirk/pull/512))
