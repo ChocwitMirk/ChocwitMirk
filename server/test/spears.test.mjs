@@ -59,15 +59,15 @@ test('spears: thrown, stuck, dropped, taken back, worn and broken', async (t) =>
   const hit = await until('it hits', () => p.of('hit').find((m) => m.to.nid === bear.nid));
   assert.ok(hit.dmg > 0); assert.equal(hit.stuck, ID);
   assert.equal(held(), 1); assert.equal(inv.L.equip.weapon, ID, 'the next one is in your hand');
-  assert.equal(bear.spears.length, 1); assert.equal(onGround().length, 0);
+  assert.equal(bear.stuck.length, 1); assert.equal(onGround().length, 0);
 
   // wound up all the way hurts more than a tap, but only if there was time to
-  const dmg = async (power, since) => { bear.spears = null; give(1); Math.random = () => 0.5; p.got.length = 0; session.lastShot = ctx.tick.now / 1000 - since; p.send(at(bear, power)); return (await until('a hit', () => p.of('hit').find((m) => m.to.nid === bear.nid))).dmg; };
+  const dmg = async (power, since) => { bear.stuck = null; give(1); Math.random = () => 0.5; p.got.length = 0; session.lastShot = ctx.tick.now / 1000 - since; p.send(at(bear, power)); return (await until('a hit', () => p.of('hit').find((m) => m.to.nid === bear.nid))).dmg; };
   const full = await dmg(1, 60), soft = await dmg(0, 60), hasty = await dmg(1, 0.95);
   assert.ok(full > soft * 1.5, `${full} ${soft}`); assert.ok(hasty < full, `${hasty} ${full}`);
 
   // a miss lies beside it; a throw at nothing lies where it came down, leaning; too far is refused
-  bear.spears = null; give(1);
+  bear.stuck = null; give(1);
   await throwIt(at(bear), 0.99);
   await until('a miss', () => p.of('hit').some((m) => m.miss));
   await until('it lies there', () => onGround().length === 1);
@@ -98,12 +98,12 @@ test('spears: thrown, stuck, dropped, taken back, worn and broken', async (t) =>
   assert.equal(held(), 0); assert.equal(onGround().length, lying);
 
   // it falls beside the body when the creature dies, and is kept when the server closes
-  give(2); await throwIt(at(bear), 0.5); await until('stuck', () => bear.spears?.length === 1);
+  give(2); await throwIt(at(bear), 0.5); await until('stuck', () => bear.stuck?.length === 1);
   C.sim.hit(bear, 1e6, P.x, P.z, { by: session }); assert.ok(bear.dead);
   await until('it fell', () => onGround().length === lying + 1);
   const wolf = C.add('Bear', P.x + 4, P.z + 1, 0, P.y); wolf.hp = wolf.maxHp = 5000;
   await until('awake', () => C.sim.list.includes(wolf));
-  await throwIt(at(wolf), 0.5); await until('stuck again', () => wolf.spears?.length === 1);
+  await throwIt(at(wolf), 0.5); await until('stuck again', () => wolf.stuck?.length === 1);
   Math.random = random;
   const { DatabaseSync } = await import('node:sqlite');
   ws.close(); await server.stop(); stopped = true;

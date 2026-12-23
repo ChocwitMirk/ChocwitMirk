@@ -16765,7 +16765,10 @@ class ServerNet extends Net {
   /** main.js damageCreature: an arrow, stone or bolt of ours arrived (its damage is the server's to roll). One attack a shot */
   remoteHit(c, dmg) {
     const now = performance.now();
-    if (this.shot && now - this.shotT > 150) { this.shotT = now; this.attack(c, this.shot.kind, this.shot.move); }
+    // v0.7.422: an arrow in flight carries its own shot (how far it was drawn, whether you aimed it), and hits once
+    const s = this.shot; if (!s || (s.flies ? s.done : now - this.shotT <= 150)) return dmg;
+    if (s.flies) s.done = true; else this.shotT = now;
+    this.attack(c, s.kind, s.move, { ...(s.power === undefined ? {} : { power: s.power }), ...(s.aimed ? { aimed: true } : {}) });
     return dmg;
   }
   _hit(m) {
@@ -56777,15 +56780,17 @@ if (ONLINE) {
   // shots fly here; when one lands, net.remoteHit asks the server for the hit, and the server uses up the ammo and the mana.
   // A snowball does no harm, so snowballHit says it landed. A stone, snowball, arrow or bolt that hit nobody says `shoot`
   // where it comes down, so the server uses it up too
-  snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow');
+  const drawnTo = () => (net.shot && net.shot.power !== undefined ? { power: net.shot.power } : {});
+  snowballHit = (c) => net.attack(c, 'ranged', 'stoneThrow', drawnTo());
   // v0.7.420: a thrown spear (anyone's) that stays in a creature; it falls beside the body as an item when the server says so
   net.ctx.spearIn = (r, id, from) => {
-    const w = itemById(id), d = new THREE.Vector3(r.x - from.x, 0, r.z - from.z); if (!isThrowSpear(w)) return;
+    const w = itemById(id), d = new THREE.Vector3(r.x - from.x, 0, r.z - from.z), ammo = AMMO_BY_ID.get(id); if (!ammo && !isThrowSpear(w)) return;
     if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
     d.normalize(); d.y = -0.25;
+    if (ammo) { arrowInto(r, ammo, d, true); return; }   // v0.7.422: an arrow or bolt
     stickSpear({ w, wear: 0, mesh: null, v: d, p: new THREE.Vector3(r.x - d.x, r.y + (r.height || 0.6) * 0.55, r.z - d.z) }, r);
   };
-  shotAtNothing = (move) => net.request({ t: 'shoot', move });
+  shotAtNothing = (move, at) => net.request({ t: 'shoot', move, ...drawnTo(), ...(at ? { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100 } : {}) });
   // v0.7.419: what special arrows do is the server's (it says so in `hit`): venom here would bite again and shoot another arrow
   // each time, and a blast is one shot at the creature nearest to where it burst
   poisonCreature = () => {};
@@ -56796,7 +56801,7 @@ if (ONLINE) {
     return burst(at, phys, first);
   }; }
   { const shoot = fireShot; fireShot = (move) => {
-    net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id };
+    net.shot = { kind: move.shot === 'wand' ? 'wand' : 'ranged', move: move.id, ...(move.shot === 'wand' ? {} : { power: nextShotPower == null ? 0.6 : nextShotPower }) };
     const take = inv.takeOne; inv.takeOne = () => {};
     try { shoot(move); } finally { inv.takeOne = take; }
   }; }
@@ -57044,10 +57049,10 @@ if (ONLINE) {
 if (ONLINE) {
   const items = net.items = new ServerItems({
     lean: (o, yaw, pitch) => {   // v0.7.420: a spear stuck in the ground, at the angle it came in
-      const w = itemById(o.item), m = isThrowSpear(w) && spearMesh(w); if (!m) return;
+      const w = itemById(o.item), ammo = AMMO_BY_ID.get(o.item), m = ammo ? stuckArrowMesh(ammo) : isThrowSpear(w) && spearMesh(w); if (!m) return;   // v0.7.422: arrows too; pitch 0: it lies flat
       const d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
       while (o.mesh.children.length) o.mesh.remove(o.mesh.children[0]);
-      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); m.position.copy(d).multiplyScalar(-(m.userData.half - SPEAR.bury)); o.mesh.add(m);
+      o.mesh.rotation.set(0, 0, 0); m.quaternion.setFromUnitVectors(_sz, d); if (ammo && !pitch) m.position.y = 0.02; else m.position.copy(d).multiplyScalar(-m.userData.half + (ammo ? 2 * ARROW.bury * m.userData.half : SPEAR.bury)); o.mesh.add(m);
     },
     net, inv, invUI, npcs, carry, earned: addonEarned, toast: (m, t) => hud.toast(m, t), coins: (v) => sfx.playCoins(v),
     used: (it) => { if (it.kind === 'potion') { drinkFx(it); if (it.cure) curePoison(true); } spellFx.text(chestPos(2.15), it.kind === 'potion' ? 'Aaaah...' : 'Munch.', '#ffb43a', { life: 1.2, rise: 0.2, h: 0.17 }); },
@@ -59111,7 +59116,7 @@ function freeThrow(power = 0.6, snow = false) {
   const from = handPos();
   const v = new THREE.Vector3(Math.sin(yaw) * Math.cos(elev), Math.sin(elev), Math.cos(yaw) * Math.cos(elev)).multiplyScalar(7 + 11 * power);   // v0.7.147: 7 m/s tossed .. 18 m/s wound up
   const mesh = snow ? snowballMesh(1.6) : smallStoneMesh(1.4); mesh.position.copy(from); scene.add(mesh);
-  flyingStones.push({ mesh, p: from.clone(), v, t: 0, skips: 0, spin: 18 + Math.random() * 8, snow });
+  flyingStones.push({ mesh, p: from.clone(), v, t: 0, skips: 0, spin: 18 + Math.random() * 8, snow, shot: ONLINE ? { kind: 'ranged', move: 'stoneThrow', flies: true, power } : null });
   rig.kick(0.05);
 }
 function skipToast(n) {
@@ -59124,7 +59129,8 @@ function skipToast(n) {
 function updateStones(dt) {
   if (snowCrumbs.length) updateSnowCrumbs(dt);   // v0.7.315
   for (let i = flyingStones.length - 1; i >= 0; i--) {
-    const S = flyingStones[i]; let done = false, hit = false;
+    const S = flyingStones[i], other = net.shot; let done = false, hit = false, lies = false;
+    if (S.shot) net.shot = S.shot;
     const sub = 4, h = dt / sub;
     for (let k = 0; k < sub && !done; k++) {
       S.v.y -= STONE_G * h; S.p.addScaledVector(S.v, h); S.t += h;
@@ -59163,12 +59169,13 @@ function updateStones(dt) {
           // in it goes
           if (waterFx) { waterFx.splash(x, wl, z, 18, 0.85); waterFx.ring(x, wl, z, { r0: 0.1, r1: 1.3, life: 2.2, a: 0.6 }); waterFx.ring(x, wl, z, { r0: 0.05, r1: 0.7, life: 1.5, a: 0.45 }); }
           sfxAt('stone_plunk', x, z, 0.8);   // v0.7.149: the owner's plunk
-          if (wl - ground < 0.5) { try { carry.addItem(SMALL_STONE, 1, x, z, { pickup: true, y: ground }); } catch (e) { /* none */ } }   // in the shallows you can fish it out
+          if (wl - ground < 0.5) { lies = true; try { carry.addItem(SMALL_STONE, 1, x, z, { pickup: true, y: ground }); } catch (e) { /* none */ } }   // in the shallows you can fish it out
           skipToast(S.skips);
           done = true;
         }
       } else if (Number.isFinite(ground) && S.p.y <= ground && !wet) {
         sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), x, z, 0.55);   // v0.7.149: the owner's stone-on-ground hits
+        lies = true;
         try { carry.addItem(SMALL_STONE, 1, x, z, { pickup: true }); } catch (e) { /* none */ }
         skipToast(S.skips);
         done = true;
@@ -59176,7 +59183,8 @@ function updateStones(dt) {
       if (S.t > 9) done = true;
     }
     S.mesh.position.copy(S.p); S.mesh.rotation.y += S.spin * dt; S.mesh.rotation.x += S.spin * 0.3 * dt;
-    if (done) { scene.remove(S.mesh); flyingStones.splice(i, 1); if (!hit) shotAtNothing('stoneThrow'); }
+    if (done) { scene.remove(S.mesh); flyingStones.splice(i, 1); if (!hit) shotAtNothing('stoneThrow', lies ? S.p : undefined); }
+    if (S.shot) net.shot = other;
   }
 }
 
@@ -59482,7 +59490,7 @@ function fireShot(move) {
     const land = to.clone();
     spellFx.missile(handPos(), to, 'physical', () => {
       if (target && !target.dead) { damageCreature(target, dmg, { element: 'physical', blockArmor: true }, move.power); const up = inv.addSkillTry('distance', 1); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); }
-      else shotAtNothing(move.id);
+      else shotAtNothing(move.id, Math.random() < 0.7 ? land : undefined);
       // 70% of them fall by the target and can be picked up again (like Tibia)
       if (Math.random() < 0.7) { const a = Math.random() * 6.28, r = 0.3 + Math.random() * 0.5; try { carry.addItem(SMALL_STONE, 1, land.x + Math.cos(a) * r, land.z + Math.sin(a) * r, { pickup: true }); } catch (e) { /* nowhere to drop */ } }
     }, 24, { obj: stone, align: false, arc: 0.45, style: 'plain' });
@@ -59531,7 +59539,7 @@ function fireShot(move) {
       v = new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el)).multiplyScalar(spd); }
     if (aimed) distLast.hits = true;
     ctrl.facing = Math.atan2(v.x, v.z);
-    launchArrow(from, v, g, ammo, phys, elem, move, xb);
+    launchArrow(from, v, g, ammo, phys, elem, move, xb, { power, aimed: aimed || !target });
     rig.kick(move.heavy ? 0.16 : xb ? 0.12 : 0.07);
     if (fpView) fpView.kick = 1;
     return;
@@ -59550,7 +59558,7 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
   const tryUp = (n) => { const up = inv.addSkillTry('distance', n); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); };
   distLanded++;
   const dir = from ? at.clone().sub(from) : new THREE.Vector3(Math.sin(ctrl.facing), -0.3, Math.cos(ctrl.facing));   // v0.7.347: which way the arrow flew
-  if (ammo && (target.dead || !hits)) shotAtNothing(move.id);
+  if (ammo && (target.dead || !hits)) shotAtNothing(move.id, at);
   if (target.dead) { if (ammo) arrowLands(ammo, new THREE.Vector3(at.x, groundY(at.x, at.z, at.y + 1), at.z), dir, 'lie'); return; }
   if (!hits) { spellFx.text({ x: at.x, y: at.y + 0.35, z: at.z }, 'miss', '#cfd6e6', { h: 0.16 }); target.aggro = true; tryUp(1); if (ammo) arrowLands(ammo, at, dir, 'stick'); return; }
   const fx = ammo && ammo.fx, power = fx === 'heavy' ? DIST_FX.heavyPower : move.power;
@@ -59570,7 +59578,8 @@ function shotLands(target, at, hits, ammo, phys, elem, move, from) {
     if (best) { const c = best; spellFx.missile(new THREE.Vector3(at.x, at.y, at.z), new THREE.Vector3(c.x, c.y + (c.hitH || 0.2), c.z), 'energy', () => { if (!c.dead && !ONLINE) damageCreature(c, Math.max(1, Math.round(elem * DIST_FX.stormMul)), { element: 'energy', blockArmor: false }, 0.2); }, 40); }
   }
   tryUp(triesFor(lost + elLost > 0));
-  if (ammo) arrowInto(target, ammo, dir);   // v0.7.347: it stays in the creature (or drops by the body if that killed it)
+  if (ammo && !ONLINE) arrowInto(target, ammo, dir);   // online the server says so (spearIn)
+    // v0.7.347: it stays in the creature (or drops by the body if that killed it)
 }
 // v0.7.347 (CM: "the arrows should stick into whatever they hit and you should be able to pick them up like in skyrim"):
 // an arrow or bolt that lands stays where it hit: stuck in the ground point first at the angle it came in, or in the creature
@@ -59613,8 +59622,8 @@ function arrowLands(ammo, p, dir, how, kept = arrowKept(ammo)) {
   return obj;
 }
 // a hit: the arrow stays in the creature, its point a little way into the body, at the angle it came in
-function arrowInto(c, ammo, dir) {
-  if (!arrowKept(ammo)) return;
+function arrowInto(c, ammo, dir, kept = arrowKept(ammo)) {
+  if (!kept) return;
   const d = dir.clone().normalize();
   const near = () => { const a = Math.random() * 6.28, r = (c.radius || 0.4) + 0.2, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; arrowLands(ammo, new THREE.Vector3(x, groundY(x, z, c.y + 1), z), d, 'lie', true); };
   if (c.dead) { near(); return; }
@@ -59686,16 +59695,17 @@ function crosshairPoint(max = ARROW_FLY.far) {
   const wt = world.raycast(o.toArray(), d.toArray(), best); if (wt < best) best = wt;
   return o.addScaledVector(d, best);
 }
-function launchArrow(from, v, g, ammo, phys, elem, move, xb) {
+function launchArrow(from, v, g, ammo, phys, elem, move, xb, how = {}) {
   const mesh = makeArt('arrow');
   if (mesh) { if (xb) mesh.scale.setScalar(0.6); mesh.position.copy(from); mesh.quaternion.setFromUnitVectors(_az, v.clone().normalize()); scene.add(mesh); }
-  flyingArrows.push({ mesh, p: from.clone(), v: v.clone(), g, t: 0, ammo, phys, elem, move, from: from.clone() });
+  flyingArrows.push({ mesh, p: from.clone(), v: v.clone(), g, t: 0, ammo, phys, elem, move, from: from.clone(), shot: ONLINE ? { kind: 'ranged', move: move.id, flies: true, ...how } : null });
   sfx.play('whoosh_' + String(1 + Math.floor(Math.random() * 13)).padStart(2, '0'), { vol: xb ? 0.45 : 0.35, rate: xb ? 1.3 : 1.5 });
 }
 const _ap = new THREE.Vector3(), _ad = new THREE.Vector3();
 function updateArrows(dt) {
   for (let i = flyingArrows.length - 1; i >= 0; i--) {
-    const A = flyingArrows[i]; let done = false;
+    const A = flyingArrows[i], other = net.shot; let done = false;
+    if (A.shot) net.shot = A.shot;   // v0.7.422: online, what lands now is this arrow's
     const n = Math.min(10, Math.max(1, Math.ceil(A.v.length() * dt / 0.4))), h = dt / n;
     for (let k = 0; k < n && !done; k++) {
       _ap.copy(A.p); A.v.y -= A.g * h; A.p.addScaledVector(A.v, h); A.t += h;
@@ -59737,6 +59747,7 @@ function updateArrows(dt) {
       } else if (A.t > ARROW_FLY.life || (!Number.isFinite(ground) && A.t > 1)) { shotAtNothing(A.move.id); done = true; }
     }
     if (A.mesh) { if (done) scene.remove(A.mesh); else { A.mesh.position.copy(A.p); A.mesh.quaternion.setFromUnitVectors(_az, _ad.copy(A.v).normalize()); } }
+    if (A.shot) net.shot = other;
     if (done) flyingArrows.splice(i, 1);
   }
 }
@@ -59744,7 +59755,7 @@ function updateArrows(dt) {
 function arrowImpact(A, at, how) {
   distLanded++;
   if (A.ammo.fx === 'blast') { const n = blastAt(at, A.phys); if (!n) shotAtNothing(A.move.id); const up = inv.addSkillTry('distance', triesFor(n > 0)); if (up) skillAdvanced(`You advanced in distance fighting (${up}).`, 2); return; }
-  shotAtNothing(A.move.id);
+  shotAtNothing(A.move.id, at);
   sfxAt('stone_land_' + (1 + Math.floor(Math.random() * 4)), at.x, at.z, 0.3);
   arrowLands(A.ammo, at, A.v.clone(), how);
 }

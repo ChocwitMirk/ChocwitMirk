@@ -148,7 +148,7 @@ const CLIENT = {
   move: { seq, x: coord, y: height, z: coord, yaw, vx: speed, vz: speed, anim, area: areaKey },
   look: { look },
   travel: { to: areaKey },
-  attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)) },
+  attack: { target, kind: oneOf('melee', 'ranged', 'wand'), move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), aimed: opt(bool) },
   shoot: { move: opt(str(1, 40, /^[A-Za-z0-9_]+$/)), power: opt(num(0, 1)), x: opt(coord), z: opt(coord) },
   star: { id: word },
   falcon: {},

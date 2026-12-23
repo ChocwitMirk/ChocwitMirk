@@ -10,6 +10,7 @@ import { nearby, place } from './players.mjs';
 import { buffOf } from './spells.mjs';
 import { mirnCut } from './quests.mjs';
 import { isSpear, throwSpear } from './spears.mjs';
+import { DRAW, FAR, arrowKept, arrowReached, clearShot, comesDown, drawn, stoneReached } from './arrows.mjs';
 
 export const SEE = 30;                // metres: other players see the numbers of hits this close
 const LAG = 1.2;                      // metres of slack for where the target was when you swung (positions come 15 a second)
@@ -329,9 +330,12 @@ function shoot(ctx, session, msg, r, C) {
   const move = shotMove(G, msg.move, weapon, msg.kind);
   if (!move) return warn(session, msg.kind === 'wand' ? 'You need a wand or rod for that.' : 'You need a bow, a crossbow or small stones for that.');
   const now = ctx.tick.now / 1000;
-  if (now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
-  const P = session.pos, dist = Math.hypot(r.x - P.x, r.z - P.z);
-  if (dist - (r.radius || 0.2) > shotRange(G, move, weapon) + SLACK || Math.abs(r.y - P.y) > 6) return;
+  const P = session.pos, dist = Math.hypot(r.x - P.x, r.z - P.z), bow = move.shot === 'bow';
+  // arrows and bolts really fly: one you aim yourself hits whatever it meets, however far, and walls and rock stop them all
+  const aimed = bow && !!msg.aimed;
+  if (dist - (r.radius || 0.2) > (aimed ? FAR : shotRange(G, move, weapon) + SLACK) || (!aimed && Math.abs(r.y - P.y) > 6)) return;
+  if (bow && !clearShot(ctx, session, r)) return warn(session, 'Something is in the way.');
+  if (move.shot === 'wand' && now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;   // a little slack for lag
   const { SHOTS } = G['app/data/attacks.js'], k = 1 + 0.05 * (inv.L.attackSkill || 0);
 
   if (move.shot === 'wand') {
@@ -362,11 +366,13 @@ function shoot(ctx, session, msg, r, C) {
   }
 
   const A = G['app/data/ammo.js'], sk = (inv.L.skills && inv.L.skills.distance) || 10, lvl = inv.level;
+  const ready = () => drawn(session, now, drawOf(G, move, weapon, msg));
   // main.js fireShot: a held snowball is thrown instead of a stone. It does no harm; a hit trains distance fighting (S65)
   if (move.stone && weapon && weapon.id === SNOWBALL) {
     const si = inv.bagIndex(SNOWBALL);
     if (si < 0) return warn(session, 'You have no snowballs left.');
-    session.lastShot = now;
+    const power = ready();
+    if (power === null) return;
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: 0, kind: 'snowball' });
     change(ctx, [session], () => {
       inv.takeOne(si);
@@ -380,11 +386,13 @@ function shoot(ctx, session, msg, r, C) {
     const stoneId = SMALL_STONE;
     const si = inv.bagIndex(stoneId);
     if (si < 0) return warn(session, 'You have no small stones left.');
-    session.lastShot = now;
-    const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + lvl * 0.15)) * (1 + 0.04 * (sk - 10)) * 0.8));
+    const power = ready();
+    if (power === null) return;
+    const dmg = Math.max(1, Math.round((1 + Math.random() * (4 + lvl * 0.15)) * (1 + 0.04 * (sk - 10)) * (0.5 + 0.5 * power)));
     const lost = C.sim.hit(r, dmg, P.x, P.z, { element: 'physical', blockArmor: true, by: session });
     tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost, kind: 'ranged', ...(lost ? {} : { miss: true }) });
     reward(ctx, session, r, { skill: 'distance', tries: 1, spend: (iv) => iv.takeOne(iv.bagIndex(stoneId)) });
+    stoneReached(ctx, session, stoneId, r);
     return;
   }
 
@@ -399,29 +407,34 @@ function shoot(ctx, session, msg, r, C) {
     ammo = A.AMMO_BY_ID.get(id);
     if (!ammo || inv.bagIndex(id) < 0) return;
   }
-  session.lastShot = now;
+  const power = ready();
+  if (power === null) return;
   const need = Math.max(ammo.level || 0, A.BOW_LEVEL[weapon.id] || 0), under = lvl < need;
   let mul = k * (under ? 0.5 : 1);
-  mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * 0.6;   // the server doesn't know how far the bow was drawn: the game's default
+  mul *= move.heavy ? SHOTS.bow.heavyMul : 0.35 + 0.65 * power;
   const phys = Math.max(1, Math.round(A.rollDamage(lvl, sk, ammo.atk + (weapon.attack || 0)) * mul));
   const elAtk = ammo.el ? ammo.elAtk + (weapon.attack || 0) : 0;
   const elem = elAtk ? Math.max(1, Math.round(A.rollDamage(lvl, sk, elAtk) * mul)) : 0;
   const chance = ammo.hit ? ammo.hit : A.hitChance(sk, dist, ammo.maxHit || 90, (A.BOW_HIT[weapon.id] || 0) + (ammo.hitBonus || 0));
-  const hits = Math.random() * 100 < chance;
+  const hits = aimed || Math.random() * 100 < chance;
   let lost = 0, elLost = 0;
   if (hits) {
     lost = C.sim.hit(r, phys, P.x, P.z, { element: 'physical', blockArmor: ammo.fx !== 'pierce', special: move.power >= 0.7 || ammo.fx === 'heavy', by: session });
     if (elem && !r.dead) elLost = C.sim.hit(r, elem, P.x, P.z, { element: ammo.el, blockArmor: false, by: session });
   } else r.aggro = true;
   const fx = hits ? ammoEffect(ctx, C, session, r, ammo, lvl) : '';
-  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }), ...(fx && { fx }) });
+  const stuck = arrowReached(ctx, session, ammo, r, hits);
+  tell(ctx, session, { t: 'hit', from: { player: c.id }, to: whom(r), dmg: lost + elLost, kind: 'ranged', ...(lost + elLost ? {} : { miss: true }), ...(fx && { fx }), ...(stuck && { stuck: ammo.id }) });
   const also = hits ? ammoSplash(ctx, C, session, r, ammo, phys, elem) : [];
   const ammoId = ammo.id;
   reward(ctx, session, r, { kills: [r, ...also.map((h) => h.r)], skill: 'distance', tries: hits ? A.triesFor(lost + elLost > 0 || also.some((h) => h.lost > 0)) : 1, spend: (iv) => { const i = iv.bagIndex(ammoId); if (i >= 0) iv.takeOne(i); } });
 }
 
-/** `shoot {move}` (S65): a stone, snowball, arrow or bolt thrown or shot at nothing. It hits nobody; it only uses up one, so
- *  throwing at nothing isn't free. The held weapon and the shot's timing are checked as for `attack`. */
+/** how a shot is timed: what the page says of how far it was drawn or wound up, and the game's times */
+const drawOf = (game, move, weapon, msg) => ({ cd: shotCooldown(game, move, weapon), draw: move.heavy ? 0 : move.stone ? DRAW.stone : DRAW.bow, want: msg.power });
+
+/** `shoot {move, x?, z?}` (S65): a stone, snowball, arrow or bolt thrown or shot at nothing. It uses up one, and lies where it
+ *  came down (arrows.mjs). The held weapon and the shot's timing are checked as for `attack`. */
 function shootAir(session, msg, ctx) {
   const c = session.character;
   if (!c || session.dead || !(c.hp > 0)) return;
@@ -430,14 +443,13 @@ function shootAir(session, msg, ctx) {
   const move = shotMove(G, msg.move, weapon, 'ranged');
   if (!move) return;
   const now = ctx.tick.now / 1000;
-  if (now - (session.lastShot || -1e9) < shotCooldown(G, move, weapon) * 0.85) return;
-  let id;
+  let id, ammo = null;
   if (move.stone) id = weapon && weapon.id === SNOWBALL ? SNOWBALL : SMALL_STONE;
-  else { const ammo = loadedAmmo(ctx, inv, weapon); if (!ammo || ammo.gift) return; id = ammo.id; }
+  else { ammo = loadedAmmo(ctx, inv, weapon); if (!ammo || ammo.gift) return; id = ammo.id; }
   const i = inv.bagIndex(id);
-  if (i < 0) return;
-  session.lastShot = now;
+  if (i < 0 || drawn(session, now, drawOf(G, move, weapon, msg)) === null) return;
   change(ctx, [session], () => { inv.takeOne(i); inv.changed(); });
+  if (ammo ? arrowKept(ammo) : id === SMALL_STONE) comesDown(ctx, session, id, msg);
 }
 export const messages = { attack, block, shoot: shootAir };
 

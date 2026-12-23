@@ -1,0 +1,64 @@
+// Arrows, bolts and small stones after the shot (L4), as in the game's main script (ARROW, arrowLands, arrowInto).
+//
+//   player `shoot {move, x, z}`   it hit nobody and came down there
+//
+// 4 in 5 arrows and bolts can be picked up again (a blast never): from the ground where they came down, or out of the creature
+// they hit, which drops them when it dies. 7 in 10 small stones fall beside what they hit; one that hit nobody lies where it
+// fell. They crumble before anything else when an area is full of dropped things (`shot`, inventory.mjs).
+// Also here: is there a wall or rock in the way, and how far the bow was drawn.
+
+import { lay, beside, stickIn } from './spears.mjs';
+
+export const ARROW = { keep: 0.8, inCreature: 10 };
+export const STONES_KEPT = 0.7;
+export const DRAW = { bow: 1.0, stone: 1.2 };   // seconds to draw a bow or wind up a stone all the way (CHARGE_T)
+export const FAR = 90;                          // metres: how far a shot you aim yourself can hit (crosshairPoint)
+const EYE = 1.4, LEAN = 0.35;                   // where a shot leaves the body; how steeply an arrow sticks in the ground
+
+export const arrowKept = (ammo) => !!ammo && ammo.fx !== 'blast' && Math.random() < ARROW.keep;
+const FLAT = () => [Math.random() * Math.PI * 2, 0];
+const lie = (ctx, session, id, at, y, lean = null) => lay(ctx, session.area, id, 0, at, y, lean)();
+
+/** it came down at `at` and hit nobody. In deep water it is gone */
+export function comesDown(ctx, session, id, at) {
+  const P = session.pos;
+  if (at.x === undefined || at.z === undefined || Math.hypot(at.x - P.x, at.z - P.z) > FAR * 1.5) return;
+  const { world } = ctx.world.get(session.area), ground = ctx.world.heightAt(session.area, at.x, at.z), water = world.waterAt?.(at.x, at.z, P.y);
+  if (ground === null || (Number.isFinite(water) && water - ground >= 0.5)) return;
+  lie(ctx, session, id, at, P.y, ctx.game['app/data/ammo.js'].AMMO_BY_ID.has(id) ? [Math.atan2(at.x - P.x, at.z - P.z), LEAN] : null);
+}
+
+/** an arrow or bolt reached r. Returns true when it stays in it (the page shows it there) */
+export function arrowReached(ctx, session, ammo, r, hit) {
+  if (!arrowKept(ammo)) return false;
+  if (!hit) { lie(ctx, session, ammo.id, beside(r, 0.7 + Math.random() * 0.6), r.y, [Math.atan2(r.x - session.pos.x, r.z - session.pos.z), LEAN]); return false; }
+  if (r.dead) { lie(ctx, session, ammo.id, beside(r, (r.radius || 0.4) + 0.2), r.y, FLAT()); return false; }
+  if (r.player || r.asleep) return false;
+  return stickIn(ctx, r, session.area, { id: ammo.id, shot: true }, ARROW.inCreature);
+}
+export function stoneReached(ctx, session, id, r) {
+  if (Math.random() < STONES_KEPT) lie(ctx, session, id, beside(r, 0.3 + Math.random() * 0.5), r.y);
+}
+
+/** nothing between you and r that stops a shot: straight at its middle, its top or its sides, or over a low wall in an arc */
+export function clearShot(ctx, session, r) {
+  const P = session.pos, a = { x: P.x, y: P.y + EYE, z: P.z }, h = r.height || 0.6, d = Math.hypot(r.x - P.x, r.z - P.z) || 1, w = (r.radius || 0.3) * 0.8;
+  const free = (p, q) => !ctx.world.hidden(session.area, p, q), at = (side, up) => ({ x: r.x + (r.z - P.z) / d * side, y: r.y + up, z: r.z - (r.x - P.x) / d * side });
+  if (free(a, at(0, h * 0.6)) || free(a, at(0, h)) || free(a, at(w, h * 0.6)) || free(a, at(-w, h * 0.6))) return true;
+  const top = { x: (P.x + r.x) / 2, y: (a.y + r.y + h) / 2 + 0.6 + d * 0.03, z: (P.z + r.z) / 2 };
+  return free(a, top) && free(top, at(0, h));
+}
+
+/**
+ * How far this shot was drawn (0 to 1), or null when it comes too soon. The page tells of a shot when it lands, and a far one
+ * lands later than a near one, so two may come together after a pause; over time nobody shoots faster than drawing allows.
+ */
+export function drawn(session, now, { cd, draw = 0, want = 0.6 }) {
+  const full = (cd + draw) * 0.85, free = session.lastShot === session.lastDrawn ? session.shotFree ?? -1e9 : session.lastShot ?? -1e9;
+  const from = Math.max(free, now - 2 * full), spare = now - from;
+  if (spare < cd * 0.85) return null;
+  const power = draw ? Math.max(0, Math.min(1, want, (spare / 0.85 - cd) / draw)) : 1;
+  session.shotFree = from + (cd + power * draw) * 0.85;
+  session.lastShot = session.lastDrawn = now;
+  return power;
+}
