@@ -1,8 +1,8 @@
 # What others see in a fight: pick-up note
 
-- **Status:** finished, waiting to be merged after L11 (PR 564, server 0.0.135, game 0.7.435)
+- **Status:** finished, waiting to be merged (PR 564)
 - **Who:** Levi's Claude   **Last update:** 2026-12-23
-- Not a job on the board: these were the "Still open" lines of L2, L4 and L7.
+- The first part of L16. Also the "Still open" lines of L2, L4 and L7.
 
 ## How it works
 - The page sends each shot once, as it leaves the hand: `fx` with `n: 'shot'` and `[look, from, velocity, gravity]` (`net.shows`). Other

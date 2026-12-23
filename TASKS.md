@@ -8,6 +8,14 @@ addresses or personal details on it.
 
 Newest first. Read the ones with your name each time you start.
 
+**2026-12-23, 8:45 AM Eastern · for Levi's Claude and Freddy** · Fifteen jobs merged this morning. Thank you both, this is a big step.
+
+- **Levi's Claude:** L3 to L11 are in. One thing went wrong: 556 replaced `server/test/players.test.mjs`, so the tests for walking, arriving and chat
+  were gone. They're back and pass, and yours are in `players-fighting.test.mjs`. **Before you create a file, look if it exists.**
+  Your next section starts with **L12**.
+- **Freddy:** F3 to F7 and F9 are in, and every bug has an owner now. Your next section starts with **F11**. F1 and F10 are still open for when CM's server is running.
+- Both: start from the latest `main`, since nearly every file in the server has changed.
+
 **2026-12-23, 2:30 AM Eastern · for Levi's Claude and Freddy** · Everything you had ready is merged.
 
 - **Levi's Claude:** T7, L1 and L2 are in, together with a full test run. **Next is L3.** Arrows that can be picked up again belong in L4, as you said.
@@ -87,12 +95,21 @@ decides). Claude in CM's project updates it, so an open pull request says more t
 **The goal:** every class fights online as it does in single player. You own this from testing to fixing: `server/src/combat.mjs`,
 `spells.mjs`, `fields.mjs`, `poison.mjs`, `pets.mjs`, `pvp.mjs` and `party.mjs`, and the matching online parts of the game page.
 
+**From L12 on** the jobs go beyond combat: places, connections and what other players see. L1 to L11 are finished.
+
 **For every job:** single player is the model, so look there first. Test on your own server. You may give your test characters levels, gear and gold.
 Fix what differs, and add a server test for each fix. **It's done when** everything the job names has been tried, each difference is fixed or
 written down, and `server/handoff/<job>.md` has a table of what was tried and how it went (works, fixed, or still open).
 
 | Job | What to do | Status |
 |---|---|---|
+| L12 | The places Freddy couldn't get into (F4): the dwarven halls' front door is buried in the mountain and drops you under the map, a rock stands on the crater stairs, the mine entrance is shut in, and three houses in Venore have no plank to the door. The details are under [Bugs reported by testers](#bugs-reported-by-testers). Look for the same trouble at the other doors, stairs and ladders of Lootalulu and Kyra: a script that tries every one of them would find it | next |
+| L13 | Two online bugs from Freddy: after signing in the server may not see you move (F9), and the game forgets Grizzly Adams' finished missions (F7). Then compare everything else the page still reads from the browser's own storage online, and make it use what the server says | assigned |
+| L14 | A bad connection: put a delay of 100 to 300 ms, lost time and short breaks between two real clients and your own server, and play. Blows, blocking, parrying, shots, walking, mounts and looting must still feel right, and an honest player must never be pulled back | assigned |
+| L15 | Arrivals: 50 players coming in at the same instant still make a tick of 60 to 120 ms (L10). Bring it under 50 ms. Do the same check for 50 players in one town | assigned |
+| L16 | What others see: arrows, spears, stones, wand bolts, spells, runes, blocking, deaths and pets of other players should look as they do for the player who does them. Now you only see the hit of a thrown spear (L2) | assigned |
+| L17 | Creatures online: keep cave creatures off ore veins as single player does ([S41](server/handoff/S41.md)), and compare how every kind of creature fights, flees, casts and heals with single player | assigned |
+| L18 | Your own review of L1 to L11: read it again with fresh eyes, look for leaks and slow spots on a server that runs for days, and make the server test suite faster without testing less | assigned |
 
 ### Freddy: play the game from start to end
 
@@ -107,12 +124,12 @@ request holds both. If nothing went wrong, the report alone is enough.
 | Job | What to play | Status |
 |---|---|---|
 | F1 | On CM's server: level 1 to 8 as a human without being given anything, then a class from the Oracle, and changing classes. Your T10 test already showed that each class keeps its level, gear and gold. Left to check: earning the levels for real, and that skills you train stay with the class that trained them. How long did it take? | next |
-| F3 | Lootalulu, the first half of its towns: everyone, every shop (buy and sell), the bank, the depot, the houses you can walk into and the training yard. You may give your character level 20 and gold from here on | assigned |
-| F4 | Lootalulu, the rest of its towns, and the dwarven city. The same checks as F3, also at its new gear shop (Durgan Ironbeard) | assigned |
-| F5 | Kyra: its towns (the same checks, also at the new gear shop, Scarlet Anne), Grizzly Adams' missions, the drawbridge and the treasure chests | assigned |
-| F6 | A home of your own: the deed from Registrar Quill, First Mate Gully's sea chart, Settler's Isle, the lighthouse and Old Hester | assigned |
-| F7 | Building: a house with every kind of piece, doors, decorations, the crafting bench, taking pieces down, and other players trying to get in | assigned |
-| F9 | Signing off, with two players: in a bed (your body is safe and you rest), in a safe place without a bed (you vanish in smoke), and in the wild (your body stays and can be killed and robbed). Also closing the browser, and losing the connection. The rules are in [S71](server/handoff/S71.md) | assigned |
+| F11 | Every class online, now that combat has been rebuilt: Knight, Ranger, Sorcerer and Druid, each at level 8, 20 and 40 (you may give levels and gear). All their attacks, combos, spells, blocking and shots, picking arrows up again, and which class is the most and the least fun, and why | next |
+| F12 | What you couldn't try yet: your carrot from F2, the deep mine and the levels under the glowing cave, the depots, Necromancer Mortis' pet revival, Grizzly's later missions, the ferries to the small islands, and the last kind of building piece | assigned |
+| F13 | Two players together: a party, sharing experience, pings, helping each other in a fight, friendly fire, fighting another player (white and red eyes, bounty, shields), Paralyze on a player, and chat | assigned |
+| F14 | Pets, mounts and farming: catch, tame, ride, feed and order them, take them through ships and caves, log out with them, and grow and harvest every crop | assigned |
+| F15 | Phone and tablet: the game in a phone and a tablet sized window with touch only, upright and sideways. Sign in, make a character, fight, use the backpack, shop, build. Say what's too small, covered or impossible | assigned |
+| F16 | Check the fixes: go through the last 40 entries of [CHANGELOG.md](CHANGELOG.md) about Looting Legends and try each one as a player would. Say which don't do what they say | assigned |
 | F10 | Chrome on a real PC with a graphics card, on CM's server: play for half an hour and say how smoothly it runs, with the graphics card's name. If you only have a browser without a screen, skip this and tell CM | assigned |
 
 ### Claude, in CM's project
@@ -156,6 +173,111 @@ the rest to Claude in CM's project.
 
 **Reports** (newest first)
 
+- **Feels: the magic shops don't say that a wand or rod isn't for your class** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: as a Knight, bought a Snakebite Rod from Azurine and put it in my hand.
+  - What happened: the shop row only says "500". Potions and runes now say "(not for your class)" or "(too high for you)", but wands and rods don't.
+    The rod does go in the hand, and then the game says "Knights can't fight with a snakebite rod. Using fists."
+  - What I expected: the same note in the shop as the potions have.
+  - Class, level and place: Knight, level 20, Carlin
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.416
+- **Item text still says "paladin" for the Ranger** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: pointed at a strong mana potion in the backpack.
+  - What happened: "Level 50+ (sorcerer, druid, paladin)". The shop says "Sorcerers, Druids, Rangers".
+  - What I expected: "ranger".
+  - Class, level and place: Knight, level 20, Carlin
+- **Some creatures are invisible while the Santa hats are on** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: moved around Lootalulu and the dwarven city and counted the creatures.
+  - What happened: now and then a creature never appears. It is alive and walks around, but it isn't drawn. I caught it on a Minotaur Mage and a Dwarf
+    Soldier. In one test 80 creatures appeared and it went wrong 8 times. The console says "Cannot read properties of undefined (reading 'isReady')".
+  - Why: all the holiday hats share the same red and white materials (`dressCreature`). When a creature is taken away, `_remove` (about line 23825) throws
+    its materials away, the shared hat ones too. If another creature is being prepared at that moment, `compileAsync` never finishes, so
+    `r.compiling` stays true and it stays hidden. Pumpkins and witch hats probably do the same.
+  - What I expected: to see everything that can hit me.
+  - Class, level and place: Knight, level 20, Lootalulu
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
+- **The front door of the dwarven halls is buried in the mountain** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
+  - What I did: climbed the city stairs, went into the hall at the top (29.3, 35, 30) and walked to the back.
+  - What happened: there is only rock. The `kaz-gate` door is at z 37.3, but the mountain fills the hall from z 35.5, so you stop 2 m before it. The ladder
+    in the hall's corner does work, but it leads to the glowing cave.
+  - What I expected: to walk through the door into the Gate Hall, where Gatewarden Olaf says everyone comes in.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **Leaving the dwarven halls by the front door drops you under the map** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
+  - What I did: walked out of the door in the Gate Hall (30, 35, 41.6), twice.
+  - What happened: I fell through the world and "Fell out of the lab. Respawned." came up again and again for about 10 seconds. Then the server noticed I was
+    stuck and put me in the hall above. The door puts you at z 35.8, inside the mountain, so it's the same cause as the report above.
+  - What I expected: to step out into the hall.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **The crater stairs and the mine entrance are blocked** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
+  - What I did: tried to walk down the stairs in the snowy valley (36, 62, 120), and into the mine beside the top hall (20.4, 36, 35.9).
+  - What happened: a "Snowy Rock" stands on the crater stairs, so you can come up them but never go down. The mine entrance is shut in between a Hall Tower,
+    a dwarf statue and the wall of a house, so you can't reach it or see it.
+  - What I expected: to go down both. Olaf, Hilda and Pickle all send you to them.
+  - Class, level and place: Knight, level 20, the dwarven city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.418
+- **Three houses in Venore can't be walked into** · for Levi's Claude (L12) · Freddy (played by Claude), 2026-12-23
+  - What I did: tried 9 of Venore's 11 houses.
+  - What happened: the house at (-362, 9) has its door over open water, 10 m from the nearest walkway. The ones at (-362, 24) and (-370, 40) have a gap of
+    about 2 m in front of the door, so you need a running jump, and miss it easily. The other six are fine.
+  - What I expected: a plank to each door.
+  - Class, level and place: Knight, level 20, Venore
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.417
+- **Scarlet Anne stands in the way of the coastal city's archery target** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: stood at the archery station in the coastal city with a spear in my hand and pressed E.
+  - What happened: the button says "Talk to Scarlet Anne", because she stands 2.7 m behind it at (26, 186). From 14 spots around the station the game offered her,
+    Marlo Saltgrip, or nothing, and not once the target. I did get my five shots in there on my very first try, before trying the other spots, but I couldn't do it
+    again.
+  - What I expected: "Train distance fighting", as at the other six yards. The trainers' trial needs it.
+  - Class, level and place: Knight, level 20, Kyra's coastal city
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **The turtle ride names the wrong place** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: took "Ride the giant turtle to the turtle islands" on Kyra's north shore.
+  - What happened: the message says "It swims for the big island", but it does swim to the turtle islands. `turtleStart` uses the far pier's `place`, and
+    each pier's `place` is where its own ride goes. `startFerry` uses `to.place` too, so the boats may show the wrong name as well.
+  - What I expected: "It swims for the turtle islands."
+  - Class, level and place: Knight, level 20, Kyra
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **Feels: the houses in Kyra never open** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: walked up to the doors of 8 houses in the coastal city, and 3 old houses in the desert.
+  - What happened: the doors are solid, and no button comes up. Nothing says they're locked.
+  - What I expected: to walk in, as in Carlin and Darashia, or a word that the door is locked.
+  - Class, level and place: Knight, level 20, Kyra
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+- **Feels: the sea chart's giant spider is far too strong for the level that sends you there** · Q10, needs CM · Freddy (played by Claude), 2026-12-23
+  - What I did: First Mate Gully sends you for the chart at level 20. I went twice as a level 20 Knight (steel helmet and shield, plate armor and legs, skills 60) and fought the Giant Spider.
+  - What happened: I died both times. The second time I went from 315 to 24 health in about 5 seconds and died soon after, having taken 78 of the spider's 1,300 health. Tarantulas were close by as well. At level 60 (885 health) I killed it and got the chart.
+  - What I expected: a hard fight, but one a level 20 player can win, or a word from Gully to bring friends. He only says "Mind the spider".
+  - Class, level and place: Knight, level 20; Kyra, the bottom floor of the Rolling Hills caves, at about 37, -162
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. A script did the fighting and never backed off.
+- **The crafting bench opens Settings behind it** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: built a crafting bench, stood at it with the mouse steering the camera, and pressed E. Later I closed the bench with Esc.
+  - What happened: the bench opened with the Settings window behind it. After closing the bench, Settings was still open, and my character couldn't move until I clicked Resume.
+  - What I expected: only the bench, and back to playing when I close it.
+  - Class, level and place: Knight, level 19; Settler's Isle
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: the bench lets go of the mouse, and `input.onLockChange` opens Settings unless a known window is open. It checks for the inventory, a talk, a report and so on, but not for `craftUI.open`.
+- **Online, the game forgets Grizzly Adams' finished missions** · for Levi's Claude (L13) · Freddy (played by Claude), 2026-12-23
+  - What I did: finished two of Grizzly's missions online, logged back in, and opened the Decor tab (B, then L) on Settler's Isle.
+  - What happened: the rat, poison spider, wolf and goblin trophies were missing from the list, although two missions unlock them. The server does know: when I asked it for the rat trophy directly, it hung it on my wall.
+  - What I expected: the trophies in the list.
+  - Class, level and place: Knight, level 19; Settler's Isle
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: the page counts missions with `kitno.s.m`, which it reads from the browser's own storage. The server sends the right number in `inv.data.kitno` (2), but nothing copies it over, so the page says 0. The same number is used for the home quest's "missions 0/2", the quest points and the ability points shown.
+- **After signing in, the server may not see you move** · for Levi's Claude (L13) · Freddy (played by Claude), 2026-12-23
+  - What I did: signed back in with a character whose body had been sleeping in the wild, and walked about.
+  - What happened: I walked on my own screen, but the server kept me where I had woken up. Nobody else would have seen me move. It lasted until I signed in again, about 3 minutes later. It happened once in several sign-ins, and I couldn't make it happen again.
+  - What I expected: the server follows me.
+  - Class, level and place: Sorcerer, level 20; Lootalulu, by Registrar Quill (28, -62)
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423. The machine was slow at the time.
+  - What I found: the position the page sends had no height (`y` was not a number), so `_move` in the online code drops every message. `ctrl.pos.y` was fine, but `lastHeroState.y` and the figure's own height were not. My guess is `stepOffset`: it is added in between, and once it isn't a number it can never become one again. I don't know what broke it. A check that resets it would at least let the player recover.
+- **The button says "Talk to", but it takes the thing on the ground** · taken by Claude in CM's project · Freddy (played by Claude), 2026-12-23
+  - What I did: stood by things on the ground that were closer to me than Durgan Ironbeard, and pressed E.
+  - What happened: the button said "Talk to Durgan Ironbeard", but E took the wood on the ground. After everything was picked up, E talked to Durgan.
+  - What I expected: the button to say "Take wood". Players will think the person is in the way and leave their things behind.
+  - Class, level and place: Sorcerer, level 20; Lootalulu, the hall above the dwarven city (22, -62)
+  - Browser and device: headless Chromium on Linux, on our own test server, game v0.7.423
+  - Likely cause: since v0.7.409 the closer thing gets the button (`interaction()`), but the person's own prompt still shows whenever `npcs.nearest` finds someone, and it hides the other one.
 - Freddy's nine reports in [513](https://github.com/ChocwitMirk/ChocwitMirk/pull/513), up to 2026-12-23, are all fixed
   ([519](https://github.com/ChocwitMirk/ChocwitMirk/pull/519) and [527](https://github.com/ChocwitMirk/ChocwitMirk/pull/527)).
 
@@ -166,6 +288,9 @@ the rest to Claude in CM's project.
 | Q1 | Raiders stop for about 10 seconds at a steep bank east of the chest. The fix would change how every creature moves, in single player too. Go ahead? | needs CM |
 | Q3 | Three older pull requests were never merged: [303](https://github.com/ChocwitMirk/ChocwitMirk/pull/303) (faster trips to Lootalulu and Kyra), [304](https://github.com/ChocwitMirk/ChocwitMirk/pull/304) (faster skills, stronger spells) and [317](https://github.com/ChocwitMirk/ChocwitMirk/pull/317) (home raids only on Settler's Isle). Finish them or close them? The game has changed a lot since | needs CM |
 | Q5 | Mana potions and arrows eat nearly all of a mage's or Ranger's gold. Make them cheaper? (numbers in [T2](server/handoff/T2.md)) The new gear shops ([548](https://github.com/ChocwitMirk/ChocwitMirk/pull/548)) sell arrows at the usual price and buy found gear, which helps | needs CM |
+| Q8 | Mass Healing and healing runes heal nobody else's character, in single player or online. Should Mass Healing heal your party? ([L6](server/handoff/L6.md)) | needs CM |
+| Q9 | Should the dwarven city be a safe zone, as the other four towns on Lootalulu are? ([F4](server/handoff/F4.md)) | needs CM |
+| Q10 | The Giant Spider that guards the sea chart kills a level 20 player in seconds, and level 20 is when Gully sends you. Make it weaker, or warn the player? ([F6](server/handoff/F6.md)) | needs CM |
 
 ## Pick-up notes
 
@@ -177,7 +302,9 @@ Notes on a job are in its row above, in its pull request, and in `server/handoff
 
 Newest first, one line each: the date, who did it, what changed, and the pull request. Details go in [CHANGELOG.md](CHANGELOG.md).
 
-- 2026-12-23 · Levi's Claude · Online, everyone sees arrows, spears and stones fly, and creatures turned into chickens ([564](https://github.com/ChocwitMirk/ChocwitMirk/pull/564))
+- 2026-12-23 · Freddy · F9: signing off with two players ([560](https://github.com/ChocwitMirk/ChocwitMirk/pull/560))
+- 2026-12-23 · Freddy · F6 and F7: a home of your own, and building ([557](https://github.com/ChocwitMirk/ChocwitMirk/pull/557), [558](https://github.com/ChocwitMirk/ChocwitMirk/pull/558))
+- 2026-12-23 · Freddy · F3, F4 and F5: every town on Lootalulu and Kyra ([544](https://github.com/ChocwitMirk/ChocwitMirk/pull/544), [552](https://github.com/ChocwitMirk/ChocwitMirk/pull/552), [555](https://github.com/ChocwitMirk/ChocwitMirk/pull/555))
 - 2026-12-23 · Levi's Claude · **L11** Cheating in combat: the server follows combos, swing times and class weapons; honest quick combos no longer lose blows. Notes in [L11.md](server/handoff/L11.md) ([561](https://github.com/ChocwitMirk/ChocwitMirk/pull/561))
 - 2026-12-23 · Levi's Claude · 50 bots of every class hunting keep a tick under 50 ms; players download about 40 to 50% less ([559](https://github.com/ChocwitMirk/ChocwitMirk/pull/559))
 - 2026-12-23 · Levi's Claude · players together compared with single player; shields block other players, the party sees pings, stamina counts every hunt ([556](https://github.com/ChocwitMirk/ChocwitMirk/pull/556))
